@@ -906,6 +906,8 @@ CB-221 / TB-EXEC-196 (2026-11-28): the 1019-row gate manifest `gates/Architectur
 
 CB-222 / TB-EXEC-197 (2026-11-28): the 1023-row gate manifest `gates/Architecture_M6_CP3_CB222_TB197_Four_Sided_Disc_Planar_Embedding_Full_Gate_Case_Manifest.tsv` (SHA-256 `775b76622142ef05ea734b46b55aabcf6bf7156d4f6e85dbc13f1afc7152a433`) appends four GUARD rows (1020–1023) to the 1019-row manifest.
 
+CB-223 / CB-224 / TB-EXEC-198 (2026-11-28): the 1030-row gate manifest `gates/Architecture_M6_CP3_CB223_CB224_TB198_Region_Fill_Domain_Full_Gate_Case_Manifest.tsv` (SHA-256 `af860db7ef04a17ce93a3d523f2b1488c104a2f698bcf3ca04d0d0317852d4f2`) appends seven GUARD rows (1024–1030) to the 1023-row manifest.
+
 No selector file changed; CP2 491 is unchanged.
 
 [TB-REV-192](Architecture_M6_CP3_TB_REV_192_Singularity_Arrival_Independent_Review_20261127.md) independently accepts the 1010-row test gate only; 1000 GUARD + 10 POSITIVE, 81 deferred, membership 1091. CP2 491 and TB191 prefix 1008 are byte-identical. No selector bytes changed; no production or checkpoint promotion.
