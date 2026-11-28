@@ -1,3 +1,7 @@
+## 2026-11-28 — A4 disc embedding DEFN: slice 1 frozen (CB-222, TB-EXEC-197)
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md), [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB222_TB197_Four_Sided_Disc_Planar_Embedding_Exact_Manifest.md). Decides II3 (A4 owns interior source support) and II4 (closed-form exact placement on the unit square; no solve). Freezes CB-222 (diff `3752b0b9…100d`, +479/−21; closed-form embedding and independent verifier, not wired) and the 1023-row TB-EXEC-197 gate (`775b7662…a433`). Static exact check: 2324 runs, 0 failures. Runtime-free; nothing built.
+
 ## 2026-11-28 — TB-REV-196 adversarial review: domain gap, embedding split, realigned sequence
 
 [record](.agents/Directional/Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md). Upholds the 1019/1019 gate, HH1 and HH2. Opens O53: the four-sided domain has 2200 of 2700 tuples undecided (256 fillable beyond UC4, 244 impossible). The embedding successor is narrowed to slice 1 (CB-222). Placement owner (II3), theorem and arithmetic policy (II4) are open. 65B moves before any produced disc (II5). Runtime-free; documentation only.

@@ -366,6 +366,8 @@ This document records **reusable failure-derived engineering lessons**, not an e
 
 - **Before requiring a construction to cover every input, check realizability under the boundary rule: with a regular boundary (corners valence 2, others 3), some even-total four-sided boundaries have no pure-quad filling ((3,1,1,1), (4,1,2,1)). State an explicit domain with a typed refusal, and test the domain predicate both ways** (unequal-side DEFN, 2026-11-28).
 
+- **When the producer already knows the block structure, prefer a closed-form exact construction over a solve; a solve adds premise checks and bit growth that the closed form avoids** (A4 disc embedding DEFN, 2026-11-28; DESIGN §5.1).
+
 ## Diagnostics, classifiers, and causal investigation
 
 - **Read the printer before its label; one decomposition before per-class rules (TB-REV-165 adversarial).**

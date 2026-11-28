@@ -31,41 +31,39 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-28 UTC. [TB-REV-196](Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md): 1019/1019 independently accepted for the pinned test gate; UC4 combinatorial construction accepted for its stated domain, not embedding or production. [TB-REV-196 adv.](Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md) II1–II5: domain gap (2200 undecided; O53), embedding needs a source-side domain, placement owner open (II3), theorem premises and arithmetic (II4), 65B out of sequence (II5). HH1/HH2 carried. Six unequal and two equal-side sphere discs (TB-REV-195 CR1–CR4); corners and construction not wired. UC2 owner override retained; UC3 regular-boundary impossibilities remain. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned witness accepted, D7 numeric oracle carried (not a precondition), O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion. |
+| Currency | 2026-11-28 UTC. [TB-REV-196](Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md): 1019/1019 independently accepted for the pinned test gate; UC4 combinatorial construction accepted for its stated domain, not embedding or production. [TB-REV-196 adv.](Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md) II1–II5: domain gap (2200 undecided; O53), embedding needs a source-side domain, placement owner open (II3), theorem premises and arithmetic (II4), 65B out of sequence (II5). [A4 disc embedding DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md) decides II3/II4 (ED1/ED2) and freezes CB-222 slice 1 (closed form, no solve; 1023-row gate). HH1/HH2 carried. Six unequal and two equal-side sphere discs (TB-REV-195 CR1–CR4); corners and construction not wired. UC2 owner override retained; UC3 regular-boundary impossibilities remain. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned witness accepted, D7 numeric oracle carried (not a precondition), O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-221 source `eb55a07a728037b3942dbe20871c37233e0364d2`, candidate `15263941488`, 28/28 checks ([CB-221 record](Architecture_M6_CP3_CB221_P13_Four_Sided_Disc_Quadrangulation_Code_Build_Record_20261128.md)). |
 | Current TB evidence | [TB196 report](Architecture_M6_CP3_TB196_Four_Sided_Disc_Execution_Report_20261128.md), run `46148326661`, result `15265246492`, ZIP `ed16ec508923a3edd8448a040cc2b48cd5e5eaf7f8fd43ace40c775f23749a14`, 2046/2046 checks, 1019/1019 PASS, membership1100, 797 exact + 218 N1 inherited including row858, four new guards PASS. TB195 comparator `15259492817`, ZIP `f2fb104ac182cc24f1f8d6f68116eeb0fcb6d0e95f166c73d6a322aadd8f2a4b`; TB-REV-196 independently accepts the 1019-row gate; TB195 is the unchanged 1015-row comparator. V5 run `45920872749`, result `15165185584`, missing BunnyRandom resource receipt. |
 | Regression / debt | O51 trace ownership accepted for pinned witness; D7 exact numeric derivation carried, not a corners precondition. O52 quality item, O50 open, row971 defect discharged for pinned contract. DD5 combinatorial slice accepted; embedding and production region wiring open. O53 (non-stable): four-sided domain gap; 256 tuples fillable beyond UC4, 244 impossible, 2200 undecided; HH1/HH2 carried to step 6. HH1 per-input construction-domain oracle and HH2 checked arithmetic/resource limit carried before production; HH2 before any unbounded caller. B1 fallback cell164 held (DESIGN §5.2); B2 off-gate cause unproved. Stable 67/17/50, debt1/deferred81; J6 not exercised. |
 | Executor | Unchanged harness SHA-256 `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`; TB196 executor `eb55a07a728037b3942dbe20871c37233e0364d2`; TB195 executor `e55f01b9ac86e2dc0159771a45521cb6f35049be`. |
 | Terminal execution request | CB-221 compile `m6-cp3-cb221-compile`, run `46146537510`; TB196 `m6-cp3-tb196-exec`, run `46148326661`. |
-| First unresolved question | II3 placement owner (A4 vs A7); II4 theorem and arithmetic policy; slice 1 is a pure disc-in-polygon embedding (CB-222); O53 domain completion at step 6; owner may override UC2. Vase ungated end-to-end. |
+| First unresolved question | CB-222 compile and TB-EXEC-197 gate; the composition slice may need a local solve (ED2); O53 domain completion at step 6; owner may override UC2. Vase ungated end-to-end. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-193 (test gate only) → switch DEFN → CB-219 → TB-EXEC-194 (prediction STOP) → TB-REV-194 (+adv. FF1–FF4) → corners DEFN → CB-220 → TB-EXEC-195 → TB-REV-195 (+adv. GG1–GG4) → unequal-side DEFN → CB-221 → TB-EXEC-196 (PASS) → TB-REV-196 (independent, test gate only; +adv. II1–II5; O53 opened). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Record:** [TB-REV-196 adversarial](Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md).
+- **COMPLETE:** … → TB-REV-195 (+adv. GG1–GG4) → unequal-side DEFN → CB-221 → TB-EXEC-196 (PASS) → TB-REV-196 (independent, test gate only; +adv. II1–II5; O53 opened) → A4 disc embedding DEFN (ED1–ED6; II3/II4 decided; CB-222 and TB-EXEC-197 frozen). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [embedding DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md); [TB-REV-196 adv.](Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md).
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-DISC-EMBEDDING (narrowed by TB-REV-196 adv. II2-II4)
-Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence.
-Authority: TB-REV-196 independent review (HH1/HH2) + TB-REV-196 adversarial review II1-II5; DESIGN §3 stage table, §4.9, §5.2/§5.3, §16.2; DEFN-65C A4D2; unequal-side DEFN UC1-UC5.
-Decide: (II3) which product carries interior vertex source support (A4 RegionCellComplex vs A7), with no second writer; (II4) the embedding theorem (Floater 2003 / Gortler-Gotsman-Thurston 2006), the target polygon, the premise checks (strictly convex corners, strict convex combinations, no same-side chord) and the arithmetic policy (exact solve vs float solve + exact orientation verification + typed refusal).
-Freeze ONLY slice 1: a pure function embedding an accepted FourSidedDiscQuadrangulation into a caller-given convex polygon, with exact injectivity verification and typed refusal. No surface, no production caller. Exact diff + CB-222/TB-EXEC-197 manifest + falsifiers.
-STOP on: missing DESIGN authority, an unmet theorem premise, or a choice needing owner approval.
-Then: CB-222 -> TB-EXEC-197 -> TB-REV-197 -> DEFN fill domain (A4D2 part 3) -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
-Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+NEXT_TURN: M6-CP3-CB-222-P13-FOUR-SIDED-DISC-PLANAR-EMBEDDING
+Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB222_TB197_Four_Sided_Disc_Planar_Embedding_Exact_Manifest.md; DEFN A4 disc embedding ED1-ED6.
+  Diff Architecture_M6_CP3_CB222_P13_Four_Sided_Disc_Planar_Embedding_Exact.diff SHA-256 3752b0b92ac33e56a64e00531a0a84ff1d49b0d94aebad7794df92fb4d73100d (27,130 B, +479/-21; header, src, tests of FourSidedDiscQuadrangulation; no CMake change); preimages = CB-221 postimages 33e5661b.../07702b42.../7a8c094f...; postimages 8de5e547.../24c02265.../df15e3be... STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-197 (1023-row manifest 775b7662...a433; rows 1-1019 N1-N3 = TB196 15265246492; rows 1020-1023 new PASS) -> TB-REV-197 -> DEFN fill domain (A4D2 part 3) -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING` (narrowed by II2–II4) | Definition only: II3 owner (A4 vs A7, no second writer); theorem, target polygon, premise checks, arithmetic policy. Freeze slice 1 only: pure disc-in-polygon embedding with exact injectivity check and typed refusal; no surface, no production caller. |
-| 2 | CB-222 → TB-EXEC-197 → TB-REV-197 | Disc-in-polygon embedding: compile, gate, review. |
-| 3 | DEFN fill domain (A4D2 part 3) → CB → TB → REV | Region fragments as exact source polygons bound to A3 breakpoint locations. |
-| 4 | DEFN region composition → CB → TB → REV | Per-vertex source support in the II3 owner product. |
+| 1 NEXT | CB-222 `M6-CP3-CB-222-P13-FOUR-SIDED-DISC-PLANAR-EMBEDDING` | Compile only; exact diff; gate manifest frozen (ED6). |
+| 2 | TB-EXEC-197 → TB-REV-197 | Gate 1023 rows; rows 1–1019 N1–N3-equal to TB196; rows 1020–1023 new. |
+| 3 | DEFN fill domain (A4D2 part 3) → CB → TB → REV | Region fragments as exact polygons bound to A3 breakpoints. |
+| 4 | DEFN region composition → CB → TB → REV | Per-vertex exact support held in A4 `RegionCellComplex` (ED1, ED2 contract). |
 | 5 | DEFN 65B → CB → TB → REV | Reciprocal trace intervals before any produced disc is accepted (II5). |
-| 6 | DEFN four-sided domain completion → CB → TB → REV | O53 / II1 classification; HH1 per-tuple oracle; HH2 checked budget. Before any production caller. |
-| 7 | DEFN sphere region construction | First production caller: per-disc dispatch on the sphere. |
+| 6 | DEFN four-sided domain completion → CB → TB → REV | O53 / II1 classification; HH1 per-tuple oracle; HH2 checked budget. |
+| 7 | DEFN sphere region construction | First production caller. |
 | 8 | Rail/cut corners (GG3) → Vase row → 65D (O50) → O41 and the switch | — |
 
 Not allowed in any step: changing A3 counts to fit A4, deleting slivers, B1 or fallback repair, changing dispatch or the veto, promoting CP3/497/D0/H4.
