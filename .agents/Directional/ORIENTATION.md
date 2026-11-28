@@ -1,4 +1,4 @@
-**Current currency — TB-REV-196 (2026-11-28 UTC):** [TB-REV-196](Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md): 1019/1019 independently accepted for the pinned test gate (797 exact + 218 N1 inherited; four new guards). UC4 combinatorial grid and pentagon–triangle construction accepted on the stated domain only; no embedding or production wiring. UC2 owner override retained. TB-REV-195 CR1–CR4 pinned corner witness: six unequal and two equal-side sphere discs; O52 quality, genus typed refusal allowed. Next `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING`. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion.
+**Current currency — TB-REV-196 adv. (2026-11-28 UTC):** the [adversarial review](Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md) upholds the 1019/1019 gate and opens O53 with II1–II5; the sequence is realigned. Independent review: [TB-REV-196](Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md): 1019/1019 independently accepted for the pinned test gate (797 exact + 218 N1 inherited; four new guards). UC4 combinatorial grid and pentagon–triangle construction accepted on the stated domain only; no embedding or production wiring. UC2 owner override retained. TB-REV-195 CR1–CR4 pinned corner witness: six unequal and two equal-side sphere discs; O52 quality, genus typed refusal allowed. Next `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING`. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion.
 
 [Adversarial continuation](Architecture_M6_CP3_TB_REV_191_Adversarial_Review_20261127.md):
 - The 34 incidences are 24 port traces plus 10 singularity arrivals that claim no port.
@@ -164,10 +164,12 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING` — injective local embedding definition only; [TB-REV-196](Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md) accepts the combinatorial slice of DD5. Sphere wiring and rail/cut corners follow separately.
+**Current priority:** `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING` — narrowed by TB-REV-196 adv. (slice 1 = CB-222); injective local embedding definition only; [TB-REV-196](Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md) accepts the combinatorial slice of DD5. Sphere wiring and rail/cut corners follow separately.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 embedding and sphere wiring precede the Vase row, fill and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
+- **Successor (TB-REV-196 adv. II2–II4):** `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING`, narrowed to slice 1 (pure disc-in-polygon embedding, CB-222). Open: II3 placement owner (A4 vs A7), II4 theorem and arithmetic policy, 65B before any produced disc (II5).
+- **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
 

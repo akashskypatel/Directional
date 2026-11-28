@@ -33,7 +33,29 @@
 - **GG3 (corner rule before Vase):** CR1 refuses Mandatory/Cut arcs; genus_two's refusal is inferred from cut arcs; Vase rails need the D5/O38 rim-corner product and a typed corner extension before the Vase row.
 - **GG4 (parity falsifiers):** for even total, a − c ≡ b − d (mod 2); odd/odd regions 0, 3, 5, 6; even/even regions 1, 7; slivers 2, 4 (0, 0); the combinatorial step needs an exhaustive small-case sweep covering both classes.
 - **Unequal-side DEFN (UC1–UC5):** CB-221 compiled and TB-REV-196 accepted the isolated test gate and UC4 combinatorial domain (not wired): a pure combinatorial quadrangulation of four-corner discs on the UC4 domain (grid; pentagon–triangle), reviewer-default irregular-vertex policy UC2 (owner may override), UC3 impossibility for (3,1,1,1) and (4,1,2,1). Embedding is the next DEFN. HH1/HH2 are carried, not accepted-green losses.
-- **Turn sequence:**
+- **TB-REV-196 adv. II1–II5 (2026-11-28):** O53 opened (four-sided domain gap; 2200 of 2700 undecided, 256 fillable beyond UC4, 244 impossible); II2 embedding needs a source-side domain; II3 placement owner open (A4 vs A7); II4 theorem premises and arithmetic; II5 65B out of sequence. HH1/HH2 carried to step 6. Record: [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md).
+- **Turn sequence (realigned by [TB-REV-196 adv.](.agents/Directional/Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md)):**
+  1. `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING` (NEXT, narrowed by II2–II4): definition only; slice 1 is a pure disc-in-polygon embedding.
+  2. CB-222 → TB-EXEC-197 → TB-REV-197.
+  3. DEFN fill domain (A4D2 part 3) → CB → TB → REV.
+  4. DEFN region composition (II3 owner product) → CB → TB → REV.
+  5. DEFN 65B → CB → TB → REV (II5).
+  6. DEFN four-sided domain completion (O53; HH1/HH2) → CB → TB → REV.
+  7. DEFN sphere region construction (first production caller).
+  8. Rail/cut corners (GG3) → Vase row → 65D (O50) → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-A4-DISC-EMBEDDING (narrowed by TB-REV-196 adv. II2-II4)
+Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence.
+Authority: TB-REV-196 independent review (HH1/HH2) + TB-REV-196 adversarial review II1-II5; DESIGN §3 stage table, §4.9, §5.2/§5.3, §16.2; DEFN-65C A4D2; unequal-side DEFN UC1-UC5.
+Decide: (II3) which product carries interior vertex source support (A4 RegionCellComplex vs A7), with no second writer; (II4) the embedding theorem (Floater 2003 / Gortler-Gotsman-Thurston 2006), the target polygon, the premise checks (strictly convex corners, strict convex combinations, no same-side chord) and the arithmetic policy (exact solve vs float solve + exact orientation verification + typed refusal).
+Freeze ONLY slice 1: a pure function embedding an accepted FourSidedDiscQuadrangulation into a caller-given convex polygon, with exact injectivity verification and typed refusal. No surface, no production caller. Exact diff + CB-222/TB-EXEC-197 manifest + falsifiers.
+STOP on: missing DESIGN authority, an unmet theorem premise, or a choice needing owner approval.
+Then: CB-222 -> TB-EXEC-197 -> TB-REV-197 -> DEFN fill domain (A4D2 part 3) -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+```
+
+- **Turn sequence (superseded by TB-REV-196 adv.; history):**
   1. `M6-CP3-CB-217-P13-UNIQUE-ARRIVAL-CLASSIFICATION` (COMPLETE, compile only).
   2. `M6-CP3-CB-218-P13-CLAIMED-COTRACE-DELETION` (COMPLETE, compile only).
   3. `M6-CP3-TB-EXEC-193` (COMPLETE, 1013/1013 PASS).
@@ -46,7 +68,7 @@
   12. `M6-CP3-CB-221-P13-FOUR-SIDED-DISC-QUADRANGULATION` (COMPLETE, compile only) → 13. TB-EXEC-196 (COMPLETE, execution PASS) → 14. TB-REV-196 (COMPLETE, test gate and isolated UC4 accepted) → 15. `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING` (NEXT) → 16. `M6-CP3-DEFN-P13-A4-SPHERE-REGION-CONSTRUCTION` → 17. `M6-CP3-DEFN-P13-A4-RAIL-AND-CUT-CORNERS` → Vase row → 65B → 65D (O50, Amendment-19) → O41/switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-DISC-EMBEDDING
+NEXT_TURN (superseded 2026-11-28 by TB-REV-196 adv.): M6-CP3-DEFN-P13-A4-DISC-EMBEDDING
 Owner: DEFN only; no implementation, compile, runtime or production wiring.
 Authority: [TB-REV-196](.agents/Directional/Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md); DESIGN §4.9 and A4D2; UC1–UC5. 1019/1019 independently accepted for the isolated test gate; source eb55a07a728037b3942dbe20871c37233e0364d2, candidate 15263941488, result 15265246492. DD5 combinatorial slice accepted within UC4; DD5 remains open for embedding and integration.
 Require: define an injective local embedding of the accepted combinatorial disc into its certified region, binding the exact A3 boundary occurrences and counts; identify theorem premises and how to check them, source support and orientation, failure states, determinism and resource bounds. Freeze one bounded code/build successor only after these premises and falsifiers are explicit. Preserve UC2 owner override and carry HH1 per-input oracle and HH2 checked construction budget; address HH2 before any unbounded or production caller. STOP on absent authority, unmet embedding premises, a change to the boundary schedule or corner identity, invalid topology/index/orientation, cross-sheet placement, or an unresolved policy decision.
