@@ -274,3 +274,166 @@ TEST(FourSidedDiscQuadrangulation, RepeatedCallsGiveIdenticalDiscs) {
     EXPECT_TRUE(first == quadrangulate_four_sided_disc(sides)) << sides_text(sides);
   }
 }
+
+namespace {
+
+using directional::geometry::EmbeddedFourSidedDisc;
+using directional::geometry::PlanarQuadDiscFailure;
+using directional::geometry::PlanarQuadDiscFailureReason;
+using directional::geometry::embed_four_sided_disc_in_unit_square;
+using directional::geometry::verify_planar_quad_disc_in_unit_square;
+
+std::optional<PlanarQuadDiscFailure> verify(const EmbeddedFourSidedDisc &embedded) {
+  return verify_planar_quad_disc_in_unit_square(
+      embedded.disc.quads, embedded.disc.boundary, embedded.disc.sideStarts,
+      embedded.positions);
+}
+
+std::string failure_text(const std::optional<PlanarQuadDiscFailure> &failure) {
+  if (!failure.has_value()) return "accepted";
+  return std::string(directional::geometry::planar_quad_disc_failure_reason_name(
+             failure->reason)) +
+         " quad=" + (failure->quad ? std::to_string(*failure->quad) : "-") +
+         " boundary=" +
+         (failure->boundaryIndex ? std::to_string(*failure->boundaryIndex) : "-");
+}
+
+// The embedding keeps the combinatorial disc and the verifier accepts it.
+void expect_embedded(const Sides &sides) {
+  SCOPED_TRACE(sides_text(sides));
+  const auto quadrangulated = quadrangulate_four_sided_disc(sides);
+  const auto embedded = embed_four_sided_disc_in_unit_square(sides);
+  const auto *disc = std::get_if<FourSidedDiscQuadrangulation>(&quadrangulated);
+  const auto *placed = std::get_if<EmbeddedFourSidedDisc>(&embedded);
+  ASSERT_NE(nullptr, disc);
+  ASSERT_NE(nullptr, placed);
+  EXPECT_TRUE(placed->disc == *disc);
+  ASSERT_EQ(disc->vertexCount, placed->positions.size());
+  const auto failure = verify(*placed);
+  EXPECT_FALSE(failure.has_value()) << failure_text(failure);
+}
+
+} // namespace
+
+// Every in-domain input with sides 1..10 embeds in the unit square and passes
+// the independent verifier; every other input fails as the quadrangulation
+// does.
+TEST(FourSidedDiscQuadrangulation, EveryInDomainBoxInputEmbedsInTheUnitSquare) {
+  constexpr std::size_t kMaxSide = 10U;
+  std::size_t embeddedCount = 0U;
+  for (std::size_t a = 1U; a <= kMaxSide; ++a) {
+    for (std::size_t b = 1U; b <= kMaxSide; ++b) {
+      for (std::size_t c = 1U; c <= kMaxSide; ++c) {
+        for (std::size_t d = 1U; d <= kMaxSide; ++d) {
+          const Sides sides{a, b, c, d};
+          const auto quadrangulated = quadrangulate_four_sided_disc(sides);
+          if (const auto failure = failure_of(quadrangulated)) {
+            const auto embedded = embed_four_sided_disc_in_unit_square(sides);
+            const auto *embeddingFailure =
+                std::get_if<FourSidedDiscQuadrangulationFailure>(&embedded);
+            ASSERT_NE(nullptr, embeddingFailure) << sides_text(sides);
+            EXPECT_EQ(*failure, *embeddingFailure) << sides_text(sides);
+            continue;
+          }
+          ++embeddedCount;
+          expect_embedded(sides);
+        }
+      }
+    }
+  }
+  EXPECT_EQ(2300U, embeddedCount);
+}
+
+TEST(FourSidedDiscQuadrangulation, SphereRegionSchedulesEmbedInEverySymmetry) {
+  for (const Sides &sides : {Sides{30U, 35U, 35U, 32U}, Sides{31U, 35U, 35U, 31U},
+                             Sides{1U, 32U, 1U, 32U}}) {
+    const Sides mirrored{sides[3], sides[2], sides[1], sides[0]};
+    for (const Sides &base : {sides, mirrored}) {
+      for (std::size_t rotation = 0U; rotation < 4U; ++rotation) {
+        expect_embedded({base[rotation], base[(rotation + 1U) % 4U],
+                         base[(rotation + 2U) % 4U], base[(rotation + 3U) % 4U]});
+      }
+    }
+  }
+}
+
+// Each tamper of a real embedded disc is rejected for its own reason.
+TEST(FourSidedDiscQuadrangulation, PlanarQuadDiscVerifierRejectsEachTamper) {
+  using Reason = PlanarQuadDiscFailureReason;
+  const auto embedded = embed_four_sided_disc_in_unit_square({30U, 35U, 35U, 32U});
+  const auto *base = std::get_if<EmbeddedFourSidedDisc>(&embedded);
+  ASSERT_NE(nullptr, base);
+  ASSERT_FALSE(verify(*base).has_value()) << failure_text(verify(*base));
+  const auto &quads = base->disc.quads;
+  const auto &boundary = base->disc.boundary;
+  const auto &sideStarts = base->disc.sideStarts;
+
+  {
+    // An interior vertex reflected through the next corner of one of its
+    // quads: that corner's turn changes sign.
+    const std::set<std::size_t> onBoundary(boundary.begin(), boundary.end());
+    std::optional<std::pair<std::size_t, std::size_t>> moved;
+    for (const auto &quad : quads) {
+      for (std::size_t k = 0U; k < 4U && !moved; ++k) {
+        if (onBoundary.count(quad[k]) == 0U) moved = {quad[k], quad[(k + 1U) % 4U]};
+      }
+      if (moved) break;
+    }
+    ASSERT_TRUE(moved.has_value());
+    auto positions = base->positions;
+    const auto &next = positions[moved->second];
+    const auto &vertex = positions[moved->first];
+    positions[moved->first] = {next.x + next.x - vertex.x, next.y + next.y - vertex.y};
+    const auto failure =
+        verify_planar_quad_disc_in_unit_square(quads, boundary, sideStarts, positions);
+    ASSERT_TRUE(failure.has_value());
+    EXPECT_EQ(Reason::CellNotStrictlyConvex, failure->reason) << failure_text(failure);
+    EXPECT_TRUE(failure->quad.has_value());
+  }
+  {
+    auto positions = base->positions;
+    positions[boundary[1]].x += ENumber(EInt(1), EInt(1000));
+    const auto failure =
+        verify_planar_quad_disc_in_unit_square(quads, boundary, sideStarts, positions);
+    ASSERT_TRUE(failure.has_value());
+    EXPECT_EQ(Reason::BoundaryPositionMismatch, failure->reason) << failure_text(failure);
+    EXPECT_EQ(std::optional<std::size_t>{1U}, failure->boundaryIndex);
+  }
+  {
+    auto reversedQuads = quads;
+    std::reverse(reversedQuads.front().begin(), reversedQuads.front().end());
+    const auto failure = verify_planar_quad_disc_in_unit_square(
+        reversedQuads, boundary, sideStarts, base->positions);
+    ASSERT_TRUE(failure.has_value());
+    EXPECT_EQ(Reason::CellNotStrictlyConvex, failure->reason) << failure_text(failure);
+    EXPECT_EQ(std::optional<std::size_t>{0U}, failure->quad);
+  }
+  {
+    auto outOfRange = quads;
+    outOfRange.front()[0] = base->positions.size();
+    const auto failure = verify_planar_quad_disc_in_unit_square(
+        outOfRange, boundary, sideStarts, base->positions);
+    ASSERT_TRUE(failure.has_value());
+    EXPECT_EQ(Reason::MalformedInput, failure->reason) << failure_text(failure);
+    EXPECT_EQ(std::optional<std::size_t>{0U}, failure->quad);
+  }
+  {
+    // Every remaining cell is still strictly convex and the boundary still
+    // fits, but the cells no longer tile the square.
+    auto missingCell = quads;
+    missingCell.pop_back();
+    const auto failure = verify_planar_quad_disc_in_unit_square(
+        missingCell, boundary, sideStarts, base->positions);
+    ASSERT_TRUE(failure.has_value());
+    EXPECT_EQ(Reason::AreaMismatch, failure->reason) << failure_text(failure);
+  }
+}
+
+TEST(FourSidedDiscQuadrangulation, RepeatedEmbeddingsGiveExactlyEqualPositions) {
+  for (const Sides &sides : {Sides{30U, 35U, 35U, 32U}, Sides{31U, 35U, 35U, 31U},
+                             Sides{1U, 32U, 1U, 32U}, Sides{2U, 3U, 6U, 5U}}) {
+    const auto first = embed_four_sided_disc_in_unit_square(sides);
+    ASSERT_TRUE(std::holds_alternative<EmbeddedFourSidedDisc>(first)) << sides_text(sides);
+    EXPECT_TRUE(first == embed_four_sided_disc_in_unit_square(sides)) << sides_text(sides);
+  }
+}

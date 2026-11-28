@@ -76,9 +76,45 @@ Chain joined(Chain first, const Chain &second) {
   return first;
 }
 
+ENumber ratio(const std::size_t numerator, const std::size_t denominator) {
+  return ENumber(EInt(static_cast<long long>(numerator)),
+                 EInt(static_cast<long long>(denominator)));
+}
+
+// from + t (to - from).
+FourSidedDiscPoint interpolated(const FourSidedDiscPoint &from,
+                                const FourSidedDiscPoint &to, const ENumber &t) {
+  return {from.x + t * (to.x - from.x), from.y + t * (to.y - from.y)};
+}
+
+// Corner k of the unit square, counter-clockwise from the origin.
+FourSidedDiscPoint unit_square_corner(const std::size_t k) {
+  return {ENumber(EInt(k == 1U || k == 2U ? 1 : 0)), ENumber(EInt(k >= 2U ? 1 : 0))};
+}
+
+// Builds the combinatorial disc and, when it embeds, places every vertex in
+// the unit square as it is created: path vertices evenly between their
+// placed ends, block interiors bilinearly from the block's corners.
 class QuadDiscBuilder {
 public:
-  std::size_t vertex() { return vertexCount_++; }
+  explicit QuadDiscBuilder(const bool embeds = false) : embeds_(embeds) {}
+
+  [[nodiscard]] bool embeds() const noexcept { return embeds_; }
+
+  std::size_t vertex() {
+    if (embeds_) positions_.emplace_back();
+    return vertexCount_++;
+  }
+
+  void place(const std::size_t id, FourSidedDiscPoint point) {
+    if (embeds_) positions_[id] = std::move(point);
+  }
+
+  [[nodiscard]] const FourSidedDiscPoint &position(const std::size_t id) const {
+    return positions_[id];
+  }
+
+  std::vector<FourSidedDiscPoint> take_positions() { return std::move(positions_); }
 
   // `length` edges from `from` to `to`, with new vertices between them.
   Chain path(const std::size_t from, const std::size_t to,
@@ -86,6 +122,12 @@ public:
     Chain chain{from};
     for (std::size_t step = 1U; step < length; ++step) chain.push_back(vertex());
     chain.push_back(to);
+    if (embeds_) {
+      for (std::size_t step = 1U; step < length; ++step) {
+        place(chain[step], interpolated(position(from), position(to),
+                                        ratio(step, length)));
+      }
+    }
     return chain;
   }
 
@@ -110,6 +152,21 @@ public:
           at(i, j) = left[h - j];
         } else {
           at(i, j) = vertex();
+        }
+      }
+    }
+    if (embeds_) {
+      const std::size_t lowerLeft = at(0U, 0U);
+      const std::size_t lowerRight = at(w, 0U);
+      const std::size_t upperRight = at(w, h);
+      const std::size_t upperLeft = at(0U, h);
+      for (std::size_t j = 1U; j < h; ++j) {
+        for (std::size_t i = 1U; i < w; ++i) {
+          const ENumber u = ratio(i, w);
+          place(at(i, j),
+                interpolated(interpolated(position(lowerLeft), position(lowerRight), u),
+                             interpolated(position(upperLeft), position(upperRight), u),
+                             ratio(j, h)));
         }
       }
     }
@@ -139,8 +196,10 @@ public:
   }
 
 private:
+  bool embeds_ = false;
   std::size_t vertexCount_ = 0U;
   std::vector<std::array<std::size_t, 4>> quads_;
+  std::vector<FourSidedDiscPoint> positions_;
 };
 
 bool pentagon_triangle_fits(const std::size_t a, const std::size_t b,
@@ -150,10 +209,13 @@ bool pentagon_triangle_fits(const std::size_t a, const std::size_t b,
          a + b >= sideDifference + 4U;
 }
 
-FourSidedDiscQuadrangulation grid(const std::array<std::size_t, 4> &counts) {
-  QuadDiscBuilder builder;
+FourSidedDiscQuadrangulation grid(const std::array<std::size_t, 4> &counts,
+                                  QuadDiscBuilder &builder) {
   std::array<std::size_t, 4> corner{};
   for (auto &value : corner) value = builder.vertex();
+  for (std::size_t k = 0U; k < 4U; ++k) {
+    builder.place(corner[k], unit_square_corner(k));
+  }
   std::array<Chain, 4> sides;
   for (std::size_t side = 0U; side < 4U; ++side) {
     sides[side] =
@@ -164,8 +226,13 @@ FourSidedDiscQuadrangulation grid(const std::array<std::size_t, 4> &counts) {
 }
 
 // Sides (A, B, C, D) are counts[rotation], counts[rotation + 1], ...
+// Embedded, the glued side is the chord from X1 (on side D) to X5 (on side
+// C): the triangle's three blocks fill the corner triangle X5, freeCorner, X1
+// cut off the square, and the pentagon's five blocks fill the remaining convex
+// pentagon X1..X5. Each hub sits at the centroid of its spoke ends.
 FourSidedDiscQuadrangulation pentagon_triangle(
-    const std::array<std::size_t, 4> &counts, const std::size_t rotation) {
+    const std::array<std::size_t, 4> &counts, const std::size_t rotation,
+    QuadDiscBuilder &builder) {
   const std::size_t a = counts[rotation];
   const std::size_t b = counts[(rotation + 1U) % 4U];
   const std::size_t c = counts[(rotation + 2U) % 4U];
@@ -179,7 +246,6 @@ FourSidedDiscQuadrangulation pentagon_triangle(
   const auto previous = [](const std::size_t i) { return i == 1U ? 5U : i - 1U; };
   const auto next = [](const std::size_t i) { return i == 5U ? 1U : i + 1U; };
 
-  QuadDiscBuilder builder;
   std::array<std::size_t, 6> corner{};  // pentagon corners X1..X5
   for (std::size_t i = 1U; i <= 5U; ++i) corner[i] = builder.vertex();
   const std::size_t freeCorner = builder.vertex();  // the triangle's corner
@@ -189,10 +255,46 @@ FourSidedDiscQuadrangulation pentagon_triangle(
   for (std::size_t i = 1U; i <= 4U; ++i) spokeEnd[i] = builder.vertex();
   const std::size_t onU = builder.vertex();
   const std::size_t onV = builder.vertex();
+  if (builder.embeds()) {
+    // `steps` edges along canonical side `side` (A = 0 .. D = 3), which is
+    // walk side rotation + side and runs between consecutive square corners.
+    const auto along = [&](const std::size_t side, const std::size_t steps) {
+      const std::size_t walkSide = (rotation + side) % 4U;
+      return interpolated(unit_square_corner(walkSide),
+                          unit_square_corner((walkSide + 1U) % 4U),
+                          ratio(steps, counts[walkSide]));
+    };
+    builder.place(corner[2], along(0U, 0U));
+    builder.place(spokeEnd[2], along(0U, g[1]));
+    builder.place(corner[3], along(1U, 0U));
+    builder.place(spokeEnd[3], along(1U, g[2]));
+    builder.place(corner[4], along(2U, 0U));
+    builder.place(spokeEnd[4], along(2U, g[3]));
+    builder.place(corner[5], along(2U, g[3] + g[5]));
+    builder.place(onU, along(2U, g[3] + g[5] + hg));
+    builder.place(freeCorner, along(3U, 0U));
+    builder.place(onV, along(3U, hu));
+    builder.place(corner[1], along(3U, hu + hg));
+    builder.place(spokeEnd[1], along(3U, hu + hg + g[5]));
+  }
   // Pentagon side 5 from X1 to X5, shared with the triangle.
   const Chain glued = builder.path(corner[1], corner[5], gluedLength);
   spokeEnd[5] = glued[g[1]];
   const std::size_t onGlued = glued[hv];
+  if (builder.embeds()) {
+    FourSidedDiscPoint sum5{ENumber(EInt(0)), ENumber(EInt(0))};
+    for (std::size_t i = 1U; i <= 5U; ++i) {
+      sum5.x += builder.position(spokeEnd[i]).x;
+      sum5.y += builder.position(spokeEnd[i]).y;
+    }
+    builder.place(hub5, {sum5.x / ENumber(EInt(5)), sum5.y / ENumber(EInt(5))});
+    FourSidedDiscPoint sum3{ENumber(EInt(0)), ENumber(EInt(0))};
+    for (const std::size_t end : {onGlued, onU, onV}) {
+      sum3.x += builder.position(end).x;
+      sum3.y += builder.position(end).y;
+    }
+    builder.place(hub3, {sum3.x / ENumber(EInt(3)), sum3.y / ENumber(EInt(3))});
+  }
 
   std::array<Chain, 6> spoke;
   for (std::size_t i = 1U; i <= 5U; ++i) {
@@ -235,6 +337,39 @@ FourSidedDiscQuadrangulation pentagon_triangle(
   return builder.finish(sides, {{hub5, 5}, {hub3, 3}});
 }
 
+FourSidedDiscQuadrangulationResult
+build_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
+                      QuadDiscBuilder &builder) {
+  using Failure = FourSidedDiscQuadrangulationFailure;
+  std::size_t total = 0U;
+  for (const std::size_t count : sideCounts) {
+    if (count == 0U) return Failure::NonPositiveSide;
+    if (count > kFourSidedDiscMaxSideCount) return Failure::SideBeyondSizeBound;
+    total += count;
+  }
+  if (total % 2U != 0U) return Failure::OddBoundary;
+  if (sideCounts[0] == sideCounts[2] && sideCounts[1] == sideCounts[3]) {
+    return grid(sideCounts, builder);
+  }
+  for (std::size_t rotation = 0U; rotation < 4U; ++rotation) {
+    if (pentagon_triangle_fits(sideCounts[rotation],
+                               sideCounts[(rotation + 1U) % 4U],
+                               sideCounts[(rotation + 2U) % 4U],
+                               sideCounts[(rotation + 3U) % 4U])) {
+      return pentagon_triangle(sideCounts, rotation, builder);
+    }
+  }
+  return Failure::OutsideConstructionDomain;
+}
+
+// Verifier arithmetic, kept apart from the placement above.
+ENumber orientation(const FourSidedDiscPoint &previous,
+                    const FourSidedDiscPoint &corner,
+                    const FourSidedDiscPoint &next) {
+  return (corner.x - previous.x) * (next.y - corner.y) -
+         (corner.y - previous.y) * (next.x - corner.x);
+}
+
 } // namespace
 
 const char *four_sided_disc_quadrangulation_failure_name(
@@ -254,26 +389,104 @@ const char *four_sided_disc_quadrangulation_failure_name(
 
 FourSidedDiscQuadrangulationResult
 quadrangulate_four_sided_disc(const std::array<std::size_t, 4> &sideCounts) {
-  using Failure = FourSidedDiscQuadrangulationFailure;
-  std::size_t total = 0U;
-  for (const std::size_t count : sideCounts) {
-    if (count == 0U) return Failure::NonPositiveSide;
-    if (count > kFourSidedDiscMaxSideCount) return Failure::SideBeyondSizeBound;
-    total += count;
+  QuadDiscBuilder builder;
+  return build_four_sided_disc(sideCounts, builder);
+}
+
+EmbeddedFourSidedDiscResult
+embed_four_sided_disc_in_unit_square(const std::array<std::size_t, 4> &sideCounts) {
+  QuadDiscBuilder builder(true);
+  auto built = build_four_sided_disc(sideCounts, builder);
+  if (const auto *failure = std::get_if<FourSidedDiscQuadrangulationFailure>(&built)) {
+    return *failure;
   }
-  if (total % 2U != 0U) return Failure::OddBoundary;
-  if (sideCounts[0] == sideCounts[2] && sideCounts[1] == sideCounts[3]) {
-    return grid(sideCounts);
+  return EmbeddedFourSidedDisc{
+      std::get<FourSidedDiscQuadrangulation>(std::move(built)),
+      builder.take_positions()};
+}
+
+const char *planar_quad_disc_failure_reason_name(
+    const PlanarQuadDiscFailureReason reason) noexcept {
+  switch (reason) {
+  case PlanarQuadDiscFailureReason::MalformedInput:
+    return "malformed-input";
+  case PlanarQuadDiscFailureReason::BoundaryPositionMismatch:
+    return "boundary-position-mismatch";
+  case PlanarQuadDiscFailureReason::CellNotStrictlyConvex:
+    return "cell-not-strictly-convex";
+  case PlanarQuadDiscFailureReason::AreaMismatch:
+    return "area-mismatch";
   }
-  for (std::size_t rotation = 0U; rotation < 4U; ++rotation) {
-    if (pentagon_triangle_fits(sideCounts[rotation],
-                               sideCounts[(rotation + 1U) % 4U],
-                               sideCounts[(rotation + 2U) % 4U],
-                               sideCounts[(rotation + 3U) % 4U])) {
-      return pentagon_triangle(sideCounts, rotation);
+  return "unknown";
+}
+
+std::optional<PlanarQuadDiscFailure> verify_planar_quad_disc_in_unit_square(
+    const std::vector<std::array<std::size_t, 4>> &quads,
+    const std::vector<std::size_t> &boundary,
+    const std::array<std::size_t, 4> &sideStarts,
+    const std::vector<FourSidedDiscPoint> &positions) {
+  using Reason = PlanarQuadDiscFailureReason;
+  const std::size_t boundaryLength = boundary.size();
+  if (positions.empty() || quads.empty() || sideStarts[0] != 0U ||
+      !(sideStarts[0] < sideStarts[1] && sideStarts[1] < sideStarts[2] &&
+        sideStarts[2] < sideStarts[3] && sideStarts[3] < boundaryLength)) {
+    return PlanarQuadDiscFailure{Reason::MalformedInput, std::nullopt, std::nullopt};
+  }
+  for (std::size_t index = 0U; index < boundaryLength; ++index) {
+    if (boundary[index] >= positions.size()) {
+      return PlanarQuadDiscFailure{Reason::MalformedInput, std::nullopt, index};
     }
   }
-  return Failure::OutsideConstructionDomain;
+  for (std::size_t quad = 0U; quad < quads.size(); ++quad) {
+    for (const std::size_t vertex : quads[quad]) {
+      if (vertex >= positions.size()) {
+        return PlanarQuadDiscFailure{Reason::MalformedInput, quad, std::nullopt};
+      }
+    }
+  }
+
+  const ENumber zero(EInt(0));
+  const ENumber one(EInt(1));
+  const std::array<FourSidedDiscPoint, 4> square{{
+      {zero, zero}, {one, zero}, {one, one}, {zero, one}}};
+  for (std::size_t side = 0U; side < 4U; ++side) {
+    const std::size_t first = sideStarts[side];
+    const std::size_t end = side == 3U ? boundaryLength : sideStarts[side + 1U];
+    const ENumber count(EInt(static_cast<long long>(end - first)));
+    const FourSidedDiscPoint &from = square[side];
+    const FourSidedDiscPoint &to = square[(side + 1U) % 4U];
+    for (std::size_t index = first; index < end; ++index) {
+      const ENumber t =
+          ENumber(EInt(static_cast<long long>(index - first))) / count;
+      const FourSidedDiscPoint expected{from.x + t * (to.x - from.x),
+                                        from.y + t * (to.y - from.y)};
+      if (!(positions[boundary[index]] == expected)) {
+        return PlanarQuadDiscFailure{Reason::BoundaryPositionMismatch,
+                                     std::nullopt, index};
+      }
+    }
+  }
+
+  ENumber twiceArea = zero;
+  for (std::size_t quad = 0U; quad < quads.size(); ++quad) {
+    const auto &q = quads[quad];
+    for (std::size_t k = 0U; k < 4U; ++k) {
+      if (!(orientation(positions[q[(k + 3U) % 4U]], positions[q[k]],
+                        positions[q[(k + 1U) % 4U]]) > zero)) {
+        return PlanarQuadDiscFailure{Reason::CellNotStrictlyConvex, quad,
+                                     std::nullopt};
+      }
+    }
+    for (std::size_t k = 0U; k < 4U; ++k) {
+      const FourSidedDiscPoint &p = positions[q[k]];
+      const FourSidedDiscPoint &n = positions[q[(k + 1U) % 4U]];
+      twiceArea += p.x * n.y - n.x * p.y;
+    }
+  }
+  if (!(twiceArea == ENumber(EInt(2)))) {
+    return PlanarQuadDiscFailure{Reason::AreaMismatch, std::nullopt, std::nullopt};
+  }
+  return std::nullopt;
 }
 
 } // namespace directional::geometry
