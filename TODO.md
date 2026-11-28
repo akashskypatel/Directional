@@ -35,6 +35,7 @@
 - **GG3 (corner rule before Vase):** CR1 refuses Mandatory/Cut arcs; genus_two's refusal is inferred from cut arcs; Vase rails need the D5/O38 rim-corner product and a typed corner extension before the Vase row.
 - **GG4 (parity falsifiers):** for even total, a − c ≡ b − d (mod 2); odd/odd regions 0, 3, 5, 6; even/even regions 1, 7; slivers 2, 4 (0, 0); the combinatorial step needs an exhaustive small-case sweep covering both classes.
 - **Unequal-side DEFN (UC1–UC5):** CB-221 compiled and TB-REV-196 accepted the isolated test gate and UC4 combinatorial domain (not wired): a pure combinatorial quadrangulation of four-corner discs on the UC4 domain (grid; pentagon–triangle), reviewer-default irregular-vertex policy UC2 (owner may override), UC3 impossibility for (3,1,1,1) and (4,1,2,1). The isolated embedding is now accepted by TB-REV-197. HH1/HH2 are carried, not accepted-green losses.
+- **TB-REV-198 adv. LL1–LL5 (2026-11-28):** KK1–KK3 owned by CB-225 (test-only); LL3 `DividingEdgeOnOneSide` premise replaces JJ2; LL4 boundary square positions move to the composition DEFN; LL1 own error in the FD1/FD2 oracle claims. Record: [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_198_Adversarial_Review_20261128.md).
 - **A4 disc fill-domain DEFN (2026-11-28):** FD1 CB-223 breakpoint source point in the A3 module (JJ3; O50 duplicate removal carried); FD2 CB-224 exact region fill fragments with the exact coverage oracle (JJ5); TB-EXEC-198 gate of 1030 rows. Both diffs frozen; no production caller. Record: [fill-domain DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Disc_Fill_Domain_20261128.md).
 - **TB-REV-197 adv. JJ1–JJ5 (2026-11-28):** JJ1 HH1 not discharged by row 1020; JJ2 fill domain shaped by the composition map (no triangle with all vertices on one square side); JJ3 breakpoint evaluator moves to the A3 module (CB-223; O50 duplicate); JJ4 route (A) exact per-region solve under a budget; JJ5 per-face exact coverage oracle. Record: [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md).
 - **A4 disc embedding DEFN (2026-11-28):** decides II3 (ED1: A4 owns interior source support; A7 only evaluates) and II4 (ED2/ED3: closed-form exact placement on the unit square, no solve). CB-222 slice 1 and TB-EXEC-197 (1023 rows) frozen; HH2 and O53 carried. Record: [embedding DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md).
@@ -65,7 +66,7 @@
   6. DEFN four-sided domain completion (O53; HH1/HH2) → CB → TB → REV.
   7. DEFN sphere region construction (first production caller).
   8. Rail/cut corners (GG3) → Vase row → 65D (O50) → O41 and the switch.
-- **Turn sequence (current, from the fill-domain DEFN):**
+- **Turn sequence (superseded by TB-REV-198 adv.; from the fill-domain DEFN):**
   1. `M6-CP3-CB-223-P13-BREAKPOINT-SOURCE-POINT` (COMPLETE, compile only): A3-module breakpoint source point (FD1).
   2. `M6-CP3-CB-224-P13-REGION-FILL-FRAGMENTS` (COMPLETE, compile only): exact fragment rings and coverage oracle (FD2).
   3. TB-EXEC-198 (execution PASS, 1030 rows; row1029 receipt recorded) → TB-REV-198 (independent gate accepted; formal closeout governed by STATUS).
@@ -74,10 +75,31 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
+- **Turn sequence (current, from TB-REV-198 adv.):**
+  1. `M6-CP3-DEFN-P13-A4-DISC-FILL-TRIANGULATION` (NEXT, narrowed, LL2–LL4): freeze CB-225 (test-only KK1–KK3 oracles and negative witnesses) and CB-226 (exact triangulation and side binding, receipt, typed refusals), plus one TB-EXEC-199 manifest.
+  2. CB-225 → CB-226 → TB-EXEC-199 → TB-REV-199.
+  3. DEFN region composition (boundary positions LL4; exact uniform solve under a budget, JJ4) → CB → TB → REV.
+  4. DEFN 65B → CB → TB → REV.
+  5. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
+  6. DEFN sphere region construction (first production caller).
+  7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-A4-DISC-FILL-TRIANGULATION (narrowed by TB-REV-198 adv. LL2-LL4)
+Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence.
+Authority: TB-REV-198 independent review (KK1-KK3) + TB-REV-198 adversarial review LL1-LL5; fill-domain DEFN FD1-FD4; DEFN-65C A4D2/A4D3; DEFN A4 disc embedding ED1-ED4; DESIGN §3, §4.9, §5.1, §7.4.
+Freeze two compile-only CBs + one shared TB:
+  CB-225 (tests only, no product change, existing rows kept): KK1 exact oriented incidence (each interior piece/edge interval once per direction, each face-triangle edge covered once, no ring crossing/overlap); KK2 face-piece fraction = scheduled numerator/denominator incl. a non-midpoint interior ordinal; KK3 counted directed occurrences incl. edge pieces vs planned walk; negative witnesses (duplicate half-ring of equal area; symmetric monotone warp) fail for their intended reason.
+  CB-226: exact region triangulation + side binding. Insert each A3 breakpoint once (CB-223 point, region side of its piece); bind each boundary vertex to its logical side and cyclic order (RegionCornerSides), corners to corners; exact ear clipping (fragments simple, not assumed convex); split every interior edge with both ends on one logical side at its exact midpoint; typed refusals incl. DividingEdgeOnOneSide, NoCornerSides, work limit; receipt (both-ends-on-boundary edges same/different side, splits, triangles, free interior vertices per region). No square positions, no map, no production caller.
+STOP on: missing authority, an unprovable partition/disc premise, or an owner decision.
+Then: CB-225 -> CB-226 -> TB-EXEC-199 -> TB-REV-199 -> DEFN region composition (boundary positions LL4; exact uniform solve, work budget JJ4) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+```
+
   9. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-DISC-FILL-TRIANGULATION
+NEXT_TURN (superseded 2026-11-28 by TB-REV-198 adv.): M6-CP3-DEFN-P13-A4-DISC-FILL-TRIANGULATION
 Owner: Definition only, runtime-free. A4D2 part 3 and A4D3 source-domain triangulation and boundary binding; no composition, production wiring or build.
 Authority: Architecture_M6_CP3_TB_REV_198_Region_Fill_Domain_Independent_Review_20261128.md; fill-domain DEFN FD1–FD4; A4D1–A4D5; DESIGN §3, §4.8, §4.9, §5.1, §6.3, §7.4; JJ2–JJ5.
 Freeze a bounded CB and independent falsifiers: KK1 exact per-face partition (no overlap, holes or duplicate rings; exact oriented segment incidence and outer triangle coverage); KK2 evaluate each exact face-piece fraction against the scheduled numerator/denominator, including an interior non-midpoint; KK3 compare directed occurrences with multiplicity, bind all edge pieces (slides/rails/cuts) and every A3 breakpoint once, preserve reciprocal order and ownership. Retain orientation, source component/sheet, disk certificate, positive triangles and no triangle with all three vertices on one logical square side (JJ2). Define a typed refusal and checked resource limit. Negative witnesses must fail for the intended reason, including duplicate half-face with equal total area and symmetric monotone wrong interpolation.

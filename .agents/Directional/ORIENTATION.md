@@ -1,4 +1,4 @@
-**Current currency — TB-REV-198 (2026-11-28 UTC):** [review](Architecture_M6_CP3_TB_REV_198_Region_Fill_Domain_Independent_Review_20261128.md), pinned 1030/1030 accepted; 1111 members; KK1–KK3 before triangulation/binding. CP2 491/491; stable 67/17/50, debt1/deferred81. Next `M6-CP3-DEFN-P13-A4-DISC-FILL-TRIANGULATION` after closeout. No production or checkpoint promotion.
+**Current currency — TB-REV-198 adv. (2026-11-28 UTC):** [adversarial review](Architecture_M6_CP3_TB_REV_198_Adversarial_Review_20261128.md) LL1–LL5: own oracle error corrected; KK1–KK3 in CB-225 (tests); CB-226 triangulation; `DividingEdgeOnOneSide` replaces JJ2; square positions move to composition. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
 
 [Adversarial continuation](Architecture_M6_CP3_TB_REV_191_Adversarial_Review_20261127.md):
 - The 34 incidences are 24 port traces plus 10 singularity arrivals that claim no port.
@@ -166,11 +166,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-A4-DISC-FILL-TRIANGULATION` (FD1–FD2 pinned gate accepted; KK1–KK3 before triangulated-domain acceptance). Source composition and sphere wiring are separate turns.
+**Current priority:** `M6-CP3-DEFN-P13-A4-DISC-FILL-TRIANGULATION` (CB-225 tests, then CB-226). Source composition and sphere wiring are separate turns.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 source fill-domain, region composition and reciprocal 65B precede sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor (FD3–FD4):** `M6-CP3-DEFN-P13-A4-DISC-FILL-TRIANGULATION`. KK1–KK3 require exact partition, face fraction and occurrence/edge binding. ED1 settles II3; ED2/ED3 isolated arithmetic accepted by TB-REV-197. ED4 requires a certified oriented disc, not arbitrary quads. Source region composition remains separate. 65B before any produced disc (II5).
+- **Successor:** `M6-CP3-DEFN-P13-A4-DISC-FILL-TRIANGULATION` (CB-225, CB-226). Source composition remains separate; 65B before any produced disc (II5).
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
