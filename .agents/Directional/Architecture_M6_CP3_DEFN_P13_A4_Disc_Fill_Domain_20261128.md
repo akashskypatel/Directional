@@ -47,6 +47,7 @@ Triangulation, breakpoint insertion and the region-to-square map are left to lat
 - **Independent coverage oracle**, test-side code that never calls the builder's internals.
   - For every source face, the exact barycentric shoelace areas of all its fragments, summed over all regions, equal the face's area.
   - Every ring is closed, CCW and simple.
+  - **TB-REV-198 correction (KK1):** these checks are necessary, not sufficient for disjoint complete coverage. Two copies of a half-face ring pass the area sum while leaving a hole. Keep all checks, add independent exact oriented incidence and no overlap/gap before accepting triangulation. KK2 exact face local fraction and KK3 occurrence multiplicity/edge-piece binding also remain required; see [TB-REV-198](Architecture_M6_CP3_TB_REV_198_Region_Fill_Domain_Independent_Review_20261128.md).
 - **Walk check.**
   - Each region's fragment faces must equal its listed faces exactly.
   - The face pieces along its rings must equal its walk's face pieces, in the walk's direction.
