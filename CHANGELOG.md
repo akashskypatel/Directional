@@ -1,3 +1,7 @@
+## 2026-11-28 — CB-224 region fill fragments (compile only)
+
+[Record](.agents/Directional/Architecture_M6_CP3_CB224_P13_Region_Fill_Fragments_Code_Build_Record_20261128.md). Exact diff `f2fd0b31…43aa2` (+899/−0), source `69cadbe1779d94fd44d1f8a93c019ce9033416ec`, run `46188426309`, candidate `15280787125`, ZIP `04ac9be71c48ba3744385f8af37133e1162bcb9261907d8879f03726e73710bc`, 28/28 package checks. Eight GMP/GMPXX targets compiled; `runtimeExecution=false`. Exact face-barycentric region fragment rings and independent coverage oracle compiled, not wired. Last accepted gate remains TB-REV-197 (1023/1023); stable 67/17/50, debt1/deferred81 unchanged. Next `M6-CP3-TB-EXEC-198`; no runtime or promotion in CB-224.
+
 ## 2026-11-28 — CB-223 breakpoint source point (compile only)
 
 [Record](.agents/Directional/Architecture_M6_CP3_CB223_P13_Breakpoint_Source_Point_Code_Build_Record_20261128.md). Exact diff `9ab98904…2269` (+375/−0), source `6917414baab1f8efef4b44c2f0a383a4dd5c39f3`, compile run `46184463500`, candidate `15279730485` ZIP `8eddfe3015957375f0fba89a7a61d205b78e852f2ac68f5a54b36979fa310594`, 28/28 checks, eight GMP/GMPXX targets, `runtimeExecution=false`. Exact A3 breakpoint evaluator and two frozen guards compile; no runtime or production caller. TB-REV-197 remains the last accepted test gate (1023/1023); CP2 491/491, stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-CB-224-P13-REGION-FILL-FRAGMENTS`.

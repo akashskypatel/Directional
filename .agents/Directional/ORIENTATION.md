@@ -1,4 +1,4 @@
-**Current currency — CB-223 compile only (2026-11-28 UTC):** [CB-223](Architecture_M6_CP3_CB223_P13_Breakpoint_Source_Point_Code_Build_Record_20261128.md) compiled the A3 breakpoint evaluator. CB-224 (fill fragments, coverage oracle) is next; shared TB-EXEC-198 (1030 rows) remains frozen. No production caller or new runtime acceptance. the [adversarial review](Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md) (JJ1–JJ5) corrects HH1 (not discharged by row 1020), moves breakpoint location to the A3 module (CB-223), and shapes the fill domain around composition. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion.
+**Current currency — CB-224 compile only (2026-11-28 UTC):** [CB-224](Architecture_M6_CP3_CB224_P13_Region_Fill_Fragments_Code_Build_Record_20261128.md) compiled the fill fragments and coverage oracle after CB-223. Shared TB-EXEC-198 (1030 rows) is next. No production caller or new runtime acceptance. the [adversarial review](Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md) (JJ1–JJ5) corrects HH1 (not discharged by row 1020), moves breakpoint location to the A3 module (CB-223), and shapes the fill domain around composition. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion.
 
 [Adversarial continuation](Architecture_M6_CP3_TB_REV_191_Adversarial_Review_20261127.md):
 - The 34 incidences are 24 port traces plus 10 singularity arrivals that claim no port.
@@ -164,11 +164,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-CB-224-P13-REGION-FILL-FRAGMENTS` (FD2; CB-223 compile complete). Source composition and sphere wiring are separate turns.
+**Current priority:** `M6-CP3-TB-EXEC-198` (FD1–FD2 compile complete; frozen 1030-row gate). Source composition and sphere wiring are separate turns.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 source fill-domain, region composition and reciprocal 65B precede sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor (FD1–FD4):** CB-224 then TB-EXEC-198 (JJ2–JJ5). CB-223 compile complete. ED1 settles II3; ED2/ED3 isolated arithmetic accepted by TB-REV-197. ED4 requires a certified oriented disc, not arbitrary quads. Source region composition remains separate. 65B before any produced disc (II5).
+- **Successor (FD1–FD4):** TB-EXEC-198 (JJ2–JJ5). CB-223 and CB-224 compile complete. ED1 settles II3; ED2/ED3 isolated arithmetic accepted by TB-REV-197. ED4 requires a certified oriented disc, not arbitrary quads. Source region composition remains separate. 65B before any produced disc (II5).
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
