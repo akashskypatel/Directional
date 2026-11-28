@@ -31,7 +31,7 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-28 UTC. [TB-REV-197 adv.](Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md) JJ1–JJ5: HH1 not discharged by row 1020 (JJ1); breakpoint location moves to the A3 module (JJ3, CB-223); fill domain shaped by composition, no single-side triangle (JJ2); route (A) exact per-region solve (JJ4); per-face coverage oracle (JJ5). [TB-REV-197](Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md): 1023/1023 independently accepted for the pinned test gate; isolated exact unit-square embedding accepted within UC4 on a certified oriented disc. 1019 inherited matches (762 exact, 257 N1); independent exact arithmetic 2324 supported runs, 119753 quads, zero failed checks. [TB197 execution](Architecture_M6_CP3_TB197_Four_Sided_Disc_Planar_Embedding_Execution_Report_20261128.md); [embedding DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md) ED1–ED6. A4 owns interior support; A7 only evaluates it. Source fill domain and region composition remain open. O53 256 fillable outside UC4, 244 impossible, 2200 undecided; HH1/HH2 carried. II5 reciprocal trace intervals before any produced disc. Six unequal and two equal-side sphere discs; no production wiring. UC2 owner override retained. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion. |
+| Currency | 2026-11-28 UTC. [Fill-domain DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Fill_Domain_20261128.md) (FD1–FD4): CB-223 breakpoint source point and CB-224 region fill fragments frozen with TB-EXEC-198 (1030 rows); no production caller; JJ3 evaluator in the A3 module, O50 duplicate removal carried. [TB-REV-197 adv.](Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md) JJ1–JJ5: HH1 not discharged by row 1020 (JJ1); breakpoint location moves to the A3 module (JJ3, CB-223); fill domain shaped by composition, no single-side triangle (JJ2); route (A) exact per-region solve (JJ4); per-face coverage oracle (JJ5). [TB-REV-197](Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md): 1023/1023 independently accepted for the pinned test gate; isolated exact unit-square embedding accepted within UC4 on a certified oriented disc. 1019 inherited matches (762 exact, 257 N1); independent exact arithmetic 2324 supported runs, 119753 quads, zero failed checks. [TB197 execution](Architecture_M6_CP3_TB197_Four_Sided_Disc_Planar_Embedding_Execution_Report_20261128.md); [embedding DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md) ED1–ED6. A4 owns interior support; A7 only evaluates it. Source fill domain and region composition remain open. O53 256 fillable outside UC4, 244 impossible, 2200 undecided; HH1/HH2 carried. II5 reciprocal trace intervals before any produced disc. Six unequal and two equal-side sphere discs; no production wiring. UC2 owner override retained. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-222 candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, compile run `46167842465`, ZIP `244683d7e161bf83275dc5d26be37c85ae14b953725a8c743e11d3c19e0cfd07`, 28/28 package checks; [record](Architecture_M6_CP3_CB222_P13_Four_Sided_Disc_Planar_Embedding_Code_Build_Record_20261128.md). |
 | Current TB evidence | [TB197 report](Architecture_M6_CP3_TB197_Four_Sided_Disc_Planar_Embedding_Execution_Report_20261128.md): 1023/1023 PASS, 1019 inherited matches (762 exact, 257 N1, including row858); four new guards PASS, membership 1104. Run `46169698911`, result `15273792349`, ZIP `ec69e6fc861137ddaa460a1e394bcb270587107bc01fb1caa4019fde41f38ee0`, 2054/2054 checks. Independently accepted by [TB-REV-197](Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md). Last prior accepted gate TB-REV-196 1019/1019. No production wiring or promotion. Comparator [TB196 report](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#architecture_m6_cp3_tb196_four_sided_disc_execution_report_20261128md), run `46148326661`, result `15265246492`, ZIP `ed16ec508923a3edd8448a040cc2b48cd5e5eaf7f8fd43ace40c775f23749a14`, 2046/2046 checks, 1019/1019 PASS, membership1100, 797 exact + 218 N1 inherited including row858, four new guards PASS. TB195 comparator `15259492817`, ZIP `f2fb104ac182cc24f1f8d6f68116eeb0fcb6d0e95f166c73d6a322aadd8f2a4b`; TB-REV-196 independently accepts the 1019-row gate; TB195 is the unchanged 1015-row comparator. V5 run `45920872749`, result `15165185584`, missing BunnyRandom resource receipt. |
 | Regression / debt | O51 trace ownership accepted for pinned witness; D7 exact numeric derivation carried, not a corners precondition. O52 quality item, O50 open, row971 defect discharged for pinned contract. DD5 combinatorial and isolated unit-square embedding slices accepted; fill domain, source-region composition, ED4 certified-disc premise and production region wiring remain open. O53 (non-stable): four-sided domain gap; 256 tuples fillable beyond UC4, 244 impossible, 2200 undecided; HH1/HH2 carried to step 6. HH1 per-input construction-domain oracle and HH2 checked arithmetic/resource limit carried before production; HH2 before any unbounded caller. B1 fallback cell164 held (DESIGN §5.2); B2 off-gate cause unproved. Stable 67/17/50, debt1/deferred81; J6 not exercised. |
@@ -41,33 +41,31 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-EXEC-196 (PASS) → TB-REV-196 (+adv. II1–II5) → A4 disc embedding DEFN (ED1–ED6; CB-222 and TB-EXEC-197 frozen) → TB-EXEC-197 (PASS, 1023/1023) → TB-REV-197 (independent accepted; +adv. JJ1–JJ5, HH1 not discharged by row 1020). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [TB-REV-197 adversarial](Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md); [embedding DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md).
+- **COMPLETE:** … → TB-REV-197 (+adv. JJ1–JJ5) → A4 disc fill-domain DEFN (FD1–FD4; CB-223, CB-224 and TB-EXEC-198 frozen). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [fill-domain DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Fill_Domain_20261128.md); [TB-REV-197 adversarial](Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md).
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN (narrowed by TB-REV-197 adv. JJ2-JJ5)
-Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence.
-Authority: TB-REV-197 independent review + TB-REV-197 adversarial review JJ1-JJ5; DEFN-65C A4D2/A4D3; DEFN A4 disc embedding ED1-ED6; DESIGN §3, §4.8, §4.9, §5.1, §6.3, §7.4 (D7b).
-Freeze two compile-only CBs + one shared TB:
-  CB-223: one A3-module function ConformityBreakpointLocation -> ExactSourcePoint (face piece: exact barycentric interpolation; edge piece: edge parameter). Falsifiers: ordinals 0/n = span ends; reversal j -> n-j same point (D7b); on-piece; strictly ordered; equals edge_arc_schedule on edge pieces.
-  CB-224: exact region fragment polygons from A2a' orbits (ordered exact face-barycentric vertices per (face, orbit)), plus the per-face exact coverage oracle (sum of fragment barycentric areas = face, each > 0) and sphere/genus_two receipts (fragments per region, zero-area/collinear fragments, slide pieces). No triangulation, no map, no production caller.
-STOP on: missing authority, an A2a'/A2b product that cannot yield exact fragment vertices, or an owner decision.
-Then: CB-223 -> CB-224 -> TB-EXEC-198 -> TB-REV-198 -> DEFN fill-domain triangulation + boundary binding (no single-side triangle) -> DEFN region composition (exact uniform solve, work budget, JJ4) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
-Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+NEXT_TURN: M6-CP3-CB-223-P13-BREAKPOINT-SOURCE-POINT
+Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB223_CB224_TB198_Region_Fill_Domain_Exact_Manifest.md; DEFN A4 disc fill domain FD1-FD4.
+  Diff Architecture_M6_CP3_CB223_P13_Breakpoint_Source_Point_Exact.diff SHA-256 9ab98904f22c13729e851f8aa4c3aaf40e756e5728a248194418ed22742c2269 (20,627 B, +375/-0; GlobalConformityBaseline.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-224 (diff f2fd0b31...43aa2 on CB-223) -> TB-EXEC-198 (1030-row manifest af860db7...d4f2; rows 1-1023 N1-N3 = TB197 15273792349; rows 1024-1030 new PASS; row1029 receipt recorded verbatim) -> TB-REV-198 -> DEFN fill-domain triangulation + boundary binding -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN` (narrowed, JJ2–JJ5) | Freeze CB-223 (A3-module breakpoint location evaluator) and CB-224 (exact fragment polygons, per-face exact coverage oracle, sphere/genus_two receipts), plus one shared TB. |
-| 2 | CB-223 → CB-224 → TB-EXEC-198 → TB-REV-198 | Compile, gate, review. |
-| 3 | DEFN fill-domain triangulation and boundary binding → CB → TB → REV | JJ2 side-assignment premise with typed refusal. |
-| 4 | DEFN region composition → CB → TB → REV | Route (A) under JJ4; exact orientation check on each mapped triangle and quad. |
-| 5 | DEFN 65B → CB → TB → REV | Before any produced disc is accepted (II5). |
-| 6 | DEFN four-sided domain completion → CB → TB → REV | O53, HH1, HH2. |
-| 7 | DEFN sphere region construction | First production caller (`RegionCellComplex`). |
-| 8 | Rail/cut corners (GG3) → Vase → 65D (O50) → O41 and the switch | — |
+| 1 NEXT | CB-223 `M6-CP3-CB-223-P13-BREAKPOINT-SOURCE-POINT` | Compile only; A3-module breakpoint source point (FD1). |
+| 2 | CB-224 `M6-CP3-CB-224-P13-REGION-FILL-FRAGMENTS` | Compile only; exact fragment rings and coverage oracle (FD2). |
+| 3 | TB-EXEC-198 → TB-REV-198 | 1030 rows; rows 1–1023 N1–N3-equal to TB197; receipt row 1029 recorded verbatim. |
+| 4 | DEFN fill-domain triangulation and boundary binding → CB → TB → REV | No single-side triangle; uses the TB198 receipt. |
+| 5 | DEFN region composition → CB → TB → REV | Exact uniform-weight solve under a work budget (JJ4). |
+| 6 | DEFN 65B → CB → TB → REV | Before any produced disc is accepted (II5). |
+| 7 | DEFN four-sided domain completion → CB → TB → REV | O53, HH1, HH2. |
+| 8 | DEFN sphere region construction | First production caller. |
+| 9 | Rail/cut corners → Vase → 65D (O50) → O41 and the switch | — |
 
 Not allowed in any step: changing A3 counts or breakpoints, deleting slivers, B1 or fallback repair, changing dispatch or the veto, promoting CP3/497/D0/H4.
 

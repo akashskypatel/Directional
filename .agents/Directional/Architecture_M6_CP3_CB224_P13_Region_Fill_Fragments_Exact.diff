@@ -1,0 +1,944 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1fc6a6b67..f99371c04 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -187,6 +187,7 @@ add_library(
+   src/geometry/GlobalConformityBaselineSupport.cpp
+   src/geometry/GlobalConformityBaselineValidator.cpp
+   src/geometry/RegionCornerSides.cpp
++  src/geometry/RegionFillFragments.cpp
+   src/geometry/GlobalConformityParityGraph.cpp
+   src/geometry/GlobalConformityExactSolver.cpp
+   src/geometry/GlobalConformityCP2.cpp
+diff --git a/include/directional/geometry/RegionFillFragments.h b/include/directional/geometry/RegionFillFragments.h
+new file mode 100644
+index 000000000..b0b1b46c3
+--- /dev/null
++++ b/include/directional/geometry/RegionFillFragments.h
+@@ -0,0 +1,114 @@
++// This file is part of Directional, a library for directional field processing.
++//
++// This Source Code Form is subject to the terms of the Mozilla Public License
++// v. 2.0. If a copy of the MPL was not distributed with this file, You can
++// obtain one at http://mozilla.org/MPL/2.0/.
++
++#pragma once
++
++#ifndef DIRECTIONAL_GEOMETRY_REGION_FILL_FRAGMENTS_H
++#define DIRECTIONAL_GEOMETRY_REGION_FILL_FRAGMENTS_H
++
++#include <array>
++#include <compare>
++#include <cstddef>
++#include <cstdint>
++#include <optional>
++#include <variant>
++#include <vector>
++
++#include <Eigen/Core>
++#include <directional/authority/AuthorityIds.h>
++#include <directional/authority/ExactSourcePath.h>
++#include <directional/geometry/GlobalTopologyPlan.h>
++#include <directional/geometry/SourceTopologyRegions.h>
++
++namespace directional::geometry {
++
++/** Why the plan's regions could not be read as exact fragment polygons. */
++enum class RegionFillFragmentsFailureReason : std::uint8_t {
++  /** The source faces and authority do not form a source index. */
++  SourceIndexUnavailable = 0,
++  /** An end of an arc's piece does not lie on the piece's face or edge. */
++  PiecePointNotOnCarrier = 1,
++  /** Inside a source face two arc pieces cross, overlap or repeat, or two
++   *  pieces leave one point in the same direction. */
++  FaceGraphNotPlanar = 2,
++  /** The pieces and edge intervals inside a source face do not form one
++   *  connected graph. */
++  FaceGraphDisconnected = 3,
++  /** A face-local fragment boundary visits a point twice. */
++  FragmentNotSimple = 4,
++  /** A fragment's pieces belong to different regions or to no region walk,
++   *  or a fragment without pieces lies in a face that is not listed by
++   *  exactly one region. */
++  FragmentRegionAmbiguous = 5,
++  /** A fragment's region does not list the fragment's source face. */
++  FragmentNotListedByRegion = 6,
++  /** A region lists a source face in which it has no fragment. */
++  RegionFaceWithoutFragment = 7,
++};
++
++[[nodiscard]] const char *region_fill_fragments_failure_reason_name(
++    RegionFillFragmentsFailureReason reason) noexcept;
++
++struct RegionFillFragmentsFailure {
++  RegionFillFragmentsFailureReason reason =
++      RegionFillFragmentsFailureReason::SourceIndexUnavailable;
++  std::optional<authority::SourceFaceTopologyKey> sourceFace;
++  std::optional<authority::NetworkRegionId> region;
++
++  auto operator<=>(const RegionFillFragmentsFailure &) const = default;
++};
++
++/** One fragment vertex: its exact source point and its barycentric
++ *  coordinates in the fragment face's oriented corner order. */
++struct RegionFillVertex {
++  authority::ExactSourcePoint point;
++  std::array<authority::FieldExactRational, 3> barycentric;
++
++  auto operator<=>(const RegionFillVertex &) const = default;
++};
++
++/** The part of one source face that one region covers, as a closed ring of
++ *  exact points, counter-clockwise in the face's source orientation. Ring
++ *  vertices are face corners, points where an arc meets a face edge, and
++ *  arc piece ends inside the face. */
++struct RegionFillFragment {
++  authority::SourceFaceTopologyKey face;
++  /** The face's corners in source orientation (its source face row). */
++  std::array<authority::SourceVertexId, 3> corners;
++  std::vector<RegionFillVertex> ring;
++
++  auto operator<=>(const RegionFillFragment &) const = default;
++};
++
++/** Every fragment of one A2b region, ordered by source face. */
++struct RegionFillDomain {
++  authority::NetworkRegionId region;
++  std::vector<RegionFillFragment> fragments;
++
++  auto operator<=>(const RegionFillDomain &) const = default;
++};
++
++using RegionFillFragmentsResult =
++    std::variant<std::vector<RegionFillDomain>, RegionFillFragmentsFailure>;
++
++/**
++ * The exact fragment polygons of every region of `topology`, in plan region
++ * order. In each source face the arc pieces that cross it and the face edge
++ * intervals between consecutive arc points form a planar graph in the face's
++ * barycentric coordinates; every bounded face of that graph is a fragment.
++ * A fragment bounded by an arc piece belongs to the region whose walk runs
++ * the piece with the fragment on its left; a fragment of a face no piece
++ * crosses belongs to the one region that lists the face. Read-only; exact
++ * rational arithmetic only.
++ */
++[[nodiscard]] RegionFillFragmentsResult build_region_fill_fragments(
++    const Eigen::MatrixXi &sourceFaces, std::size_t sourceVertexCount,
++    const SourceTopologyRegions &sourceAuthority,
++    const GlobalTopologyPlan &topology);
++
++} // namespace directional::geometry
++
++#endif
+diff --git a/src/geometry/RegionFillFragments.cpp b/src/geometry/RegionFillFragments.cpp
+new file mode 100644
+index 000000000..6cb05d560
+--- /dev/null
++++ b/src/geometry/RegionFillFragments.cpp
+@@ -0,0 +1,402 @@
++#include <directional/geometry/RegionFillFragments.h>
++
++#include "EmbeddedGraphTopology.h"
++
++#include <algorithm>
++#include <map>
++#include <set>
++#include <utility>
++
++namespace directional::geometry {
++namespace {
++
++using Point = authority::ExactSourcePoint;
++using Rational = authority::FieldExactRational;
++using Reason = RegionFillFragmentsFailureReason;
++using embedded_graph_topology_detail::SourceFaceRecord;
++
++struct FacePiece {
++  Point first;
++  Point second;
++  authority::NetworkArcId arc;
++};
++
++struct LocalPoint {
++  Point key;
++  std::array<Rational, 3> barycentric;
++  Rational x;
++  Rational y;
++};
++
++struct LocalEdge {
++  std::size_t first = 0U;
++  std::size_t second = 0U;
++  /** The arc whose piece runs first -> second; none on a face edge interval. */
++  std::optional<authority::NetworkArcId> arc;
++};
++
++RegionFillFragmentsFailure failure(const Reason reason,
++                                   std::optional<authority::SourceFaceTopologyKey> face = {},
++                                   std::optional<authority::NetworkRegionId> region = {}) {
++  return RegionFillFragmentsFailure{reason, std::move(face), std::move(region)};
++}
++
++// `point` in `face`'s oriented barycentric coordinates.
++std::optional<std::array<Rational, 3>> oriented_barycentric(
++    const SourceFaceRecord &face, const Point &point) {
++  const Rational zero = Rational::from_integer(0);
++  const Rational one = Rational::from_integer(1);
++  const auto corner = [&](const authority::SourceVertexId vertex)
++      -> std::optional<std::size_t> {
++    const auto found = std::find(face.vertices.begin(), face.vertices.end(), vertex);
++    if (found == face.vertices.end()) return std::nullopt;
++    return static_cast<std::size_t>(std::distance(face.vertices.begin(), found));
++  };
++  std::array<Rational, 3> barycentric{zero, zero, zero};
++  if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
++    const auto index = corner(*vertex);
++    if (!index) return std::nullopt;
++    barycentric[*index] = one;
++  } else if (const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
++    const auto first = corner(edgePoint->edge.first());
++    const auto second = corner(edgePoint->edge.second());
++    if (!first || !second) return std::nullopt;
++    barycentric[*first] = one - edgePoint->parameter;
++    barycentric[*second] = edgePoint->parameter;
++  } else {
++    const auto &facePoint = std::get<authority::ExactSourceFacePoint>(point);
++    if (facePoint.face != face.topology) return std::nullopt;
++    const auto &keyVertices = facePoint.face.vertices();
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      const auto index = corner(keyVertices[k]);
++      if (!index) return std::nullopt;
++      barycentric[*index] = facePoint.barycentric[k];
++    }
++  }
++  if (barycentric[0] + barycentric[1] + barycentric[2] != one) return std::nullopt;
++  return barycentric;
++}
++
++std::optional<Rational> edge_parameter(const authority::SourceEdgeTopologyKey &edge,
++                                       const Point &point) {
++  if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
++    if (*vertex == edge.first()) return Rational::from_integer(0);
++    if (*vertex == edge.second()) return Rational::from_integer(1);
++    return std::nullopt;
++  }
++  const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(&point);
++  if (edgePoint == nullptr || edgePoint->edge != edge) return std::nullopt;
++  return edgePoint->parameter;
++}
++
++// Twice the signed area of the triangle (a, b, c).
++Rational cross(const LocalPoint &a, const LocalPoint &b, const LocalPoint &c) {
++  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
++}
++
++// Closed segments ab and cd that share no end point touch or cross.
++bool segments_meet(const LocalPoint &a, const LocalPoint &b, const LocalPoint &c,
++                   const LocalPoint &d) {
++  const Rational zero = Rational::from_integer(0);
++  const auto sign = [&](const Rational &value) {
++    return value < zero ? -1 : value > zero ? 1 : 0;
++  };
++  const auto within = [](const LocalPoint &p, const LocalPoint &q, const LocalPoint &r) {
++    return std::min(p.x, q.x) <= r.x && r.x <= std::max(p.x, q.x) &&
++           std::min(p.y, q.y) <= r.y && r.y <= std::max(p.y, q.y);
++  };
++  const int s1 = sign(cross(a, b, c));
++  const int s2 = sign(cross(a, b, d));
++  const int s3 = sign(cross(c, d, a));
++  const int s4 = sign(cross(c, d, b));
++  if (s1 != 0 && s2 != 0 && s3 != 0 && s4 != 0) return s1 != s2 && s3 != s4;
++  return (s1 == 0 && within(a, b, c)) || (s2 == 0 && within(a, b, d)) ||
++         (s3 == 0 && within(c, d, a)) || (s4 == 0 && within(c, d, b));
++}
++
++struct FaceFragment {
++  std::vector<std::size_t> ring;
++  std::set<std::pair<authority::NetworkArcId, authority::Orientation>> pieceDarts;
++};
++
++// The bounded faces of the planar graph of one source face, or a refusal.
++std::variant<std::vector<FaceFragment>, Reason> face_fragments(
++    const SourceFaceRecord &face, const std::vector<FacePiece> &pieces,
++    const std::map<authority::SourceEdgeTopologyKey, std::set<Point>> &edgePoints,
++    std::vector<LocalPoint> &points) {
++  const Rational zero = Rational::from_integer(0);
++  std::map<Point, std::size_t> pointIndex;
++  const auto add_point = [&](const Point &point) -> std::optional<std::size_t> {
++    const auto existing = pointIndex.find(point);
++    if (existing != pointIndex.end()) return existing->second;
++    const auto barycentric = oriented_barycentric(face, point);
++    if (!barycentric) return std::nullopt;
++    pointIndex.emplace(point, points.size());
++    points.push_back(LocalPoint{point, *barycentric, (*barycentric)[1], (*barycentric)[2]});
++    return points.size() - 1U;
++  };
++  for (const auto vertex : face.vertices) {
++    if (!add_point(Point{vertex})) return Reason::PiecePointNotOnCarrier;
++  }
++
++  std::vector<LocalEdge> edges;
++  std::set<std::pair<std::size_t, std::size_t>> edgeSet;
++  const auto add_edge = [&](const std::size_t first, const std::size_t second,
++                            std::optional<authority::NetworkArcId> arc) {
++    if (first == second) return false;
++    const auto key = std::minmax(first, second);
++    if (!edgeSet.insert({key.first, key.second}).second) return false;
++    edges.push_back(LocalEdge{first, second, arc});
++    return true;
++  };
++  for (const auto &piece : pieces) {
++    const auto first = add_point(piece.first);
++    const auto second = add_point(piece.second);
++    if (!first || !second) return Reason::PiecePointNotOnCarrier;
++    if (!add_edge(*first, *second, piece.arc)) return Reason::FaceGraphNotPlanar;
++  }
++  for (const auto &edge : face.edges) {
++    std::vector<std::pair<Rational, std::size_t>> ordered;
++    std::set<Point> onEdge{Point{edge.first()}, Point{edge.second()}};
++    if (const auto found = edgePoints.find(edge); found != edgePoints.end()) {
++      onEdge.insert(found->second.begin(), found->second.end());
++    }
++    for (const auto &point : onEdge) {
++      const auto parameter = edge_parameter(edge, point);
++      const auto index = add_point(point);
++      if (!parameter || !index) return Reason::PiecePointNotOnCarrier;
++      ordered.push_back({*parameter, *index});
++    }
++    std::sort(ordered.begin(), ordered.end());
++    for (std::size_t k = 1U; k < ordered.size(); ++k) {
++      if (!(ordered[k - 1U].first < ordered[k].first) ||
++          !add_edge(ordered[k - 1U].second, ordered[k].second, std::nullopt)) {
++        return Reason::FaceGraphNotPlanar;
++      }
++    }
++  }
++
++  for (std::size_t i = 0U; i < edges.size(); ++i) {
++    for (std::size_t j = i + 1U; j < edges.size(); ++j) {
++      const auto &a = edges[i];
++      const auto &b = edges[j];
++      if (a.first == b.first || a.first == b.second || a.second == b.first ||
++          a.second == b.second) {
++        continue;
++      }
++      if (segments_meet(points[a.first], points[a.second], points[b.first],
++                        points[b.second])) {
++        return Reason::FaceGraphNotPlanar;
++      }
++    }
++  }
++
++  // Darts 2e (first -> second) and 2e + 1 (second -> first), each point's
++  // outgoing darts in counter-clockwise angular order.
++  const std::size_t dartCount = 2U * edges.size();
++  const auto from = [&](const std::size_t dart) {
++    return (dart & 1U) == 0U ? edges[dart / 2U].first : edges[dart / 2U].second;
++  };
++  const auto to = [&](const std::size_t dart) {
++    return (dart & 1U) == 0U ? edges[dart / 2U].second : edges[dart / 2U].first;
++  };
++  const auto upper = [&](const Rational &dx, const Rational &dy) {
++    return dy > zero || (dy == zero && dx > zero);
++  };
++  std::vector<std::vector<std::size_t>> outgoing(points.size());
++  for (std::size_t dart = 0U; dart < dartCount; ++dart) outgoing[from(dart)].push_back(dart);
++  for (std::size_t vertex = 0U; vertex < points.size(); ++vertex) {
++    auto &rotation = outgoing[vertex];
++    if (rotation.empty()) return Reason::FaceGraphDisconnected;
++    const auto direction = [&](const std::size_t dart) {
++      return std::pair<Rational, Rational>{points[to(dart)].x - points[vertex].x,
++                                           points[to(dart)].y - points[vertex].y};
++    };
++    for (std::size_t i = 0U; i < rotation.size(); ++i) {
++      for (std::size_t j = i + 1U; j < rotation.size(); ++j) {
++        const auto [ax, ay] = direction(rotation[i]);
++        const auto [bx, by] = direction(rotation[j]);
++        if (upper(ax, ay) == upper(bx, by) && ax * by - ay * bx == zero) {
++          return Reason::FaceGraphNotPlanar;
++        }
++      }
++    }
++    std::sort(rotation.begin(), rotation.end(), [&](const std::size_t lhs, const std::size_t rhs) {
++      const auto [lx, ly] = direction(lhs);
++      const auto [rx, ry] = direction(rhs);
++      if (upper(lx, ly) != upper(rx, ry)) return upper(lx, ly);
++      return lx * ry - ly * rx > zero;
++    });
++  }
++  // The next dart of a face keeps the face on its left.
++  std::vector<std::size_t> successor(dartCount, dartCount);
++  for (std::size_t dart = 0U; dart < dartCount; ++dart) {
++    const auto &rotation = outgoing[to(dart)];
++    const auto found = std::find(rotation.begin(), rotation.end(), dart ^ 1U);
++    const auto offset = static_cast<std::size_t>(std::distance(rotation.begin(), found));
++    successor[dart] = rotation[offset == 0U ? rotation.size() - 1U : offset - 1U];
++  }
++
++  std::vector<FaceFragment> fragments;
++  std::vector<bool> visited(dartCount, false);
++  std::size_t unbounded = 0U;
++  for (std::size_t start = 0U; start < dartCount; ++start) {
++    if (visited[start]) continue;
++    FaceFragment fragment;
++    Rational area2 = zero;
++    std::size_t dart = start;
++    do {
++      visited[dart] = true;
++      fragment.ring.push_back(from(dart));
++      const auto &a = points[from(dart)];
++      const auto &b = points[to(dart)];
++      area2 = area2 + a.x * b.y - a.y * b.x;
++      if (const auto &arc = edges[dart / 2U].arc) {
++        fragment.pieceDarts.insert({*arc, (dart & 1U) == 0U
++                                              ? authority::Orientation::Forward
++                                              : authority::Orientation::Reverse});
++      }
++      dart = successor[dart];
++    } while (dart != start);
++    if (area2 < zero) {
++      ++unbounded;
++      continue;
++    }
++    std::set<std::size_t> distinct(fragment.ring.begin(), fragment.ring.end());
++    if (distinct.size() != fragment.ring.size()) return Reason::FragmentNotSimple;
++    fragments.push_back(std::move(fragment));
++  }
++  if (unbounded != 1U) return Reason::FaceGraphDisconnected;
++  return fragments;
++}
++
++} // namespace
++
++const char *region_fill_fragments_failure_reason_name(
++    const RegionFillFragmentsFailureReason reason) noexcept {
++  switch (reason) {
++  case Reason::SourceIndexUnavailable:
++    return "source-index-unavailable";
++  case Reason::PiecePointNotOnCarrier:
++    return "piece-point-not-on-carrier";
++  case Reason::FaceGraphNotPlanar:
++    return "face-graph-not-planar";
++  case Reason::FaceGraphDisconnected:
++    return "face-graph-disconnected";
++  case Reason::FragmentNotSimple:
++    return "fragment-not-simple";
++  case Reason::FragmentRegionAmbiguous:
++    return "fragment-region-ambiguous";
++  case Reason::FragmentNotListedByRegion:
++    return "fragment-not-listed-by-region";
++  case Reason::RegionFaceWithoutFragment:
++    return "region-face-without-fragment";
++  }
++  return "unknown";
++}
++
++RegionFillFragmentsResult build_region_fill_fragments(
++    const Eigen::MatrixXi &sourceFaces, const std::size_t sourceVertexCount,
++    const SourceTopologyRegions &sourceAuthority,
++    const GlobalTopologyPlan &topology) {
++  const auto index = embedded_graph_topology_detail::build_source_index(
++      sourceFaces, sourceVertexCount, sourceAuthority);
++  if (!index) return failure(Reason::SourceIndexUnavailable);
++
++  // Every point where an arc meets a source edge, and every face piece.
++  std::map<authority::SourceEdgeTopologyKey, std::set<Point>> edgePoints;
++  std::map<authority::SourceFaceTopologyKey, std::vector<FacePiece>> facePieces;
++  for (const GlobalTopologyArc &arc : topology.arcs()) {
++    for (const auto &piece : arc.sourcePath) {
++      for (const Point *end : {&piece.first, &piece.second}) {
++        if (const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(end)) {
++          edgePoints[edgePoint->edge].insert(*end);
++        }
++      }
++      if (const auto *face =
++              std::get_if<authority::SourceFaceInteriorSupport>(&piece.carrier)) {
++        if (index->faces.count(face->face) == 0U) {
++          return failure(Reason::PiecePointNotOnCarrier, face->face);
++        }
++        facePieces[face->face].push_back(FacePiece{piece.first, piece.second, arc.id});
++      } else if (const auto *edge =
++                     std::get_if<authority::SourceEdgeSupport>(&piece.carrier)) {
++        if (!edge_parameter(edge->edge, piece.first) ||
++            !edge_parameter(edge->edge, piece.second)) {
++          return failure(Reason::PiecePointNotOnCarrier);
++        }
++      } else {
++        return failure(Reason::PiecePointNotOnCarrier);
++      }
++    }
++  }
++
++  const auto &regions = topology.regions();
++  std::map<std::pair<authority::NetworkArcId, authority::Orientation>, std::size_t>
++      regionByDart;
++  std::map<authority::SourceFaceTopologyKey, std::vector<std::size_t>> listedBy;
++  for (std::size_t r = 0U; r < regions.size(); ++r) {
++    for (const auto &oriented : regions[r].boundary) {
++      if (!regionByDart.emplace(std::pair{oriented.arc, oriented.orientation}, r).second) {
++        return failure(Reason::FragmentRegionAmbiguous, std::nullopt, regions[r].id);
++      }
++    }
++    for (const auto &face : regions[r].sourceFaces) listedBy[face].push_back(r);
++  }
++
++  std::vector<RegionFillDomain> domains;
++  domains.reserve(regions.size());
++  for (const auto &region : regions) domains.push_back(RegionFillDomain{region.id, {}});
++  const std::vector<FacePiece> noPieces;
++  for (const auto &[faceKey, face] : index->faces) {
++    const auto pieces = facePieces.find(faceKey);
++    std::vector<LocalPoint> points;
++    auto built = face_fragments(face, pieces != facePieces.end() ? pieces->second : noPieces,
++                                edgePoints, points);
++    if (const auto *reason = std::get_if<Reason>(&built)) return failure(*reason, faceKey);
++    for (const FaceFragment &fragment : std::get<std::vector<FaceFragment>>(built)) {
++      std::set<std::size_t> owners;
++      for (const auto &dart : fragment.pieceDarts) {
++        const auto found = regionByDart.find(dart);
++        if (found == regionByDart.end()) {
++          return failure(Reason::FragmentRegionAmbiguous, faceKey);
++        }
++        owners.insert(found->second);
++      }
++      if (owners.empty()) {
++        const auto listed = listedBy.find(faceKey);
++        if (listed == listedBy.end() || listed->second.size() != 1U) {
++          return failure(Reason::FragmentRegionAmbiguous, faceKey);
++        }
++        owners.insert(listed->second.front());
++      }
++      if (owners.size() != 1U) return failure(Reason::FragmentRegionAmbiguous, faceKey);
++      const std::size_t owner = *owners.begin();
++      const auto &listed = regions[owner].sourceFaces;
++      if (std::find(listed.begin(), listed.end(), faceKey) == listed.end()) {
++        return failure(Reason::FragmentNotListedByRegion, faceKey, regions[owner].id);
++      }
++      RegionFillFragment published{faceKey, face.vertices, {}};
++      published.ring.reserve(fragment.ring.size());
++      for (const std::size_t vertex : fragment.ring) {
++        published.ring.push_back(
++            RegionFillVertex{points[vertex].key, points[vertex].barycentric});
++      }
++      domains[owner].fragments.push_back(std::move(published));
++    }
++  }
++  for (std::size_t r = 0U; r < regions.size(); ++r) {
++    for (const auto &faceKey : regions[r].sourceFaces) {
++      const auto &fragments = domains[r].fragments;
++      if (std::none_of(fragments.begin(), fragments.end(),
++                       [&](const RegionFillFragment &fragment) {
++                         return fragment.face == faceKey;
++                       })) {
++        return failure(Reason::RegionFaceWithoutFragment, faceKey, regions[r].id);
++      }
++    }
++  }
++  return domains;
++}
++
++} // namespace directional::geometry
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index d4c37fd7a..4e9a319db 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -1,4 +1,5 @@
+ #include <directional/core/TriMesh.h>
++#include <directional/geometry/RegionFillFragments.h>
+ #include <directional/io/ReadOBJ.h>
+ #include <directional/pipeline/RemeshPipeline.h>
+ #include <directional/visualization/SurfaceCellTracingDisplay.h>
+@@ -17,8 +18,10 @@
+ #include <numbers>
+ #include <optional>
+ #include <set>
++#include <sstream>
+ #include <stdexcept>
+ #include <string>
++#include <tuple>
+ #include <utility>
+ #include <variant>
+ #include <vector>
+@@ -1101,3 +1104,382 @@ TEST(BreakpointSourcePoint, RejectsAnOrdinalOutsideTheSpanAndAnUnknownSpan) {
+   EXPECT_EQ(std::optional{BreakpointSourcePointFailureReason::SupportPieceUnreadable},
+             failure_of_point(breakpoint_source_point(entry.supportPieces, beyond)));
+ }
++
++namespace {
++
++using directional::geometry::RegionFillDomain;
++using directional::geometry::RegionFillFragmentsFailure;
++using directional::geometry::RegionFillFragmentsResult;
++using FaceCorners = std::array<int, 3>;
++using DirectedFacePiece =
++    std::tuple<directional::authority::SourceFaceTopologyKey, ExactSourcePoint,
++               ExactSourcePoint>;
++
++RegionFillFragmentsResult build_fill_fragments(const FixtureRun &run) {
++  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
++  if (!snapshots.sourceTopologyRegions || !snapshots.globalTopologyPlan) {
++    // Missing pipeline products read as an unavailable source index.
++    return RegionFillFragmentsFailure{};
++  }
++  return directional::geometry::build_region_fill_fragments(
++      run.mesh.F, static_cast<std::size_t>(run.mesh.V.rows()),
++      *snapshots.sourceTopologyRegions, *snapshots.globalTopologyPlan);
++}
++
++const RegionFillFragmentsResult &sphere_fill_fragments() {
++  static const RegionFillFragmentsResult result =
++      build_fill_fragments(prescribed_sphere_run());
++  return result;
++}
++
++const RegionFillFragmentsResult &genus_fill_fragments() {
++  static const RegionFillFragmentsResult result = build_fill_fragments(genus_two_run());
++  return result;
++}
++
++std::string fill_failure_text(const RegionFillFragmentsResult &result) {
++  const auto *failure = std::get_if<RegionFillFragmentsFailure>(&result);
++  if (failure == nullptr) return "built";
++  std::string face = "-";
++  if (failure->sourceFace) {
++    const auto &vertices = failure->sourceFace->vertices();
++    face = std::to_string(vertices[0].index()) + "-" + std::to_string(vertices[1].index()) +
++           "-" + std::to_string(vertices[2].index());
++  }
++  return std::string(directional::geometry::region_fill_fragments_failure_reason_name(
++             failure->reason)) +
++         " face=" + face +
++         " region=" + (failure->region ? std::to_string(failure->region->index()) : "-");
++}
++
++FaceCorners sorted_corners(const std::array<int, 3> &corners) {
++  FaceCorners sorted = corners;
++  std::sort(sorted.begin(), sorted.end());
++  return sorted;
++}
++
++FaceCorners key_corners(const directional::authority::SourceFaceTopologyKey &face) {
++  const auto &vertices = face.vertices();
++  return sorted_corners({static_cast<int>(vertices[0].index()),
++                         static_cast<int>(vertices[1].index()),
++                         static_cast<int>(vertices[2].index())});
++}
++
++// Barycentric coordinates of `point` in the face whose source row lists
++// `corners`, computed here and not by the builder.
++std::optional<std::array<ExactRational, 3>> row_barycentric(
++    const std::array<int, 3> &corners, const ExactSourcePoint &point) {
++  const auto zero = ExactRational::from_integer(0);
++  const auto one = ExactRational::from_integer(1);
++  const auto at = [&](const std::size_t vertex) -> std::optional<std::size_t> {
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      if (static_cast<std::size_t>(corners[k]) == vertex) return k;
++    }
++    return std::nullopt;
++  };
++  std::array<ExactRational, 3> barycentric{zero, zero, zero};
++  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
++    const auto k = at(vertex->index());
++    if (!k) return std::nullopt;
++    barycentric[*k] = one;
++  } else if (const auto *edgePoint =
++                 std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
++    const auto first = at(edgePoint->edge.first().index());
++    const auto second = at(edgePoint->edge.second().index());
++    if (!first || !second) return std::nullopt;
++    barycentric[*first] = one - edgePoint->parameter;
++    barycentric[*second] = edgePoint->parameter;
++  } else {
++    const auto &facePoint = std::get<directional::authority::ExactSourceFacePoint>(point);
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      const auto row = at(facePoint.face.vertices()[k].index());
++      if (!row) return std::nullopt;
++      barycentric[*row] = facePoint.barycentric[k];
++    }
++  }
++  return barycentric;
++}
++
++ExactRational turn(const std::array<ExactRational, 3> &a,
++                   const std::array<ExactRational, 3> &b,
++                   const std::array<ExactRational, 3> &c) {
++  return (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
++}
++
++bool closed_segments_meet(const std::array<ExactRational, 3> &a,
++                          const std::array<ExactRational, 3> &b,
++                          const std::array<ExactRational, 3> &c,
++                          const std::array<ExactRational, 3> &d) {
++  const auto zero = ExactRational::from_integer(0);
++  const auto sign = [&](const ExactRational &value) {
++    return value < zero ? -1 : value > zero ? 1 : 0;
++  };
++  const auto within = [](const auto &p, const auto &q, const auto &r) {
++    return std::min(p[1], q[1]) <= r[1] && r[1] <= std::max(p[1], q[1]) &&
++           std::min(p[2], q[2]) <= r[2] && r[2] <= std::max(p[2], q[2]);
++  };
++  const int s1 = sign(turn(a, b, c)), s2 = sign(turn(a, b, d));
++  const int s3 = sign(turn(c, d, a)), s4 = sign(turn(c, d, b));
++  if (s1 != 0 && s2 != 0 && s3 != 0 && s4 != 0) return s1 != s2 && s3 != s4;
++  return (s1 == 0 && within(a, b, c)) || (s2 == 0 && within(a, b, d)) ||
++         (s3 == 0 && within(c, d, a)) || (s4 == 0 && within(c, d, b));
++}
++
++// The independent coverage oracle: per source face, the fragments of all
++// regions have rings that are closed, counter-clockwise and simple in the
++// face's source orientation, and their signed areas add up to the face's.
++void expect_fragments_tile_every_face(const FixtureRun &run,
++                                      const std::vector<RegionFillDomain> &domains) {
++  const auto zero = ExactRational::from_integer(0);
++  std::map<FaceCorners, std::array<int, 3>> rowByCorners;
++  for (Eigen::Index row = 0; row < run.mesh.F.rows(); ++row) {
++    const std::array<int, 3> corners{run.mesh.F(row, 0), run.mesh.F(row, 1),
++                                     run.mesh.F(row, 2)};
++    ASSERT_TRUE(rowByCorners.emplace(sorted_corners(corners), corners).second);
++  }
++  std::map<FaceCorners, ExactRational> twiceArea;
++  for (const auto &[key, corners] : rowByCorners) {
++    (void)corners;
++    twiceArea.emplace(key, zero);
++  }
++  for (const auto &domain : domains) {
++    for (const auto &fragment : domain.fragments) {
++      const auto key = key_corners(fragment.face);
++      const auto row = rowByCorners.find(key);
++      ASSERT_NE(rowByCorners.end(), row) << "region=" << domain.region.index();
++      SCOPED_TRACE(::testing::Message()
++                   << "region=" << domain.region.index() << " face=" << key[0] << ','
++                   << key[1] << ',' << key[2]);
++      const auto &ring = fragment.ring;
++      ASSERT_GE(ring.size(), 3U);
++      std::vector<std::array<ExactRational, 3>> coordinates;
++      for (const auto &vertex : ring) {
++        const auto barycentric = row_barycentric(row->second, vertex.point);
++        ASSERT_TRUE(barycentric.has_value());
++        EXPECT_TRUE(*barycentric == vertex.barycentric);
++        coordinates.push_back(*barycentric);
++      }
++      ExactRational area = zero;
++      for (std::size_t k = 0U; k < coordinates.size(); ++k) {
++        const auto &a = coordinates[k];
++        const auto &b = coordinates[(k + 1U) % coordinates.size()];
++        area = area + a[1] * b[2] - a[2] * b[1];
++      }
++      EXPECT_TRUE(area > zero) << "ring is not counter-clockwise";
++      std::set<ExactSourcePoint> distinct;
++      for (const auto &vertex : ring) distinct.insert(vertex.point);
++      EXPECT_EQ(ring.size(), distinct.size()) << "ring repeats a point";
++      const std::size_t n = coordinates.size();
++      for (std::size_t i = 0U; i < n; ++i) {
++        for (std::size_t j = i + 2U; j < n; ++j) {
++          if (i == 0U && j + 1U == n) continue;
++          EXPECT_FALSE(closed_segments_meet(coordinates[i], coordinates[(i + 1U) % n],
++                                            coordinates[j], coordinates[(j + 1U) % n]))
++              << "ring edges " << i << " and " << j << " meet";
++        }
++      }
++      twiceArea[key] = twiceArea[key] + area;
++    }
++  }
++  const auto one = ExactRational::from_integer(1);
++  for (const auto &[key, area] : twiceArea) {
++    EXPECT_TRUE(area == one) << "face " << key[0] << ',' << key[1] << ',' << key[2]
++                             << " is not covered exactly once";
++  }
++}
++
++std::set<DirectedFacePiece> face_pieces_of(
++    const directional::geometry::GlobalTopologyArc &arc,
++    const directional::authority::Orientation orientation) {
++  std::set<DirectedFacePiece> pieces;
++  for (const auto &piece :
++       directional::authority::exact_source_path_for_orientation(arc.sourcePath, orientation)) {
++    if (const auto *face =
++            std::get_if<directional::authority::SourceFaceInteriorSupport>(&piece.carrier)) {
++      pieces.insert({face->face, piece.first, piece.second});
++    }
++  }
++  return pieces;
++}
++
++// Each region's fragments cover exactly the faces it lists, and the arc
++// pieces their rings run along are exactly the face pieces of the region's
++// walk, in the walk's direction. Edge pieces (slides, rails, cuts) lie on face
++// edges and are not separated from the face edge intervals, so this compares
++// face pieces only.
++void expect_fragments_follow_region_walks(
++    const directional::geometry::GlobalTopologyPlan &plan,
++    const std::vector<RegionFillDomain> &domains) {
++  ASSERT_EQ(plan.regions().size(), domains.size());
++  std::set<DirectedFacePiece> anyPiece;
++  for (const auto &arc : plan.arcs()) {
++    for (const auto orientation : {directional::authority::Orientation::Forward,
++                                   directional::authority::Orientation::Reverse}) {
++      const auto pieces = face_pieces_of(arc, orientation);
++      anyPiece.insert(pieces.begin(), pieces.end());
++    }
++  }
++  for (std::size_t r = 0U; r < domains.size(); ++r) {
++    const auto &region = plan.regions()[r];
++    const auto &domain = domains[r];
++    SCOPED_TRACE(::testing::Message() << "region=" << region.id.index());
++    EXPECT_EQ(region.id, domain.region);
++    EXPECT_FALSE(domain.fragments.empty());
++    std::set<directional::authority::SourceFaceTopologyKey> faces;
++    std::set<DirectedFacePiece> ringPieces;
++    for (const auto &fragment : domain.fragments) {
++      faces.insert(fragment.face);
++      for (std::size_t k = 0U; k < fragment.ring.size(); ++k) {
++        DirectedFacePiece edge{fragment.face, fragment.ring[k].point,
++                               fragment.ring[(k + 1U) % fragment.ring.size()].point};
++        if (anyPiece.count(edge) != 0U) ringPieces.insert(std::move(edge));
++      }
++    }
++    EXPECT_TRUE(faces == std::set<directional::authority::SourceFaceTopologyKey>(
++                             region.sourceFaces.begin(), region.sourceFaces.end()))
++        << "fragment faces=" << faces.size() << " listed=" << region.sourceFaces.size();
++    std::set<DirectedFacePiece> walkPieces;
++    for (const auto &oriented : region.boundary) {
++      const auto *arc = plan.find_arc(oriented.arc);
++      ASSERT_NE(nullptr, arc);
++      const auto pieces = face_pieces_of(*arc, oriented.orientation);
++      walkPieces.insert(pieces.begin(), pieces.end());
++    }
++    EXPECT_TRUE(ringPieces == walkPieces)
++        << "ring pieces=" << ringPieces.size() << " walk pieces=" << walkPieces.size();
++  }
++}
++
++std::optional<ExactRational> parameter_on(
++    const directional::authority::SourceEdgeTopologyKey &edge, const ExactSourcePoint &point) {
++  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
++    if (*vertex == edge.first()) return ExactRational::from_integer(0);
++    if (*vertex == edge.second()) return ExactRational::from_integer(1);
++    return std::nullopt;
++  }
++  const auto *edgePoint = std::get_if<directional::authority::ExactSourceEdgePoint>(&point);
++  if (edgePoint == nullptr || edgePoint->edge != edge) return std::nullopt;
++  return edgePoint->parameter;
++}
++
++void print_fill_fragment_receipt(const char *label, const FixtureRun &run,
++                                 const RegionFillFragmentsResult &result) {
++  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&result);
++  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
++  if (domains == nullptr || !snapshots.globalTopologyPlan) {
++    std::cout << label << "RegionFillFragments built=0 failure=" << fill_failure_text(result)
++              << '\n';
++    return;
++  }
++  const auto &plan = *snapshots.globalTopologyPlan;
++  const auto zero = ExactRational::from_integer(0);
++  // Trace pieces along a source edge: (edge, low, high).
++  std::vector<std::tuple<directional::authority::SourceEdgeTopologyKey, ExactRational,
++                         ExactRational>>
++      slides;
++  std::map<std::size_t, ExactSourcePoint> nodePoints;
++  for (const auto &arc : plan.arcs()) {
++    if (arc.sourcePath.empty()) continue;
++    nodePoints.emplace(arc.firstNode.index(), arc.sourcePath.front().first);
++    nodePoints.emplace(arc.secondNode.index(), arc.sourcePath.back().second);
++    if (arc.kind != directional::geometry::GlobalTopologyArcKind::Trace) continue;
++    for (const auto &piece : arc.sourcePath) {
++      const auto *edge = std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier);
++      if (edge == nullptr) continue;
++      const auto first = parameter_on(edge->edge, piece.first);
++      const auto second = parameter_on(edge->edge, piece.second);
++      if (!first || !second) continue;
++      slides.emplace_back(edge->edge, std::min(*first, *second), std::max(*first, *second));
++    }
++  }
++  std::size_t fragments = 0U, zeroArea = 0U, collinear = 0U, slideTouching = 0U;
++  std::ostringstream perRegion;
++  for (const auto &domain : *domains) {
++    perRegion << (perRegion.tellp() > 0 ? "," : "") << domain.fragments.size();
++    for (const auto &fragment : domain.fragments) {
++      ++fragments;
++      const auto &ring = fragment.ring;
++      ExactRational area = zero;
++      bool allCollinear = ring.size() >= 2U;
++      bool touchesSlide = false;
++      for (std::size_t k = 0U; k < ring.size(); ++k) {
++        const auto &a = ring[k];
++        const auto &b = ring[(k + 1U) % ring.size()];
++        area = area + a.barycentric[1] * b.barycentric[2] -
++               a.barycentric[2] * b.barycentric[1];
++        if (ring.size() >= 2U &&
++            turn(ring[0].barycentric, ring[1].barycentric, ring[k].barycentric) != zero) {
++          allCollinear = false;
++        }
++        for (const auto &[edge, low, high] : slides) {
++          const auto p = parameter_on(edge, a.point);
++          const auto q = parameter_on(edge, b.point);
++          if (p && q && low <= std::min(*p, *q) && std::max(*p, *q) <= high) {
++            touchesSlide = true;
++          }
++        }
++      }
++      zeroArea += area == zero ? 1U : 0U;
++      collinear += allCollinear ? 1U : 0U;
++      slideTouching += touchesSlide ? 1U : 0U;
++    }
++  }
++  std::size_t faceInteriorNodes = 0U;
++  for (const auto &[node, point] : nodePoints) {
++    (void)node;
++    faceInteriorNodes +=
++        std::holds_alternative<directional::authority::ExactSourceFacePoint>(point) ? 1U : 0U;
++  }
++  std::cout << label << "RegionFillFragments built=1 regions=" << domains->size()
++            << " fragments=" << fragments << " perRegion=" << perRegion.str()
++            << " zeroArea=" << zeroArea << " collinear=" << collinear
++            << " slideTouching=" << slideTouching
++            << " faceInteriorWalkNodes=" << faceInteriorNodes << '\n';
++}
++
++} // namespace
++
++TEST(RegionFillFragments, BuildsTheFragmentsOfEveryRegionOnTheSphereAndGenusPlans) {
++  for (const auto *result : {&sphere_fill_fragments(), &genus_fill_fragments()}) {
++    const auto *domains = std::get_if<std::vector<RegionFillDomain>>(result);
++    EXPECT_NE(nullptr, domains) << fill_failure_text(*result);
++  }
++  const auto &sphere = prescribed_sphere_run();
++  EXPECT_EQ(98, sphere.mesh.V.rows());
++  EXPECT_EQ(192, sphere.mesh.F.rows());
++}
++
++TEST(RegionFillFragments, FragmentsTileEverySourceFaceExactlyOnce) {
++  const std::array<std::pair<const FixtureRun *, const RegionFillFragmentsResult *>, 2>
++      fixtures{{{&prescribed_sphere_run(), &sphere_fill_fragments()},
++                {&genus_two_run(), &genus_fill_fragments()}}};
++  for (const auto &[run, result] : fixtures) {
++    const auto *domains = std::get_if<std::vector<RegionFillDomain>>(result);
++    ASSERT_NE(nullptr, domains) << fill_failure_text(*result);
++    expect_fragments_tile_every_face(*run, *domains);
++  }
++}
++
++TEST(RegionFillFragments, FragmentsCoverEachRegionsFacesAndFollowItsWalk) {
++  const std::array<std::pair<const FixtureRun *, const RegionFillFragmentsResult *>, 2>
++      fixtures{{{&prescribed_sphere_run(), &sphere_fill_fragments()},
++                {&genus_two_run(), &genus_fill_fragments()}}};
++  for (const auto &[run, result] : fixtures) {
++    const auto *domains = std::get_if<std::vector<RegionFillDomain>>(result);
++    ASSERT_NE(nullptr, domains) << fill_failure_text(*result);
++    const auto &plan = run->result.surfaceCellContext.productSnapshots.globalTopologyPlan;
++    ASSERT_TRUE(plan.has_value());
++    expect_fragments_follow_region_walks(*plan, *domains);
++  }
++}
++
++// Printed, not asserted: degenerate fragments are measurements.
++TEST(RegionFillFragments, FragmentReceiptIsPublished) {
++  print_fill_fragment_receipt("Sphere", prescribed_sphere_run(), sphere_fill_fragments());
++  print_fill_fragment_receipt("Genus", genus_two_run(), genus_fill_fragments());
++}
++
++TEST(RegionFillFragments, RepeatedBuildsGiveEqualFragments) {
++  EXPECT_TRUE(build_fill_fragments(prescribed_sphere_run()) == sphere_fill_fragments());
++  EXPECT_TRUE(build_fill_fragments(genus_two_run()) == genus_fill_fragments());
++}

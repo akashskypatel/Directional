@@ -10,6 +10,10 @@
 
 [Record](.agents/Directional/Architecture_M6_CP3_CB222_P13_Four_Sided_Disc_Planar_Embedding_Code_Build_Record_20261128.md). Exact diff `3752b0b9…100d` (+479/−21), candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, compile run `46167842465`, ZIP `244683d7e161bf83275dc5d26be37c85ae14b953725a8c743e11d3c19e0cfd07`, 28/28 package checks, eight GNU Multiple Precision (GMP/GMPXX) targets, `runtimeExecution=false`. Closed-form exact unit-square embedding and independent verifier compile; four frozen guard tests compile but did not execute. Frozen 1023-row manifest, 1019-row prefix unchanged and four new GUARD rows; membership 1104. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured; O53 and HH1/HH2 carried. No V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-197`.
 
+## 2026-11-28 — A4 disc fill-domain DEFN: CB-223, CB-224 and TB-EXEC-198 frozen
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Disc_Fill_Domain_20261128.md), [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB223_CB224_TB198_Region_Fill_Domain_Exact_Manifest.md). Freezes CB-223 (diff `9ab98904…2269`, +375/−0: A3-module breakpoint source point) and CB-224 (diff `f2fd0b31…43aa2`, +899/−0: exact region fill fragments and coverage oracle), both compile-only, not wired. TB-EXEC-198 gate: 1030-row manifest `af860db7…d4f2`. Runtime-free; nothing built.
+
 ## 2026-11-28 — TB-REV-197 adversarial review: consumer-shaped fill domain, breakpoint evaluator, realigned sequence
 
 [record](.agents/Directional/Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md). Upholds the 1023/1023 gate and ED1–ED5. Corrects the embedding DEFN: HH1 is not discharged by row 1020 (JJ1). The fill domain is shaped by its composition consumer (JJ2: no triangle with all vertices on one square side). The breakpoint evaluator moves to the A3 module (JJ3, CB-223). Arithmetic is route (A), exact per-region uniform solve under a budget (JJ4). A per-face exact coverage oracle guards fragments (JJ5). Next: the fill-domain DEFN. Runtime-free; documentation only.
