@@ -8487,3 +8487,115 @@ Begin this definition only after root STATUS confirms TB-REV-194 complete. No su
 
 Step 1 (D7 exact-input precondition) is withdrawn as a precondition of this definition (FF2); an independent D7 oracle is an optional test-oracle item off the critical path. Step 2's O52 STOP is superseded: slivers 2/4 are ordinary four-corner discs and a quality item under DESIGN §4.11 / Amendment 30 (FF3). Scope and predictions: the NEXT_TURN in the handoff.
 ````
+
+
+## TB196 folded prior operational reports
+
+Original files from snapshot `89cfde0246734fc50fc3d43a411b226a84197b20`; full historical text below, not live instructions.
+
+| Original file | Lines | Role and disposition | SHA-256 (original bytes) |
+|---|---:|---|---|
+| `Architecture_M6_CP3_CB220_P13_Region_Corner_Sides_Code_Build_Record_20261128.md` | 29 | Compile-only corner-side record; superseded by CB-221, TB195 comparator and TB-REV-195 remain retained. | `5de3e8b0cac94de07f2b276246b3d4600883ae8ecd44414691800fb500086f15` |
+| `Architecture_M6_CP3_TB195_Region_Corner_Sides_Execution_Report_20261128.md` | 59 | Execution PASS 1015/1015; comparator retained; independent corner review remains authoritative. | `29b0f612937df02f19ca9c8b1638489fe17b96092c82933fcc17d13e79076e87` |
+
+### tb196-folded-cb220
+
+Original `Architecture_M6_CP3_CB220_P13_Region_Corner_Sides_Code_Build_Record_20261128.md`:
+
+````markdown
+# CB-220 — Region corner sides (2026-11-28 UTC)
+
+## Situation
+
+`M6-CP3-CB-220-P13-REGION-CORNER-SIDES` passes the compile-only gate. Root `STATUS` governs formal closeout. The successor is `M6-CP3-TB-EXEC-195`. No production caller was added. No test or benchmark ran.
+
+## Background
+
+[Exact manifest](gates/Architecture_M6_CP3_CB220_TB195_Region_Corner_Sides_Exact_Manifest.md); [corners DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Corners_20261128.md), CR1–CR4. Frozen diff [exact diff](Architecture_M6_CP3_CB220_P13_Region_Corner_Sides_Exact.diff), SHA-256 `35a164a8b4490ae1e6ab29f480745d49f8bbd0f79db84c0334d94f87bb7141fa`, 22405 bytes, +434/−0. All three existing preimages, the absent new source preimage, and all four postimages match the manifest. Apply, reverse-apply and whitespace checks pass. Remote Git blob identities match all four local postimages. `build_region_corner_sides` derives per-region corners and corner-delimited side counts, or returns one of six typed failures. Row858 diagnostic receipt and two guard tests are compiled, not run.
+
+## Assessment
+
+| Evidence | Exact authority |
+|---|---|
+| Snapshot | Run `46131080596`, job `140936189498`, artifact `15257606310`, source `1922d81724c8a8a7e75fc97031cdaca800fd1f1b`, ZIP SHA-256 `6f01dbfe2c33610ab7209136793bfecf488c679907f539db2f798bcc0d504406`, 5911/5911 checks. |
+| Application | [Run 46131286374](https://github.com/akashskypatel/Directional/actions/runs/46131286374), job `140936874450`, event `1aefac1e531e8e05e683f821d05215ac8d279470`, result `15257955978` ZIP `78c794d687de64aafcaf77f9525e7672d7628fac40df52b036157f4543d062cb`, log `15257661372` ZIP `80e07457a0420b5c6881a3f0c9f6a6050901e37e411c9de158cc955417b6d519`. Full transport patch SHA-256 `59d5ef1033fa1a508a744bae2db36a1e0e8b7f93375aec56c61c72f55772350b`, apply and push exit 0. Owner-authorized Drive retirement confirmed. |
+| Source | `e55f01b9ac86e2dc0159771a45521cb6f35049be`. Exactly four paths; +434/−0. |
+| Compile request | Commit `763e2576950212f966556605686108b5d2baeab0`; request/mailbox `m6-cp3-cb220-compile`. |
+| Compile | [Run 46131427922](https://github.com/akashskypatel/Directional/actions/runs/46131427922), job `140937296936`, mailbox success, compile log `15258282782` ZIP `bc2e1595c35d5d4c3b714b187613995878baf5997b5b5c1415ec955fbe8a1380`. |
+| Candidate | Artifact `m6-cp3-cb220-result-46131427922`, ID `15257943465`, 46729671 bytes, expiry `2026-12-05T09:48:32Z`; ZIP SHA-256 `eb7e5ea11cb129c9d0ff33931967cf9bcf7227a831ff9af59014f44f9faa4f71`; SHA256SUMS 28/28, root manifest `eac14312b4efc6686fffc5b90bd888a55237e723d3a7f0a160af7a6496888bf5`, source archive `d268be90335fd0cc30fa32d99950b835405da7a55c09dec9ab395443acfa2e6c`; all four postimages match. |
+| Cleanup | Run `46131439515`, receipt `15258016877`, ZIP SHA-256 `01fed2138885f9c69805acda2c3015ac33d544ba5cd25d83192db2295d04dafe`, commit `b59ecef20b12bd041924e5bd6c27b173c9ac11af`; exact snapshot marker and cleanup manifest removed. |
+
+Two static libraries, six executable files, eight targets; build and preflight exit 0; clean source status; GMP and GMPXX linkage verified; `exactArithmeticBackend=GMP`, `runtimeExecution=false`, `turnBoundary=Code+Build-only`. No local compile, test, benchmark, or unapproved source change. The candidate contains the frozen harness, full gate case manifest and deferred ledger. CP2 remains 491/491; TB-REV-194 remains the last accepted test gate (1013/1013). Stable 67/17/50, debt1/deferred81; pinned O51 accepted, O52/O50 open, B1 held, B2 unmeasured; V5 not rerun. No production or checkpoint promotion.
+
+Documentation audit: zero errors. The orientation size warning predates CB-220. The three protected-file warnings concern the handoff, orientation and roadmap updates that closeout requires and the user authorizes. No policy, design, selector, fixture, harness or workflow changed.
+
+## Recommendation
+
+Next `M6-CP3-TB-EXEC-195`, immutable candidate `15257943465`, exact source `e55f01b9ac86e2dc0159771a45521cb6f35049be`. Use the frozen 1015-row manifest and TB194 comparator. Verify the full gate, row858 insertion and CR2 predictions, and two guards; stop for review on any mismatch. Do not activate corners or adapt any rule during execution. Then TB-REV-195. No successor work in CB-220.
+````
+
+### tb196-folded-tb195
+
+Original `Architecture_M6_CP3_TB195_Region_Corner_Sides_Execution_Report_20261128.md`:
+
+````markdown
+# M6-CP3-TB-EXEC-195 — region corner sides (2026-11-28 UTC)
+
+## Situation
+
+The immutable CB-220 gate executed once: 1015/1015 PASS. All frozen prediction and preservation comparisons match. Independent acceptance belongs to M6-CP3-TB-REV-195. Root STATUS governs formal closeout. No rebuild, repair, retry, V5 or production activation.
+
+## Background — authority
+
+- [Exact manifest](gates/Architecture_M6_CP3_CB220_TB195_Region_Corner_Sides_Exact_Manifest.md); [CB-220](Architecture_M6_CP3_CB220_P13_Region_Corner_Sides_Code_Build_Record_20261128.md); [corners DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Corners_20261128.md), CR1–CR4.
+- Candidate 15257943465, source and executor `e55f01b9ac86e2dc0159771a45521cb6f35049be`, ZIP SHA-256 `eb7e5ea11cb129c9d0ff33931967cf9bcf7227a831ff9af59014f44f9faa4f71`, root manifest `eac14312b4efc6686fffc5b90bd888a55237e723d3a7f0a160af7a6496888bf5`, source archive `d268be90335fd0cc30fa32d99950b835405da7a55c09dec9ab395443acfa2e6c`. Entry: 28/28 checks, six executable modes, clean source status, GMP/GMPXX linkage, eight targets, compile-only boundary, four exact CB-220 postimages.
+- Harness `tools/m6_cp3_targeted_artifact_harness.sh`, SHA-256 `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`. Gate [1015-row manifest](gates/Architecture_M6_CP3_CB220_TB195_Region_Corner_Sides_Full_Gate_Case_Manifest.tsv) SHA-256 `34a4e86406f043739c56eec6bc104615bee05fc08960be2dc6ae4a303b43b821`; first 1013 rows including header byte-equal to TB193 manifest. [Deferred ledger](gates/Architecture_M6_CP3_RP01_Off_Gate_Deferred_Ledger_v5.tsv), SHA-256 `fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce`, 81 rows.
+- Dispatcher commit `41581462791831e89cb09f7b4ba706d06978db27`, request SHA-256 `a438c384a7ed257db9482114efa913eb05341f3738c64b3085b5f213ef31fac8`, request and mailbox key `m6-cp3-tb195-exec`. [Run 46134852307](https://github.com/akashskypatel/Directional/actions/runs/46134852307), attempt 1; validation jobs 140947741217/140947741484, parse 140947810780, runtime 140947858972, mailbox 140952034438 all success. Compile, noop and drive_apply skipped. Mailbox event and source match; publication 2026-11-28T10:40:07Z. No repeat dispatch.
+
+## Assessment — immutable execution evidence
+
+| Artifact | ID | ZIP SHA-256 |
+|---|---|---|
+| TB195 result | 15259492817 | `f2fb104ac182cc24f1f8d6f68116eeb0fcb6d0e95f166c73d6a322aadd8f2a4b` |
+| Harness log (mailbox inventory) | 15259507684 | `39941302e3444608e91326522741cc8c5f70d4b7fc99bc29e2bd0601555a4507` |
+| Wrapper log (mailbox inventory) | 15259253210 | `73f91e9479ccb5683d5ae52e2712740871541d7e959d2fdb6a3f4c0c75186d11` |
+| TB194 comparator | 15255025606 | `5fedd54ddf3416bf1cdb475a8e53206ab6382fcd75e9ea8b4a3bfebb4f8d99b4` |
+
+Result size 1863187 B, expiry 2026-12-12T10:39:40Z. Result and comparator archive hashes verified; respectively 2038/2038 and 2034/2034 exact manifest checks with no extra/uncovered files. Result root SHA256SUMS `45fa4de71b0c490422719e1a1a34d08ccb2e93d681dee1cb89cf122358ca3252`; ledger `5d42906a689d17cb933207f475889049eee99efe888b2a78558420865cc15c88`, membership `8a947eac40059c52f100e1aa180c9eec4864d0b4e17a5024cfd92028ff76c512`, boundary `e9416c052c8f4d3a8419126fd10eb0a6fc3f17a86ca1dd356238f2329937e41d`.
+
+- Ordered manifest/ledger identity, one RUN/OK/PASSED per exact filter, raw hashes, binary and resource filter/exit receipts verified. 1005 GUARD + 10 POSITIVE = 1015 PASS. Membership exact 1015 GATED + 81 DEFERRED = 1096. No duplicate, unexpected or missing membership.
+- Planned/executed/passed 1015; every failure counter zero, postflight true, exit 0; configure, compile, relink, benchmark false. Candidate and source exact. All inherited non-hash ledger fields equal TB194.
+- Rows 1–1013 except 858: 785 byte-identical, 226 N1 (GoogleTest elapsed times), 0 additional N2 (CRLF), 1 N3 (counted complete fragment projection record reordering, ordered remainder unchanged). All 1012 required comparisons equal, no unexpected difference.
+- Row858 TB194 raw SHA-256 `cff825fdb84885fb9c54389b389dde882060247bab99be351199989af3707c63`; TB195 `cdab60c113fdfa7ef6521b950b414c213f6d4285b8bc88268dc528a4cb646568`. Exact first 448 lines through GenusSingularityArrivals, exactly ten new lines, remaining suffix N1/N2 equal. All CR2 counts and corner gaps match. Each sphere region has four distinct corners with gap 1 and sum of (2 − gap) = 4.
+- Guard 1014 PrescribedSphereRegionsTurnAtFourQuarterTurnCorners PASS, raw SHA-256 `b654a03094d9047ff9c7e92402a481a7e1a79a9fd23e2bfac1ccafcc2097da30`; 1015 ReversedPrescribedSphereWalkIsRejectedByItsTurning PASS, `100f0c31fc42802793a807d76e007914ac14dcf24b650ec3b1b7031736276f75`. No new stable regression.
+- Sum of per-process wall receipts 1002.51 s (TB194 990.07 s); peak RSS 91336 KiB (TB194 91236 KiB), both row899. Not a controlled performance comparison; two extra tests, no V5.
+
+### Exact new row858 receipts
+
+```text
+SphereRegionCornerSides built=1 regions=8 corners=32 sides=32
+SphereRegionCornerSide region=0 corners=8,1;0,1;4,1;5,1 sides=30,35,35,32
+SphereRegionCornerSide region=1 corners=0,1;1,1;3,1;2,1 sides=31,35,35,31
+SphereRegionCornerSide region=2 corners=1,1;8,1;5,1;10,1 sides=1,32,1,32
+SphereRegionCornerSide region=3 corners=0,1;9,1;6,1;4,1 sides=30,32,35,35
+SphereRegionCornerSide region=4 corners=9,1;2,1;11,1;6,1 sides=1,32,1,32
+SphereRegionCornerSide region=5 corners=1,1;10,1;7,1;3,1 sides=32,30,35,35
+SphereRegionCornerSide region=6 corners=11,1;2,1;3,1;7,1 sides=32,35,35,30
+SphereRegionCornerSide region=7 corners=4,1;6,1;7,1;5,1 sides=35,31,31,35
+GenusRegionCornerSides built=0 failure=unsupported-arc-kind
+```
+
+The genus result is explicitly allowed by the manifest. DD5 is measured in regions 0,1,3,5,6,7; opposite counts are equal only in regions 2,4. CR1 falsifiers did not fire on this pinned witness. The corner product is not wired to production. No independent proof of the A3 count derivation, general disc completion, or output mesh is claimed. CP2 491/491; last accepted test gate TB194 1013/1013; stable 67/17/50, debt1/deferred81. O51 pinned accepted, O52 quality item carried, O50 open, B1 held, B2 unmeasured. PR #8 draft/open/unmerged.
+
+### Control provenance
+
+Snapshot source `39d487c3aa719ede9532777881373942814f62cd`, run 46134877497, job 140947867919, artifact 15258833421, ZIP SHA-256 `7d217140cfd822e2a9a1666d23b4bdb6d241f5452c934fb357369ac0970dbc91`, archive `a04b8a2f8f6a6b34d489a485d206beff848cfd2c348e0d51ac8157981c9fd3b9`; 5913/5913 checks. Initial read-only document reads preceded snapshot bootstrap in the first response; corrected with verified snapshot. First response cleanup run 46135180087, job 140948814157, commit `5cf4b72410a2773fc1746460f6691e92060e6618`, receipt 15259596139 ZIP `64bcb34158db839a8c86265bf44737bb858d81b1d571005881c6db206a7335a6`; snapshot trigger removed, zero PR comments deleted. Resumed at 2026-11-28T10:42:54Z; resume beacon commit `3e14ff1225e7f41b82ef972e18903554910d005a`. Reused exact snapshot; comparison to resume head found only report addition, STATUS change and marker removal. No local compile or execution of Directional binaries.
+
+### Closeout evidence
+
+Both harness and wrapper log ZIPs match mailbox SHA-256 values. Wrapper confirms exact executor, source, harness and exit0; harness confirms all 1015 cases and postflight. Membership has 1096 distinct binary/test pairs. Patch base 39d487c3aa719ede9532777881373942814f62cd; intended preimages unchanged through resume. Patch SHA-256 `1505c6fa96460d021186720250deec2ad114cee1f13c59d7857f6b11cb23d399`, diff-body SHA-256 `b332b1b8b579a2890d747f5e57f8f466fd485414702f351f54bdc350942ae52e`. Local apply/reverse checks, whitespace and documentation audit: zero errors, existing orientation size warning and three authorized protected navigation changes. Patch preserved in File Library. Dispatcher `c495b5242a51834529991b70ebdd96119e6099b2`, request SHA-256 `80a117c39a485851f4cd9b313d62ba7096b3018e8e37c61fa848c9228b87b77e`; [run 46136838467](https://github.com/akashskypatel/Directional/actions/runs/46136838467), job 140954019679, receipt 15260226629 ZIP `7581f79fad9d98822b146c403bce626bf52c278761105dd5ab8bc92d05a42998`, log 15260510330 ZIP `24790e21ee91a29008cc6c97e199704cd355727d13644a3ab104d52bc7127ff7`. Verify/apply/push exit0, runtimeExecution=false, six paths (+30/−25), commit `7b5498fbcfbe5ed66fccf3fc18e0c6c06b597b69`. Six remote Git blobs match local postimages. Owner-authorized delete of staged Drive ID 1qBY34jV3RleSC7w1S-dZK4Hr9N0lf-ZV succeeded. No temporary source-branch state; dispatcher retained. No review or successor work executed.
+
+## Recommendation
+
+Next M6-CP3-TB-REV-195: independently re-open candidate, TB195 and TB194 result authority; verify the manifest, all ledger/membership/integrity claims, all 1012 inherited comparisons, exact row858 insertion, CR1–CR4 and both guard receipts. Adjudicate DD5 and permitted genus failure, then authorize the unequal-side DEFN only if review passes. No CP3/497/D0/H4 or production promotion, source repair or successor work in TB-EXEC-195.
+````

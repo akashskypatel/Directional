@@ -1,3 +1,7 @@
+## 2026-11-28 — TB-REV-196 independent four-sided disc review
+
+[TB-REV-196](.agents/Directional/Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md). Candidate `15263941488`, source `eb55a07a728037b3942dbe20871c37233e0364d2`, run `46148326661`, result `15265246492` ZIP `ed16ec508923a3edd8448a040cc2b48cd5e5eaf7f8fd43ace40c775f23749a14`. 1019/1019 independently accepted; 1015 inherited rows equal (797 exact, 218 N1), 1100 members, exact CB-221 pre/postimages and independent 10000-tuple positive-block enumeration (5000 odd, 2700 outside, 100 grids, 2200 unequal, zero predicate disagreements). UC4 combinatorial slice only; no embedding or production. HH1 per-tuple runtime oracle, HH2 checked arithmetic/resource safety before any unbounded/production caller; UC2 owner override retained. CP2 491/491; stable 67/17/50, debt1/deferred81. O51 pinned, D7 carried, O52 quality, O50 open, B1 held, B2 unmeasured. Next `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING`; definition only, not started. No runtime, product/test/selector mutation, V5 or CP3/497/D0/H4 promotion.
+
 ## 2026-11-28 — TB-EXEC-196 four-sided disc quadrangulation (execution PASS)
 
 [TB196 report](.agents/Directional/Architecture_M6_CP3_TB196_Four_Sided_Disc_Execution_Report_20261128.md). Run `46148326661`, result `15265246492` ZIP `ed16ec508923a3edd8448a040cc2b48cd5e5eaf7f8fd43ace40c775f23749a14`, immutable CB-221 candidate `15263941488`, source `eb55a07a728037b3942dbe20871c37233e0364d2`. 2046/2046 checks, 1019/1019 PASS, membership1100. All 1015 inherited cases match TB195 (797 exact, 218 N1, including row858). Guards 1016–1019 PASS. No rebuild, retry, V5 or production activation. Stable 67/17/50, debt1/deferred81 unchanged; next independent `M6-CP3-TB-REV-196`.
@@ -16,7 +20,7 @@
 
 ## 2026-11-28 — CB-220 region corner sides (compile only)
 
-[record](.agents/Directional/Architecture_M6_CP3_CB220_P13_Region_Corner_Sides_Code_Build_Record_20261128.md). Exact diff `35a164a8…41fa` (+434/−0), source `e55f01b9ac86e2dc0159771a45521cb6f35049be`, compile run `46131427922`, candidate `15257943465` ZIP `eb7e5ea11cb129c9d0ff33931967cf9bcf7227a831ff9af59014f44f9faa4f71`, 28/28 checks, eight GMP/GMPXX targets, `runtimeExecution=false`. Corner derivation is not wired. No runtime, gate or production promotion. Next M6-CP3-TB-EXEC-195.
+[record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb196-folded-cb220). Exact diff `35a164a8…41fa` (+434/−0), source `e55f01b9ac86e2dc0159771a45521cb6f35049be`, compile run `46131427922`, candidate `15257943465` ZIP `eb7e5ea11cb129c9d0ff33931967cf9bcf7227a831ff9af59014f44f9faa4f71`, 28/28 checks, eight GMP/GMPXX targets, `runtimeExecution=false`. Corner derivation is not wired. No runtime, gate or production promotion. Next M6-CP3-TB-EXEC-195.
 
 ## 2026-11-28 — unequal-side DEFN: four-sided disc quadrangulation (CB-221 frozen)
 
