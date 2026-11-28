@@ -8599,3 +8599,101 @@ Both harness and wrapper log ZIPs match mailbox SHA-256 values. Wrapper confirms
 
 Next M6-CP3-TB-REV-195: independently re-open candidate, TB195 and TB194 result authority; verify the manifest, all ledger/membership/integrity claims, all 1012 inherited comparisons, exact row858 insertion, CR1–CR4 and both guard receipts. Adjudicate DD5 and permitted genus failure, then authorize the unequal-side DEFN only if review passes. No CP3/497/D0/H4 or production promotion, source repair or successor work in TB-EXEC-195.
 ````
+
+
+## TB-REV-197 folded execution records — 2026-11-28 UTC
+
+Historical evidence only. Original files are recoverable at `ae18cf047900d6fa0866a6e133a8afe8266e729c`. Their full text follows. Historical links inside the retained text resolve through this index and Git history. The immutable comparator artifact, current TB197 report, CB222 record, frozen definitions, diffs, gates and independent review authority remain retained.
+
+| Original filename | Lines | Verdict / role | Original SHA-256 |
+|---|---:|---|---|
+| [Architecture_M6_CP3_CB221_P13_Four_Sided_Disc_Quadrangulation_Code_Build_Record_20261128.md](#architecture_m6_cp3_cb221_p13_four_sided_disc_quadrangulation_code_build_record_20261128md) | 29 | CB-221 compile-only PASS, isolated construction | `d056bef7c331f7cc21fb9d6b336835f088f63575e52cd3fa7ef45fa9025136b1` |
+| [Architecture_M6_CP3_TB196_Four_Sided_Disc_Execution_Report_20261128.md](#architecture_m6_cp3_tb196_four_sided_disc_execution_report_20261128md) | 49 | TB-EXEC-196 1019/1019 PASS; independently accepted comparator | `89c757c5a43eeaafd89287b704d3acde63219fad2cba9b2aaeef36b05838cb9c` |
+
+### Architecture_M6_CP3_CB221_P13_Four_Sided_Disc_Quadrangulation_Code_Build_Record_20261128.md
+
+````markdown
+# CB-221 — Four-sided disc quadrangulation (2026-11-28 UTC)
+
+## Situation
+
+`M6-CP3-CB-221-P13-FOUR-SIDED-DISC-QUADRANGULATION` passes the compile-only gate. Root `STATUS` governs formal closeout. The successor is `M6-CP3-TB-EXEC-196`. No production caller was added. No test or benchmark ran.
+
+## Background
+
+[Exact manifest](gates/Architecture_M6_CP3_CB221_TB196_Four_Sided_Disc_Exact_Manifest.md); [unequal-side DEFN](Architecture_M6_CP3_DEFN_P13_A4_Unequal_Side_Construction_20261128.md), UC1–UC5. [Frozen diff](Architecture_M6_CP3_CB221_P13_Four_Sided_Disc_Quadrangulation_Exact.diff), SHA-256 `2da0eb50a18f0dd38c730a8bc06f07706123c58235670553dfe4670f06a905cd`, 29,628 bytes, +644/−0. Both existing preimages, all three new-path absence checks, and all five postimages match. Apply, reverse-apply and whitespace checks pass. All five remote Git blob identities match. `quadrangulate_four_sided_disc` builds an equal-opposite-side grid or the pentagon–triangle construction on the frozen UC4 domain, or returns a typed failure. The unequal-side construction has one valence-3 and one valence-5 interior vertex. No geometric embedding or production integration is claimed. Four guard tests compiled; they did not run.
+
+## Assessment
+
+| Evidence | Exact authority |
+|---|---|
+| Snapshot | Run `46146181462`, job `140982688426`, artifact `15263224489`, source `9a6b5809949b1847727df7c8ac2dbad6687d61b8`, ZIP SHA-256 `e284002a511c1eebb3d2243fab69d642d8fe2691a71589e17e19648466360164`, 5919/5919 checks. |
+| Application | [Run 46146416765](https://github.com/akashskypatel/Directional/actions/runs/46146416765), job `140983441843`, event `4d8a5e958d7df68692bb48485f1ffeb3b2829484`, result `15264370363` ZIP `df52a77a119dedc340cbfc309c6a69eea215aaa57a8b263b7f33a0701cfbc543`, log `15263623440` ZIP `40e28eace362f6a5a51b94e1642ad43465b7ba76e2f2f956b173cec45ffadae2`. Full transport patch SHA-256 `eaab0b5113996c5a7f4f63418a67daabca6fd24779d06cebd95e87e20273c734`, apply and push exit 0. Owner-authorized Drive retirement confirmed. |
+| Source | `eb55a07a728037b3942dbe20871c37233e0364d2`. Exactly five paths; +644/−0. |
+| Compile request | Commit `c54e967504c870eb7e5d611fd78178a3beecb59e`; request/mailbox `m6-cp3-cb221-compile`. |
+| Compile | [Run 46146537510](https://github.com/akashskypatel/Directional/actions/runs/46146537510), job `140983827022`, mailbox success, compile log `15264071364` ZIP `95cc3e6ae36302d967b14cd13bb1ba08dc8e715be8f6908e78d291c6cbca4c0a`. |
+| Candidate | Artifact `m6-cp3-cb221-result-result-46146537510`, ID `15263941488`, 46,841,077 bytes, expiry `2026-12-05T12:50:26Z`; ZIP SHA-256 `218cc0cfc5ff0df5971f06e13b81fc4d389195122d5d2625f71857f0e79d63eb`; SHA256SUMS 28/28, root manifest `2375616cdd9e220400d5cba7c146cfc13651f727c82f9e7942fd109328ad4adc`, source archive `d403b59a91e9025c0a664ee994c448979079543d38568ab803102eae25cf6f54`; all five postimages match. |
+| Cleanup | Run `46146565981`, receipt `15263841600`, ZIP SHA-256 `89fa040f3b5c06dc9ba57d8691725a35fbac1959168c468af7818291ac2ee8fe`, commit `655f3a7d005776b047b2744297c02a5ea1ee3346`; snapshot marker and cleanup manifest removed. No PR comments were deleted. |
+
+Two static libraries, six executable files, eight targets; build and preflight exit 0; all five source-status files empty; GMP and GMPXX linkage verified; `exactArithmeticBackend=GMP`, `runtimeExecution=false`, `turnBoundary=Code+Build-only`. No local compile, runtime, or unapproved code change. The packaged harness, 1019-row manifest and deferred ledger match their frozen SHA-256 values. The first 1015 rows equal the TB195 manifest byte for byte, and only four GUARD rows were appended. Membership is 1100 (1019 gated, 81 deferred). TB-REV-195 remains the last independently accepted test gate (1015/1015). CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned witness accepted, O52/O50 open, B1 held, B2 unmeasured; V5 not rerun. No production or checkpoint promotion.
+
+Documentation audit: zero errors. The orientation size warning predates CB-221. The three protected-file warnings concern the handoff, orientation and roadmap updates that closeout requires and the user authorizes. No policy, design, selector, fixture, harness or workflow changed.
+
+## Recommendation
+
+Next `M6-CP3-TB-EXEC-196`, immutable candidate `15263941488`, exact source `eb55a07a728037b3942dbe20871c37233e0364d2`. Use the frozen 1019-row manifest SHA-256 `6c8be9c29548a346d97bcd2fb82f1b30cdc6c72f18e4da1806c02865cb29833b`, harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`, and comparator TB195 result `15259492817` ZIP `f2fb104ac182cc24f1f8d6f68116eeb0fcb6d0e95f166c73d6a322aadd8f2a4b`. Require all 1019 rows to PASS, rows 1–1015 (including row858) N1–N3-equal to TB195, and all four new guards PASS. A mismatch is STOP; record the exact failing input and check; do not repair. No production wiring, A3 count changes, sliver deletion, B1/fallback repair, dispatch or veto change, or CP3/497/D0/H4 promotion. No successor work in CB-221.
+````
+
+### Architecture_M6_CP3_TB196_Four_Sided_Disc_Execution_Report_20261128.md
+
+````markdown
+# M6-CP3-TB-EXEC-196 — four-sided disc quadrangulation (2026-11-28 UTC)
+
+## Situation
+
+The immutable CB-221 test gate executed once. All 1019 cases pass. All 1015 inherited comparisons match TB195, including row858. The four new guard tests pass. Independent acceptance belongs to M6-CP3-TB-REV-196. Root STATUS governs formal closeout. No rebuild, repair, retry, V5 or production activation.
+
+## Background — authority
+
+- [Exact manifest](gates/Architecture_M6_CP3_CB221_TB196_Four_Sided_Disc_Exact_Manifest.md), [CB-221](Architecture_M6_CP3_CB221_P13_Four_Sided_Disc_Quadrangulation_Code_Build_Record_20261128.md), [unequal-side DEFN](Architecture_M6_CP3_DEFN_P13_A4_Unequal_Side_Construction_20261128.md), UC1–UC5.
+- Candidate `15263941488`, source and executor `eb55a07a728037b3942dbe20871c37233e0364d2`, ZIP `218cc0cfc5ff0df5971f06e13b81fc4d389195122d5d2625f71857f0e79d63eb`, root manifest `2375616cdd9e220400d5cba7c146cfc13651f727c82f9e7942fd109328ad4adc`, source archive `d403b59a91e9025c0a664ee994c448979079543d38568ab803102eae25cf6f54`. CB-221 recorded 28/28 package checks, eight GMP/GMPXX targets and clean compile-only source. The runtime harness verifies the provider and archive digests, exact source, compile boundary, package manifest, executable modes, staged fixtures and dependencies before gate execution. Successful postflight checks the package and execution view again. No package repair.
+- Harness `tools/m6_cp3_targeted_artifact_harness.sh`, SHA-256 `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`. [1019-row manifest](gates/Architecture_M6_CP3_CB221_TB196_Four_Sided_Disc_Full_Gate_Case_Manifest.tsv), SHA-256 `6c8be9c29548a346d97bcd2fb82f1b30cdc6c72f18e4da1806c02865cb29833b`. Header and first 1015 rows are byte-identical to TB195 manifest `34a4e86406f043739c56eec6bc104615bee05fc08960be2dc6ae4a303b43b821`. [Deferred ledger](gates/Architecture_M6_CP3_RP01_Off_Gate_Deferred_Ledger_v5.tsv), SHA-256 `fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce`, 81 rows. All four authority files match the frozen hashes in the closeout snapshot. The five CB-221 source postimages also match the manifest.
+- Dispatcher commit `c809fa0960dbf6dbd39eba749a92e93cc296569a`, request SHA-256 `977edbf08867f43f728782ae8db779169d878fa452ac3a0a62430cafb38b61bf`, request and mailbox key `m6-cp3-tb196-exec`. [Run 46148326661](https://github.com/akashskypatel/Directional/actions/runs/46148326661), attempt 1; validation jobs `140989151863`/`140989152245`, parse `140989237471`, runtime `140989281353`, mailbox `140993726351` all success. Compile, noop and drive_apply skipped. Mailbox source and event match. Publication 2026-11-28T13:28:57Z. Wrapper execution 13:11:33Z–13:28:28Z, harness exit 0. No repeat dispatch.
+
+## Assessment — immutable execution evidence
+
+| Artifact | ID | ZIP SHA-256 |
+|---|---|---|
+| TB196 result | 15265246492 | `ed16ec508923a3edd8448a040cc2b48cd5e5eaf7f8fd43ace40c775f23749a14` |
+| Harness log | 15265585692 | `fe32afa20377ee55a9c593d1fe6546d49d36562a8f43dc094e9c43e1cff0421c` |
+| Wrapper log | 15265042526 | `32109b8e5a112752fd9edaf8b33e2eef8550b83ba4b4e5aad054c795006cf722` |
+| TB195 comparator | 15259492817 | `f2fb104ac182cc24f1f8d6f68116eeb0fcb6d0e95f166c73d6a322aadd8f2a4b` |
+
+All four outer archive hashes match. Result size 1867928 B, expiry 2026-12-12T13:28:29Z. TB196 and TB195 internal manifests pass 2046/2046 and 2038/2038 checks respectively. No extra or uncovered files. Result root SHA256SUMS `254a088e2fb9088956e07f5ff14c93fc689af26bb8386249a9237fd57be523fb`, ledger `9736b3fa0552fba198f63c66f19253cc159b5c58790a30ff337d9dca7eb8d728`, membership `24c9957adf3b36451bac7196172b16bb344044a63bcc9ccfcaf3f6d9dbec5427`, boundary `70a2f03addc65b882f8d8df4d92cd52dd2f1991aee651fa407ac2ea5bb8a3657`.
+
+- Ordered manifest and ledger identity, exact binary and test filters, one RUN/OK/PASSED per selected test, raw log hashes and resource exit receipts match for both artifacts. 1009 GUARD + 10 POSITIVE = 1019 PASS; membership 1019 GATED + 81 DEFERRED = 1100. No duplicate or missing membership. Deferred binary/test pairs match the frozen ledger.
+- Planned/executed/passed 1019; all failure counters zero, postflight true, exit 0. Boundary records configure, compile, relink and benchmark false. Candidate and source match. All inherited non-hash ledger fields are equal.
+- Rows 1–1015: 797 byte-identical, 218 N1 (only GoogleTest elapsed times), 0 additional N2 (CRLF), 0 N3 (complete fragment record reordering). Row858 is N1-only: TB195 raw `cdab60c113fdfa7ef6521b950b414c213f6d4285b8bc88268dc528a4cb646568`, TB196 raw `e3d26a46a095a64f34b93f1d7129d61e0b61c8c4df434b6c10a08b4df082d7bf`. No new receipt or other semantic difference.
+- Sum of per-process wall receipts 1002.36 s (TB195 1002.51 s); peak RSS 91304 KiB (TB195 91336 KiB), both row899. This is not a controlled performance comparison. Four extra tests ran; V5 did not run.
+
+### New guards
+
+| Row | Frozen test | Verdict | Raw SHA-256 |
+|---|---|---|---|
+| 1016 | ExhaustiveBoxFillsTheConstructionDomainAndRejectsTheRest | PASS | `110dd20e0bf7a93871acf30d689d195c21ec50eea8b29a94632dd87128ae6110` |
+| 1017 | SphereRegionSchedulesAreFilledInEverySymmetry | PASS | `9bb14098a7122cb9cae4949e436efe6f7a82397160d5ca13073e1ab90928c99a` |
+| 1018 | RejectsUnfillableAndInvalidBoundaries | PASS | `80cbc2c11b4eb295d1e65ffa86d2212621046f098a88d2552e4931b58a906ed9` |
+| 1019 | RepeatedCallsGiveIdenticalDiscs | PASS | `bf7cf2e6952589954ff931e3aad9d78e84f36b28b3d84a39a9db38b46321429d` |
+
+The four tests ran in `directional_surface_cell_completion_tests`. The frozen test contract covers the 1–10 side-count box, including 5000 even inputs, 100 grids and 2200 unequal-side fills; sphere schedules in all eight symmetries; invalid and unfillable inputs; repeated calls. These are test assertions, not independently re-derived counts or a general proof. No UC4 falsifier fired in this gate. The four-sided construction has no production caller, and geometric embedding remains unproved. DD5 is not closed. CP2 491/491; last independently accepted test gate TB195 1015/1015. Stable 67/17/50, debt1/deferred81; O51 pinned witness accepted, D7 numeric oracle carried, O52 quality item, O50 open, B1 held, B2 unmeasured. No CP3/497/D0/H4 promotion. PR #8 draft/open/unmerged.
+
+### Control provenance
+
+Started 2026-11-28T13:10:11Z, resumed 2026-11-28T13:33:21Z. Resume beacon `31b2c85e55efc5563250c216799b2bac129524b7`. Closeout snapshot source `68a1d14e32199ecb560bd6841b4ae5484f817c23`, run `46150251661`, snapshot job `140995150249`, artifact `15265661462`, ZIP `2eb94fb3b78d43bab9deed575519539d1e933891f35c7f966c0d0ccbe7a4ede6`, source archive `b55540cca8e241de8a37c753a876ab00488607016ea23e5c1b2a2242ef729cff`; 5923/5923 file checks. No local Directional compile or runtime. The first response inspected documents and dispatched before a snapshot and full policy review; the resume obtained the exact closeout snapshot and checked the frozen source/hash/request and gate evidence. The full mandatory policy read order was not followed. This is a procedural miss, not a measured product regression. No gate input was changed to obtain a pass.
+
+Snapshot marker cleanup: run `46150421915`, receipt `15265736549`, ZIP `d79479c08e2c9746b57681d7d1cf771cc864d4a19d05dc73d2ee789fcbbc7936`, commit `af3d6b62a5b118dd3e1f242b91eb8fcbe5423c81`; marker removed, zero PR comments deleted. Documentation drift audit: zero errors, existing orientation size warning and three protected navigation changes required by closeout. No protected policy, design, selector, harness or workflow change.
+
+## Recommendation
+
+Next `M6-CP3-TB-REV-196`. Independently reopen the candidate, both result archives and the frozen manifest. Verify all 1019 outcomes, 1015 inherited comparisons, all four guard assertions and UC1–UC5, including the domain, structural checker, symmetry cases, rejection sites and determinism. Keep UC2 subject to owner override. Only review may authorize the next embedding definition. No runtime, production wiring, A3 count change, corner ownership change, sliver deletion, fallback repair, dispatch/veto change or checkpoint promotion in the review.
+````

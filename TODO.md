@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-28 UTC):** [TB197 report](.agents/Directional/Architecture_M6_CP3_TB197_Four_Sided_Disc_Planar_Embedding_Execution_Report_20261128.md): 1023/1023 PASS, 1019 inherited matches (762 exact, 257 N1, including row858); four new guards PASS, membership 1104. Run `46169698911`, result `15273792349`, ZIP `ec69e6fc861137ddaa460a1e394bcb270587107bc01fb1caa4019fde41f38ee0`, 2054/2054 checks. Independent review pending; last independently accepted gate TB-REV-196 1019/1019. No production wiring or promotion. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured; O53 and HH1/HH2 carried. Next `M6-CP3-TB-REV-197`. No V5 or CP3/497/D0/H4 promotion.
+**Current turn outcome (2026-11-28 UTC):** [TB-REV-197](.agents/Directional/Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md): 1023/1023 independently accepted, 1019 inherited equal (762 exact, 257 N1), four new guards PASS, membership 1104. Candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, result `15273792349`. Isolated exact planar embedding accepted within UC4 only; no production wiring. DD5 source fill/composition and ED4 certified-disc premise open. HH1/HH2/O53 carried to domain completion. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured. Next `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN`. No V5 or CP3/497/D0/H4 promotion.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
 - **TB-REV-194 adv. FF2:** the D7 re-derivation is not a precondition of the corners definition; it is an optional independent oracle item.
 - **TB-REV-194 adv. FF3:** O52 slivers 2/4 are ordinary four-corner discs with equal opposite sides; a quality item (DESIGN §4.11, Amendment 30), not a validity defect.
@@ -32,12 +32,12 @@
 - **GG2 (split DD5):** no existing component fills a four-corner disc with unequal opposite counts and interior vertices (ClosedForm needs equal pairs; Pattern/BoundedCombinatorial boundary-only and capped at 128 < 132); no Tutte embedding exists. Split into combinatorial construction → injective embedding → sphere wiring, each DEFN → CB → TB.
 - **GG3 (corner rule before Vase):** CR1 refuses Mandatory/Cut arcs; genus_two's refusal is inferred from cut arcs; Vase rails need the D5/O38 rim-corner product and a typed corner extension before the Vase row.
 - **GG4 (parity falsifiers):** for even total, a − c ≡ b − d (mod 2); odd/odd regions 0, 3, 5, 6; even/even regions 1, 7; slivers 2, 4 (0, 0); the combinatorial step needs an exhaustive small-case sweep covering both classes.
-- **Unequal-side DEFN (UC1–UC5):** CB-221 compiled and TB-REV-196 accepted the isolated test gate and UC4 combinatorial domain (not wired): a pure combinatorial quadrangulation of four-corner discs on the UC4 domain (grid; pentagon–triangle), reviewer-default irregular-vertex policy UC2 (owner may override), UC3 impossibility for (3,1,1,1) and (4,1,2,1). Embedding is the next DEFN. HH1/HH2 are carried, not accepted-green losses.
+- **Unequal-side DEFN (UC1–UC5):** CB-221 compiled and TB-REV-196 accepted the isolated test gate and UC4 combinatorial domain (not wired): a pure combinatorial quadrangulation of four-corner discs on the UC4 domain (grid; pentagon–triangle), reviewer-default irregular-vertex policy UC2 (owner may override), UC3 impossibility for (3,1,1,1) and (4,1,2,1). The isolated embedding is now accepted by TB-REV-197. HH1/HH2 are carried, not accepted-green losses.
 - **A4 disc embedding DEFN (2026-11-28):** decides II3 (ED1: A4 owns interior source support; A7 only evaluates) and II4 (ED2/ED3: closed-form exact placement on the unit square, no solve). CB-222 slice 1 and TB-EXEC-197 (1023 rows) frozen; HH2 and O53 carried. Record: [embedding DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md).
 - **TB-REV-196 adv. II1–II5 (2026-11-28):** O53 opened (four-sided domain gap; 2200 of 2700 undecided, 256 fillable beyond UC4, 244 impossible); II2 embedding needs a source-side domain; II3 placement owner open (A4 vs A7); II4 theorem premises and arithmetic; II5 65B out of sequence. HH1/HH2 carried to step 6. Record: [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md).
 - **Turn sequence (current, from the A4 embedding DEFN):**
-  1. `M6-CP3-CB-222-P13-FOUR-SIDED-DISC-PLANAR-EMBEDDING` (COMPLETE, compile only) → 2. `M6-CP3-TB-EXEC-197` (execution PASS, artifact only) → `M6-CP3-TB-REV-197` (NEXT).
-  3. DEFN fill domain (A4D2 part 3) → CB → TB → REV.
+  1. `M6-CP3-CB-222-P13-FOUR-SIDED-DISC-PLANAR-EMBEDDING` (COMPLETE, compile only) → 2. `M6-CP3-TB-EXEC-197` (execution PASS, artifact only) → `M6-CP3-TB-REV-197` (COMPLETE, isolated gate accepted).
+  3. `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN` (NEXT, A4D2 part 3) → CB → TB → REV.
   4. DEFN region composition (ED2 contract) → CB → TB → REV.
   5. DEFN 65B → CB → TB → REV.
   6. DEFN four-sided domain completion (O53, HH1/HH2) → CB → TB → REV.
@@ -54,12 +54,13 @@
   8. Rail/cut corners (GG3) → Vase row → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-197
-Owner: Independent review only. No runtime, compile, relink, repair, source/test/fixture/selector/harness mutation or production activation.
-Authority: Architecture_M6_CP3_TB197_Four_Sided_Disc_Planar_Embedding_Execution_Report_20261128.md; gates/Architecture_M6_CP3_CB222_TB197_Four_Sided_Disc_Planar_Embedding_Exact_Manifest.md; DEFN A4 disc embedding ED1-ED6; CB-222 record.
-  Reopen candidate 15271934635, exact source/executor 44b6367b1a293ae367e5369798dcb002a184dda2, TB197 result 15273792349 and TB196 comparator 15265246492. Verify exact archive hashes, 1023 outcomes, 1104 membership, 1019 inherited N1-N3 comparisons and four new guard assertions; re-derive decisive ED1-ED6 claims independently, including injectivity premises and typed refusals. Carry O53/HH1/HH2 and ED1/ED2 region composition obligations. Stop on evidence or contract mismatch; no repair in review.
-Then, only if review authorizes: DEFN fill domain (A4D2 part 3) -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
-Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4. No gate credit before TB-REV-197.
+NEXT_TURN: M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN
+Owner: Definition only, runtime-free. A4D2 part 3 (fill domain), not region-to-square composition or production wiring.
+Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md; Architecture_M6_CP3_DEFN_P13_A4_Disc_Domain_Construction_20261127.md A4D1–A4D5; Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md ED1–ED4; DESIGN §3, §4.9, §5, §7.4.
+Define the region's exact source-attached fragment polygons from the certified A2b disc and A2a′ fragment ownership. Bind every boundary occurrence to the existing A3 breakpoint locations and counts without duplication or recomputation. Define deterministic identity, orientation, complete reciprocal incidence, source component/sheet, exact polygon coverage, disk certificate and typed refusal. Check existing producer and consumer coverage first. Freeze one bounded Code + Build successor and its per-input independent falsifiers, only after the premises and owner are established.
+Falsifiers: a missing/duplicate fragment or boundary occurrence, wrong source chart or sheet, changed A3 count/breakpoint, lost hard boundary, incompatible reciprocal incidence, disconnected/non-disk domain, unproved orientation/coverage or unsupported arithmetic. STOP on any missing authority or unresolved normative/owner decision. No local solve or composition decision in this slice; ED4 topology premise, O53/HH1/HH2, ED2 composition and 65B obligations remain carried.
+Then only after separate CB/TB/REV: DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
 ```text
@@ -94,12 +95,14 @@ Then: separate CB/TB/review, then sphere region construction, rail/cut corners, 
 Do not: change A3 counts/corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
-## CURRENT — per-disc A4 route: TB-REV-196 accepted; disc embedding definition next (2026-11-28 UTC)
+## CURRENT — per-disc A4 route: TB-REV-197 accepted; fill domain definition next (2026-11-28 UTC)
 
 - [x] **REVIEWED** `M6-CP3-TB-REV-196` — [TB-REV-196](.agents/Directional/Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md); 1019/1019 and isolated UC4 construction accepted. No production claim.
-- [ ] **NEXT (DEFN only)** `M6-CP3-DEFN-P13-A4-DISC-EMBEDDING` — define local injective embedding with exact A3 boundary support and checked premises. See the bounded NEXT_TURN above.
-- [ ] **HH1 (test-oracle debt, before production):** compare every small-box tuple against an independently enumerated positive-block domain, not only the total number filled; keep structural checks. Falsifier: a valid tuple is refused, or an outside tuple accepted, even if aggregate counts match. Owner: next authorized construction-test CB/TB.
-- [ ] **HH2 (resource safety, before any unbounded/production caller):** check arithmetic and total quad/vertex/storage budget before allocation; type the over-budget refusal or explicitly constrain supported platforms. Falsifier: overflow, unbounded allocation or process termination on a rejected resource request. Owner: embedding DEFN to schedule a separate bounded CB/TB before use. Do not reduce valid A3 boundary counts to fit the budget.
+- [x] **REVIEWED** `M6-CP3-TB-REV-197` — [review](.agents/Directional/Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md); isolated unit-square embedding and 1023-row gate accepted, not production.
+- [ ] **NEXT (DEFN only)** `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN` — exact source-attached fragment polygons, A3 breakpoint binding and certified disk. See the bounded NEXT_TURN above.
+- [ ] **ED4 premise / ED2 composition:** preserve the certified oriented disc and exact source-support owner. The geometric verifier alone is not a topology certificate. No production caller until composition, 65B, HH1/HH2 and O53 pass.
+- [ ] **HH1 (test-oracle debt, before production):** compare every small-box tuple against an independently enumerated positive-block domain, not only the total number filled; keep structural checks. Falsifier: a valid tuple is refused, or an outside tuple accepted, even if aggregate counts match. Owner: domain-completion DEFN and its separate CB/TB/REV (step 6).
+- [ ] **HH2 (resource safety, before any unbounded/production caller):** check arithmetic and total quad/vertex/storage budget before allocation; type the over-budget refusal or explicitly constrain supported platforms. Falsifier: overflow, unbounded allocation or process termination on a rejected resource request. Owner: domain-completion DEFN and its separate CB/TB/REV (step 6), before any unbounded caller. Do not reduce valid A3 boundary counts to fit the budget.
 
 - [x] **COMPLETE** `M6-CP3-CB-206-P13-SLIDE-ENTRY-ACTIVATION` (compile only; [record](.agents/Directional/Architecture_M6_CP3_CB206_P13_Slide_Entry_Activation_Code_Build_Record_20261126.md)).
 - [x] **COMPLETE** `M6-CP3-TB-EXEC-186T` — [report](.agents/Directional/Architecture_M6_CP3_TB186T_P13_Activated_Sphere_Termination_Execution_Report_20261126.md), six finish, 5 PASS / row858 RED.

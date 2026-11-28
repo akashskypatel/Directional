@@ -2184,3 +2184,8 @@ The three superseded CB168D/E records below are preserved verbatim in Volume D3.
 - `Architecture_M6_CP3_CB212_P13_Sphere_Completion_Input_Census_Code_Build_Record_20261127.md` — CB-212 compile-only evidence; 8 targets; [verbatim record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb191-folded-cb212); 48 lines, SHA-256 `179b716dd412bcdeee4da7bacfd84fb8e577b6d7d4f31f1d9fc990b1ed45f44c`.
 - `Architecture_M6_CP3_TB189_Sphere_Route_Witness_Execution_Report_20261127.md` — TB-EXEC-189 1006/1006; 45 authorized receipts; [verbatim record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb191-folded-tbexec189); 93 lines, SHA-256 `071e5decd339f71f25b078863576bada8e6e073dd9314e6e31de8e008b61cfa4`.
 - `Architecture_M6_CP3_TB_REV_189_Sphere_Route_Witness_Independent_Review_20261127.md` — TB-REV-189 accepted gate only; BB3 falsified; successor superseded by adversarial continuation; [verbatim record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb191-folded-tbrev189); 47 lines, SHA-256 `4b4966426fbc99f63b4d287777e9fac344d9139f550b233a0f2c09aed04e04db`.
+
+
+## TB-REV-197 folded execution record index — 2026-11-28 UTC
+
+CB-221 compile-only PASS and TB-EXEC-196 1019/1019 PASS: [Volume D3 folded records](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-197-folded-execution-records--2026-11-28-utc). Exact filenames, original hashes, full content and Git source are indexed there. These are historical records, not active instructions.
