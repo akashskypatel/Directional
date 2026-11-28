@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-TB-REV-196
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-DEFN-P13-A4-DISC-EMBEDDING
 Started at: 2026-11-28T13:59:05Z
 Resumed at: 2026-11-28T14:51:37Z
-Ended at: 
+Ended at: 2026-11-28T15:03:56Z
 ---END_TURN_STATUS---
