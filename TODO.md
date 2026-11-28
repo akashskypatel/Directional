@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-28 UTC):** [CB-224](.agents/Directional/Architecture_M6_CP3_CB224_P13_Region_Fill_Fragments_Code_Build_Record_20261128.md) compile-only PASS, source `69cadbe1779d94fd44d1f8a93c019ce9033416ec`, candidate `15280787125`, run `46188426309`. Exact region fill fragments and coverage oracle compiled; no production caller or runtime. Next `M6-CP3-TB-EXEC-198`.
+**Current turn outcome (2026-11-28 UTC):** [TB198 report](https://github.com/akashskypatel/Directional/blob/55b7b92725f925b418ea067c3007ee0f0e4d2112/.agents/Directional/Architecture_M6_CP3_TB198_Region_Fill_Domain_Execution_Report_20261128.md): 1030/1030 PASS; 1023 inherited equal (791 exact, 232 N1), 1111 members; seven new guards PASS. Sphere 8 regions/294 fragments; genus_two 14/244; both zero-area and collinear counts zero; sphere slideTouching=20, genus 0. Independent acceptance pending; no triangulation, composition or production proof. Next `M6-CP3-TB-REV-198`. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
 
 **Latest accepted runtime evidence (2026-11-28 UTC):** [TB-REV-197](.agents/Directional/Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md): 1023/1023 independently accepted, 1019 inherited equal (762 exact, 257 N1), four new guards PASS, membership 1104. Candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, result `15273792349`. Isolated exact planar embedding accepted within UC4 only; no production wiring. DD5 source fill/composition and ED4 certified-disc premise open. HH1/HH2/O53 carried to domain completion. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
@@ -68,7 +68,7 @@
 - **Turn sequence (current, from the fill-domain DEFN):**
   1. `M6-CP3-CB-223-P13-BREAKPOINT-SOURCE-POINT` (COMPLETE, compile only): A3-module breakpoint source point (FD1).
   2. `M6-CP3-CB-224-P13-REGION-FILL-FRAGMENTS` (COMPLETE, compile only): exact fragment rings and coverage oracle (FD2).
-  3. TB-EXEC-198 (NEXT, 1030 rows; row 1029 receipt verbatim) → TB-REV-198.
+  3. TB-EXEC-198 (execution PASS, 1030 rows; row1029 receipt recorded) → TB-REV-198 (NEXT).
   4. DEFN fill-domain triangulation and boundary binding → CB → TB → REV.
   5. DEFN region composition (exact uniform solve under a budget, JJ4) → CB → TB → REV.
   6. DEFN 65B → CB → TB → REV.
@@ -77,12 +77,12 @@
   9. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-198
-Owner: Test + Benchmark only. Execute the immutable CB-224 candidate `15280787125`, source `69cadbe1779d94fd44d1f8a93c019ce9033416ec`, ZIP SHA-256 `04ac9be71c48ba3744385f8af37133e1162bcb9261907d8879f03726e73710bc`. No rebuild, repair, or source/test/fixture/selector/harness/workflow change.
-Authority: gates/Architecture_M6_CP3_CB223_CB224_TB198_Region_Fill_Domain_Exact_Manifest.md; fill-domain DEFN FD1–FD4; CB-224 record Architecture_M6_CP3_CB224_P13_Region_Fill_Fragments_Code_Build_Record_20261128.md.
-  Gate: 1030-row manifest SHA-256 af860db7ef04a17ce93a3d523f2b1488c104a2f698bcf3ca04d0d0317852d4f2; harness SHA-256 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c; TB197 comparator 15273792349 (ZIP ec69e6fc861137ddaa460a1e394bcb270587107bc01fb1caa4019fde41f38ee0). Require all 1030 PASS, rows 1–1023 N1–N3-equal to TB197, rows 1024–1030 PASS, row 1029 receipt verbatim. Apply the manifest falsifiers; do not adapt.
-Then: TB-REV-198 -> DEFN fill-domain triangulation + boundary binding -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
-Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4, or accept the gate before independent review.
+NEXT_TURN: M6-CP3-TB-REV-198
+Owner: Independent evidence review only, runtime-free. Reopen CB-224 candidate 15280787125, source 69cadbe1779d94fd44d1f8a93c019ce9033416ec, TB198 result 15281799637, ZIP a497c365b5226193430667935389897a957a29234fdeda1d0f26871921061620; comparator TB197 15273792349, ZIP ec69e6fc861137ddaa460a1e394bcb270587107bc01fb1caa4019fde41f38ee0.
+Authority: gates/Architecture_M6_CP3_CB223_CB224_TB198_Region_Fill_Domain_Exact_Manifest.md; fill-domain DEFN FD1–FD4; TB198 execution report Architecture_M6_CP3_TB198_Region_Fill_Domain_Execution_Report_20261128.md.
+  Re-derive 1030 outcomes, all 1023 inherited N1–N3 comparisons, 1111 members, seven guards and row1029 verbatim receipt. Check exact breakpoint, region/walk binding and face coverage premises and falsifiers; distinguish measured test assertions from independent evidence. Keep HH1/HH2, O53, O50 and reciprocal 65B obligations carried. STOP on missing or invalid evidence; do not adapt.
+Then only after review: DEFN fill-domain triangulation + boundary binding -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: rebuild, rerun, repair, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, or promote CP3/497/D0/H4.
 ```
 
 
