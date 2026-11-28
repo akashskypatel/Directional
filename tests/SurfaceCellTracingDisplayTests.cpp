@@ -4,6 +4,7 @@
 #include <directional/visualization/SurfaceCellTracingDisplay.h>
 
 #include "TestFixturePaths.h"
+#include "../src/geometry/GlobalConformityBaselineSupport.h"
 
 #include <gtest/gtest.h>
 
@@ -878,4 +879,225 @@ TEST(RegionCornerSides, ReversedPrescribedSphereWalkIsRejectedByItsTurning) {
   ASSERT_TRUE(failure->region.has_value());
   EXPECT_EQ(reversed.front().region, *failure->region);
   EXPECT_FALSE(failure->scheduleSide.has_value());
+}
+
+namespace {
+
+using directional::authority::ExactSourcePoint;
+using ExactRational = directional::authority::FieldExactRational;
+
+const FixtureRun &genus_two_run() {
+  static const FixtureRun run = run_fixture("genus_two");
+  return run;
+}
+
+// The coordinates of `point` on `piece`'s carrier, computed here rather than
+// by the product: barycentric (face key order) on a face piece, the edge
+// parameter on an edge piece.
+std::optional<std::vector<ExactRational>> carrier_coordinates(
+    const directional::geometry::ConformitySupportPiece &piece,
+    const ExactSourcePoint &point) {
+  const auto zero = ExactRational::from_integer(0);
+  const auto one = ExactRational::from_integer(1);
+  if (const auto *edge =
+          std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier)) {
+    if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+      if (*vertex == edge->edge.first()) return std::vector<ExactRational>{zero};
+      if (*vertex == edge->edge.second()) return std::vector<ExactRational>{one};
+      return std::nullopt;
+    }
+    const auto *edgePoint = std::get_if<directional::authority::ExactSourceEdgePoint>(&point);
+    if (edgePoint == nullptr || edgePoint->edge != edge->edge) return std::nullopt;
+    return std::vector<ExactRational>{edgePoint->parameter};
+  }
+  const auto *face =
+      std::get_if<directional::authority::SourceFaceInteriorSupport>(&piece.carrier);
+  if (face == nullptr) return std::nullopt;
+  const auto &vertices = face->face.vertices();
+  std::vector<ExactRational> coordinates(3U, zero);
+  const auto corner = [&](const directional::authority::SourceVertexId vertex) {
+    return static_cast<std::size_t>(
+        std::find(vertices.begin(), vertices.end(), vertex) - vertices.begin());
+  };
+  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+    if (corner(*vertex) >= 3U) return std::nullopt;
+    coordinates[corner(*vertex)] = one;
+  } else if (const auto *edgePoint =
+                 std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
+    if (corner(edgePoint->edge.first()) >= 3U || corner(edgePoint->edge.second()) >= 3U) {
+      return std::nullopt;
+    }
+    coordinates[corner(edgePoint->edge.first())] = one - edgePoint->parameter;
+    coordinates[corner(edgePoint->edge.second())] = edgePoint->parameter;
+  } else {
+    const auto &facePoint = std::get<directional::authority::ExactSourceFacePoint>(point);
+    if (facePoint.face != face->face) return std::nullopt;
+    coordinates.assign(facePoint.barycentric.begin(), facePoint.barycentric.end());
+  }
+  return coordinates;
+}
+
+// s with point = first + s (second - first) and 0 <= s <= 1, or nothing.
+std::optional<ExactRational> fraction_along_piece(
+    const directional::geometry::ConformitySupportPiece &piece,
+    const ExactSourcePoint &point) {
+  const auto at = carrier_coordinates(piece, point);
+  const auto first = carrier_coordinates(piece, piece.first);
+  const auto second = carrier_coordinates(piece, piece.second);
+  if (!at || !first || !second) return std::nullopt;
+  std::optional<ExactRational> fraction;
+  for (std::size_t k = 0U; k < at->size(); ++k) {
+    if ((*second)[k] == (*first)[k]) continue;
+    fraction = ((*at)[k] - (*first)[k]) / ((*second)[k] - (*first)[k]);
+    break;
+  }
+  if (!fraction || *fraction < ExactRational::from_integer(0) ||
+      *fraction > ExactRational::from_integer(1)) {
+    return std::nullopt;
+  }
+  for (std::size_t k = 0U; k < at->size(); ++k) {
+    if ((*at)[k] != (*first)[k] + *fraction * ((*second)[k] - (*first)[k])) {
+      return std::nullopt;
+    }
+  }
+  return fraction;
+}
+
+void expect_span_breakpoints_on_their_supports(const FixtureRun &run) {
+  using directional::geometry::breakpoint_source_point;
+  namespace baseline_detail = directional::geometry::global_conformity_baseline_detail;
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.globalConformityBaseline.has_value());
+  ASSERT_TRUE(run.result.surfaceCellContext.hasMetricField);
+  const auto &baseline = *snapshots.globalConformityBaseline;
+  const auto &targetSize = run.result.surfaceCellContext.metricField.targetSize;
+  ASSERT_FALSE(baseline.schedule().empty());
+  for (const auto &entry : baseline.schedule()) {
+    SCOPED_TRACE(::testing::Message()
+                 << "span=" << entry.span.network_arc().index());
+    const auto &support = entry.supportPieces;
+    ASSERT_FALSE(support.empty());
+    const std::size_t count = std::stoull(entry.count.to_string());
+    // The span's runs, re-derived from the plan's inputs, forward and with
+    // the support reversed.
+    const auto reversedSupport = directional::authority::reverse_exact_source_path(support);
+    const auto forwardRuns = baseline_detail::derive_partition_stable_metric_runs(
+        {entry.span, support}, run.mesh.V, targetSize);
+    const auto reversedRuns = baseline_detail::derive_partition_stable_metric_runs(
+        {entry.span, reversedSupport}, run.mesh.V, targetSize);
+    ASSERT_TRUE(forwardRuns.has_value());
+    ASSERT_TRUE(reversedRuns.has_value());
+    std::optional<std::pair<std::size_t, ExactRational>> previous;
+    for (std::size_t j = 0U; j <= count; ++j) {
+      SCOPED_TRACE(::testing::Message() << "ordinal=" << j);
+      const EInt ordinal(static_cast<long long>(j));
+      const auto result = breakpoint_source_point(baseline, entry.span, ordinal);
+      const auto *point = std::get_if<ExactSourcePoint>(&result);
+      ASSERT_NE(nullptr, point);
+      const auto location = baseline.breakpoint_location(entry.span, ordinal);
+      ASSERT_TRUE(location.has_value());
+      if (j == 0U) EXPECT_TRUE(*point == support.front().first);
+      if (j == count) EXPECT_TRUE(*point == support.back().second);
+
+      ASSERT_LT(location->supportPieceIndex, support.size());
+      const auto &piece = support[location->supportPieceIndex];
+      EXPECT_TRUE(directional::authority::exact_source_support_contains_point(
+          piece.carrier, *point));
+      const auto fraction = fraction_along_piece(piece, *point);
+      ASSERT_TRUE(fraction.has_value());
+      std::pair<std::size_t, ExactRational> key{location->supportPieceIndex, *fraction};
+      if (key.second == ExactRational::from_integer(1) &&
+          key.first + 1U < support.size()) {
+        key = {key.first + 1U, ExactRational::from_integer(0)};
+      }
+      if (previous) EXPECT_TRUE(*previous < key);
+      previous = key;
+
+      if (const auto *edge =
+              std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier)) {
+        // The edge reading of the legacy accepted-cut schedule: piece start
+        // plus the local fraction of the piece's parameter interval.
+        const auto local = ExactRational::from_exact_fraction(location->localNumerator,
+                                                              location->localDenominator);
+        const auto start = carrier_coordinates(piece, piece.first);
+        const auto end = carrier_coordinates(piece, piece.second);
+        const auto at = carrier_coordinates(piece, *point);
+        ASSERT_TRUE(local && start && end && at);
+        (void)edge;
+        EXPECT_TRUE(at->front() ==
+                    start->front() + *local * (end->front() - start->front()));
+      }
+
+      const auto forwardLocation = baseline_detail::derive_metric_breakpoint_location(
+          entry.span, support.size(), *forwardRuns, entry.count, ordinal);
+      ASSERT_TRUE(forwardLocation.has_value());
+      const auto rederived = breakpoint_source_point(support, *forwardLocation);
+      ASSERT_TRUE(std::holds_alternative<ExactSourcePoint>(rederived));
+      ASSERT_TRUE(std::get<ExactSourcePoint>(rederived) == *point)
+          << "re-derived runs do not reproduce the plan's breakpoint";
+
+      const auto reversedLocation = baseline_detail::derive_metric_breakpoint_location(
+          entry.span, reversedSupport.size(), *reversedRuns, entry.count,
+          EInt(static_cast<long long>(count - j)));
+      ASSERT_TRUE(reversedLocation.has_value());
+      const auto reversed = breakpoint_source_point(reversedSupport, *reversedLocation);
+      ASSERT_TRUE(std::holds_alternative<ExactSourcePoint>(reversed));
+      EXPECT_TRUE(std::get<ExactSourcePoint>(reversed) == *point);
+    }
+  }
+}
+
+} // namespace
+
+// Every breakpoint of every span of the sphere and genus_two plans is an
+// exact source point on its own support piece, in order along the span, with
+// the span's ends at ordinals 0 and n and the reversed span's ordinal n - j at
+// the same point as ordinal j.
+TEST(BreakpointSourcePoint, EverySphereAndGenusSpanBreakpointLiesInOrderOnItsSupport) {
+  {
+    SCOPED_TRACE("sphere_prescribed");
+    expect_span_breakpoints_on_their_supports(prescribed_sphere_run());
+  }
+  {
+    SCOPED_TRACE("genus_two");
+    expect_span_breakpoints_on_their_supports(genus_two_run());
+  }
+}
+
+TEST(BreakpointSourcePoint, RejectsAnOrdinalOutsideTheSpanAndAnUnknownSpan) {
+  using directional::geometry::BreakpointSourcePointFailureReason;
+  using directional::geometry::breakpoint_source_point;
+  const auto &snapshots =
+      prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.globalConformityBaseline.has_value());
+  ASSERT_TRUE(snapshots.globalTopologyPlan.has_value());
+  const auto &baseline = *snapshots.globalConformityBaseline;
+  ASSERT_FALSE(baseline.schedule().empty());
+  const auto &entry = baseline.schedule().front();
+  const auto failure_of_point = [](const auto &result)
+      -> std::optional<BreakpointSourcePointFailureReason> {
+    const auto *failure = std::get_if<BreakpointSourcePointFailureReason>(&result);
+    return failure != nullptr ? std::optional{*failure} : std::nullopt;
+  };
+  EXPECT_EQ(std::optional{BreakpointSourcePointFailureReason::OrdinalOutOfRange},
+            failure_of_point(breakpoint_source_point(baseline, entry.span,
+                                                     entry.count + EInt(1))));
+  EXPECT_EQ(std::optional{BreakpointSourcePointFailureReason::OrdinalOutOfRange},
+            failure_of_point(breakpoint_source_point(baseline, entry.span, EInt(-1))));
+  const std::size_t arcCount = snapshots.globalTopologyPlan->arcs().size();
+  const auto unknownArc = directional::authority::NetworkArcId::from_index(
+      static_cast<std::int64_t>(arcCount), arcCount + 1U);
+  ASSERT_TRUE(unknownArc.has_value());
+  EXPECT_EQ(std::optional{BreakpointSourcePointFailureReason::SpanNotScheduled},
+            failure_of_point(breakpoint_source_point(
+                baseline,
+                directional::geometry::ConformitySpanId::from_network_arc(
+                    unknownArc.value()),
+                EInt(0))));
+  const auto location = baseline.breakpoint_location(entry.span, EInt(0));
+  ASSERT_TRUE(location.has_value());
+  auto beyond = *location;
+  beyond.supportPieceIndex = entry.supportPieces.size();
+  EXPECT_EQ(std::optional{BreakpointSourcePointFailureReason::SupportPieceUnreadable},
+            failure_of_point(breakpoint_source_point(entry.supportPieces, beyond)));
 }

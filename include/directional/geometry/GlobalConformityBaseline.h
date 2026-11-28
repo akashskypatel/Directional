@@ -316,6 +316,43 @@ private:
 build_global_conformity_baseline(const GlobalTopologyPlan &topology,
                                  const GlobalConformityBaselineInput &input);
 
+/** Why an A3 breakpoint could not be read as an exact source point. */
+enum class BreakpointSourcePointFailureReason : std::uint8_t {
+  /** The span has no schedule entry. */
+  SpanNotScheduled = 0,
+  /** The ordinal lies outside 0..count. */
+  OrdinalOutOfRange = 1,
+  /** The location names no support piece, its local fraction lies outside
+   *  [0, 1], the piece is neither a face nor an edge piece, or an end of the
+   *  piece does not lie on its carrier. */
+  SupportPieceUnreadable = 2,
+};
+
+[[nodiscard]] const char *breakpoint_source_point_failure_reason_name(
+    BreakpointSourcePointFailureReason reason) noexcept;
+
+using BreakpointSourcePointResult =
+    std::variant<authority::ExactSourcePoint, BreakpointSourcePointFailureReason>;
+
+/**
+ * The exact source point of a breakpoint located on `support`, the span's
+ * support pieces in chain order: the point at the location's local fraction t
+ * of its piece. On a face piece the face-barycentric coordinates move from
+ * the piece's first end to its second at fraction t, which is exact because a
+ * piece is straight in its face's barycentric coordinates; on an edge piece
+ * the edge parameter does. The point is canonical: a vertex or edge point
+ * when it lies on the face boundary.
+ */
+[[nodiscard]] BreakpointSourcePointResult
+breakpoint_source_point(const std::vector<ConformitySupportPiece> &support,
+                        const ConformityBreakpointLocation &location);
+
+/** breakpoint_source_point of `baseline`'s breakpoint `exactOrdinal` of
+ *  `span`, located by breakpoint_location. */
+[[nodiscard]] BreakpointSourcePointResult
+breakpoint_source_point(const GlobalConformityBaselinePlan &baseline,
+                        ConformitySpanId span, const EInt &exactOrdinal);
+
 /** D5 A3 input over an A2b plan (RA-220): one span per arc, with each arc's
  *  support copied verbatim, except that the source-boundary arcs of one rail
  *  between stops form one chained span. Boundary field-corner source vertices

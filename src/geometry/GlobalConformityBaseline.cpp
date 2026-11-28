@@ -799,6 +799,122 @@ GlobalConformityBaselinePlan::breakpoint_locations(ConformitySpanId span) const 
       span, entry->supportPieces.size(), metricRuns_[index], entry->count);
 }
 
+namespace {
+
+// `point` in `face`'s barycentric coordinates, in the order of
+// face.vertices(); nothing unless the point lies on the closed face.
+std::optional<std::array<authority::FieldExactRational, 3>>
+face_barycentric_of(const authority::ExactSourcePoint &point,
+                    const authority::SourceFaceTopologyKey &face) {
+  const auto zero = authority::FieldExactRational::from_integer(0);
+  const auto one = authority::FieldExactRational::from_integer(1);
+  const auto &vertices = face.vertices();
+  const auto corner = [&](const authority::SourceVertexId vertex)
+      -> std::optional<std::size_t> {
+    const auto found = std::find(vertices.begin(), vertices.end(), vertex);
+    if (found == vertices.end()) return std::nullopt;
+    return static_cast<std::size_t>(std::distance(vertices.begin(), found));
+  };
+  std::array<authority::FieldExactRational, 3> barycentric{zero, zero, zero};
+  if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+    const auto index = corner(*vertex);
+    if (!index) return std::nullopt;
+    barycentric[*index] = one;
+    return barycentric;
+  }
+  if (const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+    const auto first = corner(edgePoint->edge.first());
+    const auto second = corner(edgePoint->edge.second());
+    if (!first || !second) return std::nullopt;
+    barycentric[*first] = one - edgePoint->parameter;
+    barycentric[*second] = edgePoint->parameter;
+    return barycentric;
+  }
+  const auto &facePoint = std::get<authority::ExactSourceFacePoint>(point);
+  if (facePoint.face != face) return std::nullopt;
+  return facePoint.barycentric;
+}
+
+// `point`'s parameter on `edge`, 0 at edge.first() and 1 at edge.second().
+std::optional<authority::FieldExactRational>
+edge_parameter_of(const authority::ExactSourcePoint &point,
+                  const authority::SourceEdgeTopologyKey &edge) {
+  if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+    if (*vertex == edge.first()) return authority::FieldExactRational::from_integer(0);
+    if (*vertex == edge.second()) return authority::FieldExactRational::from_integer(1);
+    return std::nullopt;
+  }
+  const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(&point);
+  if (edgePoint == nullptr || edgePoint->edge != edge) return std::nullopt;
+  return edgePoint->parameter;
+}
+
+} // namespace
+
+const char *breakpoint_source_point_failure_reason_name(
+    const BreakpointSourcePointFailureReason reason) noexcept {
+  switch (reason) {
+  case BreakpointSourcePointFailureReason::SpanNotScheduled:
+    return "span-not-scheduled";
+  case BreakpointSourcePointFailureReason::OrdinalOutOfRange:
+    return "ordinal-out-of-range";
+  case BreakpointSourcePointFailureReason::SupportPieceUnreadable:
+    return "support-piece-unreadable";
+  }
+  return "unknown";
+}
+
+BreakpointSourcePointResult
+breakpoint_source_point(const std::vector<ConformitySupportPiece> &support,
+                        const ConformityBreakpointLocation &location) {
+  constexpr auto unreadable = BreakpointSourcePointFailureReason::SupportPieceUnreadable;
+  if (location.supportPieceIndex >= support.size()) return unreadable;
+  const auto fraction = authority::FieldExactRational::from_exact_fraction(
+      location.localNumerator, location.localDenominator);
+  const auto zero = authority::FieldExactRational::from_integer(0);
+  const auto one = authority::FieldExactRational::from_integer(1);
+  if (!fraction || *fraction < zero || *fraction > one) return unreadable;
+  const ConformitySupportPiece &piece = support[location.supportPieceIndex];
+  if (const auto *face =
+          std::get_if<authority::SourceFaceInteriorSupport>(&piece.carrier)) {
+    const auto first = face_barycentric_of(piece.first, face->face);
+    const auto second = face_barycentric_of(piece.second, face->face);
+    if (!first || !second) return unreadable;
+    std::array<authority::FieldExactRational, 3> barycentric{zero, zero, zero};
+    for (std::size_t corner = 0U; corner < 3U; ++corner) {
+      barycentric[corner] =
+          (*first)[corner] + *fraction * ((*second)[corner] - (*first)[corner]);
+    }
+    const auto point =
+        authority::canonical_exact_source_face_point(face->face, barycentric);
+    if (!point) return unreadable;
+    return *point;
+  }
+  if (const auto *edge = std::get_if<authority::SourceEdgeSupport>(&piece.carrier)) {
+    const auto first = edge_parameter_of(piece.first, edge->edge);
+    const auto second = edge_parameter_of(piece.second, edge->edge);
+    if (!first || !second) return unreadable;
+    const auto point = authority::canonical_exact_source_edge_point(
+        edge->edge, *first + *fraction * (*second - *first));
+    if (!point) return unreadable;
+    return *point;
+  }
+  return unreadable;
+}
+
+BreakpointSourcePointResult
+breakpoint_source_point(const GlobalConformityBaselinePlan &baseline,
+                        const ConformitySpanId span, const EInt &exactOrdinal) {
+  const ConformityScheduleEntry *entry = baseline.find_schedule(span);
+  if (entry == nullptr) return BreakpointSourcePointFailureReason::SpanNotScheduled;
+  if (exactOrdinal < EInt(0) || exactOrdinal > entry->count) {
+    return BreakpointSourcePointFailureReason::OrdinalOutOfRange;
+  }
+  const auto location = baseline.breakpoint_location(span, exactOrdinal);
+  if (!location) return BreakpointSourcePointFailureReason::SupportPieceUnreadable;
+  return breakpoint_source_point(entry->supportPieces, *location);
+}
+
 const BaselineConformityArcBinding *
 GlobalConformityBaselinePlan::find_arc_binding(
     authority::NetworkArcId arc) const noexcept {
