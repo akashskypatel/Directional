@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-28 UTC):** [CB-222](.agents/Directional/Architecture_M6_CP3_CB222_P13_Four_Sided_Disc_Planar_Embedding_Code_Build_Record_20261128.md) compile-only PASS: candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, compile run `46167842465`, ZIP `244683d7e161bf83275dc5d26be37c85ae14b953725a8c743e11d3c19e0cfd07`, 28/28 package checks. The exact isolated planar embedding and verifier compiled; no runtime, production wiring or gate credit. Next `M6-CP3-TB-EXEC-197` (1023 rows). TB-REV-196 remains the last independently accepted gate (1019/1019). CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured; O53 and HH1/HH2 carried. No V5 or CP3/497/D0/H4 promotion.
+**Current turn outcome (2026-11-28 UTC):** [TB197 report](.agents/Directional/Architecture_M6_CP3_TB197_Four_Sided_Disc_Planar_Embedding_Execution_Report_20261128.md): 1023/1023 PASS, 1019 inherited matches (762 exact, 257 N1, including row858); four new guards PASS, membership 1104. Run `46169698911`, result `15273792349`, ZIP `ec69e6fc861137ddaa460a1e394bcb270587107bc01fb1caa4019fde41f38ee0`, 2054/2054 checks. Independent review pending; last independently accepted gate TB-REV-196 1019/1019. No production wiring or promotion. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured; O53 and HH1/HH2 carried. Next `M6-CP3-TB-REV-197`. No V5 or CP3/497/D0/H4 promotion.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
 - **TB-REV-194 adv. FF2:** the D7 re-derivation is not a precondition of the corners definition; it is an optional independent oracle item.
 - **TB-REV-194 adv. FF3:** O52 slivers 2/4 are ordinary four-corner discs with equal opposite sides; a quality item (DESIGN §4.11, Amendment 30), not a validity defect.
@@ -36,7 +36,7 @@
 - **A4 disc embedding DEFN (2026-11-28):** decides II3 (ED1: A4 owns interior source support; A7 only evaluates) and II4 (ED2/ED3: closed-form exact placement on the unit square, no solve). CB-222 slice 1 and TB-EXEC-197 (1023 rows) frozen; HH2 and O53 carried. Record: [embedding DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md).
 - **TB-REV-196 adv. II1–II5 (2026-11-28):** O53 opened (four-sided domain gap; 2200 of 2700 undecided, 256 fillable beyond UC4, 244 impossible); II2 embedding needs a source-side domain; II3 placement owner open (A4 vs A7); II4 theorem premises and arithmetic; II5 65B out of sequence. HH1/HH2 carried to step 6. Record: [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md).
 - **Turn sequence (current, from the A4 embedding DEFN):**
-  1. `M6-CP3-CB-222-P13-FOUR-SIDED-DISC-PLANAR-EMBEDDING` (COMPLETE, compile only) → 2. `M6-CP3-TB-EXEC-197` (NEXT, artifact only) → TB-REV-197.
+  1. `M6-CP3-CB-222-P13-FOUR-SIDED-DISC-PLANAR-EMBEDDING` (COMPLETE, compile only) → 2. `M6-CP3-TB-EXEC-197` (execution PASS, artifact only) → `M6-CP3-TB-REV-197` (NEXT).
   3. DEFN fill domain (A4D2 part 3) → CB → TB → REV.
   4. DEFN region composition (ED2 contract) → CB → TB → REV.
   5. DEFN 65B → CB → TB → REV.
@@ -54,12 +54,11 @@
   8. Rail/cut corners (GG3) → Vase row → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-197
-Owner: Test + Benchmark only. Execute the immutable CB-222 candidate `15271934635`; no configure, compile, relink, repair, source/test/fixture/selector/harness mutation or production activation.
-Authority: gates/Architecture_M6_CP3_CB222_TB197_Four_Sided_Disc_Planar_Embedding_Exact_Manifest.md; DEFN A4 disc embedding ED1-ED6; CB-222 record.
-  Source/executor: 44b6367b1a293ae367e5369798dcb002a184dda2; package ZIP SHA-256 244683d7e161bf83275dc5d26be37c85ae14b953725a8c743e11d3c19e0cfd07; harness SHA-256 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c.
-  Frozen 1023-row manifest SHA-256 775b76622142ef05ea734b46b55aabcf6bf7156d4f6e85dbc13f1afc7152a433; rows 1-1019 N1-N3 equal to TB196 result 15265246492 (including row858); rows 1020-1023 PASS. All 1023 must PASS; 81 deferred, membership 1104. On any mismatch STOP, record exact input/check, do not repair.
-Then: TB-REV-197 -> DEFN fill domain (A4D2 part 3) -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-197
+Owner: Independent review only. No runtime, compile, relink, repair, source/test/fixture/selector/harness mutation or production activation.
+Authority: Architecture_M6_CP3_TB197_Four_Sided_Disc_Planar_Embedding_Execution_Report_20261128.md; gates/Architecture_M6_CP3_CB222_TB197_Four_Sided_Disc_Planar_Embedding_Exact_Manifest.md; DEFN A4 disc embedding ED1-ED6; CB-222 record.
+  Reopen candidate 15271934635, exact source/executor 44b6367b1a293ae367e5369798dcb002a184dda2, TB197 result 15273792349 and TB196 comparator 15265246492. Verify exact archive hashes, 1023 outcomes, 1104 membership, 1019 inherited N1-N3 comparisons and four new guard assertions; re-derive decisive ED1-ED6 claims independently, including injectivity premises and typed refusals. Carry O53/HH1/HH2 and ED1/ED2 region composition obligations. Stop on evidence or contract mismatch; no repair in review.
+Then, only if review authorizes: DEFN fill domain (A4D2 part 3) -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
 Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4. No gate credit before TB-REV-197.
 ```
 
