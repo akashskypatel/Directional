@@ -1,4 +1,6 @@
-**Current turn outcome (2026-11-28 UTC):** [TB-REV-197](.agents/Directional/Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md): 1023/1023 independently accepted, 1019 inherited equal (762 exact, 257 N1), four new guards PASS, membership 1104. Candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, result `15273792349`. Isolated exact planar embedding accepted within UC4 only; no production wiring. DD5 source fill/composition and ED4 certified-disc premise open. HH1/HH2/O53 carried to domain completion. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured. Next `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN`. No V5 or CP3/497/D0/H4 promotion.
+**Current turn outcome (2026-11-28 UTC):** [CB-223](.agents/Directional/Architecture_M6_CP3_CB223_P13_Breakpoint_Source_Point_Code_Build_Record_20261128.md) compile-only PASS, source `6917414baab1f8efef4b44c2f0a383a4dd5c39f3`, candidate `15279730485`, run `46184463500`. Exact breakpoint evaluator, no production caller, no runtime. Next `M6-CP3-CB-224-P13-REGION-FILL-FRAGMENTS`.
+
+**Latest accepted runtime evidence (2026-11-28 UTC):** [TB-REV-197](.agents/Directional/Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md): 1023/1023 independently accepted, 1019 inherited equal (762 exact, 257 N1), four new guards PASS, membership 1104. Candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, result `15273792349`. Isolated exact planar embedding accepted within UC4 only; no production wiring. DD5 source fill/composition and ED4 certified-disc premise open. HH1/HH2/O53 carried to domain completion. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
 - **TB-REV-194 adv. FF2:** the D7 re-derivation is not a precondition of the corners definition; it is an optional independent oracle item.
 - **TB-REV-194 adv. FF3:** O52 slivers 2/4 are ordinary four-corner discs with equal opposite sides; a quality item (DESIGN §4.11, Amendment 30), not a validity defect.
@@ -64,8 +66,8 @@
   7. DEFN sphere region construction (first production caller).
   8. Rail/cut corners (GG3) → Vase row → 65D (O50) → O41 and the switch.
 - **Turn sequence (current, from the fill-domain DEFN):**
-  1. `M6-CP3-CB-223-P13-BREAKPOINT-SOURCE-POINT` (NEXT, compile only): A3-module breakpoint source point (FD1).
-  2. `M6-CP3-CB-224-P13-REGION-FILL-FRAGMENTS` (compile only): exact fragment rings and coverage oracle (FD2).
+  1. `M6-CP3-CB-223-P13-BREAKPOINT-SOURCE-POINT` (COMPLETE, compile only): A3-module breakpoint source point (FD1).
+  2. `M6-CP3-CB-224-P13-REGION-FILL-FRAGMENTS` (NEXT, compile only): exact fragment rings and coverage oracle (FD2).
   3. TB-EXEC-198 (1030 rows; row 1029 receipt verbatim) → TB-REV-198.
   4. DEFN fill-domain triangulation and boundary binding → CB → TB → REV.
   5. DEFN region composition (exact uniform solve under a budget, JJ4) → CB → TB → REV.
@@ -75,11 +77,11 @@
   9. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-223-P13-BREAKPOINT-SOURCE-POINT
-Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
-Authority: gates/Architecture_M6_CP3_CB223_CB224_TB198_Region_Fill_Domain_Exact_Manifest.md; DEFN A4 disc fill domain FD1-FD4.
-  Diff Architecture_M6_CP3_CB223_P13_Breakpoint_Source_Point_Exact.diff SHA-256 9ab98904f22c13729e851f8aa4c3aaf40e756e5728a248194418ed22742c2269 (20,627 B, +375/-0; GlobalConformityBaseline.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: CB-224 (diff f2fd0b31...43aa2 on CB-223) -> TB-EXEC-198 (1030-row manifest af860db7...d4f2; rows 1-1023 N1-N3 = TB197 15273792349; rows 1024-1030 new PASS; row1029 receipt recorded verbatim) -> TB-REV-198 -> DEFN fill-domain triangulation + boundary binding -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+NEXT_TURN: M6-CP3-CB-224-P13-REGION-FILL-FRAGMENTS
+Owner: Code + Build only. Apply one exact diff on the CB-223 postimages; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB223_CB224_TB198_Region_Fill_Domain_Exact_Manifest.md; DEFN A4 disc fill domain FD1-FD4; CB-223 record Architecture_M6_CP3_CB223_P13_Breakpoint_Source_Point_Code_Build_Record_20261128.md.
+  Diff Architecture_M6_CP3_CB224_P13_Region_Fill_Fragments_Exact.diff SHA-256 f2fd0b31e69ea5c6d27423d7f79e57e4360720c6a0e655470ce960fe50843aa2 (41,891 B, +899/-0; CMakeLists.txt, RegionFillFragments.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-198 (1030-row manifest af860db7...d4f2; rows 1-1023 N1-N3 = TB197 15273792349; rows 1024-1030 new PASS; row1029 receipt recorded verbatim) -> TB-REV-198 -> DEFN fill-domain triangulation + boundary binding -> DEFN region composition -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
 Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 
