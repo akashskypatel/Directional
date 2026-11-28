@@ -33,9 +33,19 @@
 - **GG3 (corner rule before Vase):** CR1 refuses Mandatory/Cut arcs; genus_two's refusal is inferred from cut arcs; Vase rails need the D5/O38 rim-corner product and a typed corner extension before the Vase row.
 - **GG4 (parity falsifiers):** for even total, a − c ≡ b − d (mod 2); odd/odd regions 0, 3, 5, 6; even/even regions 1, 7; slivers 2, 4 (0, 0); the combinatorial step needs an exhaustive small-case sweep covering both classes.
 - **Unequal-side DEFN (UC1–UC5):** CB-221 compiled and TB-REV-196 accepted the isolated test gate and UC4 combinatorial domain (not wired): a pure combinatorial quadrangulation of four-corner discs on the UC4 domain (grid; pentagon–triangle), reviewer-default irregular-vertex policy UC2 (owner may override), UC3 impossibility for (3,1,1,1) and (4,1,2,1). The isolated embedding is now accepted by TB-REV-197. HH1/HH2 are carried, not accepted-green losses.
+- **TB-REV-197 adv. JJ1–JJ5 (2026-11-28):** JJ1 HH1 not discharged by row 1020; JJ2 fill domain shaped by the composition map (no triangle with all vertices on one square side); JJ3 breakpoint evaluator moves to the A3 module (CB-223; O50 duplicate); JJ4 route (A) exact per-region solve under a budget; JJ5 per-face exact coverage oracle. Record: [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md).
 - **A4 disc embedding DEFN (2026-11-28):** decides II3 (ED1: A4 owns interior source support; A7 only evaluates) and II4 (ED2/ED3: closed-form exact placement on the unit square, no solve). CB-222 slice 1 and TB-EXEC-197 (1023 rows) frozen; HH2 and O53 carried. Record: [embedding DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md).
 - **TB-REV-196 adv. II1–II5 (2026-11-28):** O53 opened (four-sided domain gap; 2200 of 2700 undecided, 256 fillable beyond UC4, 244 impossible); II2 embedding needs a source-side domain; II3 placement owner open (A4 vs A7); II4 theorem premises and arithmetic; II5 65B out of sequence. HH1/HH2 carried to step 6. Record: [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_196_Adversarial_Review_20261128.md).
-- **Turn sequence (current, from the A4 embedding DEFN):**
+- **Turn sequence (current, from TB-REV-197 adv.):**
+  1. `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN` (NEXT, narrowed): freeze CB-223 (A3-module breakpoint location evaluator, JJ3) and CB-224 (exact fragment polygons from A2a′ orbits, per-face exact coverage oracle, sphere/genus_two receipts), plus one shared TB.
+  2. CB-223 → CB-224 → TB-EXEC-198 → TB-REV-198.
+  3. DEFN fill-domain triangulation and boundary binding (JJ2 side-assignment premise, typed refusal) → CB → TB → REV.
+  4. DEFN region composition (route A under JJ4; exact orientation check on every mapped triangle and quad) → CB → TB → REV.
+  5. DEFN 65B → CB → TB → REV.
+  6. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
+  7. DEFN sphere region construction (first production caller, `RegionCellComplex`).
+  8. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
+- **Turn sequence (superseded by TB-REV-197 adv.; from the A4 embedding DEFN):**
   1. `M6-CP3-CB-222-P13-FOUR-SIDED-DISC-PLANAR-EMBEDDING` (COMPLETE, compile only) → 2. `M6-CP3-TB-EXEC-197` (execution PASS, artifact only) → `M6-CP3-TB-REV-197` (COMPLETE, isolated gate accepted).
   3. `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN` (NEXT, A4D2 part 3) → CB → TB → REV.
   4. DEFN region composition (ED2 contract) → CB → TB → REV.
@@ -54,7 +64,19 @@
   8. Rail/cut corners (GG3) → Vase row → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN
+NEXT_TURN: M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN (narrowed by TB-REV-197 adv. JJ2-JJ5)
+Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence.
+Authority: TB-REV-197 independent review + TB-REV-197 adversarial review JJ1-JJ5; DEFN-65C A4D2/A4D3; DEFN A4 disc embedding ED1-ED6; DESIGN §3, §4.8, §4.9, §5.1, §6.3, §7.4 (D7b).
+Freeze two compile-only CBs + one shared TB:
+  CB-223: one A3-module function ConformityBreakpointLocation -> ExactSourcePoint (face piece: exact barycentric interpolation; edge piece: edge parameter). Falsifiers: ordinals 0/n = span ends; reversal j -> n-j same point (D7b); on-piece; strictly ordered; equals edge_arc_schedule on edge pieces.
+  CB-224: exact region fragment polygons from A2a' orbits (ordered exact face-barycentric vertices per (face, orbit)), plus the per-face exact coverage oracle (sum of fragment barycentric areas = face, each > 0) and sphere/genus_two receipts (fragments per region, zero-area/collinear fragments, slide pieces). No triangulation, no map, no production caller.
+STOP on: missing authority, an A2a'/A2b product that cannot yield exact fragment vertices, or an owner decision.
+Then: CB-223 -> CB-224 -> TB-EXEC-198 -> TB-REV-198 -> DEFN fill-domain triangulation + boundary binding (no single-side triangle) -> DEFN region composition (exact uniform solve, work budget, JJ4) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+```
+
+```text
+NEXT_TURN (superseded 2026-11-28 by TB-REV-197 adv.): M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN
 Owner: Definition only, runtime-free. A4D2 part 3 (fill domain), not region-to-square composition or production wiring.
 Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md; Architecture_M6_CP3_DEFN_P13_A4_Disc_Domain_Construction_20261127.md A4D1–A4D5; Architecture_M6_CP3_DEFN_P13_A4_Disc_Embedding_20261128.md ED1–ED4; DESIGN §3, §4.9, §5, §7.4.
 Define the region's exact source-attached fragment polygons from the certified A2b disc and A2a′ fragment ownership. Bind every boundary occurrence to the existing A3 breakpoint locations and counts without duplication or recomputation. Define deterministic identity, orientation, complete reciprocal incidence, source component/sheet, exact polygon coverage, disk certificate and typed refusal. Check existing producer and consumer coverage first. Freeze one bounded Code + Build successor and its per-input independent falsifiers, only after the premises and owner are established.

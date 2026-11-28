@@ -137,6 +137,6 @@ Steps 3 to 6 each run CB, then TB, then review.
 
 | Duty | Answer |
 |---|---|
-| Prior obligations | II3 is decided (ED1) and II4 is decided (ED2, ED4). II2's split is honoured: slice 1 only. HH1 is applied to the new rows, which check every input. HH2 and O53 are carried. |
+| Prior obligations | II3 is decided (ED1) and II4 is decided (ED2, ED4). II2's split is honoured: slice 1 only. HH2 and O53 are carried. **Correction ([TB-REV-197](Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md); [adv.](Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md) JJ1):** this row first said HH1 was applied. Row 1020 checks the embedding of each input, but the producer decides domain membership, so HH1 is **not** discharged. |
 | Owner questions | None for slice 1. The local solve for the composition slice may need one (ED2). |
 | Boundary | Runtime-free. Definition, frozen diff and manifest only. |

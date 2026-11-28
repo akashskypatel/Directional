@@ -1,4 +1,4 @@
-**Current currency — TB-REV-197 independent review accepted (2026-11-28 UTC):** [TB-REV-197](Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md): 1023/1023 test gate, 1019 inherited matches (762 exact, 257 N1), four new guards. Isolated exact unit-square embedding accepted within UC4 on the certified disc premise; independent arithmetic 2324 supported runs and 119753 quads. [TB197 report](Architecture_M6_CP3_TB197_Four_Sided_Disc_Planar_Embedding_Execution_Report_20261128.md); CB222 candidate 15271934635, source `44b6367b1a293ae367e5369798dcb002a184dda2`, no production wiring. ED1 A4 owns source support, A7 evaluates; ED2 source-region composition and A4D2 fill domain remain open. II5 reciprocal trace intervals before production acceptance. HH1/HH2/O53 carried. UC2 owner override retained. Next `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN`. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion.
+**Current currency — TB-REV-197 adv. (2026-11-28 UTC):** the [adversarial review](Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md) (JJ1–JJ5) corrects HH1 (not discharged by row 1020), moves breakpoint location to the A3 module (CB-223), and shapes the fill domain around composition. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured. No V5 or CP3/497/D0/H4 promotion.
 
 [Adversarial continuation](Architecture_M6_CP3_TB_REV_191_Adversarial_Review_20261127.md):
 - The 34 incidences are 24 port traces plus 10 singularity arrivals that claim no port.
@@ -164,11 +164,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN`. A4D2 part 3 defines exact source-attached region fragment polygons and their binding to A3 breakpoints. TB-REV-197 accepted the isolated UC4 planar embedding. Source composition and sphere wiring are separate turns.
+**Current priority:** `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN` (narrowed by JJ2–JJ5; freezes CB-223 and CB-224). A4D2 part 3 defines exact source-attached region fragment polygons and their binding to A3 breakpoints. TB-REV-197 accepted the isolated UC4 planar embedding. Source composition and sphere wiring are separate turns.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 source fill-domain, region composition and reciprocal 65B precede sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor (A4D2 part 3):** `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN`. ED1 settles II3; ED2/ED3 isolated arithmetic accepted by TB-REV-197. ED4 requires a certified oriented disc, not arbitrary quads. Source region composition remains separate. 65B before any produced disc (II5).
+- **Successor (A4D2 part 3, JJ2–JJ5):** `M6-CP3-DEFN-P13-A4-DISC-FILL-DOMAIN`. ED1 settles II3; ED2/ED3 isolated arithmetic accepted by TB-REV-197. ED4 requires a certified oriented disc, not arbitrary quads. Source region composition remains separate. 65B before any produced disc (II5).
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
@@ -186,6 +186,8 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 TB-REV-167 S6 (carried to CB-190): terminal-vertex edge-side diagnostics require a direct two-orientation witness. Diagnostic-only; no new stable regression.
 
 ## 8. Recurring defect patterns
+
+- **Unresolved (TB-REV-197 adv.):** HH1 per-input oracle (not discharged by row 1020); O53; the JJ2 side-assignment premise (typed refusal); the JJ5 per-face coverage oracle; the JJ4 per-region budget. All carried to the fill-domain and completion DEFNs.
 
 - **Verifier premise (2026-11-28):** TB-REV-197 requires certified disc topology. HH1 stays open: the runtime embedding test uses the same producer as its oracle. Existing premise lessons apply.
 
