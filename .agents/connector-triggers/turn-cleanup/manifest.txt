@@ -1,2 +1,0 @@
-# TB-REV-196 verified temporary source snapshot marker
-.agents/connector-triggers/source-snapshot/tb-rev-196-20261128T145137Z.txt
