@@ -1,2 +1,0 @@
-# CB-223 temporary state only
-.agents/connector-triggers/source-snapshot/cb223-20261128.txt
