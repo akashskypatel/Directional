@@ -1,4 +1,5 @@
 #include <directional/core/TriMesh.h>
+#include <directional/geometry/RegionFillFragments.h>
 #include <directional/io/ReadOBJ.h>
 #include <directional/pipeline/RemeshPipeline.h>
 #include <directional/visualization/SurfaceCellTracingDisplay.h>
@@ -17,8 +18,10 @@
 #include <numbers>
 #include <optional>
 #include <set>
+#include <sstream>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -1100,4 +1103,383 @@ TEST(BreakpointSourcePoint, RejectsAnOrdinalOutsideTheSpanAndAnUnknownSpan) {
   beyond.supportPieceIndex = entry.supportPieces.size();
   EXPECT_EQ(std::optional{BreakpointSourcePointFailureReason::SupportPieceUnreadable},
             failure_of_point(breakpoint_source_point(entry.supportPieces, beyond)));
+}
+
+namespace {
+
+using directional::geometry::RegionFillDomain;
+using directional::geometry::RegionFillFragmentsFailure;
+using directional::geometry::RegionFillFragmentsResult;
+using FaceCorners = std::array<int, 3>;
+using DirectedFacePiece =
+    std::tuple<directional::authority::SourceFaceTopologyKey, ExactSourcePoint,
+               ExactSourcePoint>;
+
+RegionFillFragmentsResult build_fill_fragments(const FixtureRun &run) {
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  if (!snapshots.sourceTopologyRegions || !snapshots.globalTopologyPlan) {
+    // Missing pipeline products read as an unavailable source index.
+    return RegionFillFragmentsFailure{};
+  }
+  return directional::geometry::build_region_fill_fragments(
+      run.mesh.F, static_cast<std::size_t>(run.mesh.V.rows()),
+      *snapshots.sourceTopologyRegions, *snapshots.globalTopologyPlan);
+}
+
+const RegionFillFragmentsResult &sphere_fill_fragments() {
+  static const RegionFillFragmentsResult result =
+      build_fill_fragments(prescribed_sphere_run());
+  return result;
+}
+
+const RegionFillFragmentsResult &genus_fill_fragments() {
+  static const RegionFillFragmentsResult result = build_fill_fragments(genus_two_run());
+  return result;
+}
+
+std::string fill_failure_text(const RegionFillFragmentsResult &result) {
+  const auto *failure = std::get_if<RegionFillFragmentsFailure>(&result);
+  if (failure == nullptr) return "built";
+  std::string face = "-";
+  if (failure->sourceFace) {
+    const auto &vertices = failure->sourceFace->vertices();
+    face = std::to_string(vertices[0].index()) + "-" + std::to_string(vertices[1].index()) +
+           "-" + std::to_string(vertices[2].index());
+  }
+  return std::string(directional::geometry::region_fill_fragments_failure_reason_name(
+             failure->reason)) +
+         " face=" + face +
+         " region=" + (failure->region ? std::to_string(failure->region->index()) : "-");
+}
+
+FaceCorners sorted_corners(const std::array<int, 3> &corners) {
+  FaceCorners sorted = corners;
+  std::sort(sorted.begin(), sorted.end());
+  return sorted;
+}
+
+FaceCorners key_corners(const directional::authority::SourceFaceTopologyKey &face) {
+  const auto &vertices = face.vertices();
+  return sorted_corners({static_cast<int>(vertices[0].index()),
+                         static_cast<int>(vertices[1].index()),
+                         static_cast<int>(vertices[2].index())});
+}
+
+// Barycentric coordinates of `point` in the face whose source row lists
+// `corners`, computed here and not by the builder.
+std::optional<std::array<ExactRational, 3>> row_barycentric(
+    const std::array<int, 3> &corners, const ExactSourcePoint &point) {
+  const auto zero = ExactRational::from_integer(0);
+  const auto one = ExactRational::from_integer(1);
+  const auto at = [&](const std::size_t vertex) -> std::optional<std::size_t> {
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      if (static_cast<std::size_t>(corners[k]) == vertex) return k;
+    }
+    return std::nullopt;
+  };
+  std::array<ExactRational, 3> barycentric{zero, zero, zero};
+  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+    const auto k = at(vertex->index());
+    if (!k) return std::nullopt;
+    barycentric[*k] = one;
+  } else if (const auto *edgePoint =
+                 std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
+    const auto first = at(edgePoint->edge.first().index());
+    const auto second = at(edgePoint->edge.second().index());
+    if (!first || !second) return std::nullopt;
+    barycentric[*first] = one - edgePoint->parameter;
+    barycentric[*second] = edgePoint->parameter;
+  } else {
+    const auto &facePoint = std::get<directional::authority::ExactSourceFacePoint>(point);
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      const auto row = at(facePoint.face.vertices()[k].index());
+      if (!row) return std::nullopt;
+      barycentric[*row] = facePoint.barycentric[k];
+    }
+  }
+  return barycentric;
+}
+
+ExactRational turn(const std::array<ExactRational, 3> &a,
+                   const std::array<ExactRational, 3> &b,
+                   const std::array<ExactRational, 3> &c) {
+  return (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
+}
+
+bool closed_segments_meet(const std::array<ExactRational, 3> &a,
+                          const std::array<ExactRational, 3> &b,
+                          const std::array<ExactRational, 3> &c,
+                          const std::array<ExactRational, 3> &d) {
+  const auto zero = ExactRational::from_integer(0);
+  const auto sign = [&](const ExactRational &value) {
+    return value < zero ? -1 : value > zero ? 1 : 0;
+  };
+  const auto within = [](const auto &p, const auto &q, const auto &r) {
+    return std::min(p[1], q[1]) <= r[1] && r[1] <= std::max(p[1], q[1]) &&
+           std::min(p[2], q[2]) <= r[2] && r[2] <= std::max(p[2], q[2]);
+  };
+  const int s1 = sign(turn(a, b, c)), s2 = sign(turn(a, b, d));
+  const int s3 = sign(turn(c, d, a)), s4 = sign(turn(c, d, b));
+  if (s1 != 0 && s2 != 0 && s3 != 0 && s4 != 0) return s1 != s2 && s3 != s4;
+  return (s1 == 0 && within(a, b, c)) || (s2 == 0 && within(a, b, d)) ||
+         (s3 == 0 && within(c, d, a)) || (s4 == 0 && within(c, d, b));
+}
+
+// The independent coverage oracle: per source face, the fragments of all
+// regions have rings that are closed, counter-clockwise and simple in the
+// face's source orientation, and their signed areas add up to the face's.
+void expect_fragments_tile_every_face(const FixtureRun &run,
+                                      const std::vector<RegionFillDomain> &domains) {
+  const auto zero = ExactRational::from_integer(0);
+  std::map<FaceCorners, std::array<int, 3>> rowByCorners;
+  for (Eigen::Index row = 0; row < run.mesh.F.rows(); ++row) {
+    const std::array<int, 3> corners{run.mesh.F(row, 0), run.mesh.F(row, 1),
+                                     run.mesh.F(row, 2)};
+    ASSERT_TRUE(rowByCorners.emplace(sorted_corners(corners), corners).second);
+  }
+  std::map<FaceCorners, ExactRational> twiceArea;
+  for (const auto &[key, corners] : rowByCorners) {
+    (void)corners;
+    twiceArea.emplace(key, zero);
+  }
+  for (const auto &domain : domains) {
+    for (const auto &fragment : domain.fragments) {
+      const auto key = key_corners(fragment.face);
+      const auto row = rowByCorners.find(key);
+      ASSERT_NE(rowByCorners.end(), row) << "region=" << domain.region.index();
+      SCOPED_TRACE(::testing::Message()
+                   << "region=" << domain.region.index() << " face=" << key[0] << ','
+                   << key[1] << ',' << key[2]);
+      const auto &ring = fragment.ring;
+      ASSERT_GE(ring.size(), 3U);
+      std::vector<std::array<ExactRational, 3>> coordinates;
+      for (const auto &vertex : ring) {
+        const auto barycentric = row_barycentric(row->second, vertex.point);
+        ASSERT_TRUE(barycentric.has_value());
+        EXPECT_TRUE(*barycentric == vertex.barycentric);
+        coordinates.push_back(*barycentric);
+      }
+      ExactRational area = zero;
+      for (std::size_t k = 0U; k < coordinates.size(); ++k) {
+        const auto &a = coordinates[k];
+        const auto &b = coordinates[(k + 1U) % coordinates.size()];
+        area = area + a[1] * b[2] - a[2] * b[1];
+      }
+      EXPECT_TRUE(area > zero) << "ring is not counter-clockwise";
+      std::set<ExactSourcePoint> distinct;
+      for (const auto &vertex : ring) distinct.insert(vertex.point);
+      EXPECT_EQ(ring.size(), distinct.size()) << "ring repeats a point";
+      const std::size_t n = coordinates.size();
+      for (std::size_t i = 0U; i < n; ++i) {
+        for (std::size_t j = i + 2U; j < n; ++j) {
+          if (i == 0U && j + 1U == n) continue;
+          EXPECT_FALSE(closed_segments_meet(coordinates[i], coordinates[(i + 1U) % n],
+                                            coordinates[j], coordinates[(j + 1U) % n]))
+              << "ring edges " << i << " and " << j << " meet";
+        }
+      }
+      twiceArea[key] = twiceArea[key] + area;
+    }
+  }
+  const auto one = ExactRational::from_integer(1);
+  for (const auto &[key, area] : twiceArea) {
+    EXPECT_TRUE(area == one) << "face " << key[0] << ',' << key[1] << ',' << key[2]
+                             << " is not covered exactly once";
+  }
+}
+
+std::set<DirectedFacePiece> face_pieces_of(
+    const directional::geometry::GlobalTopologyArc &arc,
+    const directional::authority::Orientation orientation) {
+  std::set<DirectedFacePiece> pieces;
+  for (const auto &piece :
+       directional::authority::exact_source_path_for_orientation(arc.sourcePath, orientation)) {
+    if (const auto *face =
+            std::get_if<directional::authority::SourceFaceInteriorSupport>(&piece.carrier)) {
+      pieces.insert({face->face, piece.first, piece.second});
+    }
+  }
+  return pieces;
+}
+
+// Each region's fragments cover exactly the faces it lists, and the arc
+// pieces their rings run along are exactly the face pieces of the region's
+// walk, in the walk's direction. Edge pieces (slides, rails, cuts) lie on face
+// edges and are not separated from the face edge intervals, so this compares
+// face pieces only.
+void expect_fragments_follow_region_walks(
+    const directional::geometry::GlobalTopologyPlan &plan,
+    const std::vector<RegionFillDomain> &domains) {
+  ASSERT_EQ(plan.regions().size(), domains.size());
+  std::set<DirectedFacePiece> anyPiece;
+  for (const auto &arc : plan.arcs()) {
+    for (const auto orientation : {directional::authority::Orientation::Forward,
+                                   directional::authority::Orientation::Reverse}) {
+      const auto pieces = face_pieces_of(arc, orientation);
+      anyPiece.insert(pieces.begin(), pieces.end());
+    }
+  }
+  for (std::size_t r = 0U; r < domains.size(); ++r) {
+    const auto &region = plan.regions()[r];
+    const auto &domain = domains[r];
+    SCOPED_TRACE(::testing::Message() << "region=" << region.id.index());
+    EXPECT_EQ(region.id, domain.region);
+    EXPECT_FALSE(domain.fragments.empty());
+    std::set<directional::authority::SourceFaceTopologyKey> faces;
+    std::set<DirectedFacePiece> ringPieces;
+    for (const auto &fragment : domain.fragments) {
+      faces.insert(fragment.face);
+      for (std::size_t k = 0U; k < fragment.ring.size(); ++k) {
+        DirectedFacePiece edge{fragment.face, fragment.ring[k].point,
+                               fragment.ring[(k + 1U) % fragment.ring.size()].point};
+        if (anyPiece.count(edge) != 0U) ringPieces.insert(std::move(edge));
+      }
+    }
+    EXPECT_TRUE(faces == std::set<directional::authority::SourceFaceTopologyKey>(
+                             region.sourceFaces.begin(), region.sourceFaces.end()))
+        << "fragment faces=" << faces.size() << " listed=" << region.sourceFaces.size();
+    std::set<DirectedFacePiece> walkPieces;
+    for (const auto &oriented : region.boundary) {
+      const auto *arc = plan.find_arc(oriented.arc);
+      ASSERT_NE(nullptr, arc);
+      const auto pieces = face_pieces_of(*arc, oriented.orientation);
+      walkPieces.insert(pieces.begin(), pieces.end());
+    }
+    EXPECT_TRUE(ringPieces == walkPieces)
+        << "ring pieces=" << ringPieces.size() << " walk pieces=" << walkPieces.size();
+  }
+}
+
+std::optional<ExactRational> parameter_on(
+    const directional::authority::SourceEdgeTopologyKey &edge, const ExactSourcePoint &point) {
+  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+    if (*vertex == edge.first()) return ExactRational::from_integer(0);
+    if (*vertex == edge.second()) return ExactRational::from_integer(1);
+    return std::nullopt;
+  }
+  const auto *edgePoint = std::get_if<directional::authority::ExactSourceEdgePoint>(&point);
+  if (edgePoint == nullptr || edgePoint->edge != edge) return std::nullopt;
+  return edgePoint->parameter;
+}
+
+void print_fill_fragment_receipt(const char *label, const FixtureRun &run,
+                                 const RegionFillFragmentsResult &result) {
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&result);
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  if (domains == nullptr || !snapshots.globalTopologyPlan) {
+    std::cout << label << "RegionFillFragments built=0 failure=" << fill_failure_text(result)
+              << '\n';
+    return;
+  }
+  const auto &plan = *snapshots.globalTopologyPlan;
+  const auto zero = ExactRational::from_integer(0);
+  // Trace pieces along a source edge: (edge, low, high).
+  std::vector<std::tuple<directional::authority::SourceEdgeTopologyKey, ExactRational,
+                         ExactRational>>
+      slides;
+  std::map<std::size_t, ExactSourcePoint> nodePoints;
+  for (const auto &arc : plan.arcs()) {
+    if (arc.sourcePath.empty()) continue;
+    nodePoints.emplace(arc.firstNode.index(), arc.sourcePath.front().first);
+    nodePoints.emplace(arc.secondNode.index(), arc.sourcePath.back().second);
+    if (arc.kind != directional::geometry::GlobalTopologyArcKind::Trace) continue;
+    for (const auto &piece : arc.sourcePath) {
+      const auto *edge = std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier);
+      if (edge == nullptr) continue;
+      const auto first = parameter_on(edge->edge, piece.first);
+      const auto second = parameter_on(edge->edge, piece.second);
+      if (!first || !second) continue;
+      slides.emplace_back(edge->edge, std::min(*first, *second), std::max(*first, *second));
+    }
+  }
+  std::size_t fragments = 0U, zeroArea = 0U, collinear = 0U, slideTouching = 0U;
+  std::ostringstream perRegion;
+  for (const auto &domain : *domains) {
+    perRegion << (perRegion.tellp() > 0 ? "," : "") << domain.fragments.size();
+    for (const auto &fragment : domain.fragments) {
+      ++fragments;
+      const auto &ring = fragment.ring;
+      ExactRational area = zero;
+      bool allCollinear = ring.size() >= 2U;
+      bool touchesSlide = false;
+      for (std::size_t k = 0U; k < ring.size(); ++k) {
+        const auto &a = ring[k];
+        const auto &b = ring[(k + 1U) % ring.size()];
+        area = area + a.barycentric[1] * b.barycentric[2] -
+               a.barycentric[2] * b.barycentric[1];
+        if (ring.size() >= 2U &&
+            turn(ring[0].barycentric, ring[1].barycentric, ring[k].barycentric) != zero) {
+          allCollinear = false;
+        }
+        for (const auto &[edge, low, high] : slides) {
+          const auto p = parameter_on(edge, a.point);
+          const auto q = parameter_on(edge, b.point);
+          if (p && q && low <= std::min(*p, *q) && std::max(*p, *q) <= high) {
+            touchesSlide = true;
+          }
+        }
+      }
+      zeroArea += area == zero ? 1U : 0U;
+      collinear += allCollinear ? 1U : 0U;
+      slideTouching += touchesSlide ? 1U : 0U;
+    }
+  }
+  std::size_t faceInteriorNodes = 0U;
+  for (const auto &[node, point] : nodePoints) {
+    (void)node;
+    faceInteriorNodes +=
+        std::holds_alternative<directional::authority::ExactSourceFacePoint>(point) ? 1U : 0U;
+  }
+  std::cout << label << "RegionFillFragments built=1 regions=" << domains->size()
+            << " fragments=" << fragments << " perRegion=" << perRegion.str()
+            << " zeroArea=" << zeroArea << " collinear=" << collinear
+            << " slideTouching=" << slideTouching
+            << " faceInteriorWalkNodes=" << faceInteriorNodes << '\n';
+}
+
+} // namespace
+
+TEST(RegionFillFragments, BuildsTheFragmentsOfEveryRegionOnTheSphereAndGenusPlans) {
+  for (const auto *result : {&sphere_fill_fragments(), &genus_fill_fragments()}) {
+    const auto *domains = std::get_if<std::vector<RegionFillDomain>>(result);
+    EXPECT_NE(nullptr, domains) << fill_failure_text(*result);
+  }
+  const auto &sphere = prescribed_sphere_run();
+  EXPECT_EQ(98, sphere.mesh.V.rows());
+  EXPECT_EQ(192, sphere.mesh.F.rows());
+}
+
+TEST(RegionFillFragments, FragmentsTileEverySourceFaceExactlyOnce) {
+  const std::array<std::pair<const FixtureRun *, const RegionFillFragmentsResult *>, 2>
+      fixtures{{{&prescribed_sphere_run(), &sphere_fill_fragments()},
+                {&genus_two_run(), &genus_fill_fragments()}}};
+  for (const auto &[run, result] : fixtures) {
+    const auto *domains = std::get_if<std::vector<RegionFillDomain>>(result);
+    ASSERT_NE(nullptr, domains) << fill_failure_text(*result);
+    expect_fragments_tile_every_face(*run, *domains);
+  }
+}
+
+TEST(RegionFillFragments, FragmentsCoverEachRegionsFacesAndFollowItsWalk) {
+  const std::array<std::pair<const FixtureRun *, const RegionFillFragmentsResult *>, 2>
+      fixtures{{{&prescribed_sphere_run(), &sphere_fill_fragments()},
+                {&genus_two_run(), &genus_fill_fragments()}}};
+  for (const auto &[run, result] : fixtures) {
+    const auto *domains = std::get_if<std::vector<RegionFillDomain>>(result);
+    ASSERT_NE(nullptr, domains) << fill_failure_text(*result);
+    const auto &plan = run->result.surfaceCellContext.productSnapshots.globalTopologyPlan;
+    ASSERT_TRUE(plan.has_value());
+    expect_fragments_follow_region_walks(*plan, *domains);
+  }
+}
+
+// Printed, not asserted: degenerate fragments are measurements.
+TEST(RegionFillFragments, FragmentReceiptIsPublished) {
+  print_fill_fragment_receipt("Sphere", prescribed_sphere_run(), sphere_fill_fragments());
+  print_fill_fragment_receipt("Genus", genus_two_run(), genus_fill_fragments());
+}
+
+TEST(RegionFillFragments, RepeatedBuildsGiveEqualFragments) {
+  EXPECT_TRUE(build_fill_fragments(prescribed_sphere_run()) == sphere_fill_fragments());
+  EXPECT_TRUE(build_fill_fragments(genus_two_run()) == genus_fill_fragments());
 }
