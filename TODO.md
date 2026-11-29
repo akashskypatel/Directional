@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-29 UTC):** [TB-REV-200](.agents/Directional/Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md): 1051/1051 independently accepted for the pinned sphere test gate only; 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). No production or V5/CP3/497/D0/H4 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. NN3a: duplicate strict-interior hosts with identical canonical source points are not refused; NN4a: boundary ordinal enumeration and lookup are not fully charged to the work limit. Both are non-stable static findings; resolve with HH1/HH2 before any production caller. Next `M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS` after formal closeout. Root STATUS governs formal closeout.
+**Current turn outcome (2026-11-29 UTC):** [CB-230 record](.agents/Directional/Architecture_M6_CP3_CB230_P13_Seam_Reciprocity_Certificate_Code_Build_Record_20261129.md): Exact frozen diff, +516/−0 across four paths; source `536910d45cc659396ba0100140827e4771073ecb`, eight targets compiled with GMP/GMPXX; candidate `15307029950`, run `46254858564`, ZIP `b606d66982ca9f74b7e84988ee7cf479e74478eae982dae693eccc05da48dba5`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-200 1051/1051 (membership 1132); CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING` after formal closeout. Root STATUS governs formal closeout.
 
 **Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-200](.agents/Directional/Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md): 1051/1051 independently accepted for the pinned sphere test gate only; 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). No production or V5/CP3/497/D0/H4 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. NN3a: duplicate strict-interior hosts with identical canonical source points are not refused; NN4a: boundary ordinal enumeration and lookup are not fully charged to the work limit. Both are non-stable static findings; resolve with HH1/HH2 before any production caller.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
@@ -76,8 +76,8 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the reciprocal trace intervals DEFN):**
-  1. `M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE` (NEXT, compile only): seam reciprocity certificate, no A2b write (RT1).
-  2. `M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING` (compile only): NN3a and NN4a on RegionQuadSupport (RT2).
+  1. `M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE` (COMPLETE, compile only): seam reciprocity certificate, no A2b write (RT1).
+  2. `M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING` (NEXT, compile only): NN3a and NN4a on RegionQuadSupport (RT2).
   3. TB-EXEC-201 (1061 rows; receipt 1056 verbatim) → TB-REV-201.
   4. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   5. DEFN sphere region construction with OO3 falsifiers (V7272, E14540, F7270; valence 3×14, 5×6; χ = 2) → CB → TB → REV.
@@ -85,11 +85,11 @@
   7. Rail/cut corners incl. chained seams (GG3) → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE
+NEXT_TURN: M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING
 Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
-Authority: gates/Architecture_M6_CP3_CB230_CB231_TB201_Seam_Reciprocity_Exact_Manifest.md; DEFN reciprocal trace intervals RT1-RT3; TB-REV-200 adv. OO1-OO2.
-  Diff Architecture_M6_CP3_CB230_P13_Seam_Reciprocity_Certificate_Exact.diff SHA-256 9f4439a78ce3adb2be7481e4352e78bbaf040f57105c4ffef264a14dcee8e412 (25,271 B, +516/-0; CMakeLists.txt, new SeamReciprocityCertificate.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: CB-231 (diff eb250736...0f83 on CB-230) -> TB-EXEC-201 (1061-row manifest b86a8347...08ea; rows 1-1051 N1-N3 = TB200 15300512488 incl. 1047-1051 unchanged; rows 1052-1061 new PASS; receipt 1056 verbatim) -> TB-REV-201 -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction (OO3: V7272 E14540 F7270, val3=14 val5=6, chi=2) -> sphere quality census (OO4) -> rail/cut corners incl. chained seams -> Vase -> 65D -> O41/switch.
+Authority: gates/Architecture_M6_CP3_CB230_CB231_TB201_Seam_Reciprocity_Exact_Manifest.md; DEFN reciprocal trace intervals RT2; TB-REV-200 NN3a/NN4a; CB-230 record Architecture_M6_CP3_CB230_P13_Seam_Reciprocity_Certificate_Code_Build_Record_20261129.md.
+  Diff Architecture_M6_CP3_CB231_P13_Quad_Support_Hardening_Exact.diff SHA-256 eb2507364cb2d7b8372d9607635d22b96309c6698203926b7a768cb4be5c0f83 (15,358 B, +208/-3; RegionQuadSupport.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-201 (1061-row manifest b86a8347...08ea; rows 1-1051 N1-N3 = TB200 15300512488 incl. 1047-1051 unchanged; rows 1052-1061 new PASS; receipt 1056 verbatim) -> TB-REV-201 -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction (OO3: V7272 E14540 F7270, val3=14 val5=6, chi=2) -> sphere quality census (OO4) -> rail/cut corners incl. chained seams -> Vase -> 65D -> O41/switch.
 Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 

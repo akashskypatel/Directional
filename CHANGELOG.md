@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-230 seam reciprocity certificate (compile only)
+
+[CB-230 record](.agents/Directional/Architecture_M6_CP3_CB230_P13_Seam_Reciprocity_Certificate_Code_Build_Record_20261129.md). Exact frozen diff, +516/−0 across four paths; source `536910d45cc659396ba0100140827e4771073ecb`, eight targets compiled with GMP/GMPXX; candidate `15307029950`, run `46254858564`, ZIP `b606d66982ca9f74b7e84988ee7cf479e74478eae982dae693eccc05da48dba5`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-200 1051/1051 (membership 1132); CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING` after formal closeout.
+
 ## 2026-11-29 — TB-REV-200 independent region composition review
 
 [TB-REV-200](.agents/Directional/Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md). 1051/1051 independently accepted for the pinned sphere test gate only; 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). No production or V5/CP3/497/D0/H4 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. NN3a: duplicate strict-interior hosts with identical canonical source points are not refused; NN4a: boundary ordinal enumeration and lookup are not fully charged to the work limit. Both are non-stable static findings; resolve with HH1/HH2 before any production caller. Runtime-free, frozen source unchanged. Next `M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS` after formal closeout.
