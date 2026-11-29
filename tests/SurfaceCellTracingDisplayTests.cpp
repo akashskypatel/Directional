@@ -3,6 +3,7 @@
 #include <directional/geometry/RegionFillTriangulation.h>
 #include <directional/geometry/RegionQuadSupport.h>
 #include <directional/geometry/SeamReciprocityCertificate.h>
+#include <directional/geometry/CertifiedQuadComplexAssembly.h>
 #include <directional/geometry/RegionSquareMap.h>
 #include <directional/io/ReadOBJ.h>
 #include <directional/pipeline/RemeshPipeline.h>
@@ -3592,5 +3593,333 @@ TEST(RegionQuadSupport, HardenedSphereSupportsEqualAnIndependentLocation) {
           << "quad vertex " << q;
       EXPECT_TRUE(support->sourcePoints[q] == points.front()) << "quad vertex " << q;
     }
+  }
+}
+
+namespace {
+
+using directional::geometry::AssembledQuadComplex;
+using directional::geometry::QuadComplexAssemblyFailure;
+using directional::geometry::QuadComplexAssemblyFailureReason;
+using directional::geometry::QuadComplexAssemblyResult;
+
+struct SphereAssemblyInputs {
+  SphereRegionInputs regions;
+  std::vector<RegionQuadSupport> supports;
+  std::vector<CertifiedSeam> seams;
+};
+
+std::optional<SphereAssemblyInputs> sphere_assembly_inputs() {
+  auto regions = sphere_region_inputs();
+  auto supports = sphere_support_list();
+  if (!regions || !supports) return std::nullopt;
+  const auto certified = certify_sphere_seams(regions->schedules, regions->sides, *supports);
+  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
+  if (seams == nullptr) return std::nullopt;
+  return SphereAssemblyInputs{std::move(*regions), std::move(*supports), *seams};
+}
+
+QuadComplexAssemblyResult assemble_sphere(const SphereAssemblyInputs &inputs,
+                                          const std::vector<RegionQuadSupport> &supports,
+                                          const std::vector<CertifiedSeam> &seams) {
+  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  return directional::geometry::assemble_certified_quad_complex(
+      *snapshots.globalTopologyPlan, inputs.regions.schedules, inputs.regions.sides, supports,
+      seams);
+}
+
+const std::optional<QuadComplexAssemblyResult> &sphere_assembly() {
+  static const auto assembly = []() -> std::optional<QuadComplexAssemblyResult> {
+    const auto inputs = sphere_assembly_inputs();
+    if (!inputs) return std::nullopt;
+    return assemble_sphere(*inputs, inputs->supports, inputs->seams);
+  }();
+  return assembly;
+}
+
+std::string assembly_failure_text(const QuadComplexAssemblyResult &result) {
+  const auto *failure = std::get_if<QuadComplexAssemblyFailure>(&result);
+  if (failure == nullptr) return "assembled";
+  return std::string(directional::geometry::quad_complex_assembly_failure_reason_name(
+             failure->reason)) +
+         " region=" + (failure->region ? std::to_string(failure->region->index()) : "-") +
+         " localVertex=" + (failure->localVertex ? std::to_string(*failure->localVertex) : "-");
+}
+
+// Counts read from the quads alone.
+struct ComplexCensus {
+  std::size_t vertices = 0U;
+  std::size_t edges = 0U;
+  std::size_t faces = 0U;
+  std::map<std::size_t, std::size_t> valences;
+  std::size_t components = 0U;
+};
+
+ComplexCensus census_of(const AssembledQuadComplex &complex) {
+  ComplexCensus census;
+  census.faces = complex.quads.size();
+  std::set<std::pair<std::size_t, std::size_t>> edges;
+  std::map<std::size_t, std::set<std::size_t>> neighbours;
+  for (const auto &quad : complex.quads) {
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      const std::size_t a = quad[c];
+      const std::size_t b = quad[(c + 1U) % 4U];
+      edges.insert(std::minmax(a, b));
+      neighbours[a].insert(b);
+      neighbours[b].insert(a);
+    }
+  }
+  census.vertices = neighbours.size();
+  census.edges = edges.size();
+  for (const auto &[vertex, around] : neighbours) {
+    (void)vertex;
+    ++census.valences[around.size()];
+  }
+  std::set<std::size_t> seen;
+  for (const auto &[start, around] : neighbours) {
+    (void)around;
+    if (!seen.insert(start).second) continue;
+    ++census.components;
+    std::vector<std::size_t> pending{start};
+    while (!pending.empty()) {
+      const std::size_t vertex = pending.back();
+      pending.pop_back();
+      for (const std::size_t next : neighbours[vertex]) {
+        if (seen.insert(next).second) pending.push_back(next);
+      }
+    }
+  }
+  return census;
+}
+
+// Walk node point, read from the plan's arc paths.
+std::map<std::size_t, ExactSourcePoint> plan_node_points(
+    const directional::geometry::GlobalTopologyPlan &plan) {
+  std::map<std::size_t, ExactSourcePoint> points;
+  for (const auto &arc : plan.arcs()) {
+    if (arc.sourcePath.empty()) continue;
+    points.emplace(arc.firstNode.index(), arc.sourcePath.front().first);
+    points.emplace(arc.secondNode.index(), arc.sourcePath.back().second);
+  }
+  return points;
+}
+
+} // namespace
+
+TEST(CertifiedQuadComplexAssembly, AssemblesEverySphereRegionIntoOneClosedComplex) {
+  const auto inputs = sphere_assembly_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_EQ(8U, inputs->supports.size());
+  const auto &assembly = sphere_assembly();
+  ASSERT_TRUE(assembly.has_value());
+  ASSERT_TRUE(std::holds_alternative<AssembledQuadComplex>(*assembly))
+      << assembly_failure_text(*assembly);
+}
+
+// The predicted counts, from independent counters over the quads.
+TEST(CertifiedQuadComplexAssembly, SphereComplexHasThePredictedCountsAndValences) {
+  const auto &assembly = sphere_assembly();
+  ASSERT_TRUE(assembly.has_value());
+  const auto *complex = std::get_if<AssembledQuadComplex>(&*assembly);
+  ASSERT_NE(nullptr, complex) << assembly_failure_text(*assembly);
+  auto census = census_of(*complex);
+  EXPECT_EQ(7270U, census.faces);
+  EXPECT_EQ(14540U, census.edges);
+  EXPECT_EQ(7272U, census.vertices);
+  EXPECT_EQ(complex->vertices.size(), census.vertices);
+  EXPECT_EQ(14U, census.valences[3U]);
+  EXPECT_EQ(6U, census.valences[5U]);
+  EXPECT_EQ(census.vertices - 20U, census.valences[4U]);
+  EXPECT_EQ(3U, census.valences.size()) << "a valence other than 3, 4 or 5";
+  EXPECT_EQ(2, static_cast<long long>(census.vertices) - static_cast<long long>(census.edges) +
+                   static_cast<long long>(census.faces));
+  EXPECT_EQ(1U, census.components);
+}
+
+TEST(CertifiedQuadComplexAssembly, EveryVertexPointEqualsItsProvenancePoints) {
+  const auto inputs = sphere_assembly_inputs();
+  const auto &assembly = sphere_assembly();
+  ASSERT_TRUE(inputs && assembly);
+  const auto *complex = std::get_if<AssembledQuadComplex>(&*assembly);
+  ASSERT_NE(nullptr, complex);
+  std::size_t origins = 0U;
+  for (std::size_t v = 0U; v < complex->vertices.size(); ++v) {
+    const auto &vertex = complex->vertices[v];
+    ASSERT_FALSE(vertex.origins.empty()) << "vertex " << v;
+    for (const auto &origin : vertex.origins) {
+      const auto found =
+          std::find_if(inputs->supports.begin(), inputs->supports.end(),
+                       [&](const RegionQuadSupport &item) { return item.region == origin.region; });
+      ASSERT_NE(inputs->supports.end(), found);
+      const auto &support = *found;
+      ASSERT_LT(origin.localVertex, support.sourcePoints.size());
+      EXPECT_TRUE(support.sourcePoints[origin.localVertex] == vertex.point) << "vertex " << v;
+      ++origins;
+    }
+  }
+  std::size_t local = 0U;
+  for (const auto &support : inputs->supports) local += support.disc.vertexCount;
+  EXPECT_EQ(local, origins) << "every region-local vertex has exactly one global vertex";
+}
+
+// Each region's span ends sit on the plan's walk nodes, and every region at
+// a node shares one global vertex there, whose point is the node's.
+TEST(CertifiedQuadComplexAssembly, WalkNodeVerticesAreThePlanNodePoints) {
+  const auto inputs = sphere_assembly_inputs();
+  const auto &assembly = sphere_assembly();
+  ASSERT_TRUE(inputs && assembly);
+  const auto *complex = std::get_if<AssembledQuadComplex>(&*assembly);
+  ASSERT_NE(nullptr, complex);
+  const auto &plan =
+      *prescribed_sphere_run().result.surfaceCellContext.productSnapshots.globalTopologyPlan;
+  const auto nodePoints = plan_node_points(plan);
+  std::map<std::pair<std::size_t, std::size_t>, std::size_t> globalOf;
+  for (std::size_t v = 0U; v < complex->vertices.size(); ++v) {
+    for (const auto &origin : complex->vertices[v].origins) {
+      globalOf[{origin.region.index(), origin.localVertex}] = v;
+    }
+  }
+  std::map<std::size_t, std::size_t> vertexAtNode;
+  for (std::size_t r = 0U; r < inputs->supports.size(); ++r) {
+    const auto &schedule = inputs->regions.schedules[r];
+    const auto index = side_breakpoint_index(schedule, inputs->regions.sides[r]);
+    const auto &disc = inputs->supports[r].disc;
+    const std::size_t region = inputs->supports[r].region.index();
+    for (const auto &walkSide : schedule.sides) {
+      // Every sphere span is one arc, so its ends are this side's nodes.
+      ASSERT_EQ(0U, walkSide.chainOrdinal);
+      for (const auto &[node, ordinal] :
+           {std::pair{walkSide.startNode, walkSide.alongSpan ? EInt(0) : walkSide.spanCount},
+            std::pair{walkSide.endNode, walkSide.alongSpan ? walkSide.spanCount : EInt(0)}}) {
+        const auto at = index.find({walkSide.span, ordinal});
+        ASSERT_NE(index.end(), at);
+        const std::size_t j = std::stoull(at->second.second.to_string());
+        const std::size_t local =
+            disc.boundary[(disc.sideStarts[at->second.first] + j) % disc.boundary.size()];
+        const auto global = globalOf.find({region, local});
+        ASSERT_NE(globalOf.end(), global);
+        const auto point = nodePoints.find(node.index());
+        ASSERT_NE(nodePoints.end(), point);
+        EXPECT_TRUE(complex->vertices[global->second].point == point->second)
+            << "node " << node.index();
+        const auto [shared, inserted] = vertexAtNode.emplace(node.index(), global->second);
+        if (!inserted) EXPECT_EQ(shared->second, global->second) << "node " << node.index();
+      }
+    }
+  }
+  EXPECT_EQ(12U, vertexAtNode.size());
+}
+
+TEST(CertifiedQuadComplexAssembly, RepeatedAssembliesAreEqual) {
+  const auto inputs = sphere_assembly_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(sphere_assembly().has_value());
+  EXPECT_TRUE(assemble_sphere(*inputs, inputs->supports, inputs->seams) == *sphere_assembly());
+}
+
+// Printed, not asserted.
+TEST(CertifiedQuadComplexAssembly, AssemblyReceiptIsPublished) {
+  const auto &assembly = sphere_assembly();
+  if (!assembly) {
+    std::cout << "SphereQuadComplexAssembly unavailable\n";
+    return;
+  }
+  const auto *complex = std::get_if<AssembledQuadComplex>(&*assembly);
+  if (complex == nullptr) {
+    std::cout << "SphereQuadComplexAssembly built=0 failure=" << assembly_failure_text(*assembly)
+              << '\n';
+    return;
+  }
+  const auto census = census_of(*complex);
+  std::map<std::size_t, std::size_t> classSizes;
+  for (const auto &vertex : complex->vertices) ++classSizes[vertex.origins.size()];
+  std::cout << "SphereQuadComplexAssembly built=1 V=" << census.vertices
+            << " E=" << census.edges << " F=" << census.faces
+            << " chi=" << static_cast<long long>(census.vertices) -
+                              static_cast<long long>(census.edges) +
+                              static_cast<long long>(census.faces)
+            << " components=" << census.components << " valences=";
+  for (const auto &[valence, count] : census.valences) std::cout << valence << ':' << count << ',';
+  std::cout << " originsPerVertex=";
+  for (const auto &[size, count] : classSizes) std::cout << size << ':' << count << ',';
+  std::cout << '\n';
+}
+
+TEST(CertifiedQuadComplexAssembly, RefusesEachTamperForItsOwnReason) {
+  const auto inputs = sphere_assembly_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  const auto reason_of = [](const QuadComplexAssemblyResult &result)
+      -> std::optional<QuadComplexAssemblyFailureReason> {
+    const auto *failure = std::get_if<QuadComplexAssemblyFailure>(&result);
+    return failure != nullptr ? std::optional{failure->reason} : std::nullopt;
+  };
+  {
+    // One certified seam with interior ordinals dropped: they stay apart.
+    const auto withInterior =
+        std::find_if(inputs->seams.begin(), inputs->seams.end(),
+                     [](const CertifiedSeam &seam) { return seam.count >= EInt(2); });
+    ASSERT_NE(inputs->seams.end(), withInterior);
+    std::vector<CertifiedSeam> dropped = inputs->seams;
+    dropped.erase(dropped.begin() + std::distance(inputs->seams.begin(), withInterior));
+    EXPECT_EQ(std::optional{QuadComplexAssemblyFailureReason::OpenOrNonManifoldEdge},
+              reason_of(assemble_sphere(*inputs, inputs->supports, dropped)));
+  }
+  // A seam of the first region with an interior ordinal, and its local vertex
+  // at walk index 1.
+  std::optional<std::pair<std::size_t, std::size_t>> seamVertex;
+  for (const auto &seam : inputs->seams) {
+    for (const auto &occurrence : seam.occurrences) {
+      if (occurrence.region != inputs->supports.front().region ||
+          std::stoull(seam.count.to_string()) < 2U) {
+        continue;
+      }
+      const auto &disc = inputs->supports.front().disc;
+      const auto at = [&](const std::size_t i) {
+        return disc.boundary[(disc.sideStarts[occurrence.side] + occurrence.startIndex + i) %
+                             disc.boundary.size()];
+      };
+      seamVertex = std::pair{at(1U), at(2U)};
+      break;
+    }
+    if (seamVertex) break;
+  }
+  ASSERT_TRUE(seamVertex.has_value());
+  const auto [vertex, neighbour] = *seamVertex;
+  {
+    // One seam point of the first region moved onto its neighbour's.
+    auto supports = inputs->supports;
+    ASSERT_FALSE(supports.front().sourcePoints[vertex] ==
+                 supports.front().sourcePoints[neighbour]);
+    supports.front().sourcePoints[vertex] = supports.front().sourcePoints[neighbour];
+    const auto result = assemble_sphere(*inputs, supports, inputs->seams);
+    const auto *failure = std::get_if<QuadComplexAssemblyFailure>(&result);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(QuadComplexAssemblyFailureReason::IdentifiedPointsDiffer, failure->reason)
+        << assembly_failure_text(result);
+  }
+  {
+    // An extra local vertex with the same point as a certified seam vertex
+    // takes that vertex's place in the first region's quads. The seam still
+    // pairs the original boundary vertex; nothing certifies the extra one, so
+    // it is not merged although its point is equal, and the edges around it
+    // are left open.
+    auto supports = inputs->supports;
+    auto &support = supports.front();
+    const std::size_t extra = support.disc.vertexCount;
+    support.sourcePoints.push_back(support.sourcePoints[vertex]);
+    ++support.disc.vertexCount;
+    std::size_t replaced = 0U;
+    for (auto &quad : support.disc.quads) {
+      for (auto &corner : quad) {
+        if (corner == vertex) {
+          corner = extra;
+          ++replaced;
+        }
+      }
+    }
+    ASSERT_GT(replaced, 0U);
+    EXPECT_TRUE(support.sourcePoints[extra] == inputs->supports.front().sourcePoints[vertex]);
+    EXPECT_EQ(std::optional{QuadComplexAssemblyFailureReason::OpenOrNonManifoldEdge},
+              reason_of(assemble_sphere(*inputs, supports, inputs->seams)));
   }
 }

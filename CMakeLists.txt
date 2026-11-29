@@ -192,6 +192,7 @@ add_library(
   src/geometry/RegionSquareMap.cpp
   src/geometry/RegionQuadSupport.cpp
   src/geometry/SeamReciprocityCertificate.cpp
+  src/geometry/CertifiedQuadComplexAssembly.cpp
   src/geometry/GlobalConformityParityGraph.cpp
   src/geometry/GlobalConformityExactSolver.cpp
   src/geometry/GlobalConformityCP2.cpp
