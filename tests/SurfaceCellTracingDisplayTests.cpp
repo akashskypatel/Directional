@@ -2,6 +2,7 @@
 #include <directional/geometry/RegionFillFragments.h>
 #include <directional/geometry/RegionFillTriangulation.h>
 #include <directional/geometry/RegionQuadSupport.h>
+#include <directional/geometry/SeamReciprocityCertificate.h>
 #include <directional/geometry/RegionSquareMap.h>
 #include <directional/io/ReadOBJ.h>
 #include <directional/pipeline/RemeshPipeline.h>
@@ -3185,4 +3186,254 @@ TEST(RegionQuadSupport, RefusesEachTamperForItsOwnReason) {
     }
   }
   FAIL() << "no sphere breakpoint vertex inside a face";
+}
+
+namespace {
+
+using directional::geometry::CertifiedSeam;
+using directional::geometry::SeamReciprocityFailure;
+using directional::geometry::SeamReciprocityFailureReason;
+using directional::geometry::SeamReciprocityResult;
+
+std::optional<std::vector<RegionQuadSupport>> sphere_support_list() {
+  const auto &supports = sphere_quad_supports();
+  if (!supports) return std::nullopt;
+  std::vector<RegionQuadSupport> list;
+  for (const auto &result : *supports) {
+    const auto *support = std::get_if<RegionQuadSupport>(&result);
+    if (support == nullptr) return std::nullopt;
+    list.push_back(*support);
+  }
+  return list;
+}
+
+SeamReciprocityResult certify_sphere_seams(
+    const std::vector<directional::geometry::RegionBoundarySchedule> &schedules,
+    const std::vector<directional::geometry::RegionCornerSides> &sides,
+    const std::vector<RegionQuadSupport> &supports) {
+  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  return directional::geometry::certify_seam_reciprocity(*snapshots.globalTopologyPlan,
+                                                         schedules, sides, supports);
+}
+
+std::string seam_failure_text(const SeamReciprocityResult &result) {
+  const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
+  if (failure == nullptr) return "certified";
+  return std::string(directional::geometry::seam_reciprocity_failure_reason_name(
+             failure->reason)) +
+         " span=" + (failure->span ? std::to_string(failure->span->network_arc().index()) : "-") +
+         " ordinal=" + (failure->ordinal ? failure->ordinal->to_string() : "-");
+}
+
+// The source point a support gives at walk index i of an occurrence.
+const ExactSourcePoint &seam_point(const RegionQuadSupport &support,
+                                   const directional::geometry::SeamOccurrence &occurrence,
+                                   const std::size_t i) {
+  const auto &disc = support.disc;
+  return support.sourcePoints[disc.boundary[(disc.sideStarts[occurrence.side] +
+                                             occurrence.startIndex + i) %
+                                            disc.boundary.size()]];
+}
+
+} // namespace
+
+TEST(SeamReciprocity, EverySharedSphereSpanIsCertified) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(supports.has_value());
+  const auto result = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
+  ASSERT_TRUE(std::holds_alternative<std::vector<CertifiedSeam>>(result))
+      << seam_failure_text(result);
+  EXPECT_FALSE(std::get<std::vector<CertifiedSeam>>(result).empty());
+}
+
+// One certified seam per trace arc that two region walks use, counted here
+// from the plan alone.
+TEST(SeamReciprocity, CertifiedSeamsAreTheTraceArcsTwoRegionsShare) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(supports.has_value());
+  const auto &plan = *prescribed_sphere_run().result.surfaceCellContext.productSnapshots
+                          .globalTopologyPlan;
+  std::map<directional::authority::NetworkArcId, std::size_t> uses;
+  for (const auto &region : plan.regions()) {
+    for (const auto &oriented : region.boundary) ++uses[oriented.arc];
+  }
+  std::size_t shared = 0U;
+  for (const auto &arc : plan.arcs()) {
+    shared += arc.kind == directional::geometry::GlobalTopologyArcKind::Trace &&
+                      uses[arc.id] == 2U
+                  ? 1U
+                  : 0U;
+  }
+  const auto result = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
+  ASSERT_TRUE(std::holds_alternative<std::vector<CertifiedSeam>>(result))
+      << seam_failure_text(result);
+  EXPECT_GT(shared, 0U);
+  EXPECT_EQ(shared, std::get<std::vector<CertifiedSeam>>(result).size());
+}
+
+// Each seam's two occurrences sit where the schedule puts the span, and give
+// the span's breakpoint points in reversed walk order, re-checked here.
+TEST(SeamReciprocity, CertifiedSeamPointsAreTheSpanBreakpointsInReversedWalkOrder) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(supports.has_value());
+  const auto &baseline = *prescribed_sphere_run().result.surfaceCellContext.productSnapshots
+                              .globalConformityBaseline;
+  const auto result = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
+  ASSERT_TRUE(std::holds_alternative<std::vector<CertifiedSeam>>(result))
+      << seam_failure_text(result);
+  for (const auto &seam : std::get<std::vector<CertifiedSeam>>(result)) {
+    SCOPED_TRACE(::testing::Message() << "span=" << seam.span.network_arc().index());
+    const std::size_t n = std::stoull(seam.count.to_string());
+    EXPECT_NE(seam.occurrences[0].alongSpan, seam.occurrences[1].alongSpan);
+    std::array<const RegionQuadSupport *, 2> owners{nullptr, nullptr};
+    for (std::size_t o = 0U; o < 2U; ++o) {
+      const auto &occurrence = seam.occurrences[o];
+      std::size_t r = 0U;
+      while (r < supports->size() && (*supports)[r].region != occurrence.region) ++r;
+      ASSERT_LT(r, supports->size());
+      owners[o] = &(*supports)[r];
+      const auto index = side_breakpoint_index(inputs->schedules[r], inputs->sides[r]);
+      const auto start = index.find({seam.span, occurrence.alongSpan ? EInt(0) : seam.count});
+      ASSERT_NE(index.end(), start);
+      EXPECT_EQ(start->second.first, occurrence.side);
+      EXPECT_EQ(start->second.second.to_string(), std::to_string(occurrence.startIndex));
+      for (std::size_t i = 0U; i <= n; ++i) {
+        const EInt ordinal(static_cast<long long>(occurrence.alongSpan ? i : n - i));
+        const auto expected =
+            directional::geometry::breakpoint_source_point(baseline, seam.span, ordinal);
+        ASSERT_TRUE(std::holds_alternative<ExactSourcePoint>(expected));
+        EXPECT_TRUE(seam_point(*owners[o], occurrence, i) == std::get<ExactSourcePoint>(expected))
+            << "occurrence " << o << " walk index " << i;
+      }
+    }
+    for (std::size_t i = 0U; i <= n; ++i) {
+      EXPECT_TRUE(seam_point(*owners[0], seam.occurrences[0], i) ==
+                  seam_point(*owners[1], seam.occurrences[1], n - i))
+          << "walk index " << i;
+    }
+  }
+}
+
+TEST(SeamReciprocity, RepeatedCertificatesAreEqual) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(supports.has_value());
+  EXPECT_TRUE(certify_sphere_seams(inputs->schedules, inputs->sides, *supports) ==
+              certify_sphere_seams(inputs->schedules, inputs->sides, *supports));
+}
+
+// Printed, not asserted.
+TEST(SeamReciprocity, SeamReceiptIsPublished) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  if (!inputs || !supports) {
+    std::cout << "SphereSeamReciprocity unavailable\n";
+    return;
+  }
+  const auto result = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
+  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&result);
+  if (seams == nullptr) {
+    std::cout << "SphereSeamReciprocity certified=0 failure=" << seam_failure_text(result)
+              << '\n';
+    return;
+  }
+  std::size_t points = 0U, chained = 0U;
+  for (const auto &seam : *seams) points += std::stoull(seam.count.to_string()) + 1U;
+  for (const auto &schedule : inputs->schedules) {
+    for (const auto &walkSide : schedule.sides) chained += walkSide.chainOrdinal != 0U ? 1U : 0U;
+  }
+  std::cout << "SphereSeamReciprocity certified=1 seams=" << seams->size()
+            << " seamPoints=" << points << " chainedSpanArcs=" << chained << '\n';
+}
+
+// Each tamper is refused for its own reason. The supports given are the
+// accepted per-region supports, unchanged except where stated, so the
+// per-region checks that produced them do not see the tamper.
+TEST(SeamReciprocity, RefusesEachTamperForItsOwnReason) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(supports.has_value());
+  ASSERT_GE(supports->size(), 2U);
+  const auto reason_of = [](const SeamReciprocityResult &result)
+      -> std::optional<SeamReciprocityFailureReason> {
+    const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
+    return failure != nullptr ? std::optional{failure->reason} : std::nullopt;
+  };
+  {
+    // One region's support dropped: the others are the accepted supports.
+    std::vector<RegionQuadSupport> dropped(supports->begin() + 1, supports->end());
+    for (std::size_t r = 0U; r < dropped.size(); ++r) {
+      EXPECT_TRUE(dropped[r] == (*supports)[r + 1U]);
+    }
+    EXPECT_EQ(std::optional{SeamReciprocityFailureReason::MissingReciprocalOccurrence},
+              reason_of(certify_sphere_seams(inputs->schedules, inputs->sides, dropped)));
+  }
+  {
+    // One walk side's orientation flipped: its arc, span, count and the
+    // region's boundary total are unchanged.
+    auto schedules = inputs->schedules;
+    auto &walkSide = schedules.front().sides.front();
+    walkSide.alongSpan = !walkSide.alongSpan;
+    EXPECT_TRUE(walkSide.arc == inputs->schedules.front().sides.front().arc);
+    EXPECT_TRUE(walkSide.spanCount == inputs->schedules.front().sides.front().spanCount);
+    EXPECT_TRUE(schedules.front().boundaryCount == inputs->schedules.front().boundaryCount);
+    const auto result = certify_sphere_seams(schedules, inputs->sides, *supports);
+    const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(SeamReciprocityFailureReason::OrientationNotOpposite, failure->reason);
+    EXPECT_TRUE(failure->span == std::optional{walkSide.span});
+  }
+  {
+    // One interior seam point of the first region moved onto its neighbour.
+    // The support's own conformity check is bypassed by editing its output;
+    // its quads and every other point are unchanged.
+    const auto certified = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
+    ASSERT_TRUE(std::holds_alternative<std::vector<CertifiedSeam>>(certified));
+    std::optional<std::pair<CertifiedSeam, std::size_t>> target;
+    for (const auto &seam : std::get<std::vector<CertifiedSeam>>(certified)) {
+      for (std::size_t o = 0U; o < 2U && !target; ++o) {
+        if (seam.occurrences[o].region == supports->front().region &&
+            std::stoull(seam.count.to_string()) >= 2U) {
+          target = std::pair{seam, o};
+        }
+      }
+      if (target) break;
+    }
+    ASSERT_TRUE(target.has_value());
+    const auto &[seam, which] = *target;
+    const auto &occurrence = seam.occurrences[which];
+    auto tampered = *supports;
+    auto &support = tampered.front();
+    const auto &disc = support.disc;
+    const std::size_t vertex =
+        disc.boundary[(disc.sideStarts[occurrence.side] + occurrence.startIndex + 1U) %
+                      disc.boundary.size()];
+    const std::size_t neighbour =
+        disc.boundary[(disc.sideStarts[occurrence.side] + occurrence.startIndex + 2U) %
+                      disc.boundary.size()];
+    support.sourcePoints[vertex] = support.sourcePoints[neighbour];
+    EXPECT_TRUE(support.disc == supports->front().disc);
+    std::size_t changed = 0U;
+    for (std::size_t q = 0U; q < support.sourcePoints.size(); ++q) {
+      changed += support.sourcePoints[q] == supports->front().sourcePoints[q] ? 0U : 1U;
+    }
+    EXPECT_EQ(1U, changed);
+    const auto result = certify_sphere_seams(inputs->schedules, inputs->sides, tampered);
+    const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(SeamReciprocityFailureReason::SeamPointMismatch, failure->reason)
+        << seam_failure_text(result);
+    EXPECT_TRUE(failure->span == std::optional{seam.span});
+    const std::size_t n = std::stoull(seam.count.to_string());
+    ASSERT_TRUE(failure->ordinal.has_value());
+    EXPECT_EQ(std::to_string(occurrence.alongSpan ? 1U : n - 1U), failure->ordinal->to_string());
+  }
 }
