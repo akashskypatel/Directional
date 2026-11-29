@@ -1,5 +1,6 @@
 #include <directional/core/TriMesh.h>
 #include <directional/geometry/RegionFillFragments.h>
+#include <directional/geometry/RegionFillTriangulation.h>
 #include <directional/io/ReadOBJ.h>
 #include <directional/pipeline/RemeshPipeline.h>
 #include <directional/visualization/SurfaceCellTracingDisplay.h>
@@ -2151,4 +2152,400 @@ TEST(RegionFillFragments, OccurrenceOracleRejectsADuplicatedOccurrence) {
                                    std::get<OccurrenceCounts>(observed))
                    .has_value());
   EXPECT_TRUE(occurrence_mismatch(std::get<OccurrenceCounts>(planned), duplicated).has_value());
+}
+
+namespace {
+
+using directional::geometry::RegionFillTriangulation;
+using directional::geometry::RegionFillTriangulationFailure;
+using directional::geometry::RegionFillTriangulationFailureReason;
+using directional::geometry::RegionFillTriangulationResult;
+
+struct FillInputs {
+  std::vector<directional::geometry::RegionBoundarySchedule> schedules;
+  directional::geometry::RegionCornerSidesResult cornerSides;
+};
+
+std::optional<FillInputs> fill_inputs_of(const FixtureRun &run) {
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  if (!snapshots.globalTopologyPlan || !snapshots.globalConformityBaseline ||
+      !snapshots.fieldAlignedCurveNetwork) {
+    return std::nullopt;
+  }
+  const auto built = directional::geometry::build_region_boundary_schedules(
+      *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline);
+  const auto *schedules =
+      std::get_if<std::vector<directional::geometry::RegionBoundarySchedule>>(&built);
+  if (schedules == nullptr) return std::nullopt;
+  return FillInputs{*schedules, directional::geometry::build_region_corner_sides(
+                                    *snapshots.globalTopologyPlan,
+                                    *snapshots.fieldAlignedCurveNetwork, *schedules)};
+}
+
+std::optional<std::vector<RegionFillTriangulationResult>> triangulate_fill(
+    const FixtureRun &run, const RegionFillFragmentsResult &fragments,
+    const std::size_t workLimit = directional::geometry::kRegionFillTriangulationWorkLimit) {
+  const auto inputs = fill_inputs_of(run);
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&fragments);
+  if (!inputs || domains == nullptr) return std::nullopt;
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  return directional::geometry::triangulate_region_fill_domains(
+      *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, inputs->schedules,
+      inputs->cornerSides, *domains, workLimit);
+}
+
+const std::optional<std::vector<RegionFillTriangulationResult>> &sphere_triangulations() {
+  static const auto result = triangulate_fill(prescribed_sphere_run(), sphere_fill_fragments());
+  return result;
+}
+
+std::string triangulation_failure_text(const RegionFillTriangulationResult &result) {
+  const auto *failure = std::get_if<RegionFillTriangulationFailure>(&result);
+  if (failure == nullptr) return "built";
+  return std::string(
+             directional::geometry::region_fill_triangulation_failure_reason_name(failure->reason)) +
+         " region=" + (failure->region ? std::to_string(failure->region->index()) : "-");
+}
+
+// The walk's expected boundary: every piece end and every breakpoint inside
+// a piece, in walk order from the start corner of side 0, each with its
+// logical side (a corner on the side it starts) and corner flag.
+struct ExpectedBoundaryVertex {
+  ExactSourcePoint point;
+  std::size_t side = 0U;
+  bool corner = false;
+};
+
+std::optional<std::vector<ExpectedBoundaryVertex>> expected_boundary(
+    const directional::geometry::GlobalTopologyPlan &plan,
+    const directional::geometry::GlobalConformityBaselinePlan &baseline,
+    const directional::geometry::RegionBoundarySchedule &schedule,
+    const directional::geometry::RegionCornerSides &sides) {
+  if (sides.corners.empty()) return std::nullopt;
+  const std::size_t walkSize = schedule.sides.size();
+  std::vector<ExpectedBoundaryVertex> expected;
+  std::size_t side = 0U;
+  for (std::size_t step = 0U; step < walkSize; ++step) {
+    const std::size_t index = (sides.corners.front().scheduleSide + step) % walkSize;
+    const auto &walkSide = schedule.sides[index];
+    if (side + 1U < sides.corners.size() &&
+        index == sides.corners[side + 1U].scheduleSide) {
+      ++side;
+    }
+    const bool cornerHere = index == sides.corners[side].scheduleSide;
+    const auto *arc = plan.find_arc(walkSide.arc.arc);
+    const auto *entry = baseline.find_schedule(walkSide.span);
+    if (arc == nullptr || entry == nullptr) return std::nullopt;
+    std::vector<ExactSourcePoint> breakpoints;
+    for (EInt ordinal(0); ordinal <= entry->count; ordinal += EInt(1)) {
+      const auto point =
+          directional::geometry::breakpoint_source_point(baseline, walkSide.span, ordinal);
+      if (!std::holds_alternative<ExactSourcePoint>(point)) return std::nullopt;
+      breakpoints.push_back(std::get<ExactSourcePoint>(point));
+    }
+    const auto path = directional::authority::exact_source_path_for_orientation(
+        arc->sourcePath, walkSide.arc.orientation);
+    for (std::size_t p = 0U; p < path.size(); ++p) {
+      const auto &piece = path[p];
+      expected.push_back({piece.first, side, p == 0U && cornerHere});
+      std::vector<std::pair<ExactRational, ExactSourcePoint>> inside;
+      for (const auto &point : breakpoints) {
+        const auto fraction = fraction_along_piece(piece, point);
+        if (fraction && *fraction > ExactRational::from_integer(0) &&
+            *fraction < ExactRational::from_integer(1)) {
+          inside.push_back({*fraction, point});
+        }
+      }
+      std::sort(inside.begin(), inside.end());
+      for (const auto &[fraction, point] : inside) {
+        (void)fraction;
+        expected.push_back({point, side, false});
+      }
+    }
+  }
+  return expected;
+}
+
+struct TriangulationCensus {
+  std::size_t interiorVertices = 0U;
+  std::size_t sameSideEdges = 0U;
+  std::size_t differentSideEdges = 0U;
+};
+
+// Disc topology, positive triangles, area per face, boundary order and
+// breakpoint binding, checked from the triangles and the plan alone.
+void expect_region_triangulation_is_bound_disc(
+    const FixtureRun &run, const directional::geometry::GlobalTopologyPlan &plan,
+    const directional::geometry::GlobalConformityBaselinePlan &baseline,
+    const directional::geometry::RegionBoundarySchedule &schedule,
+    const directional::geometry::RegionCornerSides &sides, const RegionFillDomain &domain,
+    const RegionFillTriangulation &triangulation, TriangulationCensus &census) {
+  const auto zero = ExactRational::from_integer(0);
+  const auto &vertices = triangulation.vertices;
+  const auto &triangles = triangulation.triangles;
+  ASSERT_FALSE(triangles.empty());
+  // Disc topology.
+  std::map<std::pair<std::size_t, std::size_t>, std::size_t> directed;
+  std::set<std::size_t> used;
+  for (const auto &triangle : triangles) {
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      ASSERT_LT(triangle.vertices[k], vertices.size());
+      used.insert(triangle.vertices[k]);
+      ++directed[{triangle.vertices[k], triangle.vertices[(k + 1U) % 3U]}];
+    }
+  }
+  EXPECT_EQ(vertices.size(), used.size()) << "a vertex is in no triangle";
+  std::set<std::pair<std::size_t, std::size_t>> undirected;
+  std::map<std::size_t, std::size_t> next;
+  for (const auto &[edge, count] : directed) {
+    EXPECT_EQ(1U, count) << "directed edge used twice";
+    undirected.insert(std::minmax(edge.first, edge.second));
+    if (directed.count({edge.second, edge.first}) == 0U) {
+      EXPECT_TRUE(next.emplace(edge.first, edge.second).second) << "boundary branches";
+    }
+  }
+  EXPECT_EQ(1, static_cast<long long>(used.size()) -
+                   static_cast<long long>(undirected.size()) +
+                   static_cast<long long>(triangles.size()));
+  ASSERT_FALSE(next.empty());
+  ASSERT_EQ(next.size(), triangulation.boundary.size());
+  for (std::size_t k = 0U; k < triangulation.boundary.size(); ++k) {
+    const auto found = next.find(triangulation.boundary[k].vertex);
+    ASSERT_NE(next.end(), found);
+    EXPECT_EQ(triangulation.boundary[(k + 1U) % triangulation.boundary.size()].vertex,
+              found->second)
+        << "boundary cycle breaks at " << k;
+  }
+  // The cycle is the walk, with its corners and sides.
+  const auto expected = expected_boundary(plan, baseline, schedule, sides);
+  ASSERT_TRUE(expected.has_value());
+  ASSERT_EQ(expected->size(), triangulation.boundary.size());
+  for (std::size_t k = 0U; k < expected->size(); ++k) {
+    const auto &have = triangulation.boundary[k];
+    const auto &want = (*expected)[k];
+    EXPECT_TRUE(vertices[have.vertex] == want.point) << "boundary point " << k;
+    EXPECT_EQ(want.side, have.side) << "boundary side " << k;
+    EXPECT_EQ(want.corner, have.corner) << "boundary corner " << k;
+  }
+  // Positive triangles and area per face.
+  std::map<FaceCorners, std::array<int, 3>> rowByCorners;
+  for (Eigen::Index row = 0; row < run.mesh.F.rows(); ++row) {
+    const std::array<int, 3> corners{run.mesh.F(row, 0), run.mesh.F(row, 1),
+                                     run.mesh.F(row, 2)};
+    rowByCorners.emplace(sorted_corners(corners), corners);
+  }
+  std::map<FaceCorners, ExactRational> triangleArea;
+  std::map<FaceCorners, ExactRational> fragmentArea;
+  for (const auto &triangle : triangles) {
+    const auto key = key_corners(triangle.face);
+    const auto row = rowByCorners.find(key);
+    ASSERT_NE(rowByCorners.end(), row);
+    std::array<std::array<ExactRational, 3>, 3> coordinates;
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      const auto barycentric = row_barycentric(row->second, vertices[triangle.vertices[k]]);
+      ASSERT_TRUE(barycentric.has_value());
+      coordinates[k] = *barycentric;
+    }
+    const auto area = turn(coordinates[0], coordinates[1], coordinates[2]);
+    EXPECT_TRUE(area > zero) << "triangle not strictly positive";
+    auto &sum = triangleArea.emplace(key, zero).first->second;
+    sum = sum + area;
+  }
+  for (const auto &fragment : domain.fragments) {
+    const auto key = key_corners(fragment.face);
+    ExactRational area = zero;
+    for (std::size_t k = 0U; k < fragment.ring.size(); ++k) {
+      const auto &a = fragment.ring[k].barycentric;
+      const auto &b = fragment.ring[(k + 1U) % fragment.ring.size()].barycentric;
+      area = area + a[1] * b[2] - a[2] * b[1];
+    }
+    auto &sum = fragmentArea.emplace(key, zero).first->second;
+    sum = sum + area;
+  }
+  EXPECT_TRUE(triangleArea == fragmentArea) << "triangle area differs from fragment area";
+  // Breakpoints: each exactly once, in walk order, and count_k per side.
+  std::map<ExactSourcePoint, std::vector<std::size_t>> boundaryAt;
+  for (std::size_t k = 0U; k < triangulation.boundary.size(); ++k) {
+    boundaryAt[vertices[triangulation.boundary[k].vertex]].push_back(k);
+  }
+  const std::size_t n = triangulation.boundary.size();
+  for (const auto &walkSide : schedule.sides) {
+    const auto *entry = baseline.find_schedule(walkSide.span);
+    ASSERT_NE(nullptr, entry);
+    std::vector<std::size_t> positions;
+    for (EInt ordinal(0); ordinal <= entry->count; ordinal += EInt(1)) {
+      const auto point =
+          directional::geometry::breakpoint_source_point(baseline, walkSide.span, ordinal);
+      ASSERT_TRUE(std::holds_alternative<ExactSourcePoint>(point));
+      const auto found = boundaryAt.find(std::get<ExactSourcePoint>(point));
+      ASSERT_NE(boundaryAt.end(), found) << "breakpoint missing from the boundary";
+      ASSERT_EQ(1U, found->second.size()) << "breakpoint on the boundary twice";
+      const auto &ids = triangulation.boundary[found->second.front()].breakpoints;
+      EXPECT_TRUE(std::find(ids.begin(), ids.end(),
+                            directional::geometry::ConformityBreakpointId{walkSide.span,
+                                                                          ordinal}) != ids.end())
+          << "breakpoint id not recorded";
+      positions.push_back(found->second.front());
+    }
+    if (!walkSide.alongSpan) std::reverse(positions.begin(), positions.end());
+    for (std::size_t k = 1U; k < positions.size(); ++k) {
+      const std::size_t previous = (positions[k - 1U] + n - positions.front()) % n;
+      std::size_t current = (positions[k] + n - positions.front()) % n;
+      if (current == 0U) current = n;
+      EXPECT_LT(previous, current) << "breakpoints out of walk order";
+    }
+  }
+  for (std::size_t k = 0U; k < sides.sides.size(); ++k) {
+    std::size_t onSide = 0U;
+    for (const auto &vertex : triangulation.boundary) {
+      onSide += vertex.side == k && !vertex.breakpoints.empty() ? 1U : 0U;
+    }
+    EXPECT_EQ(sides.sides[k].count.to_string(), std::to_string(onSide)) << "side " << k;
+  }
+  // No interior edge joins two vertices of one logical side.
+  std::map<std::size_t, const directional::geometry::RegionFillBoundaryVertex *> onBoundary;
+  for (const auto &vertex : triangulation.boundary) onBoundary[vertex.vertex] = &vertex;
+  const std::size_t sideCount = sides.corners.size();
+  const auto sides_of = [&](const directional::geometry::RegionFillBoundaryVertex &vertex) {
+    std::set<std::size_t> logical{vertex.side};
+    if (vertex.corner) logical.insert((vertex.side + sideCount - 1U) % sideCount);
+    return logical;
+  };
+  for (const auto &[u, v] : undirected) {
+    if (directed.count({u, v}) == 0U || directed.count({v, u}) == 0U) continue;
+    const auto first = onBoundary.find(u);
+    const auto second = onBoundary.find(v);
+    if (first == onBoundary.end() || second == onBoundary.end()) continue;
+    const auto a = sides_of(*first->second);
+    const auto b = sides_of(*second->second);
+    const bool same = std::any_of(a.begin(), a.end(),
+                                  [&](const std::size_t value) { return b.count(value) != 0U; });
+    EXPECT_FALSE(same) << "interior edge " << u << '-' << v << " on one side";
+    (same ? census.sameSideEdges : census.differentSideEdges) += 1U;
+  }
+  census.interiorVertices = vertices.size() - onBoundary.size();
+}
+
+// Counts for the receipt only; asserts nothing.
+TriangulationCensus count_triangulation(const RegionFillTriangulation &triangulation,
+                                        const std::size_t sideCount) {
+  TriangulationCensus census;
+  std::set<std::pair<std::size_t, std::size_t>> directed;
+  for (const auto &triangle : triangulation.triangles) {
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      directed.insert({triangle.vertices[k], triangle.vertices[(k + 1U) % 3U]});
+    }
+  }
+  std::map<std::size_t, std::set<std::size_t>> sidesOf;
+  for (const auto &vertex : triangulation.boundary) {
+    auto &logical = sidesOf[vertex.vertex];
+    logical.insert(vertex.side);
+    if (vertex.corner && sideCount > 0U) {
+      logical.insert((vertex.side + sideCount - 1U) % sideCount);
+    }
+  }
+  for (const auto &[u, v] : directed) {
+    if (u > v || directed.count({v, u}) == 0U) continue;
+    const auto a = sidesOf.find(u);
+    const auto b = sidesOf.find(v);
+    if (a == sidesOf.end() || b == sidesOf.end()) continue;
+    const bool same = std::any_of(a->second.begin(), a->second.end(),
+                                  [&](const std::size_t value) { return b->second.count(value) != 0U; });
+    (same ? census.sameSideEdges : census.differentSideEdges) += 1U;
+  }
+  census.interiorVertices = triangulation.vertices.size() - sidesOf.size();
+  return census;
+}
+
+} // namespace
+
+TEST(RegionFillTriangulation, EverySphereRegionIsABoundExactTriangulatedDisc) {
+  const auto &run = prescribed_sphere_run();
+  const auto &results = sphere_triangulations();
+  ASSERT_TRUE(results.has_value());
+  const auto inputs = fill_inputs_of(run);
+  ASSERT_TRUE(inputs.has_value());
+  const auto *sides =
+      std::get_if<std::vector<directional::geometry::RegionCornerSides>>(&inputs->cornerSides);
+  ASSERT_NE(nullptr, sides);
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  const auto &domains = built_domains(sphere_fill_fragments());
+  ASSERT_EQ(snapshots.globalTopologyPlan->regions().size(), results->size());
+  for (std::size_t r = 0U; r < results->size(); ++r) {
+    SCOPED_TRACE(::testing::Message() << "region=" << r);
+    const auto *triangulation = std::get_if<RegionFillTriangulation>(&(*results)[r]);
+    ASSERT_NE(nullptr, triangulation) << triangulation_failure_text((*results)[r]);
+    TriangulationCensus census;
+    expect_region_triangulation_is_bound_disc(run, *snapshots.globalTopologyPlan,
+                                              *snapshots.globalConformityBaseline,
+                                              inputs->schedules[r], (*sides)[r], domains[r],
+                                              *triangulation, census);
+  }
+}
+
+// genus_two has rail corners that no corner rule covers yet, so no region has
+// corner sides and every region is refused for that reason.
+TEST(RegionFillTriangulation, GenusRegionsWithoutCornerSidesAreRefused) {
+  const auto inputs = fill_inputs_of(genus_two_run());
+  ASSERT_TRUE(inputs.has_value());
+  EXPECT_TRUE(std::holds_alternative<directional::geometry::RegionCornerSidesFailure>(
+      inputs->cornerSides));
+  const auto results = triangulate_fill(genus_two_run(), genus_fill_fragments());
+  ASSERT_TRUE(results.has_value());
+  ASSERT_FALSE(results->empty());
+  for (const auto &result : *results) {
+    const auto *failure = std::get_if<RegionFillTriangulationFailure>(&result);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(RegionFillTriangulationFailureReason::NoCornerSides, failure->reason);
+  }
+}
+
+TEST(RegionFillTriangulation, RepeatedTriangulationsAreEqual) {
+  const auto again = triangulate_fill(prescribed_sphere_run(), sphere_fill_fragments());
+  ASSERT_TRUE(again.has_value());
+  ASSERT_TRUE(sphere_triangulations().has_value());
+  EXPECT_TRUE(*again == *sphere_triangulations());
+}
+
+// Printed, not asserted.
+TEST(RegionFillTriangulation, TriangulationReceiptIsPublished) {
+  const auto &results = sphere_triangulations();
+  const auto inputs = fill_inputs_of(prescribed_sphere_run());
+  const auto *sides =
+      inputs ? std::get_if<std::vector<directional::geometry::RegionCornerSides>>(
+                   &inputs->cornerSides)
+             : nullptr;
+  if (!results || sides == nullptr) {
+    std::cout << "SphereRegionFillTriangulation unavailable\n";
+    return;
+  }
+  for (std::size_t r = 0U; r < results->size(); ++r) {
+    const auto *triangulation = std::get_if<RegionFillTriangulation>(&(*results)[r]);
+    if (triangulation == nullptr) {
+      std::cout << "SphereRegionFillTriangulation region=" << r
+                << " built=0 failure=" << triangulation_failure_text((*results)[r]) << '\n';
+      continue;
+    }
+    const auto census = count_triangulation(
+        *triangulation, r < sides->size() ? (*sides)[r].corners.size() : 0U);
+    std::cout << "SphereRegionFillTriangulation region=" << r << " built=1"
+              << " triangles=" << triangulation->triangles.size()
+              << " vertices=" << triangulation->vertices.size()
+              << " interiorVertices=" << census.interiorVertices
+              << " midpointSplits=" << triangulation->midpointSplits
+              << " boundaryEndedInteriorEdges=sameSide:" << census.sameSideEdges
+              << ",differentSides:" << census.differentSideEdges << '\n';
+  }
+}
+
+// A work limit of one exact evaluation refuses every sphere region.
+TEST(RegionFillTriangulation, RefusesPastTheWorkLimit) {
+  const auto results = triangulate_fill(prescribed_sphere_run(), sphere_fill_fragments(), 1U);
+  ASSERT_TRUE(results.has_value());
+  ASSERT_FALSE(results->empty());
+  for (const auto &result : *results) {
+    const auto *failure = std::get_if<RegionFillTriangulationFailure>(&result);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(RegionFillTriangulationFailureReason::WorkLimitExceeded, failure->reason);
+  }
 }

@@ -188,6 +188,7 @@ add_library(
   src/geometry/GlobalConformityBaselineValidator.cpp
   src/geometry/RegionCornerSides.cpp
   src/geometry/RegionFillFragments.cpp
+  src/geometry/RegionFillTriangulation.cpp
   src/geometry/GlobalConformityParityGraph.cpp
   src/geometry/GlobalConformityExactSolver.cpp
   src/geometry/GlobalConformityCP2.cpp
