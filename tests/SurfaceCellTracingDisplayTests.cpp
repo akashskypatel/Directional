@@ -3,6 +3,7 @@
 #include <directional/geometry/RegionFillTriangulation.h>
 #include <directional/geometry/RegionQuadSupport.h>
 #include <directional/geometry/SeamReciprocityCertificate.h>
+#include <directional/geometry/AssembledQuadMeshGeometry.h>
 #include <directional/geometry/CertifiedQuadComplexAssembly.h>
 #include <directional/geometry/RegionSquareMap.h>
 #include <directional/io/ReadOBJ.h>
@@ -3922,4 +3923,209 @@ TEST(CertifiedQuadComplexAssembly, RefusesEachTamperForItsOwnReason) {
     EXPECT_EQ(std::optional{QuadComplexAssemblyFailureReason::OpenOrNonManifoldEdge},
               reason_of(assemble_sphere(*inputs, supports, inputs->seams)));
   }
+}
+
+namespace {
+
+// The rational a finite double represents, from its binary decomposition.
+mpq_class dyadic_rational_of(const double value) {
+  int exponent = 0;
+  const double fraction = std::frexp(value, &exponent);
+  mpz_class mantissa(static_cast<long>(std::ldexp(fraction, 53)));
+  mpq_class result(mantissa);
+  if (exponent >= 53) {
+    mpz_class scale(1);
+    scale <<= static_cast<mp_bitcnt_t>(exponent - 53);
+    result *= scale;
+  } else {
+    mpz_class scale(1);
+    scale <<= static_cast<mp_bitcnt_t>(53 - exponent);
+    result /= scale;
+  }
+  return result;
+}
+
+mpq_class rational_of(const directional::authority::FieldExactRational &value) {
+  return mpq_class(value.exact_numerator().raw(), value.exact_denominator().raw());
+}
+
+// (source vertex, weight) pairs of an exact source point.
+std::vector<std::pair<std::size_t, mpq_class>> source_weights(const ExactSourcePoint &point) {
+  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+    return {{vertex->index(), mpq_class(1)}};
+  }
+  if (const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
+    const mpq_class t = rational_of(edge->parameter);
+    return {{edge->edge.first().index(), mpq_class(1) - t}, {edge->edge.second().index(), t}};
+  }
+  const auto &face = std::get<directional::authority::ExactSourceFacePoint>(point);
+  std::vector<std::pair<std::size_t, mpq_class>> weights;
+  for (std::size_t k = 0U; k < 3U; ++k) {
+    weights.push_back({face.face.vertices()[k].index(), rational_of(face.barycentric[k])});
+  }
+  return weights;
+}
+
+const AssembledQuadComplex *sphere_complex() {
+  const auto &assembly = sphere_assembly();
+  return assembly ? std::get_if<AssembledQuadComplex>(&*assembly) : nullptr;
+}
+
+} // namespace
+
+// One face-point vertex, recomputed here with rationals: the evaluated
+// coordinate is a double nearest the exact weighted sum.
+TEST(AssembledQuadMeshGeometry, EvaluationRoundsTheExactSumOnce) {
+  const auto *complex = sphere_complex();
+  ASSERT_NE(nullptr, complex);
+  const Eigen::MatrixXd &sourceVertices = prescribed_sphere_run().mesh.V;
+  const auto faceVertex = std::find_if(
+      complex->vertices.begin(), complex->vertices.end(), [](const auto &vertex) {
+        const auto *face = std::get_if<directional::authority::ExactSourceFacePoint>(&vertex.point);
+        return face != nullptr &&
+               std::all_of(face->barycentric.begin(), face->barycentric.end(),
+                           [](const auto &weight) { return weight.exact_denominator() != EInt(1); });
+      });
+  ASSERT_NE(complex->vertices.end(), faceVertex);
+  const auto position = directional::geometry::evaluate_exact_source_point(sourceVertices,
+                                                                            faceVertex->point);
+  ASSERT_TRUE(position.has_value());
+  const auto again = directional::geometry::evaluate_exact_source_point(sourceVertices,
+                                                                         faceVertex->point);
+  ASSERT_TRUE(again.has_value());
+  for (Eigen::Index axis = 0; axis < 3; ++axis) {
+    mpq_class exact(0);
+    for (const auto &[vertex, weight] : source_weights(faceVertex->point)) {
+      exact += weight * dyadic_rational_of(sourceVertices(static_cast<Eigen::Index>(vertex), axis));
+    }
+    const double rounded = (*position)(axis);
+    EXPECT_EQ(std::bit_cast<std::uint64_t>(rounded), std::bit_cast<std::uint64_t>((*again)(axis)));
+    const mpq_class error = abs(exact - dyadic_rational_of(rounded));
+    for (const double toward : {std::numeric_limits<double>::infinity(),
+                                -std::numeric_limits<double>::infinity()}) {
+      const double neighbour = std::nextafter(rounded, toward);
+      EXPECT_LE(error, abs(exact - dyadic_rational_of(neighbour))) << "axis " << axis;
+    }
+  }
+}
+
+TEST(AssembledQuadMeshGeometry, RepeatedMeshesAreBitEqualAndMatchTheEvaluator) {
+  const auto *complex = sphere_complex();
+  ASSERT_NE(nullptr, complex);
+  const Eigen::MatrixXd &sourceVertices = prescribed_sphere_run().mesh.V;
+  const auto mesh = directional::geometry::assembled_quad_mesh(*complex, sourceVertices);
+  const auto again = directional::geometry::assembled_quad_mesh(*complex, sourceVertices);
+  ASSERT_TRUE(mesh && again);
+  ASSERT_EQ(static_cast<Eigen::Index>(complex->vertices.size()), mesh->vertexPositions.rows());
+  ASSERT_EQ(mesh->vertexPositions.rows(), again->vertexPositions.rows());
+  EXPECT_EQ(mesh->quads, again->quads);
+  EXPECT_EQ(mesh->vertices, again->vertices);
+  for (Eigen::Index v = 0; v < mesh->vertexPositions.rows(); ++v) {
+    const auto position = directional::geometry::evaluate_exact_source_point(
+        sourceVertices, complex->vertices[static_cast<std::size_t>(v)].point);
+    ASSERT_TRUE(position.has_value()) << "vertex " << v;
+    for (Eigen::Index axis = 0; axis < 3; ++axis) {
+      ASSERT_EQ(std::bit_cast<std::uint64_t>(mesh->vertexPositions(v, axis)),
+                std::bit_cast<std::uint64_t>(again->vertexPositions(v, axis)));
+      ASSERT_EQ(std::bit_cast<std::uint64_t>(mesh->vertexPositions(v, axis)),
+                std::bit_cast<std::uint64_t>((*position)(axis)));
+    }
+  }
+}
+
+TEST(AssembledQuadMeshGeometry, SphereMeshValidatesAsClosedManifoldPureQuads) {
+  const auto *complex = sphere_complex();
+  ASSERT_NE(nullptr, complex);
+  const auto mesh =
+      directional::geometry::assembled_quad_mesh(*complex, prescribed_sphere_run().mesh.V);
+  ASSERT_TRUE(mesh.has_value());
+  // The validator checks the edges only when every quad id has a position row.
+  ASSERT_EQ(static_cast<Eigen::Index>(mesh->vertices.size()), mesh->vertexPositions.rows());
+  for (const auto &quad : mesh->quads) {
+    for (const int vertex : quad) {
+      ASSERT_TRUE(vertex >= 0 && vertex < static_cast<int>(mesh->vertices.size()) &&
+                  mesh->vertices[static_cast<std::size_t>(vertex)] == vertex);
+    }
+  }
+  const auto report = directional::geometry::validate_pure_quad_completion(*mesh);
+  EXPECT_TRUE(report.pureQuads);
+  EXPECT_EQ(0, report.nonManifoldElements);
+  EXPECT_EQ(2, directional::geometry::pure_quad_detail::mesh_euler_characteristic(mesh->quads));
+}
+
+// Printed, not asserted.
+TEST(AssembledQuadMeshGeometry, GeometryReceiptIsPublished) {
+  const auto *complex = sphere_complex();
+  const auto &source = prescribed_sphere_run().mesh;
+  const auto mesh =
+      complex != nullptr ? directional::geometry::assembled_quad_mesh(*complex, source.V)
+                         : std::nullopt;
+  if (!mesh) {
+    std::cout << "SphereQuadMeshGeometry unavailable\n";
+    return;
+  }
+  const auto report = directional::geometry::validate_pure_quad_completion(*mesh);
+  // Area-weighted source vertex normals, interpolated at each quad corner's
+  // exact source point; the quad centroid is not located on the source.
+  Eigen::MatrixXd sourceNormals = Eigen::MatrixXd::Zero(source.V.rows(), 3);
+  for (Eigen::Index f = 0; f < source.F.rows(); ++f) {
+    const Eigen::Vector3d a = source.V.row(source.F(f, 0)).transpose();
+    const Eigen::Vector3d b = source.V.row(source.F(f, 1)).transpose();
+    const Eigen::Vector3d c = source.V.row(source.F(f, 2)).transpose();
+    const Eigen::Vector3d normal = (b - a).cross(c - a);
+    for (Eigen::Index k = 0; k < 3; ++k) sourceNormals.row(source.F(f, k)) += normal.transpose();
+  }
+  const auto normal_at = [&](const ExactSourcePoint &point) {
+    Eigen::Vector3d normal = Eigen::Vector3d::Zero();
+    for (const auto &[vertex, weight] : source_weights(point)) {
+      normal += weight.get_d() * sourceNormals.row(static_cast<Eigen::Index>(vertex)).transpose();
+    }
+    return normal;
+  };
+  double minEdge = std::numeric_limits<double>::infinity();
+  double maxEdge = 0.0;
+  double minArea = std::numeric_limits<double>::infinity();
+  double maxArea = 0.0;
+  std::size_t opposed = 0U;
+  for (std::size_t q = 0U; q < mesh->quads.size(); ++q) {
+    const auto &quad = mesh->quads[q];
+    std::array<Eigen::Vector3d, 4> corner;
+    Eigen::Vector3d sourceNormal = Eigen::Vector3d::Zero();
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      corner[c] = mesh->vertexPositions.row(quad[c]).transpose();
+      sourceNormal += normal_at(complex->vertices[static_cast<std::size_t>(quad[c])].point);
+    }
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      const double length = (corner[(c + 1U) % 4U] - corner[c]).norm();
+      minEdge = std::min(minEdge, length);
+      maxEdge = std::max(maxEdge, length);
+    }
+    const Eigen::Vector3d vectorArea = 0.5 * (corner[2] - corner[0]).cross(corner[3] - corner[1]);
+    minArea = std::min(minArea, vectorArea.norm());
+    maxArea = std::max(maxArea, vectorArea.norm());
+    if (vectorArea.dot(sourceNormal) <= 0.0) ++opposed;
+  }
+  // Coordinates where plain double arithmetic differs from the exact sum
+  // rounded once.
+  std::size_t doubleArithmeticDiffers = 0U;
+  for (Eigen::Index v = 0; v < mesh->vertexPositions.rows(); ++v) {
+    for (Eigen::Index axis = 0; axis < 3; ++axis) {
+      double plain = 0.0;
+      for (const auto &[vertex, weight] :
+           source_weights(complex->vertices[static_cast<std::size_t>(v)].point)) {
+        plain += weight.get_d() * source.V(static_cast<Eigen::Index>(vertex), axis);
+      }
+      if (plain != mesh->vertexPositions(v, axis)) ++doubleArithmeticDiffers;
+    }
+  }
+  std::cout << "SphereQuadMeshGeometry pureQuads=" << report.pureQuads
+            << " nonManifold=" << report.nonManifoldElements
+            << " inverted=" << report.invertedElements
+            << " degenerate=" << report.degenerateElements
+            << " tJunctions=" << report.tJunctions
+            << " selfIntersecting=" << report.selfIntersectingElements
+            << " chi=" << directional::geometry::pure_quad_detail::mesh_euler_characteristic(mesh->quads)
+            << " edgeLength=[" << minEdge << ',' << maxEdge << "] quadArea=[" << minArea << ','
+            << maxArea << "] quadsOpposingSourceNormal=" << opposed
+            << " doubleArithmeticDiffers=" << doubleArithmeticDiffers << '\n';
 }
