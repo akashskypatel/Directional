@@ -1,18 +1,1 @@
-{
-  "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb226-compile",
-  "mailbox_key": "m6-cp3-cb226-compile",
-  "source_sha": "2e84ecedd6e23612be1da9af726fbae459522881",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb226-compile"
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb226-closeout","mailbox_key":"m6-cp3-cb226-closeout","file_id":"1jvGsORCQMIfevr1Rf00xRuH2SXlZ8Jnx","patch_sha256":"6d5f9329057977e422bff0c4f7bfc2107a1d58d89e6513fa6ba1b9fdb086ac46","base_sha":"d97fd5db43a4160971e3a1763e3efcba7c9dc6e3","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record CB-226 compile evidence and closeout handoff","retention_days":14}
