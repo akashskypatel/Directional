@@ -1,18 +1,1 @@
-{
-  "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb227-compile",
-  "mailbox_key": "m6-cp3-cb227-compile",
-  "source_sha": "884d644f29e2f1529b7e4f8b971835921f941b1f",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb227-compile"
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb227-closeout","mailbox_key":"m6-cp3-cb227-closeout","file_id":"1ujmv4Bn9dRdFiGPK7TqqgFtWkgv_ayRK","patch_sha256":"17b4647f5c1c163574764a26c7d2cda81303d85e9b1b7ac4ed1cb22d739c3d73","base_sha":"129665973605f068ccd347bbcbf2ab19336b5bae","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record CB-227 compile evidence and TB-199R handoff","retention_days":14}
