@@ -1,1 +1,18 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb235-apply","mailbox_key":"m6-cp3-cb235-apply","file_id":"1FPV7Zofvq3uMpfYzrTusww3t9g4SonGL","patch_sha256":"426b4155531f53a1325d834618b330d420b1db5bef759d33be4d2ab5e501f91a","base_sha":"bedcd793cc1bf35ad942d38da40d78bb0c95e9d2","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Add frozen sphere source row permutation determinism witness","retention_days":14}
+{
+  "schema_version": 1,
+  "request_id": "m6-cp3-cb235-compile",
+  "operation": "compile",
+  "mailbox_key": "m6-cp3-cb235-compile",
+  "source_sha": "15c61a277f21d3aa881f3125f887a7536bf7f220",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb235"
+}
