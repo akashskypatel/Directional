@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-233R TB202 gate identity correction
+
+[M6-CP3-CB-233R-TB202-GATE-IDENTITIES record](.agents/Directional/Architecture_M6_CP3_CB233R_TB202_Gate_Identity_Correction_Record_20261129.md). Identity-only correction: 1072 unique identities; 1061-row inherited prefix byte-identical; 81 deferred; unchanged candidate and harness. Corrected gate `bf77e4e0a1229c6811eea69cb63cedab1488ab2c90152c77b52ea48d4ef8cce7`. Original gate and invalid-attempt evidence retained. Existing parser accepted corrected gate and rejected original at row 1063. No build or native runtime; no source/test/fixture/harness/workflow change. Last accepted TB-REV-201 1061/1061; CP2 491/491; stable 67/17/50, debt1/deferred81. Next `M6-CP3-TB-EXEC-202R`; no production or checkpoint promotion.
+
 ## 2026-11-29 — TB-EXEC-202 sphere assembly (invalid orchestration attempt)
 
 [Execution report](.agents/Directional/Architecture_M6_CP3_TB202_Sphere_Assembly_Execution_Report_20261129.md). TB-EXEC-202 INVALID orchestration: run `46288774098`, result `15321227795`; harness exit 90 before any test process. Manifest rows 1062–1068 and 1069–1072 reuse two identities (1072 rows, 1063 unique identities). No semantic RED, PASS, or receipt; last accepted TB-REV-201 1061/1061, CP2 491/491; stable 67/17/50, debt1/deferred81. Next `M6-CP3-CB-233R-TB202-GATE-IDENTITIES` (control-plane-only, no build or runtime), then `M6-CP3-TB-EXEC-202R` (unchanged candidate), then conditional TB-REV-202. No source, binary, fixture, manifest, harness or workflow edits; no rebuild or production promotion.
