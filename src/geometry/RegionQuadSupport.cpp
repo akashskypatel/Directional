@@ -87,6 +87,10 @@ const char *quad_vertex_support_failure_reason_name(
     return "boundary-not-conforming";
   case Reason::WorkLimitExceeded:
     return "work-limit-exceeded";
+  case Reason::ScheduleInconsistent:
+    return "schedule-inconsistent";
+  case Reason::InsideSeveralImages:
+    return "inside-several-images";
   }
   return "unknown";
 }
@@ -113,6 +117,28 @@ RegionQuadSupportResult locate_region_quad_vertices(
   }
   WorkBudget work(workLimit);
   const ENumber zero(EInt(0));
+
+  // The schedule, checked before anything is enumerated: every walk side's
+  // count is its span's scheduled count, and each logical side's spans, each
+  // counted once per incidence, add up to the side's count.
+  for (std::size_t k = 0U; k < 4U; ++k) {
+    EInt offset(0);
+    std::set<std::size_t> counted;
+    for (std::size_t t = 0U; t < sides.sides[k].scheduleSideCount; ++t) {
+      if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
+      const auto &walkSide =
+          schedule.sides[(sides.sides[k].firstScheduleSide + t) % schedule.sides.size()];
+      const ConformityScheduleEntry *entry = baseline.find_schedule(walkSide.span);
+      if (entry == nullptr || !(walkSide.spanCount > EInt(0)) ||
+          walkSide.spanCount != entry->count) {
+        return refused(Reason::ScheduleInconsistent, region);
+      }
+      if (counted.insert(walkSide.incidence.canonicalBoundaryOccurrenceOrdinal).second) {
+        offset += walkSide.spanCount;
+      }
+    }
+    if (offset != sides.sides[k].count) return refused(Reason::ScheduleInconsistent, region);
+  }
 
   // Each triangle's image area and its corners in its source face.
   struct MappedTriangle {
@@ -145,6 +171,7 @@ RegionQuadSupportResult locate_region_quad_vertices(
   for (std::size_t q = 0U; q < disc.vertexCount; ++q) {
     const FourSidedDiscPoint &p = embedded.positions[q];
     std::optional<Point> located;
+    std::size_t strictlyInside = 0U;
     for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
       if (!work.spend()) return refused(Reason::WorkLimitExceeded, region, q);
       const auto &v = triangulation.triangles[t].vertices;
@@ -154,6 +181,7 @@ RegionQuadSupportResult locate_region_quad_vertices(
       const std::array<ENumber, 3> weights{orientation(p, b, c), orientation(a, p, c),
                                            orientation(a, b, p)};
       if (weights[0] < zero || weights[1] < zero || weights[2] < zero) continue;
+      if (weights[0] > zero && weights[1] > zero && weights[2] > zero) ++strictlyInside;
       Barycentric source{Rational::from_integer(0), Rational::from_integer(0),
                          Rational::from_integer(0)};
       for (std::size_t k = 0U; k < 3U; ++k) {
@@ -170,6 +198,9 @@ RegionQuadSupportResult locate_region_quad_vertices(
       located = *point;
     }
     if (!located) return refused(Reason::MissingLocation, region, q);
+    // Images of an embedding never overlap: a point strictly inside one
+    // triangle image lies in no other, whatever the points agree on.
+    if (strictlyInside >= 2U) return refused(Reason::InsideSeveralImages, region, q);
     result.sourcePoints.push_back(std::move(*located));
   }
 
@@ -194,6 +225,7 @@ RegionQuadSupportResult locate_region_quad_vertices(
           schedule.sides[(sides.sides[k].firstScheduleSide + t) % schedule.sides.size()];
       if (!counted.insert(walkSide.incidence.canonicalBoundaryOccurrenceOrdinal).second) continue;
       for (EInt ordinal(0); ordinal <= walkSide.spanCount; ordinal += EInt(1)) {
+        if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
         indexed.push_back({offset + (walkSide.alongSpan ? ordinal : walkSide.spanCount - ordinal),
                            {walkSide.span, ordinal}});
       }
@@ -204,8 +236,11 @@ RegionQuadSupportResult locate_region_quad_vertices(
     for (std::size_t j = 1U; j < end - first; ++j) {
       if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
       const EInt index(static_cast<long long>(j));
-      const auto found = std::find_if(indexed.begin(), indexed.end(),
-                                      [&](const auto &entry) { return entry.first == index; });
+      auto found = indexed.begin();
+      for (; found != indexed.end(); ++found) {
+        if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
+        if (found->first == index) break;
+      }
       const std::size_t vertex = disc.boundary[first + j];
       if (found == indexed.end()) return refused(Reason::BoundaryNotConforming, region, vertex);
       const auto expected =

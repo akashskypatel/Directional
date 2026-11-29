@@ -41,6 +41,13 @@ enum class QuadVertexSupportFailureReason : std::uint8_t {
   BoundaryNotConforming = 3,
   /** The exact predicate evaluations exceeded the work limit. */
   WorkLimitExceeded = 4,
+  /** A walk side's count is not its span's scheduled count, or a logical
+   *  side's span counts do not add up to the side's count; checked before
+   *  any enumeration. */
+  ScheduleInconsistent = 5,
+  /** A quad vertex lies strictly inside two or more triangle images, even if
+   *  they agree on its source point. */
+  InsideSeveralImages = 6,
 };
 
 [[nodiscard]] const char *quad_vertex_support_failure_reason_name(
@@ -77,7 +84,13 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
  * triangle that contains it. Boundary vertex j of side k must equal the
  * breakpoint_source_point of the span and ordinal at index j of side k, and
  * corner k must equal corner k's node point. Naive location, every triangle
- * per vertex, each predicate counted against `workLimit`.
+ * per vertex, each predicate counted against `workLimit`. A vertex strictly
+ * inside two or more triangle images is refused; one on a shared image edge
+ * or vertex is not. The schedule's counts are checked before anything is
+ * enumerated. Work is charged, in order: one step per walk side of each
+ * logical side in the schedule check, one per triangle image, one per
+ * (quad vertex, triangle) pair while locating, then one per enumerated
+ * breakpoint and per search comparison in the boundary check.
  */
 [[nodiscard]] RegionQuadSupportResult locate_region_quad_vertices(
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,

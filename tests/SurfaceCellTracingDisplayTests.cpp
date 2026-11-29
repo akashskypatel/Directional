@@ -3437,3 +3437,160 @@ TEST(SeamReciprocity, RefusesEachTamperForItsOwnReason) {
     EXPECT_EQ(std::to_string(occurrence.alongSpan ? 1U : n - 1U), failure->ordinal->to_string());
   }
 }
+
+namespace {
+
+// The first sphere region's inputs to locate_region_quad_vertices.
+struct FirstRegionLocation {
+  SphereRegionInputs inputs;
+  RegionSquareMap map;
+  directional::geometry::EmbeddedFourSidedDisc embedded;
+};
+
+std::optional<FirstRegionLocation> first_region_location() {
+  auto inputs = sphere_region_inputs();
+  const auto &maps = sphere_square_maps();
+  if (!inputs || !maps || maps->empty() || inputs->triangulations.empty()) return std::nullopt;
+  const auto *map = std::get_if<RegionSquareMap>(&maps->front());
+  const auto embedded = region_embedding(inputs->sides.front());
+  if (map == nullptr || !embedded) return std::nullopt;
+  return FirstRegionLocation{std::move(*inputs), *map, *embedded};
+}
+
+RegionQuadSupportResult locate_first_region(
+    const FirstRegionLocation &location,
+    const directional::geometry::RegionBoundarySchedule &schedule,
+    const RegionFillTriangulation &triangulation,
+    const std::size_t workLimit = directional::geometry::kRegionQuadSupportWorkLimit) {
+  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  return directional::geometry::locate_region_quad_vertices(
+      *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, schedule,
+      location.inputs.sides.front(), triangulation, location.map, location.embedded, workLimit);
+}
+
+} // namespace
+
+// A duplicated triangle holding a quad vertex strictly inside gives the same
+// point through both copies, so the ambiguity check passes it; only the
+// overlap check refuses it. Shared-edge positions stay accepted.
+TEST(RegionQuadSupport, AQuadVertexStrictlyInsideTwoImagesIsRefusedButASharedEdgeIsNot) {
+  const auto location = first_region_location();
+  ASSERT_TRUE(location.has_value());
+  const auto &schedule = location->inputs.schedules.front();
+  const auto &original = location->inputs.triangulations.front();
+  const ENumber zero(EInt(0));
+  ASSERT_TRUE(std::holds_alternative<RegionQuadSupport>(
+      locate_first_region(*location, schedule, original)));
+  std::size_t shared = 0U;
+  for (const auto &position : location->embedded.positions) {
+    shared += source_points_at(original, location->map, position).size() > 1U ? 1U : 0U;
+  }
+  EXPECT_GT(shared, 0U) << "no quad vertex on a shared image edge or vertex";
+
+  std::optional<std::pair<std::size_t, std::size_t>> inside;
+  for (std::size_t t = 0U; t < original.triangles.size() && !inside; ++t) {
+    const auto &v = original.triangles[t].vertices;
+    const auto &a = location->map.positions[v[0]];
+    const auto &b = location->map.positions[v[1]];
+    const auto &c = location->map.positions[v[2]];
+    for (std::size_t q = 0U; q < location->embedded.positions.size(); ++q) {
+      const auto &p = location->embedded.positions[q];
+      if (image_orientation(p, b, c) > zero && image_orientation(a, p, c) > zero &&
+          image_orientation(a, b, p) > zero) {
+        inside = std::pair{t, q};
+        break;
+      }
+    }
+  }
+  ASSERT_TRUE(inside.has_value());
+  auto tampered = original;
+  tampered.triangles.push_back(original.triangles[inside->first]);
+  const auto points = source_points_at(tampered, location->map,
+                                       location->embedded.positions[inside->second]);
+  ASSERT_EQ(2U, points.size());
+  EXPECT_TRUE(points[0] == points[1]) << "both copies give the same point";
+  const auto result = locate_first_region(*location, schedule, tampered);
+  const auto *failure = std::get_if<QuadVertexSupportFailure>(&result);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(QuadVertexSupportFailureReason::InsideSeveralImages, failure->reason)
+      << quad_support_failure_text(result);
+  EXPECT_EQ(std::optional<std::size_t>{inside->second}, failure->quadVertex);
+}
+
+TEST(RegionQuadSupport, AnInflatedSpanCountIsRefusedBeforeEnumeration) {
+  const auto location = first_region_location();
+  ASSERT_TRUE(location.has_value());
+  auto schedule = location->inputs.schedules.front();
+  ASSERT_FALSE(schedule.sides.empty());
+  schedule.sides.front().spanCount += EInt(1);
+  const auto result =
+      locate_first_region(*location, schedule, location->inputs.triangulations.front());
+  const auto *failure = std::get_if<QuadVertexSupportFailure>(&result);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(QuadVertexSupportFailureReason::ScheduleInconsistent, failure->reason)
+      << quad_support_failure_text(result);
+  EXPECT_FALSE(failure->quadVertex.has_value());
+}
+
+// The charged steps before location are one per walk side of each logical
+// side and one per triangle image; location charges one per (quad vertex,
+// triangle). A budget that covers half the quad vertices runs out at the
+// first vertex of the second half.
+TEST(RegionQuadSupport, ABudgetSpentPartwayThroughLocationIsRefused) {
+  const auto location = first_region_location();
+  ASSERT_TRUE(location.has_value());
+  const auto &schedule = location->inputs.schedules.front();
+  const auto &triangulation = location->inputs.triangulations.front();
+  std::size_t scheduleSteps = 0U;
+  for (const auto &side : location->inputs.sides.front().sides) {
+    scheduleSteps += side.scheduleSideCount;
+  }
+  const std::size_t triangles = triangulation.triangles.size();
+  const std::size_t quadVertices = location->embedded.disc.vertexCount;
+  ASSERT_GE(quadVertices, 2U);
+  const std::size_t half = quadVertices / 2U;
+  const std::size_t budget = scheduleSteps + triangles + half * triangles;
+  const auto limited = locate_first_region(*location, schedule, triangulation, budget);
+  const auto *failure = std::get_if<QuadVertexSupportFailure>(&limited);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, failure->reason);
+  EXPECT_EQ(std::optional<std::size_t>{half}, failure->quadVertex);
+  EXPECT_TRUE(std::holds_alternative<RegionQuadSupport>(
+      locate_first_region(*location, schedule, triangulation)));
+}
+
+// No pre-hardening build exists in this binary, so the hardened supports are
+// compared exactly with an independent computation of what they must be: the
+// quadrangulation of the region's side counts, and at every quad vertex the
+// one point every holding triangle image gives.
+TEST(RegionQuadSupport, HardenedSphereSupportsEqualAnIndependentLocation) {
+  const auto inputs = sphere_region_inputs();
+  const auto &maps = sphere_square_maps();
+  const auto &supports = sphere_quad_supports();
+  ASSERT_TRUE(inputs && maps && supports);
+  for (std::size_t r = 0U; r < supports->size(); ++r) {
+    SCOPED_TRACE(::testing::Message() << "region=" << r);
+    const auto *support = std::get_if<RegionQuadSupport>(&(*supports)[r]);
+    const auto *map = std::get_if<RegionSquareMap>(&(*maps)[r]);
+    ASSERT_TRUE(support != nullptr && map != nullptr) << quad_support_failure_text((*supports)[r]);
+    std::array<std::size_t, 4> counts{};
+    for (std::size_t k = 0U; k < 4U; ++k) {
+      counts[k] = std::stoull(inputs->sides[r].sides[k].count.to_string());
+    }
+    const auto quadrangulated = directional::geometry::quadrangulate_four_sided_disc(counts);
+    using directional::geometry::FourSidedDiscQuadrangulation;
+    ASSERT_TRUE(std::holds_alternative<FourSidedDiscQuadrangulation>(quadrangulated));
+    EXPECT_TRUE(support->disc == std::get<FourSidedDiscQuadrangulation>(quadrangulated));
+    const auto embedded = region_embedding(inputs->sides[r]);
+    ASSERT_TRUE(embedded.has_value());
+    ASSERT_EQ(embedded->positions.size(), support->sourcePoints.size());
+    for (std::size_t q = 0U; q < embedded->positions.size(); ++q) {
+      const auto points = source_points_at(inputs->triangulations[r], *map, embedded->positions[q]);
+      ASSERT_FALSE(points.empty()) << "quad vertex " << q;
+      EXPECT_TRUE(std::all_of(points.begin(), points.end(),
+                              [&](const auto &point) { return point == points.front(); }))
+          << "quad vertex " << q;
+      EXPECT_TRUE(support->sourcePoints[q] == points.front()) << "quad vertex " << q;
+    }
+  }
+}
