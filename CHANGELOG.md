@@ -1,3 +1,7 @@
+## 2026-11-29 — TB-EXEC-199R scheduled breakpoint fraction witness (execution PASS)
+
+[Report](.agents/Directional/Architecture_M6_CP3_TB199R_Breakpoint_Fraction_Witness_Execution_Report_20261129.md). 1041/1041 PASS; membership 1122 (81 deferred). All 1030 inherited rows match TB198 (778 exact, 252 N1); ten unchanged new rows match TB199 (one exact, nine N1); row1033 PASS with unchanged diagnostic body; row1040 eight-region receipt identical. Run `46222669019`, result `15295435625`, ZIP `efa824ce5b3399006aabc481c8753b792e995cbcd5ef260cc248d15da5ec68ba`, 2090/2090 checks. TB199-KK2 correction passes execution; independent review pending. Last accepted TB-REV-198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-REV-199R`.
+
 ## 2026-11-29 — CB-227 scheduled breakpoint fraction witness (compile only)
 
 [CB-227 record](.agents/Directional/Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md). Exact frozen row-1033 test-only diff, +58/−19; source `884d644f29e2f1529b7e4f8b971835921f941b1f`, eight targets compiled with GMP/GMPXX; candidate `15293702950`, run `46221004574`, ZIP `e6cc10c88ed43f6476653d177c0ad999d1a92a4af85cf3673eabc32b8b2227f1`, 28/28 package checks. No runtime. TB199 remains valid RED 1040/1041; TB199-KK2 correction compiled, runtime acceptance pending. Last accepted TB-REV-198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-199R`.
