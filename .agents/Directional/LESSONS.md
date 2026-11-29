@@ -18,6 +18,7 @@ This document records **reusable failure-derived engineering lessons**, not an e
   owning binaries, completed versus missing counts, execution view, and whether assertions actually
   inspected returned products. An unconditional success or discarded output may be an intentional smoke
   test, but must not be credited as behavioral coverage.
+- **Assert gate identity uniqueness when preparing a manifest.** A duplicated identity makes the selected set ambiguous and invalidates the whole execution, not only the duplicated row. TB202's row 1063 duplicated an identity and forced CB-233R and TB202R. Check every identity column for uniqueness before freezing the manifest hash.
 - **Separate historical baselines, candidates, regressions, and accepted gates.** A red candidate is not
   a newly introduced regression without the exact accepted-predecessor comparison. A re-proof stop
   identifies when the problem was detected, not necessarily when it was introduced. Keep inherited reds

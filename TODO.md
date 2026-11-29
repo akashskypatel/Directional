@@ -75,7 +75,27 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the A4 sphere assembly DEFN):**
+- **Turn sequence (current, from TB-REV-202 adv.):**
+  1. `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` (NEXT, narrowed by RR1–RR2): freeze CB-234 (exactly-once consumption), CB-235 (determinism witness), CB-236 (aggregate admission) and the TB-EXEC-203 manifest.
+  2. CB-234 → CB-235 → CB-236 → TB-EXEC-203 → TB-REV-203.
+  3. DEFN sphere quality census (OO4/RR3) → diagnostic CB → TB → REV.
+  4. DEFN 65D per-disc dispatch → option-off CB → TB → REV → flip.
+  5. DEFN four-sided domain completion (O53, HH1) → CB → TB → REV.
+  6. Rail/cut corners and chained seams (GG3) → Vase → O50 → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING (narrowed by TB-REV-202 adv. RR1-RR2)
+Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere-pinned witnesses; no production caller.
+Authority: TB-REV-202 independent review + TB-REV-202 adversarial review RR1-RR4; DEFN A4 sphere assembly SA1-SA4; DEFN reciprocal trace intervals RT1-RT3; TB-REV-201 PP1; DESIGN §2.1 items 5, 8, 9; §5.1.
+Freeze three narrow compile-only CBs + one shared TB (gate identities asserted unique):
+  CB-234 exactly-once consumption (§2.1 item 5): PP1 seam inventory derived independently from A2b region walks (witnesses: omitted-both schedules, wrong owner, under-consumption); exact-once origin inventory in the assembly (each region-local vertex in exactly one global class; witness: duplicate+omission with equal totals); InconsistentOrientation refusal witness.
+  CB-235 determinism (§2.1 item 8; RR1), test-only: re-run the sphere path on a permuted source-face row order; require the assembled complex identical up to canonical identity (exact vertex points, quad set, seam classes). A failure is a product defect: record, do not adapt.
+  CB-236 resource admission (§2.1 item 9; HH2): one checked aggregate size/memory admission before allocation across quadrangulation, embedding, square map, quad support and assembly; typed refusal; WorkLimitExceeded witnesses mid-run incl. mid-assembly.
+STOP on: missing independent authority, a certificate that could accept an omitted/duplicate/wrong occurrence, an unadmitted loop or allocation, or a non-discriminating witness.
+Then: CB-234 -> CB-235 -> CB-236 -> TB-EXEC-203 -> TB-REV-203 -> DEFN sphere quality census (OO4/RR3; diagnostic CB; owner Certified-vs-D1 question) -> DEFN 65D per-disc dispatch (option-off, then flip) -> DEFN four-sided domain completion (O53/HH1) -> rail/cut corners + chained seams (GG3) -> Vase -> O50 -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, change dispatch/veto, promote CP3/497/D0/H4/V5.
+```
+- **Turn sequence (superseded 2026-11-29 by TB-REV-202 adv.; from the TB-REV-202 independent review):**
   1. `M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY` (COMPLETE, compile only): exact diff and eight GMP/GMPXX targets verified; [CB-232 record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb202-folded-cb232).
   2. `M6-CP3-CB-233-P13-SPHERE-GEOMETRY-AND-VALIDATION` (COMPLETE, compile only): [CB-233 record](.agents/Directional/Architecture_M6_CP3_CB233_P13_Sphere_Geometry_And_Validation_Code_Build_Record_20261129.md). TB-EXEC-202 INVALID (duplicate identities); `M6-CP3-CB-233R-TB202-GATE-IDENTITIES` identity correction verified ([M6-CP3-CB-233R-TB202-GATE-IDENTITIES record](.agents/Directional/Architecture_M6_CP3_CB233R_TB202_Gate_Identity_Correction_Record_20261129.md)); `M6-CP3-TB-EXEC-202R` (1072/1072 PASS, OO3 row 1063 passes; [report](.agents/Directional/Architecture_M6_CP3_TB202R_Sphere_Assembly_Execution_Report_20261129.md)); `M6-CP3-TB-REV-202` (accepted pinned gate; [TB-REV-202](.agents/Directional/Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md)). OO4 geometry observations remain open.
   3. `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` (NEXT; HH2; PP1; assembly witnesses) → CB → TB → REV.
@@ -86,7 +106,7 @@
   8. Vase → O50 duplicate retirement → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING
+NEXT_TURN (superseded 2026-11-29 by TB-REV-202 adv.): M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING
 Owner: Definition only, runtime-free. Freeze checked aggregate size/work/memory admission across all four stages (HH2), independent expected region/walk/span/orientation inventory and exact side consumption (PP1), exact-once origin inventory, and discriminating assembly refusal witnesses for `WorkLimitExceeded` and `InconsistentOrientation`. STOP if independent expected authority is unavailable, an omitted/wrong/duplicate occurrence could receive a certificate, any loop/allocation lacks checked global admission, or a refusal witness cannot discriminate its named failure. Preserve all accepted and deferred identities. No implementation, build or runtime in this definition turn.
 Authority: Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md; TB-REV-201 adv. QQ1–QQ4; HH2/PP1; DESIGN §2.1 and A5–A8; candidate 15320109925, source a5f9312bd34449958a3bc7002683d94eca65e8bd, executor 38599f5938a1469f68dfb6952c2daafb530d844d; corrected gate bf77e4e0a1229c6811eea69cb63cedab1488ab2c90152c77b52ea48d4ef8cce7. OO3 accepted on pinned sphere; OO4 open.
 Then: separate CB → TB → REV of readiness hardening → sphere quality census (OO4) → DEFN 65D per-disc dispatch (option-off, then separate flip) → DEFN four-sided domain completion (O53/HH1) → rail/cut corners + chained seams (GG3) → Vase → O50 → O41/switch.

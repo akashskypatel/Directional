@@ -1,4 +1,4 @@
-**Current currency — TB-REV-202 (2026-11-29 UTC):** [TB-REV-202](Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md). 1072/1072 accepted for the pinned sphere test gate; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` after formal closeout.
+**Current currency — TB-REV-202 adv. (2026-11-29 UTC):** [adversarial review](Architecture_M6_CP3_TB_REV_202_Adversarial_Review_20261129.md) confirms OO3 by measurement; RR1 determinism witness (CB-235); RR2 hardening split into CB-234/235/236; RR3 OO4 under item 10 at D1, owner's Certified-vs-D1 question at the census; RR4 gate identity uniqueness. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
 
 # Directional — Project Orientation
 
@@ -163,11 +163,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` (definition only; HH2, PP1, exact-once origin coverage and the two assembly refusal witnesses).
+**Current priority:** `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` (narrowed; CB-234, CB-235, CB-236), definition only.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; pinned region composition accepted; isolated reciprocal 65B accepted for pinned sphere; PP1 precedes sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor:** `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` → CB/TB/REV → OO4 quality census → staged 65D dispatch (option-off, then separate flip).
+- **Successor:** `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` → CB-234 → CB-235 → CB-236 → TB-EXEC-203 → TB-REV-203.
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
@@ -181,7 +181,7 @@ Historical CB-191/193/194 priorities and their exact receipts remain in [CHANGEL
 TB-REV-167 S6 (carried to CB-190): terminal-vertex edge-side diagnostics require a direct two-orientation witness. Diagnostic-only; no new stable regression.
 
 ## 8. Recurring defect patterns
-- **Unresolved (A4 sphere assembly DEFN):** HH2/PP1 and the two assembly witnesses (`WorkLimitExceeded`, `InconsistentOrientation`) before 65D; OO3 row 1063 passed and accepted for the pinned sphere; OO4 classifies the intersection and non-positive normal receipts; exact-once origin coverage still needs an independent inventory; O53/HH1 after the sphere.
+- **Unresolved (TB-REV-202 adv.):** OO4 quality census (RR3) with the owner's Certified-vs-D1 question; 65D after the census; HH2/PP1 and the two refusal witnesses in CB-234/236; O53/HH1 and GG3 carried.
 - **TB-REV-201:** NN3a frozen refusal discharged, NN4a explicit charged loops accepted; PP1 shows cardinality is not an independent completeness oracle. HH2 remains. See §7.
 - **TB-REV-199R adv. (NN1–NN5):** composition is certified in the plane (map φ, CB-228) and by exact vertex conformity (CB-229); no surface-cell orientation check; sphere only; explicit work budgets (NN4). Carried: O53, HH1, HH2, JJ4, II5, GG3, O50, O52.
 
