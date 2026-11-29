@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-236 aggregate resource admission (compile only)
+
+[CB-236 record](.agents/Directional/Architecture_M6_CP3_CB236_P13_Aggregate_Resource_Admission_Code_Build_Record_20261129.md). Exact frozen diff, +652/−24 across 12 paths; source `e52f327cff10df2b1d5f58705e6fc556259ab375`, eight GMP/GMPXX targets compiled. Candidate `15335445782`, run `46324069766`, ZIP `d2aaadd56ae86810abfc069c3c6694e5398c2e40956e105879e5d8e3eec23e4d`, 28/28 package checks, 12/12 postimages. Four resource-admission and work-limit witnesses compiled, not executed. Last accepted TB-REV-202 1072/1072, membership 1153; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-203` only after formal closeout.
+
 ## 2026-11-29 — CB-235 source-row permutation determinism (compile only)
 
 [CB-235 record](.agents/Directional/Architecture_M6_CP3_CB235_P13_Source_Row_Permutation_Determinism_Code_Build_Record_20261129.md). Exact frozen tests-only diff, +173/−0, one path. Source `15c61a277f21d3aa881f3125f887a7536bf7f220`, eight targets compiled with GMP/GMPXX. Candidate `15334186732`, run `46321738445`, ZIP `7bfac9fc943e8745698b31f759e605de7cc334333e51279730baf5f43e1e1d0d`, 28/28 package checks and exact postimage verified. Row 1078 determinism witness compiled, not executed. Last accepted TB-REV-202 1072/1072, membership 1153; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-CB-236-P13-AGGREGATE-RESOURCE-ADMISSION` only after formal closeout.

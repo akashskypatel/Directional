@@ -1,6 +1,6 @@
-**Current turn outcome (2026-11-29 UTC):** [TB-REV-202](.agents/Directional/Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md): 1072/1072 accepted for the pinned sphere test gate; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` after formal closeout. Root STATUS governs.
+**Current turn outcome (2026-11-29 UTC):** [CB-236](.agents/Directional/Architecture_M6_CP3_CB236_P13_Aggregate_Resource_Admission_Code_Build_Record_20261129.md) passes compile-only verification, source `e52f327cff10df2b1d5f58705e6fc556259ab375`, candidate `15335445782`, eight GMP/GMPXX targets, no runtime. Next `M6-CP3-TB-EXEC-203` after formal closeout; root STATUS governs. No production or V5/CP3/497/D0/H4 promotion.
 
-**Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-201](.agents/Directional/Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md); candidate 15307923494, result 15309579314. 1061/1061 pinned test cases accepted; 1051 inherited match (783 exact, 267 N1, one N3); 1142 members, 81 deferred. Sphere only. CP2 491/491; stable 67/17/50, debt1. No production or V5/CP3/497/D0/H4 promotion.
+**Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-202](.agents/Directional/Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md): 1072/1072 accepted for the pinned sphere test gate, TB202R result `15325175434`; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. Prior [TB-REV-201](.agents/Directional/Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md) candidate 15307923494, result 15309579314; 1061/1061 accepted, 1051 inherited match (783 exact, 267 N1, one N3), 1142 members, 81 deferred. Sphere only. No production or promotion.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
 - **TB-REV-194 adv. FF2:** the D7 re-derivation is not a precondition of the corners definition; it is an optional independent oracle item.
 - **TB-REV-194 adv. FF3:** O52 slivers 2/4 are ordinary four-corner discs with equal opposite sides; a quality item (DESIGN §4.11, Amendment 30), not a validity defect.
@@ -78,21 +78,22 @@
 - **Turn sequence (current, from the A4 production readiness hardening DEFN):**
   1. `M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION` (COMPLETE, compile-only): exact diff `2bba6da2…7106`, eight GMP/GMPXX targets, source `c66c5e0e07a4ef8855a15c18843e18cede6fa3af`, candidate `15332649954`. [Build record](.agents/Directional/Architecture_M6_CP3_CB234_P13_Exactly_Once_Consumption_Code_Build_Record_20261129.md). Runtime acceptance pending.
   2. `M6-CP3-CB-235-P13-SOURCE-ROW-PERMUTATION-DETERMINISM` (COMPLETE, tests-only compile): source `15c61a277f21d3aa881f3125f887a7536bf7f220`, candidate `15334186732`. [Build record](.agents/Directional/Architecture_M6_CP3_CB235_P13_Source_Row_Permutation_Determinism_Code_Build_Record_20261129.md). Runtime acceptance pending.
-     Next `M6-CP3-CB-236-P13-AGGREGATE-RESOURCE-ADMISSION` (Code + Build only).
-  3. TB-EXEC-203 (1082 rows; rows 1016–1019 and 1042–1072 unchanged; row 1078 determinism falsifier) → TB-REV-203.
-  4. Sphere quality census (OO4/RR3): diagnostic CB; owner's Certified-vs-D1 question.
-  5. DEFN 65D per-disc dispatch: option-off CB → TB → REV → flip.
-  6. DEFN four-sided domain completion (O53, HH1) → CB → TB → REV.
-  7. GG3 rail/cut corners, chained seams and chained-span consumption.
-  8. Vase → O50 → O41 and the switch.
+  3. `M6-CP3-CB-236-P13-AGGREGATE-RESOURCE-ADMISSION` (COMPLETE, compile-only): source `e52f327cff10df2b1d5f58705e6fc556259ab375`, candidate `15335445782`. [Build record](.agents/Directional/Architecture_M6_CP3_CB236_P13_Aggregate_Resource_Admission_Code_Build_Record_20261129.md). Runtime acceptance pending.
+  4. TB-EXEC-203 (NEXT) (1082 rows; rows 1016–1019 and 1042–1072 unchanged; row 1078 determinism falsifier) → TB-REV-203.
+  5. Sphere quality census (OO4/RR3): diagnostic CB; owner's Certified-vs-D1 question.
+  6. DEFN 65D per-disc dispatch: option-off CB → TB → REV → flip.
+  7. DEFN four-sided domain completion (O53, HH1) → CB → TB → REV.
+  8. GG3 rail/cut corners, chained seams and chained-span consumption.
+  9. Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-236-P13-AGGREGATE-RESOURCE-ADMISSION
-Owner: Code + Build only. Apply the exact frozen aggregate resource admission diff and compile the same eight GMP/GMPXX targets, runtimeExecution=false. Do not run tests or adapt the frozen diff. STOP on mismatch.
-Authority: gates/Architecture_M6_CP3_CB234_CB236_TB203_Production_Readiness_Exact_Manifest.md; DEFN A4 production readiness hardening HR2-HR4; TB-REV-202 adv. RR1-RR4; Architecture_M6_CP3_CB235_P13_Source_Row_Permutation_Determinism_Code_Build_Record_20261129.md.
-  Diff Architecture_M6_CP3_CB236_P13_Aggregate_Resource_Admission_Exact.diff SHA-256 7aef2a9e945dbf5966f0a1ff1cc8ecb6fbd211b8046c644c054620ed4d753934 (47,416 B, +652/-24); exact pre/postimages and paths per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: TB-EXEC-203 (1082-row manifest 4ee8019f...c455; rows 1-1072 N1-N3 = TB202R 15325175434; rows 1016-1019 and 1042-1072 + receipts 1045/1050/1056/1067/1072 unchanged; row 1078 = determinism falsifier) -> TB-REV-203 -> sphere quality census (OO4/RR3; owner Certified-vs-D1) -> 65D per-disc dispatch (option-off, then flip) -> four-sided domain completion (O53/HH1) -> GG3 rail/cut corners + chained seams + chained-span consumption -> Vase -> O50 -> O41/switch.
-Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, change dispatch/veto, promote CP3/497/D0/H4.
+NEXT_TURN: M6-CP3-TB-EXEC-203
+Owner: artifact-only Test + Benchmark. Execute the frozen 1082-row gate against CB-236 candidate 15335445782 (run 46324069766, source e52f327cff10df2b1d5f58705e6fc556259ab375, ZIP d2aaadd56ae86810abfc069c3c6694e5398c2e40956e105879e5d8e3eec23e4d). No rebuild, repair, fixture or selector mutation. Verify checksums and package authority first.
+Authority: gates/Architecture_M6_CP3_CB234_CB236_TB203_Production_Readiness_Exact_Manifest.md; CB-236 build record; DEFN HR4; TB-REV-202 adv. RR1–RR4.
+Gate SHA-256 4ee8019f537412e48974e6a1bb127200d847012eddf59f02fe3348f8ab12c455; harness 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c; deferred ledger fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce (81; membership 1163).
+Compare all rows 1–1072 under N1–N3 to TB202R 15325175434. Rows 1016–1019 and 1042–1072 must remain unchanged; receipts 1045/1050/1056/1067/1072 identical apart from timing. All 1082 rows must PASS. Row 1078 failure is a determinism product defect; do not adapt. Apply every falsifier in the exact manifest.
+Then: conditional TB-REV-203 -> sphere quality census (OO4/RR3; owner Certified-vs-D1) -> 65D per-disc dispatch (option-off, then flip) -> four-sided domain completion (O53/HH1) -> GG3 rail/cut corners + chained seams + chained-span consumption -> Vase -> O50 -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, change dispatch/veto, promote CP3/497/D0/H4/V5 or grant gate credit before review.
 ```
 - **Turn sequence (superseded 2026-11-29 by the A4 production readiness hardening DEFN; from TB-REV-202 adv.):**
   1. `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` (NEXT, narrowed by RR1–RR2): freeze CB-234 (exactly-once consumption), CB-235 (determinism witness), CB-236 (aggregate admission) and the TB-EXEC-203 manifest.
