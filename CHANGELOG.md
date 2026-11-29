@@ -74,6 +74,10 @@
 
 [Record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb198-folded-cb222). Exact diff `3752b0b9…100d` (+479/−21), candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, compile run `46167842465`, ZIP `244683d7e161bf83275dc5d26be37c85ae14b953725a8c743e11d3c19e0cfd07`, 28/28 package checks, eight GNU Multiple Precision (GMP/GMPXX) targets, `runtimeExecution=false`. Closed-form exact unit-square embedding and independent verifier compile; four frozen guard tests compile but did not execute. Frozen 1023-row manifest, 1019-row prefix unchanged and four new GUARD rows; membership 1104. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured; O53 and HH1/HH2 carried. No V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-197`.
 
+## 2026-11-29 — TB-REV-200 adversarial review: 65B re-scoped, NN3a/NN4a scheduled, sphere assembly predictions
+
+[adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_200_Adversarial_Review_20261129.md). Upholds TB200 1051/1051 and NN1–NN4 as scoped. OO1: 65B's 2026-11-12 premise (no trace-seam edge kind) is stale; it becomes a reciprocity certificate over existing products (CB-230). OO2: NN3a and NN4a are scheduled in CB-231. OO3: sphere assembly falsifiers F 7270, E 14540, V 7272, valence 3×14 and 5×6, χ = 2. OO4: quality census scheduled. Runtime-free; documentation only.
+
 ## 2026-11-29 — A4 region composition DEFN: CB-228, CB-229 and TB-EXEC-200 frozen
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md), [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md). Freezes CB-228 (diff `0c48f470…ea24`, +672/−0: region square map φ with the NN1 certificate) and CB-229 (diff `a8b2a766…f6f4`, +627/−0: quad vertex support with NN2/NN3 checks), both compile-only, not wired, sphere only. TB-EXEC-200 gate: 1051-row manifest `3e9630c9…0c39`. Runtime-free; nothing built.

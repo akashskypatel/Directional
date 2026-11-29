@@ -75,7 +75,27 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the composition DEFN):**
+- **Turn sequence (current, from TB-REV-200 adv.):**
+  1. `M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS` (NEXT, re-scoped OO1–OO2): freeze CB-230 (seam reciprocity certificate) and CB-231 (NN3a/NN4a quad support hardening), plus one TB-EXEC-201 manifest. Sphere only.
+  2. CB-230 → CB-231 → TB-EXEC-201 → TB-REV-201.
+  3. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
+  4. DEFN sphere region construction (first production caller) with OO3 falsifiers (V7272, E14540, F7270; valence 3×14, 5×6; χ = 2) → CB → TB → REV.
+  5. Sphere quality census (OO4).
+  6. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS (re-scoped by TB-REV-200 adv. OO1-OO2)
+Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere only.
+Authority: TB-REV-200 independent review (NN3a/NN4a) + TB-REV-200 adversarial review OO1-OO4; DEFN A4 region composition RC1-RC4; DEFN-65C A4D3; DESIGN §3, §7.4 (D7b), §8 reciprocal relations.
+Freeze two compile-only CBs + one shared TB:
+  CB-230 seam reciprocity certificate (pure function over A2b plan + A3 RegionBoundarySchedule + CB-229 RegionQuadSupport; no A2b write): for every span shared by two regions, exactly two occurrences, opposite orientation, equal count, CB-229 boundary source points identical in reversed order incl. endpoints, each span consumed exactly per its incidences. Typed refusals MissingReciprocalOccurrence, DuplicateOccurrence, OrientationNotOpposite, CountMismatch, SeamPointMismatch(span, ordinal). Negative witnesses (dropped occurrence, flipped orientation, moved seam point) each show old checks pass and only the new one refuses for its reason.
+  CB-231 quad support hardening (RegionQuadSupport only): NN3a typed refusal for >=2 strict-interior hosts even with identical points (shared edge/vertex still valid; witness = duplicated positive triangle); NN4a validate spanCount/ordinal range before enumeration and charge every enumeration/search step (witnesses: inflated spanCount refused; mid-location budget exhaustion refused, not limit-1 early).
+STOP on: missing authority, an unmet premise, or an owner decision.
+Then: CB-230 -> CB-231 -> TB-EXEC-201 -> TB-REV-201 -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction (OO3: V7272 E14540 F7270, val3=14 val5=6, chi=2) -> sphere quality census (OO4) -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+```
+
+- **Turn sequence (superseded by TB-REV-200 adv.; from the composition DEFN):**
   1. `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` (COMPLETE, compile only): region square map φ with the NN1 certificate (RC1).
   2. `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` (COMPLETE, compile only): quad vertex support with NN2/NN3 checks (RC2).
   3. TB-EXEC-200 (execution PASS, 1051/1051; receipts 1045/1050 recorded) → TB-REV-200 (COMPLETE, pinned gate only).
@@ -85,7 +105,7 @@
   7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS
+NEXT_TURN (superseded 2026-11-29 by TB-REV-200 adv.): M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS
 Owner: Definition Review only, runtime-free (65B/II5/D9). Define exact reciprocal trace-interval identities across regions, preserving the existing A3 counts and breakpoint source points. Freeze a bounded implementation and independent positive/tamper witnesses; do not implement or execute here.
 Authority: DESIGN §3, §4.9, §5.1, §5.2; TODO 65B D9; TB-REV-196 adv. II5; Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md.
 Falsifiers: missing reciprocal trace occurrence; a pair with unequal exact interval endpoints or count; incorrect reversal/ordering; acceptance of a mismatched/tampered identity; any changed A3 count or breakpoint or corner ownership. Stop on missing authority or unresolved owner decision. No production wiring or dispatch changes.

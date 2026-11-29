@@ -31,25 +31,28 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-29 UTC. [TB-REV-200](Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md): 1051/1051 independently accepted for the pinned sphere test gate only; 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). No production or V5/CP3/497/D0/H4 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. |
+| Currency | 2026-11-29 UTC. [TB-REV-200](Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md) accepts TB200 1051/1051 (sphere: 8 regions map injectively; 7270 quads with conforming support). [TB-REV-200 adv.](Architecture_M6_CP3_TB_REV_200_Adversarial_Review_20261129.md) OO1–OO4: 65B re-scoped to a seam reciprocity certificate (CB-230, no A2b write); NN3a/NN4a scheduled (CB-231); sphere assembly predictions F 7270, E 14540, V 7272, valence 3×14 and 5×6, χ = 2; quality census pending. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. Composition DEFN base `b051adda1`; CB-228 source `f1ae3e65102ea6fe295efb86cf9facd70a6face0`, compile verified; CB-229 source `6b87473dcffcfb769f8148621dcf9a1cca0e4d8d`, compile verified. |
 | Current TB evidence | [TB-REV-200](Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md); result `15300512488`, run `46235398631`, source `6b87473dcffcfb769f8148621dcf9a1cca0e4d8d`; 2110/2110 checks. 1051/1051 independently accepted for the pinned sphere test gate only; 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). No production or V5/CP3/497/D0/H4 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures (non-stable). O51 trace ownership accepted for the pinned witness; O52 quality item; O50 open; O53 (non-stable): four-sided domain gap (2200 of 2700 undecided); HH1/HH2 carried to domain completion; isolated sphere composition accepted; production region wiring open. NN3a: duplicate strict-interior hosts with identical canonical source points are not refused; NN4a: boundary ordinal enumeration and lookup are not fully charged to the work limit. Both are non-stable static findings; resolve with HH1/HH2 before any production caller. B1 fallback cell164 held (DESIGN §5.2); B2 unmeasured. Stable 67/17/50, debt1/deferred81; J6 not exercised. |
 | Executor | Harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` (unchanged). CB-229 compile candidate source `6b87473dcffcfb769f8148621dcf9a1cca0e4d8d`; artifact `15299291615`, ZIP `a956dd43149559677fb6bbb93a3cdbad6345ce8ece9bc1680fcdfe78058c9d2e`. |
 | Terminal execution request | TB200 `m6-cp3-tb200-exec`, run `46235398631`, success. CB-229 compile `m6-cp3-cb229-compile`, run `46233725609`. |
-| First unresolved question | `M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS` (65B/II5); definition only. O53/HH1/HH2, NN3a/NN4a before production; Vase ungated end-to-end. |
+| First unresolved question | `M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS` (re-scoped OO1–OO2): CB-230 seam reciprocity certificate and CB-231 quad support hardening (NN3a, NN4a); then TB-EXEC-201. O53/HH1/HH2 carried; quality census (OO4) pending; Vase ungated end-to-end. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-199R (+adv. NN1–NN5) → A4 region composition DEFN (RC1–RC4) → CB-228 → CB-229 (compile only) → TB-EXEC-200 → TB-REV-200 (pinned gate accepted; root STATUS governs formal closeout). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [TB200 execution report](https://github.com/akashskypatel/Directional/blob/348569cebb326ea7631b4dbd3b631799f5e44599/.agents/Directional/Architecture_M6_CP3_TB200_Region_Composition_Execution_Report_20261129.md); [CB-229 record](Architecture_M6_CP3_CB229_P13_Quad_Vertex_Support_Code_Build_Record_20261129.md); [CB-228 record](Architecture_M6_CP3_CB228_P13_Region_Square_Map_Code_Build_Record_20261129.md); [composition DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md); [CB-228/229 manifest](gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md).
+- **COMPLETE:** … → TB-REV-199R (+adv. NN1–NN5) → composition DEFN (RC1–RC4; CB-228, CB-229, TB-EXEC-200) → TB-EXEC-200 (1051/1051) → TB-REV-200 (independent accepted; +adv. OO1–OO4). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [TB-REV-200 adversarial](Architecture_M6_CP3_TB_REV_200_Adversarial_Review_20261129.md); [TB-REV-200 independent](Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md).
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS
-Owner: Definition Review only, runtime-free (65B/II5/D9). Define exact reciprocal trace-interval identities across regions, preserving the existing A3 counts and breakpoint source points. Freeze a bounded implementation and independent positive/tamper witnesses; do not implement or execute here.
-Authority: DESIGN §3, §4.9, §5.1, §5.2; TODO 65B D9; TB-REV-196 adv. II5; Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md.
-Falsifiers: missing reciprocal trace occurrence; a pair with unequal exact interval endpoints or count; incorrect reversal/ordering; acceptance of a mismatched/tampered identity; any changed A3 count or breakpoint or corner ownership. Stop on missing authority or unresolved owner decision. No production wiring or dispatch changes.
-Then: CB -> TB -> REV for 65B; domain completion (O53/HH1/HH2, NN3a/NN4a before production) -> sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS (re-scoped by TB-REV-200 adv. OO1-OO2)
+Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere only.
+Authority: TB-REV-200 independent review (NN3a/NN4a) + TB-REV-200 adversarial review OO1-OO4; DEFN A4 region composition RC1-RC4; DEFN-65C A4D3; DESIGN §3, §7.4 (D7b), §8 reciprocal relations.
+Freeze two compile-only CBs + one shared TB:
+  CB-230 seam reciprocity certificate (pure function over A2b plan + A3 RegionBoundarySchedule + CB-229 RegionQuadSupport; no A2b write): for every span shared by two regions, exactly two occurrences, opposite orientation, equal count, CB-229 boundary source points identical in reversed order incl. endpoints, each span consumed exactly per its incidences. Typed refusals MissingReciprocalOccurrence, DuplicateOccurrence, OrientationNotOpposite, CountMismatch, SeamPointMismatch(span, ordinal). Negative witnesses (dropped occurrence, flipped orientation, moved seam point) each show old checks pass and only the new one refuses for its reason.
+  CB-231 quad support hardening (RegionQuadSupport only): NN3a typed refusal for >=2 strict-interior hosts even with identical points (shared edge/vertex still valid; witness = duplicated positive triangle); NN4a validate spanCount/ordinal range before enumeration and charge every enumeration/search step (witnesses: inflated spanCount refused; mid-location budget exhaustion refused, not limit-1 early).
+STOP on: missing authority, an unmet premise, or an owner decision.
+Then: CB-230 -> CB-231 -> TB-EXEC-201 -> TB-REV-201 -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction (OO3: V7272 E14540 F7270, val3=14 val5=6, chi=2) -> sphere quality census (OO4) -> rail/cut corners -> Vase -> 65D -> O41/switch.
 Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
@@ -57,13 +60,12 @@ Do not: wire into production, change A3 counts/breakpoints or corner ownership, 
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 COMPLETE (compile only) | CB-228 `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` | Compile only; region square map φ with NN1 certificate (RC1). |
-| 2 COMPLETE (compile only) | CB-229 `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` | Compile only; quad vertex support with NN2/NN3 checks (RC2). |
-| 3 COMPLETE | TB-EXEC-200 → TB-REV-200 | 1051/1051 PASS; all 1041 inherited match; receipts 1045/1050 recorded. Independent review accepted pinned sphere only. |
-| 4 | DEFN 65B → CB → TB → REV | Reciprocal trace intervals (II5). |
-| 5 | DEFN four-sided domain completion → CB → TB → REV | O53, HH1, HH2. |
-| 6 | DEFN sphere region construction | First production caller: `RegionCellComplex` from CB-229. |
-| 7 | Rail/cut corners → Vase → 65D (O50) → O41 and the switch | — |
+| 1 NEXT | `M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS` (re-scoped, OO1–OO2) | Freeze CB-230 (seam reciprocity certificate, OO1) and CB-231 (quad support hardening, NN3a/NN4a), plus one TB-EXEC-201 manifest. Sphere only. |
+| 2 | CB-230 → CB-231 → TB-EXEC-201 → TB-REV-201 | — |
+| 3 | DEFN four-sided domain completion → CB → TB → REV | O53, HH1, HH2 (aggregate size and memory refusal); last item before a production caller. |
+| 4 | DEFN sphere region construction → CB → TB → REV | First production caller (`RegionCellComplex` from CB-229, then A5/A6 assembly). Falsifiers: V7272, E14540, F7270, valence 3×14 and 5×6, χ = 2 (OO3). |
+| 5 | Sphere quality census (OO4) | Name the A8 gates, expected tier, optimizer applicability. |
+| 6 | Rail/cut corners (GG3) → Vase → 65D (O50) → O41 and the switch | — |
 
 Not allowed in any step: changing A3 counts or breakpoints or corner ownership, deleting slivers, B1 or fallback repair, changing dispatch or the veto, promoting CP3/497/D0/H4/V5.
 
