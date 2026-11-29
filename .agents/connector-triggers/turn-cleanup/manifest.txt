@@ -1,2 +1,0 @@
-# M6-CP3-TB-REV-199 temporary state only
-.agents/connector-triggers/source-snapshot/tb-rev-199-20261129.txt
