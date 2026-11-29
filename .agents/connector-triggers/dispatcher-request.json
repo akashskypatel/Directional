@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "request_id": "m6-cp3-cb230-compile",
+  "operation": "compile",
+  "mailbox_key": "m6-cp3-cb230-compile",
+  "source_sha": "536910d45cc659396ba0100140827e4771073ecb",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb230"
+}
