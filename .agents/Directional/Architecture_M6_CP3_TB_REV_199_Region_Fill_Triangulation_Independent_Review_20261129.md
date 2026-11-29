@@ -56,7 +56,7 @@ Required independent falsifiers before authoring:
 | ROADMAP | Current gate and successor updated; no checkpoint transition. |
 | Selector manifest | Additive review entry; unchanged frozen gate bytes. |
 | LESSONS | Existing evidence chronology, assertion scope and execution path rules apply; no duplicate rule. |
-| Consolidation under CLEAN_UP_POLICY | Current RED report, CB-225/226 frozen provenance, accepted TB198 comparator and its CB-223/224 source lineage retained as live evidence. No current authority retired. Historical TB198 adversarial review remains normative to LL1–LL5. |
+| Consolidation under CLEAN_UP_POLICY | Current RED report, CB-225/226 frozen provenance, accepted TB198 comparator and its CB-223/224 source lineage retained as live evidence. No current authority retired. Indexed previously retired TB198 execution report (56 lines, pinned historical commit and exact blob) in [volume D3](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb199-retired-report-index). Historical TB198 adversarial review remains normative to LL1–LL5. |
 | Successor frozen | `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS`; falsifiers and stop conditions above. |
 | Turn boundary held | Runtime-free; documentation only, no product/test/fixture/build/workflow/selector mutation. |
 | review_check.py boundary | Snapshot-only local Git baseline; historical rewrite commit cannot be checked. Separate exact staged path, durable heading preservation, selector/prefix checks, code census and patch apply checks. Boundary tool exit 1 (four historical-object checks); all present selectors and no product/test/fixture/build mutation checks passed. |

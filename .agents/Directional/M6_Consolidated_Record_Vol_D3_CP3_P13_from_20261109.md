@@ -8733,3 +8733,7 @@ Documentation audit: local static audit before and after closeout; pre-existing 
 
 Next `M6-CP3-TB-EXEC-197`, immutable candidate `15271934635`, exact source/executor `44b6367b1a293ae367e5369798dcb002a184dda2`. Use frozen 1023-row manifest SHA-256 `775b76622142ef05ea734b46b55aabcf6bf7156d4f6e85dbc13f1afc7152a433`, harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`, comparator TB196 result `15265246492` ZIP `ed16ec508923a3edd8448a040cc2b48cd5e5eaf7f8fd43ace40c775f23749a14`. Require all 1023 rows to PASS, rows 1–1019 (including row858) N1–N3-equal to TB196, and all four new guards PASS. A mismatch is STOP; record exact failing input and check; do not repair. No production wiring, A3 count changes, corner ownership change, sliver deletion, B1/fallback repair, dispatch or veto change, or CP3/497/D0/H4 promotion. No successor work in CB-222.
 ````
+
+## TB199 retired-report index
+
+- [`Architecture_M6_CP3_TB198_Region_Fill_Domain_Execution_Report_20261128.md`](https://github.com/akashskypatel/Directional/blob/55b7b92725f925b418ea067c3007ee0f0e4d2112/.agents/Directional/Architecture_M6_CP3_TB198_Region_Fill_Domain_Execution_Report_20261128.md) — 56 lines, Git blob `bc3243c7dabd33cc535f84f68469f7984c1080d8`; TB198 execution PASS 1030/1030, independently accepted by TB-REV-198. Retired from the working tree by later execution closeout; exact original remains at `55b7b92725f925b418ea067c3007ee0f0e4d2112`. The accepted comparator artifact and its review remain live; TB199 is RED, not a replacement accepted gate.
