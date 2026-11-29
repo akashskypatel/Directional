@@ -1,18 +1,1 @@
-{
-  "schema_version": 1,
-  "request_id": "m6-cp3-cb230-compile",
-  "operation": "compile",
-  "mailbox_key": "m6-cp3-cb230-compile",
-  "source_sha": "536910d45cc659396ba0100140827e4771073ecb",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb230"
-}
+{"schema_version":1,"request_id":"m6-cp3-cb230-closeout","operation":"drive_apply","mailbox_key":"m6-cp3-cb230-closeout","file_id":"1YAZdFIAvsdf_IotMWM0slUkVTuxNttyH","patch_sha256":"be0efb44bafaaca7a482545eaacb7a3a749a2b0f3f8837801c712a31048b0481","base_sha":"cfba5b513a68c1053ba77e57cfe0a7781f6ffca2","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record CB-230 compile-only evidence and authorized successor","retention_days":14}
