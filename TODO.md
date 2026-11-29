@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-29 UTC):** [TB-REV-199R](.agents/Directional/Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md). 1041/1041 accepted for the pinned test gate; membership 1122 (81 deferred). TB199-KK2 discharged as a non-stable fixture-specific test-authority defect. All 1030 inherited rows match TB198; all 1040 unchanged rows match TB199 under N1–N3; row1033 PASS, row1040 receipt identical. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` after formal closeout.
+**Current turn outcome (2026-11-29 UTC):** [CB-228](.agents/Directional/Architecture_M6_CP3_CB228_P13_Region_Square_Map_Code_Build_Record_20261129.md) exact frozen region square map, +672/-0, compile only; source `f1ae3e65102ea6fe295efb86cf9facd70a6face0`, candidate `15298471175`, run `46231854866`, 28/28 package checks. GMP/GMPXX eight targets; no runtime. Root STATUS governs formal closeout. Last accepted TB-REV-199R 1041/1041, membership 1122; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT`.
 
 **Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-199R](.agents/Directional/Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md): pinned 1041/1041; 1122 members. Exact isolated fill-domain and triangulation witnesses accepted; region composition and production remain unproved. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
@@ -76,8 +76,8 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the composition DEFN):**
-  1. `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` (NEXT, compile only): region square map φ with the NN1 certificate (RC1).
-  2. `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` (compile only): quad vertex support with NN2/NN3 checks (RC2).
+  1. `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` (COMPLETE, compile only): region square map φ with the NN1 certificate (RC1).
+  2. `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` (NEXT, compile only): quad vertex support with NN2/NN3 checks (RC2).
   3. TB-EXEC-200 (1051 rows; receipts 1045/1050 verbatim) → TB-REV-200.
   4. DEFN 65B → CB → TB → REV (II5).
   5. DEFN four-sided domain completion → CB → TB → REV (O53, HH1, HH2).
@@ -85,11 +85,11 @@
   7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-228-P13-REGION-SQUARE-MAP
+NEXT_TURN: M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT
 Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
-Authority: gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md; DEFN A4 region composition RC1-RC4; TB-REV-199R adv. NN1-NN5.
-  Diff Architecture_M6_CP3_CB228_P13_Region_Square_Map_Exact.diff SHA-256 0c48f470664afcee34b497463fd6c3aaf1557792bae2b4e8f8089878ccc1ea24 (31,126 B, +672/-0; CMakeLists.txt, new RegionSquareMap.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: CB-229 (diff a8b2a766...f6f4 on CB-228) -> TB-EXEC-200 (1051-row manifest 3e9630c9...0c39; rows 1-1041 N1-N3 = TB199R 15295435625; rows 1042-1051 new PASS; receipts 1045/1050 verbatim) -> TB-REV-200 -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Authority: gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md; DEFN A4 region composition RC1-RC4; TB-REV-199R adv. NN1-NN5. CB-228 compile verified at f1ae3e65102ea6fe295efb86cf9facd70a6face0, artifact 15298471175.
+  Diff Architecture_M6_CP3_CB229_P13_Quad_Vertex_Support_Exact.diff SHA-256 a8b2a7665d2bd7b69700163350249dcb1025fc00deb2f82547f488865bdff6f4 (31,607 B, +627/-0; CMakeLists.txt, new RegionQuadSupport.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-200 (1051-row manifest 3e9630c9...0c39; rows 1-1041 N1-N3 = TB199R 15295435625; rows 1042-1051 new PASS; receipts 1045/1050 verbatim) -> TB-REV-200 -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
 Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 

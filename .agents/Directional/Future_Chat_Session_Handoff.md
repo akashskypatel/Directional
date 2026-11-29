@@ -31,25 +31,25 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-29 UTC. [Composition DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md) (RC1–RC4): CB-228 region square map φ and CB-229 quad vertex support frozen with TB-EXEC-200 (1051 rows); sphere only; no production caller. [TB-REV-199R adv.](Architecture_M6_CP3_TB_REV_199R_Adversarial_Review_20261129.md) NN1–NN5. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
-| Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. Composition DEFN base `b051adda1`; CB-228 and CB-229 diffs frozen, not yet compiled. |
+| Currency | 2026-11-29 UTC. [Composition DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md) (RC1–RC4): CB-228 region square map φ compile verified; CB-229 quad vertex support and TB-EXEC-200 (1051 rows) frozen; sphere only; no production caller. [TB-REV-199R adv.](Architecture_M6_CP3_TB_REV_199R_Adversarial_Review_20261129.md) NN1–NN5. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
+| Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. Composition DEFN base `b051adda1`; CB-228 source `f1ae3e65102ea6fe295efb86cf9facd70a6face0`, compile verified; CB-229 not started. |
 | Current TB evidence | [TB199R report](Architecture_M6_CP3_TB199R_Breakpoint_Fraction_Witness_Execution_Report_20261129.md): run `46222669019`, result `15295435625`, ZIP `efa824ce5b3399006aabc481c8753b792e995cbcd5ef260cc248d15da5ec68ba`, 1041/1041 PASS, membership 1122; TB199 `15290977872`; TB198 `15281799637` (last 1030-row gate). |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures (non-stable). O51 trace ownership accepted for the pinned witness; O52 quality item; O50 open; O53 (non-stable): four-sided domain gap (2200 of 2700 undecided); HH1/HH2 carried to domain completion; source composition and production region wiring open. B1 fallback cell164 held (DESIGN §5.2); B2 unmeasured. Stable 67/17/50, debt1/deferred81; J6 not exercised. |
-| Executor | Harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` (unchanged). CB-227 candidate executor `884d644f29e2f1529b7e4f8b971835921f941b1f`. |
-| Terminal execution request | TB199R `m6-cp3-tb199r-exec`, run `46222669019`; CB-227 compile `m6-cp3-cb227-compile`, run `46221004574`. |
-| First unresolved question | `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` (narrowed by RC1–RC4): CB-228 square map φ and CB-229 quad vertex support, sphere only; then TB-EXEC-200. O53/HH1/HH2 carried; Vase ungated end-to-end. |
+| Executor | Harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` (unchanged). CB-228 compile candidate source `f1ae3e65102ea6fe295efb86cf9facd70a6face0`; artifact `15298471175`, ZIP `66e4b97d0cba91e3f3470690f483646efaeefb95ea34d1d330c4af1eaf0a733f`. |
+| Terminal execution request | TB199R `m6-cp3-tb199r-exec`, run `46222669019`; CB-228 compile `m6-cp3-cb228-compile`, run `46231854866`. |
+| First unresolved question | `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT`: CB-229 quad vertex support, sphere only; then TB-EXEC-200. CB-228 compile verified, no runtime. O53/HH1/HH2 carried; Vase ungated end-to-end. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-199R (+adv. NN1–NN5) → A4 region composition DEFN (RC1–RC4; CB-228, CB-229 and TB-EXEC-200 frozen, sphere only). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [composition DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md); [CB-228/229 manifest](gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md).
+- **COMPLETE:** … → TB-REV-199R (+adv. NN1–NN5) → A4 region composition DEFN (RC1–RC4) → CB-228 (compile only; root STATUS governs formal closeout). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [CB-228 record](Architecture_M6_CP3_CB228_P13_Region_Square_Map_Code_Build_Record_20261129.md); [composition DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md); [CB-228/229 manifest](gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md).
 
 ```text
-NEXT_TURN: M6-CP3-CB-228-P13-REGION-SQUARE-MAP
+NEXT_TURN: M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT
 Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
-Authority: gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md; DEFN A4 region composition RC1-RC4; TB-REV-199R adv. NN1-NN5.
-  Diff Architecture_M6_CP3_CB228_P13_Region_Square_Map_Exact.diff SHA-256 0c48f470664afcee34b497463fd6c3aaf1557792bae2b4e8f8089878ccc1ea24 (31,126 B, +672/-0; CMakeLists.txt, new RegionSquareMap.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: CB-229 (diff a8b2a766...f6f4 on CB-228) -> TB-EXEC-200 (1051-row manifest 3e9630c9...0c39; rows 1-1041 N1-N3 = TB199R 15295435625; rows 1042-1051 new PASS; receipts 1045/1050 verbatim) -> TB-REV-200 -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Authority: gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md; DEFN A4 region composition RC1-RC4; TB-REV-199R adv. NN1-NN5. CB-228 compile verified at f1ae3e65102ea6fe295efb86cf9facd70a6face0, artifact 15298471175.
+  Diff Architecture_M6_CP3_CB229_P13_Quad_Vertex_Support_Exact.diff SHA-256 a8b2a7665d2bd7b69700163350249dcb1025fc00deb2f82547f488865bdff6f4 (31,607 B, +627/-0; CMakeLists.txt, new RegionQuadSupport.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-200 (1051-row manifest 3e9630c9...0c39; rows 1-1041 N1-N3 = TB199R 15295435625; rows 1042-1051 new PASS; receipts 1045/1050 verbatim) -> TB-REV-200 -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
 Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 
@@ -57,8 +57,8 @@ Do not: run tests in CB, wire into production, change A3 counts/breakpoints or c
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | CB-228 `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` | Compile only; region square map φ with NN1 certificate (RC1). |
-| 2 | CB-229 `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` | Compile only; quad vertex support with NN2/NN3 checks (RC2). |
+| 1 COMPLETE (compile only) | CB-228 `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` | Compile only; region square map φ with NN1 certificate (RC1). |
+| 2 NEXT | CB-229 `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` | Compile only; quad vertex support with NN2/NN3 checks (RC2). |
 | 3 | TB-EXEC-200 → TB-REV-200 | 1051 rows; rows 1–1041 N1–N3-equal to TB199R; receipts 1045/1050 verbatim. |
 | 4 | DEFN 65B → CB → TB → REV | Reciprocal trace intervals (II5). |
 | 5 | DEFN four-sided domain completion → CB → TB → REV | O53, HH1, HH2. |
@@ -69,7 +69,7 @@ Not allowed in any step: changing A3 counts or breakpoints or corner ownership, 
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`load_next`: [composition DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md); [CB-228/229 manifest](gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md); [TB-REV-199R adv.](Architecture_M6_CP3_TB_REV_199R_Adversarial_Review_20261129.md); [TB-REV-199R](Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md); [TB199R report](Architecture_M6_CP3_TB199R_Breakpoint_Fraction_Witness_Execution_Report_20261129.md); [CB-227 manifest](gates/Architecture_M6_CP3_CB227_TB199R_Breakpoint_Fraction_Witness_Exact_Manifest.md); [TB-REV-199 adv.](Architecture_M6_CP3_TB_REV_199_Adversarial_Review_20261129.md); [CB-225/226 manifest](gates/Architecture_M6_CP3_CB225_CB226_TB199_Region_Fill_Triangulation_Exact_Manifest.md); [DESIGN.md](DESIGN.md) §4.9, §5, §7; [LESSONS.md](LESSONS.md).
+`load_next`: [CB-228 record](Architecture_M6_CP3_CB228_P13_Region_Square_Map_Code_Build_Record_20261129.md); [composition DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md); [CB-228/229 manifest](gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md); [TB-REV-199R adv.](Architecture_M6_CP3_TB_REV_199R_Adversarial_Review_20261129.md); [TB-REV-199R](Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md); [TB199R report](Architecture_M6_CP3_TB199R_Breakpoint_Fraction_Witness_Execution_Report_20261129.md); [CB-227 manifest](gates/Architecture_M6_CP3_CB227_TB199R_Breakpoint_Fraction_Witness_Exact_Manifest.md); [TB-REV-199 adv.](Architecture_M6_CP3_TB_REV_199_Adversarial_Review_20261129.md); [CB-225/226 manifest](gates/Architecture_M6_CP3_CB225_CB226_TB199_Region_Fill_Triangulation_Exact_Manifest.md); [DESIGN.md](DESIGN.md) §4.9, §5, §7; [LESSONS.md](LESSONS.md).
 
 0. [ORIENTATION.md](ORIENTATION.md) — project context, read first.
 1. [ROADMAP.md](ROADMAP.md) — milestone position only.

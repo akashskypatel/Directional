@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-228 region square map (compile only)
+
+[CB-228 record](.agents/Directional/Architecture_M6_CP3_CB228_P13_Region_Square_Map_Code_Build_Record_20261129.md). Exact frozen diff, +672/−0 across four paths, source `f1ae3e65102ea6fe295efb86cf9facd70a6face0`, eight targets compiled with GMP/GMPXX; candidate `15298471175`, run `46231854866`, ZIP `66e4b97d0cba91e3f3470690f483646efaeefb95ea34d1d330c4af1eaf0a733f`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-199R 1041/1041; membership 1122; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` after formal closeout.
+
 ## 2026-11-29 — TB-REV-199R independent scheduled breakpoint fraction witness review
 
 [TB-REV-199R](.agents/Directional/Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md). 1041/1041 accepted for the pinned test gate; membership 1122 (81 deferred). TB199-KK2 discharged as a non-stable fixture-specific test-authority defect. All 1030 inherited rows match TB198; all 1040 unchanged rows match TB199 under N1–N3; row1033 PASS, row1040 receipt identical. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Candidate `15293702950`, source `884d644f29e2f1529b7e4f8b971835921f941b1f`, result `15295435625`, run `46222669019`. Next `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` after formal closeout; no successor work or runtime.
