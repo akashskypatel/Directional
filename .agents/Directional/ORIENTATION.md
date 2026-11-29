@@ -1,4 +1,4 @@
-**Current currency — CB-225 compile only (2026-11-29 UTC):** [CB-225 record](Architecture_M6_CP3_CB225_P13_Fill_Domain_Partition_Oracles_Code_Build_Record_20261129.md); next CB-226. [DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Fill_Triangulation_20261128.md) freezes CB-225 (test-only partition oracles) and CB-226 (triangulation and side binding) with TB-EXEC-199 (1041 rows); no production caller. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
+**Current currency — TB-REV-199 (2026-11-29 UTC):** [TB-REV-199](Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md) independently confirms TB199 valid RED 1040/1041 (1030 inherited equal); row1033 fails the erroneous per-fixture face-witness premise on genus_two, not a measured coordinate mismatch. TB199-KK2 remains non-stable, correction pending. Last accepted TB198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` after formal closeout.
 
 [Adversarial continuation](Architecture_M6_CP3_TB_REV_191_Adversarial_Review_20261127.md):
 - The 34 incidences are 24 port traces plus 10 singularity arrivals that claim no port.
@@ -46,6 +46,8 @@ Each arrow denotes a checked, immutable producer-to-consumer boundary. Details a
 
 ## 3. Where we are
 
+**Current gate:** [TB-REV-199](Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md) independently confirms TB199 valid RED 1040/1041 (1030 inherited equal); row1033 fails the erroneous per-fixture face-witness premise on genus_two, not a measured coordinate mismatch. TB199-KK2 remains non-stable, correction pending. Last accepted TB198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
+
 **Historical currency (2026-11-23 UTC; TB-REV-169 COMPLETE, CB-189 NEXT):** Frozen TB169 **993/993 PASS**, CP2 **491/491**, membership **1,074** (993 gated + 81 deferred), no other normalized raw difference relative to TB168. [Independent review](Architecture_M6_CP3_TB_REV_169_Region_Visit_Reader_Independent_Review_20261123.md) accepts the exact four-face count correction, not a staged plan or production mesh. CB-189's amended exact patch follows in its own compile-only turn. No CP3/497/D0/H4 promotion; stable **66/17/49**, debt **1**, deferred **81**.
 
 
@@ -67,6 +69,8 @@ Each arrow denotes a checked, immutable producer-to-consumer boundary. Details a
 Stable accounting now includes the TB170 accepted-green recurrence: **67 events / 17 categories / 50 recurrences** with **one** produced-witness debt. Accepted M6 CP2 is **491/491**; CP3's 497 identities are frozen, not accepted. See the [handoff](Future_Chat_Session_Handoff.md), [RA-124 Review](M6_Consolidated_Record_Vol_C_CP3_Gate_Turns.md#architecture_m6_cp3_defn_iso_a_seam_node_representative_census_review_decision_20261021md "moved: Architecture_M6_CP3_DEFN_ISO_A_Seam_Node_Representative_Census_Review_Decision_20261021.md") and [regression tracker](Regression_Root_Cause_Tracker.md).
 
 ## 4. Fixtures and witnesses
+
+**TB-REV-199:** sphere has a positive non-midpoint face ordinal (row 1034); genus_two reaches zero face ordinals (row 1033), 244 whole-face fragments and 184 directed edge-piece walk occurrences. Row1040: 8 built regions, 1336 triangles, 26 splits, zero same-side interior edges. Full carrier census still required. [Review](Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md).
 
 **TB-REV-198:** sphere 8/294 regions/fragments, genus_two 14/244; zero-area/collinear 0; sphere slide-touching 20, genus 0. [Review](Architecture_M6_CP3_TB_REV_198_Region_Fill_Domain_Independent_Review_20261128.md).
 
@@ -166,11 +170,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION` (compile only), then TB-EXEC-199. CB-225 compile-only PASS. Source composition and sphere wiring are separate turns.
+**Current priority:** `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` (test-only compile), then separately authorized full gate and review. Source composition and sphere wiring remain held.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 source fill-domain, region composition and reciprocal 65B precede sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor:** `M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION` → TB-EXEC-199. Source composition remains separate; 65B before any produced disc (II5).
+- **Successor:** `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` after formal review closeout; no product mutation. Source composition remains separate; 65B before any produced disc (II5).
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
@@ -188,6 +192,8 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 TB-REV-167 S6 (carried to CB-190): terminal-vertex edge-side diagnostics require a direct two-orientation witness. Diagnostic-only; no new stable regression.
 
 ## 8. Recurring defect patterns
+
+- **TB199-KK2:** test reach is fixture-dependent; zero reached carrier ordinals is not a coordinate mismatch. Verify independent carrier coverage before asserting non-vacuity. Correction pending; no stable event.
 
 - **Unresolved (TB-REV-197 adv.):** HH1 per-input oracle (not discharged by row 1020); O53; the JJ2 side-assignment premise (typed refusal); the JJ5 per-face coverage oracle; the JJ4 per-region budget. All carried to the fill-domain and completion DEFNs.
 

@@ -1,6 +1,6 @@
-**Current turn outcome (2026-11-29 UTC):** [TB199 report](.agents/Directional/Architecture_M6_CP3_TB199_Region_Fill_Triangulation_Execution_Report_20261129.md): 1040/1041 PASS (valid RED), inherited 1030/1030 equal (584 exact, 442 N1, 4 N3); membership1122. Row1033 checked=0 and interiorNotMidpoint=0, no coordinate mismatch or named locus. KK2 unresolved; TB199-KK2 non-stable candidate. Run `46211813133`, result `15290977872`, ZIP `a496b4c3db0b6980ac8a11c398ed535ccbc1a2af453d15337808eb4fd663095d`, 2090/2090 checks. Five triangulation guards PASS; row1040 receipt retained. Last accepted gate TB-REV-198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-REV-199` after formal closeout.
+**Current turn outcome (2026-11-29 UTC):** [TB-REV-199](.agents/Directional/Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md) independently confirms TB199 valid RED 1040/1041 (1030 inherited equal); row1033 fails the erroneous per-fixture face-witness premise on genus_two, not a measured coordinate mismatch. TB199-KK2 remains non-stable, correction pending. Last accepted TB198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` after formal closeout.
 
-**Latest accepted runtime evidence (2026-11-28 UTC):** [TB-REV-198](.agents/Directional/Architecture_M6_CP3_TB_REV_198_Region_Fill_Domain_Independent_Review_20261128.md): 1030/1030 independently accepted for pinned gate only; 1111 members. FD1–FD2 isolated tests pass; KK2 remains unresolved in TB199; no production or composition proof. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
+**Latest accepted runtime evidence (2026-11-28 UTC):** [TB-REV-198](.agents/Directional/Architecture_M6_CP3_TB_REV_198_Region_Fill_Domain_Independent_Review_20261128.md): 1030/1030 independently accepted for pinned gate only; 1111 members. FD1–FD2 isolated tests pass; TB199-KK2 test-authority defect adjudicated; corrected gate pending; no production or composition proof. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
 - **TB-REV-194 adv. FF2:** the D7 re-derivation is not a precondition of the corners definition; it is an optional independent oracle item.
 - **TB-REV-194 adv. FF3:** O52 slivers 2/4 are ordinary four-corner discs with equal opposite sides; a quality item (DESIGN §4.11, Amendment 30), not a validity defect.
@@ -78,7 +78,7 @@
 - **Turn sequence (current, from the fill-triangulation DEFN):**
   1. `M6-CP3-CB-225-P13-FILL-DOMAIN-PARTITION-ORACLES` (COMPLETE, compile only; [record](.agents/Directional/Architecture_M6_CP3_CB225_P13_Fill_Domain_Partition_Oracles_Code_Build_Record_20261129.md)): test-only KK1–KK3 oracles and negative witnesses (TR1).
   2. `M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION` (COMPLETE, compile only; [record](.agents/Directional/Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Code_Build_Record_20261129.md)): exact triangulation and side binding, receipt, typed refusals (TR2).
-  3. `M6-CP3-TB-EXEC-199` (execution COMPLETE, valid RED 1040/1041; row1033 reach failure) → `M6-CP3-TB-REV-199` (NEXT, independent review). Later steps conditional on disposition and accepted correction.
+  3. `M6-CP3-TB-EXEC-199` (execution COMPLETE, valid RED 1040/1041; row1033 reach failure) → `M6-CP3-TB-REV-199` (review adjudicated) → `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` (NEXT after closeout). Later steps conditional on corrected gate acceptance.
   4. DEFN region composition (boundary positions LL4; exact uniform solve under a budget, JJ4) → CB → TB → REV.
   5. DEFN 65B → CB → TB → REV.
   6. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
@@ -86,12 +86,12 @@
   8. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-199
-Owner: Independent Review + Plan only, runtime-free. TB-EXEC-199 valid RED 1040/1041; row1033 failed non-vacuity (checked=0, interiorNotMidpoint=0). Last accepted gate TB-REV-198 1030/1030.
-Authority: Architecture_M6_CP3_TB199_Region_Fill_Triangulation_Execution_Report_20261129.md; gates/Architecture_M6_CP3_CB225_CB226_TB199_Region_Fill_Triangulation_Exact_Manifest.md; A4 fill triangulation TR1–TR3; CB-223–CB-226 and KK1–KK3/LL1–LL5.
-  Independently verify candidate 15288028887/source 2e84ecedd6e23612be1da9af726fbae459522881 and result 15290977872 (run 46211813133, ZIP a496b4c3db0b6980ac8a11c398ed535ccbc1a2af453d15337808eb4fd663095d), inherited TB198 15281799637, row1040 receipt, and exact failed test premise. Identify the failing fixture and carrier/schedule reach, classify test authority versus producer failure, and freeze only a justified correction if authorized. No stable increment without independent causal evidence.
-Then: review disposition and required correction first; region composition (LL4/JJ4), 65B, O53/HH1/HH2, sphere region construction and later sequence held until the required gate is accepted.
-Do not: repeat TB, rebuild, modify source/test/fixture/gate, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS
+Owner: Code + Build only, test-only row1033; no runtime. TB199 remains RED. Last accepted TB-REV-198 1030/1030.
+Authority: Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md, Recommendation; TR1 correction; immutable TB199 source 2e84ecedd6e23612be1da9af726fbae459522881.
+  Preserve exact sphere fraction and interior non-midpoint witness; independently verify topology-to-schedule carrier/ordinal coverage per fixture. Genus edge-only premise must be independently verified, with nonempty edge reach and exact fraction checks. Fail on missing/changed support or unexpected carrier, ordinal or coordinate mismatch. Print fixture, span, carrier, piece, ordinal and fraction. Keep all other tests, fixture, gate/selector/harness, product and build system unchanged. Compile same eight GMP/GMPXX targets only. Stop if premise cannot be proved; no adaptation.
+Then: separately authorized artifact-only full 1041 gate, compare inherited rows with TB198 and every other row with TB199 under N1–N3; independent review before composition.
+Do not: execute runtime in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
 - **Turn sequence (superseded by the fill-triangulation DEFN; from TB-REV-198 adv.):**

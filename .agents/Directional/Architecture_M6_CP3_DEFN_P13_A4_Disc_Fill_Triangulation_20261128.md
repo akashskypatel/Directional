@@ -93,7 +93,8 @@ CB-226 was regenerated on the revised CB-225. Its product files are byte-identic
 
 | Failing row | What it falsifies |
 |---|---|
-| 1031, 1033 or 1035 | The CB-223/CB-224 product. Record the face, span or arc. |
+| 1031 or 1035 | The CB-223/CB-224 product. Record the face, span or arc. |
+| 1033 | A measured exact fraction mismatch falsifies the product; a failed witness-reach premise requires independent classification. [TB-REV-199](Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md) identifies genus_two as edge-only at the measured scope and rejects the extra per-fixture face-witness premise. TR1 remains unchanged; historical TB199 stays RED. |
 | 1032, 1034 or 1036 | The oracle is vacuous. |
 | 1037 | Names its typed refusal or the invariant that broke. |
 | 1038, if any genus region triangulates | The GG3 premise. |
@@ -121,7 +122,7 @@ CB-226 was regenerated on the revised CB-225. Its product files are byte-identic
 
 1. CB-225 — NEXT. Compile only.
 2. CB-226. Compile only.
-3. TB-EXEC-199, then TB-REV-199.
+3. TB-EXEC-199 (valid RED), then TB-REV-199 (test-authority defect adjudicated). Test-only correction `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` and independent full-gate review required before step 4.
 4. DEFN region composition: boundary square positions (LL4), and an exact uniform-weight solve under a work budget (JJ4).
 5. DEFN 65B.
 6. DEFN four-sided domain completion (O53, HH1, HH2).
