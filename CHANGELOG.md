@@ -114,6 +114,10 @@
 
 [Record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb198-folded-cb222). Exact diff `3752b0b9…100d` (+479/−21), candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, compile run `46167842465`, ZIP `244683d7e161bf83275dc5d26be37c85ae14b953725a8c743e11d3c19e0cfd07`, 28/28 package checks, eight GNU Multiple Precision (GMP/GMPXX) targets, `runtimeExecution=false`. Closed-form exact unit-square embedding and independent verifier compile; four frozen guard tests compile but did not execute. Frozen 1023-row manifest, 1019-row prefix unchanged and four new GUARD rows; membership 1104. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured; O53 and HH1/HH2 carried. No V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-197`.
 
+## 2026-11-29 — A4 production readiness hardening DEFN: CB-234, CB-235, CB-236 and TB-EXEC-203 frozen (compile only, gate files)
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Production_Readiness_Hardening_20261129.md) freezes three narrow compile-only CBs and the TB-EXEC-203 manifest (1082 rows; gate identities asserted unique). CB-234 covers exactly-once consumption (§2.1 item 5: seam inventory from the A2b walks, origin audit, InconsistentOrientation witness). CB-235 is a test-only source-face row-permutation determinism witness (item 8). CB-236 is one checked aggregate admission before allocation across five stages (item 9). Runtime-free; documentation only.
+
 ## 2026-11-29 — TB-REV-202 adversarial review: OO3 confirmed, determinism witness, hardening split, OO4 classified
 
 [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_202_Adversarial_Review_20261129.md). Confirms the TB-REV-201 OO3 prediction by measurement (V 7272, E 14540, F 7270, χ 2, one component, valences 3:14 and 5:6). Adds a determinism witness on source-face row order (§2.1 item 8). Splits the production-readiness hardening into CB-234 (exactly-once consumption), CB-235 (determinism) and CB-236 (aggregate admission). Classifies OO4 under item 10 at D1. Runtime-free; documentation only.

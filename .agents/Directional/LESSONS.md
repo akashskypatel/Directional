@@ -712,6 +712,7 @@ This document records **reusable failure-derived engineering lessons**, not an e
 - **A frozen prediction must carry every caveat of its source, and a census item marked inferred must not become a frozen prediction.** TB-REV-194: the switch DEFN froze 37 although TB-REV-192 adv. said "counts assume additive segment counts" (D7 counts are global parity-constrained roundings), and froze "fragment diagnostics unchanged" although census 2 marked diagnostics inferred (they are emitted during plan construction, one record per region) (2026-11-28).
 
 - **Before accepting a broad "general contract" successor, census which existing components already cover each part, and split the work along DESIGN's own ownership seams (DESIGN §4.9: combinatorial constructibility versus injective embedding) into independently testable turns** (TB-REV-195 adv., 2026-11-28).
+- **A budget check placed before a dispatch changes which refusal an out-of-range input receives.** HR4 admits disc sizes before the rotation dispatch, so an oversize disc now refuses `ResourceBudgetExceeded` where it refused `OutsideConstructionDomain`. Name that change in the DEFN, and pin the adjacent gated rows (1016–1019) unchanged so the gate proves it.
 
 ## Build, artifact, workflow, and tool mechanics
 

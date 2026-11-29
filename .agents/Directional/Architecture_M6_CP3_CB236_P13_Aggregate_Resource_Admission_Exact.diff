@@ -1,0 +1,932 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2a3456a14..a8bc11b8a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -194,6 +194,7 @@ add_library(
+   src/geometry/SeamReciprocityCertificate.cpp
+   src/geometry/CertifiedQuadComplexAssembly.cpp
+   src/geometry/AssembledQuadMeshGeometry.cpp
++  src/geometry/QuadAssemblyResourceAdmission.cpp
+   src/geometry/GlobalConformityParityGraph.cpp
+   src/geometry/GlobalConformityExactSolver.cpp
+   src/geometry/GlobalConformityCP2.cpp
+diff --git a/include/directional/geometry/CertifiedQuadComplexAssembly.h b/include/directional/geometry/CertifiedQuadComplexAssembly.h
+index ea9e0eacc..c8ef6bfc0 100644
+--- a/include/directional/geometry/CertifiedQuadComplexAssembly.h
++++ b/include/directional/geometry/CertifiedQuadComplexAssembly.h
+@@ -20,6 +20,7 @@
+ #include <directional/authority/ExactSourcePath.h>
+ #include <directional/geometry/GlobalConformityBaseline.h>
+ #include <directional/geometry/GlobalTopologyPlan.h>
++#include <directional/geometry/QuadAssemblyResourceAdmission.h>
+ #include <directional/geometry/RegionQuadSupport.h>
+ #include <directional/geometry/SeamReciprocityCertificate.h>
+ 
+@@ -44,6 +45,10 @@ enum class QuadComplexAssemblyFailureReason : std::uint8_t {
+   /** A region-local vertex is in no global vertex or in more than one, or a
+    *  global vertex names it twice or names a vertex no support has. */
+   OriginNotExactlyOnce = 6,
++  /** The assembly's storage (quad_complex_assembly_resources over the
++   *  supports' totals) exceeds the resource budget; refused before anything
++   *  is allocated. */
++  ResourceBudgetExceeded = 7,
+ };
+ 
+ [[nodiscard]] const char *quad_complex_assembly_failure_reason_name(
+@@ -116,7 +121,8 @@ inline constexpr std::size_t kQuadComplexAssemblyWorkLimit = std::size_t{1} << 3
+     const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
+     const std::vector<RegionCornerSides> &sides,
+     const std::vector<RegionQuadSupport> &supports, const std::vector<CertifiedSeam> &seams,
+-    std::size_t workLimit = kQuadComplexAssemblyWorkLimit);
++    std::size_t workLimit = kQuadComplexAssemblyWorkLimit,
++    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+ 
+ } // namespace directional::geometry
+ 
+diff --git a/include/directional/geometry/FourSidedDiscQuadrangulation.h b/include/directional/geometry/FourSidedDiscQuadrangulation.h
+index d60b4e740..fbf0affbf 100644
+--- a/include/directional/geometry/FourSidedDiscQuadrangulation.h
++++ b/include/directional/geometry/FourSidedDiscQuadrangulation.h
+@@ -17,6 +17,7 @@
+ #include <variant>
+ #include <vector>
+ 
++#include <directional/geometry/QuadAssemblyResourceAdmission.h>
+ #include <directional/numerics/ENumberGMP.h>
+ 
+ namespace directional::geometry {
+@@ -32,6 +33,9 @@ enum class FourSidedDiscQuadrangulationFailure : std::uint8_t {
+   /** The side counts lie outside the domain of the construction family
+    *  (see quadrangulate_four_sided_disc). */
+   OutsideConstructionDomain = 3,
++  /** The disc (with its positions, when embedded) exceeds the resource
++   *  budget; refused before anything is allocated. */
++  ResourceBudgetExceeded = 4,
+ };
+ 
+ [[nodiscard]] const char *four_sided_disc_quadrangulation_failure_name(
+@@ -80,10 +84,12 @@ using FourSidedDiscQuadrangulationResult =
+  * irregular vertex) or a rotation (A, B, C, D) of the side counts with
+  *   A >= 2, B >= 2, C + D >= A + B + 4 and A + B >= |C - D| + 4
+  * (one valence-3 and one valence-5 vertex). The family's derivation is in
+- * FourSidedDiscQuadrangulation.cpp.
++ * FourSidedDiscQuadrangulation.cpp. Admitted against `budget` through
++ * four_sided_disc_resources before anything is allocated.
+  */
+ [[nodiscard]] FourSidedDiscQuadrangulationResult
+-quadrangulate_four_sided_disc(const std::array<std::size_t, 4> &sideCounts);
++quadrangulate_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
++                              const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+ 
+ /** An exact point of the plane. */
+ struct FourSidedDiscPoint {
+@@ -115,10 +121,12 @@ using EmbeddedFourSidedDiscResult =
+  * bilinearly from its four corners. Each fan polygon is convex and every spoke
+  * end lies strictly inside one of its sides, so every block quadrilateral is
+  * strictly convex and every cell is a strictly convex counter-clockwise quad.
+- * Fails exactly when quadrangulate_four_sided_disc fails, with its failure.
++ * Fails exactly when quadrangulate_four_sided_disc fails, with its failure,
++ * except that the admission also counts the positions.
+  */
+ [[nodiscard]] EmbeddedFourSidedDiscResult
+-embed_four_sided_disc_in_unit_square(const std::array<std::size_t, 4> &sideCounts);
++embed_four_sided_disc_in_unit_square(const std::array<std::size_t, 4> &sideCounts,
++                                     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+ 
+ /** Why a planar quad disc is not an embedding into the unit square. */
+ enum class PlanarQuadDiscFailureReason : std::uint8_t {
+diff --git a/include/directional/geometry/QuadAssemblyResourceAdmission.h b/include/directional/geometry/QuadAssemblyResourceAdmission.h
+new file mode 100644
+index 000000000..ee15fa9e8
+--- /dev/null
++++ b/include/directional/geometry/QuadAssemblyResourceAdmission.h
+@@ -0,0 +1,117 @@
++// This file is part of Directional, a library for directional field processing.
++//
++// This Source Code Form is subject to the terms of the Mozilla Public License
++// v. 2.0. If a copy of the MPL was not distributed with this file, You can
++// obtain one at http://mozilla.org/MPL/2.0/.
++
++#pragma once
++
++#ifndef DIRECTIONAL_GEOMETRY_QUAD_ASSEMBLY_RESOURCE_ADMISSION_H
++#define DIRECTIONAL_GEOMETRY_QUAD_ASSEMBLY_RESOURCE_ADMISSION_H
++
++#include <array>
++#include <cstddef>
++#include <cstdint>
++#include <optional>
++#include <variant>
++#include <vector>
++
++namespace directional::geometry {
++
++struct RegionCornerSides;
++struct RegionFillTriangulation;
++
++/**
++ * Element storage of the region quad stages, counted before anything is
++ * allocated. vertices counts per-vertex records (disc vertices, triangulation
++ * positions, assembly keys, global vertices and their origins); quads counts
++ * quad records and, in the assembly, their four directed edge uses; triangles
++ * counts per-triangle records; exactNumbers counts exact rationals held at
++ * once (positions, the square map's dense system, barycentric weights and
++ * source point coordinates). Integer bookkeeping proportional to a region's
++ * boundary is charged to each stage's work limit instead.
++ */
++struct QuadAssemblyResources {
++  std::size_t vertices = 0U;
++  std::size_t quads = 0U;
++  std::size_t triangles = 0U;
++  std::size_t exactNumbers = 0U;
++
++  bool operator==(const QuadAssemblyResources &) const = default;
++};
++
++/**
++ * Default budget for one assembly: 2^24 vertex, quad and triangle records and
++ * 2^26 exact rationals (each at least one GMP rational, two integers). The
++ * prescribed sphere needs about 10^4 to 10^5 of each.
++ */
++inline constexpr QuadAssemblyResources kQuadAssemblyResourceBudget{
++    std::size_t{1} << 24U, std::size_t{1} << 24U, std::size_t{1} << 24U, std::size_t{1} << 26U};
++
++enum class ResourceAdmissionFailure : std::uint8_t {
++  /** A count does not fit in std::size_t. */
++  CountOverflow = 0,
++  /** A count exceeds its budget. */
++  BudgetExceeded = 1,
++  /** The corner sides and triangulations do not describe the same regions. */
++  InputMismatch = 2,
++};
++
++[[nodiscard]] const char *resource_admission_failure_name(ResourceAdmissionFailure failure) noexcept;
++
++using ResourceAdmissionResult = std::variant<QuadAssemblyResources, ResourceAdmissionFailure>;
++
++/**
++ * What quadrangulate_four_sided_disc (and, when `embedded`, the embedding's
++ * two exact coordinates per vertex) builds for these side counts, from the
++ * construction family alone: a w x h grid has w h quads; the pentagon-
++ * triangle layout of rotation (A, B, C, D) has 2 (A + B) - 3 pentagon quads
++ * and hg hu + hu hv + hv hg triangle quads; and a disc with boundary length P
++ * has quads + P / 2 + 1 vertices. Side counts the construction refuses before
++ * allocating (a zero side, an odd total, or outside its domain) need nothing.
++ * Every operation is checked.
++ */
++[[nodiscard]] ResourceAdmissionResult four_sided_disc_resources(
++    const std::array<std::size_t, 4> &sideCounts, bool embedded);
++
++/** What map_region_to_unit_square holds for a triangulation with these
++ *  counts: its positions and dense system over the free vertices. */
++[[nodiscard]] ResourceAdmissionResult region_square_map_resources(std::size_t vertexCount,
++                                                                  std::size_t boundaryCount,
++                                                                  std::size_t triangleCount);
++
++/** What locate_region_quad_vertices holds: the disc it returns, one source
++ *  point per disc vertex and each triangle's mapped area and weights. */
++[[nodiscard]] ResourceAdmissionResult region_quad_support_resources(
++    std::size_t discVertexCount, std::size_t discQuadCount, std::size_t triangleCount);
++
++/** What assemble_certified_quad_complex holds for supports with these local
++ *  vertex and quad totals. */
++[[nodiscard]] ResourceAdmissionResult quad_complex_assembly_resources(std::size_t localVertexCount,
++                                                                      std::size_t quadCount);
++
++/** The checked sum of two demands. */
++[[nodiscard]] ResourceAdmissionResult add_resources(const ResourceAdmissionResult &first,
++                                                    const ResourceAdmissionResult &second);
++
++/** Nothing when `demand` fits within `budget` in every count; otherwise its
++ *  failure, or BudgetExceeded. */
++[[nodiscard]] std::optional<ResourceAdmissionFailure> admit_resources(
++    const ResourceAdmissionResult &demand, const QuadAssemblyResources &budget);
++
++/**
++ * The one aggregate admission for a whole assembly, before any stage runs:
++ * every region's quadrangulation and embedding (from its corner side counts),
++ * square map and quad support (from its triangulation and that disc), and the
++ * assembly of all of them, summed with checked arithmetic and compared with
++ * `budget`. `sides` and `triangulations` are in the same region order. Returns
++ * the aggregate demand when it is admitted.
++ */
++[[nodiscard]] ResourceAdmissionResult admit_region_quad_assembly(
++    const std::vector<RegionCornerSides> &sides,
++    const std::vector<RegionFillTriangulation> &triangulations,
++    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
++
++} // namespace directional::geometry
++
++#endif
+diff --git a/include/directional/geometry/RegionQuadSupport.h b/include/directional/geometry/RegionQuadSupport.h
+index 2fe465622..9fc791123 100644
+--- a/include/directional/geometry/RegionQuadSupport.h
++++ b/include/directional/geometry/RegionQuadSupport.h
+@@ -48,6 +48,9 @@ enum class QuadVertexSupportFailureReason : std::uint8_t {
+   /** A quad vertex lies strictly inside two or more triangle images, even if
+    *  they agree on its source point. */
+   InsideSeveralImages = 6,
++  /** The support's storage (region_quad_support_resources) exceeds the
++   *  resource budget; refused before anything is allocated. */
++  ResourceBudgetExceeded = 7,
+ };
+ 
+ [[nodiscard]] const char *quad_vertex_support_failure_reason_name(
+@@ -97,7 +100,8 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
+     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
+     const RegionFillTriangulation &triangulation, const RegionSquareMap &map,
+     const EmbeddedFourSidedDisc &embedded,
+-    std::size_t workLimit = kRegionQuadSupportWorkLimit);
++    std::size_t workLimit = kRegionQuadSupportWorkLimit,
++    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+ 
+ } // namespace directional::geometry
+ 
+diff --git a/include/directional/geometry/RegionSquareMap.h b/include/directional/geometry/RegionSquareMap.h
+index 351f5c608..a01b90975 100644
+--- a/include/directional/geometry/RegionSquareMap.h
++++ b/include/directional/geometry/RegionSquareMap.h
+@@ -18,6 +18,7 @@
+ #include <directional/authority/AuthorityIds.h>
+ #include <directional/geometry/FourSidedDiscQuadrangulation.h>
+ #include <directional/geometry/GlobalConformityBaseline.h>
++#include <directional/geometry/QuadAssemblyResourceAdmission.h>
+ #include <directional/geometry/RegionFillTriangulation.h>
+ 
+ namespace directional::geometry {
+@@ -36,6 +37,9 @@ enum class RegionSquareMapFailureReason : std::uint8_t {
+   ImageNotStrictlyPositive = 3,
+   /** The exact arithmetic operations exceeded the work limit. */
+   WorkLimitExceeded = 4,
++  /** The map's storage (region_square_map_resources) exceeds the resource
++   *  budget; refused before anything is allocated. */
++  ResourceBudgetExceeded = 5,
+ };
+ 
+ [[nodiscard]] const char *region_square_map_failure_reason_name(
+@@ -87,7 +91,8 @@ inline constexpr std::size_t kRegionSquareMapWorkLimit = std::size_t{1} << 30U;
+ [[nodiscard]] RegionSquareMapResult map_region_to_unit_square(
+     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
+     const RegionFillTriangulation &triangulation,
+-    std::size_t workLimit = kRegionSquareMapWorkLimit);
++    std::size_t workLimit = kRegionSquareMapWorkLimit,
++    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+ 
+ } // namespace directional::geometry
+ 
+diff --git a/src/geometry/CertifiedQuadComplexAssembly.cpp b/src/geometry/CertifiedQuadComplexAssembly.cpp
+index 6a17d97bb..a0ab3b343 100644
+--- a/src/geometry/CertifiedQuadComplexAssembly.cpp
++++ b/src/geometry/CertifiedQuadComplexAssembly.cpp
+@@ -96,6 +96,8 @@ const char *quad_complex_assembly_failure_reason_name(
+     return "work-limit-exceeded";
+   case Reason::OriginNotExactlyOnce:
+     return "origin-not-exactly-once";
++  case Reason::ResourceBudgetExceeded:
++    return "resource-budget-exceeded";
+   }
+   return "unknown";
+ }
+@@ -132,12 +134,24 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
+     const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
+     const std::vector<RegionCornerSides> &sides,
+     const std::vector<RegionQuadSupport> &supports, const std::vector<CertifiedSeam> &seams,
+-    const std::size_t workLimit) {
++    const std::size_t workLimit, const QuadAssemblyResources &budget) {
+   const auto &regions = topology.regions();
+   if (schedules.size() != regions.size() || sides.size() != regions.size() ||
+       supports.size() != regions.size() || regions.empty()) {
+     return refused(Reason::InputMismatch);
+   }
++  {
++    ResourceAdmissionResult totals = QuadAssemblyResources{};
++    for (const RegionQuadSupport &support : supports) {
++      totals = add_resources(totals, QuadAssemblyResources{support.disc.vertexCount,
++                                                           support.disc.quads.size(), 0U, 0U});
++    }
++    const auto *total = std::get_if<QuadAssemblyResources>(&totals);
++    if (total == nullptr ||
++        admit_resources(quad_complex_assembly_resources(total->vertices, total->quads), budget)) {
++      return refused(Reason::ResourceBudgetExceeded);
++    }
++  }
+   WorkBudget work(workLimit);
+ 
+   // Region-local vertex (r, q) has key offset[r] + q.
+@@ -217,21 +231,32 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
+ 
+   // Certified seams join their interior ordinals.
+   std::map<authority::NetworkRegionId, std::size_t> regionIndex;
+-  for (std::size_t r = 0U; r < regions.size(); ++r) regionIndex.emplace(regions[r].id, r);
++  std::vector<std::map<std::pair<std::size_t, std::size_t>, std::size_t>> occurrenceAt(
++      regions.size());
++  for (std::size_t r = 0U; r < regions.size(); ++r) {
++    regionIndex.emplace(regions[r].id, r);
++    for (std::size_t i = 0U; i < occurrences[r].size(); ++i) {
++      occurrenceAt[r].emplace(std::pair{occurrences[r][i].side, occurrences[r][i].start}, i);
++    }
++  }
+   for (const CertifiedSeam &seam : seams) {
+     std::array<std::pair<std::size_t, const SpanOccurrence *>, 2> ends{};
+     for (std::size_t o = 0U; o < 2U; ++o) {
+       const auto &named = seam.occurrences[o];
+       const auto r = regionIndex.find(named.region);
+       if (r == regionIndex.end()) return refused(Reason::InputMismatch, named.region);
+-      const auto &list = occurrences[r->second];
+-      const auto match = std::find_if(list.begin(), list.end(), [&](const SpanOccurrence &item) {
+-        return item.span == seam.span && item.side == named.side &&
+-               item.start == named.startIndex && item.alongSpan == named.alongSpan &&
+-               EInt(static_cast<long long>(item.count)) == seam.count;
+-      });
+-      if (match == list.end()) return refused(Reason::InputMismatch, named.region);
+-      ends[o] = {r->second, &*match};
++      // A region's occurrences have distinct (side, start), so the lookup
++      // finds the only candidate without enumerating the others.
++      const auto found = occurrenceAt[r->second].find({named.side, named.startIndex});
++      if (found == occurrenceAt[r->second].end()) {
++        return refused(Reason::InputMismatch, named.region);
++      }
++      const SpanOccurrence &match = occurrences[r->second][found->second];
++      if (!(match.span == seam.span) || match.alongSpan != named.alongSpan ||
++          EInt(static_cast<long long>(match.count)) != seam.count) {
++        return refused(Reason::InputMismatch, named.region);
++      }
++      ends[o] = {r->second, &match};
+     }
+     const std::size_t n = ends[0].second->count;
+     for (std::size_t i = 1U; i < n; ++i) {
+diff --git a/src/geometry/FourSidedDiscQuadrangulation.cpp b/src/geometry/FourSidedDiscQuadrangulation.cpp
+index c366b9625..454d5c44a 100644
+--- a/src/geometry/FourSidedDiscQuadrangulation.cpp
++++ b/src/geometry/FourSidedDiscQuadrangulation.cpp
+@@ -339,7 +339,7 @@ FourSidedDiscQuadrangulation pentagon_triangle(
+ 
+ FourSidedDiscQuadrangulationResult
+ build_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
+-                      QuadDiscBuilder &builder) {
++                      QuadDiscBuilder &builder, const QuadAssemblyResources &budget) {
+   using Failure = FourSidedDiscQuadrangulationFailure;
+   std::size_t total = 0U;
+   for (const std::size_t count : sideCounts) {
+@@ -348,6 +348,9 @@ build_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
+     total += count;
+   }
+   if (total % 2U != 0U) return Failure::OddBoundary;
++  if (admit_resources(four_sided_disc_resources(sideCounts, builder.embeds()), budget)) {
++    return Failure::ResourceBudgetExceeded;
++  }
+   if (sideCounts[0] == sideCounts[2] && sideCounts[1] == sideCounts[3]) {
+     return grid(sideCounts, builder);
+   }
+@@ -383,20 +386,24 @@ const char *four_sided_disc_quadrangulation_failure_name(
+     return "side-beyond-size-bound";
+   case FourSidedDiscQuadrangulationFailure::OutsideConstructionDomain:
+     return "outside-construction-domain";
++  case FourSidedDiscQuadrangulationFailure::ResourceBudgetExceeded:
++    return "resource-budget-exceeded";
+   }
+   return "unknown";
+ }
+ 
+ FourSidedDiscQuadrangulationResult
+-quadrangulate_four_sided_disc(const std::array<std::size_t, 4> &sideCounts) {
++quadrangulate_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
++                              const QuadAssemblyResources &budget) {
+   QuadDiscBuilder builder;
+-  return build_four_sided_disc(sideCounts, builder);
++  return build_four_sided_disc(sideCounts, builder, budget);
+ }
+ 
+ EmbeddedFourSidedDiscResult
+-embed_four_sided_disc_in_unit_square(const std::array<std::size_t, 4> &sideCounts) {
++embed_four_sided_disc_in_unit_square(const std::array<std::size_t, 4> &sideCounts,
++                                     const QuadAssemblyResources &budget) {
+   QuadDiscBuilder builder(true);
+-  auto built = build_four_sided_disc(sideCounts, builder);
++  auto built = build_four_sided_disc(sideCounts, builder, budget);
+   if (const auto *failure = std::get_if<FourSidedDiscQuadrangulationFailure>(&built)) {
+     return *failure;
+   }
+diff --git a/src/geometry/QuadAssemblyResourceAdmission.cpp b/src/geometry/QuadAssemblyResourceAdmission.cpp
+new file mode 100644
+index 000000000..cafbab0d9
+--- /dev/null
++++ b/src/geometry/QuadAssemblyResourceAdmission.cpp
+@@ -0,0 +1,192 @@
++#include <directional/geometry/QuadAssemblyResourceAdmission.h>
++
++#include <limits>
++
++#include <directional/geometry/GlobalConformityBaseline.h>
++#include <directional/geometry/RegionFillTriangulation.h>
++
++namespace directional::geometry {
++namespace {
++
++using Count = std::optional<std::size_t>;
++
++Count add(const Count a, const Count b) {
++  if (!a || !b || *a > std::numeric_limits<std::size_t>::max() - *b) return std::nullopt;
++  return *a + *b;
++}
++
++Count multiply(const Count a, const Count b) {
++  if (!a || !b) return std::nullopt;
++  if (*a != 0U && *b > std::numeric_limits<std::size_t>::max() / *a) return std::nullopt;
++  return *a * *b;
++}
++
++ResourceAdmissionResult resources(const Count vertices, const Count quads, const Count triangles,
++                                  const Count exactNumbers) {
++  if (!vertices || !quads || !triangles || !exactNumbers) {
++    return ResourceAdmissionFailure::CountOverflow;
++  }
++  return QuadAssemblyResources{*vertices, *quads, *triangles, *exactNumbers};
++}
++
++// The pentagon-triangle layout's quads for rotation (a, b, c, d), nothing when
++// the rotation does not fit, or an overflow.
++std::variant<std::optional<std::size_t>, ResourceAdmissionFailure>
++pentagon_triangle_quads(const std::size_t a, const std::size_t b, const std::size_t c,
++                        const std::size_t d) {
++  const Count ab = add(a, b);
++  const Count cd = add(c, d);
++  const Count abFour = add(ab, 4U);
++  const Count differenceFour = add(c > d ? c - d : d - c, 4U);
++  if (!ab || !cd || !abFour || !differenceFour) return ResourceAdmissionFailure::CountOverflow;
++  if (a < 2U || b < 2U || *cd < *abFour || *ab < *differenceFour) {
++    return std::optional<std::size_t>{};
++  }
++  // Positive by the fit: hg = (C + D - A - B) / 2 - 1, hv = (A + B - 2 + C - D) / 2
++  // and hu = (A + B - 2 - C + D) / 2, each halving exact for an even total.
++  const auto halved_side = [&](const std::size_t plus, const std::size_t minus) -> Count {
++    const Count sum = add(*ab - 2U, plus);
++    if (!sum || *sum < minus) return std::nullopt;
++    return (*sum - minus) / 2U;
++  };
++  const std::size_t hg = (*cd - *ab) / 2U - 1U;
++  const Count hv = halved_side(c, d);
++  const Count hu = halved_side(d, c);
++  // Five pentagon blocks g(i) x g(i + 1) with spokes (A - 1, 1, 1, B - 1, 1)
++  // hold 2 (A + B) - 3 quads; three triangle blocks hold hg hu + hu hv + hv hg.
++  const Count triangle = add(add(multiply(hg, hu), multiply(hu, hv)), multiply(hv, hg));
++  const Count total = add(triangle, multiply(*ab, 2U));
++  if (!total) return ResourceAdmissionFailure::CountOverflow;
++  return std::optional<std::size_t>{*total - 3U};
++}
++
++} // namespace
++
++const char *resource_admission_failure_name(const ResourceAdmissionFailure failure) noexcept {
++  switch (failure) {
++  case ResourceAdmissionFailure::CountOverflow:
++    return "count-overflow";
++  case ResourceAdmissionFailure::BudgetExceeded:
++    return "budget-exceeded";
++  case ResourceAdmissionFailure::InputMismatch:
++    return "input-mismatch";
++  }
++  return "unknown";
++}
++
++ResourceAdmissionResult four_sided_disc_resources(const std::array<std::size_t, 4> &sideCounts,
++                                                  const bool embedded) {
++  Count total = 0U;
++  for (const std::size_t count : sideCounts) {
++    total = add(total, count);
++    if (count == 0U) return QuadAssemblyResources{};
++  }
++  if (!total) return ResourceAdmissionFailure::CountOverflow;
++  if (*total % 2U != 0U) return QuadAssemblyResources{};
++  Count quads;
++  if (sideCounts[0] == sideCounts[2] && sideCounts[1] == sideCounts[3]) {
++    quads = multiply(sideCounts[0], sideCounts[1]);
++    if (!quads) return ResourceAdmissionFailure::CountOverflow;
++  } else {
++    for (std::size_t rotation = 0U; rotation < 4U && !quads; ++rotation) {
++      const auto fitted = pentagon_triangle_quads(
++          sideCounts[rotation], sideCounts[(rotation + 1U) % 4U],
++          sideCounts[(rotation + 2U) % 4U], sideCounts[(rotation + 3U) % 4U]);
++      if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&fitted)) return *failure;
++      quads = std::get<std::optional<std::size_t>>(fitted);
++    }
++    if (!quads) return QuadAssemblyResources{};
++  }
++  const Count vertices = add(add(quads, *total / 2U), 1U);
++  return resources(vertices, quads, 0U, embedded ? multiply(vertices, 2U) : Count{0U});
++}
++
++ResourceAdmissionResult region_square_map_resources(const std::size_t vertexCount,
++                                                    const std::size_t boundaryCount,
++                                                    const std::size_t triangleCount) {
++  // The free vertices are the ones off the boundary: an n x n system, two
++  // right-hand sides, two solutions, and two exact coordinates per vertex in
++  // the working and returned positions.
++  const std::size_t free = vertexCount > boundaryCount ? vertexCount - boundaryCount : 0U;
++  const Count exact =
++      add(add(multiply(free, free), multiply(free, 4U)), multiply(vertexCount, 4U));
++  return resources(vertexCount, 0U, triangleCount, exact);
++}
++
++ResourceAdmissionResult region_quad_support_resources(const std::size_t discVertexCount,
++                                                      const std::size_t discQuadCount,
++                                                      const std::size_t triangleCount) {
++  // Three coordinates per source point; per triangle an area and three
++  // corners' three weights.
++  return resources(discVertexCount, discQuadCount, triangleCount,
++                   add(multiply(discVertexCount, 3U), multiply(triangleCount, 10U)));
++}
++
++ResourceAdmissionResult quad_complex_assembly_resources(const std::size_t localVertexCount,
++                                                        const std::size_t quadCount) {
++  // Two key arrays, the global vertices and their origins; each quad and its
++  // four directed edge uses; up to three coordinates per global point.
++  return resources(multiply(localVertexCount, 4U), multiply(quadCount, 5U), 0U,
++                   multiply(localVertexCount, 3U));
++}
++
++ResourceAdmissionResult add_resources(const ResourceAdmissionResult &first,
++                                      const ResourceAdmissionResult &second) {
++  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&first)) return *failure;
++  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&second)) return *failure;
++  const auto &a = std::get<QuadAssemblyResources>(first);
++  const auto &b = std::get<QuadAssemblyResources>(second);
++  return resources(add(a.vertices, b.vertices), add(a.quads, b.quads),
++                   add(a.triangles, b.triangles), add(a.exactNumbers, b.exactNumbers));
++}
++
++std::optional<ResourceAdmissionFailure> admit_resources(const ResourceAdmissionResult &demand,
++                                                        const QuadAssemblyResources &budget) {
++  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&demand)) return *failure;
++  const auto &need = std::get<QuadAssemblyResources>(demand);
++  if (need.vertices > budget.vertices || need.quads > budget.quads ||
++      need.triangles > budget.triangles || need.exactNumbers > budget.exactNumbers) {
++    return ResourceAdmissionFailure::BudgetExceeded;
++  }
++  return std::nullopt;
++}
++
++ResourceAdmissionResult admit_region_quad_assembly(
++    const std::vector<RegionCornerSides> &sides,
++    const std::vector<RegionFillTriangulation> &triangulations,
++    const QuadAssemblyResources &budget) {
++  if (sides.size() != triangulations.size()) return ResourceAdmissionFailure::InputMismatch;
++  ResourceAdmissionResult total = QuadAssemblyResources{};
++  Count localVertices = 0U;
++  Count quads = 0U;
++  for (std::size_t r = 0U; r < sides.size(); ++r) {
++    if (sides[r].sides.size() != 4U || sides[r].region != triangulations[r].region) {
++      return ResourceAdmissionFailure::InputMismatch;
++    }
++    std::array<std::size_t, 4> counts{};
++    for (std::size_t k = 0U; k < 4U; ++k) {
++      const auto &count = sides[r].sides[k].count.raw();
++      if (count < 0 || !count.fits_ulong_p()) return ResourceAdmissionFailure::CountOverflow;
++      counts[k] = static_cast<std::size_t>(count.get_ui());
++    }
++    const auto disc = four_sided_disc_resources(counts, true);
++    const auto *discNeed = std::get_if<QuadAssemblyResources>(&disc);
++    if (discNeed == nullptr) return disc;
++    const auto &triangulation = triangulations[r];
++    total = add_resources(total, disc);
++    total = add_resources(total, region_square_map_resources(triangulation.vertices.size(),
++                                                             triangulation.boundary.size(),
++                                                             triangulation.triangles.size()));
++    total = add_resources(total,
++                          region_quad_support_resources(discNeed->vertices, discNeed->quads,
++                                                        triangulation.triangles.size()));
++    localVertices = add(localVertices, discNeed->vertices);
++    quads = add(quads, discNeed->quads);
++  }
++  if (!localVertices || !quads) return ResourceAdmissionFailure::CountOverflow;
++  total = add_resources(total, quad_complex_assembly_resources(*localVertices, *quads));
++  if (const auto failure = admit_resources(total, budget)) return *failure;
++  return total;
++}
++
++} // namespace directional::geometry
+diff --git a/src/geometry/RegionQuadSupport.cpp b/src/geometry/RegionQuadSupport.cpp
+index 811253eb8..ac0b482fd 100644
+--- a/src/geometry/RegionQuadSupport.cpp
++++ b/src/geometry/RegionQuadSupport.cpp
+@@ -91,6 +91,8 @@ const char *quad_vertex_support_failure_reason_name(
+     return "schedule-inconsistent";
+   case Reason::InsideSeveralImages:
+     return "inside-several-images";
++  case Reason::ResourceBudgetExceeded:
++    return "resource-budget-exceeded";
+   }
+   return "unknown";
+ }
+@@ -99,7 +101,8 @@ RegionQuadSupportResult locate_region_quad_vertices(
+     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
+     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
+     const RegionFillTriangulation &triangulation, const RegionSquareMap &map,
+-    const EmbeddedFourSidedDisc &embedded, const std::size_t workLimit) {
++    const EmbeddedFourSidedDisc &embedded, const std::size_t workLimit,
++    const QuadAssemblyResources &budget) {
+   const authority::NetworkRegionId region = triangulation.region;
+   const auto &disc = embedded.disc;
+   if (schedule.region != region || sides.region != region || map.region != region ||
+@@ -108,6 +111,11 @@ RegionQuadSupportResult locate_region_quad_vertices(
+       embedded.positions.size() != disc.vertexCount) {
+     return refused(Reason::InputMismatch, region);
+   }
++  if (admit_resources(region_quad_support_resources(disc.vertexCount, disc.quads.size(),
++                                                    triangulation.triangles.size()),
++                      budget)) {
++    return refused(Reason::ResourceBudgetExceeded, region);
++  }
+   for (std::size_t k = 0U; k < 4U; ++k) {
+     const std::size_t end = k == 3U ? disc.boundary.size() : disc.sideStarts[k + 1U];
+     if (end < disc.sideStarts[k] ||
+diff --git a/src/geometry/RegionSquareMap.cpp b/src/geometry/RegionSquareMap.cpp
+index 782e4415b..f44c76bc1 100644
+--- a/src/geometry/RegionSquareMap.cpp
++++ b/src/geometry/RegionSquareMap.cpp
+@@ -84,6 +84,8 @@ const char *region_square_map_failure_reason_name(
+     return "image-not-strictly-positive";
+   case Reason::WorkLimitExceeded:
+     return "work-limit-exceeded";
++  case Reason::ResourceBudgetExceeded:
++    return "resource-budget-exceeded";
+   }
+   return "unknown";
+ }
+@@ -91,7 +93,8 @@ const char *region_square_map_failure_reason_name(
+ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &schedule,
+                                                 const RegionCornerSides &sides,
+                                                 const RegionFillTriangulation &triangulation,
+-                                                const std::size_t workLimit) {
++                                                const std::size_t workLimit,
++                                                const QuadAssemblyResources &budget) {
+   const authority::NetworkRegionId region = triangulation.region;
+   if (schedule.region != region || sides.region != region) {
+     return refused(Reason::InputMismatch, region);
+@@ -100,6 +103,12 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
+       triangulation.boundary.empty()) {
+     return refused(Reason::BoundaryNotHomeomorphic, region);
+   }
++  if (admit_resources(region_square_map_resources(triangulation.vertices.size(),
++                                                  triangulation.boundary.size(),
++                                                  triangulation.triangles.size()),
++                      budget)) {
++    return refused(Reason::ResourceBudgetExceeded, region);
++  }
+   WorkBudget work(workLimit);
+   const ENumber zero(EInt(0));
+   const ENumber one(EInt(1));
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 6ea3a009e..2f69c8994 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -4493,3 +4493,249 @@ TEST(CertifiedQuadComplexAssembly, SourceFaceRowPermutationLeavesTheComplexUncha
+   EXPECT_EQ(before.components, after.components);
+   EXPECT_EQ(origins_per_vertex(expected->complex), origins_per_vertex(actual->complex));
+ }
++
++namespace {
++
++using directional::geometry::QuadAssemblyResources;
++using directional::geometry::ResourceAdmissionFailure;
++using directional::geometry::ResourceAdmissionResult;
++
++std::optional<ResourceAdmissionFailure> admission_failure_of(const ResourceAdmissionResult &result) {
++  const auto *failure = std::get_if<ResourceAdmissionFailure>(&result);
++  return failure != nullptr ? std::optional{*failure} : std::nullopt;
++}
++
++// `budget` with its first non-zero count lowered by one.
++QuadAssemblyResources one_short(QuadAssemblyResources budget) {
++  for (std::size_t *count :
++       {&budget.vertices, &budget.quads, &budget.triangles, &budget.exactNumbers}) {
++    if (*count != 0U) {
++      --*count;
++      break;
++    }
++  }
++  return budget;
++}
++
++std::array<std::size_t, 4> side_counts_of(const directional::geometry::RegionCornerSides &sides) {
++  std::array<std::size_t, 4> counts{};
++  for (std::size_t k = 0U; k < 4U; ++k) counts[k] = std::stoull(sides.sides[k].count.to_string());
++  return counts;
++}
++
++} // namespace
++
++// The disc demand is the construction's exact size, for the sphere's regions
++// and for both families elsewhere.
++TEST(QuadAssemblyResourceAdmission, DiscDemandIsTheConstructionsExactSize) {
++  const auto inputs = sphere_region_inputs();
++  ASSERT_TRUE(inputs.has_value());
++  std::vector<std::array<std::size_t, 4>> cases{
++      {3U, 3U, 3U, 3U}, {2U, 5U, 2U, 5U}, {4U, 4U, 6U, 6U}, {30U, 35U, 35U, 32U},
++      {31U, 35U, 35U, 31U}, {32U, 30U, 35U, 35U}};
++  for (const auto &sides : inputs->sides) cases.push_back(side_counts_of(sides));
++  for (const auto &counts : cases) {
++    const auto embedded = directional::geometry::embed_four_sided_disc_in_unit_square(counts);
++    const auto *disc = std::get_if<directional::geometry::EmbeddedFourSidedDisc>(&embedded);
++    ASSERT_NE(nullptr, disc) << counts[0] << ',' << counts[1] << ',' << counts[2] << ','
++                             << counts[3];
++    const auto demand = directional::geometry::four_sided_disc_resources(counts, true);
++    const auto *need = std::get_if<QuadAssemblyResources>(&demand);
++    ASSERT_NE(nullptr, need);
++    EXPECT_EQ(disc->disc.vertexCount, need->vertices);
++    EXPECT_EQ(disc->disc.quads.size(), need->quads);
++    EXPECT_EQ(2U * disc->positions.size(), need->exactNumbers);
++    const auto plain = directional::geometry::four_sided_disc_resources(counts, false);
++    ASSERT_TRUE(std::holds_alternative<QuadAssemblyResources>(plain));
++    EXPECT_EQ(0U, std::get<QuadAssemblyResources>(plain).exactNumbers);
++  }
++}
++
++// Side counts near the size_t cap overflow the size product; the admission
++// refuses them by arithmetic alone, before any stage runs or allocates.
++TEST(QuadAssemblyResourceAdmission, RefusesAnOverflowingSizeProductBeforeAllocating) {
++  const std::size_t nearCap = std::size_t{1} << 62U;
++  EXPECT_EQ(std::optional{ResourceAdmissionFailure::CountOverflow},
++            admission_failure_of(directional::geometry::four_sided_disc_resources(
++                {nearCap, nearCap, nearCap, nearCap}, true)));
++  const auto inputs = sphere_region_inputs();
++  ASSERT_TRUE(inputs.has_value());
++  ASSERT_TRUE(std::holds_alternative<QuadAssemblyResources>(
++      directional::geometry::admit_region_quad_assembly(inputs->sides, inputs->triangulations)));
++  {
++    auto sides = inputs->sides;
++    for (auto &side : sides.front().sides) side.count = EInt(static_cast<long long>(nearCap));
++    EXPECT_EQ(std::optional{ResourceAdmissionFailure::CountOverflow},
++              admission_failure_of(directional::geometry::admit_region_quad_assembly(
++                  sides, inputs->triangulations)));
++  }
++  {
++    // A count that does not fit in std::size_t at all.
++    auto sides = inputs->sides;
++    sides.front().sides.front().count = EInt(static_cast<long long>(nearCap)) *
++                                        EInt(static_cast<long long>(nearCap));
++    EXPECT_EQ(std::optional{ResourceAdmissionFailure::CountOverflow},
++              admission_failure_of(directional::geometry::admit_region_quad_assembly(
++                  sides, inputs->triangulations)));
++  }
++}
++
++// The sphere's aggregate demand is admitted at exactly its own size and
++// refused one count below it; each stage's entry refuses its own demand one
++// below and builds the accepted output at it.
++TEST(QuadAssemblyResourceAdmission, RefusesOverBudgetAggregatesAndStages) {
++  const auto inputs = sphere_region_inputs();
++  const auto &maps = sphere_square_maps();
++  const auto supports = sphere_support_list();
++  ASSERT_TRUE(inputs && maps && supports);
++  const auto aggregate =
++      directional::geometry::admit_region_quad_assembly(inputs->sides, inputs->triangulations);
++  const auto *demand = std::get_if<QuadAssemblyResources>(&aggregate);
++  ASSERT_NE(nullptr, demand);
++  EXPECT_TRUE(directional::geometry::admit_region_quad_assembly(
++                  inputs->sides, inputs->triangulations, *demand) == aggregate);
++  for (const auto lower : {&QuadAssemblyResources::vertices, &QuadAssemblyResources::quads,
++                           &QuadAssemblyResources::triangles,
++                           &QuadAssemblyResources::exactNumbers}) {
++    auto budget = *demand;
++    ASSERT_GT(budget.*lower, 0U);
++    --(budget.*lower);
++    EXPECT_EQ(std::optional{ResourceAdmissionFailure::BudgetExceeded},
++              admission_failure_of(directional::geometry::admit_region_quad_assembly(
++                  inputs->sides, inputs->triangulations, budget)));
++  }
++
++  // A disc at the side cap is refused by the default budget before it is
++  // built.
++  const std::size_t cap = directional::geometry::kFourSidedDiscMaxSideCount;
++  const auto atCap = directional::geometry::quadrangulate_four_sided_disc({cap, cap, cap, cap});
++  const auto *capFailure =
++      std::get_if<directional::geometry::FourSidedDiscQuadrangulationFailure>(&atCap);
++  ASSERT_NE(nullptr, capFailure);
++  EXPECT_TRUE(*capFailure ==
++              directional::geometry::FourSidedDiscQuadrangulationFailure::ResourceBudgetExceeded);
++
++  // Region 0's stages, each at its own demand and one below it.
++  const auto &triangulation = inputs->triangulations.front();
++  const auto counts = side_counts_of(inputs->sides.front());
++  const auto discDemand = std::get<QuadAssemblyResources>(
++      directional::geometry::four_sided_disc_resources(counts, true));
++  const auto embedded = directional::geometry::embed_four_sided_disc_in_unit_square(counts, discDemand);
++  ASSERT_TRUE(std::holds_alternative<directional::geometry::EmbeddedFourSidedDisc>(embedded));
++  EXPECT_TRUE(
++      std::get<directional::geometry::FourSidedDiscQuadrangulationFailure>(
++          directional::geometry::embed_four_sided_disc_in_unit_square(counts,
++                                                                      one_short(discDemand))) ==
++      directional::geometry::FourSidedDiscQuadrangulationFailure::ResourceBudgetExceeded);
++
++  const auto mapDemand = std::get<QuadAssemblyResources>(
++      directional::geometry::region_square_map_resources(triangulation.vertices.size(),
++                                                         triangulation.boundary.size(),
++                                                         triangulation.triangles.size()));
++  const auto mapAt = directional::geometry::map_region_to_unit_square(
++      inputs->schedules.front(), inputs->sides.front(), triangulation,
++      directional::geometry::kRegionSquareMapWorkLimit, mapDemand);
++  EXPECT_TRUE(mapAt == maps->front());
++  const auto mapBelow = directional::geometry::map_region_to_unit_square(
++      inputs->schedules.front(), inputs->sides.front(), triangulation,
++      directional::geometry::kRegionSquareMapWorkLimit, one_short(mapDemand));
++  const auto *mapFailure = std::get_if<RegionSquareMapFailure>(&mapBelow);
++  ASSERT_NE(nullptr, mapFailure);
++  EXPECT_EQ(RegionSquareMapFailureReason::ResourceBudgetExceeded, mapFailure->reason);
++
++  const auto *map = std::get_if<RegionSquareMap>(&maps->front());
++  ASSERT_NE(nullptr, map);
++  const auto &disc = std::get<directional::geometry::EmbeddedFourSidedDisc>(embedded);
++  const auto supportDemand = std::get<QuadAssemblyResources>(
++      directional::geometry::region_quad_support_resources(
++          disc.disc.vertexCount, disc.disc.quads.size(), triangulation.triangles.size()));
++  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
++  const auto locate = [&](const QuadAssemblyResources &budget) {
++    return directional::geometry::locate_region_quad_vertices(
++        *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline,
++        inputs->schedules.front(), inputs->sides.front(), triangulation, *map, disc,
++        directional::geometry::kRegionQuadSupportWorkLimit, budget);
++  };
++  const auto supportAt = locate(supportDemand);
++  ASSERT_TRUE(std::holds_alternative<RegionQuadSupport>(supportAt));
++  EXPECT_TRUE(std::get<RegionQuadSupport>(supportAt) == supports->front());
++  const auto supportBelow = locate(one_short(supportDemand));
++  const auto *supportFailure = std::get_if<QuadVertexSupportFailure>(&supportBelow);
++  ASSERT_NE(nullptr, supportFailure);
++  EXPECT_EQ(QuadVertexSupportFailureReason::ResourceBudgetExceeded, supportFailure->reason);
++
++  const auto assemblyInputs = sphere_assembly_inputs();
++  ASSERT_TRUE(assemblyInputs.has_value());
++  std::size_t localVertices = 0U;
++  std::size_t quads = 0U;
++  for (const auto &support : assemblyInputs->supports) {
++    localVertices += support.disc.vertexCount;
++    quads += support.disc.quads.size();
++  }
++  const auto assemblyDemand = std::get<QuadAssemblyResources>(
++      directional::geometry::quad_complex_assembly_resources(localVertices, quads));
++  const auto assemble = [&](const QuadAssemblyResources &budget) {
++    return directional::geometry::assemble_certified_quad_complex(
++        *snapshots.globalTopologyPlan, assemblyInputs->regions.schedules,
++        assemblyInputs->regions.sides, assemblyInputs->supports, assemblyInputs->seams,
++        directional::geometry::kQuadComplexAssemblyWorkLimit, budget);
++  };
++  ASSERT_TRUE(sphere_assembly().has_value());
++  EXPECT_TRUE(assemble(assemblyDemand) == *sphere_assembly());
++  const auto assemblyBelow = assemble(one_short(assemblyDemand));
++  const auto *assemblyFailure = std::get_if<QuadComplexAssemblyFailure>(&assemblyBelow);
++  ASSERT_NE(nullptr, assemblyFailure);
++  EXPECT_EQ(QuadComplexAssemblyFailureReason::ResourceBudgetExceeded, assemblyFailure->reason);
++}
++
++// The assembly's charged steps, counted here from its inputs: one per walk
++// side of every logical side, two per span occurrence (its end nodes), one
++// per seam interior ordinal, one per local vertex and four per quad. The exact
++// count assembles; one less, or a limit inside the quad pass, runs out there.
++TEST(CertifiedQuadComplexAssembly, ExhaustsItsWorkLimitPartWayThroughAssembly) {
++  const auto inputs = sphere_assembly_inputs();
++  ASSERT_TRUE(inputs.has_value());
++  std::size_t walkSides = 0U;
++  std::size_t occurrences = 0U;
++  for (std::size_t r = 0U; r < inputs->regions.sides.size(); ++r) {
++    const auto &schedule = inputs->regions.schedules[r];
++    for (const auto &side : inputs->regions.sides[r].sides) {
++      std::set<std::size_t> incidences;
++      for (std::size_t t = 0U; t < side.scheduleSideCount; ++t) {
++        incidences.insert(schedule.sides[(side.firstScheduleSide + t) % schedule.sides.size()]
++                              .incidence.canonicalBoundaryOccurrenceOrdinal);
++      }
++      walkSides += side.scheduleSideCount;
++      occurrences += incidences.size();
++    }
++  }
++  std::size_t seamInterior = 0U;
++  for (const auto &seam : inputs->seams) seamInterior += std::stoull(seam.count.to_string()) - 1U;
++  std::size_t localVertices = 0U;
++  std::size_t quads = 0U;
++  for (const auto &support : inputs->supports) {
++    localVertices += support.disc.vertexCount;
++    quads += support.disc.quads.size();
++  }
++  const std::size_t beforeQuads = walkSides + 2U * occurrences + seamInterior + localVertices;
++  const std::size_t steps = beforeQuads + 4U * quads;
++  const auto &plan =
++      *prescribed_sphere_run().result.surfaceCellContext.productSnapshots.globalTopologyPlan;
++  const auto assemble = [&](const std::size_t workLimit) {
++    return directional::geometry::assemble_certified_quad_complex(
++        plan, inputs->regions.schedules, inputs->regions.sides, inputs->supports, inputs->seams,
++        workLimit);
++  };
++  const auto reason_of = [](const QuadComplexAssemblyResult &result)
++      -> std::optional<QuadComplexAssemblyFailureReason> {
++    const auto *failure = std::get_if<QuadComplexAssemblyFailure>(&result);
++    return failure != nullptr ? std::optional{failure->reason} : std::nullopt;
++  };
++  ASSERT_TRUE(sphere_assembly().has_value());
++  ASSERT_TRUE(std::holds_alternative<AssembledQuadComplex>(*sphere_assembly()));
++  EXPECT_TRUE(assemble(steps) == *sphere_assembly());
++  EXPECT_EQ(std::optional{QuadComplexAssemblyFailureReason::WorkLimitExceeded},
++            reason_of(assemble(steps - 1U)));
++  EXPECT_EQ(std::optional{QuadComplexAssemblyFailureReason::WorkLimitExceeded},
++            reason_of(assemble(beforeQuads + 2U * quads)));
++}

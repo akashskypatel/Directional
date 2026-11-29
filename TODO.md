@@ -75,7 +75,25 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-202 adv.):**
+- **Turn sequence (current, from the A4 production readiness hardening DEFN):**
+  1. `M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION` (NEXT, Code + Build only): apply the exact diff (`2bba6da2…7106`), compile the eight GMP/GMPXX targets.
+  2. CB-235 → CB-236.
+  3. TB-EXEC-203 (1082 rows; rows 1016–1019 and 1042–1072 unchanged; row 1078 determinism falsifier) → TB-REV-203.
+  4. Sphere quality census (OO4/RR3): diagnostic CB; owner's Certified-vs-D1 question.
+  5. DEFN 65D per-disc dispatch: option-off CB → TB → REV → flip.
+  6. DEFN four-sided domain completion (O53, HH1) → CB → TB → REV.
+  7. GG3 rail/cut corners, chained seams and chained-span consumption.
+  8. Vase → O50 → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION
+Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB234_CB236_TB203_Production_Readiness_Exact_Manifest.md; DEFN A4 production readiness hardening HR1-HR4; TB-REV-202 adv. RR1-RR4.
+  Diff Architecture_M6_CP3_CB234_P13_Exactly_Once_Consumption_Exact.diff SHA-256 2bba6da2076973053a1704da36a95eadd1d9ea8b81790895f39d2b7bd74d7106 (23,861 B, +342/-6; SeamReciprocityCertificate.h/.cpp, CertifiedQuadComplexAssembly.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-235 (bd69f70a...56c5, tests only) -> CB-236 (7aef2a9e...3934) -> TB-EXEC-203 (1082-row manifest 4ee8019f...c455; rows 1-1072 N1-N3 = TB202R 15325175434; rows 1016-1019 and 1042-1072 + receipts 1045/1050/1056/1067/1072 unchanged; row 1078 = determinism falsifier) -> TB-REV-203 -> sphere quality census (OO4/RR3; owner Certified-vs-D1) -> 65D per-disc dispatch (option-off, then flip) -> four-sided domain completion (O53/HH1) -> GG3 rail/cut corners + chained seams + chained-span consumption -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, change dispatch/veto, promote CP3/497/D0/H4.
+```
+- **Turn sequence (superseded 2026-11-29 by the A4 production readiness hardening DEFN; from TB-REV-202 adv.):**
   1. `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` (NEXT, narrowed by RR1–RR2): freeze CB-234 (exactly-once consumption), CB-235 (determinism witness), CB-236 (aggregate admission) and the TB-EXEC-203 manifest.
   2. CB-234 → CB-235 → CB-236 → TB-EXEC-203 → TB-REV-203.
   3. DEFN sphere quality census (OO4/RR3) → diagnostic CB → TB → REV.
@@ -84,7 +102,7 @@
   6. Rail/cut corners and chained seams (GG3) → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING (narrowed by TB-REV-202 adv. RR1-RR2)
+NEXT_TURN (superseded 2026-11-29 by the A4 production readiness hardening DEFN): M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING
 Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere-pinned witnesses; no production caller.
 Authority: TB-REV-202 independent review + TB-REV-202 adversarial review RR1-RR4; DEFN A4 sphere assembly SA1-SA4; DEFN reciprocal trace intervals RT1-RT3; TB-REV-201 PP1; DESIGN §2.1 items 5, 8, 9; §5.1.
 Freeze three narrow compile-only CBs + one shared TB (gate identities asserted unique):
