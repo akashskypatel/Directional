@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-233 sphere geometry and validation (compile only)
+
+[CB-233 record](.agents/Directional/Architecture_M6_CP3_CB233_P13_Sphere_Geometry_And_Validation_Code_Build_Record_20261129.md). Exact frozen diff, +339/−0 across four paths; source `a5f9312bd34449958a3bc7002683d94eca65e8bd`, eight targets compiled with GMP/GMPXX; candidate `15320109925`, run `46287102525`, ZIP `e7e8701cba8416387567437a182c6cedde6c05922aebd549c0ebd8d143a21d8a`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-201 1061/1061; membership 1142; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-202` after formal closeout.
+
 ## 2026-11-29 — CB-232 exact sphere assembly (compile only)
 
 [CB-232 record](.agents/Directional/Architecture_M6_CP3_CB232_P13_Exact_Sphere_Assembly_Code_Build_Record_20261129.md). Exact frozen diff, +719/−0 across four paths; source `4a6f582ff0834062b666bdd25330be7b153740fa`, eight targets compiled with GMP/GMPXX; candidate `15319727518`, run `46284891542`, ZIP `67e8eccee4ab535c6b8777979e1323383a3b327abdd9fa47ade0cc03bc290590`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-201 1061/1061; membership 1142; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-CB-233-P13-SPHERE-GEOMETRY-AND-VALIDATION` after formal closeout.

@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-29 UTC):** [CB-232 record](.agents/Directional/Architecture_M6_CP3_CB232_P13_Exact_Sphere_Assembly_Code_Build_Record_20261129.md). Exact frozen assembly compiled: source `4a6f582ff0834062b666bdd25330be7b153740fa`, eight GMP/GMPXX targets, candidate `15319727518`, run `46284891542`. No runtime, no production acceptance. Last accepted TB-REV-201 1061/1061; membership 1142 (81 deferred); CP2 491/491; stable 67/17/50, debt1. PP1, HH2, OO3/OO4, O53/HH1, GG3 carried. Root STATUS governs formal closeout.
+**Current turn outcome (2026-11-29 UTC):** [CB-233 record](.agents/Directional/Architecture_M6_CP3_CB233_P13_Sphere_Geometry_And_Validation_Code_Build_Record_20261129.md). Exact frozen sphere geometry and validation compiled: source `a5f9312bd34449958a3bc7002683d94eca65e8bd`, eight GMP/GMPXX targets, candidate `15320109925`, run `46287102525`. No runtime, no production acceptance. Last accepted TB-REV-201 1061/1061; membership 1142 (81 deferred); CP2 491/491; stable 67/17/50, debt1. PP1, HH2, OO3/OO4, O53/HH1, GG3 carried. Root STATUS governs formal closeout.
 
 **Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-201](.agents/Directional/Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md); candidate 15307923494, result 15309579314. 1061/1061 pinned test cases accepted; 1051 inherited match (783 exact, 267 N1, one N3); 1142 members, 81 deferred. Sphere only. CP2 491/491; stable 67/17/50, debt1. No production or V5/CP3/497/D0/H4 promotion.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
@@ -77,7 +77,7 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the A4 sphere assembly DEFN):**
   1. `M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY` (COMPLETE, compile only): exact diff and eight GMP/GMPXX targets verified; [CB-232 record](.agents/Directional/Architecture_M6_CP3_CB232_P13_Exact_Sphere_Assembly_Code_Build_Record_20261129.md).
-  2. `M6-CP3-CB-233-P13-SPHERE-GEOMETRY-AND-VALIDATION` (NEXT, Code + Build only) → TB-EXEC-202 → TB-REV-202 (1072 rows; row 1063 is the OO3 hard falsifier).
+  2. `M6-CP3-CB-233-P13-SPHERE-GEOMETRY-AND-VALIDATION` (COMPLETE, compile only): [CB-233 record](.agents/Directional/Architecture_M6_CP3_CB233_P13_Sphere_Geometry_And_Validation_Code_Build_Record_20261129.md). NEXT `M6-CP3-TB-EXEC-202` → TB-REV-202 (1072 rows; row 1063 is the OO3 hard falsifier).
   3. DEFN production-readiness hardening (HH2; PP1; assembly witnesses) → CB → TB → REV.
   4. Sphere quality census (OO4).
   5. DEFN 65D per-disc dispatch (QQ4): staged option-off CB → TB → REV → flip DEFN → CB → TB → REV.
@@ -86,12 +86,12 @@
   8. Vase → O50 duplicate retirement → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-233-P13-SPHERE-GEOMETRY-AND-VALIDATION
-Owner: Code + Build only. Apply one exact diff on CB-232; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+NEXT_TURN: M6-CP3-TB-EXEC-202
+Owner: Test + Benchmark only. Verify the immutable CB-233 candidate `15320109925` (source `a5f9312bd34449958a3bc7002683d94eca65e8bd`) and execute the frozen gate. No rebuild, repair, source/fixture/selector/harness/workflow change or production wiring.
 Authority: gates/Architecture_M6_CP3_CB232_CB233_TB202_Sphere_Assembly_Exact_Manifest.md; DEFN A4 sphere assembly SA1-SA4; TB-REV-201 adv. QQ1-QQ4.
-  Diff Architecture_M6_CP3_CB233_P13_Sphere_Geometry_And_Validation_Exact.diff SHA-256 8c4555740a34dfde43beb7eb0152622319ffd7e3f67e47b7423a731d7cfe7df1 (17,559 B, +339/-0; CMakeLists.txt, new AssembledQuadMeshGeometry.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: TB-EXEC-202 (1072-row manifest 22e4078a...85c4; rows 1-1061 N1-N3 = TB201 15309579314; rows 1062-1072 new PASS; row 1063 = OO3 hard falsifier; receipts 1067/1072 verbatim) -> TB-REV-202 -> DEFN production-readiness hardening (HH2, PP1, assembly witnesses) -> sphere quality census (OO4) -> DEFN 65D per-disc dispatch (option-off, then flip) -> DEFN four-sided domain completion (O53/HH1) -> rail/cut corners + chained seams (GG3) -> Vase -> O50 -> O41/switch.
-Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+  Gate SHA-256 22e4078aa5f2b11007c5daaa982ca556493c53270201a639f79af869e3d785c4 (1072 rows); harness 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c; deferred fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce (81; membership 1153). Rows 1-1061 N1-N3 equal TB201 result 15309579314; rows 1062-1072 PASS; row 1063 OO3 hard falsifier; receipts 1067/1072 verbatim. STOP on mismatch, do not adapt. Record each row wall time. Inversion count at row 1072 is a receipt only. No acceptance before TB-REV-202.
+Then: TB-REV-202 -> DEFN production-readiness hardening (HH2, PP1, assembly witnesses) -> sphere quality census (OO4) -> DEFN 65D per-disc dispatch (option-off, then flip) -> DEFN four-sided domain completion (O53/HH1) -> rail/cut corners + chained seams (GG3) -> Vase -> O50 -> O41/switch.
+Do not: rebuild in TB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 
 - **Turn sequence (superseded 2026-11-29 by the A4 sphere assembly DEFN; from TB-REV-201 adv.):**
