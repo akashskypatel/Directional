@@ -1,1 +1,18 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb227-apply","mailbox_key":"m6-cp3-cb227-apply","file_id":"1CGF2cdqDkkAS-KVHKhXU81_97rqIahjH","patch_sha256":"92d88123df1c3b7186542065168480f263544ce3ddf17085510bc14a0597f8a3","base_sha":"32de1b0f6525adacf609d28aefb8b1c7cfc2933f","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Correct scheduled breakpoint fraction witness by carrier","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "compile",
+  "request_id": "m6-cp3-cb227-compile",
+  "mailbox_key": "m6-cp3-cb227-compile",
+  "source_sha": "884d644f29e2f1529b7e4f8b971835921f941b1f",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb227-compile"
+}
