@@ -31,42 +31,40 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-29 UTC. [TB-REV-201](Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md) accepts TB201 1061/1061; PP1 opened. [TB-REV-201 adv.](Architecture_M6_CP3_TB_REV_201_Adversarial_Review_20261129.md) QQ1–QQ4: successor re-ordered to sphere assembly (CB-232 exact assembly with OO3 falsifiers; CB-233 A7/A8 with inversion as a receipt); hardening (HH2, PP1) before dispatch; 65D staged option-off then flip; O53/HH1 after the sphere. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
+| Currency | 2026-11-29 UTC. [A4 sphere assembly DEFN](Architecture_M6_CP3_DEFN_P13_A4_Sphere_Assembly_20261129.md) freezes CB-232 (exact assembly), CB-233 (A7/A8, inversion as a receipt) and TB-EXEC-202 (1072 rows; gate `22e4078a…85c4`). Compile-only; runtime-free. [TB-REV-201](Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md) accepts TB201 1061/1061; [TB-REV-201 adv.](Architecture_M6_CP3_TB_REV_201_Adversarial_Review_20261129.md) QQ1–QQ4 re-ordered the successor. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. Composition DEFN base `b051adda1`; CB-228 source `f1ae3e65102ea6fe295efb86cf9facd70a6face0`, compile verified; CB-230 source `536910d45cc659396ba0100140827e4771073ecb`, compile verified; CB-231 source `2077cd85bd56161ce8609513bdc88aaf5ee89a00`, compile verified. |
 | Current TB evidence | [TB-REV-201](Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md); [TB201 execution](Architecture_M6_CP3_TB201_Seam_Reciprocity_Execution_Report_20261129.md), result 15309579314, run 46258542601, 2130/2130 checks; baseline 15300512488, 2110/2110 checks. 1061/1061 pinned test cases accepted; 1051 inherited match (783 exact, 267 N1, one N3); 1142 members, 81 deferred. Sphere only. CP2 491/491; stable 67/17/50, debt1. No production or V5/CP3/497/D0/H4 promotion. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O51 pinned; O52 quality; O50 open; O53 four-sided domain gap; HH1/HH2 carried. PP1: seam occurrence completeness is not independently enforced for malformed schedule input. Before production, bind each expected region/walk occurrence to its exact span and orientation, reject omitted-both and wrong-owner inputs, and prove complete side consumption. NN3a discharged on its frozen contract; NN4a charged loops and pinned guards accepted, aggregate resource proof (HH2) and boundary-phase budget control carried. B1 held; B2 unmeasured; J6 not exercised. OO3/OO4 and GG3 pending. |
 | Executor | Harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` (unchanged). CB-231 compile candidate source `2077cd85bd56161ce8609513bdc88aaf5ee89a00`; artifact `15307923494`, ZIP `74e7ee45a37b239856265b533c6707535ab99b857de6a522aab925a1234fb913`. |
 | Terminal execution request | TB201 `m6-cp3-tb201-exec`, event `f6c55e920fd921f88fdf19db18e132d338ed82d3`, run `46258542601`, success; result `15309579314`, harness log `15309782363`, wrapper log `15309921884`. CB-231 compile run `46256749086`, success. |
-| First unresolved question | `M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY` (QQ2–QQ3): CB-232 exact assembly (certified merge only), CB-233 A7/A8 receipt, then TB-EXEC-202. HH2/PP1, OO4 quality census, 65D staged dispatch and O53/HH1 follow; Vase ungated end-to-end. |
+| First unresolved question | `M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY`: apply diff `84f84819…606d`, compile the eight GMP/GMPXX targets, STOP on mismatch. Then CB-233, TB-EXEC-202 (row 1063 is the OO3 hard falsifier) and TB-REV-202. HH2/PP1 hardening, OO4 census, 65D staged dispatch and O53/HH1 follow; Vase ungated end-to-end. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-EXEC-201 (1061/1061 PASS) → TB-REV-201 (independent accepted; PP1 opened; +adv. QQ1–QQ4; successor re-ordered to sphere assembly). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [TB-REV-201 adversarial](Architecture_M6_CP3_TB_REV_201_Adversarial_Review_20261129.md); [TB-REV-201 independent](Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md).
+- **COMPLETE:** … → TB-EXEC-201 (1061/1061 PASS) → TB-REV-201 (independent accepted; PP1 opened; adv. QQ1–QQ4) → DEFN A4 sphere assembly (SA1–SA4; compile-only gate files, TB-EXEC-202 manifest 1072 rows). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [A4 sphere assembly DEFN](Architecture_M6_CP3_DEFN_P13_A4_Sphere_Assembly_20261129.md); [exact manifest](gates/Architecture_M6_CP3_CB232_CB233_TB202_Sphere_Assembly_Exact_Manifest.md); [TB-REV-201 adversarial](Architecture_M6_CP3_TB_REV_201_Adversarial_Review_20261129.md).
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY (re-ordered by TB-REV-201 adv. QQ1-QQ4)
-Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere only; pure functions; no dispatch/pipeline change.
-Authority: TB-REV-201 independent review (PP1) + TB-REV-201 adversarial review QQ1-QQ4; DEFN reciprocal trace intervals RT1-RT3 (CB-230); DEFN A4 region composition RC1-RC4 (CB-229); TB-REV-200 adv. OO3/OO4; DESIGN §2.1, §3 (A5-A8), §8.
-Freeze two compile-only CBs + one shared TB:
-  CB-232 exact sphere assembly: RegionQuadSupport (8 regions) + CertifiedSeam + plan walk nodes -> one closed quad complex (global vertices with exact support + provenance, consistently oriented quads). Merge ONLY by certified seam pairing (span, j <-> n-j) or walk-node identity at span ends/corners; each identified class must share one canonical ExactSourcePoint (else IdentifiedPointsDiffer); never merge by point equality alone. Typed refusals incl. OpenOrNonManifoldEdge. Tests assert OO3 exactly via independent test-side counters: F=7270, E=14540, V=7272, valence-3=14, valence-5=6, others 4, chi=2, one component; negative witnesses: dropped seam pair -> open edge; tampered seam point -> IdentifiedPointsDiffer; equal-point-only offer not merged.
-  CB-233 A7/A8 on the assembled sphere: new ExactSourcePoint -> 3D evaluator (exact dyadic barycentric combination, one rounding, deterministic); run existing validate_pure_quad_completion; assert pure quad / manifold / Euler; RECEIPT (not assertion) for invertedElements and basic geometric measures, classified later by the OO4 census.
-STOP on: missing authority, an unmet premise, or an owner decision.
-Then: CB-232 -> CB-233 -> TB-EXEC-202 -> TB-REV-202 -> DEFN production-readiness hardening (HH2 aggregate budget; PP1 independent seam inventory) -> sphere quality census (OO4) -> DEFN 65D per-disc dispatch (staged option-off, then flip) -> DEFN four-sided domain completion (O53/HH1) -> rail/cut corners + chained seams (GG3) -> Vase -> O50 -> O41/switch.
-Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY
+Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB232_CB233_TB202_Sphere_Assembly_Exact_Manifest.md; DEFN A4 sphere assembly SA1-SA4; TB-REV-201 adv. QQ1-QQ4.
+  Diff Architecture_M6_CP3_CB232_P13_Exact_Sphere_Assembly_Exact.diff SHA-256 84f84819c806ad466a8f009d451d7bb5f7aeba72b51328d6b56d94b4dfac606d (32,556 B, +719/-0; CMakeLists.txt, new CertifiedQuadComplexAssembly.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-233 (diff 8c455574...7df1 on CB-232) -> TB-EXEC-202 (1072-row manifest 22e4078a...85c4; rows 1-1061 N1-N3 = TB201 15309579314; rows 1062-1072 new PASS; row 1063 = OO3 hard falsifier; receipts 1067/1072 verbatim) -> TB-REV-202 -> DEFN production-readiness hardening (HH2, PP1, assembly witnesses) -> sphere quality census (OO4) -> DEFN 65D per-disc dispatch (option-off, then flip) -> DEFN four-sided domain completion (O53/HH1) -> rail/cut corners + chained seams (GG3) -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY` (re-ordered, QQ1–QQ4) | Definition only. Freeze CB-232 (exact sphere assembly with OO3 falsifiers) and CB-233 (A7 evaluation and A8 validation; inversion as a receipt), plus one TB-EXEC-202 manifest. Pure, sphere only. |
-| 2 | CB-232 → CB-233 → TB-EXEC-202 → TB-REV-202 | — |
-| 3 | DEFN production-readiness hardening → CB → TB → REV | HH2 aggregate budget across four stages; PP1 independent seam inventory. |
-| 4 | Sphere quality census (OO4) | DESIGN §2.1 invariants, A8 calibrated gates, geometric inversion classification, tier, optimizer applicability. |
+| 1 NEXT | `M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY` | Code + Build only. Apply one exact diff (`84f84819…606d`); compile the eight GMP/GMPXX targets, `runtimeExecution=false`. STOP on mismatch. |
+| 2 | CB-233 → TB-EXEC-202 → TB-REV-202 | CB-233 on CB-232 (`8c455574…7df1`). 1072-row gate; row 1063 is the OO3 hard falsifier; receipts 1067 and 1072 verbatim. |
+| 3 | DEFN production-readiness hardening → CB → TB → REV | HH2 aggregate budget across four stages; PP1 independent seam inventory; witnesses for `WorkLimitExceeded` and `InconsistentOrientation` in assembly. |
+| 4 | Sphere quality census (OO4) | DESIGN §2.1 invariants versus A8 gates; classification of inversion; tier; optimizer applicability. |
 | 5 | DEFN 65D per-disc dispatch (QQ4) → staged option-off CB → TB → REV → flip DEFN → CB → TB → REV | First production caller. |
 | 6 | DEFN four-sided domain completion (O53, HH1) → CB → TB → REV | Coverage beyond UC4 and the per-tuple oracle. |
-| 7 | Rail/cut corners and chained seams (GG3) → Vase → O50 duplicate retirement → O41 and the switch | — |
+| 7 | Rail/cut corners and chained seams (GG3) | — |
+| 8 | Vase → O50 duplicate retirement → O41 and the switch | — |
 
 Not allowed in any step: changing A3 counts or breakpoints or corner ownership, deleting slivers, B1 or fallback repair, changing dispatch or the veto outside step 5, promoting CP3/497/D0/H4/V5.
 

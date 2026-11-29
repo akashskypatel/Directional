@@ -75,7 +75,26 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-201 adv.):**
+- **Turn sequence (current, from the A4 sphere assembly DEFN):**
+  1. `M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY` (NEXT, Code + Build only): apply the exact diff (`84f84819…606d`), compile the eight GMP/GMPXX targets.
+  2. CB-233 → TB-EXEC-202 → TB-REV-202 (1072 rows; row 1063 is the OO3 hard falsifier).
+  3. DEFN production-readiness hardening (HH2; PP1; assembly witnesses) → CB → TB → REV.
+  4. Sphere quality census (OO4).
+  5. DEFN 65D per-disc dispatch (QQ4): staged option-off CB → TB → REV → flip DEFN → CB → TB → REV.
+  6. DEFN four-sided domain completion (O53, HH1) → CB → TB → REV.
+  7. Rail/cut corners and chained seams (GG3).
+  8. Vase → O50 duplicate retirement → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY
+Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB232_CB233_TB202_Sphere_Assembly_Exact_Manifest.md; DEFN A4 sphere assembly SA1-SA4; TB-REV-201 adv. QQ1-QQ4.
+  Diff Architecture_M6_CP3_CB232_P13_Exact_Sphere_Assembly_Exact.diff SHA-256 84f84819c806ad466a8f009d451d7bb5f7aeba72b51328d6b56d94b4dfac606d (32,556 B, +719/-0; CMakeLists.txt, new CertifiedQuadComplexAssembly.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-233 (diff 8c455574...7df1 on CB-232) -> TB-EXEC-202 (1072-row manifest 22e4078a...85c4; rows 1-1061 N1-N3 = TB201 15309579314; rows 1062-1072 new PASS; row 1063 = OO3 hard falsifier; receipts 1067/1072 verbatim) -> TB-REV-202 -> DEFN production-readiness hardening (HH2, PP1, assembly witnesses) -> sphere quality census (OO4) -> DEFN 65D per-disc dispatch (option-off, then flip) -> DEFN four-sided domain completion (O53/HH1) -> rail/cut corners + chained seams (GG3) -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+```
+
+- **Turn sequence (superseded 2026-11-29 by the A4 sphere assembly DEFN; from TB-REV-201 adv.):**
   1. `M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY` (NEXT, re-ordered, QQ1–QQ4): freeze CB-232 (exact sphere assembly with OO3 falsifiers) and CB-233 (A7/A8, inversion as a receipt), plus one TB-EXEC-202 manifest. Pure, sphere only.
   2. CB-232 → CB-233 → TB-EXEC-202 → TB-REV-202.
   3. DEFN production-readiness hardening (HH2 aggregate budget; PP1 seam inventory) → CB → TB → REV.
@@ -85,7 +104,7 @@
   7. Rail/cut corners and chained seams (GG3) → Vase → O50 retirement → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY (re-ordered by TB-REV-201 adv. QQ1-QQ4)
+NEXT_TURN (superseded 2026-11-29 by the A4 sphere assembly DEFN): M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY (re-ordered by TB-REV-201 adv. QQ1-QQ4)
 Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere only; pure functions; no dispatch/pipeline change.
 Authority: TB-REV-201 independent review (PP1) + TB-REV-201 adversarial review QQ1-QQ4; DEFN reciprocal trace intervals RT1-RT3 (CB-230); DEFN A4 region composition RC1-RC4 (CB-229); TB-REV-200 adv. OO3/OO4; DESIGN §2.1, §3 (A5-A8), §8.
 Freeze two compile-only CBs + one shared TB:

@@ -1,4 +1,4 @@
-**Current currency — TB-REV-201 adv. (2026-11-29 UTC):** [adversarial review](Architecture_M6_CP3_TB_REV_201_Adversarial_Review_20261129.md) QQ1–QQ4: successor re-ordered to sphere assembly (CB-232 exact assembly, OO3 falsifiers; CB-233 A7/A8, inversion as a receipt); HH2/PP1 hardening before 65D staged dispatch; O53/HH1 after the sphere. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
+**Current currency — A4 sphere assembly DEFN (2026-11-29 UTC):** [DEFN](Architecture_M6_CP3_DEFN_P13_A4_Sphere_Assembly_20261129.md) freezes CB-232 (exact assembly), CB-233 (A7/A8, inversion as a receipt) and TB-EXEC-202 (1072 rows). Compile only; runtime-free; successor CB-232 NEXT. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
 
 # Directional — Project Orientation
 
@@ -161,11 +161,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY` (re-ordered; CB-232 exact assembly, then CB-233), definition only.
+**Current priority:** `M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY` (Code + Build only; then CB-233 and TB-EXEC-202).
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; pinned region composition accepted; isolated reciprocal 65B accepted for pinned sphere; PP1 precedes sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor:** `M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY` → CB-232 → CB-233 → TB-EXEC-202 (QQ1–QQ4).
+- **Successor:** `M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY` → CB-233 → TB-EXEC-202 → TB-REV-202.
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
@@ -179,7 +179,7 @@ Historical CB-191/193/194 priorities and their exact receipts remain in [CHANGEL
 TB-REV-167 S6 (carried to CB-190): terminal-vertex edge-side diagnostics require a direct two-orientation witness. Diagnostic-only; no new stable regression.
 
 ## 8. Recurring defect patterns
-- **Unresolved (TB-REV-201 adv.):** HH2/PP1 hardening before 65D; OO4 quality census; QQ3 inversion classified by OO4; QQ4 65D staged option-off then flip; O53/HH1 after the sphere.
+- **Unresolved (A4 sphere assembly DEFN):** HH2/PP1 and the two assembly witnesses (`WorkLimitExceeded`, `InconsistentOrientation`) before 65D; OO3 hard falsifier at row 1063; OO4 classifies inversion; O53/HH1 after the sphere.
 - **TB-REV-201:** NN3a frozen refusal discharged, NN4a explicit charged loops accepted; PP1 shows cardinality is not an independent completeness oracle. HH2 remains. See §7.
 - **TB-REV-199R adv. (NN1–NN5):** composition is certified in the plane (map φ, CB-228) and by exact vertex conformity (CB-229); no surface-cell orientation check; sphere only; explicit work budgets (NN4). Carried: O53, HH1, HH2, JJ4, II5, GG3, O50, O52.
 

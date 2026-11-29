@@ -90,6 +90,10 @@
 
 [Record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb198-folded-cb222). Exact diff `3752b0b9…100d` (+479/−21), candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, compile run `46167842465`, ZIP `244683d7e161bf83275dc5d26be37c85ae14b953725a8c743e11d3c19e0cfd07`, 28/28 package checks, eight GNU Multiple Precision (GMP/GMPXX) targets, `runtimeExecution=false`. Closed-form exact unit-square embedding and independent verifier compile; four frozen guard tests compile but did not execute. Frozen 1023-row manifest, 1019-row prefix unchanged and four new GUARD rows; membership 1104. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured; O53 and HH1/HH2 carried. No V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-197`.
 
+## 2026-11-29 — A4 sphere assembly DEFN: CB-232, CB-233 and TB-EXEC-202 frozen (compile only, gate files)
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Sphere_Assembly_20261129.md) freezes CB-232 (exact sphere assembly, certified merges only, OO3 counts as a hard falsifier at row 1063), CB-233 (A7 evaluation and A8 validation, inversion as a receipt) and the TB-EXEC-202 manifest (1072 rows). Compile-only and runtime-free; no production caller, no dispatch or pipeline change.
+
 ## 2026-11-29 — TB-REV-201 adversarial review: sphere assembly first, hardening before dispatch, realigned sequence
 
 [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_201_Adversarial_Review_20261129.md). Upholds TB201 1061/1061, NN3a, NN4a for the pinned contract, and PP1. Re-orders the successor: a census shows that no stage after A4 consumes a per-region product, so sphere construction splits into an exact pure assembly (CB-232) and A7/A8 with inversion as a receipt (CB-233). HH2/PP1 hardening precedes the staged 65D dispatch; O53/HH1 follow the sphere. Runtime-free; documentation only.
