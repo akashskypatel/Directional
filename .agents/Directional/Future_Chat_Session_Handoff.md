@@ -31,7 +31,7 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-29 UTC. [TB-REV-199R](Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md): 1041/1041 accepted for the pinned test gate; membership 1122 (81 deferred). TB199-KK2 discharged as a non-stable fixture-specific test-authority defect. All 1030 inherited rows match TB198; all 1040 unchanged rows match TB199 under N1–N3; row1033 PASS, row1040 receipt identical. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next is sphere-only region composition definition. |
+| Currency | 2026-11-29 UTC. [TB-REV-199R](Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md) accepts the 1041/1041 gate; TB199-KK2 discharged. [TB-REV-199R adv.](Architecture_M6_CP3_TB_REV_199R_Adversarial_Review_20261129.md) NN1–NN5: injectivity certified in the plane (φ), not on surface cells; exact boundary conformity (NN2); canonical point location (NN3); explicit work budgets (NN4); split into CB-228 (map φ) and CB-229 (quad vertex support), sphere only. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-227 candidate `15293702950`, source `884d644f29e2f1529b7e4f8b971835921f941b1f`, compile run `46221004574`, ZIP `e6cc10c88ed43f6476653d177c0ad999d1a92a4af85cf3673eabc32b8b2227f1`, 28/28 package checks; [CB-227 record](Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md). Prior CB-226 candidate `15288028887`, source `2e84ecedd6e23612be1da9af726fbae459522881`; [record](Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Code_Build_Record_20261129.md). |
 | Current TB evidence | [TB199R report](Architecture_M6_CP3_TB199R_Breakpoint_Fraction_Witness_Execution_Report_20261129.md): 1041/1041 PASS; membership 1122 (81 deferred). All 1030 inherited rows match TB198 (778 exact, 252 N1); ten unchanged new rows match TB199 (one exact, nine N1); row1033 PASS with unchanged diagnostic body; row1040 eight-region receipt identical. Run `46222669019`, result `15295435625`, ZIP `efa824ce5b3399006aabc481c8753b792e995cbcd5ef260cc248d15da5ec68ba`, 2090/2090 checks. TB199-KK2 discharged; [TB-REV-199R](Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md) independently accepts the pinned 1041-row gate; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. |
 | Regression / debt | TB199-KK2 discharged, non-stable: the old per-fixture face witness was invalid on genus_two; exact carrier-specific assertions pass. No measured coordinate mismatch. O51 trace ownership accepted for pinned witness; D7 exact numeric derivation carried, not a corners precondition. O52 quality item, O50 open, row971 defect discharged for pinned contract. DD5 combinatorial and isolated unit-square embedding slices accepted; isolated fill-domain and triangulation witnesses accepted; source-region composition, ED4 certified-disc premise for production and production region wiring remain open. O53 (non-stable): four-sided domain gap; 256 tuples fillable beyond UC4, 244 impossible, 2200 undecided; HH1/HH2 carried to step 6. HH1 per-input construction-domain oracle and HH2 checked arithmetic/resource limit carried before production; HH2 before any unbounded caller. B1 fallback cell164 held (DESIGN §5.2); B2 off-gate cause unproved. Stable 67/17/50, debt1/deferred81; J6 not exercised. |
@@ -41,28 +41,31 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-199 (independent; TB-EXEC-199 at 1040/1041) → TB-REV-199 adv. (MM1–MM4; CB-227 frozen as an exact test-only diff) → CB-227 (compile only). TB-EXEC-199R execution PASS → TB-REV-199R independent gate accepted (formal closeout governed by STATUS). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [CB-227 record](Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md); [TB-REV-199 adversarial](Architecture_M6_CP3_TB_REV_199_Adversarial_Review_20261129.md); [CB-227 manifest](gates/Architecture_M6_CP3_CB227_TB199R_Breakpoint_Fraction_Witness_Exact_Manifest.md).
+- **COMPLETE:** … → TB-REV-199 adv. (CB-227 frozen) → TB-EXEC-199R (1041/1041) → TB-REV-199R (independent accepted; +adv. NN1–NN5). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [TB-REV-199R adversarial](Architecture_M6_CP3_TB_REV_199R_Adversarial_Review_20261129.md); [TB-REV-199R independent](Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md).
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-REGION-COMPOSITION
-Owner: Definition/review only; no implementation or runtime. Freeze the exact sphere-only region composition contract and its later CB/TB/REV boundaries. LL4: boundary square corners, j/n_k breakpoints, evenly spaced other boundary vertices within each interval. JJ4/MM3: exact uniform rational solve per region under an explicit work budget. Exact point location must give face-barycentric support for every quad vertex; check orientation of each image triangle and quad. Falsifiers: missing or non-homeomorphic square boundary, dividing edge mapped into boundary, singular or over-budget solve, missing/ambiguous point location (except certified shared support equivalence), nonpositive orientation, or failure on any of the eight pinned sphere regions. Stop on a falsifier. Genus_two is refused upstream; no wider claim (MM4).
-Authority: Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md; Architecture_M6_CP3_TB_REV_199_Adversarial_Review_20261129.md MM3–MM4; Architecture_M6_CP3_TB_REV_198_Adversarial_Review_20261128.md LL4; Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md JJ4; DESIGN.md.
-Then: separately authorized CB → TB → REV of the composition contract; DEFN 65B → DEFN four-sided domain completion (O53/HH1/HH2) → DEFN sphere region construction → rail/cut corners → Vase → 65D → O41/switch.
-Do not: rebuild, edit product/test/fixture/selector/harness/workflow, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-A4-REGION-COMPOSITION (narrowed by TB-REV-199R adv. NN1-NN5)
+Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere only (genus_two refused upstream, NoCornerSides).
+Authority: TB-REV-199R independent review + TB-REV-199R adversarial review NN1-NN5; DEFN A4 disc embedding ED1-ED4 (CB-222); fill-domain FD1-FD4; fill triangulation TR1-TR3; TB-REV-197/198/199 adv. JJ4, LL3/LL4, MM3/MM4; DESIGN §3, §4.9, §5.1, §5.2.
+Freeze two compile-only CBs + one shared TB:
+  CB-228 region map phi: LL4 boundary square positions (corners -> square corners; breakpoint j of side k -> j/n_k; other boundary vertices evenly spaced strictly inside their breakpoint interval); exact rational uniform-weight solve for free vertices under an explicit work budget; NN1 certificate (every triangle image strictly CCW, boundary strictly ordered and homeomorphic); typed refusals BoundaryNotHomeomorphic, SingularSystem, ImageNotStrictlyPositive, WorkLimitExceeded; receipt per region (free vertices, min image orientation, denominator bits).
+  CB-229 quad vertex support: locate every CB-222 quad vertex in phi's image -> canonical face-barycentric ExactSourcePoint (NN3: identical through every incident triangle; typed refusal for missing/ambiguous); NN2 every boundary/corner quad vertex == breakpoint_source_point(span, ordinal) / corner node point exactly; each vertex located once; determinism; work budget; receipt (quads, vertices, on-edge/on-vertex counts).
+STOP on: missing authority, an unmet theorem premise, or an owner decision.
+Then: CB-228 -> CB-229 -> TB-EXEC-200 -> TB-REV-200 -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 COMPLETE | CB-227 | Exact row-1033 test correction compiled only. |
-| 2 COMPLETE | TB-REV-199R | Pinned 1041-row gate independently accepted; TB199-KK2 discharged. Formal closeout governed by STATUS. |
-| 3 NEXT | `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` → CB → TB → REV | Sphere only (MM4). Boundary positions (LL4); exact uniform solve under a budget (JJ4, MM3); point location of quad vertices; exact orientation check. |
-| 4 | DEFN 65B → CB → TB → REV | Reciprocal trace intervals (II5). |
-| 5 | DEFN four-sided domain completion → CB → TB → REV | O53, HH1, HH2. |
-| 6 | DEFN sphere region construction | First production caller (`RegionCellComplex`). |
-| 7 | Rail/cut corners (GG3) → Vase → 65D (O50) → O41 and the switch | — |
+| 1 NEXT | `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` (narrowed, NN1–NN5) | Definition only. Freeze CB-228 (region map φ) and CB-229 (quad vertex support) as exact diffs, plus the TB-EXEC-200 manifest. Sphere only. |
+| 2 | CB-228 → CB-229 → TB-EXEC-200 → TB-REV-200 | Compile, gate, review. |
+| 3 | DEFN 65B → CB → TB → REV | Reciprocal trace intervals (II5), before any produced disc is accepted. |
+| 4 | DEFN four-sided domain completion → CB → TB → REV | O53, HH1, HH2. |
+| 5 | DEFN sphere region construction | First production caller: `RegionCellComplex` from CB-229 output. |
+| 6 | Rail/cut corners (GG3) → Vase → 65D (O50) → O41 and the switch | — |
 
 Not allowed in any step: changing A3 counts or breakpoints or corner ownership, deleting slivers, B1 or fallback repair, changing dispatch or the veto, promoting CP3/497/D0/H4/V5.
 

@@ -75,7 +75,27 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-199 adv.):**
+- **Turn sequence (current, from TB-REV-199R adv.):**
+  1. `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` (NEXT, narrowed by NN1–NN5): freeze CB-228 (region map φ) and CB-229 (quad vertex support) as exact diffs, plus the TB-EXEC-200 manifest. Sphere only.
+  2. CB-228 → CB-229 → TB-EXEC-200 → TB-REV-200.
+  3. DEFN 65B → CB → TB → REV (II5).
+  4. DEFN four-sided domain completion → CB → TB → REV (O53, HH1, HH2).
+  5. DEFN sphere region construction (first production caller, from CB-229 output).
+  6. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-A4-REGION-COMPOSITION (narrowed by TB-REV-199R adv. NN1-NN5)
+Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere only (genus_two refused upstream, NoCornerSides).
+Authority: TB-REV-199R independent review + TB-REV-199R adversarial review NN1-NN5; DEFN A4 disc embedding ED1-ED4 (CB-222); fill-domain FD1-FD4; fill triangulation TR1-TR3; TB-REV-197/198/199 adv. JJ4, LL3/LL4, MM3/MM4; DESIGN §3, §4.9, §5.1, §5.2.
+Freeze two compile-only CBs + one shared TB:
+  CB-228 region map phi: LL4 boundary square positions (corners -> square corners; breakpoint j of side k -> j/n_k; other boundary vertices evenly spaced strictly inside their breakpoint interval); exact rational uniform-weight solve for free vertices under an explicit work budget; NN1 certificate (every triangle image strictly CCW, boundary strictly ordered and homeomorphic); typed refusals BoundaryNotHomeomorphic, SingularSystem, ImageNotStrictlyPositive, WorkLimitExceeded; receipt per region (free vertices, min image orientation, denominator bits).
+  CB-229 quad vertex support: locate every CB-222 quad vertex in phi's image -> canonical face-barycentric ExactSourcePoint (NN3: identical through every incident triangle; typed refusal for missing/ambiguous); NN2 every boundary/corner quad vertex == breakpoint_source_point(span, ordinal) / corner node point exactly; each vertex located once; determinism; work budget; receipt (quads, vertices, on-edge/on-vertex counts).
+STOP on: missing authority, an unmet theorem premise, or an owner decision.
+Then: CB-228 -> CB-229 -> TB-EXEC-200 -> TB-REV-200 -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+```
+
+- **Turn sequence (superseded by TB-REV-199R adv.; from TB-REV-199 adv.):**
   1. `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` (COMPLETE, compile only): exact row-1033 correction (MM2); [CB-227 record](.agents/Directional/Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md).
   2. TB-EXEC-199R (execution COMPLETE, 1041/1041) → TB-REV-199R (independent gate accepted; formal closeout governed by STATUS).
   3. `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` (NEXT; sphere only, MM4): LL4 boundary positions; exact uniform solve under a budget (JJ4, MM3) → CB → TB → REV.
@@ -85,7 +105,7 @@
   7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-REGION-COMPOSITION
+NEXT_TURN (superseded 2026-11-29 by TB-REV-199R adv.): M6-CP3-DEFN-P13-A4-REGION-COMPOSITION
 Owner: Definition/review only; no implementation or runtime. Freeze the exact sphere-only region composition contract and its later CB/TB/REV boundaries. LL4: boundary square corners, j/n_k breakpoints, evenly spaced other boundary vertices within each interval. JJ4/MM3: exact uniform rational solve per region under an explicit work budget. Exact point location must give face-barycentric support for every quad vertex; check orientation of each image triangle and quad. Falsifiers: missing or non-homeomorphic square boundary, dividing edge mapped into boundary, singular or over-budget solve, missing/ambiguous point location (except certified shared support equivalence), nonpositive orientation, or failure on any of the eight pinned sphere regions. Stop on a falsifier. Genus_two is refused upstream; no wider claim (MM4).
 Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md; Architecture_M6_CP3_TB_REV_199_Adversarial_Review_20261129.md MM3–MM4; Architecture_M6_CP3_TB_REV_198_Adversarial_Review_20261128.md LL4; Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md JJ4; DESIGN.md.
 Then: separately authorized CB → TB → REV of the composition contract; DEFN 65B → DEFN four-sided domain completion (O53/HH1/HH2) → DEFN sphere region construction → rail/cut corners → Vase → 65D → O41/switch.

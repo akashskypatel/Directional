@@ -1,4 +1,4 @@
-**Current currency — TB-REV-199R (2026-11-29 UTC):** [TB-REV-199R](Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md). 1041/1041 accepted for the pinned test gate; membership 1122 (81 deferred). TB199-KK2 discharged as a non-stable fixture-specific test-authority defect. All 1030 inherited rows match TB198; all 1040 unchanged rows match TB199 under N1–N3; row1033 PASS, row1040 receipt identical. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next: `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` (sphere only).
+**Current currency — TB-REV-199R adv. (2026-11-29 UTC):** [adversarial review](Architecture_M6_CP3_TB_REV_199R_Adversarial_Review_20261129.md) NN1–NN5: injectivity certified in the plane (φ), not on surface cells; exact boundary conformity; split into CB-228 (map) and CB-229 (vertex support), sphere only. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
 
 [Adversarial continuation](Architecture_M6_CP3_TB_REV_191_Adversarial_Review_20261127.md):
 - The 34 incidences are 24 port traces plus 10 singularity arrivals that claim no port.
@@ -170,11 +170,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` (definition only; sphere scope). Freeze square boundary positions, exact uniform solve with a budget and exact point location/orientation falsifiers. No implementation or sphere wiring yet.
+**Current priority:** `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` (narrowed by NN1–NN5: CB-228 map, CB-229 vertex support; sphere only).
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; region composition and reciprocal 65B precede sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor:** `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` after formal review closeout; definition only. 65B before any produced disc (II5).
+- **Successor:** `M6-CP3-CB-228-P13-REGION-MAP` → CB-229 → TB-EXEC-200 (NN1–NN5).
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
@@ -192,6 +192,7 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 TB-REV-167 S6 (carried to CB-190): terminal-vertex edge-side diagnostics require a direct two-orientation witness. Diagnostic-only; no new stable regression.
 
 ## 8. Recurring defect patterns
+- **TB-REV-199R adv. (NN1–NN5):** composition is certified in the plane (map φ, CB-228) and by exact vertex conformity (CB-229); no surface-cell orientation check; sphere only; explicit work budgets (NN4). Carried: O53, HH1, HH2, JJ4, II5, GG3, O50, O52.
 
 - **TB-REV-199R:** MM1–MM2 discharged for the pinned witness; MM3 triangulation premise accepted for the eight sphere regions. Actual boundary map and exact solve still open. Composition sphere-only (MM4); O53, HH1, HH2, LL4 and JJ4 carried.
 
