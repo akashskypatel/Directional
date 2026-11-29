@@ -75,7 +75,25 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the fill-triangulation DEFN):**
+- **Turn sequence (current, from TB-REV-199 adv.):**
+  1. `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` (NEXT): apply the exact test-only diff for row 1033 (MM2). Compile only.
+  2. TB-EXEC-199R (artifact-only full gate, 1041 rows) → TB-REV-199R.
+  3. DEFN region composition (sphere only, MM4): LL4 boundary positions; exact uniform solve under a budget (JJ4, MM3) → CB → TB → REV.
+  4. DEFN 65B → CB → TB → REV.
+  5. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
+  6. DEFN sphere region construction (first production caller).
+  7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS
+Owner: Code + Build only. Apply one exact diff (row 1033 test body only); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB227_TB199R_Breakpoint_Fraction_Witness_Exact_Manifest.md; TB-REV-199 independent review + adversarial review MM1-MM4.
+  Diff Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Exact.diff SHA-256 1dd7af1a2d55305775982e8a46c7b008dcd81bd0355e46e3755697bc1a10a71c (6,058 B, +58/-19; tests/SurfaceCellTracingDisplayTests.cpp 50388b54...90b2ec -> 383f2e3d...62df). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-199R (same 1041-row TSV c6b6e7df...df24, membership 1122; rows 1-1030 N1-N3 = TB198 15281799637; other rows N1-N3 = TB199 15290977872; row 1033 PASS, only changed log; row1040 receipt identical) -> TB-REV-199R -> DEFN region composition (sphere only; LL4 boundary positions; exact uniform solve with work budget JJ4/MM3; point location -> face-barycentric quad vertices) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: run tests in CB, change product code, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+```
+
+- **Turn sequence (superseded by TB-REV-199 adv.; from the fill-triangulation DEFN):**
   1. `M6-CP3-CB-225-P13-FILL-DOMAIN-PARTITION-ORACLES` (COMPLETE, compile only; [record](.agents/Directional/Architecture_M6_CP3_CB225_P13_Fill_Domain_Partition_Oracles_Code_Build_Record_20261129.md)): test-only KK1–KK3 oracles and negative witnesses (TR1).
   2. `M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION` (COMPLETE, compile only; [record](.agents/Directional/Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Code_Build_Record_20261129.md)): exact triangulation and side binding, receipt, typed refusals (TR2).
   3. `M6-CP3-TB-EXEC-199` (execution COMPLETE, valid RED 1040/1041; row1033 reach failure) → `M6-CP3-TB-REV-199` (review adjudicated) → `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` (NEXT after closeout). Later steps conditional on corrected gate acceptance.
@@ -86,7 +104,7 @@
   8. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS
+NEXT_TURN (superseded 2026-11-29 by TB-REV-199 adv.): M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS
 Owner: Code + Build only, test-only row1033; no runtime. TB199 remains RED. Last accepted TB-REV-198 1030/1030.
 Authority: Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md, Recommendation; TR1 correction; immutable TB199 source 2e84ecedd6e23612be1da9af726fbae459522881.
   Preserve exact sphere fraction and interior non-midpoint witness; independently verify topology-to-schedule carrier/ordinal coverage per fixture. Genus edge-only premise must be independently verified, with nonempty edge reach and exact fraction checks. Fail on missing/changed support or unexpected carrier, ordinal or coordinate mismatch. Print fixture, span, carrier, piece, ordinal and fraction. Keep all other tests, fixture, gate/selector/harness, product and build system unchanged. Compile same eight GMP/GMPXX targets only. Stop if premise cannot be proved; no adaptation.

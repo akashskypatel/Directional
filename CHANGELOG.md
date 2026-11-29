@@ -46,6 +46,10 @@
 
 [Record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb198-folded-cb222). Exact diff `3752b0b9…100d` (+479/−21), candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, compile run `46167842465`, ZIP `244683d7e161bf83275dc5d26be37c85ae14b953725a8c743e11d3c19e0cfd07`, 28/28 package checks, eight GNU Multiple Precision (GMP/GMPXX) targets, `runtimeExecution=false`. Closed-form exact unit-square embedding and independent verifier compile; four frozen guard tests compile but did not execute. Frozen 1023-row manifest, 1019-row prefix unchanged and four new GUARD rows; membership 1104. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured; O53 and HH1/HH2 carried. No V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-197`.
 
+## 2026-11-29 — TB-REV-199 adversarial review: row-1033 fixture scope, CB-227 frozen
+
+[adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_199_Adversarial_Review_20261129.md). Upholds the row-1033 diagnosis: TB-EXEC-199 is 1040/1041, and the failure is a test-authority defect (genus_two has no face-supported breakpoint). Own error (MM1): the TR1 witness was not scoped to a fixture. CB-227 (diff `1dd7af1a…a71c`, +58/−19, test body only) is frozen for TB-EXEC-199R on the unchanged 1041 rows. Floater's premise is met by CB-226, pending acceptance (MM3). Composition is sphere-only (MM4). Runtime-free.
+
 ## 2026-11-28 — TB-REV-198 adversarial review: oracle repair split, dividing-edge premise, realigned sequence
 
 [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_198_Adversarial_Review_20261128.md). Upholds the 1030/1030 gate. Own error (LL1): the FD1/FD2 oracle claims were overstated. KK1–KK3 move to test-only CB-225. The triangulation successor is narrowed: the `DividingEdgeOnOneSide` premise (LL3) replaces JJ2; boundary square positions move to the composition DEFN (LL4). Runtime-free; documentation only.

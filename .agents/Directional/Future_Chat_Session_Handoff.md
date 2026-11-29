@@ -31,7 +31,7 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-29 UTC. TB-EXEC-199 execution valid RED 1040/1041; [report](Architecture_M6_CP3_TB199_Region_Fill_Triangulation_Execution_Report_20261129.md). CB-225 and CB-226 compile-only PASS; exact frozen TR1–TR3. KK2 reach failure adjudicated as test authority on genus_two; correction pending; last accepted TB-REV-198 1030/1030. No production caller. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. |
+| Currency | 2026-11-29 UTC. [TB-REV-199 adv.](Architecture_M6_CP3_TB_REV_199_Adversarial_Review_20261129.md) MM1–MM4: TB-EXEC-199 at 1040/1041; row 1033 is a test-authority defect (genus_two has no face-supported breakpoints). CB-227 (row 1033 repair, test body only) frozen; TB-EXEC-199R on the unchanged 1041 rows. Floater premise met by CB-226 (pending acceptance); composition is sphere-only. Last accepted gate TB-REV-198 1030/1030. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-226 candidate `15288028887`, source `2e84ecedd6e23612be1da9af726fbae459522881`, compile run `46208547955`, ZIP `cf4b9362240460dd46b66c427ba6f384a0ecabe6f04bc2efa439c4b33e97cfb9`, 28/28 package checks; [record](Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Code_Build_Record_20261129.md). Previous CB-225 candidate `15287808054`, source `f2cc7b790a2a756a98e5d96161c9d92be5ea47c3`, compile run `46206645434`, ZIP `6bdab31e5a66128807229de3dfde946099f0db719b6cd9a12f8a33cc9f05c48d`, 28/28 package checks; [record](Architecture_M6_CP3_CB225_P13_Fill_Domain_Partition_Oracles_Code_Build_Record_20261129.md). Previous CB-224 candidate `15280787125`, source `69cadbe1779d94fd44d1f8a93c019ce9033416ec`, compile run `46188426309`, ZIP `04ac9be71c48ba3744385f8af37133e1162bcb9261907d8879f03726e73710bc`, 28/28 package checks; [record](Architecture_M6_CP3_CB224_P13_Region_Fill_Fragments_Code_Build_Record_20261128.md). |
 | Current TB evidence | [TB199 report](Architecture_M6_CP3_TB199_Region_Fill_Triangulation_Execution_Report_20261129.md): 1040/1041 PASS (valid RED), inherited 1030/1030 equal (584 exact, 442 N1, 4 N3); membership1122. Row1033 checked=0 and interiorNotMidpoint=0, no coordinate mismatch or named locus. TB199-KK2 non-stable test-authority defect; correction pending. Run `46211813133`, result `15290977872`, ZIP `a496b4c3db0b6980ac8a11c398ed535ccbc1a2af453d15337808eb4fd663095d`, 2090/2090 checks. Five triangulation guards PASS; row1040 receipt retained. Last accepted gate TB-REV-198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. |
 | Regression / debt | TB199-KK2 open, non-stable: row1033 incorrectly requires a face witness on the genus_two edge-only fixture. No measured coordinate mismatch. Owner `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS`; independent carrier census and unchanged sphere witness required. O51 trace ownership accepted for pinned witness; D7 exact numeric derivation carried, not a corners precondition. O52 quality item, O50 open, row971 defect discharged for pinned contract. DD5 combinatorial and isolated unit-square embedding slices accepted; fill domain, source-region composition, ED4 certified-disc premise and production region wiring remain open. O53 (non-stable): four-sided domain gap; 256 tuples fillable beyond UC4, 244 impossible, 2200 undecided; HH1/HH2 carried to step 6. HH1 per-input construction-domain oracle and HH2 checked arithmetic/resource limit carried before production; HH2 before any unbounded caller. B1 fallback cell164 held (DESIGN §5.2); B2 off-gate cause unproved. Stable 67/17/50, debt1/deferred81; J6 not exercised. |
@@ -41,30 +41,29 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-198 (+adv. LL1–LL5) → A4 fill triangulation DEFN (TR1–TR3; CB-225, CB-226 and TB-EXEC-199 frozen) → CB-225 and CB-226 compile-only PASS → TB-EXEC-199 valid RED → [TB-REV-199](Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md) adjudicated. Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [TB-REV-199](Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md); [TB199 report](Architecture_M6_CP3_TB199_Region_Fill_Triangulation_Execution_Report_20261129.md); [CB-226 record](Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Code_Build_Record_20261129.md); [CB-225 record](Architecture_M6_CP3_CB225_P13_Fill_Domain_Partition_Oracles_Code_Build_Record_20261129.md); [fill-triangulation DEFN](Architecture_M6_CP3_DEFN_P13_A4_Disc_Fill_Triangulation_20261128.md); [TB-REV-198 adversarial](Architecture_M6_CP3_TB_REV_198_Adversarial_Review_20261128.md).
+- **COMPLETE:** … → TB-REV-199 (independent; TB-EXEC-199 at 1040/1041) → TB-REV-199 adv. (MM1–MM4; CB-227 frozen as an exact test-only diff) → TB-EXEC-199R and TB-REV-199R not yet run. Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [TB-REV-199 adversarial](Architecture_M6_CP3_TB_REV_199_Adversarial_Review_20261129.md); [CB-227 manifest](gates/Architecture_M6_CP3_CB227_TB199R_Breakpoint_Fraction_Witness_Exact_Manifest.md).
 
 ```text
 NEXT_TURN: M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS
-Owner: Code + Build only, test-only row1033; no runtime. TB199 remains RED. Last accepted TB-REV-198 1030/1030.
-Authority: Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md, Recommendation; TR1 correction; immutable TB199 source 2e84ecedd6e23612be1da9af726fbae459522881.
-  Preserve exact sphere fraction and interior non-midpoint witness; independently verify topology-to-schedule carrier/ordinal coverage per fixture. Genus edge-only premise must be independently verified, with nonempty edge reach and exact fraction checks. Fail on missing/changed support or unexpected carrier, ordinal or coordinate mismatch. Print fixture, span, carrier, piece, ordinal and fraction. Keep all other tests, fixture, gate/selector/harness, product and build system unchanged. Compile same eight GMP/GMPXX targets only. Stop if premise cannot be proved; no adaptation.
-Then: separately authorized artifact-only full 1041 gate, compare inherited rows with TB198 and every other row with TB199 under N1–N3; independent review before composition.
-Do not: execute runtime in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+Owner: Code + Build only. Apply one exact diff (row 1033 test body only); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB227_TB199R_Breakpoint_Fraction_Witness_Exact_Manifest.md; TB-REV-199 independent review + adversarial review MM1-MM4.
+  Diff Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Exact.diff SHA-256 1dd7af1a2d55305775982e8a46c7b008dcd81bd0355e46e3755697bc1a10a71c (6,058 B, +58/-19; tests/SurfaceCellTracingDisplayTests.cpp 50388b54...90b2ec -> 383f2e3d...62df). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-199R (same 1041-row TSV c6b6e7df...df24, membership 1122; rows 1-1030 N1-N3 = TB198 15281799637; other rows N1-N3 = TB199 15290977872; row 1033 PASS, only changed log; row1040 receipt identical) -> TB-REV-199R -> DEFN region composition (sphere only; LL4 boundary positions; exact uniform solve with work budget JJ4/MM3; point location -> face-barycentric quad vertices) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: run tests in CB, change product code, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 COMPLETE | CB-225 `M6-CP3-CB-225-P13-FILL-DOMAIN-PARTITION-ORACLES` | Compile only; test-only KK1–KK3 oracles and negative witnesses (TR1). |
-| 2 COMPLETE | CB-226 `M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION` | Compile only; exact triangulation and side binding, receipt, typed refusals (TR2). |
-| 3 | TB-EXEC-199 COMPLETE → TB-REV-199 adjudicated → `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` NEXT after closeout | Valid RED 1040/1041; test-only correction and full gate review before later steps. |
-| 4 | DEFN region composition → CB → TB → REV | Boundary square positions (LL4); exact uniform solve under a budget (JJ4). |
-| 5 | DEFN 65B → CB → TB → REV | Reciprocal trace intervals (II5). |
-| 6 | DEFN four-sided domain completion → CB → TB → REV | O53, HH1, HH2. |
-| 7 | DEFN sphere region construction | First production caller (`RegionCellComplex`). |
-| 8 | Rail/cut corners (GG3) → Vase → 65D (O50) → O41 and the switch | — |
+| 1 NEXT | CB-227 `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` | Apply the exact diff (row 1033 test body only). Compile only. |
+| 2 | TB-EXEC-199R → TB-REV-199R | Artifact-only full gate, then independent acceptance of the 1041-row gate. |
+| 3 | DEFN region composition → CB → TB → REV | Sphere only (MM4). Boundary positions (LL4); exact uniform solve under a budget (JJ4, MM3); point location of quad vertices; exact orientation check. |
+| 4 | DEFN 65B → CB → TB → REV | Reciprocal trace intervals (II5). |
+| 5 | DEFN four-sided domain completion → CB → TB → REV | O53, HH1, HH2. |
+| 6 | DEFN sphere region construction | First production caller (`RegionCellComplex`). |
+| 7 | Rail/cut corners (GG3) → Vase → 65D (O50) → O41 and the switch | — |
 
 Not allowed in any step: changing A3 counts or breakpoints or corner ownership, deleting slivers, B1 or fallback repair, changing dispatch or the veto, promoting CP3/497/D0/H4/V5.
 
