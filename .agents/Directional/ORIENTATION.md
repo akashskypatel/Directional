@@ -1,18 +1,5 @@
 **Current currency — TB-REV-200 (2026-11-29 UTC):** [TB-REV-200](Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md). 1051/1051 independently accepted for the pinned sphere test gate only; 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). No production or V5/CP3/497/D0/H4 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
 
-[Adversarial continuation](Architecture_M6_CP3_TB_REV_191_Adversarial_Review_20261127.md):
-- The 34 incidences are 24 port traces plus 10 singularity arrivals that claim no port.
-- Slivers 2, 4, 5 and 10 are separatrix connections traced from both ends, an A2a defect (DD1–DD4).
-- A4 unequal-side construction is added (DD5).
-
-[A2a arrival DEFN](Architecture_M6_CP3_DEFN_P13_A2a_Singularity_Arrival_Port_Ownership_20261127.md):
-- Ownership is already D13 = A.
-- Before CB-215, A1 published one ray per separatrix class. All 10 sphere arrivals slide along a straddled radial edge while that port keeps its own trace (O51).
-- It froze CB-215 and CB-216, then TB-EXEC-192 (1010 rows).
-- It corrects the adversarial DD2.
-
-Historical next turn (complete): `M6-CP3-DEFN-P13-A2A-PARTIAL-COTRACE-REMOVAL` after TB-REV-192 formal closeout; runtime-free, AP4 decided.
-
 # Directional — Project Orientation
 
 > This rewrite was expressly requested on 2026-10-16.
@@ -194,7 +181,7 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 TB-REV-167 S6 (carried to CB-190): terminal-vertex edge-side diagnostics require a direct two-orientation witness. Diagnostic-only; no new stable regression.
 
 ## 8. Recurring defect patterns
-- **TB-REV-200:** NN3a: duplicate strict-interior hosts with identical canonical source points are not refused; NN4a: boundary ordinal enumeration and lookup are not fully charged to the work limit. Both are non-stable static findings; resolve with HH1/HH2 before any production caller. [TB-REV-200](Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md).
+- **TB-REV-200:** NN3a/NN4a: certified-input success is not proof of general refusal or complete work accounting. See §7.
 - **TB-REV-199R adv. (NN1–NN5):** composition is certified in the plane (map φ, CB-228) and by exact vertex conformity (CB-229); no surface-cell orientation check; sphere only; explicit work budgets (NN4). Carried: O53, HH1, HH2, JJ4, II5, GG3, O50, O52.
 
 - **TB-REV-199R:** MM1–MM2 discharged for the pinned witness; MM3 triangulation premise accepted for the eight sphere regions. Actual boundary map and exact solve accepted for the pinned sphere by TB-REV-200. Composition sphere-only (MM4); O53, HH1, HH2, LL4 and JJ4 carried.

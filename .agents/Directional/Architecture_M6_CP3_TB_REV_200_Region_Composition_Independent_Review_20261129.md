@@ -57,9 +57,11 @@ Both receipt hashes rederived from LF-joined raw lines without final LF and matc
 | ROADMAP | Current gate and next priority updated, no checkpoint transition. |
 | Selector manifest | Acceptance entry; no frozen bytes changed. |
 | LESSONS | Existing evidence/scope and non-vacuity rules apply; no new lesson. |
-| Consolidation under CLEAN_UP_POLICY | Current comparator and composition authority retained; no unsafe deletion of still-cited reports. Historical retirements not re-audited without Git history. |
+| Consolidation under CLEAN_UP_POLICY | Current comparator and composition authority retained. Removed superseded TB191/192 orientation preamble; its durable facts are retained in the TB-REV-191 adversarial review and A2a arrival DEFN (plus §4/§7 and tracker). Historical retirements not re-audited without Git history. |
 | Successor frozen | 65B; scope and falsifiers above. |
 | Turn boundary held | Runtime-free, docs only. |
 | review_check.py boundary | No product or selector mutation; every frozen selector matches snapshot baseline. Four historic-baseline checks FAIL because source archive lacks commit 8b7299b43 and ancestry. All durable headings from verified current snapshot retained; full history audit not claimed. |
 | STATUS lifecycle maintained | Entry published, final beacon required after successful patch application and hygiene. |
 | Pushed to origin, branch in sync | Verify exact patch workflow push and connector branch head before final beacon. Local snapshot has no remote-tracking ref. |
+
+**Documentation audit:** Initial patch exceeded the orientation size error threshold (48913 bytes; prior 47694). The follow-up removes the redundant historical preamble, with facts retained in the two owning records, and shortens repeated NN3a/NN4a prose. Protected landing-file edits are authorized by the owner for this turn; no policy, definition or selector change. Historical ancestry checks remain unavailable in the snapshot. Initial navigation/policy reads preceded the entry beacon and the timer began after initial retrieval; full start checklist and tool-call total are not independently attested. First closeout patch run 46239745986, result 15301911190, verified applied commit 293d1a682bcd3fa112255f7de8b1747f90d3b05a.
