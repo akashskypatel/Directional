@@ -76,8 +76,8 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the A4 production readiness hardening DEFN):**
-  1. `M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION` (NEXT, Code + Build only): apply the exact diff (`2bba6da2…7106`), compile the eight GMP/GMPXX targets.
-  2. CB-235 → CB-236.
+  1. `M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION` (COMPLETE, compile-only): exact diff `2bba6da2…7106`, eight GMP/GMPXX targets, source `c66c5e0e07a4ef8855a15c18843e18cede6fa3af`, candidate `15332649954`. [Build record](.agents/Directional/Architecture_M6_CP3_CB234_P13_Exactly_Once_Consumption_Code_Build_Record_20261129.md). Runtime acceptance pending.
+  2. `M6-CP3-CB-235-P13-SOURCE-ROW-PERMUTATION-DETERMINISM` (NEXT, tests-only Code + Build) → CB-236.
   3. TB-EXEC-203 (1082 rows; rows 1016–1019 and 1042–1072 unchanged; row 1078 determinism falsifier) → TB-REV-203.
   4. Sphere quality census (OO4/RR3): diagnostic CB; owner's Certified-vs-D1 question.
   5. DEFN 65D per-disc dispatch: option-off CB → TB → REV → flip.
@@ -86,11 +86,11 @@
   8. Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION
-Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
-Authority: gates/Architecture_M6_CP3_CB234_CB236_TB203_Production_Readiness_Exact_Manifest.md; DEFN A4 production readiness hardening HR1-HR4; TB-REV-202 adv. RR1-RR4.
-  Diff Architecture_M6_CP3_CB234_P13_Exactly_Once_Consumption_Exact.diff SHA-256 2bba6da2076973053a1704da36a95eadd1d9ea8b81790895f39d2b7bd74d7106 (23,861 B, +342/-6; SeamReciprocityCertificate.h/.cpp, CertifiedQuadComplexAssembly.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: CB-235 (bd69f70a...56c5, tests only) -> CB-236 (7aef2a9e...3934) -> TB-EXEC-203 (1082-row manifest 4ee8019f...c455; rows 1-1072 N1-N3 = TB202R 15325175434; rows 1016-1019 and 1042-1072 + receipts 1045/1050/1056/1067/1072 unchanged; row 1078 = determinism falsifier) -> TB-REV-203 -> sphere quality census (OO4/RR3; owner Certified-vs-D1) -> 65D per-disc dispatch (option-off, then flip) -> four-sided domain completion (O53/HH1) -> GG3 rail/cut corners + chained seams + chained-span consumption -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-235-P13-SOURCE-ROW-PERMUTATION-DETERMINISM
+Owner: Code + Build only. Apply the exact tests-only diff. Compile the same eight GMP/GMPXX targets, runtimeExecution=false. No runtime or other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB234_CB236_TB203_Production_Readiness_Exact_Manifest.md; DEFN A4 production readiness hardening HR2-HR4; TB-REV-202 adv. RR1-RR4; Architecture_M6_CP3_CB234_P13_Exactly_Once_Consumption_Code_Build_Record_20261129.md.
+  Diff Architecture_M6_CP3_CB235_P13_Source_Row_Permutation_Determinism_Exact.diff SHA-256 bd69f70aa8d8548e0105e161b4c4804f23981cf2b2c63ef90bd51d0fef4656c5 (9,235 B, +173/-0; tests/SurfaceCellTracingDisplayTests.cpp only); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-236 (7aef2a9e...3934) -> TB-EXEC-203 (1082-row manifest 4ee8019f...c455; rows 1-1072 N1-N3 = TB202R 15325175434; rows 1016-1019 and 1042-1072 + receipts 1045/1050/1056/1067/1072 unchanged; row 1078 = determinism falsifier) -> TB-REV-203 -> sphere quality census (OO4/RR3; owner Certified-vs-D1) -> 65D per-disc dispatch (option-off, then flip) -> four-sided domain completion (O53/HH1) -> GG3 rail/cut corners + chained seams + chained-span consumption -> Vase -> O50 -> O41/switch.
 Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 - **Turn sequence (superseded 2026-11-29 by the A4 production readiness hardening DEFN; from TB-REV-202 adv.):**
