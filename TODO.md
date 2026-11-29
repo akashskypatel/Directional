@@ -75,7 +75,25 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-199R adv.):**
+- **Turn sequence (current, from the composition DEFN):**
+  1. `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` (NEXT, compile only): region square map φ with the NN1 certificate (RC1).
+  2. `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` (compile only): quad vertex support with NN2/NN3 checks (RC2).
+  3. TB-EXEC-200 (1051 rows; receipts 1045/1050 verbatim) → TB-REV-200.
+  4. DEFN 65B → CB → TB → REV (II5).
+  5. DEFN four-sided domain completion → CB → TB → REV (O53, HH1, HH2).
+  6. DEFN sphere region construction (first production caller, from CB-229 output).
+  7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-CB-228-P13-REGION-SQUARE-MAP
+Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md; DEFN A4 region composition RC1-RC4; TB-REV-199R adv. NN1-NN5.
+  Diff Architecture_M6_CP3_CB228_P13_Region_Square_Map_Exact.diff SHA-256 0c48f470664afcee34b497463fd6c3aaf1557792bae2b4e8f8089878ccc1ea24 (31,126 B, +672/-0; CMakeLists.txt, new RegionSquareMap.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-229 (diff a8b2a766...f6f4 on CB-228) -> TB-EXEC-200 (1051-row manifest 3e9630c9...0c39; rows 1-1041 N1-N3 = TB199R 15295435625; rows 1042-1051 new PASS; receipts 1045/1050 verbatim) -> TB-REV-200 -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+```
+
+- **Turn sequence (superseded by the composition DEFN; from TB-REV-199R adv.):**
   1. `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` (NEXT, narrowed by NN1–NN5): freeze CB-228 (region map φ) and CB-229 (quad vertex support) as exact diffs, plus the TB-EXEC-200 manifest. Sphere only.
   2. CB-228 → CB-229 → TB-EXEC-200 → TB-REV-200.
   3. DEFN 65B → CB → TB → REV (II5).
@@ -84,7 +102,7 @@
   6. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-REGION-COMPOSITION (narrowed by TB-REV-199R adv. NN1-NN5)
+NEXT_TURN (superseded 2026-11-29 by the composition DEFN): M6-CP3-DEFN-P13-A4-REGION-COMPOSITION (narrowed by TB-REV-199R adv. NN1-NN5)
 Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere only (genus_two refused upstream, NoCornerSides).
 Authority: TB-REV-199R independent review + TB-REV-199R adversarial review NN1-NN5; DEFN A4 disc embedding ED1-ED4 (CB-222); fill-domain FD1-FD4; fill triangulation TR1-TR3; TB-REV-197/198/199 adv. JJ4, LL3/LL4, MM3/MM4; DESIGN §3, §4.9, §5.1, §5.2.
 Freeze two compile-only CBs + one shared TB:

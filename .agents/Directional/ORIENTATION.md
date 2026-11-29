@@ -1,4 +1,4 @@
-**Current currency — TB-REV-199R adv. (2026-11-29 UTC):** [adversarial review](Architecture_M6_CP3_TB_REV_199R_Adversarial_Review_20261129.md) NN1–NN5: injectivity certified in the plane (φ), not on surface cells; exact boundary conformity; split into CB-228 (map) and CB-229 (vertex support), sphere only. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
+**Current currency — region composition DEFN (2026-11-29 UTC):** [DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md) freezes CB-228 (region square map φ) and CB-229 (quad vertex support), sphere only, with TB-EXEC-200 (1051 rows); no production caller. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
 
 [Adversarial continuation](Architecture_M6_CP3_TB_REV_191_Adversarial_Review_20261127.md):
 - The 34 incidences are 24 port traces plus 10 singularity arrivals that claim no port.
@@ -170,11 +170,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` (narrowed by NN1–NN5: CB-228 map, CB-229 vertex support; sphere only).
+**Current priority:** `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` (RC1–RC4, compile only), then CB-229, TB-EXEC-200 and TB-REV-200. Sphere only.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; region composition and reciprocal 65B precede sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor:** `M6-CP3-CB-228-P13-REGION-MAP` → CB-229 → TB-EXEC-200 (NN1–NN5).
+- **Successor:** `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` → CB-229 → TB-EXEC-200 (RC1–RC4).
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
