@@ -38,6 +38,15 @@ enum class SeamReciprocityFailureReason : std::uint8_t {
   CountMismatch = 4,
   /** The two regions give different source points for one ordinal. */
   SeamPointMismatch = 5,
+  /** An arc the plan's walks use twice is named by no schedule, or no
+   *  certified seam consumes it. */
+  MissingExpectedSeam = 6,
+  /** A schedule or a certified seam takes an arc for a region or walk
+   *  orientation that the plan's walks do not use it with. */
+  WrongOwner = 7,
+  /** A logical side's spans add up to fewer breakpoints than the side's
+   *  scheduled count. */
+  UnderConsumedSide = 8,
 };
 
 [[nodiscard]] const char *seam_reciprocity_failure_reason_name(
@@ -88,6 +97,14 @@ using SeamReciprocityResult =
  * it. `supports` holds one support per region; schedules and corner sides are
  * in plan region order. Read-only; one certified seam per shared span, in span
  * order.
+ *
+ * Consumption is checked against an inventory read from the plan's walks
+ * alone: every arc two walk occurrences use is an expected seam whose owners
+ * are those (region, orientation) occurrences. Every schedule side must name
+ * an arc occurrence of its region's walk; every expected arc must be named by
+ * some schedule and consumed by exactly one certified seam whose two
+ * occurrences are its owners; and every logical side's spans must consume the
+ * side's scheduled count exactly.
  */
 [[nodiscard]] SeamReciprocityResult certify_seam_reciprocity(
     const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,

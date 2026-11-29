@@ -4129,3 +4129,194 @@ TEST(AssembledQuadMeshGeometry, GeometryReceiptIsPublished) {
             << maxArea << "] quadsOpposingSourceNormal=" << opposed
             << " doubleArithmeticDiffers=" << doubleArithmeticDiffers << '\n';
 }
+
+namespace {
+
+// Where the plan's walks use each arc: (region position, walk ordinal).
+std::map<directional::authority::NetworkArcId, std::vector<std::pair<std::size_t, std::size_t>>>
+plan_arc_uses(const directional::geometry::GlobalTopologyPlan &plan) {
+  std::map<directional::authority::NetworkArcId, std::vector<std::pair<std::size_t, std::size_t>>>
+      uses;
+  for (std::size_t r = 0U; r < plan.regions().size(); ++r) {
+    const auto &walk = plan.regions()[r].boundary;
+    for (std::size_t i = 0U; i < walk.size(); ++i) uses[walk[i].arc].push_back({r, i});
+  }
+  return uses;
+}
+
+std::optional<SeamReciprocityFailureReason> seam_reason_of(const SeamReciprocityResult &result) {
+  const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
+  return failure != nullptr ? std::optional{failure->reason} : std::nullopt;
+}
+
+} // namespace
+
+// The expected seams come from the plan's walks: a shared arc that both
+// schedules omit is still expected and refused, though no schedule names it.
+TEST(SeamReciprocity, RefusesASharedArcBothSchedulesOmit) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(inputs && supports);
+  ASSERT_TRUE(std::holds_alternative<std::vector<CertifiedSeam>>(
+      certify_sphere_seams(inputs->schedules, inputs->sides, *supports)));
+  const auto &plan =
+      *prescribed_sphere_run().result.surfaceCellContext.productSnapshots.globalTopologyPlan;
+  const auto uses = plan_arc_uses(plan);
+  const auto shared = std::find_if(uses.begin(), uses.end(), [](const auto &entry) {
+    return entry.second.size() == 2U && entry.second[0].first != entry.second[1].first;
+  });
+  ASSERT_NE(uses.end(), shared);
+  auto schedules = inputs->schedules;
+  std::size_t erased = 0U;
+  for (const auto &[r, ordinal] : shared->second) {
+    (void)ordinal;
+    auto &sides = schedules[r].sides;
+    const auto before = sides.size();
+    sides.erase(std::remove_if(sides.begin(), sides.end(),
+                               [&](const auto &walkSide) {
+                                 return walkSide.arc.arc == shared->first;
+                               }),
+                sides.end());
+    erased += before - sides.size();
+  }
+  ASSERT_EQ(2U, erased);
+  for (const auto &schedule : schedules) {
+    for (const auto &walkSide : schedule.sides) ASSERT_FALSE(walkSide.arc.arc == shared->first);
+  }
+  const auto result = certify_sphere_seams(schedules, inputs->sides, *supports);
+  EXPECT_EQ(std::optional{SeamReciprocityFailureReason::MissingExpectedSeam},
+            seam_reason_of(result))
+      << seam_failure_text(result);
+}
+
+// One owner's schedule side is moved onto another seam's arc and span: that
+// seam then names a region the plan's walks do not use it with.
+TEST(SeamReciprocity, RefusesASeamNamedForAWrongOwner) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(inputs && supports);
+  const auto &plan =
+      *prescribed_sphere_run().result.surfaceCellContext.productSnapshots.globalTopologyPlan;
+  const auto uses = plan_arc_uses(plan);
+  // Arc s of regions A and B, and arc t whose owners do not include B.
+  std::optional<std::tuple<std::size_t, std::size_t, directional::authority::NetworkArcId>> moved;
+  for (const auto &[s, sUses] : uses) {
+    if (sUses.size() != 2U) continue;
+    for (const auto &[t, tUses] : uses) {
+      if (tUses.size() != 2U || t == s) continue;
+      const std::size_t b = sUses[1].first;
+      if (tUses[0].first != b && tUses[1].first != b) {
+        moved = std::tuple{b, sUses[1].second, t};
+        break;
+      }
+    }
+    if (moved) break;
+  }
+  ASSERT_TRUE(moved.has_value());
+  const auto &[b, ordinal, t] = *moved;
+  const auto &tUses = uses.at(t);
+  const auto &tSide = inputs->schedules[tUses[0].first].sides[tUses[0].second];
+  ASSERT_TRUE(tSide.arc.arc == t);
+  auto schedules = inputs->schedules;
+  auto &walkSide = schedules[b].sides[ordinal];
+  walkSide.arc = tSide.arc;
+  walkSide.span = tSide.span;
+  const auto result = certify_sphere_seams(schedules, inputs->sides, *supports);
+  const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(SeamReciprocityFailureReason::WrongOwner, failure->reason)
+      << seam_failure_text(result);
+  EXPECT_TRUE(failure->region == std::optional{plan.regions()[b].id});
+}
+
+// A logical side that stops one span short: every span it enumerates fits,
+// and the schedules are unchanged.
+TEST(SeamReciprocity, RefusesAnUnderConsumedSide) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(inputs && supports);
+  std::optional<std::pair<std::size_t, std::size_t>> shortened;
+  for (std::size_t r = 0U; r < inputs->sides.size() && !shortened; ++r) {
+    for (std::size_t k = 0U; k < inputs->sides[r].sides.size(); ++k) {
+      if (inputs->sides[r].sides[k].scheduleSideCount >= 2U) {
+        shortened = std::pair{r, k};
+        break;
+      }
+    }
+  }
+  ASSERT_TRUE(shortened.has_value());
+  const auto [r, k] = *shortened;
+  auto sides = inputs->sides;
+  --sides[r].sides[k].scheduleSideCount;
+  EXPECT_TRUE(sides[r].sides[k].count == inputs->sides[r].sides[k].count);
+  const auto result = certify_sphere_seams(inputs->schedules, sides, *supports);
+  const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(SeamReciprocityFailureReason::UnderConsumedSide, failure->reason)
+      << seam_failure_text(result);
+  EXPECT_TRUE(failure->region == std::optional{inputs->sides[r].region});
+}
+
+// The audit accepts the assembled complex and refuses a duplicate that an
+// omission cancels, which equal origin totals cannot see.
+TEST(CertifiedQuadComplexAssembly, OriginAuditRefusesADuplicateThatCancelsAnOmission) {
+  const auto inputs = sphere_assembly_inputs();
+  const auto &assembly = sphere_assembly();
+  ASSERT_TRUE(inputs && assembly);
+  const auto *complex = std::get_if<AssembledQuadComplex>(&*assembly);
+  ASSERT_NE(nullptr, complex);
+  EXPECT_FALSE(
+      directional::geometry::audit_assembled_vertex_origins(inputs->supports, *complex));
+  const auto total = [](const AssembledQuadComplex &value) {
+    std::size_t origins = 0U;
+    for (const auto &vertex : value.vertices) origins += vertex.origins.size();
+    return origins;
+  };
+  {
+    // Across classes: vertex 1's first origin replaced by vertex 0's.
+    ASSERT_GE(complex->vertices.size(), 2U);
+    auto tampered = *complex;
+    const auto omitted = tampered.vertices[1].origins.front();
+    tampered.vertices[1].origins.front() = tampered.vertices[0].origins.front();
+    EXPECT_EQ(total(*complex), total(tampered));
+    EXPECT_FALSE(omitted == tampered.vertices[0].origins.front());
+    const auto failure =
+        directional::geometry::audit_assembled_vertex_origins(inputs->supports, tampered);
+    ASSERT_TRUE(failure.has_value());
+    EXPECT_EQ(QuadComplexAssemblyFailureReason::OriginNotExactlyOnce, failure->reason);
+  }
+  {
+    // Within one class: a seam vertex naming its first origin twice.
+    const auto seamVertex =
+        std::find_if(complex->vertices.begin(), complex->vertices.end(),
+                     [](const auto &vertex) { return vertex.origins.size() >= 2U; });
+    ASSERT_NE(complex->vertices.end(), seamVertex);
+    auto tampered = *complex;
+    auto &origins =
+        tampered.vertices[static_cast<std::size_t>(seamVertex - complex->vertices.begin())]
+            .origins;
+    origins[1] = origins[0];
+    EXPECT_EQ(total(*complex), total(tampered));
+    const auto failure =
+        directional::geometry::audit_assembled_vertex_origins(inputs->supports, tampered);
+    ASSERT_TRUE(failure.has_value());
+    EXPECT_EQ(QuadComplexAssemblyFailureReason::OriginNotExactlyOnce, failure->reason);
+  }
+}
+
+// One region's quads reversed, each consistently: the complex stays closed,
+// but every edge that region shares runs the same way in both quads.
+TEST(CertifiedQuadComplexAssembly, RefusesARegionWithReversedOrientation) {
+  const auto inputs = sphere_assembly_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(std::holds_alternative<AssembledQuadComplex>(
+      assemble_sphere(*inputs, inputs->supports, inputs->seams)));
+  auto supports = inputs->supports;
+  for (auto &quad : supports.front().disc.quads) std::reverse(quad.begin(), quad.end());
+  EXPECT_FALSE(supports.front().disc.quads == inputs->supports.front().disc.quads);
+  const auto result = assemble_sphere(*inputs, supports, inputs->seams);
+  const auto *failure = std::get_if<QuadComplexAssemblyFailure>(&result);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(QuadComplexAssemblyFailureReason::InconsistentOrientation, failure->reason)
+      << assembly_failure_text(result);
+}

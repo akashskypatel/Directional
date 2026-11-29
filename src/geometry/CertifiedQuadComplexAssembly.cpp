@@ -1,6 +1,7 @@
 #include <directional/geometry/CertifiedQuadComplexAssembly.h>
 
 #include <algorithm>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <set>
@@ -93,8 +94,38 @@ const char *quad_complex_assembly_failure_reason_name(
     return "disconnected";
   case Reason::WorkLimitExceeded:
     return "work-limit-exceeded";
+  case Reason::OriginNotExactlyOnce:
+    return "origin-not-exactly-once";
   }
   return "unknown";
+}
+
+std::optional<QuadComplexAssemblyFailure> audit_assembled_vertex_origins(
+    const std::vector<RegionQuadSupport> &supports, const AssembledQuadComplex &complex) {
+  std::map<authority::NetworkRegionId, std::vector<bool>> seen;
+  for (const RegionQuadSupport &support : supports) {
+    if (!seen.emplace(support.region, std::vector<bool>(support.disc.vertexCount, false)).second) {
+      return refused(Reason::OriginNotExactlyOnce, support.region);
+    }
+  }
+  for (const AssembledVertex &vertex : complex.vertices) {
+    for (const AssembledVertexOrigin &origin : vertex.origins) {
+      const auto found = seen.find(origin.region);
+      if (found == seen.end() || origin.localVertex >= found->second.size() ||
+          found->second[origin.localVertex]) {
+        return refused(Reason::OriginNotExactlyOnce, origin.region, origin.localVertex);
+      }
+      found->second[origin.localVertex] = true;
+    }
+  }
+  for (const auto &[region, marks] : seen) {
+    const auto missing = std::find(marks.begin(), marks.end(), false);
+    if (missing != marks.end()) {
+      return refused(Reason::OriginNotExactlyOnce, region,
+                     static_cast<std::size_t>(std::distance(marks.begin(), missing)));
+    }
+  }
+  return std::nullopt;
 }
 
 QuadComplexAssemblyResult assemble_certified_quad_complex(
@@ -274,6 +305,7 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
       return refused(Reason::Disconnected);
     }
   }
+  if (const auto failure = audit_assembled_vertex_origins(supports, complex)) return *failure;
   return complex;
 }
 

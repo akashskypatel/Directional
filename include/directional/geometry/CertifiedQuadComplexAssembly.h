@@ -41,6 +41,9 @@ enum class QuadComplexAssemblyFailureReason : std::uint8_t {
   Disconnected = 4,
   /** The assembly steps exceeded the work limit. */
   WorkLimitExceeded = 5,
+  /** A region-local vertex is in no global vertex or in more than one, or a
+   *  global vertex names it twice or names a vertex no support has. */
+  OriginNotExactlyOnce = 6,
 };
 
 [[nodiscard]] const char *quad_complex_assembly_failure_reason_name(
@@ -81,6 +84,16 @@ struct AssembledQuadComplex {
 using QuadComplexAssemblyResult =
     std::variant<AssembledQuadComplex, QuadComplexAssemblyFailure>;
 
+/**
+ * Checks the complex's origin inventory against the supports: every local
+ * vertex of every support is an origin of exactly one global vertex, exactly
+ * once, and no origin names a region or local vertex the supports lack.
+ * Nothing when the inventory is exact; otherwise an OriginNotExactlyOnce
+ * failure naming the first offending origin.
+ */
+[[nodiscard]] std::optional<QuadComplexAssemblyFailure> audit_assembled_vertex_origins(
+    const std::vector<RegionQuadSupport> &supports, const AssembledQuadComplex &complex);
+
 /** Default bound on assembly steps. */
 inline constexpr std::size_t kQuadComplexAssemblyWorkLimit = std::size_t{1} << 30U;
 
@@ -94,7 +107,8 @@ inline constexpr std::size_t kQuadComplexAssemblyWorkLimit = std::size_t{1} << 3
  * locate_region_quad_vertices. Equal points are never merged on their own,
  * and interior vertices are never merged. Every identified class must have
  * one source point. The result must be closed and manifold (every edge in
- * exactly two quads, run in opposite directions) and connected. `supports`
+ * exactly two quads, run in opposite directions), connected, and have an exact
+ * origin inventory (audit_assembled_vertex_origins). `supports`
  * holds one support per region in plan order; each step counts against
  * `workLimit`.
  */
