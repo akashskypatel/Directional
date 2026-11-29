@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING
-Status: COMPLETE
-Successor: M6-CP3-TB-EXEC-201
-Started at: 2026-11-29T11:14:11Z
+Turn: M6-CP3-TB-EXEC-201
+Status: IN_PROGRESS
+Successor: M6-CP3-TB-REV-201
+Started at: 2026-11-29T11:39:36Z
 Resumed at: 
-Ended at: 2026-11-29T11:28:37Z
+Ended at: 
 ---END_TURN_STATUS---
