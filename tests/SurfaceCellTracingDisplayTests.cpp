@@ -1,6 +1,7 @@
 #include <directional/core/TriMesh.h>
 #include <directional/geometry/RegionFillFragments.h>
 #include <directional/geometry/RegionFillTriangulation.h>
+#include <directional/geometry/RegionSquareMap.h>
 #include <directional/io/ReadOBJ.h>
 #include <directional/pipeline/RemeshPipeline.h>
 #include <directional/visualization/SurfaceCellTracingDisplay.h>
@@ -2587,4 +2588,288 @@ TEST(RegionFillTriangulation, RefusesPastTheWorkLimit) {
     ASSERT_NE(nullptr, failure);
     EXPECT_EQ(RegionFillTriangulationFailureReason::WorkLimitExceeded, failure->reason);
   }
+}
+
+namespace {
+
+using directional::geometry::FourSidedDiscPoint;
+using directional::geometry::RegionSquareMap;
+using directional::geometry::RegionSquareMapFailure;
+using directional::geometry::RegionSquareMapFailureReason;
+using directional::geometry::RegionSquareMapResult;
+
+// The sphere's triangulated regions with their schedules and corner sides.
+struct SphereRegionInputs {
+  std::vector<directional::geometry::RegionBoundarySchedule> schedules;
+  std::vector<directional::geometry::RegionCornerSides> sides;
+  std::vector<RegionFillTriangulation> triangulations;
+};
+
+std::optional<SphereRegionInputs> sphere_region_inputs() {
+  const auto &triangulations = sphere_triangulations();
+  const auto inputs = fill_inputs_of(prescribed_sphere_run());
+  if (!triangulations || !inputs) return std::nullopt;
+  const auto *sides =
+      std::get_if<std::vector<directional::geometry::RegionCornerSides>>(&inputs->cornerSides);
+  if (sides == nullptr) return std::nullopt;
+  SphereRegionInputs region{inputs->schedules, *sides, {}};
+  for (const auto &result : *triangulations) {
+    const auto *triangulation = std::get_if<RegionFillTriangulation>(&result);
+    if (triangulation == nullptr) return std::nullopt;
+    region.triangulations.push_back(*triangulation);
+  }
+  return region;
+}
+
+std::vector<RegionSquareMapResult> map_sphere_regions(
+    const SphereRegionInputs &inputs,
+    const std::size_t workLimit = directional::geometry::kRegionSquareMapWorkLimit) {
+  std::vector<RegionSquareMapResult> maps;
+  for (std::size_t r = 0U; r < inputs.triangulations.size(); ++r) {
+    maps.push_back(directional::geometry::map_region_to_unit_square(
+        inputs.schedules[r], inputs.sides[r], inputs.triangulations[r], workLimit));
+  }
+  return maps;
+}
+
+const std::optional<std::vector<RegionSquareMapResult>> &sphere_square_maps() {
+  static const auto maps = []() -> std::optional<std::vector<RegionSquareMapResult>> {
+    const auto inputs = sphere_region_inputs();
+    if (!inputs) return std::nullopt;
+    return map_sphere_regions(*inputs);
+  }();
+  return maps;
+}
+
+std::string square_map_failure_text(const RegionSquareMapResult &result) {
+  const auto *failure = std::get_if<RegionSquareMapFailure>(&result);
+  if (failure == nullptr) return "built";
+  return std::string(directional::geometry::region_square_map_failure_reason_name(
+             failure->reason)) +
+         " triangle=" + (failure->triangle ? std::to_string(*failure->triangle) : "-");
+}
+
+FourSidedDiscPoint unit_corner(const std::size_t k) {
+  return {ENumber(EInt(k == 1U || k == 2U ? 1 : 0)), ENumber(EInt(k >= 2U ? 1 : 0))};
+}
+
+FourSidedDiscPoint along_unit_side(const std::size_t k, const ENumber &t) {
+  const auto from = unit_corner(k);
+  const auto to = unit_corner((k + 1U) % 4U);
+  return {from.x + t * (to.x - from.x), from.y + t * (to.y - from.y)};
+}
+
+ENumber image_orientation(const FourSidedDiscPoint &a, const FourSidedDiscPoint &b,
+                          const FourSidedDiscPoint &c) {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+// Side k index j of every breakpoint, counted over the side's spans in walk
+// order, computed here from the schedule and the corner sides.
+std::map<std::pair<directional::geometry::ConformitySpanId, EInt>, std::pair<std::size_t, EInt>>
+side_breakpoint_index(const directional::geometry::RegionBoundarySchedule &schedule,
+                      const directional::geometry::RegionCornerSides &sides) {
+  std::map<std::pair<directional::geometry::ConformitySpanId, EInt>,
+           std::pair<std::size_t, EInt>>
+      index;
+  for (std::size_t k = 0U; k < sides.sides.size(); ++k) {
+    EInt offset(0);
+    std::set<std::size_t> seen;
+    for (std::size_t t = 0U; t < sides.sides[k].scheduleSideCount; ++t) {
+      const auto &walkSide =
+          schedule.sides[(sides.sides[k].firstScheduleSide + t) % schedule.sides.size()];
+      if (!seen.insert(walkSide.incidence.canonicalBoundaryOccurrenceOrdinal).second) continue;
+      for (EInt ordinal(0); ordinal <= walkSide.spanCount; ordinal += EInt(1)) {
+        index.emplace(std::pair{walkSide.span, ordinal},
+                      std::pair{k, offset + (walkSide.alongSpan ? ordinal
+                                                                : walkSide.spanCount - ordinal)});
+      }
+      offset += walkSide.spanCount;
+    }
+  }
+  return index;
+}
+
+// The map's certificate, re-checked here: strictly counter-clockwise images,
+// exact corners, breakpoints at j / n_k, strictly ordered sides.
+void expect_square_map_certified(const directional::geometry::RegionBoundarySchedule &schedule,
+                                 const directional::geometry::RegionCornerSides &sides,
+                                 const RegionFillTriangulation &triangulation,
+                                 const RegionSquareMap &map) {
+  const ENumber zero(EInt(0));
+  ASSERT_EQ(triangulation.vertices.size(), map.positions.size());
+  for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
+    const auto &v = triangulation.triangles[t].vertices;
+    EXPECT_TRUE(image_orientation(map.positions[v[0]], map.positions[v[1]],
+                                  map.positions[v[2]]) > zero)
+        << "triangle " << t;
+  }
+  const auto index = side_breakpoint_index(schedule, sides);
+  std::optional<ENumber> previous;
+  std::size_t previousSide = 0U;
+  for (std::size_t b = 0U; b < triangulation.boundary.size(); ++b) {
+    const auto &vertex = triangulation.boundary[b];
+    const auto &p = map.positions[vertex.vertex];
+    ASSERT_LT(vertex.side, 4U);
+    if (vertex.corner) EXPECT_TRUE(p == unit_corner(vertex.side)) << "corner " << b;
+    for (const auto &id : vertex.breakpoints) {
+      const auto found = index.find({id.span, id.exactOrdinal});
+      ASSERT_NE(index.end(), found) << "boundary vertex " << b;
+      if (found->second.first != vertex.side) continue;
+      EXPECT_TRUE(p == along_unit_side(vertex.side, ENumber(found->second.second) /
+                                                        ENumber(sides.sides[vertex.side].count)))
+          << "breakpoint at boundary vertex " << b;
+    }
+    const auto from = unit_corner(vertex.side);
+    const auto to = unit_corner((vertex.side + 1U) % 4U);
+    const ENumber t = to.x != from.x ? (p.x - from.x) / (to.x - from.x)
+                                     : (p.y - from.y) / (to.y - from.y);
+    EXPECT_TRUE(p == along_unit_side(vertex.side, t)) << "off its side: " << b;
+    if (previous && previousSide == vertex.side) {
+      EXPECT_TRUE(*previous < t) << "side order broken at " << b;
+    }
+    previous = t;
+    previousSide = vertex.side;
+  }
+}
+
+} // namespace
+
+TEST(RegionSquareMap, EverySphereRegionMapsOntoTheUnitSquareWithACertifiedImage) {
+  const auto inputs = sphere_region_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  const auto &maps = sphere_square_maps();
+  ASSERT_TRUE(maps.has_value());
+  ASSERT_EQ(8U, maps->size());
+  for (std::size_t r = 0U; r < maps->size(); ++r) {
+    SCOPED_TRACE(::testing::Message() << "region=" << r);
+    const auto *map = std::get_if<RegionSquareMap>(&(*maps)[r]);
+    ASSERT_NE(nullptr, map) << square_map_failure_text((*maps)[r]);
+    expect_square_map_certified(inputs->schedules[r], inputs->sides[r],
+                                inputs->triangulations[r], *map);
+  }
+}
+
+// genus_two is refused before the map: no region has corner sides, so no
+// triangulation exists for the map to read.
+TEST(RegionSquareMap, NoGenusRegionReachesTheMap) {
+  const auto results = triangulate_fill(genus_two_run(), genus_fill_fragments());
+  ASSERT_TRUE(results.has_value());
+  ASSERT_FALSE(results->empty());
+  for (const auto &result : *results) {
+    const auto *failure = std::get_if<RegionFillTriangulationFailure>(&result);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(RegionFillTriangulationFailureReason::NoCornerSides, failure->reason);
+  }
+}
+
+TEST(RegionSquareMap, RepeatedMapsAreEqual) {
+  const auto inputs = sphere_region_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(sphere_square_maps().has_value());
+  EXPECT_TRUE(map_sphere_regions(*inputs) == *sphere_square_maps());
+}
+
+// Printed, not asserted.
+TEST(RegionSquareMap, SquareMapReceiptIsPublished) {
+  const auto inputs = sphere_region_inputs();
+  const auto &maps = sphere_square_maps();
+  if (!inputs || !maps) {
+    std::cout << "SphereRegionSquareMap unavailable\n";
+    return;
+  }
+  for (std::size_t r = 0U; r < maps->size(); ++r) {
+    const auto *map = std::get_if<RegionSquareMap>(&(*maps)[r]);
+    if (map == nullptr) {
+      std::cout << "SphereRegionSquareMap region=" << r
+                << " built=0 failure=" << square_map_failure_text((*maps)[r]) << '\n';
+      continue;
+    }
+    std::optional<ENumber> minimum;
+    for (const auto &triangle : inputs->triangulations[r].triangles) {
+      const auto &v = triangle.vertices;
+      const auto area = image_orientation(map->positions[v[0]], map->positions[v[1]],
+                                          map->positions[v[2]]);
+      if (!minimum || area < *minimum) minimum = area;
+    }
+    std::size_t denominatorBits = 0U;
+    for (const auto &p : map->positions) {
+      for (const ENumber *coordinate : {&p.x, &p.y}) {
+        denominatorBits = std::max(
+            denominatorBits, mpz_sizeinbase(coordinate->raw().get_den().get_mpz_t(), 2));
+      }
+    }
+    std::cout << "SphereRegionSquareMap region=" << r << " built=1"
+              << " freeVertices=" << map->freeVertices << " minTwiceArea="
+              << (minimum ? std::to_string(static_cast<double>(minimum->to_double())) : "-")
+              << " maxDenominatorBits=" << denominatorBits << '\n';
+  }
+}
+
+// Each tamper of a real region is refused for its own reason, while the
+// triangulation's own structure (its vertices and triangles, or its edges)
+// is unchanged, so nothing before the map can see it.
+TEST(RegionSquareMap, RefusesEachTamperForItsOwnReason) {
+  const auto inputs = sphere_region_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_FALSE(inputs->triangulations.empty());
+  const auto &schedule = inputs->schedules.front();
+  const auto &sides = inputs->sides.front();
+  const auto &original = inputs->triangulations.front();
+  const auto reason_of = [](const RegionSquareMapResult &result)
+      -> std::optional<RegionSquareMapFailureReason> {
+    const auto *failure = std::get_if<RegionSquareMapFailure>(&result);
+    return failure != nullptr ? std::optional{failure->reason} : std::nullopt;
+  };
+  ASSERT_TRUE(std::holds_alternative<RegionSquareMap>(
+      directional::geometry::map_region_to_unit_square(schedule, sides, original)));
+  {
+    // A breakpoint vertex takes the next breakpoint's tags: its side index
+    // repeats, and the boundary is no longer homeomorphic to the square's.
+    auto tampered = original;
+    std::optional<std::size_t> first, second;
+    for (std::size_t b = 0U; b < tampered.boundary.size(); ++b) {
+      const auto &vertex = tampered.boundary[b];
+      if (vertex.corner || vertex.breakpoints.empty()) continue;
+      if (!first) {
+        first = b;
+      } else if (tampered.boundary[*first].side == vertex.side) {
+        second = b;
+        break;
+      } else {
+        first = b;
+      }
+    }
+    ASSERT_TRUE(first && second);
+    tampered.boundary[*first].breakpoints = tampered.boundary[*second].breakpoints;
+    EXPECT_TRUE(tampered.vertices == original.vertices);
+    EXPECT_TRUE(tampered.triangles == original.triangles);
+    EXPECT_EQ(std::optional{RegionSquareMapFailureReason::BoundaryNotHomeomorphic},
+              reason_of(directional::geometry::map_region_to_unit_square(schedule, sides,
+                                                                         tampered)));
+  }
+  {
+    // One triangle listed clockwise: the system, read from undirected edges,
+    // is unchanged; only the image certificate sees it.
+    auto tampered = original;
+    std::swap(tampered.triangles.front().vertices[1], tampered.triangles.front().vertices[2]);
+    const auto edges_of = [](const RegionFillTriangulation &triangulation) {
+      std::set<std::pair<std::size_t, std::size_t>> edges;
+      for (const auto &triangle : triangulation.triangles) {
+        for (std::size_t k = 0U; k < 3U; ++k) {
+          edges.insert(std::minmax(triangle.vertices[k], triangle.vertices[(k + 1U) % 3U]));
+        }
+      }
+      return edges;
+    };
+    EXPECT_TRUE(edges_of(tampered) == edges_of(original));
+    const auto result = directional::geometry::map_region_to_unit_square(schedule, sides, tampered);
+    const auto *failure = std::get_if<RegionSquareMapFailure>(&result);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(RegionSquareMapFailureReason::ImageNotStrictlyPositive, failure->reason);
+    EXPECT_EQ(std::optional<std::size_t>{0U}, failure->triangle);
+  }
+  EXPECT_EQ(std::optional{RegionSquareMapFailureReason::WorkLimitExceeded},
+            reason_of(directional::geometry::map_region_to_unit_square(schedule, sides,
+                                                                       original, 1U)));
 }
