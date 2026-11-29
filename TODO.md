@@ -1,6 +1,6 @@
-**Current turn outcome (2026-11-29 UTC):** [TB200 execution report](https://github.com/akashskypatel/Directional/blob/348569cebb326ea7631b4dbd3b631799f5e44599/.agents/Directional/Architecture_M6_CP3_TB200_Region_Composition_Execution_Report_20261129.md): run `46235398631`, result `15300512488`, ZIP `4482cd5a254c804128d5cd4de591fc11569e4570027344dd732bccecc2ae481b`, 2110/2110 checks; 1051/1051 PASS, 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). All ten new guards PASS; eight-region receipts 1045/1050 recorded verbatim. Independent review pending. Last accepted gate TB-REV-199R 1041/1041; CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-REV-200` after formal closeout. Root STATUS governs formal closeout.
+**Current turn outcome (2026-11-29 UTC):** [TB-REV-200](.agents/Directional/Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md): 1051/1051 independently accepted for the pinned sphere test gate only; 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). No production or V5/CP3/497/D0/H4 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. NN3a: duplicate strict-interior hosts with identical canonical source points are not refused; NN4a: boundary ordinal enumeration and lookup are not fully charged to the work limit. Both are non-stable static findings; resolve with HH1/HH2 before any production caller. Next `M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS` after formal closeout. Root STATUS governs formal closeout.
 
-**Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-199R](.agents/Directional/Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md): pinned 1041/1041; 1122 members. Exact isolated fill-domain and triangulation witnesses accepted; region composition and production remain unproved. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
+**Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-200](.agents/Directional/Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md): 1051/1051 independently accepted for the pinned sphere test gate only; 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). No production or V5/CP3/497/D0/H4 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. NN3a: duplicate strict-interior hosts with identical canonical source points are not refused; NN4a: boundary ordinal enumeration and lookup are not fully charged to the work limit. Both are non-stable static findings; resolve with HH1/HH2 before any production caller.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
 - **TB-REV-194 adv. FF2:** the D7 re-derivation is not a precondition of the corners definition; it is an optional independent oracle item.
 - **TB-REV-194 adv. FF3:** O52 slivers 2/4 are ordinary four-corner discs with equal opposite sides; a quality item (DESIGN §4.11, Amendment 30), not a validity defect.
@@ -78,18 +78,18 @@
 - **Turn sequence (current, from the composition DEFN):**
   1. `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` (COMPLETE, compile only): region square map φ with the NN1 certificate (RC1).
   2. `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` (COMPLETE, compile only): quad vertex support with NN2/NN3 checks (RC2).
-  3. TB-EXEC-200 (execution PASS, 1051/1051; receipts 1045/1050 recorded) → TB-REV-200 (NEXT, independent review).
+  3. TB-EXEC-200 (execution PASS, 1051/1051; receipts 1045/1050 recorded) → TB-REV-200 (COMPLETE, pinned gate only).
   4. DEFN 65B → CB → TB → REV (II5).
   5. DEFN four-sided domain completion → CB → TB → REV (O53, HH1, HH2).
   6. DEFN sphere region construction (first production caller, from CB-229 output).
   7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-200
-Owner: Independent review only, runtime-free. Re-verify immutable TB200 result 15300512488 (ZIP 4482cd5a254c804128d5cd4de591fc11569e4570027344dd732bccecc2ae481b), run 46235398631, source and executor 6b87473dcffcfb769f8148621dcf9a1cca0e4d8d, candidate 15299291615, and comparator TB199R 15295435625. No rebuild or execution.
-Authority: Architecture_M6_CP3_TB200_Region_Composition_Execution_Report_20261129.md; gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md; composition DEFN RC1-RC4; TB-REV-199R adv. NN1-NN5.
-Gate: 1051/1051 PASS; 1041 inherited match (778 exact, 263 N1), membership 1132; receipts 1045/1050. Independently review exact boundary conformity, strict image orientation, shared-image point identity, repeat equality, reason-specific negative controls and work bounds. Receipt regions 1/7 print minTwiceArea=0.000000 at six decimal places; distinguish the exact positivity assertion from rounded diagnostic output. Stop on manifest falsifiers or unproved premises. No gate credit until review accepts.
-Then (only if accepted): DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS
+Owner: Definition Review only, runtime-free (65B/II5/D9). Define exact reciprocal trace-interval identities across regions, preserving the existing A3 counts and breakpoint source points. Freeze a bounded implementation and independent positive/tamper witnesses; do not implement or execute here.
+Authority: DESIGN §3, §4.9, §5.1, §5.2; TODO 65B D9; TB-REV-196 adv. II5; Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md.
+Falsifiers: missing reciprocal trace occurrence; a pair with unequal exact interval endpoints or count; incorrect reversal/ordering; acceptance of a mismatched/tampered identity; any changed A3 count or breakpoint or corner ownership. Stop on missing authority or unresolved owner decision. No production wiring or dispatch changes.
+Then: CB -> TB -> REV for 65B; domain completion (O53/HH1/HH2, NN3a/NN4a before production) -> sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
 Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
