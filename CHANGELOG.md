@@ -1,3 +1,7 @@
+## 2026-11-29 — TB-EXEC-200 region composition (artifact-only execution)
+
+[TB200 execution report](https://github.com/akashskypatel/Directional/blob/348569cebb326ea7631b4dbd3b631799f5e44599/.agents/Directional/Architecture_M6_CP3_TB200_Region_Composition_Execution_Report_20261129.md): run `46235398631`, result `15300512488`, ZIP `4482cd5a254c804128d5cd4de591fc11569e4570027344dd732bccecc2ae481b`, 2110/2110 checks; 1051/1051 PASS, 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). All ten new guards PASS; eight-region receipts 1045/1050 recorded verbatim. Independent review pending. Last accepted gate TB-REV-199R 1041/1041; CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-REV-200`. No rebuild or source/test/fixture/harness/workflow mutation.
+
 ## 2026-11-29 — CB-229 quad vertex support (compile only)
 
 [CB-229 record](.agents/Directional/Architecture_M6_CP3_CB229_P13_Quad_Vertex_Support_Code_Build_Record_20261129.md). Exact frozen diff, +627/−0 across four paths, source `6b87473dcffcfb769f8148621dcf9a1cca0e4d8d`, eight targets compiled with GMP/GMPXX; candidate `15299291615`, run `46233725609`, ZIP `a956dd43149559677fb6bbb93a3cdbad6345ce8ece9bc1680fcdfe78058c9d2e`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-199R 1041/1041; membership 1122; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-200` after formal closeout.

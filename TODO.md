@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-29 UTC):** [CB-229](.agents/Directional/Architecture_M6_CP3_CB229_P13_Quad_Vertex_Support_Code_Build_Record_20261129.md) Exact frozen diff, +627/−0 across four paths, source `6b87473dcffcfb769f8148621dcf9a1cca0e4d8d`, eight targets compiled with GMP/GMPXX; candidate `15299291615`, run `46233725609`, ZIP `a956dd43149559677fb6bbb93a3cdbad6345ce8ece9bc1680fcdfe78058c9d2e`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-199R 1041/1041; membership 1122; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-200` after formal closeout. Root STATUS governs formal closeout.
+**Current turn outcome (2026-11-29 UTC):** [TB200 execution report](https://github.com/akashskypatel/Directional/blob/348569cebb326ea7631b4dbd3b631799f5e44599/.agents/Directional/Architecture_M6_CP3_TB200_Region_Composition_Execution_Report_20261129.md): run `46235398631`, result `15300512488`, ZIP `4482cd5a254c804128d5cd4de591fc11569e4570027344dd732bccecc2ae481b`, 2110/2110 checks; 1051/1051 PASS, 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). All ten new guards PASS; eight-region receipts 1045/1050 recorded verbatim. Independent review pending. Last accepted gate TB-REV-199R 1041/1041; CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-REV-200` after formal closeout. Root STATUS governs formal closeout.
 
 **Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-199R](.agents/Directional/Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md): pinned 1041/1041; 1122 members. Exact isolated fill-domain and triangulation witnesses accepted; region composition and production remain unproved. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
@@ -78,18 +78,18 @@
 - **Turn sequence (current, from the composition DEFN):**
   1. `M6-CP3-CB-228-P13-REGION-SQUARE-MAP` (COMPLETE, compile only): region square map φ with the NN1 certificate (RC1).
   2. `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` (COMPLETE, compile only): quad vertex support with NN2/NN3 checks (RC2).
-  3. TB-EXEC-200 (NEXT, 1051 rows; receipts 1045/1050 verbatim) → TB-REV-200.
+  3. TB-EXEC-200 (execution PASS, 1051/1051; receipts 1045/1050 recorded) → TB-REV-200 (NEXT, independent review).
   4. DEFN 65B → CB → TB → REV (II5).
   5. DEFN four-sided domain completion → CB → TB → REV (O53, HH1, HH2).
   6. DEFN sphere region construction (first production caller, from CB-229 output).
   7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-200
-Owner: Test + Benchmark only. Execute immutable CB-229 artifact 15299291615, source 6b87473dcffcfb769f8148621dcf9a1cca0e4d8d, ZIP SHA-256 a956dd43149559677fb6bbb93a3cdbad6345ce8ece9bc1680fcdfe78058c9d2e; no rebuild or source/test/fixture/selector/harness/workflow changes.
-Authority: gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md; DEFN A4 region composition RC1-RC4; TB-REV-199R adv. NN1-NN5.
-Gate: 1051-row manifest 3e9630c9b3cf92bd7056aa138adfc3e3ca7783964a076d2fcb84bcae519f0c39; unchanged harness 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c; deferred81 fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce; membership 1132. Rows 1-1041 N1-N3 = TB199R 15295435625; rows 1042-1051 PASS; receipts 1045/1050 verbatim. Stop on manifest falsifiers.
-Then: TB-REV-200 -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-200
+Owner: Independent review only, runtime-free. Re-verify immutable TB200 result 15300512488 (ZIP 4482cd5a254c804128d5cd4de591fc11569e4570027344dd732bccecc2ae481b), run 46235398631, source and executor 6b87473dcffcfb769f8148621dcf9a1cca0e4d8d, candidate 15299291615, and comparator TB199R 15295435625. No rebuild or execution.
+Authority: Architecture_M6_CP3_TB200_Region_Composition_Execution_Report_20261129.md; gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md; composition DEFN RC1-RC4; TB-REV-199R adv. NN1-NN5.
+Gate: 1051/1051 PASS; 1041 inherited match (778 exact, 263 N1), membership 1132; receipts 1045/1050. Independently review exact boundary conformity, strict image orientation, shared-image point identity, repeat equality, reason-specific negative controls and work bounds. Receipt regions 1/7 print minTwiceArea=0.000000 at six decimal places; distinguish the exact positivity assertion from rounded diagnostic output. Stop on manifest falsifiers or unproved premises. No gate credit until review accepts.
+Then (only if accepted): DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
 Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
