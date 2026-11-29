@@ -1,18 +1,1 @@
-{
-  "schema_version": 1,
-  "request_id": "m6-cp3-cb232-compile",
-  "operation": "compile",
-  "mailbox_key": "m6-cp3-cb232-compile",
-  "source_sha": "4a6f582ff0834062b666bdd25330be7b153740fa",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb232"
-}
+{"schema_version":1,"request_id":"m6-cp3-cb232-closeout","operation":"drive_apply","mailbox_key":"m6-cp3-cb232-closeout","file_id":"1rEBHP4_bThb5hl21gKt6EV5g0j91pe4h","patch_sha256":"b350289efa22fb418316e3f332c8a8f319374c31a8d1254bce6893295b70d86f","base_sha":"e6e3b956c0368c3c264d315dc0bdf7e6e9a564e6","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record CB-232 exact assembly compile evidence and next turn","retention_days":14}
