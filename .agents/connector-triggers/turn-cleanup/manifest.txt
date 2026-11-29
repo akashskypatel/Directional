@@ -1,0 +1,2 @@
+# CB-234 temporary state only
+.agents/connector-triggers/source-snapshot/cb234-20261129-2147.txt
