@@ -156,6 +156,8 @@ This document records **reusable failure-derived engineering lessons**, not an e
 
 - **Before activating a step that removes or re-indexes elements, census tests that index vectors by element id (`traces[contact.moving]`).** Positional lookup silently reads the wrong element once ids stop being dense. Keep a control that observes the pre-selection product for tests whose subject is the earlier stage (switch DEFN, 2026-11-28).
 
+- **A negative witness must assert that the old oracle accepts the input and the new oracle rejects it, for the specific reason.** A rejection alone can come from an unrelated check; a mismatch string can exist without proving the intended kind (TB-REV-198 adv., 2026-11-28).
+
 ## Semantic ownership, identity, and dataflow
 
 - **Each semantic fact has one producing authority.** An accepted producer publishes the canonical value
