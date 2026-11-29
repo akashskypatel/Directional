@@ -1,6 +1,7 @@
 #include <directional/core/TriMesh.h>
 #include <directional/geometry/RegionFillFragments.h>
 #include <directional/geometry/RegionFillTriangulation.h>
+#include <directional/geometry/RegionQuadSupport.h>
 #include <directional/geometry/RegionSquareMap.h>
 #include <directional/io/ReadOBJ.h>
 #include <directional/pipeline/RemeshPipeline.h>
@@ -2872,4 +2873,316 @@ TEST(RegionSquareMap, RefusesEachTamperForItsOwnReason) {
   EXPECT_EQ(std::optional{RegionSquareMapFailureReason::WorkLimitExceeded},
             reason_of(directional::geometry::map_region_to_unit_square(schedule, sides,
                                                                        original, 1U)));
+}
+
+namespace {
+
+using directional::geometry::QuadVertexSupportFailure;
+using directional::geometry::QuadVertexSupportFailureReason;
+using directional::geometry::RegionQuadSupport;
+using directional::geometry::RegionQuadSupportResult;
+
+std::optional<directional::geometry::EmbeddedFourSidedDisc> region_embedding(
+    const directional::geometry::RegionCornerSides &sides) {
+  if (sides.sides.size() != 4U) return std::nullopt;
+  std::array<std::size_t, 4> counts{};
+  for (std::size_t k = 0U; k < 4U; ++k) counts[k] = std::stoull(sides.sides[k].count.to_string());
+  const auto embedded = directional::geometry::embed_four_sided_disc_in_unit_square(counts);
+  const auto *disc = std::get_if<directional::geometry::EmbeddedFourSidedDisc>(&embedded);
+  if (disc == nullptr) return std::nullopt;
+  return *disc;
+}
+
+std::optional<std::vector<RegionQuadSupportResult>> support_sphere_regions(
+    const SphereRegionInputs &inputs, const std::vector<RegionSquareMapResult> &maps,
+    const std::size_t workLimit = directional::geometry::kRegionQuadSupportWorkLimit) {
+  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  std::vector<RegionQuadSupportResult> supports;
+  for (std::size_t r = 0U; r < inputs.triangulations.size(); ++r) {
+    const auto *map = std::get_if<RegionSquareMap>(&maps[r]);
+    const auto embedded = region_embedding(inputs.sides[r]);
+    if (map == nullptr || !embedded) return std::nullopt;
+    supports.push_back(directional::geometry::locate_region_quad_vertices(
+        *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline,
+        inputs.schedules[r], inputs.sides[r], inputs.triangulations[r], *map, *embedded,
+        workLimit));
+  }
+  return supports;
+}
+
+const std::optional<std::vector<RegionQuadSupportResult>> &sphere_quad_supports() {
+  static const auto supports = []() -> std::optional<std::vector<RegionQuadSupportResult>> {
+    const auto inputs = sphere_region_inputs();
+    const auto &maps = sphere_square_maps();
+    if (!inputs || !maps) return std::nullopt;
+    return support_sphere_regions(*inputs, *maps);
+  }();
+  return supports;
+}
+
+std::string quad_support_failure_text(const RegionQuadSupportResult &result) {
+  const auto *failure = std::get_if<QuadVertexSupportFailure>(&result);
+  if (failure == nullptr) return "built";
+  return std::string(directional::geometry::quad_vertex_support_failure_reason_name(
+             failure->reason)) +
+         " quadVertex=" + (failure->quadVertex ? std::to_string(*failure->quadVertex) : "-");
+}
+
+// `point` in `face`'s barycentric coordinates in face.vertices() order,
+// computed here.
+std::optional<std::array<ExactRational, 3>> key_barycentric(
+    const directional::authority::SourceFaceTopologyKey &face, const ExactSourcePoint &point) {
+  const auto &vertices = face.vertices();
+  std::array<int, 3> corners{static_cast<int>(vertices[0].index()),
+                             static_cast<int>(vertices[1].index()),
+                             static_cast<int>(vertices[2].index())};
+  return row_barycentric(corners, point);
+}
+
+// Every triangle image holding `position`, read independently as a
+// canonical source point.
+std::vector<ExactSourcePoint> source_points_at(const RegionFillTriangulation &triangulation,
+                                               const RegionSquareMap &map,
+                                               const FourSidedDiscPoint &position) {
+  const ENumber zero(EInt(0));
+  std::vector<ExactSourcePoint> points;
+  for (const auto &triangle : triangulation.triangles) {
+    const auto &v = triangle.vertices;
+    const auto &a = map.positions[v[0]];
+    const auto &b = map.positions[v[1]];
+    const auto &c = map.positions[v[2]];
+    const ENumber area = image_orientation(a, b, c);
+    const std::array<ENumber, 3> weights{image_orientation(position, b, c),
+                                         image_orientation(a, position, c),
+                                         image_orientation(a, b, position)};
+    if (!(area > zero) || weights[0] < zero || weights[1] < zero || weights[2] < zero) continue;
+    std::array<ExactRational, 3> source{ExactRational::from_integer(0),
+                                        ExactRational::from_integer(0),
+                                        ExactRational::from_integer(0)};
+    bool readable = true;
+    for (std::size_t k = 0U; k < 3U && readable; ++k) {
+      const ENumber lambda = weights[k] / area;
+      const auto exact = ExactRational::from_exact_fraction(lambda.num(), lambda.den());
+      const auto corner = key_barycentric(triangle.face, triangulation.vertices[v[k]]);
+      readable = exact && corner;
+      if (!readable) break;
+      for (std::size_t i = 0U; i < 3U; ++i) source[i] = source[i] + *exact * (*corner)[i];
+    }
+    if (!readable) continue;
+    const auto point =
+        directional::authority::canonical_exact_source_face_point(triangle.face, source);
+    if (point) points.push_back(*point);
+  }
+  return points;
+}
+
+ExactSourcePoint corner_node_point(const directional::geometry::GlobalTopologyPlan &plan,
+                                   const directional::geometry::RegionBoundaryScheduleSide &side) {
+  const auto *arc = plan.find_arc(side.arc.arc);
+  return side.arc.orientation == directional::authority::Orientation::Forward
+             ? arc->sourcePath.front().first
+             : arc->sourcePath.back().second;
+}
+
+} // namespace
+
+// Every quad vertex is located, and every boundary and corner quad vertex is
+// exactly its breakpoint's or corner node's source point, re-checked here.
+TEST(RegionQuadSupport, EverySphereQuadVertexHasAnExactConformingSourcePoint) {
+  const auto inputs = sphere_region_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  const auto &supports = sphere_quad_supports();
+  ASSERT_TRUE(supports.has_value());
+  ASSERT_EQ(8U, supports->size());
+  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  for (std::size_t r = 0U; r < supports->size(); ++r) {
+    SCOPED_TRACE(::testing::Message() << "region=" << r);
+    const auto *support = std::get_if<RegionQuadSupport>(&(*supports)[r]);
+    ASSERT_NE(nullptr, support) << quad_support_failure_text((*supports)[r]);
+    const auto &disc = support->disc;
+    ASSERT_EQ(disc.vertexCount, support->sourcePoints.size());
+    const auto &sides = inputs->sides[r];
+    const auto index = side_breakpoint_index(inputs->schedules[r], sides);
+    for (std::size_t k = 0U; k < 4U; ++k) {
+      const std::size_t first = disc.sideStarts[k];
+      const std::size_t end = k == 3U ? disc.boundary.size() : disc.sideStarts[k + 1U];
+      EXPECT_TRUE(support->sourcePoints[disc.boundary[first]] ==
+                  corner_node_point(*snapshots.globalTopologyPlan,
+                                    inputs->schedules[r].sides[sides.corners[k].scheduleSide]))
+          << "corner " << k;
+      for (std::size_t j = 1U; j < end - first; ++j) {
+        const EInt at(static_cast<long long>(j));
+        const auto found = std::find_if(index.begin(), index.end(), [&](const auto &entry) {
+          return entry.second.first == k && entry.second.second == at;
+        });
+        ASSERT_NE(index.end(), found) << "side " << k << " index " << j;
+        const auto expected = directional::geometry::breakpoint_source_point(
+            *snapshots.globalConformityBaseline, found->first.first, found->first.second);
+        ASSERT_TRUE(std::holds_alternative<ExactSourcePoint>(expected));
+        EXPECT_TRUE(support->sourcePoints[disc.boundary[first + j]] ==
+                    std::get<ExactSourcePoint>(expected))
+            << "side " << k << " index " << j;
+      }
+    }
+  }
+}
+
+// Every quad vertex reads the same canonical point through every triangle
+// image that holds it, and some lie on shared image edges or vertices.
+TEST(RegionQuadSupport, QuadVerticesOnSharedImageEdgesReadTheSamePointThroughEveryTriangle) {
+  const auto inputs = sphere_region_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  const auto &maps = sphere_square_maps();
+  const auto &supports = sphere_quad_supports();
+  ASSERT_TRUE(maps.has_value());
+  ASSERT_TRUE(supports.has_value());
+  std::size_t shared = 0U;
+  for (std::size_t r = 0U; r < supports->size(); ++r) {
+    SCOPED_TRACE(::testing::Message() << "region=" << r);
+    const auto *support = std::get_if<RegionQuadSupport>(&(*supports)[r]);
+    const auto *map = std::get_if<RegionSquareMap>(&(*maps)[r]);
+    const auto embedded = region_embedding(inputs->sides[r]);
+    ASSERT_TRUE(support != nullptr && map != nullptr && embedded.has_value());
+    for (std::size_t q = 0U; q < embedded->positions.size(); ++q) {
+      const auto points =
+          source_points_at(inputs->triangulations[r], *map, embedded->positions[q]);
+      ASSERT_FALSE(points.empty()) << "quad vertex " << q;
+      for (const auto &point : points) {
+        EXPECT_TRUE(point == support->sourcePoints[q]) << "quad vertex " << q;
+      }
+      shared += points.size() > 1U ? 1U : 0U;
+    }
+  }
+  EXPECT_GT(shared, 0U);
+}
+
+TEST(RegionQuadSupport, RepeatedSupportsAreEqual) {
+  const auto inputs = sphere_region_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(sphere_square_maps().has_value());
+  ASSERT_TRUE(sphere_quad_supports().has_value());
+  const auto again = support_sphere_regions(*inputs, *sphere_square_maps());
+  ASSERT_TRUE(again.has_value());
+  EXPECT_TRUE(*again == *sphere_quad_supports());
+}
+
+// Printed, not asserted.
+TEST(RegionQuadSupport, QuadSupportReceiptIsPublished) {
+  const auto inputs = sphere_region_inputs();
+  const auto &maps = sphere_square_maps();
+  const auto &supports = sphere_quad_supports();
+  if (!inputs || !maps || !supports) {
+    std::cout << "SphereRegionQuadSupport unavailable\n";
+    return;
+  }
+  for (std::size_t r = 0U; r < supports->size(); ++r) {
+    const auto *support = std::get_if<RegionQuadSupport>(&(*supports)[r]);
+    const auto *map = std::get_if<RegionSquareMap>(&(*maps)[r]);
+    if (support == nullptr || map == nullptr) {
+      std::cout << "SphereRegionQuadSupport region=" << r
+                << " built=0 failure=" << quad_support_failure_text((*supports)[r]) << '\n';
+      continue;
+    }
+    const auto embedded = region_embedding(inputs->sides[r]);
+    std::size_t shared = 0U, facePoints = 0U;
+    for (std::size_t q = 0U; embedded && q < embedded->positions.size(); ++q) {
+      shared += source_points_at(inputs->triangulations[r], *map, embedded->positions[q]).size() > 1U
+                    ? 1U
+                    : 0U;
+      facePoints += std::holds_alternative<directional::authority::ExactSourceFacePoint>(
+                        support->sourcePoints[q])
+                        ? 1U
+                        : 0U;
+    }
+    std::cout << "SphereRegionQuadSupport region=" << r << " built=1"
+              << " quads=" << support->disc.quads.size()
+              << " quadVertices=" << support->disc.vertexCount
+              << " boundaryVertices=" << support->disc.boundary.size()
+              << " onSharedImageEdgeOrVertex=" << shared << " faceInterior=" << facePoints
+              << '\n';
+  }
+}
+
+// A work limit of one, and a breakpoint vertex moved along its own piece in
+// the triangulation: the map, which reads no source points, stays the same,
+// and only the boundary conformity check refuses it.
+TEST(RegionQuadSupport, RefusesEachTamperForItsOwnReason) {
+  const auto inputs = sphere_region_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  const auto &maps = sphere_square_maps();
+  ASSERT_TRUE(maps.has_value());
+  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  const auto limited = support_sphere_regions(*inputs, *maps, 1U);
+  ASSERT_TRUE(limited.has_value());
+  for (const auto &result : *limited) {
+    const auto *failure = std::get_if<QuadVertexSupportFailure>(&result);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, failure->reason);
+  }
+
+  for (std::size_t r = 0U; r < inputs->triangulations.size(); ++r) {
+    const auto &original = inputs->triangulations[r];
+    const auto &sides = inputs->sides[r];
+    const auto index = side_breakpoint_index(inputs->schedules[r], sides);
+    // A non-corner breakpoint vertex inside a face, its boundary successor,
+    // and the triangle on their boundary edge.
+    for (std::size_t b = 0U; b < original.boundary.size(); ++b) {
+      const auto &vertex = original.boundary[b];
+      if (vertex.corner || vertex.breakpoints.empty() ||
+          !std::holds_alternative<directional::authority::ExactSourceFacePoint>(
+              original.vertices[vertex.vertex])) {
+        continue;
+      }
+      std::optional<EInt> at;
+      for (const auto &id : vertex.breakpoints) {
+        const auto found = index.find({id.span, id.exactOrdinal});
+        if (found != index.end() && found->second.first == vertex.side) at = found->second.second;
+      }
+      const std::size_t next = original.boundary[(b + 1U) % original.boundary.size()].vertex;
+      const auto host = std::find_if(
+          original.triangles.begin(), original.triangles.end(), [&](const auto &triangle) {
+            for (std::size_t k = 0U; k < 3U; ++k) {
+              if (triangle.vertices[k] == vertex.vertex &&
+                  triangle.vertices[(k + 1U) % 3U] == next) {
+                return true;
+              }
+            }
+            return false;
+          });
+      ASSERT_TRUE(at.has_value());
+      ASSERT_NE(original.triangles.end(), host);
+      const auto from = key_barycentric(host->face, original.vertices[vertex.vertex]);
+      const auto to = key_barycentric(host->face, original.vertices[next]);
+      ASSERT_TRUE(from && to);
+      const auto half = *ExactRational::from_exact_fraction(EInt(1), EInt(2));
+      std::array<ExactRational, 3> middle{ExactRational::from_integer(0),
+                                          ExactRational::from_integer(0),
+                                          ExactRational::from_integer(0)};
+      for (std::size_t k = 0U; k < 3U; ++k) middle[k] = ((*from)[k] + (*to)[k]) * half;
+      const auto moved = directional::authority::canonical_exact_source_face_point(host->face, middle);
+      ASSERT_TRUE(moved.has_value());
+      auto tampered = original;
+      tampered.vertices[vertex.vertex] = *moved;
+      const auto tamperedMap =
+          directional::geometry::map_region_to_unit_square(inputs->schedules[r], sides, tampered);
+      ASSERT_TRUE(std::holds_alternative<RegionSquareMap>(tamperedMap));
+      EXPECT_TRUE(tamperedMap == (*maps)[r]) << "the map does not read source points";
+      const auto embedded = region_embedding(sides);
+      ASSERT_TRUE(embedded.has_value());
+      const auto result = directional::geometry::locate_region_quad_vertices(
+          *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline,
+          inputs->schedules[r], sides, tampered, std::get<RegionSquareMap>(tamperedMap),
+          *embedded);
+      const auto *failure = std::get_if<QuadVertexSupportFailure>(&result);
+      ASSERT_NE(nullptr, failure);
+      EXPECT_EQ(QuadVertexSupportFailureReason::BoundaryNotConforming, failure->reason)
+          << quad_support_failure_text(result);
+      const std::size_t j = std::stoull(at->to_string());
+      EXPECT_EQ(std::optional<std::size_t>{
+                    embedded->disc.boundary[embedded->disc.sideStarts[vertex.side] + j]},
+                failure->quadVertex);
+      return;
+    }
+  }
+  FAIL() << "no sphere breakpoint vertex inside a face";
 }
