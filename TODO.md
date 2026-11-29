@@ -1,6 +1,6 @@
-**Current turn outcome (2026-11-29 UTC):** [TB199R report](.agents/Directional/Architecture_M6_CP3_TB199R_Breakpoint_Fraction_Witness_Execution_Report_20261129.md). 1041/1041 PASS; membership 1122 (81 deferred). All 1030 inherited rows match TB198 (778 exact, 252 N1); ten unchanged new rows match TB199 (one exact, nine N1); row1033 PASS with unchanged diagnostic body; row1040 eight-region receipt identical. Run `46222669019`, result `15295435625`, ZIP `efa824ce5b3399006aabc481c8753b792e995cbcd5ef260cc248d15da5ec68ba`, 2090/2090 checks. TB199-KK2 correction passes execution; independent review pending. Last accepted TB-REV-198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-REV-199R` after formal closeout.
+**Current turn outcome (2026-11-29 UTC):** [TB-REV-199R](.agents/Directional/Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md). 1041/1041 accepted for the pinned test gate; membership 1122 (81 deferred). TB199-KK2 discharged as a non-stable fixture-specific test-authority defect. All 1030 inherited rows match TB198; all 1040 unchanged rows match TB199 under N1–N3; row1033 PASS, row1040 receipt identical. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` after formal closeout.
 
-**Latest accepted runtime evidence (2026-11-28 UTC):** [TB-REV-198](.agents/Directional/Architecture_M6_CP3_TB_REV_198_Region_Fill_Domain_Independent_Review_20261128.md): 1030/1030 independently accepted for pinned gate only; 1111 members. FD1–FD2 isolated tests pass; TB199-KK2 test-authority defect adjudicated; corrected gate execution PASS; independent review pending; no production or composition proof. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
+**Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-199R](.agents/Directional/Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md): pinned 1041/1041; 1122 members. Exact isolated fill-domain and triangulation witnesses accepted; region composition and production remain unproved. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
 - **TB-REV-194 adv. FF2:** the D7 re-derivation is not a precondition of the corners definition; it is an optional independent oracle item.
 - **TB-REV-194 adv. FF3:** O52 slivers 2/4 are ordinary four-corner discs with equal opposite sides; a quality item (DESIGN §4.11, Amendment 30), not a validity defect.
@@ -77,18 +77,18 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from TB-REV-199 adv.):**
   1. `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` (COMPLETE, compile only): exact row-1033 correction (MM2); [CB-227 record](.agents/Directional/Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md).
-  2. TB-EXEC-199R (execution COMPLETE, 1041/1041) → TB-REV-199R (NEXT).
-  3. DEFN region composition (sphere only, MM4): LL4 boundary positions; exact uniform solve under a budget (JJ4, MM3) → CB → TB → REV.
+  2. TB-EXEC-199R (execution COMPLETE, 1041/1041) → TB-REV-199R (independent gate accepted; formal closeout governed by STATUS).
+  3. `M6-CP3-DEFN-P13-A4-REGION-COMPOSITION` (NEXT; sphere only, MM4): LL4 boundary positions; exact uniform solve under a budget (JJ4, MM3) → CB → TB → REV.
   4. DEFN 65B → CB → TB → REV.
   5. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   6. DEFN sphere region construction (first production caller).
   7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-199R
-Owner: Independent review only. Verify candidate `15293702950`, source/executor `884d644f29e2f1529b7e4f8b971835921f941b1f`, result `15295435625`, exact 1041-row manifest and 1122-member ledger against TB198/TB199; audit row1033 carrier and ordinal witness, preserved negative controls, sole authorized log difference and row1040 receipt. Decide TB199-KK2 and gate acceptance. No runtime, rebuild, code change or promotion. STOP on discrepancy before composition.
-Authority: .agents/Directional/Architecture_M6_CP3_TB199R_Breakpoint_Fraction_Witness_Execution_Report_20261129.md; .agents/Directional/Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md; .agents/Directional/gates/Architecture_M6_CP3_CB227_TB199R_Breakpoint_Fraction_Witness_Exact_Manifest.md.
-Then: DEFN region composition (sphere only; LL4 boundary positions; exact uniform solve with work budget JJ4/MM3; point location -> face-barycentric quad vertices) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-A4-REGION-COMPOSITION
+Owner: Definition/review only; no implementation or runtime. Freeze the exact sphere-only region composition contract and its later CB/TB/REV boundaries. LL4: boundary square corners, j/n_k breakpoints, evenly spaced other boundary vertices within each interval. JJ4/MM3: exact uniform rational solve per region under an explicit work budget. Exact point location must give face-barycentric support for every quad vertex; check orientation of each image triangle and quad. Falsifiers: missing or non-homeomorphic square boundary, dividing edge mapped into boundary, singular or over-budget solve, missing/ambiguous point location (except certified shared support equivalence), nonpositive orientation, or failure on any of the eight pinned sphere regions. Stop on a falsifier. Genus_two is refused upstream; no wider claim (MM4).
+Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md; Architecture_M6_CP3_TB_REV_199_Adversarial_Review_20261129.md MM3–MM4; Architecture_M6_CP3_TB_REV_198_Adversarial_Review_20261128.md LL4; Architecture_M6_CP3_TB_REV_197_Adversarial_Review_20261128.md JJ4; DESIGN.md.
+Then: separately authorized CB → TB → REV of the composition contract; DEFN 65B → DEFN four-sided domain completion (O53/HH1/HH2) → DEFN sphere region construction → rail/cut corners → Vase → 65D → O41/switch.
 Do not: rebuild, edit product/test/fixture/selector/harness/workflow, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
