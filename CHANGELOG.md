@@ -1,3 +1,7 @@
+## 2026-11-29 — TB-REV-202 independent sphere assembly review
+
+[TB-REV-202](.agents/Directional/Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md). 1072/1072 accepted for the pinned sphere test gate; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Source and manifest hashes, exact membership, raw logs and all eleven guards independently reviewed. Original invalid attempt retained. Carry HH2, PP1 exact-once origins and two assembly refusal witnesses before production. Next `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` only after formal closeout. Runtime-free.
+
 ## 2026-11-29 — TB-EXEC-202R sphere assembly (corrected full gate)
 
 [TB202R report](.agents/Directional/Architecture_M6_CP3_TB202R_Sphere_Assembly_Execution_Report_20261129.md): 1072/1072 PASS; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred); OO3 measured V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6. OO4 receipt: three intersection issues, one opposed-or-zero source-normal dot product; no geometric validity or tier claim. Independent review pending. Last accepted TB-REV-201 1061/1061; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Run 46295955345, result 15325175434, 2152/2152 checks, immutable candidate 15320109925. No rebuild or source/test/fixture change. Next `M6-CP3-TB-REV-202`.
@@ -16,7 +20,7 @@
 
 ## 2026-11-29 — CB-232 exact sphere assembly (compile only)
 
-[CB-232 record](.agents/Directional/Architecture_M6_CP3_CB232_P13_Exact_Sphere_Assembly_Code_Build_Record_20261129.md). Exact frozen diff, +719/−0 across four paths; source `4a6f582ff0834062b666bdd25330be7b153740fa`, eight targets compiled with GMP/GMPXX; candidate `15319727518`, run `46284891542`, ZIP `67e8eccee4ab535c6b8777979e1323383a3b327abdd9fa47ade0cc03bc290590`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-201 1061/1061; membership 1142; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-CB-233-P13-SPHERE-GEOMETRY-AND-VALIDATION` after formal closeout.
+[CB-232 record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb202-folded-cb232). Exact frozen diff, +719/−0 across four paths; source `4a6f582ff0834062b666bdd25330be7b153740fa`, eight targets compiled with GMP/GMPXX; candidate `15319727518`, run `46284891542`, ZIP `67e8eccee4ab535c6b8777979e1323383a3b327abdd9fa47ade0cc03bc290590`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-201 1061/1061; membership 1142; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-CB-233-P13-SPHERE-GEOMETRY-AND-VALIDATION` after formal closeout.
 
 ## 2026-11-29 — TB-REV-201 independent seam reciprocity review
 

@@ -1,4 +1,4 @@
-**Current currency — A4 sphere assembly DEFN (2026-11-29 UTC):** [DEFN](Architecture_M6_CP3_DEFN_P13_A4_Sphere_Assembly_20261129.md) freezes CB-232 (exact assembly), CB-233 (A7/A8, inversion as a receipt) and TB-EXEC-202 (1072 rows). Compile only; runtime-free; successor CB-232 NEXT. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
+**Current currency — TB-REV-202 (2026-11-29 UTC):** [TB-REV-202](Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md). 1072/1072 accepted for the pinned sphere test gate; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` after formal closeout.
 
 # Directional — Project Orientation
 
@@ -33,7 +33,7 @@ Each arrow denotes a checked, immutable producer-to-consumer boundary. Details a
 
 ## 3. Where we are
 
-**Current gate:** [TB-REV-199R](Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md). 1041/1041 accepted for the pinned test gate; membership 1122 (81 deferred). TB199-KK2 discharged as a non-stable fixture-specific test-authority defect. All 1030 inherited rows match TB198; all 1040 unchanged rows match TB199 under N1–N3; row1033 PASS, row1040 receipt identical. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion.
+**Current gate:** [TB-REV-202](Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md). 1072/1072 accepted for the pinned sphere test gate; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion.
 
 **Historical currency (2026-11-23 UTC; TB-REV-169 COMPLETE, CB-189 NEXT):** Frozen TB169 **993/993 PASS**, CP2 **491/491**, membership **1,074** (993 gated + 81 deferred), no other normalized raw difference relative to TB168. [Independent review](Architecture_M6_CP3_TB_REV_169_Region_Visit_Reader_Independent_Review_20261123.md) accepts the exact four-face count correction, not a staged plan or production mesh. CB-189's amended exact patch follows in its own compile-only turn. No CP3/497/D0/H4 promotion; stable **66/17/49**, debt **1**, deferred **81**.
 
@@ -50,12 +50,14 @@ Each arrow denotes a checked, immutable producer-to-consumer boundary. Details a
 | **M5 — closed** | Canonical periodic/quotient identities, certificates and direct producer evidence; **449/449**. |
 | **M6-CP1 — closed** | Occurrence, quotient and embedding separation; **479/479** (mechanism-only). |
 | **M6-CP2 — closed** | Independent `SurfaceProductVerifier`; accepted cumulative **491/491**. |
-| **M6-CP3 — active; multi-cut plan remains open** | CP2 491/491 accepted; [TB-REV-201](Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md) accepts pinned 1061/1061 only; [TB-REV-200](Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md) accepts pinned 1051/1051 only; [TB-REV-199R](Architecture_M6_CP3_TB_REV_199R_Breakpoint_Fraction_Witness_Independent_Review_20261129.md) accepts pinned 1041/1041 only; [TB-REV-198](Architecture_M6_CP3_TB_REV_198_Region_Fill_Domain_Independent_Review_20261128.md) accepts the pinned 1030/1030 gate only; [TB-REV-197](Architecture_M6_CP3_TB_REV_197_Four_Sided_Disc_Planar_Embedding_Independent_Review_20261128.md) accepts 1023/1023 and isolated UC4 unit-square embedding only; [TB-REV-194](Architecture_M6_CP3_TB_REV_194_CoTrace_Deletion_Switch_Independent_Review_20261128.md) accepts 1013/1013 for the prior pinned test gate; [TB-REV-195](Architecture_M6_CP3_TB_REV_195_Region_Corner_Sides_Independent_Review_20261128.md) accepts 1015/1015 for the prior pinned test gate; [TB-REV-196](Architecture_M6_CP3_TB_REV_196_Four_Sided_Disc_Independent_Review_20261128.md) accepts 1019/1019 and isolated UC4 combinatorial construction only; [TB-REV-192](Architecture_M6_CP3_TB_REV_192_Singularity_Arrival_Independent_Review_20261127.md) accepts the 1010/1010 test gate, not production. The per-disc A4 route (65A–65D) resumed: [DEFN-65C](Architecture_M6_CP3_DEFN_P13_A4_Disc_Domain_Construction_20261127.md) froze CB-214, the first domain slice; its schedule binding is accepted for the pinned test witnesses only. TB185V/TB187Q remain preactivation comparators; TB186 row971 test-authority RED is discharged at the measured contract. Sphere completion rejects a repeated original boundary node; V5 BunnyRandom timed out; no checkpoint promotion. |
+| **M6-CP3 — active; multi-cut plan remains open** | CP2 491/491 accepted; [TB-REV-202](Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md) accepts pinned 1072/1072 and OO3 only. Prior gate acceptances (TB192 through TB201) and isolated UC4, region-domain, composition and reciprocity evidence remain indexed in [CHANGELOG](../../CHANGELOG.md) and the [selector manifest](Required_Green_Selector_Manifest.md). A4 per-disc route remains unwired. Historical sphere production rejects a repeated original boundary node; V5 BunnyRandom timed out; no checkpoint promotion. |
 | **M7–M8 — planned** | Verifier-assigned disposition/degradation, then production hardening. |
 
 Stable accounting now includes the TB170 accepted-green recurrence: **67 events / 17 categories / 50 recurrences** with **one** produced-witness debt. Accepted M6 CP2 is **491/491**; CP3's 497 identities are frozen, not accepted. See the [handoff](Future_Chat_Session_Handoff.md), [RA-124 Review](M6_Consolidated_Record_Vol_C_CP3_Gate_Turns.md#architecture_m6_cp3_defn_iso_a_seam_node_representative_census_review_decision_20261021md "moved: Architecture_M6_CP3_DEFN_ISO_A_Seam_Node_Representative_Census_Review_Decision_20261021.md") and [regression tracker](Regression_Root_Cause_Tracker.md).
 
 ## 4. Fixtures and witnesses
+
+**TB-REV-202:** 1072/1072 accepted for the pinned sphere test gate; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. [TB-REV-202](Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md).
 
 **TB-REV-201:** 18 reciprocal seams, 480 seam points, zero chained span arcs. Pinned sphere only; PP1 before production. [Review](Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md).
 
@@ -161,11 +163,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY` (Code + Build only; then CB-233 and TB-EXEC-202).
+**Current priority:** `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` (definition only; HH2, PP1, exact-once origin coverage and the two assembly refusal witnesses).
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; pinned region composition accepted; isolated reciprocal 65B accepted for pinned sphere; PP1 precedes sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor:** `M6-CP3-CB-232-P13-EXACT-SPHERE-ASSEMBLY` → CB-233 → TB-EXEC-202 → TB-REV-202.
+- **Successor:** `M6-CP3-DEFN-P13-A4-PRODUCTION-READINESS-HARDENING` → CB/TB/REV → OO4 quality census → staged 65D dispatch (option-off, then separate flip).
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
@@ -179,7 +181,7 @@ Historical CB-191/193/194 priorities and their exact receipts remain in [CHANGEL
 TB-REV-167 S6 (carried to CB-190): terminal-vertex edge-side diagnostics require a direct two-orientation witness. Diagnostic-only; no new stable regression.
 
 ## 8. Recurring defect patterns
-- **Unresolved (A4 sphere assembly DEFN):** HH2/PP1 and the two assembly witnesses (`WorkLimitExceeded`, `InconsistentOrientation`) before 65D; OO3 hard falsifier at row 1063; OO4 classifies inversion; O53/HH1 after the sphere.
+- **Unresolved (A4 sphere assembly DEFN):** HH2/PP1 and the two assembly witnesses (`WorkLimitExceeded`, `InconsistentOrientation`) before 65D; OO3 row 1063 passed and accepted for the pinned sphere; OO4 classifies the intersection and non-positive normal receipts; exact-once origin coverage still needs an independent inventory; O53/HH1 after the sphere.
 - **TB-REV-201:** NN3a frozen refusal discharged, NN4a explicit charged loops accepted; PP1 shows cardinality is not an independent completeness oracle. HH2 remains. See §7.
 - **TB-REV-199R adv. (NN1–NN5):** composition is certified in the plane (map φ, CB-228) and by exact vertex conformity (CB-229); no surface-cell orientation check; sphere only; explicit work budgets (NN4). Carried: O53, HH1, HH2, JJ4, II5, GG3, O50, O52.
 
