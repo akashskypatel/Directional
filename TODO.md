@@ -77,8 +77,8 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the fill-triangulation DEFN):**
   1. `M6-CP3-CB-225-P13-FILL-DOMAIN-PARTITION-ORACLES` (COMPLETE, compile only; [record](.agents/Directional/Architecture_M6_CP3_CB225_P13_Fill_Domain_Partition_Oracles_Code_Build_Record_20261129.md)): test-only KK1–KK3 oracles and negative witnesses (TR1).
-  2. `M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION` (NEXT, compile only): exact triangulation and side binding, receipt, typed refusals (TR2).
-  3. TB-EXEC-199 (1041 rows; row 1040 receipt verbatim) → TB-REV-199.
+  2. `M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION` (COMPLETE, compile only; [record](.agents/Directional/Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Code_Build_Record_20261129.md)): exact triangulation and side binding, receipt, typed refusals (TR2).
+  3. `M6-CP3-TB-EXEC-199` (NEXT, 1041 rows; row 1040 receipt verbatim) → TB-REV-199.
   4. DEFN region composition (boundary positions LL4; exact uniform solve under a budget, JJ4) → CB → TB → REV.
   5. DEFN 65B → CB → TB → REV.
   6. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
@@ -86,12 +86,12 @@
   8. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION
-Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime or production caller.
-Authority: gates/Architecture_M6_CP3_CB225_CB226_TB199_Region_Fill_Triangulation_Exact_Manifest.md; DEFN A4 fill triangulation TR1-TR3; CB-225 record Architecture_M6_CP3_CB225_P13_Fill_Domain_Partition_Oracles_Code_Build_Record_20261129.md.
-  Diff Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Exact.diff SHA-256 bf1647c2682e1cc7cb0c1a62828b8b0614ab56bdf97cd493ddae08ca29bc01d2 (45,871 B, +960/-0; four paths; CB-225 test postimage e9fa063d...6409). STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: TB-EXEC-199 (1041-row manifest c6b6e7df...df24; rows 1-1030 N1-N3 = TB198 15281799637; rows 1031-1041 new PASS; row1040 receipt verbatim) -> TB-REV-199 -> DEFN region composition (boundary positions LL4; exact uniform solve, work budget JJ4) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
-Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+NEXT_TURN: M6-CP3-TB-EXEC-199
+Owner: Test + Benchmark only. Immutable CB-226 candidate 15288028887, source 2e84ecedd6e23612be1da9af726fbae459522881, ZIP SHA-256 cf4b9362240460dd46b66c427ba6f384a0ecabe6f04bc2efa439c4b33e97cfb9; no rebuild or changes.
+Authority: gates/Architecture_M6_CP3_CB225_CB226_TB199_Region_Fill_Triangulation_Exact_Manifest.md; DEFN A4 fill triangulation TR1-TR3; CB-226 record Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Code_Build_Record_20261129.md.
+  Gate 1041 rows; manifest SHA-256 c6b6e7dfe72ea30dffab4379a8345081863562be39e38a6cd62f482c7430df24; harness 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c. Rows 1-1030 N1-N3 = TB198 artifact 15281799637; rows 1031-1041 new PASS; row1040 receipt verbatim. Apply the manifest falsifiers; no adaptation.
+Then: TB-REV-199 -> DEFN region composition (boundary positions LL4; exact uniform solve, work budget JJ4) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: rebuild, change source/test/fixture, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
 - **Turn sequence (superseded by the fill-triangulation DEFN; from TB-REV-198 adv.):**

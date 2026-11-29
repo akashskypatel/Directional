@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-226 region fill triangulation and side binding (compile only)
+
+[Record](.agents/Directional/Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Code_Build_Record_20261129.md). Exact frozen patch, four paths, +960/−0; source `2e84ecedd6e23612be1da9af726fbae459522881`, eight targets compiled with GMP/GMPXX; candidate `15288028887`, run `46208547955`. No runtime or production caller; rows 1031–1041 await TB-EXEC-199. TB-REV-198 stays accepted (1030/1030); CP2 491/491; stable 67/17/50, debt1/deferred81. Next `M6-CP3-TB-EXEC-199`.
+
 ## 2026-11-29 — CB-225 fill-domain partition oracles (compile only)
 
 [Record](.agents/Directional/Architecture_M6_CP3_CB225_P13_Fill_Domain_Partition_Oracles_Code_Build_Record_20261129.md). Exact test-only patch, +669/−0, source `f2cc7b790a2a756a98e5d96161c9d92be5ea47c3`, eight targets compiled with GMP/GMPXX; candidate `15287808054`, run `46206645434`. No runtime; rows 1031–1036 await TB-EXEC-199. TB-REV-198 stays accepted (1030/1030); CP2 491/491; stable 67/17/50, debt1/deferred81. Next `M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION`.
