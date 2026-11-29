@@ -8765,3 +8765,78 @@ Candidate archive verification passed 28/28 checks. Comparator archive verificat
 Resume this same turn by reading the existing dispatch and exact mailbox. Do not dispatch a duplicate execution or cancel the gate. Verify the terminal run, result/log artifacts and all hashes before comparison. Compare first 1030 rows against TB198; compare unchanged rows against TB199; verify row 1033's corrected scheduled-fraction witness passes and row 1040 receipt is unchanged. Apply the canonical handoff normalization and stop rules. No unexplained difference is acceptable. Record actual results, update durable documents and STATUS only when evidence supports closeout. Do not start TB-REV-199R in this turn.
 
 The CB227 handoff remains the gate authority; this record supplements its pre-dispatch description. A pending request is not a completed execution.
+
+
+## Architecture_M6_CP3_CB228_P13_Region_Square_Map_Code_Build_Record_20261129.md
+
+Folded by TB-REV-201: superseded compile-only operational report, all original identities and dispositions preserved.
+
+# CB-228 — Region square map (2026-11-29 UTC)
+
+## Situation
+
+`M6-CP3-CB-228-P13-REGION-SQUARE-MAP` passes the compile-only gate. Root STATUS governs formal closeout. Authorized successor `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` did not start in this turn.
+
+## Background
+
+[Exact manifest](gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md), [composition definition](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md), RC1–RC4. [Frozen diff](Architecture_M6_CP3_CB228_P13_Region_Square_Map_Exact.diff): SHA-256 `0c48f470664afcee34b497463fd6c3aaf1557792bae2b4e8f8089878ccc1ea24`, 31,126 bytes, +672/−0. Four expected paths only; all preimages and postimages match the manifest. Exact application, reverse application and whitespace checks passed. No adaptation.
+
+The isolated map uses exact rational arithmetic, an explicit work budget, strictly ordered square boundary positions and positive triangle image orientations. These are compiled contracts, not runtime evidence. Sphere only; no production caller.
+
+## Assessment
+
+| Evidence | Exact authority |
+|---|---|
+| Snapshot | Run `46231451402`, job `141247992661`, artifact `15297174947`, source `2c117217e4958bda042b3b627aa6b4e09b651e59`, ZIP `3da278d6613b555d711d3419743f81b7b797b9214c040a57cc8f14f6b31a0568`, source archive `e69a7e927ef8f7080ed43a5d11ce9404c3d94e2ba163fdce874b1e13c6e7068d`, 5965/5965 checks. |
+| Application | Run `46231717594`, job `141248856755`, event `b11c7778d4b7cc3669cd944ca17a208b8cba4ac4`, result `15298490716` ZIP `fc81bfd0dafef89dca44336d32d97c2852cf5dd8a2154d7b862bd20c2ad4920d`. Transport `ad0aaffc64b3d3a26b127de55ab28b294a925c2abab0c6a5f99b4b777e9bb3e2`, body `18a0e6c63142916be168da5c163a2e5c3e115c83183cd72a188269ea82893351`; apply/push passed; owner-authorized Drive deletion passed. |
+| Source | `f1ae3e65102ea6fe295efb86cf9facd70a6face0`. Four paths, +672/−0. |
+| Compile request | Commit `f9b917fc269117d89a761d208350d60363c86eb9`; request/mailbox `m6-cp3-cb228-compile`. |
+| Compile | Run `46231854866`, job `141249278518`, mailbox success; log `15298650805` ZIP `b4a6b15d309fc8c4ac8296165f204c561f027b2dd0f7a7478aa9046436f0f403`. |
+| Candidate | Artifact `15298471175`, 47,624,744 bytes, expiry `2026-12-06T06:06:26Z`; ZIP SHA-256 `66e4b97d0cba91e3f3470690f483646efaeefb95ea34d1d330c4af1eaf0a733f`; SHA256SUMS 28/28, manifest `febe347394a76432aa484ff28331e1c00d01a1c54b217dcc468e0fd17bfe758f`, source archive `2db9a0b5aed287d554fca774594dff77884d010641add6f332ff525ad26f54ef`. Four source postimages, unchanged harness, gate manifest and deferred ledger verified. |
+| Cleanup | Run `46232086759`, receipt `15298262909` ZIP `084f27ffcfb7b2c853b2301d2d23a22b193095234baa4e61880379aea89b6f44`, commit `388c51d2891e211b273939e1bff0910c3c81695d`. Snapshot marker removed, runtimeExecution=false. Dispatcher slot retained. |
+
+Eight targets; preflight and build exit 0; empty source-status files; GMP/GMPXX linkage evidence. `exactArithmeticBackend=GMP`, `runtimeExecution=false`, `turnBoundary=Code+Build-only`. No tests ran. Last accepted TB-REV-199R remains 1041/1041 (membership 1122); CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. O53/HH1/HH2, II5, GG3 and other carried obligations remain.
+
+Documentation audit: baseline 0 errors, one existing orientation-size warning. No policy, design, fixture, selector, harness or workflow change. Initial navigation reads preceded the verified snapshot; timer started after initial retrieval; the complete start checklist and cumulative tool-call count are not independently attested. No runtime or successor work.
+
+## Recommendation
+
+Next `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` only, Code + Build. Use the exact manifest and frozen 31,607-byte diff SHA-256 `a8b2a7665d2bd7b69700163350249dcb1025fc00deb2f82547f488865bdff6f4`. Stop on hash, path, patch or compile mismatch; do not adapt. No production caller. After CB-229, TB-EXEC-200 uses its immutable package, unchanged harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`, 1051-row manifest `3e9630c9b3cf92bd7056aa138adfc3e3ca7783964a076d2fcb84bcae519f0c39`, 81 deferred `fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce` (membership 1132). Inherited 1041 rows N1–N3 equal to TB199R `15295435625`; ten new rows PASS; record receipts 1045 and 1050 verbatim. No test execution in CB-229.
+
+
+
+## Architecture_M6_CP3_CB229_P13_Quad_Vertex_Support_Code_Build_Record_20261129.md
+
+Folded by TB-REV-201: superseded compile-only operational report, all original identities and dispositions preserved.
+
+# CB-229 — Quad vertex support (2026-11-29 UTC)
+
+## Situation
+
+`M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` passes the compile-only gate. Root STATUS governs formal closeout. Authorized successor `M6-CP3-TB-EXEC-200` did not start in this turn.
+
+## Background
+
+[Exact manifest](gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md), [composition definition](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md), RC1–RC4. [Frozen diff](Architecture_M6_CP3_CB229_P13_Quad_Vertex_Support_Exact.diff): SHA-256 `a8b2a7665d2bd7b69700163350249dcb1025fc00deb2f82547f488865bdff6f4`, 31,607 bytes, +627/−0. Four expected paths only. Preimages and postimages match. Exact application, reverse application and whitespace checks passed. No adaptation.
+
+The isolated function locates each quad vertex in the exact square map and returns its canonical face-barycentric source point. NN2 requires exact boundary conformity; NN3 requires a unique source point across incident triangles. Missing or ambiguous locations, nonconforming boundaries, input mismatch and work-limit exhaustion have typed refusals. These are compiled contracts, not runtime evidence. Sphere only; no production caller.
+
+## Assessment
+
+| Evidence | Exact authority |
+|---|---|
+| Snapshot | Run `46233203292`, job `141253455564`, artifact `15298384631`, source `83919b2109ff90a050cf2fe90181c9c556a2f586`, ZIP `9da2042f899da332da1fe2998334a2579c57e1482ae8b106b220dac90b4f6ba3`, source archive `cf50eea3b0acaf6aa08816303d94d8ae2fd70925d6254d772f7dea708903a946`, 5968/5968 checks. |
+| Application | Run `46233473108`, job `141254331272`, event `b3295aa82bae08a53218edfedaca744d6013f8d6`, result `15299400687` ZIP `5aeac9e8cf670bd6562ae6c8696eca6e9605333f0eee0d860acd5fd4fd984358`. Transport `1f76b8efb06c2ec3bfd928ce32bd7172d344443e8118de0a63a9e3db08c9310e`, body `d1ec2eaf255f047c3c0e00242ebd2b5ef9d70ef512a1d2a8497d1b94fc661a69`; apply/push passed; owner-authorized Drive deletion passed. |
+| Source | `6b87473dcffcfb769f8148621dcf9a1cca0e4d8d`. Four paths, +627/−0. |
+| Compile request | Commit `4b3f0b13c6e98ad10dac3f3c1348689586f5d232`; request/mailbox `m6-cp3-cb229-compile`. |
+| Compile | Run `46233725609`, job `141255143293`, mailbox success; log `15298608553` ZIP `fb1a30f3dbcc0c8d344a86ff5159d0b69d1237d4e796b221b3fdf84a67ea6c87`. |
+| Candidate | Artifact `15299291615`, 47689647 bytes, expiry `2026-12-06T06:31:45Z`; ZIP SHA-256 `a956dd43149559677fb6bbb93a3cdbad6345ce8ece9bc1680fcdfe78058c9d2e`; SHA256SUMS 28/28, manifest `a38d27dbec8f5fbd8b7d7e0f6c2771e51047af8f9090191722aae0a9f3d62642`, source archive `98aa99fd9154df26de90fcef98a033709b2e7e31b8f022d8a91dc21303194d5c`. Four source postimages, unchanged harness, gate manifest and deferred ledger verified. |
+| Cleanup | Run `46234016535`, receipt `15299425620` ZIP `7754808e9147a06b72fe5888d0215de8ae10134f0e39061437eb87ef81fc102a`, commit `5b886b62a08b8a656f32c5cfb0d5102e7695c900`. Snapshot marker removed, runtimeExecution=false. Dispatcher slot retained. |
+
+Eight targets; preflight and build exit 0; empty source-status files; GMP/GMPXX linkage evidence. `exactArithmeticBackend=GMP`, `runtimeExecution=false`, `turnBoundary=Code+Build-only`. No tests ran. Last accepted TB-REV-199R remains 1041/1041 (membership 1122); CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. O53/HH1/HH2, II5, GG3 and other carried obligations remain.
+
+Documentation audit: baseline 0 errors, one existing orientation-size warning. No policy, design, fixture, selector, harness or workflow change. Initial handoff read preceded the verified snapshot; timer started after initial retrieval; the external turn-based skill lookup returned 404; complete start checklist and cumulative tool-call count are not independently attested. No runtime or successor work.
+
+## Recommendation
+
+Next `M6-CP3-TB-EXEC-200` only, Test + Benchmark. Use the immutable candidate above, unchanged harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`, 1051-row manifest `3e9630c9b3cf92bd7056aa138adfc3e3ca7783964a076d2fcb84bcae519f0c39`, 81 deferred `fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce` (membership 1132). Inherited 1041 rows N1–N3 equal to TB199R `15295435625`; ten new rows PASS; record receipts 1045 and 1050 verbatim. Stop on manifest falsifiers. No source, test, fixture, selector, harness or workflow changes. No rebuild. Independent review follows.

@@ -20,6 +20,8 @@ A pure function in `SeamReciprocityCertificate.{h,cpp}`. It reads the A2b plan, 
 - identical boundary source points in reversed order, with ordinal j against n−j and endpoints included;
 - each span consumed exactly as often as the walks use its arc.
 
+**Review qualification (TB-REV-201):** [PP1](Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md) limits accepted evidence to the pinned sphere. The exact-consumption requirement above remains mandatory; the current implementation does not independently establish expected occurrence completeness for malformed schedules. Prove the premise or harden the certificate before production; no contract weakening.
+
 **Output:** the certified seam pairs.
 
 **Typed refusals:**

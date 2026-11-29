@@ -1,6 +1,6 @@
-**Current turn outcome (2026-11-29 UTC):** [TB201 execution report](.agents/Directional/Architecture_M6_CP3_TB201_Seam_Reciprocity_Execution_Report_20261129.md). 1061/1061 PASS; membership 1142 (81 deferred). All 1051 inherited rows match (783 exact, 267 N1, one N3); ten new guards pass. Receipt 1056: `SphereSeamReciprocity certified=1 seams=18 seamPoints=480 chainedSpanArcs=0`. Run `46258542601`, result `15309579314`, ZIP `69f603c5a82aeafebfbf7731f9ea1de4aa0483a2380babc630f3a14bc9bf560e`, 2130/2130 checks. No accepted-green loss or new regression candidate. NN3a/NN4a pass frozen runtime guards; independent review and HH1/HH2 before production remain required. Last accepted TB-REV-200 1051/1051; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-REV-201` after formal closeout. Root STATUS governs formal closeout.
+**Current turn outcome (2026-11-29 UTC):** [TB-REV-201](.agents/Directional/Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md). 1061/1061 pinned test cases accepted; 1051 inherited match (783 exact, 267 N1, one N3); 1142 members, 81 deferred. Sphere only. CP2 491/491; stable 67/17/50, debt1. No production or V5/CP3/497/D0/H4 promotion. PP1: seam occurrence completeness is not independently enforced for malformed schedule input. Before production, bind each expected region/walk occurrence to its exact span and orientation, reject omitted-both and wrong-owner inputs, and prove complete side consumption. NN3a discharged on its frozen contract; NN4a charged loops and pinned guards accepted, aggregate resource proof (HH2) and boundary-phase budget control carried. Root STATUS governs formal closeout.
 
-**Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-200](.agents/Directional/Architecture_M6_CP3_TB_REV_200_Region_Composition_Independent_Review_20261129.md): 1051/1051 independently accepted for the pinned sphere test gate only; 1041 inherited match (778 exact, 263 N1), membership 1132 (81 deferred). No production or V5/CP3/497/D0/H4 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. NN3a: duplicate strict-interior hosts with identical canonical source points are not refused; NN4a: boundary ordinal enumeration and lookup are not fully charged to the work limit. Both are non-stable static findings; resolve with HH1/HH2 before any production caller.
+**Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-201](.agents/Directional/Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md); candidate 15307923494, result 15309579314. 1061/1061 pinned test cases accepted; 1051 inherited match (783 exact, 267 N1, one N3); 1142 members, 81 deferred. Sphere only. CP2 491/491; stable 67/17/50, debt1. No production or V5/CP3/497/D0/H4 promotion.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
 - **TB-REV-194 adv. FF2:** the D7 re-derivation is not a precondition of the corners definition; it is an optional independent oracle item.
 - **TB-REV-194 adv. FF3:** O52 slivers 2/4 are ordinary four-corner discs with equal opposite sides; a quality item (DESIGN §4.11, Amendment 30), not a validity defect.
@@ -78,19 +78,19 @@
 - **Turn sequence (current, from the reciprocal trace intervals DEFN):**
   1. `M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE` (COMPLETE, compile only): seam reciprocity certificate, no A2b write (RT1).
   2. `M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING` (COMPLETE, compile only): NN3a and NN4a on RegionQuadSupport (RT2).
-  3. TB-EXEC-201 (COMPLETE, 1061/1061 PASS; receipt 1056 recorded) → `M6-CP3-TB-REV-201` (NEXT, independent review).
-  4. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
+  3. TB-EXEC-201 (COMPLETE, 1061/1061 PASS; receipt 1056 recorded) → TB-REV-201 (pinned gate accepted).
+  4. `M6-CP3-DEFN-P13-A4-FOUR-SIDED-DOMAIN-COMPLETION` (NEXT after formal closeout; O53, HH1, HH2) → CB → TB → REV.
   5. DEFN sphere region construction with OO3 falsifiers (V7272, E14540, F7270; valence 3×14, 5×6; χ = 2) → CB → TB → REV.
   6. Sphere quality census (OO4).
   7. Rail/cut corners incl. chained seams (GG3) → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-201
-Owner: Independent review only, runtime-free. Reopen and verify exact immutable artifacts and frozen RT1–RT3 and NN3a/NN4a contracts. No build, test, repair or source/fixture/selector/harness/workflow change.
-Authority: Architecture_M6_CP3_TB201_Seam_Reciprocity_Execution_Report_20261129.md; gates/Architecture_M6_CP3_CB230_CB231_TB201_Seam_Reciprocity_Exact_Manifest.md; CB-230/231 records; reciprocal trace intervals DEFN; TB-REV-200 and its adversarial review.
-  Candidate 15307923494, source 2077cd85bd56161ce8609513bdc88aaf5ee89a00; result 15309579314 (run 46258542601), ZIP 69f603c5a82aeafebfbf7731f9ea1de4aa0483a2380babc630f3a14bc9bf560e. Baseline TB200 15300512488. 1061 required rows, 81 deferred, 1142 members. Re-derive gate, N1–N3 comparison, receipt 1056, seam certificate, tamper reach, strict-interior refusal and work limits. Sphere only. No chained seams measured.
-Then (conditional on review): DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction (OO3: V7272 E14540 F7270, val3=14 val5=6, chi=2) -> sphere quality census (OO4) -> rail/cut corners incl. chained seams -> Vase -> 65D -> O41/switch.
-Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote V5/CP3/497/D0/H4.
+NEXT_TURN: M6-CP3-DEFN-P13-A4-FOUR-SIDED-DOMAIN-COMPLETION
+Owner: Definition review only, runtime-free; four-sided disc domain completion (O53, HH1, HH2). Freeze the exact admissible count domain, independent per-tuple oracle, checked arithmetic and total work/memory budget; split later implementation and immutable runtime review into separate turns.
+Authority: Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md; UC1–UC5; O53/HH1/HH2; DESIGN; accepted TB201 1061/1061.
+Falsifiers: any even tuple wrongly accepted or refused; incorrect count, boundary occurrence, valence/index, orientation or disc proof; overflow or unbounded allocation instead of typed resource refusal. STOP before CB if a general proof, independent oracle, or checked resource contract is missing.
+Then: separate CB/TB/REV; close PP1 and remaining HH2 composition limits before any production caller; sphere region construction (OO3 V7272 E14540 F7270, val3=14 val5=6, chi=2), OO4 quality census, GG3 rail/cut corners and chained seams, Vase, 65D, O41/switch.
+Do not: change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, wire production, promote V5/CP3/497/D0/H4. Do not start this successor within TB-REV-201.
 ```
 
 - **Turn sequence (superseded by the reciprocal trace intervals DEFN; from TB-REV-200 adv.):**

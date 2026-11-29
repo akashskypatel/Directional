@@ -6,7 +6,7 @@
 
 ## Background
 
-Authority: [CB-229 record](Architecture_M6_CP3_CB229_P13_Quad_Vertex_Support_Code_Build_Record_20261129.md), [exact manifest](gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md), [composition DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md), NN1-NN5. Sphere only. No production wiring.
+Authority: [CB-229 record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#architecture_m6_cp3_cb229_p13_quad_vertex_support_code_build_record_20261129md), [exact manifest](gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Exact_Manifest.md), [composition DEFN](Architecture_M6_CP3_DEFN_P13_A4_Region_Composition_20261129.md), NN1-NN5. Sphere only. No production wiring.
 
 | Authority | Exact identity |
 |---|---|
