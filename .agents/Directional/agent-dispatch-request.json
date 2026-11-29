@@ -1,1 +1,18 @@
-{"schema_version":1,"request_id":"m6-cp3-cb232-apply","operation":"drive_apply","mailbox_key":"m6-cp3-cb232-apply","file_id":"1nq5A0h7lmiKeKZisVot5JThv8zsxgrh3","patch_sha256":"d39b39261fbce397bf46abaddc3ab13858dcf0ced99d724aa5f523127d076b29","base_sha":"a4f5e03d6b62bea5f52019aa8701e5cbd22c54b8","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Apply frozen CB-232 exact sphere assembly","retention_days":14}
+{
+  "schema_version": 1,
+  "request_id": "m6-cp3-cb232-compile",
+  "operation": "compile",
+  "mailbox_key": "m6-cp3-cb232-compile",
+  "source_sha": "4a6f582ff0834062b666bdd25330be7b153740fa",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb232"
+}
