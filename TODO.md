@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-29 UTC):** [TB-REV-199](.agents/Directional/Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md) independently confirms TB199 valid RED 1040/1041 (1030 inherited equal); row1033 fails the erroneous per-fixture face-witness premise on genus_two, not a measured coordinate mismatch. TB199-KK2 remains non-stable, correction pending. Last accepted TB198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` after formal closeout.
+**Current turn outcome (2026-11-29 UTC):** [CB-227 record](.agents/Directional/Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md). Exact frozen row-1033 test-only diff, +58/−19; source `884d644f29e2f1529b7e4f8b971835921f941b1f`, eight targets compiled with GMP/GMPXX; candidate `15293702950`, run `46221004574`, ZIP `e6cc10c88ed43f6476653d177c0ad999d1a92a4af85cf3673eabc32b8b2227f1`, 28/28 package checks. No runtime. TB199 remains valid RED 1040/1041; TB199-KK2 correction compiled, runtime acceptance pending. Last accepted TB-REV-198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-199R` after formal closeout.
 
 **Latest accepted runtime evidence (2026-11-28 UTC):** [TB-REV-198](.agents/Directional/Architecture_M6_CP3_TB_REV_198_Region_Fill_Domain_Independent_Review_20261128.md): 1030/1030 independently accepted for pinned gate only; 1111 members. FD1–FD2 isolated tests pass; TB199-KK2 test-authority defect adjudicated; corrected gate pending; no production or composition proof. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
@@ -76,8 +76,8 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from TB-REV-199 adv.):**
-  1. `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` (NEXT): apply the exact test-only diff for row 1033 (MM2). Compile only.
-  2. TB-EXEC-199R (artifact-only full gate, 1041 rows) → TB-REV-199R.
+  1. `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` (COMPLETE, compile only): exact row-1033 correction (MM2); [CB-227 record](.agents/Directional/Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md).
+  2. TB-EXEC-199R (NEXT, artifact-only full gate, 1041 rows) → TB-REV-199R.
   3. DEFN region composition (sphere only, MM4): LL4 boundary positions; exact uniform solve under a budget (JJ4, MM3) → CB → TB → REV.
   4. DEFN 65B → CB → TB → REV.
   5. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
@@ -85,12 +85,11 @@
   7. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS
-Owner: Code + Build only. Apply one exact diff (row 1033 test body only); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
-Authority: gates/Architecture_M6_CP3_CB227_TB199R_Breakpoint_Fraction_Witness_Exact_Manifest.md; TB-REV-199 independent review + adversarial review MM1-MM4.
-  Diff Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Exact.diff SHA-256 1dd7af1a2d55305775982e8a46c7b008dcd81bd0355e46e3755697bc1a10a71c (6,058 B, +58/-19; tests/SurfaceCellTracingDisplayTests.cpp 50388b54...90b2ec -> 383f2e3d...62df). STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: TB-EXEC-199R (same 1041-row TSV c6b6e7df...df24, membership 1122; rows 1-1030 N1-N3 = TB198 15281799637; other rows N1-N3 = TB199 15290977872; row 1033 PASS, only changed log; row1040 receipt identical) -> TB-REV-199R -> DEFN region composition (sphere only; LL4 boundary positions; exact uniform solve with work budget JJ4/MM3; point location -> face-barycentric quad vertices) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
-Do not: run tests in CB, change product code, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+NEXT_TURN: M6-CP3-TB-EXEC-199R
+Owner: Test + Benchmark only. Artifact-only execution on candidate `15293702950`, source and executor `884d644f29e2f1529b7e4f8b971835921f941b1f`; unchanged 1041-row manifest `c6b6e7dfe72ea30dffab4379a8345081863562be39e38a6cd62f482c7430df24`, membership 1122; rows 1–1030 N1–N3 equal to TB198 `15281799637`; other rows N1–N3 equal to TB199 `15290977872`; row 1033 PASS and only expected log change; row 1040 receipt identical. STOP on discrepancy, preserve exact evidence, no retry or repair. Then TB-REV-199R before composition.
+Authority: .agents/Directional/Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md; .agents/Directional/gates/Architecture_M6_CP3_CB227_TB199R_Breakpoint_Fraction_Witness_Exact_Manifest.md.
+Then: TB-REV-199R -> DEFN region composition (sphere only; LL4 boundary positions; exact uniform solve with work budget JJ4/MM3; point location -> face-barycentric quad vertices) -> DEFN 65B -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction -> rail/cut corners -> Vase -> 65D -> O41/switch.
+Do not: rebuild, edit product/test/fixture/selector/harness/workflow, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
 - **Turn sequence (superseded by TB-REV-199 adv.; from the fill-triangulation DEFN):**

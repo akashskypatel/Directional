@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-227 scheduled breakpoint fraction witness (compile only)
+
+[CB-227 record](.agents/Directional/Architecture_M6_CP3_CB227_P13_Breakpoint_Fraction_Witness_Code_Build_Record_20261129.md). Exact frozen row-1033 test-only diff, +58/−19; source `884d644f29e2f1529b7e4f8b971835921f941b1f`, eight targets compiled with GMP/GMPXX; candidate `15293702950`, run `46221004574`, ZIP `e6cc10c88ed43f6476653d177c0ad999d1a92a4af85cf3673eabc32b8b2227f1`, 28/28 package checks. No runtime. TB199 remains valid RED 1040/1041; TB199-KK2 correction compiled, runtime acceptance pending. Last accepted TB-REV-198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-199R`.
+
 ## 2026-11-29 — TB-REV-199 independent region fill triangulation review
 
 [Review](.agents/Directional/Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md). [TB-REV-199](.agents/Directional/Architecture_M6_CP3_TB_REV_199_Region_Fill_Triangulation_Independent_Review_20261129.md) independently confirms TB199 valid RED 1040/1041 (1030 inherited equal); row1033 fails the erroneous per-fixture face-witness premise on genus_two, not a measured coordinate mismatch. TB199-KK2 remains non-stable, correction pending. Last accepted TB198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-CB-227-P13-BREAKPOINT-FRACTION-WITNESS` after formal closeout; one test-only correction, compile only. No runtime in review.
