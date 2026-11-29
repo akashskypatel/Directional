@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-229 quad vertex support (compile only)
+
+[CB-229 record](.agents/Directional/Architecture_M6_CP3_CB229_P13_Quad_Vertex_Support_Code_Build_Record_20261129.md). Exact frozen diff, +627/−0 across four paths, source `6b87473dcffcfb769f8148621dcf9a1cca0e4d8d`, eight targets compiled with GMP/GMPXX; candidate `15299291615`, run `46233725609`, ZIP `a956dd43149559677fb6bbb93a3cdbad6345ce8ece9bc1680fcdfe78058c9d2e`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-199R 1041/1041; membership 1122; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-200` after formal closeout.
+
 ## 2026-11-29 — CB-228 region square map (compile only)
 
 [CB-228 record](.agents/Directional/Architecture_M6_CP3_CB228_P13_Region_Square_Map_Code_Build_Record_20261129.md). Exact frozen diff, +672/−0 across four paths, source `f1ae3e65102ea6fe295efb86cf9facd70a6face0`, eight targets compiled with GMP/GMPXX; candidate `15298471175`, run `46231854866`, ZIP `66e4b97d0cba91e3f3470690f483646efaeefb95ea34d1d330c4af1eaf0a733f`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-199R 1041/1041; membership 1122; CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT` after formal closeout.
