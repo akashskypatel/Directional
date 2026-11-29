@@ -1,1 +1,18 @@
-{"schema_version":1,"request_id":"m6-cp3-cb229-apply","operation":"drive_apply","mailbox_key":"m6-cp3-cb229-apply","file_id":"1g8QXrZKgqYgLO1kqUg35f9rr1Ji3ca6t","patch_sha256":"1f76b8efb06c2ec3bfd928ce32bd7172d344443e8118de0a63a9e3db08c9310e","base_sha":"83919b2109ff90a050cf2fe90181c9c556a2f586","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Implement frozen region quad vertex support contract","retention_days":14}
+{
+  "schema_version": 1,
+  "request_id": "m6-cp3-cb229-compile",
+  "operation": "compile",
+  "mailbox_key": "m6-cp3-cb229-compile",
+  "source_sha": "6b87473dcffcfb769f8148621dcf9a1cca0e4d8d",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb229"
+}
