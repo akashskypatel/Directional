@@ -84,6 +84,8 @@ const char *region_square_map_failure_reason_name(
     return "image-not-strictly-positive";
   case Reason::WorkLimitExceeded:
     return "work-limit-exceeded";
+  case Reason::ResourceBudgetExceeded:
+    return "resource-budget-exceeded";
   }
   return "unknown";
 }
@@ -91,7 +93,8 @@ const char *region_square_map_failure_reason_name(
 RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &schedule,
                                                 const RegionCornerSides &sides,
                                                 const RegionFillTriangulation &triangulation,
-                                                const std::size_t workLimit) {
+                                                const std::size_t workLimit,
+                                                const QuadAssemblyResources &budget) {
   const authority::NetworkRegionId region = triangulation.region;
   if (schedule.region != region || sides.region != region) {
     return refused(Reason::InputMismatch, region);
@@ -99,6 +102,12 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
   if (sides.corners.size() != 4U || sides.sides.size() != 4U || schedule.sides.empty() ||
       triangulation.boundary.empty()) {
     return refused(Reason::BoundaryNotHomeomorphic, region);
+  }
+  if (admit_resources(region_square_map_resources(triangulation.vertices.size(),
+                                                  triangulation.boundary.size(),
+                                                  triangulation.triangles.size()),
+                      budget)) {
+    return refused(Reason::ResourceBudgetExceeded, region);
   }
   WorkBudget work(workLimit);
   const ENumber zero(EInt(0));

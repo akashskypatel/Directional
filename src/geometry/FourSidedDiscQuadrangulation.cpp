@@ -339,7 +339,7 @@ FourSidedDiscQuadrangulation pentagon_triangle(
 
 FourSidedDiscQuadrangulationResult
 build_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
-                      QuadDiscBuilder &builder) {
+                      QuadDiscBuilder &builder, const QuadAssemblyResources &budget) {
   using Failure = FourSidedDiscQuadrangulationFailure;
   std::size_t total = 0U;
   for (const std::size_t count : sideCounts) {
@@ -348,6 +348,9 @@ build_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
     total += count;
   }
   if (total % 2U != 0U) return Failure::OddBoundary;
+  if (admit_resources(four_sided_disc_resources(sideCounts, builder.embeds()), budget)) {
+    return Failure::ResourceBudgetExceeded;
+  }
   if (sideCounts[0] == sideCounts[2] && sideCounts[1] == sideCounts[3]) {
     return grid(sideCounts, builder);
   }
@@ -383,20 +386,24 @@ const char *four_sided_disc_quadrangulation_failure_name(
     return "side-beyond-size-bound";
   case FourSidedDiscQuadrangulationFailure::OutsideConstructionDomain:
     return "outside-construction-domain";
+  case FourSidedDiscQuadrangulationFailure::ResourceBudgetExceeded:
+    return "resource-budget-exceeded";
   }
   return "unknown";
 }
 
 FourSidedDiscQuadrangulationResult
-quadrangulate_four_sided_disc(const std::array<std::size_t, 4> &sideCounts) {
+quadrangulate_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
+                              const QuadAssemblyResources &budget) {
   QuadDiscBuilder builder;
-  return build_four_sided_disc(sideCounts, builder);
+  return build_four_sided_disc(sideCounts, builder, budget);
 }
 
 EmbeddedFourSidedDiscResult
-embed_four_sided_disc_in_unit_square(const std::array<std::size_t, 4> &sideCounts) {
+embed_four_sided_disc_in_unit_square(const std::array<std::size_t, 4> &sideCounts,
+                                     const QuadAssemblyResources &budget) {
   QuadDiscBuilder builder(true);
-  auto built = build_four_sided_disc(sideCounts, builder);
+  auto built = build_four_sided_disc(sideCounts, builder, budget);
   if (const auto *failure = std::get_if<FourSidedDiscQuadrangulationFailure>(&built)) {
     return *failure;
   }

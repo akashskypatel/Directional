@@ -48,6 +48,9 @@ enum class QuadVertexSupportFailureReason : std::uint8_t {
   /** A quad vertex lies strictly inside two or more triangle images, even if
    *  they agree on its source point. */
   InsideSeveralImages = 6,
+  /** The support's storage (region_quad_support_resources) exceeds the
+   *  resource budget; refused before anything is allocated. */
+  ResourceBudgetExceeded = 7,
 };
 
 [[nodiscard]] const char *quad_vertex_support_failure_reason_name(
@@ -97,7 +100,8 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
     const RegionFillTriangulation &triangulation, const RegionSquareMap &map,
     const EmbeddedFourSidedDisc &embedded,
-    std::size_t workLimit = kRegionQuadSupportWorkLimit);
+    std::size_t workLimit = kRegionQuadSupportWorkLimit,
+    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
 
 } // namespace directional::geometry
 

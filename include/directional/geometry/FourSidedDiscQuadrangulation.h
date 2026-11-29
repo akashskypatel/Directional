@@ -17,6 +17,7 @@
 #include <variant>
 #include <vector>
 
+#include <directional/geometry/QuadAssemblyResourceAdmission.h>
 #include <directional/numerics/ENumberGMP.h>
 
 namespace directional::geometry {
@@ -32,6 +33,9 @@ enum class FourSidedDiscQuadrangulationFailure : std::uint8_t {
   /** The side counts lie outside the domain of the construction family
    *  (see quadrangulate_four_sided_disc). */
   OutsideConstructionDomain = 3,
+  /** The disc (with its positions, when embedded) exceeds the resource
+   *  budget; refused before anything is allocated. */
+  ResourceBudgetExceeded = 4,
 };
 
 [[nodiscard]] const char *four_sided_disc_quadrangulation_failure_name(
@@ -80,10 +84,12 @@ using FourSidedDiscQuadrangulationResult =
  * irregular vertex) or a rotation (A, B, C, D) of the side counts with
  *   A >= 2, B >= 2, C + D >= A + B + 4 and A + B >= |C - D| + 4
  * (one valence-3 and one valence-5 vertex). The family's derivation is in
- * FourSidedDiscQuadrangulation.cpp.
+ * FourSidedDiscQuadrangulation.cpp. Admitted against `budget` through
+ * four_sided_disc_resources before anything is allocated.
  */
 [[nodiscard]] FourSidedDiscQuadrangulationResult
-quadrangulate_four_sided_disc(const std::array<std::size_t, 4> &sideCounts);
+quadrangulate_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
+                              const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
 
 /** An exact point of the plane. */
 struct FourSidedDiscPoint {
@@ -115,10 +121,12 @@ using EmbeddedFourSidedDiscResult =
  * bilinearly from its four corners. Each fan polygon is convex and every spoke
  * end lies strictly inside one of its sides, so every block quadrilateral is
  * strictly convex and every cell is a strictly convex counter-clockwise quad.
- * Fails exactly when quadrangulate_four_sided_disc fails, with its failure.
+ * Fails exactly when quadrangulate_four_sided_disc fails, with its failure,
+ * except that the admission also counts the positions.
  */
 [[nodiscard]] EmbeddedFourSidedDiscResult
-embed_four_sided_disc_in_unit_square(const std::array<std::size_t, 4> &sideCounts);
+embed_four_sided_disc_in_unit_square(const std::array<std::size_t, 4> &sideCounts,
+                                     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
 
 /** Why a planar quad disc is not an embedding into the unit square. */
 enum class PlanarQuadDiscFailureReason : std::uint8_t {

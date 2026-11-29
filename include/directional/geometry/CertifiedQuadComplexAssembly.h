@@ -20,6 +20,7 @@
 #include <directional/authority/ExactSourcePath.h>
 #include <directional/geometry/GlobalConformityBaseline.h>
 #include <directional/geometry/GlobalTopologyPlan.h>
+#include <directional/geometry/QuadAssemblyResourceAdmission.h>
 #include <directional/geometry/RegionQuadSupport.h>
 #include <directional/geometry/SeamReciprocityCertificate.h>
 
@@ -44,6 +45,10 @@ enum class QuadComplexAssemblyFailureReason : std::uint8_t {
   /** A region-local vertex is in no global vertex or in more than one, or a
    *  global vertex names it twice or names a vertex no support has. */
   OriginNotExactlyOnce = 6,
+  /** The assembly's storage (quad_complex_assembly_resources over the
+   *  supports' totals) exceeds the resource budget; refused before anything
+   *  is allocated. */
+  ResourceBudgetExceeded = 7,
 };
 
 [[nodiscard]] const char *quad_complex_assembly_failure_reason_name(
@@ -116,7 +121,8 @@ inline constexpr std::size_t kQuadComplexAssemblyWorkLimit = std::size_t{1} << 3
     const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
     const std::vector<RegionCornerSides> &sides,
     const std::vector<RegionQuadSupport> &supports, const std::vector<CertifiedSeam> &seams,
-    std::size_t workLimit = kQuadComplexAssemblyWorkLimit);
+    std::size_t workLimit = kQuadComplexAssemblyWorkLimit,
+    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
 
 } // namespace directional::geometry
 

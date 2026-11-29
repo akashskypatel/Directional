@@ -91,6 +91,8 @@ const char *quad_vertex_support_failure_reason_name(
     return "schedule-inconsistent";
   case Reason::InsideSeveralImages:
     return "inside-several-images";
+  case Reason::ResourceBudgetExceeded:
+    return "resource-budget-exceeded";
   }
   return "unknown";
 }
@@ -99,7 +101,8 @@ RegionQuadSupportResult locate_region_quad_vertices(
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
     const RegionFillTriangulation &triangulation, const RegionSquareMap &map,
-    const EmbeddedFourSidedDisc &embedded, const std::size_t workLimit) {
+    const EmbeddedFourSidedDisc &embedded, const std::size_t workLimit,
+    const QuadAssemblyResources &budget) {
   const authority::NetworkRegionId region = triangulation.region;
   const auto &disc = embedded.disc;
   if (schedule.region != region || sides.region != region || map.region != region ||
@@ -107,6 +110,11 @@ RegionQuadSupportResult locate_region_quad_vertices(
       map.positions.size() != triangulation.vertices.size() ||
       embedded.positions.size() != disc.vertexCount) {
     return refused(Reason::InputMismatch, region);
+  }
+  if (admit_resources(region_quad_support_resources(disc.vertexCount, disc.quads.size(),
+                                                    triangulation.triangles.size()),
+                      budget)) {
+    return refused(Reason::ResourceBudgetExceeded, region);
   }
   for (std::size_t k = 0U; k < 4U; ++k) {
     const std::size_t end = k == 3U ? disc.boundary.size() : disc.sideStarts[k + 1U];

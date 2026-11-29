@@ -18,6 +18,7 @@
 #include <directional/authority/AuthorityIds.h>
 #include <directional/geometry/FourSidedDiscQuadrangulation.h>
 #include <directional/geometry/GlobalConformityBaseline.h>
+#include <directional/geometry/QuadAssemblyResourceAdmission.h>
 #include <directional/geometry/RegionFillTriangulation.h>
 
 namespace directional::geometry {
@@ -36,6 +37,9 @@ enum class RegionSquareMapFailureReason : std::uint8_t {
   ImageNotStrictlyPositive = 3,
   /** The exact arithmetic operations exceeded the work limit. */
   WorkLimitExceeded = 4,
+  /** The map's storage (region_square_map_resources) exceeds the resource
+   *  budget; refused before anything is allocated. */
+  ResourceBudgetExceeded = 5,
 };
 
 [[nodiscard]] const char *region_square_map_failure_reason_name(
@@ -87,7 +91,8 @@ inline constexpr std::size_t kRegionSquareMapWorkLimit = std::size_t{1} << 30U;
 [[nodiscard]] RegionSquareMapResult map_region_to_unit_square(
     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
     const RegionFillTriangulation &triangulation,
-    std::size_t workLimit = kRegionSquareMapWorkLimit);
+    std::size_t workLimit = kRegionSquareMapWorkLimit,
+    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
 
 } // namespace directional::geometry
 

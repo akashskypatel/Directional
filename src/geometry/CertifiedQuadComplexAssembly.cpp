@@ -96,6 +96,8 @@ const char *quad_complex_assembly_failure_reason_name(
     return "work-limit-exceeded";
   case Reason::OriginNotExactlyOnce:
     return "origin-not-exactly-once";
+  case Reason::ResourceBudgetExceeded:
+    return "resource-budget-exceeded";
   }
   return "unknown";
 }
@@ -132,11 +134,23 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
     const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
     const std::vector<RegionCornerSides> &sides,
     const std::vector<RegionQuadSupport> &supports, const std::vector<CertifiedSeam> &seams,
-    const std::size_t workLimit) {
+    const std::size_t workLimit, const QuadAssemblyResources &budget) {
   const auto &regions = topology.regions();
   if (schedules.size() != regions.size() || sides.size() != regions.size() ||
       supports.size() != regions.size() || regions.empty()) {
     return refused(Reason::InputMismatch);
+  }
+  {
+    ResourceAdmissionResult totals = QuadAssemblyResources{};
+    for (const RegionQuadSupport &support : supports) {
+      totals = add_resources(totals, QuadAssemblyResources{support.disc.vertexCount,
+                                                           support.disc.quads.size(), 0U, 0U});
+    }
+    const auto *total = std::get_if<QuadAssemblyResources>(&totals);
+    if (total == nullptr ||
+        admit_resources(quad_complex_assembly_resources(total->vertices, total->quads), budget)) {
+      return refused(Reason::ResourceBudgetExceeded);
+    }
   }
   WorkBudget work(workLimit);
 
@@ -217,21 +231,32 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
 
   // Certified seams join their interior ordinals.
   std::map<authority::NetworkRegionId, std::size_t> regionIndex;
-  for (std::size_t r = 0U; r < regions.size(); ++r) regionIndex.emplace(regions[r].id, r);
+  std::vector<std::map<std::pair<std::size_t, std::size_t>, std::size_t>> occurrenceAt(
+      regions.size());
+  for (std::size_t r = 0U; r < regions.size(); ++r) {
+    regionIndex.emplace(regions[r].id, r);
+    for (std::size_t i = 0U; i < occurrences[r].size(); ++i) {
+      occurrenceAt[r].emplace(std::pair{occurrences[r][i].side, occurrences[r][i].start}, i);
+    }
+  }
   for (const CertifiedSeam &seam : seams) {
     std::array<std::pair<std::size_t, const SpanOccurrence *>, 2> ends{};
     for (std::size_t o = 0U; o < 2U; ++o) {
       const auto &named = seam.occurrences[o];
       const auto r = regionIndex.find(named.region);
       if (r == regionIndex.end()) return refused(Reason::InputMismatch, named.region);
-      const auto &list = occurrences[r->second];
-      const auto match = std::find_if(list.begin(), list.end(), [&](const SpanOccurrence &item) {
-        return item.span == seam.span && item.side == named.side &&
-               item.start == named.startIndex && item.alongSpan == named.alongSpan &&
-               EInt(static_cast<long long>(item.count)) == seam.count;
-      });
-      if (match == list.end()) return refused(Reason::InputMismatch, named.region);
-      ends[o] = {r->second, &*match};
+      // A region's occurrences have distinct (side, start), so the lookup
+      // finds the only candidate without enumerating the others.
+      const auto found = occurrenceAt[r->second].find({named.side, named.startIndex});
+      if (found == occurrenceAt[r->second].end()) {
+        return refused(Reason::InputMismatch, named.region);
+      }
+      const SpanOccurrence &match = occurrences[r->second][found->second];
+      if (!(match.span == seam.span) || match.alongSpan != named.alongSpan ||
+          EInt(static_cast<long long>(match.count)) != seam.count) {
+        return refused(Reason::InputMismatch, named.region);
+      }
+      ends[o] = {r->second, &match};
     }
     const std::size_t n = ends[0].second->count;
     for (std::size_t i = 1U; i < n; ++i) {
