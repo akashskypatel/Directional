@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-225 fill-domain partition oracles (compile only)
+
+[Record](.agents/Directional/Architecture_M6_CP3_CB225_P13_Fill_Domain_Partition_Oracles_Code_Build_Record_20261129.md). Exact test-only patch, +669/−0, source `f2cc7b790a2a756a98e5d96161c9d92be5ea47c3`, eight targets compiled with GMP/GMPXX; candidate `15287808054`, run `46206645434`. No runtime; rows 1031–1036 await TB-EXEC-199. TB-REV-198 stays accepted (1030/1030); CP2 491/491; stable 67/17/50, debt1/deferred81. Next `M6-CP3-CB-226-P13-REGION-FILL-TRIANGULATION`.
+
 ## 2026-11-28 — A4 fill triangulation DEFN: CB-225, CB-226 and TB-EXEC-199 frozen
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A4_Disc_Fill_Triangulation_20261128.md), [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB225_CB226_TB199_Region_Fill_Triangulation_Exact_Manifest.md). Freezes CB-225 (diff `27f6f04c…4d02`, +669/−0: test-only partition, fraction and occurrence oracles with negative witnesses) and CB-226 (diff `bf1647c2…01d2`, +960/−0: exact triangulation and side binding, refusals, receipt), both compile-only, not wired. TB-EXEC-199 gate: 1041-row manifest `c6b6e7df…df24`. Runtime-free; nothing built.
