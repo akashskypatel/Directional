@@ -4320,3 +4320,176 @@ TEST(CertifiedQuadComplexAssembly, RefusesARegionWithReversedOrientation) {
   EXPECT_EQ(QuadComplexAssemblyFailureReason::InconsistentOrientation, failure->reason)
       << assembly_failure_text(result);
 }
+
+namespace {
+
+// Row i of the permuted faces is original row n - 1 - ((i + n / 3) mod n):
+// the rows reversed, then rotated by a third. Each row keeps its vertex order,
+// and the raw field rows move with their faces.
+FixtureRun run_fixture_with_permuted_face_rows(const std::string &name) {
+  directional::TriMesh source;
+  const auto stem = directional::tests::benchmark_fixture_path("milestone-g/" + name);
+  if (!directional::readOBJ(stem.string() + ".obj", source)) {
+    throw std::runtime_error("Failed to read fixture " + name);
+  }
+  std::ifstream stream(stem.string() + ".rawfield");
+  int degree = 0;
+  int faces = 0;
+  if (!(stream >> degree >> faces) || degree != 4 || faces != source.F.rows()) {
+    throw std::runtime_error("Invalid rawfield for " + name);
+  }
+  Eigen::MatrixXd raw(faces, 12);
+  for (int face = 0; face < faces; ++face) {
+    for (int column = 0; column < 12; ++column) stream >> raw(face, column);
+  }
+  Eigen::MatrixXi permutedFaces(faces, 3);
+  Eigen::MatrixXd permutedRaw(faces, 12);
+  for (int row = 0; row < faces; ++row) {
+    const int original = faces - 1 - (row + faces / 3) % faces;
+    permutedFaces.row(row) = source.F.row(original);
+    permutedRaw.row(row) = raw.row(original);
+  }
+  FixtureRun run;
+  run.mesh.set_mesh(source.V, permutedFaces);
+  run.result = directional::pipeline::remesh_from_raw_cross_field(
+      run.mesh.V, run.mesh.F, permutedRaw, surface_cell_options(-1));
+  return run;
+}
+
+// The whole region chain of a run, from its fill fragments to the assembly.
+struct RunAssembly {
+  std::vector<RegionQuadSupport> supports;
+  std::vector<CertifiedSeam> seams;
+  AssembledQuadComplex complex;
+};
+
+std::variant<RunAssembly, std::string> assemble_run(const FixtureRun &run) {
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  const auto triangulations = triangulate_fill(run, build_fill_fragments(run));
+  const auto inputs = fill_inputs_of(run);
+  if (!triangulations || !inputs || !snapshots.globalConformityBaseline) return "fill inputs";
+  const auto *sides =
+      std::get_if<std::vector<directional::geometry::RegionCornerSides>>(&inputs->cornerSides);
+  if (sides == nullptr || sides->size() != triangulations->size()) return "corner sides";
+  RunAssembly assembly;
+  for (std::size_t r = 0U; r < triangulations->size(); ++r) {
+    const auto *triangulation = std::get_if<RegionFillTriangulation>(&(*triangulations)[r]);
+    if (triangulation == nullptr) return "triangulation " + triangulation_failure_text((*triangulations)[r]);
+    const auto map = directional::geometry::map_region_to_unit_square(
+        inputs->schedules[r], (*sides)[r], *triangulation);
+    const auto *square = std::get_if<RegionSquareMap>(&map);
+    const auto embedded = region_embedding((*sides)[r]);
+    if (square == nullptr || !embedded) return "square map " + square_map_failure_text(map);
+    const auto support = directional::geometry::locate_region_quad_vertices(
+        *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, inputs->schedules[r],
+        (*sides)[r], *triangulation, *square, *embedded);
+    const auto *located = std::get_if<RegionQuadSupport>(&support);
+    if (located == nullptr) return "quad support " + quad_support_failure_text(support);
+    assembly.supports.push_back(*located);
+  }
+  const auto certified = directional::geometry::certify_seam_reciprocity(
+      *snapshots.globalTopologyPlan, inputs->schedules, *sides, assembly.supports);
+  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
+  if (seams == nullptr) return "seams " + seam_failure_text(certified);
+  assembly.seams = *seams;
+  const auto assembled = directional::geometry::assemble_certified_quad_complex(
+      *snapshots.globalTopologyPlan, inputs->schedules, *sides, assembly.supports,
+      assembly.seams);
+  const auto *complex = std::get_if<AssembledQuadComplex>(&assembled);
+  if (complex == nullptr) return "assembly " + assembly_failure_text(assembled);
+  assembly.complex = *complex;
+  return assembly;
+}
+
+// Identity-free forms of an assembly: sorted exact vertex points, quads as
+// point cycles started at their least rotation, and seams as point runs read
+// in their lesser direction.
+std::vector<ExactSourcePoint> vertex_point_multiset(const AssembledQuadComplex &complex) {
+  std::vector<ExactSourcePoint> points;
+  for (const auto &vertex : complex.vertices) points.push_back(vertex.point);
+  std::sort(points.begin(), points.end());
+  return points;
+}
+
+std::vector<std::array<ExactSourcePoint, 4>> quad_point_cycles(
+    const AssembledQuadComplex &complex) {
+  std::vector<std::array<ExactSourcePoint, 4>> cycles;
+  for (const auto &quad : complex.quads) {
+    std::optional<std::array<ExactSourcePoint, 4>> least;
+    for (std::size_t start = 0U; start < 4U; ++start) {
+      std::array<ExactSourcePoint, 4> cycle{complex.vertices[quad[start]].point,
+                                            complex.vertices[quad[(start + 1U) % 4U]].point,
+                                            complex.vertices[quad[(start + 2U) % 4U]].point,
+                                            complex.vertices[quad[(start + 3U) % 4U]].point};
+      if (!least || cycle < *least) least = cycle;
+    }
+    cycles.push_back(*least);
+  }
+  std::sort(cycles.begin(), cycles.end());
+  return cycles;
+}
+
+std::vector<std::vector<ExactSourcePoint>> seam_point_runs(const RunAssembly &assembly) {
+  std::vector<std::vector<ExactSourcePoint>> runs;
+  for (const auto &seam : assembly.seams) {
+    const auto &occurrence = seam.occurrences[0];
+    const auto support =
+        std::find_if(assembly.supports.begin(), assembly.supports.end(),
+                     [&](const RegionQuadSupport &item) { return item.region == occurrence.region; });
+    if (support == assembly.supports.end()) return {};
+    const auto &disc = support->disc;
+    std::vector<ExactSourcePoint> run;
+    for (std::size_t i = 0U; i <= std::stoull(seam.count.to_string()); ++i) {
+      run.push_back(support->sourcePoints[disc.boundary[(disc.sideStarts[occurrence.side] +
+                                                         occurrence.startIndex + i) %
+                                                        disc.boundary.size()]]);
+    }
+    std::vector<ExactSourcePoint> reversed(run.rbegin(), run.rend());
+    runs.push_back(std::min(run, reversed));
+  }
+  std::sort(runs.begin(), runs.end());
+  return runs;
+}
+
+std::map<std::size_t, std::size_t> origins_per_vertex(const AssembledQuadComplex &complex) {
+  std::map<std::size_t, std::size_t> sizes;
+  for (const auto &vertex : complex.vertices) ++sizes[vertex.origins.size()];
+  return sizes;
+}
+
+} // namespace
+
+// The sphere with its source face rows permuted assembles into the same
+// complex up to canonical identity, with no tolerance.
+TEST(CertifiedQuadComplexAssembly, SourceFaceRowPermutationLeavesTheComplexUnchanged) {
+  const auto original = assemble_run(prescribed_sphere_run());
+  const auto *expected = std::get_if<RunAssembly>(&original);
+  ASSERT_NE(nullptr, expected) << std::get<std::string>(original);
+  const FixtureRun permuted = run_fixture_with_permuted_face_rows("sphere_prescribed");
+  const auto &sourceFaces = prescribed_sphere_run().mesh.F;
+  ASSERT_EQ(sourceFaces.rows(), permuted.mesh.F.rows());
+  ASSERT_TRUE(permuted.mesh.V == prescribed_sphere_run().mesh.V);
+  Eigen::Index moved = 0;
+  for (Eigen::Index row = 0; row < sourceFaces.rows(); ++row) {
+    moved += permuted.mesh.F.row(row) == sourceFaces.row(row) ? 0 : 1;
+  }
+  EXPECT_GT(moved, sourceFaces.rows() / 2) << "the permutation moves most rows";
+  const auto reordered = assemble_run(permuted);
+  const auto *actual = std::get_if<RunAssembly>(&reordered);
+  ASSERT_NE(nullptr, actual) << std::get<std::string>(reordered);
+  EXPECT_TRUE(vertex_point_multiset(expected->complex) == vertex_point_multiset(actual->complex))
+      << "vertex points";
+  EXPECT_TRUE(quad_point_cycles(expected->complex) == quad_point_cycles(actual->complex))
+      << "quad cycles";
+  const auto expectedSeams = seam_point_runs(*expected);
+  EXPECT_EQ(expected->seams.size(), expectedSeams.size());
+  EXPECT_TRUE(expectedSeams == seam_point_runs(*actual)) << "seam classes";
+  const auto before = census_of(expected->complex);
+  const auto after = census_of(actual->complex);
+  EXPECT_EQ(before.vertices, after.vertices);
+  EXPECT_EQ(before.edges, after.edges);
+  EXPECT_EQ(before.faces, after.faces);
+  EXPECT_EQ(before.valences, after.valences);
+  EXPECT_EQ(before.components, after.components);
+  EXPECT_EQ(origins_per_vertex(expected->complex), origins_per_vertex(actual->complex));
+}
