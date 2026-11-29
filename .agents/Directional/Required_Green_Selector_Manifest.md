@@ -912,6 +912,8 @@ CB-225 / CB-226 / TB-EXEC-199 (2026-11-28): the 1041-row gate manifest `gates/Ar
 
 CB-228 / CB-229 / TB-EXEC-200 (2026-11-29): the 1051-row gate manifest `gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Full_Gate_Case_Manifest.tsv` (SHA-256 `3e9630c9b3cf92bd7056aa138adfc3e3ca7783964a076d2fcb84bcae519f0c39`) appends ten GUARD rows (1042–1051) to the 1041-row manifest.
 
+CB-230 / CB-231 / TB-EXEC-201 (2026-11-29): the 1061-row gate manifest `gates/Architecture_M6_CP3_CB230_CB231_TB201_Seam_Reciprocity_Full_Gate_Case_Manifest.tsv` (SHA-256 `b86a8347c9ae82124313b9893792da6918c00289c6a0538eb495862cebaf08ea`) appends ten GUARD rows (1052–1061) to the 1051-row manifest.
+
 TB-EXEC-199R (2026-11-29, CB-227): reuses the 1041-row TSV `gates/Architecture_M6_CP3_CB225_CB226_TB199_Region_Fill_Triangulation_Full_Gate_Case_Manifest.tsv` (SHA-256 `c6b6e7dfe72ea30dffab4379a8345081863562be39e38a6cd62f482c7430df24`) unchanged; no selector or gate bytes change.
 
 No selector file changed; CP2 491 is unchanged.

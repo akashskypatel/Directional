@@ -75,7 +75,25 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-200 adv.):**
+- **Turn sequence (current, from the reciprocal trace intervals DEFN):**
+  1. `M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE` (NEXT, compile only): seam reciprocity certificate, no A2b write (RT1).
+  2. `M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING` (compile only): NN3a and NN4a on RegionQuadSupport (RT2).
+  3. TB-EXEC-201 (1061 rows; receipt 1056 verbatim) → TB-REV-201.
+  4. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
+  5. DEFN sphere region construction with OO3 falsifiers (V7272, E14540, F7270; valence 3×14, 5×6; χ = 2) → CB → TB → REV.
+  6. Sphere quality census (OO4).
+  7. Rail/cut corners incl. chained seams (GG3) → Vase → 65D (O50) → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE
+Owner: Code + Build only. Apply one exact diff; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB230_CB231_TB201_Seam_Reciprocity_Exact_Manifest.md; DEFN reciprocal trace intervals RT1-RT3; TB-REV-200 adv. OO1-OO2.
+  Diff Architecture_M6_CP3_CB230_P13_Seam_Reciprocity_Certificate_Exact.diff SHA-256 9f4439a78ce3adb2be7481e4352e78bbaf040f57105c4ffef264a14dcee8e412 (25,271 B, +516/-0; CMakeLists.txt, new SeamReciprocityCertificate.h/.cpp, SurfaceCellTracingDisplayTests.cpp); pre/postimages per manifest. STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-231 (diff eb250736...0f83 on CB-230) -> TB-EXEC-201 (1061-row manifest b86a8347...08ea; rows 1-1051 N1-N3 = TB200 15300512488 incl. 1047-1051 unchanged; rows 1052-1061 new PASS; receipt 1056 verbatim) -> TB-REV-201 -> DEFN four-sided domain completion (O53/HH1/HH2) -> DEFN sphere region construction (OO3: V7272 E14540 F7270, val3=14 val5=6, chi=2) -> sphere quality census (OO4) -> rail/cut corners incl. chained seams -> Vase -> 65D -> O41/switch.
+Do not: run tests in CB, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4.
+```
+
+- **Turn sequence (superseded by the reciprocal trace intervals DEFN; from TB-REV-200 adv.):**
   1. `M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS` (NEXT, re-scoped OO1–OO2): freeze CB-230 (seam reciprocity certificate) and CB-231 (NN3a/NN4a quad support hardening), plus one TB-EXEC-201 manifest. Sphere only.
   2. CB-230 → CB-231 → TB-EXEC-201 → TB-REV-201.
   3. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
@@ -84,7 +102,7 @@
   6. Rail/cut corners → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS (re-scoped by TB-REV-200 adv. OO1-OO2)
+NEXT_TURN (superseded 2026-11-29 by the reciprocal trace intervals DEFN): M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS (re-scoped by TB-REV-200 adv. OO1-OO2)
 Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere only.
 Authority: TB-REV-200 independent review (NN3a/NN4a) + TB-REV-200 adversarial review OO1-OO4; DEFN A4 region composition RC1-RC4; DEFN-65C A4D3; DESIGN §3, §7.4 (D7b), §8 reciprocal relations.
 Freeze two compile-only CBs + one shared TB:

@@ -1,4 +1,4 @@
-**Current currency — TB-REV-200 adv. (2026-11-29 UTC):** [adversarial review](Architecture_M6_CP3_TB_REV_200_Adversarial_Review_20261129.md) OO1–OO4: 65B re-scoped to a seam reciprocity certificate over existing products (CB-230); NN3a/NN4a scheduled (CB-231); sphere assembly predictions (F 7270, E 14540, V 7272, χ = 2) are falsifiers; quality census pending. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
+**Current currency — reciprocal trace intervals DEFN (2026-11-29 UTC):** [DEFN](Architecture_M6_CP3_DEFN_P13_A2b_Reciprocal_Trace_Intervals_20261129.md) freezes CB-230 (seam reciprocity certificate, 65B re-scoped per OO1, no A2b write) and CB-231 (quad support hardening, NN3a/NN4a) with TB-EXEC-201 (1061 rows); sphere only. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
 
 # Directional — Project Orientation
 
@@ -159,11 +159,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-A2B-RECIPROCAL-TRACE-INTERVALS` (re-scoped; CB-230 seam certificate, then CB-231), definition only.
+**Current priority:** `M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE` (RT1, compile only), then CB-231, TB-EXEC-201.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; pinned region composition accepted; reciprocal 65B precedes sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor:** `M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE` → CB-231 → TB-EXEC-201.
+- **Successor:** `M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE` → CB-231 → TB-EXEC-201 (RT1–RT3).
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
