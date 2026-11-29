@@ -1958,43 +1958,82 @@ TEST(RegionFillFragments, FacePartitionOracleRejectsTwoCopiesOfAHalfFace) {
                    .has_value());
 }
 
-// KK2: every face-piece breakpoint is its scheduled fraction of its piece.
+// KK2: every breakpoint is its scheduled fraction of its piece, on a face
+// piece in face-barycentric coordinates and on an edge piece in the edge
+// parameter. The sphere must supply interior non-midpoint face witnesses;
+// genus_two's boundary runs along mesh edges only, so it has none.
 TEST(BreakpointSourcePoint, EveryFacePieceBreakpointIsItsScheduledFraction) {
+  const auto zero = ExactRational::from_integer(0);
+  const auto one = ExactRational::from_integer(1);
   const auto half = *ExactRational::from_exact_fraction(EInt(1), EInt(2));
-  for (const FixtureRun *run : {&prescribed_sphere_run(), &genus_two_run()}) {
+  const std::array<std::pair<const char *, const FixtureRun *>, 2> fixtures{
+      {{"sphere_prescribed", &prescribed_sphere_run()}, {"genus_two", &genus_two_run()}}};
+  for (const auto &[fixture, run] : fixtures) {
     const auto &baseline = run->result.surfaceCellContext.productSnapshots.globalConformityBaseline;
-    ASSERT_TRUE(baseline.has_value());
-    std::size_t checked = 0U, interiorNotMidpoint = 0U;
+    ASSERT_TRUE(baseline.has_value()) << fixture;
+    std::size_t reached = 0U, faceReached = 0U, interiorNotMidpoint = 0U, edgeReached = 0U;
     for (const auto &entry : baseline->schedule()) {
       const std::size_t count = std::stoull(entry.count.to_string());
       for (std::size_t j = 0U; j <= count; ++j) {
+        const auto where = [&](const char *carrier) {
+          return ::testing::Message() << "fixture=" << fixture
+                                      << " span=" << entry.span.network_arc().index()
+                                      << " ordinal=" << j << " carrier=" << carrier;
+        };
         const EInt ordinal(static_cast<long long>(j));
         const auto location = baseline->breakpoint_location(entry.span, ordinal);
-        ASSERT_TRUE(location.has_value());
-        ASSERT_LT(location->supportPieceIndex, entry.supportPieces.size());
+        ASSERT_TRUE(location.has_value()) << where("unresolved");
+        ASSERT_LT(location->supportPieceIndex, entry.supportPieces.size())
+            << where("out-of-range");
+        ++reached;
         const auto &piece = entry.supportPieces[location->supportPieceIndex];
-        if (!std::holds_alternative<directional::authority::SourceFaceInteriorSupport>(
-                piece.carrier)) {
+        const bool onFace =
+            std::holds_alternative<directional::authority::SourceFaceInteriorSupport>(
+                piece.carrier);
+        const bool onEdge =
+            std::holds_alternative<directional::authority::SourceEdgeSupport>(piece.carrier);
+        if (!onFace && !onEdge) {
+          ADD_FAILURE() << where("vertex") << ": a breakpoint piece has a vertex carrier";
           continue;
         }
+        const char *carrier = onFace ? "face" : "edge";
         const auto result =
             directional::geometry::breakpoint_source_point(*baseline, entry.span, ordinal);
-        ASSERT_TRUE(std::holds_alternative<ExactSourcePoint>(result));
-        EXPECT_TRUE(face_piece_point_follows_schedule(piece, *location,
-                                                      std::get<ExactSourcePoint>(result)))
-            << "span=" << entry.span.network_arc().index() << " ordinal=" << j;
-        ++checked;
+        ASSERT_TRUE(std::holds_alternative<ExactSourcePoint>(result)) << where(carrier);
+        const auto &point = std::get<ExactSourcePoint>(result);
         const auto fraction = ExactRational::from_exact_fraction(location->localNumerator,
                                                                  location->localDenominator);
-        ASSERT_TRUE(fraction.has_value());
-        if (*fraction > ExactRational::from_integer(0) &&
-            *fraction < ExactRational::from_integer(1) && *fraction != half) {
-          ++interiorNotMidpoint;
+        ASSERT_TRUE(fraction.has_value()) << where(carrier);
+        if (onFace) {
+          EXPECT_TRUE(face_piece_point_follows_schedule(piece, *location, point))
+              << where(carrier);
+          ++faceReached;
+          if (*fraction > zero && *fraction < one && *fraction != half) ++interiorNotMidpoint;
+          continue;
         }
+        // The edge parameter: piece start plus the scheduled fraction of the
+        // piece's parameter interval, computed here from the schedule alone.
+        const auto start = carrier_coordinates(piece, piece.first);
+        const auto end = carrier_coordinates(piece, piece.second);
+        const auto at = carrier_coordinates(piece, point);
+        ASSERT_TRUE(start && end && at) << where(carrier);
+        EXPECT_TRUE(at->front() == start->front() + *fraction * (end->front() - start->front()))
+            << where(carrier);
+        ++edgeReached;
       }
     }
-    EXPECT_GT(checked, 0U);
-    EXPECT_GT(interiorNotMidpoint, 0U);
+    EXPECT_GT(reached, 0U) << "fixture=" << fixture;
+    if (std::string(fixture) == "sphere_prescribed") {
+      EXPECT_GT(faceReached, 0U) << "fixture=" << fixture << " carrier=face";
+      EXPECT_GT(interiorNotMidpoint, 0U) << "fixture=" << fixture << " carrier=face";
+    } else {
+      EXPECT_EQ(0U, faceReached)
+          << "fixture=" << fixture << " carrier=face: genus_two's boundary arcs run "
+          << "along mesh edges only (its fragments are its 244 whole faces, row 1029; "
+          << "the per-face partition holds, row 1031; 184 edge-piece occurrences, row "
+          << "1035), so a face-supported breakpoint needs review";
+      EXPECT_GT(edgeReached, 0U) << "fixture=" << fixture << " carrier=edge";
+    }
   }
 }
 
