@@ -1,3 +1,7 @@
+## 2026-11-29 — TB-EXEC-199 region fill triangulation (execution RED)
+
+[TB199 report](.agents/Directional/Architecture_M6_CP3_TB199_Region_Fill_Triangulation_Execution_Report_20261129.md): 1040/1041 PASS (valid RED), inherited 1030/1030 equal (584 exact, 442 N1, 4 N3); membership1122. Row1033 checked=0 and interiorNotMidpoint=0, no coordinate mismatch or named locus. KK2 unresolved; TB199-KK2 non-stable candidate. Run `46211813133`, result `15290977872`, ZIP `a496b4c3db0b6980ac8a11c398ed535ccbc1a2af453d15337808eb4fd663095d`, 2090/2090 checks. Five triangulation guards PASS; row1040 receipt retained. Last accepted gate TB-REV-198 1030/1030; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-REV-199`; no retry or repair before independent review.
+
 ## 2026-11-29 — CB-226 region fill triangulation and side binding (compile only)
 
 [Record](.agents/Directional/Architecture_M6_CP3_CB226_P13_Region_Fill_Triangulation_Code_Build_Record_20261129.md). Exact frozen patch, four paths, +960/−0; source `2e84ecedd6e23612be1da9af726fbae459522881`, eight targets compiled with GMP/GMPXX; candidate `15288028887`, run `46208547955`. No runtime or production caller; rows 1031–1041 await TB-EXEC-199. TB-REV-198 stays accepted (1030/1030); CP2 491/491; stable 67/17/50, debt1/deferred81. Next `M6-CP3-TB-EXEC-199`.
