@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-CB-228-P13-REGION-SQUARE-MAP
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-CB-229-P13-QUAD-VERTEX-SUPPORT
 Started at: 2026-11-29T05:58:15Z
 Resumed at: 
-Ended at: 
+Ended at: 2026-11-29T06:13:00Z
 ---END_TURN_STATUS---
