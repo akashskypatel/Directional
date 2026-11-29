@@ -1,3 +1,7 @@
+## 2026-11-29 — CB-231 quad support hardening (compile only)
+
+[CB-231 record](.agents/Directional/Architecture_M6_CP3_CB231_P13_Quad_Support_Hardening_Code_Build_Record_20261129.md). Exact frozen diff, +208/−3 across three paths; source `2077cd85bd56161ce8609513bdc88aaf5ee89a00`, eight targets compiled with GMP/GMPXX; candidate `15307923494`, run `46256749086`, ZIP `74e7ee45a37b239856265b533c6707535ab99b857de6a522aab925a1234fb913`, 28/28 package checks, three postimages verified. No runtime. NN3a/NN4a corrections compiled, runtime acceptance pending. Last accepted TB-REV-200 1051/1051 (membership 1132); CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-201` after formal closeout.
+
 ## 2026-11-29 — CB-230 seam reciprocity certificate (compile only)
 
 [CB-230 record](.agents/Directional/Architecture_M6_CP3_CB230_P13_Seam_Reciprocity_Certificate_Code_Build_Record_20261129.md). Exact frozen diff, +516/−0 across four paths; source `536910d45cc659396ba0100140827e4771073ecb`, eight targets compiled with GMP/GMPXX; candidate `15307029950`, run `46254858564`, ZIP `b606d66982ca9f74b7e84988ee7cf479e74478eae982dae693eccc05da48dba5`, 28/28 package checks, four postimages verified. No runtime. Last accepted TB-REV-200 1051/1051 (membership 1132); CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING` after formal closeout.
