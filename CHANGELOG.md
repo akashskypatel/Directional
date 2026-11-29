@@ -90,6 +90,10 @@
 
 [Record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb198-folded-cb222). Exact diff `3752b0b9…100d` (+479/−21), candidate `15271934635`, source `44b6367b1a293ae367e5369798dcb002a184dda2`, compile run `46167842465`, ZIP `244683d7e161bf83275dc5d26be37c85ae14b953725a8c743e11d3c19e0cfd07`, 28/28 package checks, eight GNU Multiple Precision (GMP/GMPXX) targets, `runtimeExecution=false`. Closed-form exact unit-square embedding and independent verifier compile; four frozen guard tests compile but did not execute. Frozen 1023-row manifest, 1019-row prefix unchanged and four new GUARD rows; membership 1104. CP2 491/491; stable 67/17/50, debt1/deferred81; O51 pinned, D7 numeric oracle carried, O52 quality, O50 open, B1 held, B2 unmeasured; O53 and HH1/HH2 carried. No V5 or CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-197`.
 
+## 2026-11-29 — TB-REV-201 adversarial review: sphere assembly first, hardening before dispatch, realigned sequence
+
+[adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_201_Adversarial_Review_20261129.md). Upholds TB201 1061/1061, NN3a, NN4a for the pinned contract, and PP1. Re-orders the successor: a census shows that no stage after A4 consumes a per-region product, so sphere construction splits into an exact pure assembly (CB-232) and A7/A8 with inversion as a receipt (CB-233). HH2/PP1 hardening precedes the staged 65D dispatch; O53/HH1 follow the sphere. Runtime-free; documentation only.
+
 ## 2026-11-29 — Reciprocal trace intervals DEFN: CB-230, CB-231 and TB-EXEC-201 frozen
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A2b_Reciprocal_Trace_Intervals_20261129.md), [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB230_CB231_TB201_Seam_Reciprocity_Exact_Manifest.md). Freezes CB-230 (diff `9f4439a7…e412`, +516/−0: seam reciprocity certificate over existing products, no A2b write) and CB-231 (diff `eb250736…0f83`, +208/−3: NN3a and NN4a on RegionQuadSupport), both compile-only and not wired. TB-EXEC-201 gate: 1061-row manifest `b86a8347…08ea`. Runtime-free; nothing built.

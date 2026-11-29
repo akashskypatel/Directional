@@ -75,7 +75,28 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the reciprocal trace intervals DEFN):**
+- **Turn sequence (current, from TB-REV-201 adv.):**
+  1. `M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY` (NEXT, re-ordered, QQ1–QQ4): freeze CB-232 (exact sphere assembly with OO3 falsifiers) and CB-233 (A7/A8, inversion as a receipt), plus one TB-EXEC-202 manifest. Pure, sphere only.
+  2. CB-232 → CB-233 → TB-EXEC-202 → TB-REV-202.
+  3. DEFN production-readiness hardening (HH2 aggregate budget; PP1 seam inventory) → CB → TB → REV.
+  4. Sphere quality census (OO4).
+  5. DEFN 65D per-disc dispatch (QQ4): staged option-off CB → TB → REV → flip DEFN → CB → TB → REV.
+  6. DEFN four-sided domain completion (O53, HH1) → CB → TB → REV.
+  7. Rail/cut corners and chained seams (GG3) → Vase → O50 retirement → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-A4-SPHERE-ASSEMBLY (re-ordered by TB-REV-201 adv. QQ1-QQ4)
+Owner: Definition only, runtime-free. No build/test/runtime; -fsyntax-only is not compile evidence. Sphere only; pure functions; no dispatch/pipeline change.
+Authority: TB-REV-201 independent review (PP1) + TB-REV-201 adversarial review QQ1-QQ4; DEFN reciprocal trace intervals RT1-RT3 (CB-230); DEFN A4 region composition RC1-RC4 (CB-229); TB-REV-200 adv. OO3/OO4; DESIGN §2.1, §3 (A5-A8), §8.
+Freeze two compile-only CBs + one shared TB:
+  CB-232 exact sphere assembly: RegionQuadSupport (8 regions) + CertifiedSeam + plan walk nodes -> one closed quad complex (global vertices with exact support + provenance, consistently oriented quads). Merge ONLY by certified seam pairing (span, j <-> n-j) or walk-node identity at span ends/corners; each identified class must share one canonical ExactSourcePoint (else IdentifiedPointsDiffer); never merge by point equality alone. Typed refusals incl. OpenOrNonManifoldEdge. Tests assert OO3 exactly via independent test-side counters: F=7270, E=14540, V=7272, valence-3=14, valence-5=6, others 4, chi=2, one component; negative witnesses: dropped seam pair -> open edge; tampered seam point -> IdentifiedPointsDiffer; equal-point-only offer not merged.
+  CB-233 A7/A8 on the assembled sphere: new ExactSourcePoint -> 3D evaluator (exact dyadic barycentric combination, one rounding, deterministic); run existing validate_pure_quad_completion; assert pure quad / manifold / Euler; RECEIPT (not assertion) for invertedElements and basic geometric measures, classified later by the OO4 census.
+STOP on: missing authority, an unmet premise, or an owner decision.
+Then: CB-232 -> CB-233 -> TB-EXEC-202 -> TB-REV-202 -> DEFN production-readiness hardening (HH2 aggregate budget; PP1 independent seam inventory) -> sphere quality census (OO4) -> DEFN 65D per-disc dispatch (staged option-off, then flip) -> DEFN four-sided domain completion (O53/HH1) -> rail/cut corners + chained seams (GG3) -> Vase -> O50 -> O41/switch.
+Do not: wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+```
+
+- **Turn sequence (superseded by TB-REV-201 adv.; from the reciprocal trace intervals DEFN):**
   1. `M6-CP3-CB-230-P13-SEAM-RECIPROCITY-CERTIFICATE` (COMPLETE, compile only): seam reciprocity certificate, no A2b write (RT1).
   2. `M6-CP3-CB-231-P13-QUAD-SUPPORT-HARDENING` (COMPLETE, compile only): NN3a and NN4a on RegionQuadSupport (RT2).
   3. TB-EXEC-201 (COMPLETE, 1061/1061 PASS; receipt 1056 recorded) → TB-REV-201 (pinned gate accepted).
@@ -85,7 +106,7 @@
   7. Rail/cut corners incl. chained seams (GG3) → Vase → 65D (O50) → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A4-FOUR-SIDED-DOMAIN-COMPLETION
+NEXT_TURN (superseded 2026-11-29 by TB-REV-201 adv.): M6-CP3-DEFN-P13-A4-FOUR-SIDED-DOMAIN-COMPLETION
 Owner: Definition review only, runtime-free; four-sided disc domain completion (O53, HH1, HH2). Freeze the exact admissible count domain, independent per-tuple oracle, checked arithmetic and total work/memory budget; split later implementation and immutable runtime review into separate turns.
 Authority: Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md; UC1–UC5; O53/HH1/HH2; DESIGN; accepted TB201 1061/1061.
 Falsifiers: any even tuple wrongly accepted or refused; incorrect count, boundary occurrence, valence/index, orientation or disc proof; overflow or unbounded allocation instead of typed resource refusal. STOP before CB if a general proof, independent oracle, or checked resource contract is missing.
