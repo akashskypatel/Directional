@@ -1,3 +1,7 @@
+## 2026-11-29 — TB-EXEC-202R sphere assembly (corrected full gate)
+
+[TB202R report](.agents/Directional/Architecture_M6_CP3_TB202R_Sphere_Assembly_Execution_Report_20261129.md): 1072/1072 PASS; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred); OO3 measured V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6. OO4 receipt: three intersection issues, one opposed-or-zero source-normal dot product; no geometric validity or tier claim. Independent review pending. Last accepted TB-REV-201 1061/1061; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Run 46295955345, result 15325175434, 2152/2152 checks, immutable candidate 15320109925. No rebuild or source/test/fixture change. Next `M6-CP3-TB-REV-202`.
+
 ## 2026-11-29 — CB-233R TB202 gate identity correction
 
 [M6-CP3-CB-233R-TB202-GATE-IDENTITIES record](.agents/Directional/Architecture_M6_CP3_CB233R_TB202_Gate_Identity_Correction_Record_20261129.md). Identity-only correction: 1072 unique identities; 1061-row inherited prefix byte-identical; 81 deferred; unchanged candidate and harness. Corrected gate `bf77e4e0a1229c6811eea69cb63cedab1488ab2c90152c77b52ea48d4ef8cce7`. Original gate and invalid-attempt evidence retained. Existing parser accepted corrected gate and rejected original at row 1063. No build or native runtime; no source/test/fixture/harness/workflow change. Last accepted TB-REV-201 1061/1061; CP2 491/491; stable 67/17/50, debt1/deferred81. Next `M6-CP3-TB-EXEC-202R`; no production or checkpoint promotion.
