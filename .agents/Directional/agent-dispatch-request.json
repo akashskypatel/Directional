@@ -1,18 +1,1 @@
-{
-  "schema_version": 1,
-  "request_id": "m6-cp3-cb235-compile",
-  "operation": "compile",
-  "mailbox_key": "m6-cp3-cb235-compile",
-  "source_sha": "15c61a277f21d3aa881f3125f887a7536bf7f220",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb235"
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb235-closeout","mailbox_key":"m6-cp3-cb235-closeout","file_id":"11vQ3bd6GVHsk75b7UPAOfyDOsxQA2hjk","patch_sha256":"7d187a4d1c7c494de347f9c94824388a485a3ce52e1936636ee30557e33efd4c","base_sha":"15c61a277f21d3aa881f3125f887a7536bf7f220","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record CB-235 compile-only evidence and handoff","retention_days":14}
