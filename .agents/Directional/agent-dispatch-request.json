@@ -1,1 +1,18 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb236-apply","mailbox_key":"m6-cp3-cb236-apply","file_id":"1H-S7KUDV_dYBrV1niPlLXx8gfvZF2AL_","patch_sha256":"352f5611c2460cddedeae0143d9cf1a71c77e9fbd0e12fe3e2f31a43ba04bc44","base_sha":"3017f6a9f1e3a708cf3dfe8760c53c57db64cf55","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Apply frozen CB-236 aggregate resource admission","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "compile",
+  "request_id": "m6-cp3-cb236-compile",
+  "mailbox_key": "m6-cp3-cb236-compile",
+  "source_sha": "e52f327cff10df2b1d5f58705e6fc556259ab375",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb236-compile"
+}
