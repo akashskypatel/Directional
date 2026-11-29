@@ -1,1 +1,0 @@
-Source snapshot for current CB-228 turn. Snapshot event commit is source authority.
