@@ -1,12 +1,25 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-cb229-closeout",
-  "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-cb229-closeout",
-  "file_id": "1ooXJf5W6P5ptslK8XSkzVaiebhh_94f5",
-  "patch_sha256": "969cb38786e6150e0ec07ed9d0e2474a40a1c556fc7fdd464787e9842fc75430",
-  "base_sha": "83919b2109ff90a050cf2fe90181c9c556a2f586",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record CB-229 verified compile-only closeout and next gate",
+  "request_id": "m6-cp3-tb200-exec",
+  "operation": "test_benchmark",
+  "mailbox_key": "m6-cp3-tb200-exec",
+  "executor_sha": "6b87473dcffcfb769f8148621dcf9a1cca0e4d8d",
+  "semantic_source_sha": "6b87473dcffcfb769f8148621dcf9a1cca0e4d8d",
+  "turn_id": "M6-CP3-TB-EXEC-200",
+  "harness_path": ".agents/Directional/tools/m6_cp3_targeted_artifact_harness.sh",
+  "harness_sha256": "423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c",
+  "environment": {
+    "CANDIDATE_ARTIFACT_ID": "15299291615",
+    "EXPECTED_SOURCE_SHA": "6b87473dcffcfb769f8148621dcf9a1cca0e4d8d",
+    "EXPECTED_CANDIDATE_ZIP_SHA256": "a956dd43149559677fb6bbb93a3cdbad6345ce8ece9bc1680fcdfe78058c9d2e",
+    "EXPECTED_ROOT_MANIFEST_SHA256": "a38d27dbec8f5fbd8b7d7e0f6c2771e51047af8f9090191722aae0a9f3d62642",
+    "EXPECTED_SOURCE_ARCHIVE_SHA256": "98aa99fd9154df26de90fcef98a033709b2e7e31b8f022d8a91dc21303194d5c",
+    "CASE_MANIFEST": ".agents/Directional/gates/Architecture_M6_CP3_CB228_CB229_TB200_Region_Composition_Full_Gate_Case_Manifest.tsv",
+    "CASE_MANIFEST_SHA256": "3e9630c9b3cf92bd7056aa138adfc3e3ca7783964a076d2fcb84bcae519f0c39",
+    "EXPECTED_CASE_COUNT": "1051",
+    "MEMBERSHIP_LEDGER": ".agents/Directional/gates/Architecture_M6_CP3_RP01_Off_Gate_Deferred_Ledger_v5.tsv",
+    "MEMBERSHIP_LEDGER_SHA256": "fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce"
+  },
+  "artifact_prefix": "m6-cp3-tb200",
   "retention_days": 14
 }
