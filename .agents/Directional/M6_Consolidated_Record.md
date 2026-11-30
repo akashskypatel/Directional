@@ -2199,3 +2199,8 @@ All records below are historical. Full original text, SHA-256, line count and im
 | [Architecture_M6_CP3_CB234_P13_Exactly_Once_Consumption_Code_Build_Record_20261129.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-203-folded-cb234) | 31 | Compile-only PASS. Superseded by CB-236 package and TB203 runtime; pinned refusal witnesses adjudicated in TB-REV-203. |
 | [Architecture_M6_CP3_CB235_P13_Source_Row_Permutation_Determinism_Code_Build_Record_20261129.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-203-folded-cb235) | 31 | Compile-only PASS. Superseded by CB-236 package and TB203 runtime; pinned permutation adjudicated in TB-REV-203. |
 | [Architecture_M6_CP3_TB203_Production_Readiness_Execution_Progress_20261129.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-203-folded-tb203-progress) | 49 | Historical execution checkpoint; superseded by terminal TB203 report. No separate runtime verdict. |
+
+
+## TB-REV-205 folded document index (2026-11-30 UTC)
+
+- `Architecture_M6_CP3_CB240_P13_Sphere_Quality_Diagnosis_Code_Build_Record_20261130.md` (29 lines; compile-only PASS) → [volume D3](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-205-folded-cb240). Original SHA-256 `87accdb050d515cb79264016d05ac8c8a860f2a57be1f5aea5b2c09f940a7693`; exact snapshot `18ec0cad1b8161215594bdfc57b655ceb5325933`.

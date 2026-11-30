@@ -6,7 +6,7 @@ Execution complete. Independent acceptance pending. 1086/1086 PASS; all 1084 pri
 
 ## Background
 
-Authority: [CB-241 build](Architecture_M6_CP3_CB241_P13_Positive_Weight_Counterfactual_Code_Build_Record_20261130.md), [CB-240 build](Architecture_M6_CP3_CB240_P13_Sphere_Quality_Diagnosis_Code_Build_Record_20261130.md), [frozen execution contract](gates/Architecture_M6_CP3_CB240_CB241_TB205_Sphere_Quality_Diagnosis_Exact_Manifest.md), [TB204 comparator](Architecture_M6_CP3_TB204_Sphere_Quality_Census_Execution_Report_20261130.md).
+Authority: [CB-241 build](Architecture_M6_CP3_CB241_P13_Positive_Weight_Counterfactual_Code_Build_Record_20261130.md), [CB-240 build](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-205-folded-cb240), [frozen execution contract](gates/Architecture_M6_CP3_CB240_CB241_TB205_Sphere_Quality_Diagnosis_Exact_Manifest.md), [TB204 comparator](Architecture_M6_CP3_TB204_Sphere_Quality_Census_Execution_Report_20261130.md).
 
 | Item | Exact authority |
 |---|---|
