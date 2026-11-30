@@ -1,3 +1,7 @@
+## 2026-11-30 — TB-EXEC-203R direct overflow witness execution
+
+[TB203R report](.agents/Directional/Architecture_M6_CP3_TB203R_Resource_Overflow_Witness_Execution_Report_20261130.md): 1082/1082 PASS; 1081 unchanged equal (566 exact, 513 N1, 2 N3), five receipt groups identical; membership 1163 (81 deferred). Row1080 corrected witness PASS; independent acceptance pending. Run 46362200898, result 15352096042, ZIP `908f7815dc7946de4523c3fa31d4362e807afcd15641bbe44b998aa8d979c085`, 2172/2172 checks. SS1 execution passes; independent review pending. Wall sum 1362.32 s vs 2341.30 s, uncontrolled runners; no product speedup or regression attribution. OO3/OO4 unchanged, no new stable regression, no promotion. Next `M6-CP3-TB-REV-203R`.
+
 ## 2026-11-30 — CB-237 direct resource-overflow witness (compile only)
 
 [Build record](.agents/Directional/Architecture_M6_CP3_CB237_P13_Resource_Overflow_Witness_Code_Build_Record_20261130.md). Exact row-1080 test-body patch applied; eight GMP/GMPXX targets compiled, source `a1317bb3b4158286937ef64e847a819cb9b27122`, candidate `15349626815`, run `46358922112`, ZIP `6baab3fc2e56fb78e3c35848d5765d4435ec77736eef757a24eb021109cc7543`. No runtime. SS1 and expanded gate credit await TB-EXEC-203R and independent TB-REV-203R. Last accepted TB-REV-202 1072/1072; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-203R` only after formal closeout.

@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-30 UTC):** [CB-237 build](.agents/Directional/Architecture_M6_CP3_CB237_P13_Resource_Overflow_Witness_Code_Build_Record_20261130.md): Exact row-1080 test-body patch applied; eight GMP/GMPXX targets compiled, source `a1317bb3b4158286937ef64e847a819cb9b27122`, candidate `15349626815`, run `46358922112`, ZIP `6baab3fc2e56fb78e3c35848d5765d4435ec77736eef757a24eb021109cc7543`. No runtime. SS1 and expanded gate credit await TB-EXEC-203R and independent TB-REV-203R. Last accepted 1072/1072; no promotion. Next `M6-CP3-TB-EXEC-203R` after formal closeout only.
+**Current turn outcome (2026-11-30 UTC):** [TB203R execution](.agents/Directional/Architecture_M6_CP3_TB203R_Resource_Overflow_Witness_Execution_Report_20261130.md): 1082/1082 PASS, 1081 unchanged equal (566 exact, 513 N1, 2 N3), five receipts identical, row1080 PASS; result `15352096042`, run `46362200898`, ZIP `908f7815dc7946de4523c3fa31d4362e807afcd15641bbe44b998aa8d979c085`, membership 1163 (81 deferred). SS1 and expanded gate credit await independent TB-REV-203R. Last accepted 1072/1072; CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. Next `M6-CP3-TB-REV-203R` after formal closeout only.
 
 **Latest accepted runtime evidence (2026-11-29 UTC):** [TB-REV-202](.agents/Directional/Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md): 1072/1072 accepted for the pinned sphere test gate, TB202R result `15325175434`; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. Prior [TB-REV-201](.agents/Directional/Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md) candidate 15307923494, result 15309579314; 1061/1061 accepted, 1051 inherited match (783 exact, 267 N1, one N3), 1142 members, 81 deferred. Sphere only. No production or promotion.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
@@ -77,18 +77,18 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from TB-REV-203 adv.):**
   1. `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` (COMPLETE, compile only): [build record](.agents/Directional/Architecture_M6_CP3_CB237_P13_Resource_Overflow_Witness_Code_Build_Record_20261130.md); exact patch and eight targets verified, no runtime.
-  2. TB-EXEC-203R (NEXT, 1082 rows; all except 1080 = TB203 `15337362463`; receipts byte-identical; row 1080 PASS) → TB-REV-203R.
+  2. TB-EXEC-203R (COMPLETE, 1082/1082; 1081 unchanged and five receipts equal; row1080 PASS) → TB-REV-203R (NEXT, independent runtime-free review).
   3. DEFN sphere quality census (OO4/RR3): diagnostic CB; owner's Certified-vs-D1 question.
   4. DEFN 65D per-disc dispatch: option-off, then flip; aggregate admission before any dependent allocation; per-row timing on the 27 sphere rows.
   5. DEFN four-sided domain completion (O53, HH1) → CB → TB → REV.
   6. GG3 rail/cut corners, chained seams and spans → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-203R
-Owner: Test + Benchmark, artifact-only. Use immutable CB-237 candidate 15349626815, source a1317bb3b4158286937ef64e847a819cb9b27122, ZIP SHA-256 6baab3fc2e56fb78e3c35848d5765d4435ec77736eef757a24eb021109cc7543. No rebuild or adaptation.
-Authority: .agents/Directional/gates/Architecture_M6_CP3_CB237_TB203R_Resource_Overflow_Witness_Exact_Manifest.md; .agents/Directional/Architecture_M6_CP3_CB237_P13_Resource_Overflow_Witness_Code_Build_Record_20261130.md.
-Gate: unchanged 1082-row TSV SHA-256 4ee8019f537412e48974e6a1bb127200d847012eddf59f02fe3348f8ab12c455; membership 1163, 81 deferred. All rows except 1080 N1-N3 = TB203 15337362463; receipts 1045/1050/1056/1067/1072 byte-identical; row 1080 PASS. STOP on mismatch.
-Then: TB-REV-203R -> DEFN sphere quality census (OO4/RR3; diagnostic CB; owner Certified-vs-D1) -> DEFN 65D per-disc dispatch (option-off, then flip; aggregate admission before allocation; per-row timing on 27 sphere rows) -> DEFN four-sided domain completion (O53/HH1) -> GG3 rail/cut corners + chained seams/spans -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-203R
+Owner: Independent Review, runtime-free. Verify CB-237 candidate 15349626815, source a1317bb3b4158286937ef64e847a819cb9b27122, TB203R result 15352096042, comparator 15337362463.
+Authority: .agents/Directional/gates/Architecture_M6_CP3_CB237_TB203R_Resource_Overflow_Witness_Exact_Manifest.md; .agents/Directional/Architecture_M6_CP3_TB203R_Resource_Overflow_Witness_Execution_Report_20261130.md.
+Gate: unchanged 1082-row TSV SHA-256 4ee8019f537412e48974e6a1bb127200d847012eddf59f02fe3348f8ab12c455; membership 1163, 81 deferred. Verify all 1081 unchanged N1–N3 comparisons, five byte-identical receipts, row1080 PASS and non-vacuous multiply-guard discrimination, TT2 scope and timing classification. No expanded credit before independent review.
+Then: DEFN sphere quality census (OO4/RR3; diagnostic CB; owner Certified-vs-D1) -> DEFN 65D per-disc dispatch (option-off, then flip; aggregate admission before allocation; per-row timing on 27 sphere rows) -> DEFN four-sided domain completion (O53/HH1) -> GG3 rail/cut corners + chained seams/spans -> Vase -> O50 -> O41/switch.
 Do not: rebuild, alter source/test/fixture/selector/harness/workflow, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken validator, change dispatch/veto, promote CP3/497/D0/H4.
 ```
 - **Turn sequence (superseded 2026-11-30 by TB-REV-203 adv.; from the A4 production readiness hardening DEFN):**
