@@ -18,6 +18,9 @@
 
 namespace directional::geometry {
 
+class GlobalConformityBaselinePlan;
+class GlobalTopologyPlan;
+struct RegionBoundarySchedule;
 struct RegionCornerSides;
 struct RegionFillTriangulation;
 
@@ -105,11 +108,69 @@ using ResourceAdmissionResult = std::variant<QuadAssemblyResources, ResourceAdmi
  * square map and quad support (from its triangulation and that disc), and the
  * assembly of all of them, summed with checked arithmetic and compared with
  * `budget`. `sides` and `triangulations` are in the same region order. Returns
- * the aggregate demand when it is admitted.
+ * the aggregate demand when it is admitted. It assumes embedded discs: the
+ * quad support locates the embedding's positions, so the region quad path
+ * builds every disc with embed_four_sided_disc_in_unit_square; for a disc
+ * that is only quadrangulated the demand is an upper bound.
  */
 [[nodiscard]] ResourceAdmissionResult admit_region_quad_assembly(
     const std::vector<RegionCornerSides> &sides,
     const std::vector<RegionFillTriangulation> &triangulations,
+    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+
+/**
+ * The counts the fill stages' storage is bounded by, all known before
+ * build_region_fill_fragments runs: source face rows; the plan's arc path
+ * pieces, regions, region walk darts and region-listed source faces; the
+ * breakpoints the schedules enumerate (each walk side's span count plus one,
+ * read from the baseline's schedule entry); and the corner sides' corners.
+ */
+struct RegionFillShape {
+  std::size_t sourceFaces = 0U;
+  std::size_t pathPieces = 0U;
+  std::size_t regions = 0U;
+  std::size_t walkDarts = 0U;
+  std::size_t listedFaces = 0U;
+  std::size_t breakpoints = 0U;
+  std::size_t corners = 0U;
+
+  bool operator==(const RegionFillShape &) const = default;
+};
+
+using RegionFillShapeResult = std::variant<RegionFillShape, ResourceAdmissionFailure>;
+
+/** The fill shape of a plan. InputMismatch when the schedules or corner sides
+ *  are not one per plan region in plan order, or a walk side's span has no
+ *  baseline schedule entry; CountOverflow when a count does not fit. */
+[[nodiscard]] RegionFillShapeResult region_fill_shape(
+    std::size_t sourceFaceCount, const GlobalTopologyPlan &topology,
+    const GlobalConformityBaselinePlan &baseline,
+    const std::vector<RegionBoundarySchedule> &schedules,
+    const std::vector<RegionCornerSides> &sides);
+
+/**
+ * A sound upper bound on what build_region_fill_fragments and
+ * triangulate_region_fill_domains hold together, from the shape alone. With
+ * P path pieces, F source faces and B breakpoints: a face's graph has at most
+ * its pieces plus, per face edge, one interval more than the edge's points;
+ * edge points number at most 2P and each edge borders at most two faces
+ * (build_source_index refuses more), so all faces have at most E = 5P + 3F
+ * edges, D = 2E darts and L = 3F + 6P local points, and fragment rings hold at
+ * most D vertices. Breakpoint insertion adds at most B ring vertices (R = D +
+ * B); ear clipping makes at most R triangles (T); every midpoint split
+ * removes one dividing interior edge and creates none, so there are at most
+ * 2T splits, each adding one vertex and two triangles. Every count is checked.
+ */
+[[nodiscard]] ResourceAdmissionResult region_fill_resources(const RegionFillShape &shape);
+
+/** The fill stages' admission, before build_region_fill_fragments runs:
+ *  region_fill_resources of region_fill_shape, compared with `budget`.
+ *  Returns the demand when it is admitted. */
+[[nodiscard]] ResourceAdmissionResult admit_region_fill(
+    std::size_t sourceFaceCount, const GlobalTopologyPlan &topology,
+    const GlobalConformityBaselinePlan &baseline,
+    const std::vector<RegionBoundarySchedule> &schedules,
+    const std::vector<RegionCornerSides> &sides,
     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
 
 } // namespace directional::geometry
