@@ -79,7 +79,21 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the sphere quality diagnosis DEFN):**
+- **Turn sequence (current, from the TB-REV-205 successor determination):**
+  1. `M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION` (NEXT, tier-neutral): its CBs (admission function and witnesses, unwired; then pipeline wiring; then the `embeds` flag), then TB-EXEC-206, then TB-REV-206.
+  2. Owner Certified-vs-D1 decision (any time before step 3). Certified: DEFN for the φ positive-weight mechanism → CB → TB → REV. D1: the 11 misses are named in 65D.
+  3. DEFN 65D per-disc dispatch: option-off, 27-row timing, REV, flip; UU3 resolved before the flip.
+  4. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION
+Owner: Review/DEFN only, runtime-free. Freeze exact diffs and one TB-EXEC-206 manifest; no build/run, no product/test/selector byte change on the branch.
+Authority: Architecture_M6_CP3_TB_REV_205_Successor_Determination_20261130.md; Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md UU1; TB-REV-205 carried UU1/HH2 + embeds.
+Define: (a) fill-stage admission from plan/A3 data before fill-fragment/triangulation allocation; (b) aggregate admission after triangulation, before disc/map/support/assembly; (c) actual embeds flag (QuadAssemblyResourceAdmission.cpp:167 vs FourSidedDiscQuadrangulation.cpp:351) or documented upper bound; (d) typed-refusal witness per stage; (e) admitted demand == exact size on sphere. Split into narrow exact-diff CBs: admission function + witnesses (unwired) -> pipeline wiring -> embeds flag. TB-EXEC-206 manifest asserts RR4 uniqueness.
+Then: CBs -> TB-EXEC-206 -> TB-REV-206 -> owner Certified-vs-D1 (Certified: DEFN product φ positive mean-value weights under exact certificate | D1: 11 misses named in 65D) -> DEFN 65D option-off, 27-row timing, flip after UU3 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: decide the tier, change φ weights before the owner decides, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
+```
+- **Turn sequence (superseded 2026-11-30 by the TB-REV-205 successor determination; from the sphere quality diagnosis DEFN):**
   1. `M6-CP3-CB-240-P13-SPHERE-QUALITY-DIAGNOSIS` (COMPLETE, compile only; `f4dbd2e6…6431`; [build record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-205-folded-cb240)).
   2. `M6-CP3-CB-241-P13-POSITIVE-WEIGHT-COUNTERFACTUAL` (COMPLETE, compile only; `3cf879a2…3788`; [build record](.agents/Directional/Architecture_M6_CP3_CB241_P13_Positive_Weight_Counterfactual_Code_Build_Record_20261130.md)).
   3. `M6-CP3-TB-EXEC-205` (execution PASS, 1086/1086; formal closeout via STATUS) → `M6-CP3-TB-REV-205` (independent test gate accepted; formal closeout via STATUS) → owner's Certified-vs-D1 decision.
@@ -89,7 +103,7 @@
   7. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: UNKNOWN
+NEXT_TURN (superseded 2026-11-30 by the TB-REV-205 successor determination): UNKNOWN
 Owner: project owner. Owner decision required: Certified (D0) before production activation, or permission to evaluate QualityRelaxed (D1) only after independent verification of DESIGN §2.1 items 1–9 and measurement of each item-10 miss. No canonical successor ID is frozen until the owner decides. If Certified: freeze a quality-mechanism DEFN under the exact certificate; if D1: name measured misses in 65D. Then UU1/HH2 staged admission, 65D option-off and flip (UU3 before flip), O53/HH1, GG3, Vase, O50 and O41/switch. Do not start successor work.
 Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_205_Sphere_Quality_Diagnosis_Independent_Review_20261130.md; QD1–QD3.
 Do not: change product code, weaken the validator, decide the tier without owner, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
