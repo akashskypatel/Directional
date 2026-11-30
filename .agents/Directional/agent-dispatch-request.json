@@ -1,18 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb237-compile",
-  "mailbox_key": "m6-cp3-cb237-compile",
-  "source_sha": "a1317bb3b4158286937ef64e847a819cb9b27122",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb237-compile"
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb237-docs",
+  "mailbox_key": "m6-cp3-cb237-docs",
+  "file_id": "1866pDLAyblkNHdFFOybvESllpKN6trpe",
+  "patch_sha256": "2faeb8ae63eca54099e27f6cefe652681dd3dc45946483c0d195febafd8d763c",
+  "base_sha": "87e929bb2c55a5d3e0eb3dc14d1db33b4a797bcf",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "CB-237: record compile evidence and exact next-turn handoff",
+  "retention_days": 14
 }
