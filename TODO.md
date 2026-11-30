@@ -1,4 +1,4 @@
-**Current turn outcome (2026-11-30 UTC):** [CB-238 build](.agents/Directional/Architecture_M6_CP3_CB238_P13_Sphere_Quality_Census_Code_Build_Record_20261130.md): exact tests-only census patch, +213/−0, one file. Source `3dc9bfd8f5b0a2d877a363ba7ea73147433d7fc1`, eight GMP/GMPXX targets compiled; candidate `15359625318`, run `46382125463`, ZIP `32ed2db07a9e5b06d4de80d4fd26e293b1ec1a2c926ea478c4af86d91250d619`, 28/28 package checks, exact postimage. No runtime. Last accepted TB-REV-203R 1082/1082; membership 1163; CP2 491/491; stable 67/17/50, debt1/deferred81. QC1/UU2 runtime and review pending. No tier decision or promotion. Next `M6-CP3-CB-239-P13-REGION-DRAFT-DETERMINISM` only after formal closeout.
+**Current turn outcome (2026-11-30 UTC):** [CB-239 build](.agents/Directional/Architecture_M6_CP3_CB239_P13_Region_Draft_Determinism_Code_Build_Record_20261130.md): exact tests-only region-draft determinism patch, +239/−0, one file. Source `86011e0db824c1a9646bfcfa154dff3fde466842`, eight GMP/GMPXX targets compiled; candidate `15360482361`, run `46385796711`, ZIP `b529693af05c92c1892297f3aae1ba7f463b9e82489d65c8b095b879e83c7259`, 28/28 package checks, exact postimage. No runtime. Last accepted TB-REV-203R 1082/1082; membership 1163; CP2 491/491; stable 67/17/50, debt1/deferred81. QC1/QC2, UU2/UU3 runtime and review pending. No tier decision or promotion. Next `M6-CP3-TB-EXEC-204` only after formal closeout.
 
 **Previous accepted runtime outcome (2026-11-30 UTC):** [TB-REV-203R](.agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` after formal closeout only.
 
@@ -79,19 +79,19 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the sphere quality census DEFN):**
   1. `M6-CP3-CB-238-P13-SPHERE-QUALITY-CENSUS` (compile verified; [CB-238 build](.agents/Directional/Architecture_M6_CP3_CB238_P13_Sphere_Quality_Census_Code_Build_Record_20261130.md)).
-  2. `M6-CP3-CB-239-P13-REGION-DRAFT-DETERMINISM` (NEXT, compile only; `f2ba0c6f…8c3`).
-  3. TB-EXEC-204 (1084 rows; `3c9d18ef…43cc`; rows 1–1082 = TB203R `15352096042`; receipts byte-identical; rows 1083/1084 receipts verbatim) → TB-REV-204.
+  2. `M6-CP3-CB-239-P13-REGION-DRAFT-DETERMINISM` (compile verified; [CB-239 build](.agents/Directional/Architecture_M6_CP3_CB239_P13_Region_Draft_Determinism_Code_Build_Record_20261130.md); `f2ba0c6f…8c3`).
+  3. TB-EXEC-204 (NEXT, 1084 rows; `3c9d18ef…43cc`; rows 1–1082 = TB203R `15352096042`; receipts byte-identical; rows 1083/1084 receipts verbatim) → TB-REV-204.
   4. Owner's Certified-vs-D1 question with the exhaustive census; optional quality-mechanism DEFN under the exact certificate only if required (RR3).
   5. DEFN 65D per-disc dispatch: UU1 staged admission and `embeds`; 27-row timing; option-off, then flip.
   6. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-239-P13-REGION-DRAFT-DETERMINISM
-Owner: Code + Build only. Apply one exact tests-only diff on CB-238 source `3dc9bfd8f5b0a2d877a363ba7ea73147433d7fc1`; compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
-Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Census_20261130.md QC2/QC3; gates/Architecture_M6_CP3_CB238_CB239_TB204_Sphere_Quality_Census_Exact_Manifest.md.
-  Diff Architecture_M6_CP3_CB239_P13_Region_Draft_Determinism_Exact.diff SHA-256 f2ba0c6f41ce12f0342abf4ee8b3e086bbd63d377f0a3b728e7509b96bd6a8c3 (11,657 B, +239/-0; tests/SurfaceCellsPhase10Tests.cpp 5ee06553...2c9a -> 0adc2d24...89ef). STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: TB-EXEC-204 (1084-row TSV 3c9d18ef...43cc, membership 1165; rows 1-1082 N1-N3 = TB203R 15352096042; receipts 1045/1050/1056/1067/1072 byte-identical; rows 1083/1084 PASS with receipts verbatim) -> TB-REV-204 -> owner Certified-vs-D1 question -> (optional quality-mechanism DEFN) -> DEFN 65D (UU1 staged admission + embeds flag, 27-row timing; option-off then flip) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests in CB, change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-EXEC-204
+Owner: Test + Benchmark only. Use immutable CB-238 + CB-239 candidate `15360482361` (source `86011e0db824c1a9646bfcfa154dff3fde466842`, ZIP `b529693af05c92c1892297f3aae1ba7f463b9e82489d65c8b095b879e83c7259`); do not rebuild. Runtime only after formal CB-239 closeout.
+Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Census_20261130.md QC1–QC3; gates/Architecture_M6_CP3_CB238_CB239_TB204_Sphere_Quality_Census_Exact_Manifest.md.
+  1084-row gate SHA-256 3c9d18ef4c9e7f8052e6ac29666e25145383ca248137b612a2c9dc64aea243cc; harness 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c; deferred ledger fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce (81; membership 1165). All rows PASS; rows 1–1082 N1–N3-equal to TB203R result 15352096042 ZIP 908f7815dc7946de4523c3fa31d4362e807afcd15641bbe44b998aa8d979c085. Receipts 1045/1050/1056/1067/1072 byte-identical; all row 1083 SphereQualityHit and SphereQualityCensus lines and row 1084 output including RegionDraftPermutationReceipt lines verbatim. STOP on mismatch; do not adapt.
+Then: TB-REV-204 -> owner Certified-vs-D1 question -> (optional quality-mechanism DEFN) -> DEFN 65D (UU1 staged admission + embeds flag, 27-row timing; option-off then flip) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: rebuild, change product/test/fixture/selector/harness/workflow, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-11-30 by the sphere quality census DEFN; from TB-REV-203R adv.):**
   1. `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` (NEXT, definition only): freeze CB-238 (exhaustive census, UU2), CB-239 (region-draft determinism, UU3) and one TB-EXEC-204 manifest (RR4).

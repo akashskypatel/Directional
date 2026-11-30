@@ -1,3 +1,7 @@
+## 2026-11-30 — CB-239 region-draft determinism (compile only)
+
+[CB-239 build](.agents/Directional/Architecture_M6_CP3_CB239_P13_Region_Draft_Determinism_Code_Build_Record_20261130.md): exact tests-only region-draft determinism patch, +239/−0, one file. Source `86011e0db824c1a9646bfcfa154dff3fde466842`, eight GMP/GMPXX targets compiled; candidate `15360482361`, run `46385796711`, ZIP `b529693af05c92c1892297f3aae1ba7f463b9e82489d65c8b095b879e83c7259`, 28/28 package checks, exact postimage. No runtime. Last accepted TB-REV-203R 1082/1082; membership 1163; CP2 491/491; stable 67/17/50, debt1/deferred81. QC1/QC2, UU2/UU3 runtime and review pending. No tier decision or promotion. Next `M6-CP3-TB-EXEC-204` only after formal closeout.
+
 ## 2026-11-30 — CB-238 sphere quality census (compile only)
 
 [CB-238 build](.agents/Directional/Architecture_M6_CP3_CB238_P13_Sphere_Quality_Census_Code_Build_Record_20261130.md): exact tests-only census patch, +213/−0, one file. Source `3dc9bfd8f5b0a2d877a363ba7ea73147433d7fc1`, eight GMP/GMPXX targets compiled; candidate `15359625318`, run `46382125463`, ZIP `32ed2db07a9e5b06d4de80d4fd26e293b1ec1a2c926ea478c4af86d91250d619`, 28/28 package checks, exact postimage. No runtime. Last accepted TB-REV-203R 1082/1082; membership 1163; CP2 491/491; stable 67/17/50, debt1/deferred81. QC1/UU2 runtime and review pending. No tier decision or promotion. Next `M6-CP3-CB-239-P13-REGION-DRAFT-DETERMINISM` only after formal closeout.
