@@ -1,18 +1,1 @@
-{
-  "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb238-compile",
-  "mailbox_key": "m6-cp3-cb238-compile",
-  "source_sha": "3dc9bfd8f5b0a2d877a363ba7ea73147433d7fc1",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb238"
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb238-closeout","mailbox_key":"m6-cp3-cb238-closeout","file_id":"19nNXwiTygYQhGaXwMv9XWcAF9P6uzNKn","patch_sha256":"19f9f09a0f67f5d0feec7e18073f69c0e68f192dfb76a4b93597b1a03eecf170","base_sha":"78d294893ac185d4176e0d2df365a856796fe9fd","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"CB-238: record verified compile-only census and handoff","retention_days":14}
