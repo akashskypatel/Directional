@@ -1,12 +1,1 @@
-{
-  "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-tb205-closeout-20261130",
-  "mailbox_key": "m6-cp3-tb205-closeout",
-  "file_id": "1CgAlUVMqGgCbJWkN_4emMuUiQZpdEz9_",
-  "patch_sha256": "86ae4752e94b02dc95e50b6ad622a0ac4eba339d7fae4d17fb810be4e0365e47",
-  "base_sha": "340313e1f9002207b8e827138aaa898abdf7aab1",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB-EXEC-205 sphere quality diagnosis and authorize review after closeout",
-  "retention_days": 14
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-tb-rev205-closeout-20261130","mailbox_key":"m6-cp3-tb-rev205-closeout","file_id":"1a8443hcNbTLrCUJVaxvxNJAnZgspFWa5","patch_sha256":"fb4c638e1b90da1be121845374d64714f86c9b28e7b7888b7982019896e78c75","base_sha":"18ec0cad1b8161215594bdfc57b655ceb5325933","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"M6-CP3-TB-REV-205: accept frozen diagnosis gate; retain owner decision","retention_days":14}
