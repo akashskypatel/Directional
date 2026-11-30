@@ -1,0 +1,2 @@
+# TB-EXEC-205 incomplete yield: snapshot marker only
+.agents/connector-triggers/source-snapshot/tb-exec-205-20261130T131857Z.txt
