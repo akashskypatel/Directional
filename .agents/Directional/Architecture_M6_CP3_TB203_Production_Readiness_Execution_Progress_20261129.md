@@ -24,7 +24,7 @@ Authority: [CB-236 compile record](Architecture_M6_CP3_CB236_P13_Aggregate_Resou
 | Request blob | `0ba530a628ce277079bfd7bb12d48b162c5724b7` |
 | Locally materialized request SHA-256 | `b47c66abadd1ea69e571443fb82a7dc9a1645fd98a9f724e81956905394874a8` |
 | Entry source snapshot | Run 46325794957, job 141544216414, artifact 15335557027, source `df5b4672d7f075f6a48f05e1a5a5040f50c74a25`; ZIP `59ecc9641ff285d202041c09f6476aeb5eba74871fe8db845f6848fb0e265b81`; 6011/6011 checks |
-| Snapshot cleanup | Request `b2a4208de6f6b9457f2998f2fcce16b66801cfb0`; branch cleanup commit `acacaad92e0b467d34669e0d99a45d5d9b4ac9b0` observed; cleanup terminal mailbox not yet verified |
+| Snapshot cleanup | Request `b2a4208de6f6b9457f2998f2fcce16b66801cfb0`; cleanup commit `acacaad92e0b467d34669e0d99a45d5d9b4ac9b0`; run 46326203660, job 141545518825, terminal success; receipt artifact 15335682229 ZIP `1374ff748f3eeb9cee06495b854bfb7050a6c545d8b319a65d33fa5c7b6c6eda` verified; snapshot marker removed, runtimeExecution=false |
 
 ## Assessment
 
@@ -39,6 +39,6 @@ Initial direct authority reads preceded verified snapshot acquisition. Full cumu
 1. **Do not redispatch.** The existing request is active authority. Read `.workflow-mailbox/m6-cp3-tb203-exec/latest.json` on the isolated `workflow-mailbox` branch. Require exact request ID, event SHA, source SHA, and terminal conclusion. If absent, keep the same turn in progress. Do not overwrite the durable dispatcher slot while awaiting this result.
 2. Fetch terminal job/artefact metadata and exact result/log artifacts once. Verify ZIP and internal manifests, execution boundary, ledger identities, selected case count, raw hashes, resource receipts, and full 1163-entry membership. Require 1082/1082 executed with pass, not merely workflow success.
 3. Compare all 1072 inherited rows against comparator 15325175434 under only TB202R's frozen N1–N3 normalization. Compare receipts at rows 1045, 1050, 1056, 1067 and 1072 byte-identically apart from authorized timing differences. Any difference in rows 1016–1019 or 1042–1072 falsifies the frozen gate. Row 1078 failure is a determinism product defect, not permission to adapt. Failures of 1073–1077 or 1080–1082 falsify their witness obligations. No adaptation or gate relaxation.
-4. Record measured results and regressions under the exact manifest, complete durable handoff, TODO and tracker closeout as appropriate, verify cleanup terminal receipt if not already retained, then publish root STATUS last. No production acceptance, CP3/497/D0/H4/V5 promotion or TB-REV-203 execution in this turn.
+4. Record measured results and regressions under the exact manifest, complete durable handoff, TODO and tracker closeout as appropriate, then publish root STATUS last. No production acceptance, CP3/497/D0/H4/V5 promotion or TB-REV-203 execution in this turn.
 
 The original start timestamp remains 2026-11-29T23:53:18Z. Resume this same canonical turn, not its successor.
