@@ -1,4 +1,4 @@
-**Current currency — TB-REV-203R (2026-11-30 UTC):** [TB-REV-203R](Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS`.
+**Current currency — TB-REV-204 (2026-11-30 UTC; closeout pending):** [TB-REV-204](Architecture_M6_CP3_TB_REV_204_Sphere_Quality_Census_Independent_Review_20261130.md): 1084/1084 independently verified for the frozen test gate only; 1082 prior rows equal (625 exact, 455 N1, 2 N3; rows 172/174); five receipt groups byte-identical; membership 1165 (81 deferred). CP2 491/491; stable 67/17/50, debt1/deferred81. No production, tier, or V5/CP3/497/D0/H4 promotion. QC1/UU2: pinned validator-scope census reports two quad hits, six non-adjacent pair hits, one opposed source normal; 11 distinct faces in regions 1 and 7. QC2: pinned in-process and face-row permutation witness passes; cross-process N3 order drift remains an open UU3 obligation before the 65D flip. UU1/HH2 staged admission remains open.
 
 # Directional — Project Orientation
 
@@ -33,7 +33,7 @@ Each arrow denotes a checked, immutable producer-to-consumer boundary. Details a
 
 ## 3. Where we are
 
-**Current accepted gate:** [TB-REV-203R](Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md). 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product; no geometric validity or tier claim.
+**Last formally accepted gate:** [TB-REV-203R](Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md). 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product; no geometric validity or tier claim.
 
 **Historical currency (2026-11-23 UTC; TB-REV-169 COMPLETE, CB-189 NEXT):** Frozen TB169 **993/993 PASS**, CP2 **491/491**, membership **1,074** (993 gated + 81 deferred), no other normalized raw difference relative to TB168. [Independent review](Architecture_M6_CP3_TB_REV_169_Region_Visit_Reader_Independent_Review_20261123.md) accepts the exact four-face count correction, not a staged plan or production mesh. CB-189's amended exact patch follows in its own compile-only turn. No CP3/497/D0/H4 promotion; stable **66/17/49**, debt **1**, deferred **81**.
 
@@ -56,6 +56,8 @@ Each arrow denotes a checked, immutable producer-to-consumer boundary. Details a
 Stable accounting now includes the TB170 accepted-green recurrence: **67 events / 17 categories / 50 recurrences** with **one** produced-witness debt. Accepted M6 CP2 is **491/491**; CP3's 497 identities are frozen, not accepted. See the [handoff](Future_Chat_Session_Handoff.md), [RA-124 Review](M6_Consolidated_Record_Vol_C_CP3_Gate_Turns.md#architecture_m6_cp3_defn_iso_a_seam_node_representative_census_review_decision_20261021md "moved: Architecture_M6_CP3_DEFN_ISO_A_Seam_Node_Representative_Census_Review_Decision_20261021.md") and [regression tracker](Regression_Root_Cause_Tracker.md).
 
 ## 4. Fixtures and witnesses
+
+[TB-REV-204](Architecture_M6_CP3_TB_REV_204_Sphere_Quality_Census_Independent_Review_20261130.md): QC1/UU2: pinned validator-scope census reports two quad hits, six non-adjacent pair hits, one opposed source normal; 11 distinct faces in regions 1 and 7. QC2: pinned in-process and face-row permutation witness passes; cross-process N3 order drift remains an open UU3 obligation before the 65D flip. UU1/HH2 staged admission remains open. The pinned sphere topology remains unchanged; geometric certification is not established.
 
 [TB-REV-203](Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md): 1082/1082 executed PASS; 1072 inherited equal and five receipts unchanged. SS1: row1080 refuses at checked boundary addition before the required multiplication guard; HR3/HH2 not discharged. Last accepted 1072/1072, CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. Corrective successor CB-237 and TB203R now completed; [TB-REV-203R](Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md) accepts the corrected gate.
 
@@ -165,11 +167,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` (definition only; OO4/RR3 quality census).
+**Current priority:** finish `M6-CP3-TB-REV-204` closeout. Complete TB-REV-204 durable closeout (boundary audit and repository verification); then owner Certified-vs-D1 decision; optional quality-mechanism DEFN only if required (RR3); then DEFN 65D (UU1/HH2 staged admission and `embeds`, 27-row timing; option-off then flip), O53/HH1, GG3, Vase, O50, O41/switch. No successor work before review closeout.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; pinned region composition accepted; isolated reciprocal 65B accepted for pinned sphere; PP1 pinned guards accepted; exact span authority and GG3 chained spans remain carried before wiring. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor:** `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` → diagnostic CB/TB/REV → 65D option-off, then flip (TT3) → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Successor prerequisite:** owner Certified-vs-D1 decision after TB-REV-204 closeout. No tier or implementation successor authorized here.
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
@@ -183,7 +185,8 @@ Historical CB-191/193/194 priorities and their exact receipts remain in [CHANGEL
 TB-REV-167 S6 (carried to CB-190): terminal-vertex edge-side diagnostics require a direct two-orientation witness. Diagnostic-only; no new stable regression.
 
 ## 8. Recurring defect patterns
-- **TB-REV-203R:** SS1 discharged at the isolated size-only unit; HH2 production aggregate admission remains open; timing non-stable, cause unknown; OO4/RR3 census next with owner Certified-vs-D1 question; O53/HH1 and GG3 carried.
+- **TB-REV-204:** raw diagnostic order can differ across processes although a fixed-input in-process test passes. Keep semantic identity separate from diagnostic emission order; UU3 remains open before the 65D flip. No new stable event.
+- **TB-REV-203R:** SS1 discharged at the isolated size-only unit; HH2 production aggregate admission remains open; timing non-stable, cause unknown; OO4/RR3 census measured and independently verified in TB-REV-204; owner Certified-vs-D1 question remains; O53/HH1 and GG3 carried.
 - **TB-REV-201:** NN3a frozen refusal discharged, NN4a explicit charged loops accepted; PP1 shows cardinality is not an independent completeness oracle. HH2 remains. See §7.
 - **TB-REV-199R adv. (NN1–NN5):** composition is certified in the plane (map φ, CB-228) and by exact vertex conformity (CB-229); no surface-cell orientation check; sphere only; explicit work budgets (NN4). Carried: O53, HH1, HH2, JJ4, II5, GG3, O50, O52.
 
