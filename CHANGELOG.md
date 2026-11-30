@@ -1,3 +1,7 @@
+## 2026-11-30 — TB-EXEC-206 staged fill resource admission
+
+[Execution report](.agents/Directional/Architecture_M6_CP3_TB206_Staged_Fill_Resource_Admission_Execution_Report_20261130.md): candidate 15403395363, result 15409955915, run 46478537871, 1089/1089 PASS; 1086 inherited equal (660 exact, 424 N1, two N3), nine byte-identical receipt groups, membership 1170. Three SA1 witnesses PASS, unwired. UU3 remains open; +22.96% inherited case-wall is non-stable, cause unknown. CP2 491/491, stable 67/17/50, debt1/deferred81; accepted gate TB-REV-205 1086/1086. SA3/UU1/HH2 and owner tier decision pending; no production promotion. Next `M6-CP3-TB-REV-206` after formal closeout.
+
 ## 2026-11-30 — CB-242 staged fill resource admission (compile only)
 
 [CB-242 build](.agents/Directional/Architecture_M6_CP3_CB242_P13_Staged_Fill_Resource_Admission_Code_Build_Record_20261130.md): frozen +293/−1 diff, three exact postimages; unwired fill-stage admission function and three witnesses; SA2 documented embed upper bound. Source `d06f547500a6f2885681a3ef6c8278fb8d22cc6a`, candidate `15403395363`, run `46469434450`, ZIP `7db0cd5b375d38ee84daf80d45f7dec85e437df84272385c9384b57d3517a9c4`, eight GMP/GMPXX targets, 28/28 checks, no runtime. Last accepted TB-REV-205 1086/1086; CP2 491/491; stable 67/17/50, debt1/deferred81. TB206 1089-row gate (membership 1170) pending; SA3 carried to 65D, UU1/HH2 and UU3 open. No tier decision or production, V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-206` only after formal closeout.

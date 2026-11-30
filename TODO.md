@@ -1,4 +1,5 @@
-**Current execution evidence (2026-11-30 UTC):** [TB205 execution](.agents/Directional/Architecture_M6_CP3_TB205_Sphere_Quality_Diagnosis_Execution_Report_20261130.md), run 46427987225, result 15386196133. Review accepted below.
+**Current execution evidence (2026-11-30 UTC):** [TB206 execution](.agents/Directional/Architecture_M6_CP3_TB206_Staged_Fill_Resource_Admission_Execution_Report_20261130.md), run 46478537871, result 15409955915, 1089/1089 PASS; 1086 inherited rows match, nine exact receipts, membership 1170. Independent TB-REV-206 pending.
+
 
 **Current accepted test gate (2026-11-30 UTC):** [TB-REV-205](.agents/Directional/Architecture_M6_CP3_TB_REV_205_Sphere_Quality_Diagnosis_Independent_Review_20261130.md): 1086/1086 independently accepted for the frozen test gate only; 1084 inherited rows equal (779 exact, 305 elapsed-time-only, zero material); seven exact receipts; membership 1167 (81 deferred). QD1 rejects the defined compression-tail hypothesis (0/11 below p5); QD2 test-only positive-weight map moves 41 free vertices in regions 1 and 7, preserves V7272/E14540/F7270, and removes measured quad/pair/opposed-normal hits (2/6/1 to 0/0/0). Product quality OO4/RR3, UU1/HH2, UU3 and owner tier decision remain open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5/CP3/497/D0/H4 promotion. Owner decision required before 65D: Certified (D0) before production activation, or permission to evaluate QualityRelaxed (D1) only after independent verification of DESIGN §2.1 items 1–9 and measurement of each item-10 miss. The staged admission DEFN authorizes tier-neutral CB-242 and TB206 before that decision. If Certified: freeze a quality-mechanism DEFN under the exact certificate; if D1: name measured misses in 65D. Then 65D carries UU1/HH2 (SA3), option-off and flip (UU3 before flip), O53/HH1, GG3, Vase, O50 and O41/switch. Do not start successor work.
 
@@ -81,18 +82,18 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the staged resource admission DEFN):**
   1. `M6-CP3-CB-242-P13-STAGED-RESOURCE-ADMISSION` (COMPLETE, compile only; formal closeout via STATUS): admission function and three witnesses, unwired. [Build record](.agents/Directional/Architecture_M6_CP3_CB242_P13_Staged_Fill_Resource_Admission_Code_Build_Record_20261130.md); candidate `15403395363`.
-  2. `M6-CP3-TB-EXEC-206` (NEXT, 1089 rows; `d4c9f764…03ae4d`; membership 1170) → TB-REV-206.
+  2. `M6-CP3-TB-EXEC-206` (execution PASS, 1089/1089; formal closeout via STATUS) → `M6-CP3-TB-REV-206` (NEXT, runtime-free).
   3. Owner Certified-vs-D1 decision (any time). Certified: DEFN for φ positive weights. D1: misses named in 65D.
   4. DEFN 65D per-disc dispatch (carries SA3): option-off, 27-row timing, REV, flip after UU3.
   5. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-206
-Owner: Test + Benchmark only, artifact-only. Use CB-242 candidate 15403395363 (ZIP 7db0cd5b375d38ee84daf80d45f7dec85e437df84272385c9384b57d3517a9c4), source/executor d06f547500a6f2885681a3ef6c8278fb8d22cc6a, harness .agents/Directional/tools/m6_cp3_targeted_artifact_harness.sh SHA-256 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c.
-Authority: gates/Architecture_M6_CP3_CB242_TB206_Staged_Fill_Resource_Admission_Exact_Manifest.md; CB-242 build record; DEFN SA1–SA3.
-Execute: frozen 1089-row TSV SHA-256 d4c9f764c5b58bff8e01713a7b7a6eaa35c332f84f4c69739b847afe4803ae4d, membership 1170. All 1089 PASS; rows 1–1086 N1–N3 equal TB205 result 15386196133 (ZIP 8965f5857712938700203e73cedaf565fcacafad119d1644335f39e245c479fb); receipts 1045/1050/1056/1067/1072/1083–1086 byte-identical; record rows 1087–1089 receipts verbatim. STOP on mismatch or RED; do not adapt.
-Then: TB-REV-206 -> owner Certified-vs-D1 (any time; Certified: DEFN product φ positive weights | D1: misses named in 65D) -> DEFN 65D (SA3: fill admission before fragments, aggregate before disc, SUM against one global budget, typed failures; option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: rebuild, repair, change product/test/fixture/selector/harness/workflow, wire admission, raise budget, decide tier, change φ weights, dispatch/veto, A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken validator, or promote CP3/497/D0/H4/V5. No gate credit before TB-REV-206.
+NEXT_TURN: M6-CP3-TB-REV-206
+Owner: independent Review only, runtime-free. Use TB206 result 15409955915 (ZIP b65cea89624419647ccfe64e7fe92d4e853db7ca82acb7d7d5285bbc894f3443), run 46478537871, job 142059519634; candidate 15403395363, source/executor d06f547500a6f2885681a3ef6c8278fb8d22cc6a. Comparator TB205 result 15386196133.
+Authority: Architecture_M6_CP3_TB206_Staged_Fill_Resource_Admission_Execution_Report_20261130.md; gates/Architecture_M6_CP3_CB242_TB206_Staged_Fill_Resource_Admission_Exact_Manifest.md; CB-242 build record; DEFN SA1–SA3.
+Review: independently verify frozen 1089-row TSV d4c9f764c5b58bff8e01713a7b7a6eaa35c332f84f4c69739b847afe4803ae4d, membership 1170, every PASS, inherited 1086 N1–N3 equality, nine byte-identical receipt groups and rows 1087–1089 bound/refusal/default-budget witnesses. Assess +22.96% inherited case-wall and UU3 rows 176/1084; no stable timing cause or general product proof. No gate credit before independent review.
+Then: owner Certified-vs-D1 decision (any time; Certified: DEFN product φ positive weights | D1: misses named in 65D) -> DEFN 65D (SA3: fill admission before fragments, aggregate before disc, SUM against one global budget, typed failures; option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: rebuild, rerun, repair, change product/test/fixture/selector/harness/workflow, wire admission, raise budget, decide tier, change φ weights, dispatch/veto, A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken validator, or promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-11-30 by the staged resource admission DEFN; from the TB-REV-205 successor determination):**
   1. `M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION` (NEXT, tier-neutral): its CBs (admission function and witnesses, unwired; then pipeline wiring; then the `embeds` flag), then TB-EXEC-206, then TB-REV-206.
