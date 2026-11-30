@@ -1,5 +1,7 @@
 # TB-EXEC-203 — production readiness execution progress (2026-11-29 UTC)
 
+> Historical checkpoint. Superseded by the [terminal execution report](Architecture_M6_CP3_TB203_Production_Readiness_Execution_Report_20261130.md). Do not replay the resume instructions below; root STATUS and the live handoff govern the next action.
+
 ## Situation
 
 `M6-CP3-TB-EXEC-203` remains in progress. The frozen package and gate passed preflight. The artifact-only execution request was committed once. GitHub confirms run `46325938599` and runtime job `141544741040` are active from the original dispatch event. No terminal runtime result is available at this checkpoint. This is not an acceptance report. Do not start TB-REV-203.
