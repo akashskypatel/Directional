@@ -31,43 +31,40 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-30 UTC. [TB-REV-203R independent](Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md) accepts TB203R 1082/1082; SS1 discharged for the isolated unit (TT2 scope). [TB-REV-203R adversarial](Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md): UU1 aggregate admission needs RegionFillTriangulation, so 65D stages admission and resolves `embeds`; UU2 OO4 "3" is a first-failure lower bound, so CB-238 is exhaustive; UU3 N3 drift (rows 164/172/174/176/179) is a candidate unstable sort, so CB-239 precedes the 65D flip. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
+| Currency | 2026-11-30 UTC. [Sphere quality census DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Census_20261130.md) freezes CB-238 (exhaustive census; QC1, UU2) and CB-239 (region-draft determinism; QC2, UU3) with TB-EXEC-204 (1084 rows; gate `3c9d18ef…43cc`; membership 1165). Compile-only, tests-only; runtime-free; no tier decided. [TB-REV-203R adv.](Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md): UU1 carried to 65D. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-237 source `a1317bb3b4158286937ef64e847a819cb9b27122`, candidate `15349626815`, run `46358922112`, ZIP `6baab3fc2e56fb78e3c35848d5765d4435ec77736eef757a24eb021109cc7543`, compile verified. CB-236 source `e52f327cff10df2b1d5f58705e6fc556259ab375`, candidate `15335445782`, run `46324069766`, ZIP `d2aaadd56ae86810abfc069c3c6694e5398c2e40956e105879e5d8e3eec23e4d`, compile verified. CB-235 source `15c61a277f21d3aa881f3125f887a7536bf7f220`, candidate `15334186732`, run `46321738445`, ZIP `7bfac9fc943e8745698b31f759e605de7cc334333e51279730baf5f43e1e1d0d`, compile verified. CB-234 source `c66c5e0e07a4ef8855a15c18843e18cede6fa3af`, candidate `15332649954`, run `46319228850`, ZIP `72ba9dc59605fc39e6d4b78ecb021d9c80fa7c3d74508f0fb9cd388f93a7ce90`, compile verified. CB-233 source `a5f9312bd34449958a3bc7002683d94eca65e8bd`, compile verified. |
 | Current TB evidence | [TB203R execution](Architecture_M6_CP3_TB203R_Resource_Overflow_Witness_Execution_Report_20261130.md): 1082/1082 PASS; 1081 unchanged (566 exact, 513 N1, 2 N3); receipts identical; row 1080 PASS; result `15352096042`, ZIP `908f7815…c085`; membership 1163 (81 deferred). Sphere only. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O51 pinned; O52 quality; O50 open; O53 four-sided domain gap; HH1 carried. PP1/RR2 exactly-once seam/side/origin and orientation refusal guards 1073–1077 PASS; exact span binding remains baseline-validator authority. RR1 row-permutation 1078 PASS; HH2 resource guards 1079–1082 executed PASS; SS1 discharged by TB-REV-203R for the isolated multiplication guard; HH2 production aggregate admission remains open. GG3 latent chained-span refusal and boundary-phase budget control carried; NN3a discharged on its frozen contract; NN4a charged loops and pinned guards accepted. TB203 inherited timing +62.03%; TB203R total wall −41.81% vs TB203, uncontrolled hosted runners, non-stable observation, cause unknown. B1 held; B2 unmeasured; J6 not exercised. OO3 accepted for the pinned sphere; OO4 census pending. |
 | Executor | TB203R semantic and executor source `a1317bb3b4158286937ef64e847a819cb9b27122`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. Prior TB202R corrected executor `38599f5938a1469f68dfb6952c2daafb530d844d`; [correction record](Architecture_M6_CP3_CB233R_TB202_Gate_Identity_Correction_Record_20261129.md). CB-233 artifact 15320109925, ZIP `e7e8701cba8416387567437a182c6cedde6c05922aebd549c0ebd8d143a21d8a`. |
 | Terminal execution request | TB203R `m6-cp3-tb203r-exec`, event `2889519a3f5ade9065e9aa2da26f8f0f69684187`, request SHA-256 `25b6569fc8eafee0d8312893de577ce5a69c1d51add6f3b677a0f6e26df54b0b`, run 46362200898, job 141659819792, result 15352096042, success. [TB203R execution](Architecture_M6_CP3_TB203R_Resource_Overflow_Witness_Execution_Report_20261130.md). Prior TB203/TB202R and invalid TB202 exact authorities retained in respective execution reports. |
-| First unresolved question | `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` (UU1–UU3): CB-238 exhaustive census, CB-239 region-draft determinism, TB-EXEC-204, TB-REV-204; then the owner's Certified-vs-D1 question. 65D (staged admission, `embeds`, timing), O53/HH1 and GG3 follow. |
+| First unresolved question | `M6-CP3-CB-238-P13-SPHERE-QUALITY-CENSUS`: apply diff `80def0e2…797b`, compile the eight targets, STOP on mismatch. Then CB-239 (`f2ba0c6f…8c3`), TB-EXEC-204 (receipts 1083/1084 verbatim), TB-REV-204, then the owner's Certified-vs-D1 question. 65D (UU1), O53/HH1, GG3 and Vase follow. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-203R independent (1082/1082 accepted; SS1 discharged in its isolated scope) → TB-REV-203R adv. (UU1–UU3). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [TB-REV-203R adversarial](Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md) (UU1 staged admission; UU2 exhaustive census; UU3 determinism before the flip); [TB-REV-203R independent](Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md).
+- **COMPLETE:** … → TB-REV-203R adv. (UU1–UU3) → sphere quality census DEFN (QC1–QC3; CB-238, CB-239 and TB204 gate frozen). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [sphere quality census DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Census_20261130.md) (QC1 exhaustive census, UU2; QC2 region-draft determinism, UU3; UU1 carried to 65D); [TB-REV-203R adversarial](Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md).
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS
-Owner: Review/definition only, runtime-free. Freeze exact diffs; no build/run.
-Authority: TB-REV-203R independent review + adversarial review UU1-UU3 (Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md); TB-REV-202 adv RR3; DESIGN §2.1 items 8 and 10.
-Freeze:
-  CB-238 exhaustive sphere quality census (tests-only): all non-adjacent face pairs via validator triangles_intersect3 + every face via quad_self_intersects at validator tolerance; print every offending face/pair, reporting predicate, regions via complex.vertices[id].origins; opposing-normal faces with regions. Receipt only, no tier assertion; non-vacuity: census must reproduce the validator's own findings face-for-face. No validator/product change.
-  CB-239 region-draft determinism diagnostic (tests-only): one of rows 164/172/174/176/179 (producer_tests feature-rail); documented input-order permutation; assert identical region ids and boundaries; failure = product defect, recorded not adapted.
-  One TB-EXEC-204 manifest; assert all gate identities unique (RR4).
-Then: CB-238 -> CB-239 -> TB-EXEC-204 -> TB-REV-204 -> owner Certified-vs-D1 question with exhaustive census -> (optional quality-mechanism DEFN) -> DEFN 65D per-disc dispatch incl. UU1 staged admission (fill-stage admission from plan data, aggregate before downstream allocation, embeds flag) + 27-row timing; option-off then flip -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-238-P13-SPHERE-QUALITY-CENSUS
+Owner: Code + Build only. Apply one exact diff (tests-only, one appended test); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Census_20261130.md QC1/QC3; gates/Architecture_M6_CP3_CB238_CB239_TB204_Sphere_Quality_Census_Exact_Manifest.md.
+  Diff Architecture_M6_CP3_CB238_P13_Sphere_Quality_Census_Exact.diff SHA-256 80def0e243decf8469a17ab525058f8d8ddf77d603ef4f81e80020c0758e797b (11,256 B, +213/-0; tests/SurfaceCellTracingDisplayTests.cpp b583f605...1559 -> da6d2e62...48ca). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-239 (diff f2ba0c6f41ce12f0342abf4ee8b3e086bbd63d377f0a3b728e7509b96bd6a8c3 on CB-238; tests/SurfaceCellsPhase10Tests.cpp 5ee06553... -> 0adc2d24...89ef; compile only) -> TB-EXEC-204 (1084-row TSV 3c9d18ef...43cc, membership 1165; rows 1-1082 N1-N3 = TB203R 15352096042; receipts 1045/1050/1056/1067/1072 byte-identical; rows 1083/1084 PASS with receipts verbatim) -> TB-REV-204 -> owner Certified-vs-D1 question -> (optional quality-mechanism DEFN) -> DEFN 65D (UU1 staged admission + embeds flag, 27-row timing; option-off then flip) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` | Definition only; freeze exact diffs: CB-238 exhaustive census (UU2), CB-239 region-draft determinism (UU3), one TB-EXEC-204 manifest (RR4). |
-| 2 | CB-238 → CB-239 → TB-EXEC-204 → TB-REV-204 → owner's Certified-vs-D1 question with the exhaustive census | Receipt only; no tier assertion; no validator change. |
-| 3 | Optional quality-mechanism DEFN under the exact certificate | Only if the owner's answer requires it (RR3). |
-| 4 | DEFN 65D per-disc dispatch | Staged fill-stage admission from plan data, then aggregate before downstream allocation, with the `embeds` flag (UU1); option-off, then flip; per-row timing on 27 sphere rows. |
-| 5 | DEFN four-sided domain completion (O53, HH1) | — |
-| 6 | GG3 → Vase → O50 → O41 and the switch | — |
+| 1 NEXT | `M6-CP3-CB-238-P13-SPHERE-QUALITY-CENSUS` | Compile only (`80def0e2…797b`). |
+| 2 | `M6-CP3-CB-239-P13-REGION-DRAFT-DETERMINISM` | Compile only (`f2ba0c6f…8c3`). |
+| 3 | TB-EXEC-204 → TB-REV-204 | 1084-row gate `3c9d18ef…43cc`; rows 1–1082 N1–N3 = TB203R `15352096042`; receipts 1045/1050/1056/1067/1072 byte-identical; receipts from rows 1083/1084 verbatim. |
+| 4 | Owner's Certified-vs-D1 question with the exhaustive census | Optional quality-mechanism DEFN under the exact certificate (RR3), only if required. |
+| 5 | DEFN 65D per-disc dispatch | UU1 staged admission (fill stage from plan data, then aggregate before downstream allocation) and `embeds`; 27-row timing; option-off, then flip. |
+| 6 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 
-Not allowed in any step: product code changes, A3 counts or breakpoints, corner ownership, sliver deletion, B1 or fallback repair, validator weakening, dispatch or veto changes outside step 4, promoting CP3/497/D0/H4/V5.
+Not allowed in any of these: changing A3 counts or breakpoints, changing corner ownership, deleting slivers, B1 or fallback repair, weakening the validator, changing dispatch or the veto outside step 5, deciding the tier without the owner, or promoting CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

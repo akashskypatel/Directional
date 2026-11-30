@@ -75,7 +75,23 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-203R adv.):**
+- **Turn sequence (current, from the sphere quality census DEFN):**
+  1. `M6-CP3-CB-238-P13-SPHERE-QUALITY-CENSUS` (NEXT, compile only): apply the tests-only diff (`80def0e2…797b`), compile the eight targets.
+  2. `M6-CP3-CB-239-P13-REGION-DRAFT-DETERMINISM` (compile only; `f2ba0c6f…8c3`).
+  3. TB-EXEC-204 (1084 rows; `3c9d18ef…43cc`; rows 1–1082 = TB203R `15352096042`; receipts byte-identical; rows 1083/1084 receipts verbatim) → TB-REV-204.
+  4. Owner's Certified-vs-D1 question with the exhaustive census; optional quality-mechanism DEFN under the exact certificate only if required (RR3).
+  5. DEFN 65D per-disc dispatch: UU1 staged admission and `embeds`; 27-row timing; option-off, then flip.
+  6. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-CB-238-P13-SPHERE-QUALITY-CENSUS
+Owner: Code + Build only. Apply one exact diff (tests-only, one appended test); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Census_20261130.md QC1/QC3; gates/Architecture_M6_CP3_CB238_CB239_TB204_Sphere_Quality_Census_Exact_Manifest.md.
+  Diff Architecture_M6_CP3_CB238_P13_Sphere_Quality_Census_Exact.diff SHA-256 80def0e243decf8469a17ab525058f8d8ddf77d603ef4f81e80020c0758e797b (11,256 B, +213/-0; tests/SurfaceCellTracingDisplayTests.cpp b583f605...1559 -> da6d2e62...48ca). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-239 (diff f2ba0c6f41ce12f0342abf4ee8b3e086bbd63d377f0a3b728e7509b96bd6a8c3 on CB-238; tests/SurfaceCellsPhase10Tests.cpp 5ee06553... -> 0adc2d24...89ef; compile only) -> TB-EXEC-204 (1084-row TSV 3c9d18ef...43cc, membership 1165; rows 1-1082 N1-N3 = TB203R 15352096042; receipts 1045/1050/1056/1067/1072 byte-identical; rows 1083/1084 PASS with receipts verbatim) -> TB-REV-204 -> owner Certified-vs-D1 question -> (optional quality-mechanism DEFN) -> DEFN 65D (UU1 staged admission + embeds flag, 27-row timing; option-off then flip) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+```
+- **Turn sequence (superseded 2026-11-30 by the sphere quality census DEFN; from TB-REV-203R adv.):**
   1. `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` (NEXT, definition only): freeze CB-238 (exhaustive census, UU2), CB-239 (region-draft determinism, UU3) and one TB-EXEC-204 manifest (RR4).
   2. CB-238 → CB-239 → TB-EXEC-204 → TB-REV-204 → owner's Certified-vs-D1 question with the exhaustive census.
   3. Optional quality-mechanism DEFN under the exact certificate, only if the owner's answer requires it (RR3).
@@ -84,7 +100,7 @@
   6. GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS
+NEXT_TURN (superseded 2026-11-30 by the sphere quality census DEFN): M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS
 Owner: Review/definition only, runtime-free. Freeze exact diffs; no build/run.
 Authority: TB-REV-203R independent review + adversarial review UU1-UU3 (Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md); TB-REV-202 adv RR3; DESIGN §2.1 items 8 and 10.
 Freeze:

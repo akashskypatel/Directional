@@ -1,0 +1,247 @@
+diff --git a/tests/SurfaceCellsPhase10Tests.cpp b/tests/SurfaceCellsPhase10Tests.cpp
+index 8cd4cec32..9523d172b 100644
+--- a/tests/SurfaceCellsPhase10Tests.cpp
++++ b/tests/SurfaceCellsPhase10Tests.cpp
+@@ -11544,3 +11544,242 @@ TEST(SurfaceCellsPhase10, QuadSelfIntersectionDoesNotDependOnCornerOrder) {
+ }
+ 
+ } // namespace
++
++namespace {
++
++// An exact source point by coordinates instead of vertex numbering: each
++// (vertex position, weight) term, merged by position, zero weights dropped,
++// sorted. Component vertex numbering follows face order, positions do not.
++using CanonicalSourcePoint = std::vector<std::pair<std::array<double, 3>, ENumber>>;
++
++CanonicalSourcePoint canonical_source_point(const Eigen::MatrixXd &vertices,
++                                            const directional::authority::ExactSourcePoint &point) {
++  using Rational = directional::authority::FieldExactRational;
++  std::vector<std::pair<std::size_t, Rational>> terms;
++  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
++    terms.push_back({vertex->index(), Rational::from_integer(1)});
++  } else if (const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
++    terms.push_back({edge->edge.first().index(), Rational::from_integer(1) - edge->parameter});
++    terms.push_back({edge->edge.second().index(), edge->parameter});
++  } else {
++    const auto &face = std::get<directional::authority::ExactSourceFacePoint>(point);
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      terms.push_back({face.face.vertices()[k].index(), face.barycentric[k]});
++    }
++  }
++  std::map<std::array<double, 3>, ENumber> merged;
++  for (const auto &[vertex, weight] : terms) {
++    const auto row = static_cast<Eigen::Index>(vertex);
++    const std::array<double, 3> position{vertices(row, 0), vertices(row, 1), vertices(row, 2)};
++    const ENumber value(weight.exact_numerator(), weight.exact_denominator());
++    const auto [entry, inserted] = merged.emplace(position, value);
++    if (!inserted) entry->second = entry->second + value;
++  }
++  CanonicalSourcePoint canonical;
++  for (const auto &[position, weight] : merged) {
++    if (weight != ENumber(EInt(0))) canonical.push_back({position, weight});
++  }
++  return canonical;
++}
++
++// A region's boundary as its cycle of canonical path points in walk order,
++// started at its least rotation (orientation kept).
++std::vector<CanonicalSourcePoint> canonical_region_boundary(
++    const directional::geometry::GlobalTopologyPlan &plan,
++    const directional::geometry::GlobalTopologyRegion &region, const Eigen::MatrixXd &vertices) {
++  std::vector<CanonicalSourcePoint> cycle;
++  for (const auto &oriented : region.boundary) {
++    const auto *arc = plan.find_arc(oriented.arc);
++    if (arc == nullptr) return {};
++    const bool forward = oriented.orientation == directional::authority::Orientation::Forward;
++    const auto &path = arc->sourcePath;
++    for (std::size_t i = 0U; i < path.size(); ++i) {
++      const auto &piece = path[forward ? i : path.size() - 1U - i];
++      cycle.push_back(canonical_source_point(vertices, forward ? piece.first : piece.second));
++    }
++  }
++  std::vector<CanonicalSourcePoint> least = cycle;
++  for (std::size_t start = 1U; start < cycle.size(); ++start) {
++    std::vector<CanonicalSourcePoint> rotated(cycle.begin() + static_cast<std::ptrdiff_t>(start),
++                                              cycle.end());
++    rotated.insert(rotated.end(), cycle.begin(),
++                   cycle.begin() + static_cast<std::ptrdiff_t>(start));
++    if (rotated < least) least = std::move(rotated);
++  }
++  return least;
++}
++
++// A plan's regions: their ids in plan order and each region's canonical
++// boundary.
++struct PlanRegionBoundaries {
++  std::vector<std::size_t> ids;
++  std::vector<std::vector<CanonicalSourcePoint>> boundaries;
++
++  bool operator==(const PlanRegionBoundaries &) const = default;
++};
++
++// Per component (keyed by its sorted vertex positions): its plan's regions.
++using ComponentRegionBoundaries =
++    std::map<std::vector<std::array<double, 3>>, PlanRegionBoundaries>;
++
++ComponentRegionBoundaries plan_region_boundaries(const directional::TriMesh &mesh,
++                                                 std::size_t &componentsWithoutPlan) {
++  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
++      mesh, constant_xy_raw_field(mesh.F.rows()));
++  directional::pipeline::RemeshOptions options;
++  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
++  options.surfaceCells.enabled = true;
++  options.surfaceCells.fallbackPolicy = directional::pipeline::SurfaceCellFallbackPolicy::Fail;
++  options.surfaceCells.allowSourceGridRecovery = false;
++  add_rectangular_midline_hard_feature(options, 1);
++  options.parallelizeComponents = true;
++  options.maxComponentThreads = 2;
++  options.lengthRatio = 0.2;
++  ComponentRegionBoundaries boundaries;
++  componentsWithoutPlan = 0U;
++  (void)directional::pipeline::remesh_pipeline_detail::
++      remesh_surface_cell_components_from_cross_field_counterfactual(
++          mesh.V, mesh.F, crossField, options,
++          [&](const std::size_t, directional::pipeline::RemeshResult &componentResult,
++              directional::pipeline::remesh_pipeline_detail::SurfaceCellComponentStageProducts
++                  &stageProducts) {
++            if (!stageProducts.globalTopologyPlan) {
++              ++componentsWithoutPlan;
++              return;
++            }
++            const Eigen::MatrixXd &vertices = componentResult.surfaceCellContext.sourceMesh.V;
++            std::vector<std::array<double, 3>> key;
++            for (Eigen::Index v = 0; v < vertices.rows(); ++v) {
++              key.push_back({vertices(v, 0), vertices(v, 1), vertices(v, 2)});
++            }
++            std::sort(key.begin(), key.end());
++            auto &regions = boundaries[key];
++            for (const auto &region : stageProducts.globalTopologyPlan->regions()) {
++              regions.ids.push_back(region.id.index());
++              regions.boundaries.push_back(
++                  canonical_region_boundary(*stageProducts.globalTopologyPlan, region, vertices));
++            }
++          });
++  return boundaries;
++}
++
++std::string canonical_boundary_text(const std::vector<CanonicalSourcePoint> &boundary) {
++  std::ostringstream out;
++  out.precision(17);
++  out << '[';
++  for (const auto &point : boundary) {
++    out << " {";
++    for (const auto &[position, weight] : point) {
++      out << " (" << position[0] << ',' << position[1] << ',' << position[2] << ")*"
++          << weight.raw().get_str();
++    }
++    out << " }";
++  }
++  out << " ]";
++  return out.str();
++}
++
++// Boundaries in `from` with no counterpart left in `against`, counted with
++// multiplicity.
++std::vector<std::vector<CanonicalSourcePoint>> boundaries_not_in(
++    std::vector<std::vector<CanonicalSourcePoint>> from,
++    std::vector<std::vector<CanonicalSourcePoint>> against) {
++  std::sort(from.begin(), from.end());
++  std::sort(against.begin(), against.end());
++  std::vector<std::vector<CanonicalSourcePoint>> missing;
++  std::size_t at = 0U;
++  for (auto &boundary : from) {
++    while (at < against.size() && against[at] < boundary) ++at;
++    if (at < against.size() && !(boundary < against[at])) {
++      ++at;
++    } else {
++      missing.push_back(std::move(boundary));
++    }
++  }
++  return missing;
++}
++
++} // namespace
++
++// The plans of the disconnected rectangular feature pair (the fixture of
++// ComponentFeatureRailTamperRejectsAtAggregationSeam). Each region boundary is
++// its cycle of path points in walk order, each point as merged (position,
++// exact weight) terms, started at its least rotation, so equal regions compare
++// equal whatever their arc ids or cycle start.
++//
++// Run to run: the same input built twice in one process has the same region
++// ids in the same order with the same boundaries.
++//
++// Under a source face row permutation (row i of the permuted faces is
++// original row n - 1 - ((i + n / 3) mod n), each row keeping its vertex order;
++// the constant raw field is rebuilt per row and the hard feature is
++// vertex-indexed): each component's multiset of region boundaries is the same.
++// Region ids follow arc ids, which key on source edge ids that may follow face
++// enumeration, so id order is measured and printed, not asserted.
++TEST(SurfaceCellAuthorityContractCutover,
++     RegionBoundariesAreRunStableAndSourceFaceRowPermutationInvariant) {
++  const directional::TriMesh original = make_disconnected_rectangular_feature_pair_mesh();
++  std::size_t withoutPlan = 0U;
++  const auto first = plan_region_boundaries(original, withoutPlan);
++  ASSERT_EQ(0U, withoutPlan);
++  ASSERT_EQ(2U, first.size()) << "both components must reach plan construction";
++  for (const auto &[key, regions] : first) {
++    (void)key;
++    ASSERT_FALSE(regions.ids.empty());
++    for (const auto &boundary : regions.boundaries) ASSERT_FALSE(boundary.empty());
++  }
++  const auto second = plan_region_boundaries(original, withoutPlan);
++  ASSERT_EQ(0U, withoutPlan);
++  ASSERT_EQ(first.size(), second.size());
++  {
++    std::size_t component = 0U;
++    for (const auto &[key, regions] : first) {
++      const auto other = second.find(key);
++      ASSERT_NE(second.end(), other) << "component " << component;
++      EXPECT_EQ(regions.ids, other->second.ids) << "component " << component;
++      ASSERT_EQ(regions.boundaries.size(), other->second.boundaries.size())
++          << "component " << component;
++      for (std::size_t r = 0U; r < regions.boundaries.size(); ++r) {
++        EXPECT_TRUE(regions.boundaries[r] == other->second.boundaries[r])
++            << "component " << component << " region " << r
++            << " differs between two builds of the same input";
++      }
++      ++component;
++    }
++  }
++
++  const Eigen::Index n = original.F.rows();
++  Eigen::MatrixXi permutedFaces(n, 3);
++  Eigen::Index moved = 0;
++  for (Eigen::Index row = 0; row < n; ++row) {
++    permutedFaces.row(row) = original.F.row(n - 1 - (row + n / 3) % n);
++    moved += permutedFaces.row(row) == original.F.row(row) ? 0 : 1;
++  }
++  ASSERT_GT(moved, n / 2) << "the permutation moves most rows";
++  directional::TriMesh permuted;
++  permuted.set_mesh(original.V, permutedFaces);
++  const auto reordered = plan_region_boundaries(permuted, withoutPlan);
++  ASSERT_EQ(0U, withoutPlan);
++  ASSERT_EQ(first.size(), reordered.size());
++  std::size_t component = 0U;
++  for (const auto &[key, regions] : first) {
++    const auto other = reordered.find(key);
++    ASSERT_NE(reordered.end(), other) << "component " << component;
++    for (const auto &boundary : boundaries_not_in(regions.boundaries, other->second.boundaries)) {
++      ADD_FAILURE() << "component " << component
++                    << " region boundary missing after the face rows are permuted: "
++                    << canonical_boundary_text(boundary);
++    }
++    for (const auto &boundary : boundaries_not_in(other->second.boundaries, regions.boundaries)) {
++      ADD_FAILURE() << "component " << component
++                    << " region boundary extra after the face rows are permuted: "
++                    << canonical_boundary_text(boundary);
++    }
++    std::cout << "RegionDraftPermutationReceipt component=" << component
++              << " regions=" << regions.boundaries.size()
++              << " permutedRegions=" << other->second.boundaries.size()
++              << " idOrderCoincides="
++              << (regions.boundaries == other->second.boundaries ? 1 : 0) << '\n';
++    ++component;
++  }
++}

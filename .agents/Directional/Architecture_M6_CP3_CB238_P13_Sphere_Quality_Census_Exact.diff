@@ -1,0 +1,228 @@
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index c1dd6af0c..dc449d405 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -8,6 +8,7 @@
+ #include <directional/geometry/RegionSquareMap.h>
+ #include <directional/io/ReadOBJ.h>
+ #include <directional/pipeline/RemeshPipeline.h>
++#include <directional/validation/MeshValidator.h>
+ #include <directional/visualization/SurfaceCellTracingDisplay.h>
+ 
+ #include "TestFixturePaths.h"
+@@ -4768,3 +4769,215 @@ TEST(CertifiedQuadComplexAssembly, ExhaustsItsWorkLimitPartWayThroughAssembly) {
+   EXPECT_EQ(std::optional{QuadComplexAssemblyFailureReason::WorkLimitExceeded},
+             reason_of(assemble(beforeQuads + 2U * quads)));
+ }
++
++namespace {
++
++using directional::validation::MeshValidationFailureCode;
++using directional::validation::MeshValidator;
++
++// How many SelfIntersectingFace issues the validator reports against `face`
++// of a small mesh. The mesh is passed through the validator's public entry,
++// so the verdict is its own quad_self_intersects / triangles_intersect3 at its
++// own tolerance; copying the face's coordinates bit for bit into a compact
++// vertex matrix leaves every predicate input unchanged.
++std::size_t self_intersection_issues(const Eigen::MatrixXd &vertices,
++                                     const Eigen::MatrixXi &faces, const int face) {
++  const auto result = MeshValidator::validate_surface_mesh(vertices, faces);
++  std::size_t count = 0U;
++  for (const auto &issue : result.issues) {
++    if (issue.code == MeshValidationFailureCode::SelfIntersectingFace && issue.face == face) {
++      ++count;
++    }
++  }
++  return count;
++}
++
++// Whether every triangle of the face's fan from its first corner (the fan the
++// validator's pair test uses) is well conditioned: twice its area at least
++// 1/1000 of its longest edge squared.
++bool fan_is_well_conditioned(const Eigen::MatrixXd &vertices, const std::vector<int> &quad) {
++  for (std::size_t i = 1U; i + 1U < quad.size(); ++i) {
++    const Eigen::Vector3d a = vertices.row(quad[0]).transpose();
++    const Eigen::Vector3d b = vertices.row(quad[i]).transpose();
++    const Eigen::Vector3d c = vertices.row(quad[i + 1U]).transpose();
++    const double longest = std::max({(b - a).norm(), (c - a).norm(), (c - b).norm()});
++    if (!((b - a).cross(c - a).norm() >= 1.0e-3 * longest * longest)) return false;
++  }
++  return true;
++}
++
++} // namespace
++
++// Every face of the assembled sphere tested by the validator's own predicates:
++// each quad for self-intersection, every pair of faces sharing no vertex for
++// a triangle intersection (no early return), and each quad's vector area
++// against the receipt's interpolated source normal. Every hit is printed with
++// the regions its corners come from. Nothing is asserted about quality; the
++// census must contain every face the whole-mesh validator reports.
++//
++// Pair pruning is conservative. A pair the validator flags has a point P that
++// its computed t keeps within the first face's box widened by tol * D_A, and
++// whose computed barycentrics (>= -tol) and plane distance (<= tol * scale)
++// keep it within the second face's box widened by 2 (tol + d) D_B + tol * D_B,
++// where d bounds the barycentric rounding error. For a fan triangle with twice
++// its area >= 1e-3 * longest^2 the Gram system's condition is <= ~1e6, so d is
++// below 1e-9 for coordinates near 1. Faces whose fan fails that bound are
++// never pruned; every other pair is skipped only when the boxes, each widened
++// by 1e-6 * max(1, mesh extent) >> 4 tol * extent + rounding, are disjoint.
++// Cost: ~2.6e7 box tests, one validator call per face for the quad test and
++// one per surviving pair (a few per face for a sphere, plus every pair of an
++// unprunable face): seconds to about a minute.
++TEST(AssembledQuadMeshGeometry, SphereQualityCensusNamesEveryHit) {
++  const auto *complex = sphere_complex();
++  ASSERT_NE(nullptr, complex);
++  const auto &source = prescribed_sphere_run().mesh;
++  const auto mesh = directional::geometry::assembled_quad_mesh(*complex, source.V);
++  ASSERT_TRUE(mesh.has_value());
++  const Eigen::MatrixXd &V = mesh->vertexPositions;
++  const auto faceCount = static_cast<int>(mesh->quads.size());
++  Eigen::MatrixXi faces(faceCount, 4);
++  for (int f = 0; f < faceCount; ++f) {
++    ASSERT_EQ(4U, mesh->quads[static_cast<std::size_t>(f)].size());
++    for (int c = 0; c < 4; ++c) faces(f, c) = mesh->quads[static_cast<std::size_t>(f)][c];
++  }
++  const auto regions_of = [&](const std::vector<int> &faceIds) {
++    std::set<std::size_t> regions;
++    for (const int f : faceIds) {
++      for (const int v : mesh->quads[static_cast<std::size_t>(f)]) {
++        for (const auto &origin : complex->vertices[static_cast<std::size_t>(v)].origins) {
++          regions.insert(origin.region.index());
++        }
++      }
++    }
++    std::string text;
++    for (const std::size_t region : regions) text += (text.empty() ? "" : ",") + std::to_string(region);
++    return "{" + text + "}";
++  };
++
++  // (a) Each quad alone.
++  std::vector<bool> quadHit(static_cast<std::size_t>(faceCount), false);
++  std::size_t quadHits = 0U;
++  for (int f = 0; f < faceCount; ++f) {
++    Eigen::MatrixXd corners(4, 3);
++    for (int c = 0; c < 4; ++c) corners.row(c) = V.row(faces(f, c));
++    Eigen::MatrixXi single(1, 4);
++    single << 0, 1, 2, 3;
++    if (self_intersection_issues(corners, single, 0) != 0U) {
++      quadHit[static_cast<std::size_t>(f)] = true;
++      ++quadHits;
++      std::cout << "SphereQualityHit predicate=quad_self_intersects face=" << f
++                << " regions=" << regions_of({f}) << '\n';
++    }
++  }
++
++  // (b) Every pair sharing no vertex.
++  const double extent = (V.colwise().maxCoeff() - V.colwise().minCoeff()).maxCoeff();
++  const double margin = 1.0e-6 * std::max(1.0, extent);
++  std::vector<Eigen::Vector3d> low(static_cast<std::size_t>(faceCount));
++  std::vector<Eigen::Vector3d> high(static_cast<std::size_t>(faceCount));
++  std::vector<bool> prunable(static_cast<std::size_t>(faceCount), true);
++  std::size_t unprunable = 0U;
++  for (int f = 0; f < faceCount; ++f) {
++    const auto &quad = mesh->quads[static_cast<std::size_t>(f)];
++    low[static_cast<std::size_t>(f)] = V.row(quad[0]).transpose();
++    high[static_cast<std::size_t>(f)] = low[static_cast<std::size_t>(f)];
++    for (const int v : quad) {
++      low[static_cast<std::size_t>(f)] = low[static_cast<std::size_t>(f)].cwiseMin(V.row(v).transpose());
++      high[static_cast<std::size_t>(f)] = high[static_cast<std::size_t>(f)].cwiseMax(V.row(v).transpose());
++    }
++    low[static_cast<std::size_t>(f)].array() -= margin;
++    high[static_cast<std::size_t>(f)].array() += margin;
++    if (!fan_is_well_conditioned(V, quad)) {
++      prunable[static_cast<std::size_t>(f)] = false;
++      ++unprunable;
++    }
++  }
++  std::vector<std::pair<int, int>> pairHits;
++  std::size_t pairsTested = 0U;
++  std::size_t pairsDisjoint = 0U;
++  std::size_t pairsSharing = 0U;
++  for (int first = 0; first < faceCount; ++first) {
++    const auto &a = mesh->quads[static_cast<std::size_t>(first)];
++    for (int second = first + 1; second < faceCount; ++second) {
++      const auto &b = mesh->quads[static_cast<std::size_t>(second)];
++      if (std::any_of(a.begin(), a.end(), [&](const int v) {
++            return std::find(b.begin(), b.end(), v) != b.end();
++          })) {
++        ++pairsSharing;
++        continue;
++      }
++      const auto fs = static_cast<std::size_t>(first);
++      const auto ss = static_cast<std::size_t>(second);
++      if (prunable[fs] && prunable[ss] &&
++          ((low[fs].array() > high[ss].array()).any() ||
++           (low[ss].array() > high[fs].array()).any())) {
++        ++pairsDisjoint;
++        continue;
++      }
++      ++pairsTested;
++      Eigen::MatrixXd corners(8, 3);
++      for (int c = 0; c < 4; ++c) {
++        corners.row(c) = V.row(a[static_cast<std::size_t>(c)]);
++        corners.row(4 + c) = V.row(b[static_cast<std::size_t>(c)]);
++      }
++      Eigen::MatrixXi pair(2, 4);
++      pair << 0, 1, 2, 3, 4, 5, 6, 7;
++      // Face 1's own quad test reports against it too; a pair hit is one more.
++      if (self_intersection_issues(corners, pair, 1) > (quadHit[ss] ? 1U : 0U)) {
++        pairHits.push_back({first, second});
++        std::cout << "SphereQualityHit predicate=triangles_intersect3 faces=" << first << ','
++                  << second << " regions=" << regions_of({first, second}) << '\n';
++      }
++    }
++  }
++
++  // (c) Vector area against the receipt's interpolated source normal.
++  Eigen::MatrixXd sourceNormals = Eigen::MatrixXd::Zero(source.V.rows(), 3);
++  for (Eigen::Index f = 0; f < source.F.rows(); ++f) {
++    const Eigen::Vector3d a = source.V.row(source.F(f, 0)).transpose();
++    const Eigen::Vector3d b = source.V.row(source.F(f, 1)).transpose();
++    const Eigen::Vector3d c = source.V.row(source.F(f, 2)).transpose();
++    const Eigen::Vector3d normal = (b - a).cross(c - a);
++    for (Eigen::Index k = 0; k < 3; ++k) sourceNormals.row(source.F(f, k)) += normal.transpose();
++  }
++  std::size_t opposed = 0U;
++  for (int f = 0; f < faceCount; ++f) {
++    const auto &quad = mesh->quads[static_cast<std::size_t>(f)];
++    std::array<Eigen::Vector3d, 4> corner;
++    Eigen::Vector3d sourceNormal = Eigen::Vector3d::Zero();
++    for (std::size_t c = 0U; c < 4U; ++c) {
++      corner[c] = V.row(quad[c]).transpose();
++      for (const auto &[vertex, weight] :
++           source_weights(complex->vertices[static_cast<std::size_t>(quad[c])].point)) {
++        sourceNormal +=
++            weight.get_d() * sourceNormals.row(static_cast<Eigen::Index>(vertex)).transpose();
++      }
++    }
++    const Eigen::Vector3d vectorArea = 0.5 * (corner[2] - corner[0]).cross(corner[3] - corner[1]);
++    if (vectorArea.dot(sourceNormal) <= 0.0) {
++      ++opposed;
++      std::cout << "SphereQualityHit predicate=opposes_source_normal face=" << f
++                << " regions=" << regions_of({f}) << '\n';
++    }
++  }
++
++  // The whole-mesh validator's self-intersection reports, face for face.
++  const auto whole = MeshValidator::validate_surface_mesh(V, faces);
++  std::set<int> censusFaces;
++  for (int f = 0; f < faceCount; ++f) {
++    if (quadHit[static_cast<std::size_t>(f)]) censusFaces.insert(f);
++  }
++  for (const auto &[first, second] : pairHits) censusFaces.insert(second);
++  std::size_t validatorReports = 0U;
++  for (const auto &issue : whole.issues) {
++    if (issue.code != MeshValidationFailureCode::SelfIntersectingFace) continue;
++    ++validatorReports;
++    EXPECT_EQ(1U, censusFaces.count(issue.face)) << "validator face " << issue.face;
++  }
++  EXPECT_GE(quadHits + pairHits.size(), validatorReports);
++  std::cout << "SphereQualityCensus faces=" << faceCount << " quadSelfIntersecting=" << quadHits
++            << " pairsSharingVertex=" << pairsSharing << " pairsPrunedDisjoint=" << pairsDisjoint
++            << " pairsTested=" << pairsTested << " unprunableFaces=" << unprunable
++            << " pairIntersecting=" << pairHits.size() << " opposedSourceNormal=" << opposed
++            << " validatorSelfIntersecting=" << validatorReports << '\n';
++}
