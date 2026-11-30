@@ -2204,3 +2204,7 @@ All records below are historical. Full original text, SHA-256, line count and im
 ## TB-REV-205 folded document index (2026-11-30 UTC)
 
 - `Architecture_M6_CP3_CB240_P13_Sphere_Quality_Diagnosis_Code_Build_Record_20261130.md` (29 lines; compile-only PASS) → [volume D3](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-205-folded-cb240). Original SHA-256 `87accdb050d515cb79264016d05ac8c8a860f2a57be1f5aea5b2c09f940a7693`; exact snapshot `18ec0cad1b8161215594bdfc57b655ceb5325933`.
+
+## TB-REV-206 folded document index (2026-11-30 UTC)
+
+`Architecture_M6_CP3_CB241_P13_Positive_Weight_Counterfactual_Code_Build_Record_20261130.md` (29 lines; compile-only PASS; superseded by CB242 as current candidate). Original SHA-256 `1cadf83afd8b2725c7b5a68066f4b47d1eb46bf86e4ca545a90b24c96eda634e`; exact snapshot `e82b87e5033f05af4e863177c435f9d7df3befcb`. → [volume D3](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-206-folded-cb241).

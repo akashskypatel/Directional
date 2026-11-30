@@ -1,3 +1,7 @@
+## 2026-11-30 — TB-REV-206 independent staged fill resource admission
+
+[TB-REV-206](.agents/Directional/Architecture_M6_CP3_TB_REV_206_Staged_Fill_Resource_Admission_Independent_Review_20261130.md): 1089/1089 accepted for the frozen test gate only; 1086 inherited match (660 exact, 424 N1, two N3 at 176/1084); nine exact receipt groups; membership 1170 (81 deferred). SA1 pinned sphere logical bound/refusals/separate admissions accepted; SA2 conservative embed bound documented. SA3/UU1/HH2 global sum and pre-allocation product admission remain open; UU3 cross-process determinism and OO4/RR3 quality remain open. Inherited case-wall +22.96%, uncontrolled runners, cause unknown. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Candidate 15403395363, result 15409955915, run 46478537871. Owner decision pending; no successor started.
+
 ## 2026-11-30 — TB-EXEC-206 staged fill resource admission
 
 [Execution report](.agents/Directional/Architecture_M6_CP3_TB206_Staged_Fill_Resource_Admission_Execution_Report_20261130.md): candidate 15403395363, result 15409955915, run 46478537871, 1089/1089 PASS; 1086 inherited equal (660 exact, 424 N1, two N3), nine byte-identical receipt groups, membership 1170. Three SA1 witnesses PASS, unwired. UU3 remains open; +22.96% inherited case-wall is non-stable, cause unknown. CP2 491/491, stable 67/17/50, debt1/deferred81; accepted gate TB-REV-205 1086/1086. SA3/UU1/HH2 and owner tier decision pending; no production promotion. Next `M6-CP3-TB-REV-206` after formal closeout.
@@ -16,7 +20,7 @@
 
 ## 2026-11-30 — CB-241 positive-weight counterfactual (compile only)
 
-[CB-241 build](.agents/Directional/Architecture_M6_CP3_CB241_P13_Positive_Weight_Counterfactual_Code_Build_Record_20261130.md): exact tests-only positive-weight map patch, +162/−0, one file. Source `420cb6ce3fdf437eb283d64fbf6b84c4fb4f074e`, candidate `15379154439`, run `46424132401`, ZIP `2e93eff366036f14d949ede803782ecd82f317ec7eb5b54cf2d66e417ef1098f`, compile verified. 28/28 package checks and exact postimage. No runtime. Last accepted TB-REV-204 1084/1084; membership 1165; CP2 491/491; stable 67/17/50, debt1/deferred81. QD1/QD2 runtime and review pending. No tier decision or promotion. Next `M6-CP3-TB-EXEC-205` only after formal closeout.
+[CB-241 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-206-folded-cb241): exact tests-only positive-weight map patch, +162/−0, one file. Source `420cb6ce3fdf437eb283d64fbf6b84c4fb4f074e`, candidate `15379154439`, run `46424132401`, ZIP `2e93eff366036f14d949ede803782ecd82f317ec7eb5b54cf2d66e417ef1098f`, compile verified. 28/28 package checks and exact postimage. No runtime. Last accepted TB-REV-204 1084/1084; membership 1165; CP2 491/491; stable 67/17/50, debt1/deferred81. QD1/QD2 runtime and review pending. No tier decision or promotion. Next `M6-CP3-TB-EXEC-205` only after formal closeout.
 
 ## 2026-11-30 — CB-240 sphere quality diagnosis (compile only)
 
