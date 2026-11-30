@@ -75,7 +75,26 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-203 adv.):**
+- **Turn sequence (current, from TB-REV-203R adv.):**
+  1. `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` (NEXT, definition only): freeze CB-238 (exhaustive census, UU2), CB-239 (region-draft determinism, UU3) and one TB-EXEC-204 manifest (RR4).
+  2. CB-238 → CB-239 → TB-EXEC-204 → TB-REV-204 → owner's Certified-vs-D1 question with the exhaustive census.
+  3. Optional quality-mechanism DEFN under the exact certificate, only if the owner's answer requires it (RR3).
+  4. DEFN 65D per-disc dispatch: staged fill-stage admission from plan data, then aggregate before downstream allocation, with the `embeds` flag (UU1); option-off, then flip; 27-row timing.
+  5. DEFN four-sided domain completion (O53, HH1) → CB → TB → REV.
+  6. GG3 → Vase → O50 → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS
+Owner: Review/definition only, runtime-free. Freeze exact diffs; no build/run.
+Authority: TB-REV-203R independent review + adversarial review UU1-UU3 (Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md); TB-REV-202 adv RR3; DESIGN §2.1 items 8 and 10.
+Freeze:
+  CB-238 exhaustive sphere quality census (tests-only): all non-adjacent face pairs via validator triangles_intersect3 + every face via quad_self_intersects at validator tolerance; print every offending face/pair, reporting predicate, regions via complex.vertices[id].origins; opposing-normal faces with regions. Receipt only, no tier assertion; non-vacuity: census must reproduce the validator's own findings face-for-face. No validator/product change.
+  CB-239 region-draft determinism diagnostic (tests-only): one of rows 164/172/174/176/179 (producer_tests feature-rail); documented input-order permutation; assert identical region ids and boundaries; failure = product defect, recorded not adapted.
+  One TB-EXEC-204 manifest; assert all gate identities unique (RR4).
+Then: CB-238 -> CB-239 -> TB-EXEC-204 -> TB-REV-204 -> owner Certified-vs-D1 question with exhaustive census -> (optional quality-mechanism DEFN) -> DEFN 65D per-disc dispatch incl. UU1 staged admission (fill-stage admission from plan data, aggregate before downstream allocation, embeds flag) + 27-row timing; option-off then flip -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+```
+- **Turn sequence (superseded 2026-11-30 by TB-REV-203R adv.; from TB-REV-203 adv.):**
   1. `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` (COMPLETE, compile only): [build record](.agents/Directional/Architecture_M6_CP3_CB237_P13_Resource_Overflow_Witness_Code_Build_Record_20261130.md); exact patch and eight targets verified, no runtime.
   2. TB-EXEC-203R (COMPLETE, 1082/1082; 1081 unchanged and five receipts equal; row1080 PASS) → TB-REV-203R (COMPLETE, independent 1082-row gate acceptance; SS1 discharged).
   3. `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` (NEXT): diagnostic CB; owner's Certified-vs-D1 question.
@@ -84,7 +103,7 @@
   6. GG3 rail/cut corners, chained seams and spans → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS
+NEXT_TURN (superseded 2026-11-30 by TB-REV-203R adv.): M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS
 Owner: Definition only, no build or runtime. OO4/RR3 sphere quality census.
 Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md; .agents/Directional/Architecture_M6_CP3_TB_REV_203_Adversarial_Review_20261130.md (turn sequence step 3); DESIGN.md §2.1 item 10; pinned TB203R result 15352096042, row 1072 and the TB202R assembly authority.
 Define a bounded diagnostic CB/TB/REV census: identify the offending face pairs and regions and whether the intra-face or inter-face predicate reported them. Classify each issue under DESIGN §2.1 item 10. Preserve the exact pinned sphere topology and provenance. STOP if evidence cannot bind an issue to an exact face/pair and region, a classification would require changing a predicate, or the owner decision is needed. Ask the owner the Certified-vs-D1 question after the census; do not decide it by inference.
