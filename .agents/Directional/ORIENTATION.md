@@ -1,4 +1,4 @@
-**Current currency — TB-REV-203 (2026-11-30 UTC):** [TB-REV-203](Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md): 1082/1082 executed PASS; 1072 inherited equal and five receipts unchanged. SS1: row1080 refuses at checked boundary addition before the required multiplication guard; HR3/HH2 not discharged. Last accepted 1072/1072, CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. Corrective successor `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` only after review closeout.
+**Current currency — TB-REV-203 adv. (2026-11-30 UTC):** [adversarial review](Architecture_M6_CP3_TB_REV_203_Adversarial_Review_20261130.md) freezes CB-237 (row-1080 direct size-only overflow witness; diff `bf9f9285…9701`) for SS1; TT2 scopes its reachability; TT3 carries the 65D obligations (aggregate admission before allocation; per-row timing on 27 sphere rows). CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
 
 # Directional — Project Orientation
 
@@ -165,11 +165,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** TB203-SS1: `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` after TB-REV-203 closeout; corrected full gate and independent review before OO4 census.
+**Current priority:** `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` (Code + Build only; then TB-EXEC-203R and TB-REV-203R).
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; pinned region composition accepted; isolated reciprocal 65B accepted for pinned sphere; PP1 pinned guards accepted; exact span authority and GG3 chained spans remain carried before wiring. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor (after review closes):** `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS`; see [TB-REV-203](Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md).
+- **Successor:** `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` → TB-EXEC-203R → TB-REV-203R.
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 

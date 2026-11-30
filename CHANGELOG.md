@@ -1,3 +1,7 @@
+## 2026-11-30 — TB-REV-203 adversarial review: CB-237 overflow witness frozen, 65D obligations
+
+[adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_203_Adversarial_Review_20261130.md). Freezes CB-237 as an exact tests-only diff (`bf9f9285…9701`) that replaces the vacuous row-1080 witness (SS1) with a direct size-only case whose only refusal is the multiply guard. Scopes its reachability (TT2) and carries two 65D obligations (TT3): aggregate admission before any dependent allocation, and per-row timing on the 27 sphere rows. Runtime-free; documentation only.
+
 ## 2026-11-30 — TB-REV-203 independent readiness review
 
 [Review](.agents/Directional/Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md). 1082/1082 executed PASS; 1072 inherited cases and five receipts unchanged. SS1: row1080 addition overflow masks product overflow; expanded credit withheld, HH2 carried. RR1 and HR1 pinned evidence confirmed; no stable regression or promotion. Last accepted 1072/1072; stable 67/17/50, debt1/deferred81; timing non-stable. Corrective tests-only `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` after review closeout.

@@ -160,6 +160,7 @@ This document records **reusable failure-derived engineering lessons**, not an e
 - **A negative witness must assert that the old oracle accepts the input and the new oracle rejects it, for the specific reason.** A rejection alone can come from an unrelated check; a mismatch string can exist without proving the intended kind (TB-REV-198 adv., 2026-11-28).
 
 - **Certify injectivity where the predicate is defined: in the planar image of the source triangulation, not on surface cells whose corners lie in different faces.** An orientation test on such a cell has no defined predicate (TB-REV-199R adv., 2026-11-29).
+- **An overflow witness must defeat every earlier checked step, or it tests the wrong guard.** TB203's row-1080 case overflowed the boundary sum before any product was formed, so the multiply guard it claimed to test never ran. Choose operands that pass each earlier checked add and conversion and fail only the guard under test, and assert those preconditions in the test.
 
 ## Semantic ownership, identity, and dataflow
 

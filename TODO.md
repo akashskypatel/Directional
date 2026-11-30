@@ -75,7 +75,23 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the A4 production readiness hardening DEFN):**
+- **Turn sequence (current, from TB-REV-203 adv.):**
+  1. `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` (NEXT, Code + Build only): apply the row-1080 test-body diff (`bf9f9285…9701`), compile the eight targets.
+  2. TB-EXEC-203R (1082 rows; all except 1080 = TB203 `15337362463`; receipts byte-identical; row 1080 PASS) → TB-REV-203R.
+  3. DEFN sphere quality census (OO4/RR3): diagnostic CB; owner's Certified-vs-D1 question.
+  4. DEFN 65D per-disc dispatch: option-off, then flip; aggregate admission before any dependent allocation; per-row timing on the 27 sphere rows.
+  5. DEFN four-sided domain completion (O53, HH1) → CB → TB → REV.
+  6. GG3 rail/cut corners, chained seams and spans → Vase → O50 → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS
+Owner: Code + Build only. Apply one exact diff (row 1080 test body only); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: gates/Architecture_M6_CP3_CB237_TB203R_Resource_Overflow_Witness_Exact_Manifest.md; TB-REV-203 independent review (SS1) + adversarial review TT1-TT3.
+  Diff Architecture_M6_CP3_CB237_P13_Resource_Overflow_Witness_Exact.diff SHA-256 bf9f92857d518223eb339baf3f2eb5be6f606d33f44b2210d32eb97dad499701 (4,103 B, +35/-6; tests/SurfaceCellTracingDisplayTests.cpp 0039db92...fbfc9 -> b583f605...1559). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-203R (same 1082-row TSV 4ee8019f...c455, membership 1163; all rows except 1080 N1-N3 = TB203 15337362463; receipts 1045/1050/1056/1067/1072 byte-identical; row 1080 PASS) -> TB-REV-203R -> DEFN sphere quality census (OO4/RR3; diagnostic CB; owner Certified-vs-D1) -> DEFN 65D per-disc dispatch (option-off, then flip; aggregate admission before allocation; per-row timing on 27 sphere rows) -> DEFN four-sided domain completion (O53/HH1) -> GG3 rail/cut corners + chained seams/spans -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, change product code, wire into production, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, change dispatch/veto, promote CP3/497/D0/H4.
+```
+- **Turn sequence (superseded 2026-11-30 by TB-REV-203 adv.; from the A4 production readiness hardening DEFN):**
   1. `M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION` (COMPLETE, compile-only): exact diff `2bba6da2…7106`, eight GMP/GMPXX targets, source `c66c5e0e07a4ef8855a15c18843e18cede6fa3af`, candidate `15332649954`. [Build record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-203-folded-cb234). TB203 guards 1073–1077 PASS; TB-REV-203 confirms pinned witness credit. Exact span binding and GG3 remain carried.
   2. `M6-CP3-CB-235-P13-SOURCE-ROW-PERMUTATION-DETERMINISM` (COMPLETE, tests-only compile): source `15c61a277f21d3aa881f3125f887a7536bf7f220`, candidate `15334186732`. [Build record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-203-folded-cb235). TB203 row 1078 PASS; TB-REV-203 confirms the pinned permutation only.
   3. `M6-CP3-CB-236-P13-AGGREGATE-RESOURCE-ADMISSION` (COMPLETE, compile-only): source `e52f327cff10df2b1d5f58705e6fc556259ab375`, candidate `15335445782`. [Build record](.agents/Directional/Architecture_M6_CP3_CB236_P13_Aggregate_Resource_Admission_Code_Build_Record_20261129.md). TB203 rows 1079–1082 PASS; TB-REV-203 withholds HR3/HH2 and expanded gate credit because row 1080 does not reach the product guard.
@@ -88,7 +104,7 @@
   9. Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS
+NEXT_TURN (superseded 2026-11-30 by TB-REV-203 adv.): M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS
 Conditional on TB-REV-203 COMPLETE. See .agents/Directional/Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md for exact scope and falsifiers. Correct row1080 witness only; no product, selector or other test edits. Compile/package only. Then corrected artifact-only 1082-row gate and independent review before OO4 census. Preserve prior production restrictions.
 ```
 - **Turn sequence (superseded 2026-11-29 by the A4 production readiness hardening DEFN; from TB-REV-202 adv.):**
