@@ -1,1 +1,18 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb239-apply","mailbox_key":"m6-cp3-cb239-apply","file_id":"1iu0o-ec5pLlrWQATmkqti4l8S21bz4Wu","patch_sha256":"7eabf054e868fe189f4b32ef163d897542959dab22b638a988ceea2e33527716","base_sha":"41edc0de1def73ece12a83dd6db8cd7dd1723ac6","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"CB-239: add exact region-draft determinism test","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "compile",
+  "request_id": "m6-cp3-cb239-compile",
+  "mailbox_key": "m6-cp3-cb239-compile",
+  "source_sha": "86011e0db824c1a9646bfcfa154dff3fde466842",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb239-candidate"
+}
