@@ -31,40 +31,41 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-30 UTC. [TB-REV-206](Architecture_M6_CP3_TB_REV_206_Staged_Fill_Resource_Admission_Independent_Review_20261130.md) accepted TB206 1089/1089 (test gate only). [successor determination](Architecture_M6_CP3_TB_REV_206_Successor_Determination_20261130.md) sets `M6-CP3-DEFN-P13-ADMISSION-CAPACITY-COMPONENT-ORDER` (tier-neutral): WW1 fill-demand capacity, WW2 quadratic square-map demand (carried to φ), WW3/UU3 open. Owner Certified-vs-D1 decision PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5/CP3/497/D0/H4 promotion. |
+| Currency | 2026-11-30 UTC. [TB-REV-206](Architecture_M6_CP3_TB_REV_206_Staged_Fill_Resource_Admission_Independent_Review_20261130.md) accepted TB206 1089/1089 (test gate only). [Successor determination](Architecture_M6_CP3_TB_REV_206_Successor_Determination_20261130.md) set the tier-neutral DEFN; [admission capacity DEFN](Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md) freezes CB-243 (`1b94a4e5…df61`, two-stage fill admission, WW1) and CB-244 (`9b99a900…8368`, UU3 serial-versus-parallel test), with TB207 gate 1091 rows (membership 1172). Compile-only; runtime-free. Owner Certified-vs-D1 decision PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5/CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-242 source `d06f547500a6f2885681a3ef6c8278fb8d22cc6a`, candidate `15403395363` ZIP `7db0cd5b375d38ee84daf80d45f7dec85e437df84272385c9384b57d3517a9c4`; run `46469434450`, job `142027340889`, 28/28 checks, GMP/GMPXX, no runtime. |
 | Current TB evidence | [TB206 execution](Architecture_M6_CP3_TB206_Staged_Fill_Resource_Admission_Execution_Report_20261130.md): result 15409955915, ZIP `b65cea89624419647ccfe64e7fe92d4e853db7ca82acb7d7d5285bbc894f3443`; 1086 inherited equal, nine receipt groups, three new PASS. Comparator TB205 result 15386196133. Test gate only. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O51 pinned; O52 quality; O50 open; O53 four-sided domain gap; HH1 carried. PP1/RR2/RR1, NN3a/NN4a and SS1 hold their pinned dispositions on prior scopes. HH2 production aggregate admission open (SA3). GG3 latent chained-span refusal and boundary-phase budget carried. B1 held; B2 unmeasured; J6 not exercised. OO3 accepted for the pinned sphere; OO4/RR3 open (two quad hits, six pair hits, one opposed normal; regions 1 and 7). UU3 open: N3 record-order drift in TB206 rows 176 and 1084 (diagnostic stderr). Timing observations are non-stable. |
 | Executor | TB206 source `d06f547500a6f2885681a3ef6c8278fb8d22cc6a`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB206 `m6-cp3-tb206-exec`, run 46478537871, job 142059519634, result 15409955915. Success. |
-| First unresolved question | Owner Certified-vs-D1 decision PENDING. Next: `M6-CP3-DEFN-P13-ADMISSION-CAPACITY-COMPONENT-ORDER` (CBs, TB-EXEC-207, TB-REV-207). WW1 capacity, WW2 (carried to φ) and UU3 before the flip; O53/HH1, GG3, Vase and O50 follow. |
+| First unresolved question | Owner Certified-vs-D1 decision PENDING. Next: `M6-CP3-CB-243-P13-STAGED-FILL-CAPACITY` (compile), CB-244 (compile), TB-EXEC-207, TB-REV-207. 65D carries AC2 with UU3 closed before the flip; WW2 (φ) and O53/HH1, GG3, Vase and O50 follow. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB206 (1089/1089, test gate) → TB-REV-206 (accepted, test gate only) → [successor determination](Architecture_M6_CP3_TB_REV_206_Successor_Determination_20261130.md) (WW1–WW3; successor set). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [successor determination](Architecture_M6_CP3_TB_REV_206_Successor_Determination_20261130.md): WW1 fill-demand capacity (triangles bind at F ≤ 23,977 on sphere ratios); WW2 quadratic square-map demand, carried to φ; WW3/UU3 diagnostic order, open.
+- **COMPLETE:** … → TB-REV-206 (1089/1089, test gate) → [successor determination](Architecture_M6_CP3_TB_REV_206_Successor_Determination_20261130.md) → [admission capacity DEFN](Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md) (AC1–AC3; CB-243, CB-244 and TB207 gate frozen). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [admission capacity DEFN](Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md): two-stage fill admission (WW1); serial-versus-parallel component equality test (WW3/UU3).
 
 Owner Certified-vs-D1 decision PENDING; it can be answered at any time before 65D.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-ADMISSION-CAPACITY-COMPONENT-ORDER
-Owner: Review/DEFN only, runtime-free. Freeze narrow exact diffs and one TB-EXEC-207 manifest; no build/run, no product/test/selector byte change on the branch.
-Authority: Architecture_M6_CP3_TB_REV_206_Successor_Determination_20261130.md WW1-WW3; Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md SA1-SA3.
-Define: (a) WW1 staged fill demand: fragment stage from F/P; triangulation stage from the built fragments' actual ring sizes + B before triangulation allocates; every coefficient file:line-justified; stated slack target; demand/actual receipts on sphere and Vase; typed-refusal witnesses; no budget change. (b) WW3/UU3 tests-only: product outputs identical under serial vs parallel component execution on the row-164/176 fixture (diagnostic stderr excluded). TB-EXEC-207 manifest asserts RR4 uniqueness.
-Then: CBs -> TB-EXEC-207 -> TB-REV-207 -> owner Certified-vs-D1 (any time; Certified: DEFN φ positive weights + WW2 | D1: misses + WW2 named in 65D) -> DEFN 65D (SA3 summed admissions, option-off, 27-row timing, flip after UU3 closed) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: decide the tier, change φ weights or solver, raise the budget, wire admission into product, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-243-P13-STAGED-FILL-CAPACITY
+Owner: Code + Build only. Apply one exact diff (admission restructure: fragment + triangulation stages; tests updated/added); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md AC1-AC3; gates/Architecture_M6_CP3_CB243_CB244_TB207_Fill_Capacity_Component_Order_Exact_Manifest.md.
+  Diff Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Exact.diff SHA-256 1b94a4e50252f5d2c5e99576e15671349c60d950c0e38de0fbe781275050df61 (43,700 B, +438/-180; QuadAssemblyResourceAdmission.h 73e8519a->9e1d12be, QuadAssemblyResourceAdmission.cpp fc5f4aec->1ee69df4, tests/SurfaceCellTracingDisplayTests.cpp b2f195b4->f8319cbd). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-244 (diff 9b99a900c1d153400c7c370080427d9bd3a35162e78db4e270378f96aa87368a on CB-243; tests/SurfaceCellsPhase10Tests.cpp 9523d172->3511a7a6; compile only) -> TB-EXEC-207 (1091 rows; 1-1086 N1-N3 = TB206; receipts 1045/1050/1056/1067/1072/1083-1086 byte-identical; 1087-1091 PASS, receipts verbatim; N3 tolerated only in FRAGMENT_DIAG stderr) -> TB-REV-207 -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3 closed) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, wire admission into product, change other product code, raise the budget, decide the tier, change φ weights/solver, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-ADMISSION-CAPACITY-COMPONENT-ORDER` | Narrow exact-diff CBs: (a) WW1 staged fill demand; (b) WW3/UU3 tests-only serial-vs-parallel output equality; TB-EXEC-207 (RR4); TB-REV-207. |
-| 2 | Owner Certified-vs-D1 decision (any time) | Certified: DEFN for φ positive weights + WW2. D1: misses and WW2 named in 65D. |
-| 3 | DEFN 65D per-disc dispatch | Carries SA3 (summed admissions against one global budget); option-off, 27-row timing, flip after UU3 is closed. |
-| 4 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
+| 1 NEXT | `M6-CP3-CB-243-P13-STAGED-FILL-CAPACITY` | Code + Build only: two-stage fill admission; tests updated and added (`1b94a4e5…df61`). |
+| 2 | `M6-CP3-CB-244` → TB-EXEC-207 → TB-REV-207 | CB-244 tests only (`9b99a900…8368`). Gate 1091 rows, membership 1172; rows 1–1086 = TB206 `15409955915`; rows 1091 is the UU3 determinism falsifier. |
+| 3 | Owner Certified-vs-D1 decision (any time) | Certified: DEFN for φ positive weights + WW2. D1: misses and WW2 named in 65D. |
+| 4 | DEFN 65D per-disc dispatch (carries AC2) | Three summed admissions against one budget, typed failures; option-off, 27-row timing, flip after UU3 is closed. |
+| 5 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 
-Not allowed in any of these: deciding the tier, changing φ weights or the solver before the owner decides, raising the budget, wiring admission into product, changing dispatch or the veto outside step 3, changing A3 counts or breakpoints or corner ownership, deleting slivers, repairing B1 or the fallback, weakening the validator, or promoting CP3/497/D0/H4/V5.
+Not allowed in any of these: deciding the tier, changing φ weights or the solver before the owner decides, raising the budget, wiring admission into product, changing dispatch or the veto outside step 4, changing A3 counts or breakpoints or corner ownership, deleting slivers, repairing B1 or the fallback, weakening the validator, or promoting CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
