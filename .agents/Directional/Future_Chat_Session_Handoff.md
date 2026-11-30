@@ -31,40 +31,41 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-30 UTC. [TB-REV-205](Architecture_M6_CP3_TB_REV_205_Sphere_Quality_Diagnosis_Independent_Review_20261130.md) accepts TB205 1086/1086 for the frozen test gate only; owner Certified-vs-D1 decision PENDING. [TB-REV-205 successor determination](Architecture_M6_CP3_TB_REV_205_Successor_Determination_20261130.md) sets the tier-neutral successor `M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION`. QD1 rejects the compression-tail hypothesis (0/11 below p5); the QD2 positive-weight map removes the measured hits. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5/CP3/497/D0/H4 promotion. |
+| Currency | 2026-11-30 UTC. [TB-REV-205 successor determination](Architecture_M6_CP3_TB_REV_205_Successor_Determination_20261130.md) sets the tier-neutral successor; [staged resource admission DEFN](Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md) freezes CB-242 (`ef42b36e…30d1`) and the TB206 gate (1089 rows, membership 1170). Compile-only; runtime-free. Owner Certified-vs-D1 decision PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5/CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. TB205 semantic source `420cb6ce3fdf437eb283d64fbf6b84c4fb4f074e`; CB-240/CB-241 identities are in their retained build records and CHANGELOG. |
 | Current TB evidence | [TB-REV-205](Architecture_M6_CP3_TB_REV_205_Sphere_Quality_Diagnosis_Independent_Review_20261130.md), accepted 1086/1086 test gate only. [TB205 execution](Architecture_M6_CP3_TB205_Sphere_Quality_Diagnosis_Execution_Report_20261130.md): result 15386196133, ZIP `8965f5857712938700203e73cedaf565fcacafad119d1644335f39e245c479fb`; comparator 15364252863. No acceptance promotion beyond test gate. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O51 pinned; O52 quality; O50 open; O53 four-sided domain gap; HH1 carried. PP1/RR2 exactly-once seam/side/origin and orientation refusal guards 1073–1077 PASS; exact span binding remains baseline-validator authority. RR1 row-permutation 1078 PASS; HH2 resource guards 1079–1082 executed PASS; SS1 discharged by TB-REV-203R for the isolated multiplication guard; HH2 production aggregate admission remains open. GG3 latent chained-span refusal and boundary-phase budget control carried; NN3a discharged on its frozen contract; NN4a charged loops and pinned guards accepted. TB203 inherited timing +62.03%; TB203R total wall −41.81% vs TB203, uncontrolled hosted runners, non-stable observation, cause unknown. B1 held; B2 unmeasured; J6 not exercised. OO3 accepted for the pinned sphere; OO4 census recorded: two quad hits, six pair hits, one opposed normal; regions 1 and 7. Census independently verified within validator scope; no tier decision. N3 drift rows 172/174 previously observed; none in TB205 vs TB204. Narrow QC2 accepted, UU3 cross-process proof open. QD1 rejects the compression-tail hypothesis; QD2 test-side positive-weight map removes the measured hits on the pinned sphere. Product quality and owner tier remain open. |
 | Executor | TB205 semantic and executor source `420cb6ce3fdf437eb283d64fbf6b84c4fb4f074e`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. Prior executor authorities in retained reports. |
 | Terminal execution request | TB205 `m6-cp3-tb205-exec`, event `a951deb8f4fb0af2e0758625354c9a9a7a3a3757`, request SHA-256 `7a712fe01ce6a38c7f300085dc46ae7f49eec296e200d3bc723fa3ace12a910a`. Run 46427987225, job 141880060140, result 15386196133. Success. [TB205 execution](Architecture_M6_CP3_TB205_Sphere_Quality_Diagnosis_Execution_Report_20261130.md). |
-| First unresolved question | Owner Certified-vs-D1 decision PENDING. Next: `M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION` (CBs, TB-EXEC-206, TB-REV-206). 65D with UU3 before the flip, O53/HH1, GG3, Vase and O50 follow. |
+| First unresolved question | Owner Certified-vs-D1 decision PENDING. Next: `M6-CP3-CB-242-P13-STAGED-RESOURCE-ADMISSION` (compile), then TB-EXEC-206, TB-REV-206. 65D carries SA3 with UU3 before the flip; O53/HH1, GG3, Vase and O50 follow. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-205 (1086/1086, frozen test gate only) → successor determination (`M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION`). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [TB-REV-205 successor determination](Architecture_M6_CP3_TB_REV_205_Successor_Determination_20261130.md): rejects the compression-tail hypothesis (QD1); a positive-weight map removes the measured hits (QD2); staged admission is the next DEFN.
+- **COMPLETE:** … → TB-REV-205 (1086/1086, frozen test gate only) → successor determination → [staged resource admission DEFN](Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md) (SA1–SA3; CB-242 diff, TSV 1089 rows and manifest frozen). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [staged resource admission DEFN](Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md): fill-stage admission before allocation, aggregate after triangulation, `embeds` resolved by documentation, 65D carries the global-budget sum.
 
-Owner Certified-vs-D1 decision PENDING, to be asked before step 2 of the sequence.
+Owner Certified-vs-D1 decision PENDING; it can be answered at any time before 65D.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION
-Owner: Review/DEFN only, runtime-free. Freeze exact diffs and one TB-EXEC-206 manifest; no build/run, no product/test/selector byte change on the branch.
-Authority: Architecture_M6_CP3_TB_REV_205_Successor_Determination_20261130.md; Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md UU1; TB-REV-205 carried UU1/HH2 + embeds.
-Define: (a) fill-stage admission from plan/A3 data before fill-fragment/triangulation allocation; (b) aggregate admission after triangulation, before disc/map/support/assembly; (c) actual embeds flag (QuadAssemblyResourceAdmission.cpp:167 vs FourSidedDiscQuadrangulation.cpp:351) or documented upper bound; (d) typed-refusal witness per stage; (e) admitted demand == exact size on sphere. Split into narrow exact-diff CBs: admission function + witnesses (unwired) -> pipeline wiring -> embeds flag. TB-EXEC-206 manifest asserts RR4 uniqueness.
-Then: CBs -> TB-EXEC-206 -> TB-REV-206 -> owner Certified-vs-D1 (Certified: DEFN product φ positive mean-value weights under exact certificate | D1: 11 misses named in 65D) -> DEFN 65D option-off, 27-row timing, flip after UU3 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: decide the tier, change φ weights before the owner decides, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-242-P13-STAGED-RESOURCE-ADMISSION
+Owner: Code + Build only. Apply one exact diff (product admission function + three appended tests); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md SA1-SA3; gates/Architecture_M6_CP3_CB242_TB206_Staged_Fill_Resource_Admission_Exact_Manifest.md.
+  Diff Architecture_M6_CP3_CB242_P13_Staged_Fill_Resource_Admission_Exact.diff SHA-256 ef42b36e85cea38b1307767f2d2f321c6579dee8f04ab942ad0a91b7b61230d1 (18,537 B, +293/-1; QuadAssemblyResourceAdmission.h ee15fa9e->73e8519a, QuadAssemblyResourceAdmission.cpp cafbab0d->fc5f4aec, tests/SurfaceCellTracingDisplayTests.cpp 4bb68ed7->b2f195b4). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-206 (1089-row TSV; rows 1-1086 N1-N3 = TB205; receipts 1045/1050/1056/1067/1072/1083-1086 byte-identical; rows 1087-1089 PASS, receipts verbatim) -> TB-REV-206 -> owner Certified-vs-D1 (any time; Certified: DEFN product φ positive weights | D1: misses named in 65D) -> DEFN 65D (carries SA3: admit fill before fragments, aggregate before disc, SUM against one global budget, typed failures; option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, wire admission into product, change any other product code, raise the budget, decide the tier, change φ weights, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION` and its CBs, then TB-EXEC-206, then TB-REV-206 | Admission function and witnesses (unwired), then wiring in pipeline order, then the `embeds` flag. |
-| 2 | Owner Certified-vs-D1 decision (any time before step 3) | Certified: DEFN for the φ positive-weight mechanism (product code, all regions, exact certificate) → CB → TB → REV. D1: the 11 misses are named in 65D. |
-| 3 | DEFN 65D per-disc dispatch | Option-off, then 27-row timing, REV, flip; UU3 resolved before the flip. |
-| 4 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
+| 1 NEXT | `M6-CP3-CB-242-P13-STAGED-RESOURCE-ADMISSION` | Code + Build only: admission function and three witnesses, unwired (`ef42b36e…30d1`). |
+| 2 | TB-EXEC-206 → TB-REV-206 | 1089-row TSV `d4c9f764…03ae4d`, membership 1170; rows 1–1086 = TB205 `15386196133`; receipts byte-identical; rows 1087–1089 PASS. |
+| 3 | Owner Certified-vs-D1 decision (any time) | Certified: DEFN for φ positive weights (product, all regions, exact certificate). D1: the 11 misses are named in 65D. |
+| 4 | DEFN 65D per-disc dispatch (carries SA3) | Admit fill before fragments; aggregate before disc; sum against one global budget; typed failures. Option-off, 27-row timing, flip after UU3. |
+| 5 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 
-Not allowed in any of these: changing A3 counts or breakpoints or corner ownership, deleting slivers, B1 or fallback repair, weakening the validator, deciding the tier without the owner, changing φ weights before the owner decides, changing dispatch or the veto outside step 3, or promoting CP3/497/D0/H4/V5.
+Not allowed in any of these: changing A3 counts or breakpoints or corner ownership, deleting slivers, B1 or fallback repair, weakening the validator, deciding the tier without the owner, changing φ weights before the owner decides, raising the admission budget without a DEFN, changing dispatch or the veto outside step 4, or promoting CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

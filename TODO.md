@@ -79,14 +79,29 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the TB-REV-205 successor determination):**
+- **Turn sequence (current, from the staged resource admission DEFN):**
+  1. `M6-CP3-CB-242-P13-STAGED-RESOURCE-ADMISSION` (NEXT, Code + Build only): admission function and three witnesses, unwired (`ef42b36e…30d1`).
+  2. TB-EXEC-206 (1089 rows; `d4c9f764…03ae4d`; membership 1170) → TB-REV-206.
+  3. Owner Certified-vs-D1 decision (any time). Certified: DEFN for φ positive weights. D1: misses named in 65D.
+  4. DEFN 65D per-disc dispatch (carries SA3): option-off, 27-row timing, REV, flip after UU3.
+  5. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-CB-242-P13-STAGED-RESOURCE-ADMISSION
+Owner: Code + Build only. Apply one exact diff (product admission function + three appended tests); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md SA1-SA3; gates/Architecture_M6_CP3_CB242_TB206_Staged_Fill_Resource_Admission_Exact_Manifest.md.
+  Diff Architecture_M6_CP3_CB242_P13_Staged_Fill_Resource_Admission_Exact.diff SHA-256 ef42b36e85cea38b1307767f2d2f321c6579dee8f04ab942ad0a91b7b61230d1 (18,537 B, +293/-1; QuadAssemblyResourceAdmission.h ee15fa9e->73e8519a, QuadAssemblyResourceAdmission.cpp cafbab0d->fc5f4aec, tests/SurfaceCellTracingDisplayTests.cpp 4bb68ed7->b2f195b4). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-206 (1089-row TSV; rows 1-1086 N1-N3 = TB205; receipts 1045/1050/1056/1067/1072/1083-1086 byte-identical; rows 1087-1089 PASS, receipts verbatim) -> TB-REV-206 -> owner Certified-vs-D1 (any time; Certified: DEFN product φ positive weights | D1: misses named in 65D) -> DEFN 65D (carries SA3: admit fill before fragments, aggregate before disc, SUM against one global budget, typed failures; option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, wire admission into product, change any other product code, raise the budget, decide the tier, change φ weights, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
+```
+- **Turn sequence (superseded 2026-11-30 by the staged resource admission DEFN; from the TB-REV-205 successor determination):**
   1. `M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION` (NEXT, tier-neutral): its CBs (admission function and witnesses, unwired; then pipeline wiring; then the `embeds` flag), then TB-EXEC-206, then TB-REV-206.
   2. Owner Certified-vs-D1 decision (any time before step 3). Certified: DEFN for the φ positive-weight mechanism → CB → TB → REV. D1: the 11 misses are named in 65D.
   3. DEFN 65D per-disc dispatch: option-off, 27-row timing, REV, flip; UU3 resolved before the flip.
   4. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION
+NEXT_TURN (superseded 2026-11-30 by the staged resource admission DEFN): M6-CP3-DEFN-P13-STAGED-RESOURCE-ADMISSION
 Owner: Review/DEFN only, runtime-free. Freeze exact diffs and one TB-EXEC-206 manifest; no build/run, no product/test/selector byte change on the branch.
 Authority: Architecture_M6_CP3_TB_REV_205_Successor_Determination_20261130.md; Architecture_M6_CP3_TB_REV_203R_Adversarial_Review_20261130.md UU1; TB-REV-205 carried UU1/HH2 + embeds.
 Define: (a) fill-stage admission from plan/A3 data before fill-fragment/triangulation allocation; (b) aggregate admission after triangulation, before disc/map/support/assembly; (c) actual embeds flag (QuadAssemblyResourceAdmission.cpp:167 vs FourSidedDiscQuadrangulation.cpp:351) or documented upper bound; (d) typed-refusal witness per stage; (e) admitted demand == exact size on sphere. Split into narrow exact-diff CBs: admission function + witnesses (unwired) -> pipeline wiring -> embeds flag. TB-EXEC-206 manifest asserts RR4 uniqueness.
