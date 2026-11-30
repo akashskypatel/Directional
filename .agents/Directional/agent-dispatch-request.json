@@ -1,12 +1,18 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-cb241-apply",
-  "mailbox_key": "m6-cp3-cb241-apply",
-  "file_id": "1kGa52BE-JHYpLhG_VekMp5HsWzRjJPv_",
-  "patch_sha256": "063f26424ba0f9802722c59b40b91f4eb17e9a6873c0539bf729bb0a02d79832",
-  "base_sha": "d51ec5ffe2741cba8e6174677ae1991b672505bb",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Add frozen positive-weight mapping counterfactual test",
-  "retention_days": 14
+  "operation": "compile",
+  "request_id": "m6-cp3-cb241-compile",
+  "mailbox_key": "m6-cp3-cb241-compile",
+  "source_sha": "420cb6ce3fdf437eb283d64fbf6b84c4fb4f074e",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb241-compile"
 }
