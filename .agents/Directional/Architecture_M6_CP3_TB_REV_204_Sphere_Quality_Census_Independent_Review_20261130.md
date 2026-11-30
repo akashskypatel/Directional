@@ -2,7 +2,7 @@
 
 ## Situation
 
-Independent runtime-free review of TB204. **Evidence verdict: PASS for the frozen test gate only. Formal turn closeout remains pending.** No product, test, fixture, selector, harness, workflow, or build source change. No production acceptance, tier decision, or checkpoint promotion.
+Independent runtime-free review of TB204. **Independent verdict: ACCEPTED for the frozen test gate only.** The root STATUS beacon governs formal turn closeout. No product, test, fixture, selector, harness, workflow, or build source change. No production acceptance, tier decision, or checkpoint promotion.
 
 ## Background — authority
 
@@ -34,9 +34,16 @@ DESIGN §2.1 item 10 remains unproved. D0 Certified requires all ten requirement
 
 ## Recommendation
 
-Complete TB-REV-204 durable closeout (boundary audit and repository verification); then owner Certified-vs-D1 decision; optional quality-mechanism DEFN only if required (RR3); then DEFN 65D (UU1/HH2 staged admission and `embeds`, 27-row timing; option-off then flip), O53/HH1, GG3, Vase, O50, O41/switch. No successor work before review closeout.
+Owner decision required before any new turn: Certified (D0) before production activation, or permit evaluation of QualityRelaxed (D1) only after independent verification of DESIGN §2.1 items 1–9 and measurement of each item-10 miss. If required, freeze a quality-mechanism definition under the exact certificate (RR3); otherwise freeze 65D (UU1/HH2 staged admission and `embeds`, 27-row timing; option-off then flip). No canonical successor ID is frozen until the owner decides. Subsequent obligations remain O53/HH1, GG3, Vase, O50 and O41/switch.
 
 Carry UU1/HH2: staged fill admission from plan data, aggregate admission before any dependent allocation, actual `embeds` flag (or explicit conservative upper bound), 27-row timing before flip. HH1/O53 domain oracle; GG3 chained span and boundary-phase budget; O50 duplicate removal, O52 quality, B1 held, B2 unmeasured, J6 not exercised; D7 optional independent oracle. PP1/RR2/RR1 pinned guards, NN3a/NN4a and SS1 isolated multiplication guard remain accepted on prior scopes only. Stable 67 events / 17 categories / 50 recurrences, debt 1, deferred 81. No new stable event. No new production or checkpoint acceptance. No change to A3 counts, breakpoints, corner ownership, slivers, dispatch, veto, or validators.
+
+## Boundary audit receipt (2026-11-30 UTC)
+
+- GitHub comparison: rewrite baseline `8b7299b43764a6ba3444e5bc774a2f1b65e99731` is the exact merge base of current review head `08cc51704a3aad64d69f3aa4692cd562c3c5a9f4` (ahead 9219, behind 0). This verifies the commit and ancestry predicates of the checker against real repository history, not a synthetic local commit. Historical comparison file list is capped at 300 and is not used for product drift claims.
+- The exact baseline/current blobs were opened and the checker's protected-heading rule was independently evaluated: handoff 4/4 (baseline `ad73c549ab9764e9391025bca4cab0cdcd5010fc`, current `a0447e7bcd23ece85df06766d8269a78093941ca`); orientation 1/1 (baseline `36c0683642ec035da3b4f1f2543fcea083b01b5a`, current `ab8714d5f18015a32163077d732720f3cf10184d`); tracker 0/0 marked headings, file present (baseline `afa8d7dc1b47f92b3a0340bfab5e46fcf1285b85`, current `d1e71135bc67e0e99403d354003d2a36955e4ec5`). All protected heading strings unchanged in final patch. This closes the four history-dependent evidence gaps without asserting that the local checker returned zero.
+- Exact candidate source `86011e0db824c1a9646bfcfa154dff3fde466842` is the merge base of review head (ahead 29, behind 0); complete 13-file comparison contains only documentation, STATUS and control-plane changes. Exact original review snapshot `ffd99dcb2b734332f8fc5d45319d7da8aed6ce15` is an ancestor (ahead 6, behind 0); complete 11-file comparison likewise contains no product, test, fixture, build, workflow, harness or selector change. All 54 byte-frozen selector files in the verified local snapshot remain unchanged. All eight closeout document preimage Git blob hashes match the exact review head.
+- Static document drift audit initially reported orientation bloat (49086 bytes, over 48000 error threshold; pre-review 47775). Corrected current status and replaced duplicate historical summaries with retained TB169/TB148 review links. Final local audit against the verified document preimages: 0 errors, 4 warnings (exit 0); orientation 47936 bytes, remaining size warning above heuristic 24000-byte target; three landing-page change warnings reviewed as authorized in-place updates. Landing-page protected changes are the mandatory in-place review updates, not changes to policy or durable headings. No protected files or normative records removed.
 
 ## Review closeout
 
@@ -46,17 +53,17 @@ Carry UU1/HH2: staged fill admission from plan data, aggregate admission before 
 | Decisive claims independently re-derived | All ledger/raw cases, membership, receipts, N1–N3, census arithmetic, source loops, row1084 full output. |
 | Non-vacuity checked | QC1 known-hit assertions and separate source scope; QC2 both plans and nonempty boundaries, significant permutation; negative N3 controls. |
 | Prior obligations discharged/carried | QC1/UU2 pinned scope; QC2 narrow scope; UU3 general proof, UU1/HH2 and OO4/RR3 carried, others above. |
-| Stable accounting | 67/17/50, debt1/deferred81, CP2 491/491; 1084 evidence verified, formal acceptance pending closeout. |
+| Stable accounting | 67/17/50, debt1/deferred81, CP2 491/491; 1084/1084 accepted for the frozen test gate only; candidate 15360482361; result 15364252863. |
 | New candidates/obligations recorded | No stable event; UU3 candidate emission mechanism and owner tier gate in tracker. |
-| ORIENTATION currency line | Prepared for TB-REV-204, 2026-11-30. |
-| ORIENTATION §3 / §4 / §7 / §8 | Prepared current evidence, pinned witness, revised priority, order-drift caution; old accepted gate retained until closeout. |
-| CHANGELOG | Prepared review entry. |
+| ORIENTATION currency line | Updated for M6-CP3-TB-REV-204, 2026-11-30 UTC. |
+| ORIENTATION §3 / §4 / §7 / §8 | Updated §3 to current accepted gate, §4 pinned witness, §7 owner decision, §8 order-drift caution. Duplicate TB169/TB148 historical summaries replaced with links to their retained primary reviews; no primary record deleted. |
+| CHANGELOG | Amended the single review entry; prior history unchanged. |
 | ROADMAP | No milestone transition; current evidence updated. |
-| Selector manifest | Prepared review verification entry, no selector mutation. |
+| Selector manifest | Updated acceptance entry, no selector mutation. |
 | LESSONS | n/a: no new general lesson established. |
-| Consolidation under CLEAN_UP_POLICY | n/a: current definition, compile/execution, comparator and review still required as immutable authority. |
-| Successor frozen | Owner's Certified-vs-D1 decision is next prerequisite after closeout; exact canonical ID not established; do not invent or begin a successor. |
+| Consolidation under CLEAN_UP_POLICY | No per-turn file removed: current definition, compile/execution, comparator and review remain evidence dependencies. Historical navigation duplicate summaries replaced with links to the existing primary reviews. No new folded file or deleted authority. |
+| Successor frozen | UNKNOWN — STOP for owner decision (see Recommendation and QC3 of the frozen definition). No implementation turn authorized before that decision; no successor started. |
 | Turn boundary held | Runtime-free; only documents modified. |
-| review_check.py boundary | Pending full history-based audit; snapshot has no historical Git object 8b7299b43. Local unchanged selector/code surfaces and durable headings checked separately; not a substitute. |
-| `STATUS` lifecycle maintained | Entry IN_PROGRESS 2026-11-30T10:26:13Z; preserve current turn until closeout. |
-| Pushed to origin, branch in sync | Pending verified Drive patch application and final remote closeout. |
+| review_check.py boundary | The unmodified script was run and returned 1: four history-dependent checks could not access Git objects in the source archive. All four underlying predicates independently verified via exact GitHub compare and historical blob reads (see Boundary audit receipt below). Product and selector mutation checks passed locally. No checker change and no claim of script exit 0. |
+| `STATUS` lifecycle maintained | Entry 2026-11-30T10:26:13Z; resume beacon 2026-11-30T10:49:25Z. Final direct STATUS write follows documentation and cleanup; no successor started. |
+| Pushed to origin, branch in sync | ChatGPT Web connector/Drive workflow is the remote write path, not a local authenticated checkout. Previous review patch applied in run 46401965135, commit 3ad6a7db0dc5bd73c63052fa7278ef544fa4a836; cleanup run 46402271412. Exact remote preimages verified at 08cc5170; final remote application and branch comparison precede final STATUS. No local git status -sb origin-sync claim. |
