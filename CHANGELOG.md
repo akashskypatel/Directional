@@ -1,3 +1,7 @@
+## 2026-11-30 — CB-241 positive-weight counterfactual (compile only)
+
+[CB-241 build](.agents/Directional/Architecture_M6_CP3_CB241_P13_Positive_Weight_Counterfactual_Code_Build_Record_20261130.md): exact tests-only positive-weight map patch, +162/−0, one file. Source `420cb6ce3fdf437eb283d64fbf6b84c4fb4f074e`, candidate `15379154439`, run `46424132401`, ZIP `2e93eff366036f14d949ede803782ecd82f317ec7eb5b54cf2d66e417ef1098f`, compile verified. 28/28 package checks and exact postimage. No runtime. Last accepted TB-REV-204 1084/1084; membership 1165; CP2 491/491; stable 67/17/50, debt1/deferred81. QD1/QD2 runtime and review pending. No tier decision or promotion. Next `M6-CP3-TB-EXEC-205` only after formal closeout.
+
 ## 2026-11-30 — CB-240 sphere quality diagnosis (compile only)
 
 [CB-240 build](.agents/Directional/Architecture_M6_CP3_CB240_P13_Sphere_Quality_Diagnosis_Code_Build_Record_20261130.md): exact tests-only diagnosis patch, +267/−0, one file. Source `f55f713c8e1ecc00ecc3df5116efe62e13f96b2e`, eight GMP/GMPXX targets compiled; candidate `15377044945`, run `46419734086`, ZIP `f0b210637c451236ce49fa35206793d6e5566afca97496c441e2ee0b21d7b3c6`, 28/28 package checks and exact postimage. No runtime. Last accepted TB-REV-204 1084/1084; membership 1165; CP2 491/491; stable 67/17/50, debt1/deferred81. QD1 runtime and review pending; no tier decision or promotion. Next `M6-CP3-CB-241-P13-POSITIVE-WEIGHT-COUNTERFACTUAL` only after formal closeout.

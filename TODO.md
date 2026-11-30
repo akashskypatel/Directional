@@ -79,20 +79,20 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the sphere quality diagnosis DEFN):**
   1. `M6-CP3-CB-240-P13-SPHERE-QUALITY-DIAGNOSIS` (COMPLETE, compile only; `f4dbd2e6…6431`; [build record](.agents/Directional/Architecture_M6_CP3_CB240_P13_Sphere_Quality_Diagnosis_Code_Build_Record_20261130.md)).
-  2. `M6-CP3-CB-241-P13-POSITIVE-WEIGHT-COUNTERFACTUAL` (NEXT after formal closeout, compile only; `3cf879a2…3788`).
-  3. TB-EXEC-205 (1086 rows; `eecd8a57…e073`; row 1086 RED falsifies the counterfactual construction, not the product) → TB-REV-205 → owner's Certified-vs-D1 decision.
+  2. `M6-CP3-CB-241-P13-POSITIVE-WEIGHT-COUNTERFACTUAL` (COMPLETE, compile only; `3cf879a2…3788`; [build record](.agents/Directional/Architecture_M6_CP3_CB241_P13_Positive_Weight_Counterfactual_Code_Build_Record_20261130.md)).
+  3. `M6-CP3-TB-EXEC-205` (NEXT after formal closeout; 1086 rows; `eecd8a57…e073`; row 1086 RED falsifies the counterfactual construction, not the product) → TB-REV-205 → owner's Certified-vs-D1 decision.
   4. If Certified: quality-mechanism DEFN. If D1: name item-10 misses; verify items 1–9 in 65D.
   5. DEFN P13 staged resource admission (UU1/HH2) → CB → TB → REV.
   6. DEFN 65D per-disc dispatch: option-off, 27-row timing, REV, flip; UU3 resolved before the flip.
   7. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-241-P13-POSITIVE-WEIGHT-COUNTERFACTUAL
-Owner: Code + Build only. Apply one exact diff on CB-240 (tests-only, one appended test); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
-Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Diagnosis_20261130.md QD2/QD3; gates/Architecture_M6_CP3_CB240_CB241_TB205_Sphere_Quality_Diagnosis_Exact_Manifest.md.
-  Diff Architecture_M6_CP3_CB241_P13_Positive_Weight_Counterfactual_Exact.diff SHA-256 3cf879a24a11c31c5b62205cbab3d0d9fcca89d21dcde68bddbf3221c5373788 (8,421 B, +162/-0; tests/SurfaceCellTracingDisplayTests.cpp b9f6984a...3598 -> 4e4d06d2...9cfd). STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: TB-EXEC-205 (1086-row TSV eecd8a57...e073, membership 1167; rows 1-1084 N1-N3 = TB204 15364252863; receipts 1045/1050/1056/1067/1072/1083/1084 byte-identical; rows 1085/1086 PASS with receipts verbatim; row-1086 RED = counterfactual construction falsified, not product) -> TB-REV-205 -> owner Certified-vs-D1 decision -> (Certified: quality-mechanism DEFN | D1: misses named in 65D) -> DEFN staged resource admission (UU1/HH2) -> DEFN 65D option-off then flip (UU3 before flip) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests in CB, change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-EXEC-205
+Owner: Test + Benchmark only, artifact-only execution. Candidate 15379154439 from 420cb6ce3fdf437eb283d64fbf6b84c4fb4f074e, ZIP 2e93eff366036f14d949ede803782ecd82f317ec7eb5b54cf2d66e417ef1098f. No rebuild, repair or source/test/fixture/selector/harness mutation. No successor work before formal CB-241 closeout.
+Authority: gates/Architecture_M6_CP3_CB240_CB241_TB205_Sphere_Quality_Diagnosis_Exact_Manifest.md; QD1–QD3; harness 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c.
+Gate: 1086-row TSV eecd8a5761de358bddb6f99fa391b3f31e2cdf160ab46c4a125b3c63661be073; membership 1167; rows 1–1084 N1–N3 equal to TB204 result 15364252863; receipts 1045/1050/1056/1067/1072/1083/1084 byte-identical. Record rows 1085/1086 receipts verbatim. Row 1086 RED falsifies the test-side construction, not the product. Other falsifiers and stop conditions follow the exact manifest.
+Then: TB-REV-205 -> owner Certified-vs-D1 decision -> (Certified: quality-mechanism DEFN | D1: misses named in 65D) -> DEFN staged resource admission (UU1/HH2) -> DEFN 65D option-off then flip (UU3 before flip) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-11-30 by the sphere quality diagnosis DEFN; from the TB-REV-204 successor determination):**
   1. `M6-CP3-DEFN-P13-SPHERE-QUALITY-DIAGNOSIS` (NEXT, tier-neutral): freeze the tests-only diagnostic CB(s) and one TB-EXEC-205 manifest. Record: [successor determination](Architecture_M6_CP3_TB_REV_204_Successor_Determination_20261130.md).
