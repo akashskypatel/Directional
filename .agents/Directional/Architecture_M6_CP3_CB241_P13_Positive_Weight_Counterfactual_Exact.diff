@@ -1,0 +1,170 @@
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 76bc0e44a..4bb68ed7a 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -5248,3 +5248,165 @@ TEST(AssembledQuadMeshGeometry, SphereQualityDiagnosisBindsImplicatedFacesToPhi)
+     }
+   }
+ }
++
++namespace {
++
++// A positive-weight map of a triangulated region onto the unit square: the
++// product map's boundary positions kept, every other vertex the mean-value
++// (Floater 2003) average of its neighbours. Each weight tan(a/2) / |x_j - x_i|
++// sums half-angle tangents of 3D corner angles in (0, pi), so it is positive;
++// it is read as the exact rational its double represents, and the system is
++// solved exactly. Positive weights with a convex boundary keep the same
++// injectivity premise as the product's uniform weights. Nothing when a
++// position cannot be evaluated or the system is singular.
++std::optional<RegionSquareMap> mean_value_square_map(const RegionFillTriangulation &triangulation,
++                                                     const RegionSquareMap &productMap,
++                                                     const Eigen::MatrixXd &sourceVertices) {
++  const std::size_t count = triangulation.vertices.size();
++  if (productMap.positions.size() != count) return std::nullopt;
++  std::vector<Eigen::Vector3d> space(count);
++  for (std::size_t v = 0U; v < count; ++v) {
++    const auto position =
++        directional::geometry::evaluate_exact_source_point(sourceVertices, triangulation.vertices[v]);
++    if (!position) return std::nullopt;
++    space[v] = *position;
++  }
++  std::vector<bool> fixed(count, false);
++  for (const auto &vertex : triangulation.boundary) {
++    if (vertex.vertex >= count) return std::nullopt;
++    fixed[vertex.vertex] = true;
++  }
++  std::vector<std::size_t> freeIndex(count, count);
++  std::vector<std::size_t> freeVertices;
++  for (std::size_t v = 0U; v < count; ++v) {
++    if (!fixed[v]) {
++      freeIndex[v] = freeVertices.size();
++      freeVertices.push_back(v);
++    }
++  }
++  std::vector<std::map<std::size_t, double>> weights(count);
++  for (const auto &triangle : triangulation.triangles) {
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      const std::size_t v = triangle.vertices[k];
++      const std::size_t a = triangle.vertices[(k + 1U) % 3U];
++      const std::size_t b = triangle.vertices[(k + 2U) % 3U];
++      if (fixed[v]) continue;
++      const Eigen::Vector3d ea = space[a] - space[v];
++      const Eigen::Vector3d eb = space[b] - space[v];
++      const double halfTangent = std::tan(0.5 * std::atan2(ea.cross(eb).norm(), ea.dot(eb)));
++      weights[v][a] += halfTangent / ea.norm();
++      weights[v][b] += halfTangent / eb.norm();
++    }
++  }
++  const std::size_t n = freeVertices.size();
++  const ENumber zero(EInt(0));
++  std::vector<std::vector<ENumber>> matrix(n, std::vector<ENumber>(n, zero));
++  std::vector<ENumber> rightX(n, zero);
++  std::vector<ENumber> rightY(n, zero);
++  for (std::size_t row = 0U; row < n; ++row) {
++    const std::size_t v = freeVertices[row];
++    for (const auto &[u, weight] : weights[v]) {
++      if (!(weight > 0.0) || !std::isfinite(weight)) return std::nullopt;
++      const ENumber w{mpq_class(weight)};
++      matrix[row][row] = matrix[row][row] + w;
++      if (!fixed[u]) {
++        matrix[row][freeIndex[u]] = matrix[row][freeIndex[u]] - w;
++      } else {
++        rightX[row] = rightX[row] + w * productMap.positions[u].x;
++        rightY[row] = rightY[row] + w * productMap.positions[u].y;
++      }
++    }
++  }
++  for (std::size_t column = 0U; column < n; ++column) {
++    std::size_t pivot = column;
++    while (pivot < n && matrix[pivot][column] == zero) ++pivot;
++    if (pivot == n) return std::nullopt;
++    std::swap(matrix[pivot], matrix[column]);
++    std::swap(rightX[pivot], rightX[column]);
++    std::swap(rightY[pivot], rightY[column]);
++    for (std::size_t row = column + 1U; row < n; ++row) {
++      if (matrix[row][column] == zero) continue;
++      const ENumber factor = matrix[row][column] / matrix[column][column];
++      for (std::size_t k = column; k < n; ++k) {
++        matrix[row][k] = matrix[row][k] - factor * matrix[column][k];
++      }
++      rightX[row] = rightX[row] - factor * rightX[column];
++      rightY[row] = rightY[row] - factor * rightY[column];
++    }
++  }
++  RegionSquareMap map{productMap.region, productMap.positions, n};
++  std::vector<ENumber> x(n, zero);
++  std::vector<ENumber> y(n, zero);
++  for (std::size_t r = n; r-- > 0U;) {
++    ENumber sumX = rightX[r];
++    ENumber sumY = rightY[r];
++    for (std::size_t k = r + 1U; k < n; ++k) {
++      sumX = sumX - matrix[r][k] * x[k];
++      sumY = sumY - matrix[r][k] * y[k];
++    }
++    x[r] = sumX / matrix[r][r];
++    y[r] = sumY / matrix[r][r];
++    map.positions[freeVertices[r]] = FourSidedDiscPoint{x[r], y[r]};
++  }
++  return map;
++}
++
++} // namespace
++
++// Counterfactual: regions 1 and 7 (the most compressed by the uniform-weight
++// map) re-mapped with positive mean-value weights, the rest unchanged; then
++// quad support, seams, assembly, mesh and the quality census, as for the
++// product sphere. Only structural success and non-vacuity are asserted; the
++// census receipt is a measurement, not a quality claim.
++TEST(AssembledQuadMeshGeometry, PositiveWeightPhiCounterfactualCensusIsPublished) {
++  const auto inputs = sphere_region_inputs();
++  const auto &maps = sphere_square_maps();
++  auto supports = sphere_support_list();
++  ASSERT_TRUE(inputs && maps && supports);
++  const auto &source = prescribed_sphere_run().mesh;
++  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
++  std::size_t remapped = 0U;
++  for (std::size_t r = 0U; r < inputs->triangulations.size(); ++r) {
++    const auto region = inputs->triangulations[r].region.index();
++    if (region != 1U && region != 7U) continue;
++    const auto *product = std::get_if<RegionSquareMap>(&(*maps)[r]);
++    ASSERT_NE(nullptr, product);
++    const auto map = mean_value_square_map(inputs->triangulations[r], *product, source.V);
++    ASSERT_TRUE(map.has_value()) << "region " << region;
++    std::size_t moved = 0U;
++    for (std::size_t v = 0U; v < map->positions.size(); ++v) {
++      moved += map->positions[v] == product->positions[v] ? 0U : 1U;
++    }
++    const auto embedded = region_embedding(inputs->sides[r]);
++    ASSERT_TRUE(embedded.has_value());
++    const auto located = directional::geometry::locate_region_quad_vertices(
++        *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, inputs->schedules[r],
++        inputs->sides[r], inputs->triangulations[r], *map, *embedded);
++    const auto *support = std::get_if<RegionQuadSupport>(&located);
++    ASSERT_NE(nullptr, support) << "region " << region << ' ' << quad_support_failure_text(located);
++    std::cout << "PositiveWeightPhiRegion region=" << region << " freeVertices=" << map->freeVertices
++              << " movedVertices=" << moved << '\n';
++    (*supports)[r] = *support;
++    ++remapped;
++  }
++  ASSERT_EQ(2U, remapped);
++  const auto certified = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
++  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
++  ASSERT_NE(nullptr, seams) << seam_failure_text(certified);
++  const auto assembled = directional::geometry::assemble_certified_quad_complex(
++      *snapshots.globalTopologyPlan, inputs->schedules, inputs->sides, *supports, *seams);
++  const auto *complex = std::get_if<AssembledQuadComplex>(&assembled);
++  ASSERT_NE(nullptr, complex) << assembly_failure_text(assembled);
++  const auto mesh = directional::geometry::assembled_quad_mesh(*complex, source.V);
++  ASSERT_TRUE(mesh.has_value());
++  ASSERT_FALSE(mesh->quads.empty());
++  const auto census = quality_census(*complex, *mesh, source);
++  const auto counts = census_of(*complex);
++  std::cout << "PositiveWeightPhiCensus V=" << counts.vertices << " E=" << counts.edges
++            << " F=" << counts.faces << " quadSelfIntersecting=" << census.quadHits.size()
++            << " pairsTested=" << census.pairsTested
++            << " pairIntersecting=" << census.pairHits.size()
++            << " opposedSourceNormal=" << census.opposed.size() << " implicated=";
++  for (const int f : census.implicated()) std::cout << f << ',';
++  std::cout << '\n';
++}

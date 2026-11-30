@@ -31,43 +31,43 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-11-30 UTC. [TB-REV-204](Architecture_M6_CP3_TB_REV_204_Sphere_Quality_Census_Independent_Review_20261130.md) accepts the pinned 1084-row test gate only; the owner's Certified-vs-D1 decision is PENDING. [successor determination](Architecture_M6_CP3_TB_REV_204_Successor_Determination_20261130.md) freezes the tier-neutral successor `M6-CP3-DEFN-P13-SPHERE-QUALITY-DIAGNOSIS` (QC evidence for the owner; UU1 staged admission split out). No tier decision, no product change. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
+| Currency | 2026-11-30 UTC. [sphere quality diagnosis DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Diagnosis_20261130.md) (QD1 binds implicated faces to φ; QD2 positive-weight counterfactual) frozen as CB-240 (`f4dbd2e6…6431`), CB-241 (`3cf879a2…3788`) and TB205 gate `eecd8a57…e073` (1086 rows; membership 1167). Tier-neutral; owner Certified-vs-D1 decision PENDING. No product change. CP2 491/491; stable 67/17/50, debt1/deferred81. No V5 or CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-239 source `86011e0db824c1a9646bfcfa154dff3fde466842`, candidate `15360482361`, run `46385796711`, ZIP `b529693af05c92c1892297f3aae1ba7f463b9e82489d65c8b095b879e83c7259`, compile verified. CB-238 source `3dc9bfd8f5b0a2d877a363ba7ea73147433d7fc1`, candidate `15359625318`, run `46382125463`, ZIP `32ed2db07a9e5b06d4de80d4fd26e293b1ec1a2c926ea478c4af86d91250d619`, compile verified. CB-237 source `a1317bb3b4158286937ef64e847a819cb9b27122`, candidate `15349626815`, run `46358922112`, ZIP `6baab3fc2e56fb78e3c35848d5765d4435ec77736eef757a24eb021109cc7543`, compile verified. CB-236 source `e52f327cff10df2b1d5f58705e6fc556259ab375`, candidate `15335445782`, run `46324069766`, ZIP `d2aaadd56ae86810abfc069c3c6694e5398c2e40956e105879e5d8e3eec23e4d`, compile verified. CB-235 source `15c61a277f21d3aa881f3125f887a7536bf7f220`, candidate `15334186732`, run `46321738445`, ZIP `7bfac9fc943e8745698b31f759e605de7cc334333e51279730baf5f43e1e1d0d`, compile verified. CB-234 source `c66c5e0e07a4ef8855a15c18843e18cede6fa3af`, candidate `15332649954`, run `46319228850`, ZIP `72ba9dc59605fc39e6d4b78ecb021d9c80fa7c3d74508f0fb9cd388f93a7ce90`, compile verified. CB-233 source `a5f9312bd34449958a3bc7002683d94eca65e8bd`, compile verified. |
 | Current TB evidence | [TB-REV-204](Architecture_M6_CP3_TB_REV_204_Sphere_Quality_Census_Independent_Review_20261130.md): 1084/1084 independently accepted for the frozen test gate only; 1082 prior rows equal (625 exact, 455 N1, 2 N3; rows 172/174); five receipt groups byte-identical; membership 1165 (81 deferred). CP2 491/491; stable 67/17/50, debt1/deferred81. No production, tier, or V5/CP3/497/D0/H4 promotion. Last accepted test gate: TB-REV-204. Run 46388780957, job 141745965375, result 15364252863, ZIP `01bc2aabeb71dd5352a8bf5ab35d7e5b2f456501303501f7af2b348c7e17712e`. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O51 pinned; O52 quality; O50 open; O53 four-sided domain gap; HH1 carried. PP1/RR2 exactly-once seam/side/origin and orientation refusal guards 1073–1077 PASS; exact span binding remains baseline-validator authority. RR1 row-permutation 1078 PASS; HH2 resource guards 1079–1082 executed PASS; SS1 discharged by TB-REV-203R for the isolated multiplication guard; HH2 production aggregate admission remains open. GG3 latent chained-span refusal and boundary-phase budget control carried; NN3a discharged on its frozen contract; NN4a charged loops and pinned guards accepted. TB203 inherited timing +62.03%; TB203R total wall −41.81% vs TB203, uncontrolled hosted runners, non-stable observation, cause unknown. B1 held; B2 unmeasured; J6 not exercised. OO3 accepted for the pinned sphere; OO4 census recorded: two quad hits, six pair hits, one opposed normal; regions 1 and 7. Census independently verified within validator scope; no tier decision. N3 drift rows 172/174 persists; narrow QC2 accepted, UU3 cross-process proof open. |
 | Executor | TB204 semantic and executor source `86011e0db824c1a9646bfcfa154dff3fde466842`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. Prior executor authorities in retained execution reports. |
 | Terminal execution request | TB204 `m6-cp3-tb204-exec`, event `a05bc099ec0dda1f6a2385f99886f39c61f78953`, request SHA-256 `a5fdf576909e2a96ecf3dfcfde9118327d601882bddcd9221c7102e94c02cbd4`, Run 46388780957, job 141745965375, result 15364252863, ZIP `01bc2aabeb71dd5352a8bf5ab35d7e5b2f456501303501f7af2b348c7e17712e`. Success. [TB204 execution](Architecture_M6_CP3_TB204_Sphere_Quality_Census_Execution_Report_20261130.md). |
-| First unresolved question | Owner Certified-vs-D1 decision PENDING. Next: `M6-CP3-DEFN-P13-SPHERE-QUALITY-DIAGNOSIS` (tier-neutral; diagnostic CB(s), TB-EXEC-205, TB-REV-205), then the owner's decision with that evidence. UU1 staged admission, 65D, O53/HH1, GG3 and Vase follow. |
+| First unresolved question | Owner Certified-vs-D1 decision PENDING. Next: `M6-CP3-CB-240-P13-SPHERE-QUALITY-DIAGNOSIS` (compile), CB-241, TB-EXEC-205, TB-REV-205, then the owner's decision with the evidence. UU1 staged admission, 65D, O53/HH1, GG3 and Vase follow. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-204 (1084/1084 accepted, frozen test gate only) → successor determination.
-- **Records:** [TB-REV-204 independent](Architecture_M6_CP3_TB_REV_204_Sphere_Quality_Census_Independent_Review_20261130.md); [successor determination](Architecture_M6_CP3_TB_REV_204_Successor_Determination_20261130.md).
+- **COMPLETE:** … → TB-REV-204 (1084/1084, frozen test gate) → [successor determination](Architecture_M6_CP3_TB_REV_204_Successor_Determination_20261130.md) → [sphere quality diagnosis DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Diagnosis_20261130.md) (QD1–QD3; CB-240, CB-241 and TB205 gate frozen). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [sphere quality diagnosis DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Diagnosis_20261130.md): QD1 binds the implicated faces to φ; QD2 is the positive-weight counterfactual (rows 1085/1086).
 
-TB-REV-204 COMPLETE (1084/1084, frozen test gate only); owner Certified-vs-D1 decision PENDING, to be asked with the diagnosis evidence.
+TB-REV-204 COMPLETE (1084/1084, frozen test gate only); owner Certified-vs-D1 decision PENDING, to be asked after TB-REV-205 with the diagnosis evidence.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-QUALITY-DIAGNOSIS
-Owner: Review/definition only, runtime-free. Freeze exact tests-only diffs + one TB-EXEC-205 manifest; no build/run. Tier-neutral: owner Certified-vs-D1 decision is PENDING and must not be pre-empted.
-Authority: TB-REV-204 independent review (row 1083 census: quad hits 2367 r1, 6338 r7; pairs 2337/2397, 2338/2397 r1; 6154/6269, 6264/6269, 6266/6271, 6270/6271 r7; opposed normal 6338 r7); TB-REV-202 adv RR3; DEFN Sphere Quality Census QC1; DESIGN §2.1 item 10, §4.9.
-Question to answer with evidence: are the 11 implicated faces caused by uniform-weight phi compression in regions 1 and 7?
-Freeze: one tests-only diagnostic CB that, for each implicated face, prints its region-local quad(s) via origins, its phi (square-map) image quad signed area/min angle/area ratio to region median, its 3D quad area/edge lengths/non-planarity, and per-region phi image area-ratio distribution for all 8 regions; assert only non-vacuity (all 11 faces bound to region-local quads). Falsifier stated in advance: if implicated faces are not in their region's compression tail, the uniform-weight hypothesis is rejected. Determine statically whether a positive-weight (e.g. mean-value) phi counterfactual is reachable test-only without product change; if reachable, freeze it as a separate tests-only CB with census receipt; if not, record why and do not change product code.
-Gate: extend 1084-row TSV 3c9d18ef...43cc by appended rows only; assert identity uniqueness (RR4).
-Do not: change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-240-P13-SPHERE-QUALITY-DIAGNOSIS
+Owner: Code + Build only. Apply one exact diff (tests-only, one appended test); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Quality_Diagnosis_20261130.md QD1/QD3; gates/Architecture_M6_CP3_CB240_CB241_TB205_Sphere_Quality_Diagnosis_Exact_Manifest.md.
+  Diff Architecture_M6_CP3_CB240_P13_Sphere_Quality_Diagnosis_Exact.diff SHA-256 f4dbd2e6bf0d9b4b4425d011272599907b998311d0bc8a64b2c3434f01436431 (13,473 B, +267/-0; tests/SurfaceCellTracingDisplayTests.cpp da6d2e62...48ca -> b9f6984a...3598). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-241 (diff 3cf879a24a11c31c5b62205cbab3d0d9fcca89d21dcde68bddbf3221c5373788 on CB-240; b9f6984a...3598 -> 4e4d06d2...9cfd; compile only) -> TB-EXEC-205 (1086-row TSV eecd8a57...e073, membership 1167; rows 1-1084 N1-N3 = TB204 15364252863; receipts 1045/1050/1056/1067/1072/1083/1084 byte-identical; rows 1085/1086 PASS with receipts verbatim; row-1086 RED = counterfactual construction falsified, not product) -> TB-REV-205 -> owner Certified-vs-D1 decision -> (Certified: quality-mechanism DEFN | D1: misses named in 65D) -> DEFN staged resource admission (UU1/HH2) -> DEFN 65D option-off then flip (UU3 before flip) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-SPHERE-QUALITY-DIAGNOSIS` | Tier-neutral. Freezes the tests-only diagnostic CB or CBs and one TB-EXEC-205 manifest. |
-| 2 | Diagnostic CB(s) → TB-EXEC-205 → TB-REV-205 → owner's Certified-vs-D1 decision | Asked with the diagnosis evidence. |
-| 3 | If Certified: quality-mechanism DEFN under the exact certificate → CB → TB → REV. If D1: name each item-10 miss; verify items 1–9 independently inside 65D | Depends on the owner's answer. |
-| 4 | DEFN P13 staged resource admission (UU1/HH2, tier-neutral) → CB → TB → REV | Fill-stage admission from plan data; aggregate before downstream allocation; actual `embeds`; typed-refusal witnesses. |
-| 5 | DEFN 65D per-disc dispatch | Option-off, then TB (27 sphere-row timing), REV, flip; UU3 determinism resolved before the flip. |
-| 6 | O53/HH1 domain completion → GG3 → Vase → O50 → O41/switch | — |
+| 1 NEXT | `M6-CP3-CB-240-P13-SPHERE-QUALITY-DIAGNOSIS` | Compile only (`f4dbd2e6…6431`). |
+| 2 | `M6-CP3-CB-241-P13-POSITIVE-WEIGHT-COUNTERFACTUAL` | Compile only (`3cf879a2…3788`). |
+| 3 | TB-EXEC-205 → TB-REV-205 → owner's Certified-vs-D1 decision | 1086-row TSV `eecd8a57…e073`, membership 1167; row-1086 RED falsifies the counterfactual construction, not the product. |
+| 4 | If Certified: quality-mechanism DEFN. If D1: name item-10 misses; verify items 1–9 in 65D | Depends on the owner's answer. |
+| 5 | DEFN P13 staged resource admission (UU1/HH2) → CB → TB → REV | — |
+| 6 | DEFN 65D per-disc dispatch: option-off, 27-row timing, REV, flip | UU3 resolved before the flip. |
+| 7 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 
-Not allowed in any of these: changing A3 counts or breakpoints, changing corner ownership, deleting slivers, B1 or fallback repair, weakening the validator, deciding the tier without the owner, changing dispatch or the veto outside step 5, or promoting CP3/497/D0/H4/V5.
+Not allowed in any of these: changing A3 counts or breakpoints, changing corner ownership, deleting slivers, B1 or fallback repair, weakening the validator, deciding the tier without the owner, changing dispatch or the veto outside step 6, or promoting CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
