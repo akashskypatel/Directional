@@ -1,1 +1,0 @@
-.agents/connector-triggers/source-snapshot/cb242-20261130T161710Z.txt
