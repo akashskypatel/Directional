@@ -1,3 +1,7 @@
+## 2026-11-30 — CB-237 direct resource-overflow witness (compile only)
+
+[Build record](.agents/Directional/Architecture_M6_CP3_CB237_P13_Resource_Overflow_Witness_Code_Build_Record_20261130.md). Exact row-1080 test-body patch applied; eight GMP/GMPXX targets compiled, source `a1317bb3b4158286937ef64e847a819cb9b27122`, candidate `15349626815`, run `46358922112`, ZIP `6baab3fc2e56fb78e3c35848d5765d4435ec77736eef757a24eb021109cc7543`. No runtime. SS1 and expanded gate credit await TB-EXEC-203R and independent TB-REV-203R. Last accepted TB-REV-202 1072/1072; CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-203R` only after formal closeout.
+
 ## 2026-11-30 — TB-REV-203 adversarial review: CB-237 overflow witness frozen, 65D obligations
 
 [adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_203_Adversarial_Review_20261130.md). Freezes CB-237 as an exact tests-only diff (`bf9f9285…9701`) that replaces the vacuous row-1080 witness (SS1) with a direct size-only case whose only refusal is the multiply guard. Scopes its reachability (TT2) and carries two 65D obligations (TT3): aggregate admission before any dependent allocation, and per-row timing on the 27 sphere rows. Runtime-free; documentation only.
