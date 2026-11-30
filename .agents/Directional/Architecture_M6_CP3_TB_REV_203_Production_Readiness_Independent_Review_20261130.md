@@ -56,16 +56,16 @@ OO3 unchanged V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6, one component. 
 | Non-vacuity checked | HR1/2 pinned credit; HR3 row1080 insufficient; SS1 corrective successor. |
 | Prior obligations discharged/carried | HR1/RR1/RR2/RR4 pinned evidence; HR3/HH2/SS1 open; RR3/OO4, GG3, O53/HH1, O50/O52, D7, B1/B2/J6 and O41 retained. |
 | Stable accounting | 67/17/50, debt1/deferred81; accepted TB202R 1072, CP2 491. |
-| New candidates/obligations recorded | SS1 non-stable and timing observation non-stable; tracker updated in prepared patch. |
+| New candidates/obligations recorded | SS1 non-stable and timing observation non-stable; tracker updated and verified on the working branch. |
 | ORIENTATION currency line | TB-REV-203 2026-11-30. |
 | ORIENTATION §3 / §4 / §7 / §8 | Gate unchanged, witness disposition and current priority updated, stale pending claims replaced. |
-| CHANGELOG | Review entry prepared. |
+| CHANGELOG | Review entry committed; links repaired in consolidation. |
 | ROADMAP | No checkpoint movement; no roadmap change required. |
 | Selector manifest | Execution and withheld acceptance recorded; no selector bytes changed. |
 | LESSONS | Existing Witnesses, tests, and independent oracles: negative must reach intended guard; no new lesson needed. |
-| Consolidation under CLEAN_UP_POLICY | Current records remain live authority for corrective turn; no deletions. Full consolidation audit pending. |
+| Consolidation under CLEAN_UP_POLICY | Folded CB-234 and CB-235 compile records and TB203 execution progress verbatim in [volume D3](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-203-folded-cb234); [exact filename index](M6_Consolidated_Record.md#tb-rev-203-folded-document-index-2026-11-30-utc), hashes, line counts and historical source recorded. Repaired live links. Current candidate, comparator, invalid-attempt evidence, hardening definition and frozen gate inputs retained. |
 | Successor frozen | `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS`; conditions above. Authorization to start depends on COMPLETE beacon. |
 | Turn boundary held | Runtime-free, no product/test/selector/fixture/build mutation. |
-| review_check.py boundary | Executed on snapshot-derived local preimage: exit 1; no product or selector edits, all available selector bytes unchanged; historical rewrite baseline 8b7299b43 and three durable-source checks unavailable. Recheck against real origin history before final closeout. |
-| STATUS lifecycle maintained | Entry IN_PROGRESS; complete only after final review closeout and remote verification. |
-| Pushed to origin, branch in sync | Pending patch transport and verified push; local snapshot is not origin checkout. |
+| review_check.py boundary | The previous and continuation snapshot-local checks return exit 1 because Git history is absent. Code/selector checks pass. The GitHub compare operation independently confirms `8b7299b43764a6ba3444e5bc774a2f1b65e99731` is an ancestor of `32ae5a80f9c38c6da21337750d1f664190545f1d`. Exact historical-heading comparisons use the checker pattern on the original and live files: handoff 4/4, orientation 1/1, tracker 0/0. No missing protected heading. The local document drift audit has zero errors and the existing orientation-size warning. The base-relative audit has zero errors and two warnings: the existing size warning and the routine handoff update authorized by the review and handoff policies. Retain protected content rather than truncate it. No policy or protected heading changed. |
+| STATUS lifecycle maintained | Entry and resume recorded. Original start `2026-11-30T01:06:28Z`, current resume `2026-11-30T01:29:36Z`. Root STATUS is the final lifecycle authority. No successor work in this review. |
+| Pushed to origin, branch in sync | Prior review patch applied by run 46334024879, receipt 15338768181. Exact 8/8 postimages match the fresh working-branch snapshot `c1df81d44ca2af8a401d535e1a7f699d2bafbd29` (run 46335479982, artifact 15339064284, ZIP `47e8950c10fe218d4cf3a5c242608837499ac844c5b1297a94bcb2df7feb73e4`, 6014/6014 checks, runtimeExecution=false). Branch synchronization and final consolidation application must be checked before the final STATUS write. Local snapshot is not an origin checkout; connector commit comparison and application receipts provide the remote checks. |

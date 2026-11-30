@@ -8877,3 +8877,135 @@ Documentation audit: zero errors, one pre-existing orientation-size warning. No 
 
 Next `M6-CP3-CB-233-P13-SPHERE-GEOMETRY-AND-VALIDATION` only, Code + Build. Apply exact frozen diff `8c4555740a34dfde43beb7eb0152622319ffd7e3f67e47b7423a731d7cfe7df1` (17,559 B, +339/−0; four paths) on the CB-232 postimages. Compile the eight GMP/GMPXX targets, no runtime. STOP on mismatch; no adaptation. TB-EXEC-202 then uses CB-233's candidate, frozen 1072-row manifest `22e4078aa5f2b11007c5daaa982ca556493c53270201a639f79af869e3d785c4`, unchanged harness and deferred ledger; no acceptance before TB-REV-202. Row 1063 is the OO3 hard falsifier; record receipts 1067/1072 verbatim. No production wiring. Do not start the successor in this turn.
 ````
+
+## TB-REV-203 folded cb234
+
+Historical only. `Architecture_M6_CP3_CB234_P13_Exactly_Once_Consumption_Code_Build_Record_20261129.md` (31 lines, SHA-256 `c5228c027210e84dcb2e194c95d51f78364149f4d2a8630e8fd71c0540cf8d4a`). Compile-only PASS. Superseded by CB-236 package and TB203 runtime; pinned refusal witnesses adjudicated in TB-REV-203. Original bytes recoverable at `c1df81d44ca2af8a401d535e1a7f699d2bafbd29`. Relative links and successor labels in the preserved text are historical. The live handoff governs current work.
+
+~~~~markdown
+# CB-234 — Exactly-once consumption (2026-11-29 UTC)
+
+## Situation
+
+`M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION` passes the compile-only gate. Root STATUS governs formal closeout. No successor work started.
+
+## Background
+
+[Exact manifest](gates/Architecture_M6_CP3_CB234_CB236_TB203_Production_Readiness_Exact_Manifest.md), [frozen diff](Architecture_M6_CP3_CB234_P13_Exactly_Once_Consumption_Exact.diff), SHA-256 `2bba6da2076973053a1704da36a95eadd1d9ea8b81790895f39d2b7bd74d7106`, 23,861 bytes, +342/−6. Five paths only. All exact preimages and postimages match. Full-index transport differs from the frozen diff only in the Git index abbreviations. Patch application and whitespace checks passed. No adaptation.
+
+HR1 derives the expected seam inventory independently from the A2b plan walks. It checks owners and side consumption. It also checks that each region-local vertex belongs to exactly one global class. Five refusal witnesses cover omitted schedules, wrong owner, under-consumption, duplicate origin with compensating omission, and inconsistent orientation. They compiled but did not run. No production caller. A3 span binding remains baseline-validator authority. Chained spans can fail the new consumption check; no chain occurs on the pinned sphere. Carry this limitation to GG3.
+
+## Assessment
+
+| Evidence | Exact authority |
+|---|---|
+| Snapshot | Run `46314108585`, job `141506986205`, artifact `15331535261`, source `57f114603095f817f178ed2f38fe4e3a8798d727`, ZIP `139720f877b768007bbb054043ae9358046fab3bc9f2bc711b576bf523dd3ebd`, source archive `6baac227410c67d45fe83423ca145f654d488c1e1a3190d03032dd70ce7b8450`, 6006/6006 checks. |
+| Application | Run `46319037449`, job `141522759300`, event `4254b4a029a652b3f97abb2be69f083b758a6a3b`, receipt `15333038290` ZIP `305f7e08db76bbabf1891bc8bbae081cbde938ee7ded7d5a6a57af7fbfdcd6f1`, log `15333515511` ZIP `2d627340da214abc0e60c9bcb838f8f723d11772c3a71e669ce2d1f89acd5892`. Transport `b10d7ffd2fbd35c69617430f72a4c57d5b4a491951d1eb470988cef37eee55c0`, body `503a27f75d019e58d2b9899f3ebd52b90d600d9bb2a4120f4cfa9767103b12be`. Apply/push, five remote blob checks and owner-authorized Drive deletion passed. |
+| Source | `c66c5e0e07a4ef8855a15c18843e18cede6fa3af`. Five paths +342/−6. |
+| Compile request | Commit `a5559529332f2562fec18565e39fdfecc0414172`, request/mailbox `m6-cp3-cb234-compile`. |
+| Compile | Run `46319228850`, job `141523355406`, mailbox success. Log `15332904452` ZIP `1e22f5165e7a9f527415ab7038c1dd7861f7d345828c160f36715281279d2abb`. |
+| Candidate | Artifact `15332649954`, 48143635 bytes, expiry `2026-12-06T22:44:04Z`; ZIP `72ba9dc59605fc39e6d4b78ecb021d9c80fa7c3d74508f0fb9cd388f93a7ce90`; SHA256SUMS 28/28, manifest `539a2830244c53e403aa8ef4c4ebe994c035139ec6735be1ef24da81e2d78cd0`, source archive `a21dd4551bac9c252cb87294edbeeb0516f8e66978ce6d2a2dcf00c47c302308`. Five postimages, unchanged harness, gate, deferred ledger and three frozen diffs verified. |
+| Cleanup | Run `46319505628`, receipt `15332784881`, ZIP `79b62fce5f85032b26f19598746522561b560f0018ef0c3eb109190b9f16f06f`, commit `4adb8e0dce6065125760a9cbdd2d636fe22fdcb2`. Snapshot trigger and cleanup manifest removed. Zero PR comments deleted. runtimeExecution=false. |
+
+Eight targets compiled. Preflight and build exit 0. Five empty source-status records. GMP/GMPXX link evidence and GMP ON verified. `exactArithmeticBackend=GMP`, `runtimeExecution=false`, `turnBoundary=Code+Build-only`. No tests ran. Last accepted TB-REV-202 1072/1072 (membership 1153). CP2 491/491. Stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. PP1, RR1, HH2, OO4, O53/HH1 and GG3 remain runtime or production obligations.
+
+Documentation audit: baseline zero errors and one pre-existing orientation-size warning. No policy, design, fixture, selector, harness or workflow change. Initial direct authority reads preceded the verified snapshot in an earlier attempt. Earlier local Git ownership failure was corrected. Earlier responses did not perform their final beacon rewrite. Full cumulative start-checklist compliance and the cumulative tool-call ledger are not independently attested. No runtime or successor work.
+
+## Recommendation
+
+Next `M6-CP3-CB-235-P13-SOURCE-ROW-PERMUTATION-DETERMINISM` only. Apply the frozen tests-only diff SHA-256 `bd69f70aa8d8548e0105e161b4c4804f23981cf2b2c63ef90bd51d0fef4656c5`. Verify the single preimage and postimage. Compile the same eight GMP/GMPXX targets. Do not execute binaries. STOP on mismatch. CB-236 and the 1082-row TB-EXEC-203 gate follow only in their own turns. Row 1078 is the determinism falsifier. Do not adapt the witness to a defect. No production caller.
+~~~~
+
+## TB-REV-203 folded cb235
+
+Historical only. `Architecture_M6_CP3_CB235_P13_Source_Row_Permutation_Determinism_Code_Build_Record_20261129.md` (31 lines, SHA-256 `a34f6fe194912380565db7cb6e2bb81f1635e7e73b4ca2736e23b087d04ac59b`). Compile-only PASS. Superseded by CB-236 package and TB203 runtime; pinned permutation adjudicated in TB-REV-203. Original bytes recoverable at `c1df81d44ca2af8a401d535e1a7f699d2bafbd29`. Relative links and successor labels in the preserved text are historical. The live handoff governs current work.
+
+~~~~markdown
+# CB-235 — Source-row permutation determinism (2026-11-29 UTC)
+
+## Situation
+
+`M6-CP3-CB-235-P13-SOURCE-ROW-PERMUTATION-DETERMINISM` passes the compile-only gate. Root STATUS governs formal closeout. No successor work started.
+
+## Background
+
+[Exact manifest](gates/Architecture_M6_CP3_CB234_CB236_TB203_Production_Readiness_Exact_Manifest.md), [frozen diff](Architecture_M6_CP3_CB235_P13_Source_Row_Permutation_Determinism_Exact.diff), SHA-256 `bd69f70aa8d8548e0105e161b4c4804f23981cf2b2c63ef90bd51d0fef4656c5`, 9,235 bytes, +173/−0, `tests/SurfaceCellTracingDisplayTests.cpp` only. Preimage `b3d12116266e433dd8c1e45a31b65a6641b77f5cefa8023a8d834adb44198e20`; postimage `dfb4a692009933fc0d33e735c1482b750434310b372aaace89736b5c323bb2b8`. Exact local preimage, postimage, patch application, whitespace and remote blob checks passed. The full-index transport differs only in the Git index abbreviations. No adaptation.
+
+HR2/RR1: test `CertifiedQuadComplexAssembly.SourceFaceRowPermutationLeavesTheComplexUnchanged` permutes source face rows and the corresponding raw field rows together. It checks exact vertex-point multisets, oriented quad cycles, seam point runs, census and origin counts. The witness compiles. It did not execute. No production caller or runtime determinism claim.
+
+## Assessment
+
+| Evidence | Exact authority |
+|---|---|
+| Snapshot | Run `46321063775`, job `141529100752`, artifact `15334171334`, source `bedcd793cc1bf35ad942d38da40d78bb0c95e9d2`, ZIP `9b1ef6e09f96cf449c25bb3330c23a30b144a8700f3958cf2414d5bcb0b25c3a`, source archive `80e7136a6c3862cd0daca1310111a1c18f4b0235a97787736b8308842451ae3a`, 6007/6007 checks. |
+| Application | Run `46321394648`, job `141530261443`, event `3e942dbf69aa4e91e11d06caa6de2e4f81fb923c`, receipt `15334270895` ZIP `fc4c5c69c45c85f76fe1e0b0c1792cddc5fb7fd79ca0e3a0c6ecfcde1d703310`, log `15334196171` ZIP `d22487f7a5cce94985d14a0b777c31d420e47847877b73a4fda21cd1203fd4ba`. Transport `426b4155531f53a1325d834618b330d420b1db5bef759d33be4d2ab5e501f91a`, body `7613dec172d5b393061274f28ff79a2d6fe5baae6f252bdee3c59d165b695f4b`. Apply/push, remote blob and owner-authorized Drive deletion passed. |
+| Source | `15c61a277f21d3aa881f3125f887a7536bf7f220`, one test path, +173/−0. Git blob `6ea3a009ef8c736f8ec0f49caf8eee3e8ce5a850`. |
+| Compile request | Commit `d6a7d1cd02516cf6919f78b487f19dec6f693f31`, request/mailbox `m6-cp3-cb235-compile`. |
+| Compile | Run `46321738445`, job `141531351751`, mailbox success. Log `15334660338` ZIP `c613326ed4c30a5cfbca7cae3b89d248d41039661a27c07c49b1811cd4e3ff0e`. |
+| Candidate | Artifact `15334186732`, 48185435 bytes, expiry `2026-12-06T23:11:31Z`, ZIP `7bfac9fc943e8745698b31f759e605de7cc334333e51279730baf5f43e1e1d0d`, SHA256SUMS 28/28, manifest `acf9b6b8f8df88f90ffb54f4bac98d206773f81767be9a7d1cc29f3188974736`, source archive `fffaab8c5c61b5d31e03a78f60774ca73ce9eb777c4913be2424442c5ab0b40e`. One postimage, unchanged harness, gate, deferred ledger and three frozen diffs verified. Compared 1,325 archived regular files with the snapshot; only the authorized test postimage and the dispatcher request differ. |
+| Cleanup | Run `46321761142`, receipt `15334281293` ZIP `e8dd1f3e6ccc8406d8a08060ddb037b59dd925b1f1cf8c7e7db15ac0f722e546`, commit `81b46748267c0564967fbc1dba80832119317052`. Snapshot trigger and cleanup manifest removed; zero PR comments deleted, runtimeExecution=false. |
+
+Eight targets compiled. Preflight and build exit 0. Five empty source-status records. GMP/GMPXX link evidence and GMP ON verified. `exactArithmeticBackend=GMP`, `runtimeExecution=false`, `turnBoundary=Code+Build-only`. No tests ran. Last accepted TB-REV-202 1072/1072 (membership 1153). CP2 491/491. Stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. PP1, RR1, HH2, OO4, O53/HH1 and GG3 remain runtime or production obligations.
+
+Initial direct authority reads preceded verified snapshot acquisition. Corrected to snapshot mode; full start-checklist compliance and cumulative tool-call ledger are not independently attested. No policy, design, fixture, selector, harness or workflow change.
+
+## Recommendation
+
+Next `M6-CP3-CB-236-P13-AGGREGATE-RESOURCE-ADMISSION` only after formal closeout. Follow the existing exact manifest. CB-236 and TB-EXEC-203 remain separate turns. Row 1078 is the determinism falsifier; do not adapt the witness to a product defect. No production caller.
+~~~~
+
+## TB-REV-203 folded tb203-progress
+
+Historical only. `Architecture_M6_CP3_TB203_Production_Readiness_Execution_Progress_20261129.md` (49 lines, SHA-256 `d38ba05bac1fc020183009e56767cf4f08179bf54ec2c8ce74e538180999e751`). Historical execution checkpoint; superseded by terminal TB203 report. No separate runtime verdict. Original bytes recoverable at `c1df81d44ca2af8a401d535e1a7f699d2bafbd29`. Relative links and successor labels in the preserved text are historical. The live handoff governs current work.
+
+~~~~markdown
+# TB-EXEC-203 — production readiness execution progress (2026-11-29 UTC)
+
+> Historical checkpoint. Superseded by the [terminal execution report](Architecture_M6_CP3_TB203_Production_Readiness_Execution_Report_20261130.md). Do not replay the resume instructions below; root STATUS and the live handoff govern the next action.
+
+## Situation
+
+`M6-CP3-TB-EXEC-203` remains in progress. The frozen package and gate passed preflight. The artifact-only execution request was committed once. GitHub confirms run `46325938599` and runtime job `141544741040` are active from the original dispatch event. No terminal runtime result is available at this checkpoint. This is not an acceptance report. Do not start TB-REV-203.
+
+## Background
+
+Authority: [CB-236 compile record](Architecture_M6_CP3_CB236_P13_Aggregate_Resource_Admission_Code_Build_Record_20261129.md), [exact manifest](gates/Architecture_M6_CP3_CB234_CB236_TB203_Production_Readiness_Exact_Manifest.md), [TB202R comparator](Architecture_M6_CP3_TB202R_Sphere_Assembly_Execution_Report_20261129.md), and current handoff.
+
+| Item | Exact authority |
+|---|---|
+| Semantic and executor source | `e52f327cff10df2b1d5f58705e6fc556259ab375` |
+| CB-236 build run / candidate | 46324069766 / 15335445782 |
+| Candidate ZIP SHA-256 | `d2aaadd56ae86810abfc069c3c6694e5398c2e40956e105879e5d8e3eec23e4d` |
+| Root manifest SHA-256 | `9086248ca00f5ae06db476ac0c07c56f65508dff057703dc36d562350a484f8b` |
+| Source archive SHA-256 | `31b67bd57bc23c081b80c29b253cc9ec1634c682b79b0f11c289cbe714d7d152` |
+| 1082-row gate SHA-256 | `4ee8019f537412e48974e6a1bb127200d847012eddf59f02fe3348f8ab12c455` |
+| Harness SHA-256 | `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` |
+| Deferred ledger SHA-256 | `fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce` |
+| Comparator | TB202R artifact 15325175434; ZIP `ff86176432a180e6661c615e0cca7ad5b68a3ce238a51605fa0ba1f8a3784699` |
+| Request and mailbox key | `m6-cp3-tb203-exec` |
+| Dispatch event | `477eb00de7386e34005573cb1cbe3a7c9871947d` |
+| Request blob | `0ba530a628ce277079bfd7bb12d48b162c5724b7` |
+| Locally materialized request SHA-256 | `b47c66abadd1ea69e571443fb82a7dc9a1645fd98a9f724e81956905394874a8` |
+| Entry source snapshot | Run 46325794957, job 141544216414, artifact 15335557027, source `df5b4672d7f075f6a48f05e1a5a5040f50c74a25`; ZIP `59ecc9641ff285d202041c09f6476aeb5eba74871fe8db845f6848fb0e265b81`; 6011/6011 checks |
+| Snapshot cleanup | Request `b2a4208de6f6b9457f2998f2fcce16b66801cfb0`; cleanup commit `acacaad92e0b467d34669e0d99a45d5d9b4ac9b0`; run 46326203660, job 141545518825, terminal success; receipt artifact 15335682229 ZIP `1374ff748f3eeb9cee06495b854bfb7050a6c545d8b319a65d33fa5c7b6c6eda` verified; snapshot marker removed, runtimeExecution=false |
+
+| Continuation source snapshot | Run 46327921147, job 141550981492, artifact 15336995680, source `000b203814cd561aff3c85d55ac9259271315139`, ZIP `424a105cfabdead5a8e044856edb33269432d660688c41cdc485212621980e5e`, source archive `c9c76f1a387331756855104510c5c0ca0f0c2427c0277e67f547c65417cc62ac`, 6012/6012 checks. |
+| Continuation cleanup | Run 46328334971, job 141552216781, artifact 15336687476, ZIP `4a781b5bc10d7a8557383692cca3e4eb7fb537569b58210ab4d05bf3c8c29c3a`, cleanup commit `3b7e9ea565f450649aade1185e244a59d2b584e5`, successful marker removal and `runtimeExecution=false`. |
+
+## Assessment
+
+Candidate internal checksum checks: 28/28. Comparator internal checksum checks: 2152/2152. Candidate source postimages match the 12 frozen CB-236 paths; compile-only GMP/GMPXX authority and executable modes verified. The first 1072 rows (including header) are byte-identical to the TB202R gate. All 1082 row IDs, identities and binary/test pairs are unique. Ten guard rows follow the inherited rows. The deferred ledger has 81 entries; total expected membership is 1163. Harness self-check passed. No generated binary was executed locally, no rebuild, no fixture, selector, test source or production modification.
+
+The dispatcher request was re-fetched at its exact event commit. The previous TB202R test time sum was 1317.52 seconds, longer than the 20-minute chat response limit. A request commit does not prove a runtime result. Run `46325938599` started at 2026-11-29T23:55:51Z. Both schema validators and request parser passed. Runtime job `141544741040` passed executor checkout and artifact-only contract validation; its gate step remained in progress at the latest observation. Compile, drive_apply and noop skipped. The terminal mailbox, result archive, logs, and test counts are not yet observed. The live job-log archive returned not found; this is not runtime failure evidence. No runtime verdict, regression verdict or acceptance is claimed. Current last accepted TB-REV-202 is 1072/1072; CP2 491/491; stable 67/17/50, debt1/deferred81 remain unchanged.
+
+Initial direct authority reads preceded verified snapshot acquisition. Full cumulative checklist and call ledger are not independently attested. Handoff and TODO still name the correct canonical turn and immutable inputs; defer their full closeout update and tracker changes until runtime evidence is available.
+
+## Recommendation — exact resume
+
+1. **Do not redispatch.** The existing request is active authority. Read `.workflow-mailbox/m6-cp3-tb203-exec/latest.json` on the isolated `workflow-mailbox` branch. Require exact request ID, event SHA, source SHA, and terminal conclusion. If absent, inspect the existing run 46325938599; do not dispatch again. Keep the same turn in progress. Do not overwrite the durable dispatcher slot while awaiting this result.
+2. Fetch terminal job/artefact metadata and exact result/log artifacts once. Verify ZIP and internal manifests, execution boundary, ledger identities, selected case count, raw hashes, resource receipts, and full 1163-entry membership. Require 1082/1082 executed with pass, not merely workflow success.
+3. Compare all 1072 inherited rows against comparator 15325175434 under only TB202R's frozen N1–N3 normalization. Compare receipts at rows 1045, 1050, 1056, 1067 and 1072 byte-identically apart from authorized timing differences. Any difference in rows 1016–1019 or 1042–1072 falsifies the frozen gate. Row 1078 failure is a determinism product defect, not permission to adapt. Failures of 1073–1077 or 1080–1082 falsify their witness obligations. No adaptation or gate relaxation.
+4. Record measured results and regressions under the exact manifest, complete durable handoff, TODO and tracker closeout as appropriate, then publish root STATUS last. No production acceptance, CP3/497/D0/H4/V5 promotion or TB-REV-203 execution in this turn.
+
+The original start timestamp remains 2026-11-29T23:53:18Z; resumed 2026-11-30T00:16:00Z. Resume this same canonical turn, not its successor.
+~~~~

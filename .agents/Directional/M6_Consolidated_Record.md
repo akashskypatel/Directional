@@ -2189,3 +2189,13 @@ The three superseded CB168D/E records below are preserved verbatim in Volume D3.
 ## TB-REV-197 folded execution record index — 2026-11-28 UTC
 
 CB-221 compile-only PASS and TB-EXEC-196 1019/1019 PASS: [Volume D3 folded records](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-197-folded-execution-records--2026-11-28-utc). Exact filenames, original hashes, full content and Git source are indexed there. These are historical records, not active instructions.
+
+## TB-REV-203 folded document index (2026-11-30 UTC)
+
+All records below are historical. Full original text, SHA-256, line count and immutable source provenance remain in volume D3. Current TB203 execution, TB-REV-203 review, accepted TB202R comparator/review, CB-236 candidate record, frozen definitions and exact manifests/diffs remain separate. The removed CB-232 record was indexed in volume D3 by TB-REV-202. The comparison from `ad36ebce8a97e0fb5c1fb61e50f2847c850a103f` to the closeout snapshot found no other retired document.
+
+| Original filename | Lines | Role |
+|---|---:|---|
+| [Architecture_M6_CP3_CB234_P13_Exactly_Once_Consumption_Code_Build_Record_20261129.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-203-folded-cb234) | 31 | Compile-only PASS. Superseded by CB-236 package and TB203 runtime; pinned refusal witnesses adjudicated in TB-REV-203. |
+| [Architecture_M6_CP3_CB235_P13_Source_Row_Permutation_Determinism_Code_Build_Record_20261129.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-203-folded-cb235) | 31 | Compile-only PASS. Superseded by CB-236 package and TB203 runtime; pinned permutation adjudicated in TB-REV-203. |
+| [Architecture_M6_CP3_TB203_Production_Readiness_Execution_Progress_20261129.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-203-folded-tb203-progress) | 49 | Historical execution checkpoint; superseded by terminal TB203 report. No separate runtime verdict. |
