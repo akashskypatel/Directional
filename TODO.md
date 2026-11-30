@@ -77,7 +77,24 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the sphere quality census DEFN):**
+- **Turn sequence (current, from the TB-REV-204 successor determination):**
+  1. `M6-CP3-DEFN-P13-SPHERE-QUALITY-DIAGNOSIS` (NEXT, tier-neutral): freeze the tests-only diagnostic CB(s) and one TB-EXEC-205 manifest. Record: [successor determination](Architecture_M6_CP3_TB_REV_204_Successor_Determination_20261130.md).
+  2. Diagnostic CB(s) → TB-EXEC-205 → TB-REV-205 → owner's Certified-vs-D1 decision with the evidence.
+  3. If Certified: quality-mechanism DEFN under the exact certificate → CB → TB → REV. If D1: name each item-10 miss; verify items 1–9 inside 65D.
+  4. DEFN P13 staged resource admission (UU1/HH2, tier-neutral) → CB → TB → REV.
+  5. DEFN 65D per-disc dispatch: option-off, 27-row timing, REV, flip; UU3 determinism resolved before the flip.
+  6. O53/HH1 → GG3 → Vase → O50 → O41/switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-QUALITY-DIAGNOSIS
+Owner: Review/definition only, runtime-free. Freeze exact tests-only diffs + one TB-EXEC-205 manifest; no build/run. Tier-neutral: owner Certified-vs-D1 decision is PENDING and must not be pre-empted.
+Authority: TB-REV-204 independent review (row 1083 census: quad hits 2367 r1, 6338 r7; pairs 2337/2397, 2338/2397 r1; 6154/6269, 6264/6269, 6266/6271, 6270/6271 r7; opposed normal 6338 r7); TB-REV-202 adv RR3; DEFN Sphere Quality Census QC1; DESIGN §2.1 item 10, §4.9.
+Question to answer with evidence: are the 11 implicated faces caused by uniform-weight phi compression in regions 1 and 7?
+Freeze: one tests-only diagnostic CB that, for each implicated face, prints its region-local quad(s) via origins, its phi (square-map) image quad signed area/min angle/area ratio to region median, its 3D quad area/edge lengths/non-planarity, and per-region phi image area-ratio distribution for all 8 regions; assert only non-vacuity (all 11 faces bound to region-local quads). Falsifier stated in advance: if implicated faces are not in their region's compression tail, the uniform-weight hypothesis is rejected. Determine statically whether a positive-weight (e.g. mean-value) phi counterfactual is reachable test-only without product change; if reachable, freeze it as a separate tests-only CB with census receipt; if not, record why and do not change product code.
+Gate: extend 1084-row TSV 3c9d18ef...43cc by appended rows only; assert identity uniqueness (RR4).
+Do not: change product code, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
+```
+- **Turn sequence (superseded 2026-11-30 by the successor determination; from the sphere quality census DEFN):**
   1. `M6-CP3-CB-238-P13-SPHERE-QUALITY-CENSUS` (compile verified; [CB-238 build](.agents/Directional/Architecture_M6_CP3_CB238_P13_Sphere_Quality_Census_Code_Build_Record_20261130.md)).
   2. `M6-CP3-CB-239-P13-REGION-DRAFT-DETERMINISM` (compile verified; [CB-239 build](.agents/Directional/Architecture_M6_CP3_CB239_P13_Region_Draft_Determinism_Code_Build_Record_20261130.md); `f2ba0c6f…8c3`).
   3. TB-EXEC-204 (execution PASS, 1084 rows; prior rows equal; receipts recorded) → TB-REV-204 (independent test gate accepted; no production/tier decision).
@@ -86,7 +103,7 @@
   6. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: UNKNOWN — STOP
+NEXT_TURN (superseded 2026-11-30 by the successor determination): UNKNOWN — STOP
 Owner: project owner decides Certified-before-activation versus permission to evaluate QualityRelaxed under DESIGN §2.1 items 1–9. TB-REV-204 accepted the frozen 1084-row test gate only. No new turn before the owner decision and a canonical successor are recorded.
 Then: owner Certified-vs-D1 decision -> (optional quality-mechanism DEFN) -> DEFN 65D (UU1/HH2 staged admission + embeds flag, 27-row timing; option-off then flip) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 Do not: rebuild, run project binaries, change product/test/fixture/selector/harness/workflow, weaken the validator, decide the tier, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, change dispatch/veto, promote CP3/497/D0/H4/V5.
