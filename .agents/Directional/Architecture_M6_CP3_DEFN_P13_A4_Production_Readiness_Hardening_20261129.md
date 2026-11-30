@@ -61,7 +61,7 @@ This is a tests-only change.
 
 **Witnesses:**
 - each disc's admitted demand equals the construction's exact size;
-- an overflowing size product is refused before allocation;
+- an overflowing size product is refused before allocation; **TB-REV-203 correction:** the compiled row1080 input proves boundary-addition overflow, not product overflow. This requirement is unchanged; [TB-REV-203](Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md) owns the corrective witness.
 - an over-budget aggregate, and an over-budget stage, are refused;
 - `WorkLimitExceeded` part-way through the assembly, at a budget computed from the charged steps, while the default limit succeeds.
 

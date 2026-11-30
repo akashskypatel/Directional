@@ -1,4 +1,4 @@
-**Current currency — A4 production readiness hardening DEFN (2026-11-29 UTC):** [DEFN](Architecture_M6_CP3_DEFN_P13_A4_Production_Readiness_Hardening_20261129.md) freezes CB-234 (exactly-once, RR2/PP1), CB-235 (determinism, RR1) and CB-236 (aggregate admission, HH2), with TB-EXEC-203 (1082 rows). Compile-only; runtime-free; successor CB-234 NEXT. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion.
+**Current currency — TB-REV-203 (2026-11-30 UTC):** [TB-REV-203](Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md): 1082/1082 executed PASS; 1072 inherited equal and five receipts unchanged. SS1: row1080 refuses at checked boundary addition before the required multiplication guard; HR3/HH2 not discharged. Last accepted 1072/1072, CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. Corrective successor `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` only after review closeout.
 
 # Directional — Project Orientation
 
@@ -33,7 +33,7 @@ Each arrow denotes a checked, immutable producer-to-consumer boundary. Details a
 
 ## 3. Where we are
 
-**Current gate:** [TB-REV-202](Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md). 1072/1072 accepted for the pinned sphere test gate; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion.
+**Current accepted gate (TB203 expanded credit withheld due to SS1):** [TB-REV-202](Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md). 1072/1072 accepted for the pinned sphere test gate; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion.
 
 **Historical currency (2026-11-23 UTC; TB-REV-169 COMPLETE, CB-189 NEXT):** Frozen TB169 **993/993 PASS**, CP2 **491/491**, membership **1,074** (993 gated + 81 deferred), no other normalized raw difference relative to TB168. [Independent review](Architecture_M6_CP3_TB_REV_169_Region_Visit_Reader_Independent_Review_20261123.md) accepts the exact four-face count correction, not a staged plan or production mesh. CB-189's amended exact patch follows in its own compile-only turn. No CP3/497/D0/H4 promotion; stable **66/17/49**, debt **1**, deferred **81**.
 
@@ -56,6 +56,8 @@ Each arrow denotes a checked, immutable producer-to-consumer boundary. Details a
 Stable accounting now includes the TB170 accepted-green recurrence: **67 events / 17 categories / 50 recurrences** with **one** produced-witness debt. Accepted M6 CP2 is **491/491**; CP3's 497 identities are frozen, not accepted. See the [handoff](Future_Chat_Session_Handoff.md), [RA-124 Review](M6_Consolidated_Record_Vol_C_CP3_Gate_Turns.md#architecture_m6_cp3_defn_iso_a_seam_node_representative_census_review_decision_20261021md "moved: Architecture_M6_CP3_DEFN_ISO_A_Seam_Node_Representative_Census_Review_Decision_20261021.md") and [regression tracker](Regression_Root_Cause_Tracker.md).
 
 ## 4. Fixtures and witnesses
+
+[TB-REV-203](Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md): 1082/1082 executed PASS; 1072 inherited equal and five receipts unchanged. SS1: row1080 refuses at checked boundary addition before the required multiplication guard; HR3/HH2 not discharged. Last accepted 1072/1072, CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. Corrective successor `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` only after review closeout.
 
 **TB-REV-202:** 1072/1072 accepted for the pinned sphere test gate; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. [TB-REV-202](Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md).
 
@@ -163,11 +165,11 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION` (Code + Build only; then CB-235, CB-236, TB-EXEC-203).
+**Current priority:** TB203-SS1: `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` after TB-REV-203 closeout; corrected full gate and independent review before OO4 census.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
-- Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; pinned region composition accepted; isolated reciprocal 65B accepted for pinned sphere; PP1 precedes sphere wiring, the Vase row and dispatch gates. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
+- Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; pinned region composition accepted; isolated reciprocal 65B accepted for pinned sphere; PP1 pinned guards accepted; exact span authority and GG3 chained spans remain carried before wiring. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
-- **Successor:** `M6-CP3-CB-234-P13-EXACTLY-ONCE-CONSUMPTION` → CB-235 → CB-236 → TB-EXEC-203 → TB-REV-203.
+- **Successor (after review closes):** `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS`; see [TB-REV-203](Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md).
 - **Unresolved O53 (non-stable, TB-REV-196 adv. II1):** the four-sided domain is incomplete; 2200 of 2700 tuples are undecided, 256 fillable beyond UC4, 244 impossible. Domain completion is step 6; HH1/HH2 carried.
 - B1 stays held. The source-region producers and the veto stay until 65D.
 
@@ -181,7 +183,7 @@ Historical CB-191/193/194 priorities and their exact receipts remain in [CHANGEL
 TB-REV-167 S6 (carried to CB-190): terminal-vertex edge-side diagnostics require a direct two-orientation witness. Diagnostic-only; no new stable regression.
 
 ## 8. Recurring defect patterns
-- **Unresolved (A4 production readiness DEFN):** TB-EXEC-203 pending; OO4 census (RR3) with the owner's Certified-vs-D1 question; 65D after the census; O53/HH1 and GG3 (including the chained-span conflict) carried.
+- **Unresolved (TB-REV-203):** SS1 earlier addition refusal masks required multiplication guard; HH2 remains open; timing non-stable, cause unknown; OO4 census (RR3) with the owner's Certified-vs-D1 question; 65D after the census; O53/HH1 and GG3 (including the chained-span conflict) carried.
 - **TB-REV-201:** NN3a frozen refusal discharged, NN4a explicit charged loops accepted; PP1 shows cardinality is not an independent completeness oracle. HH2 remains. See §7.
 - **TB-REV-199R adv. (NN1–NN5):** composition is certified in the plane (map φ, CB-228) and by exact vertex conformity (CB-229); no surface-cell orientation check; sphere only; explicit work budgets (NN4). Carried: O53, HH1, HH2, JJ4, II5, GG3, O50, O52.
 

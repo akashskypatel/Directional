@@ -1,3 +1,7 @@
+## 2026-11-30 — TB-REV-203 independent readiness review
+
+[Review](.agents/Directional/Architecture_M6_CP3_TB_REV_203_Production_Readiness_Independent_Review_20261130.md). 1082/1082 executed PASS; 1072 inherited cases and five receipts unchanged. SS1: row1080 addition overflow masks product overflow; expanded credit withheld, HH2 carried. RR1 and HR1 pinned evidence confirmed; no stable regression or promotion. Last accepted 1072/1072; stable 67/17/50, debt1/deferred81; timing non-stable. Corrective tests-only `M6-CP3-CB-237-P13-RESOURCE-OVERFLOW-WITNESS` after review closeout.
+
 ## 2026-11-30 — TB-EXEC-203 production readiness (artifact only)
 
 [TB203 report](.agents/Directional/Architecture_M6_CP3_TB203_Production_Readiness_Execution_Report_20261130.md). 1082/1082 PASS, 1072 inherited equal (583 exact, 485 N1, 4 N3), five receipt groups unchanged; membership 1163 (81 deferred). Run `46325938599`, result `15337362463`, ZIP `374a324c971f3277bb207fba82d4650e7e9d0c4a8ab83d2fdeee0031b319a9e3`, 2172/2172 checks. All ten new refusal, determinism and budget witnesses PASS. OO4 remains three intersection issue records and one non-positive source-normal dot product; no geometry validity or tier claim. Inherited wall sum +62.03% on uncontrolled hosted runners, non-stable observation pending review. CP2 491/491; last accepted TB-REV-202 1072/1072; stable 67/17/50, debt1/deferred81. No rebuild or production changes. Next `M6-CP3-TB-REV-203` only after formal closeout.
