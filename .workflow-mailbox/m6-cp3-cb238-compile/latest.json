@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "workflow_key": "m6-cp3-cb238-compile",
+  "workflow": "Agent Durable Operation Dispatcher",
+  "workflow_ref": "akashskypatel/Directional/.github/workflows/agent-operation-dispatcher.yml@refs/heads/agent/surface_cell_quad/p5-recover-bridge-healing",
+  "repository": "akashskypatel/Directional",
+  "event": "push",
+  "event_sha": "697714bde8e4593e90531ca802ac32e9075003c0",
+  "source_sha": "3dc9bfd8f5b0a2d877a363ba7ea73147433d7fc1",
+  "source_ref": "refs/heads/agent/surface_cell_quad/p5-recover-bridge-healing",
+  "ref": "refs/heads/agent/surface_cell_quad/p5-recover-bridge-healing",
+  "ref_name": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "run_id": 46382125463,
+  "run_attempt": 1,
+  "run_number": 2365,
+  "run_url": "https://github.com/akashskypatel/Directional/actions/runs/46382125463",
+  "result": "success",
+  "summary": "durable-dispatch request_id=m6-cp3-cb238-compile operation=compile request_sha256=eb40eb045b41b34612eaae8b1e5280d854e093ac88fecfc47a3532983aa46a91",
+  "reported_at": "2026-11-30T08:31:44Z",
+  "mailbox_branch": "workflow-mailbox",
+  "artifacts": [
+    {
+      "id": 15359770233,
+      "name": "agent-workflow-schema-validator-log-46382125463",
+      "size_in_bytes": 490,
+      "digest": "sha256:e6e73e27af8b599a10b4199e83fb82780357509b48f90fa7e31476d4018da0e7",
+      "expired": false,
+      "created_at": "2026-11-30T08:29:35Z",
+      "expires_at": "2026-12-07T08:29:34Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/46382125463/artifacts/15359770233",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/15359770233/zip"
+    },
+    {
+      "id": 15359770228,
+      "name": "agent-workflow-schema-validation-46382125463",
+      "size_in_bytes": 443,
+      "digest": "sha256:f229a8768d44654c948007ad5743922d7c44dae33a3e89599b20462e1cba8445",
+      "expired": false,
+      "created_at": "2026-11-30T08:29:33Z",
+      "expires_at": "2026-12-07T08:29:32Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/46382125463/artifacts/15359770228",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/15359770228/zip"
+    },
+    {
+      "id": 15359625318,
+      "name": "m6-cp3-cb238-result-46382125463",
+      "size_in_bytes": 48319692,
+      "digest": "sha256:32ed2db07a9e5b06d4de80d4fd26e293b1ec1a2c926ea478c4af86d91250d619",
+      "expired": false,
+      "created_at": "2026-11-30T08:31:08Z",
+      "expires_at": "2026-12-07T08:31:05Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/46382125463/artifacts/15359625318",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/15359625318/zip"
+    },
+    {
+      "id": 15359385714,
+      "name": "agent-workflow-schema-validation-46382125463",
+      "size_in_bytes": 446,
+      "digest": "sha256:7754ba940cf4de8a25147f6a0e383e6faab48af888743071072e5b2f7aa09a28",
+      "expired": false,
+      "created_at": "2026-11-30T08:29:27Z",
+      "expires_at": "2026-12-07T08:29:26Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/46382125463/artifacts/15359385714",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/15359385714/zip"
+    },
+    {
+      "id": 15359056788,
+      "name": "workflow-mailbox-publisher-log-46382125463-attempt-1",
+      "size_in_bytes": 388,
+      "digest": "sha256:decccd97a6ec3a38238f5f8523dda3b93e37e74510e507b742d2d5330b4c11a7",
+      "expired": false,
+      "created_at": "2026-11-30T08:31:41Z",
+      "expires_at": "2026-12-14T08:31:40Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/46382125463/artifacts/15359056788",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/15359056788/zip"
+    },
+    {
+      "id": 15358443905,
+      "name": "agent-operation-dispatcher-log-46382125463",
+      "size_in_bytes": 493,
+      "digest": "sha256:ff4dbacb7298d1a681ff22d5fb53a0af132df912d4ed53459e1ac6ee552ef37a",
+      "expired": false,
+      "created_at": "2026-11-30T08:29:50Z",
+      "expires_at": "2026-12-14T08:29:49Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/46382125463/artifacts/15358443905",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/15358443905/zip"
+    },
+    {
+      "id": 15358119789,
+      "name": "agent-workflow-schema-validator-log-46382125463",
+      "size_in_bytes": 498,
+      "digest": "sha256:0a68862d2773e9394c4f28213bde7b0fec185ac202e5783a75abea9b0b79812b",
+      "expired": false,
+      "created_at": "2026-11-30T08:29:28Z",
+      "expires_at": "2026-12-07T08:29:27Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/46382125463/artifacts/15358119789",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/15358119789/zip"
+    },
+    {
+      "id": 15358084463,
+      "name": "m6-cp3-cb238-log-46382125463",
+      "size_in_bytes": 4360,
+      "digest": "sha256:353b41b306951a660ef5b697518d2b3318d4bc4681160b6eaa8aa0dc4813f171",
+      "expired": false,
+      "created_at": "2026-11-30T08:31:09Z",
+      "expires_at": "2026-12-07T08:31:08Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/46382125463/artifacts/15358084463",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/15358084463/zip"
+    }
+  ]
+}
