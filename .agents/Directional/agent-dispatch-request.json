@@ -1,18 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb240-compile",
-  "mailbox_key": "m6-cp3-cb240-compile",
-  "source_sha": "f55f713c8e1ecc00ecc3df5116efe62e13f96b2e",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb240"
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb240-final-closeout",
+  "mailbox_key": "m6-cp3-cb240-final-closeout",
+  "file_id": "1Cr9yVMaS3cc95JfiR_xgKOdrZKGK4Z94",
+  "patch_sha256": "29d333fcb3725e1e47a2bc6ca67a5183991a587ea81b83084d953af685ba797c",
+  "base_sha": "615a9db4d7f633ea8514bd8e7c69c6462b3af789",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "CB-240: record verified compile and prepare authorized handoff",
+  "retention_days": 14
 }
