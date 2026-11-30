@@ -80,7 +80,21 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the staged resource admission DEFN):**
+- **Turn sequence (current, from the TB-REV-206 successor determination):**
+  1. `M6-CP3-DEFN-P13-ADMISSION-CAPACITY-COMPONENT-ORDER` (NEXT): narrow exact-diff CBs: (a) WW1 staged fill demand; (b) WW3/UU3 tests-only serial-vs-parallel output equality; TB-EXEC-207 (RR4); TB-REV-207.
+  2. Owner Certified-vs-D1 decision (any time). Certified: DEFN for φ positive weights + WW2. D1: misses and WW2 named in 65D.
+  3. DEFN 65D per-disc dispatch (carries SA3): option-off, 27-row timing, flip after UU3 is closed.
+  4. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-ADMISSION-CAPACITY-COMPONENT-ORDER
+Owner: Review/DEFN only, runtime-free. Freeze narrow exact diffs and one TB-EXEC-207 manifest; no build/run, no product/test/selector byte change on the branch.
+Authority: Architecture_M6_CP3_TB_REV_206_Successor_Determination_20261130.md WW1-WW3; Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md SA1-SA3.
+Define: (a) WW1 staged fill demand: fragment stage from F/P; triangulation stage from the built fragments' actual ring sizes + B before triangulation allocates; every coefficient file:line-justified; stated slack target; demand/actual receipts on sphere and Vase; typed-refusal witnesses; no budget change. (b) WW3/UU3 tests-only: product outputs identical under serial vs parallel component execution on the row-164/176 fixture (diagnostic stderr excluded). TB-EXEC-207 manifest asserts RR4 uniqueness.
+Then: CBs -> TB-EXEC-207 -> TB-REV-207 -> owner Certified-vs-D1 (any time; Certified: DEFN φ positive weights + WW2 | D1: misses + WW2 named in 65D) -> DEFN 65D (SA3 summed admissions, option-off, 27-row timing, flip after UU3 closed) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: decide the tier, change φ weights or solver, raise the budget, wire admission into product, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
+```
+- **Turn sequence (superseded 2026-11-30 by the TB-REV-206 successor determination; from the staged resource admission DEFN):**
   1. `M6-CP3-CB-242-P13-STAGED-RESOURCE-ADMISSION` (COMPLETE, compile only; formal closeout via STATUS): admission function and three witnesses, unwired. [Build record](.agents/Directional/Architecture_M6_CP3_CB242_P13_Staged_Fill_Resource_Admission_Code_Build_Record_20261130.md); candidate `15403395363`.
   2. `M6-CP3-TB-EXEC-206` (execution PASS, 1089/1089; formal closeout via STATUS) → `M6-CP3-TB-REV-206` (accepted, runtime-free).
   3. Owner Certified-vs-D1 decision (any time). Certified: DEFN for φ positive weights. D1: misses named in 65D.
@@ -88,7 +102,7 @@
   5. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: UNKNOWN
+NEXT_TURN (superseded 2026-11-30 by the TB-REV-206 successor determination): UNKNOWN
 Owner: project owner. Owner decision required: Certified (D0) before production activation, or permission to evaluate QualityRelaxed (D1) only after independent verification of DESIGN §2.1 items 1–9 and measurement of each item-10 miss. No canonical successor ID is frozen until the owner decides. Certified: freeze a product positive mean-value weight DEFN under the exact certificate; D1: name the 11 measured misses in 65D. Then 65D carries SA3/UU1/HH2 (fill admission before fragments, aggregate before disc, sum both against one global budget, typed refusals); option-off, 27-row timing, independent review, flip after UU3. O53/HH1 → GG3 → Vase → O50 → O41/switch. Do not start successor work.
 Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_206_Staged_Fill_Resource_Admission_Independent_Review_20261130.md; staged resource admission DEFN SA1–SA3; TB-REV-205 QD1–QD3.
 Do not: change product/test/fixture/selector/harness/workflow, wire admission, raise budget, decide tier, change φ weights, dispatch/veto, A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken validator, or promote CP3/497/D0/H4/V5.
