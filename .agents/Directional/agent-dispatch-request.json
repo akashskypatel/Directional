@@ -1,18 +1,1 @@
-{
-  "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb239-compile",
-  "mailbox_key": "m6-cp3-cb239-compile",
-  "source_sha": "86011e0db824c1a9646bfcfa154dff3fde466842",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb239-candidate"
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb239-closeout","mailbox_key":"m6-cp3-cb239-closeout","file_id":"1phbC83U8uvm1lFyYeHe5ol6ZgvME64qQ","patch_sha256":"f892d1e07ec921441c7fcfaefb1c613429e7497d3a788b7f89f46723e9b22b1d","base_sha":"41edc0de1def73ece12a83dd6db8cd7dd1723ac6","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"CB-239: record compile evidence and next-turn authority","retention_days":14}
