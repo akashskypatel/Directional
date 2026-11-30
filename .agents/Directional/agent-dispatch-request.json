@@ -1,18 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb241-compile",
-  "mailbox_key": "m6-cp3-cb241-compile",
-  "source_sha": "420cb6ce3fdf437eb283d64fbf6b84c4fb4f074e",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb241-compile"
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb241-closeout",
+  "mailbox_key": "m6-cp3-cb241-closeout",
+  "file_id": "1wuRgKrURiEeKPXO3R7fJs_Z1ioFz0J3M",
+  "patch_sha256": "d8f3f2d71e46596b1a6de51c02eb4bdb4fac382cd577a5f8004593145e65c226",
+  "base_sha": "6740646daae12a5857751730dcf48de43543d079",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record CB-241 compile evidence and authorize TB-EXEC-205 after closeout",
+  "retention_days": 14
 }
