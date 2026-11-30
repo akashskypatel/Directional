@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-cb240-final-closeout",
-  "mailbox_key": "m6-cp3-cb240-final-closeout",
-  "file_id": "1Cr9yVMaS3cc95JfiR_xgKOdrZKGK4Z94",
-  "patch_sha256": "29d333fcb3725e1e47a2bc6ca67a5183991a587ea81b83084d953af685ba797c",
-  "base_sha": "615a9db4d7f633ea8514bd8e7c69c6462b3af789",
+  "request_id": "m6-cp3-cb240-final-closeout-retry",
+  "mailbox_key": "m6-cp3-cb240-final-closeout-retry",
+  "file_id": "1HMMf5lbLxfeXlK2jvENwyFK1sY-BNydi",
+  "patch_sha256": "a78ad412aa0ac6ec5b03d6123860da340bd6b69aba7e0b896f547bb36ec736a2",
+  "base_sha": "7246b6767f38e4bf918c0e36c1f5d6a6f96157af",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
   "commit_message": "CB-240: record verified compile and prepare authorized handoff",
   "retention_days": 14
