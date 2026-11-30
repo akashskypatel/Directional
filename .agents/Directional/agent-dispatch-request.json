@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-cb240-final-closeout-retry",
-  "mailbox_key": "m6-cp3-cb240-final-closeout-retry",
-  "file_id": "1HMMf5lbLxfeXlK2jvENwyFK1sY-BNydi",
-  "patch_sha256": "a78ad412aa0ac6ec5b03d6123860da340bd6b69aba7e0b896f547bb36ec736a2",
-  "base_sha": "7246b6767f38e4bf918c0e36c1f5d6a6f96157af",
+  "request_id": "m6-cp3-cb241-apply",
+  "mailbox_key": "m6-cp3-cb241-apply",
+  "file_id": "1kGa52BE-JHYpLhG_VekMp5HsWzRjJPv_",
+  "patch_sha256": "063f26424ba0f9802722c59b40b91f4eb17e9a6873c0539bf729bb0a02d79832",
+  "base_sha": "d51ec5ffe2741cba8e6174677ae1991b672505bb",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "CB-240: record verified compile and prepare authorized handoff",
+  "commit_message": "Add frozen positive-weight mapping counterfactual test",
   "retention_days": 14
 }
