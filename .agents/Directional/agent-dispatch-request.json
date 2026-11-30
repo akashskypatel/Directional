@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-cb237-docs",
-  "mailbox_key": "m6-cp3-cb237-docs",
-  "file_id": "1866pDLAyblkNHdFFOybvESllpKN6trpe",
-  "patch_sha256": "2faeb8ae63eca54099e27f6cefe652681dd3dc45946483c0d195febafd8d763c",
-  "base_sha": "87e929bb2c55a5d3e0eb3dc14d1db33b4a797bcf",
+  "request_id": "m6-cp3-cb237-docs-corrected",
+  "mailbox_key": "m6-cp3-cb237-docs-corrected",
+  "file_id": "1jmnRqLVPewr1fON_5bmhoTFHdxHSGuhM",
+  "patch_sha256": "8d923a052a4ad6fed75c33451ea3c8826aeb606a65d52c21369347aadb286b95",
+  "base_sha": "fb49277ae514ee2701cf0b351575b36afc732db5",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "CB-237: record compile evidence and exact next-turn handoff",
+  "commit_message": "CB-237: publish verified compile evidence and next-turn handoff",
   "retention_days": 14
 }
