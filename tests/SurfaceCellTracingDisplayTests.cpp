@@ -4981,3 +4981,270 @@ TEST(AssembledQuadMeshGeometry, SphereQualityCensusNamesEveryHit) {
             << " pairIntersecting=" << pairHits.size() << " opposedSourceNormal=" << opposed
             << " validatorSelfIntersecting=" << validatorReports << '\n';
 }
+
+namespace {
+
+// The quality census of an assembled quad complex, as the sphere census
+// computes it: the validator's own quad and pair tests through its public
+// entry (with the same conservative box pruning) and the receipt's source
+// normal opposition. Nothing is printed.
+struct QualityCensus {
+  std::vector<int> quadHits;
+  std::vector<std::pair<int, int>> pairHits;
+  std::vector<int> opposed;
+  std::size_t pairsTested = 0U;
+
+  [[nodiscard]] std::set<int> implicated() const {
+    std::set<int> faces(quadHits.begin(), quadHits.end());
+    for (const auto &[first, second] : pairHits) {
+      faces.insert(first);
+      faces.insert(second);
+    }
+    faces.insert(opposed.begin(), opposed.end());
+    return faces;
+  }
+};
+
+QualityCensus quality_census(const AssembledQuadComplex &complex,
+                             const directional::geometry::PureQuadMesh &mesh,
+                             const directional::TriMesh &source) {
+  QualityCensus census;
+  const Eigen::MatrixXd &V = mesh.vertexPositions;
+  const auto faceCount = static_cast<int>(mesh.quads.size());
+  std::vector<bool> quadHit(static_cast<std::size_t>(faceCount), false);
+  for (int f = 0; f < faceCount; ++f) {
+    Eigen::MatrixXd corners(4, 3);
+    for (int c = 0; c < 4; ++c) corners.row(c) = V.row(mesh.quads[static_cast<std::size_t>(f)][c]);
+    Eigen::MatrixXi single(1, 4);
+    single << 0, 1, 2, 3;
+    if (self_intersection_issues(corners, single, 0) != 0U) {
+      quadHit[static_cast<std::size_t>(f)] = true;
+      census.quadHits.push_back(f);
+    }
+  }
+  const double extent = (V.colwise().maxCoeff() - V.colwise().minCoeff()).maxCoeff();
+  const double margin = 1.0e-6 * std::max(1.0, extent);
+  std::vector<Eigen::Vector3d> low(static_cast<std::size_t>(faceCount));
+  std::vector<Eigen::Vector3d> high(static_cast<std::size_t>(faceCount));
+  std::vector<bool> prunable(static_cast<std::size_t>(faceCount), true);
+  for (int f = 0; f < faceCount; ++f) {
+    const auto fs = static_cast<std::size_t>(f);
+    const auto &quad = mesh.quads[fs];
+    low[fs] = V.row(quad[0]).transpose();
+    high[fs] = low[fs];
+    for (const int v : quad) {
+      low[fs] = low[fs].cwiseMin(V.row(v).transpose());
+      high[fs] = high[fs].cwiseMax(V.row(v).transpose());
+    }
+    low[fs].array() -= margin;
+    high[fs].array() += margin;
+    prunable[fs] = fan_is_well_conditioned(V, quad);
+  }
+  for (int first = 0; first < faceCount; ++first) {
+    const auto &a = mesh.quads[static_cast<std::size_t>(first)];
+    for (int second = first + 1; second < faceCount; ++second) {
+      const auto &b = mesh.quads[static_cast<std::size_t>(second)];
+      if (std::any_of(a.begin(), a.end(), [&](const int v) {
+            return std::find(b.begin(), b.end(), v) != b.end();
+          })) {
+        continue;
+      }
+      const auto fs = static_cast<std::size_t>(first);
+      const auto ss = static_cast<std::size_t>(second);
+      if (prunable[fs] && prunable[ss] &&
+          ((low[fs].array() > high[ss].array()).any() ||
+           (low[ss].array() > high[fs].array()).any())) {
+        continue;
+      }
+      ++census.pairsTested;
+      Eigen::MatrixXd corners(8, 3);
+      for (int c = 0; c < 4; ++c) {
+        corners.row(c) = V.row(a[static_cast<std::size_t>(c)]);
+        corners.row(4 + c) = V.row(b[static_cast<std::size_t>(c)]);
+      }
+      Eigen::MatrixXi pair(2, 4);
+      pair << 0, 1, 2, 3, 4, 5, 6, 7;
+      if (self_intersection_issues(corners, pair, 1) > (quadHit[ss] ? 1U : 0U)) {
+        census.pairHits.push_back({first, second});
+      }
+    }
+  }
+  Eigen::MatrixXd sourceNormals = Eigen::MatrixXd::Zero(source.V.rows(), 3);
+  for (Eigen::Index f = 0; f < source.F.rows(); ++f) {
+    const Eigen::Vector3d a = source.V.row(source.F(f, 0)).transpose();
+    const Eigen::Vector3d b = source.V.row(source.F(f, 1)).transpose();
+    const Eigen::Vector3d c = source.V.row(source.F(f, 2)).transpose();
+    const Eigen::Vector3d normal = (b - a).cross(c - a);
+    for (Eigen::Index k = 0; k < 3; ++k) sourceNormals.row(source.F(f, k)) += normal.transpose();
+  }
+  for (int f = 0; f < faceCount; ++f) {
+    const auto &quad = mesh.quads[static_cast<std::size_t>(f)];
+    std::array<Eigen::Vector3d, 4> corner;
+    Eigen::Vector3d sourceNormal = Eigen::Vector3d::Zero();
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      corner[c] = V.row(quad[c]).transpose();
+      for (const auto &[vertex, weight] :
+           source_weights(complex.vertices[static_cast<std::size_t>(quad[c])].point)) {
+        sourceNormal +=
+            weight.get_d() * sourceNormals.row(static_cast<Eigen::Index>(vertex)).transpose();
+      }
+    }
+    const Eigen::Vector3d vectorArea = 0.5 * (corner[2] - corner[0]).cross(corner[3] - corner[1]);
+    if (vectorArea.dot(sourceNormal) <= 0.0) census.opposed.push_back(f);
+  }
+  return census;
+}
+
+// Twice the exact signed area of a quad of the unit-square disc.
+ENumber twice_square_area(const std::vector<FourSidedDiscPoint> &positions,
+                          const std::array<std::size_t, 4> &quad) {
+  ENumber sum(EInt(0));
+  for (std::size_t c = 0U; c < 4U; ++c) {
+    const auto &p = positions[quad[c]];
+    const auto &q = positions[quad[(c + 1U) % 4U]];
+    sum = sum + (p.x * q.y - q.x * p.y);
+  }
+  return sum;
+}
+
+double min_square_corner_angle(const std::vector<FourSidedDiscPoint> &positions,
+                               const std::array<std::size_t, 4> &quad) {
+  double least = std::numeric_limits<double>::infinity();
+  for (std::size_t c = 0U; c < 4U; ++c) {
+    const auto &p = positions[quad[(c + 3U) % 4U]];
+    const auto &o = positions[quad[c]];
+    const auto &q = positions[quad[(c + 1U) % 4U]];
+    const Eigen::Vector2d u((p.x - o.x).raw().get_d(), (p.y - o.y).raw().get_d());
+    const Eigen::Vector2d w((q.x - o.x).raw().get_d(), (q.y - o.y).raw().get_d());
+    least = std::min(least, std::atan2(std::abs(u.x() * w.y() - u.y() * w.x()), u.dot(w)));
+  }
+  return least * 180.0 / std::numbers::pi;
+}
+
+double rank_quantile(std::vector<double> sorted, const double q) {
+  std::sort(sorted.begin(), sorted.end());
+  if (sorted.empty()) return std::numeric_limits<double>::quiet_NaN();
+  const auto index = static_cast<std::size_t>(q * static_cast<double>(sorted.size() - 1U));
+  return sorted[index];
+}
+
+} // namespace
+
+// Binds every face the sphere quality census implicates to its region-local
+// quad, and measures how much the region's map phi compresses it.
+//
+// phi sends the region onto the unit square and the quad disc is laid out
+// there by the fixed embedding, so phi's compression shows as a small square
+// area per unit 3D area. The "phi area ratio" of a local quad is
+// (square area / 3D area) divided by its region's median of the same; small
+// values are compressed. Non-planarity is the distance between the lines of
+// the two 3D diagonals.
+//
+// Falsifier (not asserted; this is a receipt): if the implicated faces are not
+// in their region's compression tail -- not below that region's p5 phi area
+// ratio -- the uniform-weight compression hypothesis is rejected.
+TEST(AssembledQuadMeshGeometry, SphereQualityDiagnosisBindsImplicatedFacesToPhi) {
+  const auto *complex = sphere_complex();
+  const auto inputs = sphere_assembly_inputs();
+  ASSERT_TRUE(complex != nullptr && inputs.has_value());
+  const auto &source = prescribed_sphere_run().mesh;
+  const auto mesh = directional::geometry::assembled_quad_mesh(*complex, source.V);
+  ASSERT_TRUE(mesh.has_value());
+  const auto census = quality_census(*complex, *mesh, source);
+  const auto implicated = census.implicated();
+  ASSERT_FALSE(implicated.empty());
+  std::cout << "SphereDiagnosisImplicated faces=";
+  for (const int f : implicated) std::cout << f << ',';
+  std::cout << " quadHits=" << census.quadHits.size() << " pairHits=" << census.pairHits.size()
+            << " opposed=" << census.opposed.size() << '\n';
+
+  // Global vertex of every region-local vertex.
+  std::map<std::pair<std::size_t, std::size_t>, std::size_t> globalOf;
+  for (std::size_t v = 0U; v < complex->vertices.size(); ++v) {
+    for (const auto &origin : complex->vertices[v].origins) {
+      globalOf[{origin.region.index(), origin.localVertex}] = v;
+    }
+  }
+  struct LocalQuad {
+    std::size_t support = 0U;
+    std::size_t quad = 0U;
+    double squareArea = 0.0;
+    double minAngle = 0.0;
+    double spaceArea = 0.0;
+    double ratio = 0.0;
+  };
+  std::map<std::set<std::size_t>, std::vector<LocalQuad>> byVertices;
+  std::vector<std::vector<double>> ratios(inputs->supports.size());
+  std::vector<std::vector<double>> squareAreas(inputs->supports.size());
+  const Eigen::MatrixXd &V = mesh->vertexPositions;
+  for (std::size_t s = 0U; s < inputs->supports.size(); ++s) {
+    const auto &support = inputs->supports[s];
+    const auto embedded = region_embedding(inputs->regions.sides[s]);
+    ASSERT_TRUE(embedded.has_value());
+    ASSERT_TRUE(embedded->disc == support.disc) << "support " << s;
+    for (std::size_t q = 0U; q < support.disc.quads.size(); ++q) {
+      const auto &quad = support.disc.quads[q];
+      std::array<std::size_t, 4> global{};
+      for (std::size_t c = 0U; c < 4U; ++c) {
+        const auto found = globalOf.find({support.region.index(), quad[c]});
+        ASSERT_NE(globalOf.end(), found);
+        global[c] = found->second;
+      }
+      const Eigen::Vector3d d1 = (V.row(global[2]) - V.row(global[0])).transpose();
+      const Eigen::Vector3d d2 = (V.row(global[3]) - V.row(global[1])).transpose();
+      LocalQuad entry{s, q, 0.5 * twice_square_area(embedded->positions, quad).raw().get_d(),
+                      min_square_corner_angle(embedded->positions, quad), 0.5 * d1.cross(d2).norm(),
+                      0.0};
+      entry.ratio = entry.squareArea / entry.spaceArea;
+      ratios[s].push_back(entry.ratio);
+      squareAreas[s].push_back(entry.squareArea);
+      byVertices[std::set<std::size_t>(global.begin(), global.end())].push_back(entry);
+    }
+  }
+  std::vector<double> medianRatio(inputs->supports.size());
+  std::vector<double> medianSquare(inputs->supports.size());
+  for (std::size_t s = 0U; s < inputs->supports.size(); ++s) {
+    medianRatio[s] = rank_quantile(ratios[s], 0.5);
+    medianSquare[s] = rank_quantile(squareAreas[s], 0.5);
+    std::vector<double> normalized;
+    for (const double ratio : ratios[s]) normalized.push_back(ratio / medianRatio[s]);
+    std::cout << "SphereDiagnosisRegion region=" << inputs->supports[s].region.index()
+              << " quads=" << normalized.size()
+              << " phiAreaRatio min=" << rank_quantile(normalized, 0.0)
+              << " p1=" << rank_quantile(normalized, 0.01)
+              << " p5=" << rank_quantile(normalized, 0.05)
+              << " median=" << rank_quantile(normalized, 0.5)
+              << " max=" << rank_quantile(normalized, 1.0) << '\n';
+  }
+
+  for (const int f : implicated) {
+    const auto &quad = mesh->quads[static_cast<std::size_t>(f)];
+    const auto bound = byVertices.find(std::set<std::size_t>(quad.begin(), quad.end()));
+    ASSERT_NE(byVertices.end(), bound) << "face " << f << " binds to no region-local quad";
+    ASSERT_FALSE(bound->second.empty()) << "face " << f;
+    std::array<Eigen::Vector3d, 4> corner;
+    for (std::size_t c = 0U; c < 4U; ++c) corner[c] = V.row(quad[c]).transpose();
+    const Eigen::Vector3d d1 = corner[2] - corner[0];
+    const Eigen::Vector3d d2 = corner[3] - corner[1];
+    const Eigen::Vector3d across = d1.cross(d2);
+    const double nonPlanarity =
+        across.norm() > 0.0 ? std::abs((corner[1] - corner[0]).dot(across)) / across.norm() : 0.0;
+    for (const LocalQuad &local : bound->second) {
+      const double normalized = local.ratio / medianRatio[local.support];
+      const auto &all = ratios[local.support];
+      const auto below = static_cast<double>(std::count_if(
+          all.begin(), all.end(), [&](const double ratio) { return ratio <= local.ratio; }));
+      std::cout << "SphereDiagnosisFace face=" << f
+                << " region=" << inputs->supports[local.support].region.index()
+                << " localQuad=" << local.quad << " phiSignedArea=" << local.squareArea
+                << " phiMinAngleDeg=" << local.minAngle
+                << " phiAreaToRegionMedian=" << local.squareArea / medianSquare[local.support]
+                << " area3d=" << local.spaceArea << " edges3d=" << (corner[1] - corner[0]).norm()
+                << ',' << (corner[2] - corner[1]).norm() << ',' << (corner[3] - corner[2]).norm()
+                << ',' << (corner[0] - corner[3]).norm() << " diagonalLineDistance=" << nonPlanarity
+                << " phiAreaRatio=" << normalized
+                << " percentileInRegion=" << 100.0 * below / static_cast<double>(all.size())
+                << '\n';
+    }
+  }
+}
