@@ -1,1 +1,18 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb238-apply","mailbox_key":"m6-cp3-cb238-apply","file_id":"1jluqS1Ud3xpY9A-IXKZguzkhV9Qw9R5s","patch_sha256":"4cc5c4b923ec149cbe305a94769b6e24b80c01b7bd6700362b34722d6c4f7ce5","base_sha":"78d294893ac185d4176e0d2df365a856796fe9fd","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"CB-238: add frozen exhaustive sphere quality census test","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "compile",
+  "request_id": "m6-cp3-cb238-compile",
+  "mailbox_key": "m6-cp3-cb238-compile",
+  "source_sha": "3dc9bfd8f5b0a2d877a363ba7ea73147433d7fc1",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb238"
+}
