@@ -1,1 +1,18 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb249-apply","mailbox_key":"m6-cp3-cb249-apply","file_id":"1fqvmgPAaMkDPw9e_fZ8RpIkfOBsGuxU0","patch_sha256":"c5e244565d42f040404046b0e2102ee8e8c227273d9495e2aca3a7b986338ee6","base_sha":"521d4028bdc1dffd096bc61cf6665bae2434db51","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Implement frozen CB-249 region quad mesh chain","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "compile",
+  "request_id": "m6-cp3-cb249-compile",
+  "mailbox_key": "m6-cp3-cb249-compile",
+  "source_sha": "550f4b533fed55f6440ab89c538f627e14d115f6",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb249-compile"
+}
