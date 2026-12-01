@@ -1,4 +1,4 @@
-**Current review (2026-12-01 UTC):** [TB-REV-209R](.agents/Directional/Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md): 1098/1098 independently accepted for WC2 only; 645 exact, 453 N1-only, no additional N1/N2 or unequal logs; membership 1179 (81 deferred). TB209 STOP and historical CE4 RED retained. UU3 discharged only on the frozen replay scope. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` after formal closeout only.
+**Current review (2026-12-01 UTC):** [TB-REV-209R](.agents/Directional/Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md): 1098/1098 independently accepted for WC2 only; 645 exact, 453 N1-only, no additional N1/N2 or unequal logs; membership 1179 (81 deferred). TB209 STOP and historical CE4 RED retained. UU3 discharged only on the frozen replay scope. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-TB-EXEC-210` after [CB-251 compile-only closeout](.agents/Directional/Architecture_M6_CP3_CB251_P13_Seam_Mesh_Demand_Admission_Code_Build_Record_20261201.md); dispatch caller DEFN follows TB-REV-210.
 
 **Previous accepted runtime outcome (2026-11-30 UTC):** [TB-REV-203R](.agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` after formal closeout only.
 
@@ -79,19 +79,19 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the seam/mesh demand DEFN):** [DEFN record](Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md)
   1. `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` COMPLETE (runtime-free DEFN).
-  2. `M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION` (NEXT; compile-only; exact diff only).
-  3. `M6-CP3-TB-EXEC-210` → `M6-CP3-TB-REV-210`.
+  2. `M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION` COMPLETE (compile-only; [record](.agents/Directional/Architecture_M6_CP3_CB251_P13_Seam_Mesh_Demand_Admission_Code_Build_Record_20261201.md)).
+  3. `M6-CP3-TB-EXEC-210` NEXT → `M6-CP3-TB-REV-210`.
   4. `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (≥2 CBs; then TB and REV).
   5. Owner Certified-vs-D1, then the 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance).
   6. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION
-Owner: implementation; compile-only; apply exact diff only.
+NEXT_TURN: M6-CP3-TB-EXEC-210
+Owner: execution; immutable artifact only.
 Authority: Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md; gates/Architecture_M6_CP3_CB251_TB210_Seam_Mesh_Demand_Admission_Exact_Manifest.md (sha256 534613263cb0d855b3b1951b6850e2114f1321180005480cf5ec5a9bcf7a04e1).
-Do: verify Architecture_M6_CP3_CB251_P13_Seam_Mesh_Demand_Admission_Exact.diff sha256 de777b846efcc668c401a7a55186bdf722cf1d8c10bbd76d650f38283183b62f (23,114 B, +316/-5); git apply --check then apply on the CB-250 blobs; confirm post blobs QuadAssemblyResourceAdmission.h d040f79b, RegionQuadMeshChain.h cc528e00, QuadAssemblyResourceAdmission.cpp edd5f5d0, RegionQuadMeshChain.cpp c5247958, tests/SurfaceCellTracingDisplayTests.cpp 9eaeed46 (sha256 dea92a72cb7a13e72c783e879378118d0b73d4c3756aba057cd6dd6233a26782); compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
-Then: TB-EXEC-210 (TSV 09a116ae7701d84432c7a120380eb50adf8087b01851a841659b47b1d956ff76, 1102 rows, membership 1183; all PASS; rows 1-1098 raw-equal to TB209R 15512851985 under N1/N2 only; rows 1099-1102 per manifest) -> TB-REV-210 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER (>=2 CBs per AB4) -> its CBs/TB/REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, add a pipeline caller or SurfaceCellOptions field, change the budget constant/dispatch/veto/phi, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
+Do: execute the immutable CB-251 candidate `15537711600` (source `2bf74c9139ccca589064e4a23d0cab408d951800`, ZIP SHA-256 `1678d91725263f34499d45fc5765b694df45bfb27c05f512f5fe0297be14f963`), under the exact gate manifest. TSV SHA-256 `09a116ae7701d84432c7a120380eb50adf8087b01851a841659b47b1d956ff76`, 1102 rows, membership 1183; all PASS; rows 1–1098 raw-equal to TB209R `15512851985` under N1/N2 only; rows 1099–1102 per manifest. STOP on any mismatch. No rebuild or source/test/gate/harness mutation.
+Then: TB-REV-210 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER (>=2 CBs per AB4) -> its CBs/TB/REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: rebuild, run a different gate, change source/test/fixture/selector/harness, strip or reorder logs, use N3, add a pipeline caller or SurfaceCellOptions field, change budget/dispatch/veto/phi, decide the tier, weaken tests/validator, or promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

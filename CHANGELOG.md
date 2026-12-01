@@ -1,3 +1,7 @@
+## 2026-12-01 — CB-251 seam and mesh demand admission (compile only)
+
+[CB-251 build](.agents/Directional/Architecture_M6_CP3_CB251_P13_Seam_Mesh_Demand_Admission_Code_Build_Record_20261201.md): exact +316/−5 change in five files; frozen postimages verified. Source `2bf74c9139ccca589064e4a23d0cab408d951800`, candidate `15537711600`, run `46739656991`, ZIP `1678d91725263f34499d45fc5765b694df45bfb27c05f512f5fe0297be14f963`, eight GMP/GMPXX targets, 28/28 checks. No runtime. Fourth demand stage precedes seam certification; row 1097 expected four-stage sum; four new witnesses compiled, not executed. TB209 STOP and CE4 RED retained; WC2 accepted 1098/1098 only; CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-210` only after formal closeout.
+
 ## 2026-12-01 — Seam/mesh demand admission DEFN: CB-251 and TB-EXEC-210 frozen
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md): seam and mesh demand admitted before `certify_seam_reciprocity` (AB2); CB-251 exact diff and TB-EXEC-210 manifest (1102 rows) frozen; compile-only next. No product caller, no budget change.
