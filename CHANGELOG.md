@@ -1,3 +1,7 @@
+## 2026-12-01 — DISPATCH-OPTION-OFF-CALLER blocker resolution: staged component-level dispatch
+
+[Resolution](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md): option (a) staged. The resumed DEFN freezes only the CB-252 typed outcome classifier; the chain-mesh provenance DEFN, the default-off caller and the degraded-region producer (a hard pre-flip gate) follow. No product change.
+
 ## 2026-12-01 — TB-REV-210 adversarial review: dispatch outcome table before caller
 
 [Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md): the CB-251 gate is concurred; the caller DEFN must first map every chain failure and admission refusal to §6.5 outcomes and §5.2 region-granular dispositions, and option-on replaces the component output. No product change.

@@ -77,23 +77,23 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the TB-REV-210 adversarial review):** [review](.agents/Directional/Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md)
-  1. `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (NEXT, runtime-free): AC3 outcome table first; freeze exact diffs and TB manifest.
-  2. CB (i): default-off option, typed outcome type, AC2 comment hunk (compile-only; no caller).
-  3. CB (ii): per-region outcomes, only if region-only disposition requires it (compile-only).
-  4. CB (iii): component-path caller → TB-EXEC (option-off equal; option-on witnesses) → TB-REV.
-  5. Owner Certified-vs-D1, then the 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance).
-  6. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from the blocker resolution):** [resolution](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md)
+  1. `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (NEXT, re-scoped to CB-252): runtime-free; freeze CB-252 classifier and TB-EXEC-211 manifest.
+  2. `M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE` → `M6-CP3-TB-EXEC-211` → `M6-CP3-TB-REV-211`.
+  3. `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` (+ CB/TB/REV).
+  4. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (+ CB/TB/REV): default-off option and component caller.
+  5. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
+  6. Owner Certified-vs-D1, then the 65D flip DEFN.
+  7. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
-Turn is BLOCKED pending Review resolution; the NEXT_TURN below is unchanged until resolved.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER
-Owner: definition only; runtime-free.
-Authority: Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md (AC2-AC3); Architecture_M6_CP3_TB_REV_210_Seam_Mesh_Demand_Admission_Independent_Review_20261201.md; Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md (AB4); DESIGN.md §5.2 (:251-252), §6.5 (:364-370), :847.
-Do: first, an outcome table mapping every RegionQuadChainFailure stage/reason and admission refusal to NotApplicable/Rejected (§6.5) and region-granular D2/D3 disposition (§5.2), naming the declared degraded producer; option-on replaces the component output (no parallel record); budget refusal is a disposition input, never silent fallback. Then freeze separate exact diffs: CB (i) default-off SurfaceCellOptions field + typed outcome/decline type + AC2 comment-only hunk, no caller, with proof whether options enter digests/receipts; CB (ii) per-region chain outcome reporting only if region-only disposition requires it (products and four admission stages unchanged); CB (iii) component-path caller. Freeze the TB manifest: option-off raw-equal on every existing row under N1/N2 only; non-vacuous option-on product-path witnesses incl. one typed decline; RR4 uniqueness. Verify diffs apply in order on HEAD; -fsyntax-only is not compile evidence.
-STOP: region-only disposition impossible without new seam/assembly authority; untyped decline or silent fallback; option-off difference; no product reach; any budget/admission change.
-Then: CB (i) -> [CB (ii)] -> CB (iii) -> TB-EXEC -> TB-REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build or run binaries, apply diffs to the branch, flip the default, change budget/dispatch order/veto/phi/A3 counts/corner ownership, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER (resume; re-scoped)
+Owner: definition only; runtime-free. Set STATUS IN_PROGRESS with Resumed at before continuing.
+Authority: Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md (DR1-DR6); Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Stop_20261201.md (outcome table); Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md (AC2); DESIGN.md §6.5 (:364-370), :847.
+Do: freeze only CB-252: a pure typed classifier RegionQuadChainFailure -> §6.5 NotApplicable/Rejected per DR4 (domain declines NotApplicable; all else Rejected; admission BudgetExceeded typed Rejected with stage; reason/stage/region kept), plus the AC2 comment-only hunk in seam_mesh_resources; exhaustive tests over every stage's emitted reason names and admission refusals (a misclassified or unlisted reason fails); TB-EXEC-211 manifest (rows appended, RR4 asserted, rows 1-1102 raw-equal to TB210 15541791880 under N1/N2 only, new rows' exact output derived). Verify diff applies on HEAD; -fsyntax-only is not compile evidence.
+STOP: a reason not covered by the DR4 table; any product behaviour change; a need for a caller or option field.
+Then: CB-252 -> TB-EXEC-211 -> TB-REV-211 -> DEFN-P13-CHAIN-MESH-PROVENANCE (+CB/TB/REV) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (+CB/TB/REV) -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: add a caller or SurfaceCellOptions field, change dispatch/veto/phi/budget/admission arithmetic, decide the tier, weaken tests/validator, build or run binaries, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

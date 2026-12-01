@@ -37,42 +37,38 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 discharged for the frozen replay scope only. YY4/YY5 carried; YY5 after 65D. AB2–AB3 accepted on the chain logical-record model; production-wide HH2 remains open. B1 held; B2 unmeasured; J6 not exercised. OO4/RR3 open. |
 | Executor | TB210 executor `2bf74c9139ccca589064e4a23d0cab408d951800`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB210 `m6-cp3-tb210-seam-mesh-demand-admission`, run 46742003861, job 142982037762, result `15541791880`, event `7852fc19866ac015e33f927d380466ae7981f5ca`. Execution PASS; independent review accepted on the frozen gate only. |
-| First unresolved question | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` with AC3: outcome table (NotApplicable/Rejected; D2/D3 by region) before any CB; then CB (i)–(iii), TB-EXEC, TB-REV; owner Certified-vs-D1 before the flip. |
+| First unresolved question | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` re-scoped to CB-252 (pure typed classifier; DR4); then TB-EXEC-211 and TB-REV-211; provenance DEFN, caller DEFN and the degraded-region producer (hard pre-flip gate) follow. |
 
 ## Mandatory next turn
 
-- **BLOCKED:** `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` — [design stop](Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Stop_20261201.md): no D2/D3 machinery, so region-only disposition needs new seam/assembly authority; provenance mapping undefined. Awaiting Review resolution (a)/(b).
+- **BLOCKER_RESOLVED:** `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` — [resolution](Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md): option (a) staged; re-scoped to CB-252 classifier only; degraded-producer DEFN is a hard pre-flip gate.
 
 - **ADVERSARIAL:** `M6-CP3-TB-REV-210` ([review](Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md)); AC3 outcome table required.
-
 - **COMPLETE:** TB-REV-210 (gate concurred, no production credit); TB-EXEC-210 (frozen gate); CB-251 (compile-only); DEFN [record](Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md) and [manifest](gates/Architecture_M6_CP3_CB251_TB210_Seam_Mesh_Demand_Admission_Exact_Manifest.md).
 
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
-Turn is BLOCKED pending Review resolution; the NEXT_TURN below is unchanged until resolved.
-
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER
-Owner: definition only; runtime-free.
-Authority: Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md (AC2-AC3); Architecture_M6_CP3_TB_REV_210_Seam_Mesh_Demand_Admission_Independent_Review_20261201.md; Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md (AB4); DESIGN.md §5.2 (:251-252), §6.5 (:364-370), :847.
-Do: first, an outcome table mapping every RegionQuadChainFailure stage/reason and admission refusal to NotApplicable/Rejected (§6.5) and region-granular D2/D3 disposition (§5.2), naming the declared degraded producer; option-on replaces the component output (no parallel record); budget refusal is a disposition input, never silent fallback. Then freeze separate exact diffs: CB (i) default-off SurfaceCellOptions field + typed outcome/decline type + AC2 comment-only hunk, no caller, with proof whether options enter digests/receipts; CB (ii) per-region chain outcome reporting only if region-only disposition requires it (products and four admission stages unchanged); CB (iii) component-path caller. Freeze the TB manifest: option-off raw-equal on every existing row under N1/N2 only; non-vacuous option-on product-path witnesses incl. one typed decline; RR4 uniqueness. Verify diffs apply in order on HEAD; -fsyntax-only is not compile evidence.
-STOP: region-only disposition impossible without new seam/assembly authority; untyped decline or silent fallback; option-off difference; no product reach; any budget/admission change.
-Then: CB (i) -> [CB (ii)] -> CB (iii) -> TB-EXEC -> TB-REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build or run binaries, apply diffs to the branch, flip the default, change budget/dispatch order/veto/phi/A3 counts/corner ownership, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER (resume; re-scoped)
+Owner: definition only; runtime-free. Set STATUS IN_PROGRESS with Resumed at before continuing.
+Authority: Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md (DR1-DR6); Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Stop_20261201.md (outcome table); Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md (AC2); DESIGN.md §6.5 (:364-370), :847.
+Do: freeze only CB-252: a pure typed classifier RegionQuadChainFailure -> §6.5 NotApplicable/Rejected per DR4 (domain declines NotApplicable; all else Rejected; admission BudgetExceeded typed Rejected with stage; reason/stage/region kept), plus the AC2 comment-only hunk in seam_mesh_resources; exhaustive tests over every stage's emitted reason names and admission refusals (a misclassified or unlisted reason fails); TB-EXEC-211 manifest (rows appended, RR4 asserted, rows 1-1102 raw-equal to TB210 15541791880 under N1/N2 only, new rows' exact output derived). Verify diff applies on HEAD; -fsyntax-only is not compile evidence.
+STOP: a reason not covered by the DR4 table; any product behaviour change; a need for a caller or option field.
+Then: CB-252 -> TB-EXEC-211 -> TB-REV-211 -> DEFN-P13-CHAIN-MESH-PROVENANCE (+CB/TB/REV) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (+CB/TB/REV) -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: add a caller or SurfaceCellOptions field, change dispatch/veto/phi/budget/admission arithmetic, decide the tier, weaken tests/validator, build or run binaries, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` | Runtime-free; outcome table (AC3) first; freeze exact diffs and TB manifest. |
-| 2 | CB (i): option, outcome type, AC2 comment hunk | Compile-only; no caller. |
-| 3 | CB (ii): per-region outcomes | Only if region-only disposition requires it; compile-only. |
-| 4 | CB (iii): component-path caller → TB-EXEC → TB-REV | Option-off equal on every row; option-on witnesses. |
-| 5 | Owner Certified-vs-D1, then the 65D flip DEFN | 27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance; then CB/TB/REV. |
-| 6 | YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch | — |
-
-Not allowed in any of these: changing A3 counts or breakpoints or corner ownership, deleting slivers, B1 or fallback repair, weakening the validator, deciding the tier without the owner, changing dispatch, the veto or φ, raising the budget, promoting CP3/497/D0/H4/V5.
+| 1 NEXT | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (re-scoped to CB-252) | Runtime-free; freeze CB-252 classifier and TB-EXEC-211 manifest. |
+| 2 | `M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE` → `M6-CP3-TB-EXEC-211` → `M6-CP3-TB-REV-211` | Compile-only; gate; review. |
+| 3 | `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` (+ CB/TB/REV) | Provenance and lineage mapping; no caller. |
+| 4 | `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (+ CB/TB/REV) | Default-off option and component caller; option-off equality; typed-decline fixture. |
+| 5 | `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate) | Producer, certificate and tiers, D3 boundary-loop seam/assembly; each with CB/TB/REV. |
+| 6 | Owner Certified-vs-D1, then the 65D flip DEFN | Per-disc dispatch, 27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance. |
+| 7 | YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch | — |
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
