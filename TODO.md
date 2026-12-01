@@ -80,7 +80,7 @@
 - **Turn sequence (current, from the summed-admission DEFN):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md); [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Exact_Manifest.md)
   1. CB-248 `M6-CP3-CB-248-P13-STAGED-SUMMED-RESOURCE-ADMISSION` (COMPLETE, compile-only; [build record](.agents/Directional/Architecture_M6_CP3_CB248_P13_Staged_Summed_Resource_Admission_Code_Build_Record_20261201.md)).
   2. CB-249 `M6-CP3-CB-249-P13-REGION-QUAD-MESH-CHAIN` (COMPLETE after final beacon, compile-only; [build record](.agents/Directional/Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Code_Build_Record_20261201.md)).
-  3. TB-EXEC-209 (NEXT, 1098 rows) → TB-REV-209.
+  3. TB-EXEC-209 (execution terminal; STOP — candidate evidence mismatch) → TB-REV-209 (NEXT).
   4. `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → its CB/TB/REV.
   5. Owner Certified-vs-D1 decision (before the flip).
   6. 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, quality acceptance per tier, seam/mesh demand bound) → CB/TB/REV.
@@ -88,12 +88,12 @@
   8. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-209
-Owner: implementation; Test + Benchmark only, immutable packages.
-Authority: Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md; gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Exact_Manifest.md.
-Do: verify CB-248 candidate 15490553524 and CB-249 candidate 15492822742 (source 550f4b533fed55f6440ab89c538f627e14d115f6); run the frozen 1098-row TSV SHA-256 2753917885991b52b89c7fe5b8530a3598e4c882019546424aa5be743e477d7c under its exact contract. Require all rows PASS; rows 1-1093 zero-tolerance equal to TB208/TB208R, inherited receipts byte-identical, new-row receipts verbatim. No gate credit before TB-REV-209. STOP on any mismatch.
-Then: TB-REV-209 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: rebuild, repair, change source/tests/fixtures/selectors/harness semantics, add a pipeline caller, change dispatch/veto or phi, raise kQuadAssemblyResourceBudget, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-REV-209
+Owner: independent evidence review; runtime-free.
+Authority: Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md; gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Exact_Manifest.md; Architecture_M6_CP3_TB209_Summed_Resource_Admission_Execution_Report_20261201.md.
+Do: reopen the terminal TB209 result 15501335286, CB248/249 packages and both reference results; independently verify all 1098 rows, 1179 membership, inherited 1093 raw logs under N1/N2 and zero N3 tolerance, ten receipts and new-row verbatim output. Adjudicate every discrepancy before gate credit. Keep historical CE4 RED, stable 67/17/50, debt1/deferred81 and owner tier decision unchanged unless independently authorized.
+Then: only after independent review accepts, DEFN-P13-DISPATCH-OPTION-OFF-CALLER; if a discrepancy remains, freeze the appropriate correction before any further implementation.
+Do not: execute or rebuild project binaries, repair source/tests/fixtures/selectors/harness, add a pipeline caller, change dispatch/veto or phi, raise kQuadAssemblyResourceBudget, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

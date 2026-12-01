@@ -1,3 +1,7 @@
+## 2026-12-01 — TB-EXEC-209 staged summed admission and region quad mesh chain
+
+[Execution report](.agents/Directional/Architecture_M6_CP3_TB209_Summed_Resource_Admission_Execution_Report_20261201.md): 1098/1098 tests PASS; inherited comparison equal; 5 new-row non-GoogleTest output groups. STOP — candidate evidence mismatch. Independent review pending; no gate credit. Run `46662329497`, job `142695270222`, candidate `15492822742`, result `15501335286`, ZIP `314e9816c119ac7ba24dfc3e110818a2fb0d19ed0ccb31e6b274f793183aabb6`. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. No production promotion, rebuild or semantic mutation. Next `M6-CP3-TB-REV-209` after formal closeout.
+
 ## 2026-12-01 — CB-249 region quad mesh chain (compile only)
 
 [CB-249 build](.agents/Directional/Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Code_Build_Record_20261201.md): exact +392/−0 change in four files, all frozen postimages verified. Source `550f4b533fed55f6440ab89c538f627e14d115f6`, candidate `15492822742`, run `46658520311`, ZIP `ac3961a5427be8398622746390bf36cd8678708587d5db9c2e07e8df323001e0`, eight GMP/GMPXX targets and 28/28 checks. No runtime. Two chain witnesses compiled, not executed. CP2 491/491; last strict predecessor TB-REV-207 1091/1091; TB208R replay 1093/1093 only, historical CE4 RED. Stable 67/17/50, debt1/deferred81 unchanged. No production or checkpoint promotion. Next `M6-CP3-TB-EXEC-209` only after formal closeout.
