@@ -195,6 +195,7 @@ add_library(
   src/geometry/CertifiedQuadComplexAssembly.cpp
   src/geometry/AssembledQuadMeshGeometry.cpp
   src/geometry/QuadAssemblyResourceAdmission.cpp
+  src/geometry/RegionQuadMeshChain.cpp
   src/geometry/GlobalConformityParityGraph.cpp
   src/geometry/GlobalConformityExactSolver.cpp
   src/geometry/GlobalConformityCP2.cpp

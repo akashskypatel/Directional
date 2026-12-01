@@ -1,0 +1,186 @@
+#include <directional/geometry/RegionQuadMeshChain.h>
+
+#include <array>
+#include <utility>
+
+#include <directional/geometry/FourSidedDiscQuadrangulation.h>
+
+namespace directional::geometry {
+namespace {
+
+using Stage = RegionQuadChainStage;
+
+class ChainRun {
+public:
+  RegionQuadChainFailure refused_by_admission(const Stage stage,
+                                              const StagedAdmissionRefusal &refusal) const {
+    return RegionQuadChainFailure{stage, refusal, resource_admission_failure_name(refusal.failure),
+                                  std::nullopt, completed_};
+  }
+  RegionQuadChainFailure failed(const Stage stage, const char *reason,
+                                std::optional<authority::NetworkRegionId> region = {}) const {
+    return RegionQuadChainFailure{stage, std::nullopt, reason, region, completed_};
+  }
+  void complete(const Stage stage) { completed_.push_back(stage); }
+
+private:
+  std::vector<Stage> completed_;
+};
+
+} // namespace
+
+const char *region_quad_chain_stage_name(const RegionQuadChainStage stage) noexcept {
+  switch (stage) {
+  case Stage::Schedules:
+    return "schedules";
+  case Stage::CornerSides:
+    return "corner-sides";
+  case Stage::Fragments:
+    return "fragments";
+  case Stage::Triangulation:
+    return "triangulation";
+  case Stage::SquareMaps:
+    return "square-maps";
+  case Stage::Discs:
+    return "discs";
+  case Stage::QuadSupports:
+    return "quad-supports";
+  case Stage::Seams:
+    return "seams";
+  case Stage::Assembly:
+    return "assembly";
+  case Stage::Mesh:
+    return "mesh";
+  }
+  return "unknown";
+}
+
+RegionQuadChainResult build_region_quad_mesh(
+    const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+    const SourceTopologyRegions &sourceAuthority, const FieldAlignedCurveNetwork &network,
+    const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
+    const QuadAssemblyResources &budget) {
+  ChainRun run;
+  StagedResourceAdmission admission(budget);
+  RegionQuadChainProducts products;
+
+  auto schedules = build_region_boundary_schedules(topology, baseline);
+  if (const auto *failure = std::get_if<RegionBoundaryScheduleFailure>(&schedules)) {
+    return run.failed(Stage::Schedules, region_boundary_schedule_failure_reason_name(failure->reason),
+                      failure->region);
+  }
+  products.schedules = std::get<std::vector<RegionBoundarySchedule>>(std::move(schedules));
+  run.complete(Stage::Schedules);
+
+  const RegionCornerSidesResult cornerSides =
+      build_region_corner_sides(topology, network, products.schedules);
+  if (const auto *failure = std::get_if<RegionCornerSidesFailure>(&cornerSides)) {
+    return run.failed(Stage::CornerSides, region_corner_sides_failure_reason_name(failure->reason),
+                      failure->region);
+  }
+  products.sides = std::get<std::vector<RegionCornerSides>>(cornerSides);
+  run.complete(Stage::CornerSides);
+
+  if (const auto refusal = admission.admit_fragments(
+          static_cast<std::size_t>(sourceFaces.rows()), topology)) {
+    return run.refused_by_admission(Stage::Fragments, *refusal);
+  }
+  auto fragments = build_region_fill_fragments(
+      sourceFaces, static_cast<std::size_t>(sourceVertices.rows()), sourceAuthority, topology);
+  if (const auto *failure = std::get_if<RegionFillFragmentsFailure>(&fragments)) {
+    return run.failed(Stage::Fragments, region_fill_fragments_failure_reason_name(failure->reason),
+                      failure->region);
+  }
+  products.domains = std::get<std::vector<RegionFillDomain>>(std::move(fragments));
+  run.complete(Stage::Fragments);
+
+  if (const auto refusal = admission.admit_triangulation(topology, baseline, products.schedules,
+                                                         products.sides, products.domains)) {
+    return run.refused_by_admission(Stage::Triangulation, *refusal);
+  }
+  for (auto &result : triangulate_region_fill_domains(topology, baseline, products.schedules,
+                                                      cornerSides, products.domains)) {
+    if (const auto *failure = std::get_if<RegionFillTriangulationFailure>(&result)) {
+      return run.failed(Stage::Triangulation,
+                        region_fill_triangulation_failure_reason_name(failure->reason),
+                        failure->region);
+    }
+    products.triangulations.push_back(std::get<RegionFillTriangulation>(std::move(result)));
+  }
+  run.complete(Stage::Triangulation);
+
+  // The region quad path embeds every disc: the quad support locates the
+  // embedding's positions.
+  constexpr bool embedded = true;
+  if (const auto refusal =
+          admission.admit_aggregate(products.sides, products.triangulations, embedded)) {
+    return run.refused_by_admission(Stage::SquareMaps, *refusal);
+  }
+  for (std::size_t r = 0U; r < products.triangulations.size(); ++r) {
+    auto map = map_region_to_unit_square(products.schedules[r], products.sides[r],
+                                         products.triangulations[r]);
+    if (const auto *failure = std::get_if<RegionSquareMapFailure>(&map)) {
+      return run.failed(Stage::SquareMaps, region_square_map_failure_reason_name(failure->reason),
+                        failure->region);
+    }
+    products.maps.push_back(std::get<RegionSquareMap>(std::move(map)));
+  }
+  run.complete(Stage::SquareMaps);
+
+  for (const RegionCornerSides &sides : products.sides) {
+    std::array<std::size_t, 4> counts{};
+    if (sides.sides.size() != 4U) return run.failed(Stage::Discs, "input-mismatch", sides.region);
+    for (std::size_t k = 0U; k < 4U; ++k) {
+      const auto &count = sides.sides[k].count.raw();
+      if (count < 0 || !count.fits_ulong_p()) {
+        return run.failed(Stage::Discs, "count-overflow", sides.region);
+      }
+      counts[k] = static_cast<std::size_t>(count.get_ui());
+    }
+    auto disc = embed_four_sided_disc_in_unit_square(counts);
+    if (const auto *failure = std::get_if<FourSidedDiscQuadrangulationFailure>(&disc)) {
+      return run.failed(Stage::Discs, four_sided_disc_quadrangulation_failure_name(*failure),
+                        sides.region);
+    }
+    products.discs.push_back(std::get<EmbeddedFourSidedDisc>(std::move(disc)));
+  }
+  run.complete(Stage::Discs);
+
+  for (std::size_t r = 0U; r < products.triangulations.size(); ++r) {
+    auto support = locate_region_quad_vertices(topology, baseline, products.schedules[r],
+                                               products.sides[r], products.triangulations[r],
+                                               products.maps[r], products.discs[r]);
+    if (const auto *failure = std::get_if<QuadVertexSupportFailure>(&support)) {
+      return run.failed(Stage::QuadSupports,
+                        quad_vertex_support_failure_reason_name(failure->reason), failure->region);
+    }
+    products.supports.push_back(std::get<RegionQuadSupport>(std::move(support)));
+  }
+  run.complete(Stage::QuadSupports);
+
+  auto seams =
+      certify_seam_reciprocity(topology, products.schedules, products.sides, products.supports);
+  if (const auto *failure = std::get_if<SeamReciprocityFailure>(&seams)) {
+    return run.failed(Stage::Seams, seam_reciprocity_failure_reason_name(failure->reason),
+                      failure->region);
+  }
+  products.seams = std::get<std::vector<CertifiedSeam>>(std::move(seams));
+  run.complete(Stage::Seams);
+
+  auto assembled = assemble_certified_quad_complex(topology, products.schedules, products.sides,
+                                                   products.supports, products.seams);
+  if (const auto *failure = std::get_if<QuadComplexAssemblyFailure>(&assembled)) {
+    return run.failed(Stage::Assembly, quad_complex_assembly_failure_reason_name(failure->reason),
+                      failure->region);
+  }
+  products.complex = std::get<AssembledQuadComplex>(std::move(assembled));
+  run.complete(Stage::Assembly);
+
+  auto mesh = assembled_quad_mesh(products.complex, sourceVertices);
+  if (!mesh) return run.failed(Stage::Mesh, "mesh-unavailable");
+  products.mesh = std::move(*mesh);
+  products.admitted = admission.admitted();
+  return products;
+}
+
+} // namespace directional::geometry

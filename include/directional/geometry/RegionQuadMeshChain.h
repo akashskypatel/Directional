@@ -1,0 +1,99 @@
+// This file is part of Directional, a library for directional field processing.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License
+// v. 2.0. If a copy of the MPL was not distributed with this file, You can
+// obtain one at http://mozilla.org/MPL/2.0/.
+
+#pragma once
+
+#ifndef DIRECTIONAL_GEOMETRY_REGION_QUAD_MESH_CHAIN_H
+#define DIRECTIONAL_GEOMETRY_REGION_QUAD_MESH_CHAIN_H
+
+#include <cstdint>
+#include <optional>
+#include <variant>
+#include <vector>
+
+#include <Eigen/Core>
+#include <directional/geometry/AssembledQuadMeshGeometry.h>
+#include <directional/geometry/CertifiedQuadComplexAssembly.h>
+#include <directional/geometry/GlobalConformityBaseline.h>
+#include <directional/geometry/GlobalTopologyPlan.h>
+#include <directional/geometry/QuadAssemblyResourceAdmission.h>
+#include <directional/geometry/RegionFillFragments.h>
+#include <directional/geometry/RegionFillTriangulation.h>
+#include <directional/geometry/RegionQuadSupport.h>
+#include <directional/geometry/RegionSquareMap.h>
+#include <directional/geometry/SeamReciprocityCertificate.h>
+#include <directional/geometry/SourceTopologyRegions.h>
+
+namespace directional::geometry {
+
+/** The stages of the region quad chain, in the order they run. */
+enum class RegionQuadChainStage : std::uint8_t {
+  Schedules = 0,
+  CornerSides = 1,
+  Fragments = 2,
+  Triangulation = 3,
+  SquareMaps = 4,
+  Discs = 5,
+  QuadSupports = 6,
+  Seams = 7,
+  Assembly = 8,
+  Mesh = 9,
+};
+
+[[nodiscard]] const char *region_quad_chain_stage_name(RegionQuadChainStage stage) noexcept;
+
+/** Every product of a completed chain, and the resources it admitted. */
+struct RegionQuadChainProducts {
+  std::vector<RegionBoundarySchedule> schedules;
+  std::vector<RegionCornerSides> sides;
+  std::vector<RegionFillDomain> domains;
+  std::vector<RegionFillTriangulation> triangulations;
+  std::vector<RegionSquareMap> maps;
+  std::vector<EmbeddedFourSidedDisc> discs;
+  std::vector<RegionQuadSupport> supports;
+  std::vector<CertifiedSeam> seams;
+  AssembledQuadComplex complex;
+  PureQuadMesh mesh;
+  QuadAssemblyResources admitted;
+};
+
+/**
+ * Why the chain stopped: the stage that did not run or did not complete;
+ * when the summed admission refused it, that refusal (the stage then never
+ * ran); otherwise the stage's own failure name and region. `completed` lists
+ * the stages that ran to completion, in order.
+ */
+struct RegionQuadChainFailure {
+  RegionQuadChainStage stage = RegionQuadChainStage::Schedules;
+  std::optional<StagedAdmissionRefusal> admission;
+  const char *reason = "";
+  std::optional<authority::NetworkRegionId> region;
+  std::vector<RegionQuadChainStage> completed;
+};
+
+using RegionQuadChainResult = std::variant<RegionQuadChainProducts, RegionQuadChainFailure>;
+
+/**
+ * Builds the region quad mesh from the plan snapshots: boundary schedules and
+ * corner sides from the plan, then fill fragments, triangulation, square
+ * maps, embedded discs, quad supports, certified seams, the assembled complex
+ * and its mesh. One StagedResourceAdmission against `budget` admits each
+ * dependent stage before it allocates: the fragments before
+ * build_region_fill_fragments, the triangulation from the built fragments
+ * before triangulate_region_fill_domains, and the aggregate (embedded discs,
+ * square maps, quad supports, assembly) from the corner sides and the built
+ * triangulations before the first square map. Each stage also keeps its own
+ * entry admission. Nothing is printed; no pipeline calls this.
+ */
+[[nodiscard]] RegionQuadChainResult build_region_quad_mesh(
+    const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+    const SourceTopologyRegions &sourceAuthority, const FieldAlignedCurveNetwork &network,
+    const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
+    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+
+} // namespace directional::geometry
+
+#endif

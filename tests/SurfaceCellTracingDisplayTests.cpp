@@ -4,6 +4,7 @@
 #include <directional/geometry/RegionQuadSupport.h>
 #include <directional/geometry/SeamReciprocityCertificate.h>
 #include <directional/geometry/AssembledQuadMeshGeometry.h>
+#include <directional/geometry/RegionQuadMeshChain.h>
 #include <directional/geometry/CertifiedQuadComplexAssembly.h>
 #include <directional/geometry/RegionSquareMap.h>
 #include <directional/io/ReadOBJ.h>
@@ -5817,4 +5818,109 @@ TEST(QuadAssemblyResourceAdmission, StagedAdmissionUsesTheActualEmbedsFlag) {
   EXPECT_EQ(embedded.quads, plain.quads);
   EXPECT_EQ(embedded.triangles, plain.triangles);
   EXPECT_EQ(embedded.exactNumbers, plain.exactNumbers + 2U * discVertices);
+}
+
+namespace {
+
+using directional::geometry::RegionQuadChainFailure;
+using directional::geometry::RegionQuadChainProducts;
+using directional::geometry::RegionQuadChainStage;
+
+directional::geometry::RegionQuadChainResult sphere_region_quad_chain(
+    const QuadAssemblyResources &budget) {
+  const auto &run = prescribed_sphere_run();
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  return directional::geometry::build_region_quad_mesh(
+      run.mesh.V, run.mesh.F, *snapshots.sourceTopologyRegions,
+      *snapshots.fieldAlignedCurveNetwork, *snapshots.globalTopologyPlan,
+      *snapshots.globalConformityBaseline, budget);
+}
+
+} // namespace
+
+// The product chain on the sphere's snapshots builds exactly what the test
+// helpers compose stage by stage: equal fragments, triangulations, square
+// maps, supports, seams and complex, and a mesh equal bit for bit; and it
+// admits exactly the staged admission's total.
+TEST(RegionQuadMeshChain, SphereChainEqualsTheStageByStageComposition) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  const auto &maps = sphere_square_maps();
+  const auto supports = sphere_support_list();
+  const auto *complex = sphere_complex();
+  ASSERT_TRUE(inputs && domains && maps && supports && complex);
+  const auto certified = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
+  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
+  ASSERT_NE(nullptr, seams);
+  const auto expectedMesh =
+      directional::geometry::assembled_quad_mesh(*complex, prescribed_sphere_run().mesh.V);
+  ASSERT_TRUE(expectedMesh.has_value());
+  const auto demands = sphere_stage_demands(*inputs, *domains, true);
+  ASSERT_TRUE(demands.has_value());
+
+  const auto result = sphere_region_quad_chain(directional::geometry::kQuadAssemblyResourceBudget);
+  const auto *chain = std::get_if<RegionQuadChainProducts>(&result);
+  ASSERT_NE(nullptr, chain) << directional::geometry::region_quad_chain_stage_name(
+                                   std::get<RegionQuadChainFailure>(result).stage)
+                            << ' ' << std::get<RegionQuadChainFailure>(result).reason;
+  EXPECT_TRUE(chain->domains == *domains);
+  EXPECT_TRUE(chain->triangulations == inputs->triangulations);
+  ASSERT_EQ(maps->size(), chain->maps.size());
+  for (std::size_t r = 0U; r < maps->size(); ++r) {
+    const auto *map = std::get_if<RegionSquareMap>(&(*maps)[r]);
+    ASSERT_NE(nullptr, map);
+    EXPECT_TRUE(chain->maps[r] == *map) << "region " << r;
+  }
+  EXPECT_TRUE(chain->supports == *supports);
+  EXPECT_TRUE(chain->seams == *seams);
+  EXPECT_TRUE(chain->complex == *complex);
+  EXPECT_EQ(expectedMesh->vertices, chain->mesh.vertices);
+  EXPECT_EQ(expectedMesh->quads, chain->mesh.quads);
+  ASSERT_EQ(expectedMesh->vertexPositions.rows(), chain->mesh.vertexPositions.rows());
+  ASSERT_EQ(expectedMesh->vertexPositions.cols(), chain->mesh.vertexPositions.cols());
+  for (Eigen::Index v = 0; v < expectedMesh->vertexPositions.rows(); ++v) {
+    for (Eigen::Index c = 0; c < expectedMesh->vertexPositions.cols(); ++c) {
+      ASSERT_EQ(std::bit_cast<std::uint64_t>(expectedMesh->vertexPositions(v, c)),
+                std::bit_cast<std::uint64_t>(chain->mesh.vertexPositions(v, c)))
+          << "vertex " << v << " coordinate " << c;
+    }
+  }
+  EXPECT_TRUE(chain->admitted ==
+              plus(plus(demands->fragments, demands->triangulation), demands->aggregate));
+}
+
+// A budget that admits the stages before X but not X stops the chain at X,
+// with the admission's refusal naming X, before X runs: `completed` holds
+// exactly the stages before X. Not vacuous: each budget is the exact sum of
+// the earlier stages' demands, computed here from the staged functions, so
+// X's admission must refuse it; were X's check removed, the chain would run
+// on (each stage's own entry admission uses the default budget) and return
+// products; were it moved after X's allocation, X would be in `completed`.
+TEST(RegionQuadMeshChain, RefusesEachStageBeforeItRunsWhenTheBudgetIsShort) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
+  const auto demands = sphere_stage_demands(*inputs, *domains, true);
+  ASSERT_TRUE(demands.has_value());
+  using Stage = RegionQuadChainStage;
+  const auto expect_refused = [&](const QuadAssemblyResources &budget, const Stage stage,
+                                  const ResourceAdmissionStage admissionStage,
+                                  const std::vector<Stage> &completed) {
+    const auto result = sphere_region_quad_chain(budget);
+    const auto *failure = std::get_if<RegionQuadChainFailure>(&result);
+    ASSERT_NE(nullptr, failure) << "stage " << directional::geometry::region_quad_chain_stage_name(stage);
+    EXPECT_EQ(stage, failure->stage);
+    EXPECT_TRUE(failure->admission == refused_at(admissionStage,
+                                                 ResourceAdmissionFailure::BudgetExceeded));
+    EXPECT_EQ(completed, failure->completed);
+  };
+  auto shortOfFragments = demands->fragments;
+  --shortOfFragments.vertices;
+  expect_refused(shortOfFragments, Stage::Fragments, ResourceAdmissionStage::Fragments,
+                 {Stage::Schedules, Stage::CornerSides});
+  expect_refused(demands->fragments, Stage::Triangulation, ResourceAdmissionStage::Triangulation,
+                 {Stage::Schedules, Stage::CornerSides, Stage::Fragments});
+  expect_refused(plus(demands->fragments, demands->triangulation), Stage::SquareMaps,
+                 ResourceAdmissionStage::Aggregate,
+                 {Stage::Schedules, Stage::CornerSides, Stage::Fragments, Stage::Triangulation});
 }
