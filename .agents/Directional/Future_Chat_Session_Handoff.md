@@ -31,41 +31,46 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-01 UTC. [TB-REV-207](Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md): 1091/1091 accepted for the frozen test gate only; 1086 inherited equal (623 exact, 459 N1, four N3 at 164/172/176/179); nine exact receipt groups; membership 1172 (81 deferred). AC1 pinned sphere stage demand ratios ≤6.63024×, typed refusals and summed default-budget admission accepted. AC3 proves selected equality, not full produced-product equality; UU3 remains open. AC2/SA3/UU1/HH2 production admission and OO4/RR3 quality remain open. Inherited case-wall +20.76%, uncontrolled runners, cause unknown. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or V5/CP3/497/D0/H4 promotion. Owner Certified-vs-D1 PENDING. |
+| Currency | 2026-12-01 UTC. [TB-REV-207](Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md) accepted 1091/1091 (test gate only); UU3 carried. [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md) finds the N3 root cause (ungated `region_support_projection` write, XX1) and amends the successor to `M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY`. Owner Certified-vs-D1 PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5/CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-244 source `9883777f6a61e6457c7aa5cb0777442207d3f269`, candidate `15439687740` ZIP `7ca8ca4ff2025490dd132d7b397b6fb8f77c35e4599ede293794bdb6808295d8`; run `46548811737`, job `142306727648`, 28/28 checks, GMP/GMPXX, no runtime. |
 | Current TB evidence | [TB207 execution](Architecture_M6_CP3_TB207_Fill_Capacity_Component_Order_Execution_Report_20261201.md): result 15443438599, ZIP `1362ef7648d7ea2b41f3979fb6bfc7214f2e40b4d1d351a612707b66e41132c0`, 2190/2190 checks; 1091/1091 PASS; 1086 inherited equal (623 exact, 459 N1, four N3), nine exact receipts, membership 1172. AC1 stage ratios ≤6.63024× on pinned sphere, typed refusal and summed default-budget witnesses PASS; AC3 serial/parallel equality PASS for specified fields. Independent review accepts frozen gate 1091/1091 only; UU3 full output equality open. No production credit. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O51 pinned; O52 quality; O50 open; O53 four-sided domain gap; HH1 carried. PP1/RR2/RR1, NN3a/NN4a and SS1 hold their pinned dispositions on prior scopes. HH2 production aggregate admission open (AC2/SA3; preflight scratch also requires accounting). GG3 latent chained-span refusal and boundary-phase budget carried. B1 held; B2 unmeasured; J6 not exercised. OO3 accepted for the pinned sphere; OO4/RR3 open (two quad hits, six pair hits, one opposed normal; regions 1 and 7). UU3: row 1091 PASS for specified fields; matched rejection permitted and full lineage/stages omitted. Full produced-output equality remains open. TB207 N3 diagnostic order drift at 164/172/176/179. Inherited case-wall +20.76%, uncontrolled runners, non-stable; cause unknown. |
 | Executor | TB207 source `9883777f6a61e6457c7aa5cb0777442207d3f269`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB207 `m6-cp3-tb207-exec`, run 46551817415, job 142317058557, result 15443438599. Success; event `f369a5ba4eb4af7a746c36face3e0945a5224eba`. |
-| First unresolved question | `M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY` (tier-neutral UU3 witness definition only). Owner Certified-vs-D1 PENDING before tier-specific work. 65D carries AC2 and requires UU3 closed before flip. |
+| First unresolved question | `M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY`: CB-245 (ungated write, after census), CB-246 (row 1091 strength), CB-247 (ratio ≤ 10), then TB-EXEC-208 and TB-REV-208. Owner Certified-vs-D1 PENDING. 65D carries AC2 with UU3 closed before the flip. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-206 (1089/1089, test gate) → [successor determination](Architecture_M6_CP3_TB_REV_206_Successor_Determination_20261130.md) → [admission capacity DEFN](Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md) (AC1–AC3; CB-243, CB-244 and TB207 gate frozen). → [CB-243 compile](Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Code_Build_Record_20261201.md) → [CB-244 compile](Architecture_M6_CP3_CB244_P13_Serial_Parallel_Component_Equality_Code_Build_Record_20261201.md) → [TB-EXEC-207](Architecture_M6_CP3_TB207_Fill_Capacity_Component_Order_Execution_Report_20261201.md) (1091/1091 execution PASS) → [TB-REV-207](Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md) (frozen gate accepted; UU3 carried). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [admission capacity DEFN](Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md): two-stage fill admission (WW1); serial-versus-parallel component equality test (WW3/UU3).
+- **COMPLETE:** … → TB-REV-207 (1091/1091, test gate) → [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md) (XX1–XX3; successor amended). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md): UU3 root cause is an ungated product write; row 1091 and the capacity slack need guards.
 
-Owner Certified-vs-D1 decision PENDING before 65D. D1 may be evaluated only after independent verification of DESIGN §2.1 items 1–9 and measurement of each item-10 miss; Certified requires the exact certificate.
+Owner Certified-vs-D1 decision PENDING before 65D; D1 may be evaluated only after independent verification of DESIGN §2.1 items 1–9 and measurement of each item-10 miss.
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY
-Owner: Review/DEFN only, runtime-free, tier-neutral; no successor work in TB-REV-207.
-Authority: Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md, finding UU3/WW3; AC3 correction in Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md.
-Define: freeze a tests-only exact diff and independent artifact-only gate. Require both serial and parallel runs to produce nonempty meshes and both components to reach the required nonempty semantic stage products; assert requested/used worker counts 1/2, compare complete ordered output including stitch identity values and semantically consumed stage products, exclude timing/diagnostic emission, and publish exact reach/coverage receipts. Compare typed rejection fields separately on a valid negative witness if retained. Prove the comparison detects a changed omitted identity. No new producer code, no fixture-specific bypass, no removal of guards; stop if positive reach fails, a semantic difference occurs, a field remains unclassified or a receipt/selector identity differs. Preserve 1091-row gate prefix and RR4 uniqueness; freeze CB/TB-EXEC/TB-REV separately.
-Then: owner Certified-vs-D1 (any time; Certified: positive φ weights + WW2 DEFN; D1: name misses and WW2 in 65D) -> DEFN 65D (AC2/SA3/UU1/HH2: admit three stages against one budget before dependent allocations, account for admission scratch, option-off, 27-row timing, flip only after UU3 independently closes) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: decide tier, wire admission, raise budget, change product/fixture/selector/harness/workflow bytes, alter φ weights/solver, dispatch/veto, A3 counts/breakpoints, corner ownership, slivers, B1/fallback or validators, or promote CP3/497/D0/H4/V5.
+Owner: Review/DEFN only, runtime-free, tier-neutral. Freeze three exact diffs + one gate; no build/run; no product/test bytes on the branch.
+Authority: Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md XX1-XX3 (amends TB-REV-207 successor scope); TB-REV-207 UU3/WW3.
+Define:
+  CB-245 (product, one guard + test): gate GlobalTopologyPlan.cpp:1900 region_support_projection emission (called :2240-2241, literal true at :2589) behind the existing fragment diagnostics switch (:141-144/:2539) like siblings :1500/:1657/:1674/:1789/:1812/:1864; new test captures stderr around a component plan build with DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS unset and asserts no M3_CP4AB_FRAGMENT_DIAG text. First census every consumer of that text (tests, harness, comparators, receipts); STOP if any gate row depends on it.
+  CB-246 (tests only): row 1091 requires both serial and parallel runs produced; complete equality incl. bitwise doubles (signed zero) and lineage/stitch structs; negative-sensitivity witness (perturbed copy compares unequal).
+  CB-247 (tests only): row 1087 asserts every printed demand/actual ratio <= 10.
+  TB-EXEC-208 gate: rows 1-1091 retained + new rows; RR4 unique; baseline comparison strips only complete region_support_projection records from TB207; candidate N3 tolerance zero.
+Then: CB-245 -> CB-246 -> CB-247 (compile only each) -> TB-EXEC-208 -> TB-REV-208 (closes UU3 if green) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: change other product code or diagnostics, raise the budget, decide the tier, wire admission into product, change phi weights/solver, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator or any test, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 COMPLETE | `M6-CP3-CB-243-P13-STAGED-FILL-CAPACITY` | Code + Build only: two-stage fill admission; tests updated and added (`1b94a4e5…df61`). |
-| 2 COMPLETE | `M6-CP3-CB-244-P13-SERIAL-PARALLEL-COMPONENT-EQUALITY` → TB-EXEC-207 → TB-REV-207 | CB-244 tests only (`9b99a900…8368`). Gate 1091 rows, membership 1172; rows 1–1086 = TB206 `15409955915`; row 1091 PASS (UU3 witness); review accepted frozen gate; UU3 remains open. |
-| 3 NEXT | `M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY` | Tier-neutral definition of nonvacuous complete semantic output equality; no execution. Owner Certified-vs-D1 decision (any time): Certified: DEFN for φ positive weights + WW2. D1: misses and WW2 named in 65D. |
-| 4 | DEFN 65D per-disc dispatch (carries AC2) | Three summed admissions against one budget, typed failures; option-off, 27-row timing, flip after UU3 is closed. |
-| 5 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
+| 1 NEXT | `M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY` | Freeze CB-245, CB-246, CB-247 and the TB-EXEC-208 gate, after the CB-245 consumer census. |
+| 2 | CB-245 → CB-246 → CB-247 | Each compile-only. CB-245 gates the `region_support_projection` write (XX1); CB-246 strengthens row 1091 (XX2); CB-247 asserts ratios ≤ 10 (XX3). |
+| 3 | TB-EXEC-208 → TB-REV-208 | Rows 1–1091 retained plus new rows; RR4 unique; candidate N3 tolerance zero. Closes UU3 if green. |
+| 4 | Owner Certified-vs-D1 (any time) | Certified: positive φ weights + WW2 DEFN. D1: misses and WW2 named in 65D. |
+| 5 | DEFN 65D | SA3/AC2 summed admissions; option-off first, 27-row timing, flip after UU3. |
+| 6 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 
-Not allowed in any of these: deciding the tier, changing φ weights or the solver before the owner decides, raising the budget, wiring admission into product, changing dispatch or the veto outside step 4, changing A3 counts or breakpoints or corner ownership, deleting slivers, repairing B1 or the fallback, weakening the validator, or promoting CP3/497/D0/H4/V5.
+Record: [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md).
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
