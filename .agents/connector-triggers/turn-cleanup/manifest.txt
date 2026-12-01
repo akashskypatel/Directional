@@ -1,2 +1,0 @@
-# M6-CP3-TB-REV-208R: retire this turn's source snapshot marker only
-.agents/connector-triggers/source-snapshot/tb-rev-208r-20261201T103920Z.txt
