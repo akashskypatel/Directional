@@ -82,18 +82,18 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the admission capacity DEFN):**
   1. `M6-CP3-CB-243-P13-STAGED-FILL-CAPACITY` (COMPLETE, compile only; [record](.agents/Directional/Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Code_Build_Record_20261201.md)): two-stage fill admission; tests updated and added.
-  2. `M6-CP3-CB-244-P13-SERIAL-PARALLEL-COMPONENT-EQUALITY` (NEXT, compile only; tests only, UU3). Then TB-EXEC-207 (1091 rows; `6424dae4…9312`; membership 1172) → TB-REV-207.
+  2. `M6-CP3-CB-244-P13-SERIAL-PARALLEL-COMPONENT-EQUALITY` (COMPLETE, compile only; [record](.agents/Directional/Architecture_M6_CP3_CB244_P13_Serial_Parallel_Component_Equality_Code_Build_Record_20261201.md)): tests only, UU3. Next TB-EXEC-207 (1091 rows; `6424dae4…9312`; membership 1172) → TB-REV-207.
   3. Owner Certified-vs-D1 decision (any time). Certified: DEFN for φ positive weights + WW2. D1: misses and WW2 named in 65D.
   4. DEFN 65D per-disc dispatch (carries AC2): three summed admissions against one budget; option-off, 27-row timing, flip after UU3 is closed.
   5. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-244-P13-SERIAL-PARALLEL-COMPONENT-EQUALITY
-Owner: Code + Build only. Apply one exact test-only diff for serial-versus-parallel component equality (UU3); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime or other source/test/fixture/selector/harness/workflow change.
-Authority: Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md AC1-AC3; gates/Architecture_M6_CP3_CB243_CB244_TB207_Fill_Capacity_Component_Order_Exact_Manifest.md.
-  Diff Architecture_M6_CP3_CB244_P13_Serial_Parallel_Component_Equality_Exact.diff SHA-256 9b99a900c1d153400c7c370080427d9bd3a35162e78db4e270378f96aa87368a (9,752 B, +178/-0; tests/SurfaceCellsPhase10Tests.cpp 9523d172->3511a7a6). STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: TB-EXEC-207 (1091 rows; 1-1086 N1-N3 = TB206; receipts 1045/1050/1056/1067/1072/1083-1086 byte-identical; 1087-1091 PASS, receipts verbatim; N3 tolerated only in FRAGMENT_DIAG stderr) -> TB-REV-207 -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3 closed) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests in CB, wire admission into product, change other product code, raise the budget, decide the tier, change φ weights/solver, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-EXEC-207
+Owner: Test + Benchmark execution only. Execute the frozen TB207 gate on CB-244 candidate `15439687740`, source `9883777f6a61e6457c7aa5cb0777442207d3f269`, ZIP `7ca8ca4ff2025490dd132d7b397b6fb8f77c35e4599ede293794bdb6808295d8`. No rebuild or source/test/fixture/selector/harness/workflow mutation.
+Authority: Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md AC1-AC3; gates/Architecture_M6_CP3_CB243_CB244_TB207_Fill_Capacity_Component_Order_Exact_Manifest.md; Architecture_M6_CP3_CB244_P13_Serial_Parallel_Component_Equality_Code_Build_Record_20261201.md.
+Gate: 1091 rows, membership 1172; TSV `6424dae4d073979dee9b455f0a1c59e3e63b1362425d3eef55c32c2f5f89312b`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`. Require all 1091 rows PASS; rows 1-1086 N1-N3 equal TB206 result 15409955915; receipts 1045/1050/1056/1067/1072/1083-1086 byte-identical; 1087-1091 receipts verbatim; N3 tolerated only in M3_CP4AB_FRAGMENT_DIAG stderr. STOP on any mismatch; row 1091 RED routes UU3 to a fix DEFN before 65D.
+Then: TB-REV-207 -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3 closed) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: rebuild or repair the candidate during TB, wire admission into product, change other product code, raise the budget, decide the tier, change φ weights/solver, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-11-30 by the admission capacity DEFN; from the TB-REV-206 successor determination):**
   1. `M6-CP3-DEFN-P13-ADMISSION-CAPACITY-COMPONENT-ORDER` (NEXT): narrow exact-diff CBs: (a) WW1 staged fill demand; (b) WW3/UU3 tests-only serial-vs-parallel output equality; TB-EXEC-207 (RR4); TB-REV-207.

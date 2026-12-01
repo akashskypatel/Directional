@@ -1,3 +1,7 @@
+## 2026-12-01 — CB-244 serial and parallel component equality (compile only)
+
+[CB-244 build](.agents/Directional/Architecture_M6_CP3_CB244_P13_Serial_Parallel_Component_Equality_Code_Build_Record_20261201.md): exact test-only patch, +178/−0, one file; source `9883777f6a61e6457c7aa5cb0777442207d3f269`, candidate `15439687740`, run `46548811737`, ZIP `7ca8ca4ff2025490dd132d7b397b6fb8f77c35e4599ede293794bdb6808295d8`, eight GMP/GMPXX targets, 28/28 checks and exact postimage. No runtime. UU3 open until TB207 and independent review. TB-REV-206 1089/1089 remains accepted; CP2 491/491; stable 67/17/50, debt1/deferred81. TB207 1091 rows (membership 1172) pending. No owner tier decision, production or checkpoint promotion. Next `M6-CP3-TB-EXEC-207` only after formal closeout.
+
 ## 2026-12-01 — CB-243 staged fill capacity (compile only)
 
 [CB-243 build](.agents/Directional/Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Code_Build_Record_20261201.md): frozen +438/−180 diff, three exact postimages; two-stage fill resource admission and test updates (1087–1090), unwired. Source `8ebddc6cf822ff61cb0100e118a7cab7c85283c8`, candidate `15437743457`, run `46545744191`, ZIP `a87b0aab276d8dba1214e63d11216c9c81f104d3f916f41949264f9aeb0d5a97`, eight GMP/GMPXX targets, 28/28 checks, no runtime. TB-REV-206 1089/1089 remains accepted; CP2 491/491; stable 67/17/50, debt1/deferred81. TB207 1091 rows (membership 1172) pending. No owner tier decision, production or checkpoint promotion. Next `M6-CP3-CB-244-P13-SERIAL-PARALLEL-COMPONENT-EQUALITY` only after formal closeout.
