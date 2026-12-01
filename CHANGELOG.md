@@ -1,3 +1,7 @@
+## 2026-12-01 — TB-REV-209 independent review
+
+[TB-REV-209](.agents/Directional/Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md): 1098/1098 tests PASS; no gate acceptance. The original TB209 STOP is retained: the five new rows each emit the same 334 ordered existing sphere diagnostics; the frozen silence prediction was false. Row 1095 also does not assert the unchanged admitted total/count after every refusal. No accepted-green loss. 1179 membership; inherited 1093 equal against both references, ten receipt groups byte-identical; zero fragment tokens. Next `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` after final beacon. No promotion; historical CE4 RED; CP2 491/491; stable 67/17/50, debt1/deferred81.
+
 ## 2026-12-01 — TB-EXEC-209 staged summed admission and region quad mesh chain
 
 [Execution report](.agents/Directional/Architecture_M6_CP3_TB209_Summed_Resource_Admission_Execution_Report_20261201.md): 1098/1098 tests PASS; inherited comparison equal; 5 new-row non-GoogleTest output groups. STOP — candidate evidence mismatch. Independent review pending; no gate credit. Run `46662329497`, job `142695270222`, candidate `15492822742`, result `15501335286`, ZIP `314e9816c119ac7ba24dfc3e110818a2fb0d19ed0ccb31e6b274f793183aabb6`. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. No production promotion, rebuild or semantic mutation. Next `M6-CP3-TB-REV-209` after formal closeout.

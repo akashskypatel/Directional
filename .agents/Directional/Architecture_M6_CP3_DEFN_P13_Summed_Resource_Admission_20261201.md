@@ -42,7 +42,7 @@ The base is `e35120f65`. This definition is runtime-free.
   - **Ordering and refusal.** For budgets exactly short of the fragments, triangulation and aggregate stages, the chain stops at that stage with its admission's refusal, and `completed` is exactly the earlier stages.
     - It is not vacuous. Each budget is the exact sum of the earlier demands, computed independently in the test.
     - Removing a check lets the chain run on, because the stages' own entry checks use the default budget.
-    - Moving a check after its stage puts that stage into `completed`.
+    - Moving a check after its stage is recorded as complete puts that stage into `completed`. [TB-REV-209](Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md) confirms this cannot detect allocation before the completion record; the before-allocation obligation is unchanged.
 
 **SR3 — Gate.**
 - TB208 `c7a93fe1…5470` (1093 rows), plus rows 1094–1098 in `directional_compiled_api_tests`.

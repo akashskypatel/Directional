@@ -61,14 +61,14 @@ Diff `Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Exact.diff`: SHA-256 
 - All 1098 rows PASS.
 - Rows 1–1093 are equal to the TB208 / TB208R reference with zero tolerance under N1/N2/N3, with no further normalization.
 - Receipts from inherited rows are byte-identical.
-- The new rows' output is recorded verbatim. They print nothing beyond GoogleTest records.
+- The new rows' output is recorded verbatim. ~~They print nothing beyond GoogleTest records.~~ Falsified by [TB-REV-209](../Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md): 334 exact ordered existing sphere diagnostic records per new row. Original STOP remains. Prospective correction must be frozen by `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION`; no retrospective acceptance or extra normalization.
 
 **Falsifiers.**
 - **Row 1094:** a sphere stage is refused under the default budget, or the admitted total differs from the independently summed stage demands plus scratch.
 - **Row 1095:** a refusal names the wrong stage or reason, the admitted total changes on a refusal, or an out-of-order stage is admitted.
 - **Row 1096:** the aggregate ignores the embeds flag. The difference must be exactly 2 × the disc vertices, in exact numbers only.
 - **Row 1097:** any product of the chain differs from the stage-by-stage test composition, including any vertex-coordinate bit, or the admitted total differs from the staged sum.
-- **Row 1098:** for a budget exactly short of stage X, the chain is not refused at X, or the refusal is not X's admission, or `completed` is not exactly the stages before X. That last case would mean a check was removed or moved after X's allocation.
+- **Row 1098:** for a budget exactly short of stage X, the chain is not refused at X, or the refusal is not X's admission, or `completed` is not exactly the stages before X. ~~That last case would mean a check was removed or moved after X's allocation.~~ It detects a check removed or moved after X's recorded completion. [TB-REV-209](../Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md) confirms this witness cannot observe allocation itself. Source-order proof and HH2 remain required.
 - **Any row 1–1093:** a change is out of scope. STOP.
 - Any non-zero exit.
 

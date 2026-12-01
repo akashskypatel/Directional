@@ -93,6 +93,8 @@ Fixture generation, provenance, licenses and checksums are recorded in [generate
 
 ## 8. Recurring defect patterns
 
+- **TB-REV-209:** [TB-REV-209](Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md) identifies a false output prediction from a shared sphere fixture and incomplete refusal-state assertions. Five exact ordered 334-line sequences reproduce existing diagnostics; retain the STOP and require prospective output and witness correction, not retroactive acceptance.
+
 [TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): exact source-owned record reconstruction identifies four merged-stream ordering differences; the frozen CE4 gate remains RED. Apply existing TB131/TB143 prospective normalization rule, not a retrospective waiver. [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md) confirms the four orders reproduce under N1/N2 only; YY1 deterministic on measured replay, YY4/YY5 carried.
 
 - **TB-REV-207:** equality that permits matched rejection and omits semantic identity fields cannot close a produced-output obligation. Four N3 rows contain only projection diagnostic-order drift; no material difference. AC2 must account for admission scratch before dependent allocations.
