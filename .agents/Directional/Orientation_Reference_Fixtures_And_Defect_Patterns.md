@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+[TB-REV-209R](Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md): 1094–1098 pass on the pinned sphere only. Row 1095 now checks total and stage count immediately before and after all five refusal calls. Row 1097 is composition equality only; row 1098 detects removal/wrong typed refusal, not allocation order. No pipeline caller or measured global bound; seam/mesh demand and HH2 open. WC2 independently accepted, TB209 STOP retained.
+
 [TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): rows 1092/1093 PASS on the pinned feature pair; default fragment switch off, both produced runs and final-validation reach asserted, signed-zero/lineage negative checks pass. Row 1087 asserts six slack bounds on the pinned sphere. Historical CE4 not accepted. [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md) independently accepts the replay reference and closes UU3 on its frozen scope; no general production claim.
 
 [TB-REV-207](Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md): AC1 fragment counts 6207/984 vertices, 192/192 triangles, 14995/3346 exact records; triangulation 12010/3316, 8858/1336, 12547/2742. All ≤10×; rows 1088–1090 typed refusals and summed budget pass. Row 1091 matches selected fields and reaches both plans, but may match two rejections; no full output equality claim.

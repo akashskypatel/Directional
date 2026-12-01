@@ -2222,3 +2222,11 @@ These are historical compile records, not current instructions. Both immutable r
 - `Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Code_Build_Record_20261201.md` (31 lines; compile-only PASS; superseded by CB-244, TB207 and its accepted review; full original text; SHA-256 `62567e21db2fd23c222fdd0b80308c293415403539cc61c9469989a4808f0d37`; exact preimage `f52144416d696d6a6932f37d27086383780c07aa`). [Archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb243).
 - `Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md` (47 lines; compile-only PASS; superseded by CB-247 and the terminal TB208 report; full original text; SHA-256 `040ea3f175616916800e13f2a4d7bfa2318d4a5d701ea2db6710e4d28c8bb433`; exact preimage `f52144416d696d6a6932f37d27086383780c07aa`). [Archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
 - `Architecture_M6_CP3_CB246_P13_Complete_Component_Output_Equality_Code_Build_Record_20261201.md` (33 lines; compile-only PASS; superseded by CB-247 and the terminal TB208 report; full original text; SHA-256 `fb2e3cbd965d03d7701a231136fc978ec15ffc976ad39feaa642d67111399a22`; exact preimage `f52144416d696d6a6932f37d27086383780c07aa`). [Archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb246).
+
+
+## TB-REV-209R folded document index (2026-12-01 UTC)
+
+Historical CB-248/249 compile records superseded by CB-250 and the corrected runtime review. Exact diffs, frozen definitions, original STOP report and both immutable runtime authorities remain separate.
+
+- `Architecture_M6_CP3_CB248_P13_Staged_Summed_Resource_Admission_Code_Build_Record_20261201.md` (38 lines, compile-only PASS; SHA-256 `3fbfc67e76a13d2f019d2adf77bbdbac21fde9dc063d1761774f822b019195c9`; exact preimage `bef729afd095a4045f4baaedcc532d8156b63478`). [Full archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-209r-folded-cb248).
+- `Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Code_Build_Record_20261201.md` (39 lines, compile-only PASS; SHA-256 `3582e993914c7aa436112e1bffde33d2f01ab34bff85c16d095a5cecb720aeab`; exact preimage `bef729afd095a4045f4baaedcc532d8156b63478`). [Full archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-209r-folded-cb249).

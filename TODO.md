@@ -1,4 +1,4 @@
-**Current review (2026-12-01 UTC):** 2026-12-01 UTC. [TB-REV-209](.agents/Directional/Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md): 1098/1098 tests PASS; no gate acceptance. The original TB209 STOP is retained: the five new rows each emit the same 334 ordered existing sphere diagnostics; the frozen silence prediction was false. Row 1095 also does not assert the unchanged admitted total/count after every refusal. No accepted-green loss. Next after review closeout: `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION`. TB208 remains the prospective reference (1093/1093); TB207 remains the last strict predecessor acceptance (1091/1091). Historical CE4 RED. CP2 491/491; stable 67/17/50, debt1/deferred81; no CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 decision PENDING; YY4/YY5 carried.
+**Current review (2026-12-01 UTC):** [TB-REV-209R](.agents/Directional/Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md): 1098/1098 independently accepted for WC2 only; 645 exact, 453 N1-only, no additional N1/N2 or unequal logs; membership 1179 (81 deferred). TB209 STOP and historical CE4 RED retained. UU3 discharged only on the frozen replay scope. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` after formal closeout only.
 
 **Previous accepted runtime outcome (2026-11-30 UTC):** [TB-REV-203R](.agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` after formal closeout only.
 
@@ -79,21 +79,21 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the summed-admission witness correction):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md); [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md)
   1. `M6-CP3-CB-250-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (COMPLETE; compile-only PASS; [record](.agents/Directional/Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md)).
-  2. `M6-CP3-TB-EXEC-209R` (COMPLETE execution; 1098/1098 tests PASS; 1098/1098 raw logs equal (645 exact, 453 N1-only, 0 additional N1/N2, 0 unequal). WC2 PASS — independent review pending. [report](.agents/Directional/Architecture_M6_CP3_TB209R_Summed_Admission_Witness_Correction_Execution_Report_20261201.md)).
-  3. `M6-CP3-TB-REV-209R` (NEXT, independent review only).
-  4. `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → CB/TB/REV.
+  2. `M6-CP3-TB-EXEC-209R` (COMPLETE execution; 1098/1098 tests PASS; 1098/1098 raw logs equal (645 exact, 453 N1-only, 0 additional N1/N2, 0 unequal). WC2 independently accepted. [report](.agents/Directional/Architecture_M6_CP3_TB209R_Summed_Admission_Witness_Correction_Execution_Report_20261201.md)).
+  3. `M6-CP3-TB-REV-209R` (COMPLETE, independent WC2 acceptance only).
+  4. `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (NEXT, definition only) → CB/TB/REV.
   5. Owner Certified-vs-D1 (before flip).
   6. 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, quality per tier, seam/mesh demand bound) → CB/TB/REV.
   7. YY5 library-diagnostics DEFN.
   8. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-209R
-Owner: independent Review only, runtime-free.
-Authority: Architecture_M6_CP3_TB209R_Summed_Admission_Witness_Correction_Execution_Report_20261201.md; gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md; Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md (WC2); CB-250 build record.
-Do: independently verify result `15512851985` ZIP `90249c87bc127ab1f72533928fedbaa6847aba84e6d7e0a8f83038f347d5dcdb`, candidate `15507548501` / source `881336779d93912cf021201ecdec2913dcc5f2ce`, reference `15501335286`, 1098 rows and 1179 membership. Re-derive exact N1/N2 log equality and every row verdict. Execution reports 1098/1098 tests PASS; 1098/1098 raw logs equal (645 exact, 453 N1-only, 0 additional N1/N2, 0 unequal). WC2 PASS — independent review pending. Inspect the exact row-1095 assertions, row-1098 comment-only scope and row-1097 composition-equality scope. Decide WC2 and UU3 only under the frozen gate. STOP on any mismatch or nonzero exit. No retrospective TB209 credit.
-Then: only after independent acceptance, DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. On STOP, review the cause and freeze the bounded correction before new implementation.
-Do not: execute binaries, rebuild, repair, edit package/source/tests/TSV/harness/selectors, change dispatch/veto/phi/budget, add a pipeline caller, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER
+Owner: definition only; runtime-free.
+Authority: Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md; Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md R2(b); DESIGN.md.
+Do: freeze the default-off option and component-path caller contract with typed declines; freeze the option-off equality gate on every row and a non-vacuous option-on structural witness. Define exact source paths, test identities, authority, expected outcomes and falsifiers before any CB. STOP on an option-off difference, a missing/untyped decline, a witness that fails to reach the option-on product, or missing resource authority. Do not implement the caller in this definition turn.
+Then: its CB/TB/REV only after the frozen definition; owner Certified-vs-D1 before 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound); YY5; O53/HH1; GG3; Vase; O50; O41/switch.
+Do not: execute binaries, build, edit product/tests/selectors, flip the default, change dispatch/veto/phi/budget, choose the tier, weaken tests/validator, grant retrospective TB209 credit or promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
