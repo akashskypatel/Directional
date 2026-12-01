@@ -1,1 +1,0 @@
-.agents/connector-triggers/source-snapshot/cb250-20261201T155048Z.txt
