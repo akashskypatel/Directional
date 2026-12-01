@@ -41,30 +41,29 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 ## Mandatory next turn
 
-- **COMPLETE:** TB-REV-209 adversarial review: STOP cause is a manifest prediction error (ZZ1); row 1095 and row 1098 defects (ZZ3, ZZ4); reference `15501335286`. [TB-REV-209 adversarial review](Architecture_M6_CP3_TB_REV_209_Adversarial_Review_20261201.md); [TB209 execution report](Architecture_M6_CP3_TB209_Summed_Resource_Admission_Execution_Report_20261201.md).
+- **COMPLETE:** `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (CB-250 test-only correction frozen). [DEFN record](Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md); [CB-250 manifest](gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md).
 
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION
-Owner: Review/DEFN only; runtime-free; definition, one exact test-only .diff, corrected exact manifest.
-Authority: Architecture_M6_CP3_TB_REV_209_Adversarial_Review_20261201.md ZZ1-ZZ6 + Realignment (refines TB-REV-209 successor); TB-REV-209 independent review; summed-admission DEFN and exact manifest.
-Do: freeze CB-250 (tests/SurfaceCellTracingDisplayTests.cpp only): row 1095 asserts full admitted() and admitted_stages() unchanged on all four refusal paths (fragments, triangulation, aggregate budget, both out-of-order); row 1098 comment/claims limited to removal detection + typed stage refusal (ordering = static review, RegionQuadMeshChain.cpp:84/88, 97/101, 116/120); keep test names unless a TSV identity change is frozen explicitly. Correct manifest wording for 1097 (composition equality only) and 1098. Freeze TB-EXEC-209R: same 1098 rows/identities, membership 1179, every row's raw log equal to TB209 result 15501335286 under N1/N2 only (zero tolerance, no strip-rule count contract), falsifiers per changed row. Verify CB-250 by apply/reverse-apply and -fsyntax-only (not compile evidence).
-Stop on: any needed product change, any change in a test's printed output, a TSV identity change not frozen, any need to decide the tier.
-Then: CB-250 (compile-only) -> TB-EXEC-209R -> TB-REV-209R -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build/run, change product code, add a pipeline caller, add an allocation probe, grant TB209 gate credit retrospectively, change dispatch/veto/phi/budget, decide the tier, weaken any test or validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-250-P13-SUMMED-ADMISSION-WITNESS-CORRECTION
+Owner: implementation; compile-only; apply exact test-only diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md; gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md.
+Do: verify Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Exact.diff sha256 ee11f95e3af5c94d95b32ae40661c9ca67f2cac46435cd7e9f66ca66f77ff750 (5,950 B, +30/-9); git apply --check then apply; confirm tests/SurfaceCellTracingDisplayTests.cpp blob 0516e2ac -> bcbf4c32 (sha256 ac8242558a09e85315d95919794f0c63c22d7360986e986f3593d4202741ff88); compile directional_compiled_api_tests with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
+Then: TB-EXEC-209R (TSV 2753917885991b52b89c7fe5b8530a3598e4c882019546424aa5be743e477d7c unchanged, 1098 rows, membership 1179; all PASS; every row's raw log equal to TB209 result 15501335286 under N1/N2 only, zero tolerance, no N3/strip/count contract) -> TB-REV-209R -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, change product code, add a pipeline caller, grant TB209 credit retrospectively, change dispatch/veto/phi/budget, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` | Freeze CB-250 and the corrected manifest. |
-| 2 | CB-250 (test-only, compile-only) | Row 1095 full admitted state on four refusals; row 1098 claims limited. |
-| 3 | TB-EXEC-209R → TB-REV-209R | Rows 1–1098 N1/N2 zero-tolerance equal to `15501335286`. |
+| 1 NEXT | `M6-CP3-CB-250-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` | Compile-only; exact test-only diff. |
+| 2 | TB-EXEC-209R | 1098 rows; rows equal to TB209 `15501335286` under N1/N2 zero tolerance. |
+| 3 | TB-REV-209R | Review of the corrected gate. |
 | 4 | `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → CB/TB/REV | Default-off option and component caller. |
 | 5 | Owner Certified-vs-D1 (before flip) | Owner decision. |
-| 6 | 65D flip DEFN → CB/TB/REV | 27-row timing, O50 retirement, Amendment-19 flags, quality per tier, seam/mesh bound. |
+| 6 | 65D flip DEFN → CB/TB/REV | 27-row timing, O50 retirement, Amendment-19 flags, quality per tier, seam/mesh demand bound. |
 | 7 | YY5 library-diagnostics DEFN | — |
 | 8 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 

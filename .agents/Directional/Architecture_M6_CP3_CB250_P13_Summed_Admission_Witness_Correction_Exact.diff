@@ -1,0 +1,93 @@
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 0516e2acb..bcbf4c323 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -5742,8 +5742,11 @@ TEST(QuadAssemblyResourceAdmission, StagedAdmissionAdmitsTheSphereStagesInOrderA
+                    .has_value());
+ }
+ 
+-// A refusal names its stage and leaves the admitted total unchanged; a stage
+-// asked for out of order is refused for that stage.
++// A refusal names its stage and leaves the admitted total and the admitted
++// stage count unchanged; a stage asked for out of order is refused for that
++// stage. On every refusal path both values are checked immediately before and
++// after the refusing call against values computed here (the stage demands or
++// the empty total), never read back from the admission.
+ TEST(QuadAssemblyResourceAdmission, StagedAdmissionRefusalNamesItsStage) {
+   const auto inputs = sphere_region_inputs();
+   const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+@@ -5754,6 +5757,8 @@ TEST(QuadAssemblyResourceAdmission, StagedAdmissionRefusalNamesItsStage) {
+     auto budget = demands->fragments;
+     --budget.vertices;
+     StagedResourceAdmission admission(budget);
++    EXPECT_TRUE(admission.admitted() == QuadAssemblyResources{});
++    EXPECT_EQ(0U, admission.admitted_stages());
+     EXPECT_TRUE(admission.admit_fragments(sphere_source_face_count(), sphere_plan()) ==
+                 refused_at(ResourceAdmissionStage::Fragments, ResourceAdmissionFailure::BudgetExceeded));
+     EXPECT_TRUE(admission.admitted() == QuadAssemblyResources{});
+@@ -5762,12 +5767,17 @@ TEST(QuadAssemblyResourceAdmission, StagedAdmissionRefusalNamesItsStage) {
+   {
+     StagedResourceAdmission admission(demands->fragments);
+     ASSERT_FALSE(admission.admit_fragments(sphere_source_face_count(), sphere_plan()).has_value());
++    EXPECT_TRUE(admission.admitted() == demands->fragments);
++    EXPECT_EQ(1U, admission.admitted_stages());
+     EXPECT_TRUE(admission.admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
+                                               inputs->sides, *domains) ==
+                 refused_at(ResourceAdmissionStage::Triangulation, ResourceAdmissionFailure::BudgetExceeded));
+     EXPECT_TRUE(admission.admitted() == demands->fragments);
++    EXPECT_EQ(1U, admission.admitted_stages());
+     EXPECT_TRUE(admission.admit_aggregate(inputs->sides, inputs->triangulations, true) ==
+                 refused_at(ResourceAdmissionStage::Aggregate, ResourceAdmissionFailure::InputMismatch));
++    EXPECT_TRUE(admission.admitted() == demands->fragments);
++    EXPECT_EQ(1U, admission.admitted_stages());
+   }
+   {
+     StagedResourceAdmission admission(plus(demands->fragments, demands->triangulation));
+@@ -5776,15 +5786,22 @@ TEST(QuadAssemblyResourceAdmission, StagedAdmissionRefusalNamesItsStage) {
+                      .admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
+                                           inputs->sides, *domains)
+                      .has_value());
++    EXPECT_TRUE(admission.admitted() == plus(demands->fragments, demands->triangulation));
++    EXPECT_EQ(2U, admission.admitted_stages());
+     EXPECT_TRUE(admission.admit_aggregate(inputs->sides, inputs->triangulations, true) ==
+                 refused_at(ResourceAdmissionStage::Aggregate, ResourceAdmissionFailure::BudgetExceeded));
++    EXPECT_TRUE(admission.admitted() == plus(demands->fragments, demands->triangulation));
+     EXPECT_EQ(2U, admission.admitted_stages());
+   }
+   {
+     StagedResourceAdmission admission;
++    EXPECT_TRUE(admission.admitted() == QuadAssemblyResources{});
++    EXPECT_EQ(0U, admission.admitted_stages());
+     EXPECT_TRUE(admission.admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
+                                               inputs->sides, *domains) ==
+                 refused_at(ResourceAdmissionStage::Triangulation, ResourceAdmissionFailure::InputMismatch));
++    EXPECT_TRUE(admission.admitted() == QuadAssemblyResources{});
++    EXPECT_EQ(0U, admission.admitted_stages());
+   }
+ }
+ 
+@@ -5889,13 +5906,17 @@ TEST(RegionQuadMeshChain, SphereChainEqualsTheStageByStageComposition) {
+               plus(plus(demands->fragments, demands->triangulation), demands->aggregate));
+ }
+ 
+-// A budget that admits the stages before X but not X stops the chain at X,
+-// with the admission's refusal naming X, before X runs: `completed` holds
+-// exactly the stages before X. Not vacuous: each budget is the exact sum of
+-// the earlier stages' demands, computed here from the staged functions, so
+-// X's admission must refuse it; were X's check removed, the chain would run
+-// on (each stage's own entry admission uses the default budget) and return
+-// products; were it moved after X's allocation, X would be in `completed`.
++// A budget that admits the stages before X but not X stops the chain at X
++// with the summed admission's typed refusal naming X, and `completed` holds
++// exactly the stages before X. Each budget is the exact sum of the earlier
++// stages' demands, computed here from the staged functions, so X's admission
++// must refuse it. This detects a removed check (the chain would run on, since
++// each stage's own entry admission uses the default budget, and return
++// products) and a wrong or untyped refusal. It does not detect a check moved
++// after X's allocation but before X is recorded complete: that the check
++// precedes the allocation is established by static review of
++// build_region_quad_mesh, where each admission precedes its stage's call,
++// not by this test.
+ TEST(RegionQuadMeshChain, RefusesEachStageBeforeItRunsWhenTheBudgetIsShort) {
+   const auto inputs = sphere_region_inputs();
+   const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
