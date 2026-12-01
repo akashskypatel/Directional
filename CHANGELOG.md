@@ -1,3 +1,7 @@
+## 2026-12-01 — TB-REV-210 independent review
+
+[TB-REV-210](.agents/Directional/Architecture_M6_CP3_TB_REV_210_Seam_Mesh_Demand_Admission_Independent_Review_20261201.md): 1102/1102 independently accepted for the frozen test gate only; 645 exact, 457 N1-only, zero additional N1/N2 or unequal logs; membership 1183 (81 deferred). AB2–AB3 accepted for the existing staged chain logical-record model, with corrected static derivation. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Candidate `15537711600`, result `15541791880`, reference `15512851985`. Corrected transient-rational and pre-admission storage derivations; no source, test, selector, budget or runtime change. Next `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` only after formal closeout.
+
 ## 2026-12-01 — TB-EXEC-210 seam and mesh demand admission
 
 [TB210 execution report](.agents/Directional/Architecture_M6_CP3_TB210_Seam_Mesh_Demand_Admission_Execution_Report_20261201.md): candidate `15537711600`, result `15541791880`, run `46742003861`, source `2bf74c9139ccca589064e4a23d0cab408d951800`. 1102/1102 PASS and 1102/1102 expected logs equal (645 exact, 457 N1-only, 0 additional N1/N2, 0 unequal); membership 1183 (81 deferred). Execution PASS only. No rebuild, source/test/gate/fixture mutation, or production activation. CP2 491/491; stable 67/17/50, debt1/deferred81. TB209 STOP and historical CE4 RED retained. No production or CP3/497/D0/H4/V5 promotion. Owner Certified-vs-D1 remains pending. Next `M6-CP3-TB-REV-210` after formal closeout.
@@ -24,7 +28,7 @@
 
 ## 2026-12-01 — CB-250 summed admission witness correction (compile only)
 
-[CB-250 build](.agents/Directional/Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md): exact test-only +30/−9, frozen postimage verified; source `881336779d93912cf021201ecdec2913dcc5f2ce`, candidate `15507548501`, run `46685345748`, ZIP `08f3d941779cc7f10548e191df0b54ac72593f3773099edba9dae72f1115e00a`, eight GMP/GMPXX targets, 28/28 checks. No runtime. Row 1095 strengthened; row 1098 comment corrected; row 1097 unchanged. TB209 STOP retained, no gate credit. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-209R` only after final beacon.
+[CB-250 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-210-folded-cb250): exact test-only +30/−9, frozen postimage verified; source `881336779d93912cf021201ecdec2913dcc5f2ce`, candidate `15507548501`, run `46685345748`, ZIP `08f3d941779cc7f10548e191df0b54ac72593f3773099edba9dae72f1115e00a`, eight GMP/GMPXX targets, 28/28 checks. No runtime. Row 1095 strengthened; row 1098 comment corrected; row 1097 unchanged. TB209 STOP retained, no gate credit. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-209R` only after final beacon.
 
 ## 2026-12-01 — TB-REV-209 independent review
 

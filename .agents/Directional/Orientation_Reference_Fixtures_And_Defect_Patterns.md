@@ -4,7 +4,9 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
-[TB-REV-209R](Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md): 1094–1098 pass on the pinned sphere only. Row 1095 now checks total and stage count immediately before and after all five refusal calls. Row 1097 is composition equality only; row 1098 detects removal/wrong typed refusal, not allocation order. No pipeline caller or measured global bound; seam/mesh demand and HH2 open. WC2 independently accepted, TB209 STOP retained.
+[TB-REV-210](Architecture_M6_CP3_TB_REV_210_Seam_Mesh_Demand_Admission_Independent_Review_20261201.md): 1099–1102 accepted on pinned sphere only. 1099 lower-bound witness; 1100 refusal-state and order; 1101 typed refusal before seam completion; 1102 exact-four-stage success. Corrected row 1097 composition only. Static AB2–AB3 accepted on chain logical-record scope, not measured memory or production reach. HH2 remains open.
+
+[TB-REV-209R](Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md): 1094–1098 pass on the pinned sphere only. Row 1095 now checks total and stage count immediately before and after all five refusal calls. Row 1097 is composition equality only; row 1098 detects removal/wrong typed refusal, not allocation order. No pipeline caller or measured global bound; seam/mesh demand open at that review (scoped acceptance in TB-REV-210); HH2 open. WC2 independently accepted, TB209 STOP retained.
 
 [TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): rows 1092/1093 PASS on the pinned feature pair; default fragment switch off, both produced runs and final-validation reach asserted, signed-zero/lineage negative checks pass. Row 1087 asserts six slack bounds on the pinned sphere. Historical CE4 not accepted. [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md) independently accepts the replay reference and closes UU3 on its frozen scope; no general production claim.
 

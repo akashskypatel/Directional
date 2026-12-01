@@ -2230,3 +2230,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 
 - `Architecture_M6_CP3_CB248_P13_Staged_Summed_Resource_Admission_Code_Build_Record_20261201.md` (38 lines, compile-only PASS; SHA-256 `3fbfc67e76a13d2f019d2adf77bbdbac21fde9dc063d1761774f822b019195c9`; exact preimage `bef729afd095a4045f4baaedcc532d8156b63478`). [Full archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-209r-folded-cb248).
 - `Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Code_Build_Record_20261201.md` (39 lines, compile-only PASS; SHA-256 `3582e993914c7aa436112e1bffde33d2f01ab34bff85c16d095a5cecb720aeab`; exact preimage `bef729afd095a4045f4baaedcc532d8156b63478`). [Full archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-209r-folded-cb249).
+
+
+### TB-REV-210 folded build record (2026-12-01)
+
+- `Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md` (30 lines, compile-only PASS; SHA-256 `ab9e7bdcceaaf9072fbfc63e9a6240356a2780f0344a4f9e0bbad0abd4adfef3`; exact preimage `b5ec42eeec516a2387ec5a5df3a2da52229a0838`). [Full archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-210-folded-cb250).

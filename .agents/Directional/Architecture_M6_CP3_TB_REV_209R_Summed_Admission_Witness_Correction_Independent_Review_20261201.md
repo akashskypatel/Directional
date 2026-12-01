@@ -6,7 +6,7 @@
 
 ## Background
 
-Authority: [WC1/WC2 definition](Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md), [exact manifest](gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md), [CB-250 build](Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md), [TB209R execution](Architecture_M6_CP3_TB209R_Summed_Admission_Witness_Correction_Execution_Report_20261201.md), [original independent STOP](Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md), [adversarial review ZZ1–ZZ6](Architecture_M6_CP3_TB_REV_209_Adversarial_Review_20261201.md).
+Authority: [WC1/WC2 definition](Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md), [exact manifest](gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md), [CB-250 build](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-210-folded-cb250), [TB209R execution](Architecture_M6_CP3_TB209R_Summed_Admission_Witness_Correction_Execution_Report_20261201.md), [original independent STOP](Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md), [adversarial review ZZ1–ZZ6](Architecture_M6_CP3_TB_REV_209_Adversarial_Review_20261201.md).
 
 ## Assessment — independent evidence
 

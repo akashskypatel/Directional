@@ -10,7 +10,7 @@
 - Exact gate manifest `gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Full_Gate_Case_Manifest.tsv`, SHA-256 `2753917885991b52b89c7fe5b8530a3598e4c882019546424aa5be743e477d7c`, 1098 rows. Deferred ledger `gates/Architecture_M6_CP3_RP01_Off_Gate_Deferred_Ledger_v5.tsv`, SHA-256 `fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce`, 81 rows; total membership 1179.
 - Harness `.agents/Directional/tools/m6_cp3_targeted_artifact_harness.sh`, SHA-256 `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`.
 - TB209 reference result artifact `15501335286`, ZIP SHA-256 `314e9816c119ac7ba24dfc3e110818a2fb0d19ed0ccb31e6b274f793183aabb6`, root manifest SHA-256 `9813e5ec214d5e430a0ce8d7513f9ef1d19fdef65b9d862fc439ce905384256a`. TB209 STOP remains authoritative. No retrospective credit.
-- Scope: [exact manifest](gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md), [WC2 definition](Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md), [build record](Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md).
+- Scope: [exact manifest](gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md), [WC2 definition](Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md), [build record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-210-folded-cb250).
 
 ## Assessment — input authority and terminal execution
 
