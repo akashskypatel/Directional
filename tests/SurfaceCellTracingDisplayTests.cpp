@@ -4881,6 +4881,24 @@ TEST(QuadAssemblyResourceAdmission, FillDemandBoundsTheBuiltSphereFill) {
   EXPECT_GE(triangulationDemand->vertices, fillVertexRecords);
   EXPECT_GE(triangulationDemand->triangles, fillTriangles);
   EXPECT_GE(triangulationDemand->exactNumbers, fillRationals);
+  // The slack target: every printed demand / actual ratio is at most 10, in
+  // exact integers (demand <= 10 * actual) with a non-zero actual.
+  const auto within_slack = [](const std::size_t demand, const std::size_t actual) {
+    return actual != 0U && actual <= std::numeric_limits<std::size_t>::max() / 10U &&
+           demand <= 10U * actual;
+  };
+  EXPECT_TRUE(within_slack(fragmentDemand->vertices, ringVertices))
+      << fragmentDemand->vertices << " vs " << ringVertices;
+  EXPECT_TRUE(within_slack(fragmentDemand->triangles, sphere_source_face_count()))
+      << fragmentDemand->triangles << " vs " << sphere_source_face_count();
+  EXPECT_TRUE(within_slack(fragmentDemand->exactNumbers, ringRationals))
+      << fragmentDemand->exactNumbers << " vs " << ringRationals;
+  EXPECT_TRUE(within_slack(triangulationDemand->vertices, fillVertexRecords))
+      << triangulationDemand->vertices << " vs " << fillVertexRecords;
+  EXPECT_TRUE(within_slack(triangulationDemand->triangles, fillTriangles))
+      << triangulationDemand->triangles << " vs " << fillTriangles;
+  EXPECT_TRUE(within_slack(triangulationDemand->exactNumbers, fillRationals))
+      << triangulationDemand->exactNumbers << " vs " << fillRationals;
 }
 
 // Typed refusals by arithmetic alone. The fragment stage: one below its
