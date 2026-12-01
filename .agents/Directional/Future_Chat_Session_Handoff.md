@@ -31,46 +31,42 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-01 UTC. [TB-REV-207](Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md) accepted 1091/1091 (test gate only); UU3 carried. [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md) finds the N3 root cause (ungated `region_support_projection` write, XX1) and amends the successor to `M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY`. Owner Certified-vs-D1 PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5/CP3/497/D0/H4 promotion. |
+| Currency | 2026-12-01 UTC. [Component output equality DEFN](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md) freezes CB-245 (`d7d6e7ff…aa97`, gates the fragment-diagnostics write, XX1), CB-246 (`e40a2a27…1b0c`, serial-vs-parallel equality) and CB-247 (`5f46aa7f…3c13`, slack ≤10×); TB208 gate 1093 rows, membership 1174. Compile-only; runtime-free. Owner Certified-vs-D1 PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No production, V5/CP3/497/D0/H4 promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-244 source `9883777f6a61e6457c7aa5cb0777442207d3f269`, candidate `15439687740` ZIP `7ca8ca4ff2025490dd132d7b397b6fb8f77c35e4599ede293794bdb6808295d8`; run `46548811737`, job `142306727648`, 28/28 checks, GMP/GMPXX, no runtime. |
 | Current TB evidence | [TB207 execution](Architecture_M6_CP3_TB207_Fill_Capacity_Component_Order_Execution_Report_20261201.md): result 15443438599, ZIP `1362ef7648d7ea2b41f3979fb6bfc7214f2e40b4d1d351a612707b66e41132c0`, 2190/2190 checks; 1091/1091 PASS; 1086 inherited equal (623 exact, 459 N1, four N3), nine exact receipts, membership 1172. AC1 stage ratios ≤6.63024× on pinned sphere, typed refusal and summed default-budget witnesses PASS; AC3 serial/parallel equality PASS for specified fields. Independent review accepts frozen gate 1091/1091 only; UU3 full output equality open. No production credit. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O51 pinned; O52 quality; O50 open; O53 four-sided domain gap; HH1 carried. PP1/RR2/RR1, NN3a/NN4a and SS1 hold their pinned dispositions on prior scopes. HH2 production aggregate admission open (AC2/SA3; preflight scratch also requires accounting). GG3 latent chained-span refusal and boundary-phase budget carried. B1 held; B2 unmeasured; J6 not exercised. OO3 accepted for the pinned sphere; OO4/RR3 open (two quad hits, six pair hits, one opposed normal; regions 1 and 7). UU3: row 1091 PASS for specified fields; matched rejection permitted and full lineage/stages omitted. Full produced-output equality remains open. TB207 N3 diagnostic order drift at 164/172/176/179. Inherited case-wall +20.76%, uncontrolled runners, non-stable; cause unknown. |
 | Executor | TB207 source `9883777f6a61e6457c7aa5cb0777442207d3f269`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB207 `m6-cp3-tb207-exec`, run 46551817415, job 142317058557, result 15443438599. Success; event `f369a5ba4eb4af7a746c36face3e0945a5224eba`. |
-| First unresolved question | `M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY`: CB-245 (ungated write, after census), CB-246 (row 1091 strength), CB-247 (ratio ≤ 10), then TB-EXEC-208 and TB-REV-208. Owner Certified-vs-D1 PENDING. 65D carries AC2 with UU3 closed before the flip. |
+| First unresolved question | `M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` (compile), then CB-246, CB-247, TB-EXEC-208, TB-REV-208 (closes UU3 if green). Owner Certified-vs-D1 PENDING. 65D carries AC2; WW2 (φ) carried. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-207 (1091/1091, test gate) → [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md) (XX1–XX3; successor amended). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md): UU3 root cause is an ungated product write; row 1091 and the capacity slack need guards.
+- **COMPLETE:** … → TB-REV-207 (1091/1091, test gate) → [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md) (XX1–XX3) → [component output equality DEFN](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md) (CE1–CE4; CB-245/246/247 and TB208 gate frozen). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [component output equality DEFN](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md): ungated `region_support_projection` write gated (CE1); row 1091 strengthened (CE2); slack ≤ 10× asserted (CE3). Correction (a): the selector-manifest line 723 claim is false before CB-245.
 
-Owner Certified-vs-D1 decision PENDING before 65D; D1 may be evaluated only after independent verification of DESIGN §2.1 items 1–9 and measurement of each item-10 miss.
+Owner Certified-vs-D1 decision PENDING before 65D.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY
-Owner: Review/DEFN only, runtime-free, tier-neutral. Freeze three exact diffs + one gate; no build/run; no product/test bytes on the branch.
-Authority: Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md XX1-XX3 (amends TB-REV-207 successor scope); TB-REV-207 UU3/WW3.
-Define:
-  CB-245 (product, one guard + test): gate GlobalTopologyPlan.cpp:1900 region_support_projection emission (called :2240-2241, literal true at :2589) behind the existing fragment diagnostics switch (:141-144/:2539) like siblings :1500/:1657/:1674/:1789/:1812/:1864; new test captures stderr around a component plan build with DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS unset and asserts no M3_CP4AB_FRAGMENT_DIAG text. First census every consumer of that text (tests, harness, comparators, receipts); STOP if any gate row depends on it.
-  CB-246 (tests only): row 1091 requires both serial and parallel runs produced; complete equality incl. bitwise doubles (signed zero) and lineage/stitch structs; negative-sensitivity witness (perturbed copy compares unequal).
-  CB-247 (tests only): row 1087 asserts every printed demand/actual ratio <= 10.
-  TB-EXEC-208 gate: rows 1-1091 retained + new rows; RR4 unique; baseline comparison strips only complete region_support_projection records from TB207; candidate N3 tolerance zero.
-Then: CB-245 -> CB-246 -> CB-247 (compile only each) -> TB-EXEC-208 -> TB-REV-208 (closes UU3 if green) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: change other product code or diagnostics, raise the budget, decide the tier, wire admission into product, change phi weights/solver, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator or any test, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE
+Owner: Code + Build only. Apply one exact diff (gate region_support_projection stderr emission behind the existing fragment-diagnostics switch + one new test); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Authority: Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md CE1-CE4; gates/Architecture_M6_CP3_CB245_CB246_CB247_TB208_Component_Output_Equality_Exact_Manifest.md.
+  Diff Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Exact.diff SHA-256 d7d6e7ffe1e3b4f71036d3c63c90b87998589247a6025d87c6f99cedcda7aa97 (4831 B, +87/-1; src/geometry/GlobalTopologyPlan.cpp aa99cabe->65cc7c25, tests/SurfaceCellsPhase10Tests.cpp 3511a7a6->4c872ad1). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: CB-246 (diff e40a2a279e064020f9f6dcc0a21b5c910b4df5ab10262c929637e8f7ce041b0c on CB-245; Phase10 4c872ad1->f0daa986; compile only) -> CB-247 (diff 5f46aa7f9ae195705a7702c6d15099cf1a09759d30f8ba5f910aada2e6493c13; tests/SurfaceCellTracingDisplayTests.cpp f8319cbd->692d6db6; compile only) -> TB-EXEC-208 (1093 rows; 1-1091 N1/N2 = TB207 after stripping only complete region_support_projection records from the TB207 baseline; candidate N3 tolerance zero, any M3_CP4AB_FRAGMENT_DIAG text = STOP; receipts 1045/1050/1056/1067/1072/1083-1087 byte-identical; 1092-1093 PASS verbatim) -> TB-REV-208 (closes UU3 if green) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, change other product code or diagnostics, raise the budget, decide the tier, wire admission into product, change phi weights/solver, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator or any test, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-COMPONENT-OUTPUT-EQUALITY` | Freeze CB-245, CB-246, CB-247 and the TB-EXEC-208 gate, after the CB-245 consumer census. |
-| 2 | CB-245 → CB-246 → CB-247 | Each compile-only. CB-245 gates the `region_support_projection` write (XX1); CB-246 strengthens row 1091 (XX2); CB-247 asserts ratios ≤ 10 (XX3). |
-| 3 | TB-EXEC-208 → TB-REV-208 | Rows 1–1091 retained plus new rows; RR4 unique; candidate N3 tolerance zero. Closes UU3 if green. |
-| 4 | Owner Certified-vs-D1 (any time) | Certified: positive φ weights + WW2 DEFN. D1: misses and WW2 named in 65D. |
-| 5 | DEFN 65D | SA3/AC2 summed admissions; option-off first, 27-row timing, flip after UU3. |
+| 1 NEXT | `M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` | Gate the `region_support_projection` write behind the fragment-diagnostics switch; one test (XX1). Compile only. |
+| 2 | CB-246 → CB-247 | CB-246: serial-vs-parallel equality test, row 172 configuration (XX2). CB-247: row 1087 slack ≤ 10× (XX3). Compile only each. |
+| 3 | TB-EXEC-208 → TB-REV-208 | 1093 rows; rows 1–1091 = TB207 after stripping only complete region_support_projection records; candidate N3 tolerance zero; closes UU3 if green. |
+| 4 | Owner Certified-vs-D1 decision (any time) | Certified: DEFN for φ positive weights + WW2. D1: misses and WW2 named in 65D. |
+| 5 | DEFN 65D | SA3/AC2 summed admissions; option-off first, 27-row timing, flip after UU3 is closed. |
 | 6 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 
-Record: [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md).
+Record: [component output equality DEFN](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md).
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
