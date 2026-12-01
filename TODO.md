@@ -77,7 +77,22 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the ORIENTATION reference correction):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md)
+- **Turn sequence (current, from the TB-REV-208 adversarial review):** [record](.agents/Directional/Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md)
+  1. `M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY` (NEXT): replay the identical TB208 package on the same TSV, zero tolerance under N1/N2; decides YY1.
+  2. TB-REV-208R: equal closes UU3 and makes TB208 the merged-log reference; unequal routes to `DEFN-P13-STREAM-OUTPUT-EVIDENCE`.
+  3. Owner Certified-vs-D1 decision (any time).
+  4. DEFN 65D (SA3/AC2 summed admissions; option-off, 27-row timing, flip after UU3; per-stream capture at the first harness change).
+  5. O53/HH1 → GG3 → Vase → O50 → O41 and the switch; YY5 library-diagnostics DEFN after 65D.
+
+```text
+NEXT_TURN: M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY
+Owner: TB execution only; no rebuild, no source/test/selector/harness/workflow change.
+Authority: Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md YY1-YY3 + frozen replay rules (supersedes TB-REV-208 successor DEFN-P13-STREAM-OUTPUT-EVIDENCE as the next step; that DEFN remains the route if replay is unequal).
+Do: verify and re-execute the identical TB208 candidate package (15460192167) on gate TSV c7a93fe19739dacf0b5cc84bbfc4aab2848458fc1e00f2c844f7e3da5a085470 with the same driver. Required: 1093/1093 PASS; ledger/selector/receipt hashes = TB208; zero M3_CP4AB_FRAGMENT_DIAG tokens; every row's merged raw log equal to TB208 result 15462494323 under N1/N2 only (zero tolerance). STOP if package unavailable/identity differs. On any unequal row: record exact moved records with per-side line numbers; no further normalization; route to TB-REV-208R.
+Then: TB-REV-208R (replay equal -> YY1 deterministic, TB208 becomes the merged-log reference, UU3 closed on rows 1092/1093 + replay; unequal -> DEFN-P13-STREAM-OUTPUT-EVIDENCE per TB-REV-208) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3; per-stream capture YY4 adopted at its first harness change) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch; YY5 library-diagnostics gating DEFN carried after 65D.
+Do not: rebuild, change product/test/harness/comparator or historical gates, add normalizations, grant TB208 CE4 credit retrospectively, decide the tier, wire admission, change phi weights/solver, change dispatch/veto, A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken validator/tests, promote CP3/497/D0/H4/V5.
+```
+- **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
   2. CB-246 COMPLETE: serial-vs-parallel (XX2), compile PASS, no runtime. [CB-246 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb246). CB-247 COMPLETE: slack ≤ 10× assertions (XX3), compile PASS, no runtime. [CB-247 build](.agents/Directional/Architecture_M6_CP3_CB247_P13_Fill_Slack_Assertions_Code_Build_Record_20261201.md).
   3. TB-EXEC-208 COMPLETE: 1093/1093 PASS; CE4 FAIL. TB-REV-208 independently classifies four merged-stream differences; CE4 RED retained, UU3 open. `M6-CP3-DEFN-P13-STREAM-OUTPUT-EVIDENCE` NEXT after the final review beacon.
@@ -86,7 +101,7 @@
   6. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-STREAM-OUTPUT-EVIDENCE
+NEXT_TURN (superseded 2026-12-01 by the TB-REV-208 adversarial review): M6-CP3-DEFN-P13-STREAM-OUTPUT-EVIDENCE
 Owner: Review/DEFN only; runtime-free, tier-neutral. Authority: Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md, Recommendation; historical CE1–CE4 remain unchanged.
 Do: freeze prospective separate stdout/stderr capture and strict independent per-stream comparison (N1/N2 only; exact predeclared baseline fragment-record removal; zero candidate fragment tokens). Define immutable baseline/candidate package evidence, required selector/ledger/receipt hashes, capture boundaries, independent negative controls and STOP conditions. No retrospective waiver or promotion of TB208. Both package identities must be verified; do not assume availability. Full semantic stage equality remains open; decide its remaining proof obligations separately, not by adding unrelated product changes to the capture experiment.
 Then: only the bounded harness correction and immutable-artifact re-execution authorized by that definition; owner Certified-vs-D1 (any time); 65D remains conditional on UU3 disposition; O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch carried, not authorized now.

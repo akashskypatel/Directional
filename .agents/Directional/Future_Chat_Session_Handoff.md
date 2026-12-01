@@ -31,44 +31,41 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-01 UTC. [TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): 1093/1093 tests PASS; CE4 strict comparison FAIL (586 exact, 501 N1, four unequal: 645/669/686/1006). Exact source-owned record reconstruction and ordered remainder equality identify merged-stream order differences, not changed recorded values. No gate credit; UU3 open. CE1–CE3 pinned witnesses supported; full stage equality and production admission unproved. Owner Certified-vs-D1 PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. |
-| Branch / source | CB-247 source `4a7fb228f9dad35fb8664744a540c802a561a9c0`, candidate `15460192167` ZIP `1d5eb089dc8311c9f53e03a0027997451e9a54fbd24751b8c383c67dd7254234`; run `46592821170`, job `142454753075`, 28/28 checks, GMP/GMPXX, no runtime. [CB-247 record](Architecture_M6_CP3_CB247_P13_Fill_Slack_Assertions_Code_Build_Record_20261201.md). CB-246 source `46765753d6d60564474dd596b8bb35a8f4936d2d`, candidate `15458663073` ZIP `d58e329c17a1120616f80f8df200d2ae72b4bdade185d75ca6f71ab4e235c11f`; run `46589719304`, job `142444491199`, 28/28 checks, GMP/GMPXX, no runtime. [CB-246 record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb246). PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-245 source `eed5f559947bc631a89c36b5c8b336c7ba546770`, candidate `15449199463` ZIP `f9c0eb158949bd0108f0c277dbd6588db94d4d2f8a1195a31bf5501e0453adef`; run `46570227271`, job `142379435135`, 28/28 checks, GMP/GMPXX, no runtime. [CB-245 record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245). |
+| Currency | 2026-12-01 UTC. [TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md) classifies TB208 CE4 RED (rows 645/669/686/1006; 1093/1093 tests PASS; no gate credit; UU3 open). [TB-REV-208 adversarial review](Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md) finds a deterministic flush-point shift after CB-245 (YY1) and realigns the successor to an immutable replay. Owner Certified-vs-D1 PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. |
+| Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. TB208 candidate `15460192167` (ZIP `1d5eb089dc8311c9f53e03a0027997451e9a54fbd24751b8c383c67dd7254234`). Earlier CB source and candidate identities are in their records and CHANGELOG. |
 | Current TB evidence | [TB208 execution](Architecture_M6_CP3_TB208_Component_Output_Equality_Execution_Report_20261201.md): result 15462494323, run 46595867886, 2194/2194 checks; 1093/1093 PASS; CE4 strict comparison FAIL (586 exact, 501 N1, four unequal: 645/669/686/1006); zero candidate fragment tokens, ten exact receipts; 1092/1093 and 1087 PASS. No gate credit; UU3 open. Membership 1174. Last independently accepted [TB-REV-207](Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md) 1091/1091 only. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O51 pinned; O52 quality; O50 open; O53 four-sided domain gap; HH1 carried. PP1/RR2/RR1, NN3a/NN4a and SS1 hold their pinned dispositions on prior scopes. HH2 production aggregate admission open (AC2/SA3; preflight scratch also requires accounting). GG3 latent chained-span refusal and boundary-phase budget carried. B1 held; B2 unmeasured; J6 not exercised. OO3 accepted for the pinned sphere; OO4/RR3 open (two quad hits, six pair hits, one opposed normal; regions 1 and 7). UU3: row 1091 PASS for specified fields; matched rejection permitted and full lineage/stages omitted. Full produced-output equality remains open. TB207 N3 diagnostic order drift at 164/172/176/179; TB208 has zero fragment records but four strict merged-log differences at 645/669/686/1006; independent reconstruction matches recorded values and ordered remainder; CE4 remains RED. TB208 inherited case-wall −33.05%, uncontrolled runners, cause unknown. |
 | Executor | TB208 executor `c5cffa3857648975bedd6d76746af925cab593a0`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB208 `m6-cp3-tb208-exec`, run 46595867886, job 142464954743, result 15462494323. Workflow success; CE4 comparison failed. Event `434825869a746164be1bf9dfcd23e2b7eeb04fa9`. |
-| First unresolved question | `M6-CP3-DEFN-P13-STREAM-OUTPUT-EVIDENCE`; prospective stream-capture definition only, after the TB-REV-208 COMPLETE beacon. [Independent disposition](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md). CE4 RED, UU3 open; owner tier PENDING. 65D carries AC2; WW2 carried. |
+| First unresolved question | `M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY`: replay the identical TB208 package; decides YY1 (deterministic) versus non-stable. Then TB-REV-208R; owner Certified-vs-D1 PENDING; 65D, O53/HH1, GG3 and Vase follow. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-207 (1091/1091, test gate) → TB-REV-207 adversarial (XX1–XX3) → component output equality DEFN (CE1–CE4; CB-245/246/247 and TB208 gate frozen) → Review blocker resolved (ORIENTATION §4/§8 moved verbatim to the reference; 18,233 B) → CB-245 (compile PASS, documentation audit 0 errors / 0 warnings) → CB-246 (compile PASS) → CB-247 (compile PASS) → TB-EXEC-208 (execution finished; CE4 comparison FAIL) → TB-REV-208 (independent disposition; no gate credit). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [component output equality DEFN](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md); [ORIENTATION reference](Orientation_Reference_Fixtures_And_Defect_Patterns.md) (§4/§8 bodies, SHA-256 identity recorded in the commit).
+- **COMPLETE:** … → TB-EXEC-208 (1093/1093 PASS; CE4 RED) → TB-REV-208 (independent; CE4 classification) → [TB-REV-208 adversarial review](Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md) (YY1–YY5). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [TB-REV-208 adversarial review](Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md): YY1 is a deterministic flush-point shift after CB-245, so the replay decides; the successor is realigned to the immutable replay; per-stream capture and library-diagnostics gating are carried.
 
 Owner Certified-vs-D1 decision PENDING before 65D.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-STREAM-OUTPUT-EVIDENCE
-Owner: Review/DEFN only; runtime-free, tier-neutral. Authority: Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md, Recommendation; historical CE1–CE4 remain unchanged.
-Do: freeze prospective separate stdout/stderr capture and strict independent per-stream comparison (N1/N2 only; exact predeclared baseline fragment-record removal; zero candidate fragment tokens). Define immutable baseline/candidate package evidence, required selector/ledger/receipt hashes, capture boundaries, independent negative controls and STOP conditions. No retrospective waiver or promotion of TB208. Both package identities must be verified; do not assume availability. Full semantic stage equality remains open; decide its remaining proof obligations separately, not by adding unrelated product changes to the capture experiment.
-Then: only the bounded harness correction and immutable-artifact re-execution authorized by that definition; owner Certified-vs-D1 (any time); 65D remains conditional on UU3 disposition; O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch carried, not authorized now.
-Do not: execute project binaries, rebuild, implement harness/product/test changes, change the frozen comparator or historical gate, decide the tier, wire admission, change phi weights/solver, change dispatch/veto, A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken validator/tests, promote CP3/497/D0/H4/V5, or grant gate credit without independent acceptance.
+NEXT_TURN: M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY
+Owner: TB execution only; no rebuild, no source/test/selector/harness/workflow change.
+Authority: Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md YY1-YY3 + frozen replay rules (supersedes TB-REV-208 successor DEFN-P13-STREAM-OUTPUT-EVIDENCE as the next step; that DEFN remains the route if replay is unequal).
+Do: verify and re-execute the identical TB208 candidate package (15460192167) on gate TSV c7a93fe19739dacf0b5cc84bbfc4aab2848458fc1e00f2c844f7e3da5a085470 with the same driver. Required: 1093/1093 PASS; ledger/selector/receipt hashes = TB208; zero M3_CP4AB_FRAGMENT_DIAG tokens; every row's merged raw log equal to TB208 result 15462494323 under N1/N2 only (zero tolerance). STOP if package unavailable/identity differs. On any unequal row: record exact moved records with per-side line numbers; no further normalization; route to TB-REV-208R.
+Then: TB-REV-208R (replay equal -> YY1 deterministic, TB208 becomes the merged-log reference, UU3 closed on rows 1092/1093 + replay; unequal -> DEFN-P13-STREAM-OUTPUT-EVIDENCE per TB-REV-208) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3; per-stream capture YY4 adopted at its first harness change) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch; YY5 library-diagnostics gating DEFN carried after 65D.
+Do not: rebuild, change product/test/harness/comparator or historical gates, add normalizations, grant TB208 CE4 credit retrospectively, decide the tier, wire admission, change phi weights/solver, change dispatch/veto, A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken validator/tests, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 COMPLETE | CB-245 | Compile PASS. Documentation audit 0 errors / 0 warnings. |
-| 2 COMPLETE | CB-246 | Serial-vs-parallel equality test compiled (XX2); no runtime. |
-| 2a COMPLETE | CB-247 | Row 1087 slack assertions compiled (XX3); no runtime. |
-| 3 COMPLETE / CE4 FAIL | TB-EXEC-208 | 1093/1093 PASS; four inherited raw mismatches; no gate credit. |
-| 3a COMPLETE on final beacon | `M6-CP3-TB-REV-208` | Evidence adjudicated: CE4 RED; no gate credit. |
-| 3b NEXT | `M6-CP3-DEFN-P13-STREAM-OUTPUT-EVIDENCE` | Define independent capture of stdout/stderr; runtime-free. |
-| 4 | Owner Certified-vs-D1 decision (any time) | Certified: DEFN for φ positive weights + WW2. D1: misses and WW2 named in 65D. |
-| 5 | DEFN 65D | SA3/AC2 summed admissions; option-off first, 27-row timing, flip after UU3 is closed. |
-| 6 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
+| 1 NEXT | `M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY` | Re-execute the identical TB208 package (`15460192167`) on TSV `c7a93fe1…5470`; 1093/1093 PASS; merged raw logs equal to `15462494323` under N1/N2 only; STOP if the package identity differs. |
+| 2 | TB-REV-208R | Equal: YY1 is deterministic, and UU3 closes. Unequal: `DEFN-P13-STREAM-OUTPUT-EVIDENCE`. |
+| 3 | Owner Certified-vs-D1 decision (any time) | — |
+| 4 | DEFN 65D | SA3/AC2 summed admissions; option-off, 27-row timing, flip after UU3; per-stream capture (YY4) at the first harness change. |
+| 5 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | YY5 library-diagnostics DEFN after 65D. |
 
-Record: [component output equality DEFN](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md).
+Not allowed in any of these: rebuilding, changing product, test, harness or comparator code, adding normalizations, changing A3 counts or breakpoints or corner ownership, deleting slivers, repairing B1 or the fallback, weakening the validator, deciding the tier without the owner, raising the budget, or promoting CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
