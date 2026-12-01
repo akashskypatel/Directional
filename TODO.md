@@ -81,18 +81,18 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the admission capacity DEFN):**
-  1. `M6-CP3-CB-243-P13-STAGED-FILL-CAPACITY` (NEXT, compile only): two-stage fill admission; tests updated and added.
-  2. `M6-CP3-CB-244` (compile only; tests only, UU3). Then TB-EXEC-207 (1091 rows; `6424dae4…9312`; membership 1172) → TB-REV-207.
+  1. `M6-CP3-CB-243-P13-STAGED-FILL-CAPACITY` (COMPLETE, compile only; [record](.agents/Directional/Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Code_Build_Record_20261201.md)): two-stage fill admission; tests updated and added.
+  2. `M6-CP3-CB-244-P13-SERIAL-PARALLEL-COMPONENT-EQUALITY` (NEXT, compile only; tests only, UU3). Then TB-EXEC-207 (1091 rows; `6424dae4…9312`; membership 1172) → TB-REV-207.
   3. Owner Certified-vs-D1 decision (any time). Certified: DEFN for φ positive weights + WW2. D1: misses and WW2 named in 65D.
   4. DEFN 65D per-disc dispatch (carries AC2): three summed admissions against one budget; option-off, 27-row timing, flip after UU3 is closed.
   5. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-243-P13-STAGED-FILL-CAPACITY
-Owner: Code + Build only. Apply one exact diff (admission restructure: fragment + triangulation stages; tests updated/added); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+NEXT_TURN: M6-CP3-CB-244-P13-SERIAL-PARALLEL-COMPONENT-EQUALITY
+Owner: Code + Build only. Apply one exact test-only diff for serial-versus-parallel component equality (UU3); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime or other source/test/fixture/selector/harness/workflow change.
 Authority: Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md AC1-AC3; gates/Architecture_M6_CP3_CB243_CB244_TB207_Fill_Capacity_Component_Order_Exact_Manifest.md.
-  Diff Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Exact.diff SHA-256 1b94a4e50252f5d2c5e99576e15671349c60d950c0e38de0fbe781275050df61 (43,700 B, +438/-180; QuadAssemblyResourceAdmission.h 73e8519a->9e1d12be, QuadAssemblyResourceAdmission.cpp fc5f4aec->1ee69df4, tests/SurfaceCellTracingDisplayTests.cpp b2f195b4->f8319cbd). STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: CB-244 (diff 9b99a900c1d153400c7c370080427d9bd3a35162e78db4e270378f96aa87368a on CB-243; tests/SurfaceCellsPhase10Tests.cpp 9523d172->3511a7a6; compile only) -> TB-EXEC-207 (1091 rows; 1-1086 N1-N3 = TB206; receipts 1045/1050/1056/1067/1072/1083-1086 byte-identical; 1087-1091 PASS, receipts verbatim; N3 tolerated only in FRAGMENT_DIAG stderr) -> TB-REV-207 -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3 closed) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+  Diff Architecture_M6_CP3_CB244_P13_Serial_Parallel_Component_Equality_Exact.diff SHA-256 9b99a900c1d153400c7c370080427d9bd3a35162e78db4e270378f96aa87368a (9,752 B, +178/-0; tests/SurfaceCellsPhase10Tests.cpp 9523d172->3511a7a6). STOP on hash/path/patch/compile mismatch; do not adapt.
+Then: TB-EXEC-207 (1091 rows; 1-1086 N1-N3 = TB206; receipts 1045/1050/1056/1067/1072/1083-1086 byte-identical; 1087-1091 PASS, receipts verbatim; N3 tolerated only in FRAGMENT_DIAG stderr) -> TB-REV-207 -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3 closed) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 Do not: run tests in CB, wire admission into product, change other product code, raise the budget, decide the tier, change φ weights/solver, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-11-30 by the admission capacity DEFN; from the TB-REV-206 successor determination):**
