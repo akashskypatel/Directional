@@ -7,6 +7,7 @@
 #include <directional/geometry/GlobalTopologyPlan.h>
 #include <directional/geometry/RegionFillFragments.h>
 #include <directional/geometry/RegionFillTriangulation.h>
+#include <directional/geometry/RegionQuadSupport.h>
 
 namespace directional::geometry {
 namespace {
@@ -407,6 +408,8 @@ const char *resource_admission_stage_name(const ResourceAdmissionStage stage) no
     return "triangulation";
   case ResourceAdmissionStage::Aggregate:
     return "aggregate";
+  case ResourceAdmissionStage::SeamsAndMesh:
+    return "seams-and-mesh";
   }
   return "unknown";
 }
@@ -472,6 +475,84 @@ std::optional<StagedAdmissionRefusal> StagedResourceAdmission::admit_aggregate(
                                           QuadAssemblyResources{unbounded, unbounded, unbounded,
                                                                 unbounded},
                                           embedded));
+}
+
+SeamMeshShapeResult region_seam_mesh_shape(const GlobalTopologyPlan &topology,
+                                           const std::vector<RegionBoundarySchedule> &schedules,
+                                           const std::vector<RegionCornerSides> &sides,
+                                           const std::vector<RegionQuadSupport> &supports) {
+  const auto &regions = topology.regions();
+  if (schedules.size() != regions.size() || sides.size() != regions.size()) {
+    return ResourceAdmissionFailure::InputMismatch;
+  }
+  Count darts = 0U;
+  for (const GlobalTopologyRegion &region : regions) darts = add(darts, region.boundary.size());
+  Count scheduleSides = 0U;
+  for (const RegionBoundarySchedule &schedule : schedules) {
+    scheduleSides = add(scheduleSides, schedule.sides.size());
+  }
+  Count runs = 0U;
+  Count counts = 0U;
+  for (const RegionCornerSides &region : sides) {
+    for (const RegionCornerSide &side : region.sides) {
+      runs = add(runs, side.scheduleSideCount);
+      const auto &count = side.count.raw();
+      if (count < 0 || !count.fits_ulong_p()) return ResourceAdmissionFailure::CountOverflow;
+      counts = add(counts, static_cast<std::size_t>(count.get_ui()));
+    }
+  }
+  Count localVertices = 0U;
+  Count quads = 0U;
+  for (const RegionQuadSupport &support : supports) {
+    localVertices = add(localVertices, support.disc.vertexCount);
+    quads = add(quads, support.disc.quads.size());
+  }
+  if (!darts || !scheduleSides || !runs || !counts || !localVertices || !quads) {
+    return ResourceAdmissionFailure::CountOverflow;
+  }
+  return SeamMeshShape{*darts, regions.size(), *scheduleSides, *runs, *counts, *localVertices,
+                       *quads};
+}
+
+ResourceAdmissionResult seam_mesh_resources(const SeamMeshShape &shape) {
+  const Count w = shape.walkDarts;
+  const Count z = shape.scheduleSides;
+  const Count o = shape.sideRuns;
+  // certify_seam_reciprocity (SeamReciprocityCertificate.cpp). Occurrence
+  // points (:163-169): n + 1 per occurrence of span count n, at most C + O.
+  const Count points = add(shape.sideCounts, o);
+  // Vertex records: walk-use counts (:89, :98), walk owners with their keys
+  // (:90, :99) and one owner copy at a time (:43, :113, :234), 4 per dart;
+  // region index (:91) and supported regions (:125), 2 per region;
+  // scheduled owners with their keys (:105, :108), spans (:183, :185) and
+  // seams (:191, :224), 4 per schedule walk side; occurrences with their
+  // span keys (:124, :173), per-side incidence map (:146, :171), occurrence
+  // arcs (:152, :160), consumed arcs with their keys (:193, :220) and owner
+  // lists (:231), 7 per side run; points.
+  const Count seamVertices = add(
+      add(multiply(w, 4U), multiply(shape.regions, 2U)),
+      add(add(multiply(z, 4U), multiply(o, 7U)), points));
+  // Exact rationals: up to 3 per source point (:169); one count per
+  // occurrence (:160) and per seam (:224).
+  const Count seamExact = add(multiply(points, 3U), add(o, z));
+  // assembled_quad_mesh (AssembledQuadMeshGeometry.cpp): one position row
+  // (:72) and one id (:73, :79) per global vertex, at most the local
+  // vertices; one quad per complex quad (:81-84); and one evaluation's
+  // weights, sum and product at a time (:38-58), 5 rationals.
+  const Count meshVertices = multiply(shape.localVertices, 2U);
+  return resources(add(seamVertices, meshVertices), shape.quads, 0U, add(seamExact, 5U));
+}
+
+std::optional<StagedAdmissionRefusal> StagedResourceAdmission::admit_seams_and_mesh(
+    const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
+    const std::vector<RegionCornerSides> &sides, const std::vector<RegionQuadSupport> &supports) {
+  const auto shape = region_seam_mesh_shape(topology, schedules, sides, supports);
+  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&shape)) {
+    return admit(ResourceAdmissionStage::SeamsAndMesh, *failure);
+  }
+  // The shape is read from counts alone; the admission holds no scratch.
+  return admit(ResourceAdmissionStage::SeamsAndMesh,
+               seam_mesh_resources(std::get<SeamMeshShape>(shape)));
 }
 
 } // namespace directional::geometry

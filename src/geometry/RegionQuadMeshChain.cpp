@@ -158,6 +158,10 @@ RegionQuadChainResult build_region_quad_mesh(
   }
   run.complete(Stage::QuadSupports);
 
+  if (const auto refusal = admission.admit_seams_and_mesh(topology, products.schedules,
+                                                          products.sides, products.supports)) {
+    return run.refused_by_admission(Stage::Seams, *refusal);
+  }
   auto seams =
       certify_seam_reciprocity(topology, products.schedules, products.sides, products.supports);
   if (const auto *failure = std::get_if<SeamReciprocityFailure>(&seams)) {

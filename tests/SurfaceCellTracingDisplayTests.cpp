@@ -5858,7 +5858,7 @@ directional::geometry::RegionQuadChainResult sphere_region_quad_chain(
 // The product chain on the sphere's snapshots builds exactly what the test
 // helpers compose stage by stage: equal fragments, triangulations, square
 // maps, supports, seams and complex, and a mesh equal bit for bit; and it
-// admits exactly the staged admission's total.
+// admits exactly the staged admission's total over all four stages.
 TEST(RegionQuadMeshChain, SphereChainEqualsTheStageByStageComposition) {
   const auto inputs = sphere_region_inputs();
   const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
@@ -5903,7 +5903,11 @@ TEST(RegionQuadMeshChain, SphereChainEqualsTheStageByStageComposition) {
     }
   }
   EXPECT_TRUE(chain->admitted ==
-              plus(plus(demands->fragments, demands->triangulation), demands->aggregate));
+              plus(plus(plus(demands->fragments, demands->triangulation), demands->aggregate),
+                   std::get<QuadAssemblyResources>(directional::geometry::seam_mesh_resources(
+                       std::get<directional::geometry::SeamMeshShape>(
+                           directional::geometry::region_seam_mesh_shape(
+                               sphere_plan(), inputs->schedules, inputs->sides, *supports))))));
 }
 
 // A budget that admits the stages before X but not X stops the chain at X
@@ -5944,4 +5948,178 @@ TEST(RegionQuadMeshChain, RefusesEachStageBeforeItRunsWhenTheBudgetIsShort) {
   expect_refused(plus(demands->fragments, demands->triangulation), Stage::SquareMaps,
                  ResourceAdmissionStage::Aggregate,
                  {Stage::Schedules, Stage::CornerSides, Stage::Fragments, Stage::Triangulation});
+}
+
+namespace {
+
+// The sphere's seam and mesh demand, from the staged functions on the built
+// schedules, corner sides and quad supports.
+std::optional<QuadAssemblyResources> sphere_seam_mesh_demand(
+    const SphereRegionInputs &inputs, const std::vector<RegionQuadSupport> &supports) {
+  const auto shape = directional::geometry::region_seam_mesh_shape(
+      sphere_plan(), inputs.schedules, inputs.sides, supports);
+  const auto *seamMeshShape = std::get_if<directional::geometry::SeamMeshShape>(&shape);
+  if (seamMeshShape == nullptr) return std::nullopt;
+  const auto demand = directional::geometry::seam_mesh_resources(*seamMeshShape);
+  const auto *need = std::get_if<QuadAssemblyResources>(&demand);
+  return need != nullptr ? std::optional{*need} : std::nullopt;
+}
+
+} // namespace
+
+// A non-vacuity lower-bound check on the built sphere: the seam and mesh
+// demand is at least one position row and one id per mesh vertex plus one
+// record per seam, one quad per mesh quad, and one count per seam. It does
+// not establish soundness term by term; that rests on the static derivation
+// in seam_mesh_resources, which cites each allocation.
+TEST(QuadAssemblyResourceAdmission, SeamMeshDemandBoundsTheBuiltSeamsAndMesh) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  const auto *complex = sphere_complex();
+  ASSERT_TRUE(inputs && supports && complex);
+  const auto certified = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
+  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
+  ASSERT_NE(nullptr, seams);
+  const auto mesh =
+      directional::geometry::assembled_quad_mesh(*complex, prescribed_sphere_run().mesh.V);
+  ASSERT_TRUE(mesh.has_value());
+  const auto demand = sphere_seam_mesh_demand(*inputs, *supports);
+  ASSERT_TRUE(demand.has_value());
+  EXPECT_GE(demand->vertices,
+            2U * static_cast<std::size_t>(mesh->vertexPositions.rows()) + seams->size());
+  EXPECT_GE(demand->quads, mesh->quads.size());
+  EXPECT_GE(demand->exactNumbers, seams->size());
+  EXPECT_EQ(0U, demand->triangles);
+}
+
+// The fourth stage is admitted after the aggregate against the same budget.
+// A budget of exactly the first three stages' demands refuses it, typed as
+// the seams-and-mesh stage, and leaves the admitted total and stage count as
+// they were; the exact four-stage budget admits it; asked for first, it is
+// refused as out of order with nothing admitted. Fails if a refusal records
+// its demand or count, if the stage skips the order check, or if the refusal
+// names another stage.
+TEST(QuadAssemblyResourceAdmission, SeamMeshRefusalLeavesTheAdmittedTotalUnchanged) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr && supports.has_value());
+  const auto demands = sphere_stage_demands(*inputs, *domains, true);
+  const auto seamMesh = sphere_seam_mesh_demand(*inputs, *supports);
+  ASSERT_TRUE(demands.has_value() && seamMesh.has_value());
+  const auto threeStages =
+      plus(plus(demands->fragments, demands->triangulation), demands->aggregate);
+  const auto fourStages = plus(threeStages, *seamMesh);
+  const auto admit_first_three = [&](StagedResourceAdmission &admission) {
+    ASSERT_FALSE(admission.admit_fragments(sphere_source_face_count(), sphere_plan()).has_value());
+    ASSERT_FALSE(admission
+                     .admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
+                                          inputs->sides, *domains)
+                     .has_value());
+    ASSERT_FALSE(
+        admission.admit_aggregate(inputs->sides, inputs->triangulations, true).has_value());
+  };
+  {
+    StagedResourceAdmission admission(threeStages);
+    admit_first_three(admission);
+    EXPECT_TRUE(admission.admitted() == threeStages);
+    EXPECT_EQ(3U, admission.admitted_stages());
+    EXPECT_TRUE(admission.admit_seams_and_mesh(sphere_plan(), inputs->schedules, inputs->sides,
+                                               *supports) ==
+                refused_at(ResourceAdmissionStage::SeamsAndMesh,
+                           ResourceAdmissionFailure::BudgetExceeded));
+    EXPECT_TRUE(admission.admitted() == threeStages);
+    EXPECT_EQ(3U, admission.admitted_stages());
+  }
+  {
+    StagedResourceAdmission admission(fourStages);
+    admit_first_three(admission);
+    EXPECT_FALSE(admission
+                     .admit_seams_and_mesh(sphere_plan(), inputs->schedules, inputs->sides,
+                                           *supports)
+                     .has_value());
+    EXPECT_TRUE(admission.admitted() == fourStages);
+    EXPECT_EQ(4U, admission.admitted_stages());
+  }
+  {
+    StagedResourceAdmission admission;
+    EXPECT_TRUE(admission.admitted() == QuadAssemblyResources{});
+    EXPECT_EQ(0U, admission.admitted_stages());
+    EXPECT_TRUE(admission.admit_seams_and_mesh(sphere_plan(), inputs->schedules, inputs->sides,
+                                               *supports) ==
+                refused_at(ResourceAdmissionStage::SeamsAndMesh,
+                           ResourceAdmissionFailure::InputMismatch));
+    EXPECT_TRUE(admission.admitted() == QuadAssemblyResources{});
+    EXPECT_EQ(0U, admission.admitted_stages());
+  }
+}
+
+// A chain budget of exactly the first three stages' demands stops the chain
+// at the seams with the seams-and-mesh admission's typed refusal, and
+// `completed` ends at the quad supports. Fails if the check is removed (the
+// chain would complete: the seams have no entry admission of their own) or if
+// the refusal names another stage. That the check precedes
+// certify_seam_reciprocity is established by static review of
+// build_region_quad_mesh, not by this test.
+TEST(RegionQuadMeshChain, RefusesSeamsAndMeshWhenTheBudgetCoversOnlyTheEarlierStages) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
+  const auto demands = sphere_stage_demands(*inputs, *domains, true);
+  ASSERT_TRUE(demands.has_value());
+  const auto result = sphere_region_quad_chain(
+      plus(plus(demands->fragments, demands->triangulation), demands->aggregate));
+  const auto *failure = std::get_if<RegionQuadChainFailure>(&result);
+  ASSERT_NE(nullptr, failure);
+  using Stage = RegionQuadChainStage;
+  EXPECT_EQ(Stage::Seams, failure->stage);
+  EXPECT_TRUE(failure->admission == refused_at(ResourceAdmissionStage::SeamsAndMesh,
+                                               ResourceAdmissionFailure::BudgetExceeded));
+  EXPECT_EQ((std::vector<Stage>{Stage::Schedules, Stage::CornerSides, Stage::Fragments,
+                                Stage::Triangulation, Stage::SquareMaps, Stage::Discs,
+                                Stage::QuadSupports}),
+            failure->completed);
+}
+
+// At exactly the four-stage budget the sphere chain completes, its seams,
+// complex and mesh equal the stage-by-stage composition (the mesh bit for
+// bit), and it admits exactly the four-stage sum. Fails if the chain admits
+// the fourth stage twice or with a larger demand (the exact budget would
+// refuse it), or not at all (the admitted total would fall short).
+TEST(RegionQuadMeshChain, SphereChainCompletesAtTheExactFourStageBudget) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  const auto supports = sphere_support_list();
+  const auto *complex = sphere_complex();
+  ASSERT_TRUE(inputs && domains && supports && complex);
+  const auto demands = sphere_stage_demands(*inputs, *domains, true);
+  const auto seamMesh = sphere_seam_mesh_demand(*inputs, *supports);
+  ASSERT_TRUE(demands.has_value() && seamMesh.has_value());
+  const auto fourStages =
+      plus(plus(plus(demands->fragments, demands->triangulation), demands->aggregate), *seamMesh);
+  const auto certified = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
+  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
+  ASSERT_NE(nullptr, seams);
+  const auto expectedMesh =
+      directional::geometry::assembled_quad_mesh(*complex, prescribed_sphere_run().mesh.V);
+  ASSERT_TRUE(expectedMesh.has_value());
+
+  const auto result = sphere_region_quad_chain(fourStages);
+  const auto *chain = std::get_if<RegionQuadChainProducts>(&result);
+  ASSERT_NE(nullptr, chain) << directional::geometry::region_quad_chain_stage_name(
+                                   std::get<RegionQuadChainFailure>(result).stage);
+  EXPECT_TRUE(chain->admitted == fourStages);
+  EXPECT_TRUE(chain->seams == *seams);
+  EXPECT_TRUE(chain->complex == *complex);
+  EXPECT_EQ(expectedMesh->vertices, chain->mesh.vertices);
+  EXPECT_EQ(expectedMesh->quads, chain->mesh.quads);
+  ASSERT_EQ(expectedMesh->vertexPositions.rows(), chain->mesh.vertexPositions.rows());
+  ASSERT_EQ(expectedMesh->vertexPositions.cols(), chain->mesh.vertexPositions.cols());
+  for (Eigen::Index v = 0; v < expectedMesh->vertexPositions.rows(); ++v) {
+    for (Eigen::Index c = 0; c < expectedMesh->vertexPositions.cols(); ++c) {
+      ASSERT_EQ(std::bit_cast<std::uint64_t>(expectedMesh->vertexPositions(v, c)),
+                std::bit_cast<std::uint64_t>(chain->mesh.vertexPositions(v, c)))
+          << "vertex " << v << " coordinate " << c;
+    }
+  }
 }

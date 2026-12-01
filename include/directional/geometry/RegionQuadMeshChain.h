@@ -85,8 +85,9 @@ using RegionQuadChainResult = std::variant<RegionQuadChainProducts, RegionQuadCh
  * build_region_fill_fragments, the triangulation from the built fragments
  * before triangulate_region_fill_domains, and the aggregate (embedded discs,
  * square maps, quad supports, assembly) from the corner sides and the built
- * triangulations before the first square map. Each stage also keeps its own
- * entry admission. Nothing is printed; no pipeline calls this.
+ * triangulations before the first square map, and the seams and mesh from
+ * the built quad supports before certify_seam_reciprocity. Each stage also
+ * keeps its own entry admission. Nothing is printed; no pipeline calls this.
  */
 [[nodiscard]] RegionQuadChainResult build_region_quad_mesh(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,

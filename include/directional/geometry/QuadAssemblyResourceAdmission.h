@@ -24,6 +24,7 @@ struct RegionBoundarySchedule;
 struct RegionCornerSides;
 struct RegionFillDomain;
 struct RegionFillTriangulation;
+struct RegionQuadSupport;
 
 /**
  * Element storage of the region quad stages, counted before anything is
@@ -233,6 +234,9 @@ enum class ResourceAdmissionStage : std::uint8_t {
   /** The discs, square maps, quad supports and assembly, admitted from the
    *  corner sides and the built triangulations. */
   Aggregate = 2,
+  /** certify_seam_reciprocity and the mesh conversion, admitted from the
+   *  schedules, corner sides and built quad supports. */
+  SeamsAndMesh = 3,
 };
 
 [[nodiscard]] const char *resource_admission_stage_name(ResourceAdmissionStage stage) noexcept;
@@ -255,11 +259,50 @@ struct StagedAdmissionRefusal {
     std::size_t regionCount);
 
 /**
+ * The counts certify_seam_reciprocity's and assembled_quad_mesh's storage is
+ * bounded by, read from inputs built before either runs: the plan's walk
+ * darts and regions, the schedules' walk sides, the corner sides' schedule
+ * side runs and side counts, and the quad supports' local vertices and quads.
+ */
+struct SeamMeshShape {
+  std::size_t walkDarts = 0U;
+  std::size_t regions = 0U;
+  std::size_t scheduleSides = 0U;
+  std::size_t sideRuns = 0U;
+  std::size_t sideCounts = 0U;
+  std::size_t localVertices = 0U;
+  std::size_t quads = 0U;
+
+  bool operator==(const SeamMeshShape &) const = default;
+};
+
+using SeamMeshShapeResult = std::variant<SeamMeshShape, ResourceAdmissionFailure>;
+
+/** The seam and mesh shape. InputMismatch when the schedules or corner sides
+ *  are not one per plan region; CountOverflow when a count does not fit. */
+[[nodiscard]] SeamMeshShapeResult region_seam_mesh_shape(
+    const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
+    const std::vector<RegionCornerSides> &sides, const std::vector<RegionQuadSupport> &supports);
+
+/**
+ * A sound upper bound on what certify_seam_reciprocity and
+ * assembled_quad_mesh hold. With W walk darts, R regions, Z schedule walk
+ * sides, O schedule side runs (each run creates at most one occurrence or one
+ * arc entry) and C side counts: an occurrence of span count n holds n + 1
+ * points, and a side's occurrences cover its count, so the points number at
+ * most C + O. The mesh holds one position row and one id per global vertex,
+ * at most the supports' L local vertices, and one quad per complex quad, the
+ * supports' Q quads. Every count is checked.
+ */
+[[nodiscard]] ResourceAdmissionResult seam_mesh_resources(const SeamMeshShape &shape);
+
+/**
  * The summed admission of the region quad stages against one budget. Each
  * stage is admitted in order, immediately before it allocates: fragments
  * from the plan, triangulation from the built fragments, then the aggregate
  * (discs, square maps, quad supports, assembly) from the corner sides and the
- * built triangulations with the actual `embedded` flag. A stage is admitted
+ * built triangulations with the actual `embedded` flag, then the seams and
+ * mesh from the built quad supports. A stage is admitted
  * when everything admitted so far, plus its demand, plus the admission's own
  * scratch, fits in the budget, summed with checked exact arithmetic. A
  * refusal names its stage and leaves the admitted total unchanged; a stage
@@ -282,6 +325,10 @@ public:
   [[nodiscard]] std::optional<StagedAdmissionRefusal> admit_aggregate(
       const std::vector<RegionCornerSides> &sides,
       const std::vector<RegionFillTriangulation> &triangulations, bool embedded);
+
+  [[nodiscard]] std::optional<StagedAdmissionRefusal> admit_seams_and_mesh(
+      const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
+      const std::vector<RegionCornerSides> &sides, const std::vector<RegionQuadSupport> &supports);
 
   /** Everything admitted so far, scratch included. */
   [[nodiscard]] const QuadAssemblyResources &admitted() const noexcept { return admitted_; }
