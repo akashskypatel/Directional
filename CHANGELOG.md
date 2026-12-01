@@ -1,3 +1,7 @@
+## 2026-12-01 — TB-EXEC-210 seam and mesh demand admission
+
+[TB210 execution report](.agents/Directional/Architecture_M6_CP3_TB210_Seam_Mesh_Demand_Admission_Execution_Report_20261201.md): candidate `15537711600`, result `15541791880`, run `46742003861`, source `2bf74c9139ccca589064e4a23d0cab408d951800`. 1102/1102 PASS and 1102/1102 expected logs equal (645 exact, 457 N1-only, 0 additional N1/N2, 0 unequal); membership 1183 (81 deferred). Execution PASS only. No rebuild, source/test/gate/fixture mutation, or production activation. CP2 491/491; stable 67/17/50, debt1/deferred81. TB209 STOP and historical CE4 RED retained. No production or CP3/497/D0/H4/V5 promotion. Owner Certified-vs-D1 remains pending. Next `M6-CP3-TB-REV-210` after formal closeout.
+
 ## 2026-12-01 — CB-251 seam and mesh demand admission (compile only)
 
 [CB-251 build](.agents/Directional/Architecture_M6_CP3_CB251_P13_Seam_Mesh_Demand_Admission_Code_Build_Record_20261201.md): exact +316/−5 change in five files; frozen postimages verified. Source `2bf74c9139ccca589064e4a23d0cab408d951800`, candidate `15537711600`, run `46739656991`, ZIP `1678d91725263f34499d45fc5765b694df45bfb27c05f512f5fe0297be14f963`, eight GMP/GMPXX targets, 28/28 checks. No runtime. Fourth demand stage precedes seam certification; row 1097 expected four-stage sum; four new witnesses compiled, not executed. TB209 STOP and CE4 RED retained; WC2 accepted 1098/1098 only; CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-210` only after formal closeout.

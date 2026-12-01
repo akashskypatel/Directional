@@ -1,4 +1,4 @@
-**Current review (2026-12-01 UTC):** [TB-REV-209R](.agents/Directional/Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md): 1098/1098 independently accepted for WC2 only; 645 exact, 453 N1-only, no additional N1/N2 or unequal logs; membership 1179 (81 deferred). TB209 STOP and historical CE4 RED retained. UU3 discharged only on the frozen replay scope. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-TB-EXEC-210` after [CB-251 compile-only closeout](.agents/Directional/Architecture_M6_CP3_CB251_P13_Seam_Mesh_Demand_Admission_Code_Build_Record_20261201.md); dispatch caller DEFN follows TB-REV-210.
+**Current review (2026-12-01 UTC):** [TB-REV-209R](.agents/Directional/Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md): 1098/1098 independently accepted for WC2 only; 645 exact, 453 N1-only, no additional N1/N2 or unequal logs; membership 1179 (81 deferred). TB209 STOP and historical CE4 RED retained. UU3 discharged only on the frozen replay scope. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. [TB210 execution report](.agents/Directional/Architecture_M6_CP3_TB210_Seam_Mesh_Demand_Admission_Execution_Report_20261201.md): 1102/1102 PASS and 1102/1102 expected logs equal (645 exact, 457 N1-only, 0 additional N1/N2, 0 unequal). Execution PASS; independent review pending. Next `M6-CP3-TB-REV-210` only, then dispatch caller DEFN if review accepts AB2–AB3.
 
 **Previous accepted runtime outcome (2026-11-30 UTC):** [TB-REV-203R](.agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` after formal closeout only.
 
@@ -80,18 +80,18 @@
 - **Turn sequence (current, from the seam/mesh demand DEFN):** [DEFN record](Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md)
   1. `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` COMPLETE (runtime-free DEFN).
   2. `M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION` COMPLETE (compile-only; [record](.agents/Directional/Architecture_M6_CP3_CB251_P13_Seam_Mesh_Demand_Admission_Code_Build_Record_20261201.md)).
-  3. `M6-CP3-TB-EXEC-210` NEXT → `M6-CP3-TB-REV-210`.
+  3. `M6-CP3-TB-EXEC-210` COMPLETE (execution PASS; [TB210 execution report](.agents/Directional/Architecture_M6_CP3_TB210_Seam_Mesh_Demand_Admission_Execution_Report_20261201.md)) → `M6-CP3-TB-REV-210` NEXT.
   4. `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (≥2 CBs; then TB and REV).
   5. Owner Certified-vs-D1, then the 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance).
   6. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-210
-Owner: execution; immutable artifact only.
-Authority: Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md; gates/Architecture_M6_CP3_CB251_TB210_Seam_Mesh_Demand_Admission_Exact_Manifest.md (sha256 534613263cb0d855b3b1951b6850e2114f1321180005480cf5ec5a9bcf7a04e1).
-Do: execute the immutable CB-251 candidate `15537711600` (source `2bf74c9139ccca589064e4a23d0cab408d951800`, ZIP SHA-256 `1678d91725263f34499d45fc5765b694df45bfb27c05f512f5fe0297be14f963`), under the exact gate manifest. TSV SHA-256 `09a116ae7701d84432c7a120380eb50adf8087b01851a841659b47b1d956ff76`, 1102 rows, membership 1183; all PASS; rows 1–1098 raw-equal to TB209R `15512851985` under N1/N2 only; rows 1099–1102 per manifest. STOP on any mismatch. No rebuild or source/test/gate/harness mutation.
-Then: TB-REV-210 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER (>=2 CBs per AB4) -> its CBs/TB/REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: rebuild, run a different gate, change source/test/fixture/selector/harness, strip or reorder logs, use N3, add a pipeline caller or SurfaceCellOptions field, change budget/dispatch/veto/phi, decide the tier, weaken tests/validator, or promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-REV-210
+Owner: independent review; runtime-free.
+Authority: Architecture_M6_CP3_TB210_Seam_Mesh_Demand_Admission_Execution_Report_20261201.md; Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md; gates/Architecture_M6_CP3_CB251_TB210_Seam_Mesh_Demand_Admission_Exact_Manifest.md (sha256 534613263cb0d855b3b1951b6850e2114f1321180005480cf5ec5a9bcf7a04e1).
+Do: Independently verify candidate `15537711600`, result `15541791880`, reference `15512851985`, all exact manifests, row verdicts and N1/N2 log comparisons. Re-derive the four witness expectations from the reference. Assess the static seam/mesh resource bound and pre-admission order against AB2–AB3. Do not grant production credit or decide the tier. No runtime, compile, source, test or gate change.
+Then: DEFN-P13-DISPATCH-OPTION-OFF-CALLER (>=2 CBs per AB4) only if review accepts AB2–AB3 -> its CBs/TB/REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: rebuild, execute binaries, mutate source/test/fixture/selector/harness, strip or reorder logs, use N3, add a pipeline caller or SurfaceCellOptions field, change budget/dispatch/veto/phi, decide the tier, weaken tests/validator, or promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
