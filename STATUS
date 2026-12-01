@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-TB-REV-209R
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER
 Started at: 2026-12-01T17:00:12Z
 Resumed at: 
-Ended at: 
+Ended at: 2026-12-01T17:15:16Z
 ---END_TURN_STATUS---
