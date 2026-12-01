@@ -41,35 +41,34 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 ## Mandatory next turn
 
-- **BLOCKER_RESOLVED:** the design stop for `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` is resolved by option 2, realized in stages (R1–R3). See [blocker resolution](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md) and the [design stop](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md). The owner may override.
-- **Records:** [blocker resolution](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md); [staged admission DEFN](Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md).
+- **COMPLETE:** `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` resumed after the blocker resolution; CB-248, CB-249 and the TB-EXEC-209 gate frozen. [DEFN record](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md); [CB-248/249 manifest](gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Exact_Manifest.md).
+- **Records:** [blocker resolution](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md); [design stop](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md).
 
-Owner Certified-vs-D1 decision PENDING; per R1 it is required before the 65D flip, not before the option-off slices.
+Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION (resume; BLOCKER_RESOLVED, re-scoped)
-Owner: Review/DEFN only; runtime-free (no build/run); definition, exact .diff files, exact manifest.
-Authority: Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md (option 2 staged, R1-R3); Stop record; Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md (SA1-SA3); Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md (AC1-AC3); DESIGN :46, :847, :56-57, :250.
-Do: freeze two compile-only CBs + TB-EXEC-209 manifest. CB-248: product staged summed admission (fill before fragments; triangulation from built fragments; aggregate before disc/map/support/assembly; checked exact sum against one kQuadAssemblyResourceBudget incl. admission scratch; typed stage-named refusal; actual embeds flag) + unit witnesses. CB-249: product chain function (plan snapshots -> fragments -> triangulation -> square maps -> supports -> seams -> certified complex -> mesh) calling CB-248 admission at each boundary before that stage allocates; no pipeline caller; witnesses: sphere bit-equal to existing test-helper composition, reduced-budget refusal names stage and no later stage ran, ordering witness fails if a check is removed or moved after allocation. Gate: TB208 TSV + new rows, RR4 asserted, existing rows zero-tolerance equal to TB208/TB208R.
-Stop on: a stage demand not computable before its allocation, any dispatch/pipeline behaviour change, budget raise, any current-output change, any need to decide the tier.
-Then: CB-248 -> CB-249 -> TB-EXEC-209 -> TB-REV-209 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER (default-off option + component caller, typed declines, option-off equality) -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: change dispatch/veto or phi weights/solver, add a pipeline caller, raise the budget, decide the tier, weaken tests/validator, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, use plan IDs in identifiers, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-248-P13-STAGED-SUMMED-RESOURCE-ADMISSION
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md; gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Exact_Manifest.md.
+Do: verify Architecture_M6_CP3_CB248_P13_Staged_Summed_Resource_Admission_Exact.diff sha256 1163346927bb5c1af28bed7a64c096d9c8655a2820bd9f0858badca417616717 (19,778 B, +317/-7); git apply --check then apply on the manifest base; confirm post blobs QuadAssemblyResourceAdmission.h ee28c101, .cpp eaf6a215, tests/SurfaceCellTracingDisplayTests.cpp 0fd1ce4e; compile the touched targets (directional library + directional_compiled_api_tests) with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
+Then: CB-249 (Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Exact.diff 2acdd1f4…7887903, compile-only) -> TB-EXEC-209 (TSV 2753917885991b52b89c7fe5b8530a3598e4c882019546424aa5be743e477d7c, 1098 rows, rows 1-1093 zero-tolerance equal to TB208/TB208R, new-row receipts verbatim) -> TB-REV-209 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in a CB turn, start CB-249, edit diffs/tests, add a pipeline caller, change dispatch/veto or phi, raise kQuadAssemblyResourceBudget, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | Resume `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION`, re-scoped (R2a) | Freeze CB-248 (staged summed admission) and CB-249 (chain function) with TB-EXEC-209 manifest. |
-| 2 | CB-248 → CB-249 (compile-only) | Witnesses per the NEXT block; no pipeline caller. |
-| 3 | TB-EXEC-209 → TB-REV-209 | TB208 TSV plus new rows; RR4 asserted; existing rows zero-tolerance equal. |
-| 4 | `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → its CBs → TB → REV | Default-off option and component caller with typed declines; option-off equality. |
-| 5 | Owner Certified-vs-D1 decision | Any time; required before the flip (R1). |
-| 6 | 65D flip DEFN → CB → TB → REV | 27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance. |
+| 1 NEXT | `M6-CP3-CB-248-P13-STAGED-SUMMED-RESOURCE-ADMISSION` | Compile-only; exact diff only. |
+| 2 | `M6-CP3-CB-249-P13-REGION-QUAD-MESH-CHAIN` | Compile-only. |
+| 3 | TB-EXEC-209 → TB-REV-209 | 1098-row TSV; rows 1–1093 zero-tolerance equal to TB208/TB208R. |
+| 4 | `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → its CB/TB/REV | Default-off option and component caller; option-off equality. |
+| 5 | Owner Certified-vs-D1 decision | Before the flip. |
+| 6 | 65D flip DEFN → CB/TB/REV | 27-row timing, O50 retirement, Amendment-19 flags, quality acceptance per tier, seam/mesh demand bound. |
 | 7 | YY5 library-diagnostics DEFN | — |
 | 8 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 
-Not allowed in any step: changing dispatch, the veto or φ weights or solver; adding a pipeline caller before the option-off slice; raising the budget; deciding the tier; weakening tests or the validator; changing A3 counts, breakpoints or corner ownership; deleting slivers; repairing B1 or the fallback; promoting CP3/497/D0/H4/V5.
+Not allowed in any step: running tests or the gate in a CB turn; starting CB-249 early; editing diffs or tests; adding a pipeline caller; changing dispatch, the veto or φ; raising the budget; deciding the tier; weakening tests or the validator; promoting CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
