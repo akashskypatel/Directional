@@ -5,6 +5,6 @@ Successor: UNKNOWN
 Started at: 2026-12-01T11:27:24Z
 Resumed at: 
 Ended at: 
-Blocker Type: DESIGN
-Blocker Details: summed admission has no product allocation to precede; the quad-assembly chain has no product caller until 65D dispatch, which this turn may not change. Owner must choose option 1/2/3 in Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md (recommended: 2, fold into 65D).
+Blocker Type: REVIEW_BLOCKER
+Blocker Details: Summed admission has no product allocation to precede (quad-assembly chain has no product caller until 65D dispatch, which this turn may not change); owner must choose option 1/2/3 in Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md (recommended 2: fold wiring into 65D DEFN).
 ---END_TURN_STATUS---
