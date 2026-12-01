@@ -2208,3 +2208,17 @@ All records below are historical. Full original text, SHA-256, line count and im
 ## TB-REV-206 folded document index (2026-11-30 UTC)
 
 `Architecture_M6_CP3_CB241_P13_Positive_Weight_Counterfactual_Code_Build_Record_20261130.md` (29 lines; compile-only PASS; superseded by CB242 as current candidate). Original SHA-256 `1cadf83afd8b2725c7b5a68066f4b47d1eb46bf86e4ca545a90b24c96eda634e`; exact snapshot `e82b87e5033f05af4e863177c435f9d7df3befcb`. → [volume D3](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-206-folded-cb241).
+
+
+## TB-REV-207 folded document index (2026-12-01 UTC; indexed during TB-REV-208)
+
+`Architecture_M6_CP3_CB242_P13_Staged_Fill_Resource_Admission_Code_Build_Record_20261130.md` (31 lines; compile-only PASS; superseded by CB-244 and TB207; original SHA-256 `0b5f5cdb4212e7c4065c2bb8503e10dd282fd9be08fc2b6cfd514b0929a71f3f`). [Exact archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-207-folded-cb242). No other retired historical document in the comparison from TB-REV-207 snapshot `a06defe13373d9791976aa6bb9aac116c0d37323` to TB-REV-208 resume `3b4f9407b34add3b08f91078708ed556c938d502`.
+
+
+## TB-REV-208 folded document index (2026-12-01 UTC)
+
+These are historical compile records, not current instructions. Both immutable runtime authorities (CB-244/TB207 and CB-247/TB208), their reviews, frozen definitions, manifests, exact diffs and selectors remain separate. Full original text is retained in volume D3, with line count, original SHA-256, verdict and exact preimage.
+
+- `Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Code_Build_Record_20261201.md` (31 lines; compile-only PASS; superseded by CB-244, TB207 and its accepted review; full original text; SHA-256 `62567e21db2fd23c222fdd0b80308c293415403539cc61c9469989a4808f0d37`; exact preimage `f52144416d696d6a6932f37d27086383780c07aa`). [Archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb243).
+- `Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md` (47 lines; compile-only PASS; superseded by CB-247 and the terminal TB208 report; full original text; SHA-256 `040ea3f175616916800e13f2a4d7bfa2318d4a5d701ea2db6710e4d28c8bb433`; exact preimage `f52144416d696d6a6932f37d27086383780c07aa`). [Archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
+- `Architecture_M6_CP3_CB246_P13_Complete_Component_Output_Equality_Code_Build_Record_20261201.md` (33 lines; compile-only PASS; superseded by CB-247 and the terminal TB208 report; full original text; SHA-256 `fb2e3cbd965d03d7701a231136fc978ec15ffc976ad39feaa642d67111399a22`; exact preimage `f52144416d696d6a6932f37d27086383780c07aa`). [Archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb246).

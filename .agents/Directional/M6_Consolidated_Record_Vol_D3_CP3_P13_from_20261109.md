@@ -9123,3 +9123,138 @@ Procedure: initial authority reads preceded snapshot materialization; subsequent
 Next `M6-CP3-TB-EXEC-206` only after formal closeout. Execute the frozen 1089-row gate on candidate 15403395363 without rebuild, repair or adaptation. Compare with TB205 result 15386196133, check the nine exact receipts and record the three new receipts verbatim. TB-REV-206 owns independent acceptance. Owner Certified-vs-D1 decision remains pending; SA3 stays in 65D.
 
 ````
+
+
+## TB-REV-208 folded CB243
+
+`Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Code_Build_Record_20261201.md` (31 lines; compile-only PASS; superseded by CB-244, TB207 and its accepted review; full original text; SHA-256 `62567e21db2fd23c222fdd0b80308c293415403539cc61c9469989a4808f0d37`; exact preimage `f52144416d696d6a6932f37d27086383780c07aa`).
+
+````markdown
+# CB-243 — staged fill capacity (2026-12-01 UTC)
+
+## Situation
+
+`M6-CP3-CB-243-P13-STAGED-FILL-CAPACITY` passes the frozen compile-only gate. Root STATUS governs formal closeout. No successor work started.
+
+## Background
+
+[Definition](Architecture_M6_CP3_DEFN_P13_Admission_Capacity_Component_Order_20261130.md) AC1–AC3 and [exact manifest](gates/Architecture_M6_CP3_CB243_CB244_TB207_Fill_Capacity_Component_Order_Exact_Manifest.md). Frozen diff `Architecture_M6_CP3_CB243_P13_Staged_Fill_Capacity_Exact.diff`: SHA-256 `1b94a4e50252f5d2c5e99576e15671349c60d950c0e38de0fbe781275050df61`, 43700 bytes, +438/−180, three paths. Exact preimages and postimages match. The patch splits fill resource admission into fragment and triangulation stages, corrects the frozen coefficients, updates tests 1087–1089, and adds row 1090. No production wiring or budget change. Exact application, reverse check, and whitespace check passed; full-index transport expands only blob index abbreviations.
+
+## Assessment
+
+| Evidence | Exact authority |
+|---|---|
+| Snapshot | Run `46545024800`, job `142293464999`, artifact `15438502242`, source `f75bc1d4a94ede3060bc9b709597b4036a3bd2c2`, ZIP `ac7547e6a02385d06d1f67e707330f54f993d161293887321ae3b2a388ebdf3f`, 6049/6049 checks. |
+| Apply | Run `46545426511`, job `142295048885`, event `5926cf7f4c72ecafe27f1f9f880f6323c58c3f93`, receipt `15437708028` ZIP `3b65f3a8d1eda7bda99c4f9e513e9dfc1551d76c3ce4397d1514c435ecc3422d`, log `15437747817` ZIP `4122561bf1b6305afb0e363b7e625f1a0c3f7fd7fef7fe279cc00c09f5919f0d`. Transport `42d16cea7918b8cad5ae71e35b759f9599097dc3e8acc68fb281fb19073e27d6`, body `1ffa9f878f1403cc4d98b046f82136fdea69cb07a41c071f0091db21670fe890`. Apply/push passed; owner-authorized Drive trash succeeded. |
+| Source | `8ebddc6cf822ff61cb0100e118a7cab7c85283c8`; postimage blobs `9e1d12bef134a299a6dba3966cc2fd384fd71e28`, `1ee69df4439b09ff6026cf853d33aa32c92ca70c`, `f8319cbd0c853b30930902eaf7ed330c9789d80e` match the manifest in path order. |
+| Compile request | Commit `3da9944f1c5fddbb99d58f2eda0c8f645428fd8e`, mailbox `m6-cp3-cb243-compile`, request SHA-256 `46cb87e8a2d8a64d8684a794af091380274c7895e4fc2ab946b721b4ea8b4ace`. |
+| Compile | Run `46545744191`, job `142296054266`, mailbox success; log `15438911471` ZIP `84d931f159bcfec36fc6d72f8c68f9d29e932ca66e1e909833e527b75fbe61d2`. |
+| Candidate | Artifact `15437743457`, ZIP `a87b0aab276d8dba1214e63d11216c9c81f104d3f916f41949264f9aeb0d5a97`, 48665184 bytes; 28/28 checks. Manifest SHA-256 `4d8ad7a259bcb07085552a3222e572757357016a716c7f7b442bf6dd2909ed48`; source archive `8c4607d3dac27a1a00b654e0070b9fb592096a3168be332d15b1c7b2fb55d618`. Of 1367 archived regular files, 1363 match the snapshot; the three exact postimages and dispatcher request account for all differences. |
+| Cleanup | Run `46545832916`, event `e53525186ca87e95b0978103e92fcc86d04f1c1b`, receipt `15438233660` ZIP `fe7ce8b920daaba9af8c44b9eab7850c25f5dc3a1d3f3ea2707cd2e5974d90b9`, log `15438548133` ZIP `3a1e9006de53be268440f67f7dcc23a84a2db19b50dbcd7fe562dfb3d2500122`, commit `77d1cf65e90457c307e33013d20e6d9f42b8f15d`. Snapshot trigger and cleanup manifest removed; no PR comments deleted; runtimeExecution=false. |
+
+Eight targets compiled: `directional_core`, `directional_pipeline`, `directional_surface_cell_authority_kernel_tests`, `directional_surface_cell_producer_tests`, `directional_surface_cell_completion_tests`, `directional_surface_cell_validation_tests`, `directional_compiled_api_tests`, `directional_benchmarks`. Preflight and build exit 0. All five source status checks are empty. CMake GMP ON, link evidence includes GMPXX and GMP, `exactArithmeticBackend=GMP`, `runtimeExecution=false`, `turnBoundary=Code+Build-only`. No tests ran.
+
+TB207 TSV SHA-256 `6424dae4d073979dee9b455f0a1c59e3e63b1362425d3eef55c32c2f5f89312b`; harness SHA-256 `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`. Both match the frozen authority. No runtime gate credit. Last accepted gate TB-REV-206 1089/1089; CP2 491/491; stable 67/17/50, debt1/deferred81. Planned TB207 membership 1172 (1091 gated + 81 deferred). SA3/UU1/HH2, UU3, OO4/RR3 and owner tier decision remain open; no production or V5/CP3/497/D0/H4 promotion.
+
+Procedure: initial document reads preceded snapshot materialization. Initial per-file checksum check ran before archive extraction; after extraction all 6049 checks passed. Full start-checklist and cumulative tool-call ledger are not independently attested. No policy, design, fixture, selector, harness or workflow change.
+
+## Recommendation
+
+Next `M6-CP3-CB-244-P13-SERIAL-PARALLEL-COMPONENT-EQUALITY` only after formal closeout. Apply its one frozen test-only diff and compile eight targets without runtime. TB207 execution and independent review follow. Owner Certified-vs-D1 decision remains pending. No successor work started.
+````
+
+
+## TB-REV-208 folded CB245
+
+`Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md` (47 lines; compile-only PASS; superseded by CB-247 and the terminal TB208 report; full original text; SHA-256 `040ea3f175616916800e13f2a4d7bfa2318d4a5d701ea2db6710e4d28c8bb433`; exact preimage `f52144416d696d6a6932f37d27086383780c07aa`).
+
+````markdown
+# CB-245 — fragment diagnostics gate (2026-12-01 UTC)
+
+## Situation
+
+`M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` passes the frozen compile-only gate. The resumed documentation audit passes after the authorized correction. Root STATUS governs the turn. No successor work started.
+
+## Background
+
+[Definition](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md) CE1 and [exact manifest](gates/Architecture_M6_CP3_CB245_CB246_CB247_TB208_Component_Output_Equality_Exact_Manifest.md). The frozen diff SHA-256 is `d7d6e7ffe1e3b4f71036d3c63c90b87998589247a6025d87c6f99cedcda7aa97`, 4831 bytes, two files, +87/−1. It changes the argument that enables `region_support_projection` emission from `true` to `diagnostics != nullptr`. The support values are unchanged. The new test `SurfaceCellAuthorityContractCutover.ComponentPlanBuildWritesNoFragmentDiagnosticsByDefault` (row 1092) captures stderr, checks that the marker and both component plans are present, and requires absence of fragment diagnostics. It was compiled, not executed.
+
+| Path | Exact preimage SHA-256 | Exact postimage SHA-256 |
+|---|---|---|
+| `src/geometry/GlobalTopologyPlan.cpp` | `37b7cd52d1a22b602aff856716f25e8185732ac0cc3d37268dba8ca58564446c` | `43514d3ad72a982b4be15a7a54265778485c1b7091ca34ce525bb17494780f13` |
+| `tests/SurfaceCellsPhase10Tests.cpp` | `28cd2ef315987ec52f894d59b3afaf0367e39b63e97f75d14303c0c53dfdac1a` | `8f04fb5f115847e41bd57f2b6f30a2ec45e8a8bdf59bbe27e3e5b7141290a155` |
+
+Exact forward/reverse application, whitespace checks and remote blob matches passed (`65cc7c2517513da45556c255ffd726302d0e7d2d`, `4c872ad197a28db601ed842758a65bc9dff35a1a`). The transport uses full blob indexes only.
+
+## Assessment
+
+| Evidence | Exact authority |
+|---|---|
+| Snapshot | Run `46569478962`, job `142376834004`, artifact `15450110351`, source `b67551f98f658f480b4a8ec31a5a87ab72a751b3`, ZIP `c0ec899fc44f72c3e6713259f93e8f5b5a61c9e7eacbc8d757053b3158e4be7c`, 6059/6059 checks. |
+| Apply | Run `46569894805`, job `142378368714`, event `d53928c9e94b9b4b5951e24f0f1711ece7e18ced`, receipt `15450575425` ZIP `b35b4d80fdf96eeb308666ecc918b8855edbd4e2e6c49749ebce5062962b1de8`, log `15449921268` ZIP `2bca1db0e2cd0631dcb85769b57a41810cf7c0cb06f8518c7fc303b1904431f3` (mailbox digest). Transport `28cb6211ea3ccd352e49b015f51bfdb01a938662566694970bf8f4feb74a355e`, body `ed44b639cc73fdcf135e487302cb361dad8b79b906e4b47e8d24442ce50a62c4`. Apply/push and owner-side Drive retirement passed. |
+| Source | `eed5f559947bc631a89c36b5c8b336c7ba546770`; compare with snapshot shows only the two authorized source/test paths and the dispatcher request. |
+| Compile request | Event `8c216ad3c48f7682e77542bd1758aae8d6adbac2`, mailbox `m6-cp3-cb245-compile`, request SHA-256 `352ad8be072f5cbbdbe28292370093520d1c818ae2b003fd0bd8f8e81415d33d`. |
+| Compile | Run `46570227271`, job `142379435135`, mailbox success; log `15450580759` ZIP `f0b7c77b17f6f63126b61fdeb3ea8da81b739d6a726cccf5349243010ed9a9dc` (mailbox digest). |
+| Candidate | Artifact `15449199463`, ZIP `f9c0eb158949bd0108f0c277dbd6588db94d4d2f8a1195a31bf5501e0453adef`, 48775265 bytes, 28/28 checks. Manifest SHA-256 `0eba79effd04ec7ce9ee40fdb25ba1effba989182df00e7446a69ee938f27db8`; source archive `3e3aa6f3b9dda63515685b6008d91685d8117d0cfd7ff0a267fb60b9d2369fab`. Of 1377 archived regular files, 1374 match the snapshot; only the exact two postimages and dispatcher request differ. |
+| Cleanup | Run `46570335152`, event `b8f5ea0f34e6669b5bd5ddd64ea8e8eec89230b0`, receipt `15450146384` ZIP `6793061dc3a112320873df0ad295285ec9db5f20f4ffe30e211b084322bf68a4`, log `15450151418` ZIP `20a0d1afed502773e017ba31857bcb3cace86cccc16b758556259c4bcfb3d4a8` (mailbox digest), commit `e0ce3a52166a1459ba141d1ac339010368e17a3b`. Snapshot trigger and cleanup manifest removed; runtimeExecution=false. |
+
+Eight targets compiled: `directional_core`, `directional_pipeline`, `directional_surface_cell_authority_kernel_tests`, `directional_surface_cell_producer_tests`, `directional_surface_cell_completion_tests`, `directional_surface_cell_validation_tests`, `directional_compiled_api_tests`, `directional_benchmarks`. Preflight and build exit 0. All five source status records are empty. CMake GMP ON and link evidence includes GMPXX and GMP. `exactArithmeticBackend=GMP`, `runtimeExecution=false`, `turnBoundary=Code+Build-only`. No tests ran.
+
+TB208 TSV SHA-256 `c7a93fe19739dacf0b5cc84bbfc4aab2848458fc1e00f2c844f7e3da5a085470`, 1093 rows, membership 1174 (81 deferred). Last accepted gate TB-REV-207 1091/1091; CP2 491/491; stable 67/17/50, debt1/deferred81. UU3 remains open until TB208 and independent review. No production or V5/CP3/497/D0/H4 promotion. No other code, tests, fixtures, selectors, harnesses or workflows changed.
+
+Procedure: initial document reads preceded snapshot materialization; timer began after Library retrieval. Full start-checklist and cumulative tool-call ledger are not independently attested. Snapshot scratch initialization initially failed on ownership; a separate exact-preimage scratch tree passed the checks. The initial documentation audit reported `ERROR DOCUMENT_BLOAT .agents/Directional/ORIENTATION.md: 48955 bytes exceeds 24000-byte orientation budget`. This is an inherited navigation-budget error, not a source or compile mismatch. No authorization to destructively refactor ORIENTATION was given for this CB. That initial audit was not clean. All durable sections remained. The following resumed audit resolves that hold.
+
+## Resumed documentation audit (2026-12-01 UTC)
+
+The user authorized CB-245 resumption after the Review correction. Commit `eac3607db` resolves the navigation budget error by moving the complete ORIENTATION sections 4 and 8 into [the fixture and defect reference](Orientation_Reference_Fixtures_And_Defect_Patterns.md). The correction retains their contents and provenance. The resumed agent did not modify either document.
+
+- Snapshot source `fdf82beee55861b13227688bddd92c302814bb95`. Run `46582985214`, snapshot job `142422010985`, artifact `15455393775`. ZIP SHA-256 `b70ab9868f5589288efd27fbe4fbe8f0da544efbbf969610fb811e3d9af4abdd`. Source archive SHA-256 `858db545508b8b1113d9ce7862cdaa1db8a1fc3a80e52e58e9e8d234e260e9f7`. All 6061 file checks passed.
+- Comparison with resume commit `0141224f857eedab5f4d56ce021a2f0167df8c14` shows only STATUS changed. Both compiled source/test postimage SHA-256 values above match the snapshot.
+- `ORIENTATION.md` is 18,233 bytes, below the 24,000-byte budget. `python3 .agents/Directional/tools/document_drift_audit.py --root .` reports 0 errors and 0 warnings on the snapshot and the prepared documentation changes. No audit tool or policy changes.
+- No product or test changes, rebuild, test execution, benchmark or acceptance promotion in the resumed closeout. The prior compile evidence stands. The documentation hold is resolved.
+
+## Recommendation
+
+Close CB-245 as complete after durable publication and cleanup. The next authorized turn is `M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY`, tests-only compile under CE2. The owner Certified-vs-D1 decision remains pending. No successor work started.
+````
+
+
+## TB-REV-208 folded CB246
+
+`Architecture_M6_CP3_CB246_P13_Complete_Component_Output_Equality_Code_Build_Record_20261201.md` (33 lines; compile-only PASS; superseded by CB-247 and the terminal TB208 report; full original text; SHA-256 `fb2e3cbd965d03d7701a231136fc978ec15ffc976ad39feaa642d67111399a22`; exact preimage `f52144416d696d6a6932f37d27086383780c07aa`).
+
+````markdown
+# CB-246 — complete component output equality (2026-12-01 UTC)
+
+## Situation
+
+`M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY` passes the frozen compile-only gate. The source change is tests-only. No successor work started.
+
+## Background
+
+[Definition](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md) CE2 and [exact manifest](gates/Architecture_M6_CP3_CB245_CB246_CB247_TB208_Component_Output_Equality_Exact_Manifest.md). The exact frozen diff is `e40a2a279e064020f9f6dcc0a21b5c910b4df5ab10262c929637e8f7ce041b0c`, 20,083 bytes, +364/−0 in `tests/SurfaceCellsPhase10Tests.cpp`. Preimage blob `4c872ad197a28db601ed842758a65bc9dff35a1a`, SHA-256 `8f04fb5f115847e41bd57f2b6f30a2ec45e8a8bdf59bbe27e3e5b7141290a155`; postimage blob `f0daa98646dca0d08cc922d43d0d380815a6c1c3`, SHA-256 `a33d8881685dcf246bb24bd6cbeae349ef668891ba129ea655b576ffe1ba171f`. Local forward/reverse application, whitespace checks and remote blob identity passed. The transport uses full blob indexes only.
+
+Row 1093, `SurfaceCellAuthorityContractCutover.ProducedFeaturePairIsIdenticalUnderSerialAndParallelComponentExecution`, uses row 172's final-validation counterfactual. Both one-worker and two-worker runs must produce. The comparator covers the defined produced-output fields, uses bitwise double checks where implemented, and includes signed-zero and lineage mutation controls. Per-component stage products are not exposed, `SourceTopologyRegions` has no equality operator, and nested defaulted operators may compare doubles numerically. Serial production is a prediction, not an observed result. Row 1091 remains unchanged.
+
+## Assessment
+
+| Evidence | Exact authority |
+|---|---|
+| Snapshot | Run `46588818685`, job `142441336287`, artifact `15458236940`, source `0d1a5470ee00212d7131af684cd406fd3b88a956`, ZIP `4af969f7414d9b49f3e74f5b5e3c6954ab3e89f0c4c71a9c75a6adc8357c92bb`, 6061/6061 checks. |
+| Apply | Run `46589273103`, job `142442899914`, event `04cdeaa4e2e9cbeaa810f27cf4171727ab8d9da8`, receipt `15458154024` ZIP `9307556fe355cccf80bf2f87073bce42a93c51abe1be714df83019eb4eb061e8`, log `15459120768` ZIP `02eb992bf4cab7301a9d13bace30b274f55de898dd3f00ac76bee19d654c6185`. Transport `5544fcd3728a4fe0ff85a47b3a681e5f75f2b33c96992c7b1a4a30a3f2432b70`, body `4fcd1a6352a2f14c8880e41b625c07e4395dbf0f0d0a6b585f547e33f04bb7d7`. Apply/push and owner-side Drive retirement passed. |
+| Source | `46765753d6d60564474dd596b8bb35a8f4936d2d`; compare with snapshot shows only the authorized test and dispatcher request. |
+| Compile request | Event `54aab875346fed61c75b19e2a6a3cd3b8699101e`, mailbox `m6-cp3-cb246-compile`, request SHA-256 `fa926e1ea1f07a2635c36e26da7acb15078d571c795e84d8e2ecf026fd26dd2b`. |
+| Compile | Run `46589719304`, job `142444491199`, mailbox success; log `15459420229` ZIP `32c20cfbe7020c1c3db2393c7e1c153921fbc01657cf7d29e9e06387b72f1b96`. |
+| Candidate | Artifact `15458663073`, ZIP `d58e329c17a1120616f80f8df200d2ae72b4bdade185d75ca6f71ab4e235c11f`, 48791789 bytes, 28/28 checks. Manifest SHA-256 `52e287f435aa2d1ff2e16e142fc676b4424a40c2f4e59d421ada376c0fb2eb82`; source archive `639e437407741e4fb2b7de3dcb8af1737976701d769ef517b0bf52b1595d4c1e`. Of 1379 archived regular files, 1377 match the snapshot; only the authorized test postimage and dispatcher request differ. |
+| Cleanup | Run `46589795664`, job `142444645269`, event `fdf8daa74e04b7c250e2a8b6d927e2a6fc36de18`, receipt `15458408928` ZIP `eaa58324f64aac408d13876c47ad0dcc86018ed1a9a43bd03adaf78898901b54`, log `15458329296` ZIP `af01aaf154216c9671b77b1268a97bfac5fc099b52bc8d0f2a55b97235e0933c`, commit `4de6d0de07128759522384bd4a07cb552137a991`. Snapshot trigger and cleanup manifest removed; runtimeExecution=false. |
+
+Eight targets compiled: `directional_core`, `directional_pipeline`, `directional_surface_cell_authority_kernel_tests`, `directional_surface_cell_producer_tests`, `directional_surface_cell_completion_tests`, `directional_surface_cell_validation_tests`, `directional_compiled_api_tests`, `directional_benchmarks`. Preflight and build exit 0. All five source status records are empty. CMake GMP ON and link evidence includes GMPXX and GMP. `exactArithmeticBackend=GMP`, `runtimeExecution=false`, `turnBoundary=Code+Build-only`. No tests ran.
+
+TB208 TSV SHA-256 `c7a93fe19739dacf0b5cc84bbfc4aab2848458fc1e00f2c844f7e3da5a085470`, 1093 rows, membership 1174 (81 deferred). Last accepted gate TB-REV-207 1091/1091; CP2 491/491; stable 67/17/50, debt1/deferred81. UU3 remains open until TB208 and independent review. No production or V5/CP3/497/D0/H4 promotion. No other code, tests, fixtures, selectors, harnesses or workflows changed.
+
+Procedure: initial handoff and policy reads preceded the entry beacon and snapshot materialization; the entry beacon was the first repository mutation. The complete start-checklist and cumulative tool-call ledger are not independently attested. The documentation drift audit passed with 0 errors and 0 warnings on the snapshot and prepared closeout changes.
+
+## Recommendation
+
+Close CB-246 after durable publication. The next authorized turn is `M6-CP3-CB-247-P13-FILL-SLACK-ASSERTIONS`, compile-only under CE3. The owner Certified-vs-D1 decision remains pending. Do not adapt a future RED row 1093; route it to TB-REV-208. No successor work started.
+````
