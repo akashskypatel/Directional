@@ -41,11 +41,15 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 ## Mandatory next turn
 
-- **ADVERSARIAL:** `M6-CP3-TB-REV-210` — [adversarial review](Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md); gate concurred; AC3 requires the dispatch outcome table and region-granular disposition before any caller CB.
+- **BLOCKED:** `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` — [design stop](Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Stop_20261201.md): no D2/D3 machinery, so region-only disposition needs new seam/assembly authority; provenance mapping undefined. Awaiting Review resolution (a)/(b).
 
-- **COMPLETE:** `M6-CP3-TB-REV-210` (no production credit); `M6-CP3-TB-EXEC-210` (frozen gate only); CB-251 (compile-only); `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` ([DEFN record](Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md); [manifest](gates/Architecture_M6_CP3_CB251_TB210_Seam_Mesh_Demand_Admission_Exact_Manifest.md)). Earlier: TB-REV-209R, TB-EXEC-209R, CB-250 and the witness correction ([DEFN record](Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md)).
+- **ADVERSARIAL:** `M6-CP3-TB-REV-210` ([review](Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md)); AC3 outcome table required.
+
+- **COMPLETE:** TB-REV-210 (gate concurred, no production credit); TB-EXEC-210 (frozen gate); CB-251 (compile-only); DEFN [record](Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md) and [manifest](gates/Architecture_M6_CP3_CB251_TB210_Seam_Mesh_Demand_Admission_Exact_Manifest.md).
 
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
+
+Turn is BLOCKED pending Review resolution; the NEXT_TURN below is unchanged until resolved.
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER

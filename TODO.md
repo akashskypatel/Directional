@@ -85,6 +85,7 @@
   5. Owner Certified-vs-D1, then the 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance).
   6. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
+Turn is BLOCKED pending Review resolution; the NEXT_TURN below is unchanged until resolved.
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER
 Owner: definition only; runtime-free.
