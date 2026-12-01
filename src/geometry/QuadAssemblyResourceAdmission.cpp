@@ -1,9 +1,11 @@
 #include <directional/geometry/QuadAssemblyResourceAdmission.h>
 
+#include <algorithm>
 #include <limits>
 
 #include <directional/geometry/GlobalConformityBaseline.h>
 #include <directional/geometry/GlobalTopologyPlan.h>
+#include <directional/geometry/RegionFillFragments.h>
 #include <directional/geometry/RegionFillTriangulation.h>
 
 namespace directional::geometry {
@@ -190,28 +192,132 @@ ResourceAdmissionResult admit_region_quad_assembly(
   return total;
 }
 
-RegionFillShapeResult region_fill_shape(const std::size_t sourceFaceCount,
-                                        const GlobalTopologyPlan &topology,
-                                        const GlobalConformityBaselinePlan &baseline,
-                                        const std::vector<RegionBoundarySchedule> &schedules,
-                                        const std::vector<RegionCornerSides> &sides) {
-  const auto &regions = topology.regions();
-  if (schedules.size() != regions.size() || sides.size() != regions.size()) {
-    return ResourceAdmissionFailure::InputMismatch;
-  }
+RegionFragmentShapeResult region_fragment_shape(const std::size_t sourceFaceCount,
+                                                const GlobalTopologyPlan &topology) {
   Count pieces = 0U;
-  for (const GlobalTopologyArc &arc : topology.arcs()) pieces = add(pieces, arc.sourcePath.size());
+  std::vector<authority::SourceFaceTopologyKey> pieceFaces;
+  std::vector<std::pair<authority::SourceEdgeTopologyKey, authority::ExactSourcePoint>> edgePoints;
+  for (const GlobalTopologyArc &arc : topology.arcs()) {
+    pieces = add(pieces, arc.sourcePath.size());
+    for (const auto &piece : arc.sourcePath) {
+      for (const authority::ExactSourcePoint *end : {&piece.first, &piece.second}) {
+        if (const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(end)) {
+          edgePoints.push_back({edgePoint->edge, *end});
+        }
+      }
+      if (const auto *face = std::get_if<authority::SourceFaceInteriorSupport>(&piece.carrier)) {
+        pieceFaces.push_back(face->face);
+      }
+    }
+  }
+  // The longest run of equal keys after sorting.
+  const auto largest_run = [](auto &keys, const auto &same) {
+    std::size_t best = 0U;
+    for (std::size_t first = 0U; first < keys.size();) {
+      std::size_t last = first + 1U;
+      while (last < keys.size() && same(keys[first], keys[last])) ++last;
+      best = std::max(best, last - first);
+      first = last;
+    }
+    return best;
+  };
+  std::sort(pieceFaces.begin(), pieceFaces.end());
+  std::sort(edgePoints.begin(), edgePoints.end());
+  edgePoints.erase(std::unique(edgePoints.begin(), edgePoints.end()), edgePoints.end());
+  const std::size_t facePieces =
+      largest_run(pieceFaces, [](const auto &a, const auto &b) { return a == b; });
+  const std::size_t edgePointCount =
+      largest_run(edgePoints, [](const auto &a, const auto &b) { return a.first == b.first; });
   Count darts = 0U;
   Count listed = 0U;
-  Count breakpoints = 0U;
-  Count corners = 0U;
+  for (const GlobalTopologyRegion &region : topology.regions()) {
+    darts = add(darts, region.boundary.size());
+    listed = add(listed, region.sourceFaces.size());
+  }
+  if (!pieces || !darts || !listed) return ResourceAdmissionFailure::CountOverflow;
+  return RegionFragmentShape{sourceFaceCount, *pieces,   topology.regions().size(), *darts,
+                             *listed,         facePieces, edgePointCount};
+}
+
+ResourceAdmissionResult region_fragment_resources(const RegionFragmentShape &shape) {
+  const Count p = shape.pathPieces;
+  const Count f = shape.sourceFaces;
+  // All face graphs (RegionFillFragments.cpp:142-177): a face's edges are its
+  // pieces plus, per face edge, one interval more than the edge's points.
+  const Count darts = multiply(add(multiply(p, 5U), multiply(f, 3U)), 2U);
+  // The largest face graph: three corners, two ends per piece in the face and
+  // the arc points of its three edges (:129-168); edges likewise (:142-177).
+  const Count faceEdgePoints = multiply(shape.largestEdgePoints, 3U);
+  const Count facePoints =
+      add(add(3U, multiply(shape.largestFacePieces, 2U)), faceEdgePoints);
+  const Count faceDarts = multiply(add(add(shape.largestFacePieces, 3U), faceEdgePoints), 2U);
+  // Vertex records. Per face, freed before the next (:353-356): local points
+  // (:135), their lookup (:128), rotations (:206), and the per-edge
+  // edge-point sets and orderings (:159-160), 5 per point; graph edges with
+  // their set (:142-143, one per dart), rotation entries (:207), successors
+  // (:232), visit marks (:241), fragment rings (:250), ring-distinctness sets
+  // (:265), piece-dart sets (:255), owner sets (:358) and fragments (:240),
+  // 9 per dart. Kept: published rings (:379-385, one per dart of all faces);
+  // edge points with their edge keys and face pieces with their face keys
+  // (:307-321), 6 per piece; walk darts (:340); listed faces and their keys
+  // (:344); the source index's edge and vertex incidence keys and lists
+  // (EmbeddedGraphTopology.cpp:91-96), 12 per face; the domains (:347-349).
+  const Count vertices =
+      add(add(add(multiply(facePoints, 5U), multiply(faceDarts, 9U)), darts),
+          add(add(multiply(p, 6U), add(shape.walkDarts, multiply(shape.listedFaces, 2U))),
+              add(multiply(f, 12U), shape.regions)));
+  // Exact rationals. Per face: a local point's key (at most 3), barycentric
+  // (3) and plane x and y (2) (:24-29), its lookup key (3), its edge-point
+  // set entry (3) and ordering parameter (1): 15. Kept: a published ring
+  // vertex's point and barycentric (6) (:379-385); an edge point's parameter
+  // (2 per piece) and a face piece's two ends (6 per piece).
+  const Count exact =
+      add(add(multiply(facePoints, 15U), multiply(darts, 6U)), multiply(p, 8U));
+  // Triangle records: the source index's face records (EmbeddedGraphTopology.cpp:88).
+  return resources(vertices, 0U, f, exact);
+}
+
+ResourceAdmissionResult admit_region_fragments(const std::size_t sourceFaceCount,
+                                               const GlobalTopologyPlan &topology,
+                                               const QuadAssemblyResources &budget) {
+  const auto shape = region_fragment_shape(sourceFaceCount, topology);
+  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&shape)) return *failure;
+  const auto demand = region_fragment_resources(std::get<RegionFragmentShape>(shape));
+  if (const auto failure = admit_resources(demand, budget)) return *failure;
+  return demand;
+}
+
+RegionTriangulationShapeResult region_triangulation_shapes(
+    const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
+    const std::vector<RegionBoundarySchedule> &schedules,
+    const std::vector<RegionCornerSides> &sides, const std::vector<RegionFillDomain> &domains) {
+  const auto &regions = topology.regions();
+  if (schedules.size() != regions.size() || sides.size() != regions.size() ||
+      domains.size() != regions.size()) {
+    return ResourceAdmissionFailure::InputMismatch;
+  }
+  std::vector<RegionTriangulationShape> shapes;
+  shapes.reserve(regions.size());
   for (std::size_t r = 0U; r < regions.size(); ++r) {
-    if (schedules[r].region != regions[r].id || sides[r].region != regions[r].id) {
+    if (schedules[r].region != regions[r].id || sides[r].region != regions[r].id ||
+        domains[r].region != regions[r].id) {
       return ResourceAdmissionFailure::InputMismatch;
     }
-    darts = add(darts, regions[r].boundary.size());
-    listed = add(listed, regions[r].sourceFaces.size());
-    corners = add(corners, sides[r].corners.size());
+    Count ring = 0U;
+    Count rationals = 0U;
+    Count ears = 0U;
+    for (const RegionFillFragment &fragment : domains[r].fragments) {
+      const std::size_t n = fragment.ring.size();
+      ring = add(ring, n);
+      ears = add(ears, n > 2U ? n - 2U : 0U);
+      for (const RegionFillVertex &vertex : fragment.ring) {
+        rationals = add(rationals,
+                        std::holds_alternative<authority::ExactSourceFacePoint>(vertex.point)  ? 3U
+                        : std::holds_alternative<authority::ExactSourceEdgePoint>(vertex.point) ? 1U
+                                                                                                 : 0U);
+      }
+    }
+    Count breakpoints = 0U;
     for (const RegionBoundaryScheduleSide &side : schedules[r].sides) {
       const ConformityScheduleEntry *entry = baseline.find_schedule(side.span);
       if (entry == nullptr) return ResourceAdmissionFailure::InputMismatch;
@@ -219,74 +325,76 @@ RegionFillShapeResult region_fill_shape(const std::size_t sourceFaceCount,
       if (count < 0 || !count.fits_ulong_p()) return ResourceAdmissionFailure::CountOverflow;
       breakpoints = add(breakpoints, add(static_cast<std::size_t>(count.get_ui()), 1U));
     }
+    if (!ring || !rationals || !ears || !breakpoints) return ResourceAdmissionFailure::CountOverflow;
+    shapes.push_back(RegionTriangulationShape{*ring, *rationals, *ears,
+                                              domains[r].fragments.size(), *breakpoints,
+                                              sides[r].corners.size()});
   }
-  if (!pieces || !darts || !listed || !breakpoints || !corners) {
-    return ResourceAdmissionFailure::CountOverflow;
-  }
-  return RegionFillShape{sourceFaceCount, *pieces, regions.size(), *darts,
-                         *listed,         *breakpoints, *corners};
+  return shapes;
 }
 
-ResourceAdmissionResult region_fill_resources(const RegionFillShape &shape) {
-  const Count p = shape.pathPieces;
-  const Count f = shape.sourceFaces;
-  const Count b = shape.breakpoints;
-  // build_region_fill_fragments.
-  const Count edges = add(multiply(p, 5U), multiply(f, 3U));
-  const Count darts = multiply(edges, 2U);
-  const Count points = add(multiply(f, 3U), multiply(p, 6U));
-  // Source index: face records; edge and vertex incidence keys and lists.
-  const Count indexRecords = multiply(f, 12U);
-  // Face-local points with their lookup, per-edge orderings and edge-point
-  // sets (4 per point); graph edges and their set, rotations, successors,
-  // visit marks, fragment rings, ring-distinctness sets, piece-dart sets,
-  // owner sets, fragments and published rings (10 per dart); edge points and
-  // their edge keys, face pieces (5 per piece); walk darts; listed faces and
-  // their keys; the source index; the domains.
-  const Count fragmentVertices = add(
-      add(add(multiply(points, 4U), multiply(darts, 10U)),
-          add(multiply(p, 5U), add(shape.walkDarts, multiply(shape.listedFaces, 2U)))),
-      add(indexRecords, shape.regions));
-  // Exact rationals: a local point holds its key (<= 3), barycentric (3) and
-  // plane x, y (2), its lookup key (3) and its two per-edge copies with their
-  // parameters (8): 19, taken as 20. A published ring vertex holds its point
-  // and barycentric (6). Edge points hold one parameter; face pieces two
-  // points (6).
-  const Count fragmentExact =
-      add(add(multiply(points, 20U), multiply(darts, 6U)), add(multiply(p, 2U), multiply(p, 6U)));
-  // triangulate_region_fill_domains.
-  const Count ring = add(darts, b);
-  const Count earTriangles = ring;
-  const Count splits = multiply(earTriangles, 2U);
-  const Count vertices = add(ring, splits);
-  const Count triangles = add(earTriangles, multiply(splits, 2U));
-  // Ring point and coordinate copies, fragment copies and ear polygons (3 per
-  // ring vertex); vertices, vertex lookup, boundary cycle and boundary index
-  // (4 per vertex); breakpoint keys, ids and boundary id copies (3 per
-  // breakpoint); corners; one result per region.
-  const Count fillVertices =
-      add(add(multiply(ring, 3U), multiply(vertices, 4U)),
-          add(multiply(b, 3U), add(shape.corners, shape.regions)));
-  // Ears; working and published triangles; directed edges and boundary
-  // successors (3 each per triangle).
-  const Count fillTriangles = add(ring, add(multiply(triangles, 2U), multiply(triangles, 6U)));
-  // Ring points and coordinates (6), vertex points and lookup keys (6),
-  // breakpoint keys (3).
-  const Count fillExact = add(add(multiply(ring, 6U), multiply(vertices, 6U)), multiply(b, 3U));
-  // Triangles: the source index's face records and the fill's triangles.
-  return resources(add(fragmentVertices, fillVertices), 0U, add(f, fillTriangles),
-                   add(fragmentExact, fillExact));
+ResourceAdmissionResult region_triangulation_resources(
+    const std::vector<RegionTriangulationShape> &shapes) {
+  // One result per region (RegionFillTriangulation.cpp:415-416).
+  ResourceAdmissionResult results = QuadAssemblyResources{shapes.size(), 0U, 0U, 0U};
+  QuadAssemblyResources largestWorking;
+  for (const RegionTriangulationShape &shape : shapes) {
+    const Count b = shape.breakpoints;
+    // Breakpoint placement (:181-221) inserts each breakpoint point at most
+    // once into one ring, adding one vertex and at most one ear.
+    const Count ring = add(shape.ringVertices, b);
+    const Count ears = add(shape.ringEars, b);
+    // Midpoint splits (:329-369): each removes an interior edge (both
+    // directions present) between boundary vertices and adds only edges at
+    // its interior midpoint, which is never a boundary vertex; so splits are
+    // at most the ear triangulation's interior edges, floor(3 T0 / 2).
+    const Count tripled = multiply(ears, 3U);
+    const Count splits = tripled ? Count{*tripled / 2U} : Count{};
+    // Vertices are the distinct ring points (:226-231) and one per split
+    // (:365); triangles the ears (:236-241) and two per split (:343-344).
+    const Count vertices = add(ring, splits);
+    const Count triangles = add(ears, multiply(splits, 2U));
+    // A vertex point's rationals: the ring points', 3 per placed breakpoint
+    // and 3 per midpoint (a face point, :361).
+    const Count pointRationals =
+        add(add(shape.ringRationals, multiply(b, 3U)), multiply(splits, 3U));
+    // Results (:225, :284-286, :379-382): vertices and boundary vertices
+    // (at most one per vertex) with their breakpoint ids (at most b);
+    // triangles; vertex points.
+    results = add_resources(
+        results, resources(add(multiply(vertices, 2U), b), 0U, triangles, pointRationals));
+    // Working storage, freed with the region: ring point and coordinate
+    // copies and fragment records (:168-177), breakpoint keys and ids
+    // (:181-192), vertex lookup (:226), boundary successors (:254, at most
+    // one per vertex), boundary index (:274), corners (:262-271), ear polygon
+    // (:121) -- vertex records; working triangles (:232), directed edges
+    // (:245, three per triangle) and ears (:123) -- triangle records; ring
+    // points and coordinates, breakpoint keys and vertex lookup keys --
+    // rationals.
+    const auto working = resources(
+        add(add(multiply(ring, 3U), shape.fragments),
+            add(add(multiply(b, 2U), multiply(vertices, 3U)), shape.corners)),
+        0U, add(multiply(triangles, 4U), ears),
+        add(add(add(shape.ringRationals, multiply(b, 3U)), multiply(ring, 3U)),
+            add(multiply(b, 3U), pointRationals)));
+    const auto *need = std::get_if<QuadAssemblyResources>(&working);
+    if (need == nullptr) return working;
+    largestWorking.vertices = std::max(largestWorking.vertices, need->vertices);
+    largestWorking.triangles = std::max(largestWorking.triangles, need->triangles);
+    largestWorking.exactNumbers = std::max(largestWorking.exactNumbers, need->exactNumbers);
+  }
+  return add_resources(results, largestWorking);
 }
 
-ResourceAdmissionResult admit_region_fill(const std::size_t sourceFaceCount,
-                                          const GlobalTopologyPlan &topology,
-                                          const GlobalConformityBaselinePlan &baseline,
-                                          const std::vector<RegionBoundarySchedule> &schedules,
-                                          const std::vector<RegionCornerSides> &sides,
-                                          const QuadAssemblyResources &budget) {
-  const auto shape = region_fill_shape(sourceFaceCount, topology, baseline, schedules, sides);
-  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&shape)) return *failure;
-  const auto demand = region_fill_resources(std::get<RegionFillShape>(shape));
+ResourceAdmissionResult admit_region_triangulation(
+    const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
+    const std::vector<RegionBoundarySchedule> &schedules,
+    const std::vector<RegionCornerSides> &sides, const std::vector<RegionFillDomain> &domains,
+    const QuadAssemblyResources &budget) {
+  const auto shapes = region_triangulation_shapes(topology, baseline, schedules, sides, domains);
+  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&shapes)) return *failure;
+  const auto demand =
+      region_triangulation_resources(std::get<std::vector<RegionTriangulationShape>>(shapes));
   if (const auto failure = admit_resources(demand, budget)) return *failure;
   return demand;
 }

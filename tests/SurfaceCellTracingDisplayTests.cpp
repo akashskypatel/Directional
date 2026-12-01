@@ -4778,125 +4778,225 @@ std::size_t exact_rationals_in(const ExactSourcePoint &point) {
   return 0U;
 }
 
-directional::geometry::RegionFillShapeResult sphere_fill_shape(const SphereRegionInputs &inputs) {
-  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
-  return directional::geometry::region_fill_shape(
-      static_cast<std::size_t>(prescribed_sphere_run().mesh.F.rows()),
-      *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, inputs.schedules,
-      inputs.sides);
+std::size_t sphere_source_face_count() {
+  return static_cast<std::size_t>(prescribed_sphere_run().mesh.F.rows());
+}
+
+const directional::geometry::GlobalTopologyPlan &sphere_plan() {
+  return *prescribed_sphere_run().result.surfaceCellContext.productSnapshots.globalTopologyPlan;
+}
+
+const directional::geometry::GlobalConformityBaselinePlan &sphere_baseline() {
+  return *prescribed_sphere_run().result.surfaceCellContext.productSnapshots
+              .globalConformityBaseline;
+}
+
+ResourceAdmissionResult sphere_triangulation_admission(
+    const SphereRegionInputs &inputs, const std::vector<RegionFillDomain> &domains,
+    const std::vector<directional::geometry::RegionBoundarySchedule> &schedules,
+    const QuadAssemblyResources &budget = directional::geometry::kQuadAssemblyResourceBudget) {
+  return directional::geometry::admit_region_triangulation(sphere_plan(), sphere_baseline(),
+                                                           schedules, inputs.sides, domains,
+                                                           budget);
 }
 
 } // namespace
 
-// The fill demand, read before the fill stages run, is at least what the
-// sphere's fragments and triangulations hold in their outputs: ring vertices,
-// fill vertices, boundary vertices and their breakpoint ids as vertex
-// records; source faces and fill triangles as triangle records; and the
-// exact rationals of ring vertices (point and barycentric) and fill vertices.
+// Each stage's demand is at least what that stage's outputs hold on the
+// sphere. Fragments, read before they are built: their ring vertices as
+// vertex records, the source faces as triangle records, and each ring
+// vertex's point and barycentric rationals. Triangulation, read from the
+// built fragments: fill vertices, boundary vertices and their breakpoint ids
+// as vertex records, fill triangles, and fill vertex point rationals. One
+// receipt line per region and one per stage with demand / actual.
 TEST(QuadAssemblyResourceAdmission, FillDemandBoundsTheBuiltSphereFill) {
   const auto inputs = sphere_region_inputs();
   ASSERT_TRUE(inputs.has_value());
   const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
   ASSERT_NE(nullptr, domains);
   ASSERT_EQ(domains->size(), inputs->triangulations.size());
-  const auto shape = sphere_fill_shape(*inputs);
-  const auto *fillShape = std::get_if<directional::geometry::RegionFillShape>(&shape);
-  ASSERT_NE(nullptr, fillShape);
-  const auto demandResult = directional::geometry::region_fill_resources(*fillShape);
-  const auto *demand = std::get_if<QuadAssemblyResources>(&demandResult);
-  ASSERT_NE(nullptr, demand);
-  std::size_t vertexRecords = 0U;
-  std::size_t triangleRecords = static_cast<std::size_t>(prescribed_sphere_run().mesh.F.rows());
-  std::size_t exactNumbers = 0U;
+  const auto fragmentShape =
+      directional::geometry::region_fragment_shape(sphere_source_face_count(), sphere_plan());
+  const auto *shape = std::get_if<directional::geometry::RegionFragmentShape>(&fragmentShape);
+  ASSERT_NE(nullptr, shape);
+  const auto fragmentResult = directional::geometry::region_fragment_resources(*shape);
+  const auto *fragmentDemand = std::get_if<QuadAssemblyResources>(&fragmentResult);
+  ASSERT_NE(nullptr, fragmentDemand);
+  const auto triangulationResult =
+      sphere_triangulation_admission(*inputs, *domains, inputs->schedules);
+  const auto *triangulationDemand = std::get_if<QuadAssemblyResources>(&triangulationResult);
+  ASSERT_NE(nullptr, triangulationDemand);
+
+  std::size_t ringVertices = 0U;
+  std::size_t ringRationals = 0U;
+  std::size_t fillVertexRecords = 0U;
+  std::size_t fillTriangles = 0U;
+  std::size_t fillRationals = 0U;
   for (std::size_t r = 0U; r < domains->size(); ++r) {
-    std::size_t ringVertices = 0U;
+    std::size_t regionRing = 0U;
     for (const auto &fragment : (*domains)[r].fragments) {
-      ringVertices += fragment.ring.size();
-      for (const auto &vertex : fragment.ring) exactNumbers += exact_rationals_in(vertex.point) + 3U;
+      regionRing += fragment.ring.size();
+      for (const auto &vertex : fragment.ring) ringRationals += exact_rationals_in(vertex.point) + 3U;
     }
+    ringVertices += regionRing;
     const auto &triangulation = inputs->triangulations[r];
     std::size_t breakpointIds = 0U;
     for (const auto &vertex : triangulation.boundary) breakpointIds += vertex.breakpoints.size();
-    for (const auto &point : triangulation.vertices) exactNumbers += exact_rationals_in(point);
-    vertexRecords += ringVertices + triangulation.vertices.size() + triangulation.boundary.size() +
-                     breakpointIds;
-    triangleRecords += triangulation.triangles.size();
+    for (const auto &point : triangulation.vertices) fillRationals += exact_rationals_in(point);
+    fillVertexRecords +=
+        triangulation.vertices.size() + triangulation.boundary.size() + breakpointIds;
+    fillTriangles += triangulation.triangles.size();
     std::cout << "SphereFillAdmission region=" << triangulation.region.index()
-              << " ringVertices=" << ringVertices
+              << " ringVertices=" << regionRing
               << " fillVertices=" << triangulation.vertices.size()
               << " fillTriangles=" << triangulation.triangles.size()
               << " boundary=" << triangulation.boundary.size()
               << " breakpointIds=" << breakpointIds << '\n';
   }
-  std::cout << "SphereFillAdmission bound vertices=" << demand->vertices
-            << " triangles=" << demand->triangles << " exactNumbers=" << demand->exactNumbers
-            << " actual vertices=" << vertexRecords << " triangles=" << triangleRecords
-            << " exactNumbers=" << exactNumbers << " shape sourceFaces=" << fillShape->sourceFaces
-            << " pathPieces=" << fillShape->pathPieces << " breakpoints=" << fillShape->breakpoints
-            << '\n';
-  EXPECT_GE(demand->vertices, vertexRecords);
-  EXPECT_GE(demand->triangles, triangleRecords);
-  EXPECT_GE(demand->exactNumbers, exactNumbers);
+  const auto ratio = [](const std::size_t demand, const std::size_t actual) {
+    return actual == 0U ? 0.0 : static_cast<double>(demand) / static_cast<double>(actual);
+  };
+  std::cout << "SphereFragmentAdmission demand vertices=" << fragmentDemand->vertices
+            << " triangles=" << fragmentDemand->triangles
+            << " exactNumbers=" << fragmentDemand->exactNumbers << " actual vertices="
+            << ringVertices << " triangles=" << sphere_source_face_count()
+            << " exactNumbers=" << ringRationals
+            << " ratio vertices=" << ratio(fragmentDemand->vertices, ringVertices)
+            << " triangles=" << ratio(fragmentDemand->triangles, sphere_source_face_count())
+            << " exactNumbers=" << ratio(fragmentDemand->exactNumbers, ringRationals)
+            << " shape sourceFaces=" << shape->sourceFaces << " pathPieces=" << shape->pathPieces
+            << " largestFacePieces=" << shape->largestFacePieces
+            << " largestEdgePoints=" << shape->largestEdgePoints << '\n';
+  std::cout << "SphereTriangulationAdmission demand vertices=" << triangulationDemand->vertices
+            << " triangles=" << triangulationDemand->triangles
+            << " exactNumbers=" << triangulationDemand->exactNumbers
+            << " actual vertices=" << fillVertexRecords << " triangles=" << fillTriangles
+            << " exactNumbers=" << fillRationals
+            << " ratio vertices=" << ratio(triangulationDemand->vertices, fillVertexRecords)
+            << " triangles=" << ratio(triangulationDemand->triangles, fillTriangles)
+            << " exactNumbers=" << ratio(triangulationDemand->exactNumbers, fillRationals) << '\n';
+  EXPECT_GE(fragmentDemand->vertices, ringVertices);
+  EXPECT_GE(fragmentDemand->triangles, sphere_source_face_count());
+  EXPECT_GE(fragmentDemand->exactNumbers, ringRationals);
+  EXPECT_GE(triangulationDemand->vertices, fillVertexRecords);
+  EXPECT_GE(triangulationDemand->triangles, fillTriangles);
+  EXPECT_GE(triangulationDemand->exactNumbers, fillRationals);
 }
 
-// Typed refusals by arithmetic alone: one below the demand in each count, an
-// overflowing shape, and schedules that are not one per plan region.
+// Typed refusals by arithmetic alone. The fragment stage: one below its
+// demand in each count, and an overflowing shape. The triangulation stage:
+// schedules that are not one per plan region refuse as mismatched.
 TEST(QuadAssemblyResourceAdmission, RefusesFillDemandOverBudgetOverflowingOrMismatched) {
   const auto inputs = sphere_region_inputs();
-  ASSERT_TRUE(inputs.has_value());
-  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
-  const auto sourceFaces = static_cast<std::size_t>(prescribed_sphere_run().mesh.F.rows());
-  const auto admit = [&](const std::vector<directional::geometry::RegionBoundarySchedule> &schedules,
-                         const QuadAssemblyResources &budget) {
-    return directional::geometry::admit_region_fill(sourceFaces, *snapshots.globalTopologyPlan,
-                                                    *snapshots.globalConformityBaseline,
-                                                    schedules, inputs->sides, budget);
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
+  const auto admitFragments = [&](const QuadAssemblyResources &budget) {
+    return directional::geometry::admit_region_fragments(sphere_source_face_count(),
+                                                         sphere_plan(), budget);
   };
-  const auto admitted = admit(inputs->schedules, directional::geometry::kQuadAssemblyResourceBudget);
+  const auto admitted = admitFragments(directional::geometry::kQuadAssemblyResourceBudget);
   const auto *demand = std::get_if<QuadAssemblyResources>(&admitted);
   ASSERT_NE(nullptr, demand);
-  EXPECT_TRUE(admit(inputs->schedules, *demand) == admitted);
+  EXPECT_TRUE(admitFragments(*demand) == admitted);
   for (const auto lower : {&QuadAssemblyResources::vertices, &QuadAssemblyResources::triangles,
                            &QuadAssemblyResources::exactNumbers}) {
     auto budget = *demand;
     ASSERT_GT(budget.*lower, 0U);
     --(budget.*lower);
     EXPECT_EQ(std::optional{ResourceAdmissionFailure::BudgetExceeded},
-              admission_failure_of(admit(inputs->schedules, budget)));
+              admission_failure_of(admitFragments(budget)));
   }
-  EXPECT_EQ(0U, demand->quads) << "the fill stages hold no quads";
+  EXPECT_EQ(0U, demand->quads) << "the fragment stage holds no quads";
   {
     // A shape whose path pieces fill std::size_t: 5P overflows.
-    auto shape = std::get<directional::geometry::RegionFillShape>(sphere_fill_shape(*inputs));
+    auto shape = std::get<directional::geometry::RegionFragmentShape>(
+        directional::geometry::region_fragment_shape(sphere_source_face_count(), sphere_plan()));
     shape.pathPieces = std::numeric_limits<std::size_t>::max() / 4U;
     EXPECT_EQ(std::optional{ResourceAdmissionFailure::CountOverflow},
-              admission_failure_of(directional::geometry::region_fill_resources(shape)));
+              admission_failure_of(directional::geometry::region_fragment_resources(shape)));
   }
   {
     auto schedules = inputs->schedules;
     schedules.pop_back();
     EXPECT_EQ(std::optional{ResourceAdmissionFailure::InputMismatch},
-              admission_failure_of(admit(schedules, directional::geometry::kQuadAssemblyResourceBudget)));
+              admission_failure_of(sphere_triangulation_admission(*inputs, *domains, schedules)));
   }
   {
     auto schedules = inputs->schedules;
     std::swap(schedules.front(), schedules.back());
     EXPECT_EQ(std::optional{ResourceAdmissionFailure::InputMismatch},
-              admission_failure_of(admit(schedules, directional::geometry::kQuadAssemblyResourceBudget)));
+              admission_failure_of(sphere_triangulation_admission(*inputs, *domains, schedules)));
   }
 }
 
-// Under the default budget both the sphere's fill admission and the existing
-// aggregate admission admit.
+// The triangulation stage's typed refusals: one below its demand in each
+// count, an overflowing shape, and domains that are not one per plan region.
+TEST(QuadAssemblyResourceAdmission, RefusesTriangulationDemandOverBudgetOverflowingOrMismatched) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
+  const auto admitted = sphere_triangulation_admission(*inputs, *domains, inputs->schedules);
+  const auto *demand = std::get_if<QuadAssemblyResources>(&admitted);
+  ASSERT_NE(nullptr, demand);
+  EXPECT_TRUE(sphere_triangulation_admission(*inputs, *domains, inputs->schedules, *demand) ==
+              admitted);
+  for (const auto lower : {&QuadAssemblyResources::vertices, &QuadAssemblyResources::triangles,
+                           &QuadAssemblyResources::exactNumbers}) {
+    auto budget = *demand;
+    ASSERT_GT(budget.*lower, 0U);
+    --(budget.*lower);
+    EXPECT_EQ(std::optional{ResourceAdmissionFailure::BudgetExceeded},
+              admission_failure_of(
+                  sphere_triangulation_admission(*inputs, *domains, inputs->schedules, budget)));
+  }
+  EXPECT_EQ(0U, demand->quads) << "the triangulation stage holds no quads";
+  {
+    // One region whose breakpoints fill std::size_t: 3 T0 overflows.
+    const auto shapes = directional::geometry::region_triangulation_shapes(
+        sphere_plan(), sphere_baseline(), inputs->schedules, inputs->sides, *domains);
+    ASSERT_TRUE(std::holds_alternative<std::vector<directional::geometry::RegionTriangulationShape>>(
+        shapes));
+    auto overflowing = std::get<std::vector<directional::geometry::RegionTriangulationShape>>(shapes);
+    ASSERT_FALSE(overflowing.empty());
+    overflowing.front().breakpoints = std::numeric_limits<std::size_t>::max() / 2U;
+    EXPECT_EQ(std::optional{ResourceAdmissionFailure::CountOverflow},
+              admission_failure_of(
+                  directional::geometry::region_triangulation_resources(overflowing)));
+  }
+  {
+    auto fewer = *domains;
+    fewer.pop_back();
+    EXPECT_EQ(std::optional{ResourceAdmissionFailure::InputMismatch},
+              admission_failure_of(sphere_triangulation_admission(*inputs, fewer, inputs->schedules)));
+  }
+  {
+    auto swapped = *domains;
+    std::swap(swapped.front(), swapped.back());
+    EXPECT_EQ(std::optional{ResourceAdmissionFailure::InputMismatch},
+              admission_failure_of(
+                  sphere_triangulation_admission(*inputs, swapped, inputs->schedules)));
+  }
+}
+
+// Under the default budget the fragment, triangulation and aggregate stages
+// each admit, and so does their sum against the one budget.
 TEST(QuadAssemblyResourceAdmission, SphereFillAndAggregateAdmitUnderTheDefaultBudget) {
   const auto inputs = sphere_region_inputs();
-  ASSERT_TRUE(inputs.has_value());
-  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
-  EXPECT_TRUE(std::holds_alternative<QuadAssemblyResources>(directional::geometry::admit_region_fill(
-      static_cast<std::size_t>(prescribed_sphere_run().mesh.F.rows()), *snapshots.globalTopologyPlan,
-      *snapshots.globalConformityBaseline, inputs->schedules, inputs->sides)));
-  EXPECT_TRUE(std::holds_alternative<QuadAssemblyResources>(
-      directional::geometry::admit_region_quad_assembly(inputs->sides, inputs->triangulations)));
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
+  const auto fragments =
+      directional::geometry::admit_region_fragments(sphere_source_face_count(), sphere_plan());
+  const auto triangulation = sphere_triangulation_admission(*inputs, *domains, inputs->schedules);
+  const auto aggregate =
+      directional::geometry::admit_region_quad_assembly(inputs->sides, inputs->triangulations);
+  EXPECT_TRUE(std::holds_alternative<QuadAssemblyResources>(fragments));
+  EXPECT_TRUE(std::holds_alternative<QuadAssemblyResources>(triangulation));
+  EXPECT_TRUE(std::holds_alternative<QuadAssemblyResources>(aggregate));
+  EXPECT_FALSE(directional::geometry::admit_resources(
+                   directional::geometry::add_resources(
+                       directional::geometry::add_resources(fragments, triangulation), aggregate),
+                   directional::geometry::kQuadAssemblyResourceBudget)
+                   .has_value());
 }
 
 namespace {
