@@ -5657,3 +5657,164 @@ TEST(AssembledQuadMeshGeometry, PositiveWeightPhiCounterfactualCensusIsPublished
   for (const int f : census.implicated()) std::cout << f << ',';
   std::cout << '\n';
 }
+
+namespace {
+
+using directional::geometry::ResourceAdmissionStage;
+using directional::geometry::StagedAdmissionRefusal;
+using directional::geometry::StagedResourceAdmission;
+
+// The sphere's three stage demands with their scratch, computed here from the
+// staged functions: fragments (+3P records, +2P rationals), triangulation (+1
+// record per region), aggregate (embedded discs).
+struct SphereStageDemands {
+  QuadAssemblyResources fragments;
+  QuadAssemblyResources triangulation;
+  QuadAssemblyResources aggregate;
+};
+
+std::optional<SphereStageDemands> sphere_stage_demands(const SphereRegionInputs &inputs,
+                                                       const std::vector<RegionFillDomain> &domains,
+                                                       const bool embedded) {
+  const auto shape = std::get<directional::geometry::RegionFragmentShape>(
+      directional::geometry::region_fragment_shape(sphere_source_face_count(), sphere_plan()));
+  const auto fragments = directional::geometry::region_fragment_resources(shape);
+  const auto shapes = directional::geometry::region_triangulation_shapes(
+      sphere_plan(), sphere_baseline(), inputs.schedules, inputs.sides, domains);
+  const auto *regionShapes =
+      std::get_if<std::vector<directional::geometry::RegionTriangulationShape>>(&shapes);
+  if (regionShapes == nullptr) return std::nullopt;
+  const auto triangulation = directional::geometry::region_triangulation_resources(*regionShapes);
+  const auto aggregate = directional::geometry::admit_region_quad_assembly(
+      inputs.sides, inputs.triangulations, directional::geometry::kQuadAssemblyResourceBudget,
+      embedded);
+  const auto *f = std::get_if<QuadAssemblyResources>(&fragments);
+  const auto *t = std::get_if<QuadAssemblyResources>(&triangulation);
+  const auto *a = std::get_if<QuadAssemblyResources>(&aggregate);
+  if (f == nullptr || t == nullptr || a == nullptr) return std::nullopt;
+  SphereStageDemands demands{*f, *t, *a};
+  demands.fragments.vertices += 3U * shape.pathPieces;
+  demands.fragments.exactNumbers += 2U * shape.pathPieces;
+  demands.triangulation.vertices += regionShapes->size();
+  return demands;
+}
+
+std::optional<StagedAdmissionRefusal> refused_at(const ResourceAdmissionStage stage,
+                                                 const ResourceAdmissionFailure failure) {
+  return StagedAdmissionRefusal{stage, failure};
+}
+
+QuadAssemblyResources plus(QuadAssemblyResources a, const QuadAssemblyResources &b) {
+  a.vertices += b.vertices;
+  a.quads += b.quads;
+  a.triangles += b.triangles;
+  a.exactNumbers += b.exactNumbers;
+  return a;
+}
+
+} // namespace
+
+// The sphere's stages are admitted in order against the default budget, and
+// after each the admitted total is exactly the running sum of the stage
+// demands and the admission's scratch.
+TEST(QuadAssemblyResourceAdmission, StagedAdmissionAdmitsTheSphereStagesInOrderAgainstOneBudget) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
+  const auto demands = sphere_stage_demands(*inputs, *domains, true);
+  ASSERT_TRUE(demands.has_value());
+  StagedResourceAdmission admission;
+  EXPECT_EQ(0U, admission.admitted_stages());
+  ASSERT_FALSE(admission.admit_fragments(sphere_source_face_count(), sphere_plan()).has_value());
+  EXPECT_TRUE(admission.admitted() == demands->fragments);
+  ASSERT_FALSE(admission
+                   .admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
+                                        inputs->sides, *domains)
+                   .has_value());
+  EXPECT_TRUE(admission.admitted() == plus(demands->fragments, demands->triangulation));
+  ASSERT_FALSE(admission.admit_aggregate(inputs->sides, inputs->triangulations, true).has_value());
+  const auto total = plus(plus(demands->fragments, demands->triangulation), demands->aggregate);
+  EXPECT_TRUE(admission.admitted() == total);
+  EXPECT_EQ(3U, admission.admitted_stages());
+  EXPECT_FALSE(directional::geometry::admit_resources(
+                   total, directional::geometry::kQuadAssemblyResourceBudget)
+                   .has_value());
+}
+
+// A refusal names its stage and leaves the admitted total unchanged; a stage
+// asked for out of order is refused for that stage.
+TEST(QuadAssemblyResourceAdmission, StagedAdmissionRefusalNamesItsStage) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
+  const auto demands = sphere_stage_demands(*inputs, *domains, true);
+  ASSERT_TRUE(demands.has_value());
+  {
+    auto budget = demands->fragments;
+    --budget.vertices;
+    StagedResourceAdmission admission(budget);
+    EXPECT_TRUE(admission.admit_fragments(sphere_source_face_count(), sphere_plan()) ==
+                refused_at(ResourceAdmissionStage::Fragments, ResourceAdmissionFailure::BudgetExceeded));
+    EXPECT_TRUE(admission.admitted() == QuadAssemblyResources{});
+    EXPECT_EQ(0U, admission.admitted_stages());
+  }
+  {
+    StagedResourceAdmission admission(demands->fragments);
+    ASSERT_FALSE(admission.admit_fragments(sphere_source_face_count(), sphere_plan()).has_value());
+    EXPECT_TRUE(admission.admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
+                                              inputs->sides, *domains) ==
+                refused_at(ResourceAdmissionStage::Triangulation, ResourceAdmissionFailure::BudgetExceeded));
+    EXPECT_TRUE(admission.admitted() == demands->fragments);
+    EXPECT_TRUE(admission.admit_aggregate(inputs->sides, inputs->triangulations, true) ==
+                refused_at(ResourceAdmissionStage::Aggregate, ResourceAdmissionFailure::InputMismatch));
+  }
+  {
+    StagedResourceAdmission admission(plus(demands->fragments, demands->triangulation));
+    ASSERT_FALSE(admission.admit_fragments(sphere_source_face_count(), sphere_plan()).has_value());
+    ASSERT_FALSE(admission
+                     .admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
+                                          inputs->sides, *domains)
+                     .has_value());
+    EXPECT_TRUE(admission.admit_aggregate(inputs->sides, inputs->triangulations, true) ==
+                refused_at(ResourceAdmissionStage::Aggregate, ResourceAdmissionFailure::BudgetExceeded));
+    EXPECT_EQ(2U, admission.admitted_stages());
+  }
+  {
+    StagedResourceAdmission admission;
+    EXPECT_TRUE(admission.admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
+                                              inputs->sides, *domains) ==
+                refused_at(ResourceAdmissionStage::Triangulation, ResourceAdmissionFailure::InputMismatch));
+  }
+}
+
+// The aggregate stage uses the embeds flag it is given: unembedded discs hold
+// two fewer rationals per disc vertex, and nothing else changes.
+TEST(QuadAssemblyResourceAdmission, StagedAdmissionUsesTheActualEmbedsFlag) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
+  const auto admitted = [&](const bool embedded) {
+    StagedResourceAdmission admission;
+    EXPECT_FALSE(admission.admit_fragments(sphere_source_face_count(), sphere_plan()).has_value());
+    EXPECT_FALSE(admission
+                     .admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
+                                          inputs->sides, *domains)
+                     .has_value());
+    EXPECT_FALSE(
+        admission.admit_aggregate(inputs->sides, inputs->triangulations, embedded).has_value());
+    return admission.admitted();
+  };
+  const auto embedded = admitted(true);
+  const auto plain = admitted(false);
+  std::size_t discVertices = 0U;
+  for (const auto &sides : inputs->sides) {
+    const auto disc = directional::geometry::four_sided_disc_resources(side_counts_of(sides), false);
+    ASSERT_TRUE(std::holds_alternative<QuadAssemblyResources>(disc));
+    discVertices += std::get<QuadAssemblyResources>(disc).vertices;
+  }
+  ASSERT_GT(discVertices, 0U);
+  EXPECT_EQ(embedded.vertices, plain.vertices);
+  EXPECT_EQ(embedded.quads, plain.quads);
+  EXPECT_EQ(embedded.triangles, plain.triangles);
+  EXPECT_EQ(embedded.exactNumbers, plain.exactNumbers + 2U * discVertices);
+}

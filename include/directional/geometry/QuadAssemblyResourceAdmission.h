@@ -109,15 +109,16 @@ using ResourceAdmissionResult = std::variant<QuadAssemblyResources, ResourceAdmi
  * square map and quad support (from its triangulation and that disc), and the
  * assembly of all of them, summed with checked arithmetic and compared with
  * `budget`. `sides` and `triangulations` are in the same region order. Returns
- * the aggregate demand when it is admitted. It assumes embedded discs: the
- * quad support locates the embedding's positions, so the region quad path
- * builds every disc with embed_four_sided_disc_in_unit_square; for a disc
- * that is only quadrangulated the demand is an upper bound.
+ * the aggregate demand when it is admitted. `embedded` says whether the
+ * discs are built with their positions: the region quad path embeds every
+ * disc (embed_four_sided_disc_in_unit_square), because the quad support
+ * locates the embedding's positions; for discs that are only quadrangulated
+ * it is false.
  */
 [[nodiscard]] ResourceAdmissionResult admit_region_quad_assembly(
     const std::vector<RegionCornerSides> &sides,
     const std::vector<RegionFillTriangulation> &triangulations,
-    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget, bool embedded = true);
 
 /**
  * The counts build_region_fill_fragments' storage is bounded by, all known
@@ -222,6 +223,79 @@ using RegionTriangulationShapeResult =
     const std::vector<RegionBoundarySchedule> &schedules,
     const std::vector<RegionCornerSides> &sides, const std::vector<RegionFillDomain> &domains,
     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+
+/** The stage a staged admission admits. */
+enum class ResourceAdmissionStage : std::uint8_t {
+  /** build_region_fill_fragments, admitted from the plan before it runs. */
+  Fragments = 0,
+  /** triangulate_region_fill_domains, admitted from the built fragments. */
+  Triangulation = 1,
+  /** The discs, square maps, quad supports and assembly, admitted from the
+   *  corner sides and the built triangulations. */
+  Aggregate = 2,
+};
+
+[[nodiscard]] const char *resource_admission_stage_name(ResourceAdmissionStage stage) noexcept;
+
+/** A staged admission's typed refusal: the stage and why. */
+struct StagedAdmissionRefusal {
+  ResourceAdmissionStage stage = ResourceAdmissionStage::Fragments;
+  ResourceAdmissionFailure failure = ResourceAdmissionFailure::InputMismatch;
+
+  bool operator==(const StagedAdmissionRefusal &) const = default;
+};
+
+/** What region_fragment_shape itself holds while it reads the plan: up to P
+ *  copied face keys and 2P copied edge points (one parameter each). */
+[[nodiscard]] ResourceAdmissionResult region_fragment_admission_scratch(
+    const RegionFragmentShape &shape);
+
+/** What region_triangulation_shapes itself holds: one shape per region. */
+[[nodiscard]] ResourceAdmissionResult region_triangulation_admission_scratch(
+    std::size_t regionCount);
+
+/**
+ * The summed admission of the region quad stages against one budget. Each
+ * stage is admitted in order, immediately before it allocates: fragments
+ * from the plan, triangulation from the built fragments, then the aggregate
+ * (discs, square maps, quad supports, assembly) from the corner sides and the
+ * built triangulations with the actual `embedded` flag. A stage is admitted
+ * when everything admitted so far, plus its demand, plus the admission's own
+ * scratch, fits in the budget, summed with checked exact arithmetic. A
+ * refusal names its stage and leaves the admitted total unchanged; a stage
+ * asked for out of order is refused as InputMismatch.
+ */
+class StagedResourceAdmission {
+public:
+  explicit StagedResourceAdmission(
+      const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget) noexcept
+      : budget_(budget) {}
+
+  [[nodiscard]] std::optional<StagedAdmissionRefusal> admit_fragments(
+      std::size_t sourceFaceCount, const GlobalTopologyPlan &topology);
+
+  [[nodiscard]] std::optional<StagedAdmissionRefusal> admit_triangulation(
+      const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
+      const std::vector<RegionBoundarySchedule> &schedules,
+      const std::vector<RegionCornerSides> &sides, const std::vector<RegionFillDomain> &domains);
+
+  [[nodiscard]] std::optional<StagedAdmissionRefusal> admit_aggregate(
+      const std::vector<RegionCornerSides> &sides,
+      const std::vector<RegionFillTriangulation> &triangulations, bool embedded);
+
+  /** Everything admitted so far, scratch included. */
+  [[nodiscard]] const QuadAssemblyResources &admitted() const noexcept { return admitted_; }
+  /** How many stages have been admitted, in order. */
+  [[nodiscard]] std::size_t admitted_stages() const noexcept { return admittedStages_; }
+
+private:
+  std::optional<StagedAdmissionRefusal> admit(ResourceAdmissionStage stage,
+                                              const ResourceAdmissionResult &demand);
+
+  QuadAssemblyResources budget_;
+  QuadAssemblyResources admitted_;
+  std::size_t admittedStages_ = 0U;
+};
 
 } // namespace directional::geometry
 

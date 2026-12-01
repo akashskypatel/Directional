@@ -157,7 +157,7 @@ std::optional<ResourceAdmissionFailure> admit_resources(const ResourceAdmissionR
 ResourceAdmissionResult admit_region_quad_assembly(
     const std::vector<RegionCornerSides> &sides,
     const std::vector<RegionFillTriangulation> &triangulations,
-    const QuadAssemblyResources &budget) {
+    const QuadAssemblyResources &budget, const bool embedded) {
   if (sides.size() != triangulations.size()) return ResourceAdmissionFailure::InputMismatch;
   ResourceAdmissionResult total = QuadAssemblyResources{};
   Count localVertices = 0U;
@@ -172,7 +172,7 @@ ResourceAdmissionResult admit_region_quad_assembly(
       if (count < 0 || !count.fits_ulong_p()) return ResourceAdmissionFailure::CountOverflow;
       counts[k] = static_cast<std::size_t>(count.get_ui());
     }
-    const auto disc = four_sided_disc_resources(counts, true);
+    const auto disc = four_sided_disc_resources(counts, embedded);
     const auto *discNeed = std::get_if<QuadAssemblyResources>(&disc);
     if (discNeed == nullptr) return disc;
     const auto &triangulation = triangulations[r];
@@ -397,6 +397,81 @@ ResourceAdmissionResult admit_region_triangulation(
       region_triangulation_resources(std::get<std::vector<RegionTriangulationShape>>(shapes));
   if (const auto failure = admit_resources(demand, budget)) return *failure;
   return demand;
+}
+
+const char *resource_admission_stage_name(const ResourceAdmissionStage stage) noexcept {
+  switch (stage) {
+  case ResourceAdmissionStage::Fragments:
+    return "fragments";
+  case ResourceAdmissionStage::Triangulation:
+    return "triangulation";
+  case ResourceAdmissionStage::Aggregate:
+    return "aggregate";
+  }
+  return "unknown";
+}
+
+ResourceAdmissionResult region_fragment_admission_scratch(const RegionFragmentShape &shape) {
+  // region_fragment_shape copies each face-interior piece's face key and
+  // each edge-point end with its edge (QuadAssemblyResourceAdmission.cpp,
+  // region_fragment_shape): at most P + 2P records and 2P parameters.
+  return resources(multiply(shape.pathPieces, 3U), 0U, 0U, multiply(shape.pathPieces, 2U));
+}
+
+ResourceAdmissionResult region_triangulation_admission_scratch(const std::size_t regionCount) {
+  return resources(regionCount, 0U, 0U, 0U);
+}
+
+std::optional<StagedAdmissionRefusal> StagedResourceAdmission::admit(
+    const ResourceAdmissionStage stage, const ResourceAdmissionResult &demand) {
+  if (admittedStages_ != static_cast<std::size_t>(stage)) {
+    return StagedAdmissionRefusal{stage, ResourceAdmissionFailure::InputMismatch};
+  }
+  const auto total = add_resources(admitted_, demand);
+  if (const auto failure = admit_resources(total, budget_)) {
+    return StagedAdmissionRefusal{stage, *failure};
+  }
+  admitted_ = std::get<QuadAssemblyResources>(total);
+  ++admittedStages_;
+  return std::nullopt;
+}
+
+std::optional<StagedAdmissionRefusal> StagedResourceAdmission::admit_fragments(
+    const std::size_t sourceFaceCount, const GlobalTopologyPlan &topology) {
+  const auto shape = region_fragment_shape(sourceFaceCount, topology);
+  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&shape)) {
+    return admit(ResourceAdmissionStage::Fragments, *failure);
+  }
+  const auto &fragmentShape = std::get<RegionFragmentShape>(shape);
+  return admit(ResourceAdmissionStage::Fragments,
+               add_resources(region_fragment_resources(fragmentShape),
+                             region_fragment_admission_scratch(fragmentShape)));
+}
+
+std::optional<StagedAdmissionRefusal> StagedResourceAdmission::admit_triangulation(
+    const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
+    const std::vector<RegionBoundarySchedule> &schedules,
+    const std::vector<RegionCornerSides> &sides, const std::vector<RegionFillDomain> &domains) {
+  const auto shapes = region_triangulation_shapes(topology, baseline, schedules, sides, domains);
+  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&shapes)) {
+    return admit(ResourceAdmissionStage::Triangulation, *failure);
+  }
+  const auto &regionShapes = std::get<std::vector<RegionTriangulationShape>>(shapes);
+  return admit(ResourceAdmissionStage::Triangulation,
+               add_resources(region_triangulation_resources(regionShapes),
+                             region_triangulation_admission_scratch(regionShapes.size())));
+}
+
+std::optional<StagedAdmissionRefusal> StagedResourceAdmission::admit_aggregate(
+    const std::vector<RegionCornerSides> &sides,
+    const std::vector<RegionFillTriangulation> &triangulations, const bool embedded) {
+  // The aggregate demand itself, compared below against what is left.
+  constexpr std::size_t unbounded = std::numeric_limits<std::size_t>::max();
+  return admit(ResourceAdmissionStage::Aggregate,
+               admit_region_quad_assembly(sides, triangulations,
+                                          QuadAssemblyResources{unbounded, unbounded, unbounded,
+                                                                unbounded},
+                                          embedded));
 }
 
 } // namespace directional::geometry
