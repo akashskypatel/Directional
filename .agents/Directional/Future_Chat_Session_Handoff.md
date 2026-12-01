@@ -41,33 +41,32 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 ## Mandatory next turn
 
-- **COMPLETE (evidence):** TB-EXEC-208 (CE4 RED) → TB-REV-208 → adversarial YY1–YY5 → TB-EXEC-208R immutable replay → [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md) → [TB-REV-208R successor determination](Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md) (summed admission split as its own tier-neutral DEFN).
-- **Records:** [TB-REV-208R successor determination](Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md); [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md); [adversarial review](Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md).
+- **BLOCKED (design):** `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` stopped. The summed admission has no product allocation to precede until a caller exists, which is 65D dispatch. Owner must choose option 1, 2 (recommended) or 3. See [design stop record](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md).
+- **COMPLETE (evidence):** TB-REV-208R successor determination set this turn; the finding above supersedes it.
+- **Records:** [design stop record](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md); [TB-REV-208R successor determination](Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md).
 
 Owner Certified-vs-D1 decision PENDING, required before 65D.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION
-Owner: Review/DEFN only; runtime-free (no build/run); definition, exact .diff files, exact manifest.
-Authority: Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md; TB-REV-204 successor determination (admission split from 65D, tier-neutral); TB-REV-207 XX4; AC2/SA3/UU1/HH2.
-Do: freeze a product checked summed admission for the component/aggregate path (fill + triangulation + assembly + admission scratch), computed from plan data in exact integers before the first dependent allocation, typed refusal with no partial allocation, actual embeds flag. Split into narrow compile-only CBs (admission computation + unit witnesses; wiring-before-allocation + ordering/refusal witnesses that fail if the check is removed or moved after allocation). Freeze TB-EXEC-209 manifest: RR4 uniqueness asserted; every currently green row passes; outputs zero-tolerance equal (N1/N2 + N3) to TB208/TB208R reference except new rows; new-row receipts recorded verbatim.
-Stop on: missing bound, allocation that cannot precede admission without a dispatch change, unexplained comparison change, any need to decide the tier.
-Then: CBs (compile-only) -> TB-EXEC-209 -> TB-REV-209 -> owner Certified-vs-D1 (any time; required before 65D) -> DEFN 65D per-disc dispatch (option-off, 27-row timing, flip after independent acceptance; YY4 per-stream capture at first authorized harness change) -> YY5 library-diagnostics DEFN -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: decide the tier, change dispatch/veto or phi weights/solver, grant historical CE4 credit, change product/test/harness in this DEFN turn, weaken tests or validator, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, promote CP3/497/D0/H4/V5.
+NEXT_TURN: BLOCKER RESOLUTION for M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION (owner)
+Owner: owner ruling; Review records it and sets STATUS BLOCKER_RESOLVED.
+Authority: Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md.
+Do: choose option 1 (unwired admission function + unit witnesses), 2 (RECOMMENDED: fold summed-admission wiring and ordering/refusal witnesses into the 65D dispatch DEFN where the product caller is introduced), or 3 (caller-less product orchestrator). Also pending: owner Certified-vs-D1 (required before 65D).
+Then: option 2 -> owner Certified-vs-D1 -> DEFN 65D (dispatch + summed admission before fragment/triangulation allocation; option-off, 27-row timing, flip after independent acceptance; YY4 at first harness change) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Options 1/3 -> resume this DEFN with that scope.
+Do not: change dispatch/veto or phi, raise kQuadAssemblyResourceBudget, decide the tier, gate the aggregate impl on allocations it never makes, weaken tests/validator, change A3/corner ownership, delete slivers, repair B1/fallback, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` | Definition, exact diffs and TB-EXEC-209 manifest (tier-neutral; runtime-free). |
-| 2 | Its compile-only CBs → TB-EXEC-209 → TB-REV-209 | Admission computation with unit witnesses; wiring before allocation with ordering and refusal witnesses. |
-| 3 | Owner Certified-vs-D1 decision (any time) | Required before 65D. |
-| 4 | DEFN 65D per-disc dispatch | Option-off first, then 27-row timing; flip only after independent acceptance. |
-| 5 | YY5 library-diagnostics DEFN | After 65D. |
-| 6 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | Separately authorized. |
+| 1 NEXT | Blocker resolution (owner: option 1, 2 or 3) | Owner ruling recorded by Review; STATUS set to BLOCKER_RESOLVED. |
+| 2 | If option 2: owner Certified-vs-D1 | Required before 65D. |
+| 3 | DEFN 65D per-disc dispatch, including summed-admission wiring | Summed admission before fragment and triangulation allocations; option-off, 27-row timing, flip after independent acceptance; YY4 at the first harness change. |
+| 4 | YY5 library-diagnostics DEFN | — |
+| 5 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 
-Not allowed in any of these: deciding the tier; changing dispatch, the veto, or φ weights or solver; granting historical CE4 credit; changing product, test or harness code in the DEFN turn; weakening tests or the validator; changing A3 counts, breakpoints or corner ownership; deleting slivers; repairing B1 or the fallback; or promoting CP3/497/D0/H4/V5.
+Options 1 or 3 resume this DEFN with that scope. Not allowed in any step: changing dispatch, the veto or φ; raising the budget; deciding the tier; gating the aggregate implementation on allocations it never makes; weakening tests or the validator; changing A3 counts or corner ownership; deleting slivers; repairing B1 or the fallback; promoting CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

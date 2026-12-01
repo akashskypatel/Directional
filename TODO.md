@@ -80,19 +80,18 @@
 - **Turn sequence (current, from TB-REV-208R successor determination):** [record](.agents/Directional/Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md)
   1. `M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY` (execution COMPLETE): identical package and selectors; 1093/1093 PASS, strict N1/N2 equality. [Record](.agents/Directional/Architecture_M6_CP3_TB208R_Immutable_Replay_Execution_Report_20261201.md).
   2. `M6-CP3-TB-REV-208R` (review accepted): [TB-REV-208R](.agents/Directional/Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md); UU3 closed on frozen scope, TB208 prospective reference, historical CE4 RED retained.
-  3. `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` (NEXT; tier-neutral): definition, exact diffs and TB-EXEC-209 manifest; then its compile-only CBs → TB-EXEC-209 → TB-REV-209.
-  4. Owner Certified-vs-D1 decision (any time; required before 65D).
-  5. DEFN 65D per-disc dispatch (option-off, 27-row timing; flip only after independent acceptance); YY5 library-diagnostics DEFN after 65D.
-  6. O53/HH1 → GG3 → Vase → O50 → O41 and the switch (separately authorized).
+  3. `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` BLOCKED (design): blocker resolution by the owner (option 1, 2 or 3); [design stop](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md).
+  4. Option 2 (recommended): owner Certified-vs-D1 decision (required before 65D).
+  5. DEFN 65D per-disc dispatch, including summed-admission wiring (option-off, 27-row timing, flip after independent acceptance); YY5 library-diagnostics DEFN.
+  6. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION
-Owner: Review/DEFN only; runtime-free (no build/run); definition, exact .diff files, exact manifest.
-Authority: Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md; TB-REV-204 successor determination (admission split from 65D, tier-neutral); TB-REV-207 XX4; AC2/SA3/UU1/HH2.
-Do: freeze a product checked summed admission for the component/aggregate path (fill + triangulation + assembly + admission scratch), computed from plan data in exact integers before the first dependent allocation, typed refusal with no partial allocation, actual embeds flag. Split into narrow compile-only CBs (admission computation + unit witnesses; wiring-before-allocation + ordering/refusal witnesses that fail if the check is removed or moved after allocation). Freeze TB-EXEC-209 manifest: RR4 uniqueness asserted; every currently green row passes; outputs zero-tolerance equal (N1/N2 + N3) to TB208/TB208R reference except new rows; new-row receipts recorded verbatim.
-Stop on: missing bound, allocation that cannot precede admission without a dispatch change, unexplained comparison change, any need to decide the tier.
-Then: CBs (compile-only) -> TB-EXEC-209 -> TB-REV-209 -> owner Certified-vs-D1 (any time; required before 65D) -> DEFN 65D per-disc dispatch (option-off, 27-row timing, flip after independent acceptance; YY4 per-stream capture at first authorized harness change) -> YY5 library-diagnostics DEFN -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: decide the tier, change dispatch/veto or phi weights/solver, grant historical CE4 credit, change product/test/harness in this DEFN turn, weaken tests or validator, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, promote CP3/497/D0/H4/V5.
+NEXT_TURN: BLOCKER RESOLUTION for M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION (owner)
+Owner: owner ruling; Review records it and sets STATUS BLOCKER_RESOLVED.
+Authority: Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md.
+Do: choose option 1 (unwired admission function + unit witnesses), 2 (RECOMMENDED: fold summed-admission wiring and ordering/refusal witnesses into the 65D dispatch DEFN where the product caller is introduced), or 3 (caller-less product orchestrator). Also pending: owner Certified-vs-D1 (required before 65D).
+Then: option 2 -> owner Certified-vs-D1 -> DEFN 65D (dispatch + summed admission before fragment/triangulation allocation; option-off, 27-row timing, flip after independent acceptance; YY4 at first harness change) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Options 1/3 -> resume this DEFN with that scope.
+Do not: change dispatch/veto or phi, raise kQuadAssemblyResourceBudget, decide the tier, gate the aggregate impl on allocations it never makes, weaken tests/validator, change A3/corner ownership, delete slivers, repair B1/fallback, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
