@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+[TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): rows 1092/1093 PASS on the pinned feature pair; default fragment switch off, both produced runs and final-validation reach asserted, signed-zero/lineage negative checks pass. Row 1087 asserts six slack bounds on the pinned sphere. No gate acceptance or general production claim.
+
 [TB-REV-207](Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md): AC1 fragment counts 6207/984 vertices, 192/192 triangles, 14995/3346 exact records; triangulation 12010/3316, 8858/1336, 12547/2742. All ≤10×; rows 1088–1090 typed refusals and summed budget pass. Row 1091 matches selected fields and reaches both plans, but may match two rejections; no full output equality claim.
 
 [TB-REV-206](Architecture_M6_CP3_TB_REV_206_Staged_Fill_Resource_Admission_Independent_Review_20261130.md): SA1 1087–1089 independently accepted on their frozen scope. Logical vertices 4300/83724, triangles 1528/134344, exact-number records 6088/121648 (receipt); typed refusals and separate default-budget admissions pass. No measured peak allocation bound or summed production admission. SA2 conservative embed bound; SA3 remains open.
@@ -90,6 +92,8 @@ The **ten-case representative direct matrix** is defined by [tests/TESTING_STRAT
 Fixture generation, provenance, licenses and checksums are recorded in [generate_milestone_g_fixtures.py](../../benchmarks/fixtures/generate_milestone_g_fixtures.py) and [asset-manifest.json](../../benchmarks/fixtures/milestone-g/asset-manifest.json). The matrix also contains legacy-backend comparisons; **strict direct** testing selects `SurfaceCells`, `SurfaceCellFallbackPolicy::Fail`, with source-grid recovery disabled. **A present fixture or focused green gate does not establish D0 acceptance across the full matrix.**
 
 ## 8. Recurring defect patterns
+
+[TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): exact source-owned record reconstruction identifies four merged-stream ordering differences; the frozen CE4 gate remains RED. Apply existing TB131/TB143 prospective normalization rule, not a retrospective waiver.
 
 - **TB-REV-207:** equality that permits matched rejection and omits semantic identity fields cannot close a produced-output obligation. Four N3 rows contain only projection diagnostic-order drift; no material difference. AC2 must account for admission scratch before dependent allocations.
 - **TB-REV-206:** N3 diagnostic-order recurrence at rows 176/1084, complete record multiset equal; UU3 open before flip. Separate admissions do not establish one global budget; SA3/UU1/HH2 carried. Timing observation non-stable.

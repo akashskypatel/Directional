@@ -1,3 +1,7 @@
+## 2026-12-01 — TB-REV-208 component output equality review
+
+[Independent review](.agents/Directional/Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): 1093/1093 tests PASS; CE4 strict comparison FAIL (586 exact, 501 N1, four unequal: 645/669/686/1006). Exact source-owned record reconstruction and ordered remainder equality identify merged-stream order differences, not changed recorded values. No gate credit; UU3 open. CE1–CE3 pinned witnesses supported; full stage equality and production admission unproved. Stable 67/17/50, debt1/deferred81, CP2 491/491 and accepted TB207 1091/1091 unchanged. Prospective successor `M6-CP3-DEFN-P13-STREAM-OUTPUT-EVIDENCE` after formal review closeout only. No runtime or implementation.
+
 ## 2026-12-01 — TB-EXEC-208 component output equality
 
 [Execution report](.agents/Directional/Architecture_M6_CP3_TB208_Component_Output_Equality_Execution_Report_20261201.md): 1093/1093 PASS; CE4 strict comparison FAIL (586 exact, 501 N1, four unequal: 645/669/686/1006); zero candidate fragment tokens, ten exact receipts; 1092/1093 and 1087 PASS. No gate credit; UU3 open. Candidate 15460192167, source `4a7fb228f9dad35fb8664744a540c802a561a9c0`, result 15462494323, run 46595867886, membership 1174; 2194/2194 result checks. No rebuild or semantic mutation. No new stable event or promotion; CP2 491/491, stable 67/17/50, debt1/deferred81. Last accepted TB-REV-207 1091/1091. Next `M6-CP3-TB-REV-208` after formal closeout, not started.
