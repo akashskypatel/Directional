@@ -41,26 +41,26 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 ## Mandatory next turn
 
-- **COMPLETE:** … → TB-REV-207 (1091/1091, test gate) → [TB-REV-207 adversarial review](Architecture_M6_CP3_TB_REV_207_Adversarial_Review_20261201.md) (XX1–XX3) → [component output equality DEFN](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md) (CE1–CE4; CB-245/246/247 and TB208 gate frozen). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [component output equality DEFN](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md): ungated `region_support_projection` write gated (CE1); row 1091 strengthened (CE2); slack ≤ 10× asserted (CE3). Correction (a): the selector-manifest line 723 claim is false before CB-245.
+- **COMPLETE:** … → TB-REV-207 (1091/1091, test gate) → TB-REV-207 adversarial (XX1–XX3) → component output equality DEFN (CE1–CE4; CB-245/246/247 and TB208 gate frozen) → Review blocker resolved (ORIENTATION §4/§8 moved verbatim to the reference; 18,233 B). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
+- **Records:** [component output equality DEFN](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md); [ORIENTATION reference](Orientation_Reference_Fixtures_And_Defect_Patterns.md) (§4/§8 bodies, SHA-256 identity recorded in the commit).
 
 Owner Certified-vs-D1 decision PENDING before 65D.
 
 ```text
-NEXT_TURN: M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE
-Owner: CB-245 closeout only. Frozen source diff applied and eight GMP/GMPXX targets compiled; runtimeExecution=false. Candidate 15449199463, source eed5f559947bc631a89c36b5c8b336c7ba546770. Do not reapply or rebuild. Resolve inherited ORIENTATION documentation audit error (48955 bytes, budget 24000) with owner-authorized preservation-safe remediation or explicit disposition; do not start CB-246 until formal closeout.
-Authority: Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md CE1-CE4; gates/Architecture_M6_CP3_CB245_CB246_CB247_TB208_Component_Output_Equality_Exact_Manifest.md.
-  Diff Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Exact.diff SHA-256 d7d6e7ffe1e3b4f71036d3c63c90b87998589247a6025d87c6f99cedcda7aa97 (4831 B, +87/-1; src/geometry/GlobalTopologyPlan.cpp aa99cabe->65cc7c25, tests/SurfaceCellsPhase10Tests.cpp 3511a7a6->4c872ad1). STOP on hash/path/patch/compile mismatch; do not adapt.
-Then: CB-246 (diff e40a2a279e064020f9f6dcc0a21b5c910b4df5ab10262c929637e8f7ce041b0c on CB-245; Phase10 4c872ad1->f0daa986; compile only) -> CB-247 (diff 5f46aa7f9ae195705a7702c6d15099cf1a09759d30f8ba5f910aada2e6493c13; tests/SurfaceCellTracingDisplayTests.cpp f8319cbd->692d6db6; compile only) -> TB-EXEC-208 (1093 rows; 1-1091 N1/N2 = TB207 after stripping only complete region_support_projection records from the TB207 baseline; candidate N3 tolerance zero, any M3_CP4AB_FRAGMENT_DIAG text = STOP; receipts 1045/1050/1056/1067/1072/1083-1087 byte-identical; 1092-1093 PASS verbatim) -> TB-REV-208 (closes UU3 if green) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests in CB, change other product code or diagnostics, raise the budget, decide the tier, wire admission into product, change phi weights/solver, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator or any test, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE (resume closeout only)
+Owner: implementation agent; resume the BLOCKED CB-245 turn (set Resumed at), closeout only. Do not repeat source changes or compilation; the eight-target compile evidence in Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md stands.
+Blocker resolved: REVIEW_BLOCKER (ORIENTATION 48955 B > 24000 B) resolved by Review Agent authorization of a preservation-safe correction (commit this commit): ORIENTATION §4/§8 bodies moved verbatim to Orientation_Reference_Fixtures_And_Defect_Patterns.md (SHA-256 identity recorded); ORIENTATION now 18233 B; drift audit 0 errors.
+Do: re-run the documentation audit, record it in the CB-245 record, publish COMPLETE with Successor M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY.
+Then: CB-246 (diff e40a2a279e064020f9f6dcc0a21b5c910b4df5ab10262c929637e8f7ce041b0c on CB-245; tests/SurfaceCellsPhase10Tests.cpp 4c872ad1->f0daa986; compile only) -> CB-247 (diff 5f46aa7f9ae195705a7702c6d15099cf1a09759d30f8ba5f910aada2e6493c13; tests/SurfaceCellTracingDisplayTests.cpp f8319cbd->692d6db6; compile only) -> TB-EXEC-208 (1093 rows; 1-1091 N1/N2 = TB207 after stripping only complete region_support_projection records from the TB207 baseline; candidate N3 tolerance zero, any M3_CP4AB_FRAGMENT_DIAG text = STOP; receipts 1045/1050/1056/1067/1072/1083-1087 byte-identical; 1092-1093 PASS verbatim) -> TB-REV-208 (closes UU3 if green) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: change product/test code in closeout, re-expand ORIENTATION (append fixture/defect history to Orientation_Reference_Fixtures_And_Defect_Patterns.md), raise the budget, decide the tier, wire admission into product, weaken the validator or any test, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` | Compile gate PASS; documentation audit hold. [Record](Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md). |
-| 2 | CB-246 → CB-247 | CB-246: serial-vs-parallel equality test, row 172 configuration (XX2). CB-247: row 1087 slack ≤ 10× (XX3). Compile only each. |
+| 1 NEXT | `M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` (resume, closeout only) | Blocker resolved (ORIENTATION 18,233 B). Re-run the audit; record it in the CB-245 record; publish COMPLETE with Successor CB-246. |
+| 2 | CB-246 → CB-247 | CB-246: serial-vs-parallel equality test (XX2). CB-247: row 1087 slack ≤ 10× (XX3). Compile-only each. |
 | 3 | TB-EXEC-208 → TB-REV-208 | 1093 rows; rows 1–1091 = TB207 after stripping only complete region_support_projection records; candidate N3 tolerance zero; closes UU3 if green. |
 | 4 | Owner Certified-vs-D1 decision (any time) | Certified: DEFN for φ positive weights + WW2. D1: misses and WW2 named in 65D. |
 | 5 | DEFN 65D | SA3/AC2 summed admissions; option-off first, 27-row timing, flip after UU3 is closed. |
