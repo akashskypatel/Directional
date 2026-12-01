@@ -1,3 +1,7 @@
+## 2026-12-01 — TB-REV-210 adversarial review: dispatch outcome table before caller
+
+[Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md): the CB-251 gate is concurred; the caller DEFN must first map every chain failure and admission refusal to §6.5 outcomes and §5.2 region-granular dispositions, and option-on replaces the component output. No product change.
+
 ## 2026-12-01 — TB-REV-210 independent review
 
 [TB-REV-210](.agents/Directional/Architecture_M6_CP3_TB_REV_210_Seam_Mesh_Demand_Admission_Independent_Review_20261201.md): 1102/1102 independently accepted for the frozen test gate only; 645 exact, 457 N1-only, zero additional N1/N2 or unequal logs; membership 1183 (81 deferred). AB2–AB3 accepted for the existing staged chain logical-record model, with corrected static derivation. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Candidate `15537711600`, result `15541791880`, reference `15512851985`. Corrected transient-rational and pre-admission storage derivations; no source, test, selector, budget or runtime change. Next `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` only after formal closeout.
