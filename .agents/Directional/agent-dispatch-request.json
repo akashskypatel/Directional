@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "operation": "compile",
-  "request_id": "m6-cp3-cb251-compile",
-  "mailbox_key": "m6-cp3-cb251-compile",
+  "request_id": "m6-cp3-cb251-compile-r1",
+  "mailbox_key": "m6-cp3-cb251-compile-r1",
   "source_sha": "2bf74c9139ccca589064e4a23d0cab408d951800",
   "targets": [
     "directional_core",
@@ -14,6 +14,5 @@
     "directional_compiled_api_tests",
     "directional_benchmarks"
   ],
-  "artifact_prefix": "m6-cp3-cb251",
-  "retention_days": 14
+  "artifact_prefix": "m6-cp3-cb251"
 }
