@@ -77,21 +77,23 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-208R successor determination):** [record](.agents/Directional/Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md)
-  1. `M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY` (execution COMPLETE): identical package and selectors; 1093/1093 PASS, strict N1/N2 equality. [Record](.agents/Directional/Architecture_M6_CP3_TB208R_Immutable_Replay_Execution_Report_20261201.md).
-  2. `M6-CP3-TB-REV-208R` (review accepted): [TB-REV-208R](.agents/Directional/Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md); UU3 closed on frozen scope, TB208 prospective reference, historical CE4 RED retained.
-  3. `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` BLOCKED (design): blocker resolution by the owner (option 1, 2 or 3); [design stop](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md).
-  4. Option 2 (recommended): owner Certified-vs-D1 decision (required before 65D).
-  5. DEFN 65D per-disc dispatch, including summed-admission wiring (option-off, 27-row timing, flip after independent acceptance); YY5 library-diagnostics DEFN.
-  6. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
+- **Turn sequence (current, from the blocker resolution):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md)
+  1. Resume `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION`, re-scoped (R2a): CB-248 (staged summed admission) and CB-249 (chain function) with TB-EXEC-209 (NEXT).
+  2. CB-248 → CB-249 (compile-only) → TB-EXEC-209 → TB-REV-209.
+  3. `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → its CBs → TB → REV.
+  4. Owner Certified-vs-D1 decision (any time; required before the flip).
+  5. 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) → CB → TB → REV.
+  6. YY5 library-diagnostics DEFN.
+  7. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: BLOCKER RESOLUTION for M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION (owner)
-Owner: owner ruling; Review records it and sets STATUS BLOCKER_RESOLVED.
-Authority: Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md.
-Do: choose option 1 (unwired admission function + unit witnesses), 2 (RECOMMENDED: fold summed-admission wiring and ordering/refusal witnesses into the 65D dispatch DEFN where the product caller is introduced), or 3 (caller-less product orchestrator). Also pending: owner Certified-vs-D1 (required before 65D).
-Then: option 2 -> owner Certified-vs-D1 -> DEFN 65D (dispatch + summed admission before fragment/triangulation allocation; option-off, 27-row timing, flip after independent acceptance; YY4 at first harness change) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Options 1/3 -> resume this DEFN with that scope.
-Do not: change dispatch/veto or phi, raise kQuadAssemblyResourceBudget, decide the tier, gate the aggregate impl on allocations it never makes, weaken tests/validator, change A3/corner ownership, delete slivers, repair B1/fallback, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION (resume; BLOCKER_RESOLVED, re-scoped)
+Owner: Review/DEFN only; runtime-free (no build/run); definition, exact .diff files, exact manifest.
+Authority: Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md (option 2 staged, R1-R3); Stop record; TODO.md:185; DESIGN :46, :847, :56-57, :250.
+Do: freeze two compile-only CBs + TB-EXEC-209 manifest. CB-248: product staged summed admission (fill before fragments; triangulation from built fragments; aggregate before disc/map/support/assembly; checked exact sum against one kQuadAssemblyResourceBudget incl. admission scratch; typed stage-named refusal; actual embeds flag) + unit witnesses. CB-249: product chain function (plan snapshots -> fragments -> triangulation -> square maps -> supports -> seams -> certified complex -> mesh) calling CB-248 admission at each boundary before that stage allocates; no pipeline caller; witnesses: sphere bit-equal to existing test-helper composition, reduced-budget refusal names stage and no later stage ran, ordering witness fails if a check is removed or moved after allocation. Gate: TB208 TSV + new rows, RR4 asserted, existing rows zero-tolerance equal to TB208/TB208R.
+Stop on: a stage demand not computable before its allocation, any dispatch/pipeline behaviour change, budget raise, any current-output change, any need to decide the tier.
+Then: CB-248 -> CB-249 -> TB-EXEC-209 -> TB-REV-209 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER (default-off option + component caller, typed declines, option-off equality) -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: change dispatch/veto or phi weights/solver, add a pipeline caller, raise the budget, decide the tier, weaken tests/validator, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, use plan IDs in identifiers, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
