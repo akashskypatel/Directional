@@ -28,6 +28,13 @@ Do not start TB-REV-210 or submit another execution request.
 - Cleanup run 46742597361 succeeded, source `e8acc36bd4f1fc5db4a678ef816a10c7558a6136`, receipt artifact 15539415081. Complete tree census confirmed no temporary trigger files; durable request and ten workflow files remain.
 - No implementation, test, gate, harness, fixture, selector or build changes. No rebuild or local runtime execution. Initial direct authority reads preceded exact snapshot acquisition; snapshot later independently verified the request and repository authority. A local request-construction syntax error was corrected before remote dispatch. Only one execution was dispatched.
 
+## Resume attempt — 2026-12-01 UTC
+
+- Resume beacon `a9e33d11f0af95f3cd3a58bce3ee6dc2b992d9d5` at 21:10:43Z; original runtime job `142982037762` remains active at 21:22 UTC. No terminal mailbox, result or test verdict is available. No duplicate execution.
+- Exact resume snapshot `d134d817e779cfa73aac957b5455d9b7fa5d172e`, run 46746095478, artifact 15541695129, ZIP `80bd2617c4b35452667d07194d8ed36aacd7e9956eb8bf73c139e181b77e28af`, source archive `3dbd66da9e36564c452f886c2ff472fe49a450f43cddc5db70988151df2f3a3d`, 6092/6092 checks. Request SHA-256 matches original request. Documentation baseline audit: zero errors, zero warnings.
+- Cleanup run 46746430940, result 15541495517, source `a50cf48b3c0b2f92972729219df68cfa398df3dc`. Complete tree census: no temporary controls, ten durable workflows and original dispatcher request retained. All five intended documentation preimages match the snapshot.
+- Library continuation archive `Directional/TB210-resume-verification-prepared.zip`, SHA-256 `ac0698d198aa5096a71dceecf78be49a20a6034b055f9537255f734e3a3b905c`. Contains read-only terminal verifier, conditional documentation preparation script, snapshot receipts and expected logs. Reference parser checks pass on 1098 rows. The scripts do not establish a TB210 result until actual terminal artifacts are checked. No repository patch is pending.
+
 ## Recommendation — resume this exact turn
 
 1. Observe the original run and terminal mailbox. If still active, retain IN_PROGRESS without cancelling or dispatching again.
