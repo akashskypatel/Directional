@@ -2,7 +2,7 @@
 
 ## Situation
 
-`M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` passes the frozen compile-only gate. Formal documentation closure remains open due to an inherited audit error. Root STATUS governs the turn. No successor work started.
+`M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` passes the frozen compile-only gate. The resumed documentation audit passes after the authorized correction. Root STATUS governs the turn. No successor work started.
 
 ## Background
 
@@ -31,8 +31,17 @@ Eight targets compiled: `directional_core`, `directional_pipeline`, `directional
 
 TB208 TSV SHA-256 `c7a93fe19739dacf0b5cc84bbfc4aab2848458fc1e00f2c844f7e3da5a085470`, 1093 rows, membership 1174 (81 deferred). Last accepted gate TB-REV-207 1091/1091; CP2 491/491; stable 67/17/50, debt1/deferred81. UU3 remains open until TB208 and independent review. No production or V5/CP3/497/D0/H4 promotion. No other code, tests, fixtures, selectors, harnesses or workflows changed.
 
-Procedure: initial document reads preceded snapshot materialization; timer began after Library retrieval. Full start-checklist and cumulative tool-call ledger are not independently attested. Snapshot scratch initialization initially failed on ownership; a separate exact-preimage scratch tree passed the checks. The initial documentation audit reported `ERROR DOCUMENT_BLOAT .agents/Directional/ORIENTATION.md: 48955 bytes exceeds 24000-byte orientation budget`. This is an inherited navigation-budget error, not a source or compile mismatch. No authorization to destructively refactor ORIENTATION was given for this CB. The audit is not clean; all durable sections remain. Do not claim documentation closure until the owner authorizes a preservation-safe remediation or explicitly adjudicates the error under the audit policy.
+Procedure: initial document reads preceded snapshot materialization; timer began after Library retrieval. Full start-checklist and cumulative tool-call ledger are not independently attested. Snapshot scratch initialization initially failed on ownership; a separate exact-preimage scratch tree passed the checks. The initial documentation audit reported `ERROR DOCUMENT_BLOAT .agents/Directional/ORIENTATION.md: 48955 bytes exceeds 24000-byte orientation budget`. This is an inherited navigation-budget error, not a source or compile mismatch. No authorization to destructively refactor ORIENTATION was given for this CB. That initial audit was not clean. All durable sections remained. The following resumed audit resolves that hold.
+
+## Resumed documentation audit (2026-12-01 UTC)
+
+The user authorized CB-245 resumption after the Review correction. Commit `eac3607db` resolves the navigation budget error by moving the complete ORIENTATION sections 4 and 8 into [the fixture and defect reference](Orientation_Reference_Fixtures_And_Defect_Patterns.md). The correction retains their contents and provenance. The resumed agent did not modify either document.
+
+- Snapshot source `fdf82beee55861b13227688bddd92c302814bb95`. Run `46582985214`, snapshot job `142422010985`, artifact `15455393775`. ZIP SHA-256 `b70ab9868f5589288efd27fbe4fbe8f0da544efbbf969610fb811e3d9af4abdd`. Source archive SHA-256 `858db545508b8b1113d9ce7862cdaa1db8a1fc3a80e52e58e9e8d234e260e9f7`. All 6061 file checks passed.
+- Comparison with resume commit `0141224f857eedab5f4d56ce021a2f0167df8c14` shows only STATUS changed. Both compiled source/test postimage SHA-256 values above match the snapshot.
+- `ORIENTATION.md` is 18,233 bytes, below the 24,000-byte budget. `python3 .agents/Directional/tools/document_drift_audit.py --root .` reports 0 errors and 0 warnings on the snapshot and the prepared documentation changes. No audit tool or policy changes.
+- No product or test changes, rebuild, test execution, benchmark or acceptance promotion in the resumed closeout. The prior compile evidence stands. The documentation hold is resolved.
 
 ## Recommendation
 
-Resume CB-245 closeout only; do not repeat source changes or compilation. Resolve the inherited documentation audit error without losing durable information. The frozen successor after formal closure is `M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY`, tests-only compile. Owner Certified-vs-D1 decision pending. No successor work started.
+Close CB-245 as complete after durable publication and cleanup. The next authorized turn is `M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY`, tests-only compile under CE2. The owner Certified-vs-D1 decision remains pending. No successor work started.

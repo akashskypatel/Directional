@@ -1,6 +1,6 @@
-## 2026-12-01 — CB-245 fragment diagnostics gate (compile verified; formal closeout pending)
+## 2026-12-01 — CB-245 fragment diagnostics gate (compile and documentation closeout)
 
-[CB-245 build](.agents/Directional/Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md): exact two-file patch, +87/−1; source `eed5f559947bc631a89c36b5c8b336c7ba546770`, candidate `15449199463`, run `46570227271`, ZIP `f9c0eb158949bd0108f0c277dbd6588db94d4d2f8a1195a31bf5501e0453adef`, eight GMP/GMPXX targets, 28/28 checks and exact postimages. No runtime. TB-REV-207 1091/1091 remains accepted; CP2 491/491; stable 67/17/50, debt1/deferred81. TB208 frozen 1093 rows, membership 1174. UU3 and owner tier remain open. Inherited ORIENTATION navigation-budget audit error prevents clean documentation closure. Resume CB-245 closeout; no successor started.
+[CB-245 build](.agents/Directional/Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md): exact two-file patch, +87/−1; source `eed5f559947bc631a89c36b5c8b336c7ba546770`, candidate `15449199463`, run `46570227271`, ZIP `f9c0eb158949bd0108f0c277dbd6588db94d4d2f8a1195a31bf5501e0453adef`, eight GMP/GMPXX targets, 28/28 checks and exact postimages. No runtime. TB-REV-207 1091/1091 remains accepted; CP2 491/491; stable 67/17/50, debt1/deferred81. TB208 frozen 1093 rows, membership 1174. UU3 and owner tier remain open. The authorized ORIENTATION correction reduced its size to 18,233 bytes. The resumed documentation audit passed with 0 errors and 0 warnings. CB-245 closeout complete. Next `M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY`, not started.
 
 ## 2026-12-01 — TB-REV-207 independent fill capacity and component order
 

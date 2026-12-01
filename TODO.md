@@ -78,20 +78,20 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the ORIENTATION reference correction):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md)
-  1. `M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` (NEXT, resume, closeout only): blocker resolved; re-run the audit; record it; publish COMPLETE with Successor CB-246.
-  2. CB-246 (serial-vs-parallel, XX2) → CB-247 (slack ≤ 10×, XX3); compile-only each.
+  1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md).
+  2. `M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY` (NEXT, serial-vs-parallel, XX2) → CB-247 (slack ≤ 10×, XX3); compile-only each.
   3. TB-EXEC-208 (1093 rows; candidate N3 tolerance zero) → TB-REV-208 (closes UU3 if green).
   4. Owner Certified-vs-D1 decision (any time).
   5. DEFN 65D (SA3/AC2 summed admissions; option-off, 27-row timing, flip after UU3).
   6. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE (resume closeout only)
-Owner: implementation agent; resume the CB-245 turn (status BLOCKER_RESOLVED; resolution at eac3607db; set Resumed at), closeout only. Do not repeat source changes or compilation; the eight-target compile evidence in Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md stands.
-Blocker resolved: REVIEW_BLOCKER (ORIENTATION 48955 B > 24000 B) resolved by Review Agent authorization of a preservation-safe correction (commit this commit): ORIENTATION §4/§8 bodies moved verbatim to Orientation_Reference_Fixtures_And_Defect_Patterns.md (SHA-256 identity recorded); ORIENTATION now 18233 B; drift audit 0 errors.
-Do: re-run the documentation audit, record it in the CB-245 record, publish COMPLETE with Successor M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY.
-Then: CB-246 (diff e40a2a279e064020f9f6dcc0a21b5c910b4df5ab10262c929637e8f7ce041b0c on CB-245; tests/SurfaceCellsPhase10Tests.cpp 4c872ad1->f0daa986; compile only) -> CB-247 (diff 5f46aa7f9ae195705a7702c6d15099cf1a09759d30f8ba5f910aada2e6493c13; tests/SurfaceCellTracingDisplayTests.cpp f8319cbd->692d6db6; compile only) -> TB-EXEC-208 (1093 rows; 1-1091 N1/N2 = TB207 after stripping only complete region_support_projection records from the TB207 baseline; candidate N3 tolerance zero, any M3_CP4AB_FRAGMENT_DIAG text = STOP; receipts 1045/1050/1056/1067/1072/1083-1087 byte-identical; 1092-1093 PASS verbatim) -> TB-REV-208 (closes UU3 if green) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: change product/test code in closeout, re-expand ORIENTATION (append fixture/defect history to Orientation_Reference_Fixtures_And_Defect_Patterns.md), raise the budget, decide the tier, wire admission into product, weaken the validator or any test, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY
+Owner: implementation agent, Code + Build only. CB-245 compile and documentation audit passed. See Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md. Do not repeat CB-245.
+Authority: Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md CE2 and gates/Architecture_M6_CP3_CB245_CB246_CB247_TB208_Component_Output_Equality_Exact_Manifest.md.
+Do: apply only Architecture_M6_CP3_CB246_P13_Complete_Component_Output_Equality_Exact.diff (SHA-256 e40a2a279e064020f9f6dcc0a21b5c910b4df5ab10262c929637e8f7ce041b0c; tests/SurfaceCellsPhase10Tests.cpp 4c872ad1->f0daa986). Compile the eight required GMP/GMPXX targets. No runtime. STOP on hash/path/patch/compile mismatch. Do not adapt.
+Then: CB-247 (diff 5f46aa7f9ae195705a7702c6d15099cf1a09759d30f8ba5f910aada2e6493c13; tests/SurfaceCellTracingDisplayTests.cpp f8319cbd->692d6db6; compile only) -> TB-EXEC-208 (1093 rows; 1-1091 N1/N2 = TB207 after stripping only complete region_support_projection records from the TB207 baseline; candidate N3 tolerance zero, any M3_CP4AB_FRAGMENT_DIAG text = STOP; receipts 1045/1050/1056/1067/1072/1083-1087 byte-identical; 1092-1093 PASS verbatim) -> TB-REV-208 (closes UU3 if green) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests in CB, change other product code or diagnostics, raise the budget, decide the tier, wire admission into product, change phi weights/solver, change dispatch/veto, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, weaken the validator or any test, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the ORIENTATION reference correction; from the component output equality DEFN):**
   1. `M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` (NEXT, closeout only): compile gate PASS; inherited documentation audit error unresolved. [CB-245 build](.agents/Directional/Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md).
