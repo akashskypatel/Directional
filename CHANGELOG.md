@@ -1,3 +1,7 @@
+## 2026-12-01 — CB-247 fill slack assertions (compile only)
+
+[CB-247 build](.agents/Directional/Architecture_M6_CP3_CB247_P13_Fill_Slack_Assertions_Code_Build_Record_20261201.md): frozen tests-only +18/−0, one file; six upper-bound assertions on row 1087, no new test; source `4a7fb228f9dad35fb8664744a540c802a561a9c0`, candidate `15460192167`, run `46592821170`, ZIP `1d5eb089dc8311c9f53e03a0027997451e9a54fbd24751b8c383c67dd7254234`, eight GMP/GMPXX targets, 28/28 checks and exact postimage. No runtime. UU3 remains open; last accepted TB-REV-207 1091/1091, CP2 491/491; stable 67/17/50, debt1/deferred81. TB208 frozen 1093 rows, membership 1174. No tier decision or production, V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-208` only after formal closeout.
+
 ## 2026-12-01 — CB-246 complete component output equality (compile only)
 
 [CB-246 build](.agents/Directional/Architecture_M6_CP3_CB246_P13_Complete_Component_Output_Equality_Code_Build_Record_20261201.md): exact tests-only patch, +364/−0, one file; source `46765753d6d60564474dd596b8bb35a8f4936d2d`, candidate `15458663073`, run `46589719304`, ZIP `d58e329c17a1120616f80f8df200d2ae72b4bdade185d75ca6f71ab4e235c11f`, eight GMP/GMPXX targets, 28/28 checks and exact postimage. No runtime. UU3 remains open; TB-REV-207 1091/1091 remains accepted, CP2 491/491; stable 67/17/50, debt1/deferred81. TB208 frozen 1093 rows, membership 1174. No owner tier decision or production, V5/CP3/497/D0/H4 promotion. Next `M6-CP3-CB-247-P13-FILL-SLACK-ASSERTIONS` only after formal closeout.
