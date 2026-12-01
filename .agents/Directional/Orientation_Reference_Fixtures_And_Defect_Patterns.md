@@ -4,7 +4,7 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
-[TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): rows 1092/1093 PASS on the pinned feature pair; default fragment switch off, both produced runs and final-validation reach asserted, signed-zero/lineage negative checks pass. Row 1087 asserts six slack bounds on the pinned sphere. No gate acceptance or general production claim.
+[TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): rows 1092/1093 PASS on the pinned feature pair; default fragment switch off, both produced runs and final-validation reach asserted, signed-zero/lineage negative checks pass. Row 1087 asserts six slack bounds on the pinned sphere. Historical CE4 not accepted. [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md) independently accepts the replay reference and closes UU3 on its frozen scope; no general production claim.
 
 [TB-REV-207](Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md): AC1 fragment counts 6207/984 vertices, 192/192 triangles, 14995/3346 exact records; triangulation 12010/3316, 8858/1336, 12547/2742. All ≤10×; rows 1088–1090 typed refusals and summed budget pass. Row 1091 matches selected fields and reaches both plans, but may match two rejections; no full output equality claim.
 
@@ -93,7 +93,7 @@ Fixture generation, provenance, licenses and checksums are recorded in [generate
 
 ## 8. Recurring defect patterns
 
-[TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): exact source-owned record reconstruction identifies four merged-stream ordering differences; the frozen CE4 gate remains RED. Apply existing TB131/TB143 prospective normalization rule, not a retrospective waiver.
+[TB-REV-208](Architecture_M6_CP3_TB_REV_208_Component_Output_Equality_Independent_Review_20261201.md): exact source-owned record reconstruction identifies four merged-stream ordering differences; the frozen CE4 gate remains RED. Apply existing TB131/TB143 prospective normalization rule, not a retrospective waiver. [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md) confirms the four orders reproduce under N1/N2 only; YY1 deterministic on measured replay, YY4/YY5 carried.
 
 - **TB-REV-207:** equality that permits matched rejection and omits semantic identity fields cannot close a produced-output obligation. Four N3 rows contain only projection diagnostic-order drift; no material difference. AC2 must account for admission scratch before dependent allocations.
 - **TB-REV-206:** N3 diagnostic-order recurrence at rows 176/1084, complete record multiset equal; UU3 open before flip. Separate admissions do not establish one global budget; SA3/UU1/HH2 carried. Timing observation non-stable.
