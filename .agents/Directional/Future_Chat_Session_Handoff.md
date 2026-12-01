@@ -31,48 +31,44 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-01 UTC. [TB-REV-209](Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md): 1098/1098 tests PASS; no gate acceptance. The original TB209 STOP is retained: the five new rows each emit the same 334 ordered existing sphere diagnostics; the frozen silence prediction was false. Row 1095 also does not assert the unchanged admitted total/count after every refusal. No accepted-green loss. Next after review closeout: `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION`. TB208 remains the prospective reference (1093/1093); TB207 remains the last strict predecessor acceptance (1091/1091). Historical CE4 RED. CP2 491/491; stable 67/17/50, debt1/deferred81; no CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 decision PENDING; YY4/YY5 carried. |
+| Currency | 2026-12-01 UTC. [TB-REV-209](Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md) upheld on facts; STOP retained, no gate credit. [Adversarial review](Architecture_M6_CP3_TB_REV_209_Adversarial_Review_20261201.md) ZZ1–ZZ6 (Review errors ZZ1, ZZ4). Owner Certified-vs-D1 PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-249 source `550f4b533fed55f6440ab89c538f627e14d115f6`, candidate `15492822742`, compile PASS; [build record](Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Code_Build_Record_20261201.md). CB-248 candidate `15490553524`; [build record](Architecture_M6_CP3_CB248_P13_Staged_Summed_Resource_Admission_Code_Build_Record_20261201.md). |
-| Current TB evidence | [TB-REV-209](Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md): 1098/1098 tests PASS; no gate acceptance. The original TB209 STOP is retained: the five new rows each emit the same 334 ordered existing sphere diagnostics; the frozen silence prediction was false. Row 1095 also does not assert the unchanged admitted total/count after every refusal. No accepted-green loss. Candidate 15492822742, result 15501335286. Historical CE4 RED. |
-| Regression / debt | TB199-KK2 discharged for pinned fixtures. O51 pinned; O52 quality; O50 open; O53 four-sided domain gap; HH1 carried. PP1/RR2/RR1, NN3a/NN4a and SS1 hold their pinned dispositions on prior scopes. HH2 production aggregate admission open (AC2/SA3; preflight scratch also requires accounting). GG3 latent chained-span refusal and boundary-phase budget carried. B1 held; B2 unmeasured; J6 not exercised. OO3 accepted for the pinned sphere; OO4/RR3 open (two quad hits, six pair hits, one opposed normal; regions 1 and 7). UU3 closed on rows 1092/1093 plus equal replay; row 1091 permits matched rejection and does not compare full internal stages. No universal equality claim. TB207 N3 diagnostic order drift at 164/172/176/179; TB208 has zero fragment records but four strict merged-log differences at 645/669/686/1006; independent reconstruction matches recorded values and ordered remainder; CE4 remains RED. TB208 inherited case-wall −33.05%, uncontrolled runners, cause unknown. TB208R reproduces all four prior CE4 RED rows under N1 only; YY1 deterministic on measured replay; YY4 and YY5 carried. No new stable event. |
+| Current TB evidence | [TB209](Architecture_M6_CP3_TB209_Summed_Resource_Admission_Execution_Report_20261201.md): 1098/1098 PASS; reference `15501335286`; STOP retained. Test gate only. |
+| Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 open pending TB-EXEC-209R. YY4/YY5 carried; YY5 after 65D. Seam/mesh demand bound carried before the flip. B1 held; B2 unmeasured; J6 not exercised. OO4/RR3 open. |
 | Executor | TB209 executor `550f4b533fed55f6440ab89c538f627e14d115f6`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB209 `m6-cp3-tb209-summed-resource-admission`, run 46662329497, job 142695270222, result 15501335286, event `7ff4dd9ff76b6b6cc8d2340591feace6b3cd079c`. STOP — candidate evidence mismatch. |
-| First unresolved question | Correct the refusal witness and prospective output contract in `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION`; no gate credit before corrected execution and review. Owner Certified-vs-D1 PENDING before 65D. YY4 and YY5 carried. |
+| First unresolved question | `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (CB-250, TB-EXEC-209R); owner Certified-vs-D1 PENDING before the flip. |
 
 ## Mandatory next turn
 
-- **Execution terminal after final beacon:** `M6-CP3-TB-EXEC-209`; [record](Architecture_M6_CP3_TB209_Summed_Resource_Admission_Execution_Report_20261201.md). STOP — candidate evidence mismatch; independent review confirms the false prediction and witness gap.
-- **COMPLETE:** `M6-CP3-CB-249-P13-REGION-QUAD-MESH-CHAIN` exact diff, compile PASS; [build record](Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Code_Build_Record_20261201.md). No runtime.
-- **COMPLETE:** `M6-CP3-CB-248-P13-STAGED-SUMMED-RESOURCE-ADMISSION` exact diff, compile PASS; [build record](Architecture_M6_CP3_CB248_P13_Staged_Summed_Resource_Admission_Code_Build_Record_20261201.md). No runtime.
-- **COMPLETE:** `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` resumed after the blocker resolution; CB-248, CB-249 and the TB-EXEC-209 gate frozen. [DEFN record](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md); [CB-248/249 manifest](gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Exact_Manifest.md).
-- **Records:** [blocker resolution](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md); [design stop](Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Stop_20261201.md).
+- **COMPLETE:** TB-REV-209 adversarial review: STOP cause is a manifest prediction error (ZZ1); row 1095 and row 1098 defects (ZZ3, ZZ4); reference `15501335286`. [TB-REV-209 adversarial review](Architecture_M6_CP3_TB_REV_209_Adversarial_Review_20261201.md); [TB209 execution report](Architecture_M6_CP3_TB209_Summed_Resource_Admission_Execution_Report_20261201.md).
 
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION
-Owner: runtime-free definition of witness correction; no implementation or execution.
-Authority: Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md, section Successor; original exact manifest and summed-admission DEFN.
-Do: freeze the smallest exact test-only diff to make every refusal preserve admitted resources and count in row 1095, correct the misleading allocation-witness claim in row 1098, and inspect the equality test against its declared product scope. Freeze the corrected prospective output contract (334 ordered diagnostics, full logs under N1/N2 only, zero N3 tolerance). Set the subsequent compile-only and full-gate sequence and falsifiers before implementation. Preserve the original STOP, prior accepted references, membership 1179, historical CE4 RED and stable accounting.
-Then: only after the corrected gate and independent review accept, return to the dispatch-option-off-caller definition. Owner tier decision remains pending before 65D.
-Do not: execute or build, edit source/tests/fixtures/selectors/harness, add a pipeline caller, change dispatch/veto/phi/budget, decide tier, weaken a test or validator, promote CP3/497/D0/H4/V5.
+Owner: Review/DEFN only; runtime-free; definition, one exact test-only .diff, corrected exact manifest.
+Authority: Architecture_M6_CP3_TB_REV_209_Adversarial_Review_20261201.md ZZ1-ZZ6 + Realignment (refines TB-REV-209 successor); TB-REV-209 independent review; summed-admission DEFN and exact manifest.
+Do: freeze CB-250 (tests/SurfaceCellTracingDisplayTests.cpp only): row 1095 asserts full admitted() and admitted_stages() unchanged on all four refusal paths (fragments, triangulation, aggregate budget, both out-of-order); row 1098 comment/claims limited to removal detection + typed stage refusal (ordering = static review, RegionQuadMeshChain.cpp:84/88, 97/101, 116/120); keep test names unless a TSV identity change is frozen explicitly. Correct manifest wording for 1097 (composition equality only) and 1098. Freeze TB-EXEC-209R: same 1098 rows/identities, membership 1179, every row's raw log equal to TB209 result 15501335286 under N1/N2 only (zero tolerance, no strip-rule count contract), falsifiers per changed row. Verify CB-250 by apply/reverse-apply and -fsyntax-only (not compile evidence).
+Stop on: any needed product change, any change in a test's printed output, a TSV identity change not frozen, any need to decide the tier.
+Then: CB-250 (compile-only) -> TB-EXEC-209R -> TB-REV-209R -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: build/run, change product code, add a pipeline caller, add an allocation probe, grant TB209 gate credit retrospectively, change dispatch/veto/phi/budget, decide the tier, weaken any test or validator, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 COMPLETE | `M6-CP3-CB-248-P13-STAGED-SUMMED-RESOURCE-ADMISSION` | Exact diff committed; compile PASS. |
-| 2 COMPLETE after beacon | `M6-CP3-CB-249-P13-REGION-QUAD-MESH-CHAIN` | Exact diff committed; compile PASS. |
-| 3 REVIEWED | TB-REV-209 | Original STOP retained, no gate credit; [TB-REV-209](Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md). |
-| 3a NEXT | `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` | Define exact witness correction, compile-only then full gate and independent review. |
-| 4 | `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → its CB/TB/REV | Default-off option and component caller; option-off equality. |
-| 5 | Owner Certified-vs-D1 decision | Before the flip. |
-| 6 | 65D flip DEFN → CB/TB/REV | 27-row timing, O50 retirement, Amendment-19 flags, quality acceptance per tier, seam/mesh demand bound. |
+| 1 NEXT | `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` | Freeze CB-250 and the corrected manifest. |
+| 2 | CB-250 (test-only, compile-only) | Row 1095 full admitted state on four refusals; row 1098 claims limited. |
+| 3 | TB-EXEC-209R → TB-REV-209R | Rows 1–1098 N1/N2 zero-tolerance equal to `15501335286`. |
+| 4 | `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → CB/TB/REV | Default-off option and component caller. |
+| 5 | Owner Certified-vs-D1 (before flip) | Owner decision. |
+| 6 | 65D flip DEFN → CB/TB/REV | 27-row timing, O50 retirement, Amendment-19 flags, quality per tier, seam/mesh bound. |
 | 7 | YY5 library-diagnostics DEFN | — |
 | 8 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
 
-Not allowed in any step: running tests or the gate in a CB turn; starting a successor before the current turn closes; editing diffs or tests; adding a pipeline caller; changing dispatch, the veto or φ; raising the budget; deciding the tier; weakening tests or the validator; promoting CP3/497/D0/H4/V5.
+Not allowed: product code changes, pipeline callers, allocation probes, budget changes, tier decisions, retrospective TB209 credit, weakened tests or validator, promotion of CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

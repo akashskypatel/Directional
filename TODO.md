@@ -77,23 +77,24 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the summed-admission DEFN):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md); [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Exact_Manifest.md)
-  1. CB-248 `M6-CP3-CB-248-P13-STAGED-SUMMED-RESOURCE-ADMISSION` (COMPLETE, compile-only; [build record](.agents/Directional/Architecture_M6_CP3_CB248_P13_Staged_Summed_Resource_Admission_Code_Build_Record_20261201.md)).
-  2. CB-249 `M6-CP3-CB-249-P13-REGION-QUAD-MESH-CHAIN` (COMPLETE after final beacon, compile-only; [build record](.agents/Directional/Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Code_Build_Record_20261201.md)).
-  3. TB-EXEC-209 (STOP) → TB-REV-209 (reviewed; no gate acceptance) → `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (NEXT after closeout); corrected CB/TB/REV before step 4.
-  4. `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → its CB/TB/REV.
+- **Turn sequence (current, from the TB-REV-209 successor refinement):** [review](.agents/Directional/Architecture_M6_CP3_TB_REV_209_Adversarial_Review_20261201.md)
+  1. `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (NEXT): freeze CB-250 and the corrected manifest.
+  2. CB-250 (test-only, compile-only).
+  3. TB-EXEC-209R → TB-REV-209R (reference `15501335286`).
+  4. `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → CB/TB/REV.
   5. Owner Certified-vs-D1 decision (before the flip).
-  6. 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, quality acceptance per tier, seam/mesh demand bound) → CB/TB/REV.
+  6. 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, quality per tier, seam/mesh demand bound) → CB/TB/REV.
   7. YY5 library-diagnostics DEFN.
   8. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION
-Owner: runtime-free definition of witness correction; no implementation or execution.
-Authority: Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md, section Successor; original exact manifest and summed-admission DEFN.
-Do: freeze the smallest exact test-only diff to make every refusal preserve admitted resources and count in row 1095, correct the misleading allocation-witness claim in row 1098, and inspect the equality test against its declared product scope. Freeze the corrected prospective output contract (334 ordered diagnostics, full logs under N1/N2 only, zero N3 tolerance). Set the subsequent compile-only and full-gate sequence and falsifiers before implementation. Preserve the original STOP, prior accepted references, membership 1179, historical CE4 RED and stable accounting.
-Then: only after the corrected gate and independent review accept, return to the dispatch-option-off-caller definition. Owner tier decision remains pending before 65D.
-Do not: execute or build, edit source/tests/fixtures/selectors/harness, add a pipeline caller, change dispatch/veto/phi/budget, decide tier, weaken a test or validator, promote CP3/497/D0/H4/V5.
+Owner: Review/DEFN only; runtime-free; definition, one exact test-only .diff, corrected exact manifest.
+Authority: Architecture_M6_CP3_TB_REV_209_Adversarial_Review_20261201.md ZZ1-ZZ6 + Realignment (refines TB-REV-209 successor); TB-REV-209 independent review; summed-admission DEFN and exact manifest.
+Do: freeze CB-250 (tests/SurfaceCellTracingDisplayTests.cpp only): row 1095 asserts full admitted() and admitted_stages() unchanged on all four refusal paths (fragments, triangulation, aggregate budget, both out-of-order); row 1098 comment/claims limited to removal detection + typed stage refusal (ordering = static review, RegionQuadMeshChain.cpp:84/88, 97/101, 116/120); keep test names unless a TSV identity change is frozen explicitly. Correct manifest wording for 1097 (composition equality only) and 1098. Freeze TB-EXEC-209R: same 1098 rows/identities, membership 1179, every row's raw log equal to TB209 result 15501335286 under N1/N2 only (zero tolerance, no strip-rule count contract), falsifiers per changed row. Verify CB-250 by apply/reverse-apply and -fsyntax-only (not compile evidence).
+Stop on: any needed product change, any change in a test's printed output, a TSV identity change not frozen, any need to decide the tier.
+Then: CB-250 (compile-only) -> TB-EXEC-209R -> TB-REV-209R -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: build/run, change product code, add a pipeline caller, add an allocation probe, grant TB209 gate credit retrospectively, change dispatch/veto/phi/budget, decide the tier, weaken any test or validator, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
