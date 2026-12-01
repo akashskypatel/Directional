@@ -6,7 +6,7 @@ Accept 1089/1089 for the frozen test gate only. SA1 has three pinned witnesses; 
 
 ## Background
 
-Authority: [definition](Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md), [CB242 build](Architecture_M6_CP3_CB242_P13_Staged_Fill_Resource_Admission_Code_Build_Record_20261130.md), [exact manifest](gates/Architecture_M6_CP3_CB242_TB206_Staged_Fill_Resource_Admission_Exact_Manifest.md), [execution](Architecture_M6_CP3_TB206_Staged_Fill_Resource_Admission_Execution_Report_20261130.md), [accepted comparator review](Architecture_M6_CP3_TB_REV_205_Sphere_Quality_Diagnosis_Independent_Review_20261130.md).
+Authority: [definition](Architecture_M6_CP3_DEFN_P13_Staged_Resource_Admission_20261130.md), [CB242 build](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-207-folded-cb242), [exact manifest](gates/Architecture_M6_CP3_CB242_TB206_Staged_Fill_Resource_Admission_Exact_Manifest.md), [execution](Architecture_M6_CP3_TB206_Staged_Fill_Resource_Admission_Execution_Report_20261130.md), [accepted comparator review](Architecture_M6_CP3_TB_REV_205_Sphere_Quality_Diagnosis_Independent_Review_20261130.md).
 
 | Item | Independent check |
 |---|---|

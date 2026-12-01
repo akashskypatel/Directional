@@ -50,7 +50,7 @@ Known omissions:
 - other stage products;
 - only four failure fields on rejection.
 
-If row 1091 is GREEN, UU3 closes for product outputs.
+~~If row 1091 is GREEN, UU3 closes for product outputs.~~ TB-REV-207 correction: row 1091 accepts the specified comparisons only. Matched rejection is permitted; no receipt proves the produced branch, and stitch identities and other consumed stage products are omitted. UU3 remains open until a nonvacuous complete semantic comparison passes independent review. The original equality obligation is not weakened.
 
 ## Turn sequence
 

@@ -45,7 +45,7 @@ Content (DEFN AC3):
 - Static finding: component runs are stored and read by index, not by completion order. The relevant sites are `src/pipeline/RemeshPipeline.cpp:17751`, `:17762`, `:17773`, `:17807–17809` and `:18060–18065`. The counterfactual path's equivalent block is at `:19590–19611`. Execution is truly concurrent: `std::launch::async` with a worker count of 2 (`:17541–17548`, `:17758`, `:19603`).
 - The N3 drift is therefore attributed to diagnostics emitted from worker threads. This is an attribution from the static reading, not a measured proof.
 - New test row 1091 `SurfaceCellAuthorityContractCutover.SerialAndParallelComponentExecutionProduceIdenticalOutputs` compares, in index order: outcomes, region ids, canonical boundaries, arc and rail counts, completed patches, product fields, cross-field matrices, provenance and lineage scalars. Known omissions: lineage stitch-identity structs, other stage products, and only four failure fields on rejection.
-- If row 1091 is GREEN, UU3 closes for product outputs.
+- ~~If row 1091 is GREEN, UU3 closes for product outputs.~~ TB-REV-207 correction: row 1091 accepts the specified comparisons only. Matched rejection is permitted; no receipt proves the produced branch, and stitch identities and other consumed stage products are omitted. UU3 remains open until a nonvacuous complete semantic comparison passes independent review. The original equality obligation is not weakened.
 
 ## Gate: `gates/Architecture_M6_CP3_CB243_CB244_TB207_Fill_Capacity_Component_Order_Full_Gate_Case_Manifest.tsv`
 
