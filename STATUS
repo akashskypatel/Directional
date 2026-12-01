@@ -1,8 +1,10 @@
 ---TURN_STATUS---
 Turn: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER
-Status: IN_PROGRESS
+Status: BLOCKED
 Successor: M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE
 Started at: 2026-12-01T22:49:23Z
 Resumed at: 
 Ended at: 
+Blocker Type: REVIEW_BLOCKER
+Blocker Details: Region-only disposition (DESIGN §5.2) needs D2/D3 machinery and boundary-loop seam/assembly authority that do not exist, and chain-mesh provenance mapping is undefined; Review must choose (a) component-level dispatch with carried §5.2 gap or (b) degraded-producer DEFN first, per Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Stop_20261201.md.
 ---END_TURN_STATUS---
