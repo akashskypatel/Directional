@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-CB-249-P13-REGION-QUAD-MESH-CHAIN
-Status: COMPLETE
-Successor: M6-CP3-TB-EXEC-209
-Started at: 2026-12-01T13:30:40Z
+Turn: M6-CP3-TB-EXEC-209
+Status: IN_PROGRESS
+Successor: M6-CP3-TB-REV-209
+Started at: 2026-12-01T13:55:27Z
 Resumed at: 
-Ended at: 2026-12-01T13:45:25Z
+Ended at: 
 ---END_TURN_STATUS---
