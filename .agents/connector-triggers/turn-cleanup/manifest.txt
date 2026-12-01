@@ -1,2 +1,0 @@
-# TB-REV-208: verified snapshot temporary state only.
-.agents/connector-triggers/source-snapshot/tb-rev-208-20261201.txt
