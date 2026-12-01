@@ -37,32 +37,33 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 discharged for the frozen replay scope only. YY4/YY5 carried; YY5 after 65D. Seam/mesh demand bound carried before the flip. B1 held; B2 unmeasured; J6 not exercised. OO4/RR3 open. |
 | Executor | TB209R executor `881336779d93912cf021201ecdec2913dcc5f2ce`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB209R `m6-cp3-tb209r-witness-correction`, run 46688949411, job 142791107211, result `15512851985`, event `607cddce5e4efef40b4992acadfefd3ce4be16c1`. WC2 independently accepted. |
-| First unresolved question | `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` (AB2): seam and mesh demand admitted before `certify_seam_reciprocity`; then CB-251, TB-EXEC-210, TB-REV-210 and the dispatch caller DEFN. Owner Certified-vs-D1 PENDING before the flip. |
+| First unresolved question | `M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION` (compile-only; exact diff `de777b84…`), then TB-EXEC-210 and TB-REV-210; the dispatch caller DEFN and the owner Certified-vs-D1 decision (before the flip) follow. |
 
 ## Mandatory next turn
 
 - **ADVERSARIAL:** `M6-CP3-TB-REV-209R` — [adversarial review](Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md); WC2 concurred; AB2 inserts the seam/mesh admission before the caller.
+
+- **COMPLETE:** `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` (AB2 seam/mesh admission; CB-251 diff and TB-EXEC-210 manifest frozen; [DEFN record](Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md); [manifest](gates/Architecture_M6_CP3_CB251_TB210_Seam_Mesh_Demand_Admission_Exact_Manifest.md)).
 
 - **COMPLETE:** `M6-CP3-TB-REV-209R` (WC2 accepted for the test gate only); `M6-CP3-TB-EXEC-209R` (1098 rows, equal to TB209 under N1 only); `M6-CP3-CB-250` and `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (test-only correction; [DEFN record](Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md)).
 
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION
-Owner: definition only; runtime-free.
-Authority: Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md AB2-AB3; Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md; DESIGN.md item 9 and :847.
-Do: freeze one exact product+test CB-251 diff and one TB-EXEC-210 manifest. Product: a checked seam+mesh demand admission summed into the same StagedResourceAdmission budget, called in build_region_quad_mesh before certify_seam_reciprocity allocates, with demand derived from already-built inputs; existing three stage demands byte-unchanged. State with citations (or admit) the pre-admission schedule/corner-side and admission-scratch bounds. Tests: exact-sum budget refuses at the new typed stage with completed ending at QuadSupports; refusal leaves admitted()/admitted_stages() unchanged against independently computed values; sphere chain still equals stage-by-stage composition. Manifest: new rows appended, RR4 uniqueness asserted, every existing row raw-equal to TB209R 15512851985 under N1/N2 only, new rows' exact expected output stated. Verify diff applies on HEAD; -fsyntax-only is not compile evidence.
-STOP if seam demand cannot be bounded before the call without running the stage, or if an existing stage demand would change.
-Then: CB-251 (compile-only) -> TB-EXEC-210 -> TB-REV-210 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER (>=2 CBs: option+typed decline with digest/sizeof neutrality; caller; option-on output semantics; declines to disposition) -> its CBs/TB/REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build or run binaries, apply diffs to the branch, add a pipeline caller or SurfaceCellOptions field, change the budget constant/dispatch/veto/phi, decide the tier, weaken tests/validator, grant TB209 credit, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md; gates/Architecture_M6_CP3_CB251_TB210_Seam_Mesh_Demand_Admission_Exact_Manifest.md (sha256 534613263cb0d855b3b1951b6850e2114f1321180005480cf5ec5a9bcf7a04e1).
+Do: verify Architecture_M6_CP3_CB251_P13_Seam_Mesh_Demand_Admission_Exact.diff sha256 de777b846efcc668c401a7a55186bdf722cf1d8c10bbd76d650f38283183b62f (23,114 B, +316/-5); git apply --check then apply on the CB-250 blobs; confirm post blobs QuadAssemblyResourceAdmission.h d040f79b, RegionQuadMeshChain.h cc528e00, QuadAssemblyResourceAdmission.cpp edd5f5d0, RegionQuadMeshChain.cpp c5247958, tests/SurfaceCellTracingDisplayTests.cpp 9eaeed46 (sha256 dea92a72cb7a13e72c783e879378118d0b73d4c3756aba057cd6dd6233a26782); compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
+Then: TB-EXEC-210 (TSV 09a116ae7701d84432c7a120380eb50adf8087b01851a841659b47b1d956ff76, 1102 rows, membership 1183; all PASS; rows 1-1098 raw-equal to TB209R 15512851985 under N1/N2 only; rows 1099-1102 per manifest) -> TB-REV-210 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER (>=2 CBs per AB4) -> its CBs/TB/REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, add a pipeline caller or SurfaceCellOptions field, change the budget constant/dispatch/veto/phi, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` | Runtime-free; freeze one product+test CB-251 diff and TB-EXEC-210 manifest. |
-| 2 | `M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION` | Compile-only. |
+| 1 COMPLETE | `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` | Runtime-free DEFN; CB-251 diff and TB-EXEC-210 manifest frozen. |
+| 2 NEXT | `M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION` | Compile-only; exact diff only. |
 | 3 | `M6-CP3-TB-EXEC-210`, then `M6-CP3-TB-REV-210` | Gate and review. |
 | 4 | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` | At least two CBs (option and declines; caller), then their TB and REV. |
 | 5 | Owner Certified-vs-D1, then the 65D flip DEFN | 27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance. |

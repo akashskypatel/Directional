@@ -1,3 +1,7 @@
+## 2026-12-01 — Seam/mesh demand admission DEFN: CB-251 and TB-EXEC-210 frozen
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md): seam and mesh demand admitted before `certify_seam_reciprocity` (AB2); CB-251 exact diff and TB-EXEC-210 manifest (1102 rows) frozen; compile-only next. No product caller, no budget change.
+
 ## 2026-12-01 — TB-REV-209R adversarial review: seam/mesh admission before caller
 
 [Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md): WC2 concurred for the test gate only; the seam and mesh stages are unadmitted and must be admitted before any production caller, so `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` precedes the dispatch caller DEFN. No product change.
