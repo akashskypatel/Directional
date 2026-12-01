@@ -78,8 +78,8 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the summed-admission witness correction):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md); [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md)
-  1. `M6-CP3-CB-250-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (NEXT; compile-only; exact test-only diff).
-  2. TB-EXEC-209R (1098 rows; equal to `15501335286` under N1/N2 zero tolerance).
+  1. `M6-CP3-CB-250-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (COMPLETE; compile-only PASS; [record](.agents/Directional/Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md)).
+  2. `M6-CP3-TB-EXEC-209R` (NEXT; candidate `15507548501`; 1098 rows; equal to `15501335286` under N1/N2 zero tolerance).
   3. TB-REV-209R.
   4. `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → CB/TB/REV.
   5. Owner Certified-vs-D1 (before flip).
@@ -88,12 +88,12 @@
   8. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-250-P13-SUMMED-ADMISSION-WITNESS-CORRECTION
-Owner: implementation; compile-only; apply exact test-only diff only.
-Authority: Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md; gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md.
-Do: verify Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Exact.diff sha256 ee11f95e3af5c94d95b32ae40661c9ca67f2cac46435cd7e9f66ca66f77ff750 (5,950 B, +30/-9); git apply --check then apply; confirm tests/SurfaceCellTracingDisplayTests.cpp blob 0516e2ac -> bcbf4c32 (sha256 ac8242558a09e85315d95919794f0c63c22d7360986e986f3593d4202741ff88); compile directional_compiled_api_tests with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
-Then: TB-EXEC-209R (TSV 2753917885991b52b89c7fe5b8530a3598e4c882019546424aa5be743e477d7c unchanged, 1098 rows, membership 1179; all PASS; every row's raw log equal to TB209 result 15501335286 under N1/N2 only, zero tolerance, no N3/strip/count contract) -> TB-REV-209R -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, change product code, add a pipeline caller, grant TB209 credit retrospectively, change dispatch/veto/phi/budget, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-EXEC-209R
+Owner: implementation; Test + Benchmark only; immutable package, no build or edits.
+Authority: Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md; gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md; Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md (WC2).
+Do: verify candidate `15507548501` ZIP `08f3d941779cc7f10548e191df0b54ac72593f3773099edba9dae72f1115e00a` and source `881336779d93912cf021201ecdec2913dcc5f2ce`, reference TB209 result 15501335286, unchanged TSV 2753917885991b52b89c7fe5b8530a3598e4c882019546424aa5be743e477d7c (1098 rows, membership 1179). All rows PASS; every row's raw log equals TB209 under N1/N2 only, zero tolerance; no N3, stripping, reorder, or line-count contract. STOP on any mismatch or nonzero exit.
+Then: TB-REV-209R -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: rebuild, repair, edit package/source/tests/TSV/harness/selectors, or execute outside the frozen gate; do not change product code, add a pipeline caller, grant TB209 credit retrospectively, change dispatch/veto/phi/budget, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

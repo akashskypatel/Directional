@@ -1,3 +1,7 @@
+## 2026-12-01 — CB-250 summed admission witness correction (compile only)
+
+[CB-250 build](.agents/Directional/Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md): exact test-only +30/−9, frozen postimage verified; source `881336779d93912cf021201ecdec2913dcc5f2ce`, candidate `15507548501`, run `46685345748`, ZIP `08f3d941779cc7f10548e191df0b54ac72593f3773099edba9dae72f1115e00a`, eight GMP/GMPXX targets, 28/28 checks. No runtime. Row 1095 strengthened; row 1098 comment corrected; row 1097 unchanged. TB209 STOP retained, no gate credit. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-209R` only after final beacon.
+
 ## 2026-12-01 — TB-REV-209 independent review
 
 [TB-REV-209](.agents/Directional/Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md): 1098/1098 tests PASS; no gate acceptance. The original TB209 STOP is retained: the five new rows each emit the same 334 ordered existing sphere diagnostics; the frozen silence prediction was false. Row 1095 also does not assert the unchanged admitted total/count after every refusal. No accepted-green loss. 1179 membership; inherited 1093 equal against both references, ten receipt groups byte-identical; zero fragment tokens. Next `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` after final beacon. No promotion; historical CE4 RED; CP2 491/491; stable 67/17/50, debt1/deferred81.
