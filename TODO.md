@@ -77,23 +77,22 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the summed-admission witness correction):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md); [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md)
-  1. `M6-CP3-CB-250-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (COMPLETE; compile-only PASS; [record](.agents/Directional/Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md)).
-  2. `M6-CP3-TB-EXEC-209R` (COMPLETE execution; 1098/1098 tests PASS; 1098/1098 raw logs equal (645 exact, 453 N1-only, 0 additional N1/N2, 0 unequal). WC2 independently accepted. [report](.agents/Directional/Architecture_M6_CP3_TB209R_Summed_Admission_Witness_Correction_Execution_Report_20261201.md)).
-  3. `M6-CP3-TB-REV-209R` (COMPLETE, independent WC2 acceptance only).
-  4. `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (NEXT, definition only) → CB/TB/REV.
-  5. Owner Certified-vs-D1 (before flip).
-  6. 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, quality per tier, seam/mesh demand bound) → CB/TB/REV.
-  7. YY5 library-diagnostics DEFN.
-  8. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
+- **Turn sequence (current, from the TB-REV-209R adversarial review):** [record](.agents/Directional/Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md)
+  1. `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` (NEXT; runtime-free): freeze CB-251 and TB-EXEC-210 manifest.
+  2. `M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION` (compile-only).
+  3. `M6-CP3-TB-EXEC-210` → `M6-CP3-TB-REV-210`.
+  4. `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (≥2 CBs; then TB and REV).
+  5. Owner Certified-vs-D1, then the 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance).
+  6. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER
+NEXT_TURN: M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION
 Owner: definition only; runtime-free.
-Authority: Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md; Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md R2(b); DESIGN.md.
-Do: freeze the default-off option and component-path caller contract with typed declines; freeze the option-off equality gate on every row and a non-vacuous option-on structural witness. Define exact source paths, test identities, authority, expected outcomes and falsifiers before any CB. STOP on an option-off difference, a missing/untyped decline, a witness that fails to reach the option-on product, or missing resource authority. Do not implement the caller in this definition turn.
-Then: its CB/TB/REV only after the frozen definition; owner Certified-vs-D1 before 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound); YY5; O53/HH1; GG3; Vase; O50; O41/switch.
-Do not: execute binaries, build, edit product/tests/selectors, flip the default, change dispatch/veto/phi/budget, choose the tier, weaken tests/validator, grant retrospective TB209 credit or promote CP3/497/D0/H4/V5.
+Authority: Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md AB2-AB3; Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md; DESIGN.md item 9 and :847.
+Do: freeze one exact product+test CB-251 diff and one TB-EXEC-210 manifest. Product: a checked seam+mesh demand admission summed into the same StagedResourceAdmission budget, called in build_region_quad_mesh before certify_seam_reciprocity allocates, with demand derived from already-built inputs; existing three stage demands byte-unchanged. State with citations (or admit) the pre-admission schedule/corner-side and admission-scratch bounds. Tests: exact-sum budget refuses at the new typed stage with completed ending at QuadSupports; refusal leaves admitted()/admitted_stages() unchanged against independently computed values; sphere chain still equals stage-by-stage composition. Manifest: new rows appended, RR4 uniqueness asserted, every existing row raw-equal to TB209R 15512851985 under N1/N2 only, new rows' exact expected output stated. Verify diff applies on HEAD; -fsyntax-only is not compile evidence.
+STOP if seam demand cannot be bounded before the call without running the stage, or if an existing stage demand would change.
+Then: CB-251 (compile-only) -> TB-EXEC-210 -> TB-REV-210 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER (>=2 CBs: option+typed decline with digest/sizeof neutrality; caller; option-on output semantics; declines to disposition) -> its CBs/TB/REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: build or run binaries, apply diffs to the branch, add a pipeline caller or SurfaceCellOptions field, change the budget constant/dispatch/veto/phi, decide the tier, weaken tests/validator, grant TB209 credit, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

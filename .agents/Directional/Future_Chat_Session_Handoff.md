@@ -37,43 +37,38 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 discharged for the frozen replay scope only. YY4/YY5 carried; YY5 after 65D. Seam/mesh demand bound carried before the flip. B1 held; B2 unmeasured; J6 not exercised. OO4/RR3 open. |
 | Executor | TB209R executor `881336779d93912cf021201ecdec2913dcc5f2ce`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB209R `m6-cp3-tb209r-witness-correction`, run 46688949411, job 142791107211, result `15512851985`, event `607cddce5e4efef40b4992acadfefd3ce4be16c1`. WC2 independently accepted. |
-| First unresolved question | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER`; owner Certified-vs-D1 PENDING before the flip. |
+| First unresolved question | `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` (AB2): seam and mesh demand admitted before `certify_seam_reciprocity`; then CB-251, TB-EXEC-210, TB-REV-210 and the dispatch caller DEFN. Owner Certified-vs-D1 PENDING before the flip. |
 
 ## Mandatory next turn
 
-- **COMPLETE:** `M6-CP3-TB-REV-209R` — [TB-REV-209R](Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md); WC2 accepted only.
+- **ADVERSARIAL:** `M6-CP3-TB-REV-209R` — [adversarial review](Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md); WC2 concurred; AB2 inserts the seam/mesh admission before the caller.
 
-- **COMPLETE:** `M6-CP3-TB-EXEC-209R` (WC2 independently accepted). [Execution report](Architecture_M6_CP3_TB209R_Summed_Admission_Witness_Correction_Execution_Report_20261201.md).
-
-- **COMPLETE:** `M6-CP3-CB-250-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (compile-only PASS; candidate `15507548501`). [CB-250 build record](Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md).
-
-- **COMPLETE:** `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (CB-250 test-only correction frozen). [DEFN record](Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md); [CB-250 manifest](gates/Architecture_M6_CP3_CB250_TB209R_Summed_Admission_Witness_Correction_Exact_Manifest.md).
+- **COMPLETE:** `M6-CP3-TB-REV-209R` (WC2 accepted for the test gate only); `M6-CP3-TB-EXEC-209R` (1098 rows, equal to TB209 under N1 only); `M6-CP3-CB-250` and `M6-CP3-DEFN-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` (test-only correction; [DEFN record](Architecture_M6_CP3_DEFN_P13_Summed_Admission_Witness_Correction_20261201.md)).
 
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER
+NEXT_TURN: M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION
 Owner: definition only; runtime-free.
-Authority: Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md; Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_Blocker_Resolution_20261201.md R2(b); DESIGN.md.
-Do: freeze the default-off option and component-path caller contract with typed declines; freeze the option-off equality gate on every row and a non-vacuous option-on structural witness. Define exact source paths, test identities, authority, expected outcomes and falsifiers before any CB. STOP on an option-off difference, a missing/untyped decline, a witness that fails to reach the option-on product, or missing resource authority. Do not implement the caller in this definition turn.
-Then: its CB/TB/REV only after the frozen definition; owner Certified-vs-D1 before 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound); YY5; O53/HH1; GG3; Vase; O50; O41/switch.
-Do not: execute binaries, build, edit product/tests/selectors, flip the default, change dispatch/veto/phi/budget, choose the tier, weaken tests/validator, grant retrospective TB209 credit or promote CP3/497/D0/H4/V5.
+Authority: Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md AB2-AB3; Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md; DESIGN.md item 9 and :847.
+Do: freeze one exact product+test CB-251 diff and one TB-EXEC-210 manifest. Product: a checked seam+mesh demand admission summed into the same StagedResourceAdmission budget, called in build_region_quad_mesh before certify_seam_reciprocity allocates, with demand derived from already-built inputs; existing three stage demands byte-unchanged. State with citations (or admit) the pre-admission schedule/corner-side and admission-scratch bounds. Tests: exact-sum budget refuses at the new typed stage with completed ending at QuadSupports; refusal leaves admitted()/admitted_stages() unchanged against independently computed values; sphere chain still equals stage-by-stage composition. Manifest: new rows appended, RR4 uniqueness asserted, every existing row raw-equal to TB209R 15512851985 under N1/N2 only, new rows' exact expected output stated. Verify diff applies on HEAD; -fsyntax-only is not compile evidence.
+STOP if seam demand cannot be bounded before the call without running the stage, or if an existing stage demand would change.
+Then: CB-251 (compile-only) -> TB-EXEC-210 -> TB-REV-210 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER (>=2 CBs: option+typed decline with digest/sizeof neutrality; caller; option-on output semantics; declines to disposition) -> its CBs/TB/REV -> owner Certified-vs-D1 -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: build or run binaries, apply diffs to the branch, add a pipeline caller or SurfaceCellOptions field, change the budget constant/dispatch/veto/phi, decide the tier, weaken tests/validator, grant TB209 credit, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 COMPLETE | `M6-CP3-CB-250-P13-SUMMED-ADMISSION-WITNESS-CORRECTION` | Compile-only PASS; exact test-only diff. |
-| 2 COMPLETE | `M6-CP3-TB-EXEC-209R` | 1098/1098 tests PASS; 1098/1098 raw logs equal (645 exact, 453 N1-only, 0 additional N1/N2, 0 unequal). WC2 independently accepted. |
-| 3 COMPLETE | `M6-CP3-TB-REV-209R` | Independent WC2 acceptance only. |
-| 4 NEXT | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → CB/TB/REV | Default-off option and component caller. |
-| 5 | Owner Certified-vs-D1 (before flip) | Owner decision. |
-| 6 | 65D flip DEFN → CB/TB/REV | 27-row timing, O50 retirement, Amendment-19 flags, quality per tier, seam/mesh demand bound. |
-| 7 | YY5 library-diagnostics DEFN | — |
-| 8 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | — |
+| 1 NEXT | `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` | Runtime-free; freeze one product+test CB-251 diff and TB-EXEC-210 manifest. |
+| 2 | `M6-CP3-CB-251-P13-SEAM-MESH-DEMAND-ADMISSION` | Compile-only. |
+| 3 | `M6-CP3-TB-EXEC-210`, then `M6-CP3-TB-REV-210` | Gate and review. |
+| 4 | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` | At least two CBs (option and declines; caller), then their TB and REV. |
+| 5 | Owner Certified-vs-D1, then the 65D flip DEFN | 27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance. |
+| 6 | YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch | — |
 
-Not allowed: product code changes, pipeline callers, allocation probes, budget changes, tier decisions, retrospective TB209 credit, weakened tests or validator, promotion of CP3/497/D0/H4/V5.
+Not allowed in any of these: changing A3 counts or breakpoints or corner ownership, deleting slivers, B1 or fallback repair, weakening the validator, deciding the tier without the owner, changing dispatch, the veto or φ, raising the budget, promoting CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

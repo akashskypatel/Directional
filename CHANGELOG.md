@@ -1,3 +1,7 @@
+## 2026-12-01 — TB-REV-209R adversarial review: seam/mesh admission before caller
+
+[Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_209R_Adversarial_Review_20261201.md): WC2 concurred for the test gate only; the seam and mesh stages are unadmitted and must be admitted before any production caller, so `M6-CP3-DEFN-P13-SEAM-MESH-DEMAND-ADMISSION` precedes the dispatch caller DEFN. No product change.
+
 ## 2026-12-01 — TB-REV-209R independent review
 
 [TB-REV-209R](.agents/Directional/Architecture_M6_CP3_TB_REV_209R_Summed_Admission_Witness_Correction_Independent_Review_20261201.md): 1098/1098 independently accepted for WC2 only; 645 exact, 453 N1-only, no additional N1/N2 or unequal logs; membership 1179 (81 deferred). TB209 STOP and historical CE4 RED retained. UU3 discharged only on the frozen replay scope. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Candidate `15507548501`, result `15512851985`, reference `15501335286`; independently rechecked exact row logs, membership, source and test-only diff. Row 1095 non-vacuity accepted on its pinned refusal scope; row 1098 comment-only, row 1097 composition-only. No runtime or source/test changes. Next `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` after final beacon.
