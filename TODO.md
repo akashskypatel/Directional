@@ -78,8 +78,8 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the summed-admission DEFN):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md); [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Exact_Manifest.md)
-  1. CB-248 `M6-CP3-CB-248-P13-STAGED-SUMMED-RESOURCE-ADMISSION` (NEXT, compile-only; exact diff only).
-  2. CB-249 `M6-CP3-CB-249-P13-REGION-QUAD-MESH-CHAIN` (compile-only).
+  1. CB-248 `M6-CP3-CB-248-P13-STAGED-SUMMED-RESOURCE-ADMISSION` (COMPLETE, compile-only; [build record](.agents/Directional/Architecture_M6_CP3_CB248_P13_Staged_Summed_Resource_Admission_Code_Build_Record_20261201.md)).
+  2. CB-249 `M6-CP3-CB-249-P13-REGION-QUAD-MESH-CHAIN` (NEXT, compile-only).
   3. TB-EXEC-209 (1098 rows) → TB-REV-209.
   4. `DEFN-P13-DISPATCH-OPTION-OFF-CALLER` → its CB/TB/REV.
   5. Owner Certified-vs-D1 decision (before the flip).
@@ -88,12 +88,12 @@
   8. O53/HH1 → GG3 → Vase → O50 → O41 and the switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-248-P13-STAGED-SUMMED-RESOURCE-ADMISSION
+NEXT_TURN: M6-CP3-CB-249-P13-REGION-QUAD-MESH-CHAIN
 Owner: implementation; compile-only; apply exact diff only.
 Authority: Architecture_M6_CP3_DEFN_P13_Summed_Resource_Admission_20261201.md; gates/Architecture_M6_CP3_CB248_CB249_TB209_Summed_Resource_Admission_Exact_Manifest.md.
-Do: verify Architecture_M6_CP3_CB248_P13_Staged_Summed_Resource_Admission_Exact.diff sha256 1163346927bb5c1af28bed7a64c096d9c8655a2820bd9f0858badca417616717 (19,778 B, +317/-7); git apply --check then apply on the manifest base; confirm post blobs QuadAssemblyResourceAdmission.h ee28c101, .cpp eaf6a215, tests/SurfaceCellTracingDisplayTests.cpp 0fd1ce4e; compile the touched targets (directional library + directional_compiled_api_tests) with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
-Then: CB-249 (Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Exact.diff 2acdd1f4…7887903, compile-only) -> TB-EXEC-209 (TSV 2753917885991b52b89c7fe5b8530a3598e4c882019546424aa5be743e477d7c, 1098 rows, rows 1-1093 zero-tolerance equal to TB208/TB208R, new-row receipts verbatim) -> TB-REV-209 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests or the gate in a CB turn, start CB-249, edit diffs/tests, add a pipeline caller, change dispatch/veto or phi, raise kQuadAssemblyResourceBudget, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
+Do: verify Architecture_M6_CP3_CB249_P13_Region_Quad_Mesh_Chain_Exact.diff SHA-256 2acdd1f4d0e7adfae06ad9c0fb729fff084ed2c7550a8e5516f59c2895887903 (20,101 B, +392/-0); apply only the exact diff after verifying the CB-248 postimage and all manifest preimages. Verify all postimages and compile the eight GMP/GMPXX targets without runtime execution. STOP on any hash, path, patch, blob or compile mismatch; do not adapt the diff.
+Then: TB-EXEC-209 (TSV 2753917885991b52b89c7fe5b8530a3598e4c882019546424aa5be743e477d7c, 1098 rows, rows 1-1093 zero-tolerance equal to TB208/TB208R, new-row receipts verbatim) -> TB-REV-209 -> DEFN-P13-DISPATCH-OPTION-OFF-CALLER -> CB/TB/REV -> owner Certified-vs-D1 (before flip) -> 65D flip DEFN (27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance, seam/mesh demand bound) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in a CB turn, start TB-EXEC-209, edit diffs/tests, add a pipeline caller, change dispatch/veto or phi, raise kQuadAssemblyResourceBudget, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
