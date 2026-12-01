@@ -78,7 +78,7 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the component output equality DEFN):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md)
-  1. `M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` (NEXT, compile only): gate the `region_support_projection` write behind the fragment-diagnostics switch (XX1).
+  1. `M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE` (NEXT, closeout only): compile gate PASS; inherited documentation audit error unresolved. [CB-245 build](.agents/Directional/Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Code_Build_Record_20261201.md).
   2. CB-246 (serial-vs-parallel equality, XX2) → CB-247 (slack ≤ 10×, XX3); each compile-only.
   3. TB-EXEC-208 (1093 rows; candidate N3 tolerance zero) → TB-REV-208 (closes UU3 if green).
   4. Owner Certified-vs-D1 decision (any time).
@@ -87,7 +87,7 @@
 
 ```text
 NEXT_TURN: M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE
-Owner: Code + Build only. Apply one exact diff (gate region_support_projection stderr emission behind the existing fragment-diagnostics switch + one new test); compile the eight GMP/GMPXX targets, runtimeExecution=false. No runtime, no other source/test/fixture/selector/harness/workflow change.
+Owner: CB-245 closeout only. Frozen source diff applied and eight GMP/GMPXX targets compiled; runtimeExecution=false. Candidate 15449199463, source eed5f559947bc631a89c36b5c8b336c7ba546770. Do not reapply or rebuild. Resolve inherited ORIENTATION documentation audit error (48955 bytes, budget 24000) with owner-authorized preservation-safe remediation or explicit disposition; do not start CB-246 until formal closeout.
 Authority: Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md CE1-CE4; gates/Architecture_M6_CP3_CB245_CB246_CB247_TB208_Component_Output_Equality_Exact_Manifest.md.
   Diff Architecture_M6_CP3_CB245_P13_Fragment_Diagnostics_Gate_Exact.diff SHA-256 d7d6e7ffe1e3b4f71036d3c63c90b87998589247a6025d87c6f99cedcda7aa97 (4831 B, +87/-1; src/geometry/GlobalTopologyPlan.cpp aa99cabe->65cc7c25, tests/SurfaceCellsPhase10Tests.cpp 3511a7a6->4c872ad1). STOP on hash/path/patch/compile mismatch; do not adapt.
 Then: CB-246 (diff e40a2a279e064020f9f6dcc0a21b5c910b4df5ab10262c929637e8f7ce041b0c on CB-245; Phase10 4c872ad1->f0daa986; compile only) -> CB-247 (diff 5f46aa7f9ae195705a7702c6d15099cf1a09759d30f8ba5f910aada2e6493c13; tests/SurfaceCellTracingDisplayTests.cpp f8319cbd->692d6db6; compile only) -> TB-EXEC-208 (1093 rows; 1-1091 N1/N2 = TB207 after stripping only complete region_support_projection records from the TB207 baseline; candidate N3 tolerance zero, any M3_CP4AB_FRAGMENT_DIAG text = STOP; receipts 1045/1050/1056/1067/1072/1083-1087 byte-identical; 1092-1093 PASS verbatim) -> TB-REV-208 (closes UU3 if green) -> owner Certified-vs-D1 (any time) -> DEFN 65D (SA3/AC2 summed admissions, option-off, 27-row timing, flip after UU3) -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
