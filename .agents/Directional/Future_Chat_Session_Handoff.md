@@ -41,31 +41,33 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 ## Mandatory next turn
 
-- **COMPLETE (evidence):** TB-EXEC-208 (CE4 RED) → TB-REV-208 → adversarial YY1–YY5 → TB208R execution → [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md) (accepted replay, scoped UU3 closure). Earlier chain: [CHANGELOG](../../CHANGELOG.md).
-- **Records:** [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md); [adversarial review](Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md) retains the frozen adjudication rule. YY4 and YY5 carried; historical CE4 RED retained.
+- **COMPLETE (evidence):** TB-EXEC-208 (CE4 RED) → TB-REV-208 → adversarial YY1–YY5 → TB-EXEC-208R immutable replay → [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md) → [TB-REV-208R successor determination](Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md) (summed admission split as its own tier-neutral DEFN).
+- **Records:** [TB-REV-208R successor determination](Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md); [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md); [adversarial review](Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md).
 
-Owner Certified-vs-D1 decision PENDING before 65D.
+Owner Certified-vs-D1 decision PENDING, required before 65D.
 
 ```text
-NEXT_TURN: UNKNOWN — STOP
-Owner: owner Certified-vs-D1 decision, then freeze the exact canonical 65D definition ID. No implementation or successor entry until that authority exists.
-Authority: TB-REV-208R immutable replay independent review; TB-REV-208 adversarial review YY1–YY5; DESIGN and current open obligations.
-Do: obtain the owner tier decision. The subsequent 65D definition must carry AC2/SA3/UU1/HH2: checked summed admission before dependent allocation, including admission scratch; option-off first, 27-row timing, flip only after independent acceptance. Stop on absent tier decision, missing bound, unsafe allocation order, unexplained comparison change or missing independent evidence. YY4 per-stream capture at the first authorized harness change; YY5 library diagnostics definition after 65D.
-Then: O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch, separately authorized.
-Do not: grant historical CE4 credit, change dispatch/veto or phi weights before authorization, weaken tests or validator, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION
+Owner: Review/DEFN only; runtime-free (no build/run); definition, exact .diff files, exact manifest.
+Authority: Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md; TB-REV-204 successor determination (admission split from 65D, tier-neutral); TB-REV-207 XX4; AC2/SA3/UU1/HH2.
+Do: freeze a product checked summed admission for the component/aggregate path (fill + triangulation + assembly + admission scratch), computed from plan data in exact integers before the first dependent allocation, typed refusal with no partial allocation, actual embeds flag. Split into narrow compile-only CBs (admission computation + unit witnesses; wiring-before-allocation + ordering/refusal witnesses that fail if the check is removed or moved after allocation). Freeze TB-EXEC-209 manifest: RR4 uniqueness asserted; every currently green row passes; outputs zero-tolerance equal (N1/N2 + N3) to TB208/TB208R reference except new rows; new-row receipts recorded verbatim.
+Stop on: missing bound, allocation that cannot precede admission without a dispatch change, unexplained comparison change, any need to decide the tier.
+Then: CBs (compile-only) -> TB-EXEC-209 -> TB-REV-209 -> owner Certified-vs-D1 (any time; required before 65D) -> DEFN 65D per-disc dispatch (option-off, 27-row timing, flip after independent acceptance; YY4 per-stream capture at first authorized harness change) -> YY5 library-diagnostics DEFN -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: decide the tier, change dispatch/veto or phi weights/solver, grant historical CE4 credit, change product/test/harness in this DEFN turn, weaken tests or validator, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 COMPLETE (execution) | `M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY` | Identical TB208 package; 1093/1093 PASS; all merged raw logs equal under N1/N2 only. Independent acceptance recorded. |
-| 2 COMPLETE (review evidence) | `M6-CP3-TB-REV-208R` | [TB-REV-208R](Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md); equal replay accepted, scoped UU3 closed. |
-| 3 NEXT prerequisite | `UNKNOWN` — STOP | Owner Certified-vs-D1 decision and exact canonical successor ID required. |
-| 4 | DEFN 65D | SA3/AC2 summed admissions; option-off, 27-row timing, flip after UU3; per-stream capture (YY4) at the first harness change. |
-| 5 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | YY5 library-diagnostics DEFN after 65D. |
+| 1 NEXT | `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` | Definition, exact diffs and TB-EXEC-209 manifest (tier-neutral; runtime-free). |
+| 2 | Its compile-only CBs → TB-EXEC-209 → TB-REV-209 | Admission computation with unit witnesses; wiring before allocation with ordering and refusal witnesses. |
+| 3 | Owner Certified-vs-D1 decision (any time) | Required before 65D. |
+| 4 | DEFN 65D per-disc dispatch | Option-off first, then 27-row timing; flip only after independent acceptance. |
+| 5 | YY5 library-diagnostics DEFN | After 65D. |
+| 6 | O53/HH1 → GG3 → Vase → O50 → O41 and the switch | Separately authorized. |
 
-Not allowed in any of these: rebuilding, changing product, test, harness or comparator code, adding normalizations, changing A3 counts or breakpoints or corner ownership, deleting slivers, repairing B1 or the fallback, weakening the validator, deciding the tier without the owner, raising the budget, or promoting CP3/497/D0/H4/V5.
+Not allowed in any of these: deciding the tier; changing dispatch, the veto, or φ weights or solver; granting historical CE4 credit; changing product, test or harness code in the DEFN turn; weakening tests or the validator; changing A3 counts, breakpoints or corner ownership; deleting slivers; repairing B1 or the fallback; or promoting CP3/497/D0/H4/V5.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

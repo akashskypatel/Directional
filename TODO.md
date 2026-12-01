@@ -77,20 +77,22 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-208R):** [record](.agents/Directional/Architecture_M6_CP3_TB_REV_208_Adversarial_Review_20261201.md)
+- **Turn sequence (current, from TB-REV-208R successor determination):** [record](.agents/Directional/Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md)
   1. `M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY` (execution COMPLETE): identical package and selectors; 1093/1093 PASS, strict N1/N2 equality. [Record](.agents/Directional/Architecture_M6_CP3_TB208R_Immutable_Replay_Execution_Report_20261201.md).
   2. `M6-CP3-TB-REV-208R` (review accepted): [TB-REV-208R](.agents/Directional/Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md); UU3 closed on frozen scope, TB208 prospective reference, historical CE4 RED retained.
-  3. **UNKNOWN — STOP:** owner Certified-vs-D1 decision and exact successor ID.
-  4. DEFN 65D (SA3/AC2 summed admissions; option-off, 27-row timing, flip after UU3; per-stream capture at the first harness change).
-  5. O53/HH1 → GG3 → Vase → O50 → O41 and the switch; YY5 library-diagnostics DEFN after 65D.
+  3. `M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION` (NEXT; tier-neutral): definition, exact diffs and TB-EXEC-209 manifest; then its compile-only CBs → TB-EXEC-209 → TB-REV-209.
+  4. Owner Certified-vs-D1 decision (any time; required before 65D).
+  5. DEFN 65D per-disc dispatch (option-off, 27-row timing; flip only after independent acceptance); YY5 library-diagnostics DEFN after 65D.
+  6. O53/HH1 → GG3 → Vase → O50 → O41 and the switch (separately authorized).
 
 ```text
-NEXT_TURN: UNKNOWN — STOP
-Owner: owner Certified-vs-D1 decision, then freeze the exact canonical 65D definition ID. No implementation or successor entry until that authority exists.
-Authority: TB-REV-208R immutable replay independent review; TB-REV-208 adversarial review YY1–YY5; DESIGN and current open obligations.
-Do: obtain the owner tier decision. The subsequent 65D definition must carry AC2/SA3/UU1/HH2: checked summed admission before dependent allocation, including admission scratch; option-off first, 27-row timing, flip only after independent acceptance. Stop on absent tier decision, missing bound, unsafe allocation order, unexplained comparison change or missing independent evidence. YY4 per-stream capture at the first authorized harness change; YY5 library diagnostics definition after 65D.
-Then: O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch, separately authorized.
-Do not: grant historical CE4 credit, change dispatch/veto or phi weights before authorization, weaken tests or validator, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION
+Owner: Review/DEFN only; runtime-free (no build/run); definition, exact .diff files, exact manifest.
+Authority: Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md; TB-REV-204 successor determination (admission split from 65D, tier-neutral); TB-REV-207 XX4; AC2/SA3/UU1/HH2.
+Do: freeze a product checked summed admission for the component/aggregate path (fill + triangulation + assembly + admission scratch), computed from plan data in exact integers before the first dependent allocation, typed refusal with no partial allocation, actual embeds flag. Split into narrow compile-only CBs (admission computation + unit witnesses; wiring-before-allocation + ordering/refusal witnesses that fail if the check is removed or moved after allocation). Freeze TB-EXEC-209 manifest: RR4 uniqueness asserted; every currently green row passes; outputs zero-tolerance equal (N1/N2 + N3) to TB208/TB208R reference except new rows; new-row receipts recorded verbatim.
+Stop on: missing bound, allocation that cannot precede admission without a dispatch change, unexplained comparison change, any need to decide the tier.
+Then: CBs (compile-only) -> TB-EXEC-209 -> TB-REV-209 -> owner Certified-vs-D1 (any time; required before 65D) -> DEFN 65D per-disc dispatch (option-off, 27-row timing, flip after independent acceptance; YY4 per-stream capture at first authorized harness change) -> YY5 library-diagnostics DEFN -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: decide the tier, change dispatch/veto or phi weights/solver, grant historical CE4 credit, change product/test/harness in this DEFN turn, weaken tests or validator, change A3 counts/breakpoints or corner ownership, delete slivers, repair B1/fallback, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

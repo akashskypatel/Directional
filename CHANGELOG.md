@@ -1,3 +1,7 @@
+## 2026-12-01 — TB-REV-208R successor determination
+
+[Successor determination](.agents/Directional/Architecture_M6_CP3_TB_REV_208R_Successor_Determination_20261201.md): the owner Certified-vs-D1 decision stays pending; the tier-neutral summed resource admission DEFN (`M6-CP3-DEFN-P13-SUMMED-RESOURCE-ADMISSION`) becomes the next turn, ordered before 65D as TB-REV-204 already decided. No tier decision and no change to acceptance.
+
 ## 2026-12-01 — TB-REV-208R immutable replay independent review
 
 [TB-REV-208R](.agents/Directional/Architecture_M6_CP3_TB_REV_208R_Immutable_Replay_Independent_Review_20261201.md): 1093/1093 tests PASS; immutable replay equality 1093/1093 (760 exact, 333 N1-only, zero unequal); ten receipt groups equal, membership 1174 (81 deferred), zero fragment tokens. YY1 deterministic on the measured replay; UU3 closed on its frozen scope (rows 1092/1093 plus replay). TB208 is the prospective merged-log reference; historical CE4 remains RED, no retrospective credit. TB-REV-207 1091/1091 remains the last strict predecessor gate acceptance. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or CP3/497/D0/H4/V5 promotion. Owner Certified-vs-D1 decision PENDING before tier-specific 65D. No exact canonical successor ID is frozen: UNKNOWN — STOP. YY4 per-stream capture at first authorized harness change; YY5 library diagnostics definition after 65D. Candidate 15460192167, replay 15471809702, run 46617182017. Runtime-free review.
