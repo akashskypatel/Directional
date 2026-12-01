@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-TB-EXEC-208R-IMMUTABLE-REPLAY
-Status: COMPLETE
-Successor: M6-CP3-TB-REV-208R
-Started at: 2026-12-01T09:26:32Z
-Resumed at: 2026-12-01T10:14:01Z
-Ended at: 2026-12-01T10:22:07Z
+Turn: M6-CP3-TB-REV-208R
+Status: IN_PROGRESS
+Successor: UNKNOWN
+Started at: 2026-12-01T10:39:20Z
+Resumed at: 
+Ended at: 
 ---END_TURN_STATUS---
