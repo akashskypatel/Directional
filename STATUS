@@ -1,10 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-CB-245-P13-FRAGMENT-DIAGNOSTICS-GATE
-Status: BLOCKED
+Status: BLOCKER_RESOLVED
 Successor: M6-CP3-CB-246-P13-COMPLETE-COMPONENT-OUTPUT-EQUALITY
 Started at: 2026-12-01T03:33:24Z
 Resumed at: 
 Ended at: 
-Blocker Type: REVIEW_BLOCKER
-Blocker Details: ORIENTATION.md exceeds its 24000-byte navigation budget (48955 bytes); authorize a preservation-safe correction or explicitly accept the inherited audit finding for this turn.
 ---END_TURN_STATUS---
