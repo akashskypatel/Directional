@@ -1,18 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb251-compile-r1",
-  "mailbox_key": "m6-cp3-cb251-compile-r1",
-  "source_sha": "2bf74c9139ccca589064e4a23d0cab408d951800",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb251"
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb251-closeout",
+  "mailbox_key": "m6-cp3-cb251-closeout",
+  "file_id": "1Iw8nP30h63zb-f-YbUPXuQKl7r2rBqXI",
+  "patch_sha256": "23695f893034bd73b3b3446230fe963ce9c58e527c93eaa42ada52cb2964fea3",
+  "base_sha": "96ce8c8096862c9cfd9e9f1c4eb5476c3e7ec252",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record CB-251 compile evidence and advance authorized handoff",
+  "retention_days": 14
 }
