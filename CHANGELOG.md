@@ -1,3 +1,7 @@
+## 2026-12-01 — TB-EXEC-208 component output equality
+
+[Execution report](.agents/Directional/Architecture_M6_CP3_TB208_Component_Output_Equality_Execution_Report_20261201.md): 1093/1093 PASS; CE4 strict comparison FAIL (586 exact, 501 N1, four unequal: 645/669/686/1006); zero candidate fragment tokens, ten exact receipts; 1092/1093 and 1087 PASS. No gate credit; UU3 open. Candidate 15460192167, source `4a7fb228f9dad35fb8664744a540c802a561a9c0`, result 15462494323, run 46595867886, membership 1174; 2194/2194 result checks. No rebuild or semantic mutation. No new stable event or promotion; CP2 491/491, stable 67/17/50, debt1/deferred81. Last accepted TB-REV-207 1091/1091. Next `M6-CP3-TB-REV-208` after formal closeout, not started.
+
 ## 2026-12-01 — CB-247 fill slack assertions (compile only)
 
 [CB-247 build](.agents/Directional/Architecture_M6_CP3_CB247_P13_Fill_Slack_Assertions_Code_Build_Record_20261201.md): frozen tests-only +18/−0, one file; six upper-bound assertions on row 1087, no new test; source `4a7fb228f9dad35fb8664744a540c802a561a9c0`, candidate `15460192167`, run `46592821170`, ZIP `1d5eb089dc8311c9f53e03a0027997451e9a54fbd24751b8c383c67dd7254234`, eight GMP/GMPXX targets, 28/28 checks and exact postimage. No runtime. UU3 remains open; last accepted TB-REV-207 1091/1091, CP2 491/491; stable 67/17/50, debt1/deferred81. TB208 frozen 1093 rows, membership 1174. No tier decision or production, V5/CP3/497/D0/H4 promotion. Next `M6-CP3-TB-EXEC-208` only after formal closeout.
