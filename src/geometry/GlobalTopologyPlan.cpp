@@ -2586,7 +2586,10 @@ CandidateBuildResult canonical_candidate(
           embedded.sourceTopology, network, cutGraph, embedded.cutNodes,
           candidate.arcs, embedded.faceWalk, candidate.regions,
           &regionSuccess.tracePieceCount, regionSuccess.arcVisits,
-          regionSuccess.fragmentOrbits, true, diagnostics);
+          // The region support projection record is a fragment diagnostic:
+          // emitted only when fragment diagnostics are enabled, like the
+          // records gated on `diagnostics`.
+          regionSuccess.fragmentOrbits, diagnostics != nullptr, diagnostics);
   if (const auto *failure =
           std::get_if<GlobalTopologyPlanError>(&certificateBuild)) {
     GlobalTopologyPlanError annotated = *failure;

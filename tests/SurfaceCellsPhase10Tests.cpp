@@ -20,6 +20,9 @@
 #include <fstream>
 #include <memory>
 #include <stdexcept>
+#include <cstdlib>
+#include <iostream>
+#include <optional>
 #include <sstream>
 #include <set>
 #include <string>
@@ -11960,4 +11963,84 @@ TEST(SurfaceCellAuthorityContractCutover,
     EXPECT_EQ(serialFailure->stage, parallelFailure->stage);
     EXPECT_EQ(serialFailure->crossFieldAccepted, parallelFailure->crossFieldAccepted);
   }
+}
+
+namespace {
+
+// Redirects std::cerr into a string for its lifetime. The fragment
+// diagnostics are written with `std::cerr << ...` (GlobalTopologyPlan.cpp
+// emit_* functions), so swapping the stream buffer captures them on every
+// platform and from every thread that writes to std::cerr.
+class CerrCapture {
+public:
+  CerrCapture() : previous_(std::cerr.rdbuf(captured_.rdbuf())) {}
+  ~CerrCapture() { std::cerr.rdbuf(previous_); }
+  CerrCapture(const CerrCapture &) = delete;
+  CerrCapture &operator=(const CerrCapture &) = delete;
+  [[nodiscard]] std::string text() const { return captured_.str(); }
+
+private:
+  std::ostringstream captured_;
+  std::streambuf *previous_;
+};
+
+// Clears the fragment-diagnostics switch for its lifetime and restores it
+// afterwards, so a run under DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS=1 tests the
+// default (switch off) behaviour instead of the enabled one.
+class FragmentDiagnosticsSwitchCleared {
+public:
+  FragmentDiagnosticsSwitchCleared() {
+    if (const char *value = std::getenv(kName)) saved_ = std::string(value);
+    set(nullptr);
+  }
+  ~FragmentDiagnosticsSwitchCleared() { set(saved_ ? saved_->c_str() : nullptr); }
+  FragmentDiagnosticsSwitchCleared(const FragmentDiagnosticsSwitchCleared &) = delete;
+  FragmentDiagnosticsSwitchCleared &operator=(const FragmentDiagnosticsSwitchCleared &) = delete;
+
+private:
+  static constexpr const char *kName = "DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS";
+  static void set(const char *value) {
+#ifdef _WIN32
+    _putenv_s(kName, value != nullptr ? value : "");
+#else
+    if (value != nullptr) {
+      setenv(kName, value, 1);
+    } else {
+      unsetenv(kName);
+    }
+#endif
+  }
+  std::optional<std::string> saved_;
+};
+
+} // namespace
+
+// With the fragment-diagnostics switch off, building component plans writes
+// no fragment diagnostic record to std::cerr. Not vacuous: every successful
+// GlobalTopologyPlan::make (GlobalTopologyPlan.cpp:2985) runs
+// canonical_candidate (:2514), whose certificate build (:2584-2592) reaches
+// each region's build_region_certificate, which wrote the
+// record=region_support_projection line (:2240-2245, :1879) whenever its
+// emit flag was set; before the gate that flag was the literal true. Both
+// components of this fixture build a plan (asserted below), so the old
+// bytes print the record here. The capture itself is checked with a marker.
+TEST(SurfaceCellAuthorityContractCutover, ComponentPlanBuildWritesNoFragmentDiagnosticsByDefault) {
+  const FragmentDiagnosticsSwitchCleared cleared;
+  std::string text;
+  FeaturePairExecution execution;
+  {
+    const CerrCapture capture;
+    std::cerr << "capture-marker\n";
+    execution = run_feature_pair_components(1);
+    text = capture.text();
+  }
+  ASSERT_NE(std::string::npos, text.find("capture-marker")) << "std::cerr was not captured";
+  ASSERT_EQ(2U, execution.components.size());
+  for (const auto &component : execution.components) {
+    ASSERT_TRUE(component.hasPlan) << "component " << component.index
+                                   << " must build its plan";
+  }
+  EXPECT_EQ(std::string::npos, text.find("M3_CP4AB_FRAGMENT_DIAG"))
+      << "fragment diagnostics written with the switch off:\n"
+      << text.substr(0, 2000);
 }
