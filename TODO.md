@@ -77,25 +77,24 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the DEFN-P13-CHAIN-MESH-PROVENANCE freeze):**
-  1. DEFN-P13-CHAIN-MESH-PROVENANCE COMPLETE.
-  2. CB-253 COMPLETE (compile-only); TB-EXEC-212 execution PASS; TB-REV-212 independently accepted (isolated).
-  3. `M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION` NEXT: test-only full re-validation CB (STOP on LocalSheetMismatch).
-  4. A DEFN on quad lineage and backend.
-  5. DEFN-P13-DISPATCH-COMPONENT-CALLER carrying R5 (a)–(e), plus CB/TB/REV.
-  6. A hard-feature scope DEFN: rail-identity authority, or a chain NotApplicable decline.
-  7. Isolation-seam sheet authority.
-  8. DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard gate before the flip).
-  9. Owner Certified-vs-D1, then the 65D flip DEFN.
-  10. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from the TB-REV-212 adversarial review):**
+  1. `M6-CP3-DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION` — **NEXT**. Runtime-free. Inventories the validator inputs, then freezes CB-254 and the TB-EXEC-213 manifest, or STOPs and reorders.
+  2. `M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION` (compile-only), then `M6-CP3-TB-EXEC-213`, then `M6-CP3-TB-REV-213`.
+  3. The quad-lineage DEFN, plus CB, TB and REV. If step 1 STOPs, this moves ahead of step 2.
+  4. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER`, carrying R5 (a)–(e), plus CB, TB and REV.
+  5. The hard-feature scope DEFN: rail-identity authority, or a chain NotApplicable decline.
+  6. Isolation-seam sheet authority.
+  7. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices, a hard gate before the flip.
+  8. The owner's Certified-vs-D1 decision, then the 65D flip DEFN.
+  9. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION
-Owner: test-only Code + Build; compile only, no runtime.
-Authority: Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md; Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md R1–R5; DESIGN.md §6.5 and §5.3; accepted candidate 15584802334 and result 15588641665, source ad0f7518aaea22cd75c5d5abe437969320d45641.
-Do: Freeze and append a discriminating test of full source-authoritative final validation of the actual prescribed-sphere chain mesh. Use sphere_chain_products, assembled_mesh_source_provenance, the existing ownership closure and actual source authority; use the same final validator and source constraints as the pipeline (SurfaceMeshOptimizer.cpp:2958; RemeshPipeline.cpp:14999). Require nonempty complete converted mesh, provenance and ownership closure, and actual validator reach; report the exact first refusal if any. No invented charts, rail authority, quad lineage, source or quality guarantees. Preserve all 1109 prior gate rows byte-for-byte; freeze exact new test/gate manifest and compile the eight GMP/GMPXX targets. Runtime only in a separately authorized TB and independent review.
-STOP: LocalSheetMismatch, missing required authority, any other full-validator refusal, unsupported R1 premise, fabricated or unavailable source constraint, incomplete mesh, changed prior gate or any need for production/validator changes. Record RED/STOP without weakening the test or correcting product code; route to review for causal definition. No predicted PASS or tier claim.
-Then: TB/REV -> quad-lineage DEFN -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: edit product, caller/option, pipeline/dispatch/veto/phi/budget/admission/validator, existing tests or selectors; execute runtime; use N3, strip/reorder logs; decide the tier, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION
+Owner: definition only; runtime-free.
+Authority: Architecture_M6_CP3_TB_REV_212_Adversarial_Review_20261202.md (AE2); Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md; Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R1-R5); DESIGN.md §5.3, §6.5.
+Do: first inventory every SourceAuthoritativeMeshValidatorOptions field (SourceAuthoritativeMeshValidator.h:69-87) with its pipeline source (RemeshPipeline.cpp:19271-19291, :17595-17640) and how the CB-253-converted sphere chain mesh supplies it: EXACT / existing closure or projection / NOT-NEEDED for a closed, hard-feature-free mesh (justify from validator code paths) / NEW-AUTHORITY. If outputQuadSourceFaces or vertexChartAuthority is NEW-AUTHORITY, STOP and recommend reordering the quad-lineage DEFN first. Otherwise freeze the CB-254 test-only exact diff: actual prescribed-sphere chain mesh through assembled_mesh_source_provenance, the existing ownership closure, the pipeline's own chart projection and the real final validator with the pipeline's require* flags; assert acceptance (a RED falsifies the hypothesis, not the product), name falsifiers; and the TB-EXEC-213 manifest (rows appended, RR4 asserted, rows 1-1109 raw-equal to TB212 15588641665 under N1/N2 only, new rows' exact output derived). Verify diff applies on HEAD; -fsyntax-only is not compile evidence.
+STOP: any NEW-AUTHORITY input; a test-only substitute for pipeline authority; a need for product, pipeline or validator changes.
+Then: CB-254 -> TB-EXEC-213 -> TB-REV-213 -> quad-lineage DEFN (first, if this DEFN STOPs) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: build or run binaries, apply diffs to the branch, edit product/pipeline/validator/existing tests, relax require* flags, invent charts/rails/quad lineage, decide the tier, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

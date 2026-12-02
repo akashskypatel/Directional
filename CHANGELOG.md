@@ -1,3 +1,7 @@
+## 2026-12-02 — TB-REV-212 adversarial review: DEFN inserted before CB-254
+
+[Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_212_Adversarial_Review_20261202.md): the TB212 gate is concurred. AE2 finds the frozen CB-254 successor unsuitable as a single test-only CB, and inserts `M6-CP3-DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION` first (validator input inventory; reorder to quad lineage if a required input is NEW-AUTHORITY). No product change.
+
 ## 2026-12-02 — TB-REV-212 independent review
 
 [TB-REV-212](.agents/Directional/Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md): 1109/1109 independently accepted for the frozen test gate only; 593 exact, 516 N1-only, zero additional N1/N2 or unequal logs; membership 1190 (81 deferred). Four isolated source provenance, row-order, lineage/ownership and typed refusal witnesses accepted. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION`; no successor work started.
