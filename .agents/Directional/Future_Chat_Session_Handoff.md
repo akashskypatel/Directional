@@ -37,38 +37,37 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 discharged for the frozen replay scope only. YY4/YY5 carried; YY5 after 65D. AB2–AB3 accepted on the chain logical-record model; production-wide HH2 remains open. B1 held; B2 unmeasured; J6 not exercised. OO4/RR3 open. |
 | Executor | TB210 executor `2bf74c9139ccca589064e4a23d0cab408d951800`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB210 `m6-cp3-tb210-seam-mesh-demand-admission`, run 46742003861, job 142982037762, result `15541791880`, event `7852fc19866ac015e33f927d380466ae7981f5ca`. Execution PASS; independent review accepted on the frozen gate only. |
-| First unresolved question | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` re-scoped to CB-252 (pure typed classifier; DR4); then TB-EXEC-211 and TB-REV-211; provenance DEFN, caller DEFN and the degraded-region producer (hard pre-flip gate) follow. |
+| First unresolved question | `M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE` (compile-only; exact diff `3a82dedd…`), then TB-EXEC-211 and TB-REV-211; the provenance DEFN, the component caller DEFN and the degraded-region producer (hard pre-flip gate) follow. |
 
 ## Mandatory next turn
 
-- **BLOCKER_RESOLVED:** `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` — [resolution](Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md): option (a) staged; re-scoped to CB-252 classifier only; degraded-producer DEFN is a hard pre-flip gate.
+- **COMPLETE:** `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (re-scoped; CB-252 dispatch outcome classifier and TB-EXEC-211 manifest frozen; [DEFN record](Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_20261201.md); [manifest](gates/Architecture_M6_CP3_CB252_TB211_Dispatch_Outcome_Classifier_Exact_Manifest.md)).
 
 - **ADVERSARIAL:** `M6-CP3-TB-REV-210` ([review](Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md)); AC3 outcome table required.
 - **COMPLETE:** TB-REV-210 (gate concurred, no production credit); TB-EXEC-210 (frozen gate); CB-251 (compile-only); DEFN [record](Architecture_M6_CP3_DEFN_P13_Seam_Mesh_Demand_Admission_20261201.md) and [manifest](gates/Architecture_M6_CP3_CB251_TB210_Seam_Mesh_Demand_Admission_Exact_Manifest.md).
-
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER (resume; re-scoped)
-Owner: definition only; runtime-free. Set STATUS IN_PROGRESS with Resumed at before continuing.
-Authority: Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md (DR1-DR6); Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Stop_20261201.md (outcome table); Architecture_M6_CP3_TB_REV_210_Adversarial_Review_20261201.md (AC2); DESIGN.md §6.5 (:364-370), :847.
-Do: freeze only CB-252: a pure typed classifier RegionQuadChainFailure -> §6.5 NotApplicable/Rejected per DR4 (domain declines NotApplicable; all else Rejected; admission BudgetExceeded typed Rejected with stage; reason/stage/region kept), plus the AC2 comment-only hunk in seam_mesh_resources; exhaustive tests over every stage's emitted reason names and admission refusals (a misclassified or unlisted reason fails); TB-EXEC-211 manifest (rows appended, RR4 asserted, rows 1-1102 raw-equal to TB210 15541791880 under N1/N2 only, new rows' exact output derived). Verify diff applies on HEAD; -fsyntax-only is not compile evidence.
-STOP: a reason not covered by the DR4 table; any product behaviour change; a need for a caller or option field.
-Then: CB-252 -> TB-EXEC-211 -> TB-REV-211 -> DEFN-P13-CHAIN-MESH-PROVENANCE (+CB/TB/REV) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (+CB/TB/REV) -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: add a caller or SurfaceCellOptions field, change dispatch/veto/phi/budget/admission arithmetic, decide the tier, weaken tests/validator, build or run binaries, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_20261201.md; Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md (DR1-DR6); gates/Architecture_M6_CP3_CB252_TB211_Dispatch_Outcome_Classifier_Exact_Manifest.md (sha256 cca510ab219e52bfee2025c0d203f59dc3ab6b15b1d9bab52667ee700e98052f).
+Do: verify Architecture_M6_CP3_CB252_P13_Dispatch_Outcome_Classifier_Exact.diff sha256 3a82dedd972e197680ef00a9e0998a81bbe67258e24dada0c11a13f67cff5c0a (17,971 B, +308/-2); git apply --check then apply on the CB-251 blobs; confirm post blobs RegionQuadMeshChain.h ffb43a65, RegionQuadMeshChain.cpp d88fd151, QuadAssemblyResourceAdmission.cpp 37fd2d12, tests/SurfaceCellTracingDisplayTests.cpp 77b34fe5 (sha256 54016b142574bba4dcaffc7a26fb537ea6f3b0c2f7200a8fb956bdbea188959b); compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
+Then: TB-EXEC-211 (TSV 3a823d6e3369dbe900ac6996f91848788eca27a9610d5be020fd1ba70e8b0344, 1105 rows, membership 1186; all PASS; rows 1-1102 raw-equal to TB210 15541791880 under N1/N2 only; rows 1103-1105 per manifest) -> TB-REV-211 -> DEFN-P13-CHAIN-MESH-PROVENANCE (+CB/TB/REV) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (+CB/TB/REV) -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, add a caller or SurfaceCellOptions field, change dispatch/veto/phi/budget/admission arithmetic, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 | # | Turn | Scope |
 |---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (re-scoped to CB-252) | Runtime-free; freeze CB-252 classifier and TB-EXEC-211 manifest. |
-| 2 | `M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE` → `M6-CP3-TB-EXEC-211` → `M6-CP3-TB-REV-211` | Compile-only; gate; review. |
+| 1 COMPLETE | `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` (re-scoped to CB-252) | Runtime-free DEFN; CB-252 classifier diff and TB-EXEC-211 manifest frozen. |
+| 2 NEXT | `M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE` → `M6-CP3-TB-EXEC-211` → `M6-CP3-TB-REV-211` | Compile-only exact diff; gate; review. |
 | 3 | `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` (+ CB/TB/REV) | Provenance and lineage mapping; no caller. |
 | 4 | `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (+ CB/TB/REV) | Default-off option and component caller; option-off equality; typed-decline fixture. |
 | 5 | `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate) | Producer, certificate and tiers, D3 boundary-loop seam/assembly; each with CB/TB/REV. |
 | 6 | Owner Certified-vs-D1, then the 65D flip DEFN | Per-disc dispatch, 27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance. |
 | 7 | YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch | — |
+
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

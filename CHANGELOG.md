@@ -1,3 +1,7 @@
+## 2026-12-02 — CB-252 dispatch outcome classifier and TB-EXEC-211 manifest frozen
+
+[DEFN record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_20261201.md): the re-scoped DEFN freezes the CB-252 outcome classifier (exact diff `3a82dedd…`, 17,971 B) and the TB-EXEC-211 manifest (1105 rows). Compile-only next; no caller, no option field, no product behaviour change.
+
 ## 2026-12-01 — DISPATCH-OPTION-OFF-CALLER blocker resolution: staged component-level dispatch
 
 [Resolution](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md): option (a) staged. The resumed DEFN freezes only the CB-252 typed outcome classifier; the chain-mesh provenance DEFN, the default-off caller and the degraded-region producer (a hard pre-flip gate) follow. No product change.
