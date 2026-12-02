@@ -37,36 +37,35 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 discharged for the frozen replay scope only. YY4/YY5 carried; YY5 after 65D. AB2–AB3 accepted on the chain logical-record model; production-wide HH2 remains open. B1 held; B2 unmeasured; J6 not exercised. OO4/RR3 open. |
 | Executor | TB211 executor `ef60317247e41edc5a3fe682f5cdfb7571ef2b0f`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB211 `m6-cp3-tb211-dispatch-outcome-classifier`, run 46804100946, job 143197863364, result `15570169891`, event `2a6344d898bf1248db761e6ef8e4e1f478f6a9e9`. Execution and independent review PASS on frozen gate only. |
-| First unresolved question | `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` (AD2): decide the producer-level insertion with citations; freeze only CB-253 (pure conversion) and TB-EXEC-212; then TB-REV-212, the caller DEFN and the degraded-region producer (hard pre-flip gate). |
+| First unresolved question | `M6-CP3-CB-253-P13-CHAIN-PRODUCER-CONVERSION` (NEXT): apply the frozen exact diff (sha256 `ccf307eb…`) compile-only and STOP on any mismatch; then TB-EXEC-212 and TB-REV-212. Open premises for TB-EXEC-212 are rows 1106/1108. |
 
 ## Mandatory next turn
 
-- **ADVERSARIAL:** `M6-CP3-TB-REV-211` — [adversarial review](Architecture_M6_CP3_TB_REV_211_Adversarial_Review_20261202.md); gate concurred; AD2 amends DR6: decide producer-level insertion before any provenance mapping.
-
-- **COMPLETE:** CB-252 (`ef6031724`), TB-EXEC-211 (gate) and [DISPATCH-OPTION-OFF-CALLER DEFN](Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_20261201.md); earlier TB-EXEC-210 and TB-REV-210 (no production credit).
+- **COMPLETE:** [`M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE`](Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md): rulings R1–R5 (final-mesh insertion, restricted); CB-253 and TB-EXEC-212 frozen, no product change. Adversarial TB-REV-211 (AD2 amends DR6) precedes it.
 
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE
-Owner: definition only; runtime-free.
-Authority: Architecture_M6_CP3_TB_REV_211_Adversarial_Review_20261202.md (AD2, amends DR6); Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md (DR1-DR5); Architecture_M6_CP3_TB_REV_211_Dispatch_Outcome_Classifier_Independent_Review_20261202.md; DESIGN.md §5.3, §6.5.
-Do: first decide the insertion level with citations: (i) producer level (preferred): exact mapping from RegionQuadChainProducts to the producer product consumed downstream of build_surface_cell_network (traceNetwork.phaseFront, RemeshPipeline.cpp:13113-13121), naming every downstream-read field and how the chain supplies it exactly, incl. hard-feature rails and vertex chart authority (:17598-17611); (ii) final-mesh level only if (i) is impossible: ExactSourcePoint->SurfacePoint provenance, a lineage kind preserving hard-feature rails and chart authority, and re-validation. Freeze only the first CB: a pure conversion function with no caller plus sphere-chain witnesses (non-vacuous, falsifiers named), and the TB-EXEC-212 manifest (rows appended, RR4 asserted, rows 1-1105 raw-equal to TB211 15570169891 under N1/N2 only, new rows' exact output derived). List any further CBs as numbered successors without freezing them. Verify diff applies on HEAD; -fsyntax-only is not compile evidence.
-STOP: no level possible without bypassing validation or dropping hard-feature/chart constraints; a downstream field the chain cannot supply exactly; a need for a caller or option field in this CB.
-Then: CB-253 -> TB-EXEC-212 -> TB-REV-212 -> [further conversion CBs] -> DEFN-P13-DISPATCH-COMPONENT-CALLER (+CB/TB/REV) -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build or run binaries, apply diffs to the branch, add a caller or option field, change dispatch/veto/phi/budget/admission/validator, decide the tier, weaken tests, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-253-P13-CHAIN-PRODUCER-CONVERSION
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R1-R5); Architecture_M6_CP3_TB_REV_211_Adversarial_Review_20261202.md (AD2); gates/Architecture_M6_CP3_CB253_TB212_Chain_Mesh_Source_Provenance_Exact_Manifest.md (sha256 ac8f631ca0cc9290f3a8fc8e2c13d3bcdae552fcd9177794d57983d948dc9689).
+Do: verify Architecture_M6_CP3_CB253_P13_Chain_Mesh_Source_Provenance_Exact.diff sha256 ccf307ebbdd055eac607a973bf951566659083875814c0c45013fd4628ef23ba (33,597 B, +593/-0); git apply --check then apply on the CB-252 blobs; confirm post blobs AssembledQuadMeshGeometry.h 6b7c5ae77, AssembledQuadMeshGeometry.cpp 9f406eaf1, tests/SurfaceCellTracingDisplayTests.cpp 0ba690c88 (sha256 78be5ec810bb157622cdef97a121279cefb2cd98ac31a467fc68c497ae7e150f); compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
+Then: TB-EXEC-212 (TSV 355b031c0c61f04466d670f0da84eca0481d2c3663853984218569b11519e132, 1109 rows, membership 1190; all PASS; rows 1-1105 raw-equal to TB211 15570169891 under N1/N2 only; rows 1106-1109 per manifest; open-premise STOPs on 1106/1108) -> TB-REV-212 -> test-only sphere re-validation CB -> quad-lineage DEFN -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, add a caller or option field, change dispatch/veto/phi/budget/admission/validator, decide the tier, weaken tests, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
-| # | Turn | Scope |
-|---|---|---|
-| 1 NEXT | `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` | Decide the AD2 insertion level (producer preferred); freeze only CB-253 and TB-EXEC-212. |
-| 2 | CB-253 → `M6-CP3-TB-EXEC-212` → `M6-CP3-TB-REV-212` | Pure conversion, no caller; further CBs listed as numbered successors. |
-| 3 | `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (+ CB/TB/REV) | Default-off option; caller at the producer level. |
-| 4 | `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices | Hard gate before the flip. |
-| 5 | Owner Certified-vs-D1, then the 65D flip DEFN | Per-disc dispatch, 27-row timing, O50 retirement, Amendment-19 flags, tier quality acceptance. |
-| 6 | YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch | — |
+1. DEFN-P13-CHAIN-MESH-PROVENANCE COMPLETE.
+2. CB-253 NEXT (compile-only), then TB-EXEC-212, then TB-REV-212.
+3. A test-only full re-validation CB of the converted sphere mesh (STOP on LocalSheetMismatch).
+4. A DEFN on quad lineage and backend.
+5. DEFN-P13-DISPATCH-COMPONENT-CALLER carrying R5 (a)–(e), plus CB/TB/REV.
+6. A hard-feature scope DEFN: rail-identity authority, or a chain NotApplicable decline.
+7. Isolation-seam sheet authority.
+8. DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard gate before the flip).
+9. Owner Certified-vs-D1, then the 65D flip DEFN.
+10. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

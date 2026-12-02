@@ -1,3 +1,7 @@
+## 2026-12-02 — DEFN-P13-CHAIN-MESH-PROVENANCE: CB-253 and TB-EXEC-212 frozen
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md) rules R1 final-mesh insertion (restricted to closed meshes with one region and sheet per vertex and no hard-feature edges); producer-level insertion is a STOP. Freezes the exact CB-253 conversion diff and the TB-EXEC-212 manifest (1109 rows, membership 1190). No product change in this turn.
+
 ## 2026-12-02 — TB-REV-211 adversarial review: DR6 amended to producer-level insertion
 
 [Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_211_Adversarial_Review_20261202.md): the CB-252 gate is concurred, with one record correction to the TB211 row split. AD2 amends DR6: the chain-mesh provenance DEFN decides the producer-level insertion before any final-mesh mapping. No product change.
