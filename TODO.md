@@ -79,7 +79,7 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the DEFN-P13-CHAIN-MESH-PROVENANCE freeze):**
   1. DEFN-P13-CHAIN-MESH-PROVENANCE COMPLETE.
-  2. CB-253 NEXT (compile-only), then TB-EXEC-212, then TB-REV-212.
+  2. CB-253 COMPLETE (compile-only); TB-EXEC-212 NEXT, then TB-REV-212.
   3. A test-only full re-validation CB of the converted sphere mesh (STOP on LocalSheetMismatch).
   4. A DEFN on quad lineage and backend.
   5. DEFN-P13-DISPATCH-COMPONENT-CALLER carrying R5 (a)–(e), plus CB/TB/REV.
@@ -89,12 +89,12 @@
   9. Owner Certified-vs-D1, then the 65D flip DEFN.
   10. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-CB-253-P13-CHAIN-PRODUCER-CONVERSION
-Owner: implementation; compile-only; apply exact diff only.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R1-R5); Architecture_M6_CP3_TB_REV_211_Adversarial_Review_20261202.md (AD2); gates/Architecture_M6_CP3_CB253_TB212_Chain_Mesh_Source_Provenance_Exact_Manifest.md (sha256 ac8f631ca0cc9290f3a8fc8e2c13d3bcdae552fcd9177794d57983d948dc9689).
-Do: verify Architecture_M6_CP3_CB253_P13_Chain_Mesh_Source_Provenance_Exact.diff sha256 ccf307ebbdd055eac607a973bf951566659083875814c0c45013fd4628ef23ba (33,597 B, +593/-0); git apply --check then apply on the CB-252 blobs; confirm post blobs AssembledQuadMeshGeometry.h 6b7c5ae77, AssembledQuadMeshGeometry.cpp 9f406eaf1, tests/SurfaceCellTracingDisplayTests.cpp 0ba690c88 (sha256 78be5ec810bb157622cdef97a121279cefb2cd98ac31a467fc68c497ae7e150f); compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
-Then: TB-EXEC-212 (TSV 355b031c0c61f04466d670f0da84eca0481d2c3663853984218569b11519e132, 1109 rows, membership 1190; all PASS; rows 1-1105 raw-equal to TB211 15570169891 under N1/N2 only; rows 1106-1109 per manifest; open-premise STOPs on 1106/1108) -> TB-REV-212 -> test-only sphere re-validation CB -> quad-lineage DEFN -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, add a caller or option field, change dispatch/veto/phi/budget/admission/validator, decide the tier, weaken tests, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-EXEC-212
+Owner: execution; immutable artifact only; no rebuild.
+Authority: Architecture_M6_CP3_CB253_P13_Chain_Mesh_Source_Provenance_Code_Build_Record_20261202.md; gates/Architecture_M6_CP3_CB253_TB212_Chain_Mesh_Source_Provenance_Exact_Manifest.md (sha256 ac8f631ca0cc9290f3a8fc8e2c13d3bcdae552fcd9177794d57983d948dc9689).
+Do: verify candidate 15584802334 ZIP sha256 4f095e87ed60e4c09ae916aef30ced7c5806ff0d171912ec8020cf579b44652b, source ad0f7518aaea22cd75c5d5abe437969320d45641, manifest 81ae245f03daaf1d6522e4b4bbf4369c9a0aabb386c2adf218df907e04ad3a54, archive 891e9d70e42670a8db0e5aabd3845fe6ac566d5330965fa0cea7d9297b142560; extract without altering executable modes. Use the frozen gates/Architecture_M6_CP3_CB253_TB212_Chain_Mesh_Source_Provenance_Full_Gate_Case_Manifest.tsv (sha256 355b031c0c61f04466d670f0da84eca0481d2c3663853984218569b11519e132, 1109 rows, membership 1190; 81 deferred). All PASS; rows 1-1105 raw-equal to TB211 result 15570169891 under N1/N2 only; rows 1106-1109 per exact manifest. STOP on mismatch or false sphere premises on 1106/1108; retain RED/STOP evidence for TB-REV-212.
+Then: TB-REV-212 -> test-only sphere re-validation CB -> quad-lineage DEFN -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: configure, rebuild, relink, edit source/tests/TSV/fixtures, use N3, strip/reorder logs, add a caller or option field, change dispatch/veto/phi/budget/admission/validator, decide the tier, weaken tests, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

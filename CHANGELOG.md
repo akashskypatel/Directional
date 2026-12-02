@@ -1,3 +1,7 @@
+## 2026-12-02 — CB-253 chain mesh source provenance (compile only)
+
+[CB-253 build](.agents/Directional/Architecture_M6_CP3_CB253_P13_Chain_Mesh_Source_Provenance_Code_Build_Record_20261202.md): frozen +593/−0 change in three files; exact postimages verified. Source `ad0f7518aaea22cd75c5d5abe437969320d45641`, candidate `15584802334`, run `46841848318`, ZIP `4f095e87ed60e4c09ae916aef30ced7c5806ff0d171912ec8020cf579b44652b`, eight GMP/GMPXX targets, 28/28 checks. Four frozen witnesses compiled, not executed. Isolated source provenance conversion; no caller, option, pipeline or validator change. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-212` only after formal closeout.
+
 ## 2026-12-02 — DEFN-P13-CHAIN-MESH-PROVENANCE: CB-253 and TB-EXEC-212 frozen
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md) rules R1 final-mesh insertion (restricted to closed meshes with one region and sheet per vertex and no hard-feature edges); producer-level insertion is a STOP. Freezes the exact CB-253 conversion diff and the TB-EXEC-212 manifest (1109 rows, membership 1190). No product change in this turn.
