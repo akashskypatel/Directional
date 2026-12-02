@@ -1,6 +1,4 @@
-**Current execution (2026-12-02 UTC):** [TB-EXEC-212](.agents/Directional/Architecture_M6_CP3_TB212_Chain_Mesh_Source_Provenance_Execution_Report_20261202.md): 1109/1109 PASS; 1109/1109 expected logs match (593 exact, 516 N1-only, 0 additional N1/N2, 0 unequal); membership 1190 (81 deferred). Execution PASS only; independent review pending. CP2 491/491; stable 67/17/50, debt1/deferred81. TB209 STOP and historical CE4 RED retained. No production or CP3/497/D0/H4/V5 promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-TB-REV-212` after formal closeout.
-
-**Current review (2026-12-02 UTC):** [TB-REV-211](.agents/Directional/Architecture_M6_CP3_TB_REV_211_Dispatch_Outcome_Classifier_Independent_Review_20261202.md): 1105/1105 independently accepted for the frozen test gate only; 593 exact, 512 N1-only, zero additional N1/N2 or unequal logs; membership 1186 (81 deferred). DR4 classifier and AC2 comment correction accepted on the isolated scope. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip.
+**Current review (2026-12-02 UTC):** [TB-REV-212](.agents/Directional/Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md): 1109/1109 independently accepted for the frozen test gate only; 593 exact, 516 N1-only, zero additional N1/N2 or unequal logs; membership 1190 (81 deferred). Four isolated source provenance, row-order, lineage/ownership and typed refusal witnesses accepted. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION` after formal closeout.
 
 **Previous accepted runtime outcome (2026-11-30 UTC):** [TB-REV-203R](.agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` after formal closeout only.
 
@@ -81,8 +79,8 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the DEFN-P13-CHAIN-MESH-PROVENANCE freeze):**
   1. DEFN-P13-CHAIN-MESH-PROVENANCE COMPLETE.
-  2. CB-253 COMPLETE (compile-only); TB-EXEC-212 execution PASS; TB-REV-212 NEXT.
-  3. A test-only full re-validation CB of the converted sphere mesh (STOP on LocalSheetMismatch).
+  2. CB-253 COMPLETE (compile-only); TB-EXEC-212 execution PASS; TB-REV-212 independently accepted (isolated).
+  3. `M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION` NEXT: test-only full re-validation CB (STOP on LocalSheetMismatch).
   4. A DEFN on quad lineage and backend.
   5. DEFN-P13-DISPATCH-COMPONENT-CALLER carrying R5 (a)–(e), plus CB/TB/REV.
   6. A hard-feature scope DEFN: rail-identity authority, or a chain NotApplicable decline.
@@ -91,12 +89,13 @@
   9. Owner Certified-vs-D1, then the 65D flip DEFN.
   10. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-TB-REV-212
-Owner: independent review; runtime-free.
-Authority: Architecture_M6_CP3_TB212_Chain_Mesh_Source_Provenance_Execution_Report_20261202.md; Architecture_M6_CP3_CB253_P13_Chain_Mesh_Source_Provenance_Code_Build_Record_20261202.md; gates/Architecture_M6_CP3_CB253_TB212_Chain_Mesh_Source_Provenance_Exact_Manifest.md (sha256 ac8f631ca0cc9290f3a8fc8e2c13d3bcdae552fcd9177794d57983d948dc9689).
-Do: independently verify candidate 15584802334, result 15588641665, reference 15570169891, source ad0f7518aaea22cd75c5d5abe437969320d45641, the exact gate and all 1109 verdicts and log comparisons under N1/N2 only. Re-derive rows 1106/1108 from TB211 row 1105 and 1107/1109 from row 1103. Verify frozen source postimages and R1–R5 scope, row-order barycentrics, source provenance and lineage, ownership closure and discriminating refusals; examine sphere premises and non-vacuity. Review must adjudicate before credit or successor work. No production, full mesh validation or tier credit from these isolated witnesses.
-Then: if accepted, test-only sphere re-validation CB (STOP on LocalSheetMismatch) -> quad-lineage DEFN -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. If review rejects, retain RED/STOP and route corrective authority; do not advance.
-Do not: execute runtime, configure, rebuild, relink, edit source/tests/TSV/fixtures, use N3, strip/reorder logs, add a caller or option field, change dispatch/veto/phi/budget/admission/validator, decide the tier, weaken tests, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION
+Owner: test-only Code + Build; compile only, no runtime.
+Authority: Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md; Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md R1–R5; DESIGN.md §6.5 and §5.3; accepted candidate 15584802334 and result 15588641665, source ad0f7518aaea22cd75c5d5abe437969320d45641.
+Do: Freeze and append a discriminating test of full source-authoritative final validation of the actual prescribed-sphere chain mesh. Use sphere_chain_products, assembled_mesh_source_provenance, the existing ownership closure and actual source authority; use the same final validator and source constraints as the pipeline (SurfaceMeshOptimizer.cpp:2958; RemeshPipeline.cpp:14999). Require nonempty complete converted mesh, provenance and ownership closure, and actual validator reach; report the exact first refusal if any. No invented charts, rail authority, quad lineage, source or quality guarantees. Preserve all 1109 prior gate rows byte-for-byte; freeze exact new test/gate manifest and compile the eight GMP/GMPXX targets. Runtime only in a separately authorized TB and independent review.
+STOP: LocalSheetMismatch, missing required authority, any other full-validator refusal, unsupported R1 premise, fabricated or unavailable source constraint, incomplete mesh, changed prior gate or any need for production/validator changes. Record RED/STOP without weakening the test or correcting product code; route to review for causal definition. No predicted PASS or tier claim.
+Then: TB/REV -> quad-lineage DEFN -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: edit product, caller/option, pipeline/dispatch/veto/phi/budget/admission/validator, existing tests or selectors; execute runtime; use N3, strip/reorder logs; decide the tier, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

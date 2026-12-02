@@ -1,3 +1,7 @@
+## 2026-12-02 — TB-REV-212 independent review
+
+[TB-REV-212](.agents/Directional/Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md): 1109/1109 independently accepted for the frozen test gate only; 593 exact, 516 N1-only, zero additional N1/N2 or unequal logs; membership 1190 (81 deferred). Four isolated source provenance, row-order, lineage/ownership and typed refusal witnesses accepted. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION`; no successor work started.
+
 ## 2026-12-02 — TB-EXEC-212 chain mesh source provenance
 
 [TB212 execution report](.agents/Directional/Architecture_M6_CP3_TB212_Chain_Mesh_Source_Provenance_Execution_Report_20261202.md): candidate `15584802334`, result `15588641665`, run `46845218995`, source `ad0f7518aaea22cd75c5d5abe437969320d45641`. 1109/1109 PASS; 1109/1109 expected logs match (593 exact, 516 N1-only, 0 additional N1/N2, 0 unequal); membership 1190 (81 deferred). Four new source provenance and lineage witnesses PASS; both sphere premises hold for the pinned witness. No source/test/fixture/selector/build change. Execution PASS only; independent review pending. CP2 491/491; stable 67/17/50, debt1/deferred81. TB209 STOP and historical CE4 RED retained. No production or CP3/497/D0/H4/V5 promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-TB-REV-212` only after formal closeout.
@@ -24,7 +28,7 @@
 
 ## 2026-12-02 — CB-252 dispatch outcome classifier (compile only)
 
-[CB-252 build](.agents/Directional/Architecture_M6_CP3_CB252_P13_Dispatch_Outcome_Classifier_Code_Build_Record_20261202.md): exact +308/−2 change in four files; frozen postimages verified. Source `ef60317247e41edc5a3fe682f5cdfb7571ef2b0f`, candidate `15567105363`, run `46801179319`, ZIP `abc5302ae68f6beb303c4725f1b9974f84a036dd011d20e6ff07d4164edc0b05`, eight GMP/GMPXX targets, 28/28 checks. Three new witnesses compiled, not executed. No caller, option, or arithmetic change. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-211` only after formal closeout.
+[CB-252 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-212-folded-cb252): exact +308/−2 change in four files; frozen postimages verified. Source `ef60317247e41edc5a3fe682f5cdfb7571ef2b0f`, candidate `15567105363`, run `46801179319`, ZIP `abc5302ae68f6beb303c4725f1b9974f84a036dd011d20e6ff07d4164edc0b05`, eight GMP/GMPXX targets, 28/28 checks. Three new witnesses compiled, not executed. No caller, option, or arithmetic change. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-211` only after formal closeout.
 
 ## 2026-12-02 — CB-252 dispatch outcome classifier and TB-EXEC-211 manifest frozen
 
