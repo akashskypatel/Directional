@@ -1,3 +1,7 @@
+## 2026-12-02 — CB-252 dispatch outcome classifier (compile only)
+
+[CB-252 build](.agents/Directional/Architecture_M6_CP3_CB252_P13_Dispatch_Outcome_Classifier_Code_Build_Record_20261202.md): exact +308/−2 change in four files; frozen postimages verified. Source `ef60317247e41edc5a3fe682f5cdfb7571ef2b0f`, candidate `15567105363`, run `46801179319`, ZIP `abc5302ae68f6beb303c4725f1b9974f84a036dd011d20e6ff07d4164edc0b05`, eight GMP/GMPXX targets, 28/28 checks. Three new witnesses compiled, not executed. No caller, option, or arithmetic change. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-211` only after formal closeout.
+
 ## 2026-12-02 — CB-252 dispatch outcome classifier and TB-EXEC-211 manifest frozen
 
 [DEFN record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_20261201.md): the re-scoped DEFN freezes the CB-252 outcome classifier (exact diff `3a82dedd…`, 17,971 B) and the TB-EXEC-211 manifest (1105 rows). Compile-only next; no caller, no option field, no product behaviour change.

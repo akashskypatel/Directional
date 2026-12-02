@@ -79,7 +79,7 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the CB-252 freeze):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_20261201.md); [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB252_TB211_Dispatch_Outcome_Classifier_Exact_Manifest.md)
   1. `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` COMPLETE (re-scoped; CB-252 diff and TB-EXEC-211 manifest frozen).
-  2. `M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE` (NEXT; compile-only; exact diff only) → `M6-CP3-TB-EXEC-211` → `M6-CP3-TB-REV-211`.
+  2. `M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE` COMPLETE (compile-only PASS; [build](.agents/Directional/Architecture_M6_CP3_CB252_P13_Dispatch_Outcome_Classifier_Code_Build_Record_20261202.md)) → `M6-CP3-TB-EXEC-211` NEXT → `M6-CP3-TB-REV-211`.
   3. `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` (+ CB/TB/REV).
   4. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (+ CB/TB/REV).
   5. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
@@ -87,12 +87,12 @@
   7. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ```text
-NEXT_TURN: M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE
-Owner: implementation; compile-only; apply exact diff only.
-Authority: Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_20261201.md; Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md (DR1-DR6); gates/Architecture_M6_CP3_CB252_TB211_Dispatch_Outcome_Classifier_Exact_Manifest.md (sha256 cca510ab219e52bfee2025c0d203f59dc3ab6b15b1d9bab52667ee700e98052f).
-Do: verify Architecture_M6_CP3_CB252_P13_Dispatch_Outcome_Classifier_Exact.diff sha256 3a82dedd972e197680ef00a9e0998a81bbe67258e24dada0c11a13f67cff5c0a (17,971 B, +308/-2); git apply --check then apply on the CB-251 blobs; confirm post blobs RegionQuadMeshChain.h ffb43a65, RegionQuadMeshChain.cpp d88fd151, QuadAssemblyResourceAdmission.cpp 37fd2d12, tests/SurfaceCellTracingDisplayTests.cpp 77b34fe5 (sha256 54016b142574bba4dcaffc7a26fb537ea6f3b0c2f7200a8fb956bdbea188959b); compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
-Then: TB-EXEC-211 (TSV 3a823d6e3369dbe900ac6996f91848788eca27a9610d5be020fd1ba70e8b0344, 1105 rows, membership 1186; all PASS; rows 1-1102 raw-equal to TB210 15541791880 under N1/N2 only; rows 1103-1105 per manifest) -> TB-REV-211 -> DEFN-P13-CHAIN-MESH-PROVENANCE (+CB/TB/REV) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (+CB/TB/REV) -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, add a caller or SurfaceCellOptions field, change dispatch/veto/phi/budget/admission arithmetic, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-EXEC-211
+Owner: Test + Benchmark; immutable artifact only.
+Authority: Architecture_M6_CP3_CB252_P13_Dispatch_Outcome_Classifier_Code_Build_Record_20261202.md; gates/Architecture_M6_CP3_CB252_TB211_Dispatch_Outcome_Classifier_Exact_Manifest.md (sha256 cca510ab219e52bfee2025c0d203f59dc3ab6b15b1d9bab52667ee700e98052f).
+Do: verify candidate `15567105363` (ZIP `abc5302ae68f6beb303c4725f1b9974f84a036dd011d20e6ff07d4164edc0b05`, source `ef60317247e41edc5a3fe682f5cdfb7571ef2b0f`, manifest `9562d800f4760e3bfd31f6da111d5a3f7a7d2e768d1ceadc314d2f08f595bc12`, source archive `64d91765d3fa1dcdc196a00e6f9c5fee1a38079b9c80fe158a4a0dd424a1433e`). Execute the exact TSV `3a823d6e3369dbe900ac6996f91848788eca27a9610d5be020fd1ba70e8b0344`: 1105 rows, membership 1186 (81 deferred). Require all PASS and rows 1-1102 raw-equal to TB210 result 15541791880 under N1/N2 only; rows 1103-1105 must match their exact derived logs in the manifest. STOP on any mismatch. No N3, stripping, reordering, or count contract.
+Then: TB-REV-211 -> DEFN-P13-CHAIN-MESH-PROVENANCE (+CB/TB/REV) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (+CB/TB/REV) -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: rebuild, repair, change source/tests/TSV, add a caller or SurfaceCellOptions field, change dispatch/veto/phi/budget/admission arithmetic, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
