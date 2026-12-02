@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-TB-EXEC-211
 Started at: 2026-12-02T03:08:07Z
 Resumed at: 
-Ended at: 
+Ended at: 2026-12-02T03:21:50Z
 ---END_TURN_STATUS---
