@@ -1,0 +1,23 @@
+# M6-CP3-TB-EXEC-213 — immutable execution report
+
+## Situation
+IN_PROGRESS. The immutable 1111-row gate is running. No terminal test verdict, regression classification, acceptance or promotion. TB-REV-213 not started. Started 2026-12-02T20:06:07Z.
+
+## Background
+Authority: gates/Architecture_M6_CP3_CB254_TB213_Sphere_Chain_Final_Validation_Exact_Manifest.md, SHA-256 bdd2c337eb9ec988e6991db819ad196081f4cdd4036faa5bdd6d5a2c549a05d2.
+Candidate 15646342211; source and executor 633beb8078729bb04913b86a9c4c01f08e6d77c5; ZIP SHA-256 48c34312a21dc996ea6c73ee82b6fc93a1952fadca94c25524375b3464f7dbf5; root manifest e60183fe787cbe233644589eaef347fca8a3ec290a86d073608313bcc8c94297; source archive 1193d8e7348ddaccbb9c4f4ceb2990b30355494ae6da694229c474ae8f17bc44.
+Reference TB212 result 15588641665; ZIP c4ecbb2836d416ba958aeca9938a97ed0145c1f569455585590e46b7f6f4bde2; root manifest 2d4be85981d1aa80bed321de6b72c67b0f63817f7b3a70a8aaa1c1377cd8a057.
+
+## Assessment
+Snapshot run 46959635933, job 143743848060, artifact 15649325473, event cdf626e0645ba3a00f0996edbf4377ceb98566d3; ZIP f9485672cc91c45fd04150c45d7d625772b6f1bc2293e89d59893a506409b66c, archive 70fae4f744fc8f95dedad29044ff443175af108789237428f8cd98ceb7ecb06e, 6114/6114 checks passed. Candidate 28/28 checks and exact inventory; six executable modes, clean source records, GNU Multiple Precision Arithmetic Library linkage, pre-test discovery and compile-only boundary verified. Reference 2226/2226 checks and all 1109 prior ledger/log records verified. Harness self-test 30/30 passed. Frozen TSV 7c0c94b7c5bf594a9ede99c9be783470db2eb3201cda2fc4ce7e4a9fe7b1f96b; first 1109 rows and header match TB212 byte for byte. Deferred ledger fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce. Manifest check 1111/81 passed; expected membership 1192. Harness SHA-256 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c.
+Execution request committed once: 640bf7c5ea38cc8fe48578fa23d4f901d697a907, request blob 1f23a3ff8bf25863349d91a7c3620c92afe5de7c, SHA-256 80590a8ab453db4e67d7a8cc9bb77e283911cd80f33237b23e95535e2440be87. Request and mailbox key m6-cp3-tb213-sphere-chain-final-validation. [Run 46960275736](https://github.com/akashskypatel/Directional/actions/runs/46960275736), runtime job 143746423738. Both schema validation jobs and request parse succeeded; runtime step Execute immutable artifact-only gate active; compile, drive apply and noop skipped. No duplicate execution request. Result publication pending.
+Expected raw logs derived from TB212 row 1108 by exact three test-name replacements per row:
+- Row 1110 SphereChainMeshPassesTheFinalSourceAuthorityValidator: 606af4b4bdeabd384fe8863b32a3a8231230c7c2fe1f45b2b70a77efc2da33d0.
+- Row 1111 FinalSourceAuthorityValidatorRejectsBrokenAuthority: dc186c22c7ad84be768e923449ba7053376e40982264fddd24073ec1b595bb9f.
+Both expected logs contain the same 334-line fixture block once at the same position, SHA-256 cdd9197fa7caaa6e0b0ed5bb2a95a0b44a06510901b9454734712a21d40fc64a.
+Cleanup run 46960748428, cleanup job 143747892653 succeeded. Commit a7be3c8e9d3f07adb09d7da4f3a61507c068ad2e removes only the snapshot trigger and cleanup manifest, as verified by commit diff. Documentation audit 0 errors, 0 warnings on verified snapshot.
+No local candidate execution, rebuild, relink, source, test, fixture, gate or product edits. CP2 491/491; stable 67/17/50, debt1/deferred81 unchanged. TB209 STOP and historical CE4 RED retained. No new regression outcome measured. Owner Certified-vs-D1 PENDING.
+Procedure limitation: early direct authority reads preceded snapshot verification; the complete start checklist cannot be certified. Subsequent snapshot and input checks passed. Full tool-call accounting is unavailable. The existing handoff still authorizes TB-EXEC-213; this report records the active execution without overwriting its dispatcher slot or advancing authority.
+
+## Recommendation
+Continue this same turn. Obtain terminal run/job status and mailbox record on workflow-mailbox only; verify request digest, event/source, result and log artifacts, exact inventory, membership, all row identities and raw logs. Compare rows 1–1109 to TB212 under N1 (GoogleTest elapsed time) and N2 (CRLF to LF) only. Compare rows 1110–1111 to the derived expected logs; retain exact fixture block and all frozen premises. STOP on mismatch, false premise or refused build step. Row 1110 RED past premises falsifies the hypothesis, not the product; row 1111 RED is a derivation error. No N3, strip, reorder or count contract. Do not rebuild or change tests. Update the regression tracker, history and live handoff from terminal evidence before formal closeout. Do not start TB-REV-213 during this execution turn.
