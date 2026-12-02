@@ -537,8 +537,14 @@ ResourceAdmissionResult seam_mesh_resources(const SeamMeshShape &shape) {
   const Count seamExact = add(multiply(points, 3U), add(o, z));
   // assembled_quad_mesh (AssembledQuadMeshGeometry.cpp): one position row
   // (:72) and one id (:73, :79) per global vertex, at most the local
-  // vertices; one quad per complex quad (:81-84); and one evaluation's
-  // weights, sum and product at a time (:38-58), 5 rationals.
+  // vertices; one quad per complex quad (:81-84). One evaluation (:38-58,
+  // with rounding :20-30) can hold up to 16 live exact values, not 5; the
+  // constant 5 is not a standalone bound for it. The stage's exact demand
+  // still covers it by lifetime: the seam scratch (occurrence points, counts)
+  // is destroyed before the mesh is evaluated, and any successful assembly
+  // has C >= 4 and O >= 4, so 3(C + O) + O + Z + 5 leaves at least 33 slots
+  // beyond the surviving seam counts. See the seam and mesh demand review's
+  // lifetime derivation.
   const Count meshVertices = multiply(shape.localVertices, 2U);
   return resources(add(seamVertices, meshVertices), shape.quads, 0U, add(seamExact, 5U));
 }

@@ -6123,3 +6123,224 @@ TEST(RegionQuadMeshChain, SphereChainCompletesAtTheExactFourStageBudget) {
     }
   }
 }
+
+namespace {
+
+using directional::geometry::RegionQuadChainOutcomeKind;
+
+// Every name a failure-reason name function returns over the whole range of
+// its enum's underlying values, sorted; "unknown" is the out-of-range name.
+template <typename Enum, typename NameOf>
+std::vector<std::string> emitted_reason_names(const NameOf &name_of) {
+  std::vector<std::string> names;
+  for (int value = 0; value < 256; ++value) {
+    const std::string name = name_of(static_cast<Enum>(value));
+    if (name != "unknown") names.push_back(name);
+  }
+  std::sort(names.begin(), names.end());
+  return names;
+}
+
+std::vector<std::string> sorted_names(std::vector<std::string> names) {
+  std::sort(names.begin(), names.end());
+  return names;
+}
+
+} // namespace
+
+// Every reason each chain stage can carry, read from the stages' own
+// failure-reason name functions over their whole enum ranges (plus the
+// chain's own names for the disc and mesh stages), maps to the declared
+// outcome: NotApplicable exactly for the listed domain declines, Rejected
+// otherwise, with stage, reason and region kept. Fails if a stage gains or
+// loses a reason without this list being updated, if a domain decline is
+// dropped from or added to the classifier, or if the outcome loses the
+// failure's stage, reason or region.
+TEST(RegionQuadMeshChain, ClassifiesEveryStageReasonAsTheDeclaredOutcome) {
+  namespace g = directional::geometry;
+  using Stage = RegionQuadChainStage;
+  struct StageReasons {
+    Stage stage;
+    std::vector<std::string> emitted;
+    std::vector<std::string> expected;
+    std::vector<std::string> notApplicable;
+  };
+  const std::vector<StageReasons> table{
+      {Stage::Schedules,
+       emitted_reason_names<g::RegionBoundaryScheduleFailureReason>(
+           g::region_boundary_schedule_failure_reason_name),
+       {"topology-plan-mismatch", "arc-not-scheduled", "incidence-not-found"},
+       {}},
+      {Stage::CornerSides,
+       emitted_reason_names<g::RegionCornerSidesFailureReason>(
+           g::region_corner_sides_failure_reason_name),
+       {"topology-plan-mismatch", "network-mismatch", "unsupported-arc-kind",
+        "unsupported-contact-node", "port-not-found", "turning-not-four-quarter-turns"},
+       {"unsupported-arc-kind", "unsupported-contact-node", "turning-not-four-quarter-turns"}},
+      {Stage::Fragments,
+       emitted_reason_names<g::RegionFillFragmentsFailureReason>(
+           g::region_fill_fragments_failure_reason_name),
+       {"source-index-unavailable", "piece-point-not-on-carrier", "face-graph-not-planar",
+        "face-graph-disconnected", "fragment-not-simple", "fragment-region-ambiguous",
+        "fragment-not-listed-by-region", "region-face-without-fragment"},
+       {}},
+      {Stage::Triangulation,
+       emitted_reason_names<g::RegionFillTriangulationFailureReason>(
+           g::region_fill_triangulation_failure_reason_name),
+       {"no-corner-sides", "input-mismatch", "breakpoint-not-on-region-boundary",
+        "fragment-not-triangulable", "boundary-not-one-cycle", "dividing-edge-on-one-side",
+        "work-limit-exceeded"},
+       {"no-corner-sides"}},
+      {Stage::SquareMaps,
+       emitted_reason_names<g::RegionSquareMapFailureReason>(
+           g::region_square_map_failure_reason_name),
+       {"input-mismatch", "boundary-not-homeomorphic", "singular-system",
+        "image-not-strictly-positive", "work-limit-exceeded", "resource-budget-exceeded"},
+       {}},
+      {Stage::QuadSupports,
+       emitted_reason_names<g::QuadVertexSupportFailureReason>(
+           g::quad_vertex_support_failure_reason_name),
+       {"input-mismatch", "missing-location", "ambiguous-location", "boundary-not-conforming",
+        "work-limit-exceeded", "schedule-inconsistent", "inside-several-images",
+        "resource-budget-exceeded"},
+       {}},
+      {Stage::Seams,
+       emitted_reason_names<g::SeamReciprocityFailureReason>(
+           g::seam_reciprocity_failure_reason_name),
+       {"input-mismatch", "missing-reciprocal-occurrence", "duplicate-occurrence",
+        "orientation-not-opposite", "count-mismatch", "seam-point-mismatch",
+        "missing-expected-seam", "wrong-owner", "under-consumed-side"},
+       {}},
+      {Stage::Assembly,
+       emitted_reason_names<g::QuadComplexAssemblyFailureReason>(
+           g::quad_complex_assembly_failure_reason_name),
+       {"input-mismatch", "identified-points-differ", "open-or-non-manifold-edge",
+        "inconsistent-orientation", "disconnected", "work-limit-exceeded",
+        "origin-not-exactly-once", "resource-budget-exceeded"},
+       {}},
+  };
+  // The disc stage's names: the quadrangulation's, plus the chain's own.
+  auto discNames = emitted_reason_names<g::FourSidedDiscQuadrangulationFailure>(
+      g::four_sided_disc_quadrangulation_failure_name);
+  EXPECT_EQ(sorted_names({"odd-boundary", "non-positive-side", "side-beyond-size-bound",
+                          "outside-construction-domain", "resource-budget-exceeded"}),
+            discNames);
+  discNames.push_back("input-mismatch");
+  discNames.push_back("count-overflow");
+  const std::vector<std::string> discDeclines{"outside-construction-domain", "odd-boundary",
+                                              "non-positive-side", "side-beyond-size-bound"};
+
+  const auto region = directional::authority::NetworkRegionId::from_index(3, 8U).value();
+  const auto expect_outcome = [&](const Stage stage, const std::string &reason,
+                                  const bool notApplicable) {
+    RegionQuadChainFailure failure;
+    failure.stage = stage;
+    failure.reason = reason.c_str();
+    failure.region = region;
+    const auto outcome = g::classify_region_quad_chain_failure(failure);
+    EXPECT_EQ(notApplicable ? RegionQuadChainOutcomeKind::NotApplicable
+                            : RegionQuadChainOutcomeKind::Rejected,
+              outcome.kind)
+        << g::region_quad_chain_stage_name(stage) << ' ' << reason;
+    EXPECT_EQ(stage, outcome.stage);
+    EXPECT_EQ(reason, std::string(outcome.reason));
+    EXPECT_TRUE(outcome.region == std::optional{region});
+    EXPECT_FALSE(outcome.admission.has_value());
+  };
+  std::size_t declines = 0U;
+  for (const auto &entry : table) {
+    EXPECT_EQ(sorted_names(entry.expected), entry.emitted)
+        << g::region_quad_chain_stage_name(entry.stage);
+    for (const std::string &reason : entry.emitted) {
+      const bool notApplicable = std::find(entry.notApplicable.begin(), entry.notApplicable.end(),
+                                           reason) != entry.notApplicable.end();
+      declines += notApplicable ? 1U : 0U;
+      expect_outcome(entry.stage, reason, notApplicable);
+    }
+  }
+  for (const std::string &reason : discNames) {
+    const bool notApplicable =
+        std::find(discDeclines.begin(), discDeclines.end(), reason) != discDeclines.end();
+    declines += notApplicable ? 1U : 0U;
+    expect_outcome(Stage::Discs, reason, notApplicable);
+  }
+  expect_outcome(Stage::Mesh, "mesh-unavailable", false);
+  EXPECT_EQ(8U, declines) << "every listed domain decline is emitted by its stage";
+
+  // Never NotApplicable: a decline name at another stage, an unlisted name,
+  // and a missing reason.
+  expect_outcome(Stage::CornerSides, "no-corner-sides", false);
+  expect_outcome(Stage::QuadSupports, "odd-boundary", false);
+  expect_outcome(Stage::Triangulation, "unsupported-arc-kind", false);
+  expect_outcome(Stage::CornerSides, "unsupported-arc-kind-extra", false);
+  RegionQuadChainFailure missing;
+  missing.stage = Stage::Discs;
+  missing.reason = nullptr;
+  EXPECT_EQ(RegionQuadChainOutcomeKind::Rejected,
+            g::classify_region_quad_chain_failure(missing).kind);
+}
+
+// Every admission refusal (each admission stage at the chain stage that
+// reports it, each failure) is Rejected and keeps its typed refusal, even
+// when its reason text matches a domain decline. Fails if an admission
+// refusal is classified by its reason text, loses its admission stage or
+// failure, or if the admission enums gain an unlisted value.
+TEST(RegionQuadMeshChain, ClassifiesEveryAdmissionRefusalAsRejectedWithItsStage) {
+  namespace g = directional::geometry;
+  using Stage = RegionQuadChainStage;
+  EXPECT_EQ(sorted_names({"count-overflow", "budget-exceeded", "input-mismatch"}),
+            emitted_reason_names<ResourceAdmissionFailure>(g::resource_admission_failure_name));
+  EXPECT_EQ(sorted_names({"fragments", "triangulation", "aggregate", "seams-and-mesh"}),
+            emitted_reason_names<ResourceAdmissionStage>(g::resource_admission_stage_name));
+  const std::vector<std::pair<ResourceAdmissionStage, Stage>> reported{
+      {ResourceAdmissionStage::Fragments, Stage::Fragments},
+      {ResourceAdmissionStage::Triangulation, Stage::Triangulation},
+      {ResourceAdmissionStage::Aggregate, Stage::SquareMaps},
+      {ResourceAdmissionStage::SeamsAndMesh, Stage::Seams}};
+  for (const auto &[admissionStage, stage] : reported) {
+    for (const auto failure :
+         {ResourceAdmissionFailure::BudgetExceeded, ResourceAdmissionFailure::CountOverflow,
+          ResourceAdmissionFailure::InputMismatch}) {
+      RegionQuadChainFailure refused;
+      refused.stage = stage;
+      refused.admission = StagedAdmissionRefusal{admissionStage, failure};
+      refused.reason = g::resource_admission_failure_name(failure);
+      const auto outcome = g::classify_region_quad_chain_failure(refused);
+      EXPECT_EQ(RegionQuadChainOutcomeKind::Rejected, outcome.kind);
+      EXPECT_EQ(stage, outcome.stage);
+      EXPECT_TRUE(outcome.admission == refused_at(admissionStage, failure));
+      EXPECT_EQ(std::string(g::resource_admission_failure_name(failure)),
+                std::string(outcome.reason));
+      EXPECT_FALSE(outcome.region.has_value());
+    }
+  }
+  RegionQuadChainFailure declineText;
+  declineText.stage = Stage::Discs;
+  declineText.admission =
+      StagedAdmissionRefusal{ResourceAdmissionStage::Aggregate,
+                             ResourceAdmissionFailure::BudgetExceeded};
+  declineText.reason = "odd-boundary";
+  EXPECT_EQ(RegionQuadChainOutcomeKind::Rejected,
+            g::classify_region_quad_chain_failure(declineText).kind);
+}
+
+// The sphere chain's refusal at a budget of exactly the first three stages'
+// demands classifies as Rejected, carrying the seams-and-mesh admission
+// refusal at the seams stage. Fails if a real admission refusal is not
+// carried into the outcome or is classified as a decline.
+TEST(RegionQuadMeshChain, ClassifiesTheSphereSeamsAndMeshRefusalAsRejected) {
+  const auto inputs = sphere_region_inputs();
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
+  const auto demands = sphere_stage_demands(*inputs, *domains, true);
+  ASSERT_TRUE(demands.has_value());
+  const auto result = sphere_region_quad_chain(
+      plus(plus(demands->fragments, demands->triangulation), demands->aggregate));
+  const auto *failure = std::get_if<RegionQuadChainFailure>(&result);
+  ASSERT_NE(nullptr, failure);
+  const auto outcome = directional::geometry::classify_region_quad_chain_failure(*failure);
+  EXPECT_EQ(RegionQuadChainOutcomeKind::Rejected, outcome.kind);
+  EXPECT_EQ(RegionQuadChainStage::Seams, outcome.stage);
+  EXPECT_TRUE(outcome.admission == refused_at(ResourceAdmissionStage::SeamsAndMesh,
+                                              ResourceAdmissionFailure::BudgetExceeded));
+}

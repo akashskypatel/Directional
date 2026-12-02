@@ -1,6 +1,8 @@
 #include <directional/geometry/RegionQuadMeshChain.h>
 
 #include <array>
+#include <initializer_list>
+#include <string_view>
 #include <utility>
 
 #include <directional/geometry/FourSidedDiscQuadrangulation.h>
@@ -53,6 +55,48 @@ const char *region_quad_chain_stage_name(const RegionQuadChainStage stage) noexc
     return "mesh";
   }
   return "unknown";
+}
+
+const char *region_quad_chain_outcome_kind_name(const RegionQuadChainOutcomeKind kind) noexcept {
+  switch (kind) {
+  case RegionQuadChainOutcomeKind::NotApplicable:
+    return "not-applicable";
+  case RegionQuadChainOutcomeKind::Rejected:
+    return "rejected";
+  }
+  return "unknown";
+}
+
+RegionQuadChainOutcome classify_region_quad_chain_failure(
+    const RegionQuadChainFailure &failure) noexcept {
+  RegionQuadChainOutcome outcome{RegionQuadChainOutcomeKind::Rejected, failure.stage,
+                                 failure.reason, failure.region, failure.admission};
+  if (failure.admission.has_value() || failure.reason == nullptr) return outcome;
+  const std::string_view reason(failure.reason);
+  const auto declines = [&](const std::initializer_list<std::string_view> names) {
+    for (const std::string_view name : names) {
+      if (reason == name) return true;
+    }
+    return false;
+  };
+  bool domainDecline = false;
+  switch (failure.stage) {
+  case Stage::CornerSides:
+    domainDecline = declines({"unsupported-arc-kind", "unsupported-contact-node",
+                              "turning-not-four-quarter-turns"});
+    break;
+  case Stage::Triangulation:
+    domainDecline = declines({"no-corner-sides"});
+    break;
+  case Stage::Discs:
+    domainDecline = declines({"outside-construction-domain", "odd-boundary",
+                              "non-positive-side", "side-beyond-size-bound"});
+    break;
+  default:
+    break;
+  }
+  if (domainDecline) outcome.kind = RegionQuadChainOutcomeKind::NotApplicable;
+  return outcome;
 }
 
 RegionQuadChainResult build_region_quad_mesh(

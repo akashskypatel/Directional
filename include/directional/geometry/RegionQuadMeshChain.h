@@ -76,6 +76,41 @@ struct RegionQuadChainFailure {
 
 using RegionQuadChainResult = std::variant<RegionQuadChainProducts, RegionQuadChainFailure>;
 
+/** The closed producer outcome a chain failure maps to (DESIGN §6.5): a
+ *  domain decline lets a dispatcher try the next declared producer; anything
+ *  else is terminal. */
+enum class RegionQuadChainOutcomeKind : std::uint8_t {
+  NotApplicable = 0,
+  Rejected = 1,
+};
+
+[[nodiscard]] const char *region_quad_chain_outcome_kind_name(
+    RegionQuadChainOutcomeKind kind) noexcept;
+
+/** A chain failure's outcome, keeping the failure's stage, reason, region
+ *  and admission refusal. */
+struct RegionQuadChainOutcome {
+  RegionQuadChainOutcomeKind kind = RegionQuadChainOutcomeKind::Rejected;
+  RegionQuadChainStage stage = RegionQuadChainStage::Schedules;
+  const char *reason = "";
+  std::optional<authority::NetworkRegionId> region;
+  std::optional<StagedAdmissionRefusal> admission;
+};
+
+/**
+ * Classifies a chain failure. NotApplicable exactly for the chain's domain
+ * declines: at CornerSides "unsupported-arc-kind", "unsupported-contact-node"
+ * and "turning-not-four-quarter-turns"; at Triangulation "no-corner-sides";
+ * at Discs "outside-construction-domain", "odd-boundary", "non-positive-side"
+ * and "side-beyond-size-bound". Every other failure, any admission refusal
+ * (typed, with its admission stage) and any reason this list does not name
+ * is Rejected; nothing unlisted becomes NotApplicable. The failure carries
+ * its stage reason as the stage's failure-reason name, so the match is on
+ * that name. Pure; no dispatch.
+ */
+[[nodiscard]] RegionQuadChainOutcome classify_region_quad_chain_failure(
+    const RegionQuadChainFailure &failure) noexcept;
+
 /**
  * Builds the region quad mesh from the plan snapshots: boundary schedules and
  * corner sides from the plan, then fill fragments, triangulation, square
