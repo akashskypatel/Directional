@@ -1,3 +1,7 @@
+## 2026-12-02 — DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION: CB-254 and TB-EXEC-213 frozen
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md) inventories every `SourceAuthoritativeMeshValidatorOptions` input: none is NEW-AUTHORITY, so quad lineage stays after CB-254. Freezes the test-only final-validation diff (asserts acceptance of the materialized sphere chain mesh with the pipeline's require* flags) and the TB-EXEC-213 manifest (1111 rows, membership 1192). No product change.
+
 ## 2026-12-02 — TB-REV-212 adversarial review: DEFN inserted before CB-254
 
 [Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_212_Adversarial_Review_20261202.md): the TB212 gate is concurred. AE2 finds the frozen CB-254 successor unsuitable as a single test-only CB, and inserts `M6-CP3-DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION` first (validator input inventory; reorder to quad lineage if a required input is NEW-AUTHORITY). No product change.

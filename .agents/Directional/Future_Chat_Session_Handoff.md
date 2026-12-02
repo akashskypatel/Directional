@@ -37,36 +37,35 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 discharged for the frozen replay scope only. YY4/YY5 carried; YY5 after 65D. AB2–AB3 accepted on the chain logical-record model; production-wide HH2 remains open. B1 held; B2 unmeasured; J6 not exercised. OO4/RR3 open. |
 | Executor | TB212 executor `ad0f7518aaea22cd75c5d5abe437969320d45641`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB212 `m6-cp3-tb212-chain-mesh-source-provenance`, run 46845218995, job 143335934947, result `15588641665`, event `7302db6b061afba66cd36ad5f81ccb6369b036df`. Execution PASS; independent review accepted the frozen gate only. |
-| First unresolved question | `M6-CP3-DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION` (AE2): inventory every validator option with a classification; STOP and reorder the quad-lineage DEFN if `outputQuadSourceFaces` or chart authority is NEW-AUTHORITY; otherwise freeze CB-254 and TB-EXEC-213. |
+| First unresolved question | `M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION` (NEXT): apply the frozen test-only diff (sha256 `031bba30…`) compile-only and STOP on any hash, apply, blob or compile mismatch; then TB-EXEC-213 (row 1110 RED past premises falsifies the hypothesis, not the product). |
 
 ## Mandatory next turn
 
-- **ADVERSARIAL:** `M6-CP3-TB-REV-212` — [adversarial review](Architecture_M6_CP3_TB_REV_212_Adversarial_Review_20261202.md); gate concurred; AE2 inserts a DEFN before CB-254 (validator input inventory; quad lineage may need to come first).
+- **ADVERSARIAL:** `M6-CP3-TB-REV-212` — [review](Architecture_M6_CP3_TB_REV_212_Adversarial_Review_20261202.md); AE2 inserted this DEFN before CB-254.
 
-- **COMPLETE:** `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` ([record](Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md)); CB-253 and TB-EXEC-212 frozen.
+- **COMPLETE:** [`M6-CP3-DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION`](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md): inventory accepted, no STOP; CB-254 test-only diff and TB-EXEC-213 manifest frozen; no product change.
 
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION
-Owner: definition only; runtime-free.
-Authority: Architecture_M6_CP3_TB_REV_212_Adversarial_Review_20261202.md (AE2); Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md; Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R1-R5); DESIGN.md §5.3, §6.5.
-Do: first inventory every SourceAuthoritativeMeshValidatorOptions field (SourceAuthoritativeMeshValidator.h:69-87) with its pipeline source (RemeshPipeline.cpp:19271-19291, :17595-17640) and how the CB-253-converted sphere chain mesh supplies it: EXACT / existing closure or projection / NOT-NEEDED for a closed, hard-feature-free mesh (justify from validator code paths) / NEW-AUTHORITY. If outputQuadSourceFaces or vertexChartAuthority is NEW-AUTHORITY, STOP and recommend reordering the quad-lineage DEFN first. Otherwise freeze the CB-254 test-only exact diff: actual prescribed-sphere chain mesh through assembled_mesh_source_provenance, the existing ownership closure, the pipeline's own chart projection and the real final validator with the pipeline's require* flags; assert acceptance (a RED falsifies the hypothesis, not the product), name falsifiers; and the TB-EXEC-213 manifest (rows appended, RR4 asserted, rows 1-1109 raw-equal to TB212 15588641665 under N1/N2 only, new rows' exact output derived). Verify diff applies on HEAD; -fsyntax-only is not compile evidence.
-STOP: any NEW-AUTHORITY input; a test-only substitute for pipeline authority; a need for product, pipeline or validator changes.
-Then: CB-254 -> TB-EXEC-213 -> TB-REV-213 -> quad-lineage DEFN (first, if this DEFN STOPs) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build or run binaries, apply diffs to the branch, edit product/pipeline/validator/existing tests, relax require* flags, invent charts/rails/quad lineage, decide the tier, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION
+Owner: implementation; compile-only; apply exact test-only diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md; Architecture_M6_CP3_TB_REV_212_Adversarial_Review_20261202.md (AE2); gates/Architecture_M6_CP3_CB254_TB213_Sphere_Chain_Final_Validation_Exact_Manifest.md (sha256 bdd2c337eb9ec988e6991db819ad196081f4cdd4036faa5bdd6d5a2c549a05d2).
+Do: verify Architecture_M6_CP3_CB254_P13_Sphere_Chain_Final_Validation_Exact.diff sha256 031bba30dde957dc0122b31a77fd434771c22289906dfd2aefb7ee5ff20e3eee (15,188 B, +281/-0); git apply --check then apply on the CB-253 blobs; confirm tests/SurfaceCellTracingDisplayTests.cpp 0ba690c8 -> d5b97288 (sha256 ea48b0ab82eb74ee4e98f39b8da82daa4f014c559c9adc77ef6920763abbb5c9); compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
+Then: TB-EXEC-213 (TSV 7c0c94b7c5bf594a9ede99c9be783470db2eb3201cda2fc4ce7e4a9fe7b1f96b, 1111 rows, membership 1192; rows 1-1109 raw-equal to TB212 15588641665 under N1/N2 only; rows 1110-1111 per manifest; a premise failure is STOP; row 1110 RED past premises falsifies the hypothesis, not the product; row 1111 RED is a derivation error) -> TB-REV-213 -> quad-lineage DEFN (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, change product/pipeline/validator, relax require* flags, add a caller or option field, decide the tier, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION` — **NEXT**. Runtime-free. Inventories the validator inputs, then freezes CB-254 and the TB-EXEC-213 manifest, or STOPs and reorders.
-2. `M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION` (compile-only), then `M6-CP3-TB-EXEC-213`, then `M6-CP3-TB-REV-213`.
-3. The quad-lineage DEFN, plus CB, TB and REV. If step 1 STOPs, this moves ahead of step 2.
-4. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER`, carrying R5 (a)–(e), plus CB, TB and REV.
-5. The hard-feature scope DEFN: rail-identity authority, or a chain NotApplicable decline.
+1. DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION COMPLETE.
+2. CB-254 NEXT (compile-only), then TB-EXEC-213, then TB-REV-213.
+3. The quad-lineage DEFN (R5d) plus CB/TB/REV.
+4. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a–e, including post-optimizer validation) plus CB/TB/REV.
+5. The hard-feature scope DEFN.
 6. Isolation-seam sheet authority.
-7. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices, a hard gate before the flip.
-8. The owner's Certified-vs-D1 decision, then the 65D flip DEFN.
+7. DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard gate before the flip).
+8. Owner Certified-vs-D1, then the 65D flip DEFN.
 9. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
