@@ -1,1 +1,18 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb252-apply","mailbox_key":"m6-cp3-cb252-apply","file_id":"1s4QDnxsnGQl_UvOPNQ8dpmMxU8huJW74","patch_sha256":"ab459acf17ace531f7e6afe125d1e331caf89426551f49252f851ec9bbae8a38","base_sha":"8e2971d1b0219d34c90a3433209013c9a8350a60","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Implement frozen region quad chain failure outcome classifier","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "compile",
+  "request_id": "m6-cp3-cb252-compile",
+  "mailbox_key": "m6-cp3-cb252-compile",
+  "source_sha": "ef60317247e41edc5a3fe682f5cdfb7571ef2b0f",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb252-compile"
+}
