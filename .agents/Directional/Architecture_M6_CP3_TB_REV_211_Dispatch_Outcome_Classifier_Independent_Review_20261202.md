@@ -61,6 +61,6 @@ Do not: change dispatch/veto/phi/budget/admission arithmetic, weaken tests/valid
 | Consolidation under CLEAN_UP_POLICY | CB-251 build report preserved verbatim in volume D3, indexed; live links repaired. TB210 reference retained. |
 | Successor frozen | `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE`; scope and falsifiers above; not started. |
 | Turn boundary held | Runtime-free; documentation only. |
-| review_check.py boundary | Product and selector checks PASS against verified snapshot. Historical rewrite-base ancestry and three durable preimages FAIL locally because snapshot has no remote Git history. No historical boundary PASS claim. Drift audit: 0 errors, 1 roadmap size warning (16212 B). |
+| review_check.py boundary | Product and selector checks PASS against verified snapshot. Historical rewrite-base ancestry and three durable preimages FAIL locally because snapshot has no remote Git history. Separate exact GitHub compare proves ancestry of `8b7299b43764a6ba3444e5bc774a2f1b65e99731`; all protected headings from its three fetched preimages remain present. Local checker history limitation retained. Drift audit: 0 errors, 1 roadmap size warning (16212 B). |
 | STATUS lifecycle maintained | Entry 2026-12-02T06:01:17Z; final COMPLETE conditional on verified publication and cleanup. |
-| Pushed to origin, branch in sync | Verify remote publication and cleanup receipts before final beacon; snapshot-only local Git is not origin history. |
+| Pushed to origin, branch in sync | Apply/push PASS, run 46823095069, result 15576202598, log 15576945681, exact 11 documentation paths verified. Owner Drive deletion PASS. Cleanup PASS, run 46823330710, result 15576161278, remote branch head matches cleanup receipt. Snapshot-only local Git is not origin history. |
