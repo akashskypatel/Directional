@@ -6344,3 +6344,414 @@ TEST(RegionQuadMeshChain, ClassifiesTheSphereSeamsAndMeshRefusalAsRejected) {
   EXPECT_TRUE(outcome.admission == refused_at(ResourceAdmissionStage::SeamsAndMesh,
                                               ResourceAdmissionFailure::BudgetExceeded));
 }
+
+namespace {
+
+// The sphere chain at the full resource budget, built once per process.
+const RegionQuadChainProducts *sphere_chain_products() {
+  static const directional::geometry::RegionQuadChainResult result =
+      sphere_region_quad_chain(directional::geometry::kQuadAssemblyResourceBudget);
+  return std::get_if<RegionQuadChainProducts>(&result);
+}
+
+// The source vertex indices of an exact point's support.
+std::vector<std::size_t> exact_support_vertices(
+    const directional::authority::ExactSourcePoint &point) {
+  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+    return {vertex->index()};
+  }
+  if (const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
+    return {edge->edge.first().index(), edge->edge.second().index()};
+  }
+  const auto &face = std::get<directional::authority::ExactSourceFacePoint>(point);
+  return {face.face.vertices()[0].index(), face.face.vertices()[1].index(),
+          face.face.vertices()[2].index()};
+}
+
+// The support an exact point names, read independently of the conversion.
+directional::authority::SourceSupport exact_point_support(
+    const directional::authority::ExactSourcePoint &point) {
+  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+    return directional::authority::SourceVertexSupport{*vertex};
+  }
+  if (const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
+    return directional::authority::SourceEdgeSupport{edge->edge};
+  }
+  return directional::authority::SourceFaceInteriorSupport{
+      std::get<directional::authority::ExactSourceFacePoint>(point).face};
+}
+
+// Whether a provenance point's weights, applied to its face row's corners in
+// row order, give its position. Weights left in the sorted key order fail it
+// on a row whose corners are not in ascending vertex order.
+bool weights_give_position(const Eigen::MatrixXd &V, const Eigen::MatrixXi &F,
+                           const directional::geometry::SurfacePoint &point) {
+  if (point.face < 0 || point.face >= F.rows()) return false;
+  Eigen::Vector3d sum = Eigen::Vector3d::Zero();
+  for (int corner = 0; corner < 3; ++corner) {
+    sum += point.barycentric(corner) * V.row(F(point.face, corner)).transpose();
+  }
+  const double scale = std::max(1.0, point.position.cwiseAbs().maxCoeff());
+  return (sum - point.position).cwiseAbs().maxCoeff() <= 1.0e-12 * scale;
+}
+
+// Source authority over hand-built faces with the given per-face labels.
+std::optional<directional::geometry::SourceTopologyRegions> labelled_regions(
+    const Eigen::MatrixXi &F, std::vector<int> components, std::vector<int> sheets) {
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.sourceFaceComponents = std::move(components);
+  options.sourceFaceSheets = std::move(sheets);
+  return directional::geometry::surface_cell_tracing_detail::build_source_topology_regions(
+      F, options);
+}
+
+directional::authority::FieldExactRational exact_ratio(const std::int64_t numerator,
+                                                       const std::int64_t denominator) {
+  return directional::authority::FieldExactRational::from_ratio(numerator, denominator).value();
+}
+
+directional::authority::SourceVertexId source_vertex(const std::size_t index,
+                                                     const std::size_t extent) {
+  return directional::authority::SourceVertexId::from_index(
+             static_cast<std::int64_t>(index), extent)
+      .value();
+}
+
+// A complex holding the given points and no quads, with its mesh.
+struct PointComplex {
+  AssembledQuadComplex complex;
+  directional::geometry::PureQuadMesh mesh;
+};
+
+std::optional<PointComplex> point_complex(
+    const std::vector<directional::authority::ExactSourcePoint> &points,
+    const Eigen::MatrixXd &V) {
+  PointComplex built;
+  for (const auto &point : points) built.complex.vertices.push_back({point, {}});
+  auto mesh = directional::geometry::assembled_quad_mesh(built.complex, V);
+  if (!mesh) return std::nullopt;
+  built.mesh = std::move(*mesh);
+  return built;
+}
+
+std::string provenance_refusal(const directional::geometry::AssembledMeshProvenanceResult &result) {
+  const auto *failure =
+      std::get_if<directional::geometry::AssembledMeshProvenanceFailure>(&result);
+  if (failure == nullptr) return "produced";
+  return std::string(directional::geometry::assembled_mesh_provenance_failure_reason_name(
+             failure->reason)) +
+         " at " + (failure->vertex ? std::to_string(*failure->vertex) : std::string("-"));
+}
+
+} // namespace
+
+// Every vertex of the sphere chain's mesh gets the provenance its exact
+// source point fixes: a face row that contains the point's support (the
+// point's own row for a face point), that row's component and sheet, weights
+// that give the vertex position in row order, the chain's position bit for
+// bit, squared distance zero, and SourceTriangle lineage that repeats the
+// point and names the exact support, with charts and quotient fields left for
+// the ownership closure. Mesh ids, positions and quads are unchanged. Fails
+// if a row that does not contain the support is chosen, if component or sheet
+// come from another row, if weights are written in another corner order on a
+// row whose order differs, if the position is re-derived from rounded
+// weights, or if lineage disagrees with the provenance or the exact support.
+// Consistency only: whether the sphere has face points whose key order
+// differs from their row order is not asserted (the next test carries that).
+TEST(AssembledQuadMeshProvenance, SphereChainVerticesCarryTheirExactSourcePoints) {
+  namespace g = directional::geometry;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const auto &run = prescribed_sphere_run();
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.sourceTopologyRegions.has_value());
+  const auto &regions = *snapshots.sourceTopologyRegions;
+  const auto converted = g::assembled_mesh_source_provenance(
+      chain->mesh, chain->complex, run.mesh.V, run.mesh.F, regions);
+  const auto *mesh = std::get_if<g::PureQuadMesh>(&converted);
+  ASSERT_NE(nullptr, mesh) << provenance_refusal(converted);
+  const std::size_t count = chain->complex.vertices.size();
+  ASSERT_GT(count, 0U);
+  ASSERT_EQ(count, mesh->vertexProvenance.size());
+  ASSERT_EQ(count, mesh->vertexLineage.size());
+  EXPECT_EQ(chain->mesh.vertices, mesh->vertices);
+  EXPECT_EQ(chain->mesh.quads, mesh->quads);
+  EXPECT_TRUE(chain->mesh.vertexPositions == mesh->vertexPositions);
+  const auto faceCount = static_cast<std::size_t>(run.mesh.F.rows());
+  for (std::size_t v = 0U; v < count; ++v) {
+    const auto &point = chain->complex.vertices[v].point;
+    const g::SurfacePoint &provenance = mesh->vertexProvenance[v];
+    ASSERT_TRUE(provenance.face >= 0 && provenance.face < run.mesh.F.rows()) << v;
+    const auto row =
+        directional::authority::SourceFaceId::from_index(provenance.face, faceCount).value();
+    for (const std::size_t vertex : exact_support_vertices(point)) {
+      bool contained = false;
+      for (int corner = 0; corner < 3; ++corner) {
+        contained = contained ||
+                    run.mesh.F(provenance.face, corner) == static_cast<int>(vertex);
+      }
+      EXPECT_TRUE(contained) << v;
+    }
+    if (const auto *face = std::get_if<directional::authority::ExactSourceFacePoint>(&point)) {
+      EXPECT_TRUE(regions.topology_for_row(row) == face->face) << v;
+    }
+    EXPECT_EQ(static_cast<int>(regions.component_for_row(row).index()), provenance.component) << v;
+    EXPECT_EQ(static_cast<int>(regions.sheet_for_row(row).index()), provenance.sheet) << v;
+    EXPECT_EQ(0.0, provenance.squaredDistance) << v;
+    const Eigen::Vector3d chainPosition =
+        chain->mesh.vertexPositions.row(static_cast<Eigen::Index>(v)).transpose();
+    EXPECT_TRUE(provenance.position == chainPosition) << v;
+    EXPECT_TRUE(weights_give_position(run.mesh.V, run.mesh.F, provenance)) << v;
+
+    const g::PureQuadVertexLineage &lineage = mesh->vertexLineage[v];
+    EXPECT_EQ(static_cast<int>(v), lineage.outputVertex);
+    EXPECT_EQ(static_cast<int>(v), lineage.localVertex);
+    EXPECT_EQ(g::PureQuadVertexLineageKind::SourceTriangle, lineage.kind);
+    EXPECT_EQ(provenance.face, lineage.sourcePoint.face);
+    EXPECT_TRUE(provenance.barycentric == lineage.sourcePoint.barycentric) << v;
+    EXPECT_TRUE(provenance.position == lineage.sourcePoint.position) << v;
+    EXPECT_EQ(chain->mesh.sourcePatch, lineage.sourcePatch);
+    ASSERT_TRUE(lineage.sourceSupport.has_value()) << v;
+    EXPECT_TRUE(*lineage.sourceSupport == exact_point_support(point)) << v;
+    EXPECT_TRUE(lineage.sourceCharts.empty()) << v;
+    EXPECT_TRUE(lineage.sourceTopologyRegions.empty()) << v;
+    EXPECT_TRUE(lineage.sourceIsolationSheets.empty()) << v;
+    EXPECT_FALSE(lineage.quotientClass.has_value()) << v;
+    EXPECT_TRUE(lineage.sourceOccurrences.empty()) << v;
+  }
+}
+
+// On a triangle whose row lists its corners as (2, 0, 1), a face point's
+// weights are written in row order, not in the sorted key order (0, 1, 2) the
+// exact point carries, and likewise for an edge point; a vertex point gets
+// its unit weight at its own corner. The row-order weights give the exact
+// position rounded once; the same weights in key order (the named falsifier)
+// fail the position check that the sphere test applies.
+TEST(AssembledQuadMeshProvenance, FacePointWeightsFollowTheFaceRowNotTheSortedKey) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  Eigen::MatrixXd V(3, 3);
+  V << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0;
+  Eigen::MatrixXi F(1, 3);
+  F << 2, 0, 1;
+  ASSERT_FALSE(F(0, 0) < F(0, 1) && F(0, 1) < F(0, 2));
+  const auto regions = labelled_regions(F, {0}, {0});
+  ASSERT_TRUE(regions.has_value());
+  const auto key =
+      a::SourceFaceTopologyKey::make({source_vertex(0, 3), source_vertex(1, 3), source_vertex(2, 3)})
+          .value();
+  const auto edge = a::SourceEdgeTopologyKey::make(source_vertex(0, 3), source_vertex(1, 3)).value();
+  const std::vector<a::ExactSourcePoint> points{
+      a::ExactSourceFacePoint{key, {exact_ratio(1, 2), exact_ratio(1, 3), exact_ratio(1, 6)}},
+      a::ExactSourceEdgePoint{edge, exact_ratio(1, 4)}, source_vertex(2, 3)};
+  for (const auto &point : points) ASSERT_TRUE(a::exact_source_point_is_canonical(point));
+  const auto built = point_complex(points, V);
+  ASSERT_TRUE(built.has_value());
+  const auto converted =
+      g::assembled_mesh_source_provenance(built->mesh, built->complex, V, F, *regions);
+  const auto *mesh = std::get_if<g::PureQuadMesh>(&converted);
+  ASSERT_NE(nullptr, mesh) << provenance_refusal(converted);
+  ASSERT_EQ(3U, mesh->vertexProvenance.size());
+
+  const g::SurfacePoint &facePoint = mesh->vertexProvenance[0];
+  EXPECT_EQ(0, facePoint.face);
+  EXPECT_TRUE(facePoint.barycentric == Eigen::Vector3d(1.0 / 6.0, 0.5, 1.0 / 3.0));
+  EXPECT_TRUE(facePoint.position == Eigen::Vector3d(1.0 / 3.0, 1.0 / 6.0, 0.0));
+  EXPECT_TRUE(weights_give_position(V, F, facePoint));
+  g::SurfacePoint faceKeyOrder = facePoint;
+  faceKeyOrder.barycentric = Eigen::Vector3d(0.5, 1.0 / 3.0, 1.0 / 6.0);
+  EXPECT_FALSE(weights_give_position(V, F, faceKeyOrder));
+
+  const g::SurfacePoint &edgePoint = mesh->vertexProvenance[1];
+  EXPECT_EQ(0, edgePoint.face);
+  EXPECT_TRUE(edgePoint.barycentric == Eigen::Vector3d(0.0, 0.75, 0.25));
+  EXPECT_TRUE(edgePoint.position == Eigen::Vector3d(0.25, 0.0, 0.0));
+  EXPECT_TRUE(weights_give_position(V, F, edgePoint));
+  g::SurfacePoint edgeKeyOrder = edgePoint;
+  edgeKeyOrder.barycentric = Eigen::Vector3d(0.75, 0.25, 0.0);
+  EXPECT_FALSE(weights_give_position(V, F, edgeKeyOrder));
+
+  const g::SurfacePoint &vertexPoint = mesh->vertexProvenance[2];
+  EXPECT_EQ(0, vertexPoint.face);
+  EXPECT_TRUE(vertexPoint.barycentric == Eigen::Vector3d(1.0, 0.0, 0.0));
+  EXPECT_TRUE(vertexPoint.position == Eigen::Vector3d(0.0, 1.0, 0.0));
+  EXPECT_TRUE(weights_give_position(V, F, vertexPoint));
+
+  for (std::size_t v = 0U; v < 3U; ++v) {
+    const g::SurfacePoint &provenance = mesh->vertexProvenance[v];
+    EXPECT_EQ(0, provenance.component);
+    EXPECT_EQ(0, provenance.sheet);
+    EXPECT_EQ(0.0, provenance.squaredDistance);
+    ASSERT_TRUE(mesh->vertexLineage[v].sourceSupport.has_value());
+    EXPECT_TRUE(*mesh->vertexLineage[v].sourceSupport == exact_point_support(points[v])) << v;
+  }
+}
+
+// The sphere chain's converted mesh passes the materialized-completion
+// ownership validator with no hard-feature edges, and the validator's closure
+// gives every vertex at least one source chart and exactly one region and
+// sheet, those of its provenance row. Falsifiers: dropping one vertex's
+// source support fails it as InvalidMaterializedSourceSupport, and a local
+// vertex other than the output vertex fails it as InvalidMaterializedVertexOwner.
+TEST(AssembledQuadMeshProvenance, SphereChainLineagePassesTheOwnershipValidator) {
+  namespace g = directional::geometry;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const auto &run = prescribed_sphere_run();
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.sourceTopologyRegions.has_value());
+  const auto &regions = *snapshots.sourceTopologyRegions;
+  ASSERT_TRUE(std::none_of(snapshots.authoritativeRails.begin(),
+                           snapshots.authoritativeRails.end(), [](const auto &rail) {
+                             return rail.kind == g::SurfaceCellRailKind::HardFeature;
+                           }));
+  const auto converted = g::assembled_mesh_source_provenance(
+      chain->mesh, chain->complex, run.mesh.V, run.mesh.F, regions);
+  const auto *mesh = std::get_if<g::PureQuadMesh>(&converted);
+  ASSERT_NE(nullptr, mesh) << provenance_refusal(converted);
+  ASSERT_GE(mesh->vertexLineage.size(), 2U);
+  const std::set<directional::authority::SourceEdgeTopologyKey> noHardFeatureEdges;
+
+  g::PureQuadMesh closed = *mesh;
+  std::string failure;
+  ASSERT_TRUE(g::pure_quad_detail::validate_materialized_completion_domain_ownership(
+      closed, run.mesh.F, &regions, &noHardFeatureEdges, failure))
+      << failure;
+  EXPECT_TRUE(failure.empty()) << failure;
+  const auto faceCount = static_cast<std::size_t>(run.mesh.F.rows());
+  for (std::size_t v = 0U; v < closed.vertexLineage.size(); ++v) {
+    const g::PureQuadVertexLineage &lineage = closed.vertexLineage[v];
+    const auto row = directional::authority::SourceFaceId::from_index(
+                         closed.vertexProvenance[v].face, faceCount)
+                         .value();
+    EXPECT_FALSE(lineage.sourceCharts.empty()) << v;
+    ASSERT_EQ(1U, lineage.sourceTopologyRegions.size()) << v;
+    ASSERT_EQ(1U, lineage.sourceIsolationSheets.size()) << v;
+    EXPECT_TRUE(lineage.sourceTopologyRegions.front() == regions.region_for_row(row)) << v;
+    EXPECT_TRUE(lineage.sourceIsolationSheets.front() == regions.sheet_for_row(row)) << v;
+  }
+
+  g::PureQuadMesh withoutSupport = *mesh;
+  withoutSupport.vertexLineage[0].sourceSupport.reset();
+  std::string supportFailure;
+  EXPECT_FALSE(g::pure_quad_detail::validate_materialized_completion_domain_ownership(
+      withoutSupport, run.mesh.F, &regions, &noHardFeatureEdges, supportFailure));
+  EXPECT_EQ("CompletionOwnershipInvalidMaterializedSourceSupport", supportFailure);
+
+  g::PureQuadMesh wrongOwner = *mesh;
+  wrongOwner.vertexLineage[0].localVertex = 1;
+  std::string ownerFailure;
+  EXPECT_FALSE(g::pure_quad_detail::validate_materialized_completion_domain_ownership(
+      wrongOwner, run.mesh.F, &regions, &noHardFeatureEdges, ownerFailure));
+  EXPECT_EQ("CompletionOwnershipInvalidMaterializedVertexOwner", ownerFailure);
+}
+
+// Out-of-scope inputs are refused with their typed reason at the first
+// offending vertex, and the same points are accepted when the input is in
+// scope: on two triangles sharing edge (0, 2), an edge point on the shared
+// edge takes the lower row when both rows have one region and sheet, and is
+// AmbiguousSourceSheet when the rows' sheets or regions differ; a point
+// whose support no row carries is MissingSourceFace; a mesh that is not the
+// complex's mesh, a non-canonical point, or an authority bound to other faces
+// is InputMismatch. Fails if any refusal is lost, retyped or moved to another
+// vertex, or if the in-scope control is refused.
+TEST(AssembledQuadMeshProvenance, RefusesOutOfScopeInputsAtTheFirstOffendingVertex) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  using Reason = g::AssembledMeshProvenanceFailureReason;
+  const auto refusal = [](const g::AssembledMeshProvenanceResult &result) {
+    const auto *failure = std::get_if<g::AssembledMeshProvenanceFailure>(&result);
+    return failure == nullptr ? std::optional<g::AssembledMeshProvenanceFailure>()
+                              : std::optional<g::AssembledMeshProvenanceFailure>(*failure);
+  };
+  const auto refused = [](const Reason reason, const std::optional<std::size_t> vertex) {
+    return std::optional<g::AssembledMeshProvenanceFailure>(
+        g::AssembledMeshProvenanceFailure{reason, vertex});
+  };
+
+  Eigen::MatrixXd square(4, 3);
+  square << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  Eigen::MatrixXi twoFaces(2, 3);
+  twoFaces << 0, 1, 2, 0, 2, 3;
+  const auto faceKey = a::SourceFaceTopologyKey::make(
+                           {source_vertex(0, 4), source_vertex(2, 4), source_vertex(3, 4)})
+                           .value();
+  const auto sharedEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 4), source_vertex(2, 4)).value();
+  const std::vector<a::ExactSourcePoint> sharedPoints{
+      a::ExactSourceFacePoint{faceKey, {exact_ratio(1, 3), exact_ratio(1, 3), exact_ratio(1, 3)}},
+      a::ExactSourceEdgePoint{sharedEdge, exact_ratio(1, 2)}};
+  const auto shared = point_complex(sharedPoints, square);
+  ASSERT_TRUE(shared.has_value());
+
+  const auto oneSheet = labelled_regions(twoFaces, {0, 0}, {0, 0});
+  ASSERT_TRUE(oneSheet.has_value());
+  const auto control = g::assembled_mesh_source_provenance(shared->mesh, shared->complex, square,
+                                                           twoFaces, *oneSheet);
+  const auto *controlMesh = std::get_if<g::PureQuadMesh>(&control);
+  ASSERT_NE(nullptr, controlMesh) << provenance_refusal(control);
+  EXPECT_EQ(1, controlMesh->vertexProvenance[0].face);
+  EXPECT_EQ(0, controlMesh->vertexProvenance[1].face);
+
+  const auto twoSheets = labelled_regions(twoFaces, {0, 0}, {0, 1});
+  ASSERT_TRUE(twoSheets.has_value());
+  ASSERT_FALSE(twoSheets->sheet_for_row(a::SourceFaceId::from_index(0, 2).value()) ==
+               twoSheets->sheet_for_row(a::SourceFaceId::from_index(1, 2).value()));
+  EXPECT_EQ(refused(Reason::AmbiguousSourceSheet, 1U),
+            refusal(g::assembled_mesh_source_provenance(shared->mesh, shared->complex, square,
+                                                        twoFaces, *twoSheets)));
+
+  const auto twoRegions = labelled_regions(twoFaces, {0, 1}, {0, 0});
+  ASSERT_TRUE(twoRegions.has_value());
+  ASSERT_FALSE(twoRegions->region_for_row(a::SourceFaceId::from_index(0, 2).value()) ==
+               twoRegions->region_for_row(a::SourceFaceId::from_index(1, 2).value()));
+  EXPECT_EQ(refused(Reason::AmbiguousSourceSheet, 1U),
+            refusal(g::assembled_mesh_source_provenance(shared->mesh, shared->complex, square,
+                                                        twoFaces, *twoRegions)));
+
+  // One triangle over four source vertices: vertex 3 lies on no face.
+  Eigen::MatrixXi oneFace(1, 3);
+  oneFace << 0, 1, 2;
+  const auto oneFaceRegions = labelled_regions(oneFace, {0}, {0});
+  ASSERT_TRUE(oneFaceRegions.has_value());
+  const auto missingFaceKey = a::SourceFaceTopologyKey::make(
+                                  {source_vertex(0, 4), source_vertex(1, 4), source_vertex(3, 4)})
+                                  .value();
+  const auto missingEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(1, 4), source_vertex(3, 4)).value();
+  for (const a::ExactSourcePoint &missing :
+       {a::ExactSourcePoint{source_vertex(3, 4)},
+        a::ExactSourcePoint{a::ExactSourceEdgePoint{missingEdge, exact_ratio(1, 2)}},
+        a::ExactSourcePoint{a::ExactSourceFacePoint{
+            missingFaceKey, {exact_ratio(1, 3), exact_ratio(1, 3), exact_ratio(1, 3)}}}}) {
+    const auto built = point_complex({a::ExactSourcePoint{source_vertex(0, 4)}, missing}, square);
+    ASSERT_TRUE(built.has_value());
+    EXPECT_EQ(refused(Reason::MissingSourceFace, 1U),
+              refusal(g::assembled_mesh_source_provenance(built->mesh, built->complex, square,
+                                                          oneFace, *oneFaceRegions)));
+  }
+
+  const auto shortMesh = point_complex({sharedPoints.front()}, square);
+  ASSERT_TRUE(shortMesh.has_value());
+  EXPECT_EQ(refused(Reason::InputMismatch, std::nullopt),
+            refusal(g::assembled_mesh_source_provenance(shortMesh->mesh, shared->complex, square,
+                                                        twoFaces, *oneSheet)));
+
+  g::PureQuadMesh moved = shared->mesh;
+  moved.vertexPositions(1, 0) = std::nextafter(moved.vertexPositions(1, 0), 2.0);
+  EXPECT_EQ(refused(Reason::InputMismatch, 1U),
+            refusal(g::assembled_mesh_source_provenance(moved, shared->complex, square, twoFaces,
+                                                        *oneSheet)));
+
+  const auto endpoint = point_complex(
+      {sharedPoints.front(), a::ExactSourceEdgePoint{sharedEdge, exact_ratio(0, 1)}}, square);
+  ASSERT_TRUE(endpoint.has_value());
+  ASSERT_FALSE(a::exact_source_point_is_canonical(endpoint->complex.vertices[1].point));
+  EXPECT_EQ(refused(Reason::InputMismatch, 1U),
+            refusal(g::assembled_mesh_source_provenance(endpoint->mesh, endpoint->complex, square,
+                                                        twoFaces, *oneSheet)));
+
+  EXPECT_EQ(refused(Reason::InputMismatch, std::nullopt),
+            refusal(g::assembled_mesh_source_provenance(shared->mesh, shared->complex, square,
+                                                        oneFace, *oneSheet)));
+}
