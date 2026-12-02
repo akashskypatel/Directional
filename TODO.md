@@ -1,4 +1,4 @@
-**Current review (2026-12-01 UTC):** [TB-REV-210](.agents/Directional/Architecture_M6_CP3_TB_REV_210_Seam_Mesh_Demand_Admission_Independent_Review_20261201.md): 1102/1102 independently accepted for the frozen test gate only; 645 exact, 457 N1-only, zero additional N1/N2 or unequal logs; membership 1183 (81 deferred). AB2–AB3 accepted for the existing staged chain logical-record model, with corrected static derivation. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip.
+**Current review (2026-12-02 UTC):** [TB-REV-211](.agents/Directional/Architecture_M6_CP3_TB_REV_211_Dispatch_Outcome_Classifier_Independent_Review_20261202.md): 1105/1105 independently accepted for the frozen test gate only; 593 exact, 512 N1-only, zero additional N1/N2 or unequal logs; membership 1186 (81 deferred). DR4 classifier and AC2 comment correction accepted on the isolated scope. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip.
 
 **Previous accepted runtime outcome (2026-11-30 UTC):** [TB-REV-203R](.agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` after formal closeout only.
 
@@ -79,20 +79,21 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the CB-252 freeze):** [record](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_20261201.md); [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB252_TB211_Dispatch_Outcome_Classifier_Exact_Manifest.md)
   1. `M6-CP3-DEFN-P13-DISPATCH-OPTION-OFF-CALLER` COMPLETE (re-scoped; CB-252 diff and TB-EXEC-211 manifest frozen).
-  2. `M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE` COMPLETE (compile-only PASS; [build](.agents/Directional/Architecture_M6_CP3_CB252_P13_Dispatch_Outcome_Classifier_Code_Build_Record_20261202.md)) → `M6-CP3-TB-EXEC-211` COMPLETE ([TB211 execution report](.agents/Directional/Architecture_M6_CP3_TB211_Dispatch_Outcome_Classifier_Execution_Report_20261202.md); 1105/1105 PASS; 1105/1105 expected logs equal (593 exact, 512 N1-only, 0 additional N1/N2, 0 unequal); membership 1186 (81 deferred)) → `M6-CP3-TB-REV-211` NEXT.
-  3. `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` (+ CB/TB/REV).
+  2. `M6-CP3-CB-252-P13-DISPATCH-OPTION-OUTCOME-TYPE` COMPLETE (compile-only PASS; [build](.agents/Directional/Architecture_M6_CP3_CB252_P13_Dispatch_Outcome_Classifier_Code_Build_Record_20261202.md)) → `M6-CP3-TB-EXEC-211` COMPLETE ([TB211 execution report](.agents/Directional/Architecture_M6_CP3_TB211_Dispatch_Outcome_Classifier_Execution_Report_20261202.md); 1105/1105 PASS; 1105/1105 expected logs equal (593 exact, 512 N1-only, 0 additional N1/N2, 0 unequal); membership 1186 (81 deferred)) → `M6-CP3-TB-REV-211` COMPLETE (frozen gate and isolated classifier accepted).
+  3. `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` NEXT (+ CB/TB/REV).
   4. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (+ CB/TB/REV).
   5. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
   6. Owner Certified-vs-D1, then the 65D flip DEFN.
   7. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-211
-Owner: independent review; runtime-free.
-Authority: Architecture_M6_CP3_TB211_Dispatch_Outcome_Classifier_Execution_Report_20261202.md; gates/Architecture_M6_CP3_CB252_TB211_Dispatch_Outcome_Classifier_Exact_Manifest.md (sha256 cca510ab219e52bfee2025c0d203f59dc3ab6b15b1d9bab52667ee700e98052f); Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md.
-Do: Independently verify candidate `15567105363`, result `15570169891`, reference `15541791880`, exact manifests, all 1105 row verdicts and the N1/N2 comparisons. Re-derive the three new expected logs and examine classifier coverage of the DR4 outcome table, fail-closed defaults, and admission stage/reason/region preservation. Verify that the source-comment change has no arithmetic effect. No production credit or tier decision.
-Then: DEFN-P13-CHAIN-MESH-PROVENANCE (+CB/TB/REV) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (+CB/TB/REV) -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: rebuild, execute binaries, modify source/tests/TSV, add a caller or SurfaceCellOptions field, change dispatch/veto/phi/budget/admission arithmetic, decide the tier, weaken tests/validator, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE
+Owner: definition only; runtime-free.
+Authority: Architecture_M6_CP3_TB_REV_211_Dispatch_Outcome_Classifier_Independent_Review_20261202.md; Architecture_M6_CP3_DEFN_P13_Dispatch_Option_Off_Caller_Blocker_Resolution_20261201.md (DR6); DESIGN.md §6.5 and §5.3.
+Do: Define the exact mapping from assembled-complex vertex origins to outputVertexProvenance and lineage consumed by RemeshPipeline.cpp. Specify source-owned identity, component/region ownership, and cardinality. Freeze a bounded implementation and immutable test gate only after proving a valid mapping; include positive and negative provenance/lineage witnesses and preserve the accepted gate prefix and option-off behavior.
+STOP: No exact mapping exists; missing, duplicate, ambiguous or cross-component origins; a fabricated provenance record; a witness that cannot fail when its mapping is wrong; an unfrozen source or gate. No caller, option field, product mutation, compile, runtime or tier decision in this DEFN.
+Then: its CB/TB/REV -> DEFN-P13-DISPATCH-COMPONENT-CALLER (+CB/TB/REV) -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: change dispatch/veto/phi/budget/admission arithmetic, weaken tests/validator, promote CP3/497/D0/H4/V5.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).

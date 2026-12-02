@@ -2235,3 +2235,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-210 folded build record (2026-12-01)
 
 - `Architecture_M6_CP3_CB250_P13_Summed_Admission_Witness_Correction_Code_Build_Record_20261201.md` (30 lines, compile-only PASS; SHA-256 `ab9e7bdcceaaf9072fbfc63e9a6240356a2780f0344a4f9e0bbad0abd4adfef3`; exact preimage `b5ec42eeec516a2387ec5a5df3a2da52229a0838`). [Full archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-210-folded-cb250).
+
+
+### TB-REV-211 folded build record (2026-12-02)
+
+- Folded `Architecture_M6_CP3_CB251_P13_Seam_Mesh_Demand_Admission_Code_Build_Record_20261201.md` (30 lines; SHA-256 `9dd122604ee68ab7c77b0888250a5dd20ad22091f8dce58b52c72da2064d478d`; exact preimage `98fcc508c9f548680a1d6640e7066466cc0315ab`; compile-only PASS). [Full archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-211-folded-cb251).
