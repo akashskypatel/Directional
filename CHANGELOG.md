@@ -1,3 +1,7 @@
+## 2026-12-02 — CB-254 sphere chain final validation (compile only)
+
+[CB-254 build](.agents/Directional/Architecture_M6_CP3_CB254_P13_Sphere_Chain_Final_Validation_Code_Build_Record_20261202.md): frozen +281/−0 test-only change, exact postimage verified. Source `633beb8078729bb04913b86a9c4c01f08e6d77c5`, candidate `15646342211`, run `46956437314`, ZIP `48c34312a21dc996ea6c73ee82b6fc93a1952fadca94c25524375b3464f7dbf5`, eight GMP/GMPXX targets, 28/28 checks. Two frozen final-validator witnesses compiled, not executed. No product, pipeline, validator, caller, option or gate change. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-213` only after formal closeout.
+
 ## 2026-12-02 — DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION: CB-254 and TB-EXEC-213 frozen
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md) inventories every `SourceAuthoritativeMeshValidatorOptions` input: none is NEW-AUTHORITY, so quad lineage stays after CB-254. Freezes the test-only final-validation diff (asserts acceptance of the materialized sphere chain mesh with the pipeline's require* flags) and the TB-EXEC-213 manifest (1111 rows, membership 1192). No product change.

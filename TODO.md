@@ -1,4 +1,4 @@
-**Current review (2026-12-02 UTC):** [TB-REV-212](.agents/Directional/Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md): 1109/1109 independently accepted for the frozen test gate only; 593 exact, 516 N1-only, zero additional N1/N2 or unequal logs; membership 1190 (81 deferred). Four isolated source provenance, row-order, lineage/ownership and typed refusal witnesses accepted. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION` after formal closeout.
+**Current review (2026-12-02 UTC):** [TB-REV-212](.agents/Directional/Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md): 1109/1109 independently accepted for the frozen test gate only; 593 exact, 516 N1-only, zero additional N1/N2 or unequal logs; membership 1190 (81 deferred). Four isolated source provenance, row-order, lineage/ownership and typed refusal witnesses accepted. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. CB-254 compile PASS ([build](.agents/Directional/Architecture_M6_CP3_CB254_P13_Sphere_Chain_Final_Validation_Code_Build_Record_20261202.md)); next `M6-CP3-TB-EXEC-213` after formal closeout.
 
 **Previous accepted runtime outcome (2026-11-30 UTC):** [TB-REV-203R](.agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` after formal closeout only.
 
@@ -79,7 +79,7 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION freeze):**
   1. DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION COMPLETE.
-  2. CB-254 NEXT (compile-only), then TB-EXEC-213, then TB-REV-213.
+  2. CB-254 compile PASS; TB-EXEC-213 NEXT after formal closeout, then TB-REV-213.
   3. The quad-lineage DEFN (R5d) plus CB/TB/REV.
   4. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a–e, including post-optimizer validation) plus CB/TB/REV.
   5. The hard-feature scope DEFN.
@@ -88,12 +88,12 @@
   8. Owner Certified-vs-D1, then the 65D flip DEFN.
   9. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-CB-254-P13-SPHERE-CHAIN-FINAL-VALIDATION
-Owner: implementation; compile-only; apply exact test-only diff only.
-Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md; Architecture_M6_CP3_TB_REV_212_Adversarial_Review_20261202.md (AE2); gates/Architecture_M6_CP3_CB254_TB213_Sphere_Chain_Final_Validation_Exact_Manifest.md (sha256 bdd2c337eb9ec988e6991db819ad196081f4cdd4036faa5bdd6d5a2c549a05d2).
-Do: verify Architecture_M6_CP3_CB254_P13_Sphere_Chain_Final_Validation_Exact.diff sha256 031bba30dde957dc0122b31a77fd434771c22289906dfd2aefb7ee5ff20e3eee (15,188 B, +281/-0); git apply --check then apply on the CB-253 blobs; confirm tests/SurfaceCellTracingDisplayTests.cpp 0ba690c8 -> d5b97288 (sha256 ea48b0ab82eb74ee4e98f39b8da82daa4f014c559c9adc77ef6920763abbb5c9); compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
-Then: TB-EXEC-213 (TSV 7c0c94b7c5bf594a9ede99c9be783470db2eb3201cda2fc4ce7e4a9fe7b1f96b, 1111 rows, membership 1192; rows 1-1109 raw-equal to TB212 15588641665 under N1/N2 only; rows 1110-1111 per manifest; a premise failure is STOP; row 1110 RED past premises falsifies the hypothesis, not the product; row 1111 RED is a derivation error) -> TB-REV-213 -> quad-lineage DEFN (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, change product/pipeline/validator, relax require* flags, add a caller or option field, decide the tier, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-EXEC-213
+Owner: implementation; test and benchmark only; immutable compile candidate `15646342211` (source `633beb8078729bb04913b86a9c4c01f08e6d77c5`, ZIP SHA-256 `48c34312a21dc996ea6c73ee82b6fc93a1952fadca94c25524375b3464f7dbf5`).
+Authority: Architecture_M6_CP3_CB254_P13_Sphere_Chain_Final_Validation_Code_Build_Record_20261202.md; Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md; gates/Architecture_M6_CP3_CB254_TB213_Sphere_Chain_Final_Validation_Exact_Manifest.md (sha256 bdd2c337eb9ec988e6991db819ad196081f4cdd4036faa5bdd6d5a2c549a05d2).
+Do: verify candidate and frozen TSV 7c0c94b7c5bf594a9ede99c9be783470db2eb3201cda2fc4ce7e4a9fe7b1f96b; execute 1111 rows, membership 1192; rows 1-1109 raw-equal to TB212 15588641665 under N1/N2 only. Rows 1110-1111 per manifest (same row 1108 log with exact test-name replacement and 334-line block). STOP on any mismatch, false premise or refused build step. Row 1110 RED past premises falsifies the hypothesis, not the product; row 1111 RED is a derivation error.
+Then: TB-REV-213 -> quad-lineage DEFN (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: rebuild, relink, edit source/tests/diffs/TSV/fixtures, change product/pipeline/validator, relax require* flags, add a caller or option field, decide the tier, promote CP3/497/D0/H4/V5. No N3, strip, reordering or count contract.
 ```
 - **Turn sequence (superseded 2026-12-01 by the TB-REV-208 adversarial review; from the ORIENTATION reference correction):**
   1. CB-245 COMPLETE: compile PASS and documentation audit 0 errors / 0 warnings. [CB-245 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb245).
