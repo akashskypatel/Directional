@@ -1,3 +1,7 @@
+## 2026-12-02 — TB-REV-211 adversarial review: DR6 amended to producer-level insertion
+
+[Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_211_Adversarial_Review_20261202.md): the CB-252 gate is concurred, with one record correction to the TB211 row split. AD2 amends DR6: the chain-mesh provenance DEFN decides the producer-level insertion before any final-mesh mapping. No product change.
+
 ## 2026-12-02 — TB-REV-211 independent review
 
 [TB-REV-211](.agents/Directional/Architecture_M6_CP3_TB_REV_211_Dispatch_Outcome_Classifier_Independent_Review_20261202.md): 1105/1105 independently accepted for the frozen test gate only; 593 exact, 512 N1-only, zero additional N1/N2 or unequal logs; membership 1186 (81 deferred). DR4 classifier and AC2 comment correction accepted on the isolated scope. TB209 STOP and historical CE4 RED retained. UU3 discharged on the frozen replay scope only. CP2 491/491; stable 67/17/50, debt1/deferred81. No CP3/497/D0/H4/V5 or production promotion. Owner Certified-vs-D1 PENDING before the flip. Next `M6-CP3-DEFN-P13-CHAIN-MESH-PROVENANCE` after closeout.
