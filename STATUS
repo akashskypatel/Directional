@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-CB-253-P13-CHAIN-PRODUCER-CONVERSION
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-TB-EXEC-212
 Started at: 2026-12-02T08:23:07Z
 Resumed at: 
-Ended at: 
+Ended at: 2026-12-02T08:36:42Z
 ---END_TURN_STATUS---
