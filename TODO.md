@@ -7,6 +7,7 @@
 **Previous accepted runtime outcome (2026-11-30 UTC):** [TB-REV-203R](.agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` after formal closeout only.
 
 **Previous accepted runtime evidence (2026-11-29 UTC):** [TB-REV-202](.agents/Directional/Architecture_M6_CP3_TB_REV_202_Sphere_Assembly_Independent_Review_20261129.md): 1072/1072 accepted for the pinned sphere test gate, TB202R result `15325175434`; 1061 inherited equal (647 exact, 410 N1, 4 N3); 1153 members (81 deferred). OO3 V7272/E14540/F7270, χ2, valences 3:14/4:7252/5:6 accepted for the prescribed sphere only. OO4: three intersection issue records and one non-positive source-normal dot product, no geometric validity or tier claim. CP2 491/491; stable 67/17/50, debt1/deferred81. Prior [TB-REV-201](.agents/Directional/Architecture_M6_CP3_TB_REV_201_Seam_Reciprocity_Independent_Review_20261129.md) candidate 15307923494, result 15309579314; 1061/1061 accepted, 1051 inherited match (783 exact, 267 N1, one N3), 1142 members, 81 deferred. Sphere only. No production or promotion.
+- **TB-REV-217 adv. TR1–TR7:** unequal-side pentagon-triangle spokes g2=g3=g5=1 with centroid hubs is the root-cause candidate for the repeated aspect, size, warpage and distance defects; QR5 option (i) withdrawn; embedding shape census next.
 - **TB-REV-194 adv. FF1:** both TB-EXEC-194 STOPs were reviewer prediction errors (merged-arc count 37, fragment diagnostics); the 983 count was arithmetic (984).
 - **TB-REV-194 adv. FF2:** the D7 re-derivation is not a precondition of the corners definition; it is an optional independent oracle item.
 - **TB-REV-194 adv. FF3:** O52 slivers 2/4 are ordinary four-corner discs with equal opposite sides; a quality item (DESIGN §4.11, Amendment 30), not a validity defect.
@@ -81,21 +82,30 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the TB-REV-216 adversarial review):**
-  1. `M6-CP3-DEFN-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — frozen 2026-12-03 (definition, CB-258 diff, TB217 TSV and manifest; subsequently applied by CB-258).
-  2. `M6-CP3-CB-258-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — COMPLETE, compile-only candidate `15749298811`. `M6-CP3-TB-EXEC-217` — execution PASS (1123/1123), formal closeout by STATUS; `M6-CP3-TB-REV-217` — reviewed; QR5 owner packet prepared. Pair definition is next after formal closeout.
-  3. Owner route-B decision (options i / ii / iii) pending; may run in parallel with validity slices. Blocks 65D and any quality-stage DEFN.
-  4. **NEXT** `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-259 → TB-EXEC-218 → TB-REV-218.
-  5. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-260 → TB-EXEC-219 → TB-REV-219.
-  6. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d).
-  7. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; reuse census constraint choices or re-run census).
-  8. Hard-feature scope DEFN.
-  9. Isolation-seam sheet authority.
-  10. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
-  11. Owner Certified-vs-D1, then the 65D flip DEFN.
-  12. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from the TB-REV-217 adversarial review):**
+  1. `M6-CP3-CB-258` / `TB-EXEC-217` / `TB-REV-217` — COMPLETE; TB-REV-217 adversarial TR1–TR7 corrects attribution, QR5 withdrawn.
+  2. **NEXT** `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS` → CB-259 → TB-EXEC-218 → TB-REV-218.
+  3. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` (or lift-attribution DEFN if P1/P2 fail) → CB-260 → TB-EXEC-219 → TB-REV-219 (residual only).
+  4. Owner route-B decision, if a residual remains (blocks 65D and quality-stage DEFN, not validity slices).
+  5. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-261 → TB-EXEC-220 → TB-REV-220.
+  6. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-262 → TB-EXEC-221 → TB-REV-221.
+  7. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d).
+  8. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; TR5 chart-authority cost).
+  9. Hard-feature scope DEFN.
+  10. Isolation-seam sheet authority.
+  11. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
+  12. Owner Certified-vs-D1, then the 65D flip DEFN.
+  13. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION
+NEXT_TURN: M6-CP3-DEFN-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS
+Owner: definition only, runtime-free; freeze an exact test-only diff, gate TSV and manifest; no product change.
+Authority: Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md (TR1-TR7); TB217 result 15758614626 raw/1121-1123.log; Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md; TB-REV-195/196/197 (DD5, UC4); DESIGN §4.9.
+Do: define receipt-only rows that measure the unit-square embedding (embed_four_sided_disc_in_unit_square / the chain's disc stage, product functions only, no re-implementation). Use the side counts of all eight pinned sphere regions (six pentagon-triangle discs and the two grid-class controls). Record per disc: counts, rotation, class, and spoke parameters g1-g5, hg, hu, hv. Record per block: dimensions and square-space edge-length ratio to the uniform 1/count spacing, minimum angle and aspect. Record square-space distributions per disc. For each TB217 worst-list local quad (0, 1, 29-33, 211, 213, 241, 244, 271, 302): its block, its distance in rings from hub3 and hub5, and its square-space minimum angle, aspect and longest edge. Assert as premises that the chain's local quad order and square positions equal the disc-stage output, with 8 regions and 1201/32 quads; otherwise derivation STOP. Preregister: P1, the TB217 aspect and size worst quads lie in one-quad-thick spoke blocks with square-space aspect >= 10; P2, the minimum-angle and warpage worst quads lie within two rings of a hub or in blocks with square-space minimum angle < 30 degrees; P3, the bulk blocks' square-space minimum-angle P5 is < 35 degrees. Routing: if P1 and P2 hold, the next step is the construction-fix DEFN. If the worst quads are well shaped in square space, the defect is in the lift, and a lift-attribution DEFN replaces the fix. P3 decides whether the interior angle and field failure is construction or lift. Values are recorded, not judged.
+Then: CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (fix within the certified pentagon-triangle family; keep the theorem domain, A3 counts, boundary positions, the exact strict-convexity certificate and the resource bound; register every changed inherited UC4/chain row; re-measure gate rows 1119-1123) -> CB-260 -> TB-EXEC-219 -> TB-REV-219 (re-attribute the residual; re-assemble the owner QR5 packet only for the residual) -> owner route-B decision if a residual remains -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-261 -> TB-EXEC-220 -> TB-REV-220 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; TR5 chart-authority cost) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: build or execute; change product code, validators, optimizer, thresholds, map or tier; edit frozen rows; assert quality outcomes; choose a QR5 option; start 65D or a quality-stage DEFN; put plan IDs in code; promote CP3/497/D0/H4/V5.
+```
+```text
+NEXT_TURN (superseded 2026-12-03 by the TB-REV-217 adversarial review): M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION
 Owner: definition only, runtime-free; slice 2 intra-region pairs only.
 Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md; Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md (CH1-CH5); Architecture_M6_CP3_TB_REV_214_Adversarial_Review_20261203.md (BG1-BG6); DESIGN §4.9, §6.5, §9.
 Do: define non-adjacent intra-region emitted-geometry pair checks, permitted contact, exact predicates or proof that rounding preserves them, independent of A8 validator procedures. Define one owning producer, typed local pair refusal, classifier, work/resource bound, positive sphere and independent reaching negative uniform-map pair witnesses (regions 1/7), exact frozen diff/TSV/manifest and all inherited changes. STOP on uncertain contact or authority, vacuous or unreachable negative, unproved emitted-representation validity or work bound, unregistered inherited change, or need for validator/optimizer/DESIGN/tier change. A8 owns cross-region pairs. Owner QR5 decision pending; does not block validity slices.

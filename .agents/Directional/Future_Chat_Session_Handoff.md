@@ -31,39 +31,40 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-03 UTC. [TB-REV-217](Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md): 1123/1123 accepted for the frozen test gate and pinned attribution only; candidate `15749298811`, source `08259ecbbf531cda087ef6d9827363d18ca7a6f1`, result `15758614626`; 1119 inherited logs equal (797 exact, 322 N1/N2), 1204 members (81 deferred), 25/25 derivations, 64/64 chart sensitivity fields equal. CH3 route B stands: ten quality limits fail, measured validity passes, production `accepted=false`. H-map supported for field and interior shape; H-auth falsifiers not triggered on this fixture; H-local supports concentrated aspect and distance defects, not all failures. QR5 owner options pending; validity slices continue, 65D and quality-stage definitions held. BG1 and 329.60 s census cost carried. Historical TB213 RED, TB209 STOP, CE4 RED retained. CP2 491/491; stable 67/17/50, debt1/deferred81; no CP3/497/D0/H4/V5 or production promotion. |
-| Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-258 source `08259ecbbf531cda087ef6d9827363d18ca7a6f1` (compile PASS; immutable candidate `15749298811`; [build record](Architecture_M6_CP3_CB258_P13_Sphere_Chain_Quality_Attribution_Code_Build_Record_20261203.md)). |
-| Current TB evidence | [TB217 execution](Architecture_M6_CP3_TB217_Sphere_Chain_Quality_Attribution_Execution_Report_20261203.md); [TB-REV-217](Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md) independently accepts 1123/1123 for frozen measurement only. Result `15758614626`; comparator TB216 `15724976759`, TB215 `15700898951`, TB214 `15686780617`, TB213 `15653730204`, TB212 `15588641665`. No promotion. |
-| Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 discharged for frozen replay only; YY4/YY5 carried, YY5 after 65D. AB2–AB3 accepted on chain logical-record model; HH2 production-wide open. B1 held; B2 unmeasured; J6 not exercised. OO4 pinned pre-optimizer sphere defects removed; general OO4/RR3 certificate and quality open. |
-| Executor | TB217 pinned candidate source `08259ecbbf531cda087ef6d9827363d18ca7a6f1`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. TB216 executor `a834782e668e6a75ad8dd33903707d13b5854392`. |
-| Terminal execution request | TB217 `m6-cp3-tb217-sphere-chain-quality-attribution`, run 47158062839, job 144437892340, result `15758614626`, event `5173637aac1b90a1c1e1eb777b0e3bc3a8ce071c`. 1123/1123 PASS; 1119 inherited equal, 25/25 derivations; no STOP. Independent Review accepted pinned measurement only. |
-| First unresolved question | Region-pair validity definition (slice 2). QR5 owner packet complete; owner route-B and tier decision pending before 65D; validity slices may continue. |
+| Currency | 2026-12-03 UTC. [TB-REV-217](Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md): 1123/1123 accepted for the frozen test gate and pinned attribution only; candidate `15749298811`, result `15758614626`; 1119 inherited logs equal (797 exact, 322 N1/N2), 25/25 derivations, 64/64 chart fields equal. CH3 route B stands (production `accepted=false`). [TB-REV-217 adversarial](Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md) TR1–TR7: the worst shape extremes repeat at the same local quads in the six unequal-side discs; root-cause candidate is pentagon-triangle spokes g2=g3=g5=1 with centroid hubs; H-map unresolved; QR5 option (i) withdrawn; 65D and quality-stage definitions held. TB213 RED, TB209 STOP, CE4 RED historical. CP2 491/491; stable 67/17/50, debt1/deferred81; no CP3/497/D0/H4/V5 or production promotion. |
+| Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-258 source `08259ecbbf531cda087ef6d9827363d18ca7a6f1` (compile PASS; [build record](Architecture_M6_CP3_CB258_P13_Sphere_Chain_Quality_Attribution_Code_Build_Record_20261203.md)). |
+| Current TB evidence | [TB217 execution](Architecture_M6_CP3_TB217_Sphere_Chain_Quality_Attribution_Execution_Report_20261203.md); [TB-REV-217](Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md) accepts 1123/1123 for frozen measurement only. Comparator TB216 `15724976759`. |
+| Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided gap; HH1 carried. UU3 discharged for frozen replay; YY4/YY5 carried (YY5 after 65D). AB2–AB3 accepted on chain logical-record model; HH2 open. B1 held; B2 unmeasured; J6 unexercised. OO4 pinned defects removed; general OO4/RR3 open. |
+| Executor | TB217 pinned candidate source (Branch row); harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. TB216 executor `a834782e668e6a75ad8dd33903707d13b5854392`. |
+| Terminal execution request | TB217 `m6-cp3-tb217-sphere-chain-quality-attribution`, run 47158062839, job 144437892340, result `15758614626`, event `5173637aac1b90a1c1e1eb777b0e3bc3a8ce071c`; 1123/1123 PASS, no STOP. |
+| First unresolved question | Do the TB217 defect quads lie in square-space slivers of the pentagon-triangle embedding (TR2)? Census next; construction fix before the owner QR5 packet and the pair slice. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION
-Owner: definition only, runtime-free; slice 2 intra-region pairs only.
-Authority: Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md; Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md (CH1-CH5); Architecture_M6_CP3_TB_REV_214_Adversarial_Review_20261203.md (BG1-BG6); DESIGN §4.9, §6.5, §9.
-Do: define non-adjacent intra-region emitted-geometry pair checks, permitted contact, exact predicates or proof that rounding preserves them, independent of A8 validator procedures. Define one owning producer, typed local pair refusal, classifier, work/resource bound, positive sphere and independent reaching negative uniform-map pair witnesses (regions 1/7), exact frozen diff/TSV/manifest and all inherited changes. STOP on uncertain contact or authority, vacuous or unreachable negative, unproved emitted-representation validity or work bound, unregistered inherited change, or need for validator/optimizer/DESIGN/tier change. A8 owns cross-region pairs. Owner QR5 decision pending; does not block validity slices.
-Then: CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-260 -> TB-EXEC-219 -> TB-REV-219 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 and route-B decision -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build or execute, alter production, validator, optimizer, thresholds or tier, choose QR5 option, start quality-stage DEFN or 65D without owner decision, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS
+Owner: definition only, runtime-free; freeze an exact test-only diff, gate TSV and manifest; no product change.
+Authority: Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md (TR1-TR7); TB217 result 15758614626 raw/1121-1123.log; Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md; TB-REV-195/196/197 (DD5, UC4); DESIGN §4.9.
+Do: define receipt-only rows that measure the unit-square embedding (embed_four_sided_disc_in_unit_square / the chain's disc stage, product functions only, no re-implementation). Use the side counts of all eight pinned sphere regions (six pentagon-triangle discs and the two grid-class controls). Record per disc: counts, rotation, class, and spoke parameters g1-g5, hg, hu, hv. Record per block: dimensions and square-space edge-length ratio to the uniform 1/count spacing, minimum angle and aspect. Record square-space distributions per disc. For each TB217 worst-list local quad (0, 1, 29-33, 211, 213, 241, 244, 271, 302): its block, its distance in rings from hub3 and hub5, and its square-space minimum angle, aspect and longest edge. Assert as premises that the chain's local quad order and square positions equal the disc-stage output, with 8 regions and 1201/32 quads; otherwise derivation STOP. Preregister: P1, the TB217 aspect and size worst quads lie in one-quad-thick spoke blocks with square-space aspect >= 10; P2, the minimum-angle and warpage worst quads lie within two rings of a hub or in blocks with square-space minimum angle < 30 degrees; P3, the bulk blocks' square-space minimum-angle P5 is < 35 degrees. Routing: if P1 and P2 hold, the next step is the construction-fix DEFN. If the worst quads are well shaped in square space, the defect is in the lift, and a lift-attribution DEFN replaces the fix. P3 decides whether the interior angle and field failure is construction or lift. Values are recorded, not judged.
+Then: CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (fix within the certified pentagon-triangle family; keep the theorem domain, A3 counts, boundary positions, the exact strict-convexity certificate and the resource bound; register every changed inherited UC4/chain row; re-measure gate rows 1119-1123) -> CB-260 -> TB-EXEC-219 -> TB-REV-219 (re-attribute the residual; re-assemble the owner QR5 packet only for the residual) -> owner route-B decision if a residual remains -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-261 -> TB-EXEC-220 -> TB-REV-220 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; TR5 chart-authority cost) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: build or execute; change product code, validators, optimizer, thresholds, map or tier; edit frozen rows; assert quality outcomes; choose a QR5 option; start 65D or a quality-stage DEFN; put plan IDs in code; promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-DEFN-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — frozen 2026-12-03 (definition, CB-258 diff, TB217 TSV and manifest; subsequently applied by CB-258).
-2. `M6-CP3-CB-258-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — COMPLETE, compile-only candidate `15749298811`. `M6-CP3-TB-EXEC-217` — execution PASS (1123/1123), formal closeout by STATUS; `M6-CP3-TB-REV-217` — reviewed; QR5 packet prepared. Pair definition next after formal closeout.
-3. Owner route-B decision (options i / ii / iii) pending; blocks 65D and quality-stage DEFN, not validity slices.
-4. **NEXT** `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-259 → TB-EXEC-218 → TB-REV-218.
-5. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-260 → TB-EXEC-219 → TB-REV-219.
-6. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d).
-7. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; reuse census constraint choices or re-run census).
-8. Hard-feature scope DEFN.
-9. Isolation-seam sheet authority.
-10. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
-11. Owner Certified-vs-D1, then the 65D flip DEFN.
-12. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+1. `M6-CP3-CB-258` / `TB-EXEC-217` / `TB-REV-217` — COMPLETE; TB-REV-217 adversarial TR1–TR7 corrects attribution, QR5 withdrawn.
+2. **NEXT** `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS` → CB-259 → TB-EXEC-218 → TB-REV-218.
+3. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` (or lift-attribution DEFN if P1/P2 fail) → CB-260 → TB-EXEC-219 → TB-REV-219 (residual only).
+4. Owner route-B decision, if a residual remains (blocks 65D and quality-stage DEFN, not validity slices).
+5. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-261 → TB-EXEC-220 → TB-REV-220.
+6. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-262 → TB-EXEC-221 → TB-REV-221.
+7. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d).
+8. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; TR5 chart-authority cost).
+9. Hard-feature scope DEFN.
+10. Isolation-seam sheet authority.
+11. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
+12. Owner Certified-vs-D1, then the 65D flip DEFN.
+13. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -93,6 +94,8 @@ Do not: build or execute, alter production, validator, optimizer, thresholds or 
 
 **Review tooling:** `tools/review_check.py authority <sha>` and `tools/review_check.py boundary`, `tools/selector_probe.py` and `tools/fixture_probe.py`; see [tools/README.md](tools/README.md). Consult original normative definitions and [LESSONS.md](LESSONS.md) before any later evidence or semantic decision.
 
+- Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md — TR1–TR7 construction attribution (read before any disc-embedding DEFN).
+
 ## Resume-critical lessons — DURABLE, DO NOT DELETE
 
 The substantive lessons live in `LESSONS.md`; use the relevant section rather than copying incident accounts.
@@ -111,4 +114,4 @@ New lessons belong in `LESSONS.md`, not here.
 
 ## Maintenance — one live handoff
 
-At authorized closeout, **replace** current authority, next action, conditional successor and context **in place**. Keep the durable purpose/policy/load/lesson sections. Archive completed changes in `CHANGELOG.md`, evidence in reports/tracker, tasks in `TODO.md`. Never append a second `CURRENT` section, a transcript or old turn ladder. The mandatory end checklist and `Durable_Handoff_Policy.md` govern `STATUS` closeout.
+At authorized closeout, **replace** current authority, next action, conditional successor and context **in place**. Keep durable sections. Archive completed changes in `CHANGELOG.md`, evidence in reports/tracker, tasks in `TODO.md`. Never add a second `CURRENT` section or transcript.
