@@ -1,2 +1,0 @@
-# TB-REV-216 cleanup; preserve durable dispatcher and all workflow-mailbox history
-.agents/connector-triggers/source-snapshot/tb-rev-216-20261203.txt
