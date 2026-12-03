@@ -15,6 +15,7 @@
 #include <variant>
 #include <vector>
 
+#include <Eigen/Core>
 #include <directional/authority/AuthorityIds.h>
 #include <directional/authority/ExactSourcePath.h>
 #include <directional/geometry/FourSidedDiscQuadrangulation.h>
@@ -22,6 +23,7 @@
 #include <directional/geometry/GlobalTopologyPlan.h>
 #include <directional/geometry/RegionFillTriangulation.h>
 #include <directional/geometry/RegionSquareMap.h>
+#include <directional/geometry/SourceTopologyRegions.h>
 
 namespace directional::geometry {
 
@@ -29,7 +31,9 @@ namespace directional::geometry {
 enum class QuadVertexSupportFailureReason : std::uint8_t {
   /** The inputs are of different regions, the embedding's side counts are
    *  not the region's, or the map has a triangle that is not strictly
-   *  counter-clockwise. */
+   *  counter-clockwise; for the lift certificate, a support point or quad
+   *  corner does not fit the disc, a point cannot be evaluated, or a face
+   *  point's face has no source row with its vertices. */
   InputMismatch = 0,
   /** A quad vertex lies in no triangle image. */
   MissingLocation = 1,
@@ -39,7 +43,8 @@ enum class QuadVertexSupportFailureReason : std::uint8_t {
   /** A boundary quad vertex is not its A3 breakpoint's source point, or a
    *  corner quad vertex is not its corner node's point. */
   BoundaryNotConforming = 3,
-  /** The exact predicate evaluations exceeded the work limit. */
+  /** The exact predicate evaluations, or the lift certificate's quads,
+   *  exceeded the work limit. */
   WorkLimitExceeded = 4,
   /** A walk side's count is not its span's scheduled count, or a logical
    *  side's span counts do not add up to the side's count; checked before
@@ -51,6 +56,14 @@ enum class QuadVertexSupportFailureReason : std::uint8_t {
   /** The support's storage (region_quad_support_resources) exceeds the
    *  resource budget; refused before anything is allocated. */
   ResourceBudgetExceeded = 7,
+  /** Projected along the quad's source support normal, a corner of the
+   *  quad's emitted positions is not strictly counter-clockwise (flipped,
+   *  reflex or degenerate), and the quad is not self-intersecting
+   *  (certify_region_quad_lift). */
+  LiftedQuadNotPositive = 8,
+  /** Projected along the quad's source support normal, two opposite edges of
+   *  the quad's emitted positions cross (certify_region_quad_lift). */
+  LiftedQuadSelfIntersecting = 9,
 };
 
 [[nodiscard]] const char *quad_vertex_support_failure_reason_name(
@@ -60,6 +73,8 @@ struct QuadVertexSupportFailure {
   QuadVertexSupportFailureReason reason = QuadVertexSupportFailureReason::InputMismatch;
   std::optional<authority::NetworkRegionId> region;
   std::optional<std::size_t> quadVertex;
+  /** The local quad a lift certificate refusal names. */
+  std::optional<std::size_t> quad;
 
   bool operator==(const QuadVertexSupportFailure &) const = default;
 };
@@ -102,6 +117,37 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
     const EmbeddedFourSidedDisc &embedded,
     std::size_t workLimit = kRegionQuadSupportWorkLimit,
     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+
+/**
+ * The lifted-quad certificate of one region's support, evaluated on the
+ * positions the mesh emits. For local quad q, with corners c = 0..3 in disc
+ * order (indices mod 4):
+ * - p_c = evaluate_exact_source_point(sourceVertices, sourcePoints[corner c]),
+ *   the double assembled_quad_mesh emits for that vertex, read as the exact
+ *   rational it represents;
+ * - n_q, the quad's source support normal: the sum, over the corners whose
+ *   point is a face point, of that face's normal (b - a) x (c - a), where
+ *   a, b, c are its corners in its source face row (row_for_topology); an
+ *   edge or vertex point adds nothing;
+ * - s_c = sign(((p_c - p_{c-1}) x (p_{c+1} - p_c)) . n_q), the orientation of
+ *   corner c projected along n_q.
+ * The arithmetic is exact, with no tolerance. The quad is certified when
+ * every s_c > 0: projected along n_q it is then strictly convex and
+ * counter-clockwise, so neither diagonal split folds or crosses, and it
+ * agrees with the source orientation. Otherwise it is
+ * LiftedQuadSelfIntersecting when its signs are two adjacent positives and
+ * two adjacent negatives (exactly when two opposite projected edges cross),
+ * and LiftedQuadNotPositive in every other case: a flipped, reflex or
+ * degenerate corner, including n_q = 0. Parameter-domain positions are not
+ * read. Quads are checked in disc order, one work step each against
+ * `workLimit`; nothing proportional to the support is allocated. Nothing when
+ * every quad is certified; otherwise the first refusal, naming the region and
+ * the local quad.
+ */
+[[nodiscard]] std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
+    const RegionQuadSupport &support, const Eigen::MatrixXd &sourceVertices,
+    const Eigen::MatrixXi &sourceFaces, const SourceTopologyRegions &sourceAuthority,
+    std::size_t workLimit = kRegionQuadSupportWorkLimit);
 
 } // namespace directional::geometry
 

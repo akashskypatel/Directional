@@ -6352,7 +6352,7 @@ TEST(RegionQuadMeshChain, ClassifiesEveryStageReasonAsTheDeclaredOutcome) {
            g::quad_vertex_support_failure_reason_name),
        {"input-mismatch", "missing-location", "ambiguous-location", "boundary-not-conforming",
         "work-limit-exceeded", "schedule-inconsistent", "inside-several-images",
-        "resource-budget-exceeded"},
+        "resource-budget-exceeded", "lifted-quad-not-positive", "lifted-quad-self-intersecting"},
        {}},
       {Stage::Seams,
        emitted_reason_names<g::SeamReciprocityFailureReason>(
@@ -7336,4 +7336,149 @@ TEST(RegionSquareMap, SourceFaceRowPermutationLeavesTheMapPositionsUnchanged) {
   EXPECT_EQ(expected->freeVertices, actual->freeVertices);
   EXPECT_EQ(expected->points.size(), actual->points.size());
   EXPECT_TRUE(expected->points == actual->points) << "map positions";
+}
+
+namespace {
+
+// The lifted-quad certificate of `support` on the sphere's source.
+std::optional<QuadVertexSupportFailure> sphere_lift_certificate(const RegionQuadSupport &support) {
+  const auto &run = prescribed_sphere_run();
+  return directional::geometry::certify_region_quad_lift(
+      support, run.mesh.V, run.mesh.F,
+      *run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions);
+}
+
+// `support` with only `quads` in its disc.
+RegionQuadSupport with_quads(RegionQuadSupport support,
+                             std::vector<std::array<std::size_t, 4>> quads) {
+  support.disc.quads = std::move(quads);
+  return support;
+}
+
+std::string lift_text(const std::optional<QuadVertexSupportFailure> &failure) {
+  if (!failure) return "certified";
+  return std::string(directional::geometry::quad_vertex_support_failure_reason_name(
+             failure->reason)) +
+         " quad=" + (failure->quad ? std::to_string(*failure->quad) : "-");
+}
+
+bool is_lift_refusal(const QuadVertexSupportFailureReason reason) {
+  return reason == QuadVertexSupportFailureReason::LiftedQuadNotPositive ||
+         reason == QuadVertexSupportFailureReason::LiftedQuadSelfIntersecting;
+}
+
+// Region 0's first product quad whose four corners are face points, so that
+// every corner adds its face's normal to the quad's source support normal.
+std::optional<std::array<std::size_t, 4>> first_face_point_quad(const RegionQuadSupport &support) {
+  for (const auto &quad : support.disc.quads) {
+    if (std::all_of(quad.begin(), quad.end(), [&](const std::size_t vertex) {
+          return std::holds_alternative<directional::authority::ExactSourceFacePoint>(
+              support.sourcePoints[vertex]);
+        })) {
+      return quad;
+    }
+  }
+  return std::nullopt;
+}
+
+} // namespace
+
+// Every product support of the sphere passes the lifted-quad certificate. The
+// certificate evaluates the support's source points with the same evaluator the
+// mesh uses; assembly copies those points into the emitted vertices
+// (CertifiedQuadComplexAssembly refuses IdentifiedPointsDiffer otherwise).
+TEST(RegionQuadSupport, EverySphereSupportPassesTheLiftedQuadCertificate) {
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(supports.has_value());
+  ASSERT_EQ(8U, supports->size());
+  for (const auto &support : *supports) {
+    const auto failure = sphere_lift_certificate(support);
+    EXPECT_FALSE(failure.has_value())
+        << "region " << support.region.index() << ' ' << lift_text(failure);
+  }
+}
+
+// The uniform-weight maps give parameter-positive maps whose lift the quality
+// census and the validator found invalid at region 1 local quad 1166 (face
+// 2367) and region 7 local quad 269 (face 6338). Each of those quads, checked
+// alone, is refused with a lift reason, and the supports located through the
+// public stages and certified in plan order, as the chain does, are refused
+// with a lift reason somewhere. Which quad is refused first, and the reasons,
+// are printed, not asserted.
+TEST(RegionQuadSupport, UniformWeightLiftIsRefusedAtACensusQuadHit) {
+  const auto regions = sphere_region_inputs();
+  const auto &maps = sphere_square_maps();
+  ASSERT_TRUE(regions && maps);
+  std::vector<RegionSquareMapResult> uniformMaps;
+  for (std::size_t r = 0U; r < regions->triangulations.size(); ++r) {
+    const auto *product = std::get_if<RegionSquareMap>(&(*maps)[r]);
+    ASSERT_NE(nullptr, product);
+    const auto map = uniform_square_map(regions->triangulations[r], *product);
+    ASSERT_TRUE(map.has_value()) << "region " << regions->triangulations[r].region.index();
+    uniformMaps.push_back(*map);
+  }
+  const auto located = support_sphere_regions(*regions, uniformMaps);
+  ASSERT_TRUE(located.has_value());
+  std::optional<QuadVertexSupportFailure> first;
+  std::map<std::size_t, RegionQuadSupport> byRegion;
+  for (const auto &result : *located) {
+    const auto *support = std::get_if<RegionQuadSupport>(&result);
+    ASSERT_NE(nullptr, support) << quad_support_failure_text(result);
+    byRegion.emplace(support->region.index(), *support);
+    if (!first) first = sphere_lift_certificate(*support);
+  }
+  std::cout << "UniformLiftFirstRefusal region="
+            << (first && first->region ? std::to_string(first->region->index()) : "-") << ' '
+            << lift_text(first) << '\n';
+  using RegionQuad = std::pair<std::size_t, std::size_t>;
+  for (const auto &[region, quad] : {RegionQuad{1U, 1166U}, RegionQuad{7U, 269U}}) {
+    const auto found = byRegion.find(region);
+    ASSERT_NE(byRegion.end(), found);
+    ASSERT_LT(quad, found->second.disc.quads.size());
+    const auto alone =
+        sphere_lift_certificate(with_quads(found->second, {found->second.disc.quads[quad]}));
+    std::cout << "UniformLiftCensusQuad region=" << region << " localQuad=" << quad << ' '
+              << lift_text(alone) << '\n';
+    ASSERT_TRUE(alone.has_value()) << "region " << region << " quad " << quad << " certified";
+    EXPECT_TRUE(is_lift_refusal(alone->reason)) << lift_text(alone);
+    EXPECT_EQ(std::optional<std::size_t>{0U}, alone->quad);
+  }
+  ASSERT_TRUE(first.has_value()) << "the uniform-weight lift passes the certificate";
+  EXPECT_TRUE(is_lift_refusal(first->reason)) << lift_text(first);
+  EXPECT_TRUE(first->region.has_value() && first->quad.has_value()) << lift_text(first);
+}
+
+// A certified quad with its corners reversed: every projected corner turns
+// clockwise, so the second quad of the support is refused as not positive.
+TEST(RegionQuadSupport, RefusesAReversedLiftedQuadAsNotPositive) {
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(supports.has_value() && !supports->empty());
+  const auto &support = supports->front();
+  const auto quad = first_face_point_quad(support);
+  ASSERT_TRUE(quad.has_value());
+  ASSERT_FALSE(sphere_lift_certificate(with_quads(support, {*quad})).has_value());
+  const std::array<std::size_t, 4> reversed{(*quad)[0], (*quad)[3], (*quad)[2], (*quad)[1]};
+  const auto failure = sphere_lift_certificate(with_quads(support, {*quad, reversed}));
+  ASSERT_TRUE(failure.has_value());
+  EXPECT_EQ(QuadVertexSupportFailureReason::LiftedQuadNotPositive, failure->reason);
+  EXPECT_TRUE(failure->region == std::optional{support.region});
+  EXPECT_EQ(std::optional<std::size_t>{1U}, failure->quad);
+}
+
+// A certified quad with its last two corners swapped: its edges now include
+// both diagonals of a strictly convex projected quad, which cross, so the
+// second quad of the support is refused as self-intersecting.
+TEST(RegionQuadSupport, RefusesABowTieLiftedQuadAsSelfIntersecting) {
+  const auto supports = sphere_support_list();
+  ASSERT_TRUE(supports.has_value() && !supports->empty());
+  const auto &support = supports->front();
+  const auto quad = first_face_point_quad(support);
+  ASSERT_TRUE(quad.has_value());
+  ASSERT_FALSE(sphere_lift_certificate(with_quads(support, {*quad})).has_value());
+  const std::array<std::size_t, 4> bowTie{(*quad)[0], (*quad)[1], (*quad)[3], (*quad)[2]};
+  const auto failure = sphere_lift_certificate(with_quads(support, {*quad, bowTie}));
+  ASSERT_TRUE(failure.has_value());
+  EXPECT_EQ(QuadVertexSupportFailureReason::LiftedQuadSelfIntersecting, failure->reason);
+  EXPECT_TRUE(failure->region == std::optional{support.region});
+  EXPECT_EQ(std::optional<std::size_t>{1U}, failure->quad);
 }

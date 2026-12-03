@@ -2,8 +2,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <set>
 #include <utility>
+
+#include <directional/geometry/AssembledQuadMeshGeometry.h>
 
 namespace directional::geometry {
 namespace {
@@ -29,7 +32,7 @@ private:
 
 QuadVertexSupportFailure refused(const Reason reason, const authority::NetworkRegionId region,
                                  std::optional<std::size_t> quadVertex = std::nullopt) {
-  return QuadVertexSupportFailure{reason, region, quadVertex};
+  return QuadVertexSupportFailure{reason, region, quadVertex, std::nullopt};
 }
 
 ENumber orientation(const FourSidedDiscPoint &a, const FourSidedDiscPoint &b,
@@ -72,6 +75,55 @@ std::optional<Rational> exact_rational(const ENumber &value) {
   return Rational::from_exact_fraction(value.num(), value.den());
 }
 
+using Vector = std::array<mpq_class, 3>;
+
+Vector exact_vector(const Eigen::Vector3d &value) {
+  return {mpq_class(value.x()), mpq_class(value.y()), mpq_class(value.z())};
+}
+
+Vector minus(const Vector &a, const Vector &b) {
+  return {mpq_class(a[0] - b[0]), mpq_class(a[1] - b[1]), mpq_class(a[2] - b[2])};
+}
+
+Vector cross(const Vector &a, const Vector &b) {
+  return {mpq_class(a[1] * b[2] - a[2] * b[1]), mpq_class(a[2] * b[0] - a[0] * b[2]),
+          mpq_class(a[0] * b[1] - a[1] * b[0])};
+}
+
+int dot_sign(const Vector &a, const Vector &b) {
+  const mpq_class value = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return sgn(value);
+}
+
+// The normal (b - a) x (c - a) of `face`, with a, b, c its corners in its
+// source face row; nothing when the face has no row with its vertices or a
+// corner is not finite.
+std::optional<Vector> source_face_normal(const authority::SourceFaceTopologyKey &face,
+                                         const Eigen::MatrixXd &sourceVertices,
+                                         const Eigen::MatrixXi &sourceFaces,
+                                         const SourceTopologyRegions &sourceAuthority) {
+  const auto row = sourceAuthority.row_for_topology(face);
+  if (!row || sourceFaces.cols() != 3 || sourceVertices.cols() != 3 ||
+      row->index() >= static_cast<std::size_t>(sourceFaces.rows())) {
+    return std::nullopt;
+  }
+  std::array<Vector, 3> corner;
+  std::array<std::size_t, 3> vertices{};
+  for (Eigen::Index k = 0; k < 3; ++k) {
+    const int vertex = sourceFaces(static_cast<Eigen::Index>(row->index()), k);
+    if (vertex < 0 || vertex >= sourceVertices.rows()) return std::nullopt;
+    const Eigen::Vector3d position = sourceVertices.row(vertex).transpose();
+    if (!position.allFinite()) return std::nullopt;
+    vertices[static_cast<std::size_t>(k)] = static_cast<std::size_t>(vertex);
+    corner[static_cast<std::size_t>(k)] = exact_vector(position);
+  }
+  std::sort(vertices.begin(), vertices.end());
+  for (std::size_t k = 0U; k < 3U; ++k) {
+    if (vertices[k] != face.vertices()[k].index()) return std::nullopt;
+  }
+  return cross(minus(corner[1], corner[0]), minus(corner[2], corner[0]));
+}
+
 } // namespace
 
 const char *quad_vertex_support_failure_reason_name(
@@ -93,6 +145,10 @@ const char *quad_vertex_support_failure_reason_name(
     return "inside-several-images";
   case Reason::ResourceBudgetExceeded:
     return "resource-budget-exceeded";
+  case Reason::LiftedQuadNotPositive:
+    return "lifted-quad-not-positive";
+  case Reason::LiftedQuadSelfIntersecting:
+    return "lifted-quad-self-intersecting";
   }
   return "unknown";
 }
@@ -260,6 +316,57 @@ RegionQuadSupportResult locate_region_quad_vertices(
     }
   }
   return result;
+}
+
+std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
+    const RegionQuadSupport &support, const Eigen::MatrixXd &sourceVertices,
+    const Eigen::MatrixXi &sourceFaces, const SourceTopologyRegions &sourceAuthority,
+    const std::size_t workLimit) {
+  const authority::NetworkRegionId region = support.region;
+  const auto &disc = support.disc;
+  const auto refused_at = [&](const Reason reason, const std::size_t quad) {
+    QuadVertexSupportFailure failure = refused(reason, region);
+    failure.quad = quad;
+    return failure;
+  };
+  if (support.sourcePoints.size() != disc.vertexCount) {
+    return refused(Reason::InputMismatch, region);
+  }
+  WorkBudget work(workLimit);
+  const mpq_class zero(0);
+  for (std::size_t q = 0U; q < disc.quads.size(); ++q) {
+    if (!work.spend()) return refused_at(Reason::WorkLimitExceeded, q);
+    std::array<Vector, 4> corner;
+    Vector normal{zero, zero, zero};
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      const std::size_t vertex = disc.quads[q][c];
+      if (vertex >= disc.vertexCount) return refused_at(Reason::InputMismatch, q);
+      const Point &point = support.sourcePoints[vertex];
+      const auto position = evaluate_exact_source_point(sourceVertices, point);
+      if (!position) return refused_at(Reason::InputMismatch, q);
+      corner[c] = exact_vector(*position);
+      if (const auto *facePoint = std::get_if<authority::ExactSourceFacePoint>(&point)) {
+        const auto faceNormal =
+            source_face_normal(facePoint->face, sourceVertices, sourceFaces, sourceAuthority);
+        if (!faceNormal) return refused_at(Reason::InputMismatch, q);
+        for (std::size_t k = 0U; k < 3U; ++k) normal[k] += (*faceNormal)[k];
+      }
+    }
+    std::array<int, 4> sign{};
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      const Vector &previous = corner[(c + 3U) % 4U];
+      const Vector &next = corner[(c + 1U) % 4U];
+      sign[c] = dot_sign(cross(minus(corner[c], previous), minus(next, corner[c])), normal);
+    }
+    if (std::all_of(sign.begin(), sign.end(), [](const int s) { return s > 0; })) continue;
+    const bool nonzero = std::none_of(sign.begin(), sign.end(), [](const int s) { return s == 0; });
+    const bool crossing =
+        nonzero && ((sign[0] == sign[1] && sign[2] == sign[3] && sign[0] != sign[2]) ||
+                    (sign[1] == sign[2] && sign[3] == sign[0] && sign[1] != sign[3]));
+    return refused_at(crossing ? Reason::LiftedQuadSelfIntersecting : Reason::LiftedQuadNotPositive,
+                      q);
+  }
+  return std::nullopt;
 }
 
 } // namespace directional::geometry

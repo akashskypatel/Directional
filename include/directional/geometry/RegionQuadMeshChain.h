@@ -114,11 +114,13 @@ struct RegionQuadChainOutcome {
 /**
  * Builds the region quad mesh from the plan snapshots: boundary schedules and
  * corner sides from the plan, then fill fragments, triangulation, square
- * maps, embedded discs, quad supports, certified seams, the assembled complex
- * and its mesh. One StagedResourceAdmission against `budget` admits each
- * dependent stage before it allocates: the fragments before
- * build_region_fill_fragments, the triangulation from the built fragments
- * before triangulate_region_fill_domains, and the aggregate (embedded discs,
+ * maps, embedded discs, quad supports (each region's support passing
+ * certify_region_quad_lift on the positions the mesh emits before the next
+ * region is located), certified seams, the assembled complex and its mesh.
+ * One StagedResourceAdmission against `budget` admits each dependent stage
+ * before it allocates: the fragments before build_region_fill_fragments, the
+ * triangulation from the built fragments before
+ * triangulate_region_fill_domains, and the aggregate (embedded discs,
  * square maps, quad supports, assembly) from the corner sides and the built
  * triangulations before the first square map, and the seams and mesh from
  * the built quad supports before certify_seam_reciprocity. Each stage also
