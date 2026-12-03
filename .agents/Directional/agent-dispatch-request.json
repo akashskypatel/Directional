@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb218-closeout-corrected-20261203",
-  "mailbox_key": "m6-cp3-tb218-closeout-corrected-20261203",
-  "file_id": "1265UIZndrL6sp1-MbAScIhCnIEGvTX2k",
-  "patch_sha256": "d4774269ba7c9fa4b69e8649dfa5fee611fe7dd27fca5343e4426c32c17c483f",
-  "base_sha": "862a92d8c203e0676cc02f29f284ee7977cb99d2",
+  "request_id": "m6-cp3-tb-rev218-closeout-20261203",
+  "mailbox_key": "m6-cp3-tb-rev218-closeout-20261203",
+  "file_id": "12R1Pvp8-iZijevGbQBERarMoZMzG-W2g",
+  "patch_sha256": "248ddd369cfa0c1fdf13aad319853a76990921908bef2e6a8eec74792a1192c0",
+  "base_sha": "608e2a80b08aa5089e16e3d7c50ea20366185e83",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB218 frozen shape census execution and independent review handoff",
+  "commit_message": "Record TB-REV-218 independent shape census and construction routing",
   "retention_days": 14
 }
