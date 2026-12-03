@@ -2,7 +2,7 @@
 
 ## Situation
 
-Execution is active. This record is a continuation checkpoint, not a terminal test result. Resume this same execution. Do not dispatch again or start TB-REV-217.
+The frozen 1123-case execution PASSes. All 1119 inherited raw logs match under N1/N2 only. All four new receipts are complete, and all 25 required derivations match. No STOP. This is execution evidence, not independent review acceptance or production acceptance.
 
 ## Background
 
@@ -20,14 +20,42 @@ Authority: [CB-258 build record](Architecture_M6_CP3_CB258_P13_Sphere_Chain_Qual
 
 ## Assessment
 
-The first 1119 selector rows and header are byte-identical to TB216. Static selector and ledger checks PASS: 1123 gate cases, 81 deferred, no duplicate identities or tests and no overlap. The harness self-check and 30-case self-test PASS. No project binary ran locally. The dispatcher and reusable schema checks, request parse, executor checkout and harness contract validation PASS. The immutable runtime gate is active. Compile, noop and drive-apply jobs were skipped. The remote runtime verdict and actual membership are not yet established.
+The preceding session verified the immutable candidate (28/28 checks), packaged source, six executable modes, GMP/GMPXX linkage and compile-only metadata. The frozen case manifest, deferred ledger, exact manifest and harness hashes match. The first 1119 case rows and the header are byte-identical to TB216. No rebuild, configure, relink, fixture repair, test or product change. No optimizer execution. No duplicate dispatch.
 
-The TB216 execution record measures 4806.74 seconds for its 1119 rows. TB217 adds four costly receipt rows. The current response must not impose a time cutoff on the full gate. Do not cancel, partition, rerun or launch a duplicate gate to satisfy the chat timer.
+### Terminal evidence
 
-No source, tests, fixtures, thresholds, harness, workflow or frozen manifest changed. No rebuild, configure, relink, optimizer execution or successor work. No new semantic evidence or regression classification. The last accepted runtime remains TB-REV-216. CP2 491/491, stable 67/17/50, debt 1, deferred 81. No promotion.
+| Evidence | Exact authority |
+|---|---|
+| Runtime | Run `47158062839`, attempt 1, job `144437892340`, event `5173637aac1b90a1c1e1eb777b0e3bc3a8ce071c`. Runtime wrapper finished 2026-12-03T18:32:25Z with harness exit 0. Mailbox job `144498195366` succeeded. Published 18:33:04Z on `workflow-mailbox` with matching event and source. |
+| Request | SHA-256 `201b53f68a28927ac4a3dd79e80ecc02e01621594b634285cd9c46e5d81cadf6`. Both schema validations, request parse, executor checkout and harness contract validation PASS. Compile, noop and drive-apply skipped. |
+| Result | Artifact `15758614626`, ZIP SHA-256 `bf23bffb942c122b1a6c1583abbdf6d903ed37dedd8f4bdebdd5942f462385b0`, root manifest `7cf9152a62ee7c5e65263ca8d9b28ce4ffd8037c88a8c7d1e96bcfab9f126ce6`. Exact ZIP inventory, 2254/2254 checks PASS. |
+| Harness log | Artifact `15760132210`, ZIP SHA-256 `4519419127e5e9bad8279c35ba6ecd128bdd69b3c4fec9de4caa054d1197363f`. |
+| Wrapper log | Artifact `15760256866`, ZIP SHA-256 `044b65f4d604de52749a08b9257f15e965207ed22047a460e57020b2428f1ecc`. |
 
-The documentation audit on the verified snapshot reports zero errors and one existing ROADMAP size warning. Entry reads preceded snapshot materialization, and the cleanup marker ledger was created after the marker. Full mandatory read coverage and an exact tool-call ledger are not established. The handoff and TODO still authorize TB217; do not replace the live dispatcher request with a documentation patch while this execution owns its concurrency slot.
+All three ZIP digests match the mailbox. The wrapper confirms executor, semantic source, event, turn, harness and exit 0. The execution boundary records compile, configure, relink and benchmark false, postflight true, 1123 planned/executed/passed, no RED, abnormal, missing, skipped, duplicate, bad control, unexpected pass, later positive RED or bad RED site. Exact membership is 1123 gated + 81 deferred = 1204 unique binary/test pairs. Each ledger entry matches the frozen case manifest, its raw log SHA-256, one RUN/OK/PASS, no skip, the resource command and exit 0. All 1123 ordered CASE receipts match the ledger. Comparator inventory is exact with 2246/2246 checks PASS.
+
+### Inherited equality and derivations
+
+All 1119 inherited non-log-hash ledger fields match TB216. All 1119 raw logs match: 797 exact, 322 after N1 (GoogleTest timing fields only) and N2 (CRLF to LF), zero unequal. Row 1119 matches under the same rule. No other normalization or tolerance is used.
+
+| Row | Receipt lines | Wall s | Maximum RSS KiB |
+|---|---:|---:|---:|
+| 1119 | 64 | 327.05 | 59508 |
+| 1120 | 64 | 54.71 | 57292 |
+| 1121 | 406 | 99.13 | 51024 |
+| 1122 | 73 | 143.85 | 53084 |
+| 1123 | 23 | 143.21 | 51992 |
+
+The four new tests PASS. The receipt counts, expected region/class sets, rank fields and worst-row ranks match the contract. All reported rank groups have `nan=0`. The 25 required derivations match as binary64 values (21 aggregate fields and 4 input fields). The four row-1120 input lines match row 1119 exactly. Both 64-line gate receipts are byte-identical, including all scalar values and `accepted=false`. Row 1122 records 7270/7270 chart-resolved quads and 65430 samples. Row 1123 records 0 scopeless quads, source and output scopes `0/0,` and 1344 samples. Raw per-region, per-place and worst-case values remain in result `15758614626`, raw/1121.log through raw/1123.log. No attribution or threshold judgment is made here.
+
+There is no premise, inherited-equality, derivation or cost STOP. No row exceeds 450 s or 600 s. The longest row is 1119 at 327.05 s. Total case wall time is 5232.74 s. Inherited wall time is 4791.84 s versus 4806.74 s in TB216 (different, uncontrolled runners). New rows total 440.90 s. These are measurements, not a controlled performance comparison. Carry BG1 and prior census cost evidence to Review.
+
+### Scope and continuity
+
+No new stable regression classification. Independent acceptance remains TB-REV-216 (1119/1119, route B). CP2 491/491, stable 67/17/50, debt 1, deferred 81. The pinned quality failure, general validity, R5d, BG1, owner decision and 65D hold remain open. Historical TB213 RED, TB209 STOP and CE4 RED remain retained. No CP3/497/D0/H4/V5 or production promotion. No successor work.
+
+Procedural limitations from prior attempts: entry reads preceded snapshot materialization and the cleanup marker ledger was created after the marker. Full start checklist read coverage and a complete multi-attempt tool ledger are not established. The prior snapshot cleanup succeeded. The continuation used the verified snapshot and the exact current report preimage. No new semantic files changed.
 
 ## Recommendation
 
-Continue TB-EXEC-217 from the existing run. Read this record and the frozen handoff. Check the mailbox on ref `workflow-mailbox` at `.workflow-mailbox/m6-cp3-tb217-sphere-chain-quality-attribution/latest.json`. Verify event and source against the request above. If the workload is active, preserve it and yield without duplicate dispatch. When terminal, retrieve its exact result and diagnostic artifacts once. Verify outer and internal checksums, source, execution boundary, actual membership and ledger against the frozen gate. Compare all 1119 inherited raw logs to TB216 under N1/N2 only. Verify the complete four receipts, all manifest derivation identities, and row resource/exit records. Record all estimate misses above 450 seconds and STOP conditions above 600 seconds, exit 124, missing verdict, premise or derivation failure. Do not judge attribution. Retain the previous evidence and update the regression tracker, this record, changelog, TODO and handoff after terminal verification. Only then close this turn. TB-REV-217 is the authorized successor, not current work.
+`M6-CP3-TB-REV-217` is the sole authorized successor after formal TB-EXEC-217 closeout. Review must independently verify the immutable artifacts, all inherited logs and all four receipts and their derivations. Apply QR1–QR6 and the frozen attribution definition to distinguish H-map, H-auth and H-local. Prepare the route-B owner packet (QR5). Do not make the owner decision, change a tier, alter production or start the pair definition in this execution turn.

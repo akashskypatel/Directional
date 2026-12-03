@@ -83,7 +83,7 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the TB-REV-216 adversarial review):**
   1. `M6-CP3-DEFN-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — frozen 2026-12-03 (definition, CB-258 diff, TB217 TSV and manifest; subsequently applied by CB-258).
-  2. `M6-CP3-CB-258-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — COMPLETE, compile-only candidate `15749298811`. `M6-CP3-TB-EXEC-217` — **NEXT**; then `M6-CP3-TB-REV-217` (attributes H-map / H-auth / H-local and assembles the owner packet per QR5).
+  2. `M6-CP3-CB-258-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — COMPLETE, compile-only candidate `15749298811`. `M6-CP3-TB-EXEC-217` — execution PASS (1123/1123), formal closeout by STATUS; `M6-CP3-TB-REV-217` — **NEXT** (attributes H-map / H-auth / H-local and assembles the owner packet per QR5).
   3. Owner route-B decision (options i / ii / iii). Blocks 65D and any quality-stage DEFN, not validity slices.
   4. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-259 → TB-EXEC-218 → TB-REV-218.
   5. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-260 → TB-EXEC-219 → TB-REV-219.
@@ -95,12 +95,12 @@
   11. Owner Certified-vs-D1, then the 65D flip DEFN.
   12. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-217
-Owner: implementation; artifact-only test and benchmark execution; no rebuild or repair.
-Authority: Architecture_M6_CP3_CB258_P13_Sphere_Chain_Quality_Attribution_Code_Build_Record_20261203.md; gates/Architecture_M6_CP3_CB258_TB217_Sphere_Chain_Quality_Attribution_Exact_Manifest.md (sha256 c0219281c6b6f051e3a2d322223331772f42ccd3d1c4519f8333d43889cbeb7d); Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Quality_Attribution_20261203.md; Architecture_M6_CP3_TB_REV_216_Adversarial_Review_20261203.md (QR1-QR6).
-Do: use immutable candidate 15749298811, source 08259ecbbf531cda087ef6d9827363d18ca7a6f1, ZIP 52421c7f53577a92228dee7ad313f978eb4752d64d067f98e89fc392963a0df6; verify package and frozen TSV 60504caa9e9e7f13ca0133f05db61cd2f6b1e81a8affa975d0e504ed34de32d4 (1123 rows, membership 1204; 81 deferred); comparator TB216 result 15724976759 under N1/N2 only. All 1119 inherited rows incl. 1119 must be byte-equal under N1/N2; rows 1120-1123 PASS with complete receipts, values recorded not judged; region=all aggregates of 1121-1123 must reproduce row 1119 bit for bit when nan=0 and row 1120 input lines must equal 1119's, else derivation STOP; premise failure is STOP; elapsed >600 s per row, exit 124 or job ends without verdict is a cost STOP, no rerun. Record >450 s estimate misses for Review.
-Then: TB-REV-217 (attributes H-map/H-auth/H-local, assembles owner packet per QR5) -> owner route-B decision (options i/ii/iii; blocks 65D and any quality-stage DEFN, not validity slices) -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-260 -> TB-EXEC-219 -> TB-REV-219 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: rebuild, relink, configure, adapt tests/fixtures/TSV/harness, change validators/optimizer/pipeline/thresholds/map, judge quality values, decide route-B option or tier, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-REV-217
+Owner: independent review, runtime-free.
+Authority: Architecture_M6_CP3_TB217_Sphere_Chain_Quality_Attribution_Execution_Report_20261203.md; gates/Architecture_M6_CP3_CB258_TB217_Sphere_Chain_Quality_Attribution_Exact_Manifest.md (sha256 c0219281c6b6f051e3a2d322223331772f42ccd3d1c4519f8333d43889cbeb7d); Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Quality_Attribution_20261203.md; Architecture_M6_CP3_TB_REV_216_Adversarial_Review_20261203.md (QR1-QR6).
+Do: independently verify candidate 15749298811, source 08259ecbbf531cda087ef6d9827363d18ca7a6f1, result 15758614626 (ZIP bf23bffb942c122b1a6c1583abbdf6d903ed37dedd8f4bdebdd5942f462385b0), comparator TB216 result 15724976759, the 1123-case frozen gate, all 1119 inherited logs under N1/N2 only, four receipts and 25 derivations. Record independent verdict, evaluate attribution H-map/H-auth/H-local under the frozen definition and QR1-QR6, prepare route-B owner packet per QR5, retain BG1 and existing open obligations. No owner route-B or tier decision here.
+Then: owner route-B decision (options i/ii/iii; blocks 65D and any quality-stage DEFN, not validity slices) -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-260 -> TB-EXEC-219 -> TB-REV-219 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: execute binaries, rebuild, relink, configure, adapt tests/fixtures/TSV/harness, change validators/optimizer/pipeline/thresholds/map, decide route-B option or tier, promote CP3/497/D0/H4/V5.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-03 by the REGION-LIFT-CERTIFICATE DEFN): M6-CP3-DEFN-P13-REGION-LIFT-CERTIFICATE
