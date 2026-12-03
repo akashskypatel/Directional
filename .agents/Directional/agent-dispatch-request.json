@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb-rev216-documentation-closeout",
-  "mailbox_key": "m6-cp3-tb-rev216-documentation-closeout",
-  "file_id": "1Yg351-y7FzX3urSlbWaLyrpY4zVpivjP",
-  "patch_sha256": "5df2272854f9106b0bab785d7e8297404987c47424feb1132a4826146443c643",
-  "base_sha": "1c9ec9f4617601b1212751304b946dd7e54a9615",
+  "request_id": "m6-cp3-cb258-exact-test-apply",
+  "mailbox_key": "m6-cp3-cb258-exact-test-apply",
+  "file_id": "1UMDUh4TldRScrv1kPcaAHcm1lHApIUJ5",
+  "patch_sha256": "cbac312721a42ebfa1ca40d1f652f962459055b199ea1e4be1d90d6e170c1819",
+  "base_sha": "070b7c93d72974336a9fc608962fdae58fd3d87f",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Review TB216 frozen gate and adjudicate route B",
+  "commit_message": "Apply frozen sphere chain quality attribution test patch",
   "retention_days": 14
 }
