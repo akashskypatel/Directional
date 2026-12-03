@@ -1,3 +1,7 @@
+## 2026-12-03 — TB-REV-218 adversarial review AR1–AR9
+
+[TB-REV-218 adversarial](.agents/Directional/Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md) keeps the 1125/1125 acceptance and corrects the successor scope: bulk defect in the 900-quad triangle-u-v block, shared spoke-parameter selection, two slices (CB-260 disc slice, CB-261 row registration); no product change.
+
 ## 2026-12-03 — TB-REV-218 independent embedding shape census review
 
 [TB-REV-218](.agents/Directional/Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md) accepts 1125/1125 for the frozen test gate and pinned shape census only; 1123 inherited logs equal (790 exact, 333 N1/N2), 1206 members (81 deferred), 258/86 receipt lines, two aggregate and 20 worst-quad derivations equal. P1 14/14, P2 20/20, P3 6/6: construction route; production `accepted=false`, CH3 B retained. Next `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` after formal closeout. No checkpoint promotion. Stable 67/17/50, debt1/deferred81; CP2 491/491. No successor work performed.
