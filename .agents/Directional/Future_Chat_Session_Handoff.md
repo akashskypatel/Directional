@@ -37,7 +37,7 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 discharged for frozen replay only; YY4/YY5 carried, YY5 after 65D. AB2–AB3 accepted on chain logical-record model; HH2 production-wide open. B1 held; B2 unmeasured; J6 not exercised. OO4 pinned pre-optimizer sphere defects removed; general OO4/RR3 certificate and quality open. |
 | Executor | TB215 executor `4992a71ecd33fef9366286c4b4f8c35d55cd8fec`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB215 `m6-cp3-tb215-region-lift-certificate`, run 47059889907, job 144092705189, result `15700898951`, event `4fba757f62ef816ff9efbae517432e22b0eba3c2`. Independently accepted for frozen gate only. |
-| First unresolved question | `M6-CP3-TB-EXEC-216` (NEXT): measure the production threshold census only; no route decision. Pair slices, scaling, OO4/RR3 and owner tier remain open. |
+| First unresolved question | `M6-CP3-TB-EXEC-216` (IN PROGRESS): existing dispatcher event `42390b6b5c03f55362504abc48fd80bef9848b09`, mailbox key `m6-cp3-tb216-sphere-chain-production-gate-census`. Resume observation of that request; do not dispatch it again. Terminal run/job/result IDs not yet verified. TB215 comparator `15700898951` outer digest and 2244/2244 internal checksums verified on 2026-12-03; all 1118 raw logs present. Measure the production threshold census only; no route decision. Pair slices, scaling, OO4/RR3 and owner tier remain open. |
 
 ## Mandatory next turn
 
