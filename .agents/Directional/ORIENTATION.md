@@ -1,5 +1,7 @@
 **Current currency — TB-REV-217 (2026-12-03 UTC; no checkpoint promotion):** [TB-REV-217](Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md): 1123/1123 accepted for the frozen test gate and pinned attribution only; candidate `15749298811`, source `08259ecbbf531cda087ef6d9827363d18ca7a6f1`, result `15758614626`; 1119 inherited logs equal (797 exact, 322 N1/N2), 1204 members (81 deferred), 25/25 derivations, 64/64 chart sensitivity fields equal. CH3 route B stands: ten quality limits fail, measured validity passes, production `accepted=false`. H-map supported for field and interior shape; H-auth falsifiers not triggered on this fixture; H-local supports concentrated aspect and distance defects, not all failures. QR5 owner options pending; validity slices continue, 65D and quality-stage definitions held. BG1 and 329.60 s census cost carried. Historical TB213 RED, TB209 STOP, CE4 RED retained. CP2 491/491; stable 67/17/50, debt1/deferred81; no CP3/497/D0/H4/V5 or production promotion.
 
+**Latest execution:** [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review pending. No production or checkpoint promotion.
+
 # Directional — Project Orientation
 
 > This rewrite was expressly requested on 2026-10-16.

@@ -1,3 +1,7 @@
+## 2026-12-03 — TB-EXEC-218 four-sided disc embedding shape census
+
+[TB218 execution](.agents/Directional/Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review pending. No accepted-green loss or stable-count change; CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false` unchanged. No promotion. Next `M6-CP3-TB-REV-218` after formal closeout only.
+
 ## 2026-12-03 — CB-259 four-sided disc embedding shape census (compile only)
 
 [CB-259 build](.agents/Directional/Architecture_M6_CP3_CB259_P13_Four_Sided_Disc_Embedding_Shape_Census_Code_Build_Record_20261203.md): exact +730/−0 test-only diff, remote postimage `296b86c070b6f57b3b1a11cb39eed552d6754210`. Source `b10fe88c57e2150891de76095f28ecdcd85bb759`, candidate `15771907236`, run `47200563068`, ZIP `ac88cba58bf08bbaff2788c5fd1b8a81af3f7b02f8b0f8192eece12f191b576c`, eight GMP/GMPXX targets, 28/28 checks and 1466/1466 archived regular files match. Two receipt-only tests compiled, not executed; no existing test, product, threshold or gate input change. TB-REV-217 accepts 1123/1123 for frozen measurement only; route B, CP2 491/491, stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-218` after formal closeout only.
