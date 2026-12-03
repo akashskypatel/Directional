@@ -42,30 +42,31 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-CHAIN-PRODUCTION-GATE-CENSUS
-Owner: Review/DEFN; runtime-free; freezes exact test-only diff, TSV and manifest only.
-Authority: Architecture_M6_CP3_TB_REV_215_Region_Lift_Certificate_Independent_Review_20261203.md; Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md (CH1-CH5).
-Do: define one receipt-only census row on the exact row-1110 chain sphere mesh calling validate_source_authoritative_final_surface_mesh with the RemeshPipeline.cpp:14998-15001 arguments; pin every constraint field to its production product per CH1 (snapshot crossField axes/singularities, sourceTopologyRegions, rails, targetSize via baseline :13074, assembled_mesh_source_provenance, fill_required_singularity_valence_targets) and declare caller-choice fields with reasons; assert only CH2 non-vacuity premises; receipt every report field and strict issue face; pre-register CH3 routing A/B/C; freeze CB-257 exact diff (test only), TB-EXEC-216 TSV (1119 rows) and manifest.
-Then: CB-257 -> TB-EXEC-216 -> TB-REV-216 -> route per CH3 [(C) producer-defect DEFN before any pair slice; (B) owner escalation on chain pre-gate/Certified-vs-D1, validity slices continue, 65D blocked] -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-258 -> TB-EXEC-217 -> TB-REV-217 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build or run anything; reimplement thresholds/metrics in test code; assert accepted or threshold outcomes; change validator/optimizer/pipeline/thresholds/DESIGN; add optimizer-before-gate or a counterfactual optimizer run; add product code (STOP and route to caller DEFN if an input needs it); decide the tier; promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-257-P13-SPHERE-CHAIN-PRODUCTION-GATE-CENSUS
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Production_Gate_Census_20261203.md; Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md (CH1-CH5); gates/Architecture_M6_CP3_CB257_TB216_Sphere_Chain_Production_Gate_Census_Exact_Manifest.md (sha256 3aa745e07edf3eb9dcc802f85846be0cd1e6494adb53013b57be804324e30c15).
+Do: verify Architecture_M6_CP3_CB257_P13_Sphere_Chain_Production_Gate_Census_Exact.diff sha256 2bfa2c4855cea41f883639ccaa117537595da9da7bac3f4ebf6285c9a393782b (12,083 B, +207/-0, 1 path); git apply --check then apply on base blob tests/SurfaceCellTracingDisplayTests.cpp 5a952a10; confirm post blob 56764b53; compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
+Then: TB-EXEC-216 (TSV 62016608a4fb98423337aa7fd863d4b4ee41e7737ceb2a0955d51b88ebc3d10f, 1119 rows, membership 1200; comparator TB215 result 15700898951 under N1/N2 only; all 1118 inherited rows byte-equal; row 1119 PASS with complete receipt, values recorded not judged; premise failure is STOP; any inherited byte difference is a derivation error; elapsed >600 s per row is a cost STOP, no rerun) -> TB-REV-216 (decides CH3 route A/B/C) -> [(C) producer-defect DEFN before any pair slice; (B) owner escalation on chain pre-gate/Certified-vs-D1, validity slices continue, 65D blocked] -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-258 -> TB-EXEC-217 -> TB-REV-217 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, change validators/optimizer/pipeline/thresholds, assert gate outcomes, add a caller or option field, decide the tier, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-DEFN-P13-SPHERE-CHAIN-PRODUCTION-GATE-CENSUS` — **NEXT**. Definition only, per CH1–CH3.
-2. `M6-CP3-CB-257` (test-only exact diff), then `M6-CP3-TB-EXEC-216` (1119 rows), then `M6-CP3-TB-REV-216`.
-3. Route per CH3: (C) producer-defect DEFN before any pair slice; (B) owner escalation, validity slices continue, 65D blocked; (A) `DEFN-P13-REGION-PAIR-INTERSECTION`.
-4. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-258 → TB-EXEC-217 → TB-REV-217.
-5. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-259 → TB-EXEC-218 → TB-REV-218.
-6. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d).
-7. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; reuse census constraint choices or re-run the census).
-8. Hard-feature scope DEFN.
-9. Isolation-seam sheet authority.
-10. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
-11. Owner Certified-vs-D1, then the 65D flip DEFN.
-12. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+1. CB-257 NEXT (compile-only, exact diff only), then TB-EXEC-216, then TB-REV-216 (decides CH3 route A/B/C).
+2. Route per CH3: (C) producer-defect DEFN before any pair slice; (B) owner escalation on chain pre-gate/Certified-vs-D1, validity slices continue, 65D blocked.
+3. DEFN-P13-REGION-PAIR-INTERSECTION → CB-258 → TB-EXEC-217 → TB-REV-217.
+4. DEFN-P13-REGION-MAP-SCALING-CENSUS → CB-259 → TB-EXEC-218 → TB-REV-218.
+5. DEFN-P13-QUAD-LINEAGE (R5d).
+6. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census).
+7. Hard-feature scope DEFN.
+8. Isolation-seam sheet authority.
+9. DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate).
+10. Owner Certified-vs-D1, then the 65D flip DEFN.
+11. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`census_defn`: [sphere-chain production-gate census DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Production_Gate_Census_20261203.md) (CB-257 diff, TB-EXEC-216 manifest; receipt-only).
 
 `review_next`: [TB-REV-215 adversarial review](Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md) (CH1–CH5; routing A/B/C).
 
