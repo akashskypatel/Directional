@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb216-documentation-closeout",
-  "mailbox_key": "m6-cp3-tb216-documentation-closeout",
-  "file_id": "1IaDK5KgGzOirYW5Avk2C933iNQRL1UUV",
-  "patch_sha256": "1b385ca2612dab32054090661ac5cdfab05d06a5c8dc536fcacb0a400d4d14a2",
-  "base_sha": "06d572519af7a2c377126d64f6dc9b2390495bcf",
+  "request_id": "m6-cp3-tb-rev216-documentation-closeout",
+  "mailbox_key": "m6-cp3-tb-rev216-documentation-closeout",
+  "file_id": "1Yg351-y7FzX3urSlbWaLyrpY4zVpivjP",
+  "patch_sha256": "5df2272854f9106b0bab785d7e8297404987c47424feb1132a4826146443c643",
+  "base_sha": "1c9ec9f4617601b1212751304b946dd7e54a9615",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB216 terminal census and authorize independent review",
+  "commit_message": "Review TB216 frozen gate and adjudicate route B",
   "retention_days": 14
 }
