@@ -14,7 +14,7 @@ All 1119 frozen cases PASS. The production gate census row records the complete 
 - Case TSV SHA256 62016608a4fb98423337aa7fd863d4b4ee41e7737ceb2a0955d51b88ebc3d10f; prior TSV prefix SHA256 af63656a920e824d80dbfbf7ec13e4012526505decb28585c37f81dbc566cdf6.
 - Deferred ledger SHA256 fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce; harness SHA256 423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c.
 
-Authority: [CB-257 build](Architecture_M6_CP3_CB257_P13_Sphere_Chain_Production_Gate_Census_Code_Build_Record_20261203.md), [exact manifest](gates/Architecture_M6_CP3_CB257_TB216_Sphere_Chain_Production_Gate_Census_Exact_Manifest.md), [definition](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Production_Gate_Census_20261203.md), [adversarial review CH1–CH5](Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md).
+Authority: [CB-257 build](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-217-folded-cb257), [exact manifest](gates/Architecture_M6_CP3_CB257_TB216_Sphere_Chain_Production_Gate_Census_Exact_Manifest.md), [definition](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Production_Gate_Census_20261203.md), [adversarial review CH1–CH5](Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md).
 
 ## Assessment
 

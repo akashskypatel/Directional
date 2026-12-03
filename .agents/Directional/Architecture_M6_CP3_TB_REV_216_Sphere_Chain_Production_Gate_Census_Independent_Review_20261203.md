@@ -15,7 +15,7 @@ Accept 1119/1119 for the frozen test gate and the pinned sphere census only. Sel
 | Review snapshot | `1c9ec9f4617601b1212751304b946dd7e54a9615`; run `47123934398`, job `144315282563`, artifact `15731773319`, ZIP `d4c7471f7810533057caac4e337bddc1e3d213a54f53a5e9cebc9d500dac0187`, source archive `77ce3651fa620202fc033f856cbe9ff6086ee43ede76c5b3964639c99d054252`, 6136/6136 checks. |
 | Gate | Full TSV `62016608a4fb98423337aa7fd863d4b4ee41e7737ceb2a0955d51b88ebc3d10f`; 1118-row prefix byte-identical `af63656a920e824d80dbfbf7ec13e4012526505decb28585c37f81dbc566cdf6`; deferred ledger `fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c`. |
 
-Authority: [TB216 execution](Architecture_M6_CP3_TB216_Sphere_Chain_Production_Gate_Census_Execution_Report_20261203.md), [CB257 build](Architecture_M6_CP3_CB257_P13_Sphere_Chain_Production_Gate_Census_Code_Build_Record_20261203.md), [definition](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Production_Gate_Census_20261203.md), [manifest](gates/Architecture_M6_CP3_CB257_TB216_Sphere_Chain_Production_Gate_Census_Exact_Manifest.md), [CH1–CH5](Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md).
+Authority: [TB216 execution](Architecture_M6_CP3_TB216_Sphere_Chain_Production_Gate_Census_Execution_Report_20261203.md), [CB257 build](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-217-folded-cb257), [definition](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Production_Gate_Census_20261203.md), [manifest](gates/Architecture_M6_CP3_CB257_TB216_Sphere_Chain_Production_Gate_Census_Exact_Manifest.md), [CH1–CH5](Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md).
 
 ## Assessment
 
