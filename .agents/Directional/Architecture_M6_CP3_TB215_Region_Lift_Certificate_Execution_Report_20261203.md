@@ -6,7 +6,7 @@ Terminal runtime evidence satisfies the frozen TB215 execution criteria. All 111
 
 ## Background
 
-Authority: [CB-256 build](Architecture_M6_CP3_CB256_P13_Region_Lift_Certificate_Code_Build_Record_20261203.md), [definition](Architecture_M6_CP3_DEFN_P13_Region_Lift_Certificate_20261203.md), [frozen manifest](gates/Architecture_M6_CP3_CB256_TB215_Region_Lift_Certificate_Exact_Manifest.md), [TB214 review](Architecture_M6_CP3_TB_REV_214_Positive_Weight_Square_Map_Independent_Review_20261203.md).
+Authority: [CB-256 build](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-216-folded-cb256), [definition](Architecture_M6_CP3_DEFN_P13_Region_Lift_Certificate_20261203.md), [frozen manifest](gates/Architecture_M6_CP3_CB256_TB215_Region_Lift_Certificate_Exact_Manifest.md), [TB214 review](Architecture_M6_CP3_TB_REV_214_Positive_Weight_Square_Map_Independent_Review_20261203.md).
 
 The entry beacon commit is `7bdf484e88826290bd9cfe78e9f51fa6764b3b92`. The initial repository beacon recorded CB-256 COMPLETE with TB-EXEC-215 as its successor. First recorded TB215 entry: 2026-12-03T07:35:52Z.
 

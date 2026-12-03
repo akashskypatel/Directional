@@ -1,3 +1,7 @@
+## 2026-12-03 — TB-REV-216 independent sphere production-gate census review
+
+[TB-REV-216](.agents/Directional/Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md): 1119/1119 accepted for the frozen test gate and pinned census only; candidate `15711345525`, source `a834782e668e6a75ad8dd33903707d13b5854392`, result `15724976759`; 1118 inherited logs equal (793 exact, 325 timing-only), membership 1200 (81 deferred). CH3 route B: ten calibrated quality limits fail, all measured validity conjuncts pass; production `accepted=false`. Owner pre-gate/Certified-vs-D1 decision pending; validity slices continue, 65D held. BG1 and census cost 329.60 s carried. Historical TB213 RED, TB209 STOP and CE4 RED retained. CP2 491/491; stable 67/17/50, debt1/deferred81; no CP3/497/D0/H4/V5 or production promotion. Next `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` after closeout. No product changes or runtime.
+
 ## 2026-12-03 — TB-EXEC-216 sphere chain production gate census
 
 [TB216 execution](.agents/Directional/Architecture_M6_CP3_TB216_Sphere_Chain_Production_Gate_Census_Execution_Report_20261203.md); result `15724976759`, run `47102687342`, candidate `15711345525`, source `a834782e668e6a75ad8dd33903707d13b5854392`, ZIP `615b706bf900b0d68e8a4301e18b740575cf95da8aaed758f86d100ff670a3be`, 2246/2246 checksum entries. 1119/1119 PASS; all 1118 inherited logs equal (793 exact, 325 N1/N2); membership 1200 (81 deferred); complete row 1119 receipt, `accepted=false`, no premise, derivation or cost STOP. Row 1119 wall 329.60 s exceeds the estimate, remains below 600 s; common-row wall 4476.00→4477.14 s (+0.0255%), uncontrolled runners. No stable regression or root cause established; carry BG1/census cost to review. No production/tier decision. CP2 491/491; stable 67/17/50, debt1/deferred81. Independent review pending. No promotion.
@@ -16,7 +20,7 @@
 
 ## 2026-12-03 — CB-256 region lift certificate (compile only)
 
-[CB-256 build](.agents/Directional/Architecture_M6_CP3_CB256_P13_Region_Lift_Certificate_Code_Build_Record_20261203.md): exact +314/−9 diff, five postimages verified. Source `4992a71ecd33fef9366286c4b4f8c35d55cd8fec`, candidate `15695477419`, run `47056856292`, ZIP `460d9fc84b9fb46cee6983b1180ceb90cbd3ad60d5ddb4ea98eef654ddfaec8b`, eight GMP/GMPXX targets, 28/28 checks, 1445/1445 archived source files match. Per-quad lift certificate and frozen witnesses compiled, not executed. TB-REV-214 accepts preceding 1114-row gate only. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-215` only after formal closeout.
+[CB-256 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-216-folded-cb256): exact +314/−9 diff, five postimages verified. Source `4992a71ecd33fef9366286c4b4f8c35d55cd8fec`, candidate `15695477419`, run `47056856292`, ZIP `460d9fc84b9fb46cee6983b1180ceb90cbd3ad60d5ddb4ea98eef654ddfaec8b`, eight GMP/GMPXX targets, 28/28 checks, 1445/1445 archived source files match. Per-quad lift certificate and frozen witnesses compiled, not executed. TB-REV-214 accepts preceding 1114-row gate only. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-215` only after formal closeout.
 
 ## 2026-12-03 — DEFN-P13-REGION-LIFT-CERTIFICATE: CB-256 and TB-EXEC-215 frozen
 
