@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-TB-REV-213
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-DEFN-P13-QUAD-LINEAGE
 Started at: 2026-12-02T21:21:40Z
 Resumed at: 2026-12-03T01:08:16Z
-Ended at: 
+Ended at: 2026-12-03T01:23:49Z
 ---END_TURN_STATUS---
