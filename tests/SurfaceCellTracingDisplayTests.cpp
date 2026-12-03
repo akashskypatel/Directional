@@ -7513,48 +7513,60 @@ std::map<std::vector<int>, std::string> chain_region_local_quads(
   return joined;
 }
 
-} // namespace
-
-// Receipt of the pipeline's pre-optimizer gate on the sphere chain mesh that
-// SphereChainMeshPassesTheFinalSourceAuthorityValidator measures:
-// validate_source_authoritative_final_surface_mesh, called as the pipeline
-// calls it before the optimizer (RemeshPipeline.cpp:14998-15001), with the
+// The sphere chain's final validation inputs completed into the arguments of
+// the pipeline's pre-optimizer gate: validate_source_authoritative_final_surface_mesh
+// called as the pipeline calls it (RemeshPipeline.cpp:14998-15001), with the
 // constraints the pipeline assembles there (:14831-14983) taken from the
-// sphere run's products. The verdict, every report field and every strict
-// issue are printed, not asserted. Asserted are only the premises that make
-// the measurement non-vacuous: the inputs were built on the chain's own mesh,
-// the field, size and singularity inputs are complete, the sphere has no
-// rails and no boundary, and the gate ran its strict, provenance and source
-// authority validation and kept one valence target per singularity.
-TEST(RegionQuadMeshChain, SphereChainMeshFinalSurfaceGateReceipt) {
+// sphere run's products, on the branch without source-grid recovery. The
+// vertex chart authority is the builder's, projected from the chain lineage
+// as the phase-front branch projects it (:14909-14913).
+struct SphereChainGateInputs {
+  SphereChainFinalValidationInputs validation;
+  directional::geometry::SurfaceOptimizationOptions options;
+  directional::geometry::SurfaceOptimizationResult checkpoint;
+  Eigen::Index singularities = 0;
+};
+
+// Fills `gate`; returns the first failed premise, or "" when every input was
+// built: the inputs are the chain's own mesh, the field, size and singularity
+// inputs are complete, and the sphere has no rails and no boundary.
+std::string build_sphere_chain_gate_inputs(SphereChainGateInputs &gate) {
   namespace g = directional::geometry;
-  SphereChainFinalValidationInputs inputs;
+  SphereChainFinalValidationInputs &inputs = gate.validation;
   const std::string premise = build_sphere_chain_final_validation_inputs(inputs);
-  ASSERT_TRUE(premise.empty()) << premise;
+  if (!premise.empty()) return premise;
   const auto *chain = sphere_chain_products();
-  ASSERT_NE(nullptr, chain);
-  ASSERT_GT(inputs.quads.rows(), 0);
-  ASSERT_TRUE(inputs.mesh.vertexPositions == chain->mesh.vertexPositions)
-      << "premise failed: the measured positions are the chain mesh's";
-  ASSERT_EQ(chain->mesh.quads, inputs.mesh.quads)
-      << "premise failed: the measured quads are the chain mesh's";
+  if (chain == nullptr) return "the sphere chain did not complete";
+  if (inputs.quads.rows() <= 0) return "premise failed: the chain mesh has quads";
+  if (!(inputs.mesh.vertexPositions == chain->mesh.vertexPositions)) {
+    return "premise failed: the measured positions are the chain mesh's";
+  }
+  if (chain->mesh.quads != inputs.mesh.quads) {
+    return "premise failed: the measured quads are the chain mesh's";
+  }
   const auto &run = prescribed_sphere_run();
   const auto &context = run.result.surfaceCellContext;
   const auto &snapshots = context.productSnapshots;
-  ASSERT_TRUE(snapshots.authoritativeRails.empty()) << "premise failed: the sphere has no rails";
-  ASSERT_TRUE(snapshots.hasCrossField && snapshots.crossField.singularitiesComputed)
-      << "premise failed: the sphere run kept its cross field and singularities";
+  if (!snapshots.authoritativeRails.empty()) return "premise failed: the sphere has no rails";
+  if (!snapshots.hasCrossField || !snapshots.crossField.singularitiesComputed) {
+    return "premise failed: the sphere run kept its cross field and singularities";
+  }
   const auto &field = snapshots.crossField;
-  ASSERT_EQ(run.mesh.F.rows(), field.primaryDirections.rows());
-  ASSERT_EQ(run.mesh.F.rows(), field.secondaryDirections.rows());
-  ASSERT_EQ(field.singularCycles.size(), field.singularIndices.size());
-  ASSERT_GT(field.singularCycles.size(), 0) << "premise failed: the sphere field is singular";
-  ASSERT_TRUE(context.hasMetricField) << "premise failed: the sphere run kept its target size";
-  ASSERT_EQ(run.mesh.V.rows(), context.metricField.targetSize.size());
-  ASSERT_EQ(run.mesh.F.rows(), run.mesh.faceNormals.rows());
+  if (field.primaryDirections.rows() != run.mesh.F.rows() ||
+      field.secondaryDirections.rows() != run.mesh.F.rows()) {
+    return "premise failed: one field row per source face";
+  }
+  if (field.singularCycles.size() != field.singularIndices.size() ||
+      field.singularCycles.size() <= 0) {
+    return "premise failed: the sphere field is singular";
+  }
+  if (!context.hasMetricField || context.metricField.targetSize.size() != run.mesh.V.rows()) {
+    return "premise failed: the sphere run kept one target size per source vertex";
+  }
+  if (run.mesh.faceNormals.rows() != run.mesh.F.rows()) {
+    return "premise failed: one normal per source face";
+  }
 
-  // The pipeline's remaining constraints (RemeshPipeline.cpp:14831-14983) on
-  // the branch without source-grid recovery or a phase front.
   g::SurfaceOptimizationConstraints &constraints = inputs.constraints;
   constraints.sourceNormals = run.mesh.faceNormals;
   constraints.sourceFieldX = field.primaryDirections;
@@ -7574,36 +7586,45 @@ TEST(RegionQuadMeshChain, SphereChainMeshFinalSurfaceGateReceipt) {
     }
   }
   constraints.localTargetSize = context.metricField.targetSize;
-  ASSERT_TRUE(constraints.authoritativeBoundaryLoops.empty() &&
-              constraints.authoritativeBoundaryEdges.empty())
-      << "premise failed: the sphere has no boundary loop";
+  if (!constraints.authoritativeBoundaryLoops.empty() ||
+      !constraints.authoritativeBoundaryEdges.empty()) {
+    return "premise failed: the sphere has no boundary loop";
+  }
   g::fill_required_singularity_valence_targets(
       run.mesh.V, run.mesh.F, field.singularCycles, field.singularIndices,
       inputs.mesh.vertexPositions, inputs.mesh.vertexProvenance, constraints);
-  g::SurfaceOptimizationOptions options;
-  options.targetSize = context.metricField.targetSize.mean();
+  gate.options.targetSize = context.metricField.targetSize.mean();
   const auto runOptions = surface_cell_options(-1);
-  options.enforceOptimizerTimeGate = runOptions.surfaceCells.enforceOptimizerTimeGate;
-  options.maxOptimizerTimeRatio = runOptions.surfaceCells.maxOptimizerTimeRatio;
-  g::SurfaceOptimizationResult checkpoint;
-  checkpoint.vertices = inputs.mesh.vertexPositions;
-  checkpoint.quads = inputs.quads;
-  checkpoint.vertexProvenance = inputs.mesh.vertexProvenance;
-  const g::SurfaceFinalValidationReport report =
-      g::validate_source_authoritative_final_surface_mesh(
-          checkpoint.vertices, checkpoint.quads, constraints, checkpoint, options, 0.0,
-          std::numeric_limits<double>::infinity());
+  gate.options.enforceOptimizerTimeGate = runOptions.surfaceCells.enforceOptimizerTimeGate;
+  gate.options.maxOptimizerTimeRatio = runOptions.surfaceCells.maxOptimizerTimeRatio;
+  gate.checkpoint.vertices = inputs.mesh.vertexPositions;
+  gate.checkpoint.quads = inputs.quads;
+  gate.checkpoint.vertexProvenance = inputs.mesh.vertexProvenance;
+  gate.singularities = field.singularCycles.size();
+  return {};
+}
 
+directional::geometry::SurfaceFinalValidationReport run_sphere_chain_final_gate(
+    const SphereChainGateInputs &gate) {
+  return directional::geometry::validate_source_authoritative_final_surface_mesh(
+      gate.checkpoint.vertices, gate.checkpoint.quads, gate.validation.constraints,
+      gate.checkpoint, gate.options, 0.0, std::numeric_limits<double>::infinity());
+}
+
+// Prints the gate's inputs, every report field and every strict issue.
+void print_sphere_chain_final_gate_receipt(
+    const SphereChainGateInputs &gate, const RegionQuadChainProducts &chain,
+    const directional::geometry::SurfaceFinalValidationReport &report) {
   std::ostringstream receipt;
   receipt.precision(17);
   receipt << std::boolalpha;
   const auto line = [&](const char *name, const auto value) {
     receipt << "SphereChainFinalGate " << name << '=' << value << '\n';
   };
-  line("quads", inputs.quads.rows());
-  line("vertices", inputs.mesh.vertexPositions.rows());
-  line("singularities", field.singularCycles.size());
-  line("optionsTargetSize", options.targetSize);
+  line("quads", gate.validation.quads.rows());
+  line("vertices", gate.validation.mesh.vertexPositions.rows());
+  line("singularities", gate.singularities);
+  line("optionsTargetSize", gate.options.targetSize);
   line("accepted", report.accepted);
   line("quadToSourceP95", report.quadToSourceP95);
   line("quadToSourceMax", report.quadToSourceMax);
@@ -7663,11 +7684,12 @@ TEST(RegionQuadMeshChain, SphereChainMeshFinalSurfaceGateReceipt) {
   line("duplicateFaceCount", report.duplicateFaceCount);
   line("bowTieVertexCount", report.bowTieVertexCount);
   line("strictValidationIssues", report.strictValidationIssues.size());
-  const auto joined = chain_region_local_quads(*chain);
+  const auto joined = chain_region_local_quads(chain);
+  const auto &meshQuads = gate.validation.mesh.quads;
   for (const auto &issue : report.strictValidationIssues) {
     std::string quads = "-";
-    if (issue.face >= 0 && static_cast<std::size_t>(issue.face) < inputs.mesh.quads.size()) {
-      const auto found = joined.find(inputs.mesh.quads[static_cast<std::size_t>(issue.face)]);
+    if (issue.face >= 0 && static_cast<std::size_t>(issue.face) < meshQuads.size()) {
+      const auto found = joined.find(meshQuads[static_cast<std::size_t>(issue.face)]);
       quads = found == joined.end() ? "none" : found->second;
     }
     receipt << "SphereChainFinalGateIssue code="
@@ -7680,12 +7702,651 @@ TEST(RegionQuadMeshChain, SphereChainMeshFinalSurfaceGateReceipt) {
     receipt << "SphereChainFinalGateMissingRail id=" << rail.index() << '\n';
   }
   std::cout << receipt.str();
+}
 
+// The premises that make a gate receipt non-vacuous: the gate ran its strict,
+// provenance and source authority validation, kept one valence target per
+// singularity and measured samples in both directions.
+void expect_sphere_chain_final_gate_ran(
+    const SphereChainGateInputs &gate,
+    const directional::geometry::SurfaceFinalValidationReport &report) {
   EXPECT_TRUE(report.strictValidationUsed && report.provenanceValidationUsed);
   EXPECT_TRUE(report.sourceAuthoritativeValidationUsed);
-  EXPECT_EQ(static_cast<int>(field.singularCycles.size()),
-            report.requiredSingularityValenceTargetCount)
+  EXPECT_EQ(static_cast<int>(gate.singularities), report.requiredSingularityValenceTargetCount)
       << "premise failed: one valence target per sphere singularity";
   EXPECT_GT(report.quadToSourceSampleCount, 0U);
   EXPECT_GT(report.sourceToOutputSampleCount, 0U);
+}
+
+} // namespace
+
+// Receipt of the pipeline's pre-optimizer gate on the sphere chain mesh that
+// SphereChainMeshPassesTheFinalSourceAuthorityValidator measures:
+// validate_source_authoritative_final_surface_mesh, called as the pipeline
+// calls it before the optimizer (RemeshPipeline.cpp:14998-15001), with the
+// constraints the pipeline assembles there (:14831-14983) taken from the
+// sphere run's products. The verdict, every report field and every strict
+// issue are printed, not asserted. Asserted are only the premises that make
+// the measurement non-vacuous: the inputs were built on the chain's own mesh,
+// the field, size and singularity inputs are complete, the sphere has no
+// rails and no boundary, and the gate ran its strict, provenance and source
+// authority validation and kept one valence target per singularity.
+TEST(RegionQuadMeshChain, SphereChainMeshFinalSurfaceGateReceipt) {
+  SphereChainGateInputs gate;
+  const std::string premise = build_sphere_chain_gate_inputs(gate);
+  ASSERT_TRUE(premise.empty()) << premise;
+  const auto report = run_sphere_chain_final_gate(gate);
+  print_sphere_chain_final_gate_receipt(gate, *sphere_chain_products(), report);
+  expect_sphere_chain_final_gate_ran(gate, report);
+}
+
+// The same gate on the same mesh and constraints with one difference: no
+// vertex chart authority, the value the pipeline leaves on its branches
+// without a phase front (RemeshPipeline.cpp:14909-14913). The receipt has the
+// same lines as the receipt above, so the two can be compared field by field.
+TEST(RegionQuadMeshChain, SphereChainMeshFinalSurfaceGateWithoutChartAuthorityReceipt) {
+  SphereChainGateInputs gate;
+  const std::string premise = build_sphere_chain_gate_inputs(gate);
+  ASSERT_TRUE(premise.empty()) << premise;
+  ASSERT_FALSE(gate.validation.constraints.vertexChartAuthority.empty())
+      << "premise failed: the chain's chart authority is projected";
+  gate.validation.constraints.vertexChartAuthority.clear();
+  const auto report = run_sphere_chain_final_gate(gate);
+  print_sphere_chain_final_gate_receipt(gate, *sphere_chain_products(), report);
+  expect_sphere_chain_final_gate_ran(gate, report);
+}
+
+namespace {
+
+// Where a chain mesh quad sits in its region's disc, in priority order: it
+// touches a vertex with a required singularity valence target, a corner of
+// its region's disc, an interior irregular vertex of the disc, has an edge on
+// the disc boundary (a span of the region's plan arcs, shared with the
+// neighbouring region), or none of these.
+enum class ChainQuadPlace : std::size_t { Singular, Corner, Irregular, Seam, Interior };
+constexpr std::array<const char *, 5> kChainQuadPlaceNames{"singular", "corner", "irregular",
+                                                           "seam", "interior"};
+
+struct ChainMeshPlaces {
+  std::vector<std::size_t> region;     // per gate quad: its region id
+  std::vector<std::size_t> localQuad;  // per gate quad: its quad in the region's disc
+  std::vector<ChainQuadPlace> place;   // per gate quad
+  // Per gate quad corner row 4 q + c, the gate's edge order: edge (c, c + 1)
+  // lies on a disc boundary.
+  std::vector<unsigned char> seamEdge;
+  std::vector<std::size_t> regions;                // region ids in plan order
+  std::map<std::size_t, std::size_t> cornerQuads;  // per region: quads touching a disc corner
+  std::size_t singularQuads = 0U;
+};
+
+// Joins every gate quad to its region and local disc quad through the
+// complex's vertex origins (each complex vertex lists the region-local
+// vertices it stands for; the chain mesh keeps the complex's vertex ids and
+// corner order) and reads its place from the disc's boundary cycle, corners
+// (boundary[sideStarts[k]]) and irregular vertices. Returns the first failed
+// premise, or "".
+std::string chain_mesh_places(const RegionQuadChainProducts &chain, const Eigen::MatrixXi &quads,
+                              const std::map<int, int> &singularTargets, ChainMeshPlaces &places) {
+  std::map<std::size_t, std::size_t> supportOf;
+  for (std::size_t s = 0U; s < chain.supports.size(); ++s) {
+    supportOf[chain.supports[s].region.index()] = s;
+    places.regions.push_back(chain.supports[s].region.index());
+    places.cornerQuads[chain.supports[s].region.index()] = 0U;
+  }
+  std::map<std::pair<std::size_t, std::size_t>, int> globalOf;
+  for (std::size_t g = 0U; g < chain.complex.vertices.size(); ++g) {
+    for (const auto &origin : chain.complex.vertices[g].origins) {
+      const auto support = supportOf.find(origin.region.index());
+      if (support == supportOf.end()) return "a complex vertex origin names no support";
+      globalOf[{support->second, origin.localVertex}] = static_cast<int>(g);
+    }
+  }
+  bool unjoined = false;
+  const auto global = [&](const std::size_t s, const std::size_t local) {
+    const auto found = globalOf.find({s, local});
+    unjoined = unjoined || found == globalOf.end();
+    return found == globalOf.end() ? -1 : found->second;
+  };
+  std::map<std::vector<int>, std::pair<std::size_t, std::size_t>> quadOf;
+  std::set<std::pair<int, int>> seams;
+  std::vector<std::set<int>> corners(chain.supports.size());
+  std::vector<std::set<int>> irregular(chain.supports.size());
+  for (std::size_t s = 0U; s < chain.supports.size(); ++s) {
+    const auto &disc = chain.supports[s].disc;
+    for (std::size_t q = 0U; q < disc.quads.size(); ++q) {
+      std::vector<int> corner;
+      for (const std::size_t local : disc.quads[q]) corner.push_back(global(s, local));
+      if (!quadOf.emplace(corner, std::pair{s, q}).second) {
+        return "two disc quads stand for one mesh quad";
+      }
+    }
+    const std::size_t n = disc.boundary.size();
+    for (const std::size_t start : disc.sideStarts) {
+      if (start >= n) return "a disc corner lies off its boundary cycle";
+      corners[s].insert(global(s, disc.boundary[start]));
+    }
+    for (std::size_t i = 0U; i < n; ++i) {
+      seams.insert(
+          std::minmax(global(s, disc.boundary[i]), global(s, disc.boundary[(i + 1U) % n])));
+    }
+    for (const auto &vertex : disc.irregularVertices) irregular[s].insert(global(s, vertex.vertex));
+  }
+  if (unjoined) return "a disc vertex is the origin of no complex vertex";
+  if (quadOf.size() != static_cast<std::size_t>(quads.rows())) {
+    return "the discs have as many quads as the gate mesh";
+  }
+  const auto count = static_cast<std::size_t>(quads.rows());
+  places.region.resize(count);
+  places.localQuad.resize(count);
+  places.place.resize(count);
+  places.seamEdge.assign(4U * count, 0U);
+  for (std::size_t f = 0U; f < count; ++f) {
+    std::vector<int> key;
+    for (int c = 0; c < 4; ++c) key.push_back(quads(static_cast<Eigen::Index>(f), c));
+    const auto found = quadOf.find(key);
+    if (found == quadOf.end()) return "gate quad " + std::to_string(f) + " joins no disc quad";
+    const auto [s, q] = found->second;
+    bool singular = false;
+    bool corner = false;
+    bool irregularVertex = false;
+    bool seam = false;
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      const int vertex = key[c];
+      singular = singular || singularTargets.count(vertex) != 0U;
+      corner = corner || corners[s].count(vertex) != 0U;
+      irregularVertex = irregularVertex || irregular[s].count(vertex) != 0U;
+      const bool onSeam = seams.count(std::minmax(vertex, key[(c + 1U) % 4U])) != 0U;
+      places.seamEdge[4U * f + c] = onSeam ? 1U : 0U;
+      seam = seam || onSeam;
+    }
+    places.region[f] = chain.supports[s].region.index();
+    places.localQuad[f] = q;
+    places.place[f] = singular          ? ChainQuadPlace::Singular
+                      : corner          ? ChainQuadPlace::Corner
+                      : irregularVertex ? ChainQuadPlace::Irregular
+                      : seam            ? ChainQuadPlace::Seam
+                                        : ChainQuadPlace::Interior;
+    if (corner) ++places.cornerQuads[places.region[f]];
+    if (singular) ++places.singularQuads;
+  }
+  return {};
+}
+
+// The sphere chain's gate inputs and the places of their quads; the first
+// failed premise, or "".
+std::string build_sphere_chain_attribution_inputs(SphereChainGateInputs &gate,
+                                                  ChainMeshPlaces &places) {
+  const std::string premise = build_sphere_chain_gate_inputs(gate);
+  if (!premise.empty()) return premise;
+  return chain_mesh_places(*sphere_chain_products(), gate.checkpoint.quads,
+                           gate.validation.constraints.requiredSingularityValenceTargets, places);
+}
+
+// Asserts the place premises the sphere guarantees: eight regions, each with
+// a quad at a disc corner, quads at the singularities, and both disc-boundary
+// and interior edges.
+void assert_sphere_chain_places(const ChainMeshPlaces &places) {
+  ASSERT_EQ(8U, places.regions.size()) << "premise failed: the sphere plan has eight regions";
+  for (const auto &[region, count] : places.cornerQuads) {
+    ASSERT_GT(count, 0U) << "premise failed: region " << region << " has a corner quad";
+  }
+  ASSERT_GT(places.singularQuads, 0U) << "premise failed: quads touch the singularities";
+  const auto seamEdges = std::count(places.seamEdge.begin(), places.seamEdge.end(), 1U);
+  ASSERT_GT(seamEdges, 0) << "premise failed: edges lie on the disc boundaries";
+  ASSERT_LT(static_cast<std::size_t>(seamEdges), places.seamEdge.size())
+      << "premise failed: edges lie inside the discs";
+}
+
+std::string exact_text(const double value) {
+  std::ostringstream text;
+  text.precision(17);
+  text << value;
+  return text.str();
+}
+
+std::string chain_quad_text(const ChainMeshPlaces &places, const std::size_t quad) {
+  return "quad=" + std::to_string(quad) + " region=" + std::to_string(places.region[quad]) +
+         " localQuad=" + std::to_string(places.localQuad[quad]) +
+         " place=" + kChainQuadPlaceNames[static_cast<std::size_t>(places.place[quad])];
+}
+
+std::string chain_edge_text(const ChainMeshPlaces &places, const std::size_t row) {
+  return chain_quad_text(places, row / 4U) + " corner=" + std::to_string(row % 4U) +
+         " edge=" + (places.seamEdge[row] != 0U ? "seam" : "interior");
+}
+
+// The scope source_face_scope gives a source face: component/sheet.
+std::string source_scope_text(
+    const directional::geometry::SurfaceOptimizationConstraints &constraints, const int face) {
+  const auto scope =
+      directional::geometry::surface_optimizer_detail::source_face_scope(constraints, face);
+  if (!scope.has_value()) return "scope=none";
+  return "scope=" +
+         (scope->component ? std::to_string(scope->component->index()) : std::string("-")) + '/' +
+         (scope->sheet ? std::to_string(scope->sheet->index()) : std::string("-"));
+}
+
+// NaN-last orders, so a NaN never ranks among the worst and sorting stays a
+// strict weak order.
+bool nan_last_less(const double a, const double b) {
+  if (std::isnan(a)) return false;
+  if (std::isnan(b)) return true;
+  return a < b;
+}
+
+bool nan_last_greater(const double a, const double b) {
+  if (std::isnan(a)) return false;
+  if (std::isnan(b)) return true;
+  return a > b;
+}
+
+// One line: the count, the NaN count and, over the values that are not NaN,
+// the gate's own rank values (surface_optimizer_detail::percentile, the
+// floor(p (n - 1))-th smallest) at p = 0, 0.05, 0.5, 0.95, 0.99 and 1.
+void print_rank_line(std::ostream &out, const std::string &label,
+                     const std::vector<double> &values) {
+  namespace d = directional::geometry::surface_optimizer_detail;
+  std::vector<double> ranked;
+  for (const double value : values) {
+    if (!std::isnan(value)) ranked.push_back(value);
+  }
+  out << label << " count=" << values.size() << " nan=" << values.size() - ranked.size();
+  if (!ranked.empty()) {
+    out << " min=" << d::percentile(ranked, 0.0) << " p5=" << d::percentile(ranked, 0.05)
+        << " p50=" << d::percentile(ranked, 0.5) << " p95=" << d::percentile(ranked, 0.95)
+        << " p99=" << d::percentile(ranked, 0.99) << " max=" << d::percentile(ranked, 1.0);
+  }
+  out << '\n';
+}
+
+// Rank lines of per-quad values, or of k values per quad stored quad by
+// quad, over all regions and then per region, each for all quads and then per
+// place: 9 x 6 lines.
+void print_quad_rank_lines(std::ostream &out, const std::string &label,
+                           const ChainMeshPlaces &places, const std::vector<double> &values) {
+  const std::size_t perQuad = values.size() / places.place.size();
+  std::vector<std::optional<std::size_t>> scopes{std::nullopt};
+  for (const std::size_t region : places.regions) scopes.emplace_back(region);
+  for (const auto &scope : scopes) {
+    for (std::size_t place = 0U; place <= kChainQuadPlaceNames.size(); ++place) {
+      std::vector<double> selected;
+      for (std::size_t row = 0U; row < values.size(); ++row) {
+        const std::size_t quad = row / perQuad;
+        if ((!scope || *scope == places.region[quad]) &&
+            (place == 0U || static_cast<std::size_t>(places.place[quad]) == place - 1U)) {
+          selected.push_back(values[row]);
+        }
+      }
+      print_rank_line(out,
+                      label + " region=" + (scope ? std::to_string(*scope) : "all") + " place=" +
+                          (place == 0U ? "all" : kChainQuadPlaceNames[place - 1U]),
+                      selected);
+    }
+  }
+}
+
+// Rank lines of per-quad-corner edge values over all regions and then per
+// region, each for all edges, disc-boundary edges and interior edges: 9 x 3
+// lines.
+void print_edge_rank_lines(std::ostream &out, const std::string &label,
+                           const ChainMeshPlaces &places, const std::vector<double> &values) {
+  std::vector<std::optional<std::size_t>> scopes{std::nullopt};
+  for (const std::size_t region : places.regions) scopes.emplace_back(region);
+  for (const auto &scope : scopes) {
+    for (const int edges : {0, 1, 2}) {
+      std::vector<double> selected;
+      for (std::size_t row = 0U; row < values.size(); ++row) {
+        const bool seam = places.seamEdge[row] != 0U;
+        if ((!scope || *scope == places.region[row / 4U]) &&
+            (edges == 0 || seam == (edges == 1))) {
+          selected.push_back(values[row]);
+        }
+      }
+      print_rank_line(out,
+                      label + " region=" + (scope ? std::to_string(*scope) : "all") +
+                          " edges=" + (edges == 0 ? "all" : edges == 1 ? "seam" : "interior"),
+                      selected);
+    }
+  }
+}
+
+// The k = 10 rows of `values` first in `before` order (ties keep row order),
+// each with `describe(row)`.
+template <typename Before, typename Describe>
+void print_worst_rows(std::ostream &out, const std::string &label,
+                      const std::vector<double> &values, Before before, Describe describe) {
+  std::vector<std::size_t> rows(values.size());
+  for (std::size_t row = 0U; row < rows.size(); ++row) rows[row] = row;
+  std::stable_sort(rows.begin(), rows.end(), [&](const std::size_t a, const std::size_t b) {
+    return before(values[a], values[b]);
+  });
+  for (std::size_t rank = 0U; rank < std::min<std::size_t>(10U, rows.size()); ++rank) {
+    out << label << " rank=" << rank << " value=" << values[rows[rank]] << ' '
+        << describe(rows[rank]) << '\n';
+  }
+}
+
+} // namespace
+
+// The gate's per-quad loop on the sphere chain mesh, element by element
+// (SurfaceMeshOptimizer.cpp:2722-2769): for each quad, its reference point
+// (quad_reference_surface_point with the gate's provenance, projection cache
+// and label support), local_source_normal there, and
+// evaluate_surface_quad_quality against that normal; for each quad edge in
+// the gate's order, effective_edge_target_size and best_source_field_alignment
+// at the nearest source point of its midpoint in the scope of its first
+// vertex's provenance face. Printed, not judged: rank values per region and
+// place (quads) or per region and disc-boundary/interior edge (edges), the
+// gate's combined angle list, the non-convex and invalid-reference-point
+// counts, and the ten worst quads or edges of each value with their region,
+// local quad and place. Asserted are only the premises: the gate inputs and
+// places were built, the sphere's places are all present and every value
+// list has one value per quad or quad corner.
+TEST(RegionQuadMeshChain, SphereChainMeshGateQuadLoopAttributionReceipt) {
+  namespace g = directional::geometry;
+  namespace d = directional::geometry::surface_optimizer_detail;
+  SphereChainGateInputs gate;
+  ChainMeshPlaces places;
+  const std::string premise = build_sphere_chain_attribution_inputs(gate, places);
+  ASSERT_TRUE(premise.empty()) << premise;
+  ASSERT_NO_FATAL_FAILURE(assert_sphere_chain_places(places));
+  const auto &constraints = gate.validation.constraints;
+  const auto &vertices = gate.checkpoint.vertices;
+  const auto &quads = gate.checkpoint.quads;
+  const auto &provenance = gate.checkpoint.vertexProvenance;
+  d::SourceProjectionCache sourceProjection(constraints);
+  const directional::validation::source_authoritative_detail::SourcePointLabelSupport labels(
+      &constraints.sourceFaces, constraints.sourceAuthority, &constraints.sourceHardFeatureEdges);
+  std::vector<double> jacobian;
+  std::vector<double> minimumAngle;
+  std::vector<double> maximumAngle;
+  std::vector<double> angles;
+  std::vector<double> warpage;
+  std::vector<double> aspect;
+  std::vector<double> field;
+  std::vector<double> size;
+  std::size_t nonConvex = 0U;
+  std::size_t invalidReference = 0U;
+  for (int face = 0; face < quads.rows(); ++face) {
+    const g::SurfacePoint faceSource = d::quad_reference_surface_point(
+        vertices, quads, face, constraints, provenance, &sourceProjection, &labels);
+    const Eigen::RowVector3d sourceNormal = d::local_source_normal(constraints, faceSource, face);
+    const g::SurfaceQuadQualityMetrics quality =
+        g::evaluate_surface_quad_quality(vertices, quads, face, sourceNormal);
+    if (!quality.convex) ++nonConvex;
+    if (!faceSource.valid()) ++invalidReference;
+    jacobian.push_back(quality.signedScaledJacobian);
+    minimumAngle.push_back(quality.minimumAngleDegrees);
+    maximumAngle.push_back(quality.maximumAngleDegrees);
+    angles.push_back(quality.minimumAngleDegrees);
+    angles.push_back(quality.maximumAngleDegrees);
+    warpage.push_back(quality.warpageDegrees);
+    aspect.push_back(quality.aspectRatio);
+    for (int corner = 0; corner < 4; ++corner) {
+      const int firstVertex = quads(face, corner);
+      const int secondVertex = quads(face, (corner + 1) % 4);
+      const Eigen::RowVector3d first = vertices.row(firstVertex);
+      const Eigen::RowVector3d second = vertices.row(secondVertex);
+      const Eigen::RowVector3d edge = second - first;
+      const g::SurfacePoint firstPoint = firstVertex < static_cast<int>(provenance.size())
+                                             ? provenance[static_cast<std::size_t>(firstVertex)]
+                                             : g::SurfacePoint{};
+      const g::SurfacePoint secondPoint = secondVertex < static_cast<int>(provenance.size())
+                                              ? provenance[static_cast<std::size_t>(secondVertex)]
+                                              : g::SurfacePoint{};
+      const double target =
+          d::effective_edge_target_size(constraints, firstPoint, secondPoint, firstVertex,
+                                        secondVertex, edge.norm(), gate.options.targetSize);
+      size.push_back(edge.norm() / std::max(1.0e-12, target));
+      const auto scope = d::bound_source_face_scope(*constraints.sourceAuthority, firstPoint.face);
+      const g::SurfacePoint edgeSource =
+          d::nearest_source_point(0.5 * (first + second), constraints, scope, &sourceProjection);
+      const double alignment = d::best_source_field_alignment(
+          edge, constraints, edgeSource.valid() ? edgeSource : faceSource, face, &firstPoint,
+          &secondPoint);
+      field.push_back(std::acos(alignment) * 180.0 / 3.14159265358979323846);
+    }
+  }
+
+  std::ostringstream receipt;
+  receipt.precision(17);
+  print_quad_rank_lines(receipt, "SphereChainQuadLoop scaledJacobian", places, jacobian);
+  print_quad_rank_lines(receipt, "SphereChainQuadLoop minimumAngleDegrees", places, minimumAngle);
+  print_quad_rank_lines(receipt, "SphereChainQuadLoop maximumAngleDegrees", places, maximumAngle);
+  print_quad_rank_lines(receipt, "SphereChainQuadLoop warpageDegrees", places, warpage);
+  print_quad_rank_lines(receipt, "SphereChainQuadLoop aspect", places, aspect);
+  print_rank_line(receipt, "SphereChainQuadLoop anglesDegrees region=all place=all", angles);
+  receipt << "SphereChainQuadLoop nonConvex=" << nonConvex
+          << " invalidReferencePoints=" << invalidReference << '\n';
+  print_edge_rank_lines(receipt, "SphereChainQuadLoop fieldDegrees", places, field);
+  print_edge_rank_lines(receipt, "SphereChainQuadLoop sizeRatio", places, size);
+  const auto quadText = [&](const std::size_t quad) { return chain_quad_text(places, quad); };
+  const auto edgeText = [&](const std::size_t row) { return chain_edge_text(places, row); };
+  print_worst_rows(receipt, "SphereChainQuadLoopWorst scaledJacobian", jacobian, nan_last_less,
+                   quadText);
+  print_worst_rows(receipt, "SphereChainQuadLoopWorst minimumAngleDegrees", minimumAngle,
+                   nan_last_less, quadText);
+  print_worst_rows(receipt, "SphereChainQuadLoopWorst maximumAngleDegrees", maximumAngle,
+                   nan_last_greater, quadText);
+  print_worst_rows(receipt, "SphereChainQuadLoopWorst warpageDegrees", warpage, nan_last_greater,
+                   quadText);
+  print_worst_rows(receipt, "SphereChainQuadLoopWorst aspect", aspect, nan_last_greater, quadText);
+  print_worst_rows(receipt, "SphereChainQuadLoopWorst fieldDegrees", field, nan_last_greater,
+                   edgeText);
+  print_worst_rows(receipt, "SphereChainQuadLoopWorst sizeRatioLow", size, nan_last_less, edgeText);
+  print_worst_rows(receipt, "SphereChainQuadLoopWorst sizeRatioHigh", size, nan_last_greater,
+                   edgeText);
+  std::cout << receipt.str();
+
+  EXPECT_EQ(static_cast<std::size_t>(quads.rows()), jacobian.size());
+  EXPECT_EQ(static_cast<std::size_t>(4 * quads.rows()), field.size());
+}
+
+// The gate's forward samples on the sphere chain mesh, sample by sample
+// (SurfaceMeshOptimizer.cpp:2590-2638): for each quad, its compatible chart
+// faces (quad_chart_authority and compatible_chart_faces with the gate's
+// provenance and chart authority) and its consistent source scope; for each of
+// the 3 x 3 bilinear samples, the projection onto those chart faces, or onto
+// the source in that scope when there are none, with its local target size
+// and their quotient, the gate's sample value. Printed, not judged: how many
+// quads per region resolve chart faces, rank values of the quotient per
+// region and place, and the ten largest quotients, each with its quad's
+// region, local quad, place and chart face count, the sample and the source
+// face and scope it projected to. Asserted are only the premises: the gate
+// inputs and places were built, the sphere's places are all present and the
+// sample count is the gate's.
+TEST(RegionQuadMeshChain, SphereChainMeshGateForwardSampleAttributionReceipt) {
+  namespace g = directional::geometry;
+  namespace d = directional::geometry::surface_optimizer_detail;
+  SphereChainGateInputs gate;
+  ChainMeshPlaces places;
+  const std::string premise = build_sphere_chain_attribution_inputs(gate, places);
+  ASSERT_TRUE(premise.empty()) << premise;
+  ASSERT_NO_FATAL_FAILURE(assert_sphere_chain_places(places));
+  const auto &constraints = gate.validation.constraints;
+  const auto &vertices = gate.checkpoint.vertices;
+  const auto &quads = gate.checkpoint.quads;
+  const auto &provenance = gate.checkpoint.vertexProvenance;
+  d::SourceProjectionCache sourceProjection(constraints);
+  const directional::validation::source_authoritative_detail::SourcePointLabelSupport labels(
+      &constraints.sourceFaces, constraints.sourceAuthority, &constraints.sourceHardFeatureEdges);
+  constexpr std::array<double, 3> quadSamples{0.0, 0.5, 1.0};
+  std::vector<double> quotient;
+  std::vector<int> sampleFace;
+  std::vector<std::size_t> chartFaceCount;
+  std::map<std::size_t, std::size_t> chartResolved;
+  for (int face = 0; face < quads.rows(); ++face) {
+    std::vector<const g::SurfacePoint *> facePoints;
+    for (int corner = 0; corner < 4; ++corner) {
+      const int vertex = quads(face, corner);
+      if (vertex < 0 || vertex >= static_cast<int>(provenance.size())) {
+        facePoints.clear();
+        break;
+      }
+      facePoints.push_back(&provenance[static_cast<std::size_t>(vertex)]);
+    }
+    const d::FaceChartAuthorityView authority =
+        d::quad_chart_authority(quads, face, constraints, provenance.size());
+    const std::vector<int> chartFaces =
+        authority.valid ? labels.compatible_chart_faces(facePoints, authority.vertices,
+                                                        &provenance,
+                                                        &constraints.vertexChartAuthority)
+                        : std::vector<int>{};
+    const auto sourceScope =
+        d::consistent_source_scope(quads, face, provenance, &constraints, &labels);
+    chartFaceCount.push_back(chartFaces.size());
+    if (!chartFaces.empty()) ++chartResolved[places.region[static_cast<std::size_t>(face)]];
+    for (const double u : quadSamples) {
+      for (const double v : quadSamples) {
+        const Eigen::RowVector3d sample = d::quad_bilinear_sample(vertices, quads, face, u, v);
+        const g::SurfacePoint sourcePoint =
+            !chartFaces.empty()
+                ? sourceProjection.project(sample, chartFaces)
+                : d::nearest_source_point(sample, constraints, sourceScope, &sourceProjection);
+        sampleFace.push_back(sourcePoint.face);
+        if (!sourcePoint.valid()) {
+          quotient.push_back(std::numeric_limits<double>::infinity());
+          continue;
+        }
+        const double target =
+            d::local_target_size(constraints, sourcePoint, 0, gate.options.targetSize);
+        quotient.push_back(std::sqrt(sourcePoint.squaredDistance) / std::max(1.0e-12, target));
+      }
+    }
+  }
+
+  std::ostringstream receipt;
+  receipt.precision(17);
+  receipt << "SphereChainForward chartResolvedQuads region=all count="
+          << std::count_if(chartFaceCount.begin(), chartFaceCount.end(),
+                           [](const std::size_t count) { return count > 0U; })
+          << " of=" << quads.rows() << '\n';
+  for (const std::size_t region : places.regions) {
+    receipt << "SphereChainForward chartResolvedQuads region=" << region
+            << " count=" << chartResolved[region] << '\n';
+  }
+  print_quad_rank_lines(receipt, "SphereChainForward sampleValue", places, quotient);
+  print_worst_rows(receipt, "SphereChainForwardWorst sampleValue", quotient, nan_last_greater,
+                   [&](const std::size_t sample) {
+                     const std::size_t quad = sample / 9U;
+                     return chain_quad_text(places, quad) +
+                            " chartFaces=" + std::to_string(chartFaceCount[quad]) +
+                            " u=" + exact_text(quadSamples[(sample % 9U) / 3U]) +
+                            " v=" + exact_text(quadSamples[sample % 3U]) +
+                            " sourceFace=" + std::to_string(sampleFace[sample]) + ' ' +
+                            source_scope_text(constraints, sampleFace[sample]);
+                   });
+  std::cout << receipt.str();
+
+  EXPECT_EQ(static_cast<std::size_t>(9 * quads.rows()), quotient.size());
+}
+
+// The gate's reverse samples on the sphere chain mesh, sample by sample
+// (SurfaceMeshOptimizer.cpp:2647-2679): the gate's output projection cache,
+// built from the gate's provenance and constraints, and for each source face
+// and each of triangle_sample_barycentrics() the projection of the sample onto
+// the output in the face's source scope, with the sample's local target size
+// and their quotient, the gate's sample value. Printed, not judged: per region
+// the quads whose triangles carry no output scope (excluded from every scoped
+// projection), the source and output scopes, rank values of distance, target
+// size and quotient, and the ten largest quotients, each with its source face
+// and scope and the region, local quad, place and scopes of the nearest output
+// quad. Asserted are only the premises: the gate inputs and places were
+// built, the sphere's places are all present, the cache has two triangles per
+// quad and the sample count is the gate's.
+TEST(RegionQuadMeshChain, SphereChainMeshGateReverseSampleAttributionReceipt) {
+  namespace g = directional::geometry;
+  namespace d = directional::geometry::surface_optimizer_detail;
+  SphereChainGateInputs gate;
+  ChainMeshPlaces places;
+  const std::string premise = build_sphere_chain_attribution_inputs(gate, places);
+  ASSERT_TRUE(premise.empty()) << premise;
+  ASSERT_NO_FATAL_FAILURE(assert_sphere_chain_places(places));
+  const auto &constraints = gate.validation.constraints;
+  const auto &quads = gate.checkpoint.quads;
+  d::OutputProjectionCache output(gate.checkpoint.vertices, quads, gate.checkpoint.vertexProvenance,
+                                  &constraints);
+  ASSERT_EQ(2 * quads.rows(), output.triangles.rows());
+  ASSERT_EQ(static_cast<std::size_t>(2 * quads.rows()), output.faceScopes.size());
+  const auto scopeText = [](const d::SourceProjectionScope &scope) {
+    return (scope.component ? std::to_string(scope.component->index()) : std::string("-")) + '/' +
+           (scope.sheet ? std::to_string(scope.sheet->index()) : std::string("-"));
+  };
+
+  std::map<std::size_t, std::size_t> scopeless;
+  std::set<std::string> outputScopes;
+  for (std::size_t quad = 0U; quad < places.place.size(); ++quad) {
+    const auto &scopes = output.faceScopes[2U * quad];
+    if (scopes.empty()) ++scopeless[places.region[quad]];
+    for (const auto &scope : scopes) outputScopes.insert(scopeText(scope));
+  }
+  std::set<std::string> sourceScopes;
+  std::vector<double> distance;
+  std::vector<double> target;
+  std::vector<double> quotient;
+  std::vector<int> sampleFace;
+  std::vector<int> nearestQuad;
+  const auto barycentrics = d::triangle_sample_barycentrics();
+  for (int face = 0; face < constraints.sourceFaces.rows(); ++face) {
+    const auto scope = d::bound_source_face_scope(*constraints.sourceAuthority, face);
+    sourceScopes.insert(scope ? scopeText(*scope) : std::string("none"));
+    for (const Eigen::Vector3d &barycentric : barycentrics) {
+      g::SurfacePoint sample;
+      sample.face = face;
+      sample.barycentric = barycentric;
+      sample.position =
+          d::source_point_position(constraints.sourceVertices, constraints.sourceFaces, sample)
+              .transpose();
+      sample.squaredDistance = 0.0;
+      const g::SurfacePoint nearest = output.project(sample.position.transpose(), scope);
+      const double size = d::local_target_size(constraints, sample, 0, gate.options.targetSize);
+      const double length = nearest.valid() ? std::sqrt(nearest.squaredDistance)
+                                            : std::numeric_limits<double>::infinity();
+      distance.push_back(length);
+      target.push_back(size);
+      quotient.push_back(nearest.valid() ? length / std::max(1.0e-12, size)
+                                         : std::numeric_limits<double>::infinity());
+      sampleFace.push_back(face);
+      nearestQuad.push_back(nearest.valid() ? nearest.face / 2 : -1);
+    }
+  }
+
+  std::ostringstream receipt;
+  receipt.precision(17);
+  receipt << "SphereChainReverse scopelessQuads region=all count="
+          << std::count_if(output.faceScopes.begin(), output.faceScopes.end(),
+                           [](const auto &scopes) { return scopes.empty(); }) /
+                 2
+          << '\n';
+  for (const std::size_t region : places.regions) {
+    receipt << "SphereChainReverse scopelessQuads region=" << region
+            << " count=" << scopeless[region] << '\n';
+  }
+  receipt << "SphereChainReverse sourceScopes=";
+  for (const auto &scope : sourceScopes) receipt << scope << ',';
+  receipt << " outputScopes=";
+  for (const auto &scope : outputScopes) receipt << scope << ',';
+  receipt << '\n';
+  print_rank_line(receipt, "SphereChainReverse sampleDistance", distance);
+  print_rank_line(receipt, "SphereChainReverse sampleTargetSize", target);
+  print_rank_line(receipt, "SphereChainReverse sampleValue", quotient);
+  print_worst_rows(receipt, "SphereChainReverseWorst sampleValue", quotient, nan_last_greater,
+                   [&](const std::size_t sample) {
+                     const int face = sampleFace[sample];
+                     std::string text = "distance=" + exact_text(distance[sample]) +
+                                        " targetSize=" + exact_text(target[sample]) +
+                                        " sourceFace=" + std::to_string(face) + " barycentric=" +
+                                        std::to_string(sample % barycentrics.size()) + ' ' +
+                                        source_scope_text(constraints, face) + " nearest ";
+                     const int quad = nearestQuad[sample];
+                     if (quad < 0) return text + "none";
+                     text += chain_quad_text(places, static_cast<std::size_t>(quad)) + " scopes=";
+                     const auto &scopes = output.faceScopes[2U * static_cast<std::size_t>(quad)];
+                     for (const auto &scope : scopes) text += scopeText(scope) + ',';
+                     return text;
+                   });
+  std::cout << receipt.str();
+
+  EXPECT_EQ(static_cast<std::size_t>(constraints.sourceFaces.rows()) * barycentrics.size(),
+            quotient.size());
 }
