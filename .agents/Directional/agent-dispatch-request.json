@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb-rev-217-doc-closeout",
-  "mailbox_key": "m6-cp3-tb-rev-217-doc-closeout",
-  "file_id": "1z9RO_yvcnmEN9fyTEPZLFSCG3euNcqR8",
-  "patch_sha256": "b8f81959daa9ac6cbe8c9c4dbb9f4117cc71318b147a63ddd1557499cbd15f09",
-  "base_sha": "cce6f67a1cbaddbcfbcb9f42d5250571986cad90",
+  "request_id": "m6-cp3-cb259-exact-apply",
+  "mailbox_key": "m6-cp3-cb259-exact-apply",
+  "file_id": "1if3y4Uz36JOG4ePghY03UxKEVnlraSkf",
+  "patch_sha256": "30518510f78e7a1be410588c83c9fedc7560a09715f874b9d0800aa17bbe204b",
+  "base_sha": "1b786f22631e2d2cae087c6f47658798cff13974",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB-REV-217 independent attribution and owner decision packet",
+  "commit_message": "Apply frozen four-sided disc embedding shape census tests",
   "retention_days": 14
 }
