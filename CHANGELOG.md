@@ -1,3 +1,7 @@
+## 2026-12-03 — TB-REV-218 independent embedding shape census review
+
+[TB-REV-218](.agents/Directional/Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md) accepts 1125/1125 for the frozen test gate and pinned shape census only; 1123 inherited logs equal (790 exact, 333 N1/N2), 1206 members (81 deferred), 258/86 receipt lines, two aggregate and 20 worst-quad derivations equal. P1 14/14, P2 20/20, P3 6/6: construction route; production `accepted=false`, CH3 B retained. Next `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` after formal closeout. No checkpoint promotion. Stable 67/17/50, debt1/deferred81; CP2 491/491. No successor work performed.
+
 ## 2026-12-03 — TB-EXEC-218 four-sided disc embedding shape census
 
 [TB218 execution](.agents/Directional/Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review pending. No accepted-green loss or stable-count change; CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false` unchanged. No promotion. Next `M6-CP3-TB-REV-218` after formal closeout only.
@@ -16,7 +20,7 @@
 
 ## 2026-12-03 — CB-258 sphere-chain quality attribution (compile only)
 
-[CB-258 build](.agents/Directional/Architecture_M6_CP3_CB258_P13_Sphere_Chain_Quality_Attribution_Code_Build_Record_20261203.md): exact +719/−58 test-only diff, remote postimage `4f642125a2679e5ef0653bbd851fa57decc69334`. Source `08259ecbbf531cda087ef6d9827363d18ca7a6f1`, candidate `15749298811`, run `47152815264`, ZIP `52421c7f53577a92228dee7ad313f978eb4752d64d067f98e89fc392963a0df6`, eight GMP/GMPXX targets, 28/28 checks and 1459/1459 archived regular files match. Four receipt-only rows and row 1119 refactor compiled, not executed. No product, threshold or gate input change. TB-REV-216 accepts 1119/1119 for frozen test gate and pinned census only; route B, CP2 491/491, stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-217` after formal closeout only.
+[CB-258 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-218-folded-cb258): exact +719/−58 test-only diff, remote postimage `4f642125a2679e5ef0653bbd851fa57decc69334`. Source `08259ecbbf531cda087ef6d9827363d18ca7a6f1`, candidate `15749298811`, run `47152815264`, ZIP `52421c7f53577a92228dee7ad313f978eb4752d64d067f98e89fc392963a0df6`, eight GMP/GMPXX targets, 28/28 checks and 1459/1459 archived regular files match. Four receipt-only rows and row 1119 refactor compiled, not executed. No product, threshold or gate input change. TB-REV-216 accepts 1119/1119 for frozen test gate and pinned census only; route B, CP2 491/491, stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-217` after formal closeout only.
 
 ## 2026-12-03 — TB-REV-216 independent sphere production-gate census review
 

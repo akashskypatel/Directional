@@ -31,31 +31,31 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-03 UTC. [TB-REV-217](Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md): 1123/1123 accepted for the frozen test gate and pinned attribution only; candidate `15749298811`, result `15758614626`; 1119 inherited logs equal (797 exact, 322 N1/N2), 25/25 derivations, 64/64 chart fields equal. CH3 route B stands (production `accepted=false`). [TB-REV-217 adversarial](Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md) TR1–TR7: the worst shape extremes repeat at the same local quads in the six unequal-side discs; root-cause candidate is pentagon-triangle spokes g2=g3=g5=1 with centroid hubs; H-map unresolved; QR5 option (i) withdrawn; 65D and quality-stage definitions held. TB213 RED, TB209 STOP, CE4 RED historical. CP2 491/491; stable 67/17/50, debt1/deferred81; no CP3/497/D0/H4/V5 or production promotion. |
+| Currency | 2026-12-03 UTC. [TB-REV-218](Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md) accepts 1125/1125 for the frozen test gate and pinned shape census only; 1123 inherited logs equal (790 exact, 333 N1/N2), 1206 members (81 deferred), 258/86 receipt lines, two aggregate and 20 worst-quad derivations equal. P1 14/14, P2 20/20, P3 6/6: construction route; production `accepted=false`, CH3 B retained. Next `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` after formal closeout. No checkpoint promotion. Prior TB217 and its adversarial correction remain comparator authority. [TB-REV-217 adversarial](Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md) TR1–TR7: the worst shape extremes repeat at the same local quads in the six unequal-side discs; root-cause candidate is pentagon-triangle spokes g2=g3=g5=1 with centroid hubs; H-map unresolved; QR5 option (i) withdrawn; 65D and quality-stage definitions held. TB213 RED, TB209 STOP, CE4 RED historical. CP2 491/491; stable 67/17/50, debt1/deferred81; no CP3/497/D0/H4/V5 or production promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-259 source `b10fe88c57e2150891de76095f28ecdcd85bb759` (compile PASS; candidate `15771907236`; [build record](Architecture_M6_CP3_CB259_P13_Four_Sided_Disc_Embedding_Shape_Census_Code_Build_Record_20261203.md)). |
-| Current TB evidence | [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review pending. Comparator: [TB217 execution](Architecture_M6_CP3_TB217_Sphere_Chain_Quality_Attribution_Execution_Report_20261203.md); [TB-REV-217](Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md) accepts 1123/1123 for frozen measurement only. Comparator TB216 `15724976759`. |
+| Current TB evidence | [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review accepted (P1 14/14, P2 20/20, P3 6/6). Comparator: [TB217 execution](Architecture_M6_CP3_TB217_Sphere_Chain_Quality_Attribution_Execution_Report_20261203.md); [TB-REV-217](Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md) accepts 1123/1123 for frozen measurement only. Comparator TB216 `15724976759`. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided gap; HH1 carried. UU3 discharged for frozen replay; YY4/YY5 carried (YY5 after 65D). AB2–AB3 accepted on chain logical-record model; HH2 open. B1 held; B2 unmeasured; J6 unexercised. OO4 pinned defects removed; general OO4/RR3 open. |
 | Executor | TB218 pinned source `b10fe88c57e2150891de76095f28ecdcd85bb759`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB218 `m6-cp3-tb218-four-sided-disc-embedding-shape-census`, run 47204085898, job 144603636695, result `15780961441`, event `dcf8999156dc2344a6470c07f2c6028e4087bfe0`; 1125/1125 PASS, no STOP. |
-| First unresolved question | TB-REV-218 independently verifies the census and evaluates P1/P2/P3 per D6. No route or quality verdict in execution. |
+| First unresolved question | M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING: define the bounded construction correction and residual measurement. P1/P2/P3 hold. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-218
-Owner: independent Review; runtime-free.
-Authority: Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md; Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Embedding_Shape_Census_20261203.md (D6); gates/Architecture_M6_CP3_CB259_TB218_Four_Sided_Disc_Embedding_Shape_Census_Exact_Manifest.md.
-Do: independently verify TB218 result 15780961441, run 47204085898, job 144603636695, source b10fe88c57e2150891de76095f28ecdcd85bb759 and exact gate/receipt evidence. Confirm all 1125 cases, 1123 inherited N1/N2-only comparisons, 258/86 receipt lines, two aggregate lines and 20 worst-quad joins, no cost or premise STOP. Evaluate P1/P2/P3 under the narrowed definition D6 and route each family as specified; no runtime, no promotion.
-Then: DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (or lift-attribution DEFN; fix within the certified pentagon-triangle family; keep the theorem domain, A3 counts, boundary positions, the exact strict-convexity certificate and the resource bound; register every changed inherited UC4/chain row; re-measure gate rows 1119-1123) -> CB-260 -> TB-EXEC-219 -> TB-REV-219 (re-attribute the residual; re-assemble the owner QR5 packet only for the residual) -> owner route-B decision if a residual remains -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-261 -> TB-EXEC-220 -> TB-REV-220 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; TR5 chart-authority cost) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: execute or rebuild binaries, edit product/tests/gate/thresholds/map/tier, choose owner QR5 option, start 65D or a quality-stage definition, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING
+Owner: definition only; runtime-free.
+Authority: Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md; Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Embedding_Shape_Census_20261203.md (D6); TB218 result 15780961441; TR1–TR7.
+Do: define the balanced embedding correction within the certified pentagon-triangle family. Retain theorem domain, A3 counts, boundary positions, exact strict-convexity certificate and resource bound. Register every changed inherited UC4/chain row; re-measure 1119–1123 and shape census, preserve other rows. Re-attribute residual after TB219; assemble QR5 owner packet only for residual.
+Then: CB-260 -> TB-EXEC-219 -> TB-REV-219 (re-attribute the residual; re-assemble the owner QR5 packet only for the residual) -> owner route-B decision if a residual remains -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-261 -> TB-EXEC-220 -> TB-REV-220 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; TR5 chart-authority cost) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: implement or execute; change thresholds, optimizer, tier or unrelated architecture; choose owner QR5 option, start 65D or a quality-stage definition, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 1. `M6-CP3-CB-258` / `TB-EXEC-217` / `TB-REV-217` — COMPLETE; TB-REV-217 adversarial TR1–TR7 corrects attribution, QR5 withdrawn.
 2. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS` — frozen 2026-12-03 (definition, CB-259 diff, TB218 TSV 1125 rows/membership 1206, manifest).
-3. `M6-CP3-CB-259-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS` / `M6-CP3-TB-EXEC-218` — COMPLETE; **NEXT** `M6-CP3-TB-REV-218` (independent verification, reads P1–P3, routes).
-4. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` (or lift-attribution DEFN if P1/P2 fail) → CB-260 → TB-EXEC-219 → TB-REV-219 (residual only).
+3. `M6-CP3-CB-259-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS` / `M6-CP3-TB-EXEC-218` / `M6-CP3-TB-REV-218` — COMPLETE; frozen 1125 gate accepted; P1/P2/P3 hold.
+4. **NEXT** `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` → CB-260 → TB-EXEC-219 → TB-REV-219 (residual only).
 5. Owner route-B decision, if a residual remains (blocks 65D and quality-stage DEFN, not validity slices).
 6. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-261 → TB-EXEC-220 → TB-REV-220.
 7. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-262 → TB-EXEC-221 → TB-REV-221.
@@ -69,11 +69,13 @@ Do not: execute or rebuild binaries, edit product/tests/gate/thresholds/map/tier
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb218_execution`: [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review pending.
+`tb218_review`: [TB-REV-218](Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md), frozen gate and D6 routing.
+
+`tb218_execution`: [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review accepted (P1 14/14, P2 20/20, P3 6/6).
 
 `cb259_build`: [CB-259 compile record](Architecture_M6_CP3_CB259_P13_Four_Sided_Disc_Embedding_Shape_Census_Code_Build_Record_20261203.md) (candidate `15771907236`, no runtime).
 
-`cb258_build`: [CB-258 compile record](Architecture_M6_CP3_CB258_P13_Sphere_Chain_Quality_Attribution_Code_Build_Record_20261203.md) (candidate `15749298811`, no runtime).
+`cb258_build`: [CB-258 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-218-folded-cb258) (candidate `15749298811`, no runtime).
 
 `cb257_build`: [CB-257 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-217-folded-cb257) (candidate `15711345525`, no runtime).
 

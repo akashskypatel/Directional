@@ -875,6 +875,8 @@ TB-REV-185 accepts TB185V package `15064166049`, result `15066180913`, source `e
 
 TB-REV-187Q accepts TB187Q package `15087219160`, result `15130286146`, source `9d69f8e568cad9253f8e0ac0efd1d61bc073840b`, **1006/1006** preactivation behaviour preservation. Frozen manifest SHA-256 `a9b8083269ebd0786f0584d66c1f89f43362d884840ab95b95c3d0fa59ca0587` equals the full accepted TB185V prefix byte for byte. Membership 1087 = 1006 gated + 81 deferred; 738 exact + 268 N1 + 0 material. [Independent review](Architecture_M6_CP3_TB_REV_187Q_QF1_Behaviour_Preservation_Independent_Review_20261126.md). No selector bytes changed; CP3 selector497 remains unpromoted.
 
+TB-REV-218 accepts candidate `15771907236`, result `15780961441`, source `b10fe88c57e2150891de76095f28ecdcd85bb759`, **1125/1125** frozen test gate only. [Frozen manifest](gates/Architecture_M6_CP3_CB259_TB218_Four_Sided_Disc_Embedding_Shape_Census_Full_Gate_Case_Manifest.tsv) SHA-256 `cf7ad225ba3b56e8f66161047881cb069ffe5d7d4893b9d2d5986c96bfd321f3`; exact 1123-row prefix `60504caa9e9e7f13ca0133f05db61cd2f6b1e81a8affa975d0e504ed34de32d4`; membership 1206, 81 deferred. [Review](Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md). No selector byte changed; CP3 selector497 unpromoted.
+
 ## Regenerating this manifest
 
 Every column is derived. `tools/selector_probe.py` computes counts, LF hashes, prefix relations and appended
