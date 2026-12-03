@@ -1,3 +1,7 @@
+## 2026-12-03 — TB-REV-213 adversarial review: RED is OO4; realigned to region lift validity
+
+[Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md): the TB-EXEC-213 RED is the open OO4 defect at the production pre-optimizer strict gate, not only a falsified hypothesis. The positive-weight square map comes before the lifted-quad certificate; QUAD-LINEAGE is superseded. No product change.
+
 ## 2026-12-03 — TB-REV-213 independent review
 
 [Review](.agents/Directional/Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md): 1110/1111 PASS; row 1110 RED past all premises with two local self-intersections (2367, 6338), one orientation issue (6338), and first separate-face intersection (2397); row 1111 F1–F4 PASS. All 1109 inherited logs match (641 exact, 468 N1-only); no accepted-green loss. TB212 1109/1109 remains the accepted gate; TB213 is not accepted. Root cause and post-optimizer outcome unresolved. CP2 491/491; stable 67/17/50, debt1/deferred81. TB209 STOP, historical CE4 RED and UU3 frozen-scope ruling retained. Owner Certified-vs-D1 PENDING; no promotion. Exact result `15653730204`, candidate `15646342211`, source `633beb8078729bb04913b86a9c4c01f08e6d77c5`, run `46960275736`. Next `M6-CP3-DEFN-P13-QUAD-LINEAGE` after formal closeout. No product, test, selector or workflow mutation; no successor work started.

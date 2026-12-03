@@ -77,18 +77,28 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from TB-REV-213):**
-  1. DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION COMPLETE.
-  2. CB-254 compile PASS; TB-EXEC-213 terminal STOP; TB-REV-213 adjudicated STOP; no gate acceptance.
-  3. `M6-CP3-DEFN-P13-QUAD-LINEAGE` NEXT after formal closeout (R5d); CB/TB/REV only if required.
-  4. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a–e, including post-optimizer validation) plus CB/TB/REV.
-  5. The hard-feature scope DEFN.
-  6. Isolation-seam sheet authority.
-  7. DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard gate before the flip).
-  8. Owner Certified-vs-D1, then the 65D flip DEFN.
-  9. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from the TB-REV-213 adversarial review):**
+  1. DEFN-P13-REGION-LIFT-VALIDITY (freezes slice 1 only).
+  2. CB-255 (positive-weight square map, exact diff), then TB-EXEC-214, then TB-REV-214.
+  3. DEFN-P13-REGION-LIFT-CERTIFICATE (fail-closed lifted-quad certificate, typed Rejected), then CB-256, TB-EXEC-215, TB-REV-215.
+  4. DEFN-P13-QUAD-LINEAGE (R5d).
+  5. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a–e).
+  6. Hard-feature scope DEFN.
+  7. Isolation-seam sheet authority.
+  8. DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate).
+  9. Owner Certified-vs-D1.
+  10. 65D flip DEFN.
+  11. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-LIFT-VALIDITY
+Owner: definition only, runtime-free; no code execution.
+Authority: Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md (AF1–AF5); TB-REV-205 QD1/QD2; TB-REV-213; DESIGN §4.9, §6.5, §9, §10.1.
+Do: (1) Census every inherited gate row, receipt and fixture log that exercises build_region_square_map or downstream sphere-chain products (rows ~1045–1111). Pre-register exactly which logs/receipts change under a weight change and which must stay byte-equal. (2) Define the positive-weight square map: weights from source geometry, strictly positive, platform-deterministic (§10.1; no FMA/libm-dependent bits entering exact identity), existing parameter-domain certificate (ImageNotStrictlyPositive) retained, boundary/breakpoint authority unchanged, no shared decision recomputed. (3) Freeze exactly one bounded exact diff (CB-255) plus compile-only gate and an immutable TSV/manifest, with positive controls (sphere chain Produced; row 1083 census 0/0/0; row 1110 expected PASS on unchanged test bytes) and negative controls (a non-positive weight or degenerate source neighbourhood refused with a typed failure; determinism under source-face row permutation).
+STOP if positivity or determinism cannot be established, an inherited change cannot be pre-registered exactly, the fix needs a validator, DESIGN or policy change, or it needs a tier decision. Define the obligation instead of freezing an unfrozen CB.
+Do not: weaken row 1110, alter validators/optimizer, add the lifted-quad certificate (next DEFN), wire a caller, decide the tier, promote CP3/497/D0/H4/V5.
+```
+```text
+NEXT_TURN (superseded 2026-12-03 by the TB-REV-213 adversarial review): M6-CP3-DEFN-P13-QUAD-LINEAGE
 Owner: definition only, runtime-free; R5(d). Preserve TB213 semantic STOP, no gate PASS. Candidate `15646342211`, result `15653730204`, accepted reference `15588641665`, source/executor `633beb8078729bb04913b86a9c4c01f08e6d77c5`.
 Authority: Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md; Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md R1–R5; Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md V1–V5.
 Do: inventory every downstream quad-lineage/per-quad-source-face consumer, cardinality and remap; decide if existing authority suffices or a producer-owned exact mapping is required. Preserve exact face identity and region/local-quad origin for the rejected faces; do not infer identity from proximity or index. If required, freeze one bounded CB diff and separately scoped immutable TB manifest with discriminating missing/duplicate/wrong-owner and remap controls; otherwise prove no missing authority. Retain the historical RED of 1110 and prior accepted selector; do not hide it in a new gate. STOP on unavailable or invented authority, non-discriminating mapping, production wiring or a gate that hides RED. Root cause and post-optimizer outcome remain unresolved; do not claim lineage repairs geometry.
