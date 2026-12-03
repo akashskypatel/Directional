@@ -1,3 +1,7 @@
+## 2026-12-03 — TB-REV-214 adversarial review: cost attributed to CB-255; lift certificate split
+
+[Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_214_Adversarial_Review_20261203.md): the frozen 1114-row gate is accepted on the prescribed sphere. The TB214 cost increase is attributed to CB-255 bit size, and a scaling census is required before the caller DEFN. The lift certificate is split into per-quad (slice 1, next), intra-region pairs (slice 2) and A8-owned cross-region pairs (slice 3). No product change.
+
 ## 2026-12-03 — TB-REV-214 positive-weight square map (independent review)
 
 [TB-REV-214](.agents/Directional/Architecture_M6_CP3_TB_REV_214_Positive_Weight_Square_Map_Independent_Review_20261203.md): 1114/1114 accepted for the frozen test gate only; candidate `15682165220`, source `31e71fdd6c23a3e7eda99b4821fdc83b18ab3101`, result `15686780617`; 1105 unchanged inherited logs (644 exact, 461 N1-only), five named-field and four expected comparisons pass; membership 1195 (81 deferred). Row 1085 retains all 11 uniform-map hit faces; rows 1083, 1110 and 1112 establish removal of the measured intersections and opposed normals on the pinned pre-optimizer sphere. General lifted-quad validity, production admission, post-optimizer validation and owner Certified-vs-D1 remain open. Historical TB213 RED retained. CP2 491/491; stable 67/17/50, debt1/deferred81; no production or CP3/497/D0/H4/V5 promotion. Common-row wall sum +135.99%; no cost STOP; cost candidate only. Next `M6-CP3-DEFN-P13-REGION-LIFT-CERTIFICATE` after formal closeout.

@@ -81,12 +81,12 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the REGION-LIFT-VALIDITY DEFN):**
-  1. DEFN-P13-REGION-LIFT-VALIDITY COMPLETE.
-  2. CB-255 COMPLETE (compile only); TB-EXEC-214 execution PASS; TB-REV-214 accepts frozen gate; formal closeout governed by STATUS.
-  3. DEFN-P13-REGION-LIFT-CERTIFICATE (fail-closed lifted-quad certificate, typed Rejected), then CB-256, TB-EXEC-215, TB-REV-215.
+- **Turn sequence (current, from the TB-REV-214 adversarial review):**
+  1. DEFN-P13-REGION-LIFT-CERTIFICATE (slice 1: per-quad) → CB-256 → TB-EXEC-215 → TB-REV-215.
+  2. DEFN-P13-REGION-PAIR-INTERSECTION (slice 2) → CB-257 → TB-EXEC-216 → TB-REV-216.
+  3. DEFN-P13-REGION-MAP-SCALING-CENSUS (BG1, test-only receipts) → CB-258 → TB-EXEC-217 → TB-REV-217; then a solve/precision DEFN only if the census requires it.
   4. DEFN-P13-QUAD-LINEAGE (R5d).
-  5. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a–e).
+  5. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a–e, slice 3 disposition).
   6. Hard-feature scope DEFN.
   7. Isolation-seam sheet authority.
   8. DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate).
@@ -95,6 +95,14 @@
   11. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-REGION-LIFT-CERTIFICATE
+Owner: definition only, runtime-free; slice 1 only (per-quad lifted predicates owned by one region).
+Authority: Architecture_M6_CP3_TB_REV_214_Adversarial_Review_20261203.md (BG1-BG6); Architecture_M6_CP3_TB_REV_214_Positive_Weight_Square_Map_Independent_Review_20261203.md; Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md (AF3); DESIGN §4.9, §6.5, §9.
+Do: define the per-quad lifted certificate: (a) quad orientation against its source support normal (opposed-normal/flip family), (b) per-quad self-intersection; evaluated on the emitted double positions (BG3) or with a proof that rounding preserves each predicate; implemented independently of the A8 validator decision procedures (BG4). Choose the single-writer stage that owns lifted geometry; define a typed Rejected reason naming region and local quad, its classifier mapping (Rejected), and O(quads) work charged within existing admission (no budget constant change). Freeze one exact diff (CB-256), compile-only gate and immutable TSV/manifest. Positive controls: sphere chain Produced; 1110/1112 PASS unchanged. Negative controls: the test-side uniform maps (row 1085 helper) through public stages reject with the new reason at region 1 local quad 1166 (face 2367) and/or region 7 local quad 269 (face 6338), with exact first-failure pre-registered from frozen data; plus a synthetic flipped quad. Pre-register every inherited log change. Define, but do not freeze: slice 2 (intra-region non-adjacent pairs; witness = uniform-map pair hits in regions 1/7) and slice 3 ownership (cross-region pairs owned by A8; disposition in the caller DEFN).
+STOP if the negative witness cannot reach the guard, the certificate would be inferred from parameter positivity, emitted-representation validity cannot be established, it would reuse validator decision procedures, an inherited change cannot be pre-registered, or it needs a validator/optimizer/DESIGN/tier/wiring change.
+Do not: add the pair-intersection check, change map weights/precision, wire a caller, decide the tier, promote CP3/497/D0/H4/V5.
+```
+```text
+NEXT_TURN (superseded 2026-12-03 by the TB-REV-214 adversarial review): M6-CP3-DEFN-P13-REGION-LIFT-CERTIFICATE
 Owner: definition only, runtime-free; AF3, DESIGN §4.9 and §6.5.
 Authority: Architecture_M6_CP3_TB_REV_214_Positive_Weight_Square_Map_Independent_Review_20261203.md; Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md (AF1–AF5); Architecture_M6_CP3_DEFN_P13_Region_Lift_Validity_20261203.md; frozen TB214 gate and package.
 Do: define exactly which lifted-quad predicates a region producer can establish on authoritative source points before returning Produced. Census actual intra-quad and non-adjacent intersection/orientation predicates and cross-region obligations, separate parameter-domain positivity from lifted geometry and calibrated quality; define typed Rejected outcomes, scope, bounded work and ownership. Freeze one bounded code/build diff and immutable test gate only if the definition establishes non-vacuous positive and negative witnesses. The positive pinned sphere must remain Produced and pass 1110/1112; a deliberately invalid lift that still has a positive parameter map must reject at its responsible stage with the actual typed reason and offending authority, without relying on a later validator. Distinguish any global pair check not owned by one region; define its owner without assuming local certificates imply global validity.
