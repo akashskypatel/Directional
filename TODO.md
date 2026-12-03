@@ -81,26 +81,26 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the sphere-chain production-gate census DEFN):**
-  1. CB-257 compile PASS, TB-EXEC-216 execution PASS, TB-REV-216 accepts frozen 1119/1119 gate and selects CH3 route B.
-  2. CH3 route B selected: owner escalation on chain pre-gate/Certified-vs-D1; validity slices continue, 65D blocked.
-  3. DEFN-P13-REGION-PAIR-INTERSECTION → CB-258 → TB-EXEC-217 → TB-REV-217.
-  4. DEFN-P13-REGION-MAP-SCALING-CENSUS → CB-259 → TB-EXEC-218 → TB-REV-218.
-  5. DEFN-P13-QUAD-LINEAGE (R5d).
-  6. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census).
-  7. Hard-feature scope DEFN.
-  8. Isolation-seam sheet authority.
-  9. DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate).
-  10. Owner Certified-vs-D1, then the 65D flip DEFN.
-  11. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from the TB-REV-216 adversarial review):**
+  1. `M6-CP3-DEFN-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — **NEXT**. Definition only; attribution rows per QR1–QR4.
+  2. `M6-CP3-CB-258` (test-only exact diff), then `M6-CP3-TB-EXEC-217`, then `M6-CP3-TB-REV-217` (attributes H-map / H-auth / H-local and assembles the owner packet per QR5).
+  3. Owner route-B decision (options i / ii / iii). Blocks 65D and any quality-stage DEFN, not validity slices.
+  4. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-259 → TB-EXEC-218 → TB-REV-218.
+  5. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-260 → TB-EXEC-219 → TB-REV-219.
+  6. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d).
+  7. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; reuse census constraint choices or re-run census).
+  8. Hard-feature scope DEFN.
+  9. Isolation-seam sheet authority.
+  10. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
+  11. Owner Certified-vs-D1, then the 65D flip DEFN.
+  12. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION
-Owner: definition only; runtime-free. Slice 2, intra-region pair intersection certificate only.
-Authority: Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md; Architecture_M6_CP3_TB_REV_215_Region_Lift_Certificate_Independent_Review_20261203.md (BG1–BG6); Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md (CH3 B); DESIGN §4.9 and §6.5.
-Do: define an independent intra-region non-adjacent lifted quad-pair intersection check on the emitted rounded-double geometry. Freeze admissible adjacency/contact distinctions, exact predicates, deterministic typed rejection and offending local pair, classifier mapping and resource accounting. Require positive and negative witnesses with the latter reaching the intended pair guard after valid per-quad lift; identify exact inherited comparisons and a bounded CB/TB gate if justified. Keep A8 cross-region ownership separate. Carry BG1, cost census and R5d lineage.
-STOP if the guard is vacuous, pair ownership or allowed contacts are ambiguous, the exact emitted geometry cannot be established, independent negative evidence cannot reach the guard, or a product policy/validator/optimizer/tier change is necessary. No CB until the definition freezes it.
-Then: CB-258 -> TB-EXEC-217 -> TB-REV-217 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner pre-gate/Certified-vs-D1 decision -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run tests or benchmarks, compile, edit source/test/fixture/TSV/threshold, add cross-region check or caller, run optimizer-before-gate, decide owner tier, flip 65D, or promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION
+Owner: Review/DEFN; runtime-free; freezes exact test-only diff, TSV and manifest only.
+Authority: Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md; Architecture_M6_CP3_TB_REV_216_Adversarial_Review_20261203.md (QR1-QR6); Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Production_Gate_Census_20261203.md.
+Do: define receipt-only attribution rows on the row-1119 chain sphere mesh and constraints, one measurement per row (planned <=450 s each, estimated from row 1119's 329.6 s): (a) chart-authority sensitivity, i.e. the same production gate with vertexChartAuthority empty, every report field (QR2); (b) per-element attribution using only public product per-element functions (make_surface_optimization_overlay, evaluate_surface_quad_quality, or others found), with edges classed as network-arc/seam vs interior and quads as corner/singular-adjacent, seam-adjacent or interior, per region; order statistics only, no new metric or threshold in test code; worst-k quads (SJ, angle, warpage, quadToSource) and far reverse samples with region/local quad and scope (QR1-QR3); declare any difference between the overlay and gate field/scope rules. Pre-register predictions for H-map, H-auth and H-local and the route each implies; freeze CB-258 exact diff (test only), TB-EXEC-217 TSV and manifest.
+Then: CB-258 -> TB-EXEC-217 -> TB-REV-217 (attributes H-map/H-auth/H-local, assembles owner packet per QR5) -> owner route-B decision (options i/ii/iii; blocks 65D and any quality-stage DEFN, not validity slices) -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-260 -> TB-EXEC-219 -> TB-REV-219 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: build or run anything; reimplement metrics or thresholds in test code; assert gate or quality outcomes; change validator/optimizer/pipeline/thresholds/map/DESIGN; run a counterfactual optimizer without owner authorization; add product code (STOP if attribution needs it); decide the route-B option or tier; promote CP3/497/D0/H4/V5.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-03 by the REGION-LIFT-CERTIFICATE DEFN): M6-CP3-DEFN-P13-REGION-LIFT-CERTIFICATE
