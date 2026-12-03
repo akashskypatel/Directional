@@ -2246,3 +2246,7 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-213 folded build record (2026-12-03)
 
 - Folded `Architecture_M6_CP3_CB253_P13_Chain_Mesh_Source_Provenance_Code_Build_Record_20261202.md` (32 lines; SHA-256 `1ee0585ddec8554bdbc73edd97ec01955dac3107a6018830ad0ca7a9b9273e7e`; exact preimage `aa6dae19276302a2cada1197acd7d23b42e3f968`; compile-only PASS). [Full archived text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-213-folded-cb253).
+
+### TB-REV-214 folded document index (2026-12-03 UTC)
+
+- `Architecture_M6_CP3_CB254_P13_Sphere_Chain_Final_Validation_Code_Build_Record_20261202.md` — CB-254 compile PASS, later TB213 STOP; [preserved text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-214-folded-cb254); original SHA-256 `41e4e2c60421e8158c5b446c2b7191c88060ad384e4a056e0c6e6b8037ec3fd6`; recover from `9e78ccf4faa6ad58227a7dc59e47397731cc3b02:.agents/Directional/Architecture_M6_CP3_CB254_P13_Sphere_Chain_Final_Validation_Code_Build_Record_20261202.md`.
