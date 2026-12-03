@@ -1,0 +1,1 @@
+CB-257 exact source snapshot. Snapshot the immutable push event SHA.
