@@ -1,25 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "test_benchmark",
-  "request_id": "m6-cp3-tb216-sphere-chain-production-gate-census",
-  "mailbox_key": "m6-cp3-tb216-sphere-chain-production-gate-census",
-  "executor_sha": "a834782e668e6a75ad8dd33903707d13b5854392",
-  "semantic_source_sha": "a834782e668e6a75ad8dd33903707d13b5854392",
-  "turn_id": "M6-CP3-TB-EXEC-216",
-  "harness_path": ".agents/Directional/tools/m6_cp3_targeted_artifact_harness.sh",
-  "harness_sha256": "423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c",
-  "environment": {
-    "CANDIDATE_ARTIFACT_ID": "15711345525",
-    "EXPECTED_SOURCE_SHA": "a834782e668e6a75ad8dd33903707d13b5854392",
-    "EXPECTED_CANDIDATE_ZIP_SHA256": "ba3e8244d9d585a4784165dd9f14d7b300ebe3def997511d442bf63568a6b409",
-    "EXPECTED_ROOT_MANIFEST_SHA256": "e3e19f48f5d88b08c2bd6ba378bdfafa197ee46eb4570f0db3b9aa8ffbf56f95",
-    "EXPECTED_SOURCE_ARCHIVE_SHA256": "f8e77af44ce676c19c58d8aaa7c7601d82a24575ee8d796aed3c068b22f683b5",
-    "CASE_MANIFEST": ".agents/Directional/gates/Architecture_M6_CP3_CB257_TB216_Sphere_Chain_Production_Gate_Census_Full_Gate_Case_Manifest.tsv",
-    "CASE_MANIFEST_SHA256": "62016608a4fb98423337aa7fd863d4b4ee41e7737ceb2a0955d51b88ebc3d10f",
-    "EXPECTED_CASE_COUNT": "1119",
-    "MEMBERSHIP_LEDGER": ".agents/Directional/gates/Architecture_M6_CP3_RP01_Off_Gate_Deferred_Ledger_v5.tsv",
-    "MEMBERSHIP_LEDGER_SHA256": "fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce"
-  },
-  "artifact_prefix": "m6-cp3-tb216-sphere-chain-production-gate-census",
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-tb216-documentation-closeout",
+  "mailbox_key": "m6-cp3-tb216-documentation-closeout",
+  "file_id": "1IaDK5KgGzOirYW5Avk2C933iNQRL1UUV",
+  "patch_sha256": "1b385ca2612dab32054090661ac5cdfab05d06a5c8dc536fcacb0a400d4d14a2",
+  "base_sha": "06d572519af7a2c377126d64f6dc9b2390495bcf",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record TB216 terminal census and authorize independent review",
   "retention_days": 14
 }
