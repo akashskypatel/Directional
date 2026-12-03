@@ -1,2 +1,0 @@
-# CB-257 temporary snapshot trigger only
-.agents/connector-triggers/source-snapshot/cb257-20261203.txt
