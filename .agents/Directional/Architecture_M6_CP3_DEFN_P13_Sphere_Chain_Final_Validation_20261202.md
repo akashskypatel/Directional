@@ -51,7 +51,7 @@ The rails come from the sphere run's `productSnapshots.authoritativeRails` (`:12
 `tests/SurfaceCellTracingDisplayTests.cpp`: pre `0ba690c8`, post `d5b97288`, post SHA-256 `ea48b0ab82eb74ee4e98f39b8da82daa4f014c559c9adc77ef6920763abbb5c9`.
 
 ## UNRESOLVED
-- The sphere's rail count. The premises require it to have no hard-feature and no boundary rails.
+- ~~The sphere's rail count.~~ [TB-REV-213](Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md) confirms the no-hard-feature and no-boundary-rail premises for the pinned sphere only. No general hard-feature proof.
 - Whether the aggregation remap (`:18695+`) is the identity for the single-component sphere. The test avoids the remap by using the snapshot authority bound to `run.mesh.F`.
 
 ## Turn sequence
@@ -70,4 +70,4 @@ The rails come from the sphere run's `productSnapshots.authoritativeRails` (`:12
 - Review correction: the test now asserts the pipeline's capture gates as named premises: `source_optimization_has_complete_authority` (`:17639–17640`), the capture entry sizes (`:17578–17584`), and the final-validation authority gate (`:19235–19243`). Without them the test could accept constraints the pipeline would never validate.
 - Scope: validation of the materialized chain mesh before the optimizer. Validation after the optimizer remains under R5 for the caller DEFN. The ownership closure is `pure_quad_detail::validate_materialized_completion_domain_ownership` (a detail namespace), as in accepted row 1108; the caller must use the same function.
 - Independent Haiku check: all 10 items PASS. The test-only diff (+281/−0) applies and reverse-applies on `512c369a9`, with tests going from `0ba690c8` to `d5b97288` (sha256 `ea48b0ab82eb74ee4e98f39b8da82daa4f014c559c9adc77ef6920763abbb5c9`). Every function it calls is public. Each of the F1–F4 refusals is confirmed against the validator lines; F4's `ChangedBoundaryLoop` is emitted regardless of `requireBoundaryAuthority`, because the source is closed and the expected loop is non-empty. The TSV prefix is identical, RR4 holds, and membership is 1192. -fsyntax-only gives 0 errors with warnings unchanged; this is not compile evidence.
-- The hypothesis is open: if row 1110 is RED past its premises, that falsifies the claim that the chain mesh passes final validation. It is not a product defect, and the test is not weakened.
+- ~~The hypothesis is open.~~ [TB-REV-213](Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md) confirms row 1110 RED past its premises. The pre-optimizer acceptance hypothesis is false; the frozen obligation is unchanged and the test is not weakened. No product defect established. Root cause and post-optimizer outcome remain unresolved.

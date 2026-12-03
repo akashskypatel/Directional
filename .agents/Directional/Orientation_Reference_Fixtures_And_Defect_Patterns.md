@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+[TB-REV-213](Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md): row 1110 rejects the actual materialized sphere before optimization at full validation. Four issue records over faces 2367, 6338 and 2397. Source/chart/rail/ordered-boundary premises hold for this closed hard-feature-free sphere; no production or post-optimizer claim. Row 1111 passes four isolated authority refusals. Prior 1109 rows remain accepted.
+
 [TB-REV-212](Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md): rows 1106–1109 accepted in isolated scope. Prescribed sphere conversion and ownership closure pass; synthetic permuted source face proves row-order weights; typed refusals discriminate first offending vertex. No full sphere validation, hard-feature/quad-lineage closure or production credit.
 
 [TB-REV-210](Architecture_M6_CP3_TB_REV_210_Seam_Mesh_Demand_Admission_Independent_Review_20261201.md): 1099–1102 accepted on pinned sphere only. 1099 lower-bound witness; 1100 refusal-state and order; 1101 typed refusal before seam completion; 1102 exact-four-stage success. Corrected row 1097 composition only. Static AB2–AB3 accepted on chain logical-record scope, not measured memory or production reach. HH2 remains open.
