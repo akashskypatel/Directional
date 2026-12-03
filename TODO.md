@@ -1,4 +1,6 @@
-**Current compile (2026-12-03 UTC):** [CB-255](.agents/Directional/Architecture_M6_CP3_CB255_P13_Positive_Weight_Square_Map_Code_Build_Record_20261203.md) PASS, exact source `31e71fdd6c23a3e7eda99b4821fdc83b18ab3101`, candidate `15682165220`, eight targets, no runtime. Next `M6-CP3-TB-EXEC-214` only after formal closeout. Accepted runtime baseline unchanged.
+**Current compile (2026-12-03 UTC):** [CB-255](.agents/Directional/Architecture_M6_CP3_CB255_P13_Positive_Weight_Square_Map_Code_Build_Record_20261203.md) PASS, exact source `31e71fdd6c23a3e7eda99b4821fdc83b18ab3101`, candidate `15682165220`, eight targets, no runtime. TB-EXEC-214 execution PASS; next `M6-CP3-TB-REV-214` only after formal closeout. Accepted runtime baseline unchanged.
+
+**Current execution (2026-12-03 UTC):** [TB214 execution](.agents/Directional/Architecture_M6_CP3_TB214_Positive_Weight_Square_Map_Execution_Report_20261203.md): 1114/1114 PASS; 1105 unchanged inherited logs equal (644 exact, 461 N1-only); five named-field comparisons and four expected logs pass; membership 1195 (81 deferred). No row exceeds 600 s (max 155.75 s, row 1111). Row 1110 RED→PASS; row 1083 census 0/0/0/0 (quad self-intersection, pair intersection, opposed normal, validator self-intersection); row 1085 N1-only equality retains all 11 uniform-map implicated faces; 1112–1114 PASS. Common-row wall sum 1785.94→4214.66 s (+135.99%), uncontrolled hosted runners; non-stable cost candidate, cause not established. Independent review pending; TB212 1109/1109 remains accepted. CP2 491/491; stable 67/17/50, debt1/deferred81. OO4/RR3 open pending review; no production, tier or checkpoint promotion. Result `15686780617`.
 
 **Current review (2026-12-03 UTC):** [TB-REV-213](.agents/Directional/Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md): 1110/1111 PASS; row 1110 RED past all premises with two local self-intersections (2367, 6338), one orientation issue (6338), and first separate-face intersection (2397); row 1111 F1–F4 PASS. All 1109 inherited logs match (641 exact, 468 N1-only); no accepted-green loss. TB212 1109/1109 remains the accepted gate; TB213 is not accepted. Root cause and post-optimizer outcome unresolved. CP2 491/491; stable 67/17/50, debt1/deferred81. TB209 STOP, historical CE4 RED and UU3 frozen-scope ruling retained. Owner Certified-vs-D1 PENDING; no promotion. Prior [TB-REV-212](.agents/Directional/Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md) remains accepted; [CB-254 build](.agents/Directional/Architecture_M6_CP3_CB254_P13_Sphere_Chain_Final_Validation_Code_Build_Record_20261202.md) and [TB213 execution report](.agents/Directional/Architecture_M6_CP3_TB213_Sphere_Chain_Final_Validation_Execution_Report_20261202.md) remain the immutable authority. Next action superseded by the region-lift-validity definition and CB-255.
 
@@ -81,7 +83,7 @@
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the REGION-LIFT-VALIDITY DEFN):**
   1. DEFN-P13-REGION-LIFT-VALIDITY COMPLETE.
-  2. CB-255 COMPLETE (compile only); TB-EXEC-214 NEXT, then TB-REV-214.
+  2. CB-255 COMPLETE (compile only); TB-EXEC-214 execution PASS; TB-REV-214 NEXT (independent review pending).
   3. DEFN-P13-REGION-LIFT-CERTIFICATE (fail-closed lifted-quad certificate, typed Rejected), then CB-256, TB-EXEC-215, TB-REV-215.
   4. DEFN-P13-QUAD-LINEAGE (R5d).
   5. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a–e).
@@ -92,12 +94,12 @@
   10. 65D flip DEFN.
   11. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-214
-Owner: implementation; immutable-artifact test + benchmark only.
-Authority: Architecture_M6_CP3_CB255_P13_Positive_Weight_Square_Map_Code_Build_Record_20261203.md; gates/Architecture_M6_CP3_CB255_TB214_Positive_Weight_Square_Map_Exact_Manifest.md (sha256 605525381a45a5c2e42babe5b2d6c56b538d2521383bdd5f7b4e82e825259f23).
-Do: use candidate 15682165220, source/executor 31e71fdd6c23a3e7eda99b4821fdc83b18ab3101, ZIP SHA-256 3e876aa3a306ab4d271ec0b4540b2334109df2acdb81105f9c702b074c1695a7; exact TSV 606d8c9bba63d6c174d81dcab19fb58d0a8f4eddb1b31e118e6539002d794f22 (1114 rows; membership 1195, 81 deferred); comparator TB213 result 15653730204 under N1/N2 only. All rows PASS; 1110 RED->PASS, 1085 byte-equal under N1, named-field differences only in 1045/1050/1072/1083/1086; new logs 1112–1114 as manifest. Premise failure or sphere map refusal is STOP; 1112/1110 geometry RED falsifies the weight hypothesis (1083 hits expected); 1042/1051/1083/1085/1113/1114 RED or unregistered differences are derivation errors. Any row >600 s or missing verdict is a cost STOP; no rerun. Preserve executable modes. Apply the exact manifest, including all STOP and review routing rules.
-Then: TB-REV-214 -> DEFN-P13-REGION-LIFT-CERTIFICATE -> CB-256 -> TB-EXEC-215 -> TB-REV-215 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: rebuild, relink, edit product/tests/fixtures/TSV/harness, change validators/optimizer/pipeline, add certificate/caller/option field, decide tier, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-REV-214
+Owner: independent review; runtime-free.
+Authority: Architecture_M6_CP3_TB214_Positive_Weight_Square_Map_Execution_Report_20261203.md; gates/Architecture_M6_CP3_CB255_TB214_Positive_Weight_Square_Map_Exact_Manifest.md (sha256 605525381a45a5c2e42babe5b2d6c56b538d2521383bdd5f7b4e82e825259f23); TB-REV-213 and TB-REV-205 QD1/QD2.
+Do: independently verify candidate 15682165220, source/executor 31e71fdd6c23a3e7eda99b4821fdc83b18ab3101, result 15686780617, ZIP SHA-256 3552dd2984ef8abfe66644a6d54876c6f6dd0b835801d08bc068f23dbb977acd, run 47028457496, exact 1114-row manifest and membership 1195. Verify all inherited/expected comparisons and named fields, 1085 uniform counterfactual and 1110/1112 positive result, 1051/1113/1114 witnesses and cost STOP criteria; adjudicate weight hypothesis, OO4/RR3 pinned scope and observed cost increase. Preserve historical TB213 RED and prior accepted TB212 until independent disposition.
+Then: DEFN-P13-REGION-LIFT-CERTIFICATE only on authorized review disposition; STOP on evidence or authority mismatch. Retain later sequence and owner decision.
+Do not: rebuild, relink, rerun, edit product/tests/fixtures/TSV/harness, change validators/optimizer/pipeline, add certificate/caller/option field, decide tier, promote CP3/497/D0/H4/V5.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-03 by the REGION-LIFT-VALIDITY DEFN): M6-CP3-DEFN-P13-REGION-LIFT-VALIDITY
