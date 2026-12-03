@@ -1,12 +1,18 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-cb258-exact-test-apply",
-  "mailbox_key": "m6-cp3-cb258-exact-test-apply",
-  "file_id": "1UMDUh4TldRScrv1kPcaAHcm1lHApIUJ5",
-  "patch_sha256": "cbac312721a42ebfa1ca40d1f652f962459055b199ea1e4be1d90d6e170c1819",
-  "base_sha": "070b7c93d72974336a9fc608962fdae58fd3d87f",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Apply frozen sphere chain quality attribution test patch",
-  "retention_days": 14
+  "operation": "compile",
+  "request_id": "m6-cp3-cb258-compile",
+  "mailbox_key": "m6-cp3-cb258-compile",
+  "source_sha": "08259ecbbf531cda087ef6d9827363d18ca7a6f1",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb258-compile"
 }
