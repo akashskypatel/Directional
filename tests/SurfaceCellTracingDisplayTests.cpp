@@ -7482,3 +7482,210 @@ TEST(RegionQuadSupport, RefusesABowTieLiftedQuadAsSelfIntersecting) {
   EXPECT_TRUE(failure->region == std::optional{support.region});
   EXPECT_EQ(std::optional<std::size_t>{1U}, failure->quad);
 }
+
+namespace {
+
+// Every support quad of the chain, keyed by the chain mesh vertices its
+// corners stand for, as "region:localQuad". The chain mesh keeps the
+// complex's vertex ids (assembled_quad_mesh), and each complex vertex lists
+// the region-local vertices it stands for.
+std::map<std::vector<int>, std::string> chain_region_local_quads(
+    const RegionQuadChainProducts &chain) {
+  std::map<std::pair<std::size_t, std::size_t>, int> globalOf;
+  for (std::size_t g = 0U; g < chain.complex.vertices.size(); ++g) {
+    for (const auto &origin : chain.complex.vertices[g].origins) {
+      globalOf[{origin.region.index(), origin.localVertex}] = static_cast<int>(g);
+    }
+  }
+  std::map<std::vector<int>, std::string> joined;
+  for (const auto &support : chain.supports) {
+    for (std::size_t q = 0U; q < support.disc.quads.size(); ++q) {
+      std::vector<int> corners;
+      for (const std::size_t local : support.disc.quads[q]) {
+        const auto found = globalOf.find({support.region.index(), local});
+        corners.push_back(found == globalOf.end() ? -1 : found->second);
+      }
+      std::string &text = joined[corners];
+      if (!text.empty()) text += ',';
+      text += std::to_string(support.region.index()) + ':' + std::to_string(q);
+    }
+  }
+  return joined;
+}
+
+} // namespace
+
+// Receipt of the pipeline's pre-optimizer gate on the sphere chain mesh that
+// SphereChainMeshPassesTheFinalSourceAuthorityValidator measures:
+// validate_source_authoritative_final_surface_mesh, called as the pipeline
+// calls it before the optimizer (RemeshPipeline.cpp:14998-15001), with the
+// constraints the pipeline assembles there (:14831-14983) taken from the
+// sphere run's products. The verdict, every report field and every strict
+// issue are printed, not asserted. Asserted are only the premises that make
+// the measurement non-vacuous: the inputs were built on the chain's own mesh,
+// the field, size and singularity inputs are complete, the sphere has no
+// rails and no boundary, and the gate ran its strict, provenance and source
+// authority validation and kept one valence target per singularity.
+TEST(RegionQuadMeshChain, SphereChainMeshFinalSurfaceGateReceipt) {
+  namespace g = directional::geometry;
+  SphereChainFinalValidationInputs inputs;
+  const std::string premise = build_sphere_chain_final_validation_inputs(inputs);
+  ASSERT_TRUE(premise.empty()) << premise;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  ASSERT_GT(inputs.quads.rows(), 0);
+  ASSERT_TRUE(inputs.mesh.vertexPositions == chain->mesh.vertexPositions)
+      << "premise failed: the measured positions are the chain mesh's";
+  ASSERT_EQ(chain->mesh.quads, inputs.mesh.quads)
+      << "premise failed: the measured quads are the chain mesh's";
+  const auto &run = prescribed_sphere_run();
+  const auto &context = run.result.surfaceCellContext;
+  const auto &snapshots = context.productSnapshots;
+  ASSERT_TRUE(snapshots.authoritativeRails.empty()) << "premise failed: the sphere has no rails";
+  ASSERT_TRUE(snapshots.hasCrossField && snapshots.crossField.singularitiesComputed)
+      << "premise failed: the sphere run kept its cross field and singularities";
+  const auto &field = snapshots.crossField;
+  ASSERT_EQ(run.mesh.F.rows(), field.primaryDirections.rows());
+  ASSERT_EQ(run.mesh.F.rows(), field.secondaryDirections.rows());
+  ASSERT_EQ(field.singularCycles.size(), field.singularIndices.size());
+  ASSERT_GT(field.singularCycles.size(), 0) << "premise failed: the sphere field is singular";
+  ASSERT_TRUE(context.hasMetricField) << "premise failed: the sphere run kept its target size";
+  ASSERT_EQ(run.mesh.V.rows(), context.metricField.targetSize.size());
+  ASSERT_EQ(run.mesh.F.rows(), run.mesh.faceNormals.rows());
+
+  // The pipeline's remaining constraints (RemeshPipeline.cpp:14831-14983) on
+  // the branch without source-grid recovery or a phase front.
+  g::SurfaceOptimizationConstraints &constraints = inputs.constraints;
+  constraints.sourceNormals = run.mesh.faceNormals;
+  constraints.sourceFieldX = field.primaryDirections;
+  constraints.sourceFieldY = field.secondaryDirections;
+  constraints.constrainVerticesToProvenanceEntities = false;
+  constraints.sourceVertexFaces.resize(static_cast<std::size_t>(run.mesh.V.rows()));
+  for (int face = 0; face < run.mesh.F.rows(); ++face) {
+    for (int corner = 0; corner < run.mesh.F.cols(); ++corner) {
+      const int vertex = run.mesh.F(face, corner);
+      if (vertex >= 0 && vertex < run.mesh.V.rows()) {
+        constraints.sourceVertexFaces[static_cast<std::size_t>(vertex)].push_back(face);
+      }
+      const int next = run.mesh.F(face, (corner + 1) % run.mesh.F.cols());
+      if (vertex >= 0 && next >= 0 && vertex != next) {
+        constraints.sourceEdgeFaces[std::minmax(vertex, next)].push_back(face);
+      }
+    }
+  }
+  constraints.localTargetSize = context.metricField.targetSize;
+  ASSERT_TRUE(constraints.authoritativeBoundaryLoops.empty() &&
+              constraints.authoritativeBoundaryEdges.empty())
+      << "premise failed: the sphere has no boundary loop";
+  g::fill_required_singularity_valence_targets(
+      run.mesh.V, run.mesh.F, field.singularCycles, field.singularIndices,
+      inputs.mesh.vertexPositions, inputs.mesh.vertexProvenance, constraints);
+  g::SurfaceOptimizationOptions options;
+  options.targetSize = context.metricField.targetSize.mean();
+  const auto runOptions = surface_cell_options(-1);
+  options.enforceOptimizerTimeGate = runOptions.surfaceCells.enforceOptimizerTimeGate;
+  options.maxOptimizerTimeRatio = runOptions.surfaceCells.maxOptimizerTimeRatio;
+  g::SurfaceOptimizationResult checkpoint;
+  checkpoint.vertices = inputs.mesh.vertexPositions;
+  checkpoint.quads = inputs.quads;
+  checkpoint.vertexProvenance = inputs.mesh.vertexProvenance;
+  const g::SurfaceFinalValidationReport report =
+      g::validate_source_authoritative_final_surface_mesh(
+          checkpoint.vertices, checkpoint.quads, constraints, checkpoint, options, 0.0,
+          std::numeric_limits<double>::infinity());
+
+  std::ostringstream receipt;
+  receipt.precision(17);
+  receipt << std::boolalpha;
+  const auto line = [&](const char *name, const auto value) {
+    receipt << "SphereChainFinalGate " << name << '=' << value << '\n';
+  };
+  line("quads", inputs.quads.rows());
+  line("vertices", inputs.mesh.vertexPositions.rows());
+  line("singularities", field.singularCycles.size());
+  line("optionsTargetSize", options.targetSize);
+  line("accepted", report.accepted);
+  line("quadToSourceP95", report.quadToSourceP95);
+  line("quadToSourceMax", report.quadToSourceMax);
+  line("sourceToOutputP95", report.sourceToOutputP95);
+  line("sourceToOutputMax", report.sourceToOutputMax);
+  line("surfaceP95", report.surfaceP95);
+  line("surfaceMax", report.surfaceMax);
+  line("normalP95Degrees", report.normalP95Degrees);
+  line("featureP95", report.featureP95);
+  line("featureMax", report.featureMax);
+  line("featureTangentP95Degrees", report.featureTangentP95Degrees);
+  line("fieldMedianDegrees", report.fieldMedianDegrees);
+  line("fieldP95Degrees", report.fieldP95Degrees);
+  line("sizeP5", report.sizeP5);
+  line("sizeP95", report.sizeP95);
+  line("angleMinDegrees", report.angleMinDegrees);
+  line("angleMaxDegrees", report.angleMaxDegrees);
+  line("angleP5Degrees", report.angleP5Degrees);
+  line("angleP95Degrees", report.angleP95Degrees);
+  line("warpageP95Degrees", report.warpageP95Degrees);
+  line("warpageMaxDegrees", report.warpageMaxDegrees);
+  line("aspectP95", report.aspectP95);
+  line("aspectP99", report.aspectP99);
+  line("scaledJacobianMin", report.scaledJacobianMin);
+  line("scaledJacobianP5", report.scaledJacobianP5);
+  line("tJunctions", report.tJunctions);
+  line("nonManifold", report.nonManifold);
+  line("degenerate", report.degenerate);
+  line("inverted", report.inverted);
+  line("selfIntersecting", report.selfIntersecting);
+  line("nonConvex", report.nonConvex);
+  line("boundaryValenceTargetCount", report.boundaryValenceTargetCount);
+  line("boundaryValenceMismatchCount", report.boundaryValenceMismatchCount);
+  line("requiredSingularityValenceTargetCount", report.requiredSingularityValenceTargetCount);
+  line("requiredSingularityValenceMismatchCount", report.requiredSingularityValenceMismatchCount);
+  line("quadToSourceSampleCount", report.quadToSourceSampleCount);
+  line("sourceToOutputSampleCount", report.sourceToOutputSampleCount);
+  line("topologyHashFixed", report.topologyHashFixed);
+  line("featureParametersOrdered", report.featureParametersOrdered);
+  line("projectionStayedOnComponents", report.projectionStayedOnComponents);
+  line("optimizerTimeWithinGate", report.optimizerTimeWithinGate);
+  line("strictValidationUsed", report.strictValidationUsed);
+  line("authoritativeBoundaryUsed", report.authoritativeBoundaryUsed);
+  line("authoritativeFeatureRailsUsed", report.authoritativeFeatureRailsUsed);
+  line("provenanceValidationUsed", report.provenanceValidationUsed);
+  line("sourceAuthoritativeValidationUsed", report.sourceAuthoritativeValidationUsed);
+  line("spatialAccelerationUsed", report.spatialAccelerationUsed);
+  line("orderedBoundaryCyclesPassed", report.orderedBoundaryCyclesPassed);
+  line("authoritativeFeatureRailsPassed", report.authoritativeFeatureRailsPassed);
+  line("localSheetCompatibilityPassed", report.localSheetCompatibilityPassed);
+  line("connectedComponentMismatchCount", report.connectedComponentMismatchCount);
+  line("eulerCharacteristicMismatchCount", report.eulerCharacteristicMismatchCount);
+  line("boundaryCycleMismatchCount", report.boundaryCycleMismatchCount);
+  line("featureRailMismatchCount", report.featureRailMismatchCount);
+  line("provenanceFailureCount", report.provenanceFailureCount);
+  line("localSheetMismatchCount", report.localSheetMismatchCount);
+  line("duplicateFaceCount", report.duplicateFaceCount);
+  line("bowTieVertexCount", report.bowTieVertexCount);
+  line("strictValidationIssues", report.strictValidationIssues.size());
+  const auto joined = chain_region_local_quads(*chain);
+  for (const auto &issue : report.strictValidationIssues) {
+    std::string quads = "-";
+    if (issue.face >= 0 && static_cast<std::size_t>(issue.face) < inputs.mesh.quads.size()) {
+      const auto found = joined.find(inputs.mesh.quads[static_cast<std::size_t>(issue.face)]);
+      quads = found == joined.end() ? "none" : found->second;
+    }
+    receipt << "SphereChainFinalGateIssue code="
+            << directional::validation::mesh_validation_failure_name(issue.code)
+            << " face=" << issue.face << " vertex=" << issue.vertex << " edge=" << issue.edgeFirst
+            << ',' << issue.edgeSecond << " regionLocalQuads=" << quads << '\n';
+  }
+  line("missingFeatureRailIds", report.missingFeatureRailIds.size());
+  for (const auto &rail : report.missingFeatureRailIds) {
+    receipt << "SphereChainFinalGateMissingRail id=" << rail.index() << '\n';
+  }
+  std::cout << receipt.str();
+
+  EXPECT_TRUE(report.strictValidationUsed && report.provenanceValidationUsed);
+  EXPECT_TRUE(report.sourceAuthoritativeValidationUsed);
+  EXPECT_EQ(static_cast<int>(field.singularCycles.size()),
+            report.requiredSingularityValenceTargetCount)
+      << "premise failed: one valence target per sphere singularity";
+  EXPECT_GT(report.quadToSourceSampleCount, 0U);
+  EXPECT_GT(report.sourceToOutputSampleCount, 0U);
+}
