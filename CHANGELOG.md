@@ -1,3 +1,7 @@
+## 2026-12-03 — DEFN-P13-REGION-LIFT-CERTIFICATE: CB-256 and TB-EXEC-215 frozen
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Region_Lift_Certificate_20261203.md): slice 1 of the lifted-quad certificate (per-quad orientation and self-intersection, evaluated on the emitted exact source points) is frozen as CB-256 with its TB-EXEC-215 manifest (1118 rows, membership 1199). Review correction: row 1110 is not the production pre-optimizer threshold gate; a measurement-only census is inserted. The diff is not applied. No product change.
+
 ## 2026-12-03 — TB-REV-214 adversarial review: cost attributed to CB-255; lift certificate split
 
 [Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_214_Adversarial_Review_20261203.md): the frozen 1114-row gate is accepted on the prescribed sphere. The TB214 cost increase is attributed to CB-255 bit size, and a scaling census is required before the caller DEFN. The lift certificate is split into per-quad (slice 1, next), intra-region pairs (slice 2) and A8-owned cross-region pairs (slice 3). No product change.
