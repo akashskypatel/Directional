@@ -1,3 +1,7 @@
+## 2026-12-03 — CB-256 region lift certificate (compile only)
+
+[CB-256 build](.agents/Directional/Architecture_M6_CP3_CB256_P13_Region_Lift_Certificate_Code_Build_Record_20261203.md): exact +314/−9 diff, five postimages verified. Source `4992a71ecd33fef9366286c4b4f8c35d55cd8fec`, candidate `15695477419`, run `47056856292`, ZIP `460d9fc84b9fb46cee6983b1180ceb90cbd3ad60d5ddb4ea98eef654ddfaec8b`, eight GMP/GMPXX targets, 28/28 checks, 1445/1445 archived source files match. Per-quad lift certificate and frozen witnesses compiled, not executed. TB-REV-214 accepts preceding 1114-row gate only. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-215` only after formal closeout.
+
 ## 2026-12-03 — DEFN-P13-REGION-LIFT-CERTIFICATE: CB-256 and TB-EXEC-215 frozen
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Region_Lift_Certificate_20261203.md): slice 1 of the lifted-quad certificate (per-quad orientation and self-intersection, evaluated on the emitted exact source points) is frozen as CB-256 with its TB-EXEC-215 manifest (1118 rows, membership 1199). Review correction: row 1110 is not the production pre-optimizer threshold gate; a measurement-only census is inserted. The diff is not applied. No product change.
