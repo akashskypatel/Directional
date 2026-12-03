@@ -1,3 +1,7 @@
+## 2026-12-03 — CB-255 positive-weight square map (compile only)
+
+[CB-255 build](.agents/Directional/Architecture_M6_CP3_CB255_P13_Positive_Weight_Square_Map_Code_Build_Record_20261203.md): exact +570/−158 diff, four postimages verified. Source `31e71fdd6c23a3e7eda99b4821fdc83b18ab3101`, candidate `15682165220`, run `47025741039`, ZIP `3e876aa3a306ab4d271ec0b4540b2334109df2acdb81105f9c702b074c1695a7`, eight GMP/GMPXX targets, 28/28 checks, 1438/1438 archived source files match. Frozen weight and witness changes compiled, not executed. TB212 accepted 1109/1109 unchanged; TB213 STOP and OO4 open. CP2 491/491; stable 67/17/50, debt1/deferred81; no promotion. Next `M6-CP3-TB-EXEC-214` only after formal closeout.
+
 ## 2026-12-03 — DEFN-P13-REGION-LIFT-VALIDITY: CB-255 and TB-EXEC-214 frozen
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Region_Lift_Validity_20261203.md): a positive-weight (Floater mean-value) square map from exact source positions, with a typed `DegenerateSourceNeighbourhood` refusal, replaces the uniform weights. The exact diff, the TB-EXEC-214 manifest (1114 rows, membership 1195) and the row 1051/1085 rulings are frozen; the diff is not applied and not compiled. No product change.
