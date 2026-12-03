@@ -1,25 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "test_benchmark",
-  "request_id": "m6-cp3-tb217-sphere-chain-quality-attribution",
-  "mailbox_key": "m6-cp3-tb217-sphere-chain-quality-attribution",
-  "executor_sha": "08259ecbbf531cda087ef6d9827363d18ca7a6f1",
-  "semantic_source_sha": "08259ecbbf531cda087ef6d9827363d18ca7a6f1",
-  "turn_id": "M6-CP3-TB-EXEC-217",
-  "harness_path": ".agents/Directional/tools/m6_cp3_targeted_artifact_harness.sh",
-  "harness_sha256": "423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c",
-  "environment": {
-    "CANDIDATE_ARTIFACT_ID": "15749298811",
-    "EXPECTED_SOURCE_SHA": "08259ecbbf531cda087ef6d9827363d18ca7a6f1",
-    "EXPECTED_CANDIDATE_ZIP_SHA256": "52421c7f53577a92228dee7ad313f978eb4752d64d067f98e89fc392963a0df6",
-    "EXPECTED_ROOT_MANIFEST_SHA256": "c1421c44e141d60c4852658371aa12c191e2a39687f6385cfd46763fecc77407",
-    "EXPECTED_SOURCE_ARCHIVE_SHA256": "41e15033e5e9c750d6c1fc748d1cd3f01849025ff949016a79fa7edba58af40a",
-    "CASE_MANIFEST": ".agents/Directional/gates/Architecture_M6_CP3_CB258_TB217_Sphere_Chain_Quality_Attribution_Full_Gate_Case_Manifest.tsv",
-    "CASE_MANIFEST_SHA256": "60504caa9e9e7f13ca0133f05db61cd2f6b1e81a8affa975d0e504ed34de32d4",
-    "EXPECTED_CASE_COUNT": "1123",
-    "MEMBERSHIP_LEDGER": ".agents/Directional/gates/Architecture_M6_CP3_RP01_Off_Gate_Deferred_Ledger_v5.tsv",
-    "MEMBERSHIP_LEDGER_SHA256": "fd433f54709e9fcb7637977728af00e53810ce86857011f91af8b3ca4fdd64ce"
-  },
-  "artifact_prefix": "m6-cp3-tb217-sphere-chain-quality-attribution",
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-tb217-doc-closeout",
+  "mailbox_key": "m6-cp3-tb217-doc-closeout",
+  "file_id": "1__VS9lQpB0yGmNOqzq7Bdmbx1M3RH3L0",
+  "patch_sha256": "3c55a9eea48553f9195bbc6fde7d105dce33f326da07ce92c9693750e1a31702",
+  "base_sha": "660417c625a1f386c4a315aee34a9ea71815dcea",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record verified TB-EXEC-217 terminal evidence and review handoff",
   "retention_days": 14
 }
