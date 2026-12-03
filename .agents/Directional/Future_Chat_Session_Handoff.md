@@ -37,34 +37,35 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided gap; HH1 carried. UU3 discharged for frozen replay; YY4/YY5 carried (YY5 after 65D). AB2–AB3 accepted on chain logical-record model; HH2 open. B1 held; B2 unmeasured; J6 unexercised. OO4 pinned defects removed; general OO4/RR3 open. |
 | Executor | TB217 pinned candidate source (Branch row); harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. TB216 executor `a834782e668e6a75ad8dd33903707d13b5854392`. |
 | Terminal execution request | TB217 `m6-cp3-tb217-sphere-chain-quality-attribution`, run 47158062839, job 144437892340, result `15758614626`, event `5173637aac1b90a1c1e1eb777b0e3bc3a8ce071c`; 1123/1123 PASS, no STOP. |
-| First unresolved question | Do the TB217 defect quads lie in square-space slivers of the pentagon-triangle embedding (TR2)? Census next; construction fix before the owner QR5 packet and the pair slice. |
+| First unresolved question | CB-259 apply/compile; then TB218 reads whether TB217 defect quads are square-space slivers (P1/P2) and whether the bulk is sheared (P3). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS
-Owner: definition only, runtime-free; freeze an exact test-only diff, gate TSV and manifest; no product change.
-Authority: Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md (TR1-TR7); TB217 result 15758614626 raw/1121-1123.log; Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md; TB-REV-195/196/197 (DD5, UC4); DESIGN §4.9.
-Do: define receipt-only rows that measure the unit-square embedding (embed_four_sided_disc_in_unit_square / the chain's disc stage, product functions only, no re-implementation). Use the side counts of all eight pinned sphere regions (six pentagon-triangle discs and the two grid-class controls). Record per disc: counts, rotation, class, and spoke parameters g1-g5, hg, hu, hv. Record per block: dimensions and square-space edge-length ratio to the uniform 1/count spacing, minimum angle and aspect. Record square-space distributions per disc. For each TB217 worst-list local quad (0, 1, 29-33, 211, 213, 241, 244, 271, 302): its block, its distance in rings from hub3 and hub5, and its square-space minimum angle, aspect and longest edge. Assert as premises that the chain's local quad order and square positions equal the disc-stage output, with 8 regions and 1201/32 quads; otherwise derivation STOP. Preregister: P1, the TB217 aspect and size worst quads lie in one-quad-thick spoke blocks with square-space aspect >= 10; P2, the minimum-angle and warpage worst quads lie within two rings of a hub or in blocks with square-space minimum angle < 30 degrees; P3, the bulk blocks' square-space minimum-angle P5 is < 35 degrees. Routing: if P1 and P2 hold, the next step is the construction-fix DEFN. If the worst quads are well shaped in square space, the defect is in the lift, and a lift-attribution DEFN replaces the fix. P3 decides whether the interior angle and field failure is construction or lift. Values are recorded, not judged.
-Then: CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (fix within the certified pentagon-triangle family; keep the theorem domain, A3 counts, boundary positions, the exact strict-convexity certificate and the resource bound; register every changed inherited UC4/chain row; re-measure gate rows 1119-1123) -> CB-260 -> TB-EXEC-219 -> TB-REV-219 (re-attribute the residual; re-assemble the owner QR5 packet only for the residual) -> owner route-B decision if a residual remains -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-261 -> TB-EXEC-220 -> TB-REV-220 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; TR5 chart-authority cost) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build or execute; change product code, validators, optimizer, thresholds, map or tier; edit frozen rows; assert quality outcomes; choose a QR5 option; start 65D or a quality-stage DEFN; put plan IDs in code; promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-259-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Embedding_Shape_Census_20261203.md; Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md (TR1-TR7); gates/Architecture_M6_CP3_CB259_TB218_Four_Sided_Disc_Embedding_Shape_Census_Exact_Manifest.md (sha256 bd7ef41ac96f8a0a445015878603a004bdcf2da3245755a92ad5b7e95bf8dc58).
+Do: verify Architecture_M6_CP3_CB259_P13_Four_Sided_Disc_Embedding_Shape_Census_Exact.diff sha256 0b9ab7d3bc98dc9120f02b0fa547873d1654377e12334d75ecd4b311ee616218 (37,233 B, +730/-0, 1 path); git apply --check then apply on base blob tests/SurfaceCellTracingDisplayTests.cpp 4f642125; confirm post blob 296b86c0; compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile/link error; do not edit the diff.
+Then: TB-EXEC-218 (TSV cf7ad225ba3b56e8f66161047881cb069ffe5d7d4893b9d2d5986c96bfd321f3, 1125 rows, membership 1206; comparator TB217 result 15758614626 under N1/N2 only; all 1123 inherited rows incl. 1119-1123 byte-equal; rows 1124-1125 PASS with complete receipts, values recorded not judged; row 1125 region=all minimum-angle and aspect lines must equal row 1121's same-run lines and its listed worst quads must reproduce TB217's quad ids and values, else derivation STOP; premise failure (disc stage, layout derivation, 8 regions, 1201/32 quads, quad join) is STOP; elapsed >600 s per row is a cost STOP, no rerun) -> TB-REV-218 (reads P1/P2/P3 and routes per DEFN D6) -> DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (or lift-attribution DEFN; fix within the certified pentagon-triangle family; keep the theorem domain, A3 counts, boundary positions, the exact strict-convexity certificate and the resource bound; register every changed inherited UC4/chain row; re-measure gate rows 1119-1123) -> CB-260 -> TB-EXEC-219 -> TB-REV-219 (re-attribute the residual; re-assemble the owner QR5 packet only for the residual) -> owner route-B decision if a residual remains -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-261 -> TB-EXEC-220 -> TB-REV-220 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; TR5 chart-authority cost) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, change product code/validators/optimizer/pipeline/thresholds/map/tier, assert gate or quality outcomes, add a caller or option field, choose a QR5 option, start 65D or a quality-stage DEFN, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 1. `M6-CP3-CB-258` / `TB-EXEC-217` / `TB-REV-217` — COMPLETE; TB-REV-217 adversarial TR1–TR7 corrects attribution, QR5 withdrawn.
-2. **NEXT** `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS` → CB-259 → TB-EXEC-218 → TB-REV-218.
-3. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` (or lift-attribution DEFN if P1/P2 fail) → CB-260 → TB-EXEC-219 → TB-REV-219 (residual only).
-4. Owner route-B decision, if a residual remains (blocks 65D and quality-stage DEFN, not validity slices).
-5. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-261 → TB-EXEC-220 → TB-REV-220.
-6. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-262 → TB-EXEC-221 → TB-REV-221.
-7. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d).
-8. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; TR5 chart-authority cost).
-9. Hard-feature scope DEFN.
-10. Isolation-seam sheet authority.
-11. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
-12. Owner Certified-vs-D1, then the 65D flip DEFN.
-13. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+2. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS` — frozen 2026-12-03 (definition, CB-259 diff, TB218 TSV 1125 rows/membership 1206, manifest).
+3. **NEXT** `M6-CP3-CB-259-P13-FOUR-SIDED-DISC-EMBEDDING-SHAPE-CENSUS` → TB-EXEC-218 → TB-REV-218 (reads P1–P3, routes).
+4. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` (or lift-attribution DEFN if P1/P2 fail) → CB-260 → TB-EXEC-219 → TB-REV-219 (residual only).
+5. Owner route-B decision, if a residual remains (blocks 65D and quality-stage DEFN, not validity slices).
+6. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-261 → TB-EXEC-220 → TB-REV-220.
+7. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-262 → TB-EXEC-221 → TB-REV-221.
+8. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d).
+9. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; TR5 chart-authority cost).
+10. Hard-feature scope DEFN.
+11. Isolation-seam sheet authority.
+12. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
+13. Owner Certified-vs-D1, then the 65D flip DEFN.
+14. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -95,6 +96,8 @@ Do not: build or execute; change product code, validators, optimizer, thresholds
 **Review tooling:** `tools/review_check.py authority <sha>` and `tools/review_check.py boundary`, `tools/selector_probe.py` and `tools/fixture_probe.py`; see [tools/README.md](tools/README.md). Consult original normative definitions and [LESSONS.md](LESSONS.md) before any later evidence or semantic decision.
 
 - Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md — TR1–TR7 construction attribution (read before any disc-embedding DEFN).
+
+- Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Embedding_Shape_Census_20261203.md — CB-259/TB218 shape census, P1–P3 routing.
 
 ## Resume-critical lessons — DURABLE, DO NOT DELETE
 
