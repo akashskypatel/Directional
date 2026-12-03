@@ -42,18 +42,18 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION
-Owner: Review/DEFN; runtime-free; freezes exact test-only diff, TSV and manifest only.
-Authority: Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md; Architecture_M6_CP3_TB_REV_216_Adversarial_Review_20261203.md (QR1-QR6); Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Production_Gate_Census_20261203.md.
-Do: define receipt-only attribution rows on the row-1119 chain sphere mesh and constraints, one measurement per row (planned <=450 s each, estimated from row 1119's 329.6 s): (a) chart-authority sensitivity, i.e. the same production gate with vertexChartAuthority empty, every report field (QR2); (b) per-element attribution using only public product per-element functions (make_surface_optimization_overlay, evaluate_surface_quad_quality, or others found), with edges classed as network-arc/seam vs interior and quads as corner/singular-adjacent, seam-adjacent or interior, per region; order statistics only, no new metric or threshold in test code; worst-k quads (SJ, angle, warpage, quadToSource) and far reverse samples with region/local quad and scope (QR1-QR3); declare any difference between the overlay and gate field/scope rules. Pre-register predictions for H-map, H-auth and H-local and the route each implies; freeze CB-258 exact diff (test only), TB-EXEC-217 TSV and manifest.
-Then: CB-258 -> TB-EXEC-217 -> TB-REV-217 (attributes H-map/H-auth/H-local, assembles owner packet per QR5) -> owner route-B decision (options i/ii/iii; blocks 65D and any quality-stage DEFN, not validity slices) -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-260 -> TB-EXEC-219 -> TB-REV-219 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: build or run anything; reimplement metrics or thresholds in test code; assert gate or quality outcomes; change validator/optimizer/pipeline/thresholds/map/DESIGN; run a counterfactual optimizer without owner authorization; add product code (STOP if attribution needs it); decide the route-B option or tier; promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-258-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Quality_Attribution_20261203.md; Architecture_M6_CP3_TB_REV_216_Adversarial_Review_20261203.md (QR1-QR6); gates/Architecture_M6_CP3_CB258_TB217_Sphere_Chain_Quality_Attribution_Exact_Manifest.md (sha256 c0219281c6b6f051e3a2d322223331772f42ccd3d1c4519f8333d43889cbeb7d).
+Do: verify Architecture_M6_CP3_CB258_P13_Sphere_Chain_Quality_Attribution_Exact.diff sha256 586ea5fe0a7301d1b3b01bfd017dcbbdf837032db22bab08ed6a855b46c8e9c7 (45,728 B, +719/-58, 1 path); git apply --check then apply on base blob tests/SurfaceCellTracingDisplayTests.cpp 56764b53; confirm post blob 4f642125; compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile/link error; do not edit the diff.
+Then: TB-EXEC-217 (TSV 60504caa9e9e7f13ca0133f05db61cd2f6b1e81a8affa975d0e504ed34de32d4, 1123 rows, membership 1204; comparator TB216 result 15724976759 under N1/N2 only; all 1119 inherited rows incl. 1119 byte-equal; rows 1120-1123 PASS with complete receipts, values recorded not judged; region=all aggregates of 1121-1123 must reproduce row 1119 bit for bit when nan=0 and row 1120 input lines must equal 1119's, else derivation STOP; premise failure is STOP; elapsed >600 s per row is a cost STOP, no rerun) -> TB-REV-217 (attributes H-map/H-auth/H-local, assembles owner packet per QR5) -> owner route-B decision (options i/ii/iii; blocks 65D and any quality-stage DEFN, not validity slices) -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-260 -> TB-EXEC-219 -> TB-REV-219 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e; reuse census constraint choices or re-run census) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, change validators/optimizer/pipeline/thresholds/map, assert gate or quality outcomes, add a caller or option field, decide the route-B option or tier, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-DEFN-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — **NEXT**. Definition only; attribution rows per QR1–QR4.
-2. `M6-CP3-CB-258` (test-only exact diff), then `M6-CP3-TB-EXEC-217`, then `M6-CP3-TB-REV-217` (attributes H-map / H-auth / H-local and assembles the owner packet per QR5).
+1. `M6-CP3-DEFN-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — frozen 2026-12-03 (definition, CB-258 diff, TB217 TSV and manifest; not applied).
+2. `M6-CP3-CB-258-P13-SPHERE-CHAIN-QUALITY-ATTRIBUTION` — **NEXT**. Compile-only exact test diff; then `M6-CP3-TB-EXEC-217`, then `M6-CP3-TB-REV-217` (attributes H-map / H-auth / H-local and assembles the owner packet per QR5).
 3. Owner route-B decision (options i / ii / iii). Blocks 65D and any quality-stage DEFN, not validity slices.
 4. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-259 → TB-EXEC-218 → TB-REV-218.
 5. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-260 → TB-EXEC-219 → TB-REV-219.
@@ -68,6 +68,8 @@ Do not: build or run anything; reimplement metrics or thresholds in test code; a
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
 `cb257_build`: [CB-257 compile record](Architecture_M6_CP3_CB257_P13_Sphere_Chain_Production_Gate_Census_Code_Build_Record_20261203.md) (candidate `15711345525`, no runtime).
+
+`attribution_defn`: [sphere-chain quality attribution DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Quality_Attribution_20261203.md) (CB-258 test-only diff 586ea5fe, TB217 TSV 60504caa, manifest c0219281; receipt-only, frozen).
 
 `attribution_next`: [TB-REV-216 adversarial review](Architecture_M6_CP3_TB_REV_216_Adversarial_Review_20261203.md) (QR1–QR6; route B pending attribution).
 
