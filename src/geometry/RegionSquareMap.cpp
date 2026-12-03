@@ -1,5 +1,7 @@
 #include <directional/geometry/RegionSquareMap.h>
 
+#include <directional/geometry/AssembledQuadMeshGeometry.h>
+
 #include <array>
 #include <limits>
 #include <map>
@@ -69,6 +71,63 @@ RegionSquareMapFailure refused(const Reason reason, const authority::NetworkRegi
   return RegionSquareMapFailure{reason, region, triangle};
 }
 
+// Leading bits kept in each rounded square root and weight: each weight is
+// within a relative error of 2^-29 of the exact mean-value weight of the
+// evaluated positions, and short enough that the exact solve and the quad
+// support's exact location stay small.
+constexpr long kWeightBits = 32;
+
+long bit_length(const mpz_class &value) {
+  return static_cast<long>(mpz_sizeinbase(value.get_mpz_t(), 2));
+}
+
+// value * 2^exponent, exactly.
+mpq_class scaled(const mpq_class &value, const long exponent) {
+  mpq_class result;
+  if (exponent >= 0) {
+    mpq_mul_2exp(result.get_mpq_t(), value.get_mpq_t(), static_cast<mp_bitcnt_t>(exponent));
+  } else {
+    mpq_div_2exp(result.get_mpq_t(), value.get_mpq_t(), static_cast<mp_bitcnt_t>(-exponent));
+  }
+  return result;
+}
+
+// For value > 0, an exponent e with value * 2^e >= 2^kWeightBits.
+long leading_exponent(const mpq_class &value) {
+  return kWeightBits + 1 - (bit_length(value.get_num()) - bit_length(value.get_den()));
+}
+
+// floor(value * 2^e) / 2^e, e = leading_exponent(value): at least 2^-e *
+// 2^kWeightBits, so positive for value > 0.
+mpq_class round_down(const mpq_class &value) {
+  const long e = leading_exponent(value);
+  const mpq_class wide = scaled(value, e);
+  return scaled(mpq_class(mpz_class(wide.get_num() / wide.get_den())), -e);
+}
+
+// floor(sqrt(value * 4^e)) / 2^e with value * 4^e >= 4^kWeightBits: an exact
+// integer square root, at least 2^-e * 2^kWeightBits, so positive for
+// value > 0.
+mpq_class square_root_down(const mpq_class &value) {
+  const long e = (leading_exponent(value) + kWeightBits + 2) / 2;
+  const mpq_class wide = scaled(value, 2 * e);
+  return scaled(mpq_class(sqrt(mpz_class(wide.get_num() / wide.get_den()))), -e);
+}
+
+std::array<mpq_class, 3> minus(const Eigen::Vector3d &a, const Eigen::Vector3d &b) {
+  return {mpq_class(a.x()) - mpq_class(b.x()), mpq_class(a.y()) - mpq_class(b.y()),
+          mpq_class(a.z()) - mpq_class(b.z())};
+}
+
+mpq_class dot(const std::array<mpq_class, 3> &a, const std::array<mpq_class, 3> &b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+std::array<mpq_class, 3> cross(const std::array<mpq_class, 3> &a,
+                               const std::array<mpq_class, 3> &b) {
+  return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+}
+
 } // namespace
 
 const char *region_square_map_failure_reason_name(
@@ -86,6 +145,8 @@ const char *region_square_map_failure_reason_name(
     return "work-limit-exceeded";
   case Reason::ResourceBudgetExceeded:
     return "resource-budget-exceeded";
+  case Reason::DegenerateSourceNeighbourhood:
+    return "degenerate-source-neighbourhood";
   }
   return "unknown";
 }
@@ -93,6 +154,7 @@ const char *region_square_map_failure_reason_name(
 RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &schedule,
                                                 const RegionCornerSides &sides,
                                                 const RegionFillTriangulation &triangulation,
+                                                const Eigen::MatrixXd &sourceVertices,
                                                 const std::size_t workLimit,
                                                 const QuadAssemblyResources &budget) {
   const authority::NetworkRegionId region = triangulation.region;
@@ -190,22 +252,11 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
     return refused(Reason::BoundaryNotHomeomorphic, region);
   }
 
-  // Interior: each free vertex is the average of its neighbours.
-  std::vector<std::set<std::size_t>> neighbours(vertexCount);
-  for (const RegionFillTriangle &triangle : triangulation.triangles) {
-    for (std::size_t k = 0U; k < 3U; ++k) {
-      const std::size_t u = triangle.vertices[k];
-      const std::size_t v = triangle.vertices[(k + 1U) % 3U];
-      if (u >= vertexCount || v >= vertexCount) return refused(Reason::InputMismatch, region);
-      neighbours[u].insert(v);
-      neighbours[v].insert(u);
-    }
-  }
+  // Interior: each free vertex is the mean-value average of its neighbours.
   std::vector<std::size_t> freeIndex(vertexCount, std::numeric_limits<std::size_t>::max());
   std::vector<std::size_t> freeVertices;
   for (std::size_t v = 0U; v < vertexCount; ++v) {
     if (positions[v]) continue;
-    if (neighbours[v].empty()) return refused(Reason::SingularSystem, region);
     freeIndex[v] = freeVertices.size();
     freeVertices.push_back(v);
   }
@@ -217,15 +268,49 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
   std::vector<ENumber> matrix(n * n, zero);
   std::vector<ENumber> rightX(n, zero);
   std::vector<ENumber> rightY(n, zero);
-  for (std::size_t row = 0U; row < n; ++row) {
-    const std::size_t v = freeVertices[row];
-    matrix[row * n + row] = ENumber(EInt(static_cast<long long>(neighbours[v].size())));
-    for (const std::size_t u : neighbours[v]) {
-      if (freeIndex[u] != std::numeric_limits<std::size_t>::max()) {
-        matrix[row * n + freeIndex[u]] = matrix[row * n + freeIndex[u]] - one;
-      } else {
-        rightX[row] = rightX[row] + positions[u]->x;
-        rightY[row] = rightY[row] + positions[u]->y;
+  const auto is_free = [&](const std::size_t v) {
+    return freeIndex[v] != std::numeric_limits<std::size_t>::max();
+  };
+  for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
+    const auto &v = triangulation.triangles[t].vertices;
+    for (const std::size_t corner : v) {
+      if (corner >= vertexCount) return refused(Reason::InputMismatch, region);
+    }
+    if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
+    if (!is_free(v[0]) && !is_free(v[1]) && !is_free(v[2])) continue;
+    std::array<Eigen::Vector3d, 3> space;
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      const auto position =
+          evaluate_exact_source_point(sourceVertices, triangulation.vertices[v[k]]);
+      if (!position) return refused(Reason::InputMismatch, region);
+      space[k] = *position;
+    }
+    const auto normal = cross(minus(space[1], space[0]), minus(space[2], space[0]));
+    const mpq_class twiceAreaSquared = dot(normal, normal);
+    if (twiceAreaSquared == 0) return refused(Reason::DegenerateSourceNeighbourhood, region, t);
+    const mpq_class twiceArea = square_root_down(twiceAreaSquared);
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      if (!is_free(v[k])) continue;
+      const std::size_t row = freeIndex[v[k]];
+      const auto toA = minus(space[(k + 1U) % 3U], space[k]);
+      const auto toB = minus(space[(k + 2U) % 3U], space[k]);
+      const mpq_class lengthSquaredA = dot(toA, toA);
+      const mpq_class lengthSquaredB = dot(toB, toB);
+      const mpq_class lengthProduct = square_root_down(lengthSquaredA * lengthSquaredB);
+      const mpq_class inner = dot(toA, toB);
+      const mpq_class halfTangent = inner > 0 ? mpq_class(twiceArea / (lengthProduct + inner))
+                                              : mpq_class((lengthProduct - inner) / twiceArea);
+      for (const auto &[u, lengthSquared] :
+           {std::pair{v[(k + 1U) % 3U], lengthSquaredA},
+            std::pair{v[(k + 2U) % 3U], lengthSquaredB}}) {
+        const ENumber weight(round_down(halfTangent / square_root_down(lengthSquared)));
+        matrix[row * n + row] = matrix[row * n + row] + weight;
+        if (is_free(u)) {
+          matrix[row * n + freeIndex[u]] = matrix[row * n + freeIndex[u]] - weight;
+        } else {
+          rightX[row] = rightX[row] + weight * positions[u]->x;
+          rightY[row] = rightY[row] + weight * positions[u]->y;
+        }
       }
     }
   }

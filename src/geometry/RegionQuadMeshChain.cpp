@@ -162,7 +162,7 @@ RegionQuadChainResult build_region_quad_mesh(
   }
   for (std::size_t r = 0U; r < products.triangulations.size(); ++r) {
     auto map = map_region_to_unit_square(products.schedules[r], products.sides[r],
-                                         products.triangulations[r]);
+                                         products.triangulations[r], sourceVertices);
     if (const auto *failure = std::get_if<RegionSquareMapFailure>(&map)) {
       return run.failed(Stage::SquareMaps, region_square_map_failure_reason_name(failure->reason),
                         failure->region);
