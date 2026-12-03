@@ -46,4 +46,4 @@ The two weight conditions (1085 uniform vs 1112 product) support attribution to 
 
 Next `M6-CP3-TB-REV-214`, independent review only. Reverify terminal archive provenance, all 1114 comparisons and cost criteria, witness discrimination and static authority; adjudicate pinned OO4/RR3 and the non-stable cost observation. Retain prior acceptance and stable totals until adjudicated. Proceed to region-lift-certificate definition only after the authorized review disposition. No rebuild, rerun, weakened tests, caller, tier or production decision.
 
-Authority: [frozen manifest](gates/Architecture_M6_CP3_CB255_TB214_Positive_Weight_Square_Map_Exact_Manifest.md), [build record](Architecture_M6_CP3_CB255_P13_Positive_Weight_Square_Map_Code_Build_Record_20261203.md), Future_Chat_Session_Handoff.md.
+Authority: [frozen manifest](gates/Architecture_M6_CP3_CB255_TB214_Positive_Weight_Square_Map_Exact_Manifest.md), [build record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-215-folded-cb255), Future_Chat_Session_Handoff.md.
