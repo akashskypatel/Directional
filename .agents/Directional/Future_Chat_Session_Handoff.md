@@ -31,37 +31,35 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-03 UTC. TB-REV-213 adjudicated the TB-EXEC-213 STOP ([adversarial review](Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md)): the RED is OO4 at the pre-optimizer strict gate; next is REGION-LIFT-VALIDITY. TB-REV-212 accepts the isolated 1109-row gate; DR4 and AC2 comment correction accepted on isolated scope. Owner Certified-vs-D1 PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. |
+| Currency | 2026-12-03 UTC. REGION-LIFT-VALIDITY DEFN complete; CB-255 frozen (not applied, not compiled). TB-REV-213 adjudicated the TB-EXEC-213 STOP ([adversarial review](Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md)): the RED is OO4 at the pre-optimizer strict gate. TB-REV-212 accepts the isolated 1109-row gate; DR4 and AC2 accepted on isolated scope. Owner Certified-vs-D1 PENDING. CP2 491/491; stable 67/17/50, debt1/deferred81. No promotion. |
 | Branch / source | PR #8 draft/open, `agent/surface_cell_quad/p5-recover-bridge-healing`. CB-254 source `633beb8078729bb04913b86a9c4c01f08e6d77c5` (compile PASS; unpromoted candidate `15646342211`; [build record](Architecture_M6_CP3_CB254_P13_Sphere_Chain_Final_Validation_Code_Build_Record_20261202.md)). |
 | Current TB evidence | [TB213 execution report](Architecture_M6_CP3_TB213_Sphere_Chain_Final_Validation_Execution_Report_20261202.md): 1110/1111 PASS, row 1110 RED past all premises; 1109/1109 inherited logs equal (641 exact, 468 N1-only), row 1111 N1-only PASS, row 1110 unequal; membership 1192 (81 deferred). Frozen positive hypothesis falsified (`SelfIntersectingFace` at faces 2367, 6338, 2397; `FlippedFace` at face 6338), no accepted-green loss or product defect established. Result `15653730204`, candidate `15646342211`, reference `15588641665`. Prior TB-REV-212 accepted on its 1109-row scope. TB209 STOP, historical CE4 RED and UU3 frozen replay ruling retained. |
 | Regression / debt | TB199-KK2 discharged for pinned fixtures. O50 open; O53 four-sided domain gap; HH1 carried. UU3 discharged for the frozen replay scope only. YY4/YY5 carried; YY5 after 65D. AB2–AB3 accepted on the chain logical-record model; production-wide HH2 remains open. B1 held; B2 unmeasured; J6 not exercised. OO4/RR3 open. |
 | Executor | TB213 executor `633beb8078729bb04913b86a9c4c01f08e6d77c5`; harness `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` unchanged. |
 | Terminal execution request | TB213 `m6-cp3-tb213-sphere-chain-final-validation`, run 46960275736, job 143746423738, result `15653730204`, event `640bf7c5ea38cc8fe48578fa23d4f901d697a907`. Execution STOP; independent review adjudicates the failure; no gate acceptance. |
-| First unresolved question | `M6-CP3-DEFN-P13-REGION-LIFT-VALIDITY` (NEXT): census inherited rows, define the positive-weight square map and pre-register every inherited change; OO4 removal is required under D0 and D1 (AF4). |
+| First unresolved question | `M6-CP3-CB-255-P13-POSITIVE-WEIGHT-SQUARE-MAP` (NEXT): apply the frozen exact diff (sha256 `d74a9b0f…`) compile-only, STOP on any mismatch; then TB-EXEC-214 (row 1110 RED→PASS; 1112 falsifies the weight hypothesis). OO4 is on the critical path. |
 
 ## Mandatory next turn
 
-- **ADVERSARIAL:** `M6-CP3-TB-REV-213` — [review](Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md); NEXT superseded by REGION-LIFT-VALIDITY (AF1–AF5).
+- **COMPLETE:** [`M6-CP3-DEFN-P13-REGION-LIFT-VALIDITY`](Architecture_M6_CP3_DEFN_P13_Region_Lift_Validity_20261203.md): weight design L1, inherited census L2, rulings R1/R2; CB-255 and TB-EXEC-214 frozen; runtime-free.
 
-- **COMPLETE:** [`M6-CP3-DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION`](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md): inventory accepted, no STOP; CB-254 test-only diff and TB-EXEC-213 manifest frozen; no product change.
-
-- **ADJUDICATED:** [TB-REV-213](Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md) — terminal semantic STOP, 1109 inherited rows preserved, F1–F4 isolated PASS; no gate promotion.
+- **ADJUDICATED:** [TB-REV-213](Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md) terminal STOP; 1109 inherited rows preserved; see the [adversarial review](Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md) (OO4).
 
 Owner Certified-vs-D1 decision PENDING; required before the 65D flip.
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-LIFT-VALIDITY
-Owner: definition only, runtime-free; no code execution.
-Authority: Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md (AF1–AF5); TB-REV-205 QD1/QD2; TB-REV-213; DESIGN §4.9, §6.5, §9, §10.1.
-Do: (1) Census every inherited gate row, receipt and fixture log that exercises build_region_square_map or downstream sphere-chain products (rows ~1045–1111). Pre-register exactly which logs/receipts change under a weight change and which must stay byte-equal. (2) Define the positive-weight square map: weights from source geometry, strictly positive, platform-deterministic (§10.1; no FMA/libm-dependent bits entering exact identity), existing parameter-domain certificate (ImageNotStrictlyPositive) retained, boundary/breakpoint authority unchanged, no shared decision recomputed. (3) Freeze exactly one bounded exact diff (CB-255) plus compile-only gate and an immutable TSV/manifest, with positive controls (sphere chain Produced; row 1083 census 0/0/0; row 1110 expected PASS on unchanged test bytes) and negative controls (a non-positive weight or degenerate source neighbourhood refused with a typed failure; determinism under source-face row permutation).
-STOP if positivity or determinism cannot be established, an inherited change cannot be pre-registered exactly, the fix needs a validator, DESIGN or policy change, or it needs a tier decision. Define the obligation instead of freezing an unfrozen CB.
-Do not: weaken row 1110, alter validators/optimizer, add the lifted-quad certificate (next DEFN), wire a caller, decide the tier, promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-255-P13-POSITIVE-WEIGHT-SQUARE-MAP
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Region_Lift_Validity_20261203.md; Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md (AF1–AF5); gates/Architecture_M6_CP3_CB255_TB214_Positive_Weight_Square_Map_Exact_Manifest.md (sha256 605525381a45a5c2e42babe5b2d6c56b538d2521383bdd5f7b4e82e825259f23).
+Do: verify Architecture_M6_CP3_CB255_P13_Positive_Weight_Square_Map_Exact.diff sha256 d74a9b0f836f896b66e66a760f74187fa5e4e3b7bb84f2bc45083cd790f07420 (49,896 B, +570/-158, 4 paths); git apply --check then apply on base blobs RegionSquareMap.h a01b9097, RegionSquareMap.cpp f44c76bc, RegionQuadMeshChain.cpp d88fd151, tests/SurfaceCellTracingDisplayTests.cpp d5b97288; confirm post blobs 286b718d, 2e1ccb74, 8ee69460, fc7b7b22; compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
+Then: TB-EXEC-214 (TSV 606d8c9bba63d6c174d81dcab19fb58d0a8f4eddb1b31e118e6539002d794f22, 1114 rows, membership 1195; comparator TB213 result 15653730204 under N1/N2 only; per-row expectations per manifest: 1110 RED->PASS, 1085 byte-equal under N1, named-field changes only in 1045/1050/1072/1083/1086; premise failure or square-map refusal on the sphere is STOP; 1112/1083/1110-geometry RED falsifies the weight hypothesis, not the product; 1042/1051/1085/1113/1114 RED or any unregistered difference is a derivation error; elapsed >600 s per row is a cost STOP, no rerun) -> TB-REV-214 -> DEFN-P13-REGION-LIFT-CERTIFICATE -> CB-256 -> TB-EXEC-215 -> TB-REV-215 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, change validators/optimizer/pipeline, add the lifted-quad certificate, add a caller or option field, decide the tier, promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
-1. DEFN-P13-REGION-LIFT-VALIDITY (freezes slice 1 only).
-2. CB-255 (positive-weight square map, exact diff), then TB-EXEC-214, then TB-REV-214.
+1. DEFN-P13-REGION-LIFT-VALIDITY COMPLETE (CB-255 frozen; not applied, not compiled).
+2. CB-255 NEXT (compile-only, exact diff only), then TB-EXEC-214, then TB-REV-214.
 3. DEFN-P13-REGION-LIFT-CERTIFICATE (fail-closed lifted-quad certificate, typed Rejected), then CB-256, TB-EXEC-215, TB-REV-215.
 4. DEFN-P13-QUAD-LINEAGE (R5d).
 5. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a–e).

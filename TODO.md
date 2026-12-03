@@ -77,9 +77,9 @@
   6. DEFN 65B → CB → TB → REV.
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
-- **Turn sequence (current, from the TB-REV-213 adversarial review):**
-  1. DEFN-P13-REGION-LIFT-VALIDITY (freezes slice 1 only).
-  2. CB-255 (positive-weight square map, exact diff), then TB-EXEC-214, then TB-REV-214.
+- **Turn sequence (current, from the REGION-LIFT-VALIDITY DEFN):**
+  1. DEFN-P13-REGION-LIFT-VALIDITY COMPLETE (CB-255 frozen; not applied, not compiled).
+  2. CB-255 NEXT (compile-only, exact diff only), then TB-EXEC-214, then TB-REV-214.
   3. DEFN-P13-REGION-LIFT-CERTIFICATE (fail-closed lifted-quad certificate, typed Rejected), then CB-256, TB-EXEC-215, TB-REV-215.
   4. DEFN-P13-QUAD-LINEAGE (R5d).
   5. DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a–e).
@@ -90,7 +90,15 @@
   10. 65D flip DEFN.
   11. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-LIFT-VALIDITY
+NEXT_TURN: M6-CP3-CB-255-P13-POSITIVE-WEIGHT-SQUARE-MAP
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Region_Lift_Validity_20261203.md; Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md (AF1–AF5); gates/Architecture_M6_CP3_CB255_TB214_Positive_Weight_Square_Map_Exact_Manifest.md (sha256 605525381a45a5c2e42babe5b2d6c56b538d2521383bdd5f7b4e82e825259f23).
+Do: verify Architecture_M6_CP3_CB255_P13_Positive_Weight_Square_Map_Exact.diff sha256 d74a9b0f836f896b66e66a760f74187fa5e4e3b7bb84f2bc45083cd790f07420 (49,896 B, +570/-158, 4 paths); git apply --check then apply on base blobs RegionSquareMap.h a01b9097, RegionSquareMap.cpp f44c76bc, RegionQuadMeshChain.cpp d88fd151, tests/SurfaceCellTracingDisplayTests.cpp d5b97288; confirm post blobs 286b718d, 2e1ccb74, 8ee69460, fc7b7b22; compile all gate binaries with CI flags; commit exactly the diff. STOP on hash/apply/blob mismatch or compile error; do not edit the diff.
+Then: TB-EXEC-214 (TSV 606d8c9bba63d6c174d81dcab19fb58d0a8f4eddb1b31e118e6539002d794f22, 1114 rows, membership 1195; comparator TB213 result 15653730204 under N1/N2 only; per-row expectations per manifest: 1110 RED->PASS, 1085 byte-equal under N1, named-field changes only in 1045/1050/1072/1083/1086; premise failure or square-map refusal on the sphere is STOP; 1112/1083/1110-geometry RED falsifies the weight hypothesis, not the product; 1042/1051/1085/1113/1114 RED or any unregistered difference is a derivation error; elapsed >600 s per row is a cost STOP, no rerun) -> TB-REV-214 -> DEFN-P13-REGION-LIFT-CERTIFICATE -> CB-256 -> TB-EXEC-215 -> TB-REV-215 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn, edit diffs/tests/TSV, change validators/optimizer/pipeline, add the lifted-quad certificate, add a caller or option field, decide the tier, promote CP3/497/D0/H4/V5.
+```
+```text
+NEXT_TURN (superseded 2026-12-03 by the REGION-LIFT-VALIDITY DEFN): M6-CP3-DEFN-P13-REGION-LIFT-VALIDITY
 Owner: definition only, runtime-free; no code execution.
 Authority: Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md (AF1–AF5); TB-REV-205 QD1/QD2; TB-REV-213; DESIGN §4.9, §6.5, §9, §10.1.
 Do: (1) Census every inherited gate row, receipt and fixture log that exercises build_region_square_map or downstream sphere-chain products (rows ~1045–1111). Pre-register exactly which logs/receipts change under a weight change and which must stay byte-equal. (2) Define the positive-weight square map: weights from source geometry, strictly positive, platform-deterministic (§10.1; no FMA/libm-dependent bits entering exact identity), existing parameter-domain certificate (ImageNotStrictlyPositive) retained, boundary/breakpoint authority unchanged, no shared decision recomputed. (3) Freeze exactly one bounded exact diff (CB-255) plus compile-only gate and an immutable TSV/manifest, with positive controls (sphere chain Produced; row 1083 census 0/0/0; row 1110 expected PASS on unchanged test bytes) and negative controls (a non-positive weight or degenerate source neighbourhood refused with a typed failure; determinism under source-face row permutation).

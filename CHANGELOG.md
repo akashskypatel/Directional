@@ -1,3 +1,7 @@
+## 2026-12-03 — DEFN-P13-REGION-LIFT-VALIDITY: CB-255 and TB-EXEC-214 frozen
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Region_Lift_Validity_20261203.md): a positive-weight (Floater mean-value) square map from exact source positions, with a typed `DegenerateSourceNeighbourhood` refusal, replaces the uniform weights. The exact diff, the TB-EXEC-214 manifest (1114 rows, membership 1195) and the row 1051/1085 rulings are frozen; the diff is not applied and not compiled. No product change.
+
 ## 2026-12-03 — TB-REV-213 adversarial review: RED is OO4; realigned to region lift validity
 
 [Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_213_Adversarial_Review_20261203.md): the TB-EXEC-213 RED is the open OO4 defect at the production pre-optimizer strict gate, not only a falsified hypothesis. The positive-weight square map comes before the lifted-quad certificate; QUAD-LINEAGE is superseded. No product change.
