@@ -1,18 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb258-compile",
-  "mailbox_key": "m6-cp3-cb258-compile",
-  "source_sha": "08259ecbbf531cda087ef6d9827363d18ca7a6f1",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb258-compile"
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb258-documentation-closeout",
+  "mailbox_key": "m6-cp3-cb258-documentation-closeout",
+  "file_id": "1gU-cDKfoq6cXWFKT4xztWLBI9UqBeIFE",
+  "patch_sha256": "079f9564db084613128ba71a1e3fbf208c4009cd517f1e72271d1280a95c5293",
+  "base_sha": "f3d2a484898831415ae8afc7fd0aab1c9508fff8",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record CB-258 compile evidence and frozen TB217 handoff",
+  "retention_days": 14
 }
