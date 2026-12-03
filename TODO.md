@@ -1,6 +1,6 @@
 **Current compile (2026-12-03 UTC):** [CB-256](.agents/Directional/Architecture_M6_CP3_CB256_P13_Region_Lift_Certificate_Code_Build_Record_20261203.md) PASS, exact source `4992a71ecd33fef9366286c4b4f8c35d55cd8fec`, candidate `15695477419`, eight targets, no runtime. TB-REV-214 accepts the preceding 1114-row frozen gate only.
 
-**Current execution (2026-12-03 UTC):** [TB214 execution](.agents/Directional/Architecture_M6_CP3_TB214_Positive_Weight_Square_Map_Execution_Report_20261203.md), 1114/1114 PASS; independent disposition below. Cost STOP none; common-row wall +135.99%, uncontrolled hosts.
+**Current execution (2026-12-03 UTC):** [TB215 execution](.agents/Directional/Architecture_M6_CP3_TB215_Region_Lift_Certificate_Execution_Report_20261203.md): 1118/1118 PASS; 1114 inherited logs equal (783 raw exact, 331 N1/N2), four new logs match; membership 1199 (81 deferred). No cost STOP (max 156.25 s); common-row wall 4294.29→4302.38 s (+0.19%), uncontrolled runners. Independent review pending.
 
 **Current review (2026-12-03 UTC):** [TB-REV-214](.agents/Directional/Architecture_M6_CP3_TB_REV_214_Positive_Weight_Square_Map_Independent_Review_20261203.md): 1114/1114 accepted for the frozen test gate only; candidate `15682165220`, source `31e71fdd6c23a3e7eda99b4821fdc83b18ab3101`, result `15686780617`; 1105 unchanged inherited logs (644 exact, 461 N1-only), five named-field and four expected comparisons pass; membership 1195 (81 deferred). Row 1085 retains all 11 uniform-map hit faces; rows 1083, 1110 and 1112 establish removal of the measured intersections and opposed normals on the pinned pre-optimizer sphere. General lifted-quad validity, production admission, post-optimizer validation and owner Certified-vs-D1 remain open. Historical TB213 RED retained. CP2 491/491; stable 67/17/50, debt1/deferred81; no production or CP3/497/D0/H4/V5 promotion. Next `M6-CP3-DEFN-P13-REGION-LIFT-CERTIFICATE` only after formal closeout.
 
@@ -82,7 +82,7 @@
   7. DEFN four-sided domain completion (O53, HH1, HH2) → CB → TB → REV.
   8. DEFN sphere region construction.
 - **Turn sequence (current, from the REGION-LIFT-CERTIFICATE DEFN):**
-  1. CB-256 COMPLETE (compile-only); TB-EXEC-215 NEXT, then TB-REV-215.
+  1. CB-256 COMPLETE (compile-only); TB-EXEC-215 COMPLETE (execution only); TB-REV-215 NEXT.
   2. DEFN-P13-SPHERE-CHAIN-PRODUCTION-GATE-CENSUS (measurement only).
   3. CB-257 → TB-EXEC-216 → TB-REV-216, then DEFN-P13-REGION-PAIR-INTERSECTION (slice 2).
   4. CB-258 → TB-EXEC-217 → TB-REV-217, then DEFN-P13-REGION-MAP-SCALING-CENSUS (BG1).
@@ -95,11 +95,11 @@
   11. Owner Certified-vs-D1, then the 65D flip DEFN.
   12. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-215
-Owner: immutable Test + Benchmark execution only; no rebuild or relink.
-Authority: [CB-256 build](.agents/Directional/Architecture_M6_CP3_CB256_P13_Region_Lift_Certificate_Code_Build_Record_20261203.md); Architecture_M6_CP3_DEFN_P13_Region_Lift_Certificate_20261203.md; Architecture_M6_CP3_TB_REV_214_Adversarial_Review_20261203.md (BG1-BG6); gates/Architecture_M6_CP3_CB256_TB215_Region_Lift_Certificate_Exact_Manifest.md (sha256 811587c137f2e71cbcfc4eb02718db32df3b6012bbaf89e5121cdb29844c0c7e).
-Do: use candidate 15695477419 (ZIP SHA-256 460d9fc84b9fb46cee6983b1180ceb90cbd3ad60d5ddb4ea98eef654ddfaec8b), exact source 4992a71ecd33fef9366286c4b4f8c35d55cd8fec; frozen TSV af63656a920e824d80dbfbf7ec13e4012526505decb28585c37f81dbc566cdf6, 1118 rows, membership 1199 (81 deferred). Compare TB214 result 15686780617 under N1/N2 only; all 1114 inherited logs must be byte-equal. Premise failure is STOP; H0 or 1116 (i)/(ii) RED falsifies the certificate hypothesis (STOP, no weakening); non-lift reason, 1103/1117/1118 RED past premise or any inherited byte difference is a derivation error. Elapsed >600 s per row, exit 124, or job ends before verdict is a cost STOP; no rerun. Record exact evidence and regression candidates before handoff.
-Then: TB-REV-215 -> DEFN-P13-SPHERE-CHAIN-PRODUCTION-GATE-CENSUS -> CB-257 -> TB-EXEC-216 -> TB-REV-216 -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-258 -> TB-EXEC-217 -> TB-REV-217 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-215
+Owner: independent review only; runtime-free.
+Authority: [TB215 execution](.agents/Directional/Architecture_M6_CP3_TB215_Region_Lift_Certificate_Execution_Report_20261203.md); gates/Architecture_M6_CP3_CB256_TB215_Region_Lift_Certificate_Exact_Manifest.md; CB-256 build; region-lift certificate definition; TB-REV-214 BG1–BG6.
+Do: independently verify source/artifact identity, all 1118 verdicts and frozen log comparisons, both uniform census refusals and first refusal, positive and synthetic witnesses, emitted-position exact arithmetic, typed stage/reason mapping, and cost. Adjudicate slice 1 only; retain OO4/RR3, production threshold census, pair slices and scaling as open. Last accepted gate TB-REV-214 1114/1114; no promotion.
+Then: DEFN-P13-SPHERE-CHAIN-PRODUCTION-GATE-CENSUS -> CB-257 -> TB-EXEC-216 -> TB-REV-216 -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-258 -> TB-EXEC-217 -> TB-REV-217 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-259 -> TB-EXEC-218 -> TB-REV-218 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (R5 a-e) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (hard pre-flip gate) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 Do not: rebuild, relink, mutate source/tests/fixtures/TSV/harness, change validators/optimizer/pipeline, add pair-intersection or caller/option field, decide tier, promote CP3/497/D0/H4/V5.
 ```
 ```text
