@@ -1,0 +1,2 @@
+# TB-REV-220 temporary state only
+.agents/connector-triggers/source-snapshot/tb-rev-220-20261204.txt
