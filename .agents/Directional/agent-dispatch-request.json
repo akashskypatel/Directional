@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb-rev218-closeout-20261203",
-  "mailbox_key": "m6-cp3-tb-rev218-closeout-20261203",
-  "file_id": "12R1Pvp8-iZijevGbQBERarMoZMzG-W2g",
-  "patch_sha256": "248ddd369cfa0c1fdf13aad319853a76990921908bef2e6a8eec74792a1192c0",
-  "base_sha": "608e2a80b08aa5089e16e3d7c50ea20366185e83",
+  "request_id": "m6-cp3-cb260-apply-20261204",
+  "mailbox_key": "m6-cp3-cb260-apply-20261204",
+  "file_id": "1sM-HAUX-D8tcdLe4elTBQQCcalIyMuHw",
+  "patch_sha256": "75a9ec699c7d37d02d2657317e4be0b874c362b289685e9d571b07135572cf9a",
+  "base_sha": "d48ad952d0beb4df1258cd5d7d86253c1e6e209c",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB-REV-218 independent shape census and construction routing",
+  "commit_message": "Apply frozen four-sided disc balanced parameters",
   "retention_days": 14
 }
