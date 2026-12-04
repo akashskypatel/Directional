@@ -1,4 +1,6 @@
 ## 2026-12-04 — TB-REV-223 independent map bit-cost admission
+TB-REV-223 adversarial review: a direct size-aware support charge would refuse the sphere at the unchanged limit (model ≈2.7e9 > 2^30); successor now derives the sphere margin first and splits a location-work reduction ahead of the charge if needed.
+
 
 [TB-REV-223](.agents/Directional/Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md): D6–D8 PASS on the frozen 15-row slice only; seven inherited logs equal (five raw, two N1/N2), six exact charge-only receipts, refusal and eight-region margin pins pass. BG1 map arithmetic addressed on pinned scope; RegionQuadSupport still size-blind, production region sizes and owner bounded precision remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (81 deferred; 1223 next full registration), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`, route B pending. No checkpoint promotion. Next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` only after formal closeout. D6 eight maps at one-eighth limit; D7 six exact W/W−1 pins and typed row-order side14 refusal; D8 exact comparisons. General checked arithmetic and support charge remain open.
 

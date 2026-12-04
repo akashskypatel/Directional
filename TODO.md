@@ -170,7 +170,15 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from DEFN-P13-REGION-MAP-BIT-COST-ADMISSION):**
+- **Turn sequence (current, from the TB-REV-223 adversarial review):**
+  1. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (sphere margin first; AS-1).
+  2. CB-265 (slice 1 location reduction, or the charge if margin ≥8x).
+  3. `M6-CP3-TB-EXEC-224` slice.
+  4. `M6-CP3-TB-REV-224`.
+  5. Slice 2 CB/TB/REV if split; then `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  6. Owner, in parallel: route B; bounded-precision map positions.
+  - **Open items:** membership 1215→1223 at the next full gate (6 census + 2 new map rows); D5b: compare production region free-vertex counts with the map admission boundary (n≈169 row / 121 hash census) in DISPATCH-COMPONENT-CALLER; owner chooses bounded precision or limit value if exceeded; owner: bounded-precision map positions; AS-1: derive sphere support charge before freezing a support charge diff.
+- **Turn sequence (superseded by TB-REV-223 adversarial review; from DEFN-P13-REGION-MAP-BIT-COST-ADMISSION):**
   1. `M6-CP3-CB-264-P13-REGION-MAP-BIT-COST-ADMISSION` — COMPLETE (compile only).
   2. `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` — COMPLETE; slice accepted.
   3. `M6-CP3-TB-REV-223` — COMPLETE (D6–D8 slice only).
@@ -187,11 +195,12 @@
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
-Owner: definition author; runtime-free; no product change.
-Authority: Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md; CB-264 definition D1–D5b; TB-REV-222 AR-C; DESIGN §10.2.
-Do: freeze a bounded size-aware RegionQuadSupport charge with exact positions and existing certificates unchanged; identify every size-growing exact operation, prove checked admission, predict typed refusal and non-vacuous reaching witnesses, freeze exact diff/log comparisons and a separate CB/TB/REV sequence. Preserve the eight map rows for the next full gate.
-STOP: unsupported bound or unchecked charge, changed positions/support/certificate semantics, unpinned refusal or comparison, or weakened validation/budget. No caller, TR5, production size or tier change.
-Then: its CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+Owner: definition author; runtime-free; documents only.
+Authority: TB-REV-223 record (adversarial AS-1..AS-3, Realignment); map bit-cost DEFN D1-D6/D5b; DESIGN §10.2.
+Do: census every exact operation in RegionQuadSupport.cpp on map- or disc-derived operands (sizes from executed TB220/TB221 receipts); derive each sphere region's size-aware charge at the unchanged kRegionQuadSupportWorkLimit. If all keep >=8x margin, freeze the charge as one exact diff (checked arithmetic, supports unchanged, sphere pin at limit/8, refusal witness, declared re-pins). Otherwise freeze only slice 1, a semantics-preserving location-work reduction, and define the charge as slice 2. Slice TSV, manifest, predicted logs, >=10x cap margin.
+STOP: operand size not in executed logs (test-only receipt census instead); no reduction reaches 8x (owner: limit); any support, position, certificate or refusal-reason change; DESIGN/policy edit.
+Do not: touch RegionSquareMap, the map limit, separation, assembly, optimizer, validators, thresholds, A8, TR5 or callers.
+Then: its CB -> TB-EXEC slice -> TB-REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

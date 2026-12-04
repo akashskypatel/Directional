@@ -81,3 +81,23 @@ Then: its CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONEN
 | Pushed to origin, branch in sync | Remote apply and verification required at closeout; local snapshot has no origin history. |
 
 Procedural gaps: early handoff/orientation reads before snapshot selection; timer initialized after initial instruction retrieval; cleanup manifest recorded at cleanup rather than at marker creation; exact tool ledger incomplete. No evidence relaxation. Historical snapshot does not carry Git history; full rewrite-baseline audit and retired-file history inventory cannot be independently established locally.
+
+## Adversarial review continuation (2026-12-04 UTC)
+
+Accepted: the 15-row slice and D6–D8 on their frozen scope. The committed blobs of RegionSquareMap.h/.cpp and the tests file equal the frozen CB-264 post-blobs. The successor below replaces the earlier NEXT_TURN in this record.
+
+- **AS-1 (the successor as framed would refuse the sphere; model only).** Location (`RegionQuadSupport.cpp:233–283`) tests every quad vertex against every triangle with three exact orientations on map positions. For regions 0/5/6 that is 1,052 × 194 ≈ 2.0×10^5 pairs (TB220 disc vertices; TB221 triangle receipts). TB221 map solutions reach 790 denominator bits (≈26 limbs per coordinate; map DEFN D6). At those sizes the map's size-aware unit charges about 1.3×10^4 per pair, or about 2.7×10^9 per region, which is above 2^30, before the disc operand's size is counted. A direct size-aware support charge at the unchanged limit would therefore refuse the sphere. The earlier NEXT_TURN required no sphere margin and gave no rule for the limit value. Disc-position operand sizes are unmeasured.
+- **AS-2 (scope).** Map-derived operand growth continues into the barycentric lift (lines 252–258) and `certify_region_quad_lift` (`evaluate_exact_source_point`), each charged one unit. Assembly comparisons are linear in operand size. The successor censuses all of these.
+- **AS-3 (correction to the HH2 carry).** `operation_charge` cannot overflow under the default limit. A result has at most |u|+|v|+1 ≤ (1+|u|)(1+|v|) limbs, so an operand's limb count is bounded by its input limbs plus the work already charged (< 2^30), and the product stays below 2^62. Overflow would need a caller limit of at least 2^31 and operands of at least 2^31 limbs (16 GiB). It is not a reachable defect. Checked arithmetic is still required for the support charge, whose operands come from a separate budget.
+- **Realignment.** First derive the sphere's support charge from executed facts. If any region falls below an 8× margin, a semantics-preserving reduction of location work comes first as its own slice. The size-aware charge follows as slice 2, frozen after slice 1's review. Raising the limit is the owner's decision.
+- **Carried, unchanged.** All standing obligations above, D5b, membership 1215 (→1223 at the next full gate), TB220 1127/1127 as the last strict gate, stable 67/17/50, debt1/deferred81, CP2 491/491, production `accepted=false`. Owner items: route B, bounded-precision map positions, Certified-vs-D1/AF4, navigation/policy wording.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
+Owner: definition author; runtime-free; documents only.
+Authority: TB-REV-223 record (adversarial AS-1..AS-3, Realignment); map bit-cost DEFN D1-D6/D5b; DESIGN §10.2.
+Do: census every exact operation in RegionQuadSupport.cpp on map- or disc-derived operands (sizes from executed TB220/TB221 receipts); derive each sphere region's size-aware charge at the unchanged kRegionQuadSupportWorkLimit. If all keep >=8x margin, freeze the charge as one exact diff (checked arithmetic, supports unchanged, sphere pin at limit/8, refusal witness, declared re-pins). Otherwise freeze only slice 1, a semantics-preserving location-work reduction, and define the charge as slice 2. Slice TSV, manifest, predicted logs, >=10x cap margin.
+STOP: operand size not in executed logs (test-only receipt census instead); no reduction reaches 8x (owner: limit); any support, position, certificate or refusal-reason change; DESIGN/policy edit.
+Do not: touch RegionSquareMap, the map limit, separation, assembly, optimizer, validators, thresholds, A8, TR5 or callers.
+Then: its CB -> TB-EXEC slice -> TB-REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+```
