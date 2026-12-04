@@ -76,7 +76,7 @@ Do not: change frozen tests, inputs, thresholds, validators, optimizer, tier, ma
 
 - **DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (2026-12-04):** [definition](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md). Shared spoke choice (g5=1; balanced x=D−B−1, y=C−A−1 when in range, else today's extremes) for construction and admission; hub5 at the spoke-end diagonals; sphere discs 985 quads (F 5974); predicted square min angle 35.90°; falsifier: row 1121 interior field p50 ≤15.0°. Two slices: CB-260 (product + disc tests) → TB-EXEC-219-DISC-SLICE → CB-261 (display rows) → TB-EXEC-220 → TB-REV-220.
 
-`tb220_execution`: [TB220 execution](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md): 1127/1127 PASS; 1111 inherited logs equal (785 exact, 326 N1/N2); 1208 members (81 deferred); immutable postflight PASS; no D6/D8 STOP. Result `15811638805`; independent residual Review accepted. Production `accepted=false`.
+`tb220_execution`: [TB220 execution](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md) — exact evidence; see current authority above.
 
 `tb218_execution`: [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review accepted (P1 14/14, P2 20/20, P3 6/6).
 
