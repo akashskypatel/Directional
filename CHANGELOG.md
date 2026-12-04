@@ -1,3 +1,7 @@
+## 2026-12-04 — TB-EXEC-221 region pair intersection full gate (artifact only)
+
+[Execution](.agents/Directional/Architecture_M6_CP3_TB221_Region_Pair_Intersection_Full_Gate_Execution_Report_20261204.md): 1134/1134 PASS; membership 1215 (81 deferred); all 1127 inherited logs equal (784 exact, 343 N1/N2); immutable postflight PASS; D9 cost PASS (4838.08 s versus 4692.81 s, +3.10%; maximum 232.88 s at row 1119); row 1133 receipts sum 184 ≤194; row 1134 assertions PASS but 334 existing fixture diagnostic lines contradict frozen silence. Route discrepancy to TB-REV-221; no rerun, no promotion. Candidate `15827491883`, result `15834833236`, run `47312405763`; independent review pending. TB220 remains accepted; CP2 491/491, stable 67/17/50, debt1/deferred81. Production `accepted=false`. Next `M6-CP3-TB-REV-221` after formal closeout.
+
 ## 2026-12-04 — CB-262B region quad separation chain (compile only)
 
 [CB-262B build](.agents/Directional/Architecture_M6_CP3_CB262B_P13_Region_Quad_Separation_Chain_Code_Build_Record_20261204.md): exact three-path +138/−3 frozen Slice B; source `ec0a453d4d223e4d0aaee49515ecf604ded43325`, candidate `15827491883`, run `47308141073`, ZIP `555c42bbf8aec22b10045817aa212698f0bc01bb4b22f0b8d2ceb764d661e11a`. Eight GMP/GMPXX targets; 28/28 checks and 1491/1491 archived regular files match; no runtime. TB220 1127/1127 unchanged; CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-221` after formal closeout only.
