@@ -1,3 +1,7 @@
+## 2026-12-04 — region-pair-intersection DEFN
+
+[definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Region_Pair_Intersection_20261204.md) freezes the Mesh-stage emitted-geometry separation certificate (CB-262 slice A and CB-262B chain diffs, TB221 manifests); route-independent; no product change.
+
 ## 2026-12-04 — TB-REV-220 sequencing continuation
 
 [TB-REV-220](.agents/Directional/Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md) continuation: route B stays owner-pending; pair-intersection validity (route-independent) is NEXT; residual-quality census waits for the owner; documentation only.
