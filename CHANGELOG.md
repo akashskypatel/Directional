@@ -1,3 +1,7 @@
+## 2026-12-04 — CB-262B region quad separation chain (compile only)
+
+[CB-262B build](.agents/Directional/Architecture_M6_CP3_CB262B_P13_Region_Quad_Separation_Chain_Code_Build_Record_20261204.md): exact three-path +138/−3 frozen Slice B; source `ec0a453d4d223e4d0aaee49515ecf604ded43325`, candidate `15827491883`, run `47308141073`, ZIP `555c42bbf8aec22b10045817aa212698f0bc01bb4b22f0b8d2ceb764d661e11a`. Eight GMP/GMPXX targets; 28/28 checks and 1491/1491 archived regular files match; no runtime. TB220 1127/1127 unchanged; CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-221` after formal closeout only.
+
 ## 2026-12-04 — TB-EXEC-221 separation slice (artifact only)
 
 [TB221 slice](.agents/Directional/Architecture_M6_CP3_TB221_Region_Quad_Separation_Certificate_Slice_Execution_Report_20261204.md): 10/10 PASS; all five inherited logs equal (3 exact, 2 N1/N2); postflight PASS; no cost STOP; result `15826741363`; no full gate or promotion. Candidate `15823763055`, run `47305095365`; 90.65 s, peak 36940 KiB. Production `accepted=false`; no new stable regression; no Review on PASS. Next `M6-CP3-CB-262B-P13-REGION-PAIR-INTERSECTION-CHAIN`.
