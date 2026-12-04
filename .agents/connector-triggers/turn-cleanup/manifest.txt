@@ -1,0 +1,2 @@
+# TB-REV-222 temporary-state cleanup
+.agents/connector-triggers/source-snapshot/tb-rev-222-20261204T1602Z.txt
