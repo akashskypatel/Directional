@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+- **TB-REV-221:** [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): predicate-level reaching negative row 1128 and work-limit chain wiring row 1134 accepted on the pinned scope; no chain-level QuadsIntersect reaching witness or general-input proof.
+
 [TB-REV-216](Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md): row 1119 measures the same pinned chain sphere as row 1110, 7272 vertices/7270 quads, eight singularity targets, 65430 output and 1344 source samples. Ten calibrated quality conjuncts fail, validity conjuncts pass; not a production admission witness. Route B; see review for exact values.
 
 [TB-REV-215](Architecture_M6_CP3_TB_REV_215_Region_Lift_Certificate_Independent_Review_20261203.md): 1115 proves eight positive sphere supports; 1116 refuses uniform-map region 1 local quad 1166 and region 7 local quad 269 as projected self-intersections, each checked alone. First region-ordered refusal is region 0 quad 931 (not positive). 1117 reversed and 1118 crossed synthetic quads refuse with exact reason and index 1 after a positive premise. Slice 1 only; the general pair and threshold obligations remain.
@@ -106,6 +108,8 @@ The **ten-case representative direct matrix** is defined by [tests/TESTING_STRAT
 Fixture generation, provenance, licenses and checksums are recorded in [generate_milestone_g_fixtures.py](../../benchmarks/fixtures/generate_milestone_g_fixtures.py) and [asset-manifest.json](../../benchmarks/fixtures/milestone-g/asset-manifest.json). The matrix also contains legacy-backend comparisons; **strict direct** testing selects `SurfaceCells`, `SurfaceCellFallbackPolicy::Fail`, with source-grid recovery disabled. **A present fixture or focused green gate does not establish D0 acceptance across the full matrix.**
 
 ## 8. Recurring defect patterns
+
+- **TB-REV-221:** [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): recurring TB209 fixture-output prediction error; exact 334 pre-existing ordered lines, no product regression; retain literal discrepancy and freeze prospective full-log comparison.
 
 - **TB-REV-209:** [TB-REV-209](Architecture_M6_CP3_TB_REV_209_Summed_Resource_Admission_Independent_Review_20261201.md) identifies a false output prediction from a shared sphere fixture and incomplete refusal-state assertions. Five exact ordered 334-line sequences reproduce existing diagnostics; retain the STOP and require prospective output and witness correction, not retroactive acceptance.
 

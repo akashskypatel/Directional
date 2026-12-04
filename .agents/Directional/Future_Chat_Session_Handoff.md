@@ -31,20 +31,20 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md): 1127/1127 accepted (frozen gate; result `15811638805`); production `accepted=false`; route B pending; region-pair DEFN frozen; TB221 executed 1134/1134 PASS; row 1134 violates frozen silence; review pending (see `tb221_full`). No promotion. |
+| Currency | 2026-12-04. [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): D7/C1 pinned evidence accepted; 1134/1134 assertions PASS, 1215 membership. Row 1134 silence prediction false; TB221 prospective reference, TB220 last strict gate 1127/1127. Production `accepted=false`; route B pending; no promotion. CP2 491/491; stable 67/17/50, debt1/deferred81. |
 | Branch / source | PR #8, `agent/surface_cell_quad/p5-recover-bridge-healing`; CB-262B source `ec0a453d4d223e4d0aaee49515ecf604ded43325`; candidate `15827491883`; compile-only PASS. |
-| First unresolved question | Owner route-B decision (pending, parallel); next: TB-REV-221 independent adjudication of row 1134 diagnostic expectation. |
+| First unresolved question | Owner route-B decision (pending, parallel); next: `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS`. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-221
-Owner: independent review agent; runtime-free.
-Authority: Architecture_M6_CP3_TB221_Region_Pair_Intersection_Full_Gate_Execution_Report_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Pair_Intersection_20261204.md; gates/Architecture_M6_CP3_CB262_CB262B_TB221_Region_Pair_Intersection_Exact_Manifest.md (SHA-256 1dc105ecc9b92f810c0133cfc8fc235a432fe5827de502d81e463f2cc0b172f1).
-Precondition: TB-EXEC-221 executed exactly once, result 15834833236 (ZIP SHA-256 3e8a91b313e286c3fc78e6e933f6bffe1802a17853cbd8a87d057c906911dfca); 1134/1134 PASS, all 1127 inherited logs equal under N1/N2, membership 1215, postflight PASS. D9 passed. Row 1134 log violates the frozen silence expectation; no independent acceptance yet.
-Do: independently verify artifact identity, selector, membership, logs, D8/D9 and receipts (1133 sum 184; 1134 silence discrepancy; 1119/1120 accepted=false). Adjudicate the discrepancy; check predicate/wiring non-vacuity, carry missing chain-level QuadsIntersect witness, D11 and other open obligations. Review under REVIEW_TURN_POLICY.md.
-Then: the Turn Sequence below, steps 2 and 5, only as review authorizes.
-Do not: compile, execute, rerun the gate, weaken the certificate or frozen criteria, decide owner route B/QR5/Certified-vs-D1, or promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
+Owner: definition author; runtime-free, no product/test/fixture/harness changes.
+Authority: Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md; region-pair DEFN D11/BG1 and TB221 immutable result 15834833236, TB220 last strict accepted gate 15811638805.
+Do: define the bounded region-map scaling census and exact independent measurements/falsifiers (region sizes, map work and scratch, separation charge n(n+1)/2, chart authority cost TR5, budget/refusal boundaries); freeze exact later CB-263 diff and TB-EXEC-222 gate. Preserve every existing identity and the 1127 accepted prefix. Prospectively require row 1134's complete ordered TB221 log under N1/N2 only, including its 334 existing fixture diagnostic lines; freeze this before any new execution. Keep row 1134's typed assertions and C1 unchanged. Retain TB221 as candidate/reference, not retroactive literal acceptance; carry D11, chain-level QuadsIntersect, A8, R5 and general input scope.
+STOP: missing independent cost witness or ambiguous resource owner; any weakened predicate, budget, gate, validator, threshold or test; any proposed removal/reordering of row 1134 diagnostics; any inherited comparison outside N1/N2. No rerun of TB221.
+Then: CB-263 -> TB-EXEC-222 -> TB-REV-222 -> later sequence only after independent review. Owner route B remains parallel and pending.
+Do not: decide owner route B/QR5/Certified-vs-D1; implement or execute; promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
@@ -52,12 +52,12 @@ Do not: compile, execute, rerun the gate, weaken the certificate or frozen crite
 1. CB-259 through TB-REV-220 (incl. balanced-embedding DEFN and sequencing continuation) — COMPLETE.
 2. Owner route-B decision — PENDING (owner; parallel, does not block validity definitions). On option 1 (keep gate): residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority.
 3. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` — frozen 2026-12-04 (Mesh-stage separation certificate; slices A/B; D7 reaching negative row 1128 accepted, chain wiring row 1134).
-4. `M6-CP3-CB-262-P13-REGION-PAIR-INTERSECTION` — COMPLETE; `M6-CP3-TB-EXEC-221-SEPARATION-SLICE` — COMPLETE; `M6-CP3-CB-262B-P13-REGION-PAIR-INTERSECTION-CHAIN` — COMPLETE; `M6-CP3-TB-EXEC-221` — COMPLETE (assertions PASS; frozen row 1134 output discrepancy); **NEXT** `M6-CP3-TB-REV-221`.
+4. `M6-CP3-CB-262-P13-REGION-PAIR-INTERSECTION` — COMPLETE; `M6-CP3-TB-EXEC-221-SEPARATION-SLICE` — COMPLETE; `M6-CP3-CB-262B-P13-REGION-PAIR-INTERSECTION-CHAIN` — COMPLETE; `M6-CP3-TB-EXEC-221` — COMPLETE (assertions PASS; frozen row 1134 output discrepancy); `M6-CP3-TB-REV-221` — COMPLETE (D7/C1 accepted; silence prediction false; TB221 prospective reference only).
 5. `DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-263 → TB-EXEC-222 → TB-REV-222 → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb221_full`: [execution](Architecture_M6_CP3_TB221_Region_Pair_Intersection_Full_Gate_Execution_Report_20261204.md) — 1134/1134 PASS; 1127 inherited equal; membership 1215; D9/postflight PASS; receipt sum 184; row 1134 has 334 unexpected fixture diagnostic lines. Result `15834833236`; independent review pending.
+`tb221_full`: [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md) — independent review; [execution](Architecture_M6_CP3_TB221_Region_Pair_Intersection_Full_Gate_Execution_Report_20261204.md). Result `15834833236`; exact discrepancy retained; use prospective full-log correction at the next gate, not retrospective acceptance.
 
 `tb221_slice`: [execution](Architecture_M6_CP3_TB221_Region_Quad_Separation_Certificate_Slice_Execution_Report_20261204.md) — 10/10 PASS; all five inherited logs equal (3 exact, 2 N1/N2); postflight PASS; no cost STOP; result `15826741363`; no full gate or promotion.
 

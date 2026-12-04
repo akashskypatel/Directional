@@ -214,6 +214,8 @@ C1 is met as follows.
 - **(d) Every other row.** Byte-equal to TB220 under N1/N2.
 - **Slice window.** Between the slices the tree is green: slice A adds an uncalled function and tests, and row 1103's old table is still complete for slice A.
 
+**TB-REV-221 adjudication (2026-12-04):** [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md) independently confirms D7/C1 on the pinned witnesses. The exact manifest sentence ~~Row 1134 prints nothing beyond the GoogleTest lines.~~ is a false output prediction: 334 ordered existing fixture diagnostic lines match TB220 row 1112. The content-addressed manifest and original verdict remain unchanged. Require the complete TB221 row 1134 log under N1/N2 only in the next prospectively frozen gate; do not suppress diagnostics or weaken assertions. No clean literal TB221 gate acceptance or rerun.
+
 ### D9 Cost STOPs (D8 style)
 
 These apply to the full gate:
