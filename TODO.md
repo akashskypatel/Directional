@@ -2,7 +2,7 @@
 
 **Current execution (2026-12-03 UTC):** [TB218 execution](.agents/Directional/Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review accepted (P1/P2/P3 hold).
 
-**Current review (2026-12-03 UTC):** [TB-REV-218](.agents/Directional/Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md) accepts 1125/1125 for the frozen test gate and pinned shape census only; 1123 inherited logs equal (790 exact, 333 N1/N2), 1206 members (81 deferred), 258/86 receipt lines, two aggregate and 20 worst-quad derivations equal. P1 14/14, P2 20/20, P3 6/6: construction route; production `accepted=false`, CH3 B retained. Next `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` after formal closeout. No checkpoint promotion. Adversarial record: [TB-REV-218 adversarial](.agents/Directional/Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md) AR1–AR9.
+**Current review (2026-12-03 UTC):** [TB-REV-218](.agents/Directional/Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md) accepts 1125/1125 for the frozen test gate and pinned shape census only; 1123 inherited logs equal (790 exact, 333 N1/N2), 1206 members (81 deferred), 258/86 receipt lines, two aggregate and 20 worst-quad derivations equal. P1 14/14, P2 20/20, P3 6/6: construction route; production `accepted=false`, CH3 B retained. Next `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` after formal closeout. No checkpoint promotion. Adversarial record: [TB-REV-218 adversarial](.agents/Directional/Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md) AR1–AR9. DEFN BALANCED-EMBEDDING frozen 2026-12-04: [definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md).
 
 **Previous accepted runtime outcome (2026-11-30 UTC):** [TB-REV-203R](.agents/Directional/Architecture_M6_CP3_TB_REV_203R_Resource_Overflow_Witness_Independent_Review_20261130.md): 1082/1082 independently accepted for the frozen test gate only; 1081 unchanged rows equal (566 exact, 513 N1, 2 N3), all five receipts identical, membership 1163 (81 deferred). SS1 discharged for the isolated size-only multiplication witness; HH2 production aggregate admission remains open. CP2 491/491; stable 67/17/50, debt1/deferred81. No production or checkpoint promotion. Next `M6-CP3-DEFN-P13-SPHERE-QUALITY-CENSUS` after formal closeout only.
 
@@ -97,7 +97,7 @@
   12. `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` slices (hard pre-flip gate).
   13. Owner Certified-vs-D1, then the 65D flip DEFN.
   14. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
-- **Turn sequence (current, from the TB-REV-218 adversarial review):**
+- **Turn sequence (superseded by the balanced-embedding DEFN; from the TB-REV-218 adversarial review):**
   1. `M6-CP3-CB-259` / `TB-EXEC-218` / `TB-REV-218` — COMPLETE; adversarial AR1–AR9 (scope corrected, work split into two slices).
   2. **NEXT** `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING`.
   3. `M6-CP3-CB-260-P13-FOUR-SIDED-DISC-BALANCED-PARAMETERS` → `M6-CP3-TB-EXEC-219-DISC-SLICE`.
@@ -112,8 +112,31 @@
   12. `DEFN-P13-DEGRADED-REGION-PRODUCER` slices.
   13. Owner Certified-vs-D1, then the 65D flip DEFN.
   14. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from the balanced-embedding DEFN):**
+  1. `M6-CP3-CB-259` / `TB-EXEC-218` / `TB-REV-218` — COMPLETE; adversarial AR1–AR9 (corrected by DEFN D9).
+  2. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` — frozen 2026-12-04 (hybrid balanced spoke choice, diagonal hub5; CB-260/CB-261 diffs; TB219 22-row slice TSV; TB220 1127-row TSV, membership 1208; manifest).
+  3. **NEXT** `M6-CP3-CB-260-P13-FOUR-SIDED-DISC-BALANCED-PARAMETERS` → `M6-CP3-TB-EXEC-219-DISC-SLICE` (no Review on PASS).
+  4. `M6-CP3-CB-261-P13-SPHERE-CHAIN-BALANCED-ROW-REGISTRATION` → `M6-CP3-TB-EXEC-220` → `M6-CP3-TB-REV-220` (residual only; 15.0° field falsifier).
+  5. Owner route-B decision, if a residual remains.
+  6. `DEFN-P13-REGION-PAIR-INTERSECTION` → CB-262 → TB-EXEC-221 → TB-REV-221.
+  7. `DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-263 → TB-EXEC-222 → TB-REV-222.
+  8. `DEFN-P13-QUAD-LINEAGE` (R5d).
+  9. `DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; TR5).
+  10. Hard-feature scope DEFN.
+  11. Isolation-seam sheet authority.
+  12. `DEFN-P13-DEGRADED-REGION-PRODUCER` slices. (re-evaluate DEFN D11 general-input regression)
+  13. Owner Certified-vs-D1, then the 65D flip DEFN.
+  14. YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING
+NEXT_TURN: M6-CP3-CB-260-P13-FOUR-SIDED-DISC-BALANCED-PARAMETERS
+Owner: implementation; compile-only; apply exact diff only.
+Authority: Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md (D1-D11); Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md (AR1-AR9 with DEFN D9 corrections); gates/Architecture_M6_CP3_CB260_CB261_TB219_TB220_Four_Sided_Disc_Balanced_Embedding_Exact_Manifest.md (sha256 88dcc55d5eeb7ddda1d94ec3afc29b9b1e82ae7252a20ffeff66ff592f1699b0).
+Do: verify Architecture_M6_CP3_CB260_P13_Four_Sided_Disc_Balanced_Parameters_Exact.diff sha256 cbed8eb41c2ed842168c69c3f384cd9c9fe4e6b89b9ea76432f24ea9ed35b208 (19,495 B, +221/-37, 6 paths incl. new src/geometry/PentagonTriangleSpokes.h); git apply --check then apply on the manifest's base blobs (H fbf0affb, QuadAssemblyResourceAdmission.h d040f79b, F 454d5c44, Q 37fd2d12, U e8df78d3); confirm the manifest's post blobs; compile the CB-258 target set with CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff. STOP on hash/apply/blob mismatch or compile/link error; do not edit the diff.
+Then: TB-EXEC-219-DISC-SLICE (TSV gates/Architecture_M6_CP3_CB260_TB219_Four_Sided_Disc_Balanced_Parameters_Disc_Slice_Case_Manifest.tsv sha256 e6e37403d0dbae7cd6b12ca918af2b414de610962be8458ca839ee909ec2ea99, 22 rows; 20 inherited rows byte-equal to TB218 result 15780961441 under N1/N2; STOP on certificate failure, admission != construction, domain counts other than 5000/100/2300 or 32768/256/19688, slice row 9 values other than DEFN D4, any red, slice row 10 >329.54 s; no Review on PASS) -> CB-261 (diff Architecture_M6_CP3_CB261_P13_Sphere_Chain_Balanced_Row_Registration_Exact.diff sha256 81385d9b07e528ebda09348ebd4dd4cb95c09bf257f5d43ed448976e08034b29, T 296b86c0 -> a0e9fae2) -> TB-EXEC-220 (TSV sha256 06698fc1820ef215747d6487e02773fad1087e607c7c65490fb4eac989a8162f, 1127 rows, membership 1208; row classes DEFN D6; (c) rows red -> STOP to Review; cost STOPs DEFN D8) -> TB-REV-220 (residual only; reads the 15.0 deg falsifier) -> owner route-B decision if a residual remains -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-263 -> TB-EXEC-222 -> TB-REV-222 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate the D11 general-input regression) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: run tests or the gate in the CB turn; apply the CB-261 diff in CB-260; run the full gate between CB-260 and CB-261 as evidence; edit diffs, tests or TSVs; change thresholds, validators, optimizer, tier, map, A3 counts or boundary positions; leave the pentagon-triangle family or add irregular vertices; claim field attribution from square-space data; choose a QR5 option; start 65D or a quality-stage DEFN; promote CP3/497/D0/H4/V5.
+```
+```text
+NEXT_TURN (superseded 2026-12-04 by the balanced-embedding DEFN): M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING
 Owner: definition only; runtime-free (no build, run or probe; -fsyntax-only is not compile evidence).
 Authority: Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md (AR1-AR9); Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md; Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Embedding_Shape_Census_20261203.md (D6, field wording corrected by AR3); TB218 result 15780961441 (raw/1124.log, raw/1125.log); TR1-TR7.
 Do:

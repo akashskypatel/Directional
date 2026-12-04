@@ -1,3 +1,7 @@
+## 2026-12-04 — DEFN P13 four-sided disc balanced embedding
+
+[definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md) freezes a hybrid balanced spoke choice shared by disc construction and resource admission, with diagonal hub5, and the CB-260/CB-261 diffs and TB219/TB220 manifests; predicted square minimum angle 35.90°; no product change yet.
+
 ## 2026-12-03 — TB-REV-218 adversarial review AR1–AR9
 
 [TB-REV-218 adversarial](.agents/Directional/Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md) keeps the 1125/1125 acceptance and corrects the successor scope: bulk defect in the 900-quad triangle-u-v block, shared spoke-parameter selection, two slices (CB-260 disc slice, CB-261 row registration); no product change.
