@@ -102,7 +102,9 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
  * triangle that contains it. Boundary vertex j of side k must equal the
  * breakpoint_source_point of the span and ordinal at index j of side k, and
  * corner k must equal corner k's node point. Naive location, every triangle
- * per vertex, each predicate counted against `workLimit`. A vertex strictly
+ * per vertex, each predicate counted against `workLimit`; a triangle whose
+ * image's closed axis-aligned box excludes the vertex is skipped without its
+ * orientations, since it cannot hold the vertex. A vertex strictly
  * inside two or more triangle images is refused; one on a shared image edge
  * or vertex is not. The schedule's counts are checked before anything is
  * enumerated. Work is charged, in order: one step per walk side of each

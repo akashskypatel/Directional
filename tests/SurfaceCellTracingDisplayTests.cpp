@@ -3684,6 +3684,90 @@ TEST(RegionQuadSupport, HardenedSphereSupportsEqualAnIndependentLocation) {
 
 namespace {
 
+// Whether `p` lies in the closed axis-aligned box of the triangle a, b, c.
+bool in_closed_image_box(const FourSidedDiscPoint &p, const FourSidedDiscPoint &a,
+                         const FourSidedDiscPoint &b, const FourSidedDiscPoint &c) {
+  const auto low = [](const ENumber &u, const ENumber &v, const ENumber &w) {
+    return std::min({u, v, w}, [](const ENumber &l, const ENumber &r) { return l < r; });
+  };
+  const auto high = [](const ENumber &u, const ENumber &v, const ENumber &w) {
+    return std::max({u, v, w}, [](const ENumber &l, const ENumber &r) { return l < r; });
+  };
+  return !(p.x < low(a.x, b.x, c.x) || high(a.x, b.x, c.x) < p.x ||
+           p.y < low(a.y, b.y, c.y) || high(a.y, b.y, c.y) < p.y);
+}
+
+} // namespace
+
+// Every (quad vertex, triangle) pair of the first sphere region whose vertex
+// lies outside the triangle image's closed box has a negative weight, so the
+// location discards it with or without the box; some pairs are outside.
+TEST(RegionQuadSupport, APairOutsideItsImageBoxHasANegativeWeight) {
+  const auto location = first_region_location();
+  ASSERT_TRUE(location.has_value());
+  const auto &triangulation = location->inputs.triangulations.front();
+  const ENumber zero(EInt(0));
+  std::size_t outside = 0U;
+  for (const auto &p : location->embedded.positions) {
+    for (const auto &triangle : triangulation.triangles) {
+      const auto &a = location->map.positions[triangle.vertices[0]];
+      const auto &b = location->map.positions[triangle.vertices[1]];
+      const auto &c = location->map.positions[triangle.vertices[2]];
+      if (in_closed_image_box(p, a, b, c)) continue;
+      ++outside;
+      EXPECT_TRUE(image_orientation(p, b, c) < zero || image_orientation(a, p, c) < zero ||
+                  image_orientation(a, b, p) < zero);
+    }
+  }
+  EXPECT_GT(outside, 0U);
+}
+
+// Quad vertices of the first sphere region that lie on the boundary of a
+// holding triangle image's box (the square's corners and sides among them)
+// are located, and read the same point through every holding image. A box
+// that excluded its own boundary would drop them.
+TEST(RegionQuadSupport, AQuadVertexOnItsImageBoxBoundaryIsLocated) {
+  const auto location = first_region_location();
+  ASSERT_TRUE(location.has_value());
+  const auto &schedule = location->inputs.schedules.front();
+  const auto &triangulation = location->inputs.triangulations.front();
+  const auto result = locate_first_region(*location, schedule, triangulation);
+  const auto *support = std::get_if<RegionQuadSupport>(&result);
+  ASSERT_NE(nullptr, support) << quad_support_failure_text(result);
+  const ENumber zero(EInt(0));
+  std::size_t onBoundary = 0U;
+  for (std::size_t q = 0U; q < location->embedded.positions.size(); ++q) {
+    const auto &p = location->embedded.positions[q];
+    bool held = false;
+    for (const auto &triangle : triangulation.triangles) {
+      const auto &a = location->map.positions[triangle.vertices[0]];
+      const auto &b = location->map.positions[triangle.vertices[1]];
+      const auto &c = location->map.positions[triangle.vertices[2]];
+      if (image_orientation(p, b, c) < zero || image_orientation(a, p, c) < zero ||
+          image_orientation(a, b, p) < zero) {
+        continue;
+      }
+      // `value` equals the least or the greatest of u, v and w.
+      const auto onEdgeOf = [](const ENumber &value, const ENumber &u, const ENumber &v,
+                               const ENumber &w) {
+        return (!(u < value) && !(v < value) && !(w < value)) ||
+               (!(value < u) && !(value < v) && !(value < w));
+      };
+      held = held || onEdgeOf(p.x, a.x, b.x, c.x) || onEdgeOf(p.y, a.y, b.y, c.y);
+    }
+    if (!held) continue;
+    ++onBoundary;
+    const auto points = source_points_at(triangulation, location->map, p);
+    ASSERT_FALSE(points.empty()) << "quad vertex " << q;
+    for (const auto &point : points) {
+      EXPECT_TRUE(point == support->sourcePoints[q]) << "quad vertex " << q;
+    }
+  }
+  EXPECT_GT(onBoundary, 0U);
+}
+
+namespace {
+
 using directional::geometry::AssembledQuadComplex;
 using directional::geometry::QuadComplexAssemblyFailure;
 using directional::geometry::QuadComplexAssemblyFailureReason;

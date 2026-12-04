@@ -204,10 +204,12 @@ RegionQuadSupportResult locate_region_quad_vertices(
     if (offset != sides.sides[k].count) return refused(Reason::ScheduleInconsistent, region);
   }
 
-  // Each triangle's image area and its corners in its source face.
+  // Each triangle's image area, its closed axis-aligned image box and its
+  // corners in its source face.
   struct MappedTriangle {
     ENumber area;
     std::array<Barycentric, 3> corners;
+    ENumber minX, maxX, minY, maxY;
   };
   std::vector<MappedTriangle> mapped;
   mapped.reserve(triangulation.triangles.size());
@@ -219,8 +221,19 @@ RegionQuadSupportResult locate_region_quad_vertices(
     }
     MappedTriangle entry{orientation(map.positions[v[0]], map.positions[v[1]],
                                      map.positions[v[2]]),
-                         {}};
+                         {},
+                         map.positions[v[0]].x,
+                         map.positions[v[0]].x,
+                         map.positions[v[0]].y,
+                         map.positions[v[0]].y};
     if (!(entry.area > zero)) return refused(Reason::InputMismatch, region);
+    for (std::size_t k = 1U; k < 3U; ++k) {
+      const FourSidedDiscPoint &corner = map.positions[v[k]];
+      if (corner.x < entry.minX) entry.minX = corner.x;
+      if (entry.maxX < corner.x) entry.maxX = corner.x;
+      if (corner.y < entry.minY) entry.minY = corner.y;
+      if (entry.maxY < corner.y) entry.maxY = corner.y;
+    }
     for (std::size_t k = 0U; k < 3U; ++k) {
       const auto barycentric = face_barycentric(triangle.face, triangulation.vertices[v[k]]);
       if (!barycentric) return refused(Reason::InputMismatch, region);
@@ -238,6 +251,12 @@ RegionQuadSupportResult locate_region_quad_vertices(
     std::size_t strictlyInside = 0U;
     for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
       if (!work.spend()) return refused(Reason::WorkLimitExceeded, region, q);
+      // A strictly positive image holds only points of its closed box: a point
+      // outside it has a negative weight, so the pair is discarded either way.
+      const MappedTriangle &image = mapped[t];
+      if (p.x < image.minX || image.maxX < p.x || p.y < image.minY || image.maxY < p.y) {
+        continue;
+      }
       const auto &v = triangulation.triangles[t].vertices;
       const auto &a = map.positions[v[0]];
       const auto &b = map.positions[v[1]];
