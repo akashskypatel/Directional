@@ -1,4 +1,8 @@
 
+## 2026-12-04 — CB-264 region map bit-cost admission (compile only)
+
+[CB-264 build](.agents/Directional/Architecture_M6_CP3_CB264_P13_Region_Map_Bit_Cost_Admission_Code_Build_Record_20261204.md): exact three-path +154/-34 frozen diff; source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, candidate `15869922273`, run `47389899555`, ZIP `a232805910c7426828164c080ca5e12c2faac958e270ec9ef0866174d7e46a54`. Eight GMP/GMPXX targets; 28/28 checks and 1507/1507 archived regular files match. No runtime. TB220 1127/1127 strict acceptance unchanged; TB221 prospective comparator only. CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` after formal closeout only.
+
 ## 2026-12-04 — TB-REV-222 independent map scaling census
 DEFN-P13-REGION-MAP-BIT-COST-ADMISSION: froze a size-aware exact-operation charge for the region square map (positions unchanged) and the CB-264 exact diff with a 15-row slice.
 
