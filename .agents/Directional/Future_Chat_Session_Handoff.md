@@ -31,27 +31,28 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. [TB-REV-222](Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md): 13/13 slice PASS; 7/7 inherited logs and 6/6 receipts equal; D6 EXACT-SOLVE. BG1/D2b open. TB220 1127/1127 strict; TB221 prospective; membership 1215 (81 deferred); CP2 491/491, stable 67/17/50, debt1. Production `accepted=false`; route B pending; no promotion. |
-| First unresolved question | Owner route-B decision (pending, parallel); next: exact-solve definition (BG1/D2b resource owner). |
+| Currency | 2026-12-04. [TB-REV-222](Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md): 13/13 slice PASS; adversarial AR-A..AR-G recorded; D6 non-discriminating, successor narrowed to a size-aware work charge. TB220 1127/1127 strict; membership 1215 (→1221 at next full gate). Production `accepted=false`; no promotion. |
+| First unresolved question | Next: `M6-CP3-DEFN-P13-REGION-MAP-BIT-COST-ADMISSION`. Owner, parallel: route B; bounded-precision map positions (DESIGN amendment). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE
-Owner: definition author; runtime-free; no product or test change.
-Authority: Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md D2b/D6; TB222 result 15855043626; TB-REV-214 BG1.
-Do: define exact-solve bit-size/resource ownership, intermediate-operand bounds, deterministic admission/refusal and order effects under measured D6 evidence. Preserve exact certified output and all budgets; freeze a bounded CB diff and independent witnesses. See review Recommendation for full scope and falsifiers; preserve TB220 prefix, TB221 row 1134 and six census rows for next full gate.
-STOP: any failure of the review Recommendation STOP rules; no TR5, caller, product edit, test run or gate promotion.
-Then: DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner route-B decision pending in parallel; subsequent CB/TB/REV for exact-solve require frozen definition authority.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-MAP-BIT-COST-ADMISSION
+Owner: definition author; runtime-free; documents only.
+Authority: DESIGN §10.2; TB-REV-222 record (adversarial AR-A..AR-F); census DEFN D2b/D6; TB222 result 15855043626 receipts.
+Do: within the current DESIGN (exact mean-value solve, positions unchanged), define one size-aware charge for map_region_to_unit_square's elimination, back-substitution and certificate, so kRegionSquareMapWorkLimit (value unchanged) bounds real arithmetic cost; derive it from operand sizes the code can read, not from D6 projections. Freeze one exact product+test .diff (sha256, pre/post blobs) and slice TSV with: the six census rows' exact charges re-pinned as a declared charge redefinition, not a weakening; a refusal witness that today's count admits and the new charge refuses; the sphere chain's margin to the limit; a predicted log for every inherited row (positions and digests unchanged). State numbering dependence (AR-E).
+STOP: any position or output change; a sphere region refused; DESIGN/policy edit needed; a projection used as measured cost.
+Do not: touch RegionQuadSupport, storage admission, separation, optimizer, validators, thresholds, A8 or TR5; decide bounded-precision positions (owner).
+Then: M6-CP3-CB-264 (compile) -> M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE -> M6-CP3-TB-REV-223 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION (same model, RegionQuadSupport) -> its CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
 ```
 
 ## Turn Sequence
 
-1. CB-259 through the TB-REV-221 adversarial review — COMPLETE.
-2. Owner route-B decision — PENDING (owner; parallel, does not block validity definitions). On option 1 (keep gate): residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority.
-3. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` — frozen 2026-12-04 (test-only synthetic grid census, m = 4/6/9 in two vertex orders; predicted branch EXACT-SOLVE; D2b: solve order follows source-vertex numbering).
-4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
-5. Then the chain in the NEXT_TURN `Then:` line, from `DEFN-P13-QUAD-LINEAGE` through O41/switch.
+1. `M6-CP3-DEFN-P13-REGION-MAP-BIT-COST-ADMISSION` — **NEXT** (narrowed by the TB-REV-222 adversarial review; replaces the withdrawn `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`).
+2. `M6-CP3-CB-264` (compile).
+3. `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE`.
+4. `M6-CP3-TB-REV-223`.
+5. Then the NEXT_TURN `Then:` chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
