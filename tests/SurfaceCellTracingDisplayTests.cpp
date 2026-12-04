@@ -7424,6 +7424,356 @@ TEST(RegionQuadSupport, EverySphereSupportPassesTheLiftedQuadCertificate) {
   }
 }
 
+namespace {
+
+using ExactVector = std::array<mpq_class, 3>;
+
+std::size_t rational_limbs(const mpq_class &value) {
+  return mpz_size(value.get_num_mpz_t()) + mpz_size(value.get_den_mpz_t());
+}
+
+mpq_class rational_value(const ExactRational &value) {
+  return mpq_class(value.exact_numerator().raw(), value.exact_denominator().raw());
+}
+
+// The square map's work unit applied to arithmetic replayed here: every sum,
+// difference, product, quotient or ordering comparison of rationals u and v
+// adds (1 + |u|)(1 + |v|), where |w| is the limbs of w's numerator plus those
+// of its denominator, and putting a fraction in lowest terms adds (1 + n)(1 + d)
+// for its numerator's n and denominator's d limbs. A FieldExactRational result
+// and an ENumber built from a numerator and a denominator are put in lowest
+// terms again. Sign tests, comparisons with 1 and equality tests add nothing.
+class ChargedArithmetic {
+public:
+  mpq_class sum(const mpq_class &u, const mpq_class &v) {
+    charge(u, v);
+    return u + v;
+  }
+  mpq_class difference(const mpq_class &u, const mpq_class &v) {
+    charge(u, v);
+    return u - v;
+  }
+  mpq_class product(const mpq_class &u, const mpq_class &v) {
+    charge(u, v);
+    return u * v;
+  }
+  mpq_class quotient(const mpq_class &u, const mpq_class &v) {
+    charge(u, v);
+    return u / v;
+  }
+  bool less(const mpq_class &u, const mpq_class &v) {
+    charge(u, v);
+    return u < v;
+  }
+  void lowest_terms(const mpq_class &w) {
+    units_ += (1U + mpz_size(w.get_num_mpz_t())) * (1U + mpz_size(w.get_den_mpz_t()));
+  }
+  mpq_class reduced(const mpq_class &w) {
+    lowest_terms(w);
+    return w;
+  }
+  [[nodiscard]] std::size_t units() const { return units_; }
+
+private:
+  void charge(const mpq_class &u, const mpq_class &v) {
+    units_ += (1U + rational_limbs(u)) * (1U + rational_limbs(v));
+  }
+  std::size_t units_ = 0U;
+};
+
+mpq_class charged_orientation(ChargedArithmetic &arithmetic, const FourSidedDiscPoint &a,
+                              const FourSidedDiscPoint &b, const FourSidedDiscPoint &c) {
+  const mpq_class first = arithmetic.product(arithmetic.difference(b.x.raw(), a.x.raw()),
+                                             arithmetic.difference(c.y.raw(), a.y.raw()));
+  const mpq_class second = arithmetic.product(arithmetic.difference(b.y.raw(), a.y.raw()),
+                                              arithmetic.difference(c.x.raw(), a.x.raw()));
+  return arithmetic.difference(first, second);
+}
+
+// The closed axis-aligned box of a triangle image.
+struct ImageBox {
+  mpq_class minX, maxX, minY, maxY;
+};
+
+ImageBox charged_image_box(ChargedArithmetic &arithmetic,
+                           const std::array<const FourSidedDiscPoint *, 3> &corners) {
+  ImageBox box{corners[0]->x.raw(), corners[0]->x.raw(), corners[0]->y.raw(),
+               corners[0]->y.raw()};
+  for (std::size_t k = 1U; k < 3U; ++k) {
+    const mpq_class &x = corners[k]->x.raw();
+    const mpq_class &y = corners[k]->y.raw();
+    if (arithmetic.less(x, box.minX)) box.minX = x;
+    if (arithmetic.less(box.maxX, x)) box.maxX = x;
+    if (arithmetic.less(y, box.minY)) box.minY = y;
+    if (arithmetic.less(box.maxY, y)) box.maxY = y;
+  }
+  return box;
+}
+
+bool charged_box_holds(ChargedArithmetic &arithmetic, const ImageBox &box,
+                       const FourSidedDiscPoint &p) {
+  return !(arithmetic.less(p.x.raw(), box.minX) || arithmetic.less(box.maxX, p.x.raw()) ||
+           arithmetic.less(p.y.raw(), box.minY) || arithmetic.less(box.maxY, p.y.raw()));
+}
+
+ExactVector charged_minus(ChargedArithmetic &arithmetic, const ExactVector &a,
+                          const ExactVector &b) {
+  return {arithmetic.difference(a[0], b[0]), arithmetic.difference(a[1], b[1]),
+          arithmetic.difference(a[2], b[2])};
+}
+
+ExactVector charged_cross(ChargedArithmetic &arithmetic, const ExactVector &a,
+                          const ExactVector &b) {
+  return {arithmetic.difference(arithmetic.product(a[1], b[2]), arithmetic.product(a[2], b[1])),
+          arithmetic.difference(arithmetic.product(a[2], b[0]), arithmetic.product(a[0], b[2])),
+          arithmetic.difference(arithmetic.product(a[0], b[1]), arithmetic.product(a[1], b[0]))};
+}
+
+mpq_class charged_dot(ChargedArithmetic &arithmetic, const ExactVector &a, const ExactVector &b) {
+  return arithmetic.sum(arithmetic.sum(arithmetic.product(a[0], b[0]),
+                                       arithmetic.product(a[1], b[1])),
+                        arithmetic.product(a[2], b[2]));
+}
+
+// The double nearest to `value`, ties to even, as evaluate_exact_source_point
+// rounds it.
+double charged_nearest_double(ChargedArithmetic &arithmetic, const mpq_class &value) {
+  const double toward = value.get_d();
+  if (mpq_class(toward) == value) return toward;
+  const double infinity = std::numeric_limits<double>::infinity();
+  const double away = std::nextafter(toward, value > 0 ? infinity : -infinity);
+  const mpq_class towardError = abs(arithmetic.difference(value, mpq_class(toward)));
+  const mpq_class awayError = abs(arithmetic.difference(value, mpq_class(away)));
+  if (arithmetic.less(towardError, awayError)) return toward;
+  if (arithmetic.less(awayError, towardError)) return away;
+  return (std::bit_cast<std::uint64_t>(toward) & 1U) == 0U ? toward : away;
+}
+
+// evaluate_exact_source_point's arithmetic on `point`.
+std::array<double, 3> charged_source_position(ChargedArithmetic &arithmetic,
+                                              const Eigen::MatrixXd &sourceVertices,
+                                              const ExactSourcePoint &point) {
+  std::vector<std::pair<Eigen::Index, mpq_class>> weights;
+  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+    weights.push_back({static_cast<Eigen::Index>(vertex->index()), mpq_class(1)});
+  } else if (const auto *edge =
+                 std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
+    const mpq_class parameter = rational_value(edge->parameter);
+    weights.push_back({static_cast<Eigen::Index>(edge->edge.first().index()),
+                       arithmetic.reduced(arithmetic.difference(mpq_class(1), parameter))});
+    weights.push_back({static_cast<Eigen::Index>(edge->edge.second().index()), parameter});
+  } else {
+    const auto &face = std::get<directional::authority::ExactSourceFacePoint>(point);
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      weights.push_back({static_cast<Eigen::Index>(face.face.vertices()[k].index()),
+                         rational_value(face.barycentric[k])});
+    }
+  }
+  std::array<double, 3> position{};
+  for (Eigen::Index axis = 0; axis < 3; ++axis) {
+    mpq_class sum(0);
+    for (const auto &[vertex, weight] : weights) {
+      arithmetic.lowest_terms(weight);
+      const mpq_class coordinate(sourceVertices(vertex, axis));
+      sum = arithmetic.sum(sum, arithmetic.product(weight, coordinate));
+    }
+    position[static_cast<std::size_t>(axis)] = charged_nearest_double(arithmetic, sum);
+  }
+  return position;
+}
+
+// certify_region_quad_lift's normal (b - a) x (c - a) of `face`'s source row.
+std::optional<ExactVector> charged_face_normal(
+    ChargedArithmetic &arithmetic, const directional::authority::SourceFaceTopologyKey &face) {
+  const auto &run = prescribed_sphere_run();
+  const auto row =
+      run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions->row_for_topology(face);
+  if (!row) return std::nullopt;
+  std::array<ExactVector, 3> corner;
+  for (Eigen::Index k = 0; k < 3; ++k) {
+    const int vertex = run.mesh.F(static_cast<Eigen::Index>(row->index()), k);
+    for (Eigen::Index axis = 0; axis < 3; ++axis) {
+      corner[static_cast<std::size_t>(k)][static_cast<std::size_t>(axis)] =
+          mpq_class(run.mesh.V(vertex, axis));
+    }
+  }
+  return charged_cross(arithmetic, charged_minus(arithmetic, corner[1], corner[0]),
+                       charged_minus(arithmetic, corner[2], corner[0]));
+}
+
+// Sphere region `r`'s quad support, located and certified again here with
+// every exact operation of locate_region_quad_vertices and
+// certify_region_quad_lift on the same values charged by the square map's
+// work unit. The replay must give the product's source points, evaluated
+// corners and certificate; the charges, by phase, are printed, not asserted.
+// Also printed: how many (quad vertex, triangle) pairs have the vertex in the
+// triangle image's closed box, which every image holding the vertex does, and
+// what the box tests and the location of only those pairs would be charged.
+void publish_sphere_support_charge(const std::size_t r) {
+  const auto inputs = sphere_region_inputs();
+  const auto &maps = sphere_square_maps();
+  ASSERT_TRUE(inputs && maps);
+  ASSERT_LT(r, maps->size());
+  const auto *map = std::get_if<RegionSquareMap>(&(*maps)[r]);
+  const auto embedded = region_embedding(inputs->sides[r]);
+  ASSERT_TRUE(map != nullptr && embedded.has_value());
+  const auto &run = prescribed_sphere_run();
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  const auto &triangulation = inputs->triangulations[r];
+  const auto located = directional::geometry::locate_region_quad_vertices(
+      *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, inputs->schedules[r],
+      inputs->sides[r], triangulation, *map, *embedded);
+  const auto *support = std::get_if<RegionQuadSupport>(&located);
+  ASSERT_NE(nullptr, support) << quad_support_failure_text(located);
+  ASSERT_EQ(embedded->positions.size(), support->sourcePoints.size());
+
+  ChargedArithmetic area, location, lift, certificate, boxTests;
+  std::vector<mpq_class> areas;
+  std::vector<ImageBox> boxes;
+  std::vector<std::array<ExactVector, 3>> corners;
+  for (const auto &triangle : triangulation.triangles) {
+    const auto &v = triangle.vertices;
+    const std::array<const FourSidedDiscPoint *, 3> image{
+        &map->positions[v[0]], &map->positions[v[1]], &map->positions[v[2]]};
+    areas.push_back(charged_orientation(area, *image[0], *image[1], *image[2]));
+    boxes.push_back(charged_image_box(boxTests, image));
+    std::array<ExactVector, 3> barycentric;
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      const ExactSourcePoint &vertex = triangulation.vertices[v[k]];
+      if (const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(&vertex)) {
+        area.reduced(area.difference(mpq_class(1), rational_value(edge->parameter)));
+      }
+      const auto at = key_barycentric(triangle.face, vertex);
+      ASSERT_TRUE(at.has_value());
+      for (std::size_t i = 0U; i < 3U; ++i) barycentric[k][i] = rational_value((*at)[i]);
+    }
+    corners.push_back(barycentric);
+  }
+
+  std::size_t boxedPairs = 0U, liftPairs = 0U, boxedLocation = 0U;
+  for (std::size_t q = 0U; q < embedded->positions.size(); ++q) {
+    const FourSidedDiscPoint &p = embedded->positions[q];
+    std::optional<ExactSourcePoint> point;
+    for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
+      const auto &v = triangulation.triangles[t].vertices;
+      const auto &a = map->positions[v[0]];
+      const auto &b = map->positions[v[1]];
+      const auto &c = map->positions[v[2]];
+      const bool boxed = charged_box_holds(boxTests, boxes[t], p);
+      const std::size_t before = location.units();
+      const ExactVector weights{charged_orientation(location, p, b, c),
+                                charged_orientation(location, a, p, c),
+                                charged_orientation(location, a, b, p)};
+      if (boxed) {
+        ++boxedPairs;
+        boxedLocation += location.units() - before;
+      }
+      if (sgn(weights[0]) < 0 || sgn(weights[1]) < 0 || sgn(weights[2]) < 0) continue;
+      ++liftPairs;
+      EXPECT_TRUE(boxed) << "quad vertex " << q << " triangle " << t;
+      ExactVector source{mpq_class(0), mpq_class(0), mpq_class(0)};
+      for (std::size_t k = 0U; k < 3U; ++k) {
+        // In lowest terms as an ENumber and again as a FieldExactRational.
+        const mpq_class lambda = lift.reduced(lift.reduced(lift.quotient(weights[k], areas[t])));
+        for (std::size_t i = 0U; i < 3U; ++i) {
+          const mpq_class term = lift.reduced(lift.product(lambda, corners[t][k][i]));
+          source[i] = lift.reduced(lift.sum(source[i], term));
+        }
+      }
+      // canonical_exact_source_face_point adds the coordinates up.
+      mpq_class total(0);
+      std::array<ExactRational, 3> barycentric;
+      for (std::size_t i = 0U; i < 3U; ++i) {
+        total = lift.reduced(lift.sum(total, source[i]));
+        barycentric[i] = *ExactRational::from_exact_fraction(EInt(source[i].get_num()),
+                                                             EInt(source[i].get_den()));
+      }
+      const auto canonical = directional::authority::canonical_exact_source_face_point(
+          triangulation.triangles[t].face, barycentric);
+      ASSERT_TRUE(canonical.has_value()) << "quad vertex " << q << " triangle " << t;
+      if (point) {
+        ASSERT_TRUE(*point == *canonical) << "quad vertex " << q << " triangle " << t;
+      }
+      point = *canonical;
+    }
+    ASSERT_TRUE(point.has_value()) << "quad vertex " << q;
+    ASSERT_TRUE(*point == support->sourcePoints[q]) << "quad vertex " << q;
+  }
+
+  for (const auto &quad : support->disc.quads) {
+    std::array<ExactVector, 4> corner;
+    ExactVector normal{mpq_class(0), mpq_class(0), mpq_class(0)};
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      const ExactSourcePoint &point = support->sourcePoints[quad[c]];
+      const auto position = charged_source_position(certificate, run.mesh.V, point);
+      const auto expected = directional::geometry::evaluate_exact_source_point(run.mesh.V, point);
+      ASSERT_TRUE(expected.has_value());
+      for (std::size_t axis = 0U; axis < 3U; ++axis) {
+        ASSERT_EQ(std::bit_cast<std::uint64_t>((*expected)(static_cast<Eigen::Index>(axis))),
+                  std::bit_cast<std::uint64_t>(position[axis]));
+        corner[c][axis] = mpq_class(position[axis]);
+      }
+      if (const auto *facePoint =
+              std::get_if<directional::authority::ExactSourceFacePoint>(&point)) {
+        const auto faceNormal = charged_face_normal(certificate, facePoint->face);
+        ASSERT_TRUE(faceNormal.has_value());
+        for (std::size_t k = 0U; k < 3U; ++k) {
+          normal[k] = certificate.sum(normal[k], (*faceNormal)[k]);
+        }
+      }
+    }
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      const ExactVector turn =
+          charged_cross(certificate, charged_minus(certificate, corner[c], corner[(c + 3U) % 4U]),
+                        charged_minus(certificate, corner[(c + 1U) % 4U], corner[c]));
+      ASSERT_GT(sgn(charged_dot(certificate, turn, normal)), 0);
+    }
+  }
+  ASSERT_FALSE(sphere_lift_certificate(*support).has_value());
+
+  std::size_t mapLimbs = 0U, discLimbs = 0U, sourceLimbs = 0U;
+  for (const auto &position : map->positions) {
+    mapLimbs = std::max(
+        {mapLimbs, rational_limbs(position.x.raw()), rational_limbs(position.y.raw())});
+  }
+  for (const auto &position : embedded->positions) {
+    discLimbs = std::max(
+        {discLimbs, rational_limbs(position.x.raw()), rational_limbs(position.y.raw())});
+  }
+  for (const auto &point : support->sourcePoints) {
+    if (const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
+      sourceLimbs = std::max(sourceLimbs, rational_limbs(rational_value(edge->parameter)));
+    } else if (const auto *face =
+                   std::get_if<directional::authority::ExactSourceFacePoint>(&point)) {
+      for (const auto &coordinate : face->barycentric) {
+        sourceLimbs = std::max(sourceLimbs, rational_limbs(rational_value(coordinate)));
+      }
+    }
+  }
+  const std::size_t quadVertices = embedded->positions.size();
+  const std::size_t triangles = triangulation.triangles.size();
+  std::cout << "SphereRegionSupportCharge region=" << r << " quadVertices=" << quadVertices
+            << " triangles=" << triangles << " pairs=" << quadVertices * triangles
+            << " boxedPairs=" << boxedPairs << " liftPairs=" << liftPairs
+            << " mapLimbs=" << mapLimbs << " discLimbs=" << discLimbs
+            << " sourceLimbs=" << sourceLimbs << " area=" << area.units()
+            << " location=" << location.units() << " lift=" << lift.units()
+            << " certificate=" << certificate.units()
+            << " total=" << area.units() + location.units() + lift.units() + certificate.units()
+            << " boxTests=" << boxTests.units() << " boxedLocation=" << boxedLocation << '\n';
+}
+
+} // namespace
+
+TEST(RegionQuadSupportCharge, SphereRegion0IsPublished) { publish_sphere_support_charge(0U); }
+TEST(RegionQuadSupportCharge, SphereRegion1IsPublished) { publish_sphere_support_charge(1U); }
+TEST(RegionQuadSupportCharge, SphereRegion2IsPublished) { publish_sphere_support_charge(2U); }
+TEST(RegionQuadSupportCharge, SphereRegion3IsPublished) { publish_sphere_support_charge(3U); }
+TEST(RegionQuadSupportCharge, SphereRegion4IsPublished) { publish_sphere_support_charge(4U); }
+TEST(RegionQuadSupportCharge, SphereRegion5IsPublished) { publish_sphere_support_charge(5U); }
+TEST(RegionQuadSupportCharge, SphereRegion6IsPublished) { publish_sphere_support_charge(6U); }
+TEST(RegionQuadSupportCharge, SphereRegion7IsPublished) { publish_sphere_support_charge(7U); }
+
 // The uniform-weight maps give parameter-positive maps whose lift the quality
 // census finds self-intersecting at some quads. The census runs on the
 // uniform-weight supports through the public seam, assembly and mesh stages,
