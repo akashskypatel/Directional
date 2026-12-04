@@ -1,5 +1,7 @@
 
 ## 2026-12-04 — TB-REV-222 independent map scaling census
+DEFN-P13-REGION-MAP-BIT-COST-ADMISSION: froze a size-aware exact-operation charge for the region square map (positions unchanged) and the CB-264 exact diff with a 15-row slice.
+
 TB-REV-222 adversarial review: D6 rule found non-discriminating (exact output size grows linearly by construction); successor narrowed to a size-aware map work charge (DEFN-P13-REGION-MAP-BIT-COST-ADMISSION).
 
 

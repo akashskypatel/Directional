@@ -31,27 +31,27 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. [TB-REV-222](Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md): 13/13 slice PASS; adversarial AR-A..AR-G recorded; D6 non-discriminating, successor narrowed to a size-aware work charge. TB220 1127/1127 strict; membership 1215 (→1221 at next full gate). Production `accepted=false`; no promotion. |
-| First unresolved question | Next: `M6-CP3-DEFN-P13-REGION-MAP-BIT-COST-ADMISSION`. Owner, parallel: route B; bounded-precision map positions (DESIGN amendment). |
+| Currency | 2026-12-04. DEFN-P13-REGION-MAP-BIT-COST-ADMISSION COMPLETE (frozen): size-aware exact-operation charge, positions unchanged; admitted size about n 169 (row) / 121 (hash) on the census family, carried to DISPATCH-COMPONENT-CALLER. TB220 1127/1127 strict; membership 1215 (→1223 at next full gate). Production `accepted=false`; no promotion. |
+| First unresolved question | Next: `M6-CP3-CB-264-P13-REGION-MAP-BIT-COST-ADMISSION` (compile only). Owner, parallel: route B; bounded-precision map positions (DESIGN amendment). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-MAP-BIT-COST-ADMISSION
-Owner: definition author; runtime-free; documents only.
-Authority: DESIGN §10.2; TB-REV-222 record (adversarial AR-A..AR-F); census DEFN D2b/D6; TB222 result 15855043626 receipts.
-Do: within the current DESIGN (exact mean-value solve, positions unchanged), define one size-aware charge for map_region_to_unit_square's elimination, back-substitution and certificate, so kRegionSquareMapWorkLimit (value unchanged) bounds real arithmetic cost; derive it from operand sizes the code can read, not from D6 projections. Freeze one exact product+test .diff (sha256, pre/post blobs) and slice TSV with: the six census rows' exact charges re-pinned as a declared charge redefinition, not a weakening; a refusal witness that today's count admits and the new charge refuses; the sphere chain's margin to the limit; a predicted log for every inherited row (positions and digests unchanged). State numbering dependence (AR-E).
-STOP: any position or output change; a sphere region refused; DESIGN/policy edit needed; a projection used as measured cost.
-Do not: touch RegionQuadSupport, storage admission, separation, optimizer, validators, thresholds, A8 or TR5; decide bounded-precision positions (owner).
-Then: M6-CP3-CB-264 (compile) -> M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE -> M6-CP3-TB-REV-223 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION (same model, RegionQuadSupport) -> its CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+NEXT_TURN: M6-CP3-CB-264-P13-REGION-MAP-BIT-COST-ADMISSION
+Owner: implementation; compile only; exact product+test diff.
+Authority: Architecture_M6_CP3_DEFN_P13_Region_Map_Bit_Cost_Admission_20261204.md; gates/Architecture_M6_CP3_CB264_TB223_Region_Map_Bit_Cost_Admission_Exact_Manifest.md (later-turn hashes).
+Do: verify Architecture_M6_CP3_CB264_P13_Region_Map_Bit_Cost_Admission_Exact.diff sha256 3372016327993e5fce8e06bb0258009a01f7befed3086d9c7deb56136f61f221 and pre-blobs include/directional/geometry/RegionSquareMap.h 286b718ddce3d3cc86ba83fdd1f4296cbb79d274, src/geometry/RegionSquareMap.cpp 2e1ccb7493d27cd24818f62a301a881cec48c352, tests/SurfaceCellTracingDisplayTests.cpp 953cfcdfcd8e9c1aa3300aab008197d582465998; git apply; confirm post-blobs fd5cc90f5a6212a432cf5088a1d5e5959c948a04, 63a40ff1b208187630ed821db93eee90f38c7aba, 2f2c46f5ba54acf072b63ce8b85bd7b353ebca4a (+12/-2, +90/-19, +52/-13); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
+STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
+Do not: run tests or gates; edit the diff, tests, TSV or manifest; touch RegionQuadSupport, storage admission, separation, optimizer, validators, thresholds, A8, TR5 or the limit value.
+Then: M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE -> M6-CP3-TB-REV-223 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION (same model, RegionQuadSupport) -> its CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-DEFN-P13-REGION-MAP-BIT-COST-ADMISSION` — **NEXT** (narrowed by the TB-REV-222 adversarial review; replaces the withdrawn `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`).
-2. `M6-CP3-CB-264` (compile).
-3. `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE`.
-4. `M6-CP3-TB-REV-223`.
+1. `M6-CP3-CB-264-P13-REGION-MAP-BIT-COST-ADMISSION` — **NEXT** (compile only).
+2. `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` (15-row slice).
+3. `M6-CP3-TB-REV-223`.
+4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION`.
 5. Then the NEXT_TURN `Then:` chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
