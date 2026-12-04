@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE
-Status: COMPLETE
-Successor: M6-CP3-TB-REV-224
-Started at: 2026-12-04T21:42:30Z
+Turn: M6-CP3-TB-REV-224
+Status: IN_PROGRESS
+Successor: UNKNOWN
+Started at: 2026-12-04T22:09:34Z
 Resumed at: 
-Ended at: 2026-12-04T21:59:37Z
+Ended at: 
 ---END_TURN_STATUS---
