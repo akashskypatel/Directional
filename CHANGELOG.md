@@ -1,3 +1,7 @@
+## 2026-12-04 — region-map scaling census DEFN
+
+[definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md) freezes the test-only synthetic grid census of the exact square-map solve (CB-263 diff, TB222 slice TSV and manifest); predicted branch EXACT-SOLVE; no product change.
+
 ## 2026-12-04 — TB-REV-221 adversarial review
 
 [TB-REV-221 adversarial](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Adversarial_Review_20261204.md) accepts the row 1134 adjudication and realigns the successor to the exact region square-map solve census (AR1–AR6); documentation only.

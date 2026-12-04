@@ -31,27 +31,28 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. [TB-REV-221 adversarial](Architecture_M6_CP3_TB_REV_221_Adversarial_Review_20261204.md): AR1–AR6; D7/C1 and row 1134 adjudication accepted; successor realigned to the map solve (BG1). Production `accepted=false`; route B pending. |
-| First unresolved question | Owner route-B decision (pending, parallel); next: `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS`. |
+| Currency | 2026-12-04. [TB-REV-221 adversarial](Architecture_M6_CP3_TB_REV_221_Adversarial_Review_20261204.md): AR1–AR6; map-scaling census DEFN frozen 2026-12-04; predicted branch EXACT-SOLVE; production `accepted=false`; route B pending. |
+| First unresolved question | Owner route-B decision (pending, parallel); next: CB-263, predicted branch EXACT-SOLVE. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
-Owner: definition author; runtime-free; no product change.
-Authority: Architecture_M6_CP3_TB_REV_221_Adversarial_Review_20261204.md (AR1-AR6); TB-REV-221 independent review (row 1134 adjudication); TB-REV-214 adversarial BG1; TB221 result 15834833236.
-Do: define a census of the exact square-map solve (map_region_to_unit_square: dense n x n exact elimination; work per rational operation, limit 2^30; solution bits untracked) on a synthetic disc family calling the map directly with growing free-vertex count n (sphere regions have <=21; no other fixture reaches the map). Derive the exact work charge in n and the refusing n; register per-n predictions for work units and solution numerator/denominator bits, a per-row cost cap, and the TB-REV-222 decision rule for an exact-solve DEFN before DEFN-P13-QUAD-LINEAGE. Freeze the CB-263 diff (test-only; any product receipt hook justified and digest-neutral), a narrow TB-EXEC-222-MAP-SCALING-SLICE TSV (census rows + TB221 rows 1128-1134; full row 1134 log vs TB221 under N1/N2) and an exact manifest.
-STOP: product solver change needed; ambiguous resource owner; predictions not derivable before runtime; any weakening of map certificate, work limit, admission, gate or validators; suppressed or reordered diagnostics.
-Then: M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS (compile only) -> M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE (full gate only if CB-263 changes product code) -> M6-CP3-TB-REV-222 (decision rule; exact-solve DEFN if required) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner route-B decision pending in parallel.
-Do not: run anything; re-census the separation charge (pinned by rows 1131/1133); include TR5; change map, weights, work limit, admission, construction, optimizer, validators, thresholds or A8; decide route B, QR5 or Certified-vs-D1; start 65D; promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS
+Owner: implementation; compile only; test-only diff.
+Authority: Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md; gates/Architecture_M6_CP3_CB263_TB222_Region_Map_Scaling_Census_Exact_Manifest.md (all later-turn hashes).
+Do: verify Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Exact.diff sha256 536595594a5993275fbf3c9a7f061831e4940f6fa8e321679ccb03dd8f4f8f74 and pre-blob tests/SurfaceCellTracingDisplayTests.cpp 8f91ad712ec9dbba3206037b7a84e7c23c0eb677; git apply; confirm post-blob 953cfcdfcd8e9c1aa3300aab008197d582465998 (+164/-0); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
+STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
+Do not: run tests or gates; edit the diff, tests, TSV or manifest; touch map, weights, work limit, admission, construction, optimizer, validators, thresholds, A8 or TR5.
+Then: M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE (13-row slice TSV; rows 1-7 N1/N2 vs TB221 15834833236, full row 7 log) -> M6-CP3-TB-REV-222 (DEFN D6 decision rule; exact-solve DEFN if required) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner route-B decision pending in parallel.
 ```
 
 ## Turn Sequence
 
-1. CB-259 through TB-REV-221 adversarial (incl. pair-intersection DEFN, CB-262/262B, TB-EXEC-221) — COMPLETE.
+1. CB-259 through the TB-REV-221 adversarial review — COMPLETE.
 2. Owner route-B decision — PENDING (owner; parallel, does not block validity definitions). On option 1 (keep gate): residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority.
-3. **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` → `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` → `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` → `M6-CP3-TB-REV-222` (exact-solve DEFN only if the rule requires it).
-4. Then the chain in the NEXT_TURN `Then:` line, from `DEFN-P13-QUAD-LINEAGE` through O41/switch.
+3. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` — frozen 2026-12-04 (test-only synthetic grid census, m = 4/6/9 in two vertex orders; predicted branch EXACT-SOLVE; D2b: solve order follows source-vertex numbering).
+4. **NEXT** `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` → `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` → `M6-CP3-TB-REV-222` (applies the D6 decision rule; exact-solve DEFN if required).
+5. Then the chain in the NEXT_TURN `Then:` line, from `DEFN-P13-QUAD-LINEAGE` through O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
