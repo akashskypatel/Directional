@@ -1,0 +1,272 @@
+diff --git a/include/directional/geometry/RegionSquareMap.h b/include/directional/geometry/RegionSquareMap.h
+index 286b718ddce3d3cc86ba83fdd1f4296cbb79d274..fd5cc90f5a6212a432cf5088a1d5e5959c948a04 100644
+--- a/include/directional/geometry/RegionSquareMap.h
++++ b/include/directional/geometry/RegionSquareMap.h
+@@ -38,7 +38,8 @@ enum class RegionSquareMapFailureReason : std::uint8_t {
+   SingularSystem = 2,
+   /** A triangle's image is not strictly counter-clockwise; `triangle` names it. */
+   ImageNotStrictlyPositive = 3,
+-  /** The exact arithmetic operations exceeded the work limit. */
++  /** The work charged for the exact arithmetic exceeded the work limit
++   *  (kRegionSquareMapWorkLimit). */
+   WorkLimitExceeded = 4,
+   /** The map's storage (region_square_map_resources) exceeds the resource
+    *  budget; refused before anything is allocated. */
+@@ -72,7 +73,16 @@ struct RegionSquareMap {
+ 
+ using RegionSquareMapResult = std::variant<RegionSquareMap, RegionSquareMapFailure>;
+ 
+-/** Default bound on exact arithmetic operations per region. */
++/**
++ * Default bound on the work charged for one region. The breakpoint index, the
++ * boundary walk and the weights cost one unit per item, and the system n^2.
++ * Every exact sum, difference, product or quotient of u and v in the
++ * elimination, the back substitution and the certificate costs
++ * (1 + |u|)(1 + |v|), charged before it runs, where |w| is the number of
++ * limbs of w's numerator plus that of its denominator: GMP's rational
++ * arithmetic on u and v costs at most a constant times that product, so the
++ * limit bounds the cost of the exact solve however large its numbers grow.
++ */
+ inline constexpr std::size_t kRegionSquareMapWorkLimit = std::size_t{1} << 30U;
+ 
+ /**
+diff --git a/src/geometry/RegionSquareMap.cpp b/src/geometry/RegionSquareMap.cpp
+index 2e1ccb7493d27cd24818f62a301a881cec48c352..63a40ff1b208187630ed821db93eee90f38c7aba 100644
+--- a/src/geometry/RegionSquareMap.cpp
++++ b/src/geometry/RegionSquareMap.cpp
+@@ -13,7 +13,7 @@ namespace {
+ 
+ using Reason = RegionSquareMapFailureReason;
+ 
+-// Exact arithmetic operations, refused once the limit is passed.
++// Work charged for exact arithmetic, refused once the limit is passed.
+ class WorkBudget {
+ public:
+   explicit WorkBudget(const std::size_t limit) : limit_(limit) {}
+@@ -30,6 +30,52 @@ private:
+ 
+ ENumber number(const EInt &value) { return ENumber(value); }
+ 
++// Limbs of a rational's numerator and denominator together: the operand size
++// GMP's rational arithmetic reads.
++std::size_t limbs(const ENumber &value) {
++  return mpz_size(value.raw().get_num_mpz_t()) + mpz_size(value.raw().get_den_mpz_t());
++}
++
++// Work charged for one exact sum, difference, product or quotient of u and v.
++// GMP canonicalizes a rational result with gcds, exact divisions and products
++// whose operands are the numerators and denominators of u and v or quotients
++// of them, and each costs at most a constant times the product of its
++// operands' limb counts (schoolbook products, Lehmer gcds; GMP's
++// subquadratic algorithms cost less), so (1 + |u|)(1 + |v|) bounds the
++// operation's cost, its fixed overhead included, up to a constant.
++std::size_t operation_charge(const ENumber &u, const ENumber &v) {
++  return (1U + limbs(u)) * (1U + limbs(v));
++}
++
++// a - b, a * b and a / b, each charged before it runs; empty once the budget
++// refuses.
++std::optional<ENumber> charged_difference(WorkBudget &work, const ENumber &a, const ENumber &b) {
++  if (!work.spend(operation_charge(a, b))) return std::nullopt;
++  return a - b;
++}
++
++std::optional<ENumber> charged_product(WorkBudget &work, const ENumber &a, const ENumber &b) {
++  if (!work.spend(operation_charge(a, b))) return std::nullopt;
++  return a * b;
++}
++
++std::optional<ENumber> charged_quotient(WorkBudget &work, const ENumber &a, const ENumber &b) {
++  if (!work.spend(operation_charge(a, b))) return std::nullopt;
++  return a / b;
++}
++
++// target - a * b, the product and the difference each charged; false once the
++// budget refuses.
++bool subtract_charged_product(WorkBudget &work, ENumber &target, const ENumber &a,
++                              const ENumber &b) {
++  const auto product = charged_product(work, a, b);
++  if (!product) return false;
++  const auto difference = charged_difference(work, target, *product);
++  if (!difference) return false;
++  target = *difference;
++  return true;
++}
++
+ FourSidedDiscPoint square_corner(const std::size_t k) {
+   return {ENumber(EInt(k == 1U || k == 2U ? 1 : 0)), ENumber(EInt(k >= 2U ? 1 : 0))};
+ }
+@@ -61,9 +107,24 @@ std::optional<ENumber> side_parameter(const std::size_t k, const FourSidedDiscPo
+   }
+ }
+ 
+-ENumber orientation(const FourSidedDiscPoint &a, const FourSidedDiscPoint &b,
+-                    const FourSidedDiscPoint &c) {
+-  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
++// (b.x - a.x)(c.y - a.y) - (b.y - a.y)(c.x - a.x), each operation charged;
++// empty once the budget refuses.
++std::optional<ENumber> charged_orientation(WorkBudget &work, const FourSidedDiscPoint &a,
++                                           const FourSidedDiscPoint &b,
++                                           const FourSidedDiscPoint &c) {
++  const auto abx = charged_difference(work, b.x, a.x);
++  if (!abx) return std::nullopt;
++  const auto acy = charged_difference(work, c.y, a.y);
++  if (!acy) return std::nullopt;
++  const auto aby = charged_difference(work, b.y, a.y);
++  if (!aby) return std::nullopt;
++  const auto acx = charged_difference(work, c.x, a.x);
++  if (!acx) return std::nullopt;
++  const auto first = charged_product(work, *abx, *acy);
++  if (!first) return std::nullopt;
++  const auto second = charged_product(work, *aby, *acx);
++  if (!second) return std::nullopt;
++  return charged_difference(work, *first, *second);
+ }
+ 
+ RegionSquareMapFailure refused(const Reason reason, const authority::NetworkRegionId region,
+@@ -327,27 +388,38 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
+     }
+     for (std::size_t row = column + 1U; row < n; ++row) {
+       if (matrix[row * n + column] == zero) continue;
+-      if (!work.spend(n - column + 2U)) return refused(Reason::WorkLimitExceeded, region);
+-      const ENumber factor = matrix[row * n + column] / matrix[column * n + column];
++      const auto factor =
++          charged_quotient(work, matrix[row * n + column], matrix[column * n + column]);
++      if (!factor) return refused(Reason::WorkLimitExceeded, region);
+       for (std::size_t k = column; k < n; ++k) {
+-        matrix[row * n + k] = matrix[row * n + k] - factor * matrix[column * n + k];
++        if (!subtract_charged_product(work, matrix[row * n + k], *factor,
++                                      matrix[column * n + k])) {
++          return refused(Reason::WorkLimitExceeded, region);
++        }
++      }
++      if (!subtract_charged_product(work, rightX[row], *factor, rightX[column]) ||
++          !subtract_charged_product(work, rightY[row], *factor, rightY[column])) {
++        return refused(Reason::WorkLimitExceeded, region);
+       }
+-      rightX[row] = rightX[row] - factor * rightX[column];
+-      rightY[row] = rightY[row] - factor * rightY[column];
+     }
+   }
+   std::vector<ENumber> x(n, zero);
+   std::vector<ENumber> y(n, zero);
+   for (std::size_t r = n; r-- > 0U;) {
+-    if (!work.spend(n - r + 1U)) return refused(Reason::WorkLimitExceeded, region);
+     ENumber sumX = rightX[r];
+     ENumber sumY = rightY[r];
+     for (std::size_t k = r + 1U; k < n; ++k) {
+-      sumX = sumX - matrix[r * n + k] * x[k];
+-      sumY = sumY - matrix[r * n + k] * y[k];
++      if (!subtract_charged_product(work, sumX, matrix[r * n + k], x[k]) ||
++          !subtract_charged_product(work, sumY, matrix[r * n + k], y[k])) {
++        return refused(Reason::WorkLimitExceeded, region);
++      }
+     }
+-    x[r] = sumX / matrix[r * n + r];
+-    y[r] = sumY / matrix[r * n + r];
++    const auto solvedX = charged_quotient(work, sumX, matrix[r * n + r]);
++    if (!solvedX) return refused(Reason::WorkLimitExceeded, region);
++    x[r] = *solvedX;
++    const auto solvedY = charged_quotient(work, sumY, matrix[r * n + r]);
++    if (!solvedY) return refused(Reason::WorkLimitExceeded, region);
++    y[r] = *solvedY;
+   }
+   for (std::size_t row = 0U; row < n; ++row) {
+     positions[freeVertices[row]] = FourSidedDiscPoint{x[row], y[row]};
+@@ -358,12 +430,11 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
+   result.positions.reserve(vertexCount);
+   for (const auto &position : positions) result.positions.push_back(*position);
+   for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
+-    if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
+     const auto &v = triangulation.triangles[t].vertices;
+-    if (!(orientation(result.positions[v[0]], result.positions[v[1]], result.positions[v[2]]) >
+-          zero)) {
+-      return refused(Reason::ImageNotStrictlyPositive, region, t);
+-    }
++    const auto image = charged_orientation(work, result.positions[v[0]], result.positions[v[1]],
++                                           result.positions[v[2]]);
++    if (!image) return refused(Reason::WorkLimitExceeded, region);
++    if (!(*image > zero)) return refused(Reason::ImageNotStrictlyPositive, region, t);
+   }
+   std::optional<ENumber> previous;
+   std::size_t previousSide = 0U;
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 953cfcdfcd8e9c1aa3300aab008197d582465998..2f2c46f5ba54acf072b63ce8b85bd7b353ebca4a 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -2777,6 +2777,23 @@ TEST(RegionSquareMap, RepeatedMapsAreEqual) {
+   EXPECT_TRUE(map_sphere_regions(*inputs) == *sphere_square_maps());
+ }
+ 
++// Every sphere region maps, to the same positions, within an eighth of the
++// default work limit: the sphere keeps at least an eightfold margin.
++TEST(RegionSquareMap, EverySphereRegionMapsWithinAnEighthOfTheWorkLimit) {
++  const auto inputs = sphere_region_inputs();
++  ASSERT_TRUE(inputs.has_value());
++  ASSERT_TRUE(sphere_square_maps().has_value());
++  const auto maps =
++      map_sphere_regions(*inputs, directional::geometry::kRegionSquareMapWorkLimit / 8U);
++  ASSERT_EQ(8U, maps.size());
++  for (std::size_t r = 0U; r < maps.size(); ++r) {
++    SCOPED_TRACE(::testing::Message() << "region=" << r);
++    ASSERT_TRUE(std::holds_alternative<RegionSquareMap>(maps[r]))
++        << square_map_failure_text(maps[r]);
++  }
++  EXPECT_TRUE(maps == *sphere_square_maps());
++}
++
+ // Printed, not asserted.
+ TEST(RegionSquareMap, SquareMapReceiptIsPublished) {
+   const auto inputs = sphere_region_inputs();
+@@ -9762,16 +9779,38 @@ void expect_map_scaling_row(const std::size_t m, const bool hashOrdered,
+ 
+ // Census of the exact square-map solve on irregular grid discs of growing
+ // free-vertex count, read through the map's own inputs and work limit. Each
+-// row's charge is the map's work accounting in closed form: 4(m + 1) for the
+-// breakpoint index, 4m for the boundary walk, n^2 for the system, one per
+-// triangle when the system is built and again when the image is certified,
+-// n - c + 2 for every row below column c that is non-zero when column c is
+-// eliminated, and n - r + 1 for back substitution of row r (n = (m - 1)^2).
+-// Fails if the map spends another amount, if its image is not certified, or
+-// if it builds another number of free vertices.
+-TEST(RegionSquareMapScaling, RowOrderedDiscOfSide4) { expect_map_scaling_row(4U, false, 398U); }
+-TEST(RegionSquareMapScaling, RowOrderedDiscOfSide6) { expect_map_scaling_row(6U, false, 2883U); }
+-TEST(RegionSquareMapScaling, RowOrderedDiscOfSide9) { expect_map_scaling_row(9U, false, 23112U); }
+-TEST(RegionSquareMapScaling, HashOrderedDiscOfSide4) { expect_map_scaling_row(4U, true, 434U); }
+-TEST(RegionSquareMapScaling, HashOrderedDiscOfSide6) { expect_map_scaling_row(6U, true, 3416U); }
+-TEST(RegionSquareMapScaling, HashOrderedDiscOfSide9) { expect_map_scaling_row(9U, true, 27429U); }
++// row's charge is the map's work accounting: 4(m + 1) for the breakpoint
++// index, 4m for the boundary walk, n^2 for the system and one per triangle
++// for the weights (n = (m - 1)^2), plus (1 + |u|)(1 + |v|) for every exact
++// operation on u and v in the elimination, the back substitution and the
++// certificate (kRegionSquareMapWorkLimit). The charges are those of an exact
++// replay of the solve, which reproduces the unit-per-operation counts these
++// rows measured before (398, 2883, 23112, 434, 3416 and 27429). Fails if the
++// map spends another amount, if its image is not certified, or if it builds
++// another number of free vertices.
++TEST(RegionSquareMapScaling, RowOrderedDiscOfSide4) { expect_map_scaling_row(4U, false, 59690U); }
++TEST(RegionSquareMapScaling, RowOrderedDiscOfSide6) {
++  expect_map_scaling_row(6U, false, 1674978U);
++}
++TEST(RegionSquareMapScaling, RowOrderedDiscOfSide9) {
++  expect_map_scaling_row(9U, false, 46418764U);
++}
++TEST(RegionSquareMapScaling, HashOrderedDiscOfSide4) { expect_map_scaling_row(4U, true, 64031U); }
++TEST(RegionSquareMapScaling, HashOrderedDiscOfSide6) {
++  expect_map_scaling_row(6U, true, 2073330U);
++}
++TEST(RegionSquareMapScaling, HashOrderedDiscOfSide9) {
++  expect_map_scaling_row(9U, true, 90948797U);
++}
++
++// At one unit per operation the side-14 row-ordered disc cost 226563 units,
++// far within the default limit, although its exact positions reach 6411-bit
++// denominators. Its size-aware charge is 1782037562 units, beyond the limit.
++TEST(RegionSquareMapScaling, RowOrderedDiscOfSide14IsRefusedAtTheDefaultWorkLimit) {
++  const GridDiscInputs inputs = grid_disc_inputs(14U, false);
++  const auto result = directional::geometry::map_region_to_unit_square(
++      inputs.schedule, inputs.sides, inputs.triangulation, inputs.V);
++  const auto *failure = std::get_if<RegionSquareMapFailure>(&result);
++  ASSERT_NE(nullptr, failure) << "the map completed within the default work limit";
++  EXPECT_EQ(RegionSquareMapFailureReason::WorkLimitExceeded, failure->reason);
++}
