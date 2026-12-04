@@ -1,1 +1,0 @@
-CB-261 exact source snapshot. Push event SHA is snapshot authority.
