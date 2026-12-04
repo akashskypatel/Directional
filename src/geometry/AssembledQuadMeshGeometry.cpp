@@ -1,6 +1,7 @@
 #include <directional/geometry/AssembledQuadMeshGeometry.h>
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -86,6 +87,276 @@ std::optional<PureQuadMesh> assembled_quad_mesh(const AssembledQuadComplex &comp
                           static_cast<int>(quad[2]), static_cast<int>(quad[3])});
   }
   return mesh;
+}
+
+namespace {
+
+using ExactPoint = std::array<mpq_class, 3>;
+using PlanePoint = std::array<mpq_class, 2>;
+using Triangle = std::array<ExactPoint, 3>;
+
+ExactPoint difference(const ExactPoint &a, const ExactPoint &b) {
+  return {mpq_class(a[0] - b[0]), mpq_class(a[1] - b[1]), mpq_class(a[2] - b[2])};
+}
+
+ExactPoint cross(const ExactPoint &a, const ExactPoint &b) {
+  return {mpq_class(a[1] * b[2] - a[2] * b[1]), mpq_class(a[2] * b[0] - a[0] * b[2]),
+          mpq_class(a[0] * b[1] - a[1] * b[0])};
+}
+
+// The sign of the volume of (a, b, c, d): positive when d lies on the side of
+// plane abc that (b - a) x (c - a) points to.
+int orientation(const ExactPoint &a, const ExactPoint &b, const ExactPoint &c,
+                const ExactPoint &d) {
+  const ExactPoint normal = cross(difference(b, a), difference(c, a));
+  const ExactPoint offset = difference(d, a);
+  return sgn(mpq_class(normal[0] * offset[0] + normal[1] * offset[1] + normal[2] * offset[2]));
+}
+
+int orientation(const PlanePoint &a, const PlanePoint &b, const PlanePoint &c) {
+  return sgn(mpq_class((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])));
+}
+
+// The point with coordinate `axis` dropped. On a plane whose normal is not
+// orthogonal to that axis this is an affine bijection, so incidence is kept.
+PlanePoint projected(const ExactPoint &point, const std::size_t axis) {
+  if (axis == 0U) return {point[1], point[2]};
+  if (axis == 1U) return {point[0], point[2]};
+  return {point[0], point[1]};
+}
+
+bool between(const PlanePoint &point, const PlanePoint &a, const PlanePoint &b) {
+  return std::min(a[0], b[0]) <= point[0] && point[0] <= std::max(a[0], b[0]) &&
+         std::min(a[1], b[1]) <= point[1] && point[1] <= std::max(a[1], b[1]);
+}
+
+// Closed segments ab and cd of one plane share a point.
+bool segments_meet(const PlanePoint &a, const PlanePoint &b, const PlanePoint &c,
+                   const PlanePoint &d) {
+  const int abc = orientation(a, b, c);
+  const int abd = orientation(a, b, d);
+  const int cda = orientation(c, d, a);
+  const int cdb = orientation(c, d, b);
+  if (abc * abd < 0 && cda * cdb < 0) return true;
+  return (abc == 0 && between(c, a, b)) || (abd == 0 && between(d, a, b)) ||
+         (cda == 0 && between(a, c, d)) || (cdb == 0 && between(b, c, d));
+}
+
+bool no_opposite_signs(const std::array<int, 3> &signs) {
+  return (signs[0] >= 0 && signs[1] >= 0 && signs[2] >= 0) ||
+         (signs[0] <= 0 && signs[1] <= 0 && signs[2] <= 0);
+}
+
+bool strictly_one_side(const std::array<int, 3> &signs) {
+  return (signs[0] > 0 && signs[1] > 0 && signs[2] > 0) ||
+         (signs[0] < 0 && signs[1] < 0 && signs[2] < 0);
+}
+
+// A triangle with a coordinate its normal does not vanish on.
+struct PlaneTriangle {
+  Triangle corners;
+  std::size_t axis = 0U;
+};
+
+bool inside(const PlanePoint &point, const PlaneTriangle &triangle) {
+  std::array<PlanePoint, 3> corner;
+  for (std::size_t k = 0U; k < 3U; ++k) corner[k] = projected(triangle.corners[k], triangle.axis);
+  return no_opposite_signs({orientation(corner[0], corner[1], point),
+                            orientation(corner[1], corner[2], point),
+                            orientation(corner[2], corner[0], point)});
+}
+
+// Segment pq, lying in the plane of `triangle`, meets the closed triangle.
+bool coplanar_segment_meets(const ExactPoint &p, const ExactPoint &q,
+                            const PlaneTriangle &triangle) {
+  const PlanePoint a = projected(p, triangle.axis);
+  const PlanePoint b = projected(q, triangle.axis);
+  if (inside(a, triangle) || inside(b, triangle)) return true;
+  for (std::size_t k = 0U; k < 3U; ++k) {
+    if (segments_meet(a, b, projected(triangle.corners[k], triangle.axis),
+                      projected(triangle.corners[(k + 1U) % 3U], triangle.axis))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Segment pq, whose ends have orientations sp and sq against the plane of
+// `triangle`, meets the closed triangle. When the ends are on opposite closed
+// sides the segment crosses the plane once, inside the triangle exactly when
+// no two of the line's orientations against the triangle's edges oppose.
+bool segment_meets(const ExactPoint &p, const ExactPoint &q, const int sp, const int sq,
+                   const PlaneTriangle &triangle) {
+  if (sp * sq > 0) return false;
+  if (sp == 0 && sq == 0) return coplanar_segment_meets(p, q, triangle);
+  const Triangle &t = triangle.corners;
+  return no_opposite_signs({orientation(p, q, t[0], t[1]), orientation(p, q, t[1], t[2]),
+                            orientation(p, q, t[2], t[0])});
+}
+
+// The closed triangles share a point. When they are not coplanar their
+// intersection lies on the line where the planes meet and is a segment or a
+// point with an end on an edge of one of them, so testing the six edges is
+// complete; coplanar triangles meet when an edge of one meets the other or
+// one lies inside the other.
+bool triangles_meet(const PlaneTriangle &first, const PlaneTriangle &second) {
+  const Triangle &a = first.corners;
+  const Triangle &b = second.corners;
+  std::array<int, 3> sa{};
+  std::array<int, 3> sb{};
+  for (std::size_t k = 0U; k < 3U; ++k) sa[k] = orientation(b[0], b[1], b[2], a[k]);
+  if (strictly_one_side(sa)) return false;
+  for (std::size_t k = 0U; k < 3U; ++k) sb[k] = orientation(a[0], a[1], a[2], b[k]);
+  if (strictly_one_side(sb)) return false;
+  if (sa[0] == 0 && sa[1] == 0 && sa[2] == 0) {
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      if (coplanar_segment_meets(a[k], a[(k + 1U) % 3U], second)) return true;
+    }
+    return inside(projected(b[0], first.axis), first);
+  }
+  for (std::size_t k = 0U; k < 3U; ++k) {
+    const std::size_t next = (k + 1U) % 3U;
+    if (segment_meets(a[k], a[next], sa[k], sa[next], second) ||
+        segment_meets(b[k], b[next], sb[k], sb[next], first)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The four triangles of both diagonal splits of an emitted quad; nothing when
+// three of its corners are collinear.
+std::optional<std::array<PlaneTriangle, 4>> split_triangles(const Eigen::MatrixXd &positions,
+                                                            const std::vector<int> &quad) {
+  std::array<ExactPoint, 4> corner;
+  for (std::size_t c = 0U; c < 4U; ++c) {
+    for (Eigen::Index axis = 0; axis < 3; ++axis) {
+      corner[c][static_cast<std::size_t>(axis)] = mpq_class(positions(quad[c], axis));
+    }
+  }
+  constexpr std::array<std::array<std::size_t, 3>, 4> kSplits{
+      {{0U, 1U, 2U}, {0U, 2U, 3U}, {0U, 1U, 3U}, {1U, 2U, 3U}}};
+  std::array<PlaneTriangle, 4> triangles;
+  for (std::size_t t = 0U; t < 4U; ++t) {
+    for (std::size_t k = 0U; k < 3U; ++k) triangles[t].corners[k] = corner[kSplits[t][k]];
+    const Triangle &points = triangles[t].corners;
+    const ExactPoint normal =
+        cross(difference(points[1], points[0]), difference(points[2], points[0]));
+    const auto axis = std::find_if(normal.begin(), normal.end(),
+                                   [](const mpq_class &value) { return sgn(value) != 0; });
+    if (axis == normal.end()) return std::nullopt;
+    triangles[t].axis = static_cast<std::size_t>(std::distance(normal.begin(), axis));
+  }
+  return triangles;
+}
+
+bool shares_vertex(const std::vector<int> &a, const std::vector<int> &b) {
+  return std::any_of(a.begin(), a.end(), [&](const int vertex) {
+    return std::find(b.begin(), b.end(), vertex) != b.end();
+  });
+}
+
+// Comparisons of doubles are exact, so disjoint boxes prove the quads apart.
+bool boxes_disjoint(const Eigen::MatrixXd &positions, const std::vector<int> &a,
+                    const std::vector<int> &b) {
+  for (Eigen::Index axis = 0; axis < 3; ++axis) {
+    const auto extent = [&](const std::vector<int> &quad) {
+      double low = positions(quad[0], axis);
+      double high = low;
+      for (const int vertex : quad) {
+        low = std::min(low, positions(vertex, axis));
+        high = std::max(high, positions(vertex, axis));
+      }
+      return std::pair{low, high};
+    };
+    const auto [lowA, highA] = extent(a);
+    const auto [lowB, highB] = extent(b);
+    if (highA < lowB || highB < lowA) return true;
+  }
+  return false;
+}
+
+} // namespace
+
+const char *region_quad_separation_failure_reason_name(
+    const RegionQuadSeparationFailureReason reason) noexcept {
+  switch (reason) {
+  case RegionQuadSeparationFailureReason::InputMismatch:
+    return "input-mismatch";
+  case RegionQuadSeparationFailureReason::WorkLimitExceeded:
+    return "work-limit-exceeded";
+  case RegionQuadSeparationFailureReason::QuadsIntersect:
+    return "quads-intersect";
+  }
+  return "unknown";
+}
+
+std::optional<RegionQuadSeparationFailure> certify_region_quad_separation(
+    const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
+    const std::vector<RegionQuadSupport> &supports, const std::size_t workLimit) {
+  using Reason = RegionQuadSeparationFailureReason;
+  const auto refused = [](const Reason reason,
+                          const std::optional<authority::NetworkRegionId> region = std::nullopt,
+                          const std::optional<std::size_t> quad = std::nullopt,
+                          const std::optional<std::size_t> otherQuad = std::nullopt) {
+    return RegionQuadSeparationFailure{reason, region, quad, otherQuad};
+  };
+  const Eigen::MatrixXd &positions = mesh.vertexPositions;
+  std::size_t quadCount = 0U;
+  for (const RegionQuadSupport &support : supports) quadCount += support.disc.quads.size();
+  if (positions.cols() != 3 ||
+      positions.rows() != static_cast<Eigen::Index>(complex.vertices.size()) ||
+      mesh.quads.size() != quadCount) {
+    return refused(Reason::InputMismatch);
+  }
+  std::size_t offset = 0U;
+  for (const RegionQuadSupport &support : supports) {
+    const authority::NetworkRegionId region = support.region;
+    const auto &local = support.disc.quads;
+    std::size_t used = 0U;
+    const auto spend = [&] {
+      if (used >= workLimit) return false;
+      ++used;
+      return true;
+    };
+    for (std::size_t q = 0U; q < local.size(); ++q) {
+      if (!spend()) return refused(Reason::WorkLimitExceeded, region, q);
+      const std::vector<int> &emitted = mesh.quads[offset + q];
+      if (emitted.size() != 4U) return refused(Reason::InputMismatch, region, q);
+      for (std::size_t c = 0U; c < 4U; ++c) {
+        const int vertex = emitted[c];
+        if (vertex < 0 || vertex >= positions.rows() || !positions.row(vertex).allFinite()) {
+          return refused(Reason::InputMismatch, region, q);
+        }
+        const auto &origins = complex.vertices[static_cast<std::size_t>(vertex)].origins;
+        if (std::find(origins.begin(), origins.end(), AssembledVertexOrigin{region, local[q][c]}) ==
+            origins.end()) {
+          return refused(Reason::InputMismatch, region, q);
+        }
+      }
+    }
+    for (std::size_t first = 0U; first < local.size(); ++first) {
+      const std::vector<int> &a = mesh.quads[offset + first];
+      for (std::size_t second = first + 1U; second < local.size(); ++second) {
+        if (!spend()) return refused(Reason::WorkLimitExceeded, region, first, second);
+        const std::vector<int> &b = mesh.quads[offset + second];
+        if (shares_vertex(a, b) || boxes_disjoint(positions, a, b)) continue;
+        const auto firstTriangles = split_triangles(positions, a);
+        if (!firstTriangles) return refused(Reason::InputMismatch, region, first);
+        const auto secondTriangles = split_triangles(positions, b);
+        if (!secondTriangles) return refused(Reason::InputMismatch, region, second);
+        for (const PlaneTriangle &x : *firstTriangles) {
+          for (const PlaneTriangle &y : *secondTriangles) {
+            if (triangles_meet(x, y)) {
+              return refused(Reason::QuadsIntersect, region, first, second);
+            }
+          }
+        }
+      }
+    }
+    offset += local.size();
+  }
+  return std::nullopt;
 }
 
 const char *assembled_mesh_provenance_failure_reason_name(

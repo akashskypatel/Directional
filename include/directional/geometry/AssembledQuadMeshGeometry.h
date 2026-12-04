@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <optional>
 #include <variant>
+#include <vector>
 
 #include <Eigen/Core>
 #include <directional/authority/ExactSourcePath.h>
@@ -41,6 +42,63 @@ namespace directional::geometry {
  */
 [[nodiscard]] std::optional<PureQuadMesh> assembled_quad_mesh(
     const AssembledQuadComplex &complex, const Eigen::MatrixXd &sourceVertices);
+
+/** Why certify_region_quad_separation refused. */
+enum class RegionQuadSeparationFailureReason : std::uint8_t {
+  /** The mesh does not hold the supports' quads: the quad counts differ, the
+   *  position matrix is not one row of three per complex vertex, an emitted
+   *  quad is not its region-local quad (each corner a complex vertex with
+   *  that region and local corner among its origins), a corner position is
+   *  not finite, or a tested quad has three collinear corners. */
+  InputMismatch = 0,
+  /** A region's steps exceeded the work limit. */
+  WorkLimitExceeded = 1,
+  /** Two quads of one region that share no vertex have a point in common. */
+  QuadsIntersect = 2,
+};
+
+[[nodiscard]] const char *region_quad_separation_failure_reason_name(
+    RegionQuadSeparationFailureReason reason) noexcept;
+
+struct RegionQuadSeparationFailure {
+  RegionQuadSeparationFailureReason reason = RegionQuadSeparationFailureReason::InputMismatch;
+  std::optional<authority::NetworkRegionId> region;
+  /** The region-local quad refused, or the first quad of the pair. */
+  std::optional<std::size_t> quad;
+  /** The second quad of the pair being tested. */
+  std::optional<std::size_t> otherQuad;
+
+  bool operator==(const RegionQuadSeparationFailure &) const = default;
+};
+
+/**
+ * Certifies that no two quads of one region in the emitted mesh meet unless
+ * they share a vertex. `mesh` is assembled_quad_mesh's mesh of `complex`;
+ * `supports` are the complex's supports in assembly order, and the complex
+ * lists their quads region by region in that order, each region's in local
+ * order. Every emitted quad is first bound to its local quad through the
+ * complex's vertex origins.
+ *
+ * A quad's point set is the union of the four triangles of its two diagonal
+ * splits (corners 0 1 2, 0 2 3, 0 1 3 and 1 2 3), closed, so whichever split
+ * a reader triangulates is covered and a touch at one point counts. Two
+ * quads that share a mesh vertex id are not tested, as in the mesh
+ * validators; the id is the emitted one, so vertices the assembly identified
+ * at a node or seam count as shared, and equal positions under different ids
+ * do not. Quads of different regions are not tested. Every other pair whose
+ * corner bounding boxes overlap is tested on the emitted doubles, read as the
+ * rationals they represent, with exact orientation signs and no tolerance.
+ *
+ * Per region, against a fresh `workLimit`: one step per quad to bind it, then
+ * one step per pair (first, second), first < second, in local order, before
+ * the pair is tested. Nothing proportional to the mesh is allocated. Nothing
+ * when every region is separated; otherwise the first refusal in support
+ * order, naming the region and its local quads.
+ */
+[[nodiscard]] std::optional<RegionQuadSeparationFailure> certify_region_quad_separation(
+    const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
+    const std::vector<RegionQuadSupport> &supports,
+    std::size_t workLimit = kRegionQuadSupportWorkLimit);
 
 /** Why assembled_mesh_source_provenance refused. */
 enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
