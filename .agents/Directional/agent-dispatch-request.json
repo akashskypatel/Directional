@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-tb219-postflight-fix",
-  "mailbox_key": "m6-cp3-tb219-postflight-fix",
-  "file_id": "1IrB6nWeSppABJ927de0RX5-dn-1kz0uC",
-  "patch_sha256": "d3e3337ca3223ba0d3ca63bf0dcabe1b9c40718130f91f659e396e039f93a73e",
-  "base_sha": "2078d02c9c3d7f89352cbd940f395b35144fffa3",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Correct module-scope postflight inventory guard for disc-slice execution",
+  "operation": "test_benchmark",
+  "request_id": "m6-cp3-tb219-disc-slice-retry1",
+  "mailbox_key": "m6-cp3-tb219-disc-slice-retry1",
+  "executor_sha": "c75b3e8b0f9583ffe7f12027c7d2e02a35c79eea",
+  "semantic_source_sha": "b63d5a2332332771373ef1ae6bebc0066b453a67",
+  "turn_id": "M6-CP3-TB-EXEC-219-DISC-SLICE",
+  "harness_path": ".agents/Directional/tools/disc_slice_artifact_harness.sh",
+  "harness_sha256": "4627ff49c87fb1386bb8575869fe5657113d70a6a95b2ae9d54342cb98560732",
+  "environment": {},
+  "artifact_prefix": "m6-cp3-tb219-disc-slice-retry1",
   "retention_days": 14
 }
