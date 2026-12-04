@@ -1,6 +1,6 @@
 **Current review (2026-12-04 UTC):** [TB-REV-221](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): 1134/1134 assertions PASS; all 1127 inherited logs equal (784 exact, 343 N1/N2), membership 1215 (81 deferred), D9 PASS, receipt sum 184. D7 predicate and C1 wiring evidence accepted on the pinned sphere/test scope. Row 1134 falsifies the frozen silence prediction: 334 ordered existing fixture diagnostics, equal to TB220 row 1112. TB221 is a prospective comparison reference, not a clean literal frozen-gate acceptance; TB220 1127/1127 remains last strict accepted gate. No product regression or new stable event. Production `accepted=false`; route B pending; no CP3/497/D0/H4/V5 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81.
 
-**Current compile (2026-12-04 UTC):** [CB-262B](.agents/Directional/Architecture_M6_CP3_CB262B_P13_Region_Quad_Separation_Chain_Code_Build_Record_20261204.md) PASS, source `ec0a453d4d223e4d0aaee49515ecf604ded43325`, candidate `15827491883`, eight GMP/GMPXX targets, no runtime.
+**Current compile (2026-12-04 UTC):** [CB-263](.agents/Directional/Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Code_Build_Record_20261204.md) PASS, source `53b30bb01cb940d6c41dbc55f176f34c0c76c536`, candidate `15854196850`, eight GMP/GMPXX targets, no runtime. Exact test-only diff +164/-0; TB220 strict acceptance unchanged.
 
 **Current slice execution (2026-12-04 UTC):** [TB221 slice](.agents/Directional/Architecture_M6_CP3_TB221_Region_Quad_Separation_Certificate_Slice_Execution_Report_20261204.md): 10/10 PASS; all five inherited logs equal (3 exact, 2 N1/N2); postflight PASS; no cost STOP; result `15826741363`; no full gate or promotion. CB-262B compile PASS; full gate executed (see below).
 
@@ -165,17 +165,17 @@
   1. CB-259 through the TB-REV-221 adversarial review — COMPLETE.
   2. Owner route-B decision — PENDING (owner; parallel, does not block validity definitions). On option 1 (keep gate): residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority.
   3. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` — frozen 2026-12-04 (test-only synthetic grid census, m = 4/6/9 in two vertex orders; predicted branch EXACT-SOLVE; D2b: solve order follows source-vertex numbering).
-  4. **NEXT** `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` → `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` → `M6-CP3-TB-REV-222` (applies the D6 decision rule; exact-solve DEFN if required).
+  4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); **NEXT** `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` → `M6-CP3-TB-REV-222` (applies the D6 decision rule; exact-solve DEFN if required).
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 ```text
-NEXT_TURN: M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS
-Owner: implementation; compile only; test-only diff.
-Authority: Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md; gates/Architecture_M6_CP3_CB263_TB222_Region_Map_Scaling_Census_Exact_Manifest.md (all later-turn hashes).
-Do: verify Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Exact.diff sha256 536595594a5993275fbf3c9a7f061831e4940f6fa8e321679ccb03dd8f4f8f74 and pre-blob tests/SurfaceCellTracingDisplayTests.cpp 8f91ad712ec9dbba3206037b7a84e7c23c0eb677; git apply; confirm post-blob 953cfcdfcd8e9c1aa3300aab008197d582465998 (+164/-0); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
-STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
-Do not: run tests or gates; edit the diff, tests, TSV or manifest; touch map, weights, work limit, admission, construction, optimizer, validators, thresholds, A8 or TR5.
-Then: M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE (13-row slice TSV; rows 1-7 N1/N2 vs TB221 15834833236, full row 7 log) -> M6-CP3-TB-REV-222 (DEFN D6 decision rule; exact-solve DEFN if required) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner route-B decision pending in parallel.
+NEXT_TURN: M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE
+Owner: test/benchmark execution; artifact-only narrow slice, no compile or product changes.
+Authority: Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Code_Build_Record_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md (D4–D7); gates/Architecture_M6_CP3_CB263_TB222_Region_Map_Scaling_Census_Exact_Manifest.md.
+Do: execute the 13 frozen rows on candidate 15854196850, source 53b30bb01cb940d6c41dbc55f176f34c0c76c536, ZIP SHA-256 73f9225e6060f7e3692156c1cf9f1e7e8f299bec47c08f8f0803bf75335db1c6. Verify package and manifest, use frozen slice TSV SHA-256 54a050789aed4d1dea71a81ac3ce1342ce42fc63812408d92e2dfec36fe7d365. Compare rows 1–7 to TB221 result 15834833236 under N1/N2 only, including full row 7 log. Preserve all six exact census receipts and raw logs.
+STOP: any package/hash mismatch, RED/ABNORMAL, inherited-log mismatch or census log-shape discrepancy; no rerun or adaptation. Record receipt mismatch for D6 EXACT-SOLVE routing.
+Do not: rebuild/relink, change tests, manifest, product, thresholds or validators, run the full gate, promote CP3/497/D0/H4/V5 or claim production acceptance. Register six census identities (membership 1215 to 1221) only at the next full gate.
+Then: M6-CP3-TB-REV-222 (DEFN D6 decision rule; exact-solve DEFN if required) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner route-B decision pending in parallel.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

@@ -1,3 +1,7 @@
+## 2026-12-04 — CB-263 region map scaling census (compile only)
+
+[CB-263 build](.agents/Directional/Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Code_Build_Record_20261204.md): exact test-only one-path +164/-0 frozen diff; source `53b30bb01cb940d6c41dbc55f176f34c0c76c536`, candidate `15854196850`, run `47359345771`, ZIP `73f9225e6060f7e3692156c1cf9f1e7e8f299bec47c08f8f0803bf75335db1c6`. Eight GMP/GMPXX targets; 28/28 checks and 1499/1499 archived regular files match. No runtime. TB220 1127/1127 strict acceptance unchanged; TB221 prospective comparator only. CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` after formal closeout only.
+
 ## 2026-12-04 — region-map scaling census DEFN
 
 [definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md) freezes the test-only synthetic grid census of the exact square-map solve (CB-263 diff, TB222 slice TSV and manifest); predicted branch EXACT-SOLVE; no product change.
