@@ -1,2 +1,0 @@
-# TB-REV-223: retire verified source snapshot trigger only
-.agents/connector-triggers/source-snapshot/tb-rev-223-20261204.txt
