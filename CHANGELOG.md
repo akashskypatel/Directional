@@ -1,3 +1,7 @@
+## 2026-12-04 — CB-266 region support location work (compile only)
+
+[CB-266](.agents/Directional/Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md): exact three-path frozen diff +108/-3, source `7a21318f975b7524660b24438383fdfecd67a7e1`, candidate `15900793828`, eight GMP/GMPXX targets; 28/28 checks, 1521/1521 archived regular files match. No runtime. Next `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows) after formal closeout only. TB220 1127/1127 strict; membership 1215 (→1233); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
+
 ## 2026-12-04 — TB-REV-224 independent support charge census review
 DEFN-P13-REGION-SUPPORT-LOCATION-WORK: froze slice 1, a closed-box location prefilter (supports, certificates, refusals and unit charges unchanged), CB-266 with a 25-row slice.
 

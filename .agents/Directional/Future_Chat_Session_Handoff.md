@@ -31,30 +31,32 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. Slice-1 location prefilter frozen (CB-266, 25 rows); supports and charges unchanged. TB220 1127/1127 strict; membership 1215 (→1233). Production `accepted=false`. |
-| First unresolved question | `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` (compile only); route B; bounded-precision map positions. |
+| Currency | 2026-12-04. CB-266 compile PASS; candidate `15900793828`; runtime pending. TB220 1127/1127 strict; membership 1215 (→1233). Production `accepted=false`. |
+| First unresolved question | `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows); route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK
-Owner: implementation; compile only; exact product+test diff.
-Authority: Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md; gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md.
-Do: verify Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Exact.diff sha256 89a9a48ffcd1553585a0c7e53a66face455d268f8a59263dd26fa7a606eab0b5 and pre-blobs RegionQuadSupport.h 175c5420, RegionQuadSupport.cpp 611edf3b, SurfaceCellTracingDisplayTests.cpp a021aed5; git apply; confirm post-blobs 5e2e4a22, 6a4fee34, 2a1f424c (+3/-1, +21/-2, +84/-0); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
-STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
-Do not: run tests or gates; edit the diff, TSV or manifest; touch certify_region_quad_lift, RegionSquareMap, limits or callers.
-Then: TB-EXEC-225-SUPPORT-LOCATION-SLICE -> TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE
+Owner: test execution; immutable 25-row slice only.
+Authority: Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md D2–D5; gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md.
+Do: verify candidate 15900793828 and frozen TSV against build record and manifest; preserve modes; execute 25 rows, one fresh process each. Rows 1–23 N1/N2 equal to TB224 result 15892879673; rows 24–25 equal frozen templates. Verify postflight. Elapsed times are information only.
+STOP: RED, ABNORMAL, timeout, any log mismatch or immutable preflight/postflight failure.
+Do not: rebuild, repair, change source/test/fixture/selector, or execute the full gate.
+Then: TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` — **NEXT**.
-2. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows).
+1. `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` — COMPLETE (compile only).
+2. **NEXT** `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows).
 3. `M6-CP3-TB-REV-225`.
 4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2.
 5. Then the chain in TODO.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cb266_build`: [CB-266 compile record](Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md) — no runtime.
 
 `tb224_review`: [TB-REV-224](Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md): 23/23 PASS; D6 = branch (b).
 

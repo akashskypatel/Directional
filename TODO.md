@@ -2,7 +2,9 @@
 
 **Prior full-gate review (2026-12-04 UTC):** [TB-REV-221](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): 1134/1134 assertions PASS; all 1127 inherited logs equal (784 exact, 343 N1/N2), membership 1215 (81 deferred), D9 PASS, receipt sum 184. D7 predicate and C1 wiring evidence accepted on the pinned sphere/test scope. Row 1134 falsifies the frozen silence prediction: 334 ordered existing fixture diagnostics, equal to TB220 row 1112. TB221 is a prospective comparison reference, not a clean literal frozen-gate acceptance; TB220 1127/1127 remains last strict accepted gate. No product regression or new stable event. Production `accepted=false`; route B pending; no CP3/497/D0/H4/V5 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81.
 
-**Current compile (2026-12-04 UTC):** [CB-264](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264) PASS, source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, candidate `15869922273`, eight GMP/GMPXX targets, no runtime. Exact frozen three-path diff +154/-34; TB220 strict acceptance unchanged.
+**Current compile (2026-12-04 UTC):** [CB-266](.agents/Directional/Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md) PASS, source `7a21318f975b7524660b24438383fdfecd67a7e1`, candidate `15900793828`, eight GMP/GMPXX targets, no runtime. Frozen three-path diff +108/-3; TB220 strict acceptance unchanged.
+
+**Previous compile (2026-12-04 UTC):** [CB-264](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264) PASS, source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, candidate `15869922273`, eight GMP/GMPXX targets, no runtime. Exact frozen three-path diff +154/-34; TB220 strict acceptance unchanged.
 
 **Current slice execution (2026-12-04 UTC):** [TB222 slice](.agents/Directional/Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md): 13/13 PASS; all seven inherited logs equal (five exact, two N1/N2), all six receipts byte-identical to D4; postflight PASS, result `15855043626`, no STOP. Independent D6 decision pending. No full gate, membership change or promotion.
 
@@ -171,8 +173,8 @@
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-LOCATION-WORK):**
-  1. **NEXT** `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` (compile only; exact diff frozen, not applied).
-  2. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows).
+  1. `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` — COMPLETE (compile only; [build](.agents/Directional/Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md)).
+  2. **NEXT** `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows).
   3. `M6-CP3-TB-REV-225`.
   4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions.
@@ -216,13 +218,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK
-Owner: implementation; compile only; exact product+test diff.
-Authority: Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md; gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md.
-Do: verify Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Exact.diff sha256 89a9a48ffcd1553585a0c7e53a66face455d268f8a59263dd26fa7a606eab0b5 and pre-blobs RegionQuadSupport.h 175c5420, RegionQuadSupport.cpp 611edf3b, SurfaceCellTracingDisplayTests.cpp a021aed5; git apply; confirm post-blobs 5e2e4a22, 6a4fee34, 2a1f424c (+3/-1, +21/-2, +84/-0); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
-STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
-Do not: run tests or gates; edit the diff, TSV or manifest; touch certify_region_quad_lift, RegionSquareMap, limits or callers.
-Then: TB-EXEC-225-SUPPORT-LOCATION-SLICE -> TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE
+Owner: test execution; immutable 25-row slice only.
+Authority: Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md D2–D5; gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md.
+Do: verify candidate 15900793828 ZIP SHA-256 b0ec61063831c9b62d56332991f15d19ab1cd9a1ed66865ef4fd580ef4de2293, source 7a21318f975b7524660b24438383fdfecd67a7e1, frozen TSV SHA-256 214863dc09c57b8d3f3cdfb90de212ea7b5ae99501fe9b737580b05078950e5e; preserve modes; execute exactly 25 rows, one fresh process per identity; rows 1–23 N1/N2 equal to TB224 result 15892879673, rows 24–25 match frozen templates; verify postflight. Elapsed times are information only.
+STOP: RED, ABNORMAL, timeout, any log mismatch or immutable preflight/postflight failure.
+Do not: rebuild, repair, change source/test/fixture/selector, or execute the full gate.
+Then: TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
