@@ -1,3 +1,7 @@
+## 2026-12-04 — TB-REV-221 adversarial review
+
+[TB-REV-221 adversarial](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Adversarial_Review_20261204.md) accepts the row 1134 adjudication and realigns the successor to the exact region square-map solve census (AR1–AR6); documentation only.
+
 ## 2026-12-04 — TB-REV-221 independent region-pair intersection review
 
 [TB-REV-221](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): 1134/1134 assertions PASS; all 1127 inherited logs equal (784 exact, 343 N1/N2), membership 1215 (81 deferred), D9 PASS, receipt sum 184. D7 predicate and C1 wiring evidence accepted on the pinned sphere/test scope. Row 1134 falsifies the frozen silence prediction: 334 ordered existing fixture diagnostics, equal to TB220 row 1112. TB221 is a prospective comparison reference, not a clean literal frozen-gate acceptance; TB220 1127/1127 remains last strict accepted gate. No product regression or new stable event. Production `accepted=false`; route B pending; no CP3/497/D0/H4/V5 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81. Next `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS`; prospective output prediction correction, no rerun or successor execution in this review.
