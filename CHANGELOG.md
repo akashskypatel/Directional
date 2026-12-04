@@ -1,4 +1,6 @@
 ## 2026-12-04 — TB-REV-223 independent map bit-cost admission
+DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION: pre-registered STOP (sphere support operand sizes unmeasured); froze a test-only per-region support charge census (CB-265, 23-row slice) and the re-entry decision rule. Also corrects the map DEFN's result-size inequality (2(|u|+|v|)+1); its conclusions stand.
+
 TB-REV-223 adversarial review: a direct size-aware support charge would refuse the sphere at the unchanged limit (model ≈2.7e9 > 2^30); successor now derives the sphere margin first and splits a location-work reduction ahead of the charge if needed.
 
 

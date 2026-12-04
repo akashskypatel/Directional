@@ -31,27 +31,28 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. TB-REV-223 realigned the successor: sphere support margin first (AS-1). TB220 1127/1127 strict; membership 1215 (→1223). Production `accepted=false`. |
-| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (sphere margin first). Owner: route B; bounded-precision map positions. |
+| Currency | 2026-12-04. Support DEFN pre-registered STOP (operand sizes absent from logs; sphere bounds straddle 8×); froze a test-only support census (CB-265, 23 rows); charge undefined. TB220 1127/1127 strict; membership 1215 (→1231). Production `accepted=false`. |
+| First unresolved question | `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` (test-only, compile only). Owner: route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
-Owner: definition author; runtime-free; documents only.
-Authority: TB-REV-223 record (adversarial AS-1..AS-3, Realignment); map bit-cost DEFN D1-D6/D5b; DESIGN §10.2.
-Do: census every exact operation in RegionQuadSupport.cpp on map- or disc-derived operands (sizes from executed TB220/TB221 receipts); derive each sphere region's size-aware charge at the unchanged kRegionQuadSupportWorkLimit. If all keep >=8x margin, freeze the charge as one exact diff (checked arithmetic, supports unchanged, sphere pin at limit/8, refusal witness, declared re-pins). Otherwise freeze only slice 1, a semantics-preserving location-work reduction, and define the charge as slice 2. Slice TSV, manifest, predicted logs, >=10x cap margin.
-STOP: operand size not in executed logs (test-only receipt census instead); no reduction reaches 8x (owner: limit); any support, position, certificate or refusal-reason change; DESIGN/policy edit.
-Do not: touch RegionSquareMap, the map limit, separation, assembly, optimizer, validators, thresholds, A8, TR5 or callers.
-Then: its CB -> TB-EXEC slice -> TB-REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+NEXT_TURN: M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS
+Owner: implementation; compile only; exact test-only diff.
+Authority: Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md; gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md.
+Do: verify Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Exact.diff sha256 19a536de244cbd20f2dcf7b106994dcfde7685c33ada589bb483917b038874dc and pre-blob tests/SurfaceCellTracingDisplayTests.cpp 2f2c46f5ba54acf072b63ce8b85bd7b353ebca4a; git apply; confirm post-blob a021aed5fe5ae087515cbd857c5063c87e4609d5 (+350/-0); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
+STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
+Do not: run tests or gates; edit the diff, TSV or manifest; touch product code or limits.
+Then: M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE -> M6-CP3-TB-REV-224 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION re-entry on the receipts -> its CB/TB/REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` — **NEXT**.
-2. CB-265 (slice 1, or the charge if margin ≥8x).
-3. `M6-CP3-TB-EXEC-224`; 4. `M6-CP3-TB-REV-224`.
-5. Slice 2 if split, then the NEXT_TURN `Then:` chain.
+1. `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` — **NEXT** (test-only, compile only).
+2. `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` (23-row slice).
+3. `M6-CP3-TB-REV-224`.
+4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` re-entry on the receipts (D6 branch a/b/STOP).
+5. Then the NEXT_TURN `Then:` chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
