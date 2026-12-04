@@ -171,8 +171,8 @@
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION):**
-  1. **NEXT** `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` (test-only, compile only; exact diff frozen, not applied).
-  2. `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` (23-row slice).
+  1. `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` — COMPLETE (test-only, compile only; candidate `15891611730`; [record](.agents/Directional/Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md)).
+  2. **NEXT** `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` (23-row slice).
   3. `M6-CP3-TB-REV-224`.
   4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` re-entry on the receipts (D6 branch a/b/STOP) → its CB/TB/REV (→ slice 2 CB/TB/REV if split) → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions.
@@ -201,13 +201,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS
-Owner: implementation; compile only; exact test-only diff.
-Authority: Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md; gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md.
-Do: verify Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Exact.diff sha256 19a536de244cbd20f2dcf7b106994dcfde7685c33ada589bb483917b038874dc and pre-blob tests/SurfaceCellTracingDisplayTests.cpp 2f2c46f5ba54acf072b63ce8b85bd7b353ebca4a; git apply; confirm post-blob a021aed5fe5ae087515cbd857c5063c87e4609d5 (+350/-0); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
-STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
-Do not: run tests or gates; edit the diff, TSV or manifest; touch product code or limits.
-Then: M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE -> M6-CP3-TB-REV-224 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION re-entry on the receipts -> its CB/TB/REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+NEXT_TURN: M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE
+Owner: test and benchmark; artifact only, no rebuild or repair.
+Authority: Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md; gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md.
+Do: verify candidate 15891611730, source 775cb10c32955815449282e84a1fc28ece5d90ac, ZIP SHA-256 cdd225a46d18d0b5f711ff50cb1725c2f415b21e2d6fd4279589afcd999c4ef6; extract with executable modes preserved; verify the manifest, exact source, and frozen TSV SHA-256 115f0b8d9a5e94342955447b30aa032ceaf0643ff9fc63e18975a5036f1166c7. Run exactly 23 rows (one fresh process per identity, 600 s cap per focused row); compare 1–15 to TB223 result 15872548102 with N1/N2 only; for 16–23 verify the entire predicted log except the single D7 receipt at index 340, and all D7 relations. Report census rows >60 s as cost-model misses; preserve immutable postflight and all RED evidence.
+STOP: RED, ABNORMAL, timeout, inherited-log mismatch, any unapproved new-row log difference, receipt relation violation, or preflight/postflight failure.
+Do not: compile, configure, relink, repair, modify product/tests/fixtures/selector or run the full gate.
+Then: M6-CP3-TB-REV-224 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION re-entry on the receipts -> its CB/TB/REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

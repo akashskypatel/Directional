@@ -31,30 +31,32 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. Support DEFN pre-registered STOP (operand sizes absent from logs; sphere bounds straddle 8×); froze a test-only support census (CB-265, 23 rows); charge undefined. TB220 1127/1127 strict; membership 1215 (→1231). Production `accepted=false`. |
-| First unresolved question | `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` (test-only, compile only). Owner: route B; bounded-precision map positions. |
+| Currency | 2026-12-04. CB-265 compile-only candidate `15891611730`; frozen support census awaits TB224 (23 rows). Support DEFN STOP stands; charge undefined. TB220 1127/1127 strict; membership 1215 (→1231). Production `accepted=false`. |
+| First unresolved question | `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` (artifact-only census). Owner: route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS
-Owner: implementation; compile only; exact test-only diff.
-Authority: Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md; gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md.
-Do: verify Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Exact.diff sha256 19a536de244cbd20f2dcf7b106994dcfde7685c33ada589bb483917b038874dc and pre-blob tests/SurfaceCellTracingDisplayTests.cpp 2f2c46f5ba54acf072b63ce8b85bd7b353ebca4a; git apply; confirm post-blob a021aed5fe5ae087515cbd857c5063c87e4609d5 (+350/-0); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
-STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
-Do not: run tests or gates; edit the diff, TSV or manifest; touch product code or limits.
-Then: M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE -> M6-CP3-TB-REV-224 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION re-entry on the receipts -> its CB/TB/REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+NEXT_TURN: M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE
+Owner: test and benchmark; artifact only, no rebuild or repair.
+Authority: Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md; gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md.
+Do: run only the 23 frozen rows from candidate 15891611730, source 775cb10c32955815449282e84a1fc28ece5d90ac, per the compile record and exact manifest (package/mode checks, log/receipt comparisons, immutable postflight).
+STOP: any failed frozen criterion.
+Do not: rebuild, repair, mutate semantic inputs, or run the full gate.
+Then: M6-CP3-TB-REV-224 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION re-entry on the receipts -> its CB/TB/REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` — **NEXT** (test-only, compile only).
-2. `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` (23-row slice).
+1. `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` — COMPLETE (compile only).
+2. `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` — **NEXT** (23-row slice).
 3. `M6-CP3-TB-REV-224`.
 4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` re-entry on the receipts (D6 branch a/b/STOP).
 5. Then the NEXT_TURN `Then:` chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cb265_build`: [CB-265 compile record](Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md) — candidate `15891611730`; frozen 23-row slice; no runtime.
 
 `tb223_execution`: [TB223 execution record](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md) — immutable result; [independent review](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md).
 

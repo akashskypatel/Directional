@@ -1,3 +1,7 @@
+## 2026-12-04 — CB-265 region support charge census (compile only)
+
+[CB-265](.agents/Directional/Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md): frozen test-only diff +350/-0, exact source `775cb10c32955815449282e84a1fc28ece5d90ac`, candidate `15891611730`, eight targets compiled with GMP/GMPXX; no runtime. Next `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` (23-row slice) after formal closeout only. TB220 1127/1127 strict; membership 1215 (→1231); CP2 491/491; stable 67/17/50, debt1/deferred81; production `accepted=false`. No checkpoint promotion.
+
 ## 2026-12-04 — TB-REV-223 independent map bit-cost admission
 DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION: pre-registered STOP (sphere support operand sizes unmeasured); froze a test-only per-region support charge census (CB-265, 23-row slice) and the re-entry decision rule. Also corrects the map DEFN's result-size inequality (2(|u|+|v|)+1); its conclusions stand.
 
