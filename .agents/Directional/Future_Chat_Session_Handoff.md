@@ -31,20 +31,21 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md): 1127/1127 accepted (frozen gate; result `15811638805`); production `accepted=false`; route B pending; region-pair DEFN frozen. |
-| Branch / source | PR #8, `agent/surface_cell_quad/p5-recover-bridge-healing`. |
-| First unresolved question | Owner route-B decision (pending, parallel); next: CB-262 slice A. |
+| Currency | 2026-12-04. [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md): 1127/1127 accepted (frozen gate; result `15811638805`); production `accepted=false`; route B pending; region-pair DEFN frozen; CB-262 compile verified. |
+| Branch / source | PR #8, `agent/surface_cell_quad/p5-recover-bridge-healing`; CB-262 source `b90fd081f7b84c54f5ca85691a5698450977fac5`; candidate `15823763055`. |
+| First unresolved question | Owner route-B decision (pending, parallel); next: TB-EXEC-221 separation slice. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-262-P13-REGION-PAIR-INTERSECTION
-Owner: implementation agent; Code + Build only.
-Authority: Architecture_M6_CP3_DEFN_P13_Region_Pair_Intersection_20261204.md (D1-D12, D7 addendum: Review accepted row 1128 with C1, met by row 1134); gates/Architecture_M6_CP3_CB262_CB262B_TB221_Region_Pair_Intersection_Exact_Manifest.md. Later-turn SHA-256 values, blobs, rows and STOPs are in the exact manifest; each turn verifies them there.
-Do: verify diff Architecture_M6_CP3_CB262_P13_Region_Quad_Separation_Certificate_Exact.diff SHA-256 9350fbe954ec36e8f89efb97ecd1869c8a0ed82a3a5d96480144c4e94aa2c9c1 (34,376 B, +655/-0) and pre blobs include/directional/geometry/AssembledQuadMeshGeometry.h 6b7c5ae777478ae3caee30b9926e0ffe4f7074ec, src/geometry/AssembledQuadMeshGeometry.cpp 9f406eaf168b86a718c96eeeaae0756ec9a99e36, tests/SurfaceCellTracingDisplayTests.cpp a0e9fae27359b38f3134b0c42224fe6fdf636cce; apply; compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); confirm post blobs 7fd8eaed542f0c05aa913ba9107f90149a8f51ab, aa5192630b1e57cde8130c52ec7d45a011452590, aa5c760ec078a5e79d36fadf427a285904f2aa6a; commit exactly the diff.
-STOP: any hash, path, pre/post blob or patch mismatch; any compile or link error. Never edit the diff; do not adapt.
-Then: M6-CP3-TB-EXEC-221-SEPARATION-SLICE (10-row slice TSV; rows 1-5 byte-equal to TB220 15811638805 under N1/N2; STOP on any red row, inherited byte difference or manifest cost STOP; no Review on PASS) -> M6-CP3-CB-262B-P13-REGION-PAIR-INTERSECTION-CHAIN (slice B diff; Code + Build only; commit exactly the diff; same STOPs) -> M6-CP3-TB-EXEC-221 (1134-row TSV, membership 1215; row classes DEFN D8, cost STOPs DEFN D9) -> M6-CP3-TB-REV-221 -> owner route-B decision if still pending (option 1: residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority) -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-263 -> TB-EXEC-222 -> TB-REV-222 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate the D11 general-input regression) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: apply the CB-262B diff in CB-262; run tests or gates in a CB turn; edit diffs, tests or TSVs; decide route B, QR5 or Certified-vs-D1; define a residual-quality or quality-stage investigation; change construction, map, optimizer, validators, A8, tier, thresholds, the calibrated gate or quality limits; start 65D; promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-TB-EXEC-221-SEPARATION-SLICE
+Owner: test/benchmark agent; immutable artifact only.
+Authority: Architecture_M6_CP3_DEFN_P13_Region_Pair_Intersection_20261204.md (D1–D12, D7 addendum); gates/Architecture_M6_CP3_CB262_CB262B_TB221_Region_Pair_Intersection_Exact_Manifest.md (SHA-256 1dc105ecc9b92f810c0133cfc8fc235a432fe5827de502d81e463f2cc0b172f1).
+Candidate: 15823763055; source b90fd081f7b84c54f5ca85691a5698450977fac5; result ZIP SHA-256 f4b52b64dcb6ee757658638e603adde19b284767c400aa4a82622f2a547f3f94. Verify candidate and CB-262 post blobs against the exact manifest.
+Do: execute only the 10-row slice TSV gates/Architecture_M6_CP3_CB262_TB221_Region_Quad_Separation_Certificate_Slice_Case_Manifest.tsv (SHA-256 d638f0637aa612789511caa6107ac401ad5840c1ad4a0c28370926cf2159fde9). Require 10/10 PASS; slice rows 1–5 byte-equal to TB220 result 15811638805 under N1 (GoogleTest timing) and N2 (CRLF) only.
+STOP: any red row, inherited difference, post-blob mismatch or cost STOP. Full-gate rows 1069 >89.48 s, 1070 >91.04 s, 1103/1107/1109 >30 s; any new row >600 s, exit 124, or missing verdict. No rerun. No Review on PASS.
+Then: M6-CP3-CB-262B-P13-REGION-PAIR-INTERSECTION-CHAIN (slice B diff; Code + Build only; commit exactly the diff; same STOPs) -> M6-CP3-TB-EXEC-221 (1134-row TSV, membership 1215; row classes DEFN D8, cost STOPs DEFN D9) -> M6-CP3-TB-REV-221 -> owner route-B decision if still pending (option 1: residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority) -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-263 -> TB-EXEC-222 -> TB-REV-222 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate the D11 general-input regression) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: rebuild, repair, mutate fixtures/tests/selectors, apply Slice B, change thresholds or calibrated gates, decide route B, QR5 or Certified-vs-D1, or promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
@@ -52,10 +53,12 @@ Do not: apply the CB-262B diff in CB-262; run tests or gates in a CB turn; edit 
 1. CB-259 through TB-REV-220 (incl. balanced-embedding DEFN and sequencing continuation) — COMPLETE.
 2. Owner route-B decision — PENDING (owner; parallel, does not block validity definitions). On option 1 (keep gate): residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority.
 3. `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` — frozen 2026-12-04 (Mesh-stage separation certificate; slices A/B; D7 reaching negative row 1128 accepted, chain wiring row 1134).
-4. **NEXT** `M6-CP3-CB-262-P13-REGION-PAIR-INTERSECTION` → `M6-CP3-TB-EXEC-221-SEPARATION-SLICE` → `M6-CP3-CB-262B-P13-REGION-PAIR-INTERSECTION-CHAIN` → `M6-CP3-TB-EXEC-221` → `M6-CP3-TB-REV-221`.
+4. `M6-CP3-CB-262-P13-REGION-PAIR-INTERSECTION` — COMPLETE; **NEXT** `M6-CP3-TB-EXEC-221-SEPARATION-SLICE` → `M6-CP3-CB-262B-P13-REGION-PAIR-INTERSECTION-CHAIN` → `M6-CP3-TB-EXEC-221` → `M6-CP3-TB-REV-221`.
 5. `DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-263 → TB-EXEC-222 → TB-REV-222 → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cb262_build`: [CB-262 compile record](Architecture_M6_CP3_CB262_P13_Region_Pair_Intersection_Code_Build_Record_20261204.md) — candidate `15823763055`; no runtime.
 
 `tb220_review`: [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md) — exact review, D5 and QR5 residual owner packet.
 

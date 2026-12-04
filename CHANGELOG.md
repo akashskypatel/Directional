@@ -1,3 +1,7 @@
+## 2026-12-04 — CB-262 region quad separation certificate (compile only)
+
+[CB-262 build](.agents/Directional/Architecture_M6_CP3_CB262_P13_Region_Pair_Intersection_Code_Build_Record_20261204.md): exact three-path +655/−0 frozen Slice A, source `b90fd081f7b84c54f5ca85691a5698450977fac5`, candidate `15823763055`, eight GMP/GMPXX targets; no runtime. TB220 1127/1127 unchanged; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-221-SEPARATION-SLICE` (10 frozen cases).
+
 ## 2026-12-04 — region-pair-intersection DEFN
 
 [definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Region_Pair_Intersection_20261204.md) freezes the Mesh-stage emitted-geometry separation certificate (CB-262 slice A and CB-262B chain diffs, TB221 manifests); route-independent; no product change.
