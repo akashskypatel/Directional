@@ -9611,3 +9611,167 @@ TEST(RegionQuadMeshChain, SphereChainRefusesAtMeshWhenTheSeparationLimitIsShort)
   EXPECT_EQ(RegionQuadChainOutcomeKind::Rejected,
             g::classify_region_quad_chain_failure(*failure).kind);
 }
+
+namespace {
+
+// A triangulated disc of side m for the square-map census: vertex (i, j),
+// 0 <= i, j <= m, of a grid on a curved source surface, each source position
+// jittered and each cell split along a diagonal chosen per cell, so the
+// mean-value weights are irregular. Each side is one span of m edges whose
+// breakpoints are the side's grid vertices, so the (m - 1)^2 interior vertices
+// are free. Vertex ids follow the grid rows or, when hashOrdered, a
+// multiplicative hash of the row-major index. The map eliminates the free
+// vertices in id order, so the order changes the fill and the work charge.
+// Vertex v is source vertex v.
+struct GridDiscInputs {
+  directional::geometry::RegionBoundarySchedule schedule;
+  directional::geometry::RegionCornerSides sides;
+  RegionFillTriangulation triangulation;
+  Eigen::MatrixXd V;
+};
+
+GridDiscInputs grid_disc_inputs(const std::size_t m, const bool hashOrdered) {
+  namespace a = directional::authority;
+  namespace g = directional::geometry;
+  const std::size_t count = (m + 1U) * (m + 1U);
+  std::vector<std::size_t> order(count);
+  for (std::size_t k = 0U; k < count; ++k) order[k] = k;
+  if (hashOrdered) {
+    const auto key = [](const std::size_t k) {
+      return std::pair{static_cast<std::uint32_t>(k * 2654435761ULL), k};
+    };
+    std::sort(order.begin(), order.end(),
+              [&](const std::size_t l, const std::size_t r) { return key(l) < key(r); });
+  }
+  std::vector<std::size_t> id(count);
+  for (std::size_t rank = 0U; rank < count; ++rank) id[order[rank]] = rank;
+  const auto vid = [&](const std::size_t i, const std::size_t j) { return id[j * (m + 1U) + i]; };
+
+  Eigen::MatrixXd V(static_cast<Eigen::Index>(count), 3);
+  for (std::size_t j = 0U; j <= m; ++j) {
+    for (std::size_t i = 0U; i <= m; ++i) {
+      const auto ii = static_cast<long long>(i);
+      const auto jj = static_cast<long long>(j);
+      const auto mm = static_cast<long long>(m);
+      const auto row = static_cast<Eigen::Index>(vid(i, j));
+      V(row, 0) = static_cast<double>(8 * ii + (ii * 7 + jj * 13 + ii * jj) % 5 - 2);
+      V(row, 1) = static_cast<double>(8 * jj + (ii * 11 + jj * 5 + 3 * ii * jj) % 5 - 2);
+      V(row, 2) =
+          static_cast<double>(((2 * ii - mm) * (2 * ii - mm) + (2 * jj - mm) * (2 * jj - mm)) / 4);
+    }
+  }
+
+  const auto region = a::NetworkRegionId::from_index(0, 1U).value();
+  const EInt span(static_cast<long long>(m));
+  g::RegionBoundarySchedule schedule{region, {}, EInt(static_cast<long long>(4U * m))};
+  g::RegionCornerSides sides{region, {}, {}};
+  std::vector<g::ConformitySpanId> spans;
+  for (std::size_t k = 0U; k < 4U; ++k) {
+    const auto arc = a::NetworkArcId::from_index(static_cast<std::int64_t>(k), 4U).value();
+    const auto node = a::NetworkNodeId::from_index(static_cast<std::int64_t>(k), 4U).value();
+    const auto next =
+        a::NetworkNodeId::from_index(static_cast<std::int64_t>((k + 1U) % 4U), 4U).value();
+    spans.push_back(g::ConformitySpanId::from_network_arc(arc));
+    schedule.sides.push_back({g::GlobalTopologyOrientedArc{arc, a::Orientation::Forward}, node,
+                              next, spans.back(), g::ConformityBoundaryIncidenceId{region, k}, 0U,
+                              true, span});
+    sides.corners.push_back({node, k, 1});
+    sides.sides.push_back({k, 1U, span});
+  }
+
+  RegionFillTriangulation triangulation{region, {}, {}, {}, 0U};
+  for (std::size_t v = 0U; v < count; ++v) {
+    triangulation.vertices.push_back(source_vertex(v, count));
+  }
+  const auto triangle = [&](const std::size_t p, const std::size_t q, const std::size_t r) {
+    triangulation.triangles.push_back(
+        {{p, q, r},
+         a::SourceFaceTopologyKey::make(
+             {source_vertex(p, count), source_vertex(q, count), source_vertex(r, count)})
+             .value()});
+  };
+  for (std::size_t j = 0U; j < m; ++j) {
+    for (std::size_t i = 0U; i < m; ++i) {
+      const std::size_t p = vid(i, j), q = vid(i + 1U, j), r = vid(i + 1U, j + 1U),
+                        s = vid(i, j + 1U);
+      if ((i * 3U + j * 5U + i * j) % 2U == 0U) {
+        triangle(p, q, r);
+        triangle(p, r, s);
+      } else {
+        triangle(p, q, s);
+        triangle(q, r, s);
+      }
+    }
+  }
+  for (std::size_t k = 0U; k < 4U; ++k) {
+    for (std::size_t t = 0U; t < m; ++t) {
+      const std::size_t v = k == 0U   ? vid(t, 0U)
+                            : k == 1U ? vid(m, t)
+                            : k == 2U ? vid(m - t, m)
+                                      : vid(0U, m - t);
+      std::vector<directional::geometry::ConformityBreakpointId> breakpoints;
+      if (t != 0U) breakpoints.push_back({spans[k], EInt(static_cast<long long>(t))});
+      triangulation.boundary.push_back({v, k, t == 0U, std::move(breakpoints)});
+    }
+  }
+  return GridDiscInputs{std::move(schedule), std::move(sides), std::move(triangulation),
+                        std::move(V)};
+}
+
+// The side-m disc maps with a certified image within exactly `charge` work
+// units and is refused for work at one unit fewer. The bit lengths of the
+// free vertices' exact positions are printed, not asserted.
+void expect_map_scaling_row(const std::size_t m, const bool hashOrdered,
+                            const std::size_t charge) {
+  const GridDiscInputs inputs = grid_disc_inputs(m, hashOrdered);
+  const auto result = directional::geometry::map_region_to_unit_square(
+      inputs.schedule, inputs.sides, inputs.triangulation, inputs.V, charge);
+  const auto *map = std::get_if<RegionSquareMap>(&result);
+  ASSERT_NE(nullptr, map) << square_map_failure_text(result);
+  const std::size_t freeCount = (m - 1U) * (m - 1U);
+  EXPECT_EQ(freeCount, map->freeVertices);
+  expect_square_map_certified(inputs.schedule, inputs.sides, inputs.triangulation, *map);
+  std::vector<bool> onBoundary(inputs.triangulation.vertices.size(), false);
+  for (const auto &vertex : inputs.triangulation.boundary) onBoundary[vertex.vertex] = true;
+  std::size_t maxNumerator = 0U, maxDenominator = 0U, total = 0U;
+  std::size_t minDenominator = std::numeric_limits<std::size_t>::max();
+  for (std::size_t v = 0U; v < map->positions.size(); ++v) {
+    if (onBoundary[v]) continue;
+    for (const ENumber *coordinate : {&map->positions[v].x, &map->positions[v].y}) {
+      const std::size_t numerator = mpz_sizeinbase(coordinate->raw().get_num().get_mpz_t(), 2);
+      const std::size_t denominator = mpz_sizeinbase(coordinate->raw().get_den().get_mpz_t(), 2);
+      maxNumerator = std::max(maxNumerator, numerator);
+      maxDenominator = std::max(maxDenominator, denominator);
+      minDenominator = std::min(minDenominator, denominator);
+      total += numerator + denominator;
+    }
+  }
+  std::cout << "RegionSquareMapScaling order=" << (hashOrdered ? "hash" : "row") << " side=" << m
+            << " freeVertices=" << freeCount
+            << " triangles=" << inputs.triangulation.triangles.size() << " work=" << charge
+            << " maxNumeratorBits=" << maxNumerator << " maxDenominatorBits=" << maxDenominator
+            << " minDenominatorBits=" << minDenominator << " totalBits=" << total << '\n';
+  const auto shorter = directional::geometry::map_region_to_unit_square(
+      inputs.schedule, inputs.sides, inputs.triangulation, inputs.V, charge - 1U);
+  const auto *failure = std::get_if<RegionSquareMapFailure>(&shorter);
+  ASSERT_NE(nullptr, failure) << "the map completed within one unit less than its charge";
+  EXPECT_EQ(RegionSquareMapFailureReason::WorkLimitExceeded, failure->reason);
+}
+
+} // namespace
+
+// Census of the exact square-map solve on irregular grid discs of growing
+// free-vertex count, read through the map's own inputs and work limit. Each
+// row's charge is the map's work accounting in closed form: 4(m + 1) for the
+// breakpoint index, 4m for the boundary walk, n^2 for the system, one per
+// triangle when the system is built and again when the image is certified,
+// n - c + 2 for every row below column c that is non-zero when column c is
+// eliminated, and n - r + 1 for back substitution of row r (n = (m - 1)^2).
+// Fails if the map spends another amount, if its image is not certified, or
+// if it builds another number of free vertices.
+TEST(RegionSquareMapScaling, RowOrderedDiscOfSide4) { expect_map_scaling_row(4U, false, 398U); }
+TEST(RegionSquareMapScaling, RowOrderedDiscOfSide6) { expect_map_scaling_row(6U, false, 2883U); }
+TEST(RegionSquareMapScaling, RowOrderedDiscOfSide9) { expect_map_scaling_row(9U, false, 23112U); }
+TEST(RegionSquareMapScaling, HashOrderedDiscOfSide4) { expect_map_scaling_row(4U, true, 434U); }
+TEST(RegionSquareMapScaling, HashOrderedDiscOfSide6) { expect_map_scaling_row(6U, true, 3416U); }
+TEST(RegionSquareMapScaling, HashOrderedDiscOfSide9) { expect_map_scaling_row(9U, true, 27429U); }
