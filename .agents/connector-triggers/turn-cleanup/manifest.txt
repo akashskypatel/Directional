@@ -1,2 +1,0 @@
-# TB-EXEC-221 terminal snapshot marker; preserve durable dispatcher and mailbox.
-.agents/connector-triggers/source-snapshot/m6-cp3-tb221-terminal-docs.txt
