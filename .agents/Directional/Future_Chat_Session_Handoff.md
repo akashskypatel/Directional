@@ -31,32 +31,32 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md): 1127/1127 accepted for frozen gate only; four quality misses; owner route-B decision pending. CP2 491/491; stable 67/17/50, debt1/deferred81. DEFN D1–D11 retained. |
-| Branch / source | PR #8, `agent/surface_cell_quad/p5-recover-bridge-healing`; CB-261 source `104ea1ced84912d345d8c091f9342b336b1fde25`, candidate `15806165605` (compile-only PASS). |
-| Current TB evidence | [TB220 execution](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md): 1127/1127 PASS; 1111 inherited logs equal (785 exact, 326 N1/N2); 1208 members (81 deferred); immutable postflight PASS; no D6/D8 STOP. Result `15811638805`; independent residual Review accepted. Production `accepted=false`. Prior full gate TB218 result `15780961441`, 1125/1125 accepted. |
-| Regression / debt | Per tracker: O50, O53, HH1, YY4/YY5, HH2, B1, B2, J6 open. |
-| Terminal compile request | CB-261 run 47259375429, job 144794894135; TB219 corrected run 47252719516, job 144772401372. |
-| First unresolved question | Owner route-B decision (four residual numeric limits; no canonical owner turn ID). See [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md). |
+| Currency | 2026-12-04. [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md): 1127/1127 accepted (frozen gate); four quality misses; route B pending. |
+| Branch / source | PR #8, `agent/surface_cell_quad/p5-recover-bridge-healing`; CB-261 source `104ea1ced84912d345d8c091f9342b336b1fde25`. |
+| Current TB evidence | [TB220 execution](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md): result `15811638805` 1127/1127 PASS. Production `accepted=false`. |
+| First unresolved question | Owner route-B decision (pending, parallel); next: route-independent pair-intersection definition. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: UNKNOWN (owner route-B decision; no canonical owner turn ID)
-Owner: project owner; no implementation or runtime.
-Authority: Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md; candidate 15806165605, source 104ea1ced84912d345d8c091f9342b336b1fde25, result 15811638805; TB218 result 15780961441; frozen DEFN D1–D11.
-Do: decide the residual QR5 route under the existing gate or expressly authorize a new contract. Review record: Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md. No quality-stage definition or 65D before owner authorization.
-Then: after owner decision, DEFN-P13-REGION-PAIR-INTERSECTION -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-263 -> TB-EXEC-222 -> TB-REV-222 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate the D11 general-input regression) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: change frozen tests, inputs, thresholds, validators, optimizer, tier, map or geometry; rebuild or relink; claim production acceptance or promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION
+Owner: definition author; runtime-free; no product, test, fixture, selector, harness or threshold change.
+Authority: Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md (Recommendation pair-definition scope and STOP; Review continuation — sequencing); Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md (D1-D11); TB220 result 15811638805 (rows 1083, 1085, 1086, 1116), CB-261 source 104ea1ced84912d345d8c091f9342b336b1fde25.
+Why now: emitted-geometry validity is required under every route-B option; the owner route-B decision stays pending in parallel and does not gate this definition.
+Do: define the owner of non-adjacent intra-region emitted-geometry pair contact, allowed contact, typed refusal, exact predicates, bounded work, and independent positive and reaching negative witnesses; prove or refute equivalence of the emitted representation that the predicates read; freeze exact CB-262 diff(s) in independently testable slices, TB-EXEC-221 case TSV(s) and an exact manifest; name CB-262 as successor.
+STOP: ambiguous contact or ownership; unproved emitted-representation equivalence; vacuous negative witnesses; any weakening of A8 cross-region authority; any need to change thresholds, the calibrated gate or quality limits.
+Then: CB-262 -> TB-EXEC-221 -> TB-REV-221 -> owner route-B decision if still pending (option 1: residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority) -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-263 -> TB-EXEC-222 -> TB-REV-222 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate the D11 general-input regression) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: decide route B, QR5 or Certified-vs-D1; define a residual-quality investigation or quality-stage definition; change construction, map, optimizer, validators, tier or thresholds; start 65D; promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-CB-259` / `TB-EXEC-218` / `TB-REV-218` — COMPLETE; adversarial AR1–AR9 (corrected by DEFN D9).
-2. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` — frozen 2026-12-04 (hybrid balanced spoke choice, diagonal hub5; CB-260/CB-261 diffs; TB219 22-row slice TSV; TB220 1127-row TSV, membership 1208; manifest).
-3. `M6-CP3-CB-260-P13-FOUR-SIDED-DISC-BALANCED-PARAMETERS` — compile PASS, candidate `15792117956`; `M6-CP3-TB-EXEC-219-DISC-SLICE` — PASS, 22/22, postflight PASS. No Review on PASS.
+1. `M6-CP3-CB-259` / `TB-EXEC-218` / `TB-REV-218` — COMPLETE; adversarial AR1–AR9.
+2. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` — frozen 2026-12-04 (diffs, TSVs).
+3. `M6-CP3-CB-260-P13-FOUR-SIDED-DISC-BALANCED-PARAMETERS` — PASS; `M6-CP3-TB-EXEC-219-DISC-SLICE` — PASS 22/22.
 4. `M6-CP3-CB-261-P13-SPHERE-CHAIN-BALANCED-ROW-REGISTRATION` — compile PASS, candidate `15806165605`; `M6-CP3-TB-EXEC-220` — PASS, 1127/1127; `M6-CP3-TB-REV-220` — residual evidence adjudicated, owner decision pending.
-5. Owner route-B decision (required; four residual quality failures).
-6. `DEFN-P13-REGION-PAIR-INTERSECTION` → CB-262 → TB-EXEC-221 → TB-REV-221.
+5. Owner route-B decision — PENDING (owner; parallel, does not block validity definitions). On option 1 (keep gate): residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority.
+6. **NEXT** `M6-CP3-DEFN-P13-REGION-PAIR-INTERSECTION` → CB-262 → TB-EXEC-221 → TB-REV-221 (route-independent validity; decoupled from route B by TB-REV-220 continuation).
 7. `DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-263 → TB-EXEC-222 → TB-REV-222.
 8. `DEFN-P13-QUAD-LINEAGE` (R5d).
 9. `DEFN-P13-DISPATCH-COMPONENT-CALLER` (R5 a–e; TR5).
@@ -136,4 +136,4 @@ New lessons belong in `LESSONS.md`, not here.
 
 ## Maintenance — one live handoff
 
-Replace authority in place; archive changes to `CHANGELOG.md`, evidence to records, tasks to `TODO.md`.
+Replace authority in place.

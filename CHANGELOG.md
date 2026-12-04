@@ -1,3 +1,7 @@
+## 2026-12-04 — TB-REV-220 sequencing continuation
+
+[TB-REV-220](.agents/Directional/Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md) continuation: route B stays owner-pending; pair-intersection validity (route-independent) is NEXT; residual-quality census waits for the owner; documentation only.
+
 ## 2026-12-04 — TB-REV-220 independent residual review
 
 [TB-REV-220](.agents/Directional/Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md): 1127/1127 frozen gate accepted; 1111 inherited logs equal (785 exact, 326 N1/N2), 1208 members (81 deferred). D5 interior field P50 7.505535° ≤15° on pooled and each pentagon region; D6/D8 PASS. Four production quality conjuncts fail (reverse P95/max, field P95, size P95); forward P95 rises but passes. CH3 B; D11 carried; owner route-B decision pending. Production `accepted=false`; no promotion. CP2 491/491; stable 67/17/50, debt1/deferred81. Candidate 15806165605; result 15811638805. No runtime or code change. Owner decision packet issued; no successor work.
