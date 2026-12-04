@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE
-Status: COMPLETE
-Successor: M6-CP3-TB-REV-222
-Started at: 2026-12-04T15:12:00Z
-Resumed at: 2026-12-04T15:35:32Z
-Ended at: 2026-12-04T15:39:33Z
+Turn: M6-CP3-TB-REV-222
+Status: IN_PROGRESS
+Successor: UNKNOWN
+Started at: 2026-12-04T16:01:19Z
+Resumed at: 
+Ended at: 
 ---END_TURN_STATUS---
