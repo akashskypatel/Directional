@@ -31,30 +31,30 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-03. [TB-REV-218 adversarial](Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md) (AR1–AR9): 1125/1125 acceptance stands; successor fixed. Production `accepted=false`. DEFN BALANCED-EMBEDDING frozen 2026-12-04 ([definition](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md)). |
+| Currency | 2026-12-04. [TB-REV-218 adversarial](Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md) (AR1–AR9): 1125/1125 acceptance stands; successor fixed. Production `accepted=false`. DEFN BALANCED-EMBEDDING frozen 2026-12-04 ([definition](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md)). |
 | Branch / source | PR #8, `agent/surface_cell_quad/p5-recover-bridge-healing`; CB-260 source `b63d5a2332332771373ef1ae6bebc0066b453a67`, candidate `15792117956` (compile-only PASS). |
-| Current TB evidence | [TB218 report](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): result `15780961441`, 1125/1125 PASS. |
+| Current TB evidence | [TB219 disc slice](Architecture_M6_CP3_TB219_Four_Sided_Disc_Balanced_Parameters_Disc_Slice_Execution_Report_20261204.md): 22/22 PASS; 20 inherited logs equal (2 exact, 18 N1/N2); postflight PASS; result `15801957169`; row 10 11.26 s of 329.54 s. Prior full gate [TB218 report](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): result `15780961441`, 1125/1125 PASS. |
 | Regression / debt | Per tracker: O50, O53, HH1, YY4/YY5, HH2, B1, B2, J6 open. |
-| Terminal execution request | TB218 run 47204085898, job 144603636695 |
-| First unresolved question | M6-CP3-TB-EXEC-219-DISC-SLICE: execute the frozen 22-row slice only. |
+| Terminal execution request | TB219 corrected run 47252719516, job 144772401372 |
+| First unresolved question | M6-CP3-CB-261-P13-SPHERE-CHAIN-BALANCED-ROW-REGISTRATION: apply frozen slice-2 diff and compile only. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-219-DISC-SLICE
-Owner: implementation; immutable artifact-only Test + Benchmark.
-Authority: candidate 15792117956, exact source b63d5a2332332771373ef1ae6bebc0066b453a67; Architecture_M6_CP3_CB260_P13_Four_Sided_Disc_Balanced_Parameters_Code_Build_Record_20261204.md; frozen exact manifest and DEFN D1-D11.
-Do: TB-EXEC-219-DISC-SLICE (TSV gates/Architecture_M6_CP3_CB260_TB219_Four_Sided_Disc_Balanced_Parameters_Disc_Slice_Case_Manifest.tsv sha256 e6e37403d0dbae7cd6b12ca918af2b414de610962be8458ca839ee909ec2ea99, 22 rows; 20 inherited rows byte-equal to TB218 result 15780961441 under N1/N2; STOP on certificate failure, admission != construction, domain counts other than 5000/100/2300 or 32768/256/19688, slice row 9 values other than DEFN D4, any red, slice row 10 >329.54 s; no Review on PASS). Verify artifact and source identities before execution; no rebuild or relink.
-Then on PASS: CB-261 (diff Architecture_M6_CP3_CB261_P13_Sphere_Chain_Balanced_Row_Registration_Exact.diff sha256 81385d9b07e528ebda09348ebd4dd4cb95c09bf257f5d43ed448976e08034b29, T 296b86c0 -> a0e9fae2) -> TB-EXEC-220 (TSV sha256 06698fc1820ef215747d6487e02773fad1087e607c7c65490fb4eac989a8162f, 1127 rows, membership 1208; row classes DEFN D6; (c) rows red -> STOP to Review; cost STOPs DEFN D8) -> TB-REV-220 (residual only; reads the 15.0 deg falsifier) -> owner route-B decision if a residual remains -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-263 -> TB-EXEC-222 -> TB-REV-222 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate the D11 general-input regression) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-Do not: run full gate before CB-261; mutate frozen inputs, tests, thresholds, validators, optimizer, tier, map or geometry; claim production acceptance or promote CP3/497/D0/H4/V5.
+NEXT_TURN: M6-CP3-CB-261-P13-SPHERE-CHAIN-BALANCED-ROW-REGISTRATION
+Owner: implementation; Code + Build, compile only.
+Authority: Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md (D1–D11); frozen exact manifest; Architecture_M6_CP3_TB219_Four_Sided_Disc_Balanced_Parameters_Disc_Slice_Execution_Report_20261204.md (22/22 slice PASS, result 15801957169).
+Do: verify Architecture_M6_CP3_CB261_P13_Sphere_Chain_Balanced_Row_Registration_Exact.diff SHA-256 81385d9b07e528ebda09348ebd4dd4cb95c09bf257f5d43ed448976e08034b29 (29053 B, +219/-139, only tests/SurfaceCellTracingDisplayTests.cpp). Check exact preimage blob 296b86c070b6f57b3b1a11cb39eed552d6754210; git apply --check, apply exact frozen diff, verify postimage a0e9fae27359b38f3134b0c42224fe6fdf636cce. Compile the eight CB-260 targets with GNU Multiple Precision (GMP/GMPXX), runtimeExecution=false; verify package and exact source. STOP on hash/blob/apply/compile/link mismatch; do not adapt.
+Then on compile PASS: TB-EXEC-220 (TSV sha256 06698fc1820ef215747d6487e02773fad1087e607c7c65490fb4eac989a8162f, 1127 rows, membership 1208; row classes DEFN D6; (c) rows red -> STOP to Review; cost STOPs DEFN D8) -> TB-REV-220 (residual only; reads the 15.0 deg falsifier) -> owner route-B decision if a residual remains -> DEFN-P13-REGION-PAIR-INTERSECTION -> CB-262 -> TB-EXEC-221 -> TB-REV-221 -> DEFN-P13-REGION-MAP-SCALING-CENSUS -> CB-263 -> TB-EXEC-222 -> TB-REV-222 -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate the D11 general-input regression) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Do not: apply any other diff; run tests or benchmarks in CB-261; mutate frozen inputs, thresholds, validators, optimizer, tier, map or geometry; claim production acceptance or promote CP3/497/D0/H4/V5.
 ```
 
 ## Turn Sequence
 
 1. `M6-CP3-CB-259` / `TB-EXEC-218` / `TB-REV-218` — COMPLETE; adversarial AR1–AR9 (corrected by DEFN D9).
 2. `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` — frozen 2026-12-04 (hybrid balanced spoke choice, diagonal hub5; CB-260/CB-261 diffs; TB219 22-row slice TSV; TB220 1127-row TSV, membership 1208; manifest).
-3. `M6-CP3-CB-260-P13-FOUR-SIDED-DISC-BALANCED-PARAMETERS` — compile PASS, candidate `15792117956`. **NEXT** `M6-CP3-TB-EXEC-219-DISC-SLICE` (no Review on PASS).
-4. `M6-CP3-CB-261-P13-SPHERE-CHAIN-BALANCED-ROW-REGISTRATION` → `M6-CP3-TB-EXEC-220` → `M6-CP3-TB-REV-220` (residual only; 15.0° field falsifier).
+3. `M6-CP3-CB-260-P13-FOUR-SIDED-DISC-BALANCED-PARAMETERS` — compile PASS, candidate `15792117956`; `M6-CP3-TB-EXEC-219-DISC-SLICE` — PASS, 22/22, postflight PASS. No Review on PASS.
+4. **NEXT** `M6-CP3-CB-261-P13-SPHERE-CHAIN-BALANCED-ROW-REGISTRATION` → `M6-CP3-TB-EXEC-220` → `M6-CP3-TB-REV-220` (residual only; 15.0° field falsifier).
 5. Owner route-B decision, if a residual remains.
 6. `DEFN-P13-REGION-PAIR-INTERSECTION` → CB-262 → TB-EXEC-221 → TB-REV-221.
 7. `DEFN-P13-REGION-MAP-SCALING-CENSUS` → CB-263 → TB-EXEC-222 → TB-REV-222.
@@ -75,6 +75,8 @@ Do not: run full gate before CB-261; mutate frozen inputs, tests, thresholds, va
 - **DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (2026-12-04):** [definition](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md). Shared spoke choice (g5=1; balanced x=D−B−1, y=C−A−1 when in range, else today's extremes) for construction and admission; hub5 at the spoke-end diagonals; sphere discs 985 quads (F 5974); predicted square min angle 35.90°; falsifier: row 1121 interior field p50 ≤15.0°. Two slices: CB-260 (product + disc tests) → TB-EXEC-219-DISC-SLICE → CB-261 (display rows) → TB-EXEC-220 → TB-REV-220.
 
 `tb218_execution`: [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review accepted (P1 14/14, P2 20/20, P3 6/6).
+
+`tb219_execution`: [TB219 disc slice](Architecture_M6_CP3_TB219_Four_Sided_Disc_Balanced_Parameters_Disc_Slice_Execution_Report_20261204.md): 22/22 PASS; 20 inherited logs equal (2 exact, 18 N1/N2); postflight PASS; result `15801957169`; row 10 11.26 s of 329.54 s. No full gate or promotion.
 
 `cb260_build`: [CB-260 compile record](Architecture_M6_CP3_CB260_P13_Four_Sided_Disc_Balanced_Parameters_Code_Build_Record_20261204.md) (candidate `15792117956`, no runtime).
 

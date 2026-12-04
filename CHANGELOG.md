@@ -1,3 +1,7 @@
+## 2026-12-04 — TB219 four-sided disc balanced parameters (artifact-only narrow slice)
+
+[TB219 execution](.agents/Directional/Architecture_M6_CP3_TB219_Four_Sided_Disc_Balanced_Parameters_Disc_Slice_Execution_Report_20261204.md): 22/22 PASS; 20 inherited logs equal (2 exact, 18 N1/N2); postflight PASS; result `15801957169`; row 10 11.26 s of 329.54 s. Exact CB-260 candidate `15792117956`; first attempt invalid due to execution-control postflight scope defect, corrected repeat passes without rebuild. No full gate or product acceptance. Next `M6-CP3-CB-261-P13-SPHERE-CHAIN-BALANCED-ROW-REGISTRATION` (compile only).
+
 ## 2026-12-04 — CB-260 four-sided disc balanced parameters (compile only)
 
 [CB-260 build](.agents/Directional/Architecture_M6_CP3_CB260_P13_Four_Sided_Disc_Balanced_Parameters_Code_Build_Record_20261204.md): exact six-path +221/−37 patch, source `b63d5a2332332771373ef1ae6bebc0066b453a67`, candidate `15792117956`, eight GMP/GMPXX targets, 28/28 checks; no runtime. Production `accepted=false`; prior accepted TB218 1125/1125 unchanged. Next `M6-CP3-TB-EXEC-219-DISC-SLICE`.

@@ -717,6 +717,10 @@ This document records **reusable failure-derived engineering lessons**, not an e
 
 ## Build, artifact, workflow, and tool mechanics
 
+- **Verify the postflight guard itself.** A Python generator has its own local scope. At module scope,
+  use an explicit captured inventory or module variables for a presence check; never treat a skipped
+  comparison as evidence of unchanged bytes. Preserve an invalid attempt and repeat the immutable gate.
+
 - **Preserve exact source/package authority across stages.** Pre-package and package checks must name
   the same semantic SHA unless a source change explicitly invalidates the earlier check. Control-plane
   commits and workflow markers are not implementation source. Validate full digests and manifests;
