@@ -2777,6 +2777,23 @@ TEST(RegionSquareMap, RepeatedMapsAreEqual) {
   EXPECT_TRUE(map_sphere_regions(*inputs) == *sphere_square_maps());
 }
 
+// Every sphere region maps, to the same positions, within an eighth of the
+// default work limit: the sphere keeps at least an eightfold margin.
+TEST(RegionSquareMap, EverySphereRegionMapsWithinAnEighthOfTheWorkLimit) {
+  const auto inputs = sphere_region_inputs();
+  ASSERT_TRUE(inputs.has_value());
+  ASSERT_TRUE(sphere_square_maps().has_value());
+  const auto maps =
+      map_sphere_regions(*inputs, directional::geometry::kRegionSquareMapWorkLimit / 8U);
+  ASSERT_EQ(8U, maps.size());
+  for (std::size_t r = 0U; r < maps.size(); ++r) {
+    SCOPED_TRACE(::testing::Message() << "region=" << r);
+    ASSERT_TRUE(std::holds_alternative<RegionSquareMap>(maps[r]))
+        << square_map_failure_text(maps[r]);
+  }
+  EXPECT_TRUE(maps == *sphere_square_maps());
+}
+
 // Printed, not asserted.
 TEST(RegionSquareMap, SquareMapReceiptIsPublished) {
   const auto inputs = sphere_region_inputs();
@@ -9762,16 +9779,38 @@ void expect_map_scaling_row(const std::size_t m, const bool hashOrdered,
 
 // Census of the exact square-map solve on irregular grid discs of growing
 // free-vertex count, read through the map's own inputs and work limit. Each
-// row's charge is the map's work accounting in closed form: 4(m + 1) for the
-// breakpoint index, 4m for the boundary walk, n^2 for the system, one per
-// triangle when the system is built and again when the image is certified,
-// n - c + 2 for every row below column c that is non-zero when column c is
-// eliminated, and n - r + 1 for back substitution of row r (n = (m - 1)^2).
-// Fails if the map spends another amount, if its image is not certified, or
-// if it builds another number of free vertices.
-TEST(RegionSquareMapScaling, RowOrderedDiscOfSide4) { expect_map_scaling_row(4U, false, 398U); }
-TEST(RegionSquareMapScaling, RowOrderedDiscOfSide6) { expect_map_scaling_row(6U, false, 2883U); }
-TEST(RegionSquareMapScaling, RowOrderedDiscOfSide9) { expect_map_scaling_row(9U, false, 23112U); }
-TEST(RegionSquareMapScaling, HashOrderedDiscOfSide4) { expect_map_scaling_row(4U, true, 434U); }
-TEST(RegionSquareMapScaling, HashOrderedDiscOfSide6) { expect_map_scaling_row(6U, true, 3416U); }
-TEST(RegionSquareMapScaling, HashOrderedDiscOfSide9) { expect_map_scaling_row(9U, true, 27429U); }
+// row's charge is the map's work accounting: 4(m + 1) for the breakpoint
+// index, 4m for the boundary walk, n^2 for the system and one per triangle
+// for the weights (n = (m - 1)^2), plus (1 + |u|)(1 + |v|) for every exact
+// operation on u and v in the elimination, the back substitution and the
+// certificate (kRegionSquareMapWorkLimit). The charges are those of an exact
+// replay of the solve, which reproduces the unit-per-operation counts these
+// rows measured before (398, 2883, 23112, 434, 3416 and 27429). Fails if the
+// map spends another amount, if its image is not certified, or if it builds
+// another number of free vertices.
+TEST(RegionSquareMapScaling, RowOrderedDiscOfSide4) { expect_map_scaling_row(4U, false, 59690U); }
+TEST(RegionSquareMapScaling, RowOrderedDiscOfSide6) {
+  expect_map_scaling_row(6U, false, 1674978U);
+}
+TEST(RegionSquareMapScaling, RowOrderedDiscOfSide9) {
+  expect_map_scaling_row(9U, false, 46418764U);
+}
+TEST(RegionSquareMapScaling, HashOrderedDiscOfSide4) { expect_map_scaling_row(4U, true, 64031U); }
+TEST(RegionSquareMapScaling, HashOrderedDiscOfSide6) {
+  expect_map_scaling_row(6U, true, 2073330U);
+}
+TEST(RegionSquareMapScaling, HashOrderedDiscOfSide9) {
+  expect_map_scaling_row(9U, true, 90948797U);
+}
+
+// At one unit per operation the side-14 row-ordered disc cost 226563 units,
+// far within the default limit, although its exact positions reach 6411-bit
+// denominators. Its size-aware charge is 1782037562 units, beyond the limit.
+TEST(RegionSquareMapScaling, RowOrderedDiscOfSide14IsRefusedAtTheDefaultWorkLimit) {
+  const GridDiscInputs inputs = grid_disc_inputs(14U, false);
+  const auto result = directional::geometry::map_region_to_unit_square(
+      inputs.schedule, inputs.sides, inputs.triangulation, inputs.V);
+  const auto *failure = std::get_if<RegionSquareMapFailure>(&result);
+  ASSERT_NE(nullptr, failure) << "the map completed within the default work limit";
+  EXPECT_EQ(RegionSquareMapFailureReason::WorkLimitExceeded, failure->reason);
+}

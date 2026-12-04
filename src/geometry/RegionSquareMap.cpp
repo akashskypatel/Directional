@@ -13,7 +13,7 @@ namespace {
 
 using Reason = RegionSquareMapFailureReason;
 
-// Exact arithmetic operations, refused once the limit is passed.
+// Work charged for exact arithmetic, refused once the limit is passed.
 class WorkBudget {
 public:
   explicit WorkBudget(const std::size_t limit) : limit_(limit) {}
@@ -29,6 +29,52 @@ private:
 };
 
 ENumber number(const EInt &value) { return ENumber(value); }
+
+// Limbs of a rational's numerator and denominator together: the operand size
+// GMP's rational arithmetic reads.
+std::size_t limbs(const ENumber &value) {
+  return mpz_size(value.raw().get_num_mpz_t()) + mpz_size(value.raw().get_den_mpz_t());
+}
+
+// Work charged for one exact sum, difference, product or quotient of u and v.
+// GMP canonicalizes a rational result with gcds, exact divisions and products
+// whose operands are the numerators and denominators of u and v or quotients
+// of them, and each costs at most a constant times the product of its
+// operands' limb counts (schoolbook products, Lehmer gcds; GMP's
+// subquadratic algorithms cost less), so (1 + |u|)(1 + |v|) bounds the
+// operation's cost, its fixed overhead included, up to a constant.
+std::size_t operation_charge(const ENumber &u, const ENumber &v) {
+  return (1U + limbs(u)) * (1U + limbs(v));
+}
+
+// a - b, a * b and a / b, each charged before it runs; empty once the budget
+// refuses.
+std::optional<ENumber> charged_difference(WorkBudget &work, const ENumber &a, const ENumber &b) {
+  if (!work.spend(operation_charge(a, b))) return std::nullopt;
+  return a - b;
+}
+
+std::optional<ENumber> charged_product(WorkBudget &work, const ENumber &a, const ENumber &b) {
+  if (!work.spend(operation_charge(a, b))) return std::nullopt;
+  return a * b;
+}
+
+std::optional<ENumber> charged_quotient(WorkBudget &work, const ENumber &a, const ENumber &b) {
+  if (!work.spend(operation_charge(a, b))) return std::nullopt;
+  return a / b;
+}
+
+// target - a * b, the product and the difference each charged; false once the
+// budget refuses.
+bool subtract_charged_product(WorkBudget &work, ENumber &target, const ENumber &a,
+                              const ENumber &b) {
+  const auto product = charged_product(work, a, b);
+  if (!product) return false;
+  const auto difference = charged_difference(work, target, *product);
+  if (!difference) return false;
+  target = *difference;
+  return true;
+}
 
 FourSidedDiscPoint square_corner(const std::size_t k) {
   return {ENumber(EInt(k == 1U || k == 2U ? 1 : 0)), ENumber(EInt(k >= 2U ? 1 : 0))};
@@ -61,9 +107,24 @@ std::optional<ENumber> side_parameter(const std::size_t k, const FourSidedDiscPo
   }
 }
 
-ENumber orientation(const FourSidedDiscPoint &a, const FourSidedDiscPoint &b,
-                    const FourSidedDiscPoint &c) {
-  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+// (b.x - a.x)(c.y - a.y) - (b.y - a.y)(c.x - a.x), each operation charged;
+// empty once the budget refuses.
+std::optional<ENumber> charged_orientation(WorkBudget &work, const FourSidedDiscPoint &a,
+                                           const FourSidedDiscPoint &b,
+                                           const FourSidedDiscPoint &c) {
+  const auto abx = charged_difference(work, b.x, a.x);
+  if (!abx) return std::nullopt;
+  const auto acy = charged_difference(work, c.y, a.y);
+  if (!acy) return std::nullopt;
+  const auto aby = charged_difference(work, b.y, a.y);
+  if (!aby) return std::nullopt;
+  const auto acx = charged_difference(work, c.x, a.x);
+  if (!acx) return std::nullopt;
+  const auto first = charged_product(work, *abx, *acy);
+  if (!first) return std::nullopt;
+  const auto second = charged_product(work, *aby, *acx);
+  if (!second) return std::nullopt;
+  return charged_difference(work, *first, *second);
 }
 
 RegionSquareMapFailure refused(const Reason reason, const authority::NetworkRegionId region,
@@ -327,27 +388,38 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
     }
     for (std::size_t row = column + 1U; row < n; ++row) {
       if (matrix[row * n + column] == zero) continue;
-      if (!work.spend(n - column + 2U)) return refused(Reason::WorkLimitExceeded, region);
-      const ENumber factor = matrix[row * n + column] / matrix[column * n + column];
+      const auto factor =
+          charged_quotient(work, matrix[row * n + column], matrix[column * n + column]);
+      if (!factor) return refused(Reason::WorkLimitExceeded, region);
       for (std::size_t k = column; k < n; ++k) {
-        matrix[row * n + k] = matrix[row * n + k] - factor * matrix[column * n + k];
+        if (!subtract_charged_product(work, matrix[row * n + k], *factor,
+                                      matrix[column * n + k])) {
+          return refused(Reason::WorkLimitExceeded, region);
+        }
       }
-      rightX[row] = rightX[row] - factor * rightX[column];
-      rightY[row] = rightY[row] - factor * rightY[column];
+      if (!subtract_charged_product(work, rightX[row], *factor, rightX[column]) ||
+          !subtract_charged_product(work, rightY[row], *factor, rightY[column])) {
+        return refused(Reason::WorkLimitExceeded, region);
+      }
     }
   }
   std::vector<ENumber> x(n, zero);
   std::vector<ENumber> y(n, zero);
   for (std::size_t r = n; r-- > 0U;) {
-    if (!work.spend(n - r + 1U)) return refused(Reason::WorkLimitExceeded, region);
     ENumber sumX = rightX[r];
     ENumber sumY = rightY[r];
     for (std::size_t k = r + 1U; k < n; ++k) {
-      sumX = sumX - matrix[r * n + k] * x[k];
-      sumY = sumY - matrix[r * n + k] * y[k];
+      if (!subtract_charged_product(work, sumX, matrix[r * n + k], x[k]) ||
+          !subtract_charged_product(work, sumY, matrix[r * n + k], y[k])) {
+        return refused(Reason::WorkLimitExceeded, region);
+      }
     }
-    x[r] = sumX / matrix[r * n + r];
-    y[r] = sumY / matrix[r * n + r];
+    const auto solvedX = charged_quotient(work, sumX, matrix[r * n + r]);
+    if (!solvedX) return refused(Reason::WorkLimitExceeded, region);
+    x[r] = *solvedX;
+    const auto solvedY = charged_quotient(work, sumY, matrix[r * n + r]);
+    if (!solvedY) return refused(Reason::WorkLimitExceeded, region);
+    y[r] = *solvedY;
   }
   for (std::size_t row = 0U; row < n; ++row) {
     positions[freeVertices[row]] = FourSidedDiscPoint{x[row], y[row]};
@@ -358,12 +430,11 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
   result.positions.reserve(vertexCount);
   for (const auto &position : positions) result.positions.push_back(*position);
   for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
-    if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
     const auto &v = triangulation.triangles[t].vertices;
-    if (!(orientation(result.positions[v[0]], result.positions[v[1]], result.positions[v[2]]) >
-          zero)) {
-      return refused(Reason::ImageNotStrictlyPositive, region, t);
-    }
+    const auto image = charged_orientation(work, result.positions[v[0]], result.positions[v[1]],
+                                           result.positions[v[2]]);
+    if (!image) return refused(Reason::WorkLimitExceeded, region);
+    if (!(*image > zero)) return refused(Reason::ImageNotStrictlyPositive, region, t);
   }
   std::optional<ENumber> previous;
   std::size_t previousSide = 0U;

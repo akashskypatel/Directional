@@ -38,7 +38,8 @@ enum class RegionSquareMapFailureReason : std::uint8_t {
   SingularSystem = 2,
   /** A triangle's image is not strictly counter-clockwise; `triangle` names it. */
   ImageNotStrictlyPositive = 3,
-  /** The exact arithmetic operations exceeded the work limit. */
+  /** The work charged for the exact arithmetic exceeded the work limit
+   *  (kRegionSquareMapWorkLimit). */
   WorkLimitExceeded = 4,
   /** The map's storage (region_square_map_resources) exceeds the resource
    *  budget; refused before anything is allocated. */
@@ -72,7 +73,16 @@ struct RegionSquareMap {
 
 using RegionSquareMapResult = std::variant<RegionSquareMap, RegionSquareMapFailure>;
 
-/** Default bound on exact arithmetic operations per region. */
+/**
+ * Default bound on the work charged for one region. The breakpoint index, the
+ * boundary walk and the weights cost one unit per item, and the system n^2.
+ * Every exact sum, difference, product or quotient of u and v in the
+ * elimination, the back substitution and the certificate costs
+ * (1 + |u|)(1 + |v|), charged before it runs, where |w| is the number of
+ * limbs of w's numerator plus that of its denominator: GMP's rational
+ * arithmetic on u and v costs at most a constant times that product, so the
+ * limit bounds the cost of the exact solve however large its numbers grow.
+ */
 inline constexpr std::size_t kRegionSquareMapWorkLimit = std::size_t{1} << 30U;
 
 /**
