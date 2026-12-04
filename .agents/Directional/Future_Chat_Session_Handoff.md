@@ -31,38 +31,40 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. CB-265 compile-only candidate `15891611730`; TB224 23/23 PASS; result `15892879673`; independent review pending. Support DEFN STOP stands; charge undefined. TB220 1127/1127 strict; membership 1215 (→1231). Production `accepted=false`. |
-| First unresolved question | `M6-CP3-TB-REV-224` (independent census review). Owner: route B; bounded-precision map positions. |
+| Currency | 2026-12-04. CB-265 compile-only candidate `15891611730`; TB224 23/23 PASS; result `15892879673`; independent review accepts D5/D7 on frozen slice. Support charge undefined; D6 re-entry pending. TB220 1127/1127 strict; membership 1215 (→1231). Production `accepted=false`. |
+| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (D6 re-entry on reviewed receipts). Owner: route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-224
-Owner: independent reviewer; runtime-free unless explicitly authorized by the review policy.
-Authority: Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md; gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md.
-Do: verify immutable result 15892879673 (ZIP SHA-256 ff90057317ced3e8e89aa9bc3852e7ce614f0567907fc12b14d1bff4a2d77aab), 23 rows, 15 inherited comparisons, 8 new templates and D7 receipts; judge D5–D7 and all frozen STOP conditions. No D6 branch selection until definition re-entry.
-STOP: evidence, frozen criterion or scope mismatch.
-Do not: rebuild, repair, alter semantic inputs or run the full gate.
-Then: DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION re-entry on the receipts -> its CB/TB/REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
+Owner: definition author; runtime-free; documents only; re-entry on reviewed receipts.
+Authority: Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md D1–D8; gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md; immutable TB224 result 15892879673.
+Do: apply D6 exactly to the eight reviewed receipts, with separate support and certificate budgets at unchanged 2^30 and 8x margin; account for remaining U_r steps. Freeze only the authorized next exact diff and its falsifiers, checked arithmetic, unchanged support/positions/certificate/refusal reasons, limit/8 sphere pin, typed refusal witness, log/TSV manifest and independent CB/TB/REV split; if branch (b), freeze location reduction alone in slice 1 with the specified box comparison order, then charge in slice 2 after review. Decide whether to retire or retain the eight replay tests. Carry D5b production region sizes and the known replay omission risk; do not infer a general bound from the sphere.
+STOP: D6 STOP or any unsupported operand/cost bound, unchecked admission, changed semantic result or certificate, weakened validator/limit or DESIGN/policy change without owner approval. If D6 STOP, present the frozen owner options; do not guess or increase limit.
+Do not: build, execute tests, apply product changes, promote CP3/497/D0/H4/V5 or start a successor.
+Then: its CB/TB/REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
 ```
 
 ## Turn Sequence
 
 1. `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` — COMPLETE (compile only).
 2. `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` — COMPLETE (23/23 frozen rows PASS).
-3. **NEXT** `M6-CP3-TB-REV-224`.
-4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` re-entry on the receipts (D6 branch a/b/STOP).
+3. `M6-CP3-TB-REV-224` — COMPLETE (D5/D7 frozen slice accepted; D6 not selected).
+4. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` re-entry on the receipts (D6 branch a/b/STOP).
 5. Then the NEXT_TURN `Then:` chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb224_execution`: [TB224 execution](Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md) — 23/23 PASS; result `15892879673`; independent review pending.
+`tb224_review`: [TB-REV-224](Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md): 23/23 frozen slice PASS; 15 inherited logs equal (7 raw, 8 N1/N2), 8 templates and D7 receipts equal; D5 replay scope checked. No STOP or census cost-model miss (max 18.37 s). D6 decision reserved to definition re-entry; product support remains size-blind. TB220 1127/1127 strict, TB221 prospective only; membership 1215 (81 deferred; 1231 next full registration), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`. No promotion.
+
+`tb224_execution`: [TB224 execution](Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md) — 23/23 PASS; result `15892879673`; independently reviewed in TB-REV-224.
 
 `cb265_build`: [CB-265 compile record](Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md) — candidate `15891611730`; frozen 23-row slice; no runtime.
 
 `tb223_execution`: [TB223 execution record](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md) — immutable result; [independent review](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md).
 
-`cb264_build`: [CB-264 compile record](Architecture_M6_CP3_CB264_P13_Region_Map_Bit_Cost_Admission_Code_Build_Record_20261204.md) — compile-only evidence.
+`cb264_build`: [CB-264 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264) — compile-only evidence.
 
 `tb222_execution`: [TB222 execution](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md) — 13/13 PASS; all seven inherited logs equal (five exact, two N1/N2), all six receipts byte-identical to D4; postflight PASS, result `15855043626`, no STOP. D6 EXACT-SOLVE; slice only.
 

@@ -6,7 +6,7 @@
 
 ## Background
 
-Authority: [definition](Architecture_M6_CP3_DEFN_P13_Region_Map_Bit_Cost_Admission_20261204.md) D6–D8; [exact manifest](gates/Architecture_M6_CP3_CB264_TB223_Region_Map_Bit_Cost_Admission_Exact_Manifest.md); [compile record](Architecture_M6_CP3_CB264_P13_Region_Map_Bit_Cost_Admission_Code_Build_Record_20261204.md).
+Authority: [definition](Architecture_M6_CP3_DEFN_P13_Region_Map_Bit_Cost_Admission_20261204.md) D6–D8; [exact manifest](gates/Architecture_M6_CP3_CB264_TB223_Region_Map_Bit_Cost_Admission_Exact_Manifest.md); [compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264).
 
 Repository `akashskypatel/Directional`, branch `agent/surface_cell_quad/p5-recover-bridge-healing`, draft PR #8. Candidate `15869922273`, semantic source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, ZIP `a232805910c7426828164c080ca5e12c2faac958e270ec9ef0866174d7e46a54`; 28/28 checks, source archive `6757258aa2b59eae0267b7e5fca5c24004d028df779663ee314a86abf8023552`. Frozen manifest SHA-256 `699d23127b1e942f0f0a5aac5ec697117fb21ab893c667cd9066f673603b4d25`; slice TSV `9463082e7bd0563e9b69d9ea1342221d0b1446e0d6fbf5d27539658bba2b1b87`. TB222 comparator `15855043626`, ZIP `0874e97921b1d641a8246a5cf409a31d57d29927c1fb18ae8e479b3730e47a63` (35/35); TB221 comparator `15834833236`, ZIP `3e8a91b313e286c3fc78e6e933f6bffe1802a17853cbd8a87d057c906911dfca` (2276/2276). All 15 predicted complete log hashes independently derived from comparator logs and match frozen manifest.
 

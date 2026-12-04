@@ -1,3 +1,7 @@
+## 2026-12-04 — TB-REV-224 independent support charge census review
+
+[TB-REV-224](.agents/Directional/Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md): 23/23 frozen slice PASS; 15 inherited logs equal (7 raw, 8 N1/N2), 8 templates and D7 receipts equal; D5 replay scope checked. No STOP or census cost-model miss (max 18.37 s). D6 decision reserved to definition re-entry; product support remains size-blind. TB220 1127/1127 strict, TB221 prospective only; membership 1215 (81 deferred; 1231 next full registration), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`. No promotion. Next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (D6 re-entry only).
+
 ## 2026-12-04 — TB-EXEC-224 region support charge census slice
 
 [TB224 execution](.agents/Directional/Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md): 23/23 frozen rows PASS; 15/15 inherited logs equal (7 exact, 8 N1/N2), 8/8 new templates and D7 receipts PASS; immutable preflight/postflight PASS; no STOP or census cost-model miss; result `15892879673`. Independent review pending. TB220 1127/1127 strict; membership 1215 (→1231), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No full gate or promotion. Next `M6-CP3-TB-REV-224` after formal closeout.
@@ -21,7 +25,7 @@ TB-REV-223 adversarial review: a direct size-aware support charge would refuse t
 
 ## 2026-12-04 — CB-264 region map bit-cost admission (compile only)
 
-[CB-264 build](.agents/Directional/Architecture_M6_CP3_CB264_P13_Region_Map_Bit_Cost_Admission_Code_Build_Record_20261204.md): exact three-path +154/-34 frozen diff; source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, candidate `15869922273`, run `47389899555`, ZIP `a232805910c7426828164c080ca5e12c2faac958e270ec9ef0866174d7e46a54`. Eight GMP/GMPXX targets; 28/28 checks and 1507/1507 archived regular files match. No runtime. TB220 1127/1127 strict acceptance unchanged; TB221 prospective comparator only. CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` after formal closeout only.
+[CB-264 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264): exact three-path +154/-34 frozen diff; source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, candidate `15869922273`, run `47389899555`, ZIP `a232805910c7426828164c080ca5e12c2faac958e270ec9ef0866174d7e46a54`. Eight GMP/GMPXX targets; 28/28 checks and 1507/1507 archived regular files match. No runtime. TB220 1127/1127 strict acceptance unchanged; TB221 prospective comparator only. CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` after formal closeout only.
 
 ## 2026-12-04 — TB-REV-222 independent map scaling census
 DEFN-P13-REGION-MAP-BIT-COST-ADMISSION: froze a size-aware exact-operation charge for the region square map (positions unchanged) and the CB-264 exact diff with a 15-row slice.
