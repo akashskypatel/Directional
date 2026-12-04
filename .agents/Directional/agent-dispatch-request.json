@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb219-disc-slice-closeout",
-  "mailbox_key": "m6-cp3-tb219-disc-slice-closeout",
-  "file_id": "1WyRNuwoTcJJGCa0WvNhLSccWD56SXoGD",
-  "patch_sha256": "34f8be4677c75bfb7b2b35208344d488b4c91f4696f9b8d06f26bc9398ae7210",
-  "base_sha": "d9d6159b7aff1d42f4da5b6bb8005af3c6b17061",
+  "request_id": "m6-cp3-tb219-disc-slice-closeout-retry1",
+  "mailbox_key": "m6-cp3-tb219-disc-slice-closeout-retry1",
+  "file_id": "1tiR8aL4TQLmLTqimt47xGxs76SD0KYBR",
+  "patch_sha256": "920b06448058ae86b6c56822fd3f28b9bd8b4aa93630856708c9d08ddcb9f712",
+  "base_sha": "91ec9f5ecc2199546fcd09e0d17c579c5d7b2eb4",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
   "commit_message": "Close TB219 narrow disc slice and record verified immutable execution",
   "retention_days": 14
