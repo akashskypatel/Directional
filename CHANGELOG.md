@@ -1,3 +1,7 @@
+## 2026-12-04 — TB-EXEC-221 separation slice (artifact only)
+
+[TB221 slice](.agents/Directional/Architecture_M6_CP3_TB221_Region_Quad_Separation_Certificate_Slice_Execution_Report_20261204.md): 10/10 PASS; all five inherited logs equal (3 exact, 2 N1/N2); postflight PASS; no cost STOP; result `15826741363`; no full gate or promotion. Candidate `15823763055`, run `47305095365`; 90.65 s, peak 36940 KiB. Production `accepted=false`; no new stable regression; no Review on PASS. Next `M6-CP3-CB-262B-P13-REGION-PAIR-INTERSECTION-CHAIN`.
+
 ## 2026-12-04 — CB-262 region quad separation certificate (compile only)
 
 [CB-262 build](.agents/Directional/Architecture_M6_CP3_CB262_P13_Region_Pair_Intersection_Code_Build_Record_20261204.md): exact three-path +655/−0 frozen Slice A, source `b90fd081f7b84c54f5ca85691a5698450977fac5`, candidate `15823763055`, eight GMP/GMPXX targets; no runtime. TB220 1127/1127 unchanged; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-221-SEPARATION-SLICE` (10 frozen cases).
