@@ -1,5 +1,7 @@
 #include <directional/geometry/FourSidedDiscQuadrangulation.h>
 
+#include "PentagonTriangleSpokes.h"
+
 #include <algorithm>
 #include <optional>
 
@@ -31,12 +33,17 @@
 // With g1 = x, g3 = A - x, g4 = y and g2 = B - y, the side and gluing
 // equations give g5 + hg = (C + D - A - B) / 2, hv = x + (B - A + C - D) / 2
 // and hu = y + (A - B + D - C) / 2; the halvings are exact because the total
-// is even. hv grows with x, hu with y, and g5 and hg share a fixed sum, so
-// x = A - 1, y = B - 1 and g5 = 1 are optimal: g2 = g3 = g5 = 1,
-// hg = (C + D - A - B) / 2 - 1, hv = (A + B - 2 + C - D) / 2 and
-// hu = (A + B - 2 - C + D) / 2. All parameters are positive exactly when
+// is even. Each parameter is positive on an interval: x in
+// [max(1, 1 - delta), A - 1], y in [max(1, 1 + delta), B - 1] and g5 in
+// [1, S - 1], with S = (C + D - A - B) / 2 and delta = (C - D + B - A) / 2.
+// These intervals are non-empty exactly when
 //   A >= 2, B >= 2, C + D >= A + B + 4 and A + B >= |C - D| + 4,
-// so these inequalities are this layout's exact domain. Rotations are tried
+// so these inequalities are this layout's exact domain, for any choice
+// inside them. The choice (pentagon_triangle_spokes) takes g5 = 1, so
+// hg = S - 1 >= 1, and x = D - B - 1, y = C - A - 1 when x lies in [1, A - 1]
+// and y in [1, B - 1]: then hv = hu = hg >= 1 and x >= 1 - delta, y >= 1 + delta
+// because hg >= 1. Otherwise it takes x = A - 1 and y = B - 1, the upper ends
+// of the intervals, which are non-empty. Rotations are tried
 // in order 0..3 and the first that fits is used; a reflection adds nothing,
 // since it swaps A with B and C with D, which leaves the inequalities as
 // they are.
@@ -229,7 +236,13 @@ FourSidedDiscQuadrangulation grid(const std::array<std::size_t, 4> &counts,
 // Embedded, the glued side is the chord from X1 (on side D) to X5 (on side
 // C): the triangle's three blocks fill the corner triangle X5, freeCorner, X1
 // cut off the square, and the pentagon's five blocks fill the remaining convex
-// pentagon X1..X5. Each hub sits at the centroid of its spoke ends.
+// pentagon X1..X5. hub5 sits where the lines through spoke ends 1, 3 and 2, 4
+// cross, and hub3 at the centroid of its spoke ends. Every count is positive,
+// so every spoke end lies strictly inside its own side of the strictly convex
+// fan polygon and no three spoke ends are collinear; the diagonals of the
+// strictly convex quad of spoke ends 1..4 cross strictly inside it, so each hub
+// is strictly inside the polygon of its spoke ends, which makes every block
+// quadrilateral strictly convex.
 FourSidedDiscQuadrangulation pentagon_triangle(
     const std::array<std::size_t, 4> &counts, const std::size_t rotation,
     QuadDiscBuilder &builder) {
@@ -237,12 +250,13 @@ FourSidedDiscQuadrangulation pentagon_triangle(
   const std::size_t b = counts[(rotation + 1U) % 4U];
   const std::size_t c = counts[(rotation + 2U) % 4U];
   const std::size_t d = counts[(rotation + 3U) % 4U];
+  const detail::PentagonTriangleSpokes spokes = detail::pentagon_triangle_spokes(a, b, c, d);
   // Spoke lengths, index 1..5 around hub5 (index 0 unused).
-  const std::array<std::size_t, 6> g{0U, a - 1U, 1U, 1U, b - 1U, 1U};
+  const std::array<std::size_t, 6> &g = spokes.g;
   const std::size_t gluedLength = g[1] + g[4];
-  const std::size_t hg = (c + d - a - b) / 2U - 1U;
-  const std::size_t hv = (a + b + c - 2U - d) / 2U;
-  const std::size_t hu = (a + b + d - 2U - c) / 2U;
+  const std::size_t hg = spokes.hg;
+  const std::size_t hv = spokes.hv;
+  const std::size_t hu = spokes.hu;
   const auto previous = [](const std::size_t i) { return i == 1U ? 5U : i - 1U; };
   const auto next = [](const std::size_t i) { return i == 5U ? 1U : i + 1U; };
 
@@ -282,12 +296,19 @@ FourSidedDiscQuadrangulation pentagon_triangle(
   spokeEnd[5] = glued[g[1]];
   const std::size_t onGlued = glued[hv];
   if (builder.embeds()) {
-    FourSidedDiscPoint sum5{ENumber(EInt(0)), ENumber(EInt(0))};
-    for (std::size_t i = 1U; i <= 5U; ++i) {
-      sum5.x += builder.position(spokeEnd[i]).x;
-      sum5.y += builder.position(spokeEnd[i]).y;
-    }
-    builder.place(hub5, {sum5.x / ENumber(EInt(5)), sum5.y / ENumber(EInt(5))});
+    // spokeEnd1 + t (spokeEnd3 - spokeEnd1) on the line through spokeEnd2 and
+    // spokeEnd4; the cross product is non-zero because the diagonals cross.
+    const FourSidedDiscPoint &first = builder.position(spokeEnd[1]);
+    const FourSidedDiscPoint &second = builder.position(spokeEnd[2]);
+    const FourSidedDiscPoint &third = builder.position(spokeEnd[3]);
+    const FourSidedDiscPoint &fourth = builder.position(spokeEnd[4]);
+    const ENumber dx13 = third.x - first.x;
+    const ENumber dy13 = third.y - first.y;
+    const ENumber dx24 = fourth.x - second.x;
+    const ENumber dy24 = fourth.y - second.y;
+    const ENumber t = ((second.x - first.x) * dy24 - (second.y - first.y) * dx24) /
+                      (dx13 * dy24 - dy13 * dx24);
+    builder.place(hub5, interpolated(first, third, t));
     FourSidedDiscPoint sum3{ENumber(EInt(0)), ENumber(EInt(0))};
     for (const std::size_t end : {onGlued, onU, onV}) {
       sum3.x += builder.position(end).x;

@@ -437,3 +437,102 @@ TEST(FourSidedDiscQuadrangulation, RepeatedEmbeddingsGiveExactlyEqualPositions) 
     EXPECT_TRUE(first == embed_four_sided_disc_in_unit_square(sides)) << sides_text(sides);
   }
 }
+
+namespace {
+
+// The quad and vertex counts of the disc for these sides.
+std::pair<std::size_t, std::size_t> quad_and_vertex_counts(const Sides &sides) {
+  const auto result = quadrangulate_four_sided_disc(sides);
+  const auto *disc = std::get_if<FourSidedDiscQuadrangulation>(&result);
+  if (disc == nullptr) return {0U, 0U};
+  return {disc->quads.size(), disc->vertexCount};
+}
+
+} // namespace
+
+// Pins the spoke choice by counts derived by hand from it (in canonical sides
+// A, B, C, D: g5 = 1, hg = (C + D - A - B) / 2 - 1; x = g1 = D - B - 1 and
+// y = g4 = C - A - 1 when x is in [1, A - 1] and y in [1, B - 1], else
+// x = A - 1 and y = B - 1; quads g1 g2 + g2 g3 + g3 g4 + g4 g5 + g5 g1 +
+// hg hu + hu hv + hv hg; vertices quads + (A + B + C + D) / 2 + 1).
+// - (30, 35, 35, 32), (31, 35, 35, 31) in every rotation and reflection: the
+//   canonical sides are (32, 30, 35, 35), (30, 32, 35, 35) or (31, 31, 35, 35),
+//   with spokes (4, 28, 28, 2, 1), (2, 28, 28, 4, 1) or (3, 28, 28, 3, 1) and
+//   hg = hu = hv = 3: 958 + 27 = 985 quads and 985 + 66 + 1 = 1052 vertices.
+// - (4, 4, 6, 6): spokes (1, 3, 3, 1, 1), hg = hu = hv = 1: 20 quads, 31
+//   vertices.
+// - (2, 10, 8, 8): D - B - 1 < 1, so spokes (1, 1, 1, 9, 1), hg = 1,
+//   hu = hv = 5: 21 + 35 = 56 quads, 71 vertices.
+// - (3, 3, 7, 7): D - B - 1 = 3 > A - 1, so spokes (2, 1, 1, 2, 1), hg = 3,
+//   hu = hv = 2: 9 + 16 = 25 quads, 36 vertices.
+// Fails if the construction takes any other spokes for these sides.
+TEST(FourSidedDiscQuadrangulation, LayoutCountsFollowTheSpokeChoice) {
+  using Counts = std::pair<std::size_t, std::size_t>;
+  for (const Sides &sides : {Sides{30U, 35U, 35U, 32U}, Sides{31U, 35U, 35U, 31U}}) {
+    const Sides mirrored{sides[3], sides[2], sides[1], sides[0]};
+    for (const Sides &base : {sides, mirrored}) {
+      for (std::size_t rotation = 0U; rotation < 4U; ++rotation) {
+        const Sides rotated{base[rotation], base[(rotation + 1U) % 4U],
+                            base[(rotation + 2U) % 4U], base[(rotation + 3U) % 4U]};
+        EXPECT_EQ((Counts{985U, 1052U}), quad_and_vertex_counts(rotated)) << sides_text(rotated);
+      }
+    }
+  }
+  EXPECT_EQ((Counts{20U, 31U}), quad_and_vertex_counts({4U, 4U, 6U, 6U}));
+  EXPECT_EQ((Counts{56U, 71U}), quad_and_vertex_counts({2U, 10U, 8U, 8U}));
+  EXPECT_EQ((Counts{25U, 36U}), quad_and_vertex_counts({3U, 3U, 7U, 7U}));
+}
+
+// Every input with sides 1..16: an in-domain input embeds in the unit square,
+// passes the independent verifier, and its admitted demand is exactly what
+// was built (vertices, quads, two exact numbers per position, no triangles);
+// an even input outside the domain is admitted at zero. 19688 of the 32768
+// even-total inputs are in the domain: 256 grids and 19432 pentagon-triangle
+// discs. Fails if the admission and the construction count different spokes.
+TEST(FourSidedDiscQuadrangulation, EveryInDomainInputToSixteenEmbedsAtItsAdmittedSize) {
+  using directional::geometry::QuadAssemblyResources;
+  constexpr std::size_t kMaxSide = 16U;
+  std::size_t evenInputs = 0U;
+  std::size_t grids = 0U;
+  std::size_t embeddedCount = 0U;
+  std::size_t mismatches = 0U;
+  for (std::size_t a = 1U; a <= kMaxSide; ++a) {
+    for (std::size_t b = 1U; b <= kMaxSide; ++b) {
+      for (std::size_t c = 1U; c <= kMaxSide; ++c) {
+        for (std::size_t d = 1U; d <= kMaxSide; ++d) {
+          const Sides sides{a, b, c, d};
+          if ((a + b + c + d) % 2U != 0U) continue;
+          ++evenInputs;
+          const auto demand = directional::geometry::four_sided_disc_resources(sides, true);
+          const auto *need = std::get_if<QuadAssemblyResources>(&demand);
+          ASSERT_NE(nullptr, need) << sides_text(sides);
+          const auto embedded = embed_four_sided_disc_in_unit_square(sides);
+          const auto *placed = std::get_if<EmbeddedFourSidedDisc>(&embedded);
+          if (placed == nullptr) {
+            const auto *refused = std::get_if<FourSidedDiscQuadrangulationFailure>(&embedded);
+            ASSERT_NE(nullptr, refused) << sides_text(sides);
+            EXPECT_EQ(FourSidedDiscQuadrangulationFailure::OutsideConstructionDomain, *refused)
+                << sides_text(sides);
+            EXPECT_TRUE(*need == QuadAssemblyResources{}) << sides_text(sides);
+            continue;
+          }
+          ++embeddedCount;
+          if (a == c && b == d) ++grids;
+          const auto failure = verify(*placed);
+          const bool admitted = need->vertices == placed->disc.vertexCount &&
+                                need->quads == placed->disc.quads.size() &&
+                                need->triangles == 0U &&
+                                need->exactNumbers == 2U * placed->positions.size();
+          if ((failure.has_value() || !admitted) && ++mismatches <= 10U) {
+            ADD_FAILURE() << sides_text(sides) << ": " << failure_text(failure)
+                          << (admitted ? "" : " demand differs from the built disc");
+          }
+        }
+      }
+    }
+  }
+  EXPECT_EQ(0U, mismatches);
+  EXPECT_EQ(32768U, evenInputs);
+  EXPECT_EQ(256U, grids);
+  EXPECT_EQ(19688U, embeddedCount);
+}

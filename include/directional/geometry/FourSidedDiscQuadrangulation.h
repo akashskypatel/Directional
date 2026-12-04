@@ -116,10 +116,12 @@ using EmbeddedFourSidedDiscResult =
  * to corner k + 1, counter-clockwise from (0, 0), and its j-th boundary vertex
  * sits at parameter j / n_k. A grid is placed bilinearly at (i / a, j / b).
  * In the pentagon-triangle layout the glued side is the straight chord between
- * its two boundary ends; each fan's hub sits at the centroid of its spoke
- * ends, every spoke and side piece is divided evenly, and each block is filled
- * bilinearly from its four corners. Each fan polygon is convex and every spoke
- * end lies strictly inside one of its sides, so every block quadrilateral is
+ * its two boundary ends; the valence-5 hub sits where the lines through its
+ * spoke ends 1, 3 and 2, 4 cross and the valence-3 hub at the centroid of its
+ * spoke ends, every spoke and side piece is divided evenly, and each block is
+ * filled bilinearly from its four corners. Each fan polygon is strictly convex
+ * and every spoke end lies strictly inside one of its sides, so each hub lies
+ * strictly inside the polygon of its spoke ends, every block quadrilateral is
  * strictly convex and every cell is a strictly convex counter-clockwise quad.
  * Fails exactly when quadrangulate_four_sided_disc fails, with its failure,
  * except that the admission also counts the positions.

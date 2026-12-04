@@ -9,6 +9,8 @@
 #include <directional/geometry/RegionFillTriangulation.h>
 #include <directional/geometry/RegionQuadSupport.h>
 
+#include "PentagonTriangleSpokes.h"
+
 namespace directional::geometry {
 namespace {
 
@@ -46,22 +48,21 @@ pentagon_triangle_quads(const std::size_t a, const std::size_t b, const std::siz
   if (a < 2U || b < 2U || *cd < *abFour || *ab < *differenceFour) {
     return std::optional<std::size_t>{};
   }
-  // Positive by the fit: hg = (C + D - A - B) / 2 - 1, hv = (A + B - 2 + C - D) / 2
-  // and hu = (A + B - 2 - C + D) / 2, each halving exact for an even total.
-  const auto halved_side = [&](const std::size_t plus, const std::size_t minus) -> Count {
-    const Count sum = add(*ab - 2U, plus);
-    if (!sum || *sum < minus) return std::nullopt;
-    return (*sum - minus) / 2U;
-  };
-  const std::size_t hg = (*cd - *ab) / 2U - 1U;
-  const Count hv = halved_side(c, d);
-  const Count hu = halved_side(d, c);
-  // Five pentagon blocks g(i) x g(i + 1) with spokes (A - 1, 1, 1, B - 1, 1)
-  // hold 2 (A + B) - 3 quads; three triangle blocks hold hg hu + hu hv + hv hg.
-  const Count triangle = add(add(multiply(hg, hu), multiply(hu, hv)), multiply(hv, hg));
-  const Count total = add(triangle, multiply(*ab, 2U));
+  // The construction's spokes; positive by the fit, each formed without
+  // overflow since A + B and C + D are representable.
+  const detail::PentagonTriangleSpokes spokes = detail::pentagon_triangle_spokes(a, b, c, d);
+  const auto &g = spokes.g;
+  // Five pentagon blocks g(i) x g(i + 1) and three triangle blocks
+  // hg x hu, hu x hv and hv x hg.
+  Count total = 0U;
+  for (std::size_t i = 1U; i <= 5U; ++i) {
+    total = add(total, multiply(g[i], g[i == 5U ? 1U : i + 1U]));
+  }
+  total = add(total, multiply(spokes.hg, spokes.hu));
+  total = add(total, multiply(spokes.hu, spokes.hv));
+  total = add(total, multiply(spokes.hv, spokes.hg));
   if (!total) return ResourceAdmissionFailure::CountOverflow;
-  return std::optional<std::size_t>{*total - 3U};
+  return std::optional<std::size_t>{*total};
 }
 
 } // namespace

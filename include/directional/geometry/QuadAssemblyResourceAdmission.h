@@ -70,8 +70,9 @@ using ResourceAdmissionResult = std::variant<QuadAssemblyResources, ResourceAdmi
  * What quadrangulate_four_sided_disc (and, when `embedded`, the embedding's
  * two exact coordinates per vertex) builds for these side counts, from the
  * construction family alone: a w x h grid has w h quads; the pentagon-
- * triangle layout of rotation (A, B, C, D) has 2 (A + B) - 3 pentagon quads
- * and hg hu + hu hv + hv hg triangle quads; and a disc with boundary length P
+ * triangle layout of rotation (A, B, C, D), with the construction's spokes
+ * g1..g5 and hg, hu, hv, has g1 g2 + g2 g3 + g3 g4 + g4 g5 + g5 g1 pentagon
+ * quads and hg hu + hu hv + hv hg triangle quads; and a disc with boundary length P
  * has quads + P / 2 + 1 vertices. Side counts the construction refuses before
  * allocating (a zero side, an odd total, or outside its domain) need nothing.
  * Every operation is checked.
