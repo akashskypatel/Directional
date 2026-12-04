@@ -1,6 +1,6 @@
 **Current currency — TB-REV-218 (2026-12-03 UTC; no checkpoint promotion):** [TB-REV-218](Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md) accepts 1125/1125 for the frozen test gate and pinned shape census only; 1123 inherited logs equal (790 exact, 333 N1/N2), 1206 members (81 deferred), 258/86 receipt lines, two aggregate and 20 worst-quad derivations equal. P1 14/14, P2 20/20, P3 6/6: construction route; production `accepted=false`, CH3 B retained. Next `M6-CP3-DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING` after formal closeout. No checkpoint promotion. CP2 491/491; stable 67/17/50, debt1/deferred81. Historical TB213 RED, TB209 STOP, CE4 RED retained.
 
-**Latest execution:** [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS, 1123 inherited logs equal (790 exact, 333 N1/N2), membership 1206 (81 deferred), receipts 258/86 lines, two aggregate and 20 worst-quad derivations equal, no STOP. Result `15780961441`; independent review accepted. No production or checkpoint promotion.
+**Latest execution:** [TB220 execution](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md): 1127/1127 PASS; 1111 inherited logs equal (785 exact, 326 N1/N2); 1208 members (81 deferred); immutable postflight PASS; no D6/D8 STOP. Result `15811638805`; independent residual Review pending. Production `accepted=false`. No checkpoint promotion.
 
 # Directional — Project Orientation
 

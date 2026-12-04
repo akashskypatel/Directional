@@ -1,3 +1,7 @@
+## 2026-12-04 — TB-EXEC-220 balanced embedding full gate (artifact only)
+
+[TB220 execution](.agents/Directional/Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md): 1127/1127 PASS; 1111 inherited logs equal (785 exact, 326 N1/N2); 1208 members (81 deferred); immutable postflight PASS; no D6/D8 STOP. Result `15811638805`; independent residual Review pending. Production `accepted=false`. Candidate `15806165605`; source `104ea1ced84912d345d8c091f9342b336b1fde25`; run `47262459626`. Case wall 4692.81 s; maximum 230.25 s. Square min angle 35.89796°, interior field median 7.505535°; size and forward-distance directional misses carried. No production or checkpoint promotion. Next residual-only `M6-CP3-TB-REV-220`.
+
 ## 2026-12-04 — CB-261 sphere chain balanced row registration (compile only)
 
 [CB-261 build](.agents/Directional/Architecture_M6_CP3_CB261_P13_Sphere_Chain_Balanced_Row_Registration_Code_Build_Record_20261204.md): exact one-path +219/-139 frozen test registration, source `104ea1ced84912d345d8c091f9342b336b1fde25`, candidate `15806165605`, eight GMP/GMPXX targets, 28/28 checks; no runtime. Production `accepted=false`; TB218 1125/1125 and TB219 slice 22/22 unchanged. Next `M6-CP3-TB-EXEC-220` (1127 frozen cases); no promotion.
