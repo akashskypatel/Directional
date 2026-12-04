@@ -1,12 +1,1 @@
-{
-  "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-tb220-closeout",
-  "mailbox_key": "m6-cp3-tb220-closeout",
-  "file_id": "1Uo2pPLy0_3X0ouNAQh8sA68iBnH5qoYj",
-  "patch_sha256": "0bacbe9cc986ef5a7e9467e366f4daa4f7748534b273eaebdabb73c571b16000",
-  "base_sha": "4e2caec0169a362896547a8b9b950cbbbdd6a3e9",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB-EXEC-220 immutable full-gate execution",
-  "retention_days": 14
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-tb-rev-220-closeout","mailbox_key":"m6-cp3-tb-rev-220-closeout","file_id":"1ij-H87BUJRwKeQcaM0DP5o7jA1NzhpCY","patch_sha256":"2ff31474315e5fb5902bcef7b77b00d4c8f47119dc85fd1157e0c3dd913ab79d","base_sha":"a69d44fdd1e708a53bfa7a15c749ee14f7a545fa","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record TB-REV-220 independent residual review","retention_days":14}
