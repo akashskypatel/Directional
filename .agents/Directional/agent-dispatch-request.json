@@ -1,1 +1,18 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb261-apply","mailbox_key":"m6-cp3-cb261-apply","file_id":"1K8iqtPoYBCBtm-ZJI7z-P1Z-Or7f7EMl","patch_sha256":"610cc1a366042d6233d257e7c8d1739ebc5023703f0261097db6ea69e576c039","base_sha":"554e972ea6d47e6feaa02f0d363cee3bab70e767","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Register frozen balanced sphere chain rows for CB-261","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "compile",
+  "request_id": "m6-cp3-cb261-compile",
+  "mailbox_key": "m6-cp3-cb261-compile",
+  "source_sha": "104ea1ced84912d345d8c091f9342b336b1fde25",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb261-compile"
+}
