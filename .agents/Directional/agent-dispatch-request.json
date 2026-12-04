@@ -1,18 +1,1 @@
-{
-  "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb261-compile",
-  "mailbox_key": "m6-cp3-cb261-compile",
-  "source_sha": "104ea1ced84912d345d8c091f9342b336b1fde25",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb261-compile"
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb261-closeout","mailbox_key":"m6-cp3-cb261-closeout","file_id":"1BeYZv3ePaKYxib6JMSsPz3wNydFgtZP5","patch_sha256":"1f326854b2ad62641e182c0f45b5db37894bc5a2aa450ea2e9a3b1f42854c9d5","base_sha":"11cdc97dce3caf88bf969bed5a93ea81c3dbed35","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record CB-261 verified compile and authorize TB-EXEC-220","retention_days":14}
