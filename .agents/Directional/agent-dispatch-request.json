@@ -1,18 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb260-compile",
-  "mailbox_key": "m6-cp3-cb260-compile",
-  "source_sha": "b63d5a2332332771373ef1ae6bebc0066b453a67",
-  "targets": [
-    "directional_core",
-    "directional_pipeline",
-    "directional_surface_cell_authority_kernel_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests",
-    "directional_surface_cell_validation_tests",
-    "directional_compiled_api_tests",
-    "directional_benchmarks"
-  ],
-  "artifact_prefix": "m6-cp3-cb260"
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb260-closeout-20261204",
+  "mailbox_key": "m6-cp3-cb260-closeout-20261204",
+  "file_id": "1kvUWjnt6nW7XYYjUhMYs960kMMdizfaX",
+  "patch_sha256": "10c66a2c9adf7c22215a50db005cf5c1fd9f99f76a8e636b601163d3bf6bee38",
+  "base_sha": "dee87063341eec7dc4b308ddbb13372ee1a663bf",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record CB-260 exact compile evidence and disc-slice handoff",
+  "retention_days": 14
 }
