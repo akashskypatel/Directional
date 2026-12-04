@@ -1,3 +1,7 @@
+## 2026-12-04 — CB-261 sphere chain balanced row registration (compile only)
+
+[CB-261 build](.agents/Directional/Architecture_M6_CP3_CB261_P13_Sphere_Chain_Balanced_Row_Registration_Code_Build_Record_20261204.md): exact one-path +219/-139 frozen test registration, source `104ea1ced84912d345d8c091f9342b336b1fde25`, candidate `15806165605`, eight GMP/GMPXX targets, 28/28 checks; no runtime. Production `accepted=false`; TB218 1125/1125 and TB219 slice 22/22 unchanged. Next `M6-CP3-TB-EXEC-220` (1127 frozen cases); no promotion.
+
 ## 2026-12-04 — TB219 four-sided disc balanced parameters (artifact-only narrow slice)
 
 [TB219 execution](.agents/Directional/Architecture_M6_CP3_TB219_Four_Sided_Disc_Balanced_Parameters_Disc_Slice_Execution_Report_20261204.md): 22/22 PASS; 20 inherited logs equal (2 exact, 18 N1/N2); postflight PASS; result `15801957169`; row 10 11.26 s of 329.54 s. Exact CB-260 candidate `15792117956`; first attempt invalid due to execution-control postflight scope defect, corrected repeat passes without rebuild. No full gate or product acceptance. Next `M6-CP3-CB-261-P13-SPHERE-CHAIN-BALANCED-ROW-REGISTRATION` (compile only).
