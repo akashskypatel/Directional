@@ -1,3 +1,7 @@
+## 2026-12-04 — CB-260 four-sided disc balanced parameters (compile only)
+
+[CB-260 build](.agents/Directional/Architecture_M6_CP3_CB260_P13_Four_Sided_Disc_Balanced_Parameters_Code_Build_Record_20261204.md): exact six-path +221/−37 patch, source `b63d5a2332332771373ef1ae6bebc0066b453a67`, candidate `15792117956`, eight GMP/GMPXX targets, 28/28 checks; no runtime. Production `accepted=false`; prior accepted TB218 1125/1125 unchanged. Next `M6-CP3-TB-EXEC-219-DISC-SLICE`.
+
 ## 2026-12-04 — DEFN P13 four-sided disc balanced embedding
 
 [definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md) freezes a hybrid balanced spoke choice shared by disc construction and resource admission, with diagonal hub5, and the CB-260/CB-261 diffs and TB219/TB220 manifests; predicted square minimum angle 35.90°; no product change yet.
