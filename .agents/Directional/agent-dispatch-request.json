@@ -1,12 +1,1 @@
-{
-  "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-tb219-disc-slice-closeout-retry1",
-  "mailbox_key": "m6-cp3-tb219-disc-slice-closeout-retry1",
-  "file_id": "1tiR8aL4TQLmLTqimt47xGxs76SD0KYBR",
-  "patch_sha256": "920b06448058ae86b6c56822fd3f28b9bd8b4aa93630856708c9d08ddcb9f712",
-  "base_sha": "91ec9f5ecc2199546fcd09e0d17c579c5d7b2eb4",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Close TB219 narrow disc slice and record verified immutable execution",
-  "retention_days": 14
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb261-apply","mailbox_key":"m6-cp3-cb261-apply","file_id":"1K8iqtPoYBCBtm-ZJI7z-P1Z-Or7f7EMl","patch_sha256":"610cc1a366042d6233d257e7c8d1739ebc5023703f0261097db6ea69e576c039","base_sha":"554e972ea6d47e6feaa02f0d363cee3bab70e767","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Register frozen balanced sphere chain rows for CB-261","retention_days":14}
