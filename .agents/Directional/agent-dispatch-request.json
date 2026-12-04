@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-cb260-closeout-20261204",
-  "mailbox_key": "m6-cp3-cb260-closeout-20261204",
-  "file_id": "1kvUWjnt6nW7XYYjUhMYs960kMMdizfaX",
-  "patch_sha256": "10c66a2c9adf7c22215a50db005cf5c1fd9f99f76a8e636b601163d3bf6bee38",
-  "base_sha": "dee87063341eec7dc4b308ddbb13372ee1a663bf",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record CB-260 exact compile evidence and disc-slice handoff",
+  "operation": "test_benchmark",
+  "request_id": "m6-cp3-tb219-disc-slice",
+  "mailbox_key": "m6-cp3-tb219-disc-slice",
+  "executor_sha": "49eee7fdf8da98c3322fdac1c89213c58529910f",
+  "semantic_source_sha": "b63d5a2332332771373ef1ae6bebc0066b453a67",
+  "turn_id": "M6-CP3-TB-EXEC-219-DISC-SLICE",
+  "harness_path": ".agents/Directional/tools/disc_slice_artifact_harness.sh",
+  "harness_sha256": "92be8ac63cf4b598f4d762ceb7cff772371a0ad1e549fa9dfc04958ce85a9d74",
+  "environment": {},
+  "artifact_prefix": "m6-cp3-tb219-disc-slice",
   "retention_days": 14
 }
