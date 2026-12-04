@@ -170,7 +170,15 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION):**
+- **Turn sequence (current, from TB-REV-224 adversarial continuation, AT-1..AT-4):**
+  1. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-LOCATION-WORK` (slice 1: closed-box location filter; D6 = branch b).
+  2. `M6-CP3-CB-266`.
+  3. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE`.
+  4. `M6-CP3-TB-REV-225`.
+  5. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  6. Owner, in parallel: route B; bounded-precision map positions.
+  - **Open items:** membership 1215→1231 at the next full gate (6 map census + 2 map rows + 8 support census rows); D5b: compare production region free-vertex counts and support pair counts with the map admission boundary (n≈169 row / 121 hash census) in DISPATCH-COMPONENT-CALLER; owner chooses bounded precision or limit value if exceeded; owner: bounded-precision map positions; slice-2 replay-test decision (retire or keep).
+- **Turn sequence (superseded by TB-REV-224 adversarial continuation; from DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION):**
   1. `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` — COMPLETE (test-only, compile only; candidate `15891611730`; [record](.agents/Directional/Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md)).
   2. `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` — COMPLETE (23/23 PASS; [execution](.agents/Directional/Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md)).
   3. `M6-CP3-TB-REV-224` — COMPLETE (23/23 independent slice acceptance; [review](.agents/Directional/Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md)).
@@ -201,13 +209,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
-Owner: definition author; runtime-free; documents only; re-entry on reviewed receipts.
-Authority: Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md D1–D8; gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md; immutable TB224 result 15892879673.
-Do: apply D6 exactly to the eight reviewed receipts, with separate support and certificate budgets at unchanged 2^30 and 8x margin; account for remaining U_r steps. Freeze only the authorized next exact diff and its falsifiers, checked arithmetic, unchanged support/positions/certificate/refusal reasons, limit/8 sphere pin, typed refusal witness, log/TSV manifest and independent CB/TB/REV split; if branch (b), freeze location reduction alone in slice 1 with the specified box comparison order, then charge in slice 2 after review. Decide whether to retire or retain the eight replay tests. Carry D5b production region sizes and the known replay omission risk; do not infer a general bound from the sphere.
-STOP: D6 STOP or any unsupported operand/cost bound, unchecked admission, changed semantic result or certificate, weakened validator/limit or DESIGN/policy change without owner approval. If D6 STOP, present the frozen owner options; do not guess or increase limit.
-Do not: build, execute tests, apply product changes, promote CP3/497/D0/H4/V5 or start a successor.
-Then: its CB/TB/REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-LOCATION-WORK
+Owner: definition author; runtime-free; documents only.
+Authority: TB-REV-224 record (adversarial AT-1..AT-4: D6 = branch b); support DEFN D1-D8; TB224 result 15892879673.
+Do: freeze slice 1 only: the closed-box location filter in locate_region_quad_vertices (census comparison order) under today's unit charge; supports, certificates and refusal reasons identical; declared unit re-pins; witnesses: sphere supports unchanged, shared-edge/vertex point still located, a box-excluded pair today's code also discards. One exact product+test diff, slice TSV, manifest, predicted logs, >=10x cap margin.
+STOP: any support/certificate/refusal-reason change; filter drops a pair the current code keeps; DESIGN/policy edit.
+Do not: add size-aware charges; touch certify_region_quad_lift, RegionSquareMap, limits, callers, A8, TR5; retire replay tests.
+Then: CB-266 -> TB-EXEC-225-SUPPORT-LOCATION-SLICE -> TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

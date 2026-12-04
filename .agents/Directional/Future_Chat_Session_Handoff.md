@@ -31,36 +31,34 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. CB-265 compile-only candidate `15891611730`; TB224 23/23 PASS; result `15892879673`; independent review accepts D5/D7 on frozen slice. Support charge undefined; D6 re-entry pending. TB220 1127/1127 strict; membership 1215 (→1231). Production `accepted=false`. |
-| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (D6 re-entry on reviewed receipts). Owner: route B; bounded-precision map positions. |
+| Currency | 2026-12-04. TB-REV-224 decided D6 = branch (b) (minimum margin 14.5×); successor narrowed to slice 1. TB220 1127/1127 strict; membership 1215 (→1231). Production `accepted=false`. |
+| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-LOCATION-WORK` (slice 1). Owner: route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
-Owner: definition author; runtime-free; documents only; re-entry on reviewed receipts.
-Authority: Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md D1–D8; gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md; immutable TB224 result 15892879673.
-Do: apply D6 exactly to the eight reviewed receipts, with separate support and certificate budgets at unchanged 2^30 and 8x margin; account for remaining U_r steps. Freeze only the authorized next exact diff and its falsifiers, checked arithmetic, unchanged support/positions/certificate/refusal reasons, limit/8 sphere pin, typed refusal witness, log/TSV manifest and independent CB/TB/REV split; if branch (b), freeze location reduction alone in slice 1 with the specified box comparison order, then charge in slice 2 after review. Decide whether to retire or retain the eight replay tests. Carry D5b production region sizes and the known replay omission risk; do not infer a general bound from the sphere.
-STOP: D6 STOP or any unsupported operand/cost bound, unchecked admission, changed semantic result or certificate, weakened validator/limit or DESIGN/policy change without owner approval. If D6 STOP, present the frozen owner options; do not guess or increase limit.
-Do not: build, execute tests, apply product changes, promote CP3/497/D0/H4/V5 or start a successor.
-Then: its CB/TB/REV (-> slice 2 CB/TB/REV if split) -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-LOCATION-WORK
+Owner: definition author; runtime-free; documents only.
+Authority: TB-REV-224 record (adversarial AT-1..AT-4: D6 = branch b); support DEFN D1-D8; TB224 result 15892879673.
+Do: freeze slice 1 only: the closed-box location filter in locate_region_quad_vertices (census comparison order) under today's unit charge; supports, certificates and refusal reasons identical; declared unit re-pins; witnesses: sphere supports unchanged, shared-edge/vertex point still located, a box-excluded pair today's code also discards. One exact product+test diff, slice TSV, manifest, predicted logs, >=10x cap margin.
+STOP: any support/certificate/refusal-reason change; filter drops a pair the current code keeps; DESIGN/policy edit.
+Do not: add size-aware charges; touch certify_region_quad_lift, RegionSquareMap, limits, callers, A8, TR5; retire replay tests.
+Then: CB-266 -> TB-EXEC-225-SUPPORT-LOCATION-SLICE -> TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-CB-265-P13-REGION-SUPPORT-CHARGE-CENSUS` — COMPLETE (compile only).
-2. `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` — COMPLETE (23/23 frozen rows PASS).
-3. `M6-CP3-TB-REV-224` — COMPLETE (D5/D7 frozen slice accepted; D6 not selected).
-4. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` re-entry on the receipts (D6 branch a/b/STOP).
-5. Then the NEXT_TURN `Then:` chain.
+1. `M6-CP3-DEFN-P13-REGION-SUPPORT-LOCATION-WORK` — **NEXT** (slice 1).
+2. `M6-CP3-CB-266`; 3. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE`; 4. `M6-CP3-TB-REV-225`.
+5. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2, then the NEXT_TURN `Then:` chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb224_review`: [TB-REV-224](Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md): 23/23 frozen slice PASS; 15 inherited logs equal (7 raw, 8 N1/N2), 8 templates and D7 receipts equal; D5 replay scope checked. No STOP or census cost-model miss (max 18.37 s). D6 decision reserved to definition re-entry; product support remains size-blind. TB220 1127/1127 strict, TB221 prospective only; membership 1215 (81 deferred; 1231 next full registration), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`. No promotion.
+`tb224_review`: [TB-REV-224](Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md): 23/23 PASS; D6 = branch (b).
 
-`tb224_execution`: [TB224 execution](Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md) — 23/23 PASS; result `15892879673`; independently reviewed in TB-REV-224.
+`tb224_execution`: [TB224 execution](Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md) — 23/23 PASS; result `15892879673`.
 
-`cb265_build`: [CB-265 compile record](Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md) — candidate `15891611730`; frozen 23-row slice; no runtime.
+`cb265_build`: [CB-265 compile record](Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md) — candidate `15891611730`.
 
 `tb223_execution`: [TB223 execution record](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md) — immutable result; [independent review](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md).
 

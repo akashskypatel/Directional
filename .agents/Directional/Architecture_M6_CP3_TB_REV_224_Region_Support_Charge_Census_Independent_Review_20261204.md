@@ -88,3 +88,27 @@ Procedural limitations: initial repository handoff/orientation reads preceded th
 | review_check.py boundary | Local verified snapshot byte-level check; historical rewrite baseline absent, not a full PASS. |
 | STATUS lifecycle maintained | Entry IN_PROGRESS beacon, Started 2026-12-04T22:09:34Z, blank Resumed; final beacon after confirmed durable push and cleanup only. |
 | Pushed to origin, branch in sync | Verify dispatcher result and compare exact remote head; snapshot has no original history, cannot attest local `git status -sb` against origin. |
+
+## Adversarial review continuation (2026-12-04 UTC)
+
+Accepted: the 23-row slice, the eight receipts, and the D5/D7 checks. The successor below replaces the earlier NEXT_TURN in this record.
+
+- **AT-1 (D6 is mechanical and is decided here).** The earlier successor left D6 open, but D6 is arithmetic on reviewed receipts. Margin to 2^30, with U_r = 6,000 + T + pairs:
+  - **Branch (a)** (area + location + lift + U_r) gives 0.7×, 2.5×, 418×, 1.0×, 979×, 0.6×, 0.7×, 2.4× for regions 0–7. Regions 0, 3, 5 and 6 fail, and 0, 5 and 6 would be refused outright, as TB-REV-223 AS-1 predicted.
+  - **Branch (b)** (area + boxTests + boxedLocation + lift + U_r) gives 16.9×, 42.1×, 2313×, 22.0×, 4445×, 14.5×, 17.7×, 40.6×, a minimum of 14.5× (region 5).
+  - The certificate gives at least 25.6×.
+  - **D6 selects branch (b).** Slice 1 is the closed-box location filter. Slice 2 is the size-aware charge.
+- **AT-2 (narrowing).** The earlier successor bundled the D6 decision, slice 1, slice 2's design and the replay-test decision into one DEFN. Slice 1 now gets its own DEFN. The size-aware charge (support and certificate) and the retire-or-keep decision on the replay tests move to the slice-2 DEFN, after slice 1 is reviewed.
+- **AT-3 (slice 1 contract).** The filter skips only pairs whose point lies outside the triangle image's closed box. Such a point has a negative barycentric, so the current code already discards those pairs. Supports, certificates and refusal reasons therefore stay identical, and the census measured that every lift pair is boxed. Only unit work counts change, which needs declared re-pins.
+- **AT-4 (carried scale risk).** Location stays O(Q·T) box tests. On the sphere that is ≤2.1×10^5 per region; at the map's admission boundary (n≈169) it is larger. The DISPATCH-COMPONENT-CALLER census (D5b) must include support pair counts at production sizes.
+- **Carried, unchanged.** The replay-omission risk (backstop: the slice-2 sphere pin at limit/8), D5b, the D2 inequality correction, membership 1215 (→1231 at the next full gate), TB220 as the last strict gate, stable 67/17/50, debt1/deferred81, CP2 491/491, production `accepted=false`. Owner items: route B, bounded-precision map positions, Certified-vs-D1/AF4, navigation/policy wording.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-LOCATION-WORK
+Owner: definition author; runtime-free; documents only.
+Authority: TB-REV-224 record (adversarial AT-1..AT-4: D6 = branch b); support DEFN D1-D8; TB224 result 15892879673.
+Do: freeze slice 1 only: the closed-box location filter in locate_region_quad_vertices (census comparison order) under today's unit charge; supports, certificates and refusal reasons identical; declared unit re-pins; witnesses: sphere supports unchanged, shared-edge/vertex point still located, a box-excluded pair today's code also discards. One exact product+test diff, slice TSV, manifest, predicted logs, >=10x cap margin.
+STOP: any support/certificate/refusal-reason change; filter drops a pair the current code keeps; DESIGN/policy edit.
+Do not: add size-aware charges; touch certify_region_quad_lift, RegionSquareMap, limits, callers, A8, TR5; retire replay tests.
+Then: CB-266 -> TB-EXEC-225-SUPPORT-LOCATION-SLICE -> TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+```

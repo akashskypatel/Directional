@@ -1,4 +1,6 @@
 ## 2026-12-04 — TB-REV-224 independent support charge census review
+TB-REV-224 adversarial review: D6 applied to the census receipts selects branch (b) (box filter, minimum margin 14.5×; the direct charge would refuse regions 0/5/6); successor narrowed to the location-filter slice.
+
 
 [TB-REV-224](.agents/Directional/Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md): 23/23 frozen slice PASS; 15 inherited logs equal (7 raw, 8 N1/N2), 8 templates and D7 receipts equal; D5 replay scope checked. No STOP or census cost-model miss (max 18.37 s). D6 decision reserved to definition re-entry; product support remains size-blind. TB220 1127/1127 strict, TB221 prospective only; membership 1215 (81 deferred; 1231 next full registration), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`. No promotion. Next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (D6 re-entry only).
 
