@@ -1,3 +1,7 @@
+
+## 2026-12-04 — TB-REV-222 independent map scaling census
+
+[TB-REV-222](.agents/Directional/Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md): 13/13 slice PASS; seven inherited logs equal (five exact, two N1/N2); six exact receipts and log shapes. D6 EXACT-SOLVE: β=0.996704 in both orders (>0.10); work-cost projection G=7109/2178, R=1.3509e8/1.1194e7 (model only). BG1 bit-cost owner and numbering-dependent solve charge remain open. TB220 1127/1127 remains the last strict gate; TB221 is prospective only; membership 1215 (81 deferred), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`, route B pending. No checkpoint promotion. Next `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
 ## 2026-12-04 — TB-EXEC-222 map scaling census slice
 
 [TB222 execution](.agents/Directional/Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md): 13/13 PASS; all seven inherited logs equal (five exact, two N1/N2), all six receipts byte-identical to D4; postflight PASS, result `15855043626`, no STOP. Independent D6 decision pending. No full gate, membership change or promotion. Next independent `M6-CP3-TB-REV-222` after formal closeout. CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`.

@@ -31,17 +31,18 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. [TB-REV-221 adversarial](Architecture_M6_CP3_TB_REV_221_Adversarial_Review_20261204.md): AR1–AR6; map-scaling census TB-EXEC-222 13/13 PASS; all seven inherited logs equal (five exact, two N1/N2), all six receipts byte-identical to D4; postflight PASS, result `15855043626`, no STOP. Independent D6 decision pending. No full gate, membership change or promotion. Predicted branch EXACT-SOLVE; production `accepted=false`; route B pending. |
-| First unresolved question | Owner route-B decision (pending, parallel); next: TB-REV-222 independent D6 decision, predicted branch EXACT-SOLVE. |
+| Currency | 2026-12-04. [TB-REV-222](Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md): 13/13 slice PASS; 7/7 inherited logs and 6/6 receipts equal; D6 EXACT-SOLVE. BG1/D2b open. TB220 1127/1127 strict; TB221 prospective; membership 1215 (81 deferred); CP2 491/491, stable 67/17/50, debt1. Production `accepted=false`; route B pending; no promotion. |
+| First unresolved question | Owner route-B decision (pending, parallel); next: exact-solve definition (BG1/D2b resource owner). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-222
-Owner: independent review; runtime-free, no product change.
-Authority: Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md (D4–D7); gates/Architecture_M6_CP3_CB263_TB222_Region_Map_Scaling_Census_Exact_Manifest.md.
-Do: independently verify the 13-row slice on candidate 15854196850, result 15855043626, full inherited logs (including row 7) and six exact receipts. Apply D6 decision rule and retain the measured scaling evidence. Preserve last strict gate TB220, membership 1215, production accepted=false and all carried obligations. Do not rerun, rebuild, adapt tests, register new identities here, or promote production.
-Then: exact-solve DEFN if D6 requires it -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner route-B decision pending in parallel.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE
+Owner: definition author; runtime-free; no product or test change.
+Authority: Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md D2b/D6; TB222 result 15855043626; TB-REV-214 BG1.
+Do: define exact-solve bit-size/resource ownership, intermediate-operand bounds, deterministic admission/refusal and order effects under measured D6 evidence. Preserve exact certified output and all budgets; freeze a bounded CB diff and independent witnesses. See review Recommendation for full scope and falsifiers; preserve TB220 prefix, TB221 row 1134 and six census rows for next full gate.
+STOP: any failure of the review Recommendation STOP rules; no TR5, caller, product edit, test run or gate promotion.
+Then: DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner route-B decision pending in parallel; subsequent CB/TB/REV for exact-solve require frozen definition authority.
 ```
 
 ## Turn Sequence
@@ -49,12 +50,12 @@ Then: exact-solve DEFN if D6 requires it -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-
 1. CB-259 through the TB-REV-221 adversarial review — COMPLETE.
 2. Owner route-B decision — PENDING (owner; parallel, does not block validity definitions). On option 1 (keep gate): residual-quality census DEFN; options 2/3 need DESIGN/policy or Certified-vs-D1 authority.
 3. `M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS` — frozen 2026-12-04 (test-only synthetic grid census, m = 4/6/9 in two vertex orders; predicted branch EXACT-SOLVE; D2b: solve order follows source-vertex numbering).
-4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); **NEXT** `M6-CP3-TB-REV-222` (applies the D6 decision rule; exact-solve DEFN if required).
+4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
 5. Then the chain in the NEXT_TURN `Then:` line, from `DEFN-P13-QUAD-LINEAGE` through O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb222_execution`: [TB222 execution](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md) — 13/13 PASS; all seven inherited logs equal (five exact, two N1/N2), all six receipts byte-identical to D4; postflight PASS, result `15855043626`, no STOP. Independent D6 decision pending. No full gate, membership change or promotion.
+`tb222_execution`: [TB222 execution](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md) — 13/13 PASS; all seven inherited logs equal (five exact, two N1/N2), all six receipts byte-identical to D4; postflight PASS, result `15855043626`, no STOP. D6 EXACT-SOLVE; slice only.
 
 `cb263_build`: [CB-263 compile record](Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Code_Build_Record_20261204.md) — candidate `15854196850`, source `53b30bb01cb940d6c41dbc55f176f34c0c76c536`; no runtime.
 
