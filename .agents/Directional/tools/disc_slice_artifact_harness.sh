@@ -166,7 +166,7 @@ except Exception as e:
   state['error'] = str(e)
   print('STOP', str(e), flush=True)
 finally:
-  if all(name in locals() for name in ('before_pkg', 'before_old', 'before_view')):
+  if all(name in globals() for name in ('before_pkg', 'before_old', 'before_view')):
     state['postflight'] = inventory(pkg) == before_pkg and inventory(old) == before_old and inventory(view) == before_view
   if not state['postflight']:
     status = 1
