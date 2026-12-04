@@ -31,30 +31,30 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-04. CB-264 COMPLETE (compile only): candidate `15869922273`, source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`; size-aware charge; positions unchanged by design; refusal n≈169/121 (row/hash census), carried to DISPATCH-COMPONENT-CALLER. TB220 1127/1127 strict; membership 1215 (→1223 at next full gate). Production `accepted=false`; no promotion. |
-| First unresolved question | Next: `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` (15-row slice). Owner, parallel: route B; bounded-precision map positions (DESIGN amendment). |
+| Currency | 2026-12-04. TB223: 15/15 frozen rows PASS; no STOP; 5/5 raw exact, 3/3 N1/N2 equal, 6/6 declared charge-only equal, 1/1 refusal equal; immutable postflight PASS; result `15872548102`. Independent review pending.  CB-264 COMPLETE (compile only): candidate `15869922273`, source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`; size-aware charge; positions unchanged by design; refusal n≈169/121 (row/hash census), carried to DISPATCH-COMPONENT-CALLER. TB220 1127/1127 strict; membership 1215 (→1223 at next full gate). Production `accepted=false`; no promotion. |
+| First unresolved question | Next: `M6-CP3-TB-REV-223` (independent review). Owner, parallel: route B; bounded-precision map positions (DESIGN amendment). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE
-Owner: execution; artifact only; no build or source changes.
-Authority: CB-264 compile record (below); its linked DEFN; gates/Architecture_M6_CP3_CB264_TB223_Region_Map_Bit_Cost_Admission_Exact_Manifest.md.
-Do: verify immutable candidate 15869922273, ZIP SHA-256 a232805910c7426828164c080ca5e12c2faac958e270ec9ef0866174d7e46a54, semantic source d9121a9f5dcdc8867827c7f007b9e2b6616f965f; execute exactly 15 frozen rows from gates/Architecture_M6_CP3_CB264_TB223_Region_Map_Bit_Cost_Admission_Slice_Case_Manifest.tsv (SHA-256 9463082e7bd0563e9b69d9ea1342221d0b1446e0d6fbf5d27539658bba2b1b87). Compare with TB222 result 15855043626 and TB221 result 15834833236 under the exact manifest; retain full logs/receipts; immutable postflight; declared N1/N2 only.
-STOP: any RED, ABNORMAL, timeout, rows 1–5 not byte-exact, rows 6–7 or 15 not N1/N2-equal, rows 8–13 differing beyond the declared charge or charge mismatch, row 14 not refused or log mismatch. Elapsed time is information, not a criterion.
-Do not: edit source, tests, thresholds, TSV, manifest or gates; run a full gate; claim runtime or production acceptance before independent review.
-Then: M6-CP3-TB-REV-223 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION (same model, RegionQuadSupport) -> its CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+NEXT_TURN: M6-CP3-TB-REV-223
+Owner: independent reviewer; runtime-free.
+Authority: Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md; CB-264 frozen manifest and definition D6–D8.
+Do: independently verify the immutable execution evidence and declared log comparisons. Judge D6–D8 and all STOP conditions. Preserve outstanding obligations; no full-gate acceptance or production promotion.
+Then: DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION (same model, RegionQuadSupport) -> its CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
 ```
 
 ## Turn Sequence
 
 1. `M6-CP3-CB-264-P13-REGION-MAP-BIT-COST-ADMISSION` — COMPLETE (compile only).
-2. `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` — **NEXT** (15-row slice).
-3. `M6-CP3-TB-REV-223`.
+2. `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` — EXECUTED; independent review pending.
+3. **NEXT** `M6-CP3-TB-REV-223`.
 4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION`.
 5. Then the NEXT_TURN `Then:` chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb223_execution`: [TB223 execution record](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md) — immutable result; independent review pending.
 
 `cb264_build`: [CB-264 compile record](Architecture_M6_CP3_CB264_P13_Region_Map_Bit_Cost_Admission_Code_Build_Record_20261204.md) — compile-only evidence.
 

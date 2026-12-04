@@ -1,3 +1,7 @@
+## 2026-12-04 — TB-EXEC-223 region map bit-cost admission slice
+
+[TB223 execution](.agents/Directional/Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md): 15/15 frozen rows PASS; no STOP; 5/5 raw exact, 3/3 N1/N2 equal, 6/6 declared charge-only equal, 1/1 refusal equal; immutable postflight PASS; result `15872548102`. Independent review pending. No full gate or promotion; TB220 1127/1127 strict, TB221 prospective comparator only. Next independent `M6-CP3-TB-REV-223` after formal closeout.
+
 
 ## 2026-12-04 — CB-264 region map bit-cost admission (compile only)
 

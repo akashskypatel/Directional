@@ -172,8 +172,8 @@
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-MAP-BIT-COST-ADMISSION):**
   1. `M6-CP3-CB-264-P13-REGION-MAP-BIT-COST-ADMISSION` — COMPLETE (compile only).
-  2. **NEXT** `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` (15-row slice).
-  3. `M6-CP3-TB-REV-223`.
+  2. `M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE` — EXECUTED; independent review pending.
+  3. **NEXT** `M6-CP3-TB-REV-223`.
   4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1223 at the next full gate (6 census + 2 new map rows); D5b: compare production region free-vertex counts with the map admission boundary (n≈169 row / 121 hash census) in DISPATCH-COMPONENT-CALLER; owner chooses bounded precision or limit value if exceeded; owner: bounded-precision map positions.
@@ -186,13 +186,11 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-223-MAP-BIT-COST-SLICE
-Owner: execution; artifact only; no build or source changes.
-Authority: Architecture_M6_CP3_CB264_P13_Region_Map_Bit_Cost_Admission_Code_Build_Record_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Map_Bit_Cost_Admission_20261204.md; gates/Architecture_M6_CP3_CB264_TB223_Region_Map_Bit_Cost_Admission_Exact_Manifest.md.
-Do: verify immutable candidate 15869922273, ZIP SHA-256 a232805910c7426828164c080ca5e12c2faac958e270ec9ef0866174d7e46a54, semantic source d9121a9f5dcdc8867827c7f007b9e2b6616f965f; execute exactly 15 frozen rows from gates/Architecture_M6_CP3_CB264_TB223_Region_Map_Bit_Cost_Admission_Slice_Case_Manifest.tsv (SHA-256 9463082e7bd0563e9b69d9ea1342221d0b1446e0d6fbf5d27539658bba2b1b87). Compare with TB222 result 15855043626 and TB221 result 15834833236 under the exact manifest; retain complete logs and receipts; immutable postflight. N1/N2 only where declared.
-STOP: any RED, ABNORMAL, timeout, rows 1–5 not byte-exact, rows 6–7 or 15 not N1/N2-equal, rows 8–13 differing beyond the declared charge or charge mismatch, row 14 not refused or log mismatch. Elapsed time is information, not a criterion.
-Do not: edit source, tests, thresholds, TSV, manifest or gates; run a full gate; claim runtime or production acceptance before independent review.
-Then: M6-CP3-TB-REV-223 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION (same model, RegionQuadSupport) -> its CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
+NEXT_TURN: M6-CP3-TB-REV-223
+Owner: independent reviewer; runtime-free.
+Authority: Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md; CB-264 frozen manifest and definition D6–D8.
+Do: independently verify the immutable execution evidence and declared log comparisons. Judge D6–D8 and all STOP conditions. Preserve outstanding obligations; no full-gate acceptance or production promotion.
+Then: DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION (same model, RegionQuadSupport) -> its CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch. Owner, in parallel: route B; bounded-precision map positions.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
