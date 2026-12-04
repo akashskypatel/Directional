@@ -103,7 +103,7 @@ RegionQuadChainResult build_region_quad_mesh(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
     const SourceTopologyRegions &sourceAuthority, const FieldAlignedCurveNetwork &network,
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
-    const QuadAssemblyResources &budget) {
+    const QuadAssemblyResources &budget, const std::size_t separationWorkLimit) {
   ChainRun run;
   StagedResourceAdmission admission(budget);
   RegionQuadChainProducts products;
@@ -231,6 +231,12 @@ RegionQuadChainResult build_region_quad_mesh(
 
   auto mesh = assembled_quad_mesh(products.complex, sourceVertices);
   if (!mesh) return run.failed(Stage::Mesh, "mesh-unavailable");
+  if (const auto separation = certify_region_quad_separation(*mesh, products.complex,
+                                                             products.supports,
+                                                             separationWorkLimit)) {
+    return run.failed(Stage::Mesh, region_quad_separation_failure_reason_name(separation->reason),
+                      separation->region);
+  }
   products.mesh = std::move(*mesh);
   products.admitted = admission.admitted();
   return products;

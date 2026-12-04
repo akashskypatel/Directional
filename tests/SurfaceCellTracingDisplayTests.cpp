@@ -6372,6 +6372,11 @@ TEST(RegionQuadMeshChain, ClassifiesEveryStageReasonAsTheDeclaredOutcome) {
         "inconsistent-orientation", "disconnected", "work-limit-exceeded",
         "origin-not-exactly-once", "resource-budget-exceeded"},
        {}},
+      {Stage::Mesh,
+       emitted_reason_names<g::RegionQuadSeparationFailureReason>(
+           g::region_quad_separation_failure_reason_name),
+       {"input-mismatch", "work-limit-exceeded", "quads-intersect"},
+       {}},
   };
   // The disc stage's names: the quadrangulation's, plus the chain's own.
   auto discNames = emitted_reason_names<g::FourSidedDiscQuadrangulationFailure>(
@@ -9485,4 +9490,124 @@ TEST(RegionQuadSeparation, RefusesAMeshThatDoesNotHoldTheSupportsQuads) {
   EXPECT_TRUE(separation_of(collinear->input) ==
               separation_refusal(Reason::InputMismatch, 0U, 1U, 0U))
       << separation_text(separation_of(collinear->input));
+}
+
+// The sphere chain's mesh passes the separation certificate when each region
+// is charged exactly its quads plus its quad pairs: the six 985-quad discs
+// cost 985 + 484,620 = 485,605 steps each and the two 32-quad grids
+// 32 + 496 = 528. At the largest charge every region is separated; one step
+// less, the first 985-quad region stops before its last pair (983, 984).
+// Counted on the emitted ids, each disc has 3,745 vertex-sharing quad pairs
+// and each grid 31, as the construction gives; the pairs left whose corner
+// boxes overlap are printed, not asserted. The mesh validators run on the
+// same mesh in SphereChainMeshHasNoSelfIntersectingOrOpposedQuad. Fails if two
+// quads of one region meet without a shared vertex, if a step is skipped or
+// added, or if the derived counts are wrong.
+TEST(RegionQuadMeshChain, SphereChainRegionsAreSeparatedWithinTheirExactWorkCharge) {
+  namespace g = directional::geometry;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  ASSERT_EQ(8U, chain->supports.size());
+  const auto &positions = chain->mesh.vertexPositions;
+  const auto box_overlap = [&](const std::vector<int> &a, const std::vector<int> &b) {
+    for (Eigen::Index axis = 0; axis < 3; ++axis) {
+      double lowA = positions(a[0], axis), highA = lowA, lowB = positions(b[0], axis),
+             highB = lowB;
+      for (std::size_t c = 1U; c < 4U; ++c) {
+        lowA = std::min(lowA, positions(a[c], axis));
+        highA = std::max(highA, positions(a[c], axis));
+        lowB = std::min(lowB, positions(b[c], axis));
+        highB = std::max(highB, positions(b[c], axis));
+      }
+      if (highA < lowB || highB < lowA) return false;
+    }
+    return true;
+  };
+  std::ostringstream receipt;
+  std::size_t offset = 0U;
+  std::size_t discs = 0U;
+  std::optional<std::size_t> firstDisc;
+  for (std::size_t r = 0U; r < chain->supports.size(); ++r) {
+    const std::size_t count = chain->supports[r].disc.quads.size();
+    ASSERT_TRUE(count == 985U || count == 32U) << r << ' ' << count;
+    std::size_t sharing = 0U;
+    std::size_t overlapping = 0U;
+    for (std::size_t first = 0U; first < count; ++first) {
+      const std::vector<int> &a = chain->mesh.quads[offset + first];
+      for (std::size_t second = first + 1U; second < count; ++second) {
+        const std::vector<int> &b = chain->mesh.quads[offset + second];
+        const bool shares = std::any_of(a.begin(), a.end(), [&](const int vertex) {
+          return std::find(b.begin(), b.end(), vertex) != b.end();
+        });
+        sharing += shares ? 1U : 0U;
+        overlapping += !shares && box_overlap(a, b) ? 1U : 0U;
+      }
+    }
+    EXPECT_EQ(count == 985U ? 3745U : 31U, sharing) << r;
+    receipt << "SeparationCandidates region=" << chain->supports[r].region.index()
+            << " quads=" << count << " vertexSharingPairs=" << sharing
+            << " boxOverlapPairs=" << overlapping << '\n';
+    if (count == 985U) {
+      ++discs;
+      if (!firstDisc) firstDisc = r;
+    }
+    offset += count;
+  }
+  std::cout << receipt.str();
+  ASSERT_EQ(6U, discs);
+  ASSERT_EQ(chain->mesh.quads.size(), offset);
+  const std::size_t charge = 985U + 985U * 984U / 2U;
+  ASSERT_EQ(485605U, charge);
+  const auto separated =
+      g::certify_region_quad_separation(chain->mesh, chain->complex, chain->supports, charge);
+  EXPECT_FALSE(separated.has_value()) << separation_text(separated);
+  const auto stopped =
+      g::certify_region_quad_separation(chain->mesh, chain->complex, chain->supports, charge - 1U);
+  const RegionQuadSeparationFailure lastPair{RegionQuadSeparationFailureReason::WorkLimitExceeded,
+                                             chain->supports[*firstDisc].region, 983U, 984U};
+  EXPECT_TRUE(stopped == lastPair) << separation_text(stopped);
+}
+
+// The chain runs the separation certificate on its own mesh and reports its
+// refusal as a Mesh failure with the certificate's reason name and region.
+// With the separation limit one step below the largest region's charge
+// (985 + 484,620 = 485,605), the certificate on the default chain's mesh
+// refuses region 0, and the chain built with that limit completes every stage
+// through Assembly and stops at Mesh with "work-limit-exceeded" at the same
+// region, classified Rejected. Nothing else in the chain reads the limit.
+// Fails if the chain does not run the certificate (it would complete), does
+// not pass it the limit, or maps its refusal to another stage, reason or
+// region.
+TEST(RegionQuadMeshChain, SphereChainRefusesAtMeshWhenTheSeparationLimitIsShort) {
+  namespace g = directional::geometry;
+  using Stage = RegionQuadChainStage;
+  const auto *products = sphere_chain_products();
+  ASSERT_NE(nullptr, products);
+  ASSERT_FALSE(products->supports.empty());
+  const std::size_t shortLimit = 985U + 985U * 984U / 2U - 1U;
+  const auto direct = g::certify_region_quad_separation(products->mesh, products->complex,
+                                                        products->supports, shortLimit);
+  ASSERT_TRUE(direct.has_value());
+  ASSERT_EQ(RegionQuadSeparationFailureReason::WorkLimitExceeded, direct->reason);
+  ASSERT_TRUE(direct->region == std::optional{products->supports[0].region});
+
+  const auto &run = prescribed_sphere_run();
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  const auto result = g::build_region_quad_mesh(
+      run.mesh.V, run.mesh.F, *snapshots.sourceTopologyRegions,
+      *snapshots.fieldAlignedCurveNetwork, *snapshots.globalTopologyPlan,
+      *snapshots.globalConformityBaseline, g::kQuadAssemblyResourceBudget, shortLimit);
+  const auto *failure = std::get_if<RegionQuadChainFailure>(&result);
+  ASSERT_NE(nullptr, failure) << "the chain completed without the separation refusal";
+  EXPECT_EQ(Stage::Mesh, failure->stage);
+  EXPECT_FALSE(failure->admission.has_value());
+  ASSERT_NE(nullptr, failure->reason);
+  EXPECT_EQ(std::string("work-limit-exceeded"), std::string(failure->reason));
+  EXPECT_TRUE(failure->region == direct->region);
+  EXPECT_EQ((std::vector<Stage>{Stage::Schedules, Stage::CornerSides, Stage::Fragments,
+                                Stage::Triangulation, Stage::SquareMaps, Stage::Discs,
+                                Stage::QuadSupports, Stage::Seams, Stage::Assembly}),
+            failure->completed);
+  EXPECT_EQ(RegionQuadChainOutcomeKind::Rejected,
+            g::classify_region_quad_chain_failure(*failure).kind);
 }

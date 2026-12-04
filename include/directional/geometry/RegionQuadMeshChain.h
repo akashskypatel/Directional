@@ -116,7 +116,10 @@ struct RegionQuadChainOutcome {
  * corner sides from the plan, then fill fragments, triangulation, square
  * maps, embedded discs, quad supports (each region's support passing
  * certify_region_quad_lift on the positions the mesh emits before the next
- * region is located), certified seams, the assembled complex and its mesh.
+ * region is located), certified seams, the assembled complex and its mesh,
+ * whose regions must pass certify_region_quad_separation, each against
+ * `separationWorkLimit`; a refusal is a Mesh failure with the certificate's
+ * reason name and region.
  * One StagedResourceAdmission against `budget` admits each dependent stage
  * before it allocates: the fragments before build_region_fill_fragments, the
  * triangulation from the built fragments before
@@ -130,7 +133,8 @@ struct RegionQuadChainOutcome {
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
     const SourceTopologyRegions &sourceAuthority, const FieldAlignedCurveNetwork &network,
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
-    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget,
+    std::size_t separationWorkLimit = kRegionQuadSupportWorkLimit);
 
 } // namespace directional::geometry
 
