@@ -1,3 +1,7 @@
+## 2026-12-04 — TB-REV-220 independent residual review
+
+[TB-REV-220](.agents/Directional/Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md): 1127/1127 frozen gate accepted; 1111 inherited logs equal (785 exact, 326 N1/N2), 1208 members (81 deferred). D5 interior field P50 7.505535° ≤15° on pooled and each pentagon region; D6/D8 PASS. Four production quality conjuncts fail (reverse P95/max, field P95, size P95); forward P95 rises but passes. CH3 B; D11 carried; owner route-B decision pending. Production `accepted=false`; no promotion. CP2 491/491; stable 67/17/50, debt1/deferred81. Candidate 15806165605; result 15811638805. No runtime or code change. Owner decision packet issued; no successor work.
+
 ## 2026-12-04 — TB-EXEC-220 balanced embedding full gate (artifact only)
 
 [TB220 execution](.agents/Directional/Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md): 1127/1127 PASS; 1111 inherited logs equal (785 exact, 326 N1/N2); 1208 members (81 deferred); immutable postflight PASS; no D6/D8 STOP. Result `15811638805`; independent residual Review pending. Production `accepted=false`. Candidate `15806165605`; source `104ea1ced84912d345d8c091f9342b336b1fde25`; run `47262459626`. Case wall 4692.81 s; maximum 230.25 s. Square min angle 35.89796°, interior field median 7.505535°; size and forward-distance directional misses carried. No production or checkpoint promotion. Next residual-only `M6-CP3-TB-REV-220`.

@@ -2257,3 +2257,5 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 - `Architecture_M6_CP3_CB256_P13_Region_Lift_Certificate_Code_Build_Record_20261203.md` (39 lines; compile-only PASS; SHA-256 `0c10a85d107aa485f118e2f6400f55f3dbf3feec29ef984c5e725098c443b0f8`; exact preimage `1c9ec9f4617601b1212751304b946dd7e54a9615`); [preserved full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-216-folded-cb256).
 
 - `Architecture_M6_CP3_CB258_P13_Sphere_Chain_Quality_Attribution_Code_Build_Record_20261203.md` — compile-only PASS; superseded by CB-259. [Folded CB258](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-218-folded-cb258).
+
+- [Architecture_M6_CP3_TB219_Disc_Slice_Continuation.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-220-folded-tb219-continuation) — superseded continuation, first attempt invalid execution control; retained corrected TB219 narrow-slice report.
