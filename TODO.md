@@ -170,7 +170,14 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from TB-REV-224 adversarial continuation, AT-1..AT-4):**
+- **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-LOCATION-WORK):**
+  1. **NEXT** `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` (compile only; exact diff frozen, not applied).
+  2. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows).
+  3. `M6-CP3-TB-REV-225`.
+  4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  5. Owner, in parallel: route B; bounded-precision map positions.
+  - **Open items:** membership 1215→1233 at the next full gate; D5b: compare production region free-vertex counts and support pair counts with the map admission boundary (n≈169 row / 121 hash census) in DISPATCH-COMPONENT-CALLER; owner chooses bounded precision or limit value if exceeded; owner: bounded-precision map positions; slice-2 replay-test decision (retire or keep).
+- **Turn sequence (superseded by DEFN-P13-REGION-SUPPORT-LOCATION-WORK; from TB-REV-224 adversarial continuation, AT-1..AT-4):**
   1. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-LOCATION-WORK` (slice 1: closed-box location filter; D6 = branch b).
   2. `M6-CP3-CB-266`.
   3. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE`.
@@ -209,13 +216,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-LOCATION-WORK
-Owner: definition author; runtime-free; documents only.
-Authority: TB-REV-224 record (adversarial AT-1..AT-4: D6 = branch b); support DEFN D1-D8; TB224 result 15892879673.
-Do: freeze slice 1 only: the closed-box location filter in locate_region_quad_vertices (census comparison order) under today's unit charge; supports, certificates and refusal reasons identical; declared unit re-pins; witnesses: sphere supports unchanged, shared-edge/vertex point still located, a box-excluded pair today's code also discards. One exact product+test diff, slice TSV, manifest, predicted logs, >=10x cap margin.
-STOP: any support/certificate/refusal-reason change; filter drops a pair the current code keeps; DESIGN/policy edit.
-Do not: add size-aware charges; touch certify_region_quad_lift, RegionSquareMap, limits, callers, A8, TR5; retire replay tests.
-Then: CB-266 -> TB-EXEC-225-SUPPORT-LOCATION-SLICE -> TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK
+Owner: implementation; compile only; exact product+test diff.
+Authority: Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md; gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md.
+Do: verify Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Exact.diff sha256 89a9a48ffcd1553585a0c7e53a66face455d268f8a59263dd26fa7a606eab0b5 and pre-blobs RegionQuadSupport.h 175c5420, RegionQuadSupport.cpp 611edf3b, SurfaceCellTracingDisplayTests.cpp a021aed5; git apply; confirm post-blobs 5e2e4a22, 6a4fee34, 2a1f424c (+3/-1, +21/-2, +84/-0); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
+STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
+Do not: run tests or gates; edit the diff, TSV or manifest; touch certify_region_quad_lift, RegionSquareMap, limits or callers.
+Then: TB-EXEC-225-SUPPORT-LOCATION-SLICE -> TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

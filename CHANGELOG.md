@@ -1,4 +1,6 @@
 ## 2026-12-04 — TB-REV-224 independent support charge census review
+DEFN-P13-REGION-SUPPORT-LOCATION-WORK: froze slice 1, a closed-box location prefilter (supports, certificates, refusals and unit charges unchanged), CB-266 with a 25-row slice.
+
 TB-REV-224 adversarial review: D6 applied to the census receipts selects branch (b) (box filter, minimum margin 14.5×; the direct charge would refuse regions 0/5/6); successor narrowed to the location-filter slice.
 
 
