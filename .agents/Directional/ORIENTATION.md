@@ -1,6 +1,6 @@
-**Current currency — TB-REV-222 (2026-12-04 UTC; no checkpoint promotion):** [TB-REV-222](Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md): 13/13 slice PASS; seven inherited logs equal (five exact, two N1/N2); six exact receipts and log shapes. D6 EXACT-SOLVE: β=0.996704 in both orders (>0.10); work-cost projection G=7109/2178, R=1.3509e8/1.1194e7 (model only). BG1 bit-cost owner and numbering-dependent solve charge remain open. TB220 1127/1127 remains the last strict gate; TB221 is prospective only; membership 1215 (81 deferred), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`, route B pending. No checkpoint promotion.
+**Current currency — TB-REV-223 (2026-12-04 UTC; no checkpoint promotion):** [TB-REV-223](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md): D6–D8 PASS on the frozen 15-row slice only; seven inherited logs equal (five raw, two N1/N2), six exact charge-only receipts, refusal and eight-region margin pins pass. BG1 map arithmetic addressed on pinned scope; RegionQuadSupport still size-blind, production region sizes and owner bounded precision remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (81 deferred; 1223 next full registration), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`, route B pending. No checkpoint promotion.
 
-**Latest execution:** [TB222 slice](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md), result `15855043626`; see [TB-REV-222](Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md) for decision.
+**Latest execution:** [TB223 slice](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md), result `15872548102`; see [TB-REV-223](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md) for decision.
 
 # Directional — Project Orientation
 
@@ -34,6 +34,8 @@ The objective is **production-ready Pipeline B at M8-CP3**, not merely passing i
 Each arrow denotes a checked, immutable producer-to-consumer boundary. Details and stop conditions belong to [DESIGN.md](DESIGN.md#5-normative-pipeline--pipeline-b), not this map.
 
 ## 3. Where we are
+
+[TB-REV-223](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md): D6–D8 PASS on the frozen 15-row slice only; seven inherited logs equal (five raw, two N1/N2), six exact charge-only receipts, refusal and eight-region margin pins pass. BG1 map arithmetic addressed on pinned scope; RegionQuadSupport still size-blind, production region sizes and owner bounded precision remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (81 deferred; 1223 next full registration), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`, route B pending. No checkpoint promotion.
 
 [TB-REV-222](Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md): 13/13 slice PASS; seven inherited logs equal (five exact, two N1/N2); six exact receipts and log shapes. D6 EXACT-SOLVE: β=0.996704 in both orders (>0.10); work-cost projection G=7109/2178, R=1.3509e8/1.1194e7 (model only). BG1 bit-cost owner and numbering-dependent solve charge remain open. TB220 1127/1127 remains the last strict gate; TB221 is prospective only; membership 1215 (81 deferred), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`, route B pending. No checkpoint promotion.
 

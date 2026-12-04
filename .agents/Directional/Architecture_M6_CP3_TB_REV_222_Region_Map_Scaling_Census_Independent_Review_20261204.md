@@ -6,7 +6,7 @@ Accept the 13-row slice on its frozen scope only. D6 selects EXACT-SOLVE. No ful
 
 ## Background
 
-Authority: [DEFN D4–D7](Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md), [manifest](gates/Architecture_M6_CP3_CB263_TB222_Region_Map_Scaling_Census_Exact_Manifest.md), [execution](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md), [CB-263](Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Code_Build_Record_20261204.md). Review snapshot `855cf90bda427d3a56fb730c6010decb4bb07918`, artifact `15858423507`, run `47371444222`, job `145175254403`, ZIP `ee959c84fa934d531df1376b840d4d2bf38b55592f56fded515fe8793aac5b60`; 6184/6184 snapshot checks. PR #8 stays draft/open.
+Authority: [DEFN D4–D7](Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md), [manifest](gates/Architecture_M6_CP3_CB263_TB222_Region_Map_Scaling_Census_Exact_Manifest.md), [execution](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md), [CB-263](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-223-folded-cb263). Review snapshot `855cf90bda427d3a56fb730c6010decb4bb07918`, artifact `15858423507`, run `47371444222`, job `145175254403`, ZIP `ee959c84fa934d531df1376b840d4d2bf38b55592f56fded515fe8793aac5b60`; 6184/6184 snapshot checks. PR #8 stays draft/open.
 
 | Immutable evidence | SHA-256 of archive | Independently verified |
 |---|---|---|

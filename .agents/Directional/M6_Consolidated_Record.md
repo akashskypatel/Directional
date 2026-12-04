@@ -2259,3 +2259,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 - `Architecture_M6_CP3_CB258_P13_Sphere_Chain_Quality_Attribution_Code_Build_Record_20261203.md` — compile-only PASS; superseded by CB-259. [Folded CB258](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-218-folded-cb258).
 
 - [Architecture_M6_CP3_TB219_Disc_Slice_Continuation.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-220-folded-tb219-continuation) — superseded continuation, first attempt invalid execution control; retained corrected TB219 narrow-slice report.
+
+
+### TB-REV-223 folded build record (2026-12-04 UTC)
+
+- `Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Code_Build_Record_20261204.md` (26 lines; compile-only PASS; SHA-256 `0bea747f8765dd5754638125a2ce1f2895316a3131ce7c5465deefb3c9d3e113`) — [verbatim preserved text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-223-folded-cb263); exact preimage 703c08aee9460ca84ae6d2d1cef4db32d1e712b6.

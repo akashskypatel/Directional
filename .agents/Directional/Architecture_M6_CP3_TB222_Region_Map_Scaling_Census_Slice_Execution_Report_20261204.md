@@ -6,7 +6,7 @@
 
 ## Background
 
-Authority: [definition](Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md) D4–D7; [exact manifest](gates/Architecture_M6_CP3_CB263_TB222_Region_Map_Scaling_Census_Exact_Manifest.md); [compile record](Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Code_Build_Record_20261204.md).
+Authority: [definition](Architecture_M6_CP3_DEFN_P13_Region_Map_Scaling_Census_20261204.md) D4–D7; [exact manifest](gates/Architecture_M6_CP3_CB263_TB222_Region_Map_Scaling_Census_Exact_Manifest.md); [compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-223-folded-cb263).
 
 Branch `agent/surface_cell_quad/p5-recover-bridge-healing`, repository `akashskypatel/Directional`, draft PR #8. Candidate `15854196850`, source `53b30bb01cb940d6c41dbc55f176f34c0c76c536`, ZIP SHA-256 `73f9225e6060f7e3692156c1cf9f1e7e8f299bec47c08f8f0803bf75335db1c6`; manifest `4aa319e7a96dbc3391caa40736cb0fa62dd7404051129c999c9127322c84e44b` (28/28); source archive `1bf0a75db847ce290d8b070b7c4f71a0a1f5309c0d2c835a125ff1b8b71a4306`. Source metadata/PAX commit, five clean source-status files and GMP compile-only boundary verified. Comparator `15834833236`, ZIP `3e8a91b313e286c3fc78e6e933f6bffe1802a17853cbd8a87d057c906911dfca`, manifest `52ef338c7cca62c45716991b59fe4f91fc26150931343ae8e945cb6735be7dae` (2276/2276). All seven inherited raw/normalized checksums matched the frozen baseline.
 

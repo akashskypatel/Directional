@@ -1,6 +1,10 @@
+## 2026-12-04 — TB-REV-223 independent map bit-cost admission
+
+[TB-REV-223](.agents/Directional/Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md): D6–D8 PASS on the frozen 15-row slice only; seven inherited logs equal (five raw, two N1/N2), six exact charge-only receipts, refusal and eight-region margin pins pass. BG1 map arithmetic addressed on pinned scope; RegionQuadSupport still size-blind, production region sizes and owner bounded precision remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (81 deferred; 1223 next full registration), CP2 491/491, stable 67/17/50, debt1; production `accepted=false`, route B pending. No checkpoint promotion. Next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` only after formal closeout. D6 eight maps at one-eighth limit; D7 six exact W/W−1 pins and typed row-order side14 refusal; D8 exact comparisons. General checked arithmetic and support charge remain open.
+
 ## 2026-12-04 — TB-EXEC-223 region map bit-cost admission slice
 
-[TB223 execution](.agents/Directional/Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md): 15/15 frozen rows PASS; no STOP; 5/5 raw exact, 3/3 N1/N2 equal, 6/6 declared charge-only equal, 1/1 refusal equal; immutable postflight PASS; result `15872548102`. Independent review pending. No full gate or promotion; TB220 1127/1127 strict, TB221 prospective comparator only. Next independent `M6-CP3-TB-REV-223` after formal closeout.
+[TB223 execution](.agents/Directional/Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md): 15/15 frozen rows PASS; no STOP; 5/5 raw exact, 3/3 N1/N2 equal, 6/6 declared charge-only equal, 1/1 refusal equal; immutable postflight PASS; result `15872548102`. Independently accepted by TB-REV-223 for slice only. No full gate or promotion; TB220 1127/1127 strict, TB221 prospective comparator only. Independent review completed; see new entry.
 
 
 ## 2026-12-04 — CB-264 region map bit-cost admission (compile only)
@@ -20,7 +24,7 @@ TB-REV-222 adversarial review: D6 rule found non-discriminating (exact output si
 
 ## 2026-12-04 — CB-263 region map scaling census (compile only)
 
-[CB-263 build](.agents/Directional/Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Code_Build_Record_20261204.md): exact test-only one-path +164/-0 frozen diff; source `53b30bb01cb940d6c41dbc55f176f34c0c76c536`, candidate `15854196850`, run `47359345771`, ZIP `73f9225e6060f7e3692156c1cf9f1e7e8f299bec47c08f8f0803bf75335db1c6`. Eight GMP/GMPXX targets; 28/28 checks and 1499/1499 archived regular files match. No runtime. TB220 1127/1127 strict acceptance unchanged; TB221 prospective comparator only. CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` after formal closeout only.
+[CB-263 build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-223-folded-cb263): exact test-only one-path +164/-0 frozen diff; source `53b30bb01cb940d6c41dbc55f176f34c0c76c536`, candidate `15854196850`, run `47359345771`, ZIP `73f9225e6060f7e3692156c1cf9f1e7e8f299bec47c08f8f0803bf75335db1c6`. Eight GMP/GMPXX targets; 28/28 checks and 1499/1499 archived regular files match. No runtime. TB220 1127/1127 strict acceptance unchanged; TB221 prospective comparator only. CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` after formal closeout only.
 
 ## 2026-12-04 — region-map scaling census DEFN
 
