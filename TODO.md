@@ -175,8 +175,8 @@
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-BOX-STORAGE):**
-  1. **NEXT** `M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE` (compile only; exact diff frozen, not applied).
-  2. `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` (26 rows).
+  1. `M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE` — COMPLETE (compile only; [build record](.agents/Directional/Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md)).
+  2. **NEXT** `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` (26 rows).
   3. `M6-CP3-TB-REV-226`.
   4. Slice 2b DEFN (support charge, limit/8 pin, replay decision) → its CB/TB/REV.
   5. Slice 2c DEFN (`certify_region_quad_lift` charge) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
@@ -236,13 +236,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE
-Owner: implementation; compile only; exact product+test diff.
-Authority: DEFN_P13_Region_Support_Box_Storage_20261205; gates CB267_TB226 exact manifest.
-Do: verify Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Exact.diff sha256 99f7ffbddb4eb2539ae42af0f33892d7587f54f627b95d2c06df717527a28746, pre-blobs RegionQuadSupport.cpp 6a4fee34, tests 2a1f424c; git apply; post-blobs a5d2db90, ec62411a (+14/-12, +40/-0); compile the CB-258 set under CI flags; commit exactly the diff.
-STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
-Do not: run tests; edit diff/TSV/manifest; touch certificate, RegionSquareMap, limits, callers.
-Then: TB-EXEC-226 slice -> TB-REV-226 -> DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE
+Owner: implementation; artifact-only; 26 frozen rows.
+Authority: Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md; candidate 15909514673; source b261f19c76dafebc2cba76564979364e730568d1; ZIP SHA-256 996b8c8bdce25bf04c6ab3cf3578faa0410200d41826e93561d283e124e107f1; CB267_TB226 exact manifest; TSV SHA-256 3b9218543523e02d65b0af3f68ba6d80a3fac075fa1f6360199721730f9afea6.
+Do: verify immutable digests and executable modes; execute 26 rows in order, one fresh process per identity. Rows 1–25 normalized-equal to TB225 result 15903679124; row 26 matches frozen template. Use TB225 N1/N2 only; immutable postflight.
+STOP: RED, ABNORMAL, timeout, comparator/template mismatch or immutable preflight/postflight failure.
+Do not: rebuild, repair, configure, relink, regenerate, change source/tests/fixtures/selectors/package or run full gate.
+Then: TB-REV-226 -> DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

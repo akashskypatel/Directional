@@ -1,3 +1,7 @@
+## 2026-12-05 — CB-267 region support box storage (compile only)
+
+[CB-267](.agents/Directional/Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md): exact two-path frozen diff +54/-12; source `b261f19c76dafebc2cba76564979364e730568d1`; candidate `15909514673`; eight GMP/GMPXX targets; 28/28 checks, 1528/1528 archived regular files match. Box bounds hold vertex indices; independent storage-budget test compiled, not run. Next `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` (26 rows) after formal closeout. TB220 1127/1127 strict; membership 1215 (→1234); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
+
 ## 2026-12-05 — TB-REV-225 independent location slice review
 DEFN-P13-REGION-SUPPORT-BOX-STORAGE: froze slice 2a; the image box holds vertex ids, not exact copies, so support storage admission is exact again (CB-267, 26-row slice).
 
