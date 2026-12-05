@@ -1,0 +1,1 @@
+CB-267 exact source snapshot after resume beacon
