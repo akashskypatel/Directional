@@ -175,12 +175,12 @@
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2b):**
-  1. **NEXT** `M6-CP3-CB-268-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (compile only; exact diff frozen, not applied).
-  2. `M6-CP3-TB-EXEC-227` (32 rows).
+  1. `M6-CP3-CB-268-P13-REGION-SUPPORT-BIT-COST-ADMISSION` — COMPLETE (compile only; [build record](.agents/Directional/Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md)).
+  2. **NEXT** `M6-CP3-TB-EXEC-227` (32 rows).
   3. `M6-CP3-TB-REV-227`.
   4. Slice 2c DEFN (`certify_region_quad_lift` charge) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions.
-  - **Open items:** membership 1215→1240 at the next full gate (6 new rows); D5b (incl. support pair counts); owner bounded precision; slice-2 replay-test decision (retire or keep; replays kept as oracle).
+  - **Open items:** membership 1215; reconcile projected next full-gate membership (exact manifest 1236 versus prior task list 1240) before registration; D5b (incl. support pair counts); owner bounded precision; slice-2 replay-test decision (retire or keep; replays kept as oracle).
 - **Turn sequence (superseded by DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2b; from TB-REV-226 adversarial continuation, AV-1..AV-3):**
   1. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (slice 2b: product charge must equal census replay per sphere region; replays kept as oracle).
   2. `M6-CP3-CB-268`.
@@ -251,12 +251,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-268-P13-REGION-SUPPORT-BIT-COST-ADMISSION
-Owner: implementation; compile only.
-Authority: DEFN Architecture_M6_CP3_DEFN_P13_Region_Support_Charge_20261205.md (sha cd6a7997); manifest gates/..._CB268_TB227_..._Exact_Manifest.md.
-Do: verify Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Exact.diff sha a5d7a41c; pre-blobs RegionQuadSupport.cpp a5d2db90, RegionQuadSupport.h 5e2e4a22, SurfaceCellTracingDisplayTests.cpp ec62411a; git apply; post-blobs dc8fbd6e, 419f0a22, 605b6dd5 (+305/-40); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
-STOP: any sha/blob mismatch; compile error; any edit beyond the diff.
-Then: TB-EXEC-227 slice -> TB-REV-227 -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-TB-EXEC-227
+Owner: execution; Test + Benchmark only; immutable 32-row slice.
+Authority: CB-268 record Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md; candidate 15915406645; source 0b8d2fe6639bf9dcf82a1a7fb16645f0bc1dbc5c; exact manifest gates/Architecture_M6_CP3_CB268_TB227_Region_Support_Charge_Exact_Manifest.md.
+Do: verify package/digests and modes; execute the frozen TSV (sha 90b5c685...) in order, one fresh process per row; compare rows 1–26 with TB226, 27–30 with TB221, 31–32 with frozen templates. Preserve raw and normalized logs; preflight/postflight. No rebuild, repair, full gate or promotion.
+STOP: RED, ABNORMAL, timeout, mismatch, unexpected refusal reason, immutable preflight/postflight failure.
+Then: TB-REV-227 -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
