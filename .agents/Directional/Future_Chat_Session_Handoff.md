@@ -37,17 +37,17 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE
-Owner: definition only, runtime-free.
-Authority: Architecture_M6_CP3_DEFN_P13_Quad_Lineage_20261205.md (L1-L6 + adversarial AY-1..AY-4); chain-mesh provenance DEFN R1-R5; TB-REV-213.
-Do: (1) inventory every PureQuadVertexLineage field read by RemeshPipeline :14478 gate, :17431 aggregate identity, merge remap and validators (file:line); (2) for each, map to exact chain authority (AssembledVertex.origins, ExactSourcePoint) or mark MISSING - never fill from proximity/index; (3) resolve AY-2 operation value (new semantic value or owner item; no reuse); (4) restate L5 controls exactly per AY-3/AY-4 (single expected failure each; remap mutation; outputQuad swap as wrong-owner control). Output a flip-feasibility verdict: all fields exact, or a named owner/authority blocker list. No CB diff.
-STOP: invented authority, a field with no named consumer, a non-discriminating control, production wiring, source/test/selector change, gate hiding TB213 RED.
-Then: DEFN-P13-DISPATCH-COMPONENT-CALLER (sliced; TR5, D5b sizes, AX-2 aggregate admission) -> slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER
+Owner: definition only, runtime-free; sliced.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_20261205.md (V1-V5); QUAD-LINEAGE DEFN L4 + AY-1..AY-4; TB-REV-228 AX-2; chain-mesh provenance DEFN R5; TB-REV-213.
+Do: output an ordered list of narrow slices covering TR5, D5b sizes, AX-2 aggregate support/certificate admission (owner decision if budgets merge), R5(a) independent verifier, (b) requireFeatureRailAuthority, (c) sourceCharts, (e) insertion line; freeze at most the first slice. Carry flip blockers B1 (owner: backend value CertifiedRegionQuadrangulation), B2 (shared-vertex origin/numbering rule), B3 (chart-set rule), B4 (wrong-owner validator + C1-C6 at the flip CB). Preserve TB213 RED and the accepted selector.
+STOP: invented authority, production wiring before the 65D flip DEFN, budget merge without owner, gate hiding RED, validator relaxation or tier decision.
+Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (resolves B1-B4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-QUAD-LINEAGE COMPLETE (realigned by review AY-1..AY-4) → CHAIN-VERTEX-LINEAGE (**NEXT**) → DISPATCH-COMPONENT-CALLER (sliced) → its slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+CHAIN-VERTEX-LINEAGE (feasible with blockers B1–B5; review pending) → DISPATCH-COMPONENT-CALLER (**NEXT**, sliced) → its slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (resolves B1–B4) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
