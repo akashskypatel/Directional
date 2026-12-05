@@ -1,4 +1,6 @@
 ## 2026-12-05 — TB-EXEC-227 immutable preflight stop
+TB227 blocker resolved: row 31/32 template pins re-derived from TB226 row 15 (prior frozen values unreproducible); no product or slice change.
+
 
 [Preflight evidence](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md): candidate and comparator package checks pass; 30 comparator pins match, but both new template pins disagree with the declared derivation. 0/32 tests executed. No semantic verdict or promotion; retain TB-EXEC-227 until frozen authority is reconciled.
 

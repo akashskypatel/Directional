@@ -6,7 +6,7 @@ Base `85d02f1d9`. Comparator TB226 result `15911850124` (ZIP `144fab045885426d5a
 
 | Item | SHA-256 | Bytes |
 |---|---|---|
-| DEFN `Architecture_M6_CP3_DEFN_P13_Region_Support_Charge_20261205.md` | `cd6a7997a75cdb375a0d3e078d4b92181a528fae2c1440a11db16fef3db098b0` | 7004 |
+| DEFN `Architecture_M6_CP3_DEFN_P13_Region_Support_Charge_20261205.md` | `726b04ce243268ac27f108957273712aef9919c72c9d6425f5572d1787187865` | 8140 |
 | Diff `Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Exact.diff` | `a5d7a41ccb965ec376f38857035829e067f0b317509ce0b4fd16c61831320bae` | 25687 |
 | Slice TSV `gates/Architecture_M6_CP3_CB268_TB227_Region_Support_Charge_Slice_Case_Manifest.tsv` | `90b5c685725a5b45c8803a820baa22fb54ae3bd83806e38dce8542e70053d39e` | 6338 |
 | CB-267 TSV (rows 1–26, byte-equal prefix) | `3b9218543523e02d65b0af3f68ba6d80a3fac075fa1f6360199721730f9afea6` | 5116 |
@@ -55,8 +55,8 @@ No other path changes. The diff applies to the base and reverses cleanly (second
 | 28 | `RegionQuadSupport.RefusesEachTamperForItsOwnReason` | normalized-equal to TB221 row 1051 | `de94b5290133297a095bf3fe5def4b044db05e74669a89cbbeb6ad1ad2066fd9` | `4ec4a21ca8eee1c7cb63e14ab40447a9421b425a4ad9c7afb5f05e28316d32d5` |
 | 29 | `RegionQuadSupport.UniformWeightLiftIsRefusedAtACensusQuadHit` | normalized-equal to TB221 row 1116 | `99b0ea389942ca906678d89f0a1218ddf8cba3b5f689d8d53792054c76157110` | `2353b3150471558755d4500818b9901553272069872f34648a696fe8df1d55e4` |
 | 30 | `AssembledQuadMeshGeometry.SphereQualityDiagnosisBindsImplicatedFacesToPhi` | normalized-equal to TB221 row 1085 | `ce5180f2872c637906cf94b5aa0cb93ee0bfcd9a903c1546fbedb78d73a39a25` | `569e89e79eacf0a6ebfca60b1b62fcd93a525cd3f3343bdaec55b4fcd2671236` |
-| 31 | `RegionQuadSupport.EverySphereRegionIsChargedItsReplayedArithmetic` | new: TB226 row 15 log, names substituted (346 lines) | — | `5c6f13129a73a8da51759949b309c5fbe14b60ed23e88fc55599c923aea538e2` |
-| 32 | `RegionQuadSupport.EverySphereRegionIsSupportedWithinAnEighthOfTheWorkLimit` | new: TB226 row 15 log, names substituted (346 lines) | — | `e215ee7591cac22a782145b0d5ae5b1e9e3d689157af88f8d2199cac92c371db` |
+| 31 | `RegionQuadSupport.EverySphereRegionIsChargedItsReplayedArithmetic` | new: TB226 row 15 log, names substituted (346 lines) | — | `745f34a4abcce00ba9362d094ce53a71698c0f11f6f6b11abe9b2ad5fda93324` |
+| 32 | `RegionQuadSupport.EverySphereRegionIsSupportedWithinAnEighthOfTheWorkLimit` | new: TB226 row 15 log, names substituted (346 lines) | — | `a38b89c1b3c448c9e5e98683f81b4fed8acd4ed4034ec5ac386a1b58319baa18` |
 
 Pessimistic times: ≤ 2× the measured comparator (TB226 max 17.53 s; TB221 rows 1060/1051/1116/1085 at 20.24/16.63/14.62/14.69 s), and for row 31 fixture + 5 eight-region supports at 4 s; ≤ 41 s per row, ≥ 14.6× to the 600 s cap.
 

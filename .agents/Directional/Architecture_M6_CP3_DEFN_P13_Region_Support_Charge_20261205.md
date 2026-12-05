@@ -67,7 +67,7 @@ The grep for `WorkLimitExceeded`, `kRegionQuadSupportWorkLimit` and `locate_regi
 
 - **Rows 1–26:** normalized-equal to TB226.
 - **Rows 27–30:** normalized-equal to TB221 rows 1060, 1051, 1116 and 1085 (`d13e0bbe…`, `4ec4a21c…`, `2353b315…`, `569e89e7…`). Their fixture lines are byte-equal to TB226 row 15.
-- **Rows 31–32:** the TB226 row-15 template with names substituted (346 lines): `5c6f1312…` and `e215ee75…`.
+- **Rows 31–32:** the TB226 row-15 template with names substituted (346 lines): `745f34a4…` and `a38b89c1…`.
 - **Pessimistic time:** at most 2× the measured comparator, or fixture + 5 eight-region supports at 4 s for row 31. That gives at most 40 s per row, a 15× margin to the 600 s cap.
 
 ## D8 Untouched
@@ -81,3 +81,12 @@ Stop if any of these happens:
 - row 31 or 32 is red, which would be a product/replay mismatch;
 - any of rows 1–30 changes its verdict or log;
 - a refusal reason other than `WorkLimitExceeded` appears at the declared budgets.
+
+## Template pin reconciliation (2026-12-05 UTC)
+
+- **Old pins (frozen 2026-12-05; not reproducible):** row 31 `5c6f13129a73a8da51759949b309c5fbe14b60ed23e88fc55599c923aea538e2`; row 32 `e215ee7591cac22a782145b0d5ae5b1e9e3d689157af88f8d2199cac92c371db`.
+- **New pins:** row 31 `745f34a4abcce00ba9362d094ce53a71698c0f11f6f6b11abe9b2ad5fda93324`; row 32 `a38b89c1b3c448c9e5e98683f81b4fed8acd4ed4034ec5ac386a1b58319baa18`.
+- **Derivation:** the normalized TB226 row 15 log (346 lines), with the full test identity replaced first, then the suite name.
+- **Independent check:** an independent re-derivation reproduced both new pins under substitution orders (a), (c) and (d). The old pins matched none of six derivations; they were an authoring error and were not recomputed at review.
+- **Unchanged:** the product, diff, TSV, rows 1–30 and the CB-268 build. Only manifest rows 31–32 and the manifest's DEFN row change.
+- **Residual risk:** the template assumes rows 31 and 32 emit the same product output as row 15 (the same sphere fixture lines). A mismatch at execution is RED for Review and is not to be re-derived from the runtime.

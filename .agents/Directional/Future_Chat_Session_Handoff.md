@@ -31,30 +31,29 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. Slice 2b compiled; candidate `15915406645`; TB227 immutable preflight stopped (0/32). Membership 1215; full-gate projection discrepancy recorded in TODO. |
-| First unresolved question | `M6-CP3-TB-EXEC-227`; route B; bounded-precision map positions. |
+| Currency | 2026-12-05. TB227 blocker resolved (template pins reconciled); candidate `15915406645`. Membership 1215→1240. |
+| First unresolved question | `M6-CP3-TB-EXEC-227` (resume); route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-227
-Owner: execution; Test + Benchmark only; immutable 32-row slice.
-Authority: CB-268 record Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md; candidate 15915406645; source 0b8d2fe6639bf9dcf82a1a7fb16645f0bc1dbc5c; exact manifest gates/Architecture_M6_CP3_CB268_TB227_Region_Support_Charge_Exact_Manifest.md.
-Do: verify package/digests and modes; execute the frozen TSV (sha 90b5c685...) in order, one fresh process per row; compare rows 1–26 with TB226, 27–30 with TB221, 31–32 with frozen templates. Preserve raw and normalized logs; preflight/postflight. No rebuild, repair, full gate or promotion.
-STOP: RED, ABNORMAL, timeout, mismatch, unexpected refusal reason, immutable preflight/postflight failure.
-Current stop: 0/32 executed; rows 31–32 frozen template hashes contradict the TB226 row-15 derivation. Reconcile frozen authority before any execution; keep TB-EXEC-227 current.
-Then: TB-REV-227 -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence.
+NEXT_TURN: M6-CP3-TB-EXEC-227-SUPPORT-CHARGE-SLICE (resume)
+Owner: implementation; runtime execution of the frozen 32-row slice.
+Authority: DEFN Architecture_M6_CP3_DEFN_P13_Region_Support_Charge_20261205.md incl. "Template pin reconciliation"; gates CB268_TB227 exact manifest (rows 31/32 = 745f34a4..., a38b89c1...); CB-268 candidate 15915406645; TB226 result 15911850124.
+Do: resume the blocked turn; rerun immutable preflight against the reconciled manifest; execute rows 1-32; compare raw/normalized logs to frozen pins.
+STOP: any preflight hash mismatch; RED/ABNORMAL/timeout; log mismatch (report, never re-derive pins from runtime); support limit/8 failure.
+Do not: rebuild, edit product/tests/pins, start TB-REV-227.
+Then: TB-REV-227 -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 
 ## Turn Sequence
 
-1. CB-268 — COMPLETE (compile only).
-2. TB-EXEC-227 — **BLOCKED** (0/32; frozen template authority); 3. TB-REV-227 after formal closeout.
-4. Slice 2c DEFN; 5. its CB/TB/REV; 6. the TODO chain.
+1. TB-EXEC-227 resume — **NEXT**.
+2. TB-REV-227; 3. slice 2c DEFN → CB/TB/REV; then the TODO chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb227_preflight`: [TB227 preflight stop](Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md) — exact mismatch and recovery prerequisite.
+`tb227_preflight`: [TB227 preflight stop](Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md) — pins reconciled; resumed.
 
 `tb226_review`: [TB-REV-226](Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md) — slice 2a accepted; 2b margin evidence.
 

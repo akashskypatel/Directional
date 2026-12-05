@@ -1,10 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-TB-EXEC-227
-Status: BLOCKED
+Status: BLOCKER_RESOLVED
 Successor: M6-CP3-TB-REV-227
 Started at: 2026-12-05T04:37:13Z
 Resumed at: 
-Ended at: 
-Blocker Type: REVIEW_BLOCKER
-Blocker Details: Frozen row 31 and 32 normalized template hashes disagree with the declared TB226 row 15 derivation. Reconcile frozen authority before execution.
+Ended at: 2026-12-05T05:03:25Z
 ---END_TURN_STATUS---
