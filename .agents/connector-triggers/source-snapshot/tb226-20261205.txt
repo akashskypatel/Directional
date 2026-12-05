@@ -1,0 +1,1 @@
+TB226 authority snapshot; exact event commit; no runtime.
