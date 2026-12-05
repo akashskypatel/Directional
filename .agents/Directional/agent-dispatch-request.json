@@ -1,1 +1,18 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb268-apply","mailbox_key":"m6-cp3-cb268-apply","file_id":"1PVUfjB51VwmdpTjd_HPwBdhkL5i7Rh_7","patch_sha256":"ca5b670854fb3e125d3621c627f3e97f40ab8f921c09547e724736b12c26e411","base_sha":"c85b751951995a6f09f85f3974f3d575baef6fba","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Charge region support exact arithmetic within the existing work limit","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "compile",
+  "request_id": "m6-cp3-cb268-compile",
+  "mailbox_key": "m6-cp3-cb268-compile",
+  "source_sha": "0b8d2fe6639bf9dcf82a1a7fb16645f0bc1dbc5c",
+  "targets": [
+    "directional_core",
+    "directional_pipeline",
+    "directional_surface_cell_authority_kernel_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_validation_tests",
+    "directional_compiled_api_tests",
+    "directional_benchmarks"
+  ],
+  "artifact_prefix": "m6-cp3-cb268"
+}
