@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-EXEC-227 immutable preflight stop
+
+[Preflight evidence](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md): candidate and comparator package checks pass; 30 comparator pins match, but both new template pins disagree with the declared derivation. 0/32 tests executed. No semantic verdict or promotion; retain TB-EXEC-227 until frozen authority is reconciled.
+
 ## 2026-12-05 — CB-268 region support exact arithmetic charge (compile only)
 
 [CB-268](.agents/Directional/Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md): exact three-path frozen diff +305/-40; source `0b8d2fe6639bf9dcf82a1a7fb16645f0bc1dbc5c`; candidate `15915406645`; eight GMP/GMPXX targets; 28/28 checks, 1535/1535 archived regular files match. Two new tests and one budget re-pin compiled, not run. Next `M6-CP3-TB-EXEC-227` (32 rows) after formal closeout. TB220 1127/1127 strict; membership 1215; CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion. Full-gate projection discrepancy retained in TODO.

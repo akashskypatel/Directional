@@ -176,7 +176,7 @@
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2b):**
   1. `M6-CP3-CB-268-P13-REGION-SUPPORT-BIT-COST-ADMISSION` — COMPLETE (compile only; [build record](.agents/Directional/Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md)).
-  2. **NEXT** `M6-CP3-TB-EXEC-227` (32 rows).
+  2. **BLOCKED** `M6-CP3-TB-EXEC-227` (0/32; [preflight stop](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md)). Reconcile the two frozen template hashes before execution.
   3. `M6-CP3-TB-REV-227`.
   4. Slice 2c DEFN (`certify_region_quad_lift` charge) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions.
@@ -256,6 +256,7 @@ Owner: execution; Test + Benchmark only; immutable 32-row slice.
 Authority: CB-268 record Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md; candidate 15915406645; source 0b8d2fe6639bf9dcf82a1a7fb16645f0bc1dbc5c; exact manifest gates/Architecture_M6_CP3_CB268_TB227_Region_Support_Charge_Exact_Manifest.md.
 Do: verify package/digests and modes; execute the frozen TSV (sha 90b5c685...) in order, one fresh process per row; compare rows 1–26 with TB226, 27–30 with TB221, 31–32 with frozen templates. Preserve raw and normalized logs; preflight/postflight. No rebuild, repair, full gate or promotion.
 STOP: RED, ABNORMAL, timeout, mismatch, unexpected refusal reason, immutable preflight/postflight failure.
+Current stop: 0/32 executed; rows 31–32 frozen template hashes contradict the TB226 row-15 derivation. Reconcile frozen authority before any execution; keep TB-EXEC-227 current.
 Then: TB-REV-227 -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence.
 ```
 ```text
