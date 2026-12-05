@@ -1,0 +1,425 @@
+diff --git a/include/directional/geometry/QuadAssemblyResourceAdmission.h b/include/directional/geometry/QuadAssemblyResourceAdmission.h
+index ee28c101e..d040f79be 100644
+--- a/include/directional/geometry/QuadAssemblyResourceAdmission.h
++++ b/include/directional/geometry/QuadAssemblyResourceAdmission.h
+@@ -24,6 +24,7 @@ struct RegionBoundarySchedule;
+ struct RegionCornerSides;
+ struct RegionFillDomain;
+ struct RegionFillTriangulation;
++struct RegionQuadSupport;
+ 
+ /**
+  * Element storage of the region quad stages, counted before anything is
+@@ -233,6 +234,9 @@ enum class ResourceAdmissionStage : std::uint8_t {
+   /** The discs, square maps, quad supports and assembly, admitted from the
+    *  corner sides and the built triangulations. */
+   Aggregate = 2,
++  /** certify_seam_reciprocity and the mesh conversion, admitted from the
++   *  schedules, corner sides and built quad supports. */
++  SeamsAndMesh = 3,
+ };
+ 
+ [[nodiscard]] const char *resource_admission_stage_name(ResourceAdmissionStage stage) noexcept;
+@@ -254,12 +258,51 @@ struct StagedAdmissionRefusal {
+ [[nodiscard]] ResourceAdmissionResult region_triangulation_admission_scratch(
+     std::size_t regionCount);
+ 
++/**
++ * The counts certify_seam_reciprocity's and assembled_quad_mesh's storage is
++ * bounded by, read from inputs built before either runs: the plan's walk
++ * darts and regions, the schedules' walk sides, the corner sides' schedule
++ * side runs and side counts, and the quad supports' local vertices and quads.
++ */
++struct SeamMeshShape {
++  std::size_t walkDarts = 0U;
++  std::size_t regions = 0U;
++  std::size_t scheduleSides = 0U;
++  std::size_t sideRuns = 0U;
++  std::size_t sideCounts = 0U;
++  std::size_t localVertices = 0U;
++  std::size_t quads = 0U;
++
++  bool operator==(const SeamMeshShape &) const = default;
++};
++
++using SeamMeshShapeResult = std::variant<SeamMeshShape, ResourceAdmissionFailure>;
++
++/** The seam and mesh shape. InputMismatch when the schedules or corner sides
++ *  are not one per plan region; CountOverflow when a count does not fit. */
++[[nodiscard]] SeamMeshShapeResult region_seam_mesh_shape(
++    const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
++    const std::vector<RegionCornerSides> &sides, const std::vector<RegionQuadSupport> &supports);
++
++/**
++ * A sound upper bound on what certify_seam_reciprocity and
++ * assembled_quad_mesh hold. With W walk darts, R regions, Z schedule walk
++ * sides, O schedule side runs (each run creates at most one occurrence or one
++ * arc entry) and C side counts: an occurrence of span count n holds n + 1
++ * points, and a side's occurrences cover its count, so the points number at
++ * most C + O. The mesh holds one position row and one id per global vertex,
++ * at most the supports' L local vertices, and one quad per complex quad, the
++ * supports' Q quads. Every count is checked.
++ */
++[[nodiscard]] ResourceAdmissionResult seam_mesh_resources(const SeamMeshShape &shape);
++
+ /**
+  * The summed admission of the region quad stages against one budget. Each
+  * stage is admitted in order, immediately before it allocates: fragments
+  * from the plan, triangulation from the built fragments, then the aggregate
+  * (discs, square maps, quad supports, assembly) from the corner sides and the
+- * built triangulations with the actual `embedded` flag. A stage is admitted
++ * built triangulations with the actual `embedded` flag, then the seams and
++ * mesh from the built quad supports. A stage is admitted
+  * when everything admitted so far, plus its demand, plus the admission's own
+  * scratch, fits in the budget, summed with checked exact arithmetic. A
+  * refusal names its stage and leaves the admitted total unchanged; a stage
+@@ -283,6 +326,10 @@ public:
+       const std::vector<RegionCornerSides> &sides,
+       const std::vector<RegionFillTriangulation> &triangulations, bool embedded);
+ 
++  [[nodiscard]] std::optional<StagedAdmissionRefusal> admit_seams_and_mesh(
++      const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
++      const std::vector<RegionCornerSides> &sides, const std::vector<RegionQuadSupport> &supports);
++
+   /** Everything admitted so far, scratch included. */
+   [[nodiscard]] const QuadAssemblyResources &admitted() const noexcept { return admitted_; }
+   /** How many stages have been admitted, in order. */
+diff --git a/include/directional/geometry/RegionQuadMeshChain.h b/include/directional/geometry/RegionQuadMeshChain.h
+index 1f536152f..cc528e001 100644
+--- a/include/directional/geometry/RegionQuadMeshChain.h
++++ b/include/directional/geometry/RegionQuadMeshChain.h
+@@ -85,8 +85,9 @@ using RegionQuadChainResult = std::variant<RegionQuadChainProducts, RegionQuadCh
+  * build_region_fill_fragments, the triangulation from the built fragments
+  * before triangulate_region_fill_domains, and the aggregate (embedded discs,
+  * square maps, quad supports, assembly) from the corner sides and the built
+- * triangulations before the first square map. Each stage also keeps its own
+- * entry admission. Nothing is printed; no pipeline calls this.
++ * triangulations before the first square map, and the seams and mesh from
++ * the built quad supports before certify_seam_reciprocity. Each stage also
++ * keeps its own entry admission. Nothing is printed; no pipeline calls this.
+  */
+ [[nodiscard]] RegionQuadChainResult build_region_quad_mesh(
+     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+diff --git a/src/geometry/QuadAssemblyResourceAdmission.cpp b/src/geometry/QuadAssemblyResourceAdmission.cpp
+index eaf6a215a..edd5f5d0c 100644
+--- a/src/geometry/QuadAssemblyResourceAdmission.cpp
++++ b/src/geometry/QuadAssemblyResourceAdmission.cpp
+@@ -7,6 +7,7 @@
+ #include <directional/geometry/GlobalTopologyPlan.h>
+ #include <directional/geometry/RegionFillFragments.h>
+ #include <directional/geometry/RegionFillTriangulation.h>
++#include <directional/geometry/RegionQuadSupport.h>
+ 
+ namespace directional::geometry {
+ namespace {
+@@ -407,6 +408,8 @@ const char *resource_admission_stage_name(const ResourceAdmissionStage stage) no
+     return "triangulation";
+   case ResourceAdmissionStage::Aggregate:
+     return "aggregate";
++  case ResourceAdmissionStage::SeamsAndMesh:
++    return "seams-and-mesh";
+   }
+   return "unknown";
+ }
+@@ -474,4 +477,82 @@ std::optional<StagedAdmissionRefusal> StagedResourceAdmission::admit_aggregate(
+                                           embedded));
+ }
+ 
++SeamMeshShapeResult region_seam_mesh_shape(const GlobalTopologyPlan &topology,
++                                           const std::vector<RegionBoundarySchedule> &schedules,
++                                           const std::vector<RegionCornerSides> &sides,
++                                           const std::vector<RegionQuadSupport> &supports) {
++  const auto &regions = topology.regions();
++  if (schedules.size() != regions.size() || sides.size() != regions.size()) {
++    return ResourceAdmissionFailure::InputMismatch;
++  }
++  Count darts = 0U;
++  for (const GlobalTopologyRegion &region : regions) darts = add(darts, region.boundary.size());
++  Count scheduleSides = 0U;
++  for (const RegionBoundarySchedule &schedule : schedules) {
++    scheduleSides = add(scheduleSides, schedule.sides.size());
++  }
++  Count runs = 0U;
++  Count counts = 0U;
++  for (const RegionCornerSides &region : sides) {
++    for (const RegionCornerSide &side : region.sides) {
++      runs = add(runs, side.scheduleSideCount);
++      const auto &count = side.count.raw();
++      if (count < 0 || !count.fits_ulong_p()) return ResourceAdmissionFailure::CountOverflow;
++      counts = add(counts, static_cast<std::size_t>(count.get_ui()));
++    }
++  }
++  Count localVertices = 0U;
++  Count quads = 0U;
++  for (const RegionQuadSupport &support : supports) {
++    localVertices = add(localVertices, support.disc.vertexCount);
++    quads = add(quads, support.disc.quads.size());
++  }
++  if (!darts || !scheduleSides || !runs || !counts || !localVertices || !quads) {
++    return ResourceAdmissionFailure::CountOverflow;
++  }
++  return SeamMeshShape{*darts, regions.size(), *scheduleSides, *runs, *counts, *localVertices,
++                       *quads};
++}
++
++ResourceAdmissionResult seam_mesh_resources(const SeamMeshShape &shape) {
++  const Count w = shape.walkDarts;
++  const Count z = shape.scheduleSides;
++  const Count o = shape.sideRuns;
++  // certify_seam_reciprocity (SeamReciprocityCertificate.cpp). Occurrence
++  // points (:163-169): n + 1 per occurrence of span count n, at most C + O.
++  const Count points = add(shape.sideCounts, o);
++  // Vertex records: walk-use counts (:89, :98), walk owners with their keys
++  // (:90, :99) and one owner copy at a time (:43, :113, :234), 4 per dart;
++  // region index (:91) and supported regions (:125), 2 per region;
++  // scheduled owners with their keys (:105, :108), spans (:183, :185) and
++  // seams (:191, :224), 4 per schedule walk side; occurrences with their
++  // span keys (:124, :173), per-side incidence map (:146, :171), occurrence
++  // arcs (:152, :160), consumed arcs with their keys (:193, :220) and owner
++  // lists (:231), 7 per side run; points.
++  const Count seamVertices = add(
++      add(multiply(w, 4U), multiply(shape.regions, 2U)),
++      add(add(multiply(z, 4U), multiply(o, 7U)), points));
++  // Exact rationals: up to 3 per source point (:169); one count per
++  // occurrence (:160) and per seam (:224).
++  const Count seamExact = add(multiply(points, 3U), add(o, z));
++  // assembled_quad_mesh (AssembledQuadMeshGeometry.cpp): one position row
++  // (:72) and one id (:73, :79) per global vertex, at most the local
++  // vertices; one quad per complex quad (:81-84); and one evaluation's
++  // weights, sum and product at a time (:38-58), 5 rationals.
++  const Count meshVertices = multiply(shape.localVertices, 2U);
++  return resources(add(seamVertices, meshVertices), shape.quads, 0U, add(seamExact, 5U));
++}
++
++std::optional<StagedAdmissionRefusal> StagedResourceAdmission::admit_seams_and_mesh(
++    const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
++    const std::vector<RegionCornerSides> &sides, const std::vector<RegionQuadSupport> &supports) {
++  const auto shape = region_seam_mesh_shape(topology, schedules, sides, supports);
++  if (const auto *failure = std::get_if<ResourceAdmissionFailure>(&shape)) {
++    return admit(ResourceAdmissionStage::SeamsAndMesh, *failure);
++  }
++  // The shape is read from counts alone; the admission holds no scratch.
++  return admit(ResourceAdmissionStage::SeamsAndMesh,
++               seam_mesh_resources(std::get<SeamMeshShape>(shape)));
++}
++
+ } // namespace directional::geometry
+diff --git a/src/geometry/RegionQuadMeshChain.cpp b/src/geometry/RegionQuadMeshChain.cpp
+index 315a21350..c5247958e 100644
+--- a/src/geometry/RegionQuadMeshChain.cpp
++++ b/src/geometry/RegionQuadMeshChain.cpp
+@@ -158,6 +158,10 @@ RegionQuadChainResult build_region_quad_mesh(
+   }
+   run.complete(Stage::QuadSupports);
+ 
++  if (const auto refusal = admission.admit_seams_and_mesh(topology, products.schedules,
++                                                          products.sides, products.supports)) {
++    return run.refused_by_admission(Stage::Seams, *refusal);
++  }
+   auto seams =
+       certify_seam_reciprocity(topology, products.schedules, products.sides, products.supports);
+   if (const auto *failure = std::get_if<SeamReciprocityFailure>(&seams)) {
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index bcbf4c323..9eaeed461 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -5858,7 +5858,7 @@ directional::geometry::RegionQuadChainResult sphere_region_quad_chain(
+ // The product chain on the sphere's snapshots builds exactly what the test
+ // helpers compose stage by stage: equal fragments, triangulations, square
+ // maps, supports, seams and complex, and a mesh equal bit for bit; and it
+-// admits exactly the staged admission's total.
++// admits exactly the staged admission's total over all four stages.
+ TEST(RegionQuadMeshChain, SphereChainEqualsTheStageByStageComposition) {
+   const auto inputs = sphere_region_inputs();
+   const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+@@ -5903,7 +5903,11 @@ TEST(RegionQuadMeshChain, SphereChainEqualsTheStageByStageComposition) {
+     }
+   }
+   EXPECT_TRUE(chain->admitted ==
+-              plus(plus(demands->fragments, demands->triangulation), demands->aggregate));
++              plus(plus(plus(demands->fragments, demands->triangulation), demands->aggregate),
++                   std::get<QuadAssemblyResources>(directional::geometry::seam_mesh_resources(
++                       std::get<directional::geometry::SeamMeshShape>(
++                           directional::geometry::region_seam_mesh_shape(
++                               sphere_plan(), inputs->schedules, inputs->sides, *supports))))));
+ }
+ 
+ // A budget that admits the stages before X but not X stops the chain at X
+@@ -5945,3 +5949,177 @@ TEST(RegionQuadMeshChain, RefusesEachStageBeforeItRunsWhenTheBudgetIsShort) {
+                  ResourceAdmissionStage::Aggregate,
+                  {Stage::Schedules, Stage::CornerSides, Stage::Fragments, Stage::Triangulation});
+ }
++
++namespace {
++
++// The sphere's seam and mesh demand, from the staged functions on the built
++// schedules, corner sides and quad supports.
++std::optional<QuadAssemblyResources> sphere_seam_mesh_demand(
++    const SphereRegionInputs &inputs, const std::vector<RegionQuadSupport> &supports) {
++  const auto shape = directional::geometry::region_seam_mesh_shape(
++      sphere_plan(), inputs.schedules, inputs.sides, supports);
++  const auto *seamMeshShape = std::get_if<directional::geometry::SeamMeshShape>(&shape);
++  if (seamMeshShape == nullptr) return std::nullopt;
++  const auto demand = directional::geometry::seam_mesh_resources(*seamMeshShape);
++  const auto *need = std::get_if<QuadAssemblyResources>(&demand);
++  return need != nullptr ? std::optional{*need} : std::nullopt;
++}
++
++} // namespace
++
++// A non-vacuity lower-bound check on the built sphere: the seam and mesh
++// demand is at least one position row and one id per mesh vertex plus one
++// record per seam, one quad per mesh quad, and one count per seam. It does
++// not establish soundness term by term; that rests on the static derivation
++// in seam_mesh_resources, which cites each allocation.
++TEST(QuadAssemblyResourceAdmission, SeamMeshDemandBoundsTheBuiltSeamsAndMesh) {
++  const auto inputs = sphere_region_inputs();
++  const auto supports = sphere_support_list();
++  const auto *complex = sphere_complex();
++  ASSERT_TRUE(inputs && supports && complex);
++  const auto certified = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
++  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
++  ASSERT_NE(nullptr, seams);
++  const auto mesh =
++      directional::geometry::assembled_quad_mesh(*complex, prescribed_sphere_run().mesh.V);
++  ASSERT_TRUE(mesh.has_value());
++  const auto demand = sphere_seam_mesh_demand(*inputs, *supports);
++  ASSERT_TRUE(demand.has_value());
++  EXPECT_GE(demand->vertices,
++            2U * static_cast<std::size_t>(mesh->vertexPositions.rows()) + seams->size());
++  EXPECT_GE(demand->quads, mesh->quads.size());
++  EXPECT_GE(demand->exactNumbers, seams->size());
++  EXPECT_EQ(0U, demand->triangles);
++}
++
++// The fourth stage is admitted after the aggregate against the same budget.
++// A budget of exactly the first three stages' demands refuses it, typed as
++// the seams-and-mesh stage, and leaves the admitted total and stage count as
++// they were; the exact four-stage budget admits it; asked for first, it is
++// refused as out of order with nothing admitted. Fails if a refusal records
++// its demand or count, if the stage skips the order check, or if the refusal
++// names another stage.
++TEST(QuadAssemblyResourceAdmission, SeamMeshRefusalLeavesTheAdmittedTotalUnchanged) {
++  const auto inputs = sphere_region_inputs();
++  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
++  const auto supports = sphere_support_list();
++  ASSERT_TRUE(inputs.has_value() && domains != nullptr && supports.has_value());
++  const auto demands = sphere_stage_demands(*inputs, *domains, true);
++  const auto seamMesh = sphere_seam_mesh_demand(*inputs, *supports);
++  ASSERT_TRUE(demands.has_value() && seamMesh.has_value());
++  const auto threeStages =
++      plus(plus(demands->fragments, demands->triangulation), demands->aggregate);
++  const auto fourStages = plus(threeStages, *seamMesh);
++  const auto admit_first_three = [&](StagedResourceAdmission &admission) {
++    ASSERT_FALSE(admission.admit_fragments(sphere_source_face_count(), sphere_plan()).has_value());
++    ASSERT_FALSE(admission
++                     .admit_triangulation(sphere_plan(), sphere_baseline(), inputs->schedules,
++                                          inputs->sides, *domains)
++                     .has_value());
++    ASSERT_FALSE(
++        admission.admit_aggregate(inputs->sides, inputs->triangulations, true).has_value());
++  };
++  {
++    StagedResourceAdmission admission(threeStages);
++    admit_first_three(admission);
++    EXPECT_TRUE(admission.admitted() == threeStages);
++    EXPECT_EQ(3U, admission.admitted_stages());
++    EXPECT_TRUE(admission.admit_seams_and_mesh(sphere_plan(), inputs->schedules, inputs->sides,
++                                               *supports) ==
++                refused_at(ResourceAdmissionStage::SeamsAndMesh,
++                           ResourceAdmissionFailure::BudgetExceeded));
++    EXPECT_TRUE(admission.admitted() == threeStages);
++    EXPECT_EQ(3U, admission.admitted_stages());
++  }
++  {
++    StagedResourceAdmission admission(fourStages);
++    admit_first_three(admission);
++    EXPECT_FALSE(admission
++                     .admit_seams_and_mesh(sphere_plan(), inputs->schedules, inputs->sides,
++                                           *supports)
++                     .has_value());
++    EXPECT_TRUE(admission.admitted() == fourStages);
++    EXPECT_EQ(4U, admission.admitted_stages());
++  }
++  {
++    StagedResourceAdmission admission;
++    EXPECT_TRUE(admission.admitted() == QuadAssemblyResources{});
++    EXPECT_EQ(0U, admission.admitted_stages());
++    EXPECT_TRUE(admission.admit_seams_and_mesh(sphere_plan(), inputs->schedules, inputs->sides,
++                                               *supports) ==
++                refused_at(ResourceAdmissionStage::SeamsAndMesh,
++                           ResourceAdmissionFailure::InputMismatch));
++    EXPECT_TRUE(admission.admitted() == QuadAssemblyResources{});
++    EXPECT_EQ(0U, admission.admitted_stages());
++  }
++}
++
++// A chain budget of exactly the first three stages' demands stops the chain
++// at the seams with the seams-and-mesh admission's typed refusal, and
++// `completed` ends at the quad supports. Fails if the check is removed (the
++// chain would complete: the seams have no entry admission of their own) or if
++// the refusal names another stage. That the check precedes
++// certify_seam_reciprocity is established by static review of
++// build_region_quad_mesh, not by this test.
++TEST(RegionQuadMeshChain, RefusesSeamsAndMeshWhenTheBudgetCoversOnlyTheEarlierStages) {
++  const auto inputs = sphere_region_inputs();
++  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
++  ASSERT_TRUE(inputs.has_value() && domains != nullptr);
++  const auto demands = sphere_stage_demands(*inputs, *domains, true);
++  ASSERT_TRUE(demands.has_value());
++  const auto result = sphere_region_quad_chain(
++      plus(plus(demands->fragments, demands->triangulation), demands->aggregate));
++  const auto *failure = std::get_if<RegionQuadChainFailure>(&result);
++  ASSERT_NE(nullptr, failure);
++  using Stage = RegionQuadChainStage;
++  EXPECT_EQ(Stage::Seams, failure->stage);
++  EXPECT_TRUE(failure->admission == refused_at(ResourceAdmissionStage::SeamsAndMesh,
++                                               ResourceAdmissionFailure::BudgetExceeded));
++  EXPECT_EQ((std::vector<Stage>{Stage::Schedules, Stage::CornerSides, Stage::Fragments,
++                                Stage::Triangulation, Stage::SquareMaps, Stage::Discs,
++                                Stage::QuadSupports}),
++            failure->completed);
++}
++
++// At exactly the four-stage budget the sphere chain completes, its seams,
++// complex and mesh equal the stage-by-stage composition (the mesh bit for
++// bit), and it admits exactly the four-stage sum. Fails if the chain admits
++// the fourth stage twice or with a larger demand (the exact budget would
++// refuse it), or not at all (the admitted total would fall short).
++TEST(RegionQuadMeshChain, SphereChainCompletesAtTheExactFourStageBudget) {
++  const auto inputs = sphere_region_inputs();
++  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
++  const auto supports = sphere_support_list();
++  const auto *complex = sphere_complex();
++  ASSERT_TRUE(inputs && domains && supports && complex);
++  const auto demands = sphere_stage_demands(*inputs, *domains, true);
++  const auto seamMesh = sphere_seam_mesh_demand(*inputs, *supports);
++  ASSERT_TRUE(demands.has_value() && seamMesh.has_value());
++  const auto fourStages =
++      plus(plus(plus(demands->fragments, demands->triangulation), demands->aggregate), *seamMesh);
++  const auto certified = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
++  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
++  ASSERT_NE(nullptr, seams);
++  const auto expectedMesh =
++      directional::geometry::assembled_quad_mesh(*complex, prescribed_sphere_run().mesh.V);
++  ASSERT_TRUE(expectedMesh.has_value());
++
++  const auto result = sphere_region_quad_chain(fourStages);
++  const auto *chain = std::get_if<RegionQuadChainProducts>(&result);
++  ASSERT_NE(nullptr, chain) << directional::geometry::region_quad_chain_stage_name(
++                                   std::get<RegionQuadChainFailure>(result).stage);
++  EXPECT_TRUE(chain->admitted == fourStages);
++  EXPECT_TRUE(chain->seams == *seams);
++  EXPECT_TRUE(chain->complex == *complex);
++  EXPECT_EQ(expectedMesh->vertices, chain->mesh.vertices);
++  EXPECT_EQ(expectedMesh->quads, chain->mesh.quads);
++  ASSERT_EQ(expectedMesh->vertexPositions.rows(), chain->mesh.vertexPositions.rows());
++  ASSERT_EQ(expectedMesh->vertexPositions.cols(), chain->mesh.vertexPositions.cols());
++  for (Eigen::Index v = 0; v < expectedMesh->vertexPositions.rows(); ++v) {
++    for (Eigen::Index c = 0; c < expectedMesh->vertexPositions.cols(); ++c) {
++      ASSERT_EQ(std::bit_cast<std::uint64_t>(expectedMesh->vertexPositions(v, c)),
++                std::bit_cast<std::uint64_t>(chain->mesh.vertexPositions(v, c)))
++          << "vertex " << v << " coordinate " << c;
++    }
++  }
++}

@@ -1,0 +1,372 @@
+diff --git a/tests/SurfaceCellsPhase10Tests.cpp b/tests/SurfaceCellsPhase10Tests.cpp
+index 4c872ad19..f0daa9864 100644
+--- a/tests/SurfaceCellsPhase10Tests.cpp
++++ b/tests/SurfaceCellsPhase10Tests.cpp
+@@ -12044,3 +12044,367 @@ TEST(SurfaceCellAuthorityContractCutover, ComponentPlanBuildWritesNoFragmentDiag
+       << "fragment diagnostics written with the switch off:\n"
+       << text.substr(0, 2000);
+ }
++
++namespace {
++
++// What the final aggregate validation of the feature pair receives, copied
++// out of the final-validation seam (RemeshPipeline.cpp:19292-19293).
++struct FinalValidationAuthorityRecord {
++  bool reached = false;
++  double geometricTolerance = 0.0;
++  std::optional<Eigen::MatrixXd> sourceVertices;
++  std::optional<Eigen::MatrixXi> sourceFaces;
++  std::optional<std::vector<directional::geometry::SurfacePoint>> vertexProvenance;
++  std::optional<std::vector<directional::validation::SourceVertexChartAuthority>>
++      vertexChartAuthority;
++  std::optional<std::vector<int>> outputQuadSourceFaces;
++  std::set<directional::authority::SourceEdgeTopologyKey> sourceHardFeatureEdges;
++  std::set<std::pair<int, int>> authoritativeBoundaryEdges;
++  std::vector<std::vector<int>> authoritativeBoundaryLoops;
++  std::vector<std::vector<int>> authoritativeFeatureRails;
++  std::size_t expectedFeatureRailCount = 0U;
++  bool requireBoundaryAuthority = false;
++  bool requireFeatureRailAuthority = false;
++  bool requireLocalSheetCompatibility = false;
++};
++
++struct ProducedFeaturePairRun {
++  directional::pipeline::RemeshResult result;
++  FinalValidationAuthorityRecord authority;
++};
++
++// The configuration of FeatureBearingFinalMergedOracleAcceptsPresentRemappedFeatureAuthority
++// (hard feature on component 0, the final-validation counterfactual entry),
++// with `threads` component workers.
++ProducedFeaturePairRun run_produced_feature_pair(const int threads) {
++  const directional::TriMesh mesh = make_disconnected_rectangular_feature_pair_mesh();
++  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
++      mesh, constant_xy_raw_field(mesh.F.rows()));
++  directional::pipeline::RemeshOptions options;
++  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
++  options.surfaceCells.enabled = true;
++  options.surfaceCells.fallbackPolicy = directional::pipeline::SurfaceCellFallbackPolicy::Fail;
++  options.surfaceCells.allowSourceGridRecovery = false;
++  add_rectangular_midline_hard_feature(options, 0);
++  options.parallelizeComponents = true;
++  options.maxComponentThreads = threads;
++  options.lengthRatio = 0.2;
++  ProducedFeaturePairRun run;
++  run.result = directional::pipeline::remesh_pipeline_detail::
++      remesh_surface_cell_components_from_cross_field_final_validation_counterfactual(
++          mesh.V, mesh.F, crossField, options,
++          [&run](directional::validation::SourceAuthoritativeMeshValidatorOptions &validation) {
++            auto &record = run.authority;
++            record.reached = true;
++            record.geometricTolerance = validation.geometricTolerance;
++            if (validation.sourceVertices) record.sourceVertices = *validation.sourceVertices;
++            if (validation.sourceFaces) record.sourceFaces = *validation.sourceFaces;
++            if (validation.vertexProvenance) record.vertexProvenance = *validation.vertexProvenance;
++            if (validation.vertexChartAuthority) {
++              record.vertexChartAuthority = *validation.vertexChartAuthority;
++            }
++            if (validation.outputQuadSourceFaces) {
++              record.outputQuadSourceFaces = *validation.outputQuadSourceFaces;
++            }
++            record.sourceHardFeatureEdges = validation.sourceHardFeatureEdges;
++            record.authoritativeBoundaryEdges = validation.authoritativeBoundaryEdges;
++            record.authoritativeBoundaryLoops = validation.authoritativeBoundaryLoops;
++            record.authoritativeFeatureRails = validation.authoritativeFeatureRails;
++            record.expectedFeatureRailCount = validation.expectedFeatureRailCount;
++            record.requireBoundaryAuthority = validation.requireBoundaryAuthority;
++            record.requireFeatureRailAuthority = validation.requireFeatureRailAuthority;
++            record.requireLocalSheetCompatibility = validation.requireLocalSheetCompatibility;
++          });
++  return run;
++}
++
++bool same_bits(const double a, const double b) {
++  return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b);
++}
++
++template <typename Derived>
++std::optional<std::string> first_double_difference(const Eigen::MatrixBase<Derived> &a,
++                                                   const Eigen::MatrixBase<Derived> &b,
++                                                   const std::string &what) {
++  if (a.rows() != b.rows() || a.cols() != b.cols()) return what + " shape";
++  for (Eigen::Index r = 0; r < a.rows(); ++r) {
++    for (Eigen::Index c = 0; c < a.cols(); ++c) {
++      if (!same_bits(a(r, c), b(r, c))) {
++        return what + "(" + std::to_string(r) + "," + std::to_string(c) + ")";
++      }
++    }
++  }
++  return std::nullopt;
++}
++
++template <typename Derived>
++std::optional<std::string> first_integer_difference(const Eigen::MatrixBase<Derived> &a,
++                                                    const Eigen::MatrixBase<Derived> &b,
++                                                    const std::string &what) {
++  if (a.rows() != b.rows() || a.cols() != b.cols()) return what + " shape";
++  if (a.size() != 0 && a != b) return what;
++  return std::nullopt;
++}
++
++std::optional<std::string> first_point_difference(const directional::geometry::SurfacePoint &a,
++                                                  const directional::geometry::SurfacePoint &b,
++                                                  const std::string &what) {
++  if (a.face != b.face || a.component != b.component || a.sheet != b.sheet) return what + " ids";
++  if (auto d = first_double_difference(a.barycentric, b.barycentric, what + " barycentric")) return d;
++  if (auto d = first_double_difference(a.position, b.position, what + " position")) return d;
++  if (!same_bits(a.squaredDistance, b.squaredDistance)) return what + " squaredDistance";
++  return std::nullopt;
++}
++
++std::optional<std::string> first_vertex_lineage_difference(
++    const directional::geometry::PureQuadVertexLineage &a,
++    const directional::geometry::PureQuadVertexLineage &b, const std::string &what) {
++  if (a.outputVertex != b.outputVertex || a.kind != b.kind) return what + " vertex/kind";
++  if (auto d = first_point_difference(a.sourcePoint, b.sourcePoint, what + " sourcePoint")) return d;
++  const auto &x = a.featureInterval;
++  const auto &y = b.featureInterval;
++  if (x.railId != y.railId || x.curveId != y.curveId) return what + " featureInterval ids";
++  if (auto d = first_point_difference(x.start, y.start, what + " featureInterval start")) return d;
++  if (auto d = first_point_difference(x.end, y.end, what + " featureInterval end")) return d;
++  if (!same_bits(x.parameter, y.parameter)) return what + " featureInterval parameter";
++  if (a.stitchIdentity != b.stitchIdentity) return what + " stitchIdentity";
++  if (a.authoritativeIdentity != b.authoritativeIdentity) return what + " authoritativeIdentity";
++  if (a.sourcePatch != b.sourcePatch || a.localVertex != b.localVertex) return what + " patch/local";
++  if (a.sourceTopologyRegions != b.sourceTopologyRegions) return what + " sourceTopologyRegions";
++  if (a.sourceCharts != b.sourceCharts) return what + " sourceCharts";
++  if (a.sourceIsolationSheets != b.sourceIsolationSheets) return what + " sourceIsolationSheets";
++  if (a.sourceSupport != b.sourceSupport) return what + " sourceSupport";
++  if (a.quotientClass != b.quotientClass) return what + " quotientClass";
++  if (a.sourceOccurrences != b.sourceOccurrences) return what + " sourceOccurrences";
++  if (a.equivalences != b.equivalences) return what + " equivalences";
++  if (a.selectedRelationPaths != b.selectedRelationPaths) return what + " selectedRelationPaths";
++  return std::nullopt;
++}
++
++// The first difference between two produced runs, or nothing when they agree
++// on every compared field. Doubles compare by bit pattern.
++std::optional<std::string> first_produced_run_difference(const ProducedFeaturePairRun &a,
++                                                         const ProducedFeaturePairRun &b) {
++  if (a.result.is_produced() != b.result.is_produced()) return std::string("produced");
++  const auto *p = a.result.produced_product();
++  const auto *q = b.result.produced_product();
++  if (p == nullptr || q == nullptr) return std::string("no product");
++  if (p->kind != q->kind || p->crossFieldAccepted != q->crossFieldAccepted) {
++    return std::string("product kind/crossFieldAccepted");
++  }
++  const auto &x = p->output;
++  const auto &y = q->output;
++  if (auto d = first_double_difference(x.vertices, y.vertices, "vertices")) return d;
++  if (auto d = first_integer_difference(x.degrees, y.degrees, "degrees")) return d;
++  if (auto d = first_integer_difference(x.faces, y.faces, "faces")) return d;
++  if (auto d = first_double_difference(x.cutVertices, y.cutVertices, "cutVertices")) return d;
++  if (auto d = first_integer_difference(x.cutFaces, y.cutFaces, "cutFaces")) return d;
++  if (auto d = first_double_difference(x.cutFunctions, y.cutFunctions, "cutFunctions")) return d;
++  if (auto d = first_double_difference(x.cutCornerFunctions, y.cutCornerFunctions,
++                                       "cutCornerFunctions")) {
++    return d;
++  }
++  if (auto d = first_double_difference(x.rawCrossField, y.rawCrossField, "rawCrossField")) return d;
++  if (auto d = first_integer_difference(x.crossFieldMatching, y.crossFieldMatching,
++                                        "crossFieldMatching")) {
++    return d;
++  }
++  if (auto d = first_double_difference(x.crossFieldEffort, y.crossFieldEffort, "crossFieldEffort")) {
++    return d;
++  }
++  if (auto d = first_integer_difference(x.crossFieldSingularCycles, y.crossFieldSingularCycles,
++                                        "crossFieldSingularCycles")) {
++    return d;
++  }
++  if (auto d = first_integer_difference(x.crossFieldSingularIndices, y.crossFieldSingularIndices,
++                                        "crossFieldSingularIndices")) {
++    return d;
++  }
++  if (x.outputVertexProvenance.size() != y.outputVertexProvenance.size()) {
++    return std::string("outputVertexProvenance size");
++  }
++  for (std::size_t v = 0U; v < x.outputVertexProvenance.size(); ++v) {
++    if (auto d = first_point_difference(x.outputVertexProvenance[v], y.outputVertexProvenance[v],
++                                        "outputVertexProvenance " + std::to_string(v))) {
++      return d;
++    }
++  }
++  if (x.outputVertexLineage.size() != y.outputVertexLineage.size()) {
++    return std::string("outputVertexLineage size");
++  }
++  for (std::size_t v = 0U; v < x.outputVertexLineage.size(); ++v) {
++    if (auto d = first_vertex_lineage_difference(x.outputVertexLineage[v],
++                                                 y.outputVertexLineage[v],
++                                                 "outputVertexLineage " + std::to_string(v))) {
++      return d;
++    }
++  }
++  if (x.outputQuadLineage.size() != y.outputQuadLineage.size()) {
++    return std::string("outputQuadLineage size");
++  }
++  for (std::size_t f = 0U; f < x.outputQuadLineage.size(); ++f) {
++    const auto &s = x.outputQuadLineage[f];
++    const auto &t = y.outputQuadLineage[f];
++    if (s.outputQuad != t.outputQuad || s.sourcePatch != t.sourcePatch ||
++        s.operation != t.operation || s.operationLocalQuad != t.operationLocalQuad ||
++        s.completionVariant != t.completionVariant || s.boundaryOnly != t.boundaryOnly ||
++        s.canonicalStitchCycleHash != t.canonicalStitchCycleHash ||
++        s.canonicalAuthoritativeCycleHash != t.canonicalAuthoritativeCycleHash) {
++      return "outputQuadLineage " + std::to_string(f);
++    }
++  }
++  // The final source-authority oracle the merged result records.
++  const auto &ca = a.result.surfaceCellContext;
++  const auto &cb = b.result.surfaceCellContext;
++  if (ca.hasFinalSourceAuthorityValidationResult != cb.hasFinalSourceAuthorityValidationResult) {
++    return std::string("final oracle presence");
++  }
++  const auto &o = ca.finalSourceAuthorityValidationResult;
++  const auto &r = cb.finalSourceAuthorityValidationResult;
++  if (o.accepted != r.accepted || o.sourceAuthorityUsed != r.sourceAuthorityUsed ||
++      o.strictValidationUsed != r.strictValidationUsed ||
++      o.provenanceValidationUsed != r.provenanceValidationUsed ||
++      o.boundaryAuthorityUsed != r.boundaryAuthorityUsed ||
++      o.featureRailAuthorityUsed != r.featureRailAuthorityUsed ||
++      o.provenanceCoverageComplete != r.provenanceCoverageComplete ||
++      o.localSheetCompatibilityPassed != r.localSheetCompatibilityPassed ||
++      o.orderedBoundaryCyclesPassed != r.orderedBoundaryCyclesPassed ||
++      o.featureRailsPassed != r.featureRailsPassed ||
++      o.spatialAccelerationUsed != r.spatialAccelerationUsed) {
++    return std::string("final oracle flags");
++  }
++  for (const auto *pair : {&o.sourceTopology, &o.outputTopology}) {
++    const auto &u = *pair;
++    const auto &w = pair == &o.sourceTopology ? r.sourceTopology : r.outputTopology;
++    if (u.usedVertices != w.usedVertices || u.edges != w.edges || u.faces != w.faces ||
++        u.connectedComponents != w.connectedComponents ||
++        u.eulerCharacteristic != w.eulerCharacteristic ||
++        u.boundaryLoopCount != w.boundaryLoopCount ||
++        u.boundaryCyclesClosed != w.boundaryCyclesClosed) {
++      return std::string("final oracle topology");
++    }
++  }
++  if (o.issues.size() != r.issues.size()) return std::string("final oracle issue count");
++  for (std::size_t i = 0U; i < o.issues.size(); ++i) {
++    const auto &u = o.issues[i];
++    const auto &w = r.issues[i];
++    if (u.code != w.code || u.vertex != w.vertex || u.edgeFirst != w.edgeFirst ||
++        u.edgeSecond != w.edgeSecond || u.face != w.face) {
++      return "final oracle issue " + std::to_string(i);
++    }
++  }
++  // The authority handed to the final validation.
++  const auto &m = a.authority;
++  const auto &n = b.authority;
++  if (m.reached != n.reached) return std::string("final validation reach");
++  if (!same_bits(m.geometricTolerance, n.geometricTolerance)) return std::string("tolerance");
++  if (m.sourceVertices.has_value() != n.sourceVertices.has_value()) {
++    return std::string("sourceVertices presence");
++  }
++  if (m.sourceVertices) {
++    if (auto d = first_double_difference(*m.sourceVertices, *n.sourceVertices, "sourceVertices")) {
++      return d;
++    }
++  }
++  if (m.sourceFaces.has_value() != n.sourceFaces.has_value()) return std::string("sourceFaces presence");
++  if (m.sourceFaces) {
++    if (auto d = first_integer_difference(*m.sourceFaces, *n.sourceFaces, "sourceFaces")) return d;
++  }
++  if (m.vertexProvenance.has_value() != n.vertexProvenance.has_value() ||
++      (m.vertexProvenance && m.vertexProvenance->size() != n.vertexProvenance->size())) {
++    return std::string("validation provenance size");
++  }
++  if (m.vertexProvenance) {
++    for (std::size_t v = 0U; v < m.vertexProvenance->size(); ++v) {
++      if (auto d = first_point_difference((*m.vertexProvenance)[v], (*n.vertexProvenance)[v],
++                                          "validation provenance " + std::to_string(v))) {
++        return d;
++      }
++    }
++  }
++  if (m.vertexChartAuthority.has_value() != n.vertexChartAuthority.has_value() ||
++      (m.vertexChartAuthority && m.vertexChartAuthority->size() != n.vertexChartAuthority->size())) {
++    return std::string("chart authority size");
++  }
++  if (m.vertexChartAuthority) {
++    for (std::size_t v = 0U; v < m.vertexChartAuthority->size(); ++v) {
++      const auto &u = (*m.vertexChartAuthority)[v];
++      const auto &w = (*n.vertexChartAuthority)[v];
++      if (u.retained != w.retained || u.sourceCharts != w.sourceCharts ||
++          u.hardRailEquivalences != w.hardRailEquivalences) {
++        return "chart authority " + std::to_string(v);
++      }
++    }
++  }
++  if (m.outputQuadSourceFaces != n.outputQuadSourceFaces) return std::string("outputQuadSourceFaces");
++  if (m.sourceHardFeatureEdges != n.sourceHardFeatureEdges) return std::string("hard feature edges");
++  if (m.authoritativeBoundaryEdges != n.authoritativeBoundaryEdges) return std::string("boundary edges");
++  if (m.authoritativeBoundaryLoops != n.authoritativeBoundaryLoops) return std::string("boundary loops");
++  if (m.authoritativeFeatureRails != n.authoritativeFeatureRails) return std::string("feature rails");
++  if (m.expectedFeatureRailCount != n.expectedFeatureRailCount ||
++      m.requireBoundaryAuthority != n.requireBoundaryAuthority ||
++      m.requireFeatureRailAuthority != n.requireFeatureRailAuthority ||
++      m.requireLocalSheetCompatibility != n.requireLocalSheetCompatibility) {
++    return std::string("validation requirements");
++  }
++  return std::nullopt;
++}
++
++} // namespace
++
++// The produced feature-pair configuration with one component worker and with
++// two: both produce, and agree on the published product (all matrices bit for
++// bit, provenance, vertex lineage including its stitch identities, feature
++// intervals, charts, supports, occurrences, equivalences and relation paths,
++// and quad lineage), the final oracle's result and the authority it was
++// given. The comparison is checked to see a signed-zero flip and a lineage
++// change.
++//
++// Not compared: diagnostics (excluded by design); the oracle's
++// SourceTopologyRegions authority (no equality is defined on it); and the
++// per-component stage products, which this entry does not expose (the
++// aggregation seam that does is a different entry whose production on this
++// fixture is not gate-asserted).
++//
++// With one worker the aggregator runs components in a loop
++// (RemeshPipeline.cpp:17749-17752); with two, on futures (:17753-17767).
++// FeatureBearingFinalMergedOracleAcceptsPresentRemappedFeatureAuthority
++// asserts production with two workers; production with one is a prediction,
++// and a failure there is a product finding.
++TEST(SurfaceCellAuthorityContractCutover,
++     ProducedFeaturePairIsIdenticalUnderSerialAndParallelComponentExecution) {
++  const auto serial = run_produced_feature_pair(1);
++  const auto parallel = run_produced_feature_pair(2);
++  ASSERT_TRUE(serial.result.is_produced())
++      << serial.result.diagnostics.terminalFailureCode << ':'
++      << serial.result.diagnostics.terminalFailureStage;
++  ASSERT_TRUE(parallel.result.is_produced())
++      << parallel.result.diagnostics.terminalFailureCode << ':'
++      << parallel.result.diagnostics.terminalFailureStage;
++  ASSERT_TRUE(serial.authority.reached && parallel.authority.reached);
++  const auto difference = first_produced_run_difference(serial, parallel);
++  EXPECT_FALSE(difference.has_value()) << "first difference: " << *difference;
++
++  // The comparison sees what it claims to.
++  EXPECT_FALSE(first_produced_run_difference(serial, serial).has_value());
++  {
++    auto positiveZero = serial;
++    auto negativeZero = serial;
++    auto &a = positiveZero.result.produced_product()->output.vertices;
++    auto &b = negativeZero.result.produced_product()->output.vertices;
++    ASSERT_GT(a.size(), 0);
++    a(0, 0) = 0.0;
++    b(0, 0) = -0.0;
++    EXPECT_FALSE(first_produced_run_difference(positiveZero, positiveZero).has_value());
++    EXPECT_TRUE(first_produced_run_difference(positiveZero, negativeZero).has_value())
++        << "a signed-zero flip must compare unequal";
++  }
++  {
++    auto changed = serial;
++    auto &lineage = changed.result.produced_product()->output.outputVertexLineage;
++    ASSERT_FALSE(lineage.empty());
++    ++lineage.front().localVertex;
++    EXPECT_TRUE(first_produced_run_difference(serial, changed).has_value())
++        << "a lineage change must compare unequal";
++  }
++}

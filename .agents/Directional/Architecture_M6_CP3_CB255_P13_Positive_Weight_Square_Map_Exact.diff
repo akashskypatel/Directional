@@ -1,0 +1,958 @@
+diff --git a/include/directional/geometry/RegionSquareMap.h b/include/directional/geometry/RegionSquareMap.h
+index a01b9097592e26311037b62aa5c36abd92c57913..286b718ddce3d3cc86ba83fdd1f4296cbb79d274 100644
+--- a/include/directional/geometry/RegionSquareMap.h
++++ b/include/directional/geometry/RegionSquareMap.h
+@@ -15,6 +15,7 @@
+ #include <variant>
+ #include <vector>
+ 
++#include <Eigen/Core>
+ #include <directional/authority/AuthorityIds.h>
+ #include <directional/geometry/FourSidedDiscQuadrangulation.h>
+ #include <directional/geometry/GlobalConformityBaseline.h>
+@@ -25,13 +26,15 @@ namespace directional::geometry {
+ 
+ /** Why a triangulated region could not be mapped onto the unit square. */
+ enum class RegionSquareMapFailureReason : std::uint8_t {
+-  /** The schedule, corner sides and triangulation are of different regions. */
++  /** The schedule, corner sides and triangulation are of different regions,
++   *  or a triangle names a vertex outside the triangulation, or a vertex's
++   *  source position cannot be evaluated from `sourceVertices`. */
+   InputMismatch = 0,
+   /** The region does not have four sides whose span counts add up to the
+    *  side counts, or its boundary breakpoints are not in side order, or a
+    *  boundary image leaves its side's order. */
+   BoundaryNotHomeomorphic = 1,
+-  /** The uniform-weight system for the free vertices has no unique solution. */
++  /** The weighted system for the free vertices has no unique solution. */
+   SingularSystem = 2,
+   /** A triangle's image is not strictly counter-clockwise; `triangle` names it. */
+   ImageNotStrictlyPositive = 3,
+@@ -40,6 +43,10 @@ enum class RegionSquareMapFailureReason : std::uint8_t {
+   /** The map's storage (region_square_map_resources) exceeds the resource
+    *  budget; refused before anything is allocated. */
+   ResourceBudgetExceeded = 5,
++  /** A triangle with a free corner has collinear evaluated source positions
++   *  (a zero-length edge included), so its corner angle gives no positive
++   *  weight; `triangle` names it. */
++  DegenerateSourceNeighbourhood = 6,
+ };
+ 
+ [[nodiscard]] const char *region_square_map_failure_reason_name(
+@@ -57,7 +64,7 @@ struct RegionSquareMapFailure {
+ struct RegionSquareMap {
+   authority::NetworkRegionId region;
+   std::vector<FourSidedDiscPoint> positions;
+-  /** Vertices placed by the uniform-weight solve. */
++  /** Vertices placed by the weighted solve. */
+   std::size_t freeVertices = 0U;
+ 
+   bool operator==(const RegionSquareMap &) const = default;
+@@ -75,10 +82,29 @@ inline constexpr std::size_t kRegionSquareMapWorkLimit = std::size_t{1} << 30U;
+  * breakpoint j of side k (j counted over the side's spans in walk order, n_k
+  * the side's count) goes to parameter j / n_k; the m other boundary vertices
+  * between breakpoints j and j + 1 go to (j + i / (m + 1)) / n_k, i = 1..m.
+- * Every other vertex is the uniform average of its neighbours, solved by
+- * exact rational elimination. The result is certified: every triangle's image
+- * is strictly counter-clockwise and the boundary images are strictly ordered
+- * along their sides with exact corners.
++ * The boundary reads no source position.
++ *
++ * Every other vertex is a weighted average of its neighbours, solved by exact
++ * rational elimination. The weights are Floater's mean-value weights of the
++ * source surface: each triangle with a free corner v and other corners a and
++ * b adds tan(alpha / 2) / |a - v| toward a and tan(alpha / 2) / |b - v|
++ * toward b, where alpha is the triangle's corner angle at v. The positions
++ * are evaluate_exact_source_point's doubles, read as exact dyadic rationals.
++ * A square root of q is floor(sqrt(floor(q 4^e))) / 2^e and each added weight
++ * w is floor(w 2^e) / 2^e, with e chosen so that the integer is at least
++ * 2^32: both round down, and no floating-point operation enters a weight.
++ * tan(alpha / 2) is |a' x b'| / (|a'| |b'| + a'.b') when a'.b' > 0 and
++ * (|a'| |b'| - a'.b') / |a' x b'| otherwise (a' = a - v, b' = b - v), so
++ * every rounded quantity stays strictly positive once |a' x b'| > 0, and
++ * every weight is strictly positive. A triangle with a free corner and
++ * |a' x b'| = 0 is refused (DegenerateSourceNeighbourhood); there is no
++ * fallback to other weights.
++ *
++ * The result is certified: every triangle's image is strictly
++ * counter-clockwise and the boundary images are strictly ordered along their
++ * sides with exact corners. Strictly positive weights with this convex
++ * boundary make the map an embedding (Floater 2003), and the certificate
++ * checks it.
+  *
+  * Why the certificate makes the map an embedding: the boundary cycle goes
+  * once around the square's boundary in counter-clockwise order. For a point
+@@ -90,7 +116,7 @@ inline constexpr std::size_t kRegionSquareMapWorkLimit = std::size_t{1} << 30U;
+  */
+ [[nodiscard]] RegionSquareMapResult map_region_to_unit_square(
+     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
+-    const RegionFillTriangulation &triangulation,
++    const RegionFillTriangulation &triangulation, const Eigen::MatrixXd &sourceVertices,
+     std::size_t workLimit = kRegionSquareMapWorkLimit,
+     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+ 
+diff --git a/src/geometry/RegionQuadMeshChain.cpp b/src/geometry/RegionQuadMeshChain.cpp
+index d88fd15176ba03bb62cc41f21a1bdcc7fc0fc2e6..8ee694606b940ef1a962d2749f5b5ffc550e707d 100644
+--- a/src/geometry/RegionQuadMeshChain.cpp
++++ b/src/geometry/RegionQuadMeshChain.cpp
+@@ -162,7 +162,7 @@ RegionQuadChainResult build_region_quad_mesh(
+   }
+   for (std::size_t r = 0U; r < products.triangulations.size(); ++r) {
+     auto map = map_region_to_unit_square(products.schedules[r], products.sides[r],
+-                                         products.triangulations[r]);
++                                         products.triangulations[r], sourceVertices);
+     if (const auto *failure = std::get_if<RegionSquareMapFailure>(&map)) {
+       return run.failed(Stage::SquareMaps, region_square_map_failure_reason_name(failure->reason),
+                         failure->region);
+diff --git a/src/geometry/RegionSquareMap.cpp b/src/geometry/RegionSquareMap.cpp
+index f44c76bc16c9d86601e6f6fb4893c95f532aa2cd..2e1ccb7493d27cd24818f62a301a881cec48c352 100644
+--- a/src/geometry/RegionSquareMap.cpp
++++ b/src/geometry/RegionSquareMap.cpp
+@@ -1,5 +1,7 @@
+ #include <directional/geometry/RegionSquareMap.h>
+ 
++#include <directional/geometry/AssembledQuadMeshGeometry.h>
++
+ #include <array>
+ #include <limits>
+ #include <map>
+@@ -69,6 +71,63 @@ RegionSquareMapFailure refused(const Reason reason, const authority::NetworkRegi
+   return RegionSquareMapFailure{reason, region, triangle};
+ }
+ 
++// Leading bits kept in each rounded square root and weight: each weight is
++// within a relative error of 2^-29 of the exact mean-value weight of the
++// evaluated positions, and short enough that the exact solve and the quad
++// support's exact location stay small.
++constexpr long kWeightBits = 32;
++
++long bit_length(const mpz_class &value) {
++  return static_cast<long>(mpz_sizeinbase(value.get_mpz_t(), 2));
++}
++
++// value * 2^exponent, exactly.
++mpq_class scaled(const mpq_class &value, const long exponent) {
++  mpq_class result;
++  if (exponent >= 0) {
++    mpq_mul_2exp(result.get_mpq_t(), value.get_mpq_t(), static_cast<mp_bitcnt_t>(exponent));
++  } else {
++    mpq_div_2exp(result.get_mpq_t(), value.get_mpq_t(), static_cast<mp_bitcnt_t>(-exponent));
++  }
++  return result;
++}
++
++// For value > 0, an exponent e with value * 2^e >= 2^kWeightBits.
++long leading_exponent(const mpq_class &value) {
++  return kWeightBits + 1 - (bit_length(value.get_num()) - bit_length(value.get_den()));
++}
++
++// floor(value * 2^e) / 2^e, e = leading_exponent(value): at least 2^-e *
++// 2^kWeightBits, so positive for value > 0.
++mpq_class round_down(const mpq_class &value) {
++  const long e = leading_exponent(value);
++  const mpq_class wide = scaled(value, e);
++  return scaled(mpq_class(mpz_class(wide.get_num() / wide.get_den())), -e);
++}
++
++// floor(sqrt(value * 4^e)) / 2^e with value * 4^e >= 4^kWeightBits: an exact
++// integer square root, at least 2^-e * 2^kWeightBits, so positive for
++// value > 0.
++mpq_class square_root_down(const mpq_class &value) {
++  const long e = (leading_exponent(value) + kWeightBits + 2) / 2;
++  const mpq_class wide = scaled(value, 2 * e);
++  return scaled(mpq_class(sqrt(mpz_class(wide.get_num() / wide.get_den()))), -e);
++}
++
++std::array<mpq_class, 3> minus(const Eigen::Vector3d &a, const Eigen::Vector3d &b) {
++  return {mpq_class(a.x()) - mpq_class(b.x()), mpq_class(a.y()) - mpq_class(b.y()),
++          mpq_class(a.z()) - mpq_class(b.z())};
++}
++
++mpq_class dot(const std::array<mpq_class, 3> &a, const std::array<mpq_class, 3> &b) {
++  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
++}
++
++std::array<mpq_class, 3> cross(const std::array<mpq_class, 3> &a,
++                               const std::array<mpq_class, 3> &b) {
++  return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
++}
++
+ } // namespace
+ 
+ const char *region_square_map_failure_reason_name(
+@@ -86,6 +145,8 @@ const char *region_square_map_failure_reason_name(
+     return "work-limit-exceeded";
+   case Reason::ResourceBudgetExceeded:
+     return "resource-budget-exceeded";
++  case Reason::DegenerateSourceNeighbourhood:
++    return "degenerate-source-neighbourhood";
+   }
+   return "unknown";
+ }
+@@ -93,6 +154,7 @@ const char *region_square_map_failure_reason_name(
+ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &schedule,
+                                                 const RegionCornerSides &sides,
+                                                 const RegionFillTriangulation &triangulation,
++                                                const Eigen::MatrixXd &sourceVertices,
+                                                 const std::size_t workLimit,
+                                                 const QuadAssemblyResources &budget) {
+   const authority::NetworkRegionId region = triangulation.region;
+@@ -190,22 +252,11 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
+     return refused(Reason::BoundaryNotHomeomorphic, region);
+   }
+ 
+-  // Interior: each free vertex is the average of its neighbours.
+-  std::vector<std::set<std::size_t>> neighbours(vertexCount);
+-  for (const RegionFillTriangle &triangle : triangulation.triangles) {
+-    for (std::size_t k = 0U; k < 3U; ++k) {
+-      const std::size_t u = triangle.vertices[k];
+-      const std::size_t v = triangle.vertices[(k + 1U) % 3U];
+-      if (u >= vertexCount || v >= vertexCount) return refused(Reason::InputMismatch, region);
+-      neighbours[u].insert(v);
+-      neighbours[v].insert(u);
+-    }
+-  }
++  // Interior: each free vertex is the mean-value average of its neighbours.
+   std::vector<std::size_t> freeIndex(vertexCount, std::numeric_limits<std::size_t>::max());
+   std::vector<std::size_t> freeVertices;
+   for (std::size_t v = 0U; v < vertexCount; ++v) {
+     if (positions[v]) continue;
+-    if (neighbours[v].empty()) return refused(Reason::SingularSystem, region);
+     freeIndex[v] = freeVertices.size();
+     freeVertices.push_back(v);
+   }
+@@ -217,15 +268,49 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
+   std::vector<ENumber> matrix(n * n, zero);
+   std::vector<ENumber> rightX(n, zero);
+   std::vector<ENumber> rightY(n, zero);
+-  for (std::size_t row = 0U; row < n; ++row) {
+-    const std::size_t v = freeVertices[row];
+-    matrix[row * n + row] = ENumber(EInt(static_cast<long long>(neighbours[v].size())));
+-    for (const std::size_t u : neighbours[v]) {
+-      if (freeIndex[u] != std::numeric_limits<std::size_t>::max()) {
+-        matrix[row * n + freeIndex[u]] = matrix[row * n + freeIndex[u]] - one;
+-      } else {
+-        rightX[row] = rightX[row] + positions[u]->x;
+-        rightY[row] = rightY[row] + positions[u]->y;
++  const auto is_free = [&](const std::size_t v) {
++    return freeIndex[v] != std::numeric_limits<std::size_t>::max();
++  };
++  for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
++    const auto &v = triangulation.triangles[t].vertices;
++    for (const std::size_t corner : v) {
++      if (corner >= vertexCount) return refused(Reason::InputMismatch, region);
++    }
++    if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
++    if (!is_free(v[0]) && !is_free(v[1]) && !is_free(v[2])) continue;
++    std::array<Eigen::Vector3d, 3> space;
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      const auto position =
++          evaluate_exact_source_point(sourceVertices, triangulation.vertices[v[k]]);
++      if (!position) return refused(Reason::InputMismatch, region);
++      space[k] = *position;
++    }
++    const auto normal = cross(minus(space[1], space[0]), minus(space[2], space[0]));
++    const mpq_class twiceAreaSquared = dot(normal, normal);
++    if (twiceAreaSquared == 0) return refused(Reason::DegenerateSourceNeighbourhood, region, t);
++    const mpq_class twiceArea = square_root_down(twiceAreaSquared);
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      if (!is_free(v[k])) continue;
++      const std::size_t row = freeIndex[v[k]];
++      const auto toA = minus(space[(k + 1U) % 3U], space[k]);
++      const auto toB = minus(space[(k + 2U) % 3U], space[k]);
++      const mpq_class lengthSquaredA = dot(toA, toA);
++      const mpq_class lengthSquaredB = dot(toB, toB);
++      const mpq_class lengthProduct = square_root_down(lengthSquaredA * lengthSquaredB);
++      const mpq_class inner = dot(toA, toB);
++      const mpq_class halfTangent = inner > 0 ? mpq_class(twiceArea / (lengthProduct + inner))
++                                              : mpq_class((lengthProduct - inner) / twiceArea);
++      for (const auto &[u, lengthSquared] :
++           {std::pair{v[(k + 1U) % 3U], lengthSquaredA},
++            std::pair{v[(k + 2U) % 3U], lengthSquaredB}}) {
++        const ENumber weight(round_down(halfTangent / square_root_down(lengthSquared)));
++        matrix[row * n + row] = matrix[row * n + row] + weight;
++        if (is_free(u)) {
++          matrix[row * n + freeIndex[u]] = matrix[row * n + freeIndex[u]] - weight;
++        } else {
++          rightX[row] = rightX[row] + weight * positions[u]->x;
++          rightY[row] = rightY[row] + weight * positions[u]->y;
++        }
+       }
+     }
+   }
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index d5b97288256841cd9fc25498e6a2bf669e1e9c23..fc7b7b2250d5e38f5b5105e293842c1f87302bce 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -2633,7 +2633,8 @@ std::vector<RegionSquareMapResult> map_sphere_regions(
+   std::vector<RegionSquareMapResult> maps;
+   for (std::size_t r = 0U; r < inputs.triangulations.size(); ++r) {
+     maps.push_back(directional::geometry::map_region_to_unit_square(
+-        inputs.schedules[r], inputs.sides[r], inputs.triangulations[r], workLimit));
++        inputs.schedules[r], inputs.sides[r], inputs.triangulations[r],
++        prescribed_sphere_run().mesh.V, workLimit));
+   }
+   return maps;
+ }
+@@ -2822,13 +2823,14 @@ TEST(RegionSquareMap, RefusesEachTamperForItsOwnReason) {
+   const auto &schedule = inputs->schedules.front();
+   const auto &sides = inputs->sides.front();
+   const auto &original = inputs->triangulations.front();
++  const Eigen::MatrixXd &sourceVertices = prescribed_sphere_run().mesh.V;
+   const auto reason_of = [](const RegionSquareMapResult &result)
+       -> std::optional<RegionSquareMapFailureReason> {
+     const auto *failure = std::get_if<RegionSquareMapFailure>(&result);
+     return failure != nullptr ? std::optional{failure->reason} : std::nullopt;
+   };
+   ASSERT_TRUE(std::holds_alternative<RegionSquareMap>(
+-      directional::geometry::map_region_to_unit_square(schedule, sides, original)));
++      directional::geometry::map_region_to_unit_square(schedule, sides, original, sourceVertices)));
+   {
+     // A breakpoint vertex takes the next breakpoint's tags: its side index
+     // repeats, and the boundary is no longer homeomorphic to the square's.
+@@ -2851,8 +2853,8 @@ TEST(RegionSquareMap, RefusesEachTamperForItsOwnReason) {
+     EXPECT_TRUE(tampered.vertices == original.vertices);
+     EXPECT_TRUE(tampered.triangles == original.triangles);
+     EXPECT_EQ(std::optional{RegionSquareMapFailureReason::BoundaryNotHomeomorphic},
+-              reason_of(directional::geometry::map_region_to_unit_square(schedule, sides,
+-                                                                         tampered)));
++              reason_of(directional::geometry::map_region_to_unit_square(
++                  schedule, sides, tampered, sourceVertices)));
+   }
+   {
+     // One triangle listed clockwise: the system, read from undirected edges,
+@@ -2869,15 +2871,16 @@ TEST(RegionSquareMap, RefusesEachTamperForItsOwnReason) {
+       return edges;
+     };
+     EXPECT_TRUE(edges_of(tampered) == edges_of(original));
+-    const auto result = directional::geometry::map_region_to_unit_square(schedule, sides, tampered);
++    const auto result =
++        directional::geometry::map_region_to_unit_square(schedule, sides, tampered, sourceVertices);
+     const auto *failure = std::get_if<RegionSquareMapFailure>(&result);
+     ASSERT_NE(nullptr, failure);
+     EXPECT_EQ(RegionSquareMapFailureReason::ImageNotStrictlyPositive, failure->reason);
+     EXPECT_EQ(std::optional<std::size_t>{0U}, failure->triangle);
+   }
+   EXPECT_EQ(std::optional{RegionSquareMapFailureReason::WorkLimitExceeded},
+-            reason_of(directional::geometry::map_region_to_unit_square(schedule, sides,
+-                                                                       original, 1U)));
++            reason_of(directional::geometry::map_region_to_unit_square(schedule, sides, original,
++                                                                       sourceVertices, 1U)));
+ }
+ 
+ namespace {
+@@ -3109,8 +3112,12 @@ TEST(RegionQuadSupport, QuadSupportReceiptIsPublished) {
+ }
+ 
+ // A work limit of one, and a breakpoint vertex moved along its own piece in
+-// the triangulation: the map, which reads no source points, stays the same,
+-// and only the boundary conformity check refuses it.
++// the triangulation: the map is still built and its boundary, which reads no
++// source point, stays the same, and only the boundary conformity check
++// refuses it. The free positions do read the source points: moving the first
++// face-point corner beside a free vertex, halfway to that vertex, changes a
++// free position or is refused as a degenerate source neighbourhood, and the
++// boundary again stays the same.
+ TEST(RegionQuadSupport, RefusesEachTamperForItsOwnReason) {
+   const auto inputs = sphere_region_inputs();
+   ASSERT_TRUE(inputs.has_value());
+@@ -3168,10 +3175,17 @@ TEST(RegionQuadSupport, RefusesEachTamperForItsOwnReason) {
+       ASSERT_TRUE(moved.has_value());
+       auto tampered = original;
+       tampered.vertices[vertex.vertex] = *moved;
+-      const auto tamperedMap =
+-          directional::geometry::map_region_to_unit_square(inputs->schedules[r], sides, tampered);
++      const auto tamperedMap = directional::geometry::map_region_to_unit_square(
++          inputs->schedules[r], sides, tampered, prescribed_sphere_run().mesh.V);
+       ASSERT_TRUE(std::holds_alternative<RegionSquareMap>(tamperedMap));
+-      EXPECT_TRUE(tamperedMap == (*maps)[r]) << "the map does not read source points";
++      const auto &tamperedPositions = std::get<RegionSquareMap>(tamperedMap).positions;
++      const auto &originalPositions = std::get<RegionSquareMap>((*maps)[r]).positions;
++      ASSERT_EQ(originalPositions.size(), tamperedPositions.size());
++      for (const auto &boundaryVertex : original.boundary) {
++        EXPECT_TRUE(tamperedPositions[boundaryVertex.vertex] ==
++                    originalPositions[boundaryVertex.vertex])
++            << "the boundary reads no source point";
++      }
+       const auto embedded = region_embedding(sides);
+       ASSERT_TRUE(embedded.has_value());
+       const auto result = directional::geometry::locate_region_quad_vertices(
+@@ -3186,7 +3200,59 @@ TEST(RegionQuadSupport, RefusesEachTamperForItsOwnReason) {
+       EXPECT_EQ(std::optional<std::size_t>{
+                     embedded->disc.boundary[embedded->disc.sideStarts[vertex.side] + j]},
+                 failure->quadVertex);
+-      return;
++
++      std::vector<bool> onBoundary(original.vertices.size(), false);
++      for (const auto &boundaryVertex : original.boundary) onBoundary[boundaryVertex.vertex] = true;
++      for (const auto &triangle : original.triangles) {
++        std::optional<std::size_t> freeCorner;
++        for (std::size_t k = 0U; k < 3U && !freeCorner; ++k) {
++          if (!onBoundary[triangle.vertices[k]]) freeCorner = k;
++        }
++        if (!freeCorner) continue;
++        const std::size_t freeVertex = triangle.vertices[*freeCorner];
++        std::optional<std::size_t> corner;
++        for (std::size_t step = 1U; step < 3U && !corner; ++step) {
++          const std::size_t c = triangle.vertices[(*freeCorner + step) % 3U];
++          if (std::holds_alternative<directional::authority::ExactSourceFacePoint>(
++                  original.vertices[c])) {
++            corner = c;
++          }
++        }
++        if (!corner) continue;
++        const auto cornerAt = key_barycentric(triangle.face, original.vertices[*corner]);
++        const auto freeAt = key_barycentric(triangle.face, original.vertices[freeVertex]);
++        ASSERT_TRUE(cornerAt && freeAt);
++        std::array<ExactRational, 3> halfway{ExactRational::from_integer(0),
++                                             ExactRational::from_integer(0),
++                                             ExactRational::from_integer(0)};
++        for (std::size_t k = 0U; k < 3U; ++k) halfway[k] = ((*cornerAt)[k] + (*freeAt)[k]) * half;
++        const auto shifted =
++            directional::authority::canonical_exact_source_face_point(triangle.face, halfway);
++        ASSERT_TRUE(shifted.has_value());
++        auto reshaped = original;
++        reshaped.vertices[*corner] = *shifted;
++        const auto reshapedMap = directional::geometry::map_region_to_unit_square(
++            inputs->schedules[r], sides, reshaped, prescribed_sphere_run().mesh.V);
++        if (const auto *refusal = std::get_if<RegionSquareMapFailure>(&reshapedMap)) {
++          EXPECT_EQ(RegionSquareMapFailureReason::DegenerateSourceNeighbourhood, refusal->reason)
++              << square_map_failure_text(reshapedMap);
++          return;
++        }
++        const auto &reshapedPositions = std::get<RegionSquareMap>(reshapedMap).positions;
++        ASSERT_EQ(originalPositions.size(), reshapedPositions.size());
++        bool freeMoved = false;
++        for (std::size_t v = 0U; v < reshapedPositions.size(); ++v) {
++          if (onBoundary[v]) {
++            EXPECT_TRUE(reshapedPositions[v] == originalPositions[v])
++                << "the boundary reads no source point";
++          } else {
++            freeMoved = freeMoved || !(reshapedPositions[v] == originalPositions[v]);
++          }
++        }
++        EXPECT_TRUE(freeMoved) << "the free positions read the source points";
++        return;
++      }
++      FAIL() << "no face-point corner beside a free vertex in region " << r;
+     }
+   }
+   FAIL() << "no sphere breakpoint vertex inside a face";
+@@ -4378,7 +4444,7 @@ std::variant<RunAssembly, std::string> assemble_run(const FixtureRun &run) {
+     const auto *triangulation = std::get_if<RegionFillTriangulation>(&(*triangulations)[r]);
+     if (triangulation == nullptr) return "triangulation " + triangulation_failure_text((*triangulations)[r]);
+     const auto map = directional::geometry::map_region_to_unit_square(
+-        inputs->schedules[r], (*sides)[r], *triangulation);
++        inputs->schedules[r], (*sides)[r], *triangulation, run.mesh.V);
+     const auto *square = std::get_if<RegionSquareMap>(&map);
+     const auto embedded = region_embedding((*sides)[r]);
+     if (square == nullptr || !embedded) return "square map " + square_map_failure_text(map);
+@@ -4665,11 +4731,12 @@ TEST(QuadAssemblyResourceAdmission, RefusesOverBudgetAggregatesAndStages) {
+                                                          triangulation.triangles.size()));
+   const auto mapAt = directional::geometry::map_region_to_unit_square(
+       inputs->schedules.front(), inputs->sides.front(), triangulation,
+-      directional::geometry::kRegionSquareMapWorkLimit, mapDemand);
++      prescribed_sphere_run().mesh.V, directional::geometry::kRegionSquareMapWorkLimit, mapDemand);
+   EXPECT_TRUE(mapAt == maps->front());
+   const auto mapBelow = directional::geometry::map_region_to_unit_square(
+       inputs->schedules.front(), inputs->sides.front(), triangulation,
+-      directional::geometry::kRegionSquareMapWorkLimit, one_short(mapDemand));
++      prescribed_sphere_run().mesh.V, directional::geometry::kRegionSquareMapWorkLimit,
++      one_short(mapDemand));
+   const auto *mapFailure = std::get_if<RegionSquareMapFailure>(&mapBelow);
+   ASSERT_NE(nullptr, mapFailure);
+   EXPECT_EQ(RegionSquareMapFailureReason::ResourceBudgetExceeded, mapFailure->reason);
+@@ -5378,9 +5445,148 @@ double rank_quantile(std::vector<double> sorted, const double q) {
+ 
+ } // namespace
+ 
++namespace {
++
++// A map of a triangulated region onto the unit square with the given
++// neighbour weights: the product map's boundary positions kept, and every
++// other vertex v the weights[v]-weighted average of its neighbours, each
++// weight read as the exact rational its double represents and the system
++// solved exactly. Nothing when a weight of a free vertex is not positive and
++// finite, or the system is singular.
++std::optional<RegionSquareMap> weighted_square_map(
++    const RegionFillTriangulation &triangulation, const RegionSquareMap &productMap,
++    const std::vector<std::map<std::size_t, double>> &weights) {
++  const std::size_t count = triangulation.vertices.size();
++  if (productMap.positions.size() != count || weights.size() != count) return std::nullopt;
++  std::vector<bool> fixed(count, false);
++  for (const auto &vertex : triangulation.boundary) {
++    if (vertex.vertex >= count) return std::nullopt;
++    fixed[vertex.vertex] = true;
++  }
++  std::vector<std::size_t> freeIndex(count, count);
++  std::vector<std::size_t> freeVertices;
++  for (std::size_t v = 0U; v < count; ++v) {
++    if (!fixed[v]) {
++      freeIndex[v] = freeVertices.size();
++      freeVertices.push_back(v);
++    }
++  }
++  const std::size_t n = freeVertices.size();
++  const ENumber zero(EInt(0));
++  std::vector<std::vector<ENumber>> matrix(n, std::vector<ENumber>(n, zero));
++  std::vector<ENumber> rightX(n, zero);
++  std::vector<ENumber> rightY(n, zero);
++  for (std::size_t row = 0U; row < n; ++row) {
++    const std::size_t v = freeVertices[row];
++    for (const auto &[u, weight] : weights[v]) {
++      if (!(weight > 0.0) || !std::isfinite(weight) || u >= count) return std::nullopt;
++      const ENumber w{mpq_class(weight)};
++      matrix[row][row] = matrix[row][row] + w;
++      if (!fixed[u]) {
++        matrix[row][freeIndex[u]] = matrix[row][freeIndex[u]] - w;
++      } else {
++        rightX[row] = rightX[row] + w * productMap.positions[u].x;
++        rightY[row] = rightY[row] + w * productMap.positions[u].y;
++      }
++    }
++  }
++  for (std::size_t column = 0U; column < n; ++column) {
++    std::size_t pivot = column;
++    while (pivot < n && matrix[pivot][column] == zero) ++pivot;
++    if (pivot == n) return std::nullopt;
++    std::swap(matrix[pivot], matrix[column]);
++    std::swap(rightX[pivot], rightX[column]);
++    std::swap(rightY[pivot], rightY[column]);
++    for (std::size_t row = column + 1U; row < n; ++row) {
++      if (matrix[row][column] == zero) continue;
++      const ENumber factor = matrix[row][column] / matrix[column][column];
++      for (std::size_t k = column; k < n; ++k) {
++        matrix[row][k] = matrix[row][k] - factor * matrix[column][k];
++      }
++      rightX[row] = rightX[row] - factor * rightX[column];
++      rightY[row] = rightY[row] - factor * rightY[column];
++    }
++  }
++  RegionSquareMap map{productMap.region, productMap.positions, n};
++  std::vector<ENumber> x(n, zero);
++  std::vector<ENumber> y(n, zero);
++  for (std::size_t r = n; r-- > 0U;) {
++    ENumber sumX = rightX[r];
++    ENumber sumY = rightY[r];
++    for (std::size_t k = r + 1U; k < n; ++k) {
++      sumX = sumX - matrix[r][k] * x[k];
++      sumY = sumY - matrix[r][k] * y[k];
++    }
++    x[r] = sumX / matrix[r][r];
++    y[r] = sumY / matrix[r][r];
++    map.positions[freeVertices[r]] = FourSidedDiscPoint{x[r], y[r]};
++  }
++  return map;
++}
++
++// The uniform-weight map: every edge weight 1, so each free vertex is the
++// plain average of its distinct neighbours. With the product's boundary
++// positions this is the system the product solved before it took source
++// geometry (diagonal = neighbour count, off-diagonal -1).
++std::optional<RegionSquareMap> uniform_square_map(const RegionFillTriangulation &triangulation,
++                                                  const RegionSquareMap &productMap) {
++  std::vector<std::map<std::size_t, double>> weights(triangulation.vertices.size());
++  for (const auto &triangle : triangulation.triangles) {
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      const std::size_t v = triangle.vertices[k];
++      if (v >= weights.size()) return std::nullopt;
++      weights[v][triangle.vertices[(k + 1U) % 3U]] = 1.0;
++      weights[v][triangle.vertices[(k + 2U) % 3U]] = 1.0;
++    }
++  }
++  return weighted_square_map(triangulation, productMap, weights);
++}
++
++// The mean-value (Floater 2003) map, computed here in doubles: each weight
++// tan(a/2) / |x_j - x_i| sums half-angle tangents of 3D corner angles in
++// (0, pi), so it is positive. It is an independent double-precision
++// computation, not the product's exactly rounded weights. Nothing when a
++// position cannot be evaluated or the weighted map gives nothing.
++std::optional<RegionSquareMap> mean_value_square_map(const RegionFillTriangulation &triangulation,
++                                                     const RegionSquareMap &productMap,
++                                                     const Eigen::MatrixXd &sourceVertices) {
++  const std::size_t count = triangulation.vertices.size();
++  std::vector<Eigen::Vector3d> space(count);
++  for (std::size_t v = 0U; v < count; ++v) {
++    const auto position =
++        directional::geometry::evaluate_exact_source_point(sourceVertices, triangulation.vertices[v]);
++    if (!position) return std::nullopt;
++    space[v] = *position;
++  }
++  std::vector<std::map<std::size_t, double>> weights(count);
++  for (const auto &triangle : triangulation.triangles) {
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      const std::size_t v = triangle.vertices[k];
++      const std::size_t a = triangle.vertices[(k + 1U) % 3U];
++      const std::size_t b = triangle.vertices[(k + 2U) % 3U];
++      if (v >= count || a >= count || b >= count) return std::nullopt;
++      const Eigen::Vector3d ea = space[a] - space[v];
++      const Eigen::Vector3d eb = space[b] - space[v];
++      const double halfTangent = std::tan(0.5 * std::atan2(ea.cross(eb).norm(), ea.dot(eb)));
++      weights[v][a] += halfTangent / ea.norm();
++      weights[v][b] += halfTangent / eb.norm();
++    }
++  }
++  return weighted_square_map(triangulation, productMap, weights);
++}
++
++} // namespace
++
+ // Binds every face the sphere quality census implicates to its region-local
+ // quad, and measures how much the region's map phi compresses it.
+ //
++// phi is the uniform-weight map, rebuilt here for all eight regions with the
++// product's boundary positions; each free vertex is checked to be exactly the
++// average of its distinct neighbours, which fixes it as the map the product
++// built before it took source geometry. The rebuilt maps go through the
++// product's quad support, seam, assembly and mesh stages, so this diagnosis of
++// the uniform-weight map does not depend on the product's current weights.
++//
+ // phi sends the region onto the unit square and the quad disc is laid out
+ // there by the fixed embedding, so phi's compression shows as a small square
+ // area per unit 3D area. The "phi area ratio" of a local quad is
+@@ -5392,9 +5598,55 @@ double rank_quantile(std::vector<double> sorted, const double q) {
+ // in their region's compression tail -- not below that region's p5 phi area
+ // ratio -- the uniform-weight compression hypothesis is rejected.
+ TEST(AssembledQuadMeshGeometry, SphereQualityDiagnosisBindsImplicatedFacesToPhi) {
+-  const auto *complex = sphere_complex();
+-  const auto inputs = sphere_assembly_inputs();
+-  ASSERT_TRUE(complex != nullptr && inputs.has_value());
++  const auto regions = sphere_region_inputs();
++  const auto &maps = sphere_square_maps();
++  ASSERT_TRUE(regions && maps);
++  std::vector<RegionSquareMapResult> uniformMaps;
++  for (std::size_t r = 0U; r < regions->triangulations.size(); ++r) {
++    const auto &triangulation = regions->triangulations[r];
++    const auto *product = std::get_if<RegionSquareMap>(&(*maps)[r]);
++    ASSERT_NE(nullptr, product);
++    const auto map = uniform_square_map(triangulation, *product);
++    ASSERT_TRUE(map.has_value()) << "region " << triangulation.region.index();
++    std::vector<std::set<std::size_t>> neighbours(triangulation.vertices.size());
++    for (const auto &triangle : triangulation.triangles) {
++      for (std::size_t k = 0U; k < 3U; ++k) {
++        neighbours[triangle.vertices[k]].insert(triangle.vertices[(k + 1U) % 3U]);
++        neighbours[triangle.vertices[(k + 1U) % 3U]].insert(triangle.vertices[k]);
++      }
++    }
++    std::vector<bool> onBoundary(triangulation.vertices.size(), false);
++    for (const auto &vertex : triangulation.boundary) onBoundary[vertex.vertex] = true;
++    for (std::size_t v = 0U; v < map->positions.size(); ++v) {
++      if (onBoundary[v]) continue;
++      const ENumber degree(EInt(static_cast<long long>(neighbours[v].size())));
++      ENumber sumX(EInt(0));
++      ENumber sumY(EInt(0));
++      for (const std::size_t u : neighbours[v]) {
++        sumX = sumX + map->positions[u].x;
++        sumY = sumY + map->positions[u].y;
++      }
++      ASSERT_TRUE(degree * map->positions[v].x == sumX && degree * map->positions[v].y == sumY)
++          << "region " << triangulation.region.index() << " vertex " << v;
++    }
++    uniformMaps.push_back(*map);
++  }
++  const auto located = support_sphere_regions(*regions, uniformMaps);
++  ASSERT_TRUE(located.has_value());
++  std::vector<RegionQuadSupport> supports;
++  for (const auto &result : *located) {
++    const auto *support = std::get_if<RegionQuadSupport>(&result);
++    ASSERT_NE(nullptr, support) << quad_support_failure_text(result);
++    supports.push_back(*support);
++  }
++  const auto certified = certify_sphere_seams(regions->schedules, regions->sides, supports);
++  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
++  ASSERT_NE(nullptr, seams) << seam_failure_text(certified);
++  const SphereAssemblyInputs assembly{*regions, supports, *seams};
++  const auto *inputs = &assembly;
++  const auto assembled = assemble_sphere(assembly, assembly.supports, assembly.seams);
++  const auto *complex = std::get_if<AssembledQuadComplex>(&assembled);
++  ASSERT_NE(nullptr, complex) << assembly_failure_text(assembled);
+   const auto &source = prescribed_sphere_run().mesh;
+   const auto mesh = directional::geometry::assembled_quad_mesh(*complex, source.V);
+   ASSERT_TRUE(mesh.has_value());
+@@ -5497,115 +5749,12 @@ TEST(AssembledQuadMeshGeometry, SphereQualityDiagnosisBindsImplicatedFacesToPhi)
+   }
+ }
+ 
+-namespace {
+-
+-// A positive-weight map of a triangulated region onto the unit square: the
+-// product map's boundary positions kept, every other vertex the mean-value
+-// (Floater 2003) average of its neighbours. Each weight tan(a/2) / |x_j - x_i|
+-// sums half-angle tangents of 3D corner angles in (0, pi), so it is positive;
+-// it is read as the exact rational its double represents, and the system is
+-// solved exactly. Positive weights with a convex boundary keep the same
+-// injectivity premise as the product's uniform weights. Nothing when a
+-// position cannot be evaluated or the system is singular.
+-std::optional<RegionSquareMap> mean_value_square_map(const RegionFillTriangulation &triangulation,
+-                                                     const RegionSquareMap &productMap,
+-                                                     const Eigen::MatrixXd &sourceVertices) {
+-  const std::size_t count = triangulation.vertices.size();
+-  if (productMap.positions.size() != count) return std::nullopt;
+-  std::vector<Eigen::Vector3d> space(count);
+-  for (std::size_t v = 0U; v < count; ++v) {
+-    const auto position =
+-        directional::geometry::evaluate_exact_source_point(sourceVertices, triangulation.vertices[v]);
+-    if (!position) return std::nullopt;
+-    space[v] = *position;
+-  }
+-  std::vector<bool> fixed(count, false);
+-  for (const auto &vertex : triangulation.boundary) {
+-    if (vertex.vertex >= count) return std::nullopt;
+-    fixed[vertex.vertex] = true;
+-  }
+-  std::vector<std::size_t> freeIndex(count, count);
+-  std::vector<std::size_t> freeVertices;
+-  for (std::size_t v = 0U; v < count; ++v) {
+-    if (!fixed[v]) {
+-      freeIndex[v] = freeVertices.size();
+-      freeVertices.push_back(v);
+-    }
+-  }
+-  std::vector<std::map<std::size_t, double>> weights(count);
+-  for (const auto &triangle : triangulation.triangles) {
+-    for (std::size_t k = 0U; k < 3U; ++k) {
+-      const std::size_t v = triangle.vertices[k];
+-      const std::size_t a = triangle.vertices[(k + 1U) % 3U];
+-      const std::size_t b = triangle.vertices[(k + 2U) % 3U];
+-      if (fixed[v]) continue;
+-      const Eigen::Vector3d ea = space[a] - space[v];
+-      const Eigen::Vector3d eb = space[b] - space[v];
+-      const double halfTangent = std::tan(0.5 * std::atan2(ea.cross(eb).norm(), ea.dot(eb)));
+-      weights[v][a] += halfTangent / ea.norm();
+-      weights[v][b] += halfTangent / eb.norm();
+-    }
+-  }
+-  const std::size_t n = freeVertices.size();
+-  const ENumber zero(EInt(0));
+-  std::vector<std::vector<ENumber>> matrix(n, std::vector<ENumber>(n, zero));
+-  std::vector<ENumber> rightX(n, zero);
+-  std::vector<ENumber> rightY(n, zero);
+-  for (std::size_t row = 0U; row < n; ++row) {
+-    const std::size_t v = freeVertices[row];
+-    for (const auto &[u, weight] : weights[v]) {
+-      if (!(weight > 0.0) || !std::isfinite(weight)) return std::nullopt;
+-      const ENumber w{mpq_class(weight)};
+-      matrix[row][row] = matrix[row][row] + w;
+-      if (!fixed[u]) {
+-        matrix[row][freeIndex[u]] = matrix[row][freeIndex[u]] - w;
+-      } else {
+-        rightX[row] = rightX[row] + w * productMap.positions[u].x;
+-        rightY[row] = rightY[row] + w * productMap.positions[u].y;
+-      }
+-    }
+-  }
+-  for (std::size_t column = 0U; column < n; ++column) {
+-    std::size_t pivot = column;
+-    while (pivot < n && matrix[pivot][column] == zero) ++pivot;
+-    if (pivot == n) return std::nullopt;
+-    std::swap(matrix[pivot], matrix[column]);
+-    std::swap(rightX[pivot], rightX[column]);
+-    std::swap(rightY[pivot], rightY[column]);
+-    for (std::size_t row = column + 1U; row < n; ++row) {
+-      if (matrix[row][column] == zero) continue;
+-      const ENumber factor = matrix[row][column] / matrix[column][column];
+-      for (std::size_t k = column; k < n; ++k) {
+-        matrix[row][k] = matrix[row][k] - factor * matrix[column][k];
+-      }
+-      rightX[row] = rightX[row] - factor * rightX[column];
+-      rightY[row] = rightY[row] - factor * rightY[column];
+-    }
+-  }
+-  RegionSquareMap map{productMap.region, productMap.positions, n};
+-  std::vector<ENumber> x(n, zero);
+-  std::vector<ENumber> y(n, zero);
+-  for (std::size_t r = n; r-- > 0U;) {
+-    ENumber sumX = rightX[r];
+-    ENumber sumY = rightY[r];
+-    for (std::size_t k = r + 1U; k < n; ++k) {
+-      sumX = sumX - matrix[r][k] * x[k];
+-      sumY = sumY - matrix[r][k] * y[k];
+-    }
+-    x[r] = sumX / matrix[r][r];
+-    y[r] = sumY / matrix[r][r];
+-    map.positions[freeVertices[r]] = FourSidedDiscPoint{x[r], y[r]};
+-  }
+-  return map;
+-}
+-
+-} // namespace
+-
+ // Counterfactual: regions 1 and 7 (the most compressed by the uniform-weight
+-// map) re-mapped with positive mean-value weights, the rest unchanged; then
+-// quad support, seams, assembly, mesh and the quality census, as for the
+-// product sphere. Only structural success and non-vacuity are asserted; the
+-// census receipt is a measurement, not a quality claim.
++// map) re-mapped with this test's double-precision mean-value weights, the
++// other regions keeping the product's maps; then quad support, seams,
++// assembly, mesh and the quality census, as for the product sphere. Only
++// structural success and non-vacuity are asserted; the census receipt is a
++// measurement, not a quality claim.
+ TEST(AssembledQuadMeshGeometry, PositiveWeightPhiCounterfactualCensusIsPublished) {
+   const auto inputs = sphere_region_inputs();
+   const auto &maps = sphere_square_maps();
+@@ -6195,7 +6344,8 @@ TEST(RegionQuadMeshChain, ClassifiesEveryStageReasonAsTheDeclaredOutcome) {
+        emitted_reason_names<g::RegionSquareMapFailureReason>(
+            g::region_square_map_failure_reason_name),
+        {"input-mismatch", "boundary-not-homeomorphic", "singular-system",
+-        "image-not-strictly-positive", "work-limit-exceeded", "resource-budget-exceeded"},
++        "image-not-strictly-positive", "work-limit-exceeded", "resource-budget-exceeded",
++        "degenerate-source-neighbourhood"},
+        {}},
+       {Stage::QuadSupports,
+        emitted_reason_names<g::QuadVertexSupportFailureReason>(
+@@ -7036,3 +7186,154 @@ TEST(AssembledQuadMeshProvenance, FinalSourceAuthorityValidatorRejectsBrokenAuth
+   EXPECT_TRUE(has_validation_issue(forged, Code::ChangedBoundaryLoop, -1, -1))
+       << validation_issue_names(forged);
+ }
++
++namespace {
++
++std::string face_list(const std::vector<int> &faces) {
++  std::string text;
++  for (const int face : faces) text += std::to_string(face) + ',';
++  return text;
++}
++
++} // namespace
++
++// The sphere chain is produced, and its mesh has none of the quality census's
++// hits: no quad that intersects itself, no two quads sharing no vertex that
++// intersect, and no quad whose vector area opposes the interpolated source
++// normal. Fails if the chain is refused, the pair test is vacuous, or any hit
++// remains.
++TEST(RegionQuadMeshChain, SphereChainMeshHasNoSelfIntersectingOrOpposedQuad) {
++  const auto *chain = sphere_chain_products();
++  ASSERT_NE(nullptr, chain);
++  ASSERT_FALSE(chain->mesh.quads.empty());
++  const auto census = quality_census(chain->complex, chain->mesh, prescribed_sphere_run().mesh);
++  EXPECT_GT(census.pairsTested, 0U);
++  EXPECT_TRUE(census.quadHits.empty()) << "self-intersecting quads " << face_list(census.quadHits);
++  std::vector<int> pairFaces;
++  for (const auto &[first, second] : census.pairHits) {
++    pairFaces.push_back(first);
++    pairFaces.push_back(second);
++  }
++  EXPECT_TRUE(census.pairHits.empty()) << "intersecting quad pairs " << face_list(pairFaces);
++  EXPECT_TRUE(census.opposed.empty()) << "quads opposing the source normal "
++                                      << face_list(census.opposed);
++}
++
++// A source face collapsed to one point puts every fill vertex on it at one
++// position. The map is refused at the first triangle with a free corner whose
++// evaluated positions are collinear, found here with exact cross products,
++// which is the first triangle with a free corner, on that face; nothing is
++// built with other weights. The source as given maps.
++TEST(RegionSquareMap, RefusesADegenerateSourceNeighbourhood) {
++  const auto inputs = sphere_region_inputs();
++  ASSERT_TRUE(inputs.has_value());
++  ASSERT_FALSE(inputs->triangulations.empty());
++  const auto &schedule = inputs->schedules.front();
++  const auto &sides = inputs->sides.front();
++  const auto &triangulation = inputs->triangulations.front();
++  const Eigen::MatrixXd &V = prescribed_sphere_run().mesh.V;
++  ASSERT_TRUE(std::holds_alternative<RegionSquareMap>(
++      directional::geometry::map_region_to_unit_square(schedule, sides, triangulation, V)));
++
++  std::vector<bool> onBoundary(triangulation.vertices.size(), false);
++  for (const auto &vertex : triangulation.boundary) onBoundary[vertex.vertex] = true;
++  const auto has_free_corner = [&](const directional::geometry::RegionFillTriangle &triangle) {
++    return std::any_of(triangle.vertices.begin(), triangle.vertices.end(),
++                       [&](const std::size_t v) { return !onBoundary[v]; });
++  };
++  const auto first = std::find_if(triangulation.triangles.begin(), triangulation.triangles.end(),
++                                  has_free_corner);
++  ASSERT_NE(triangulation.triangles.end(), first);
++  Eigen::MatrixXd collapsed = V;
++  const auto &corners = first->face.vertices();
++  for (const auto &corner : corners) {
++    collapsed.row(static_cast<Eigen::Index>(corner.index())) =
++        V.row(static_cast<Eigen::Index>(corners[0].index()));
++  }
++
++  std::optional<std::size_t> expected;
++  for (std::size_t t = 0U; t < triangulation.triangles.size() && !expected; ++t) {
++    const auto &triangle = triangulation.triangles[t];
++    if (!has_free_corner(triangle)) continue;
++    std::array<std::array<mpq_class, 3>, 3> p;
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      const auto position = directional::geometry::evaluate_exact_source_point(
++          collapsed, triangulation.vertices[triangle.vertices[k]]);
++      ASSERT_TRUE(position.has_value()) << "triangle " << t;
++      for (Eigen::Index axis = 0; axis < 3; ++axis) {
++        p[k][static_cast<std::size_t>(axis)] = mpq_class((*position)(axis));
++      }
++    }
++    std::array<mpq_class, 3> a, b;
++    for (std::size_t axis = 0U; axis < 3U; ++axis) {
++      a[axis] = p[1][axis] - p[0][axis];
++      b[axis] = p[2][axis] - p[0][axis];
++    }
++    if (a[1] * b[2] - a[2] * b[1] == 0 && a[2] * b[0] - a[0] * b[2] == 0 &&
++        a[0] * b[1] - a[1] * b[0] == 0) {
++      expected = t;
++    }
++  }
++  ASSERT_TRUE(expected.has_value());
++  EXPECT_EQ(static_cast<std::size_t>(first - triangulation.triangles.begin()), *expected);
++  const auto result =
++      directional::geometry::map_region_to_unit_square(schedule, sides, triangulation, collapsed);
++  const auto *failure = std::get_if<RegionSquareMapFailure>(&result);
++  ASSERT_NE(nullptr, failure) << "a map was built over a degenerate neighbourhood";
++  EXPECT_EQ(RegionSquareMapFailureReason::DegenerateSourceNeighbourhood, failure->reason)
++      << square_map_failure_text(result);
++  EXPECT_EQ(expected, failure->triangle);
++}
++
++// The sphere with its source face rows permuted maps its regions to the same
++// exact positions: the multiset of (canonical source point, position) over
++// every region's triangulation vertices, free vertices included, is equal
++// with no tolerance.
++TEST(RegionSquareMap, SourceFaceRowPermutationLeavesTheMapPositionsUnchanged) {
++  using Placed = std::tuple<ExactSourcePoint, mpq_class, mpq_class>;
++  struct Placement {
++    std::vector<Placed> points;
++    std::size_t freeVertices = 0U;
++  };
++  const auto place = [](const FixtureRun &run) -> std::optional<Placement> {
++    const auto triangulations = triangulate_fill(run, build_fill_fragments(run));
++    const auto inputs = fill_inputs_of(run);
++    if (!triangulations || !inputs) return std::nullopt;
++    const auto *sides =
++        std::get_if<std::vector<directional::geometry::RegionCornerSides>>(&inputs->cornerSides);
++    if (sides == nullptr || sides->size() != triangulations->size()) return std::nullopt;
++    Placement placement;
++    for (std::size_t r = 0U; r < triangulations->size(); ++r) {
++      const auto *triangulation = std::get_if<RegionFillTriangulation>(&(*triangulations)[r]);
++      if (triangulation == nullptr) return std::nullopt;
++      const auto map = directional::geometry::map_region_to_unit_square(
++          inputs->schedules[r], (*sides)[r], *triangulation, run.mesh.V);
++      const auto *square = std::get_if<RegionSquareMap>(&map);
++      if (square == nullptr) return std::nullopt;
++      placement.freeVertices += square->freeVertices;
++      for (std::size_t v = 0U; v < triangulation->vertices.size(); ++v) {
++        placement.points.emplace_back(triangulation->vertices[v], square->positions[v].x.raw(),
++                                      square->positions[v].y.raw());
++      }
++    }
++    std::sort(placement.points.begin(), placement.points.end());
++    return placement;
++  };
++  const auto expected = place(prescribed_sphere_run());
++  ASSERT_TRUE(expected.has_value());
++  EXPECT_GT(expected->freeVertices, 0U);
++  const FixtureRun permuted = run_fixture_with_permuted_face_rows("sphere_prescribed");
++  const auto &sourceFaces = prescribed_sphere_run().mesh.F;
++  ASSERT_EQ(sourceFaces.rows(), permuted.mesh.F.rows());
++  ASSERT_TRUE(permuted.mesh.V == prescribed_sphere_run().mesh.V);
++  Eigen::Index moved = 0;
++  for (Eigen::Index row = 0; row < sourceFaces.rows(); ++row) {
++    moved += permuted.mesh.F.row(row) == sourceFaces.row(row) ? 0 : 1;
++  }
++  EXPECT_GT(moved, sourceFaces.rows() / 2) << "the permutation moves most rows";
++  const auto actual = place(permuted);
++  ASSERT_TRUE(actual.has_value());
++  EXPECT_EQ(expected->freeVertices, actual->freeVertices);
++  EXPECT_EQ(expected->points.size(), actual->points.size());
++  EXPECT_TRUE(expected->points == actual->points) << "map positions";
++}

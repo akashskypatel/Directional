@@ -1,0 +1,193 @@
+// This file is part of Directional, a library for directional field processing.
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License
+// v. 2.0. If a copy of the MPL was not distributed with this file, You can
+// obtain one at http://mozilla.org/MPL/2.0/.
+
+#pragma once
+
+#ifndef DIRECTIONAL_GEOMETRY_ASSEMBLED_QUAD_MESH_GEOMETRY_H
+#define DIRECTIONAL_GEOMETRY_ASSEMBLED_QUAD_MESH_GEOMETRY_H
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <variant>
+#include <vector>
+
+#include <Eigen/Core>
+#include <directional/authority/ExactSourcePath.h>
+#include <directional/geometry/CertifiedQuadComplexAssembly.h>
+#include <directional/geometry/PureQuadCompletion.h>
+#include <directional/geometry/SourceTopologyRegions.h>
+
+namespace directional::geometry {
+
+/**
+ * The 3D position of an exact source point: its barycentric weights applied
+ * to the source vertex coordinates, each coordinate read as the exact dyadic
+ * rational its double represents, summed exactly and rounded once to the
+ * nearest double (ties to even). Nothing when the point names a vertex
+ * outside `sourceVertices` or the matrix is not n x 3. Deterministic.
+ */
+[[nodiscard]] std::optional<Eigen::Vector3d> evaluate_exact_source_point(
+    const Eigen::MatrixXd &sourceVertices, const authority::ExactSourcePoint &point);
+
+/**
+ * A charge for exact rational arithmetic, consulted before each operation of
+ * evaluate_exact_source_point's charged form. `operation` covers a sum,
+ * difference, product or ordering comparison of u and v; `lowest_terms` a
+ * fraction w put in lowest terms. Each returns false to refuse the work.
+ */
+class ExactArithmeticCharge {
+public:
+  virtual ~ExactArithmeticCharge() = default;
+  [[nodiscard]] virtual bool operation(const mpq_class &u, const mpq_class &v) = 0;
+  [[nodiscard]] virtual bool lowest_terms(const mpq_class &w) = 0;
+};
+
+/** Why the charged form of evaluate_exact_source_point gave no position. */
+enum class ChargedEvaluationFailure {
+  /** Where evaluate_exact_source_point gives nothing. */
+  InputMismatch,
+  /** `charge` refused an operation. */
+  ChargeRefused,
+};
+
+/**
+ * evaluate_exact_source_point, with its exact arithmetic charged to `charge`
+ * in order: an edge point's 1 - t, then its lowest terms; for each axis and
+ * weight, the weight put in lowest terms as an exact number, its product with
+ * the coordinate and the running sum; then, when the sum is not a double,
+ * the two rounding errors' differences and up to two comparisons of them.
+ * The uncharged form is this one with a charge that never refuses, so the
+ * two give the same position whenever this one gives one.
+ */
+[[nodiscard]] std::variant<Eigen::Vector3d, ChargedEvaluationFailure>
+evaluate_exact_source_point(const Eigen::MatrixXd &sourceVertices,
+                            const authority::ExactSourcePoint &point,
+                            ExactArithmeticCharge &charge);
+
+/**
+ * The assembled complex as the quad mesh validate_pure_quad_completion reads:
+ * vertex ids 0..n-1 in complex order, their evaluated positions, and the
+ * complex's quads. Lineage and completion fields keep their defaults; the
+ * validator reads none of them. Nothing when a point cannot be evaluated or
+ * an id does not fit in an int.
+ */
+[[nodiscard]] std::optional<PureQuadMesh> assembled_quad_mesh(
+    const AssembledQuadComplex &complex, const Eigen::MatrixXd &sourceVertices);
+
+/** Why certify_region_quad_separation refused. */
+enum class RegionQuadSeparationFailureReason : std::uint8_t {
+  /** The mesh does not hold the supports' quads: the quad counts differ, the
+   *  position matrix is not one row of three per complex vertex, an emitted
+   *  quad is not its region-local quad (each corner a complex vertex with
+   *  that region and local corner among its origins), a corner position is
+   *  not finite, or a tested quad has three collinear corners. */
+  InputMismatch = 0,
+  /** A region's steps exceeded the work limit. */
+  WorkLimitExceeded = 1,
+  /** Two quads of one region that share no vertex have a point in common. */
+  QuadsIntersect = 2,
+};
+
+[[nodiscard]] const char *region_quad_separation_failure_reason_name(
+    RegionQuadSeparationFailureReason reason) noexcept;
+
+struct RegionQuadSeparationFailure {
+  RegionQuadSeparationFailureReason reason = RegionQuadSeparationFailureReason::InputMismatch;
+  std::optional<authority::NetworkRegionId> region;
+  /** The region-local quad refused, or the first quad of the pair. */
+  std::optional<std::size_t> quad;
+  /** The second quad of the pair being tested. */
+  std::optional<std::size_t> otherQuad;
+
+  bool operator==(const RegionQuadSeparationFailure &) const = default;
+};
+
+/**
+ * Certifies that no two quads of one region in the emitted mesh meet unless
+ * they share a vertex. `mesh` is assembled_quad_mesh's mesh of `complex`;
+ * `supports` are the complex's supports in assembly order, and the complex
+ * lists their quads region by region in that order, each region's in local
+ * order. Every emitted quad is first bound to its local quad through the
+ * complex's vertex origins.
+ *
+ * A quad's point set is the union of the four triangles of its two diagonal
+ * splits (corners 0 1 2, 0 2 3, 0 1 3 and 1 2 3), closed, so whichever split
+ * a reader triangulates is covered and a touch at one point counts. Two
+ * quads that share a mesh vertex id are not tested, as in the mesh
+ * validators; the id is the emitted one, so vertices the assembly identified
+ * at a node or seam count as shared, and equal positions under different ids
+ * do not. Quads of different regions are not tested. Every other pair whose
+ * corner bounding boxes overlap is tested on the emitted doubles, read as the
+ * rationals they represent, with exact orientation signs and no tolerance.
+ *
+ * Per region, against a fresh `workLimit`: one step per quad to bind it, then
+ * one step per pair (first, second), first < second, in local order, before
+ * the pair is tested. Nothing proportional to the mesh is allocated. Nothing
+ * when every region is separated; otherwise the first refusal in support
+ * order, naming the region and its local quads.
+ */
+[[nodiscard]] std::optional<RegionQuadSeparationFailure> certify_region_quad_separation(
+    const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
+    const std::vector<RegionQuadSupport> &supports,
+    std::size_t workLimit = kRegionQuadSupportWorkLimit);
+
+/** Why assembled_mesh_source_provenance refused. */
+enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
+  /** The source authority is not bound to the source faces and vertices, or
+   *  the mesh is not assembled_quad_mesh's mesh of the complex (vertex count,
+   *  id or position differs), or a complex point is not canonical. */
+  InputMismatch = 0,
+  /** No source face row carries the point's support. */
+  MissingSourceFace = 1,
+  /** The rows carrying the point's support lie in more than one topology
+   *  region or isolation sheet, so no single row fixes its region and sheet. */
+  AmbiguousSourceSheet = 2,
+};
+
+[[nodiscard]] const char *assembled_mesh_provenance_failure_reason_name(
+    AssembledMeshProvenanceFailureReason reason) noexcept;
+
+struct AssembledMeshProvenanceFailure {
+  AssembledMeshProvenanceFailureReason reason =
+      AssembledMeshProvenanceFailureReason::InputMismatch;
+  /** The first refused complex vertex; nothing only when the refusal is not
+   *  about one vertex (the source binding or the vertex counts). */
+  std::optional<std::size_t> vertex;
+
+  bool operator==(const AssembledMeshProvenanceFailure &) const = default;
+};
+
+using AssembledMeshProvenanceResult =
+    std::variant<PureQuadMesh, AssembledMeshProvenanceFailure>;
+
+/**
+ * `mesh`, assembled_quad_mesh's mesh of `complex`, with one source provenance
+ * point and one source-triangle lineage record per vertex, read from the
+ * complex's exact source points:
+ * - face: the row of a face point; for an edge or vertex point, the lowest
+ *   row containing it, once every row containing it has the same topology
+ *   region and isolation sheet;
+ * - barycentric weights in that row's corner order, each the exact weight
+ *   rounded once to the nearest double; component and sheet are the row's;
+ * - position: the mesh's vertex position (the exact point rounded once),
+ *   unchanged; squared distance zero;
+ * - lineage: the vertex as output and local vertex, SourceTriangle, the
+ *   provenance point, the mesh's source patch, and the exact point's support.
+ * Lineage region, sheet and chart lists stay empty for the ownership closure
+ * (pure_quad_detail::validate_materialized_completion_domain_ownership) to
+ * derive; face lineage is not written; hard-feature edges are not read. The
+ * complex is closed by construction (assemble_certified_quad_complex).
+ * Refuses at the first offending vertex in complex order. Deterministic.
+ */
+[[nodiscard]] AssembledMeshProvenanceResult assembled_mesh_source_provenance(
+    const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
+    const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+    const SourceTopologyRegions &sourceAuthority);
+
+} // namespace directional::geometry
+
+#endif

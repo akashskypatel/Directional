@@ -1,0 +1,511 @@
+diff --git a/include/directional/geometry/CertifiedQuadComplexAssembly.h b/include/directional/geometry/CertifiedQuadComplexAssembly.h
+index 87c0283a9..ea9e0eacc 100644
+--- a/include/directional/geometry/CertifiedQuadComplexAssembly.h
++++ b/include/directional/geometry/CertifiedQuadComplexAssembly.h
+@@ -41,6 +41,9 @@ enum class QuadComplexAssemblyFailureReason : std::uint8_t {
+   Disconnected = 4,
+   /** The assembly steps exceeded the work limit. */
+   WorkLimitExceeded = 5,
++  /** A region-local vertex is in no global vertex or in more than one, or a
++   *  global vertex names it twice or names a vertex no support has. */
++  OriginNotExactlyOnce = 6,
+ };
+ 
+ [[nodiscard]] const char *quad_complex_assembly_failure_reason_name(
+@@ -81,6 +84,16 @@ struct AssembledQuadComplex {
+ using QuadComplexAssemblyResult =
+     std::variant<AssembledQuadComplex, QuadComplexAssemblyFailure>;
+ 
++/**
++ * Checks the complex's origin inventory against the supports: every local
++ * vertex of every support is an origin of exactly one global vertex, exactly
++ * once, and no origin names a region or local vertex the supports lack.
++ * Nothing when the inventory is exact; otherwise an OriginNotExactlyOnce
++ * failure naming the first offending origin.
++ */
++[[nodiscard]] std::optional<QuadComplexAssemblyFailure> audit_assembled_vertex_origins(
++    const std::vector<RegionQuadSupport> &supports, const AssembledQuadComplex &complex);
++
+ /** Default bound on assembly steps. */
+ inline constexpr std::size_t kQuadComplexAssemblyWorkLimit = std::size_t{1} << 30U;
+ 
+@@ -94,7 +107,8 @@ inline constexpr std::size_t kQuadComplexAssemblyWorkLimit = std::size_t{1} << 3
+  * locate_region_quad_vertices. Equal points are never merged on their own,
+  * and interior vertices are never merged. Every identified class must have
+  * one source point. The result must be closed and manifold (every edge in
+- * exactly two quads, run in opposite directions) and connected. `supports`
++ * exactly two quads, run in opposite directions), connected, and have an exact
++ * origin inventory (audit_assembled_vertex_origins). `supports`
+  * holds one support per region in plan order; each step counts against
+  * `workLimit`.
+  */
+diff --git a/include/directional/geometry/SeamReciprocityCertificate.h b/include/directional/geometry/SeamReciprocityCertificate.h
+index e90b7f915..994d0f6b3 100644
+--- a/include/directional/geometry/SeamReciprocityCertificate.h
++++ b/include/directional/geometry/SeamReciprocityCertificate.h
+@@ -38,6 +38,15 @@ enum class SeamReciprocityFailureReason : std::uint8_t {
+   CountMismatch = 4,
+   /** The two regions give different source points for one ordinal. */
+   SeamPointMismatch = 5,
++  /** An arc the plan's walks use twice is named by no schedule, or no
++   *  certified seam consumes it. */
++  MissingExpectedSeam = 6,
++  /** A schedule or a certified seam takes an arc for a region or walk
++   *  orientation that the plan's walks do not use it with. */
++  WrongOwner = 7,
++  /** A logical side's spans add up to fewer breakpoints than the side's
++   *  scheduled count. */
++  UnderConsumedSide = 8,
+ };
+ 
+ [[nodiscard]] const char *seam_reciprocity_failure_reason_name(
+@@ -88,6 +97,14 @@ using SeamReciprocityResult =
+  * it. `supports` holds one support per region; schedules and corner sides are
+  * in plan region order. Read-only; one certified seam per shared span, in span
+  * order.
++ *
++ * Consumption is checked against an inventory read from the plan's walks
++ * alone: every arc two walk occurrences use is an expected seam whose owners
++ * are those (region, orientation) occurrences. Every schedule side must name
++ * an arc occurrence of its region's walk; every expected arc must be named by
++ * some schedule and consumed by exactly one certified seam whose two
++ * occurrences are its owners; and every logical side's spans must consume the
++ * side's scheduled count exactly.
+  */
+ [[nodiscard]] SeamReciprocityResult certify_seam_reciprocity(
+     const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
+diff --git a/src/geometry/CertifiedQuadComplexAssembly.cpp b/src/geometry/CertifiedQuadComplexAssembly.cpp
+index faec61164..6a17d97bb 100644
+--- a/src/geometry/CertifiedQuadComplexAssembly.cpp
++++ b/src/geometry/CertifiedQuadComplexAssembly.cpp
+@@ -1,6 +1,7 @@
+ #include <directional/geometry/CertifiedQuadComplexAssembly.h>
+ 
+ #include <algorithm>
++#include <iterator>
+ #include <limits>
+ #include <map>
+ #include <set>
+@@ -93,10 +94,40 @@ const char *quad_complex_assembly_failure_reason_name(
+     return "disconnected";
+   case Reason::WorkLimitExceeded:
+     return "work-limit-exceeded";
++  case Reason::OriginNotExactlyOnce:
++    return "origin-not-exactly-once";
+   }
+   return "unknown";
+ }
+ 
++std::optional<QuadComplexAssemblyFailure> audit_assembled_vertex_origins(
++    const std::vector<RegionQuadSupport> &supports, const AssembledQuadComplex &complex) {
++  std::map<authority::NetworkRegionId, std::vector<bool>> seen;
++  for (const RegionQuadSupport &support : supports) {
++    if (!seen.emplace(support.region, std::vector<bool>(support.disc.vertexCount, false)).second) {
++      return refused(Reason::OriginNotExactlyOnce, support.region);
++    }
++  }
++  for (const AssembledVertex &vertex : complex.vertices) {
++    for (const AssembledVertexOrigin &origin : vertex.origins) {
++      const auto found = seen.find(origin.region);
++      if (found == seen.end() || origin.localVertex >= found->second.size() ||
++          found->second[origin.localVertex]) {
++        return refused(Reason::OriginNotExactlyOnce, origin.region, origin.localVertex);
++      }
++      found->second[origin.localVertex] = true;
++    }
++  }
++  for (const auto &[region, marks] : seen) {
++    const auto missing = std::find(marks.begin(), marks.end(), false);
++    if (missing != marks.end()) {
++      return refused(Reason::OriginNotExactlyOnce, region,
++                     static_cast<std::size_t>(std::distance(marks.begin(), missing)));
++    }
++  }
++  return std::nullopt;
++}
++
+ QuadComplexAssemblyResult assemble_certified_quad_complex(
+     const GlobalTopologyPlan &topology, const std::vector<RegionBoundarySchedule> &schedules,
+     const std::vector<RegionCornerSides> &sides,
+@@ -274,6 +305,7 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
+       return refused(Reason::Disconnected);
+     }
+   }
++  if (const auto failure = audit_assembled_vertex_origins(supports, complex)) return *failure;
+   return complex;
+ }
+ 
+diff --git a/src/geometry/SeamReciprocityCertificate.cpp b/src/geometry/SeamReciprocityCertificate.cpp
+index 89987b93c..32246e93d 100644
+--- a/src/geometry/SeamReciprocityCertificate.cpp
++++ b/src/geometry/SeamReciprocityCertificate.cpp
+@@ -1,5 +1,6 @@
+ #include <directional/geometry/SeamReciprocityCertificate.h>
+ 
++#include <algorithm>
+ #include <map>
+ #include <set>
+ #include <string>
+@@ -30,8 +31,25 @@ struct Occurrence {
+   EInt count;
+   /** Source points in walk order, walk index 0..count. */
+   std::vector<authority::ExactSourcePoint> points;
++  /** The walk's arc occurrences the occurrence consumes. */
++  std::vector<GlobalTopologyOrientedArc> arcs;
+ };
+ 
++/** A region walk's use of an arc. */
++using ArcOwner = std::pair<authority::NetworkRegionId, authority::Orientation>;
++
++// The first owner in `named` that `expected` does not have, counted with
++// multiplicity; nothing when every named owner is expected.
++std::optional<ArcOwner> first_unexpected_owner(const std::vector<ArcOwner> &named,
++                                               std::vector<ArcOwner> expected) {
++  for (const ArcOwner &owner : named) {
++    const auto found = std::find(expected.begin(), expected.end(), owner);
++    if (found == expected.end()) return owner;
++    expected.erase(found);
++  }
++  return std::nullopt;
++}
++
+ } // namespace
+ 
+ const char *seam_reciprocity_failure_reason_name(
+@@ -49,6 +67,12 @@ const char *seam_reciprocity_failure_reason_name(
+     return "count-mismatch";
+   case Reason::SeamPointMismatch:
+     return "seam-point-mismatch";
++  case Reason::MissingExpectedSeam:
++    return "missing-expected-seam";
++  case Reason::WrongOwner:
++    return "wrong-owner";
++  case Reason::UnderConsumedSide:
++    return "under-consumed-side";
+   }
+   return "unknown";
+ }
+@@ -61,15 +85,39 @@ SeamReciprocityResult certify_seam_reciprocity(
+   if (schedules.size() != regions.size() || sides.size() != regions.size()) {
+     return refused(Reason::InputMismatch);
+   }
+-  // How often the plan's walks use each arc.
++  // How often the plan's walks use each arc, and by which owners.
+   std::map<authority::NetworkArcId, std::size_t> walkUses;
++  std::map<authority::NetworkArcId, std::vector<ArcOwner>> walkOwners;
+   std::map<authority::NetworkRegionId, std::size_t> regionIndex;
+   for (std::size_t r = 0U; r < regions.size(); ++r) {
+     if (schedules[r].region != regions[r].id || sides[r].region != regions[r].id) {
+       return refused(Reason::InputMismatch, std::nullopt, std::nullopt, regions[r].id);
+     }
+     regionIndex.emplace(regions[r].id, r);
+-    for (const auto &oriented : regions[r].boundary) ++walkUses[oriented.arc];
++    for (const auto &oriented : regions[r].boundary) {
++      ++walkUses[oriented.arc];
++      walkOwners[oriented.arc].push_back({regions[r].id, oriented.orientation});
++    }
++  }
++
++  // The schedules name only their walks' arc occurrences, and every expected
++  // seam at least once.
++  std::map<authority::NetworkArcId, std::vector<ArcOwner>> scheduledOwners;
++  for (std::size_t r = 0U; r < regions.size(); ++r) {
++    for (const auto &walkSide : schedules[r].sides) {
++      scheduledOwners[walkSide.arc.arc].push_back({regions[r].id, walkSide.arc.orientation});
++    }
++  }
++  for (const auto &[arc, named] : scheduledOwners) {
++    const auto expected = walkOwners.find(arc);
++    const auto unexpected = first_unexpected_owner(
++        named, expected != walkOwners.end() ? expected->second : std::vector<ArcOwner>{});
++    if (unexpected) return refused(Reason::WrongOwner, std::nullopt, std::nullopt, unexpected->first);
++  }
++  for (const auto &[arc, owners] : walkOwners) {
++    if (owners.size() == 2U && scheduledOwners.count(arc) == 0U) {
++      return refused(Reason::MissingExpectedSeam, std::nullopt, std::nullopt, owners.front().first);
++    }
+   }
+ 
+   // Every occurrence each support gives, by span.
+@@ -95,11 +143,13 @@ SeamReciprocityResult certify_seam_reciprocity(
+         return refused(Reason::InputMismatch, std::nullopt, std::nullopt, support.region);
+       }
+       std::size_t offset = 0U;
+-      std::set<std::size_t> counted;
++      std::map<std::size_t, std::pair<ConformitySpanId, std::size_t>> counted;
+       for (std::size_t t = 0U; t < regionSides.sides[k].scheduleSideCount; ++t) {
+         const auto &walkSide =
+             schedule.sides[(regionSides.sides[k].firstScheduleSide + t) % schedule.sides.size()];
+-        if (!counted.insert(walkSide.incidence.canonicalBoundaryOccurrenceOrdinal).second) {
++        const auto known = counted.find(walkSide.incidence.canonicalBoundaryOccurrenceOrdinal);
++        if (known != counted.end()) {
++          occurrences[known->second.first][known->second.second].arcs.push_back(walkSide.arc);
+           continue;
+         }
+         const auto count = to_size(walkSide.spanCount);
+@@ -108,7 +158,8 @@ SeamReciprocityResult certify_seam_reciprocity(
+         }
+         Occurrence occurrence{{support.region, k, offset, walkSide.alongSpan},
+                               walkSide.spanCount,
+-                              {}};
++                              {},
++                              {walkSide.arc}};
+         occurrence.points.reserve(*count + 1U);
+         for (std::size_t i = 0U; i <= *count; ++i) {
+           const std::size_t vertex = disc.boundary[(disc.sideStarts[k] + offset + i) % boundarySize];
+@@ -117,9 +168,14 @@ SeamReciprocityResult certify_seam_reciprocity(
+           }
+           occurrence.points.push_back(support.sourcePoints[vertex]);
+         }
++        counted.emplace(walkSide.incidence.canonicalBoundaryOccurrenceOrdinal,
++                        std::pair{walkSide.span, occurrences[walkSide.span].size()});
+         occurrences[walkSide.span].push_back(std::move(occurrence));
+         offset += *count;
+       }
++      if (offset != *sideCount) {
++        return refused(Reason::UnderConsumedSide, std::nullopt, std::nullopt, support.region);
++      }
+     }
+   }
+ 
+@@ -133,6 +189,8 @@ SeamReciprocityResult certify_seam_reciprocity(
+     if (spans.count(span) == 0U) return refused(Reason::InputMismatch, span);
+   }
+   std::vector<CertifiedSeam> seams;
++  // The arc occurrences each certified seam consumes, by owner.
++  std::map<authority::NetworkArcId, std::vector<std::pair<std::size_t, ArcOwner>>> consumed;
+   for (const ConformitySpanId &span : spans) {
+     const auto uses = walkUses.find(span.network_arc());
+     const std::size_t allowed = uses != walkUses.end() ? uses->second : 0U;
+@@ -157,8 +215,32 @@ SeamReciprocityResult certify_seam_reciprocity(
+                        first.where.alongSpan ? index : first.count - index);
+       }
+     }
++    for (const Occurrence *occurrence : {&first, &second}) {
++      for (const GlobalTopologyOrientedArc &oriented : occurrence->arcs) {
++        consumed[oriented.arc].push_back(
++            {seams.size(), {occurrence->where.region, oriented.orientation}});
++      }
++    }
+     seams.push_back(CertifiedSeam{span, first.count, {first.where, second.where}});
+   }
++
++  // Every expected seam is consumed exactly once, by one seam whose two
++  // occurrences are its owners; no seam consumes any other arc.
++  for (const auto &[arc, uses] : consumed) {
++    const auto owners = walkOwners.find(arc);
++    std::vector<ArcOwner> by;
++    for (const auto &use : uses) by.push_back(use.second);
++    if (owners == walkOwners.end() || owners->second.size() != 2U || uses.size() != 2U ||
++        uses[0].first != uses[1].first || first_unexpected_owner(by, owners->second)) {
++      return refused(Reason::WrongOwner, seams[uses.front().first].span, std::nullopt,
++                     uses.front().second.first);
++    }
++  }
++  for (const auto &[arc, owners] : walkOwners) {
++    if (owners.size() == 2U && consumed.count(arc) == 0U) {
++      return refused(Reason::MissingExpectedSeam, std::nullopt, std::nullopt, owners.front().first);
++    }
++  }
+   return seams;
+ }
+ 
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 6d9df3067..ae25f355e 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -4129,3 +4129,194 @@ TEST(AssembledQuadMeshGeometry, GeometryReceiptIsPublished) {
+             << maxArea << "] quadsOpposingSourceNormal=" << opposed
+             << " doubleArithmeticDiffers=" << doubleArithmeticDiffers << '\n';
+ }
++
++namespace {
++
++// Where the plan's walks use each arc: (region position, walk ordinal).
++std::map<directional::authority::NetworkArcId, std::vector<std::pair<std::size_t, std::size_t>>>
++plan_arc_uses(const directional::geometry::GlobalTopologyPlan &plan) {
++  std::map<directional::authority::NetworkArcId, std::vector<std::pair<std::size_t, std::size_t>>>
++      uses;
++  for (std::size_t r = 0U; r < plan.regions().size(); ++r) {
++    const auto &walk = plan.regions()[r].boundary;
++    for (std::size_t i = 0U; i < walk.size(); ++i) uses[walk[i].arc].push_back({r, i});
++  }
++  return uses;
++}
++
++std::optional<SeamReciprocityFailureReason> seam_reason_of(const SeamReciprocityResult &result) {
++  const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
++  return failure != nullptr ? std::optional{failure->reason} : std::nullopt;
++}
++
++} // namespace
++
++// The expected seams come from the plan's walks: a shared arc that both
++// schedules omit is still expected and refused, though no schedule names it.
++TEST(SeamReciprocity, RefusesASharedArcBothSchedulesOmit) {
++  const auto inputs = sphere_region_inputs();
++  const auto supports = sphere_support_list();
++  ASSERT_TRUE(inputs && supports);
++  ASSERT_TRUE(std::holds_alternative<std::vector<CertifiedSeam>>(
++      certify_sphere_seams(inputs->schedules, inputs->sides, *supports)));
++  const auto &plan =
++      *prescribed_sphere_run().result.surfaceCellContext.productSnapshots.globalTopologyPlan;
++  const auto uses = plan_arc_uses(plan);
++  const auto shared = std::find_if(uses.begin(), uses.end(), [](const auto &entry) {
++    return entry.second.size() == 2U && entry.second[0].first != entry.second[1].first;
++  });
++  ASSERT_NE(uses.end(), shared);
++  auto schedules = inputs->schedules;
++  std::size_t erased = 0U;
++  for (const auto &[r, ordinal] : shared->second) {
++    (void)ordinal;
++    auto &sides = schedules[r].sides;
++    const auto before = sides.size();
++    sides.erase(std::remove_if(sides.begin(), sides.end(),
++                               [&](const auto &walkSide) {
++                                 return walkSide.arc.arc == shared->first;
++                               }),
++                sides.end());
++    erased += before - sides.size();
++  }
++  ASSERT_EQ(2U, erased);
++  for (const auto &schedule : schedules) {
++    for (const auto &walkSide : schedule.sides) ASSERT_FALSE(walkSide.arc.arc == shared->first);
++  }
++  const auto result = certify_sphere_seams(schedules, inputs->sides, *supports);
++  EXPECT_EQ(std::optional{SeamReciprocityFailureReason::MissingExpectedSeam},
++            seam_reason_of(result))
++      << seam_failure_text(result);
++}
++
++// One owner's schedule side is moved onto another seam's arc and span: that
++// seam then names a region the plan's walks do not use it with.
++TEST(SeamReciprocity, RefusesASeamNamedForAWrongOwner) {
++  const auto inputs = sphere_region_inputs();
++  const auto supports = sphere_support_list();
++  ASSERT_TRUE(inputs && supports);
++  const auto &plan =
++      *prescribed_sphere_run().result.surfaceCellContext.productSnapshots.globalTopologyPlan;
++  const auto uses = plan_arc_uses(plan);
++  // Arc s of regions A and B, and arc t whose owners do not include B.
++  std::optional<std::tuple<std::size_t, std::size_t, directional::authority::NetworkArcId>> moved;
++  for (const auto &[s, sUses] : uses) {
++    if (sUses.size() != 2U) continue;
++    for (const auto &[t, tUses] : uses) {
++      if (tUses.size() != 2U || t == s) continue;
++      const std::size_t b = sUses[1].first;
++      if (tUses[0].first != b && tUses[1].first != b) {
++        moved = std::tuple{b, sUses[1].second, t};
++        break;
++      }
++    }
++    if (moved) break;
++  }
++  ASSERT_TRUE(moved.has_value());
++  const auto &[b, ordinal, t] = *moved;
++  const auto &tUses = uses.at(t);
++  const auto &tSide = inputs->schedules[tUses[0].first].sides[tUses[0].second];
++  ASSERT_TRUE(tSide.arc.arc == t);
++  auto schedules = inputs->schedules;
++  auto &walkSide = schedules[b].sides[ordinal];
++  walkSide.arc = tSide.arc;
++  walkSide.span = tSide.span;
++  const auto result = certify_sphere_seams(schedules, inputs->sides, *supports);
++  const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
++  ASSERT_NE(nullptr, failure);
++  EXPECT_EQ(SeamReciprocityFailureReason::WrongOwner, failure->reason)
++      << seam_failure_text(result);
++  EXPECT_TRUE(failure->region == std::optional{plan.regions()[b].id});
++}
++
++// A logical side that stops one span short: every span it enumerates fits,
++// and the schedules are unchanged.
++TEST(SeamReciprocity, RefusesAnUnderConsumedSide) {
++  const auto inputs = sphere_region_inputs();
++  const auto supports = sphere_support_list();
++  ASSERT_TRUE(inputs && supports);
++  std::optional<std::pair<std::size_t, std::size_t>> shortened;
++  for (std::size_t r = 0U; r < inputs->sides.size() && !shortened; ++r) {
++    for (std::size_t k = 0U; k < inputs->sides[r].sides.size(); ++k) {
++      if (inputs->sides[r].sides[k].scheduleSideCount >= 2U) {
++        shortened = std::pair{r, k};
++        break;
++      }
++    }
++  }
++  ASSERT_TRUE(shortened.has_value());
++  const auto [r, k] = *shortened;
++  auto sides = inputs->sides;
++  --sides[r].sides[k].scheduleSideCount;
++  EXPECT_TRUE(sides[r].sides[k].count == inputs->sides[r].sides[k].count);
++  const auto result = certify_sphere_seams(inputs->schedules, sides, *supports);
++  const auto *failure = std::get_if<SeamReciprocityFailure>(&result);
++  ASSERT_NE(nullptr, failure);
++  EXPECT_EQ(SeamReciprocityFailureReason::UnderConsumedSide, failure->reason)
++      << seam_failure_text(result);
++  EXPECT_TRUE(failure->region == std::optional{inputs->sides[r].region});
++}
++
++// The audit accepts the assembled complex and refuses a duplicate that an
++// omission cancels, which equal origin totals cannot see.
++TEST(CertifiedQuadComplexAssembly, OriginAuditRefusesADuplicateThatCancelsAnOmission) {
++  const auto inputs = sphere_assembly_inputs();
++  const auto &assembly = sphere_assembly();
++  ASSERT_TRUE(inputs && assembly);
++  const auto *complex = std::get_if<AssembledQuadComplex>(&*assembly);
++  ASSERT_NE(nullptr, complex);
++  EXPECT_FALSE(
++      directional::geometry::audit_assembled_vertex_origins(inputs->supports, *complex));
++  const auto total = [](const AssembledQuadComplex &value) {
++    std::size_t origins = 0U;
++    for (const auto &vertex : value.vertices) origins += vertex.origins.size();
++    return origins;
++  };
++  {
++    // Across classes: vertex 1's first origin replaced by vertex 0's.
++    ASSERT_GE(complex->vertices.size(), 2U);
++    auto tampered = *complex;
++    const auto omitted = tampered.vertices[1].origins.front();
++    tampered.vertices[1].origins.front() = tampered.vertices[0].origins.front();
++    EXPECT_EQ(total(*complex), total(tampered));
++    EXPECT_FALSE(omitted == tampered.vertices[0].origins.front());
++    const auto failure =
++        directional::geometry::audit_assembled_vertex_origins(inputs->supports, tampered);
++    ASSERT_TRUE(failure.has_value());
++    EXPECT_EQ(QuadComplexAssemblyFailureReason::OriginNotExactlyOnce, failure->reason);
++  }
++  {
++    // Within one class: a seam vertex naming its first origin twice.
++    const auto seamVertex =
++        std::find_if(complex->vertices.begin(), complex->vertices.end(),
++                     [](const auto &vertex) { return vertex.origins.size() >= 2U; });
++    ASSERT_NE(complex->vertices.end(), seamVertex);
++    auto tampered = *complex;
++    auto &origins =
++        tampered.vertices[static_cast<std::size_t>(seamVertex - complex->vertices.begin())]
++            .origins;
++    origins[1] = origins[0];
++    EXPECT_EQ(total(*complex), total(tampered));
++    const auto failure =
++        directional::geometry::audit_assembled_vertex_origins(inputs->supports, tampered);
++    ASSERT_TRUE(failure.has_value());
++    EXPECT_EQ(QuadComplexAssemblyFailureReason::OriginNotExactlyOnce, failure->reason);
++  }
++}
++
++// One region's quads reversed, each consistently: the complex stays closed,
++// but every edge that region shares runs the same way in both quads.
++TEST(CertifiedQuadComplexAssembly, RefusesARegionWithReversedOrientation) {
++  const auto inputs = sphere_assembly_inputs();
++  ASSERT_TRUE(inputs.has_value());
++  ASSERT_TRUE(std::holds_alternative<AssembledQuadComplex>(
++      assemble_sphere(*inputs, inputs->supports, inputs->seams)));
++  auto supports = inputs->supports;
++  for (auto &quad : supports.front().disc.quads) std::reverse(quad.begin(), quad.end());
++  EXPECT_FALSE(supports.front().disc.quads == inputs->supports.front().disc.quads);
++  const auto result = assemble_sphere(*inputs, supports, inputs->seams);
++  const auto *failure = std::get_if<QuadComplexAssemblyFailure>(&result);
++  ASSERT_NE(nullptr, failure);
++  EXPECT_EQ(QuadComplexAssemblyFailureReason::InconsistentOrientation, failure->reason)
++      << assembly_failure_text(result);
++}

@@ -1,0 +1,474 @@
+diff --git a/include/directional/geometry/RegionQuadSupport.h b/include/directional/geometry/RegionQuadSupport.h
+index 5e2e4a2220fd98b9330f2fea75d2dd1eb6211baf..419f0a227872ba4e2407c08c728ef13e91a28253 100644
+--- a/include/directional/geometry/RegionQuadSupport.h
++++ b/include/directional/geometry/RegionQuadSupport.h
+@@ -102,15 +102,25 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
+  * triangle that contains it. Boundary vertex j of side k must equal the
+  * breakpoint_source_point of the span and ordinal at index j of side k, and
+  * corner k must equal corner k's node point. Naive location, every triangle
+- * per vertex, each predicate counted against `workLimit`; a triangle whose
+- * image's closed axis-aligned box excludes the vertex is skipped without its
++ * per vertex, all work charged against `workLimit`; a triangle whose image's
++ * closed axis-aligned box excludes the vertex is skipped without its
+  * orientations, since it cannot hold the vertex. A vertex strictly
+  * inside two or more triangle images is refused; one on a shared image edge
+  * or vertex is not. The schedule's counts are checked before anything is
+  * enumerated. Work is charged, in order: one step per walk side of each
+- * logical side in the schedule check, one per triangle image, one per
+- * (quad vertex, triangle) pair while locating, then one per enumerated
+- * breakpoint and per search comparison in the boundary check.
++ * logical side in the schedule check; each triangle image's area, box and
++ * edge-point corner coordinates 1 - t; for each (quad vertex, triangle)
++ * pair, the box comparisons until one excludes the vertex, then the three
++ * orientations and, for an image holding the vertex, its source point;
++ * then one step per enumerated breakpoint, per boundary index and per search
++ * comparison in the boundary check. Exact arithmetic is charged with the
++ * square map's unit: (1 + |u|)(1 + |v|) per sum, difference, product,
++ * quotient or ordering comparison of u and v, |w| being the limbs of w's
++ * numerator plus those of its denominator, and (1 + n)(1 + d) for putting a
++ * result with n numerator and d denominator limbs in lowest terms, charged
++ * for each FieldExactRational result and each fraction built from a
++ * numerator and a denominator. A charge that does not fit in std::size_t is
++ * refused as WorkLimitExceeded.
+  */
+ [[nodiscard]] RegionQuadSupportResult locate_region_quad_vertices(
+     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
+diff --git a/src/geometry/RegionQuadSupport.cpp b/src/geometry/RegionQuadSupport.cpp
+index a5d2db902b194007f1dc30f1f066b4d844544e5f..dc8fbd6e783a27b03cf14fcac3de1cff27f71f0c 100644
+--- a/src/geometry/RegionQuadSupport.cpp
++++ b/src/geometry/RegionQuadSupport.cpp
+@@ -3,6 +3,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <cmath>
++#include <limits>
+ #include <set>
+ #include <utility>
+ 
+@@ -19,9 +20,9 @@ using Reason = QuadVertexSupportFailureReason;
+ class WorkBudget {
+ public:
+   explicit WorkBudget(const std::size_t limit) : limit_(limit) {}
+-  [[nodiscard]] bool spend() {
+-    if (used_ >= limit_) return false;
+-    ++used_;
++  [[nodiscard]] bool spend(const std::size_t amount = 1U) {
++    if (amount > limit_ - used_) return false;
++    used_ += amount;
+     return true;
+   }
+ 
+@@ -30,14 +31,81 @@ private:
+   std::size_t used_ = 0U;
+ };
+ 
++// Exact arithmetic charged with the square map's unit, the charge spent
++// before the work it pays for; false, with nothing spent, once the budget
++// refuses or a charge does not fit in std::size_t. A sum, difference,
++// product, quotient or ordering comparison of u and v costs
++// (1 + |u|)(1 + |v|), |w| being the limbs of w's numerator plus those of its
++// denominator. Putting w in lowest terms costs (1 + n)(1 + d) for its
++// numerator's n and denominator's d limbs; it is charged for every ENumber
++// built from a numerator and a denominator and every FieldExactRational
++// result, which are put in lowest terms again. Sign tests, comparisons with
++// zero and equality tests cost nothing.
++class ArithmeticWork {
++public:
++  explicit ArithmeticWork(WorkBudget &budget) : budget_(budget) {}
++  [[nodiscard]] bool operation(const mpq_class &u, const mpq_class &v) {
++    const auto first = limbs(u);
++    const auto second = limbs(v);
++    return first && second && spend_product(*first, *second);
++  }
++  [[nodiscard]] bool lowest_terms(const mpq_class &w) {
++    return spend_product(mpz_size(w.get_num_mpz_t()), mpz_size(w.get_den_mpz_t()));
++  }
++
++private:
++  static constexpr std::size_t kMax = std::numeric_limits<std::size_t>::max();
++  static std::optional<std::size_t> limbs(const mpq_class &w) {
++    const std::size_t numerator = mpz_size(w.get_num_mpz_t());
++    const std::size_t denominator = mpz_size(w.get_den_mpz_t());
++    if (numerator > kMax - denominator) return std::nullopt;
++    return numerator + denominator;
++  }
++  // Spends (1 + a)(1 + b).
++  [[nodiscard]] bool spend_product(const std::size_t a, const std::size_t b) {
++    if (a == kMax || b == kMax || a + 1U > kMax / (b + 1U)) return false;
++    return budget_.spend((a + 1U) * (b + 1U));
++  }
++  WorkBudget &budget_;
++};
++
+ QuadVertexSupportFailure refused(const Reason reason, const authority::NetworkRegionId region,
+                                  std::optional<std::size_t> quadVertex = std::nullopt) {
+   return QuadVertexSupportFailure{reason, region, quadVertex, std::nullopt};
+ }
+ 
+-ENumber orientation(const FourSidedDiscPoint &a, const FourSidedDiscPoint &b,
+-                    const FourSidedDiscPoint &c) {
+-  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
++mpq_class rational_value(const Rational &value) {
++  return mpq_class(value.exact_numerator().raw(), value.exact_denominator().raw());
++}
++
++// (b.x - a.x)(c.y - a.y) - (b.y - a.y)(c.x - a.x), each of its seven
++// operations charged; nothing once the budget refuses.
++std::optional<ENumber> charged_orientation(ArithmeticWork &work, const FourSidedDiscPoint &a,
++                                           const FourSidedDiscPoint &b,
++                                           const FourSidedDiscPoint &c) {
++  const auto difference = [&](const ENumber &u, const ENumber &v) -> std::optional<ENumber> {
++    if (!work.operation(u.raw(), v.raw())) return std::nullopt;
++    return u - v;
++  };
++  const auto product = [&](const std::optional<ENumber> &u,
++                           const std::optional<ENumber> &v) -> std::optional<ENumber> {
++    if (!u || !v || !work.operation(u->raw(), v->raw())) return std::nullopt;
++    return *u * *v;
++  };
++  const auto bxax = difference(b.x, a.x);
++  const auto cyay = bxax ? difference(c.y, a.y) : std::nullopt;
++  const auto first = product(bxax, cyay);
++  const auto byay = first ? difference(b.y, a.y) : std::nullopt;
++  const auto cxax = byay ? difference(c.x, a.x) : std::nullopt;
++  const auto second = product(byay, cxax);
++  if (!first || !second) return std::nullopt;
++  return difference(*first, *second);
++}
++
++// u < v, charged; nothing once the budget refuses.
++std::optional<bool> charged_less(ArithmeticWork &work, const ENumber &u, const ENumber &v) {
++  if (!work.operation(u.raw(), v.raw())) return std::nullopt;
++  return u < v;
+ }
+ 
+ // `point` in `face`'s barycentric coordinates, in face.vertices() order.
+@@ -180,6 +248,7 @@ RegionQuadSupportResult locate_region_quad_vertices(
+     }
+   }
+   WorkBudget work(workLimit);
++  ArithmeticWork arithmetic(work);
+   const ENumber zero(EInt(0));
+ 
+   // The schedule, checked before anything is enumerated: every walk side's
+@@ -214,29 +283,44 @@ RegionQuadSupportResult locate_region_quad_vertices(
+   };
+   std::vector<MappedTriangle> mapped;
+   mapped.reserve(triangulation.triangles.size());
++  const mpq_class one(1);
+   for (const RegionFillTriangle &triangle : triangulation.triangles) {
+-    if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
+     const auto &v = triangle.vertices;
+     for (const std::size_t vertex : v) {
+       if (vertex >= triangulation.vertices.size()) return refused(Reason::InputMismatch, region);
+     }
+-    MappedTriangle entry{orientation(map.positions[v[0]], map.positions[v[1]],
+-                                     map.positions[v[2]]),
+-                         {},
+-                         v[0],
+-                         v[0],
+-                         v[0],
+-                         v[0]};
++    const auto area = charged_orientation(arithmetic, map.positions[v[0]], map.positions[v[1]],
++                                          map.positions[v[2]]);
++    if (!area) return refused(Reason::WorkLimitExceeded, region);
++    MappedTriangle entry{*area, {}, v[0], v[0], v[0], v[0]};
+     if (!(entry.area > zero)) return refused(Reason::InputMismatch, region);
+     for (std::size_t k = 1U; k < 3U; ++k) {
+       const FourSidedDiscPoint &corner = map.positions[v[k]];
+-      if (corner.x < map.positions[entry.minX].x) entry.minX = v[k];
+-      if (map.positions[entry.maxX].x < corner.x) entry.maxX = v[k];
+-      if (corner.y < map.positions[entry.minY].y) entry.minY = v[k];
+-      if (map.positions[entry.maxY].y < corner.y) entry.maxY = v[k];
++      const auto belowX = charged_less(arithmetic, corner.x, map.positions[entry.minX].x);
++      if (!belowX) return refused(Reason::WorkLimitExceeded, region);
++      if (*belowX) entry.minX = v[k];
++      const auto aboveX = charged_less(arithmetic, map.positions[entry.maxX].x, corner.x);
++      if (!aboveX) return refused(Reason::WorkLimitExceeded, region);
++      if (*aboveX) entry.maxX = v[k];
++      const auto belowY = charged_less(arithmetic, corner.y, map.positions[entry.minY].y);
++      if (!belowY) return refused(Reason::WorkLimitExceeded, region);
++      if (*belowY) entry.minY = v[k];
++      const auto aboveY = charged_less(arithmetic, map.positions[entry.maxY].y, corner.y);
++      if (!aboveY) return refused(Reason::WorkLimitExceeded, region);
++      if (*aboveY) entry.maxY = v[k];
+     }
+     for (std::size_t k = 0U; k < 3U; ++k) {
+-      const auto barycentric = face_barycentric(triangle.face, triangulation.vertices[v[k]]);
++      // An edge point's first coordinate is 1 - t, a FieldExactRational.
++      const Point &vertex = triangulation.vertices[v[k]];
++      const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(&vertex);
++      if (edgePoint != nullptr) {
++        const mpq_class parameter = rational_value(edgePoint->parameter);
++        if (!arithmetic.operation(one, parameter) ||
++            !arithmetic.lowest_terms(mpq_class(one - parameter))) {
++          return refused(Reason::WorkLimitExceeded, region);
++        }
++      }
++      const auto barycentric = face_barycentric(triangle.face, vertex);
+       if (!barycentric) return refused(Reason::InputMismatch, region);
+       entry.corners[k] = *barycentric;
+     }
+@@ -251,30 +335,79 @@ RegionQuadSupportResult locate_region_quad_vertices(
+     std::optional<Point> located;
+     std::size_t strictlyInside = 0U;
+     for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
+-      if (!work.spend()) return refused(Reason::WorkLimitExceeded, region, q);
+       // A strictly positive image holds only points of its closed box: a point
+       // outside it has a negative weight, so the pair is discarded either way.
++      // The box's four comparisons are charged in order until one excludes p.
+       const MappedTriangle &image = mapped[t];
+-      if (p.x < map.positions[image.minX].x || map.positions[image.maxX].x < p.x ||
+-          p.y < map.positions[image.minY].y || map.positions[image.maxY].y < p.y) {
+-        continue;
++      bool outside = false;
++      for (const auto &[u, w] : {std::pair{&p.x, &map.positions[image.minX].x},
++                                 std::pair{&map.positions[image.maxX].x, &p.x},
++                                 std::pair{&p.y, &map.positions[image.minY].y},
++                                 std::pair{&map.positions[image.maxY].y, &p.y}}) {
++        const auto less = charged_less(arithmetic, *u, *w);
++        if (!less) return refused(Reason::WorkLimitExceeded, region, q);
++        if (*less) {
++          outside = true;
++          break;
++        }
+       }
++      if (outside) continue;
+       const auto &v = triangulation.triangles[t].vertices;
+       const auto &a = map.positions[v[0]];
+       const auto &b = map.positions[v[1]];
+       const auto &c = map.positions[v[2]];
+-      const std::array<ENumber, 3> weights{orientation(p, b, c), orientation(a, p, c),
+-                                           orientation(a, b, p)};
++      std::array<ENumber, 3> weights{zero, zero, zero};
++      const std::array<std::array<const FourSidedDiscPoint *, 3>, 3> triples{
++          {{&p, &b, &c}, {&a, &p, &c}, {&a, &b, &p}}};
++      for (std::size_t k = 0U; k < 3U; ++k) {
++        const auto weight =
++            charged_orientation(arithmetic, *triples[k][0], *triples[k][1], *triples[k][2]);
++        if (!weight) return refused(Reason::WorkLimitExceeded, region, q);
++        weights[k] = *weight;
++      }
+       if (weights[0] < zero || weights[1] < zero || weights[2] < zero) continue;
+       if (weights[0] > zero && weights[1] > zero && weights[2] > zero) ++strictlyInside;
+       Barycentric source{Rational::from_integer(0), Rational::from_integer(0),
+                          Rational::from_integer(0)};
+       for (std::size_t k = 0U; k < 3U; ++k) {
+-        const auto lambda = exact_rational(weights[k] / mapped[t].area);
++        // The quotient is put in lowest terms as an ENumber and again as a
++        // FieldExactRational.
++        if (!arithmetic.operation(weights[k].raw(), mapped[t].area.raw())) {
++          return refused(Reason::WorkLimitExceeded, region, q);
++        }
++        const ENumber quotient = weights[k] / mapped[t].area;
++        if (!arithmetic.lowest_terms(quotient.raw()) || !arithmetic.lowest_terms(quotient.raw())) {
++          return refused(Reason::WorkLimitExceeded, region, q);
++        }
++        const auto lambda = exact_rational(quotient);
+         if (!lambda) return refused(Reason::InputMismatch, region, q);
++        const mpq_class lambdaValue = rational_value(*lambda);
+         for (std::size_t corner = 0U; corner < 3U; ++corner) {
+-          source[corner] = source[corner] + *lambda * mapped[t].corners[k][corner];
++          if (!arithmetic.operation(lambdaValue, rational_value(mapped[t].corners[k][corner]))) {
++            return refused(Reason::WorkLimitExceeded, region, q);
++          }
++          const Rational term = *lambda * mapped[t].corners[k][corner];
++          const mpq_class termValue = rational_value(term);
++          if (!arithmetic.lowest_terms(termValue) ||
++              !arithmetic.operation(rational_value(source[corner]), termValue)) {
++            return refused(Reason::WorkLimitExceeded, region, q);
++          }
++          source[corner] = source[corner] + term;
++          if (!arithmetic.lowest_terms(rational_value(source[corner]))) {
++            return refused(Reason::WorkLimitExceeded, region, q);
++          }
++        }
++      }
++      // canonical_exact_source_face_point adds the coordinates up, each sum
++      // a FieldExactRational.
++      mpq_class total(0);
++      for (const Rational &coordinate : source) {
++        const mpq_class value = rational_value(coordinate);
++        if (!arithmetic.operation(total, value)) {
++          return refused(Reason::WorkLimitExceeded, region, q);
+         }
++        total += value;
++        if (!arithmetic.lowest_terms(total)) return refused(Reason::WorkLimitExceeded, region, q);
+       }
+       const auto point = authority::canonical_exact_source_face_point(
+           triangulation.triangles[t].face, source);
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index ec62411a58d9b830931b3390833d79357bf99c78..605b6dd5ac22da049925df52bd77a50237e8ae2a 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -3555,6 +3555,49 @@ RegionQuadSupportResult locate_first_region(
+       location.inputs.sides.front(), triangulation, location.map, location.embedded, workLimit);
+ }
+ 
++// Sphere region r's area + boxTests + boxedLocation + lift, the arithmetic
++// that RegionQuadSupportCharge.SphereRegion<r>IsPublished replays with the
++// square map's unit, as its executed receipts give them.
++std::size_t replayed_support_arithmetic(const std::size_t r) {
++  constexpr std::array<std::size_t, 8> charges{63184834U, 25305771U, 452667U,   48616964U,
++                                               229910U,   73881845U, 60582467U, 26246813U};
++  return charges.at(r);
++}
++
++// The unit steps that support location takes besides its arithmetic: one per
++// walk side of each logical side in the schedule check, and, in the boundary
++// check, one per enumerated breakpoint, per boundary index and per comparison
++// of that index's search.
++std::size_t support_unit_steps(const directional::geometry::RegionBoundarySchedule &schedule,
++                               const directional::geometry::RegionCornerSides &sides,
++                               const directional::geometry::FourSidedDiscQuadrangulation &disc) {
++  std::size_t steps = 0U;
++  for (const auto &side : sides.sides) steps += side.scheduleSideCount;
++  for (std::size_t k = 0U; k < 4U; ++k) {
++    EInt offset(0);
++    std::set<std::size_t> counted;
++    std::vector<EInt> indexed;
++    for (std::size_t t = 0U; t < sides.sides[k].scheduleSideCount; ++t) {
++      const auto &walkSide =
++          schedule.sides[(sides.sides[k].firstScheduleSide + t) % schedule.sides.size()];
++      if (!counted.insert(walkSide.incidence.canonicalBoundaryOccurrenceOrdinal).second) continue;
++      for (EInt ordinal(0); ordinal <= walkSide.spanCount; ordinal += EInt(1)) {
++        ++steps;
++        indexed.push_back(offset + (walkSide.alongSpan ? ordinal : walkSide.spanCount - ordinal));
++      }
++      offset += walkSide.spanCount;
++    }
++    const std::size_t end = k == 3U ? disc.boundary.size() : disc.sideStarts[k + 1U];
++    for (std::size_t j = 1U; j < end - disc.sideStarts[k]; ++j) {
++      const auto found =
++          std::find(indexed.begin(), indexed.end(), EInt(static_cast<long long>(j)));
++      steps += 1U + static_cast<std::size_t>(std::distance(indexed.begin(), found)) +
++               (found == indexed.end() ? 0U : 1U);
++    }
++  }
++  return steps;
++}
++
+ } // namespace
+ 
+ // A duplicated triangle holding a quad vertex strictly inside gives the same
+@@ -3620,9 +3663,11 @@ TEST(RegionQuadSupport, AnInflatedSpanCountIsRefusedBeforeEnumeration) {
+ }
+ 
+ // The charged steps before location are one per walk side of each logical
+-// side and one per triangle image; location charges one per (quad vertex,
+-// triangle). A budget that covers half the quad vertices runs out at the
+-// first vertex of the second half.
++// side; then come the triangle images' and the location's arithmetic, which
++// for the first sphere region is its replayed charge. Its last charge is
++// spent at the last quad vertex, so a budget one short of both is refused
++// there, and a budget of both is refused in the boundary check, at no quad
++// vertex.
+ TEST(RegionQuadSupport, ABudgetSpentPartwayThroughLocationIsRefused) {
+   const auto location = first_region_location();
+   ASSERT_TRUE(location.has_value());
+@@ -3632,16 +3677,19 @@ TEST(RegionQuadSupport, ABudgetSpentPartwayThroughLocationIsRefused) {
+   for (const auto &side : location->inputs.sides.front().sides) {
+     scheduleSteps += side.scheduleSideCount;
+   }
+-  const std::size_t triangles = triangulation.triangles.size();
+   const std::size_t quadVertices = location->embedded.disc.vertexCount;
+   ASSERT_GE(quadVertices, 2U);
+-  const std::size_t half = quadVertices / 2U;
+-  const std::size_t budget = scheduleSteps + triangles + half * triangles;
+-  const auto limited = locate_first_region(*location, schedule, triangulation, budget);
++  const std::size_t budget = scheduleSteps + replayed_support_arithmetic(0U);
++  const auto limited = locate_first_region(*location, schedule, triangulation, budget - 1U);
+   const auto *failure = std::get_if<QuadVertexSupportFailure>(&limited);
+   ASSERT_NE(nullptr, failure);
+   EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, failure->reason);
+-  EXPECT_EQ(std::optional<std::size_t>{half}, failure->quadVertex);
++  EXPECT_EQ(std::optional<std::size_t>{quadVertices - 1U}, failure->quadVertex);
++  const auto located = locate_first_region(*location, schedule, triangulation, budget);
++  const auto *boundary = std::get_if<QuadVertexSupportFailure>(&located);
++  ASSERT_NE(nullptr, boundary);
++  EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, boundary->reason);
++  EXPECT_FALSE(boundary->quadVertex.has_value());
+   EXPECT_TRUE(std::holds_alternative<RegionQuadSupport>(
+       locate_first_region(*location, schedule, triangulation)));
+ }
+@@ -7898,6 +7946,80 @@ TEST(RegionQuadSupportCharge, SphereRegion5IsPublished) { publish_sphere_support
+ TEST(RegionQuadSupportCharge, SphereRegion6IsPublished) { publish_sphere_support_charge(6U); }
+ TEST(RegionQuadSupportCharge, SphereRegion7IsPublished) { publish_sphere_support_charge(7U); }
+ 
++// Every sphere region's support is charged its schedule steps, then exactly
++// the arithmetic its replay is charged, then its boundary steps. With W the
++// sum, the support is built at W and refused as over the work limit at W - 1
++// in the boundary check; with the schedule steps and the replayed charge
++// alone it is refused in the boundary check, and one short of them at the
++// last quad vertex.
++TEST(RegionQuadSupport, EverySphereRegionIsChargedItsReplayedArithmetic) {
++  const auto inputs = sphere_region_inputs();
++  const auto &maps = sphere_square_maps();
++  const auto &supports = sphere_quad_supports();
++  ASSERT_TRUE(inputs && maps && supports);
++  ASSERT_EQ(8U, inputs->triangulations.size());
++  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
++  for (std::size_t r = 0U; r < inputs->triangulations.size(); ++r) {
++    const auto *map = std::get_if<RegionSquareMap>(&(*maps)[r]);
++    const auto embedded = region_embedding(inputs->sides[r]);
++    ASSERT_TRUE(map != nullptr && embedded.has_value()) << "region " << r;
++    const auto locate = [&](const std::size_t workLimit) {
++      return directional::geometry::locate_region_quad_vertices(
++          *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline,
++          inputs->schedules[r], inputs->sides[r], inputs->triangulations[r], *map, *embedded,
++          workLimit);
++    };
++    const auto refusal = [&](const std::size_t workLimit) {
++      const auto result = locate(workLimit);
++      const auto *failure = std::get_if<QuadVertexSupportFailure>(&result);
++      return failure == nullptr ? std::optional<QuadVertexSupportFailure>{}
++                                : std::optional<QuadVertexSupportFailure>{*failure};
++    };
++    std::size_t scheduleSteps = 0U;
++    for (const auto &side : inputs->sides[r].sides) scheduleSteps += side.scheduleSideCount;
++    const std::size_t located = scheduleSteps + replayed_support_arithmetic(r);
++    const std::size_t total =
++        replayed_support_arithmetic(r) +
++        support_unit_steps(inputs->schedules[r], inputs->sides[r], embedded->disc);
++    const auto at = locate(total);
++    ASSERT_TRUE(std::holds_alternative<RegionQuadSupport>(at))
++        << "region " << r << ' ' << quad_support_failure_text(at);
++    EXPECT_TRUE(at == (*supports)[r]) << "region " << r;
++    const auto below = refusal(total - 1U);
++    ASSERT_TRUE(below.has_value()) << "region " << r;
++    EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, below->reason) << "region " << r;
++    EXPECT_FALSE(below->quadVertex.has_value()) << "region " << r;
++    const auto boundary = refusal(located);
++    ASSERT_TRUE(boundary.has_value()) << "region " << r;
++    EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, boundary->reason)
++        << "region " << r;
++    EXPECT_FALSE(boundary->quadVertex.has_value()) << "region " << r;
++    const auto last = refusal(located - 1U);
++    ASSERT_TRUE(last.has_value()) << "region " << r;
++    EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, last->reason) << "region " << r;
++    EXPECT_EQ(std::optional<std::size_t>{embedded->disc.vertexCount - 1U}, last->quadVertex)
++        << "region " << r;
++  }
++}
++
++// Every sphere region is supported within an eighth of the default work
++// limit, as it is under the default limit itself.
++TEST(RegionQuadSupport, EverySphereRegionIsSupportedWithinAnEighthOfTheWorkLimit) {
++  const auto inputs = sphere_region_inputs();
++  const auto &maps = sphere_square_maps();
++  const auto &supports = sphere_quad_supports();
++  ASSERT_TRUE(inputs && maps && supports);
++  const auto limited = support_sphere_regions(
++      *inputs, *maps, directional::geometry::kRegionQuadSupportWorkLimit / 8U);
++  ASSERT_TRUE(limited.has_value());
++  ASSERT_EQ(8U, limited->size());
++  for (std::size_t r = 0U; r < limited->size(); ++r) {
++    ASSERT_TRUE(std::holds_alternative<RegionQuadSupport>((*limited)[r]))
++        << "region " << r << ' ' << quad_support_failure_text((*limited)[r]);
++    EXPECT_TRUE((*limited)[r] == (*supports)[r]) << "region " << r;
++  }
++}
++
+ // The uniform-weight maps give parameter-positive maps whose lift the quality
+ // census finds self-intersecting at some quads. The census runs on the
+ // uniform-weight supports through the public seam, assembly and mesh stages,

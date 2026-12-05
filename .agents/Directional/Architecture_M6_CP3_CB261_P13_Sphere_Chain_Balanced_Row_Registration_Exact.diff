@@ -1,0 +1,510 @@
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 296b86c070b6f57b3b1a11cb39eed552d6754210..a0e9fae27359b38f3134b0c42224fe6fdf636cce 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -3785,16 +3785,20 @@ TEST(CertifiedQuadComplexAssembly, AssemblesEverySphereRegionIntoOneClosedComple
+       << assembly_failure_text(*assembly);
+ }
+ 
+-// The predicted counts, from independent counters over the quads.
++// The predicted counts, from independent counters over the quads. Six discs
++// of 985 quads and two of 32 give F = 6 * 985 + 2 * 32 = 5974 faces; a closed
++// pure-quad sphere has E = 2 F = 11948 edges and V = F + 2 = 5976 vertices.
++// Each pentagon-triangle disc adds one valence-3 and one valence-5 hub, and
++// the eight sphere corners have valence 3.
+ TEST(CertifiedQuadComplexAssembly, SphereComplexHasThePredictedCountsAndValences) {
+   const auto &assembly = sphere_assembly();
+   ASSERT_TRUE(assembly.has_value());
+   const auto *complex = std::get_if<AssembledQuadComplex>(&*assembly);
+   ASSERT_NE(nullptr, complex) << assembly_failure_text(*assembly);
+   auto census = census_of(*complex);
+-  EXPECT_EQ(7270U, census.faces);
+-  EXPECT_EQ(14540U, census.edges);
+-  EXPECT_EQ(7272U, census.vertices);
++  EXPECT_EQ(5974U, census.faces);
++  EXPECT_EQ(11948U, census.edges);
++  EXPECT_EQ(5976U, census.vertices);
+   EXPECT_EQ(complex->vertices.size(), census.vertices);
+   EXPECT_EQ(14U, census.valences[3U]);
+   EXPECT_EQ(6U, census.valences[5U]);
+@@ -7399,12 +7403,14 @@ TEST(RegionQuadSupport, EverySphereSupportPassesTheLiftedQuadCertificate) {
+ }
+ 
+ // The uniform-weight maps give parameter-positive maps whose lift the quality
+-// census and the validator found invalid at region 1 local quad 1166 (face
+-// 2367) and region 7 local quad 269 (face 6338). Each of those quads, checked
+-// alone, is refused with a lift reason, and the supports located through the
+-// public stages and certified in plan order, as the chain does, are refused
+-// with a lift reason somewhere. Which quad is refused first, and the reasons,
+-// are printed, not asserted.
++// census finds self-intersecting at some quads. The census runs on the
++// uniform-weight supports through the public seam, assembly and mesh stages,
++// and each of its self-intersecting quads is bound to its region-local quad
++// by its four vertices. Each of those quads, checked alone, is refused with a
++// lift reason, and the supports located through the public stages and
++// certified in plan order, as the chain does, are refused with a lift reason
++// somewhere. Which quads are hit, which is refused first, and the reasons, are
++// printed, not asserted. Fails if the census finds no self-intersecting quad.
+ TEST(RegionQuadSupport, UniformWeightLiftIsRefusedAtACensusQuadHit) {
+   const auto regions = sphere_region_inputs();
+   const auto &maps = sphere_square_maps();
+@@ -7421,27 +7427,66 @@ TEST(RegionQuadSupport, UniformWeightLiftIsRefusedAtACensusQuadHit) {
+   ASSERT_TRUE(located.has_value());
+   std::optional<QuadVertexSupportFailure> first;
+   std::map<std::size_t, RegionQuadSupport> byRegion;
++  std::vector<RegionQuadSupport> supports;
+   for (const auto &result : *located) {
+     const auto *support = std::get_if<RegionQuadSupport>(&result);
+     ASSERT_NE(nullptr, support) << quad_support_failure_text(result);
+     byRegion.emplace(support->region.index(), *support);
++    supports.push_back(*support);
+     if (!first) first = sphere_lift_certificate(*support);
+   }
+   std::cout << "UniformLiftFirstRefusal region="
+             << (first && first->region ? std::to_string(first->region->index()) : "-") << ' '
+             << lift_text(first) << '\n';
++  const auto certified = certify_sphere_seams(regions->schedules, regions->sides, supports);
++  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
++  ASSERT_NE(nullptr, seams) << seam_failure_text(certified);
++  const SphereAssemblyInputs assembly{*regions, supports, *seams};
++  const auto assembled = assemble_sphere(assembly, assembly.supports, assembly.seams);
++  const auto *complex = std::get_if<AssembledQuadComplex>(&assembled);
++  ASSERT_NE(nullptr, complex) << assembly_failure_text(assembled);
++  const auto &source = prescribed_sphere_run().mesh;
++  const auto mesh = directional::geometry::assembled_quad_mesh(*complex, source.V);
++  ASSERT_TRUE(mesh.has_value());
++  const auto census = quality_census(*complex, *mesh, source);
++  ASSERT_FALSE(census.quadHits.empty())
++      << "the uniform-weight census finds no self-intersecting quad";
++  // Region-local quads by their four global vertices.
++  std::map<std::pair<std::size_t, std::size_t>, std::size_t> globalOf;
++  for (std::size_t v = 0U; v < complex->vertices.size(); ++v) {
++    for (const auto &origin : complex->vertices[v].origins) {
++      globalOf[{origin.region.index(), origin.localVertex}] = v;
++    }
++  }
+   using RegionQuad = std::pair<std::size_t, std::size_t>;
+-  for (const auto &[region, quad] : {RegionQuad{1U, 1166U}, RegionQuad{7U, 269U}}) {
+-    const auto found = byRegion.find(region);
+-    ASSERT_NE(byRegion.end(), found);
+-    ASSERT_LT(quad, found->second.disc.quads.size());
+-    const auto alone =
+-        sphere_lift_certificate(with_quads(found->second, {found->second.disc.quads[quad]}));
+-    std::cout << "UniformLiftCensusQuad region=" << region << " localQuad=" << quad << ' '
+-              << lift_text(alone) << '\n';
+-    ASSERT_TRUE(alone.has_value()) << "region " << region << " quad " << quad << " certified";
+-    EXPECT_TRUE(is_lift_refusal(alone->reason)) << lift_text(alone);
+-    EXPECT_EQ(std::optional<std::size_t>{0U}, alone->quad);
++  std::map<std::set<std::size_t>, std::vector<RegionQuad>> localOf;
++  for (const auto &support : supports) {
++    for (std::size_t q = 0U; q < support.disc.quads.size(); ++q) {
++      std::set<std::size_t> global;
++      for (const std::size_t vertex : support.disc.quads[q]) {
++        const auto found = globalOf.find({support.region.index(), vertex});
++        ASSERT_NE(globalOf.end(), found);
++        global.insert(found->second);
++      }
++      localOf[global].emplace_back(support.region.index(), q);
++    }
++  }
++  for (const int face : census.quadHits) {
++    const auto &corners = mesh->quads[static_cast<std::size_t>(face)];
++    const auto bound = localOf.find(std::set<std::size_t>(corners.begin(), corners.end()));
++    ASSERT_NE(localOf.end(), bound) << "face " << face << " binds to no region-local quad";
++    for (const auto &[region, quad] : bound->second) {
++      const auto found = byRegion.find(region);
++      ASSERT_NE(byRegion.end(), found);
++      ASSERT_LT(quad, found->second.disc.quads.size());
++      const auto alone =
++          sphere_lift_certificate(with_quads(found->second, {found->second.disc.quads[quad]}));
++      std::cout << "UniformLiftCensusQuad region=" << region << " localQuad=" << quad
++                << " face=" << face << ' ' << lift_text(alone) << '\n';
++      ASSERT_TRUE(alone.has_value()) << "region " << region << " quad " << quad << " certified";
++      EXPECT_TRUE(is_lift_refusal(alone->reason)) << lift_text(alone);
++      EXPECT_EQ(std::optional<std::size_t>{0U}, alone->quad);
++    }
+   }
+   ASSERT_TRUE(first.has_value()) << "the uniform-weight lift passes the certificate";
+   EXPECT_TRUE(is_lift_refusal(first->reason)) << lift_text(first);
+@@ -8464,12 +8509,12 @@ std::optional<std::size_t> strict_side_of(
+   return side;
+ }
+ 
+-// A hub's spokes: its grid lines, each cut at its spoke end. The header
+-// places each hub at the centroid of its spoke ends; every spoke but one ends
+-// on the boundary, where its grid line stops, and the remaining spoke ends at
+-// an interior vertex of its grid line. That vertex is the unique one whose
+-// position completes the centroid exactly; any other count of solutions is a
+-// failed premise.
++// The valence-3 hub's spokes: its grid lines, each cut at its spoke end. The
++// header places that hub at the centroid of its spoke ends; every spoke but
++// one ends on the boundary, where its grid line stops, and the remaining spoke
++// ends at an interior vertex of its grid line. That vertex is the unique one
++// whose position completes the centroid exactly; any other count of solutions
++// is a failed premise.
+ std::string hub_spokes(const QuadDiscAdjacency &adjacency,
+                        const directional::geometry::EmbeddedFourSidedDisc &embedded,
+                        const std::size_t hub, std::vector<std::vector<std::size_t>> &spokes,
+@@ -8513,16 +8558,52 @@ std::string hub_spokes(const QuadDiscAdjacency &adjacency,
+   return {};
+ }
+ 
++// The valence-5 hub's spokes: its grid lines, each cut at its spoke end. Four
++// end on the boundary, where their grid lines stop; the fifth runs to the
++// glued side (`glued`, its vertices) and ends where it first meets it, at an
++// interior vertex. Any other arrangement is a failed premise.
++std::string glued_hub_spokes(const QuadDiscAdjacency &adjacency,
++                             const directional::geometry::FourSidedDiscQuadrangulation &disc,
++                             const std::size_t hub, const std::set<std::size_t> &glued,
++                             std::vector<std::vector<std::size_t>> &spokes,
++                             std::size_t &interiorSpoke) {
++  std::vector<std::vector<std::size_t>> lines;
++  std::optional<std::size_t> interior;
++  for (const std::size_t neighbour : adjacency.neighbours[hub]) {
++    std::vector<std::size_t> line = grid_line(adjacency, disc, hub, neighbour);
++    if (line.empty()) return "a hub grid line does not end";
++    const auto onGlued = std::find_if(line.begin() + 1, line.end(), [&](const std::size_t v) {
++      return glued.count(v) != 0U;
++    });
++    if (onGlued != line.end()) {
++      if (interior || adjacency.onBoundary[*onGlued] != 0U) {
++        return "one hub5 spoke ends on the glued side, inside the disc";
++      }
++      line.erase(onGlued + 1, line.end());
++      interior = lines.size();
++    } else if (adjacency.onBoundary[line.back()] == 0U) {
++      return "every hub5 spoke off the glued side ends on the boundary";
++    }
++    lines.push_back(std::move(line));
++  }
++  if (!interior) return "one hub5 spoke ends on the glued side, inside the disc";
++  spokes = std::move(lines);
++  interiorSpoke = *interior;
++  return {};
++}
++
+ // Fills `layout` for an embedded disc with side counts `counts`: the class
+ // from the irregular vertices; for the pentagon-triangle class the hubs (the
+-// valence-5 and valence-3 irregular vertices), their spokes (hub_spokes), the
+-// glued side (the grid line through the pentagon's interior spoke end,
+-// across its spoke), the blocks (the quads joined across every interior edge
++// valence-5 and valence-3 irregular vertices), hub3's spokes (hub_spokes), the
++// glued side (the grid line through hub3's interior spoke end, across that
++// spoke), hub5's spokes (glued_hub_spokes), the blocks (the quads joined
++// across every interior edge
+ // that is not on a spoke or the glued side), the rotation and spoke labels
+ // from the sides the spoke ends lie on (A and B carry one hub5 spoke end
+ // each; C carries hub5's spoke 4 and hub3's spoke U, D hub3's spoke V and
+-// hub5's spoke 1), and the quad rings from each hub. Returns the first failed
+-// premise, or "".
++// hub5's spoke 1), and the quad rings from each hub. The header places hub5
++// where the lines through its spoke ends 1, 3 and 2, 4 cross; that is checked
++// exactly. Returns the first failed premise, or "".
+ std::string derive_four_sided_disc_layout(
+     const directional::geometry::EmbeddedFourSidedDisc &embedded,
+     const std::array<std::size_t, 4> &counts, FourSidedDiscLayout &layout) {
+@@ -8566,15 +8647,39 @@ std::string derive_four_sided_disc_layout(
+     std::vector<std::vector<std::size_t>> fan3;
+     std::size_t interior5 = 0U;
+     std::size_t interior3 = 0U;
+-    if (const std::string failed = hub_spokes(adjacency, embedded, layout.hub5, fan5, interior5);
++    if (const std::string failed = hub_spokes(adjacency, embedded, layout.hub3, fan3, interior3);
+         !failed.empty()) {
+       return failed;
+     }
+-    if (const std::string failed = hub_spokes(adjacency, embedded, layout.hub3, fan3, interior3);
++    if (fan3.size() != 3U) return "the hubs have five and three spokes";
++    // The glued side: the grid line through hub3's interior spoke end, across
++    // that spoke.
++    const auto &spokeG = fan3[interior3];
++    const std::size_t endG = spokeG.back();
++    const std::size_t beforeG = spokeG[spokeG.size() - 2U];
++    const auto afterG = straight_on(adjacency, disc, beforeG, endG);
++    if (!afterG) return "hub3's interior spoke ends at an interior vertex with four neighbours";
++    std::vector<std::size_t> across;
++    for (const std::size_t neighbour : adjacency.neighbours[endG]) {
++      if (neighbour != beforeG && neighbour != *afterG) across.push_back(neighbour);
++    }
++    if (across.size() != 2U) return "hub3's interior spoke end has two neighbours across the spoke";
++    std::vector<std::vector<std::size_t>> gluedLines;
++    std::set<std::size_t> gluedVertices;
++    for (const std::size_t first : across) {
++      gluedLines.push_back(grid_line(adjacency, disc, endG, first));
++      const auto &line = gluedLines.back();
++      if (line.empty() || adjacency.onBoundary[line.back()] == 0U) {
++        return "the glued side runs from boundary to boundary";
++      }
++      gluedVertices.insert(line.begin(), line.end());
++    }
++    if (const std::string failed =
++            glued_hub_spokes(adjacency, disc, layout.hub5, gluedVertices, fan5, interior5);
+         !failed.empty()) {
+       return failed;
+     }
+-    if (fan5.size() != 5U || fan3.size() != 3U) return "the hubs have five and three spokes";
++    if (fan5.size() != 5U) return "the hubs have five and three spokes";
+     // Rotation: hub3's two boundary spoke ends lie on C and then D.
+     std::vector<std::pair<std::size_t, std::size_t>> sides3;  // (side, spoke)
+     for (std::size_t i = 0U; i < 3U; ++i) {
+@@ -8612,34 +8717,27 @@ std::string derive_four_sided_disc_layout(
+       layout.g[s] = spoke[s].size() - 1U;
+       cut_along(spoke[s]);
+     }
+-    const auto &spokeG = fan3[interior3];
+     layout.hg = spokeG.size() - 1U;
+     layout.hu = fan3[spokeU].size() - 1U;
+     layout.hv = fan3[spokeV].size() - 1U;
+     for (const auto &line : fan3) cut_along(line);
+-    // The glued side: the grid line through spoke 5's end, across spoke 5.
+-    const std::size_t end5 = spoke[5].back();
+-    const std::size_t before5 = spoke[5][spoke[5].size() - 2U];
+-    const auto after5 = straight_on(adjacency, disc, before5, end5);
+-    if (!after5) return "spoke 5 ends at an interior vertex with four neighbours";
+-    std::vector<std::size_t> across;
+-    for (const std::size_t neighbour : adjacency.neighbours[end5]) {
+-      if (neighbour != before5 && neighbour != *after5) across.push_back(neighbour);
+-    }
+-    if (across.size() != 2U) return "spoke 5's end has two neighbours across the spoke";
+     std::size_t gluedEdges = 0U;
+-    bool gluedHoldsSpokeG = false;
+-    for (const std::size_t first : across) {
+-      const auto line = grid_line(adjacency, disc, end5, first);
+-      if (line.empty() || adjacency.onBoundary[line.back()] == 0U) {
+-        return "the glued side runs from boundary to boundary";
+-      }
++    for (const auto &line : gluedLines) {
+       cut_along(line);
+       gluedEdges += line.size() - 1U;
+-      gluedHoldsSpokeG = gluedHoldsSpokeG ||
+-                         std::find(line.begin(), line.end(), spokeG.back()) != line.end();
+     }
+-    if (!gluedHoldsSpokeG) return "hub3's interior spoke ends on the glued side";
++    // hub5 lies on the line through spoke ends 1 and 3 and on the line through
++    // spoke ends 2 and 4.
++    const auto &position = embedded.positions;
++    const auto on_line = [&](const std::size_t from, const std::size_t to) {
++      const auto &p = position[from];
++      const auto &q = position[to];
++      const auto &h = position[layout.hub5];
++      return (q.x - p.x) * (h.y - p.y) == (q.y - p.y) * (h.x - p.x);
++    };
++    if (!on_line(spoke[1].back(), spoke[3].back()) || !on_line(spoke[2].back(), spoke[4].back())) {
++      return "hub5 sits where the lines through spoke ends 1, 3 and 2, 4 cross";
++    }
+     // The side identities of the family (FourSidedDiscQuadrangulation.cpp
+     // header comment) on the derived parameters.
+     const auto &g = layout.g;
+@@ -8787,8 +8885,12 @@ struct SphereDiscSquare {
+ // eight regions in one order across its side, disc and support stages; each
+ // region's side counts, read as the chain's disc stage reads them
+ // (RegionQuadMeshChain.cpp:174-184), embed to exactly the chain's disc and
+-// positions; each support keeps that disc; six discs have 1201 quads and two
+-// have 32; and every layout derives. Returns the first failed premise, or "".
++// positions; each support keeps that disc; six discs have 985 quads and two
++// have 32 (the pentagon-triangle schedules (30, 35, 35, 32) and
++// (31, 35, 35, 31) in their rotations and reflections take spokes
++// (4, 28, 28, 2, 1), (2, 28, 28, 4, 1) or (3, 28, 28, 3, 1) and
++// hg = hu = hv = 3: 958 + 27 quads; the 1 x 32 strips have 32); and every
++// layout derives. Returns the first failed premise, or "".
+ std::string build_sphere_disc_squares(std::vector<SphereDiscSquare> &discs) {
+   namespace g = directional::geometry;
+   const auto *chain = sphere_chain_products();
+@@ -8822,7 +8924,7 @@ std::string build_sphere_disc_squares(std::vector<SphereDiscSquare> &discs) {
+     }
+     square.embedded = &chain->discs[r];
+     const std::size_t quads = square.embedded->disc.quads.size();
+-    large += quads == 1201U ? 1U : 0U;
++    large += quads == 985U ? 1U : 0U;
+     small += quads == 32U ? 1U : 0U;
+     if (const std::string failed = derive_four_sided_disc_layout(*square.embedded, square.counts,
+                                                                  square.layout);
+@@ -8863,7 +8965,7 @@ std::string build_sphere_disc_squares(std::vector<SphereDiscSquare> &discs) {
+     discs.push_back(std::move(square));
+   }
+   if (large != 6U || small != 2U) {
+-    return "premise failed: six discs have 1201 quads and two have 32";
++    return "premise failed: six discs have 985 quads and two have 32";
+   }
+   return {};
+ }
+@@ -8877,20 +8979,6 @@ std::string block_dims_text(const DiscBlock &block) {
+   return std::to_string(block.width) + 'x' + std::to_string(block.height);
+ }
+ 
+-// The corner row of a quad's longest edge (the first on ties).
+-std::size_t longest_edge_row(const std::vector<double> &edgeLength, const std::size_t quad) {
+-  std::size_t best = 4U * quad;
+-  for (std::size_t row = 4U * quad + 1U; row < 4U * quad + 4U; ++row) {
+-    if (edgeLength[row] > edgeLength[best]) best = row;
+-  }
+-  return best;
+-}
+-
+-// The local quads in the gate's worst minimum-angle, warpage, aspect and
+-// high size-ratio lists of the sphere chain mesh.
+-constexpr std::array<std::size_t, 14> kSphereWorstLocalQuads{
+-    0U, 1U, 29U, 30U, 31U, 32U, 33U, 211U, 212U, 213U, 241U, 244U, 271U, 302U};
+-
+ } // namespace
+ 
+ // The square-space shape of the sphere chain's eight discs, as the disc stage
+@@ -8967,22 +9055,19 @@ TEST(RegionQuadMeshChain, SphereChainDiscSquareEmbeddingShapeReceipt) {
+   std::cout << receipt.str();
+ }
+ 
+-// The gate's worst local quads of the large regions, square space against the
+-// lift. For each local quad of kSphereWorstLocalQuads in each
+-// pentagon-triangle region: its block and dimensions, the minimum angle of
+-// its block in square space, its quad rings from hub5 and hub3, its square
+-// minimum angle, aspect and longest edge (length and ratio to the relevant
+-// side's spacing), and the same quad on the gate's mesh as the gate's
+-// per-quad loop measures it (SurfaceMeshOptimizer.cpp:2722-2769): minimum
+-// angle and aspect from evaluate_surface_quad_quality against
+-// local_source_normal at quad_reference_surface_point, and the longest edge
+-// with its effective_edge_target_size ratio. The lifted minimum angle and
+-// aspect over every quad are printed in the gate quad loop receipt's form so
+-// the two can be compared. Printed, not judged. Asserted are only the
++// The pentagon-triangle discs' blocks, square space beside the lift. For each
++// block of each pentagon-triangle region (derive_four_sided_disc_layout), and
++// for the quads at each hub (quad ring 0): the rank values of the square
++// minimum angle, maximum angle and aspect over those quads, and of the same
++// over the same quads on the gate's mesh as the gate's per-quad loop measures
++// them (SurfaceMeshOptimizer.cpp:2722-2769): evaluate_surface_quad_quality
++// against local_source_normal at quad_reference_surface_point. The lifted
++// minimum angle, maximum angle and aspect over every quad are printed in the
++// gate quad loop receipt's form. Printed, not judged. Asserted are only the
+ // premises: the gate inputs and places were built, the sphere's places are
+-// all present, the discs' premises hold and every large region's local quads
+-// join gate quads.
+-TEST(RegionQuadMeshChain, SphereChainWorstQuadsSquareAndLiftedShapeReceipt) {
++// all present, the discs' premises hold and every local quad of every
++// pentagon-triangle region joins a gate quad.
++TEST(RegionQuadMeshChain, SphereChainBlockSquareAndLiftedShapeReceipt) {
+   namespace g = directional::geometry;
+   namespace d = directional::geometry::surface_optimizer_detail;
+   SphereChainGateInputs gate;
+@@ -9001,6 +9086,7 @@ TEST(RegionQuadMeshChain, SphereChainWorstQuadsSquareAndLiftedShapeReceipt) {
+   const directional::validation::source_authoritative_detail::SourcePointLabelSupport labels(
+       &constraints.sourceFaces, constraints.sourceAuthority, &constraints.sourceHardFeatureEdges);
+   std::vector<double> minimumAngle;
++  std::vector<double> maximumAngle;
+   std::vector<double> aspect;
+   for (int face = 0; face < quads.rows(); ++face) {
+     const g::SurfacePoint faceSource = d::quad_reference_surface_point(
+@@ -9008,6 +9094,7 @@ TEST(RegionQuadMeshChain, SphereChainWorstQuadsSquareAndLiftedShapeReceipt) {
+     const g::SurfaceQuadQualityMetrics quality = g::evaluate_surface_quad_quality(
+         vertices, quads, face, d::local_source_normal(constraints, faceSource, face));
+     minimumAngle.push_back(quality.minimumAngleDegrees);
++    maximumAngle.push_back(quality.maximumAngleDegrees);
+     aspect.push_back(quality.aspectRatio);
+   }
+   std::map<std::pair<std::size_t, std::size_t>, std::size_t> gateQuadOf;
+@@ -9017,64 +9104,57 @@ TEST(RegionQuadMeshChain, SphereChainWorstQuadsSquareAndLiftedShapeReceipt) {
+ 
+   std::ostringstream receipt;
+   receipt.precision(17);
+-  print_rank_line(receipt, "SphereChainWorstQuadLift minimumAngleDegrees region=all place=all",
++  print_rank_line(receipt, "SphereChainBlockLift minimumAngleDegrees region=all place=all",
+                   minimumAngle);
+-  print_rank_line(receipt, "SphereChainWorstQuadLift aspect region=all place=all", aspect);
++  print_rank_line(receipt, "SphereChainBlockLift maximumAngleDegrees region=all place=all",
++                  maximumAngle);
++  print_rank_line(receipt, "SphereChainBlockLift aspect region=all place=all", aspect);
++  // The square and lifted rank lines of the local quads `members` of `disc`.
++  const auto print_pair = [&](const SphereDiscSquare &disc, const std::string &label,
++                              const std::vector<std::size_t> &members) {
++    std::array<std::vector<double>, 3> square;
++    std::array<std::vector<double>, 3> lifted;
++    for (const std::size_t local : members) {
++      const std::size_t quad = gateQuadOf.at({disc.region, local});
++      square[0].push_back(disc.minimumAngle[local]);
++      square[1].push_back(disc.maximumAngle[local]);
++      square[2].push_back(disc.aspect[local]);
++      lifted[0].push_back(minimumAngle[quad]);
++      lifted[1].push_back(maximumAngle[quad]);
++      lifted[2].push_back(aspect[quad]);
++    }
++    const std::array<const char *, 3> measure{"minimumAngleDegrees", "maximumAngleDegrees",
++                                              "aspect"};
++    for (std::size_t m = 0U; m < 3U; ++m) {
++      print_rank_line(receipt, label + " space=square " + measure[m], square[m]);
++      print_rank_line(receipt, label + " space=lifted " + measure[m], lifted[m]);
++    }
++  };
+   for (const SphereDiscSquare &disc : discs) {
+     if (disc.layout.grid) continue;
+-    for (const std::size_t local : kSphereWorstLocalQuads) {
+-      const auto found = gateQuadOf.find({disc.region, local});
+-      ASSERT_TRUE(found != gateQuadOf.end() && local < disc.minimumAngle.size())
++    for (std::size_t local = 0U; local < disc.minimumAngle.size(); ++local) {
++      ASSERT_TRUE(gateQuadOf.count({disc.region, local}) == 1U)
+           << "premise failed: region " << disc.region << " local quad " << local
+           << " joins a gate quad";
+-      const std::size_t quad = found->second;
+-      const DiscBlock &block = disc.layout.blocks[disc.layout.blockOf[local]];
+-      double blockMinimum = std::numeric_limits<double>::infinity();
++    }
++    const std::string region = "SphereChainBlockShape region=" + std::to_string(disc.region);
++    for (std::size_t b = 0U; b < disc.layout.blocks.size(); ++b) {
++      std::vector<std::size_t> members;
+       for (std::size_t q = 0U; q < disc.layout.blockOf.size(); ++q) {
+-        if (disc.layout.blockOf[q] == disc.layout.blockOf[local]) {
+-          blockMinimum = std::min(blockMinimum, disc.minimumAngle[q]);
+-        }
++        if (disc.layout.blockOf[q] == b) members.push_back(q);
+       }
+-      const std::size_t squareRow = longest_edge_row(disc.edgeLength, local);
+-      std::size_t liftedCorner = 0U;
+-      double liftedLength = -1.0;
+-      for (std::size_t c = 0U; c < 4U; ++c) {
+-        const double length = (vertices.row(quads(static_cast<Eigen::Index>(quad),
+-                                                  static_cast<Eigen::Index>((c + 1U) % 4U))) -
+-                               vertices.row(quads(static_cast<Eigen::Index>(quad),
+-                                                  static_cast<Eigen::Index>(c))))
+-                                  .norm();
+-        if (length > liftedLength) {
+-          liftedLength = length;
+-          liftedCorner = c;
+-        }
+-      }
+-      const int firstVertex =
+-          quads(static_cast<Eigen::Index>(quad), static_cast<Eigen::Index>(liftedCorner));
+-      const int secondVertex = quads(static_cast<Eigen::Index>(quad),
+-                                     static_cast<Eigen::Index>((liftedCorner + 1U) % 4U));
+-      const g::SurfacePoint firstPoint = firstVertex < static_cast<int>(provenance.size())
+-                                             ? provenance[static_cast<std::size_t>(firstVertex)]
+-                                             : g::SurfacePoint{};
+-      const g::SurfacePoint secondPoint = secondVertex < static_cast<int>(provenance.size())
+-                                              ? provenance[static_cast<std::size_t>(secondVertex)]
+-                                              : g::SurfacePoint{};
+-      const double target =
+-          d::effective_edge_target_size(constraints, firstPoint, secondPoint, firstVertex,
+-                                        secondVertex, liftedLength, gate.options.targetSize);
+-      receipt << "SphereChainWorstQuad region=" << disc.region << " localQuad=" << local
+-              << " quad=" << quad << " block=" << block.name << " dims=" << block_dims_text(block)
+-              << " blockSquareMinimumAngleDegrees=" << blockMinimum
+-              << " ring5=" << disc.layout.ring5[local] << " ring3=" << disc.layout.ring3[local]
+-              << " squareMinimumAngleDegrees=" << disc.minimumAngle[local]
+-              << " squareAspect=" << disc.aspect[local]
+-              << " squareLongestEdge=" << disc.edgeLength[squareRow]
+-              << " squareLongestEdgeRatio=" << disc.edgeRatio[squareRow]
+-              << " liftedMinimumAngleDegrees=" << minimumAngle[quad]
+-              << " liftedAspect=" << aspect[quad] << " liftedLongestEdge=" << liftedLength
+-              << " liftedLongestEdgeSizeRatio=" << liftedLength / std::max(1.0e-12, target)
+-              << '\n';
+-    }
++      const DiscBlock &block = disc.layout.blocks[b];
++      print_pair(disc, region + " block=" + block.name + " dims=" + block_dims_text(block),
++                 members);
++    }
++    std::vector<std::size_t> atHub5;
++    std::vector<std::size_t> atHub3;
++    for (std::size_t q = 0U; q < disc.layout.ring5.size(); ++q) {
++      if (disc.layout.ring5[q] == 0) atHub5.push_back(q);
++      if (disc.layout.ring3[q] == 0) atHub3.push_back(q);
++    }
++    print_pair(disc, region + " hub=5 ring=0", atHub5);
++    print_pair(disc, region + " hub=3 ring=0", atHub3);
+   }
+   std::cout << receipt.str();
+ 

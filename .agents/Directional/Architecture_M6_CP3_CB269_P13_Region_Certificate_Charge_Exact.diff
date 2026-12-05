@@ -1,0 +1,511 @@
+diff --git a/include/directional/geometry/AssembledQuadMeshGeometry.h b/include/directional/geometry/AssembledQuadMeshGeometry.h
+index 7fd8eaed542f0c05aa913ba9107f90149a8f51ab..81ab06b7cf151332ec1caf846564cafa2fcc5036 100644
+--- a/include/directional/geometry/AssembledQuadMeshGeometry.h
++++ b/include/directional/geometry/AssembledQuadMeshGeometry.h
+@@ -33,6 +33,41 @@ namespace directional::geometry {
+ [[nodiscard]] std::optional<Eigen::Vector3d> evaluate_exact_source_point(
+     const Eigen::MatrixXd &sourceVertices, const authority::ExactSourcePoint &point);
+ 
++/**
++ * A charge for exact rational arithmetic, consulted before each operation of
++ * evaluate_exact_source_point's charged form. `operation` covers a sum,
++ * difference, product or ordering comparison of u and v; `lowest_terms` a
++ * fraction w put in lowest terms. Each returns false to refuse the work.
++ */
++class ExactArithmeticCharge {
++public:
++  virtual ~ExactArithmeticCharge() = default;
++  [[nodiscard]] virtual bool operation(const mpq_class &u, const mpq_class &v) = 0;
++  [[nodiscard]] virtual bool lowest_terms(const mpq_class &w) = 0;
++};
++
++/** Why the charged form of evaluate_exact_source_point gave no position. */
++enum class ChargedEvaluationFailure {
++  /** Where evaluate_exact_source_point gives nothing. */
++  InputMismatch,
++  /** `charge` refused an operation. */
++  ChargeRefused,
++};
++
++/**
++ * evaluate_exact_source_point, with its exact arithmetic charged to `charge`
++ * in order: an edge point's 1 - t, then its lowest terms; for each axis and
++ * weight, the weight put in lowest terms as an exact number, its product with
++ * the coordinate and the running sum; then, when the sum is not a double,
++ * the two rounding errors' differences and up to two comparisons of them.
++ * The uncharged form is this one with a charge that never refuses, so the
++ * two give the same position whenever this one gives one.
++ */
++[[nodiscard]] std::variant<Eigen::Vector3d, ChargedEvaluationFailure>
++evaluate_exact_source_point(const Eigen::MatrixXd &sourceVertices,
++                            const authority::ExactSourcePoint &point,
++                            ExactArithmeticCharge &charge);
++
+ /**
+  * The assembled complex as the quad mesh validate_pure_quad_completion reads:
+  * vertex ids 0..n-1 in complex order, their evaluated positions, and the
+diff --git a/include/directional/geometry/RegionQuadSupport.h b/include/directional/geometry/RegionQuadSupport.h
+index 419f0a227872ba4e2407c08c728ef13e91a28253..ea69614b217df3525e13cb2f1a1f50bb89ba4f56 100644
+--- a/include/directional/geometry/RegionQuadSupport.h
++++ b/include/directional/geometry/RegionQuadSupport.h
+@@ -151,8 +151,16 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
+  * two adjacent negatives (exactly when two opposite projected edges cross),
+  * and LiftedQuadNotPositive in every other case: a flipped, reflex or
+  * degenerate corner, including n_q = 0. Parameter-domain positions are not
+- * read. Quads are checked in disc order, one work step each against
+- * `workLimit`; nothing proportional to the support is allocated. Nothing when
++ * read. Quads are checked in disc order, their exact arithmetic charged
++ * against `workLimit` with locate_region_quad_vertices's unit: each corner's
++ * evaluation (an edge point's 1 - t and its lowest terms; per axis and
++ * weight, the weight's lowest terms, its product with the coordinate and
++ * the running sum; rounding's two error differences and up to two
++ * comparisons), each face-point corner's face normal and its sum into n_q,
++ * and each corner's differences, cross product and dot product with n_q. A
++ * charge past the limit, or one that does not fit in std::size_t, is refused
++ * as WorkLimitExceeded at that quad. Nothing proportional to the support is
++ * allocated. Nothing when
+  * every quad is certified; otherwise the first refusal, naming the region and
+  * the local quad.
+  */
+diff --git a/src/geometry/AssembledQuadMeshGeometry.cpp b/src/geometry/AssembledQuadMeshGeometry.cpp
+index aa5192630b1e57cde8130c52ec7d45a011452590..9c28425a2880290e5ea0b3b5b911dc8fd47e4fca 100644
+--- a/src/geometry/AssembledQuadMeshGeometry.cpp
++++ b/src/geometry/AssembledQuadMeshGeometry.cpp
+@@ -19,31 +19,67 @@ ENumber exact_number(const Rational &value) {
+   return ENumber(value.exact_numerator(), value.exact_denominator());
+ }
+ 
+-// The double nearest to `value`, ties to even.
+-double round_to_nearest(const ENumber &value) {
++// The double nearest to `value`, ties to even; nothing once `charge`
++// refuses.
++std::optional<double> round_to_nearest(const ENumber &value, ExactArithmeticCharge &charge) {
+   const double toward = value.raw().get_d();
+   if (ENumber(mpq_class(toward)) == value) return toward;
+   const double away = std::nextafter(
+       toward, value > ENumber(EInt(0)) ? std::numeric_limits<double>::infinity()
+                                        : -std::numeric_limits<double>::infinity());
+-  const ENumber towardError = (value - ENumber(mpq_class(toward))).abs();
+-  const ENumber awayError = (value - ENumber(mpq_class(away))).abs();
++  const ENumber towardPoint(mpq_class{toward});
++  const ENumber awayPoint(mpq_class{away});
++  if (!charge.operation(value.raw(), towardPoint.raw())) return std::nullopt;
++  const ENumber towardError = (value - towardPoint).abs();
++  if (!charge.operation(value.raw(), awayPoint.raw())) return std::nullopt;
++  const ENumber awayError = (value - awayPoint).abs();
++  if (!charge.operation(towardError.raw(), awayError.raw())) return std::nullopt;
+   if (towardError < awayError) return toward;
++  if (!charge.operation(awayError.raw(), towardError.raw())) return std::nullopt;
+   if (awayError < towardError) return away;
+   return (std::bit_cast<std::uint64_t>(toward) & 1U) == 0U ? toward : away;
+ }
+ 
++// A charge that never refuses: the uncharged evaluation.
++class NoCharge final : public ExactArithmeticCharge {
++public:
++  bool operation(const mpq_class &, const mpq_class &) override { return true; }
++  bool lowest_terms(const mpq_class &) override { return true; }
++};
++
++// The double nearest to `value`, ties to even, uncharged.
++double round_to_nearest(const ENumber &value) {
++  NoCharge charge;
++  return *round_to_nearest(value, charge);
++}
++
+ } // namespace
+ 
+ std::optional<Eigen::Vector3d> evaluate_exact_source_point(
+     const Eigen::MatrixXd &sourceVertices, const authority::ExactSourcePoint &point) {
+-  if (sourceVertices.cols() != 3) return std::nullopt;
++  NoCharge charge;
++  const auto position = evaluate_exact_source_point(sourceVertices, point, charge);
++  if (const auto *value = std::get_if<Eigen::Vector3d>(&position)) return *value;
++  return std::nullopt;
++}
++
++std::variant<Eigen::Vector3d, ChargedEvaluationFailure>
++evaluate_exact_source_point(const Eigen::MatrixXd &sourceVertices,
++                            const authority::ExactSourcePoint &point,
++                            ExactArithmeticCharge &charge) {
++  using Failure = ChargedEvaluationFailure;
++  if (sourceVertices.cols() != 3) return Failure::InputMismatch;
+   std::vector<std::pair<std::size_t, Rational>> weights;
+   if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+     weights.push_back({vertex->index(), Rational::from_integer(1)});
+   } else if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+-    weights.push_back({edge->edge.first().index(),
+-                       Rational::from_integer(1) - edge->parameter});
++    const Rational one = Rational::from_integer(1);
++    if (!charge.operation(exact_number(one).raw(), exact_number(edge->parameter).raw())) {
++      return Failure::ChargeRefused;
++    }
++    const Rational complement = one - edge->parameter;
++    if (!charge.lowest_terms(exact_number(complement).raw())) return Failure::ChargeRefused;
++    weights.push_back({edge->edge.first().index(), complement});
+     weights.push_back({edge->edge.second().index(), edge->parameter});
+   } else {
+     const auto &face = std::get<authority::ExactSourceFacePoint>(point);
+@@ -55,12 +91,24 @@ std::optional<Eigen::Vector3d> evaluate_exact_source_point(
+   for (Eigen::Index axis = 0; axis < 3; ++axis) {
+     ENumber sum(EInt(0));
+     for (const auto &[vertex, weight] : weights) {
+-      if (vertex >= static_cast<std::size_t>(sourceVertices.rows())) return std::nullopt;
++      if (vertex >= static_cast<std::size_t>(sourceVertices.rows())) {
++        return Failure::InputMismatch;
++      }
+       const double coordinate = sourceVertices(static_cast<Eigen::Index>(vertex), axis);
+-      if (!std::isfinite(coordinate)) return std::nullopt;
+-      sum = sum + exact_number(weight) * ENumber(mpq_class(coordinate));
++      if (!std::isfinite(coordinate)) return Failure::InputMismatch;
++      const ENumber exactWeight = exact_number(weight);
++      if (!charge.lowest_terms(exactWeight.raw())) return Failure::ChargeRefused;
++      const ENumber exactCoordinate(mpq_class{coordinate});
++      if (!charge.operation(exactWeight.raw(), exactCoordinate.raw())) {
++        return Failure::ChargeRefused;
++      }
++      const ENumber term = exactWeight * exactCoordinate;
++      if (!charge.operation(sum.raw(), term.raw())) return Failure::ChargeRefused;
++      sum = sum + term;
+     }
+-    position(axis) = round_to_nearest(sum);
++    const auto rounded = round_to_nearest(sum, charge);
++    if (!rounded) return Failure::ChargeRefused;
++    position(axis) = *rounded;
+   }
+   return position;
+ }
+diff --git a/src/geometry/RegionQuadSupport.cpp b/src/geometry/RegionQuadSupport.cpp
+index dc8fbd6e783a27b03cf14fcac3de1cff27f71f0c..7a552afedc640c88e0360105e23bd5b1caca177f 100644
+--- a/src/geometry/RegionQuadSupport.cpp
++++ b/src/geometry/RegionQuadSupport.cpp
+@@ -6,6 +6,7 @@
+ #include <limits>
+ #include <set>
+ #include <utility>
++#include <variant>
+ 
+ #include <directional/geometry/AssembledQuadMeshGeometry.h>
+ 
+@@ -40,16 +41,17 @@ private:
+ // numerator's n and denominator's d limbs; it is charged for every ENumber
+ // built from a numerator and a denominator and every FieldExactRational
+ // result, which are put in lowest terms again. Sign tests, comparisons with
+-// zero and equality tests cost nothing.
+-class ArithmeticWork {
++// zero and equality tests cost nothing. It is evaluate_exact_source_point's
++// charge as well, so the certificate evaluates through that function.
++class ArithmeticWork final : public ExactArithmeticCharge {
+ public:
+   explicit ArithmeticWork(WorkBudget &budget) : budget_(budget) {}
+-  [[nodiscard]] bool operation(const mpq_class &u, const mpq_class &v) {
++  [[nodiscard]] bool operation(const mpq_class &u, const mpq_class &v) override {
+     const auto first = limbs(u);
+     const auto second = limbs(v);
+     return first && second && spend_product(*first, *second);
+   }
+-  [[nodiscard]] bool lowest_terms(const mpq_class &w) {
++  [[nodiscard]] bool lowest_terms(const mpq_class &w) override {
+     return spend_product(mpz_size(w.get_num_mpz_t()), mpz_size(w.get_den_mpz_t()));
+   }
+ 
+@@ -149,47 +151,94 @@ Vector exact_vector(const Eigen::Vector3d &value) {
+   return {mpq_class(value.x()), mpq_class(value.y()), mpq_class(value.z())};
+ }
+ 
+-Vector minus(const Vector &a, const Vector &b) {
+-  return {mpq_class(a[0] - b[0]), mpq_class(a[1] - b[1]), mpq_class(a[2] - b[2])};
++// u - v, u + v and u * v, each charged; nothing once the budget refuses.
++std::optional<mpq_class> charged_difference(ArithmeticWork &work, const mpq_class &u,
++                                            const mpq_class &v) {
++  if (!work.operation(u, v)) return std::nullopt;
++  return mpq_class(u - v);
+ }
+ 
+-Vector cross(const Vector &a, const Vector &b) {
+-  return {mpq_class(a[1] * b[2] - a[2] * b[1]), mpq_class(a[2] * b[0] - a[0] * b[2]),
+-          mpq_class(a[0] * b[1] - a[1] * b[0])};
++std::optional<mpq_class> charged_sum(ArithmeticWork &work, const mpq_class &u,
++                                     const mpq_class &v) {
++  if (!work.operation(u, v)) return std::nullopt;
++  return mpq_class(u + v);
+ }
+ 
+-int dot_sign(const Vector &a, const Vector &b) {
+-  const mpq_class value = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+-  return sgn(value);
++std::optional<mpq_class> charged_product(ArithmeticWork &work, const mpq_class &u,
++                                         const mpq_class &v) {
++  if (!work.operation(u, v)) return std::nullopt;
++  return mpq_class(u * v);
++}
++
++std::optional<Vector> charged_minus(ArithmeticWork &work, const Vector &a, const Vector &b) {
++  Vector result;
++  for (std::size_t k = 0U; k < 3U; ++k) {
++    const auto difference = charged_difference(work, a[k], b[k]);
++    if (!difference) return std::nullopt;
++    result[k] = *difference;
++  }
++  return result;
++}
++
++std::optional<Vector> charged_cross(ArithmeticWork &work, const Vector &a, const Vector &b) {
++  Vector result;
++  for (std::size_t k = 0U; k < 3U; ++k) {
++    const std::size_t i = (k + 1U) % 3U;
++    const std::size_t j = (k + 2U) % 3U;
++    const auto first = charged_product(work, a[i], b[j]);
++    const auto second = first ? charged_product(work, a[j], b[i]) : std::nullopt;
++    const auto difference = second ? charged_difference(work, *first, *second) : std::nullopt;
++    if (!difference) return std::nullopt;
++    result[k] = *difference;
++  }
++  return result;
++}
++
++// The sign of a . b, its three products and two sums charged; nothing once
++// the budget refuses.
++std::optional<int> charged_dot_sign(ArithmeticWork &work, const Vector &a, const Vector &b) {
++  const auto x = charged_product(work, a[0], b[0]);
++  const auto y = x ? charged_product(work, a[1], b[1]) : std::nullopt;
++  const auto xy = y ? charged_sum(work, *x, *y) : std::nullopt;
++  const auto z = xy ? charged_product(work, a[2], b[2]) : std::nullopt;
++  const auto value = z ? charged_sum(work, *xy, *z) : std::nullopt;
++  if (!value) return std::nullopt;
++  return sgn(*value);
+ }
+ 
+ // The normal (b - a) x (c - a) of `face`, with a, b, c its corners in its
+-// source face row; nothing when the face has no row with its vertices or a
+-// corner is not finite.
+-std::optional<Vector> source_face_normal(const authority::SourceFaceTopologyKey &face,
+-                                         const Eigen::MatrixXd &sourceVertices,
+-                                         const Eigen::MatrixXi &sourceFaces,
+-                                         const SourceTopologyRegions &sourceAuthority) {
++// source face row, its two differences and cross product charged;
++// InputMismatch when the face has no row with its vertices or a corner is
++// not finite.
++std::variant<Vector, Reason> source_face_normal(ArithmeticWork &work,
++                                                const authority::SourceFaceTopologyKey &face,
++                                                const Eigen::MatrixXd &sourceVertices,
++                                                const Eigen::MatrixXi &sourceFaces,
++                                                const SourceTopologyRegions &sourceAuthority) {
+   const auto row = sourceAuthority.row_for_topology(face);
+   if (!row || sourceFaces.cols() != 3 || sourceVertices.cols() != 3 ||
+       row->index() >= static_cast<std::size_t>(sourceFaces.rows())) {
+-    return std::nullopt;
++    return Reason::InputMismatch;
+   }
+   std::array<Vector, 3> corner;
+   std::array<std::size_t, 3> vertices{};
+   for (Eigen::Index k = 0; k < 3; ++k) {
+     const int vertex = sourceFaces(static_cast<Eigen::Index>(row->index()), k);
+-    if (vertex < 0 || vertex >= sourceVertices.rows()) return std::nullopt;
++    if (vertex < 0 || vertex >= sourceVertices.rows()) return Reason::InputMismatch;
+     const Eigen::Vector3d position = sourceVertices.row(vertex).transpose();
+-    if (!position.allFinite()) return std::nullopt;
++    if (!position.allFinite()) return Reason::InputMismatch;
+     vertices[static_cast<std::size_t>(k)] = static_cast<std::size_t>(vertex);
+     corner[static_cast<std::size_t>(k)] = exact_vector(position);
+   }
+   std::sort(vertices.begin(), vertices.end());
+   for (std::size_t k = 0U; k < 3U; ++k) {
+-    if (vertices[k] != face.vertices()[k].index()) return std::nullopt;
++    if (vertices[k] != face.vertices()[k].index()) return Reason::InputMismatch;
+   }
+-  return cross(minus(corner[1], corner[0]), minus(corner[2], corner[0]));
++  const auto first = charged_minus(work, corner[1], corner[0]);
++  const auto second = first ? charged_minus(work, corner[2], corner[0]) : std::nullopt;
++  const auto normal = second ? charged_cross(work, *first, *second) : std::nullopt;
++  if (!normal) return Reason::WorkLimitExceeded;
++  return *normal;
+ }
+ 
+ } // namespace
+@@ -486,31 +535,45 @@ std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
+   if (support.sourcePoints.size() != disc.vertexCount) {
+     return refused(Reason::InputMismatch, region);
+   }
+-  WorkBudget work(workLimit);
++  WorkBudget budget(workLimit);
++  ArithmeticWork work(budget);
+   const mpq_class zero(0);
+   for (std::size_t q = 0U; q < disc.quads.size(); ++q) {
+-    if (!work.spend()) return refused_at(Reason::WorkLimitExceeded, q);
+     std::array<Vector, 4> corner;
+     Vector normal{zero, zero, zero};
+     for (std::size_t c = 0U; c < 4U; ++c) {
+       const std::size_t vertex = disc.quads[q][c];
+       if (vertex >= disc.vertexCount) return refused_at(Reason::InputMismatch, q);
+       const Point &point = support.sourcePoints[vertex];
+-      const auto position = evaluate_exact_source_point(sourceVertices, point);
+-      if (!position) return refused_at(Reason::InputMismatch, q);
+-      corner[c] = exact_vector(*position);
++      const auto position = evaluate_exact_source_point(sourceVertices, point, work);
++      if (const auto *failure = std::get_if<ChargedEvaluationFailure>(&position)) {
++        return refused_at(*failure == ChargedEvaluationFailure::ChargeRefused
++                              ? Reason::WorkLimitExceeded
++                              : Reason::InputMismatch,
++                          q);
++      }
++      corner[c] = exact_vector(std::get<Eigen::Vector3d>(position));
+       if (const auto *facePoint = std::get_if<authority::ExactSourceFacePoint>(&point)) {
+-        const auto faceNormal =
+-            source_face_normal(facePoint->face, sourceVertices, sourceFaces, sourceAuthority);
+-        if (!faceNormal) return refused_at(Reason::InputMismatch, q);
+-        for (std::size_t k = 0U; k < 3U; ++k) normal[k] += (*faceNormal)[k];
++        const auto faceNormal = source_face_normal(work, facePoint->face, sourceVertices,
++                                                   sourceFaces, sourceAuthority);
++        if (const auto *reason = std::get_if<Reason>(&faceNormal)) return refused_at(*reason, q);
++        for (std::size_t k = 0U; k < 3U; ++k) {
++          const auto sum = charged_sum(work, normal[k], std::get<Vector>(faceNormal)[k]);
++          if (!sum) return refused_at(Reason::WorkLimitExceeded, q);
++          normal[k] = *sum;
++        }
+       }
+     }
+     std::array<int, 4> sign{};
+     for (std::size_t c = 0U; c < 4U; ++c) {
+       const Vector &previous = corner[(c + 3U) % 4U];
+       const Vector &next = corner[(c + 1U) % 4U];
+-      sign[c] = dot_sign(cross(minus(corner[c], previous), minus(next, corner[c])), normal);
++      const auto in = charged_minus(work, corner[c], previous);
++      const auto out = in ? charged_minus(work, next, corner[c]) : std::nullopt;
++      const auto turn = out ? charged_cross(work, *in, *out) : std::nullopt;
++      const auto value = turn ? charged_dot_sign(work, *turn, normal) : std::nullopt;
++      if (!value) return refused_at(Reason::WorkLimitExceeded, q);
++      sign[c] = *value;
+     }
+     if (std::all_of(sign.begin(), sign.end(), [](const int s) { return s > 0; })) continue;
+     const bool nonzero = std::none_of(sign.begin(), sign.end(), [](const int s) { return s == 0; });
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 605b6dd5ac22da049925df52bd77a50237e8ae2a..c2b79d3b145643c775d474557de39f372436201d 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -8020,6 +8020,125 @@ TEST(RegionQuadSupport, EverySphereRegionIsSupportedWithinAnEighthOfTheWorkLimit
+   }
+ }
+ 
++namespace {
++
++// Sphere region r's certificate charge as its replay's executed receipt
++// gives it (RegionQuadSupportCharge.SphereRegion<r>IsPublished).
++std::size_t replayed_certificate_arithmetic(const std::size_t r) {
++  constexpr std::array<std::size_t, 8> charges{37624063U, 16762437U, 179941U,   30002631U,
++                                               180980U,   41990703U, 37348699U, 16684950U};
++  return charges.at(r);
++}
++
++std::optional<QuadVertexSupportFailure> limited_sphere_lift_certificate(
++    const RegionQuadSupport &support, const std::size_t workLimit) {
++  const auto &run = prescribed_sphere_run();
++  return directional::geometry::certify_region_quad_lift(
++      support, run.mesh.V, run.mesh.F,
++      *run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions, workLimit);
++}
++
++} // namespace
++
++// Every sphere region's lift certificate is charged exactly the arithmetic
++// its replay is charged: certified at that charge, and one short of it
++// refused as over the work limit at the last quad, whose last dot product is
++// the last charge.
++TEST(RegionQuadSupport, EverySphereLiftIsCertifiedAtExactlyItsReplayedCharge) {
++  const auto &supports = sphere_quad_supports();
++  ASSERT_TRUE(supports.has_value());
++  ASSERT_EQ(8U, supports->size());
++  for (std::size_t r = 0U; r < supports->size(); ++r) {
++    const auto *support = std::get_if<RegionQuadSupport>(&(*supports)[r]);
++    ASSERT_NE(nullptr, support) << "region " << r;
++    ASSERT_FALSE(support->disc.quads.empty()) << "region " << r;
++    const std::size_t charge = replayed_certificate_arithmetic(r);
++    const auto at = limited_sphere_lift_certificate(*support, charge);
++    EXPECT_FALSE(at.has_value()) << "region " << r << ' '
++                                 << (at ? directional::geometry::
++                                                  quad_vertex_support_failure_reason_name(
++                                                      at->reason)
++                                        : "");
++    const auto below = limited_sphere_lift_certificate(*support, charge - 1U);
++    ASSERT_TRUE(below.has_value()) << "region " << r;
++    EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, below->reason) << "region " << r;
++    EXPECT_EQ(std::optional<std::size_t>{support->disc.quads.size() - 1U}, below->quad)
++        << "region " << r;
++  }
++}
++
++// Every sphere region's lift is certified within an eighth of the default
++// work limit.
++TEST(RegionQuadSupport, EverySphereLiftIsCertifiedWithinAnEighthOfTheWorkLimit) {
++  const auto &supports = sphere_quad_supports();
++  ASSERT_TRUE(supports.has_value());
++  ASSERT_EQ(8U, supports->size());
++  for (std::size_t r = 0U; r < supports->size(); ++r) {
++    const auto *support = std::get_if<RegionQuadSupport>(&(*supports)[r]);
++    ASSERT_NE(nullptr, support) << "region " << r;
++    const auto certified = limited_sphere_lift_certificate(
++        *support, directional::geometry::kRegionQuadSupportWorkLimit / 8U);
++    EXPECT_FALSE(certified.has_value()) << "region " << r;
++  }
++}
++
++namespace {
++
++// A charge that counts its calls and refuses once `allowed` have been made.
++class CountingCharge final : public directional::geometry::ExactArithmeticCharge {
++public:
++  explicit CountingCharge(const std::size_t allowed) : allowed_(allowed) {}
++  bool operation(const mpq_class &, const mpq_class &) override { return take(); }
++  bool lowest_terms(const mpq_class &) override { return take(); }
++  [[nodiscard]] std::size_t calls() const { return calls_; }
++
++private:
++  bool take() {
++    if (calls_ >= allowed_) return false;
++    ++calls_;
++    return true;
++  }
++  std::size_t allowed_ = 0U;
++  std::size_t calls_ = 0U;
++};
++
++} // namespace
++
++// The charged and uncharged forms of evaluate_exact_source_point give
++// bitwise-equal doubles at every source point of every sphere support, and
++// the charged form is refused, with no position, when its charge refuses
++// the last operation it takes.
++TEST(AssembledQuadMeshGeometry, ChargedSourcePointEvaluationMatchesTheUnchargedBitwise) {
++  const auto &supports = sphere_quad_supports();
++  ASSERT_TRUE(supports.has_value());
++  const auto &V = prescribed_sphere_run().mesh.V;
++  std::size_t points = 0U;
++  for (const auto &result : *supports) {
++    const auto *support = std::get_if<RegionQuadSupport>(&result);
++    ASSERT_NE(nullptr, support);
++    for (const auto &point : support->sourcePoints) {
++      const auto plain = directional::geometry::evaluate_exact_source_point(V, point);
++      ASSERT_TRUE(plain.has_value());
++      CountingCharge unlimited(std::numeric_limits<std::size_t>::max());
++      const auto charged = directional::geometry::evaluate_exact_source_point(V, point, unlimited);
++      const auto *position = std::get_if<Eigen::Vector3d>(&charged);
++      ASSERT_NE(nullptr, position);
++      for (Eigen::Index axis = 0; axis < 3; ++axis) {
++        ASSERT_EQ(std::bit_cast<std::uint64_t>((*plain)(axis)),
++                  std::bit_cast<std::uint64_t>((*position)(axis)));
++      }
++      ASSERT_GT(unlimited.calls(), 0U);
++      CountingCharge short_(unlimited.calls() - 1U);
++      const auto refused = directional::geometry::evaluate_exact_source_point(V, point, short_);
++      ASSERT_TRUE(std::holds_alternative<directional::geometry::ChargedEvaluationFailure>(refused));
++      EXPECT_EQ(directional::geometry::ChargedEvaluationFailure::ChargeRefused,
++                std::get<directional::geometry::ChargedEvaluationFailure>(refused));
++      ++points;
++    }
++  }
++  EXPECT_GT(points, 0U);
++}
++
+ // The uniform-weight maps give parameter-positive maps whose lift the quality
+ // census finds self-intersecting at some quads. The census runs on the
+ // uniform-weight supports through the public seam, assembly and mesh stages,
