@@ -4700,6 +4700,46 @@ std::array<std::size_t, 4> side_counts_of(const directional::geometry::RegionCor
 
 // The disc demand is the construction's exact size, for the sphere's regions
 // and for both families elsewhere.
+// The support of the first sphere region holds, at once, three barycentric
+// coordinates per source point and, per triangle image, its area and its
+// three corners' three source weights; its image box refers to map positions
+// and holds no exact number. The support demand is that count, a budget of
+// exactly that many exact numbers locates the region, and one fewer is
+// refused before location.
+TEST(QuadAssemblyResourceAdmission, SupportDemandIsTheExactNumbersTheSupportHolds) {
+  const auto location = first_region_location();
+  ASSERT_TRUE(location.has_value());
+  const auto &schedule = location->inputs.schedules.front();
+  const auto &triangulation = location->inputs.triangulations.front();
+  const std::size_t sourcePoints = location->embedded.disc.vertexCount;
+  const std::size_t images = triangulation.triangles.size();
+  const std::size_t held = 3U * sourcePoints + (1U + 3U * 3U) * images;
+  EXPECT_EQ(5096U, held);
+  const auto demand = std::get<QuadAssemblyResources>(
+      directional::geometry::region_quad_support_resources(
+          sourcePoints, location->embedded.disc.quads.size(), images));
+  EXPECT_EQ(held, demand.exactNumbers);
+
+  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  const auto locate = [&](const QuadAssemblyResources &budget) {
+    return directional::geometry::locate_region_quad_vertices(
+        *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, schedule,
+        location->inputs.sides.front(), triangulation, location->map, location->embedded,
+        directional::geometry::kRegionQuadSupportWorkLimit, budget);
+  };
+  QuadAssemblyResources exact = demand;
+  exact.exactNumbers = held;
+  const auto at = locate(exact);
+  ASSERT_TRUE(std::holds_alternative<RegionQuadSupport>(at)) << quad_support_failure_text(at);
+  EXPECT_TRUE(at == locate_first_region(*location, schedule, triangulation));
+  QuadAssemblyResources fewer = exact;
+  --fewer.exactNumbers;
+  const auto below = locate(fewer);
+  const auto *failure = std::get_if<QuadVertexSupportFailure>(&below);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(QuadVertexSupportFailureReason::ResourceBudgetExceeded, failure->reason);
+}
+
 TEST(QuadAssemblyResourceAdmission, DiscDemandIsTheConstructionsExactSize) {
   const auto inputs = sphere_region_inputs();
   ASSERT_TRUE(inputs.has_value());

@@ -204,12 +204,13 @@ RegionQuadSupportResult locate_region_quad_vertices(
     if (offset != sides.sides[k].count) return refused(Reason::ScheduleInconsistent, region);
   }
 
-  // Each triangle's image area, its closed axis-aligned image box and its
-  // corners in its source face.
+  // Each triangle's image area, its corners in its source face, and its closed
+  // axis-aligned image box as the vertices whose map positions bound it, so the
+  // box holds no exact number of its own.
   struct MappedTriangle {
     ENumber area;
     std::array<Barycentric, 3> corners;
-    ENumber minX, maxX, minY, maxY;
+    std::size_t minX, maxX, minY, maxY;
   };
   std::vector<MappedTriangle> mapped;
   mapped.reserve(triangulation.triangles.size());
@@ -222,17 +223,17 @@ RegionQuadSupportResult locate_region_quad_vertices(
     MappedTriangle entry{orientation(map.positions[v[0]], map.positions[v[1]],
                                      map.positions[v[2]]),
                          {},
-                         map.positions[v[0]].x,
-                         map.positions[v[0]].x,
-                         map.positions[v[0]].y,
-                         map.positions[v[0]].y};
+                         v[0],
+                         v[0],
+                         v[0],
+                         v[0]};
     if (!(entry.area > zero)) return refused(Reason::InputMismatch, region);
     for (std::size_t k = 1U; k < 3U; ++k) {
       const FourSidedDiscPoint &corner = map.positions[v[k]];
-      if (corner.x < entry.minX) entry.minX = corner.x;
-      if (entry.maxX < corner.x) entry.maxX = corner.x;
-      if (corner.y < entry.minY) entry.minY = corner.y;
-      if (entry.maxY < corner.y) entry.maxY = corner.y;
+      if (corner.x < map.positions[entry.minX].x) entry.minX = v[k];
+      if (map.positions[entry.maxX].x < corner.x) entry.maxX = v[k];
+      if (corner.y < map.positions[entry.minY].y) entry.minY = v[k];
+      if (map.positions[entry.maxY].y < corner.y) entry.maxY = v[k];
     }
     for (std::size_t k = 0U; k < 3U; ++k) {
       const auto barycentric = face_barycentric(triangle.face, triangulation.vertices[v[k]]);
@@ -254,7 +255,8 @@ RegionQuadSupportResult locate_region_quad_vertices(
       // A strictly positive image holds only points of its closed box: a point
       // outside it has a negative weight, so the pair is discarded either way.
       const MappedTriangle &image = mapped[t];
-      if (p.x < image.minX || image.maxX < p.x || p.y < image.minY || image.maxY < p.y) {
+      if (p.x < map.positions[image.minX].x || map.positions[image.maxX].x < p.x ||
+          p.y < map.positions[image.minY].y || map.positions[image.maxY].y < p.y) {
         continue;
       }
       const auto &v = triangulation.triangles[t].vertices;
