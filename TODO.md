@@ -2,11 +2,11 @@
 
 **Prior full-gate review (2026-12-04 UTC):** [TB-REV-221](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): 1134/1134 assertions PASS; all 1127 inherited logs equal (784 exact, 343 N1/N2), membership 1215 (81 deferred), D9 PASS, receipt sum 184. D7 predicate and C1 wiring evidence accepted on the pinned sphere/test scope. Row 1134 falsifies the frozen silence prediction: 334 ordered existing fixture diagnostics, equal to TB220 row 1112. TB221 is a prospective comparison reference, not a clean literal frozen-gate acceptance; TB220 1127/1127 remains last strict accepted gate. No product regression or new stable event. Production `accepted=false`; route B pending; no CP3/497/D0/H4/V5 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81.
 
-**Current compile (2026-12-04 UTC):** [CB-266](.agents/Directional/Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md) PASS, source `7a21318f975b7524660b24438383fdfecd67a7e1`, candidate `15900793828`, eight GMP/GMPXX targets, no runtime. Frozen three-path diff +108/-3; TB220 strict acceptance unchanged.
+**Current compile (2026-12-05 UTC):** [CB-267](.agents/Directional/Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md) PASS, source `b261f19c76dafebc2cba76564979364e730568d1`, candidate `15909514673`, eight GMP/GMPXX targets, no runtime at compile. Frozen two-path diff +54/-12; TB220 strict acceptance unchanged.
 
 **Previous compile (2026-12-04 UTC):** [CB-264](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264) PASS, source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, candidate `15869922273`, eight GMP/GMPXX targets, no runtime. Exact frozen three-path diff +154/-34; TB220 strict acceptance unchanged.
 
-**Current slice execution (2026-12-05 UTC):** [TB225 slice](.agents/Directional/Architecture_M6_CP3_TB225_Region_Support_Location_Work_Slice_Execution_Report_20261205.md), result `15903679124`; independently accepted for D2–D5 only.
+**Current slice execution (2026-12-05 UTC):** [TB226 slice](.agents/Directional/Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md): 26/26 frozen rows PASS; 25 inherited logs equal (6 raw, 19 N1/N2), row 26 template equal; immutable preflight/postflight PASS; no STOP; result `15911850124`. Review pending.
 
 **Prior slice execution (2026-12-04 UTC):** [TB222 slice](.agents/Directional/Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md): 13/13 PASS; all seven inherited logs equal (five exact, two N1/N2), all six receipts byte-identical to D4; postflight PASS, result `15855043626`, no STOP. Independent D6 decision pending. No full gate, membership change or promotion.
 
@@ -176,8 +176,8 @@
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-BOX-STORAGE):**
   1. `M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE` — COMPLETE (compile only; [build record](.agents/Directional/Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md)).
-  2. **NEXT** `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` (26 rows).
-  3. `M6-CP3-TB-REV-226`.
+  2. `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` — COMPLETE (26/26 PASS).
+  3. **NEXT** `M6-CP3-TB-REV-226`.
   4. Slice 2b DEFN (support charge, limit/8 pin, replay decision) → its CB/TB/REV.
   5. Slice 2c DEFN (`certify_region_quad_lift` charge) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   6. Owner, in parallel: route B; bounded-precision map positions.
@@ -236,13 +236,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE
-Owner: implementation; artifact-only; 26 frozen rows.
-Authority: Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md; candidate 15909514673; source b261f19c76dafebc2cba76564979364e730568d1; ZIP SHA-256 996b8c8bdce25bf04c6ab3cf3578faa0410200d41826e93561d283e124e107f1; CB267_TB226 exact manifest; TSV SHA-256 3b9218543523e02d65b0af3f68ba6d80a3fac075fa1f6360199721730f9afea6.
-Do: verify immutable digests and executable modes; execute 26 rows in order, one fresh process per identity. Rows 1–25 normalized-equal to TB225 result 15903679124; row 26 matches frozen template. Use TB225 N1/N2 only; immutable postflight.
-STOP: RED, ABNORMAL, timeout, comparator/template mismatch or immutable preflight/postflight failure.
-Do not: rebuild, repair, configure, relink, regenerate, change source/tests/fixtures/selectors/package or run full gate.
-Then: TB-REV-226 -> DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-TB-REV-226
+Owner: independent review; runtime-free.
+Authority: Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md; immutable result 15911850124, ZIP SHA-256 144fab045885426d5a81e7eb0c6c67b11423c76cbe1d05bbed76073ba54decc6; candidate 15909514673; source b261f19c76dafebc2cba76564979364e730568d1; CB267_TB226 exact manifest; TSV SHA-256 3b9218543523e02d65b0af3f68ba6d80a3fac075fa1f6360199721730f9afea6.
+Do: independently judge D2–D4 and STOP conditions; verify source members, exact-number count, exact-budget and one-short refusal, aggregate admission, all 26 frozen rows, N1/N2 and immutable postflight. Adjudicate SL1 only on the isolated scope.
+Do not: run tests, rebuild, repair, change frozen authority, promote the full gate or production.
+Then: DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

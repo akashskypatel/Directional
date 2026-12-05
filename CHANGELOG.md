@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-EXEC-226 region support box storage slice
+
+[TB226 execution](.agents/Directional/Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md): 26/26 frozen rows PASS; 25 inherited logs equal (6 raw, 19 N1/N2), row 26 template equal; immutable preflight/postflight PASS; no STOP; result `15911850124`. No full gate or promotion. Next `M6-CP3-TB-REV-226`.
+
 ## 2026-12-05 — CB-267 region support box storage (compile only)
 
 [CB-267](.agents/Directional/Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md): exact two-path frozen diff +54/-12; source `b261f19c76dafebc2cba76564979364e730568d1`; candidate `15909514673`; eight GMP/GMPXX targets; 28/28 checks, 1528/1528 archived regular files match. Box bounds hold vertex indices; independent storage-budget test compiled, not run. Next `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` (26 rows) after formal closeout. TB220 1127/1127 strict; membership 1215 (→1234); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
