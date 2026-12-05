@@ -6,7 +6,7 @@
 
 ## Background
 
-Authority: [definition](Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md) D2–D5; [exact manifest](gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md); [compile record](Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md).
+Authority: [definition](Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md) D2–D5; [exact manifest](gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md); [compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-226-folded-cb266).
 
 Repository `akashskypatel/Directional`, branch `agent/surface_cell_quad/p5-recover-bridge-healing`, draft PR #8. Candidate `15900793828`, semantic source `7a21318f975b7524660b24438383fdfecd67a7e1`, ZIP SHA-256 `b0ec61063831c9b62d56332991f15d19ab1cd9a1ed66865ef4fd580ef4de2293`; 28/28 checks, six executable modes, eight GMP/GMPXX targets, source archive `74c28909afb483009e5fb27ec98f1bdbbe28f8aa71e8996fa56c661a50f3a909`, manifest `dd0ed59631dc9c9a199f96de2992899874deca7472431ffed9975aa32191c615`. Comparator TB224 `15892879673`, ZIP `ff90057317ced3e8e89aa9bc3852e7ce614f0567907fc12b14d1bff4a2d77aab`; 57/57 checks. Slice TSV `214863dc09c57b8d3f3cdfb90de212ea7b5ae99501fe9b737580b05078950e5e`; exact manifest `1c0ce4dfd28dc4fe9c8e316ba1b8ac1559c5538efd6d0ef84586bd579c5198c5`; all 25 predictions verified before runtime. The prefix is byte-identical to TB224 TSV.
 

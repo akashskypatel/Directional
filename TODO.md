@@ -1,4 +1,4 @@
-**Current review (2026-12-05 UTC):** [TB-REV-225](.agents/Directional/Architecture_M6_CP3_TB_REV_225_Region_Support_Location_Work_Independent_Review_20261205.md): 25/25 frozen slice PASS; 23 inherited logs equal (6 raw, 17 N1/N2), 2 new templates and 8 receipts equal. D2–D5 accepted for closed-box location and unchanged unit work only. Resource-accounting defect SL1: four additional exact box numbers per triangle are not charged. BG1 size-aware charge and SL1 correction go to slice 2. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (→1233), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
+**Current review (2026-12-05 UTC):** [TB-REV-226](.agents/Directional/Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md): 26/26 frozen slice PASS; 25 inherited logs equal (6 raw, 19 N1/N2), row 26 template equal. D2–D4 accepted for slice 2a only; SL1 storage correction discharged. Size-aware support and certificate charges remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (→1234), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
 
 **Prior full-gate review (2026-12-04 UTC):** [TB-REV-221](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): 1134/1134 assertions PASS; all 1127 inherited logs equal (784 exact, 343 N1/N2), membership 1215 (81 deferred), D9 PASS, receipt sum 184. D7 predicate and C1 wiring evidence accepted on the pinned sphere/test scope. Row 1134 falsifies the frozen silence prediction: 334 ordered existing fixture diagnostics, equal to TB220 row 1112. TB221 is a prospective comparison reference, not a clean literal frozen-gate acceptance; TB220 1127/1127 remains last strict accepted gate. No product regression or new stable event. Production `accepted=false`; route B pending; no CP3/497/D0/H4/V5 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81.
 
@@ -177,8 +177,8 @@
 - **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-BOX-STORAGE):**
   1. `M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE` — COMPLETE (compile only; [build record](.agents/Directional/Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md)).
   2. `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` — COMPLETE (26/26 PASS).
-  3. **NEXT** `M6-CP3-TB-REV-226`.
-  4. Slice 2b DEFN (support charge, limit/8 pin, replay decision) → its CB/TB/REV.
+  3. `M6-CP3-TB-REV-226` — COMPLETE (isolated slice 2a accepted; SL1 discharged).
+  4. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` — slice 2b DEFN (support charge, limit/8 pin, replay decision) → its CB/TB/REV.
   5. Slice 2c DEFN (`certify_region_quad_lift` charge) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   6. Owner, in parallel: route B; bounded-precision map positions.
   - **Open items:** membership 1215→1234 at the next full gate; D5b (incl. support pair counts); owner bounded precision; slice-2 replay-test decision (retire or keep).
@@ -191,7 +191,7 @@
   6. Owner, in parallel: route B; bounded-precision map positions.
   - **Open items:** membership 1215→1233 at the next full gate; D5b (incl. support pair counts); owner bounded precision; slice-2 replay-test decision (retire or keep); AU-2: choose count-or-no-new-numbers for SL1 in 2a.
 - **Turn sequence (superseded by TB-REV-225 adversarial continuation; from DEFN-P13-REGION-SUPPORT-LOCATION-WORK):**
-  1. `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` — COMPLETE (compile only; [build](.agents/Directional/Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md)).
+  1. `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` — COMPLETE (compile only; [build](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-226-folded-cb266)).
   2. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` — COMPLETE (25/25 PASS, result `15903679124`; independently accepted).
   3. `M6-CP3-TB-REV-225` — COMPLETE (slice only; SL1 open).
   4. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
@@ -236,12 +236,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-TB-REV-226
-Owner: independent review; runtime-free.
-Authority: Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md; immutable result 15911850124, ZIP SHA-256 144fab045885426d5a81e7eb0c6c67b11423c76cbe1d05bbed76073ba54decc6; candidate 15909514673; source b261f19c76dafebc2cba76564979364e730568d1; CB267_TB226 exact manifest; TSV SHA-256 3b9218543523e02d65b0af3f68ba6d80a3fac075fa1f6360199721730f9afea6.
-Do: independently judge D2–D4 and STOP conditions; verify source members, exact-number count, exact-budget and one-short refusal, aggregate admission, all 26 frozen rows, N1/N2 and immutable postflight. Adjudicate SL1 only on the isolated scope.
-Do not: run tests, rebuild, repair, change frozen authority, promote the full gate or production.
-Then: DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
+Owner: definition author; runtime-free; documents only.
+Authority: Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md; TB-REV-225 AU-1..AU-3; DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION D6 branch (b); TB226 immutable result 15911850124; slice 2a D2–D4 accepted.
+Do: freeze slice 2b only: checked size-aware support arithmetic charge (area, box, location and lift), independent sphere limit/8 pin, typed over-limit refusal, unchanged supports and explicit replay keep/retire decision. Derive bounds and frozen predictions before runtime; preserve the reviewed exact-number storage contract. Freeze exact diff, slice TSV, log predictions and manifest, with independent witnesses and cost margin.
+STOP: unresolved resource owner or bound, failed prediction/projection, weakened limit or acceptance, unchecked arithmetic, unintended support or refusal changes, or certificate/production scope expansion.
+Do not: run, compile, implement, modify frozen authority, charge certificate (slice 2c), alter RegionSquareMap, weaken validators or promote full gate or production.
+Then: slice 2b CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch). Owner decisions remain parallel.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

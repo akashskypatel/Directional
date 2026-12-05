@@ -31,27 +31,30 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. Slice 2a executed; 15911850124, 26/26 PASS, review pending; no promotion. Membership 1215 (→1234). |
-| First unresolved question | `M6-CP3-TB-REV-226`; route B; bounded-precision map positions. |
+| Currency | 2026-12-05. Slice 2a accepted; 15911850124, 26/26 PASS, SL1 discharged; no promotion. Membership 1215 (→1234). |
+| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2b; route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-226
-Owner: independent review; runtime-free.
-Authority: Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md; immutable result 15911850124, ZIP SHA-256 144fab045885426d5a81e7eb0c6c67b11423c76cbe1d05bbed76073ba54decc6; candidate 15909514673; source b261f19c76dafebc2cba76564979364e730568d1; CB267_TB226 exact manifest; TSV SHA-256 3b9218543523e02d65b0af3f68ba6d80a3fac075fa1f6360199721730f9afea6.
-Do: independently judge D2–D4 and STOP conditions; verify source members, exact-number count, exact-budget and one-short refusal, aggregate admission, all 26 frozen rows, N1/N2 and immutable postflight. Adjudicate SL1 only on the isolated scope.
-Do not: run tests, rebuild, repair, change frozen authority, promote the full gate or production.
-Then: DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
+Owner: definition author; runtime-free; documents only.
+Authority: Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md; TB-REV-225 AU-1..AU-3; DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION D6 branch (b); TB226 immutable result 15911850124; slice 2a D2–D4 accepted.
+Do: freeze slice 2b only: checked size-aware support arithmetic charge (area, box, location and lift), independent sphere limit/8 pin, typed over-limit refusal, unchanged supports and explicit replay keep/retire decision. Derive bounds and frozen predictions before runtime; preserve the reviewed exact-number storage contract. Freeze exact diff, slice TSV, log predictions and manifest, with independent witnesses and cost margin.
+STOP: unresolved resource owner or bound, failed prediction/projection, weakened limit or acceptance, unchecked arithmetic, unintended support or refusal changes, or certificate/production scope expansion.
+Do not: run, compile, implement, modify frozen authority, charge certificate (slice 2c), alter RegionSquareMap, weaken validators or promote full gate or production.
+Then: slice 2b CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch). Owner decisions remain parallel.
 ```
 
 ## Turn Sequence
 
 1. `M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE` — COMPLETE (compile only).
-2. `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` — COMPLETE (26/26 PASS); 3. **NEXT** `M6-CP3-TB-REV-226`.
-4. Slice 2b DEFN → CB/TB/REV; 5. slice 2c DEFN → CB/TB/REV; then the TODO chain.
+2. `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` — COMPLETE (26/26 PASS); 3. `M6-CP3-TB-REV-226` — COMPLETE (SL1 discharged on slice 2a).
+4. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` — slice 2b DEFN → CB/TB/REV; 5. slice 2c DEFN → CB/TB/REV; then the TODO chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb226_review`: [TB-REV-226](Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md) — D2–D4 accepted, SL1 discharged on isolated slice 2a; BG1 support/certificate charge open.
 
 `tb226_execution`: [TB226 execution](Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md) — 26/26 frozen rows PASS; 25 inherited logs equal (6 raw, 19 N1/N2), row 26 template equal; immutable preflight/postflight PASS; no STOP; result `15911850124`.
 
@@ -61,7 +64,7 @@ Then: DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV 
 
 `tb225_execution`: [TB225 execution](Architecture_M6_CP3_TB225_Region_Support_Location_Work_Slice_Execution_Report_20261205.md) — immutable result.
 
-`cb266_build`: [CB-266 compile record](Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md) — no runtime.
+`cb266_build`: [CB-266 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-226-folded-cb266) — no runtime.
 
 `tb224_review`: [TB-REV-224](Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md): 23/23 PASS; D6 = branch (b).
 

@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-REV-226 independent support box storage slice review
+
+[TB-REV-226](.agents/Directional/Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md): 26/26 frozen slice PASS; 25 inherited logs equal (6 raw, 19 N1/N2), row 26 template equal. D2–D4 accepted for slice 2a only; SL1 storage correction discharged. Size-aware support and certificate charges remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (→1234), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion. Independent source and evidence checks accepted; next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2b after formal closeout only.
+
 ## 2026-12-05 — TB-EXEC-226 region support box storage slice
 
 [TB226 execution](.agents/Directional/Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md): 26/26 frozen rows PASS; 25 inherited logs equal (6 raw, 19 N1/N2), row 26 template equal; immutable preflight/postflight PASS; no STOP; result `15911850124`. No full gate or promotion. Next `M6-CP3-TB-REV-226`.
@@ -20,7 +24,7 @@ TB-REV-225 adversarial review: SL1 accepted (also a CB-266 review miss); slice 2
 
 ## 2026-12-04 — CB-266 region support location work (compile only)
 
-[CB-266](.agents/Directional/Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md): exact three-path frozen diff +108/-3, source `7a21318f975b7524660b24438383fdfecd67a7e1`, candidate `15900793828`, eight GMP/GMPXX targets; 28/28 checks, 1521/1521 archived regular files match. No runtime. Next `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows) after formal closeout only. TB220 1127/1127 strict; membership 1215 (→1233); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
+[CB-266](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-226-folded-cb266): exact three-path frozen diff +108/-3, source `7a21318f975b7524660b24438383fdfecd67a7e1`, candidate `15900793828`, eight GMP/GMPXX targets; 28/28 checks, 1521/1521 archived regular files match. No runtime. Next `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows) after formal closeout only. TB220 1127/1127 strict; membership 1215 (→1233); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
 
 ## 2026-12-04 — TB-REV-224 independent support charge census review
 DEFN-P13-REGION-SUPPORT-LOCATION-WORK: froze slice 1, a closed-box location prefilter (supports, certificates, refusals and unit charges unchanged), CB-266 with a 25-row slice.
