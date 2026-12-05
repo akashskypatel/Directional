@@ -1,8 +1,8 @@
-# TB228 — Region certificate charge slice continuation
+# TB228 — Region certificate charge slice execution record
 
 ## Situation
 
-M6-CP3-TB-EXEC-228 is IN_PROGRESS. Do not enter TB-REV-228 or dispatch a duplicate runtime. The immutable runtime is dispatched, not accepted. Original entry 2026-12-05T20:03:14Z. Repository STATUS at entry recorded CB-269 COMPLETE with TB-EXEC-228 as successor; the user explicitly requested this canonical turn only.
+M6-CP3-TB-EXEC-228: 35/35 PASS, all 35 frozen predictions match. Independent Review pending. Do not dispatch a duplicate runtime or start the successor before formal closeout. Original entry 2026-12-05T20:03:14Z. Repository STATUS at entry recorded CB-269 COMPLETE with TB-EXEC-228 as successor; the user explicitly requested this canonical turn only.
 
 ## Background
 
@@ -15,7 +15,7 @@ M6-CP3-TB-EXEC-228 is IN_PROGRESS. Do not enter TB-REV-228 or dispatch a duplica
 
 ## Assessment
 
-Runtime event `4d7c602d7efe91c6627fa927cc224806bbabc2a3`, request SHA-256 `33a02c93389a8dfe67c0fe5845f4776ccb95d8431108863a52fa6c9be5de4da4`, run [47563933905](https://github.com/akashskypatel/Directional/actions/runs/47563933905), job 145811450537. Request and mailbox key `m6-cp3-tb228-runtime`. Both schema validations, request parsing, exact executor checkout and harness contract validation PASS. Runtime step still in progress at the 20:15 UTC job observation. Compile, drive_apply and noop jobs skipped. No runtime result observed yet. Snapshot and harness verification do not prove runtime PASS. No successor work, no product/source/test/fixture/selector change, no full gate.
+Runtime event `4d7c602d7efe91c6627fa927cc224806bbabc2a3`, request SHA-256 `33a02c93389a8dfe67c0fe5845f4776ccb95d8431108863a52fa6c9be5de4da4`, run [47563933905](https://github.com/akashskypatel/Directional/actions/runs/47563933905), job 145811450537. Request and mailbox key `m6-cp3-tb228-runtime`. Both schema validations, request parsing, exact executor checkout and harness contract validation PASS. Runtime and mailbox jobs completed successfully. Compile, drive_apply and noop jobs skipped. Result artifact 15951402369 ZIP SHA-256 `234c22e64ffff308440798ddac74c9f3e8711292bd497af944c28cc412e1d20d`, 108/108 file checks. Harness log 15950753915 ZIP `c7ef468f3a81a4bfe6eabaaf12666f743c963b15ffb6f0a76c7db25ad1b2f855`; wrapper log 15950328918 ZIP `cad5b56f2bb54e8b56d90929f60cb68a41cfa9923955cf2d1f9f5c753ec37958`. All three outer hashes verified. Independently checked every ledger row in frozen order, identity, raw SHA-256, normalized SHA-256, comparator/template equality, exact selected test PASS and process exit 0. Immutable preflight/postflight true. 5 exact, 27 N1/N2 (only elapsed time and CRLF), 3 template. All 35 executed, 35 passed, no STOP; total measured case wall time 296.95 s. Wrapper harness_exit=0; runtime 20:12:10Z–20:17:22Z. Rows 33/34/35 PASS at 13.08/11.93/11.46 s: eight replay budget bounds and one-short refusals, eighth-limit certificate checks, charged/uncharged bitwise equality and one-call-short refusal. Overflow remains unmeasured. No new regression candidate observed. These are frozen-slice observations, not independent review or production acceptance. No successor work, no product/source/test/fixture/selector change, no full gate.
 
 No change to stable totals 67/17/50, debt 1, deferred 81, membership 1215 (projected 1239), CP2 491/491. TB220 strict 1127/1127; TB221 prospective comparator only; TB227 accepted narrow slice 32/32. Production accepted=false. Route B, bounded-precision owner decision and overflow witness remain open.
 
@@ -23,4 +23,6 @@ Temporary-state cleanup: event `e2fb7cebcd303d6abc5ffa76c798d672df7a51a1`, run 4
 
 ## Recommendation
 
-Resume this exact run, not a new dispatch. Read the orphan-ref mailbox `workflow-mailbox:.workflow-mailbox/m6-cp3-tb228-runtime/latest.json` or the exact run ID above. Verify event/source, result/log archive hashes, all internal files, actual 35-row ledger, row identity and raw/normalized comparator/template pins, process exit/verdict and immutable pre/postflight. If STOP, retain original evidence and route per frozen authority; do not silently rerun or relax a pin. Update owning execution report, tracker, task index, changelog and handoff before final COMPLETE beacon. Until that closeout, NEXT_TURN remains M6-CP3-TB-EXEC-228. Successor review only after formal execution closeout.
+Finalize tracker, TODO, changelog, handoff and STATUS only. No repeat execution. After formal COMPLETE beacon, the frozen successor is M6-CP3-TB-REV-228; independent review only, no runtime. If documentation application is unfinished, continue M6-CP3-TB-EXEC-228 closeout from this verified result.
+
+Procedural gaps: full start checklist, separate turn-based skill (404), complete LESSONS/design review and cumulative tool ledger not attested; some initial reads preceded snapshot mode. Recovered verified snapshot before preparing the harness. No acceptance relaxation.
