@@ -1,3 +1,7 @@
+## 2026-12-05 — DEFN-P13-QUAD-LINEAGE contract closeout
+
+DEFN-P13-QUAD-LINEAGE: contract and pre-registered controls only; wiring deferred to the 65D flip; successor DISPATCH-COMPONENT-CALLER restores TR5/D5b sizes and requires sliced outputs.
+
 ## 2026-12-05 — TB-REV-228 adversarial review
 
 TB-REV-228 adversarial review: acceptance confirmed; AX-1 (lineage consumer precondition), AX-2 (aggregate chain support admission open), AX-3 (overflow refusal carried).

@@ -114,8 +114,10 @@ None fired:
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER
 Owner: definition only, runtime-free.
-Authority: Architecture_M6_CP3_DEFN_P13_Quad_Lineage_20261205.md (L1-L6); TB-REV-228 AX-2; chain-mesh provenance DEFN R5 (a)-(e); sphere final-validation DEFN V1-V5; TB-REV-213.
-Do: define the dispatch caller: R5 (a) independent verifier, (b) requireFeatureRailAuthority, (c) sourceCharts, (e) the exact insertion line; aggregate support/certificate admission (AX-2, owner decision if budgets merge); carry the QUAD-LINEAGE L4 contract and L5 controls to the 65D flip. Preserve TB213 RED and the accepted selector.
-STOP: invented authority, production wiring before the 65D flip DEFN, budget merge without owner, gate hiding RED, validator relaxation or tier decision.
-Then: hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Authority: Architecture_M6_CP3_DEFN_P13_Quad_Lineage_20261205.md (L1-L6); TB-REV-228 AX-2; chain-mesh provenance DEFN R5 (a)-(e); sphere final-validation DEFN V1-V5; TB-REV-213; TR5; D5b.
+Do: inventory and define, per item, the dispatch-caller contract: R5 (a) independent verifier, (b) requireFeatureRailAuthority, (c) sourceCharts, (e) exact insertion line; TR5; D5b production free-vertex/region/pair/operand sizes with their source; aggregate support/certificate admission (AX-2; owner decision if budgets merge). Output an ordered list of narrow slices (one CB/TB each, independently testable); freeze at most the first slice's exact diff and manifest. Carry QUAD-LINEAGE L4/L5 to the 65D flip. Preserve TB213 RED and the accepted selector.
+STOP: invented authority or sizes, a monolithic multi-item CB, production wiring before the 65D flip DEFN, budget merge without owner, gate hiding RED, validator relaxation or tier decision.
+Then: first slice CB/TB/REV -> remaining slices -> hard-feature scope DEFN -> isolation-seam sheet authority -> DEFN-P13-DEGRADED-REGION-PRODUCER slices -> owner Certified-vs-D1 -> 65D flip DEFN -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+Review amendment: successor NEXT_TURN restores TR5/D5b production sizes and requires sliced outputs.
