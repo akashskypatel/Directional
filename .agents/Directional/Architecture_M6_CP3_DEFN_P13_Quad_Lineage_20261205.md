@@ -121,3 +121,31 @@ Then: first slice CB/TB/REV -> remaining slices -> hard-feature scope DEFN -> is
 ```
 
 Review amendment: successor NEXT_TURN restores TR5/D5b production sizes and requires sliced outputs.
+
+## Adversarial review (2026-12-05)
+
+Citations re-checked against HEAD `c4217a17e` (RemeshPipeline.cpp, PureQuadCompletion.h, AssembledQuadMeshGeometry.cpp).
+
+- **Verdict: L1 consumer inventory confirmed. L3/L4 incomplete; realign before DISPATCH.**
+- **AY-1 (major): vertex lineage omitted.**
+  - The gate at `RemeshPipeline.cpp:14478-14484` checks `allVerticesMapped` (`completedVertexLineage`: one valid `PureQuadVertexLineage` per vertex) before quads, so a flip would refuse with `MissingOutputVertexLineage` first.
+  - The aggregate identity at `:17431-17441` needs per-vertex `stitchIdentity`/`authoritativeIdentity` (`AggregateIdentityMissingOutputVertexLineage`).
+  - `assembled_quad_mesh` (`AssembledQuadMeshGeometry.cpp:116-138`) emits no vertex lineage.
+  - `PureQuadVertexLineage` (`PureQuadCompletion.h:282`) carries kind, sourcePoint, featureInterval, and stitch/authoritative identity with typed region/sheet/chart/support fields. Whether `AssembledVertex.origins`/`ExactSourcePoint` suffices for those fields, or would be invented authority, is undecided. L3's "existing authority suffices" holds only for today's consumers, not for the flip contract.
+- **AY-2: `operation` is `PureQuadCompletionBackend`** (ClosedForm..SourceGridRecovery, `PureQuadCompletion.h:107`). There is no chain value, and reusing an existing value would mislabel provenance (invented authority). The next DEFN must decide between a new semantic value and an owner decision; it may not pick an existing one.
+- **AY-3: the L5 controls do not all discriminate.**
+  - "missing" lists two alternative failures. Since `:14485` runs first, the expected failure is exactly `MissingOutputQuadLineage`.
+  - "remap" has no mutation. Define one, e.g. an off-by-one face offset that must fail at `:17410` (`AggregateIdentityInvalidOutputQuadLineage`) or the extent check.
+- **AY-4: nothing checks `outputQuad == row`.** `:17406-17417` checks only uniqueness and extent, so swapping `outputQuad` between two regions' quads passes every existing gate. The wrong-owner check is a new validator. It must compare corners with `AssembledVertex.origins` and the (`sourcePatch`, `operationLocalQuad`) pair, and the swap mutation is its pinned control.
+
+## Realigned NEXT_TURN
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE
+Owner: definition only, runtime-free.
+Authority: Architecture_M6_CP3_DEFN_P13_Quad_Lineage_20261205.md (L1-L6 + adversarial AY-1..AY-4); chain-mesh provenance DEFN R1-R5; TB-REV-213.
+Do: (1) inventory every PureQuadVertexLineage field read by RemeshPipeline :14478 gate, :17431 aggregate identity, merge remap and validators (file:line); (2) for each, map to exact chain authority (AssembledVertex.origins, ExactSourcePoint) or mark MISSING - never fill from proximity/index; (3) resolve AY-2 operation value (new semantic value or owner item; no reuse); (4) restate L5 controls exactly per AY-3/AY-4 (single expected failure each; remap mutation; outputQuad swap as wrong-owner control). Output a flip-feasibility verdict: all fields exact, or a named owner/authority blocker list. No CB diff.
+STOP: invented authority, a field with no named consumer, a non-discriminating control, production wiring, source/test/selector change, gate hiding TB213 RED.
+Then: DEFN-P13-DISPATCH-COMPONENT-CALLER (sliced; TR5, D5b sizes, AX-2 aggregate admission) -> slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
+
