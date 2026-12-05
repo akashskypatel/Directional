@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-REV-227 adversarial review continuation
+
+TB-REV-227 adversarial review: membership corrected to 1236 (Review error); slice 2c certificate charge must equal replay receipts.
+
 ## 2026-12-05 — TB-REV-227 independent support arithmetic charge review
 
 [Review](.agents/Directional/Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md): 32/32 frozen slice PASS; 5 raw, 25 N1/N2 (elapsed-time and line-ending normalization only), 2 independently derived templates equal. D1–D8 accepted for slice 2b on the pinned scope; all eight replay-derived exact budget bounds and independent limit/8 support equality pass. Certificate charge, overflow-path runtime coverage, production region sizes and owner bounded precision remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (next full-gate projection 1236 vs 1240 unresolved), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion. Next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2c after formal closeout only.

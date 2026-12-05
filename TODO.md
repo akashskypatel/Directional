@@ -174,19 +174,27 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from TB-REV-227):**
+- **Turn sequence (current, from TB-REV-227 adversarial continuation, AW-1..AW-3):**
+  1. **NEXT** `M6-CP3-DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` (slice 2c, `certify_region_quad_lift` charge; documents only; product charge must equal TB226 replay certificate receipts rows 16–23).
+  2. `M6-CP3-CB-269` (slice 2c compile).
+  3. `M6-CP3-TB-EXEC-228`.
+  4. `M6-CP3-TB-REV-228`.
+  5. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d), then the TODO chain through O41/switch.
+  6. Owner, in parallel: route B; bounded-precision map positions.
+  - **Open items:** membership 1215 (current); next full-gate projection 1236 (TB-REV-227 AW-1; the earlier 1240 projection was a Review error); D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness; certificate charge remains open.
+- **Turn sequence (superseded by TB-REV-227 adversarial continuation; from TB-REV-227):**
   1. `M6-CP3-TB-EXEC-227-SUPPORT-CHARGE-SLICE` — PASS (32/32 frozen rows PASS; [execution](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md)).
   2. `M6-CP3-TB-REV-227` — COMPLETE on formal closeout (slice 2b accepted only).
   3. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2c (`certify_region_quad_lift` charge) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions.
-  - **Open items:** membership 1215; reconcile next full-gate projection 1236 (exact manifest, +2 new tests) versus 1240 (prior TODO, +6 slice rows) before registration; D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness; certificate charge remains open.
+  - **Open items:** membership 1215; next full-gate projection 1236 (exact manifest, +2 new tests) before registration; D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness; certificate charge remains open.
 - **Turn sequence (superseded by the TB227 blocker resolution; from DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2b):**
   1. `M6-CP3-CB-268-P13-REGION-SUPPORT-BIT-COST-ADMISSION` — COMPLETE (compile only; [build record](.agents/Directional/Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md)).
   2. **BLOCKED** `M6-CP3-TB-EXEC-227` (0/32; [preflight stop](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md)). Reconcile the two frozen template hashes before execution.
   3. `M6-CP3-TB-REV-227`.
   4. Slice 2c DEFN (`certify_region_quad_lift` charge) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions.
-  - **Open items:** membership 1215; reconcile projected next full-gate membership (exact manifest 1236 versus prior task list 1240) before registration; D5b (incl. support pair counts); owner bounded precision; slice-2 replay-test decision (retire or keep; replays kept as oracle).
+  - **Open items:** membership 1215; reconcile projected next full-gate membership (exact manifest 1236) before registration; D5b (incl. support pair counts); owner bounded precision; slice-2 replay-test decision (retire or keep; replays kept as oracle).
 - **Turn sequence (superseded by DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2b; from TB-REV-226 adversarial continuation, AV-1..AV-3):**
   1. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (slice 2b: product charge must equal census replay per sphere region; replays kept as oracle).
   2. `M6-CP3-CB-268`.
@@ -257,12 +265,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
-Owner: definition author; runtime-free; documents only; slice 2c (certificate charge).
-Authority: Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md; region support charge DEFN D1–D8; TB227 result 15946492790; eight replay certificate receipts from TB226 rows 16–23.
-Do: freeze size-aware checked arithmetic for certify_region_quad_lift only, independently derive the complete certificate charge and remaining units per region, pin exact-budget and one-short typed refusal, an independent limit/8 witness where the reviewed receipts justify it, unchanged support/certificate geometry and refusal reasons, exact later CB diff and narrow TB manifest, reference logs and STOP rules. Keep the replay tests as independent oracles; reconcile membership projection 1236 vs 1240 before any future full registration, not by changing a frozen selector.
-STOP: missing or unreproducible charge, checked arithmetic omission, unsupported margin, changed geometry/certificate/refusal reason, changed inherited log, or need for policy/DESIGN amendment or larger limits. Do not change support/map, resource limits, callers, validators, frozen selectors or owner decisions. No runtime or product changes in this definition.
-Then: slice 2c CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence; owner route B and bounded precision remain pending in parallel.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION
+Owner: definition author; runtime-free; documents only; slice 2c.
+Authority: TB-REV-227 record (adversarial AW-1..AW-3); support charge DEFN; TB227 result 15946492790; TB226 replay certificate receipts rows 16-23.
+Do: freeze checked size-aware charge for certify_region_quad_lift only. Product charge must equal each region's replay certificate receipt; exact-budget/one-short typed refusal; limit/8 witness; declared re-pins; certificates unchanged. Recompute every template log from its source before freezing. Exact diff, TSV, manifest, predictions, >=10x cap margin.
+STOP: product/replay mismatch; unchecked arithmetic; certificate or refusal change; DESIGN/policy edit.
+Do not: support/map, limits, callers, budget merging.
+Then: CB-269 -> TB-EXEC-228 -> TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

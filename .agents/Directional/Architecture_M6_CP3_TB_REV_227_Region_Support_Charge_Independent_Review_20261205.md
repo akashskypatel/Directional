@@ -78,3 +78,22 @@ Procedure gaps: initial handoff/policy reads and timer setup preceded snapshot v
 | review_check.py boundary | Exit 1 only for four unavailable historical-object checks; all code/selector checks pass. Independent connector comparison confirms rewrite baseline `8b7299b43764a6ba3444e5bc774a2f1b65e99731` ancestor (10302 ahead, 0 behind); all original durable headings retained (4 handoff, 1 orientation, 0 tracker). Drift audit 0 errors/5 warnings: two pre-existing document size warnings and three protected updates required by review policy and authorized by user. |
 | STATUS lifecycle maintained | Entry IN_PROGRESS with start 2026-12-05T18:31:08Z, no resume. Final direct beacon only after verified remote closeout. |
 | Pushed to origin, branch in sync | Prepared patch requires remote verification before COMPLETE beacon. Snapshot is not a remote-tracking checkout; no local git status claim against origin. |
+
+## Adversarial review continuation (2026-12-05 UTC)
+
+Accepted: D1–D8, slice 2b on the pinned sphere scope, AV-1/AV-2 discharge, and the template correction. The successor below replaces the earlier NEXT_TURN in this record.
+
+- **AW-1 (membership: Review's error, now corrected).** The 1240 projection came from my closeout instruction for slice 2b. It counted rows 27–30 as new, but they are existing gate tests (TB221 rows 1060/1051/1116/1085). Only rows 31 and 32 are new, so the correct next full-gate membership is 1215 + 21 = 1236: 19 prospective additions through slice 2a, plus the two new slice 2b tests. TB-REV-227's 1236 is right. No selector changes.
+- **AW-2 (slice 2c must meet AV-1).** The certificate's product charge must equal the eight replay certificate receipts exactly, region for region. Those receipts are already published by TB226 rows 16–23 (region 0: 37,624,063; maximum 41,990,703 < 2^27). The replay tests stay as the oracle. Any expected log built from a template must be independently recomputed from the source log before it is frozen; the TB227 pin error came from skipping that.
+- **AW-3 (scope).** Slice 2c touches only `certify_region_quad_lift`, and the certificate keeps its own budget. Combining it with the support budget, or changing the limits, requires the owner.
+- **Carried, unchanged.** All TB-REV-227 standing obligations: the overflow-witness gap, HH2, AT-4, D5b, AR1 and the owner items. Slice 2c is the last resource slice before QUAD-LINEAGE.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION
+Owner: definition author; runtime-free; documents only; slice 2c.
+Authority: TB-REV-227 record (adversarial AW-1..AW-3); support charge DEFN; TB227 result 15946492790; TB226 replay certificate receipts rows 16-23.
+Do: freeze checked size-aware charge for certify_region_quad_lift only. Product charge must equal each region's replay certificate receipt; exact-budget/one-short typed refusal; limit/8 witness; declared re-pins; certificates unchanged. Recompute every template log from its source before freezing. Exact diff, TSV, manifest, predictions, >=10x cap margin.
+STOP: product/replay mismatch; unchecked arithmetic; certificate or refusal change; DESIGN/policy edit.
+Do not: support/map, limits, callers, budget merging.
+Then: CB-269 -> TB-EXEC-228 -> TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
+```
