@@ -31,26 +31,31 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. TB227 PASS; result `15946492790`. Membership 1215; next full-gate projection 1236 vs 1240 unresolved. |
-| First unresolved question | `M6-CP3-TB-REV-227`; route B; bounded-precision map positions. |
+| Currency | 2026-12-05. TB-REV-227 accepts slice 2b only; TB227 result `15946492790`. Membership 1215; next full-gate projection 1236 vs 1240 unresolved. |
+| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2c; route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-227
-Owner: independent evidence review; runtime-free.
-Authority: Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md; region support charge DEFN incl. template pin reconciliation; CB268/TB227 exact manifest; immutable candidate 15915406645 and result 15946492790.
-Do: independently evaluate D1–D8, exact slice membership, comparator and template log equality, replay-derived charge bounds and one-eighth work-limit witness, and all STOP conditions; classify findings without promoting the full gate. Retain overflow gap and next full-gate membership projection discrepancy.
-Do not: run tests, rebuild, edit product/tests/pins, start slice 2c before review disposition.
-Then: slice 2c DEFN (certificate charge) if review permits -> CB/TB/REV -> TODO.md Turn sequence.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
+Owner: definition author; runtime-free; documents only; slice 2c (certificate charge).
+Authority: Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md; region support charge DEFN D1–D8; TB227 result 15946492790; eight replay certificate receipts from TB226 rows 16–23.
+Do: freeze size-aware checked arithmetic for certify_region_quad_lift only, independently derive the complete certificate charge and remaining units per region, pin exact-budget and one-short typed refusal, an independent limit/8 witness where the reviewed receipts justify it, unchanged support/certificate geometry and refusal reasons, exact later CB diff and narrow TB manifest, reference logs and STOP rules. Keep the replay tests as independent oracles; reconcile membership projection 1236 vs 1240 before any future full registration, not by changing a frozen selector.
+STOP: missing or unreproducible charge, checked arithmetic omission, unsupported margin, changed geometry/certificate/refusal reason, changed inherited log, or need for policy/DESIGN amendment or larger limits. Do not change support/map, resource limits, callers, validators, frozen selectors or owner decisions. No runtime or product changes in this definition.
+Then: slice 2c CB/TB/REV -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence; owner route B and bounded precision remain pending in parallel.
 ```
 
 ## Turn Sequence
 
 1. TB-EXEC-227 — executed, PASS.
-2. TB-REV-227 — **NEXT**; 3. slice 2c DEFN → CB/TB/REV, subject to review; then the TODO chain.
+2. TB-REV-227 — accepted slice 2b only.
+3. Slice 2c DEFN — **NEXT**; then CB/TB/REV and the TODO chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb227_review`: [TB-REV-227](Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md) — slice 2b only, D1–D8, AV-1/2 discharged on pinned scope, AV-3 carried.
+
+`cb268_build`: [CB-268 build](Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md) — immutable compile candidate `15915406645`.
 
 `tb227_execution`: [TB227 execution](Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md) — 32/32 frozen rows PASS; result `15946492790`.
 
@@ -60,7 +65,7 @@ Then: slice 2c DEFN (certificate charge) if review permits -> CB/TB/REV -> TODO.
 
 `tb226_execution`: [TB226 execution](Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md) — 26/26 PASS; result `15911850124`.
 
-`cb267_build`: [CB-267 compile record](Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md) — candidate `15909514673`.
+`cb267_build`: [CB-267 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-227-folded-cb267) — candidate `15909514673`.
 
 `tb225_review`: [TB-REV-225](Architecture_M6_CP3_TB_REV_225_Region_Support_Location_Work_Independent_Review_20261205.md) — SL1 accepted.
 

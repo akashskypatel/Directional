@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-REV-227 independent support arithmetic charge review
+
+[Review](.agents/Directional/Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md): 32/32 frozen slice PASS; 5 raw, 25 N1/N2 (elapsed-time and line-ending normalization only), 2 independently derived templates equal. D1–D8 accepted for slice 2b on the pinned scope; all eight replay-derived exact budget bounds and independent limit/8 support equality pass. Certificate charge, overflow-path runtime coverage, production region sizes and owner bounded precision remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (next full-gate projection 1236 vs 1240 unresolved), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion. Next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2c after formal closeout only.
+
 ## 2026-12-05 — TB-EXEC-227 region support exact arithmetic charge slice
 
 [TB227 execution](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md): 32/32 frozen rows PASS; 5 exact, 25 N1/N2, 2 template; immutable preflight/postflight PASS; result `15946492790`. No STOP. No full gate or promotion. Next `M6-CP3-TB-REV-227` after formal closeout.
@@ -26,7 +30,7 @@ TB-REV-226 adversarial review: slice 2b must make the product charge equal the c
 
 ## 2026-12-05 — CB-267 region support box storage (compile only)
 
-[CB-267](.agents/Directional/Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md): exact two-path frozen diff +54/-12; source `b261f19c76dafebc2cba76564979364e730568d1`; candidate `15909514673`; eight GMP/GMPXX targets; 28/28 checks, 1528/1528 archived regular files match. Box bounds hold vertex indices; independent storage-budget test compiled, not run. Next `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` (26 rows) after formal closeout. TB220 1127/1127 strict; membership 1215 (→1234); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
+[CB-267](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-227-folded-cb267): exact two-path frozen diff +54/-12; source `b261f19c76dafebc2cba76564979364e730568d1`; candidate `15909514673`; eight GMP/GMPXX targets; 28/28 checks, 1528/1528 archived regular files match. Box bounds hold vertex indices; independent storage-budget test compiled, not run. Next `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` (26 rows) after formal closeout. TB220 1127/1127 strict; membership 1215 (→1234); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
 
 ## 2026-12-05 — TB-REV-225 independent location slice review
 DEFN-P13-REGION-SUPPORT-BOX-STORAGE: froze slice 2a; the image box holds vertex ids, not exact copies, so support storage admission is exact again (CB-267, 26-row slice).
