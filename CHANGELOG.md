@@ -1,4 +1,6 @@
 ## 2026-12-05 — TB-REV-226 independent support box storage slice review
+DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2b: support charged in map arithmetic units equal to the census replay (CB-268, 32-row slice; sphere max 73.9M < 2^27).
+
 TB-REV-226 adversarial review: slice 2b must make the product charge equal the census replay per sphere region (replays kept as oracle); declared re-pins.
 
 
