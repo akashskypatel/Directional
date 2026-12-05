@@ -47,7 +47,7 @@ Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded produ
 
 ## Turn Sequence
 
-CHAIN-PATCH-IDENTITY (B2 resolved; review pending) → DISPATCH-COMPONENT-CALLER (**NEXT**, sliced) → slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B3, B4, B6) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+CHAIN-PATCH-IDENTITY COMPLETE (feasible; B1,B3-B6) → DISPATCH-COMPONENT-CALLER (**NEXT**, sliced) → slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B3, B4, B6) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
