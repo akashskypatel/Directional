@@ -1,0 +1,2 @@
+# M6-CP3-TB-REV-225 temporary inventory
+.agents/connector-triggers/source-snapshot/tb-rev-225.txt
