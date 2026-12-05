@@ -1,12 +1,12 @@
-**Current review (2026-12-05 UTC):** [TB-REV-227](.agents/Directional/Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md): 32/32 frozen slice PASS; 5 raw, 25 N1/N2 (elapsed-time and line-ending normalization only), 2 independently derived templates equal. D1–D8 accepted for slice 2b on the pinned scope; all eight replay-derived exact budget bounds and independent limit/8 support equality pass. Certificate charge, overflow-path runtime coverage, production region sizes and owner bounded precision remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (next full-gate projection 1236; the 1240 figure was a Review error), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
+**Current review (2026-12-05 UTC):** [TB-REV-228](.agents/Directional/Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md): D1–D8 accepted for the pinned 35-row slice 2c only; 5 raw, 27 N1/N2, 3 template matches. All eight exact and one-short certificate budget witnesses and limit/8 witnesses pass. Membership 1215; projected 1239 (24 unique prospective additions to TB221, no registration). TB220 1127/1127 strict; TB221 prospective only. CP2 491/491; stable 67/17/50, debt1/deferred81; production `accepted=false`. Overflow runtime witness, production sizes, and owner decisions remain open. No promotion.
 
 **Prior full-gate review (2026-12-04 UTC):** [TB-REV-221](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): 1134/1134 assertions PASS; all 1127 inherited logs equal (784 exact, 343 N1/N2), membership 1215 (81 deferred), D9 PASS, receipt sum 184. D7 predicate and C1 wiring evidence accepted on the pinned sphere/test scope. Row 1134 falsifies the frozen silence prediction: 334 ordered existing fixture diagnostics, equal to TB220 row 1112. TB221 is a prospective comparison reference, not a clean literal frozen-gate acceptance; TB220 1127/1127 remains last strict accepted gate. No product regression or new stable event. Production `accepted=false`; route B pending; no CP3/497/D0/H4/V5 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81.
 
-**Current compile (2026-12-05 UTC):** [CB-268](.agents/Directional/Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md) PASS, source `0b8d2fe6639bf9dcf82a1a7fb16645f0bc1dbc5c`, candidate `15915406645`, eight GMP/GMPXX targets; three-path frozen diff +305/-40; no runtime at compile.
+**Current compile (2026-12-05 UTC):** [CB-269](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md) PASS, source `09c7fd2b6c2ce622df82e45f076ec332640edd24`, candidate `15950371183`; eight GMP/GMPXX targets, five-path frozen diff, no runtime at compile.
 
 **Previous compile (2026-12-04 UTC):** [CB-264](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264) PASS, source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, candidate `15869922273`, eight GMP/GMPXX targets, no runtime. Exact frozen three-path diff +154/-34; TB220 strict acceptance unchanged.
 
-**Current slice execution (2026-12-05 UTC):** [TB228 slice](.agents/Directional/Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md): 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. Independent review pending. No full gate or promotion.
+**Current slice execution (2026-12-05 UTC):** [TB228 slice](.agents/Directional/Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md): 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. Independently accepted for slice 2c only. No full gate or promotion.
 
 **Prior accepted slice:** [TB227 slice](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md): 32/32 PASS; result `15946492790`; independently accepted for slice 2b only.
 
@@ -179,10 +179,10 @@
 - **Turn sequence (current, from DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c freeze):**
   1. `M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` — COMPLETE (compile only; [record](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md), candidate `15950371183`).
   2. `M6-CP3-TB-EXEC-228` — COMPLETE (35/35 PASS).
-  3. **NEXT** `M6-CP3-TB-REV-228`.
-  4. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d), then the TODO chain through O41/switch.
+  3. `M6-CP3-TB-REV-228` — accepted pinned slice 2c.
+  4. **NEXT** `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d), then the TODO chain through O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions.
-  - **Open items:** membership 1215 now; 1239 after CB-269 (1236 + 3); D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness.
+  - **Open items:** membership 1215 now; projected 1239 at next full gate (24 distinct additions; no registration); D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness.
 - **Turn sequence (superseded by TB-REV-227 adversarial continuation; from TB-REV-227):**
   1. `M6-CP3-TB-EXEC-227-SUPPORT-CHARGE-SLICE` — PASS (32/32 frozen rows PASS; [execution](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md)).
   2. `M6-CP3-TB-REV-227` — COMPLETE on formal closeout (slice 2b accepted only).
@@ -190,7 +190,7 @@
   4. Owner, in parallel: route B; bounded-precision map positions.
   - **Open items:** membership 1215; next full-gate projection 1236 (exact manifest, +2 new tests) before registration; D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness; certificate charge remains open.
 - **Turn sequence (superseded by the TB227 blocker resolution; from DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2b):**
-  1. `M6-CP3-CB-268-P13-REGION-SUPPORT-BIT-COST-ADMISSION` — COMPLETE (compile only; [build record](.agents/Directional/Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md)).
+  1. `M6-CP3-CB-268-P13-REGION-SUPPORT-BIT-COST-ADMISSION` — COMPLETE (compile only; [build record](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-228-folded-cb268)).
   2. **BLOCKED** `M6-CP3-TB-EXEC-227` (0/32; [preflight stop](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md)). Reconcile the two frozen template hashes before execution.
   3. `M6-CP3-TB-REV-227`.
   4. Slice 2c DEFN (`certify_region_quad_lift` charge) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
@@ -266,11 +266,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-TB-REV-228
-Owner: independent reviewer; runtime-free.
-Authority: .agents/Directional/Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md; result 15951402369; CB269/TB228 definition and exact manifest.
-Do: independently evaluate D1–D8, frozen row/log equality, immutable boundary, STOP rules and accounting. No execution, rebuild or repair.
-Then: DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence, subject to review disposition.
+NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE
+Owner: definition only, runtime-free; R5d.
+Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md; TB-REV-213 final-validation review; DEFN-P13-CHAIN-MESH-PROVENANCE R1–R5; DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION V1–V5; TODO retained R5d scope.
+Do: inventory downstream quad-lineage/per-quad-source-face consumers, cardinality and remap. Establish whether existing authority suffices or a producer-owned exact mapping is required. Preserve exact face identity and region/local-quad origin; never infer identity from proximity or index. If needed, freeze one bounded CB diff and separate immutable TB manifest with missing/duplicate/wrong-owner and remap controls. Otherwise prove no missing authority. Preserve TB213 RED and accepted selector.
+STOP: unavailable or invented authority, non-discriminating mapping, production wiring, or a gate that hides RED. No runtime, source/test/fixture/selector change, budget or validator relaxation, tier decision or promotion.
+Then: bounded CB/TB/REV if required, then DEFN-P13-DISPATCH-COMPONENT-CALLER and TODO sequence through O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

@@ -31,34 +31,37 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. Slice 2c executed; candidate `15950371183`; result `15951402369`, 35/35 PASS. One canonical charged evaluator; uncharged delegates. Resource slices await TB-REV-228. Membership 1215; projected 1239. |
-| First unresolved question | `M6-CP3-TB-REV-228` (independent review of 35-row immutable slice); route B. |
+| Currency | 2026-12-05. TB-REV-228 accepts slice 2c only; candidate `15950371183`, result `15951402369`, 35/35. One charged evaluator; uncharged delegates. Membership 1215; projected 1239. |
+| First unresolved question | `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d); route B and bounded precision remain open in parallel. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-228
-Owner: independent reviewer; runtime-free.
-Authority: TB228 execution record Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md; result 15951402369; exact CB269/TB228 manifest and definition.
-Do: independently evaluate D1–D8, exact row/log equality, immutable boundary, STOP rules, and accounting. No execution, rebuild, repair or promotion beyond reviewed evidence.
-Then: DEFN-P13-QUAD-LINEAGE (R5d) -> TODO sequence, subject to review disposition.
+NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE
+Owner: definition only, runtime-free; R5d.
+Authority: Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md; TB-REV-213 final-validation review; DEFN-P13-CHAIN-MESH-PROVENANCE R1–R5; DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION V1–V5; TODO retained R5d scope.
+Do: inventory downstream quad-lineage/per-quad-source-face consumers, cardinality and remap. Establish whether existing authority suffices or a producer-owned exact mapping is required. Preserve exact face identity and region/local-quad origin; never infer identity from proximity or index. If needed, freeze one bounded CB diff and separate immutable TB manifest with missing/duplicate/wrong-owner and remap controls. Otherwise prove no missing authority. Preserve TB213 RED and accepted selector.
+STOP: unavailable or invented authority, non-discriminating mapping, production wiring, or a gate that hides RED. No runtime, source/test/fixture/selector change, budget or validator relaxation, tier decision or promotion.
+Then: bounded CB/TB/REV if required, then DEFN-P13-DISPATCH-COMPONENT-CALLER and TODO sequence through O41/switch.
 ```
 
 ## Turn Sequence
 
 1. CB-269 (compile only) — COMPLETE.
-2. TB-EXEC-228 (35 rows) — COMPLETE; 3. TB-REV-228 — **NEXT**.
-4. DEFN-P13-QUAD-LINEAGE (R5d), then the TODO chain through O41/switch.
+2. TB-EXEC-228 (35 rows) — COMPLETE; TB-REV-228 — accepted pinned slice.
+3. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d) — **NEXT**, then the TODO chain through O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb228_execution`: [TB228 execution](Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md) — 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. Independent review pending. No full gate or promotion.
+`tb228_review`: [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md) — exact slice acceptance; carried obligations and R5d scope.
+
+`tb228_execution`: [TB228 execution](Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md) — 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. See [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md). No full gate or promotion.
 
 `cb269_build`: [CB-269 build](Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md) — candidate `15950371183`, compile only.
 
-`tb227_review`: [TB-REV-227](Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md) — slice 2b accepted.
+Earlier compile records: [M6 consolidated index](M6_Consolidated_Record.md); exact IDs in the owning records.
 
-`cb268_build`: [CB-268 build](Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md) — candidate `15915406645`.
+`tb227_review`: [TB-REV-227](Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md) — slice 2b accepted.
 
 `tb227_execution`: [TB227 execution](Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md) — 32/32 PASS; result `15946492790`.
 
@@ -68,27 +71,17 @@ Then: DEFN-P13-QUAD-LINEAGE (R5d) -> TODO sequence, subject to review dispositio
 
 `tb226_execution`: [TB226 execution](Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md) — 26/26 PASS; result `15911850124`.
 
-`cb267_build`: [CB-267 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-227-folded-cb267) — candidate `15909514673`.
-
 `tb225_review`: [TB-REV-225](Architecture_M6_CP3_TB_REV_225_Region_Support_Location_Work_Independent_Review_20261205.md) — SL1 accepted.
 
 `tb225_execution`: [TB225 execution](Architecture_M6_CP3_TB225_Region_Support_Location_Work_Slice_Execution_Report_20261205.md) — immutable result.
-
-`cb266_build`: [CB-266 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-226-folded-cb266) — no runtime.
 
 `tb224_review`: [TB-REV-224](Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md): 23/23 PASS; D6 = branch (b).
 
 `tb224_execution`: [TB224 execution](Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md) — 23/23 PASS; result `15892879673`.
 
-`cb265_build`: [CB-265 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-225-folded-cb265) — candidate `15891611730`.
-
 `tb223_execution`: [TB223 execution record](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md); [independent review](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md).
 
-`cb264_build`: [CB-264 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264) — compile-only evidence.
-
 `tb222_execution`: [TB222 execution](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md) — 13/13 PASS; result `15855043626`.
-
-`cb263_build`: [CB-263 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-223-folded-cb263) — candidate `15854196850`.
 
 `tb221_full`: [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md); [execution](Architecture_M6_CP3_TB221_Region_Pair_Intersection_Full_Gate_Execution_Report_20261204.md) — result `15834833236`.
 
@@ -117,10 +110,6 @@ Then: DEFN-P13-QUAD-LINEAGE (R5d) -> TODO sequence, subject to review dispositio
 `cb260_build`: [CB-260 compile record](Architecture_M6_CP3_CB260_P13_Four_Sided_Disc_Balanced_Parameters_Code_Build_Record_20261204.md) (candidate `15792117956`, no runtime).
 
 `cb259_build`: [CB-259 compile record](Architecture_M6_CP3_CB259_P13_Four_Sided_Disc_Embedding_Shape_Census_Code_Build_Record_20261203.md) (candidate `15771907236`, no runtime).
-
-`cb258_build`: [CB-258 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-218-folded-cb258) (candidate `15749298811`, no runtime).
-
-`cb257_build`: [CB-257 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-217-folded-cb257) (candidate `15711345525`, no runtime).
 
 `tb217_execution`: [TB217 terminal execution](Architecture_M6_CP3_TB217_Sphere_Chain_Quality_Attribution_Execution_Report_20261203.md) (1123/1123 PASS, independently reviewed).
 

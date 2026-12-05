@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-REV-228 independent certificate charge review
+
+[TB-REV-228](.agents/Directional/Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md): D1–D8 accepted for the pinned 35-row slice 2c only; 5 raw, 27 N1/N2, 3 template matches. All eight exact and one-short certificate budget witnesses and limit/8 witnesses pass. Membership 1215; projected 1239 (24 unique prospective additions to TB221, no registration). TB220 1127/1127 strict; TB221 prospective only. CP2 491/491; stable 67/17/50, debt1/deferred81; production `accepted=false`. Overflow runtime witness, production sizes, and owner decisions remain open. No promotion. Next `M6-CP3-DEFN-P13-QUAD-LINEAGE` only.
+
 ## 2026-12-05 — TB-EXEC-228 region certificate arithmetic charge slice
 
 [TB228 execution](.agents/Directional/Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md): 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. Independent review pending. No full gate or promotion. Stable 67/17/50; debt1/deferred81; membership 1215 (projected 1239); CP2 491/491; TB220 strict 1127/1127; production `accepted=false`. Next TB-REV-228 after formal closeout only.
@@ -30,7 +34,7 @@ TB227 blocker resolved: row 31/32 template pins re-derived from TB226 row 15 (pr
 
 ## 2026-12-05 — CB-268 region support exact arithmetic charge (compile only)
 
-[CB-268](.agents/Directional/Architecture_M6_CP3_CB268_P13_Region_Support_Charge_Code_Build_Record_20261205.md): exact three-path frozen diff +305/-40; source `0b8d2fe6639bf9dcf82a1a7fb16645f0bc1dbc5c`; candidate `15915406645`; eight GMP/GMPXX targets; 28/28 checks, 1535/1535 archived regular files match. Two new tests and one budget re-pin compiled, not run. Next `M6-CP3-TB-EXEC-227` (32 rows) after formal closeout. TB220 1127/1127 strict; membership 1215; CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion. Full-gate projection discrepancy retained in TODO.
+[CB-268](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-228-folded-cb268): exact three-path frozen diff +305/-40; source `0b8d2fe6639bf9dcf82a1a7fb16645f0bc1dbc5c`; candidate `15915406645`; eight GMP/GMPXX targets; 28/28 checks, 1535/1535 archived regular files match. Two new tests and one budget re-pin compiled, not run. Next `M6-CP3-TB-EXEC-227` (32 rows) after formal closeout. TB220 1127/1127 strict; membership 1215; CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion. Full-gate projection discrepancy retained in TODO.
 
 ## 2026-12-05 — TB-REV-226 independent support box storage slice review
 DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2b: support charged in map arithmetic units equal to the census replay (CB-268, 32-row slice; sphere max 73.9M < 2^27).
