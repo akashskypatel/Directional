@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-EXEC-225 region support location work slice
+
+[TB225 execution](.agents/Directional/Architecture_M6_CP3_TB225_Region_Support_Location_Work_Slice_Execution_Report_20261205.md): 25/25 frozen rows PASS; 23/23 inherited logs equal (6 raw, 17 N1/N2), 2/2 new templates equal; immutable preflight/postflight PASS; no STOP; result `15903679124`. TB220 1127/1127 strict; membership 1215 (→1233); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No full gate or promotion. Next `M6-CP3-TB-REV-225` after formal closeout.
+
 ## 2026-12-04 — CB-266 region support location work (compile only)
 
 [CB-266](.agents/Directional/Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md): exact three-path frozen diff +108/-3, source `7a21318f975b7524660b24438383fdfecd67a7e1`, candidate `15900793828`, eight GMP/GMPXX targets; 28/28 checks, 1521/1521 archived regular files match. No runtime. Next `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows) after formal closeout only. TB220 1127/1127 strict; membership 1215 (→1233); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.

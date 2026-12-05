@@ -174,8 +174,8 @@
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-LOCATION-WORK):**
   1. `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` — COMPLETE (compile only; [build](.agents/Directional/Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md)).
-  2. **NEXT** `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` (25 rows).
-  3. `M6-CP3-TB-REV-225`.
+  2. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` — COMPLETE (25/25 PASS, result `15903679124`; independent review pending).
+  3. **NEXT** `M6-CP3-TB-REV-225`.
   4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions.
   - **Open items:** membership 1215→1233 at the next full gate; D5b: compare production region free-vertex counts and support pair counts with the map admission boundary (n≈169 row / 121 hash census) in DISPATCH-COMPONENT-CALLER; owner chooses bounded precision or limit value if exceeded; owner: bounded-precision map positions; slice-2 replay-test decision (retire or keep).
@@ -218,13 +218,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE
-Owner: test execution; immutable 25-row slice only.
-Authority: Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md D2–D5; gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md.
-Do: verify candidate 15900793828 ZIP SHA-256 b0ec61063831c9b62d56332991f15d19ab1cd9a1ed66865ef4fd580ef4de2293, source 7a21318f975b7524660b24438383fdfecd67a7e1, frozen TSV SHA-256 214863dc09c57b8d3f3cdfb90de212ea7b5ae99501fe9b737580b05078950e5e; preserve modes; execute exactly 25 rows, one fresh process per identity; rows 1–23 N1/N2 equal to TB224 result 15892879673, rows 24–25 match frozen templates; verify postflight. Elapsed times are information only.
-STOP: RED, ABNORMAL, timeout, any log mismatch or immutable preflight/postflight failure.
-Do not: rebuild, repair, change source/test/fixture/selector, or execute the full gate.
-Then: TB-REV-225 -> DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain: TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-TB-REV-225
+Owner: independent review; runtime-free; no source/test/fixture/selector mutation.
+Authority: Architecture_M6_CP3_TB225_Region_Support_Location_Work_Slice_Execution_Report_20261205.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md D2–D5; gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md.
+Do: independently verify result 15903679124 against candidate 15900793828, 25-row frozen TSV, TB224 comparator 15892879673 and two new templates; adjudicate D2–D5 and STOP conditions; carry BG1, AT-4, D5b, replay-omission risk and pending owner decisions.
+STOP: any mismatch or missing authority; no promotion beyond the slice.
+Do not: run tests, rebuild, repair, change source/test/fixture/selector, or execute the full gate.
+Then: DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION slice 2 (size-aware support+certificate charge, limit/8 sphere pin, replay-test decision) -> remaining chain in TODO.md Turn sequence.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
