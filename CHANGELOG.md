@@ -1,3 +1,7 @@
+## 2026-12-05 — DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c freeze
+
+DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c: certificate charged in map arithmetic units equal to replay receipts via a charged form of the single source-point evaluator (CB-269, 35-row slice).
+
 ## 2026-12-05 — TB-REV-227 adversarial review continuation
 
 TB-REV-227 adversarial review: membership corrected to 1236 (Review error); slice 2c certificate charge must equal replay receipts.

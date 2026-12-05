@@ -31,26 +31,25 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. TB-REV-227: membership 1236 (Review correction); slice 2b accepted; TB227 result `15946492790`. Route B open. |
-| First unresolved question | `M6-CP3-DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` (slice 2c); route B. |
+| Currency | 2026-12-05. Slice 2c frozen; certificate charged via one canonical evaluator (charged form; uncharged delegates); resource slices complete after TB-REV-228. Membership 1215 now; 1239 after CB-269 (1236 + 3). |
+| First unresolved question | `M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` (compile); route B. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION
-Owner: definition author; runtime-free; documents only; slice 2c.
-Authority: TB-REV-227 record (adversarial AW-1..AW-3); support charge DEFN; TB227 result 15946492790; TB226 replay certificate receipts rows 16-23.
-Do: freeze checked size-aware charge for certify_region_quad_lift only. Product charge must equal each region's replay certificate receipt; exact-budget/one-short typed refusal; limit/8 witness; declared re-pins; certificates unchanged. Recompute every template log from its source before freezing. Exact diff, TSV, manifest, predictions, >=10x cap margin.
-STOP: product/replay mismatch; unchecked arithmetic; certificate or refusal change; DESIGN/policy edit.
-Do not: support/map, limits, callers, budget merging.
-Then: CB-269 -> TB-EXEC-228 -> TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
+NEXT_TURN: M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION
+Owner: implementation; compile only.
+Authority: DEFN Architecture_M6_CP3_DEFN_P13_Region_Certificate_Charge_20261205.md; gates/..._CB269_TB228_..._Exact_Manifest.md.
+Do: verify Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Exact.diff sha 5f432098; pre-blobs AssembledQuadMeshGeometry.h 7fd8eaed, .cpp aa519263, RegionQuadSupport.h 419f0a22, .cpp dc8fbd6e, SurfaceCellTracingDisplayTests.cpp 605b6dd5; git apply; post-blobs 81ab06b7, 9c28425a, ea69614b, 7a552afe, c2b79d3b (+319/-46); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
+STOP: sha/blob mismatch; compile error; edit beyond the diff.
+Then: TB-EXEC-228 slice -> TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
 ```
 
 ## Turn Sequence
 
-1. Slice 2c DEFN — **NEXT**.
-2. CB-269; 3. TB-EXEC-228; 4. TB-REV-228.
-5. QUAD-LINEAGE, then the TODO chain.
+1. CB-269 (compile only) — **NEXT**.
+2. TB-EXEC-228 (35 rows); 3. TB-REV-228.
+4. DEFN-P13-QUAD-LINEAGE (R5d), then the TODO chain through O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

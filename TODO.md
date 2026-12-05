@@ -174,14 +174,13 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from TB-REV-227 adversarial continuation, AW-1..AW-3):**
-  1. **NEXT** `M6-CP3-DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` (slice 2c, `certify_region_quad_lift` charge; documents only; product charge must equal TB226 replay certificate receipts rows 16–23).
-  2. `M6-CP3-CB-269` (slice 2c compile).
-  3. `M6-CP3-TB-EXEC-228`.
-  4. `M6-CP3-TB-REV-228`.
-  5. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d), then the TODO chain through O41/switch.
-  6. Owner, in parallel: route B; bounded-precision map positions.
-  - **Open items:** membership 1215 (current); next full-gate projection 1236 (TB-REV-227 AW-1; the earlier 1240 projection was a Review error); D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness; certificate charge remains open.
+- **Turn sequence (current, from DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c freeze):**
+  1. **NEXT** `M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` (compile only; verify diff sha `5f432098`; commit exactly the diff).
+  2. `M6-CP3-TB-EXEC-228` (35 rows).
+  3. `M6-CP3-TB-REV-228`.
+  4. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d), then the TODO chain through O41/switch.
+  5. Owner, in parallel: route B; bounded-precision map positions.
+  - **Open items:** membership 1215 now; 1239 after CB-269 (1236 + 3); D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness.
 - **Turn sequence (superseded by TB-REV-227 adversarial continuation; from TB-REV-227):**
   1. `M6-CP3-TB-EXEC-227-SUPPORT-CHARGE-SLICE` — PASS (32/32 frozen rows PASS; [execution](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md)).
   2. `M6-CP3-TB-REV-227` — COMPLETE on formal closeout (slice 2b accepted only).
@@ -265,13 +264,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION
-Owner: definition author; runtime-free; documents only; slice 2c.
-Authority: TB-REV-227 record (adversarial AW-1..AW-3); support charge DEFN; TB227 result 15946492790; TB226 replay certificate receipts rows 16-23.
-Do: freeze checked size-aware charge for certify_region_quad_lift only. Product charge must equal each region's replay certificate receipt; exact-budget/one-short typed refusal; limit/8 witness; declared re-pins; certificates unchanged. Recompute every template log from its source before freezing. Exact diff, TSV, manifest, predictions, >=10x cap margin.
-STOP: product/replay mismatch; unchecked arithmetic; certificate or refusal change; DESIGN/policy edit.
-Do not: support/map, limits, callers, budget merging.
-Then: CB-269 -> TB-EXEC-228 -> TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
+NEXT_TURN: M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION
+Owner: implementation; compile only.
+Authority: DEFN Architecture_M6_CP3_DEFN_P13_Region_Certificate_Charge_20261205.md; gates/..._CB269_TB228_..._Exact_Manifest.md.
+Do: verify Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Exact.diff sha 5f432098; pre-blobs AssembledQuadMeshGeometry.h 7fd8eaed, .cpp aa519263, RegionQuadSupport.h 419f0a22, .cpp dc8fbd6e, SurfaceCellTracingDisplayTests.cpp 605b6dd5; git apply; post-blobs 81ab06b7, 9c28425a, ea69614b, 7a552afe, c2b79d3b (+319/-46); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
+STOP: sha/blob mismatch; compile error; edit beyond the diff.
+Then: TB-EXEC-228 slice -> TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
