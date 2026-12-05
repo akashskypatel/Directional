@@ -37,17 +37,17 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-PATCH-IDENTITY
-Owner: definition only, runtime-free; flip-feasibility gate.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_20261205.md (V1-V5 + adversarial AZ-1..AZ-4); QUAD-LINEAGE DEFN L4/AY-1..AY-4; chain-mesh provenance DEFN R1-R5.
-Do: (1) AZ-1: specify the per-region patch product the aggregate identity requires (RemeshPipeline :17280-17330, :17386-17391): fields, sizes, seam-vertex duplication, producer; (2) AZ-2: trace how existing completion components identify a boundary vertex shared by two patches (boundaryVertices, boundaryNodeIdentities, stitch identity with stable_patch_owner) and every downstream check of corner cycles; decide whether a chain seam vertex can satisfy them exactly, and state the B2 rule or name the blocker; (3) AZ-3: bind C4 to a named two-component fixture or a merge-remap unit control; (4) AZ-4: grep every PureQuadCompletionBackend switch/branch and state behaviour for a new value. Verdict: flip feasible (all exact) or named blocker list. No CB diff.
-STOP: invented authority, identity filled from proximity/index, a non-discriminating control, production wiring, source/test/selector change, gate hiding TB213 RED.
-Then: DEFN-P13-DISPATCH-COMPONENT-CALLER (sliced; TR5, D5b, AX-2, R5 a/b/c/e; STOP also on invented sizes or a multi-item CB) -> slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1-B4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER
+Owner: definition only, runtime-free; sliced.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Patch_Identity_20261205.md (P1-P5); CHAIN-VERTEX-LINEAGE V1-V5 + AZ; QUAD-LINEAGE L4 (revised by P2) + AY; TB-REV-228 AX-2; chain-mesh provenance DEFN R5; TB-REV-213.
+Do: output an ordered list of narrow slices covering TR5, D5b sizes, AX-2 aggregate support/certificate admission (owner decision if budgets merge), R5(a) independent verifier, (b) requireFeatureRailAuthority, (c) sourceCharts, (e) insertion line; freeze at most the first slice. Carry flip blockers B1 (owner: backend value name), B3 (chart-set rule), B4 (wrong-owner validator + C1-C6, C4 on the square-pair counterfactual), B5 (scope), B6 (assembly quad-origin list). Preserve TB213 RED and the accepted selector.
+STOP: invented sizes or authority, a multi-item CB, production wiring before the 65D flip DEFN, budget merge without owner, gate hiding RED, validator relaxation or tier decision.
+Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1, B3, B4, B6) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-CHAIN-VERTEX-LINEAGE COMPLETE (realigned AZ-1..AZ-4) → DEFN-P13-CHAIN-PATCH-IDENTITY (**NEXT**) → DEFN-P13-DISPATCH-COMPONENT-CALLER (sliced) → slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+CHAIN-PATCH-IDENTITY (B2 resolved; review pending) → DISPATCH-COMPONENT-CALLER (**NEXT**, sliced) → slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B3, B4, B6) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
