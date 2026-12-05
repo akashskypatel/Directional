@@ -6,7 +6,7 @@
 
 ## Background
 
-Authority: [definition](Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md) D5–D7; [exact manifest](gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md); [compile record](Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md).
+Authority: [definition](Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md) D5–D7; [exact manifest](gates/Architecture_M6_CP3_CB265_TB224_Region_Support_Charge_Census_Exact_Manifest.md); [compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-225-folded-cb265).
 
 Repository `akashskypatel/Directional`, branch `agent/surface_cell_quad/p5-recover-bridge-healing`, draft PR #8. Candidate `15891611730`, semantic source `775cb10c32955815449282e84a1fc28ece5d90ac`, ZIP SHA-256 `cdd225a46d18d0b5f711ff50cb1725c2f415b21e2d6fd4279589afcd999c4ef6`; 28/28 checks, six executable modes, source archive `f4da74a8de04665493fbc7ec511ba73d69f0d0115851d753d6dbc2a541f43354`. Comparator TB223 result `15872548102`, ZIP `28a1f3358317c7faa35e9c178c52c706b8846c6ef18ed050a56a0ef6992ff488`; 39/39 checks. Slice TSV `115f0b8d9a5e94342955447b30aa032ceaf0643ff9fc63e18975a5036f1166c7`; exact manifest `72ec199e68bc295afa8754123d45125626e8195ce8cc9225d80fc5dc41fec843`; all 23 predictions derived and checked before runtime.
 

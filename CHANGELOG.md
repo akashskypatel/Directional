@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-REV-225 independent location slice review
+
+[TB-REV-225](.agents/Directional/Architecture_M6_CP3_TB_REV_225_Region_Support_Location_Work_Independent_Review_20261205.md): 25/25 frozen slice PASS; 23 inherited logs equal (6 raw, 17 N1/N2), 2 new templates and 8 receipts equal. D2–D5 accepted for closed-box location and unchanged unit work only. Resource-accounting defect SL1: four additional exact box numbers per triangle are not charged. BG1 size-aware charge and SL1 correction go to slice 2. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (→1233), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion. Candidate report digest corrected; no evidence changed. SL1 confirmed by source inspection, no accepted-green loss. Next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2 after formal closeout only.
+
 ## 2026-12-05 — TB-EXEC-225 region support location work slice
 
 [TB225 execution](.agents/Directional/Architecture_M6_CP3_TB225_Region_Support_Location_Work_Slice_Execution_Report_20261205.md): 25/25 frozen rows PASS; 23/23 inherited logs equal (6 raw, 17 N1/N2), 2/2 new templates equal; immutable preflight/postflight PASS; no STOP; result `15903679124`. TB220 1127/1127 strict; membership 1215 (→1233); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No full gate or promotion. Next `M6-CP3-TB-REV-225` after formal closeout.
@@ -20,7 +24,7 @@ TB-REV-224 adversarial review: D6 applied to the census receipts selects branch 
 
 ## 2026-12-04 — CB-265 region support charge census (compile only)
 
-[CB-265](.agents/Directional/Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md): frozen test-only diff +350/-0, exact source `775cb10c32955815449282e84a1fc28ece5d90ac`, candidate `15891611730`, eight targets compiled with GMP/GMPXX; no runtime. Next `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` (23-row slice) after formal closeout only. TB220 1127/1127 strict; membership 1215 (→1231); CP2 491/491; stable 67/17/50, debt1/deferred81; production `accepted=false`. No checkpoint promotion.
+[CB-265](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-225-folded-cb265): frozen test-only diff +350/-0, exact source `775cb10c32955815449282e84a1fc28ece5d90ac`, candidate `15891611730`, eight targets compiled with GMP/GMPXX; no runtime. Next `M6-CP3-TB-EXEC-224-SUPPORT-CHARGE-CENSUS-SLICE` (23-row slice) after formal closeout only. TB220 1127/1127 strict; membership 1215 (→1231); CP2 491/491; stable 67/17/50, debt1/deferred81; production `accepted=false`. No checkpoint promotion.
 
 ## 2026-12-04 — TB-REV-223 independent map bit-cost admission
 DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION: pre-registered STOP (sphere support operand sizes unmeasured); froze a test-only per-region support charge census (CB-265, 23-row slice) and the re-entry decision rule. Also corrects the map DEFN's result-size inequality (2(|u|+|v|)+1); its conclusions stand.

@@ -2264,3 +2264,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-223 folded build record (2026-12-04 UTC)
 
 - `Architecture_M6_CP3_CB263_P13_Region_Map_Scaling_Census_Code_Build_Record_20261204.md` (26 lines; compile-only PASS; SHA-256 `0bea747f8765dd5754638125a2ce1f2895316a3131ce7c5465deefb3c9d3e113`) — [verbatim preserved text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-223-folded-cb263); exact preimage 703c08aee9460ca84ae6d2d1cef4db32d1e712b6.
+
+
+### TB-REV-225 folded build record (2026-12-05 UTC)
+
+- `Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md` (27 lines; SHA-256 `b2672aab5e816dcaae540db35547cc37b0ca1ca04451e3466f4fde4c7df2507f`; compile-only PASS); [preserved text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-225-folded-cb265). Exact preimage `71738bbb724ec24fabc23ada348eff2028f9688f`.

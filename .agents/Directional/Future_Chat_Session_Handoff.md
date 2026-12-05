@@ -31,30 +31,32 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. TB225 25/25 PASS; result `15903679124`; independent review pending. TB220 1127/1127 strict; membership 1215 (→1233). Production `accepted=false`. |
-| First unresolved question | `M6-CP3-TB-REV-225` (D2–D5); route B; bounded-precision map positions. |
+| Currency | 2026-12-05. TB225 25/25 independently accepted for the location slice only; result `15903679124`; SL1 resource count open. TB220 1127/1127 strict; membership 1215 (→1233). Production `accepted=false`. |
+| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2 (BG1, SL1, limit/8, replay); route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-225
-Owner: independent review; runtime-free.
-Authority: Architecture_M6_CP3_TB225_Region_Support_Location_Work_Slice_Execution_Report_20261205.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Location_Work_20261204.md D2–D5; gates/Architecture_M6_CP3_CB266_TB225_Region_Support_Location_Work_Exact_Manifest.md.
-Do: verify result 15903679124 against frozen 25-row manifest and comparator; adjudicate D2–D5 and STOPs; carry BG1, AT-4, D5b, replay risk and owner decisions.
-STOP: any mismatch or missing authority; no promotion beyond the slice.
-Do not: run tests, rebuild, repair, change source/test/fixture/selector, or execute the full gate.
-Then: support bit-cost DEFN slice 2 (size-aware charge, limit/8 sphere pin, replay decision); see TODO.md.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
+Owner: definition; runtime-free; no product, test or selector mutation.
+Authority: Architecture_M6_CP3_TB_REV_225_Region_Support_Location_Work_Independent_Review_20261205.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md D1–D8; TB-REV-224 AT-1..AT-4; TB225 result 15903679124.
+Do: freeze only slice 2: checked size-aware support and certificate charges, closed-box order as reviewed, independent limit/8 sphere pin and typed refusal; resolve replay keep/retire decision. Include SL1 correction to checked local and aggregate exact-number demand (10T -> 14T) with independent count, exact-budget and one-short witnesses; preserve all other bounds. Register any new witnesses prospectively. Freeze exact diff, pre/post hashes and log/TSV predictions; preserve all 18 prior additions for next full gate (membership 1215 -> 1233 before any new registration).
+STOP: any cost or storage bound not justified, failed limit/8 prediction, changed support/certificate/position or unintended refusal, missing independent resource oracle, overflow, changed protected authority; no limit relaxation.
+Do not: execute, compile, change precision, caller, A8, TR5, production acceptance or full gate authority. D5b/AT-4 production sizes and pair counts stay with dispatch-caller; owner route B, QR5 and bounded precision remain pending.
+Then: its separately frozen CB/TB/REV sequence -> QUAD-LINEAGE -> remaining TODO chain.
 ```
 
 ## Turn Sequence
 
 1. `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` — COMPLETE (compile only).
-2. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` — COMPLETE (25/25 PASS, result `15903679124`; independent review pending).
-3. **NEXT** `M6-CP3-TB-REV-225`.
-4. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2.
+2. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` — COMPLETE (25/25 PASS, result `15903679124`; independently accepted for D2–D5).
+3. `M6-CP3-TB-REV-225` — COMPLETE (location slice only; SL1 open).
+4. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2.
 5. Then the chain in TODO.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb225_review`: [TB-REV-225](Architecture_M6_CP3_TB_REV_225_Region_Support_Location_Work_Independent_Review_20261205.md) — D2–D5, SL1 and successor contract.
 
 `tb225_execution`: [TB225 execution](Architecture_M6_CP3_TB225_Region_Support_Location_Work_Slice_Execution_Report_20261205.md) — exact result, logs and immutable boundary.
 
@@ -64,7 +66,7 @@ Then: support bit-cost DEFN slice 2 (size-aware charge, limit/8 sphere pin, repl
 
 `tb224_execution`: [TB224 execution](Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md) — 23/23 PASS; result `15892879673`.
 
-`cb265_build`: [CB-265 compile record](Architecture_M6_CP3_CB265_P13_Region_Support_Charge_Census_Code_Build_Record_20261204.md) — candidate `15891611730`.
+`cb265_build`: [CB-265 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-225-folded-cb265) — candidate `15891611730`.
 
 `tb223_execution`: [TB223 execution record](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md) — immutable result; [independent review](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md).
 
