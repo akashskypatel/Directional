@@ -37,12 +37,12 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER
-Owner: definition only, runtime-free; sliced.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Patch_Identity_20261205.md (B2 rule + adversarial BA-1..BA-3); CHAIN-VERTEX-LINEAGE DEFN V1-V5; QUAD-LINEAGE DEFN L4/AY-1..AY-4; chain-mesh provenance DEFN R5; TB-REV-213; TR5; D5b.
-Do: output an ordered list of narrow slices covering TR5, D5b sizes, AX-2 aggregate support/certificate admission (owner decision if budgets merge), R5(a) independent verifier, (b) requireFeatureRailAuthority, (c) sourceCharts, (e) insertion line; freeze at most the first slice. Carry flip blockers B1 (backend value name; owner), B3 (chart-set rule), B4 (wrong-owner validator + C1-C7; C3 rebound, C4 on square pair), B5 (scope), B6 (assembly quad-origin list), B7 (chain lineage authority validator on every insertion, BA-1). Preserve TB213 RED and the accepted selector.
-STOP: invented authority or sizes, a multi-item CB, budget merge without owner, production wiring before the 65D flip DEFN, gate hiding RED, validator relaxation or tier decision.
-Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (resolves B1,B3,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS
+Owner: definition only, runtime-free; slice S1 of DISPATCH-COMPONENT-CALLER.
+Authority: Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md (D1-D4); TB-REV-217 TR5 (rows 1119/1120, 327.05 s vs 54.71 s); SourceAuthoritativeMeshValidator.cpp:1192-1282.
+Do: design a test-only, count-based census of final-validator chart-authority work on the sphere chain mesh (authority on/off), via an exact test-side replay or a minimal counter seam; freeze one exact diff, a separate TB manifest/TSV, predictions recomputed from source logs; falsifier per D2 S1. Carry B1, B3-B10.
+STOP: invented counts or authority, a multi-item CB, wall-clock attribution, validator relaxation, production wiring, budget merge, gate hiding TB213 RED, tier decision.
+Then: S1 CB/TB/REV -> S2 insertion-line DEFN -> S3 chart-set slice -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B3,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
