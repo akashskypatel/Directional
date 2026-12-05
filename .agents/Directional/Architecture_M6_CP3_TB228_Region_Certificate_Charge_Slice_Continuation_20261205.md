@@ -15,9 +15,11 @@ M6-CP3-TB-EXEC-228 is IN_PROGRESS. Do not enter TB-REV-228 or dispatch a duplica
 
 ## Assessment
 
-Runtime event `4d7c602d7efe91c6627fa927cc224806bbabc2a3`, request SHA-256 `33a02c93389a8dfe67c0fe5845f4776ccb95d8431108863a52fa6c9be5de4da4`, run [47563933905](https://github.com/akashskypatel/Directional/actions/runs/47563933905), job 145811450537. Request and mailbox key `m6-cp3-tb228-runtime`. Both schema validations, request parsing, exact executor checkout and harness contract validation PASS. Runtime step in progress when recorded. Compile, drive_apply and noop jobs skipped. No runtime result observed yet. Snapshot and harness verification do not prove runtime PASS. No successor work, no product/source/test/fixture/selector change, no full gate.
+Runtime event `4d7c602d7efe91c6627fa927cc224806bbabc2a3`, request SHA-256 `33a02c93389a8dfe67c0fe5845f4776ccb95d8431108863a52fa6c9be5de4da4`, run [47563933905](https://github.com/akashskypatel/Directional/actions/runs/47563933905), job 145811450537. Request and mailbox key `m6-cp3-tb228-runtime`. Both schema validations, request parsing, exact executor checkout and harness contract validation PASS. Runtime step still in progress at the 20:15 UTC job observation. Compile, drive_apply and noop jobs skipped. No runtime result observed yet. Snapshot and harness verification do not prove runtime PASS. No successor work, no product/source/test/fixture/selector change, no full gate.
 
 No change to stable totals 67/17/50, debt 1, deferred 81, membership 1215 (projected 1239), CP2 491/491. TB220 strict 1127/1127; TB221 prospective comparator only; TB227 accepted narrow slice 32/32. Production accepted=false. Route B, bounded-precision owner decision and overflow witness remain open.
+
+Temporary-state cleanup: event `e2fb7cebcd303d6abc5ffa76c798d672df7a51a1`, run 47564126223, cleanup commit `16bc4efe21431d3787168394efedfe98f7ec06fa`, result artifact 15950908103, ZIP SHA-256 `a78e307ad4a3500b46e3f297ec0908ca67c49cd690ddc52902c6f62babc66fc9` verified. Only the turn's snapshot marker was listed for removal; no PR comments or durable workflow/request state removed. Documentation drift audit on the verified snapshot: 0 errors, 1 pre-existing ORIENTATION.md size warning.
 
 ## Recommendation
 
