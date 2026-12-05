@@ -31,29 +31,30 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. TB227 blocker resolved (template pins reconciled); candidate `15915406645`. Membership 1215→1240. |
-| First unresolved question | `M6-CP3-TB-EXEC-227` (resume); route B; bounded-precision map positions. |
+| Currency | 2026-12-05. TB227 PASS; result `15946492790`. Membership 1215; next full-gate projection 1236 vs 1240 unresolved. |
+| First unresolved question | `M6-CP3-TB-REV-227`; route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-227-SUPPORT-CHARGE-SLICE (resume)
-Owner: implementation; runtime execution of the frozen 32-row slice.
-Authority: DEFN Architecture_M6_CP3_DEFN_P13_Region_Support_Charge_20261205.md incl. "Template pin reconciliation"; gates CB268_TB227 exact manifest (rows 31/32 = 745f34a4..., a38b89c1...); CB-268 candidate 15915406645; TB226 result 15911850124.
-Do: resume the blocked turn; rerun immutable preflight against the reconciled manifest; execute rows 1-32; compare raw/normalized logs to frozen pins.
-STOP: any preflight hash mismatch; RED/ABNORMAL/timeout; log mismatch (report, never re-derive pins from runtime); support limit/8 failure.
-Do not: rebuild, edit product/tests/pins, start TB-REV-227.
-Then: TB-REV-227 -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-TB-REV-227
+Owner: independent evidence review; runtime-free.
+Authority: Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md; region support charge DEFN incl. template pin reconciliation; CB268/TB227 exact manifest; immutable candidate 15915406645 and result 15946492790.
+Do: independently evaluate D1–D8, exact slice membership, comparator and template log equality, replay-derived charge bounds and one-eighth work-limit witness, and all STOP conditions; classify findings without promoting the full gate. Retain overflow gap and next full-gate membership projection discrepancy.
+Do not: run tests, rebuild, edit product/tests/pins, start slice 2c before review disposition.
+Then: slice 2c DEFN (certificate charge) if review permits -> CB/TB/REV -> TODO.md Turn sequence.
 ```
 
 ## Turn Sequence
 
-1. TB-EXEC-227 resume — **NEXT**.
-2. TB-REV-227; 3. slice 2c DEFN → CB/TB/REV; then the TODO chain.
+1. TB-EXEC-227 — executed, PASS.
+2. TB-REV-227 — **NEXT**; 3. slice 2c DEFN → CB/TB/REV, subject to review; then the TODO chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb227_preflight`: [TB227 preflight stop](Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md) — pins reconciled; resumed.
+`tb227_execution`: [TB227 execution](Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md) — 32/32 frozen rows PASS; result `15946492790`.
+
+`tb227_preflight`: [TB227 preflight stop](Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md) — original attempt stopped before runtime; pins reconciled.
 
 `tb226_review`: [TB-REV-226](Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md) — slice 2a accepted; 2b margin evidence.
 

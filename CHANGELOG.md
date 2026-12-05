@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-EXEC-227 region support exact arithmetic charge slice
+
+[TB227 execution](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md): 32/32 frozen rows PASS; 5 exact, 25 N1/N2, 2 template; immutable preflight/postflight PASS; result `15946492790`. No STOP. No full gate or promotion. Next `M6-CP3-TB-REV-227` after formal closeout.
+
 ## 2026-12-05 — TB-EXEC-227 immutable preflight stop
 TB227 blocker resolved: row 31/32 template pins re-derived from TB226 row 15 (prior frozen values unreproducible); no product or slice change.
 
