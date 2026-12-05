@@ -174,7 +174,15 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from TB-REV-225 adversarial continuation):**
+- **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-BOX-STORAGE):**
+  1. **NEXT** `M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE` (compile only; exact diff frozen, not applied).
+  2. `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` (26 rows).
+  3. `M6-CP3-TB-REV-226`.
+  4. Slice 2b DEFN (support charge, limit/8 pin, replay decision) → its CB/TB/REV.
+  5. Slice 2c DEFN (`certify_region_quad_lift` charge) → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  6. Owner, in parallel: route B; bounded-precision map positions.
+  - **Open items:** membership 1215→1234 at the next full gate; D5b (incl. support pair counts); owner bounded precision; slice-2 replay-test decision (retire or keep).
+- **Turn sequence (superseded by DEFN-P13-REGION-SUPPORT-BOX-STORAGE; from TB-REV-225 adversarial continuation):**
   1. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BOX-STORAGE` (slice 2a: SL1 storage; AU-1..AU-3).
   2. `M6-CP3-CB-267`.
   3. `M6-CP3-TB-EXEC-226` slice.
@@ -228,13 +236,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BOX-STORAGE
-Owner: definition author; runtime-free; documents only.
-Authority: TB-REV-225 record (SL1; adversarial AU-1..AU-3).
-Do: freeze slice 2a only: correct support exact-number storage for the image boxes (count 10T->14T, or boxes holding no new exact numbers; compare and choose). Supports, unit charges and refusal reasons unchanged. Witnesses: independent exact-number count, exact budget passes, one short refuses (local and aggregate). One exact diff, slice TSV, manifest, predicted logs, >=10x cap margin.
-STOP: any support, charge or refusal change beyond the declared storage count; DESIGN/policy edit.
-Do not: size-aware charges, certificate, RegionSquareMap, limits, callers.
-Then: CB-267 -> TB-EXEC-226 slice -> TB-REV-226 -> DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE
+Owner: implementation; compile only; exact product+test diff.
+Authority: DEFN_P13_Region_Support_Box_Storage_20261205; gates CB267_TB226 exact manifest.
+Do: verify Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Exact.diff sha256 99f7ffbddb4eb2539ae42af0f33892d7587f54f627b95d2c06df717527a28746, pre-blobs RegionQuadSupport.cpp 6a4fee34, tests 2a1f424c; git apply; post-blobs a5d2db90, ec62411a (+14/-12, +40/-0); compile the CB-258 set under CI flags; commit exactly the diff.
+STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
+Do not: run tests; edit diff/TSV/manifest; touch certificate, RegionSquareMap, limits, callers.
+Then: TB-EXEC-226 slice -> TB-REV-226 -> DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

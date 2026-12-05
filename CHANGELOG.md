@@ -1,4 +1,6 @@
 ## 2026-12-05 — TB-REV-225 independent location slice review
+DEFN-P13-REGION-SUPPORT-BOX-STORAGE: froze slice 2a; the image box holds vertex ids, not exact copies, so support storage admission is exact again (CB-267, 26-row slice).
+
 TB-REV-225 adversarial review: SL1 accepted (also a CB-266 review miss); slice 2 split into 2a box storage, 2b support charge, 2c certificate charge.
 
 

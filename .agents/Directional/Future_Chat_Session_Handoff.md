@@ -31,26 +31,26 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. TB-REV-225 split slice 2 (2a/2b/2c); SL1 accepted. Membership 1215→1233. Production `accepted=false`. |
-| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-BOX-STORAGE`; route B; bounded-precision map positions. |
+| Currency | 2026-12-05. Slice 2a frozen (box holds vertex ids). Membership 1215 (→1234). |
+| First unresolved question | `M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE`; route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BOX-STORAGE
-Owner: definition author; runtime-free; documents only.
-Authority: TB-REV-225 record (SL1; adversarial AU-1..AU-3).
-Do: freeze slice 2a only: correct support exact-number storage for the image boxes (count 10T->14T, or boxes holding no new exact numbers; compare and choose). Supports, unit charges and refusal reasons unchanged. Witnesses: independent exact-number count, exact budget passes, one short refuses (local and aggregate). One exact diff, slice TSV, manifest, predicted logs, >=10x cap margin.
-STOP: any support, charge or refusal change beyond the declared storage count; DESIGN/policy edit.
-Do not: size-aware charges, certificate, RegionSquareMap, limits, callers.
-Then: CB-267 -> TB-EXEC-226 slice -> TB-REV-226 -> DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+NEXT_TURN: M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE
+Owner: implementation; compile only; exact product+test diff.
+Authority: DEFN_P13_Region_Support_Box_Storage_20261205; gates CB267_TB226 exact manifest.
+Do: verify Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Exact.diff sha256 99f7ffbddb4eb2539ae42af0f33892d7587f54f627b95d2c06df717527a28746, pre-blobs RegionQuadSupport.cpp 6a4fee34, tests 2a1f424c; git apply; post-blobs a5d2db90, ec62411a (+14/-12, +40/-0); compile the CB-258 set under CI flags; commit exactly the diff.
+STOP: any hash, blob, apply or compile mismatch; any change beyond the diff.
+Do not: run tests; edit diff/TSV/manifest; touch certificate, RegionSquareMap, limits, callers.
+Then: TB-EXEC-226 slice -> TB-REV-226 -> DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 
 ## Turn Sequence
 
-1. `DEFN-P13-REGION-SUPPORT-BOX-STORAGE` (2a) — **NEXT**.
-2. CB-267; 3. TB-EXEC-226; 4. TB-REV-226.
-5. Slice 2b, 2c, then the TODO chain.
+1. `M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE` — **NEXT**.
+2. `M6-CP3-TB-EXEC-226` (26 rows); 3. `M6-CP3-TB-REV-226`.
+4. Slice 2b DEFN → CB/TB/REV; 5. slice 2c DEFN → CB/TB/REV; then the TODO chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
