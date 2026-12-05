@@ -1,3 +1,7 @@
+## 2026-12-05 — CB-269 region certificate exact arithmetic charge (compile only)
+
+[CB-269](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md): exact five-path frozen diff +319/-46; source `09c7fd2b6c2ce622df82e45f076ec332640edd24`; candidate `15950371183`; eight GMP/GMPXX targets, 28/28 checks, 1543/1543 archived regular files match. Three new tests compiled, not run; no re-pins. Next `M6-CP3-TB-EXEC-228` (35 rows) after formal closeout. TB220 1127/1127 strict; membership 1215 (projected 1239); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
+
 ## 2026-12-05 — DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c freeze
 
 DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c: certificate charged in map arithmetic units equal to replay receipts via a charged form of the single source-point evaluator (CB-269, 35-row slice).

@@ -175,8 +175,8 @@
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c freeze):**
-  1. **NEXT** `M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` (compile only; verify diff sha `5f432098`; commit exactly the diff).
-  2. `M6-CP3-TB-EXEC-228` (35 rows).
+  1. `M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` — COMPLETE (compile only; [record](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md), candidate `15950371183`).
+  2. **NEXT** `M6-CP3-TB-EXEC-228` (35 rows).
   3. `M6-CP3-TB-REV-228`.
   4. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d), then the TODO chain through O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions.
@@ -264,12 +264,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION
-Owner: implementation; compile only.
-Authority: DEFN Architecture_M6_CP3_DEFN_P13_Region_Certificate_Charge_20261205.md; gates/..._CB269_TB228_..._Exact_Manifest.md.
-Do: verify Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Exact.diff sha 5f432098; pre-blobs AssembledQuadMeshGeometry.h 7fd8eaed, .cpp aa519263, RegionQuadSupport.h 419f0a22, .cpp dc8fbd6e, SurfaceCellTracingDisplayTests.cpp 605b6dd5; git apply; post-blobs 81ab06b7, 9c28425a, ea69614b, 7a552afe, c2b79d3b (+319/-46); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
-STOP: sha/blob mismatch; compile error; edit beyond the diff.
-Then: TB-EXEC-228 slice -> TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
+NEXT_TURN: M6-CP3-TB-EXEC-228
+Owner: test and benchmark executor; immutable slice only.
+Authority: CB-269 source 09c7fd2b6c2ce622df82e45f076ec332640edd24, candidate 15950371183 ZIP SHA-256 60870ea283022df8f4accc9bce8941f7b083e93bfd0bf7ed815f1fcdd7f8a37b; CB269/TB228 exact manifest; TSV SHA-256 9e99149614dcbac03458a3066a39f416e4971cedc4f6b2a8ec5f498d3e146bcb; TB227 comparator 15946492790 ZIP SHA-256 322805036cf76a0762b14a01798a6be83b8636eb179e47b6f5da82195a10cbcf.
+Do: verify immutable preflight; execute exactly 35 frozen rows in order, one fresh process per identity. Rows 1–32 normalized-equal to TB227; rows 33–35 derive pins from TB227 raw/15.log by the exact manifest substitution and TB227 normalizer. Preserve executable modes; 600 s cap per row. Verify immutable postflight.
+STOP: RED, ABNORMAL, timeout, unexpected refusal reason, changed log/verdict, immutable preflight/postflight mismatch. No rebuild, repair, source/test/fixture/selector mutation or full gate.
+Then: TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

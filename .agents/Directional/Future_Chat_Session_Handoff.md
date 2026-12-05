@@ -31,27 +31,29 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. Slice 2c frozen; certificate charged via one canonical evaluator (charged form; uncharged delegates); resource slices complete after TB-REV-228. Membership 1215 now; 1239 after CB-269 (1236 + 3). |
-| First unresolved question | `M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` (compile); route B. |
+| Currency | 2026-12-05. Slice 2c compiled; candidate `15950371183`; runtime pending. One canonical charged evaluator; uncharged delegates. Resource slices await TB-REV-228. Membership 1215; projected 1239. |
+| First unresolved question | `M6-CP3-TB-EXEC-228` (35-row immutable slice); route B. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION
-Owner: implementation; compile only.
-Authority: DEFN Architecture_M6_CP3_DEFN_P13_Region_Certificate_Charge_20261205.md; gates/..._CB269_TB228_..._Exact_Manifest.md.
-Do: verify Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Exact.diff sha 5f432098; pre-blobs AssembledQuadMeshGeometry.h 7fd8eaed, .cpp aa519263, RegionQuadSupport.h 419f0a22, .cpp dc8fbd6e, SurfaceCellTracingDisplayTests.cpp 605b6dd5; git apply; post-blobs 81ab06b7, 9c28425a, ea69614b, 7a552afe, c2b79d3b (+319/-46); compile the CB-258 target set under CI flags (GMP/GMPXX, runtimeExecution=false); commit exactly the diff.
-STOP: sha/blob mismatch; compile error; edit beyond the diff.
-Then: TB-EXEC-228 slice -> TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
+NEXT_TURN: M6-CP3-TB-EXEC-228
+Owner: test and benchmark executor; immutable slice.
+Authority: CB-269 candidate 15950371183; exact SHA-256 pins in CB-269 record and CB269/TB228 manifest.
+Do: verify immutable preflight/postflight; 35 frozen rows, one fresh process per row, 600 s cap; rows 1–32 equal TB227 after normalization, rows 33–35 exact template. Preserve executable modes.
+STOP: RED, ABNORMAL, timeout, changed log/verdict/refusal or integrity failure. No rebuild, mutation or full gate.
+Then: TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO sequence.
 ```
 
 ## Turn Sequence
 
-1. CB-269 (compile only) — **NEXT**.
-2. TB-EXEC-228 (35 rows); 3. TB-REV-228.
+1. CB-269 (compile only) — COMPLETE.
+2. TB-EXEC-228 (35 rows) — **NEXT**; 3. TB-REV-228.
 4. DEFN-P13-QUAD-LINEAGE (R5d), then the TODO chain through O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cb269_build`: [CB-269 build](Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md) — candidate `15950371183`, compile only.
 
 `tb227_review`: [TB-REV-227](Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md) — slice 2b accepted.
 
