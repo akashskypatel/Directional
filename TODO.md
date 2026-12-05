@@ -177,7 +177,7 @@
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-CHAIN-VERTEX-LINEAGE, [definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_20261205.md)):**
-  1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — flip feasible with blockers B1 (owner: backend value `CertifiedRegionQuadrangulation`), B2 (shared-vertex origin/numbering rule), B3 (chart-set rule), B4 (wrong-owner validator + C1–C6 at flip CB), B5 (out-of-scope features); no field MISSING; review pending.
+  1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (flip feasible; blockers B1 (owner: backend value `CertifiedRegionQuadrangulation`), B2 (shared-vertex origin/numbering rule), B3 (chart-set rule), B4 (wrong-owner validator + C1–C6 at flip CB), B5 (out-of-scope features); no field MISSING.
   2. **NEXT** `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (sliced: TR5, D5b sizes, AX-2, R5 a/b/c/e; freezes at most slice 1; carries B1–B4).
   3. Slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (resolves B1–B4) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.

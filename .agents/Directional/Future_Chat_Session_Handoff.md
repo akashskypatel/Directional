@@ -47,7 +47,7 @@ Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded produ
 
 ## Turn Sequence
 
-CHAIN-VERTEX-LINEAGE (feasible with blockers B1–B5; review pending) → DISPATCH-COMPONENT-CALLER (**NEXT**, sliced) → its slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (resolves B1–B4) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+CHAIN-VERTEX-LINEAGE COMPLETE (flip feasible; blockers B1–B5) → DISPATCH-COMPONENT-CALLER (**NEXT**, sliced) → its slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (resolves B1–B4) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
