@@ -151,8 +151,16 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
  * two adjacent negatives (exactly when two opposite projected edges cross),
  * and LiftedQuadNotPositive in every other case: a flipped, reflex or
  * degenerate corner, including n_q = 0. Parameter-domain positions are not
- * read. Quads are checked in disc order, one work step each against
- * `workLimit`; nothing proportional to the support is allocated. Nothing when
+ * read. Quads are checked in disc order, their exact arithmetic charged
+ * against `workLimit` with locate_region_quad_vertices's unit: each corner's
+ * evaluation (an edge point's 1 - t and its lowest terms; per axis and
+ * weight, the weight's lowest terms, its product with the coordinate and
+ * the running sum; rounding's two error differences and up to two
+ * comparisons), each face-point corner's face normal and its sum into n_q,
+ * and each corner's differences, cross product and dot product with n_q. A
+ * charge past the limit, or one that does not fit in std::size_t, is refused
+ * as WorkLimitExceeded at that quad. Nothing proportional to the support is
+ * allocated. Nothing when
  * every quad is certified; otherwise the first refusal, naming the region and
  * the local quad.
  */

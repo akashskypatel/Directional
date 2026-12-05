@@ -34,6 +34,41 @@ namespace directional::geometry {
     const Eigen::MatrixXd &sourceVertices, const authority::ExactSourcePoint &point);
 
 /**
+ * A charge for exact rational arithmetic, consulted before each operation of
+ * evaluate_exact_source_point's charged form. `operation` covers a sum,
+ * difference, product or ordering comparison of u and v; `lowest_terms` a
+ * fraction w put in lowest terms. Each returns false to refuse the work.
+ */
+class ExactArithmeticCharge {
+public:
+  virtual ~ExactArithmeticCharge() = default;
+  [[nodiscard]] virtual bool operation(const mpq_class &u, const mpq_class &v) = 0;
+  [[nodiscard]] virtual bool lowest_terms(const mpq_class &w) = 0;
+};
+
+/** Why the charged form of evaluate_exact_source_point gave no position. */
+enum class ChargedEvaluationFailure {
+  /** Where evaluate_exact_source_point gives nothing. */
+  InputMismatch,
+  /** `charge` refused an operation. */
+  ChargeRefused,
+};
+
+/**
+ * evaluate_exact_source_point, with its exact arithmetic charged to `charge`
+ * in order: an edge point's 1 - t, then its lowest terms; for each axis and
+ * weight, the weight put in lowest terms as an exact number, its product with
+ * the coordinate and the running sum; then, when the sum is not a double,
+ * the two rounding errors' differences and up to two comparisons of them.
+ * The uncharged form is this one with a charge that never refuses, so the
+ * two give the same position whenever this one gives one.
+ */
+[[nodiscard]] std::variant<Eigen::Vector3d, ChargedEvaluationFailure>
+evaluate_exact_source_point(const Eigen::MatrixXd &sourceVertices,
+                            const authority::ExactSourcePoint &point,
+                            ExactArithmeticCharge &charge);
+
+/**
  * The assembled complex as the quad mesh validate_pure_quad_completion reads:
  * vertex ids 0..n-1 in complex order, their evaluated positions, and the
  * complex's quads. Lineage and completion fields keep their defaults; the

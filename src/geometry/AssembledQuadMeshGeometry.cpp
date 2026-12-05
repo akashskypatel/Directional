@@ -19,31 +19,67 @@ ENumber exact_number(const Rational &value) {
   return ENumber(value.exact_numerator(), value.exact_denominator());
 }
 
-// The double nearest to `value`, ties to even.
-double round_to_nearest(const ENumber &value) {
+// The double nearest to `value`, ties to even; nothing once `charge`
+// refuses.
+std::optional<double> round_to_nearest(const ENumber &value, ExactArithmeticCharge &charge) {
   const double toward = value.raw().get_d();
   if (ENumber(mpq_class(toward)) == value) return toward;
   const double away = std::nextafter(
       toward, value > ENumber(EInt(0)) ? std::numeric_limits<double>::infinity()
                                        : -std::numeric_limits<double>::infinity());
-  const ENumber towardError = (value - ENumber(mpq_class(toward))).abs();
-  const ENumber awayError = (value - ENumber(mpq_class(away))).abs();
+  const ENumber towardPoint(mpq_class{toward});
+  const ENumber awayPoint(mpq_class{away});
+  if (!charge.operation(value.raw(), towardPoint.raw())) return std::nullopt;
+  const ENumber towardError = (value - towardPoint).abs();
+  if (!charge.operation(value.raw(), awayPoint.raw())) return std::nullopt;
+  const ENumber awayError = (value - awayPoint).abs();
+  if (!charge.operation(towardError.raw(), awayError.raw())) return std::nullopt;
   if (towardError < awayError) return toward;
+  if (!charge.operation(awayError.raw(), towardError.raw())) return std::nullopt;
   if (awayError < towardError) return away;
   return (std::bit_cast<std::uint64_t>(toward) & 1U) == 0U ? toward : away;
+}
+
+// A charge that never refuses: the uncharged evaluation.
+class NoCharge final : public ExactArithmeticCharge {
+public:
+  bool operation(const mpq_class &, const mpq_class &) override { return true; }
+  bool lowest_terms(const mpq_class &) override { return true; }
+};
+
+// The double nearest to `value`, ties to even, uncharged.
+double round_to_nearest(const ENumber &value) {
+  NoCharge charge;
+  return *round_to_nearest(value, charge);
 }
 
 } // namespace
 
 std::optional<Eigen::Vector3d> evaluate_exact_source_point(
     const Eigen::MatrixXd &sourceVertices, const authority::ExactSourcePoint &point) {
-  if (sourceVertices.cols() != 3) return std::nullopt;
+  NoCharge charge;
+  const auto position = evaluate_exact_source_point(sourceVertices, point, charge);
+  if (const auto *value = std::get_if<Eigen::Vector3d>(&position)) return *value;
+  return std::nullopt;
+}
+
+std::variant<Eigen::Vector3d, ChargedEvaluationFailure>
+evaluate_exact_source_point(const Eigen::MatrixXd &sourceVertices,
+                            const authority::ExactSourcePoint &point,
+                            ExactArithmeticCharge &charge) {
+  using Failure = ChargedEvaluationFailure;
+  if (sourceVertices.cols() != 3) return Failure::InputMismatch;
   std::vector<std::pair<std::size_t, Rational>> weights;
   if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
     weights.push_back({vertex->index(), Rational::from_integer(1)});
   } else if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
-    weights.push_back({edge->edge.first().index(),
-                       Rational::from_integer(1) - edge->parameter});
+    const Rational one = Rational::from_integer(1);
+    if (!charge.operation(exact_number(one).raw(), exact_number(edge->parameter).raw())) {
+      return Failure::ChargeRefused;
+    }
+    const Rational complement = one - edge->parameter;
+    if (!charge.lowest_terms(exact_number(complement).raw())) return Failure::ChargeRefused;
+    weights.push_back({edge->edge.first().index(), complement});
     weights.push_back({edge->edge.second().index(), edge->parameter});
   } else {
     const auto &face = std::get<authority::ExactSourceFacePoint>(point);
@@ -55,12 +91,24 @@ std::optional<Eigen::Vector3d> evaluate_exact_source_point(
   for (Eigen::Index axis = 0; axis < 3; ++axis) {
     ENumber sum(EInt(0));
     for (const auto &[vertex, weight] : weights) {
-      if (vertex >= static_cast<std::size_t>(sourceVertices.rows())) return std::nullopt;
+      if (vertex >= static_cast<std::size_t>(sourceVertices.rows())) {
+        return Failure::InputMismatch;
+      }
       const double coordinate = sourceVertices(static_cast<Eigen::Index>(vertex), axis);
-      if (!std::isfinite(coordinate)) return std::nullopt;
-      sum = sum + exact_number(weight) * ENumber(mpq_class(coordinate));
+      if (!std::isfinite(coordinate)) return Failure::InputMismatch;
+      const ENumber exactWeight = exact_number(weight);
+      if (!charge.lowest_terms(exactWeight.raw())) return Failure::ChargeRefused;
+      const ENumber exactCoordinate(mpq_class{coordinate});
+      if (!charge.operation(exactWeight.raw(), exactCoordinate.raw())) {
+        return Failure::ChargeRefused;
+      }
+      const ENumber term = exactWeight * exactCoordinate;
+      if (!charge.operation(sum.raw(), term.raw())) return Failure::ChargeRefused;
+      sum = sum + term;
     }
-    position(axis) = round_to_nearest(sum);
+    const auto rounded = round_to_nearest(sum, charge);
+    if (!rounded) return Failure::ChargeRefused;
+    position(axis) = *rounded;
   }
   return position;
 }

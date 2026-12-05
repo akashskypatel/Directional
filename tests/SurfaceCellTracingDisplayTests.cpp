@@ -8020,6 +8020,125 @@ TEST(RegionQuadSupport, EverySphereRegionIsSupportedWithinAnEighthOfTheWorkLimit
   }
 }
 
+namespace {
+
+// Sphere region r's certificate charge as its replay's executed receipt
+// gives it (RegionQuadSupportCharge.SphereRegion<r>IsPublished).
+std::size_t replayed_certificate_arithmetic(const std::size_t r) {
+  constexpr std::array<std::size_t, 8> charges{37624063U, 16762437U, 179941U,   30002631U,
+                                               180980U,   41990703U, 37348699U, 16684950U};
+  return charges.at(r);
+}
+
+std::optional<QuadVertexSupportFailure> limited_sphere_lift_certificate(
+    const RegionQuadSupport &support, const std::size_t workLimit) {
+  const auto &run = prescribed_sphere_run();
+  return directional::geometry::certify_region_quad_lift(
+      support, run.mesh.V, run.mesh.F,
+      *run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions, workLimit);
+}
+
+} // namespace
+
+// Every sphere region's lift certificate is charged exactly the arithmetic
+// its replay is charged: certified at that charge, and one short of it
+// refused as over the work limit at the last quad, whose last dot product is
+// the last charge.
+TEST(RegionQuadSupport, EverySphereLiftIsCertifiedAtExactlyItsReplayedCharge) {
+  const auto &supports = sphere_quad_supports();
+  ASSERT_TRUE(supports.has_value());
+  ASSERT_EQ(8U, supports->size());
+  for (std::size_t r = 0U; r < supports->size(); ++r) {
+    const auto *support = std::get_if<RegionQuadSupport>(&(*supports)[r]);
+    ASSERT_NE(nullptr, support) << "region " << r;
+    ASSERT_FALSE(support->disc.quads.empty()) << "region " << r;
+    const std::size_t charge = replayed_certificate_arithmetic(r);
+    const auto at = limited_sphere_lift_certificate(*support, charge);
+    EXPECT_FALSE(at.has_value()) << "region " << r << ' '
+                                 << (at ? directional::geometry::
+                                                  quad_vertex_support_failure_reason_name(
+                                                      at->reason)
+                                        : "");
+    const auto below = limited_sphere_lift_certificate(*support, charge - 1U);
+    ASSERT_TRUE(below.has_value()) << "region " << r;
+    EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, below->reason) << "region " << r;
+    EXPECT_EQ(std::optional<std::size_t>{support->disc.quads.size() - 1U}, below->quad)
+        << "region " << r;
+  }
+}
+
+// Every sphere region's lift is certified within an eighth of the default
+// work limit.
+TEST(RegionQuadSupport, EverySphereLiftIsCertifiedWithinAnEighthOfTheWorkLimit) {
+  const auto &supports = sphere_quad_supports();
+  ASSERT_TRUE(supports.has_value());
+  ASSERT_EQ(8U, supports->size());
+  for (std::size_t r = 0U; r < supports->size(); ++r) {
+    const auto *support = std::get_if<RegionQuadSupport>(&(*supports)[r]);
+    ASSERT_NE(nullptr, support) << "region " << r;
+    const auto certified = limited_sphere_lift_certificate(
+        *support, directional::geometry::kRegionQuadSupportWorkLimit / 8U);
+    EXPECT_FALSE(certified.has_value()) << "region " << r;
+  }
+}
+
+namespace {
+
+// A charge that counts its calls and refuses once `allowed` have been made.
+class CountingCharge final : public directional::geometry::ExactArithmeticCharge {
+public:
+  explicit CountingCharge(const std::size_t allowed) : allowed_(allowed) {}
+  bool operation(const mpq_class &, const mpq_class &) override { return take(); }
+  bool lowest_terms(const mpq_class &) override { return take(); }
+  [[nodiscard]] std::size_t calls() const { return calls_; }
+
+private:
+  bool take() {
+    if (calls_ >= allowed_) return false;
+    ++calls_;
+    return true;
+  }
+  std::size_t allowed_ = 0U;
+  std::size_t calls_ = 0U;
+};
+
+} // namespace
+
+// The charged and uncharged forms of evaluate_exact_source_point give
+// bitwise-equal doubles at every source point of every sphere support, and
+// the charged form is refused, with no position, when its charge refuses
+// the last operation it takes.
+TEST(AssembledQuadMeshGeometry, ChargedSourcePointEvaluationMatchesTheUnchargedBitwise) {
+  const auto &supports = sphere_quad_supports();
+  ASSERT_TRUE(supports.has_value());
+  const auto &V = prescribed_sphere_run().mesh.V;
+  std::size_t points = 0U;
+  for (const auto &result : *supports) {
+    const auto *support = std::get_if<RegionQuadSupport>(&result);
+    ASSERT_NE(nullptr, support);
+    for (const auto &point : support->sourcePoints) {
+      const auto plain = directional::geometry::evaluate_exact_source_point(V, point);
+      ASSERT_TRUE(plain.has_value());
+      CountingCharge unlimited(std::numeric_limits<std::size_t>::max());
+      const auto charged = directional::geometry::evaluate_exact_source_point(V, point, unlimited);
+      const auto *position = std::get_if<Eigen::Vector3d>(&charged);
+      ASSERT_NE(nullptr, position);
+      for (Eigen::Index axis = 0; axis < 3; ++axis) {
+        ASSERT_EQ(std::bit_cast<std::uint64_t>((*plain)(axis)),
+                  std::bit_cast<std::uint64_t>((*position)(axis)));
+      }
+      ASSERT_GT(unlimited.calls(), 0U);
+      CountingCharge short_(unlimited.calls() - 1U);
+      const auto refused = directional::geometry::evaluate_exact_source_point(V, point, short_);
+      ASSERT_TRUE(std::holds_alternative<directional::geometry::ChargedEvaluationFailure>(refused));
+      EXPECT_EQ(directional::geometry::ChargedEvaluationFailure::ChargeRefused,
+                std::get<directional::geometry::ChargedEvaluationFailure>(refused));
+      ++points;
+    }
+  }
+  EXPECT_GT(points, 0U);
+}
+
 // The uniform-weight maps give parameter-positive maps whose lift the quality
 // census finds self-intersecting at some quads. The census runs on the
 // uniform-weight supports through the public seam, assembly and mesh stages,

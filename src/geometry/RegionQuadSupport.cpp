@@ -6,6 +6,7 @@
 #include <limits>
 #include <set>
 #include <utility>
+#include <variant>
 
 #include <directional/geometry/AssembledQuadMeshGeometry.h>
 
@@ -40,16 +41,17 @@ private:
 // numerator's n and denominator's d limbs; it is charged for every ENumber
 // built from a numerator and a denominator and every FieldExactRational
 // result, which are put in lowest terms again. Sign tests, comparisons with
-// zero and equality tests cost nothing.
-class ArithmeticWork {
+// zero and equality tests cost nothing. It is evaluate_exact_source_point's
+// charge as well, so the certificate evaluates through that function.
+class ArithmeticWork final : public ExactArithmeticCharge {
 public:
   explicit ArithmeticWork(WorkBudget &budget) : budget_(budget) {}
-  [[nodiscard]] bool operation(const mpq_class &u, const mpq_class &v) {
+  [[nodiscard]] bool operation(const mpq_class &u, const mpq_class &v) override {
     const auto first = limbs(u);
     const auto second = limbs(v);
     return first && second && spend_product(*first, *second);
   }
-  [[nodiscard]] bool lowest_terms(const mpq_class &w) {
+  [[nodiscard]] bool lowest_terms(const mpq_class &w) override {
     return spend_product(mpz_size(w.get_num_mpz_t()), mpz_size(w.get_den_mpz_t()));
   }
 
@@ -149,47 +151,94 @@ Vector exact_vector(const Eigen::Vector3d &value) {
   return {mpq_class(value.x()), mpq_class(value.y()), mpq_class(value.z())};
 }
 
-Vector minus(const Vector &a, const Vector &b) {
-  return {mpq_class(a[0] - b[0]), mpq_class(a[1] - b[1]), mpq_class(a[2] - b[2])};
+// u - v, u + v and u * v, each charged; nothing once the budget refuses.
+std::optional<mpq_class> charged_difference(ArithmeticWork &work, const mpq_class &u,
+                                            const mpq_class &v) {
+  if (!work.operation(u, v)) return std::nullopt;
+  return mpq_class(u - v);
 }
 
-Vector cross(const Vector &a, const Vector &b) {
-  return {mpq_class(a[1] * b[2] - a[2] * b[1]), mpq_class(a[2] * b[0] - a[0] * b[2]),
-          mpq_class(a[0] * b[1] - a[1] * b[0])};
+std::optional<mpq_class> charged_sum(ArithmeticWork &work, const mpq_class &u,
+                                     const mpq_class &v) {
+  if (!work.operation(u, v)) return std::nullopt;
+  return mpq_class(u + v);
 }
 
-int dot_sign(const Vector &a, const Vector &b) {
-  const mpq_class value = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  return sgn(value);
+std::optional<mpq_class> charged_product(ArithmeticWork &work, const mpq_class &u,
+                                         const mpq_class &v) {
+  if (!work.operation(u, v)) return std::nullopt;
+  return mpq_class(u * v);
+}
+
+std::optional<Vector> charged_minus(ArithmeticWork &work, const Vector &a, const Vector &b) {
+  Vector result;
+  for (std::size_t k = 0U; k < 3U; ++k) {
+    const auto difference = charged_difference(work, a[k], b[k]);
+    if (!difference) return std::nullopt;
+    result[k] = *difference;
+  }
+  return result;
+}
+
+std::optional<Vector> charged_cross(ArithmeticWork &work, const Vector &a, const Vector &b) {
+  Vector result;
+  for (std::size_t k = 0U; k < 3U; ++k) {
+    const std::size_t i = (k + 1U) % 3U;
+    const std::size_t j = (k + 2U) % 3U;
+    const auto first = charged_product(work, a[i], b[j]);
+    const auto second = first ? charged_product(work, a[j], b[i]) : std::nullopt;
+    const auto difference = second ? charged_difference(work, *first, *second) : std::nullopt;
+    if (!difference) return std::nullopt;
+    result[k] = *difference;
+  }
+  return result;
+}
+
+// The sign of a . b, its three products and two sums charged; nothing once
+// the budget refuses.
+std::optional<int> charged_dot_sign(ArithmeticWork &work, const Vector &a, const Vector &b) {
+  const auto x = charged_product(work, a[0], b[0]);
+  const auto y = x ? charged_product(work, a[1], b[1]) : std::nullopt;
+  const auto xy = y ? charged_sum(work, *x, *y) : std::nullopt;
+  const auto z = xy ? charged_product(work, a[2], b[2]) : std::nullopt;
+  const auto value = z ? charged_sum(work, *xy, *z) : std::nullopt;
+  if (!value) return std::nullopt;
+  return sgn(*value);
 }
 
 // The normal (b - a) x (c - a) of `face`, with a, b, c its corners in its
-// source face row; nothing when the face has no row with its vertices or a
-// corner is not finite.
-std::optional<Vector> source_face_normal(const authority::SourceFaceTopologyKey &face,
-                                         const Eigen::MatrixXd &sourceVertices,
-                                         const Eigen::MatrixXi &sourceFaces,
-                                         const SourceTopologyRegions &sourceAuthority) {
+// source face row, its two differences and cross product charged;
+// InputMismatch when the face has no row with its vertices or a corner is
+// not finite.
+std::variant<Vector, Reason> source_face_normal(ArithmeticWork &work,
+                                                const authority::SourceFaceTopologyKey &face,
+                                                const Eigen::MatrixXd &sourceVertices,
+                                                const Eigen::MatrixXi &sourceFaces,
+                                                const SourceTopologyRegions &sourceAuthority) {
   const auto row = sourceAuthority.row_for_topology(face);
   if (!row || sourceFaces.cols() != 3 || sourceVertices.cols() != 3 ||
       row->index() >= static_cast<std::size_t>(sourceFaces.rows())) {
-    return std::nullopt;
+    return Reason::InputMismatch;
   }
   std::array<Vector, 3> corner;
   std::array<std::size_t, 3> vertices{};
   for (Eigen::Index k = 0; k < 3; ++k) {
     const int vertex = sourceFaces(static_cast<Eigen::Index>(row->index()), k);
-    if (vertex < 0 || vertex >= sourceVertices.rows()) return std::nullopt;
+    if (vertex < 0 || vertex >= sourceVertices.rows()) return Reason::InputMismatch;
     const Eigen::Vector3d position = sourceVertices.row(vertex).transpose();
-    if (!position.allFinite()) return std::nullopt;
+    if (!position.allFinite()) return Reason::InputMismatch;
     vertices[static_cast<std::size_t>(k)] = static_cast<std::size_t>(vertex);
     corner[static_cast<std::size_t>(k)] = exact_vector(position);
   }
   std::sort(vertices.begin(), vertices.end());
   for (std::size_t k = 0U; k < 3U; ++k) {
-    if (vertices[k] != face.vertices()[k].index()) return std::nullopt;
+    if (vertices[k] != face.vertices()[k].index()) return Reason::InputMismatch;
   }
-  return cross(minus(corner[1], corner[0]), minus(corner[2], corner[0]));
+  const auto first = charged_minus(work, corner[1], corner[0]);
+  const auto second = first ? charged_minus(work, corner[2], corner[0]) : std::nullopt;
+  const auto normal = second ? charged_cross(work, *first, *second) : std::nullopt;
+  if (!normal) return Reason::WorkLimitExceeded;
+  return *normal;
 }
 
 } // namespace
@@ -486,31 +535,45 @@ std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
   if (support.sourcePoints.size() != disc.vertexCount) {
     return refused(Reason::InputMismatch, region);
   }
-  WorkBudget work(workLimit);
+  WorkBudget budget(workLimit);
+  ArithmeticWork work(budget);
   const mpq_class zero(0);
   for (std::size_t q = 0U; q < disc.quads.size(); ++q) {
-    if (!work.spend()) return refused_at(Reason::WorkLimitExceeded, q);
     std::array<Vector, 4> corner;
     Vector normal{zero, zero, zero};
     for (std::size_t c = 0U; c < 4U; ++c) {
       const std::size_t vertex = disc.quads[q][c];
       if (vertex >= disc.vertexCount) return refused_at(Reason::InputMismatch, q);
       const Point &point = support.sourcePoints[vertex];
-      const auto position = evaluate_exact_source_point(sourceVertices, point);
-      if (!position) return refused_at(Reason::InputMismatch, q);
-      corner[c] = exact_vector(*position);
+      const auto position = evaluate_exact_source_point(sourceVertices, point, work);
+      if (const auto *failure = std::get_if<ChargedEvaluationFailure>(&position)) {
+        return refused_at(*failure == ChargedEvaluationFailure::ChargeRefused
+                              ? Reason::WorkLimitExceeded
+                              : Reason::InputMismatch,
+                          q);
+      }
+      corner[c] = exact_vector(std::get<Eigen::Vector3d>(position));
       if (const auto *facePoint = std::get_if<authority::ExactSourceFacePoint>(&point)) {
-        const auto faceNormal =
-            source_face_normal(facePoint->face, sourceVertices, sourceFaces, sourceAuthority);
-        if (!faceNormal) return refused_at(Reason::InputMismatch, q);
-        for (std::size_t k = 0U; k < 3U; ++k) normal[k] += (*faceNormal)[k];
+        const auto faceNormal = source_face_normal(work, facePoint->face, sourceVertices,
+                                                   sourceFaces, sourceAuthority);
+        if (const auto *reason = std::get_if<Reason>(&faceNormal)) return refused_at(*reason, q);
+        for (std::size_t k = 0U; k < 3U; ++k) {
+          const auto sum = charged_sum(work, normal[k], std::get<Vector>(faceNormal)[k]);
+          if (!sum) return refused_at(Reason::WorkLimitExceeded, q);
+          normal[k] = *sum;
+        }
       }
     }
     std::array<int, 4> sign{};
     for (std::size_t c = 0U; c < 4U; ++c) {
       const Vector &previous = corner[(c + 3U) % 4U];
       const Vector &next = corner[(c + 1U) % 4U];
-      sign[c] = dot_sign(cross(minus(corner[c], previous), minus(next, corner[c])), normal);
+      const auto in = charged_minus(work, corner[c], previous);
+      const auto out = in ? charged_minus(work, next, corner[c]) : std::nullopt;
+      const auto turn = out ? charged_cross(work, *in, *out) : std::nullopt;
+      const auto value = turn ? charged_dot_sign(work, *turn, normal) : std::nullopt;
+      if (!value) return refused_at(Reason::WorkLimitExceeded, q);
+      sign[c] = *value;
     }
     if (std::all_of(sign.begin(), sign.end(), [](const int s) { return s > 0; })) continue;
     const bool nonzero = std::none_of(sign.begin(), sign.end(), [](const int s) { return s == 0; });
