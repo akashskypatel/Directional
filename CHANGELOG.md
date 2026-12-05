@@ -1,4 +1,6 @@
 ## 2026-12-05 — TB-REV-225 independent location slice review
+TB-REV-225 adversarial review: SL1 accepted (also a CB-266 review miss); slice 2 split into 2a box storage, 2b support charge, 2c certificate charge.
+
 
 [TB-REV-225](.agents/Directional/Architecture_M6_CP3_TB_REV_225_Region_Support_Location_Work_Independent_Review_20261205.md): 25/25 frozen slice PASS; 23 inherited logs equal (6 raw, 17 N1/N2), 2 new templates and 8 receipts equal. D2–D5 accepted for closed-box location and unchanged unit work only. Resource-accounting defect SL1: four additional exact box numbers per triangle are not charged. BG1 size-aware charge and SL1 correction go to slice 2. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (→1233), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion. Candidate report digest corrected; no evidence changed. SL1 confirmed by source inspection, no accepted-green loss. Next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2 after formal closeout only.
 

@@ -84,3 +84,28 @@ Next only `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2. Use the e
 Procedure disclosures: initial document/policy reads preceded the verified snapshot and cleanup manifest was not installed before the snapshot trigger. Complete initial checklist and cumulative tool ledger cannot be attested. Local Git safe-directory error was corrected before preparing the patch. No code or runtime boundary relaxation. No project policy modified.
 
 Documentation drift audit: exit 0, no errors; two size warnings (handoff and ORIENTATION), three protected-document-change warnings for handoff, ORIENTATION and ROADMAP (review policy mandates these edits, user authorized repository documentation mutation). No protected heading removed.
+
+## Adversarial review continuation (2026-12-05 UTC)
+
+Accepted: D2–D5, the 25-row slice, the D6 projection (support at most 74.1M, certificate at most 42.0M, both under 2^27) and SL1. SL1 is also a miss in the CB-266 review, which accepted the box members without checking `region_quad_support_resources` (`QuadAssemblyResourceAdmission.cpp:121–127`). The successor below replaces the earlier NEXT_TURN in this record.
+
+- **AU-1 (monolithic successor).** The earlier NEXT_TURN bundled four independent changes into one DEFN: SL1 storage, the support size-aware charge, the certificate charge (a separate function with its own budget), and the replay decision. They are split into three slices, each with its own DEFN, CB, TB and REV:
+  - **2a, box storage:** SL1;
+  - **2b, support charge:** area, location, box tests and lift, plus the limit/8 sphere pin and the replay decision;
+  - **2c, certificate charge:** `certify_region_quad_lift`.
+- **AU-2 (fix SL1 at the root).** The four box bounds are copies of map coordinates. Two fixes are valid. The DEFN must compare them and pick one:
+  - count them (10T → 14T), or
+  - make the box hold no new exact numbers, for example by referring to existing positions, so the count is already right.
+  Either way: supports, unit charges and refusal reasons stay unchanged; the witness uses an independent exact-number count, with an exact budget that succeeds and a budget one short that refuses; aggregate admission is covered.
+- **AU-3 (sequencing).** Slice 2a goes first, because 2b's storage witnesses depend on the corrected count.
+- **Carried, unchanged.** Everything in the TB-REV-225 standing obligations; D6 branch (b); AT-4; D5b; the replay-omission risk; membership 1215 (→1233 at the next full gate); owner items.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BOX-STORAGE
+Owner: definition author; runtime-free; documents only.
+Authority: TB-REV-225 record (SL1; adversarial AU-1..AU-3).
+Do: freeze slice 2a only: correct support exact-number storage for the image boxes (count 10T->14T, or boxes holding no new exact numbers; compare and choose). Supports, unit charges and refusal reasons unchanged. Witnesses: independent exact-number count, exact budget passes, one short refuses (local and aggregate). One exact diff, slice TSV, manifest, predicted logs, >=10x cap margin.
+STOP: any support, charge or refusal change beyond the declared storage count; DESIGN/policy edit.
+Do not: size-aware charges, certificate, RegionSquareMap, limits, callers.
+Then: CB-267 -> TB-EXEC-226 slice -> TB-REV-226 -> DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+```

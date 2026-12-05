@@ -174,7 +174,15 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from DEFN-P13-REGION-SUPPORT-LOCATION-WORK):**
+- **Turn sequence (current, from TB-REV-225 adversarial continuation):**
+  1. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BOX-STORAGE` (slice 2a: SL1 storage; AU-1..AU-3).
+  2. `M6-CP3-CB-267`.
+  3. `M6-CP3-TB-EXEC-226` slice.
+  4. `M6-CP3-TB-REV-226`.
+  5. Slice 2b DEFN (support charge, limit/8 pin, replay decision) → CB/TB/REV → slice 2c DEFN (`certify_region_quad_lift` charge) → CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region and pair sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  6. Owner, in parallel: route B; bounded-precision map positions.
+  - **Open items:** membership 1215→1233 at the next full gate; D5b (incl. support pair counts); owner bounded precision; slice-2 replay-test decision (retire or keep); AU-2: choose count-or-no-new-numbers for SL1 in 2a.
+- **Turn sequence (superseded by TB-REV-225 adversarial continuation; from DEFN-P13-REGION-SUPPORT-LOCATION-WORK):**
   1. `M6-CP3-CB-266-P13-REGION-SUPPORT-LOCATION-WORK` — COMPLETE (compile only; [build](.agents/Directional/Architecture_M6_CP3_CB266_P13_Region_Support_Location_Work_Code_Build_Record_20261204.md)).
   2. `M6-CP3-TB-EXEC-225-SUPPORT-LOCATION-SLICE` — COMPLETE (25/25 PASS, result `15903679124`; independently accepted).
   3. `M6-CP3-TB-REV-225` — COMPLETE (slice only; SL1 open).
@@ -220,13 +228,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
-Owner: definition; runtime-free; no product, test or selector mutation.
-Authority: Architecture_M6_CP3_TB_REV_225_Region_Support_Location_Work_Independent_Review_20261205.md; Architecture_M6_CP3_DEFN_P13_Region_Support_Bit_Cost_Admission_20261204.md D1–D8; TB-REV-224 AT-1..AT-4; TB225 result 15903679124.
-Do: freeze only slice 2: checked size-aware support and certificate charges, closed-box order as reviewed, independent limit/8 sphere pin and typed refusal; resolve replay keep/retire decision. Include SL1 correction to checked local and aggregate exact-number demand (10T -> 14T) with independent count, exact-budget and one-short witnesses; preserve all other bounds. Register any new witnesses prospectively. Freeze exact diff, pre/post hashes and log/TSV predictions; preserve all 18 prior additions for next full gate (membership 1215 -> 1233 before any new registration).
-STOP: any cost or storage bound not justified, failed limit/8 prediction, changed support/certificate/position or unintended refusal, missing independent resource oracle, overflow, changed protected authority; no limit relaxation.
-Do not: execute, compile, change precision, caller, A8, TR5, production acceptance or full gate authority. D5b/AT-4 production sizes and pair counts stay with dispatch-caller; owner route B, QR5 and bounded precision remain pending.
-Then: its separately frozen CB/TB/REV sequence -> QUAD-LINEAGE -> remaining TODO chain.
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BOX-STORAGE
+Owner: definition author; runtime-free; documents only.
+Authority: TB-REV-225 record (SL1; adversarial AU-1..AU-3).
+Do: freeze slice 2a only: correct support exact-number storage for the image boxes (count 10T->14T, or boxes holding no new exact numbers; compare and choose). Supports, unit charges and refusal reasons unchanged. Witnesses: independent exact-number count, exact budget passes, one short refuses (local and aggregate). One exact diff, slice TSV, manifest, predicted logs, >=10x cap margin.
+STOP: any support, charge or refusal change beyond the declared storage count; DESIGN/policy edit.
+Do not: size-aware charges, certificate, RegionSquareMap, limits, callers.
+Then: CB-267 -> TB-EXEC-226 slice -> TB-REV-226 -> DEFN slice 2b (support charge, limit/8 pin, replay decision) -> CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
