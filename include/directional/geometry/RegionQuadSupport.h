@@ -102,15 +102,25 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
  * triangle that contains it. Boundary vertex j of side k must equal the
  * breakpoint_source_point of the span and ordinal at index j of side k, and
  * corner k must equal corner k's node point. Naive location, every triangle
- * per vertex, each predicate counted against `workLimit`; a triangle whose
- * image's closed axis-aligned box excludes the vertex is skipped without its
+ * per vertex, all work charged against `workLimit`; a triangle whose image's
+ * closed axis-aligned box excludes the vertex is skipped without its
  * orientations, since it cannot hold the vertex. A vertex strictly
  * inside two or more triangle images is refused; one on a shared image edge
  * or vertex is not. The schedule's counts are checked before anything is
  * enumerated. Work is charged, in order: one step per walk side of each
- * logical side in the schedule check, one per triangle image, one per
- * (quad vertex, triangle) pair while locating, then one per enumerated
- * breakpoint and per search comparison in the boundary check.
+ * logical side in the schedule check; each triangle image's area, box and
+ * edge-point corner coordinates 1 - t; for each (quad vertex, triangle)
+ * pair, the box comparisons until one excludes the vertex, then the three
+ * orientations and, for an image holding the vertex, its source point;
+ * then one step per enumerated breakpoint, per boundary index and per search
+ * comparison in the boundary check. Exact arithmetic is charged with the
+ * square map's unit: (1 + |u|)(1 + |v|) per sum, difference, product,
+ * quotient or ordering comparison of u and v, |w| being the limbs of w's
+ * numerator plus those of its denominator, and (1 + n)(1 + d) for putting a
+ * result with n numerator and d denominator limbs in lowest terms, charged
+ * for each FieldExactRational result and each fraction built from a
+ * numerator and a denominator. A charge that does not fit in std::size_t is
+ * refused as WorkLimitExceeded.
  */
 [[nodiscard]] RegionQuadSupportResult locate_region_quad_vertices(
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,

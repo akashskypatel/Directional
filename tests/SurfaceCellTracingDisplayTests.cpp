@@ -3555,6 +3555,49 @@ RegionQuadSupportResult locate_first_region(
       location.inputs.sides.front(), triangulation, location.map, location.embedded, workLimit);
 }
 
+// Sphere region r's area + boxTests + boxedLocation + lift, the arithmetic
+// that RegionQuadSupportCharge.SphereRegion<r>IsPublished replays with the
+// square map's unit, as its executed receipts give them.
+std::size_t replayed_support_arithmetic(const std::size_t r) {
+  constexpr std::array<std::size_t, 8> charges{63184834U, 25305771U, 452667U,   48616964U,
+                                               229910U,   73881845U, 60582467U, 26246813U};
+  return charges.at(r);
+}
+
+// The unit steps that support location takes besides its arithmetic: one per
+// walk side of each logical side in the schedule check, and, in the boundary
+// check, one per enumerated breakpoint, per boundary index and per comparison
+// of that index's search.
+std::size_t support_unit_steps(const directional::geometry::RegionBoundarySchedule &schedule,
+                               const directional::geometry::RegionCornerSides &sides,
+                               const directional::geometry::FourSidedDiscQuadrangulation &disc) {
+  std::size_t steps = 0U;
+  for (const auto &side : sides.sides) steps += side.scheduleSideCount;
+  for (std::size_t k = 0U; k < 4U; ++k) {
+    EInt offset(0);
+    std::set<std::size_t> counted;
+    std::vector<EInt> indexed;
+    for (std::size_t t = 0U; t < sides.sides[k].scheduleSideCount; ++t) {
+      const auto &walkSide =
+          schedule.sides[(sides.sides[k].firstScheduleSide + t) % schedule.sides.size()];
+      if (!counted.insert(walkSide.incidence.canonicalBoundaryOccurrenceOrdinal).second) continue;
+      for (EInt ordinal(0); ordinal <= walkSide.spanCount; ordinal += EInt(1)) {
+        ++steps;
+        indexed.push_back(offset + (walkSide.alongSpan ? ordinal : walkSide.spanCount - ordinal));
+      }
+      offset += walkSide.spanCount;
+    }
+    const std::size_t end = k == 3U ? disc.boundary.size() : disc.sideStarts[k + 1U];
+    for (std::size_t j = 1U; j < end - disc.sideStarts[k]; ++j) {
+      const auto found =
+          std::find(indexed.begin(), indexed.end(), EInt(static_cast<long long>(j)));
+      steps += 1U + static_cast<std::size_t>(std::distance(indexed.begin(), found)) +
+               (found == indexed.end() ? 0U : 1U);
+    }
+  }
+  return steps;
+}
+
 } // namespace
 
 // A duplicated triangle holding a quad vertex strictly inside gives the same
@@ -3620,9 +3663,11 @@ TEST(RegionQuadSupport, AnInflatedSpanCountIsRefusedBeforeEnumeration) {
 }
 
 // The charged steps before location are one per walk side of each logical
-// side and one per triangle image; location charges one per (quad vertex,
-// triangle). A budget that covers half the quad vertices runs out at the
-// first vertex of the second half.
+// side; then come the triangle images' and the location's arithmetic, which
+// for the first sphere region is its replayed charge. Its last charge is
+// spent at the last quad vertex, so a budget one short of both is refused
+// there, and a budget of both is refused in the boundary check, at no quad
+// vertex.
 TEST(RegionQuadSupport, ABudgetSpentPartwayThroughLocationIsRefused) {
   const auto location = first_region_location();
   ASSERT_TRUE(location.has_value());
@@ -3632,16 +3677,19 @@ TEST(RegionQuadSupport, ABudgetSpentPartwayThroughLocationIsRefused) {
   for (const auto &side : location->inputs.sides.front().sides) {
     scheduleSteps += side.scheduleSideCount;
   }
-  const std::size_t triangles = triangulation.triangles.size();
   const std::size_t quadVertices = location->embedded.disc.vertexCount;
   ASSERT_GE(quadVertices, 2U);
-  const std::size_t half = quadVertices / 2U;
-  const std::size_t budget = scheduleSteps + triangles + half * triangles;
-  const auto limited = locate_first_region(*location, schedule, triangulation, budget);
+  const std::size_t budget = scheduleSteps + replayed_support_arithmetic(0U);
+  const auto limited = locate_first_region(*location, schedule, triangulation, budget - 1U);
   const auto *failure = std::get_if<QuadVertexSupportFailure>(&limited);
   ASSERT_NE(nullptr, failure);
   EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, failure->reason);
-  EXPECT_EQ(std::optional<std::size_t>{half}, failure->quadVertex);
+  EXPECT_EQ(std::optional<std::size_t>{quadVertices - 1U}, failure->quadVertex);
+  const auto located = locate_first_region(*location, schedule, triangulation, budget);
+  const auto *boundary = std::get_if<QuadVertexSupportFailure>(&located);
+  ASSERT_NE(nullptr, boundary);
+  EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, boundary->reason);
+  EXPECT_FALSE(boundary->quadVertex.has_value());
   EXPECT_TRUE(std::holds_alternative<RegionQuadSupport>(
       locate_first_region(*location, schedule, triangulation)));
 }
@@ -7897,6 +7945,80 @@ TEST(RegionQuadSupportCharge, SphereRegion4IsPublished) { publish_sphere_support
 TEST(RegionQuadSupportCharge, SphereRegion5IsPublished) { publish_sphere_support_charge(5U); }
 TEST(RegionQuadSupportCharge, SphereRegion6IsPublished) { publish_sphere_support_charge(6U); }
 TEST(RegionQuadSupportCharge, SphereRegion7IsPublished) { publish_sphere_support_charge(7U); }
+
+// Every sphere region's support is charged its schedule steps, then exactly
+// the arithmetic its replay is charged, then its boundary steps. With W the
+// sum, the support is built at W and refused as over the work limit at W - 1
+// in the boundary check; with the schedule steps and the replayed charge
+// alone it is refused in the boundary check, and one short of them at the
+// last quad vertex.
+TEST(RegionQuadSupport, EverySphereRegionIsChargedItsReplayedArithmetic) {
+  const auto inputs = sphere_region_inputs();
+  const auto &maps = sphere_square_maps();
+  const auto &supports = sphere_quad_supports();
+  ASSERT_TRUE(inputs && maps && supports);
+  ASSERT_EQ(8U, inputs->triangulations.size());
+  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  for (std::size_t r = 0U; r < inputs->triangulations.size(); ++r) {
+    const auto *map = std::get_if<RegionSquareMap>(&(*maps)[r]);
+    const auto embedded = region_embedding(inputs->sides[r]);
+    ASSERT_TRUE(map != nullptr && embedded.has_value()) << "region " << r;
+    const auto locate = [&](const std::size_t workLimit) {
+      return directional::geometry::locate_region_quad_vertices(
+          *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline,
+          inputs->schedules[r], inputs->sides[r], inputs->triangulations[r], *map, *embedded,
+          workLimit);
+    };
+    const auto refusal = [&](const std::size_t workLimit) {
+      const auto result = locate(workLimit);
+      const auto *failure = std::get_if<QuadVertexSupportFailure>(&result);
+      return failure == nullptr ? std::optional<QuadVertexSupportFailure>{}
+                                : std::optional<QuadVertexSupportFailure>{*failure};
+    };
+    std::size_t scheduleSteps = 0U;
+    for (const auto &side : inputs->sides[r].sides) scheduleSteps += side.scheduleSideCount;
+    const std::size_t located = scheduleSteps + replayed_support_arithmetic(r);
+    const std::size_t total =
+        replayed_support_arithmetic(r) +
+        support_unit_steps(inputs->schedules[r], inputs->sides[r], embedded->disc);
+    const auto at = locate(total);
+    ASSERT_TRUE(std::holds_alternative<RegionQuadSupport>(at))
+        << "region " << r << ' ' << quad_support_failure_text(at);
+    EXPECT_TRUE(at == (*supports)[r]) << "region " << r;
+    const auto below = refusal(total - 1U);
+    ASSERT_TRUE(below.has_value()) << "region " << r;
+    EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, below->reason) << "region " << r;
+    EXPECT_FALSE(below->quadVertex.has_value()) << "region " << r;
+    const auto boundary = refusal(located);
+    ASSERT_TRUE(boundary.has_value()) << "region " << r;
+    EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, boundary->reason)
+        << "region " << r;
+    EXPECT_FALSE(boundary->quadVertex.has_value()) << "region " << r;
+    const auto last = refusal(located - 1U);
+    ASSERT_TRUE(last.has_value()) << "region " << r;
+    EXPECT_EQ(QuadVertexSupportFailureReason::WorkLimitExceeded, last->reason) << "region " << r;
+    EXPECT_EQ(std::optional<std::size_t>{embedded->disc.vertexCount - 1U}, last->quadVertex)
+        << "region " << r;
+  }
+}
+
+// Every sphere region is supported within an eighth of the default work
+// limit, as it is under the default limit itself.
+TEST(RegionQuadSupport, EverySphereRegionIsSupportedWithinAnEighthOfTheWorkLimit) {
+  const auto inputs = sphere_region_inputs();
+  const auto &maps = sphere_square_maps();
+  const auto &supports = sphere_quad_supports();
+  ASSERT_TRUE(inputs && maps && supports);
+  const auto limited = support_sphere_regions(
+      *inputs, *maps, directional::geometry::kRegionQuadSupportWorkLimit / 8U);
+  ASSERT_TRUE(limited.has_value());
+  ASSERT_EQ(8U, limited->size());
+  for (std::size_t r = 0U; r < limited->size(); ++r) {
+    ASSERT_TRUE(std::holds_alternative<RegionQuadSupport>((*limited)[r]))
+        << "region " << r << ' ' << quad_support_failure_text((*limited)[r]);
+    EXPECT_TRUE((*limited)[r] == (*supports)[r]) << "region " << r;
+  }
+}
 
 // The uniform-weight maps give parameter-positive maps whose lift the quality
 // census finds self-intersecting at some quads. The census runs on the

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <set>
 #include <utility>
 
@@ -19,9 +20,9 @@ using Reason = QuadVertexSupportFailureReason;
 class WorkBudget {
 public:
   explicit WorkBudget(const std::size_t limit) : limit_(limit) {}
-  [[nodiscard]] bool spend() {
-    if (used_ >= limit_) return false;
-    ++used_;
+  [[nodiscard]] bool spend(const std::size_t amount = 1U) {
+    if (amount > limit_ - used_) return false;
+    used_ += amount;
     return true;
   }
 
@@ -30,14 +31,81 @@ private:
   std::size_t used_ = 0U;
 };
 
+// Exact arithmetic charged with the square map's unit, the charge spent
+// before the work it pays for; false, with nothing spent, once the budget
+// refuses or a charge does not fit in std::size_t. A sum, difference,
+// product, quotient or ordering comparison of u and v costs
+// (1 + |u|)(1 + |v|), |w| being the limbs of w's numerator plus those of its
+// denominator. Putting w in lowest terms costs (1 + n)(1 + d) for its
+// numerator's n and denominator's d limbs; it is charged for every ENumber
+// built from a numerator and a denominator and every FieldExactRational
+// result, which are put in lowest terms again. Sign tests, comparisons with
+// zero and equality tests cost nothing.
+class ArithmeticWork {
+public:
+  explicit ArithmeticWork(WorkBudget &budget) : budget_(budget) {}
+  [[nodiscard]] bool operation(const mpq_class &u, const mpq_class &v) {
+    const auto first = limbs(u);
+    const auto second = limbs(v);
+    return first && second && spend_product(*first, *second);
+  }
+  [[nodiscard]] bool lowest_terms(const mpq_class &w) {
+    return spend_product(mpz_size(w.get_num_mpz_t()), mpz_size(w.get_den_mpz_t()));
+  }
+
+private:
+  static constexpr std::size_t kMax = std::numeric_limits<std::size_t>::max();
+  static std::optional<std::size_t> limbs(const mpq_class &w) {
+    const std::size_t numerator = mpz_size(w.get_num_mpz_t());
+    const std::size_t denominator = mpz_size(w.get_den_mpz_t());
+    if (numerator > kMax - denominator) return std::nullopt;
+    return numerator + denominator;
+  }
+  // Spends (1 + a)(1 + b).
+  [[nodiscard]] bool spend_product(const std::size_t a, const std::size_t b) {
+    if (a == kMax || b == kMax || a + 1U > kMax / (b + 1U)) return false;
+    return budget_.spend((a + 1U) * (b + 1U));
+  }
+  WorkBudget &budget_;
+};
+
 QuadVertexSupportFailure refused(const Reason reason, const authority::NetworkRegionId region,
                                  std::optional<std::size_t> quadVertex = std::nullopt) {
   return QuadVertexSupportFailure{reason, region, quadVertex, std::nullopt};
 }
 
-ENumber orientation(const FourSidedDiscPoint &a, const FourSidedDiscPoint &b,
-                    const FourSidedDiscPoint &c) {
-  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+mpq_class rational_value(const Rational &value) {
+  return mpq_class(value.exact_numerator().raw(), value.exact_denominator().raw());
+}
+
+// (b.x - a.x)(c.y - a.y) - (b.y - a.y)(c.x - a.x), each of its seven
+// operations charged; nothing once the budget refuses.
+std::optional<ENumber> charged_orientation(ArithmeticWork &work, const FourSidedDiscPoint &a,
+                                           const FourSidedDiscPoint &b,
+                                           const FourSidedDiscPoint &c) {
+  const auto difference = [&](const ENumber &u, const ENumber &v) -> std::optional<ENumber> {
+    if (!work.operation(u.raw(), v.raw())) return std::nullopt;
+    return u - v;
+  };
+  const auto product = [&](const std::optional<ENumber> &u,
+                           const std::optional<ENumber> &v) -> std::optional<ENumber> {
+    if (!u || !v || !work.operation(u->raw(), v->raw())) return std::nullopt;
+    return *u * *v;
+  };
+  const auto bxax = difference(b.x, a.x);
+  const auto cyay = bxax ? difference(c.y, a.y) : std::nullopt;
+  const auto first = product(bxax, cyay);
+  const auto byay = first ? difference(b.y, a.y) : std::nullopt;
+  const auto cxax = byay ? difference(c.x, a.x) : std::nullopt;
+  const auto second = product(byay, cxax);
+  if (!first || !second) return std::nullopt;
+  return difference(*first, *second);
+}
+
+// u < v, charged; nothing once the budget refuses.
+std::optional<bool> charged_less(ArithmeticWork &work, const ENumber &u, const ENumber &v) {
+  if (!work.operation(u.raw(), v.raw())) return std::nullopt;
+  return u < v;
 }
 
 // `point` in `face`'s barycentric coordinates, in face.vertices() order.
@@ -180,6 +248,7 @@ RegionQuadSupportResult locate_region_quad_vertices(
     }
   }
   WorkBudget work(workLimit);
+  ArithmeticWork arithmetic(work);
   const ENumber zero(EInt(0));
 
   // The schedule, checked before anything is enumerated: every walk side's
@@ -214,29 +283,44 @@ RegionQuadSupportResult locate_region_quad_vertices(
   };
   std::vector<MappedTriangle> mapped;
   mapped.reserve(triangulation.triangles.size());
+  const mpq_class one(1);
   for (const RegionFillTriangle &triangle : triangulation.triangles) {
-    if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
     const auto &v = triangle.vertices;
     for (const std::size_t vertex : v) {
       if (vertex >= triangulation.vertices.size()) return refused(Reason::InputMismatch, region);
     }
-    MappedTriangle entry{orientation(map.positions[v[0]], map.positions[v[1]],
-                                     map.positions[v[2]]),
-                         {},
-                         v[0],
-                         v[0],
-                         v[0],
-                         v[0]};
+    const auto area = charged_orientation(arithmetic, map.positions[v[0]], map.positions[v[1]],
+                                          map.positions[v[2]]);
+    if (!area) return refused(Reason::WorkLimitExceeded, region);
+    MappedTriangle entry{*area, {}, v[0], v[0], v[0], v[0]};
     if (!(entry.area > zero)) return refused(Reason::InputMismatch, region);
     for (std::size_t k = 1U; k < 3U; ++k) {
       const FourSidedDiscPoint &corner = map.positions[v[k]];
-      if (corner.x < map.positions[entry.minX].x) entry.minX = v[k];
-      if (map.positions[entry.maxX].x < corner.x) entry.maxX = v[k];
-      if (corner.y < map.positions[entry.minY].y) entry.minY = v[k];
-      if (map.positions[entry.maxY].y < corner.y) entry.maxY = v[k];
+      const auto belowX = charged_less(arithmetic, corner.x, map.positions[entry.minX].x);
+      if (!belowX) return refused(Reason::WorkLimitExceeded, region);
+      if (*belowX) entry.minX = v[k];
+      const auto aboveX = charged_less(arithmetic, map.positions[entry.maxX].x, corner.x);
+      if (!aboveX) return refused(Reason::WorkLimitExceeded, region);
+      if (*aboveX) entry.maxX = v[k];
+      const auto belowY = charged_less(arithmetic, corner.y, map.positions[entry.minY].y);
+      if (!belowY) return refused(Reason::WorkLimitExceeded, region);
+      if (*belowY) entry.minY = v[k];
+      const auto aboveY = charged_less(arithmetic, map.positions[entry.maxY].y, corner.y);
+      if (!aboveY) return refused(Reason::WorkLimitExceeded, region);
+      if (*aboveY) entry.maxY = v[k];
     }
     for (std::size_t k = 0U; k < 3U; ++k) {
-      const auto barycentric = face_barycentric(triangle.face, triangulation.vertices[v[k]]);
+      // An edge point's first coordinate is 1 - t, a FieldExactRational.
+      const Point &vertex = triangulation.vertices[v[k]];
+      const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(&vertex);
+      if (edgePoint != nullptr) {
+        const mpq_class parameter = rational_value(edgePoint->parameter);
+        if (!arithmetic.operation(one, parameter) ||
+            !arithmetic.lowest_terms(mpq_class(one - parameter))) {
+          return refused(Reason::WorkLimitExceeded, region);
+        }
+      }
+      const auto barycentric = face_barycentric(triangle.face, vertex);
       if (!barycentric) return refused(Reason::InputMismatch, region);
       entry.corners[k] = *barycentric;
     }
@@ -251,30 +335,79 @@ RegionQuadSupportResult locate_region_quad_vertices(
     std::optional<Point> located;
     std::size_t strictlyInside = 0U;
     for (std::size_t t = 0U; t < triangulation.triangles.size(); ++t) {
-      if (!work.spend()) return refused(Reason::WorkLimitExceeded, region, q);
       // A strictly positive image holds only points of its closed box: a point
       // outside it has a negative weight, so the pair is discarded either way.
+      // The box's four comparisons are charged in order until one excludes p.
       const MappedTriangle &image = mapped[t];
-      if (p.x < map.positions[image.minX].x || map.positions[image.maxX].x < p.x ||
-          p.y < map.positions[image.minY].y || map.positions[image.maxY].y < p.y) {
-        continue;
+      bool outside = false;
+      for (const auto &[u, w] : {std::pair{&p.x, &map.positions[image.minX].x},
+                                 std::pair{&map.positions[image.maxX].x, &p.x},
+                                 std::pair{&p.y, &map.positions[image.minY].y},
+                                 std::pair{&map.positions[image.maxY].y, &p.y}}) {
+        const auto less = charged_less(arithmetic, *u, *w);
+        if (!less) return refused(Reason::WorkLimitExceeded, region, q);
+        if (*less) {
+          outside = true;
+          break;
+        }
       }
+      if (outside) continue;
       const auto &v = triangulation.triangles[t].vertices;
       const auto &a = map.positions[v[0]];
       const auto &b = map.positions[v[1]];
       const auto &c = map.positions[v[2]];
-      const std::array<ENumber, 3> weights{orientation(p, b, c), orientation(a, p, c),
-                                           orientation(a, b, p)};
+      std::array<ENumber, 3> weights{zero, zero, zero};
+      const std::array<std::array<const FourSidedDiscPoint *, 3>, 3> triples{
+          {{&p, &b, &c}, {&a, &p, &c}, {&a, &b, &p}}};
+      for (std::size_t k = 0U; k < 3U; ++k) {
+        const auto weight =
+            charged_orientation(arithmetic, *triples[k][0], *triples[k][1], *triples[k][2]);
+        if (!weight) return refused(Reason::WorkLimitExceeded, region, q);
+        weights[k] = *weight;
+      }
       if (weights[0] < zero || weights[1] < zero || weights[2] < zero) continue;
       if (weights[0] > zero && weights[1] > zero && weights[2] > zero) ++strictlyInside;
       Barycentric source{Rational::from_integer(0), Rational::from_integer(0),
                          Rational::from_integer(0)};
       for (std::size_t k = 0U; k < 3U; ++k) {
-        const auto lambda = exact_rational(weights[k] / mapped[t].area);
-        if (!lambda) return refused(Reason::InputMismatch, region, q);
-        for (std::size_t corner = 0U; corner < 3U; ++corner) {
-          source[corner] = source[corner] + *lambda * mapped[t].corners[k][corner];
+        // The quotient is put in lowest terms as an ENumber and again as a
+        // FieldExactRational.
+        if (!arithmetic.operation(weights[k].raw(), mapped[t].area.raw())) {
+          return refused(Reason::WorkLimitExceeded, region, q);
         }
+        const ENumber quotient = weights[k] / mapped[t].area;
+        if (!arithmetic.lowest_terms(quotient.raw()) || !arithmetic.lowest_terms(quotient.raw())) {
+          return refused(Reason::WorkLimitExceeded, region, q);
+        }
+        const auto lambda = exact_rational(quotient);
+        if (!lambda) return refused(Reason::InputMismatch, region, q);
+        const mpq_class lambdaValue = rational_value(*lambda);
+        for (std::size_t corner = 0U; corner < 3U; ++corner) {
+          if (!arithmetic.operation(lambdaValue, rational_value(mapped[t].corners[k][corner]))) {
+            return refused(Reason::WorkLimitExceeded, region, q);
+          }
+          const Rational term = *lambda * mapped[t].corners[k][corner];
+          const mpq_class termValue = rational_value(term);
+          if (!arithmetic.lowest_terms(termValue) ||
+              !arithmetic.operation(rational_value(source[corner]), termValue)) {
+            return refused(Reason::WorkLimitExceeded, region, q);
+          }
+          source[corner] = source[corner] + term;
+          if (!arithmetic.lowest_terms(rational_value(source[corner]))) {
+            return refused(Reason::WorkLimitExceeded, region, q);
+          }
+        }
+      }
+      // canonical_exact_source_face_point adds the coordinates up, each sum
+      // a FieldExactRational.
+      mpq_class total(0);
+      for (const Rational &coordinate : source) {
+        const mpq_class value = rational_value(coordinate);
+        if (!arithmetic.operation(total, value)) {
+          return refused(Reason::WorkLimitExceeded, region, q);
+        }
+        total += value;
+        if (!arithmetic.lowest_terms(total)) return refused(Reason::WorkLimitExceeded, region, q);
       }
       const auto point = authority::canonical_exact_source_face_point(
           triangulation.triangles[t].face, source);
