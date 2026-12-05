@@ -47,7 +47,7 @@ Then: S1 CB/TB/REV -> S2 insertion-line DEFN -> S3 chart-set slice -> owner B8/B
 
 ## Turn Sequence
 
-CHAIN-PATCH-IDENTITY COMPLETE (realigned BA-1..BA-3) → DISPATCH-COMPONENT-CALLER (**NEXT**, sliced) → slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+DISPATCH-COMPONENT-CALLER COMPLETE (no slice frozen; B8-B10 owner) → CHART-AUTHORITY-COST-CENSUS (**NEXT**) → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

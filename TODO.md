@@ -176,10 +176,10 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from DEFN-P13-CHAIN-PATCH-IDENTITY adversarial review BA-1..BA-3):**
-  1. `M6-CP3-DEFN-P13-CHAIN-PATCH-IDENTITY` — COMPLETE (realigned BA-1..BA-3; feasible with blockers B1, B3–B7).
-  2. **NEXT** `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (sliced: TR5, D5b, AX-2, R5 a/b/c/e; freezes at most slice 1; carries B1, B3–B7).
-  3. Slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (resolves B1, B3, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from DEFN-P13-DISPATCH-COMPONENT-CALLER):**
+  1. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` — COMPLETE (no slice frozen; B8–B10 owner).
+  2. **NEXT** `M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS`.
+  3. Hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
