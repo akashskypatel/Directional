@@ -59,3 +59,22 @@ Procedure gaps: initial policy/handoff reads preceded verified snapshot, cleanup
 | review_check.py boundary | Local snapshot lacks historical Git objects; history-specific checks cannot pass locally. Exit 1 for four missing-history checks only. Local protected paths and selectors unchanged; independent connector comparison proves rewrite baseline `8b7299b43764a6ba3444e5bc774a2f1b65e99731` ancestor (10259 ahead, 0 behind), and original durable headings re-read and preserved (4 handoff, 1 orientation, 0 tracker). |
 | `STATUS` lifecycle maintained | Entry direct-written IN_PROGRESS, start 2026-12-05T03:03:00Z, no resume. Final beacon separate after verified push and cleanup. |
 | Pushed to origin, branch in sync | Prepared patch requires remote verification before final COMPLETE beacon. Local snapshot is not a remote tracking checkout; no `git status -sb` claim against origin. |
+
+## Adversarial review continuation (2026-12-05 UTC)
+
+Accepted: D2–D4, the 26-row slice and SL1's discharge at its root cause. The successor keeps slice 2b but tightens its witnesses, and replaces the earlier NEXT_TURN in this record.
+
+- **AV-1 (the sphere margin is evidence only if the product reproduces the census).** The 14.5× margin comes from the census replay. That replay charges `FieldExactRational` and `ENumber` re-reductions (hidden gcds) as well as the arithmetic operations. Slice 2b's product charge must therefore equal the replay's area + boxTests + boxedLocation + lift (+U_r as defined) for every sphere region, byte for byte. That makes the eight replay tests an independent oracle, which settles the replay decision as keep. If it doesn't match, STOP: the margin is unproven.
+- **AV-2 (re-pins).** Every unit-count support pin changes, for example `ABudgetSpentPartwayThroughLocationIsRefused` and the chain budget tests. Each must be re-pinned as a declared redefinition with W/W−1 discrimination.
+- **AV-3 (trajectory, owner).** Since TB220, every turn has hardened resource admission on the sphere. None has moved the four failing quality checks or brought a second fixture into the chain. Those are blocked on owner route B and the dispatch caller, which is why slice 2c is the last resource slice before QUAD-LINEAGE.
+- **Carried, unchanged.** All TB-REV-226 standing obligations, and membership 1215 (→1234 at the next full gate).
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
+Owner: definition author; runtime-free; documents only.
+Authority: TB-REV-226 record (adversarial AV-1..AV-3); support DEFN D1-D8 (D6 branch b); TB226 result 15911850124.
+Do: freeze slice 2b only: checked size-aware support charge (area, box, location, lift, incl. the reductions the census charges). Product charge must equal each sphere region's replay receipt sum (replay tests kept as oracle); limit/8 sphere pin; typed over-limit witness; declared W/W-1 re-pins; supports unchanged. Exact diff, TSV, manifest, predicted logs, >=10x cap margin.
+STOP: product/replay charge mismatch; unchecked arithmetic; support or refusal-reason change; DESIGN/policy edit.
+Do not: certificate charge (2c), RegionSquareMap, limits, callers.
+Then: CB-268 -> TB-EXEC-227 -> TB-REV-227 -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
+```

@@ -31,34 +31,34 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. Slice 2a accepted; 15911850124, 26/26 PASS, SL1 discharged; no promotion. Membership 1215 (→1234). |
-| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2b; route B; bounded-precision map positions. |
+| Currency | 2026-12-05. TB-REV-226: product charge must equal replay per sphere region. Membership 1215 (→1234). |
+| First unresolved question | `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (slice 2b); route B; bounded-precision map positions. |
 
 ## Mandatory next turn
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION
 Owner: definition author; runtime-free; documents only.
-Authority: Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md; TB-REV-225 AU-1..AU-3; DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION D6 branch (b); TB226 immutable result 15911850124; slice 2a D2–D4 accepted.
-Do: freeze slice 2b only: checked size-aware support arithmetic charge (area, box, location and lift), independent sphere limit/8 pin, typed over-limit refusal, unchanged supports and explicit replay keep/retire decision. Derive bounds and frozen predictions before runtime; preserve the reviewed exact-number storage contract. Freeze exact diff, slice TSV, log predictions and manifest, with independent witnesses and cost margin.
-STOP: unresolved resource owner or bound, failed prediction/projection, weakened limit or acceptance, unchecked arithmetic, unintended support or refusal changes, or certificate/production scope expansion.
-Do not: run, compile, implement, modify frozen authority, charge certificate (slice 2c), alter RegionSquareMap, weaken validators or promote full gate or production.
-Then: slice 2b CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch). Owner decisions remain parallel.
+Authority: TB-REV-226 record (adversarial AV-1..AV-3); support DEFN D1-D8 (D6 branch b); TB226 result 15911850124.
+Do: freeze slice 2b only: checked size-aware support charge (area, box, location, lift, incl. the reductions the census charges). Product charge must equal each sphere region's replay receipt sum (replay tests kept as oracle); limit/8 sphere pin; typed over-limit witness; declared W/W-1 re-pins; supports unchanged. Exact diff, TSV, manifest, predicted logs, >=10x cap margin.
+STOP: product/replay charge mismatch; unchecked arithmetic; support or refusal-reason change; DESIGN/policy edit.
+Do not: certificate charge (2c), RegionSquareMap, limits, callers.
+Then: CB-268 -> TB-EXEC-227 -> TB-REV-227 -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> TODO.md Turn sequence (QUAD-LINEAGE ... O41/switch).
 ```
 
 ## Turn Sequence
 
-1. `M6-CP3-CB-267-P13-REGION-SUPPORT-BOX-STORAGE` — COMPLETE (compile only).
-2. `M6-CP3-TB-EXEC-226-SUPPORT-BOX-STORAGE-SLICE` — COMPLETE (26/26 PASS); 3. `M6-CP3-TB-REV-226` — COMPLETE (SL1 discharged on slice 2a).
-4. **NEXT** `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` — slice 2b DEFN → CB/TB/REV; 5. slice 2c DEFN → CB/TB/REV; then the TODO chain.
+1. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` (2b) — **NEXT**.
+2. CB-268; 3. TB-EXEC-227; 4. TB-REV-227.
+5. Slice 2c DEFN → CB/TB/REV; then the TODO chain.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb226_review`: [TB-REV-226](Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md) — D2–D4 accepted, SL1 discharged on isolated slice 2a; BG1 support/certificate charge open.
+`tb226_review`: [TB-REV-226](Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md) — slice 2a accepted; 2b margin evidence.
 
-`tb226_execution`: [TB226 execution](Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md) — 26/26 frozen rows PASS; 25 inherited logs equal (6 raw, 19 N1/N2), row 26 template equal; immutable preflight/postflight PASS; no STOP; result `15911850124`.
+`tb226_execution`: [TB226 execution](Architecture_M6_CP3_TB226_Region_Support_Box_Storage_Slice_Execution_Report_20261205.md) — 26/26 PASS; result `15911850124`.
 
-`cb267_build`: [CB-267 compile record](Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md) — immutable candidate `15909514673`; no runtime.
+`cb267_build`: [CB-267 compile record](Architecture_M6_CP3_CB267_P13_Region_Support_Box_Storage_Code_Build_Record_20261205.md) — candidate `15909514673`.
 
 `tb225_review`: [TB-REV-225](Architecture_M6_CP3_TB_REV_225_Region_Support_Location_Work_Independent_Review_20261205.md) — SL1 accepted.
 
@@ -72,21 +72,21 @@ Then: slice 2b CB/TB/REV -> DEFN slice 2c (certificate charge) -> CB/TB/REV -> T
 
 `cb265_build`: [CB-265 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-225-folded-cb265) — candidate `15891611730`.
 
-`tb223_execution`: [TB223 execution record](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md) — immutable result; [independent review](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md).
+`tb223_execution`: [TB223 execution record](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md); [independent review](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md).
 
 `cb264_build`: [CB-264 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264) — compile-only evidence.
 
-`tb222_execution`: [TB222 execution](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md) — 13/13 PASS; all seven inherited logs equal (five exact, two N1/N2), all six receipts byte-identical to D4; postflight PASS, result `15855043626`, no STOP. D6 EXACT-SOLVE; slice only.
+`tb222_execution`: [TB222 execution](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md) — 13/13 PASS; result `15855043626`.
 
-`cb263_build`: [CB-263 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-223-folded-cb263) — candidate `15854196850`, source `53b30bb01cb940d6c41dbc55f176f34c0c76c536`; no runtime.
+`cb263_build`: [CB-263 compile record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-223-folded-cb263) — candidate `15854196850`.
 
-`tb221_full`: [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md) — independent review; [execution](Architecture_M6_CP3_TB221_Region_Pair_Intersection_Full_Gate_Execution_Report_20261204.md). Result `15834833236`; exact discrepancy retained; use prospective full-log correction at the next gate, not retrospective acceptance.
+`tb221_full`: [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md); [execution](Architecture_M6_CP3_TB221_Region_Pair_Intersection_Full_Gate_Execution_Report_20261204.md) — result `15834833236`; discrepancy retained.
 
-`tb221_slice`: [execution](Architecture_M6_CP3_TB221_Region_Quad_Separation_Certificate_Slice_Execution_Report_20261204.md) — 10/10 PASS; all five inherited logs equal (3 exact, 2 N1/N2); postflight PASS; no cost STOP; result `15826741363`; no full gate or promotion.
+`tb221_slice`: [execution](Architecture_M6_CP3_TB221_Region_Quad_Separation_Certificate_Slice_Execution_Report_20261204.md) — 10/10 PASS; result `15826741363`.
 
-`cb262b_build`: [CB-262B compile record](Architecture_M6_CP3_CB262B_P13_Region_Quad_Separation_Chain_Code_Build_Record_20261204.md) — candidate `15827491883`; no runtime.
+`cb262b_build`: [CB-262B compile record](Architecture_M6_CP3_CB262B_P13_Region_Quad_Separation_Chain_Code_Build_Record_20261204.md) — candidate `15827491883`.
 
-`cb262_build`: [CB-262 compile record](Architecture_M6_CP3_CB262_P13_Region_Pair_Intersection_Code_Build_Record_20261204.md) — candidate `15823763055`; no runtime.
+`cb262_build`: [CB-262 compile record](Architecture_M6_CP3_CB262_P13_Region_Pair_Intersection_Code_Build_Record_20261204.md) — candidate `15823763055`.
 
 `tb220_review`: [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md) — exact review, D5 and QR5 residual owner packet.
 

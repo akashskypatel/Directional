@@ -1,4 +1,6 @@
 ## 2026-12-05 — TB-REV-226 independent support box storage slice review
+TB-REV-226 adversarial review: slice 2b must make the product charge equal the census replay per sphere region (replays kept as oracle); declared re-pins.
+
 
 [TB-REV-226](.agents/Directional/Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md): 26/26 frozen slice PASS; 25 inherited logs equal (6 raw, 19 N1/N2), row 26 template equal. D2–D4 accepted for slice 2a only; SL1 storage correction discharged. Size-aware support and certificate charges remain open. TB220 1127/1127 strict; TB221 prospective only; membership 1215 (→1234), CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion. Independent source and evidence checks accepted; next `M6-CP3-DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` slice 2b after formal closeout only.
 
