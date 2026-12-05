@@ -31,27 +31,28 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. Slice 2c compiled; candidate `15950371183`; runtime pending. One canonical charged evaluator; uncharged delegates. Resource slices await TB-REV-228. Membership 1215; projected 1239. |
-| First unresolved question | `M6-CP3-TB-EXEC-228` (35-row immutable slice); route B. |
+| Currency | 2026-12-05. Slice 2c executed; candidate `15950371183`; result `15951402369`, 35/35 PASS. One canonical charged evaluator; uncharged delegates. Resource slices await TB-REV-228. Membership 1215; projected 1239. |
+| First unresolved question | `M6-CP3-TB-REV-228` (independent review of 35-row immutable slice); route B. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-228
-Owner: test and benchmark executor; immutable slice.
-Authority: CB-269 candidate 15950371183; exact SHA-256 pins in CB-269 record and CB269/TB228 manifest.
-Do: verify immutable preflight/postflight; 35 frozen rows, one fresh process per row, 600 s cap; rows 1–32 equal TB227 after normalization, rows 33–35 exact template. Preserve executable modes.
-STOP: RED, ABNORMAL, timeout, changed log/verdict/refusal or integrity failure. No rebuild, mutation or full gate.
-Then: TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO sequence.
+NEXT_TURN: M6-CP3-TB-REV-228
+Owner: independent reviewer; runtime-free.
+Authority: TB228 execution record Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md; result 15951402369; exact CB269/TB228 manifest and definition.
+Do: independently evaluate D1–D8, exact row/log equality, immutable boundary, STOP rules, and accounting. No execution, rebuild, repair or promotion beyond reviewed evidence.
+Then: DEFN-P13-QUAD-LINEAGE (R5d) -> TODO sequence, subject to review disposition.
 ```
 
 ## Turn Sequence
 
 1. CB-269 (compile only) — COMPLETE.
-2. TB-EXEC-228 (35 rows) — **NEXT**; 3. TB-REV-228.
+2. TB-EXEC-228 (35 rows) — COMPLETE; 3. TB-REV-228 — **NEXT**.
 4. DEFN-P13-QUAD-LINEAGE (R5d), then the TODO chain through O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb228_execution`: [TB228 execution](Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md) — 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. Independent review pending. No full gate or promotion.
 
 `cb269_build`: [CB-269 build](Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md) — candidate `15950371183`, compile only.
 

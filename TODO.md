@@ -6,7 +6,9 @@
 
 **Previous compile (2026-12-04 UTC):** [CB-264](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264) PASS, source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, candidate `15869922273`, eight GMP/GMPXX targets, no runtime. Exact frozen three-path diff +154/-34; TB220 strict acceptance unchanged.
 
-**Current slice execution (2026-12-05 UTC):** [TB227 slice](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md): 32/32 PASS; result `15946492790`; independently accepted for slice 2b only.
+**Current slice execution (2026-12-05 UTC):** [TB228 slice](.agents/Directional/Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md): 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. Independent review pending. No full gate or promotion.
+
+**Prior accepted slice:** [TB227 slice](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md): 32/32 PASS; result `15946492790`; independently accepted for slice 2b only.
 
 **Prior slice execution (2026-12-04 UTC):** [TB222 slice](.agents/Directional/Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md): 13/13 PASS; all seven inherited logs equal (five exact, two N1/N2), all six receipts byte-identical to D4; postflight PASS, result `15855043626`, no STOP. Independent D6 decision pending. No full gate, membership change or promotion.
 
@@ -176,8 +178,8 @@
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c freeze):**
   1. `M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` — COMPLETE (compile only; [record](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md), candidate `15950371183`).
-  2. **NEXT** `M6-CP3-TB-EXEC-228` (35 rows).
-  3. `M6-CP3-TB-REV-228`.
+  2. `M6-CP3-TB-EXEC-228` — COMPLETE (35/35 PASS).
+  3. **NEXT** `M6-CP3-TB-REV-228`.
   4. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d), then the TODO chain through O41/switch.
   5. Owner, in parallel: route B; bounded-precision map positions.
   - **Open items:** membership 1215 now; 1239 after CB-269 (1236 + 3); D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness.
@@ -264,12 +266,11 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-228
-Owner: test and benchmark executor; immutable slice only.
-Authority: CB-269 source 09c7fd2b6c2ce622df82e45f076ec332640edd24, candidate 15950371183 ZIP SHA-256 60870ea283022df8f4accc9bce8941f7b083e93bfd0bf7ed815f1fcdd7f8a37b; CB269/TB228 exact manifest; TSV SHA-256 9e99149614dcbac03458a3066a39f416e4971cedc4f6b2a8ec5f498d3e146bcb; TB227 comparator 15946492790 ZIP SHA-256 322805036cf76a0762b14a01798a6be83b8636eb179e47b6f5da82195a10cbcf.
-Do: verify immutable preflight; execute exactly 35 frozen rows in order, one fresh process per identity. Rows 1–32 normalized-equal to TB227; rows 33–35 derive pins from TB227 raw/15.log by the exact manifest substitution and TB227 normalizer. Preserve executable modes; 600 s cap per row. Verify immutable postflight.
-STOP: RED, ABNORMAL, timeout, unexpected refusal reason, changed log/verdict, immutable preflight/postflight mismatch. No rebuild, repair, source/test/fixture/selector mutation or full gate.
-Then: TB-REV-228 -> DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence (... O41/switch).
+NEXT_TURN: M6-CP3-TB-REV-228
+Owner: independent reviewer; runtime-free.
+Authority: .agents/Directional/Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md; result 15951402369; CB269/TB228 definition and exact manifest.
+Do: independently evaluate D1–D8, frozen row/log equality, immutable boundary, STOP rules and accounting. No execution, rebuild or repair.
+Then: DEFN-P13-QUAD-LINEAGE (R5d) -> TODO.md Turn sequence, subject to review disposition.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

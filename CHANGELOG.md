@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-EXEC-228 region certificate arithmetic charge slice
+
+[TB228 execution](.agents/Directional/Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md): 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. Independent review pending. No full gate or promotion. Stable 67/17/50; debt1/deferred81; membership 1215 (projected 1239); CP2 491/491; TB220 strict 1127/1127; production `accepted=false`. Next TB-REV-228 after formal closeout only.
+
 ## 2026-12-05 — CB-269 region certificate exact arithmetic charge (compile only)
 
 [CB-269](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md): exact five-path frozen diff +319/-46; source `09c7fd2b6c2ce622df82e45f076ec332640edd24`; candidate `15950371183`; eight GMP/GMPXX targets, 28/28 checks, 1543/1543 archived regular files match. Three new tests compiled, not run; no re-pins. Next `M6-CP3-TB-EXEC-228` (35 rows) after formal closeout. TB220 1127/1127 strict; membership 1215 (projected 1239); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
