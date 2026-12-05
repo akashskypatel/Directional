@@ -176,12 +176,11 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c freeze):**
-  1. `M6-CP3-CB-269-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION` — COMPLETE (compile only; [record](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md), candidate `15950371183`).
-  2. `M6-CP3-TB-EXEC-228` — COMPLETE (35/35 PASS).
-  3. `M6-CP3-TB-REV-228` — accepted pinned slice 2c.
-  4. **NEXT** `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d), then the TODO chain through O41/switch.
-  5. Owner, in parallel: route B; bounded-precision map positions.
+- **Turn sequence (current, from TB-REV-228 adversarial review, AX-1..AX-3):**
+  1. `M6-CP3-TB-REV-228` adversarial review (AX-1..AX-3) — IN_PROGRESS; COMPLETE on closeout.
+  2. **NEXT** `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d); bounded CB/TB/REV if required.
+  3. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (defines aggregate admission, AX-2) → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  4. Owner, in parallel: route B; bounded-precision map positions.
   - **Open items:** membership 1215 now; projected 1239 at next full gate (24 distinct additions; no registration); D5b (incl. support pair counts); owner bounded precision; replay tests kept as oracle; support overflow branch lacks runtime witness.
 - **Turn sequence (superseded by TB-REV-227 adversarial continuation; from TB-REV-227):**
   1. `M6-CP3-TB-EXEC-227-SUPPORT-CHARGE-SLICE` — PASS (32/32 frozen rows PASS; [execution](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md)).
@@ -268,10 +267,10 @@
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE
 Owner: definition only, runtime-free; R5d.
-Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md; TB-REV-213 final-validation review; DEFN-P13-CHAIN-MESH-PROVENANCE R1–R5; DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION V1–V5; TODO retained R5d scope.
-Do: inventory downstream quad-lineage/per-quad-source-face consumers, cardinality and remap. Establish whether existing authority suffices or a producer-owned exact mapping is required. Preserve exact face identity and region/local-quad origin; never infer identity from proximity or index. If needed, freeze one bounded CB diff and separate immutable TB manifest with missing/duplicate/wrong-owner and remap controls. Otherwise prove no missing authority. Preserve TB213 RED and accepted selector.
-STOP: unavailable or invented authority, non-discriminating mapping, production wiring, or a gate that hides RED. No runtime, source/test/fixture/selector change, budget or validator relaxation, tier decision or promotion.
-Then: bounded CB/TB/REV if required, then DEFN-P13-DISPATCH-COMPONENT-CALLER and TODO sequence through O41/switch.
+Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md; TB-REV-213 final-validation review; DEFN-P13-CHAIN-MESH-PROVENANCE R1–R5; DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION V1–V5; TB-REV-228 adversarial AX-1..AX-3; TODO retained R5d scope.
+Do: First name the production consumer of per-quad lineage (AX-1); if none beyond switched-off chain/tests, freeze contract + controls only, defer wiring to 65D. Inventory downstream quad-lineage/per-quad-source-face consumers, cardinality and remap. Establish whether existing authority suffices or a producer-owned exact mapping is required. Preserve exact face identity and region/local-quad origin; never infer identity from proximity or index. If needed, freeze one bounded CB diff and separate immutable TB manifest with missing/duplicate/wrong-owner and remap controls. Otherwise prove no missing authority. Preserve TB213 RED and accepted selector.
+STOP: unavailable or invented authority, non-discriminating mapping, a lineage field with no named consumer, production wiring, or a gate that hides RED. No runtime, source/test/fixture/selector change, budget or validator relaxation, tier decision or promotion.
+Then: bounded CB/TB/REV if required, then DEFN-P13-DISPATCH-COMPONENT-CALLER (defines aggregate admission, AX-2) and TODO sequence through O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

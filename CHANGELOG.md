@@ -1,3 +1,7 @@
+## 2026-12-05 — TB-REV-228 adversarial review
+
+TB-REV-228 adversarial review: acceptance confirmed; AX-1 (lineage consumer precondition), AX-2 (aggregate chain support admission open), AX-3 (overflow refusal carried).
+
 ## 2026-12-05 — TB-REV-228 independent certificate charge review
 
 [TB-REV-228](.agents/Directional/Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md): D1–D8 accepted for the pinned 35-row slice 2c only; 5 raw, 27 N1/N2, 3 template matches. All eight exact and one-short certificate budget witnesses and limit/8 witnesses pass. Membership 1215; projected 1239 (24 unique prospective additions to TB221, no registration). TB220 1127/1127 strict; TB221 prospective only. CP2 491/491; stable 67/17/50, debt1/deferred81; production `accepted=false`. Overflow runtime witness, production sizes, and owner decisions remain open. No promotion. Next `M6-CP3-DEFN-P13-QUAD-LINEAGE` only.

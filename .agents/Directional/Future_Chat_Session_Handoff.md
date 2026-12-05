@@ -31,35 +31,33 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. TB-REV-228 accepts slice 2c only; candidate `15950371183`, result `15951402369`, 35/35. One charged evaluator; uncharged delegates. Membership 1215; projected 1239. |
-| First unresolved question | `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d); route B and bounded precision remain open in parallel. |
+| Currency | 2026-12-05. TB-REV-228 accepts slice 2c (`15950371183`, 35/35). Membership 1215; projected 1239. |
+| First unresolved question | `M6-CP3-DEFN-P13-QUAD-LINEAGE`; route B open. |
 
 ## Mandatory next turn
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE
 Owner: definition only, runtime-free; R5d.
-Authority: Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md; TB-REV-213 final-validation review; DEFN-P13-CHAIN-MESH-PROVENANCE R1–R5; DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION V1–V5; TODO retained R5d scope.
-Do: inventory downstream quad-lineage/per-quad-source-face consumers, cardinality and remap. Establish whether existing authority suffices or a producer-owned exact mapping is required. Preserve exact face identity and region/local-quad origin; never infer identity from proximity or index. If needed, freeze one bounded CB diff and separate immutable TB manifest with missing/duplicate/wrong-owner and remap controls. Otherwise prove no missing authority. Preserve TB213 RED and accepted selector.
-STOP: unavailable or invented authority, non-discriminating mapping, production wiring, or a gate that hides RED. No runtime, source/test/fixture/selector change, budget or validator relaxation, tier decision or promotion.
-Then: bounded CB/TB/REV if required, then DEFN-P13-DISPATCH-COMPONENT-CALLER and TODO sequence through O41/switch.
+Authority: .agents/Directional/Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md; TB-REV-213 final-validation review; DEFN-P13-CHAIN-MESH-PROVENANCE R1–R5; DEFN-P13-SPHERE-CHAIN-FINAL-VALIDATION V1–V5; TB-REV-228 adversarial AX-1..AX-3; TODO retained R5d scope.
+Do: First name the production consumer of per-quad lineage (AX-1); if none beyond switched-off chain/tests, freeze contract + controls only, defer wiring to 65D. Inventory downstream quad-lineage/per-quad-source-face consumers, cardinality and remap. Establish whether existing authority suffices or a producer-owned exact mapping is required. Preserve exact face identity and region/local-quad origin; never infer identity from proximity or index. If needed, freeze one bounded CB diff and separate immutable TB manifest with missing/duplicate/wrong-owner and remap controls. Otherwise prove no missing authority. Preserve TB213 RED and accepted selector.
+STOP: unavailable or invented authority, non-discriminating mapping, a lineage field with no named consumer, production wiring, or a gate that hides RED. No runtime, source/test/fixture/selector change, budget or validator relaxation, tier decision or promotion.
+Then: bounded CB/TB/REV if required, then DEFN-P13-DISPATCH-COMPONENT-CALLER (defines aggregate admission, AX-2) and TODO sequence through O41/switch.
 ```
 
 ## Turn Sequence
 
-1. CB-269 (compile only) — COMPLETE.
-2. TB-EXEC-228 (35 rows) — COMPLETE; TB-REV-228 — accepted pinned slice.
-3. `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d) — **NEXT**, then the TODO chain through O41/switch.
+TB-REV-228 AX (**IN_PROGRESS**) → QUAD-LINEAGE (**NEXT**) → bounded CB/TB/REV if needed → DISPATCH-COMPONENT-CALLER → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb228_review`: [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md) — exact slice acceptance; carried obligations and R5d scope.
+`tb228_review`: [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md)
 
-`tb228_execution`: [TB228 execution](Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md) — 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. See [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md). No full gate or promotion.
+`tb228_execution`: [TB228 execution](Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md) — 35/35 PASS; result `15951402369`; see [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md).
 
-`cb269_build`: [CB-269 build](Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md) — candidate `15950371183`, compile only.
+`cb269_build`: [CB-269 build](Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md) — compile only.
 
-Earlier compile records: [M6 consolidated index](M6_Consolidated_Record.md); exact IDs in the owning records.
+Earlier compile records: [M6 consolidated index](M6_Consolidated_Record.md).
 
 `tb227_review`: [TB-REV-227](Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md) — slice 2b accepted.
 
