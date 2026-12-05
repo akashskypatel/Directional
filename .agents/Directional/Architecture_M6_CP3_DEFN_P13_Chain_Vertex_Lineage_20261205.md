@@ -120,3 +120,35 @@ Do: output an ordered list of narrow slices covering TR5, D5b sizes, AX-2 aggreg
 STOP: invented authority, production wiring before the 65D flip DEFN, budget merge without owner, gate hiding RED, validator relaxation or tier decision.
 Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (resolves B1-B4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+## Adversarial review (2026-12-05)
+
+Citations re-checked against HEAD `e3ec90b80` (RemeshPipeline.cpp, PureQuadCompletion.cpp, PatchDescriptor.cpp).
+
+- **Verdict.** V2's per-field mapping is plausible, but V5's "feasible" is overstated. Reclassify it as **feasibility undetermined pending AZ-1/AZ-2**.
+- **AZ-1 (major): a missing product.** The aggregate identity iterates `completedPatches` (`RemeshPipeline.cpp:17280-17330`). Each patch must be its own `PureQuadMesh` with:
+  - `sourcePatch >= 0`;
+  - `vertexLineage`, `vertexProvenance` and `quadLineage` sized to its own vertices and quads (`AggregateIdentityInvalidPatchMetadata`, `:17287`);
+  - each lineage's `sourcePatch` equal to the patch's;
+  - `localVertex` unique within the patch.
+
+  Every output vertex's (`sourcePatch`, `localVertex`) must then resolve to a patch vertex (`:17386-17391`, `AggregateIdentityMissingOutputPatchVertex` at `:17391`). So the chain must emit 8 per-region patch meshes with seam vertices duplicated, plus the global mesh. V2 mentions patch fields only in passing and never names this product or its producer.
+- **AZ-2 (major): seam identity consistency is unproven.** The stitch identity is computed per patch (`canonical_lineage_stitch_identity` at `:17299`; the typed identity reads `stable_patch_owner` = `sourcePatch`, `PureQuadCompletion.cpp:2588`). A seam vertex shared by regions A and B therefore gets two patch-dependent identities, and an output vertex takes only the one from its chosen origin. Two questions are unanswered:
+  - whether the per-quad corner cycles (`:17431`) and any downstream stitch or seam check stay correct when a region-B quad's corner carries region A's identity;
+  - how existing completion components identify shared boundary vertices across patches (`boundaryVertices`, `boundaryNodeIdentities`; the boundary cache check is at `RemeshPipeline.cpp:17329-17331`).
+
+  B2 is structural, not a numbering rule.
+- **AZ-3: C4 cannot run on the sphere.** It needs two merged components, but the sphere chain is one component. Either name an existing two-component fixture plus a hook that changes only the offset, or reclassify C4 as a unit control on the merge remap function.
+- **AZ-4: an owner item that is really a code fact.** O-AY2's second clause ("no branch treats unknown values as an error") can be checked in the code now. `PureQuadCompletionBackend::` occurs 56 times under `src`, `include` and `tests` (44 excluding the 12 in `tests/PureQuadCompletionPhase18Tests.cpp`; the request's figure of 37 does not match the tree). The switch sites include `RemeshPipeline.cpp` (6), `PureQuadCompletion.cpp` (5) and `PatchDescriptor.cpp` (16). Settle the behaviour in the next DEFN; only the value name stays with the owner (B1).
+
+## Realigned NEXT_TURN
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-PATCH-IDENTITY
+Owner: definition only, runtime-free; flip-feasibility gate.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_20261205.md (V1-V5 + adversarial AZ-1..AZ-4); QUAD-LINEAGE DEFN L4/AY-1..AY-4; chain-mesh provenance DEFN R1-R5.
+Do: (1) AZ-1: specify the per-region patch product the aggregate identity requires (RemeshPipeline :17280-17330, :17386-17391): fields, sizes, seam-vertex duplication, producer; (2) AZ-2: trace how existing completion components identify a boundary vertex shared by two patches (boundaryVertices, boundaryNodeIdentities, stitch identity with stable_patch_owner) and every downstream check of corner cycles; decide whether a chain seam vertex can satisfy them exactly, and state the B2 rule or name the blocker; (3) AZ-3: bind C4 to a named two-component fixture or a merge-remap unit control; (4) AZ-4: grep every PureQuadCompletionBackend switch/branch and state behaviour for a new value. Verdict: flip feasible (all exact) or named blocker list. No CB diff.
+STOP: invented authority, identity filled from proximity/index, a non-discriminating control, production wiring, source/test/selector change, gate hiding TB213 RED.
+Then: DEFN-P13-DISPATCH-COMPONENT-CALLER (sliced; TR5, D5b, AX-2, R5 a/b/c/e; STOP also on invented sizes or a multi-item CB) -> slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1-B4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
+

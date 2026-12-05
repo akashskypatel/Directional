@@ -31,23 +31,23 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-05. TB-REV-228 accepts slice 2c (`15950371183`, 35/35). Membership 1215; projected 1239. |
+| Currency | 2026-12-05. Slice 2c accepted (TB-REV-228; candidate `15950371183`). Membership 1215; projected 1239. |
 | First unresolved question | `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER`; route B open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER
-Owner: definition only, runtime-free; sliced.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_20261205.md (V1-V5); QUAD-LINEAGE DEFN L4 + AY-1..AY-4; TB-REV-228 AX-2; chain-mesh provenance DEFN R5; TB-REV-213.
-Do: output an ordered list of narrow slices covering TR5, D5b sizes, AX-2 aggregate support/certificate admission (owner decision if budgets merge), R5(a) independent verifier, (b) requireFeatureRailAuthority, (c) sourceCharts, (e) insertion line; freeze at most the first slice. Carry flip blockers B1 (owner: backend value CertifiedRegionQuadrangulation), B2 (shared-vertex origin/numbering rule), B3 (chart-set rule), B4 (wrong-owner validator + C1-C6 at the flip CB). Preserve TB213 RED and the accepted selector.
-STOP: invented authority, production wiring before the 65D flip DEFN, budget merge without owner, gate hiding RED, validator relaxation or tier decision.
-Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (resolves B1-B4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-PATCH-IDENTITY
+Owner: definition only, runtime-free; flip-feasibility gate.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_20261205.md (V1-V5 + adversarial AZ-1..AZ-4); QUAD-LINEAGE DEFN L4/AY-1..AY-4; chain-mesh provenance DEFN R1-R5.
+Do: (1) AZ-1: specify the per-region patch product the aggregate identity requires (RemeshPipeline :17280-17330, :17386-17391): fields, sizes, seam-vertex duplication, producer; (2) AZ-2: trace how existing completion components identify a boundary vertex shared by two patches (boundaryVertices, boundaryNodeIdentities, stitch identity with stable_patch_owner) and every downstream check of corner cycles; decide whether a chain seam vertex can satisfy them exactly, and state the B2 rule or name the blocker; (3) AZ-3: bind C4 to a named two-component fixture or a merge-remap unit control; (4) AZ-4: grep every PureQuadCompletionBackend switch/branch and state behaviour for a new value. Verdict: flip feasible (all exact) or named blocker list. No CB diff.
+STOP: invented authority, identity filled from proximity/index, a non-discriminating control, production wiring, source/test/selector change, gate hiding TB213 RED.
+Then: DEFN-P13-DISPATCH-COMPONENT-CALLER (sliced; TR5, D5b, AX-2, R5 a/b/c/e; STOP also on invented sizes or a multi-item CB) -> slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1-B4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-CHAIN-VERTEX-LINEAGE COMPLETE (flip feasible; blockers B1–B5) → DISPATCH-COMPONENT-CALLER (**NEXT**, sliced) → its slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (resolves B1–B4) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+CHAIN-VERTEX-LINEAGE COMPLETE (realigned AZ-1..AZ-4) → DEFN-P13-CHAIN-PATCH-IDENTITY (**NEXT**) → DEFN-P13-DISPATCH-COMPONENT-CALLER (sliced) → slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -93,9 +93,9 @@ Earlier compile records: [M6 consolidated index](M6_Consolidated_Record.md).
 
 `tb218_review`: [TB-REV-218](Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md), frozen gate and D6 routing.
 
-- **TB-REV-218 adversarial (2026-12-03):** [record](Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md). Acceptance holds; bulk defect = 900-quad triangle-u-v block (hub3 near-collinear spoke ends); field attribution is a hypothesis; admission duplicates the spoke choice; split into CB-260/TB-EXEC-219-DISC-SLICE/CB-261/TB-EXEC-220/TB-REV-220.
+- **TB-REV-218 adversarial (2026-12-03):** [record](Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md). Acceptance holds; bulk defect is the 900-quad triangle-u-v block; split into CB-260 → TB-EXEC-219-DISC-SLICE → CB-261 → TB-EXEC-220 → TB-REV-220.
 
-- **DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (2026-12-04):** [definition](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md). Shared spoke choice (g5=1; balanced x=D−B−1, y=C−A−1, else extremes) for construction and admission; predicted square min angle 35.90°; falsifier: row 1121 interior field p50 ≤15.0°. Slices: CB-260 → TB-EXEC-219-DISC-SLICE → CB-261 → TB-EXEC-220 → TB-REV-220.
+- **DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (2026-12-04):** [definition](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md). Shared spoke choice for construction and admission; predicted square min angle 35.90°; falsifier row 1121. Slices: CB-260 → TB-EXEC-219-DISC-SLICE → CB-261 → TB-EXEC-220 → TB-REV-220.
 
 `tb220_execution`: [TB220 execution](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md) — exact evidence; see authority above.
 

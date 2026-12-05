@@ -176,10 +176,10 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from DEFN-P13-CHAIN-VERTEX-LINEAGE, [definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_20261205.md)):**
-  1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (flip feasible; blockers B1 (owner: backend value `CertifiedRegionQuadrangulation`), B2 (shared-vertex origin/numbering rule), B3 (chart-set rule), B4 (wrong-owner validator + C1–C6 at flip CB), B5 (out-of-scope features); no field MISSING.
-  2. **NEXT** `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (sliced: TR5, D5b sizes, AX-2, R5 a/b/c/e; freezes at most slice 1; carries B1–B4).
-  3. Slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (resolves B1–B4) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
+  1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
+  2. **NEXT** `M6-CP3-DEFN-P13-CHAIN-PATCH-IDENTITY` (per-region patch product, seam identity, C4 binding, backend-value code facts; flip-feasibility gate).
+  3. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` (sliced) → slice CB/TB/REVs → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1–B4) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-VERTEX-LINEAGE; from DEFN-P13-QUAD-LINEAGE adversarial review AY-1..AY-4):**
   1. `M6-CP3-DEFN-P13-QUAD-LINEAGE` — COMPLETE (realigned by review AY-1..AY-4; wiring deferred to the 65D flip).
@@ -275,12 +275,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER
-Owner: definition only, runtime-free; sliced.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_20261205.md (V1-V5); QUAD-LINEAGE DEFN L4 + AY-1..AY-4; TB-REV-228 AX-2; chain-mesh provenance DEFN R5; TB-REV-213.
-Do: output an ordered list of narrow slices covering TR5, D5b sizes, AX-2 aggregate support/certificate admission (owner decision if budgets merge), R5(a) independent verifier, (b) requireFeatureRailAuthority, (c) sourceCharts, (e) insertion line; freeze at most the first slice. Carry flip blockers B1 (owner: backend value CertifiedRegionQuadrangulation), B2 (shared-vertex origin/numbering rule), B3 (chart-set rule), B4 (wrong-owner validator + C1-C6 at the flip CB). Preserve TB213 RED and the accepted selector.
-STOP: invented authority, production wiring before the 65D flip DEFN, budget merge without owner, gate hiding RED, validator relaxation or tier decision.
-Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (resolves B1-B4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-PATCH-IDENTITY
+Owner: definition only, runtime-free; flip-feasibility gate.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_20261205.md (V1-V5 + adversarial AZ-1..AZ-4); QUAD-LINEAGE DEFN L4/AY-1..AY-4; chain-mesh provenance DEFN R1-R5.
+Do: (1) AZ-1: specify the per-region patch product the aggregate identity requires (RemeshPipeline :17280-17330, :17386-17391): fields, sizes, seam-vertex duplication, producer; (2) AZ-2: trace how existing completion components identify a boundary vertex shared by two patches (boundaryVertices, boundaryNodeIdentities, stitch identity with stable_patch_owner) and every downstream check of corner cycles; decide whether a chain seam vertex can satisfy them exactly, and state the B2 rule or name the blocker; (3) AZ-3: bind C4 to a named two-component fixture or a merge-remap unit control; (4) AZ-4: grep every PureQuadCompletionBackend switch/branch and state behaviour for a new value. Verdict: flip feasible (all exact) or named blocker list. No CB diff.
+STOP: invented authority, identity filled from proximity/index, a non-discriminating control, production wiring, source/test/selector change, gate hiding TB213 RED.
+Then: DEFN-P13-DISPATCH-COMPONENT-CALLER (sliced; TR5, D5b, AX-2, R5 a/b/c/e; STOP also on invented sizes or a multi-item CB) -> slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1-B4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
