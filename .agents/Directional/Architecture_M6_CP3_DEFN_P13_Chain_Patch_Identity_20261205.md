@@ -132,3 +132,28 @@ Do: output an ordered list of narrow slices covering TR5, D5b sizes, AX-2 aggreg
 STOP: invented sizes or authority, a multi-item CB, production wiring before the 65D flip DEFN, budget merge without owner, gate hiding RED, validator relaxation or tier decision.
 Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1, B3, B4, B6) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+## Adversarial review (2026-12-05)
+
+Citations re-checked against HEAD `709719dd2` (RemeshPipeline.cpp, PureQuadCompletion.cpp/.h).
+
+- **Verdict.** The B2 rule (one patch per component) and the AZ-4 result are accepted. The feasibility verdict holds only with BA-1 and BA-2 added.
+- **BA-1 (major).** `rebuild_aggregate_output_identity_caches` (`RemeshPipeline.cpp:17247`) is called only at `:19245`, on the multi-component path. A single component returns early at `:17493-17499`. The only pipeline calls to `canonical_authoritative_identity` (`:17307`, `:17396`, both inside that function) reach the owner check `owner_validated_typed_authority_certificate` (defined `PureQuadCompletion.cpp:2687`; called from `canonical_authoritative_identity`, `:3265-3273`). As a result:
+  - on the one-component sphere, the typed region/sheet/chart/support claims in chain vertex lineage are never re-proved, so CHAIN-VERTEX-LINEAGE V2's statement that "a wrong claim is refused" is false for single-component inputs;
+  - the patch-metadata checks (`:17284-17391`) do not run either.
+
+  Required: the flip CB adds a chain lineage validator that runs on every insertion, whatever the component count. It recomputes `canonical_authoritative_identity` for each vertex lineage and refuses on invalid, as a new blocker **B7**. New control **C7**: corrupt one vertex's `sourceCharts` on the sphere; the single expected failure is the new chain-authority refusal.
+- **BA-2.** C3 (duplicate `outputQuad`) on the sphere cannot reach `:17412`, which runs only on the multi-component path. On the sphere, the wrong-owner validator's `outputQuad == row` clause catches the duplicate first, so the expected failure is `ChainQuadLineageWrongOwner` (a proposed name; not yet in the code). Rebind C3 either to that failure on the sphere, or to `:17412` on the square-pair fixture. It must be one expected failure, not both.
+- **BA-3.** The NEXT_TURN's B4 wording "C4 on square-pair counterfactual" is wrong. B4 is the wrong-owner validator plus C1-C7 (C3 rebound, C4 on the square pair).
+
+## Realigned NEXT_TURN
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER
+Owner: definition only, runtime-free; sliced.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Patch_Identity_20261205.md (B2 rule + adversarial BA-1..BA-3); CHAIN-VERTEX-LINEAGE DEFN V1-V5; QUAD-LINEAGE DEFN L4/AY-1..AY-4; chain-mesh provenance DEFN R5; TB-REV-213; TR5; D5b.
+Do: output an ordered list of narrow slices covering TR5, D5b sizes, AX-2 aggregate support/certificate admission (owner decision if budgets merge), R5(a) independent verifier, (b) requireFeatureRailAuthority, (c) sourceCharts, (e) insertion line; freeze at most the first slice. Carry flip blockers B1 (backend value name; owner), B3 (chart-set rule), B4 (wrong-owner validator + C1-C7; C3 rebound, C4 on square pair), B5 (scope), B6 (assembly quad-origin list), B7 (chain lineage authority validator on every insertion, BA-1). Preserve TB213 RED and the accepted selector.
+STOP: invented authority or sizes, a multi-item CB, budget merge without owner, production wiring before the 65D flip DEFN, gate hiding RED, validator relaxation or tier decision.
+Then: slice CB/TB/REVs -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (resolves B1,B3,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
+
