@@ -37,13 +37,12 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS
-Owner: definition only, runtime-free; slice S1 of DISPATCH-COMPONENT-CALLER, amended by TB-REV-229 AA-4.
-Authority: Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (incl. adversarial AA-1..AA-4); Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md D1–D4, CA-1/CA-2/CA-3.
-Do: freeze a count-only census on the pinned sphere chain mesh of (a) authority-dependent work inside resolve_compatible_chart and callees, on/off, and (b) SourceChartTransitionGraph constructions and build() face/edge work per canonical_authoritative_identity call, denominated per chain vertex. Derive exact structural predictions from source and retained evidence; one exact test-only diff; separate TB manifest/TSV.
-Falsifier: any observed count differs from the frozen structural prediction.
-STOP: invented counts, non-discriminating controls, wall-clock attribution, production wiring or shared-graph seam change, validator relaxation, hidden TB213 RED, budget/tier decision, missing authority.
-Then: S1 CB/TB/REV -> S1 shared-graph decision DEFN -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-271-P13-CHART-AUTHORITY-COST-CENSUS
+Owner: compile-only CB; apply the frozen diff exactly (inert diagnostic tally seam + two census tests).
+Authority: Architecture_M6_CP3_DEFN_P13_Chart_Authority_Cost_Census_20261206.md; gates/Architecture_M6_CP3_CB271_TB230_Chart_Authority_Cost_Census_Exact_Manifest.md (sha256 fdb7de46b09cc90352f597b47174a559638e2ce131f2ae4b2ca8bb17b307ffdc); diff 2f744707c0a40b610cf1f4dfa2910ba94d6a18db0b58f0f0658cc16e6c356b42.
+Do: verify diff sha and the four pre blobs; apply; verify the four post blobs and that no other path changed; compile directional_compiled_api_tests; no runtime.
+STOP: any blob/sha mismatch, any edit beyond the diff, behaviour or output change outside the tallies, compile failure (report, do not fix), production wiring, validator relaxation, gate hiding TB213 RED, tier decision.
+Then: TB-EXEC-230 slice (TSV 43be25771de725643100e564c59decd2b1f10ec36487d4bad3b34535a93d69b8, 4 rows, pins per manifest) -> TB-REV-230 -> S1 shared-graph decision DEFN -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
