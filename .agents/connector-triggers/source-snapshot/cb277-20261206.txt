@@ -1,0 +1,2 @@
+CB-277 exact source snapshot
+Base: 1a46696e79fb9cce91924928ff99c599e8878124
