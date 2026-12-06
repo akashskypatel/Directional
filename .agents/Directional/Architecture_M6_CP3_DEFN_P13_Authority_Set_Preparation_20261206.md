@@ -110,3 +110,26 @@ Do: verify diff sha and the three pre blobs; apply; verify the three post blobs 
 STOP: any blob/sha mismatch, any edit beyond the diff, compile failure (report, do not fix), refusal-semantics change, production wiring, gate hiding TB213 RED, tier decision.
 Then: TB-EXEC-231 -> TB-REV-231 -> tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+## Independent verification (Haiku verifier)
+
+The following result was reported by an independent Haiku verifier. The closing agent did not run the verifier.
+
+- All 4 shas match. The diff applies and changes exactly 3 files; the post blobs match; the pre blobs equal the CB-271 post blobs.
+- The moved block is token-equal to the base apart from the two renames and the `PreparedChartAuthority` assembly.
+- Preconditions are kept. A refused prepared set refuses every call (post `:946–947`). Face-dependent checks stay per call (post `:984`). No divergent path was found.
+- The validator prepares under the base conditions (`:1283–1288`) and uses the prepared set at `:1311` and `:1473`. The optimizer's call sites `:1102` and `:1170` use the unchanged wrapper.
+- The wrapper keeps TB230 row 3 at 35,700,624. The prepared replay gives 1 pass and 5976 records.
+- The row 6 controls trigger the cited refusals.
+- Hashes for rows 5 and 6 were recomputed from TB230 `raw/3.log`, and rows 1 and 4 were reproduced.
+- Erratum: the DEFN's `:827` and `:961–964` citations are base-file lines; the post-image lines are `:784` and `:984`. This is noted here; the frozen artifacts are not edited.
+
+Residuals carried to TB-REV-231:
+
+- The `relationOwners` branch has no runtime witness (BLOCKED 2).
+- The production "before" count is BLOCKED because the AABB hit count H is unknown.
+- The production V witness is still unobserved.
+- Prepared-set lifetime is a caller contract and is not detected.
+
+Closing-agent recheck (repository artifacts, not the verifier's run): diff sha256 `4f7afb37…`, manifest `30b29f38…`, TSV `11cc2682…` match. Applying the diff to a temporary index changes 3 files, +445/−194 measured by the closing agent (the figure in the earlier CB-270 and CB-271 sections is a different measurement). Post blobs `aaea7724` (header), `f36e9169` (validator .cpp), `d81e4632` (test) are in the manifest; pre blobs `a4bd83c8`, `80aa8741`, `a547dcab` equal the CB-271 post blobs.
+
