@@ -1,1 +1,0 @@
-CB-272 frozen authority set preparation: snapshot exact push event SHA; read-only source acquisition.
