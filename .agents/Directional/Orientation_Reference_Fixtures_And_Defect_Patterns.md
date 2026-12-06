@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+- [TB-REV-232](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md): 7/7 pinned tests accepted; 6/6 inherited logs and 1/1 template match. CA-5 slice A accepted for scoped counting under same-thread, last-in-first-out lifetime contract. Build/pass guards are outside record loops; no timing claim. Mid-pass refusal tally remains static-only; CA-6c validator count witness next; CA-4, CA-6b, relation-owner refusal, H and production V remain open.
+
 - **TB-REV-221:** [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): predicate-level reaching negative row 1128 and work-limit chain wiring row 1134 accepted on the pinned scope; no chain-level QuadsIntersect reaching witness or general-input proof.
 
 [TB-REV-216](Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md): row 1119 measures the same pinned chain sphere as row 1110, 7272 vertices/7270 quads, eight singularity targets, 65430 output and 1344 source samples. Ten calibrated quality conjuncts fail, validity conjuncts pass; not a production admission witness. Route B; see review for exact values.

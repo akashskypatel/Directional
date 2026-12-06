@@ -31,7 +31,7 @@ Compared with base: per pass, one atomic add is removed, and per record, one ato
 - **No sharing between threads.** Each thread has its own active pointer, so a thread without its own scope charges nothing. A record is written only by the thread that activated it.
 - **Restoration and nesting.** Scopes restore by destructor on every exit, including stack unwinding. They nest LIFO: an inner scope restores the outer one's record.
 - **Excluded cases:**
-  - moving or ending a scope on another thread, or out of order: prevented by deleted copy and no move;
+  - ~~moving or ending a scope on another thread, or out of order: prevented by deleted copy and no move;~~ **[TB-REV-232 erratum](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md):** deleted copy and suppressed move prevent copying/moving the scope object, not manual cross-thread destruction or out-of-order destruction. Destruction on the creating thread in last-in-first-out order is a mandatory precondition. Original frozen execution definition SHA-256 `6f3bd1c6e9d3f530880c367d1b16a6e7f3acde49da75d2ea18057e24044be5fd` remains recoverable at snapshot `bf8767e1e2dabbc669080c0c7e8c79998ee9c3d1`. The exact diff, manifest and runtime pins are unchanged;
   - activating one record on several threads at once: the record is not atomic. This is excluded by contract, and the witness uses one record per thread.
   - a coroutine or fiber that resumes on another thread inside a scope: not used in this library.
 - **Record lifetime.** A record must outlive its scope. Every test holds its records as locals of the test body, enclosing the scope.
