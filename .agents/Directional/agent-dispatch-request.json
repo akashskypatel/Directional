@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-tb231-harness-apply",
-  "mailbox_key": "m6-cp3-tb231-harness-apply",
-  "file_id": "1CfNN2cxeC96Hvjs7aWUD3nWmWTRjd1Ht",
-  "patch_sha256": "32981238ac57c87c19b85bf1abf27036fcca1836f570c6b05b2e41c2a5484bbf",
-  "base_sha": "e7a11eb5daa347a524650022dd4defa3533dca65",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Add immutable authority set preparation slice harness",
+  "operation": "test_benchmark",
+  "request_id": "m6-cp3-tb231-runtime",
+  "mailbox_key": "m6-cp3-tb231-runtime",
+  "executor_sha": "066c30e8640e1a7e1d7f4457f1158b2c9839d9ff",
+  "semantic_source_sha": "148004c31decaf75c2487af7b5be856e894e5805",
+  "turn_id": "M6-CP3-TB-EXEC-231",
+  "harness_path": ".agents/Directional/tools/authority_set_preparation_artifact_harness.sh",
+  "harness_sha256": "0ea0dfbc155066b2dff7d5dcf83216da93377b4cd0270c4610f7f65155c877ea",
+  "environment": {},
+  "artifact_prefix": "m6-cp3-tb231-runtime",
   "retention_days": 14
 }
