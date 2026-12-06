@@ -6,7 +6,7 @@ Accept CA-5 slice A on the seven pinned tests only. No production acceptance, fu
 
 ## Background
 
-Independent source snapshot `bf8767e1e2dabbc669080c0c7e8c79998ee9c3d1`, run 47644839465, job 146067329947, artifact 15986005729, ZIP `515d5d9efa10fa4a7318f5234aa13b725c438c9cc4c4f1f966a88fea75660d01`, tar `ad41b7255a6537911981923d61f0a7e0bd78326f9688efcf8f0024071151a5bb`, 6260/6260 files. PR #8 open, draft, unmerged. Reviewed [execution](Architecture_M6_CP3_TB232_Chart_Authority_Tally_Scope_Slice_Execution_Report_20261206.md), [CB273](Architecture_M6_CP3_CB273_P13_Chart_Authority_Tally_Scope_Code_Build_Record_20261206.md), [definition](Architecture_M6_CP3_DEFN_P13_Chart_Authority_Tally_Scope_20261206.md) and [exact manifest](gates/Architecture_M6_CP3_CB273_TB232_Chart_Authority_Tally_Scope_Exact_Manifest.md).
+Independent source snapshot `bf8767e1e2dabbc669080c0c7e8c79998ee9c3d1`, run 47644839465, job 146067329947, artifact 15986005729, ZIP `515d5d9efa10fa4a7318f5234aa13b725c438c9cc4c4f1f966a88fea75660d01`, tar `ad41b7255a6537911981923d61f0a7e0bd78326f9688efcf8f0024071151a5bb`, 6260/6260 files. PR #8 open, draft, unmerged. Reviewed [execution](Architecture_M6_CP3_TB232_Chart_Authority_Tally_Scope_Slice_Execution_Report_20261206.md), [CB273](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-233-folded-cb273-2026-12-06-utc), [definition](Architecture_M6_CP3_DEFN_P13_Chart_Authority_Tally_Scope_20261206.md) and [exact manifest](gates/Architecture_M6_CP3_CB273_TB232_Chart_Authority_Tally_Scope_Exact_Manifest.md).
 
 ## Assessment
 

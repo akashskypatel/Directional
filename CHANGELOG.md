@@ -1,3 +1,7 @@
+## 2026-12-06 — TB-REV-233 validator chart authority once per call independent review
+
+[Review](.agents/Directional/Architecture_M6_CP3_TB_REV_233_Validator_Chart_Authority_Once_Per_Call_Independent_Review_20261206.md): 8/8 pinned tests accepted; seven inherited normalized logs and one new template match. CA-6c accepted for the one strict validator call on 5974 sphere quads: one preparation pass, 5976 records. TB220 row 1110 unchanged; its normalized log matches after test identity substitution. No timing claim. Build count, AABB hit count H, production V, mid-pass refusal, CA-4, CA-6b and relation-owner refusal remain open. Membership 1215; projected 1247 (32 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Next `M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER` after formal closeout only.
+
 ## 2026-12-06 — TB-EXEC-233 validator chart authority once per call
 
 [Execution](.agents/Directional/Architecture_M6_CP3_TB233_Validator_Chart_Authority_Once_Per_Call_Slice_Execution_Report_20261206.md): 8/8 PASS; 7/7 inherited normalized logs match; 1/1 template matches; preflight/postflight PASS; result `15996706533`. CA-6c witness: one authority pass over 5976 records; all strict validator assertions pass. Independent review pending. Membership 1215, projected 1247 (32 prospective filters, not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No full gate or promotion. Next `M6-CP3-TB-REV-233` only after formal closeout.
@@ -16,7 +20,7 @@
 
 ## 2026-12-06 — CB-273 chart authority tally scope (compile only)
 
-[CB-273](.agents/Directional/Architecture_M6_CP3_CB273_P13_Chart_Authority_Tally_Scope_Code_Build_Record_20261206.md): exact four-path frozen diff +226/-60; source `ed9948cf7107b922833965bb5d110e44ba490ff3`; candidate `15977686495`; one GMP/GMPXX target, scope witness compiled, no runtime. Membership 1215, projected 1246 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`. No promotion. Next `M6-CP3-TB-EXEC-232` only after formal closeout.
+[CB-273](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-233-folded-cb273-2026-12-06-utc): exact four-path frozen diff +226/-60; source `ed9948cf7107b922833965bb5d110e44ba490ff3`; candidate `15977686495`; one GMP/GMPXX target, scope witness compiled, no runtime. Membership 1215, projected 1246 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`. No promotion. Next `M6-CP3-TB-EXEC-232` only after formal closeout.
 
 ## 2026-12-06 — TB-REV-231 authority set preparation independent review
 
