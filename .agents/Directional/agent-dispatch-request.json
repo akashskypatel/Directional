@@ -1,10 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-cb272-closeout",
+  "request_id": "m6-cp3-cb272-closeout-retry",
   "mailbox_key": "m6-cp3-cb272-closeout",
-  "base_sha": "0ac93dfc1c0a122c4e4aa5e0c240de6c1e81f6f5",
-  "drive_file_id": "1qZXUiroVDDiZ9qsfR8P5a3tVMqTXoeiv",
+  "file_id": "1qZXUiroVDDiZ9qsfR8P5a3tVMqTXoeiv",
   "patch_sha256": "bb68bd14b7af45ef0b7d273764349fd132920cb3b957051ec167363fd4ccfc27",
-  "commit_message": "Record CB-272 exact compile evidence and next turn authority"
+  "base_sha": "0ac93dfc1c0a122c4e4aa5e0c240de6c1e81f6f5",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record CB-272 exact compile evidence and next turn authority",
+  "retention_days": 14
 }
