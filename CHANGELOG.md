@@ -1,3 +1,7 @@
+## 2026-12-06 — TB-EXEC-232 chart authority tally scope
+
+[Execution](.agents/Directional/Architecture_M6_CP3_TB232_Chart_Authority_Tally_Scope_Slice_Execution_Report_20261206.md): 7/7 PASS, 6/6 inherited normalized logs match, 1/1 template matches; preflight/postflight PASS; result `15985305987`. Independent review pending. Membership 1215, projected 1246 (31 prospective filters, not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No full gate or promotion. Next `M6-CP3-TB-REV-232` only after formal closeout.
+
 ## 2026-12-06 — CB-273 chart authority tally scope (compile only)
 
 [CB-273](.agents/Directional/Architecture_M6_CP3_CB273_P13_Chart_Authority_Tally_Scope_Code_Build_Record_20261206.md): exact four-path frozen diff +226/-60; source `ed9948cf7107b922833965bb5d110e44ba490ff3`; candidate `15977686495`; one GMP/GMPXX target, scope witness compiled, no runtime. Membership 1215, projected 1246 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`. No promotion. Next `M6-CP3-TB-EXEC-232` only after formal closeout.
