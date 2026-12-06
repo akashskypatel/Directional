@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "test_benchmark",
-  "request_id": "m6-cp3-tb231-runtime",
-  "mailbox_key": "m6-cp3-tb231-runtime",
-  "executor_sha": "066c30e8640e1a7e1d7f4457f1158b2c9839d9ff",
-  "semantic_source_sha": "148004c31decaf75c2487af7b5be856e894e5805",
-  "turn_id": "M6-CP3-TB-EXEC-231",
-  "harness_path": ".agents/Directional/tools/authority_set_preparation_artifact_harness.sh",
-  "harness_sha256": "0ea0dfbc155066b2dff7d5dcf83216da93377b4cd0270c4610f7f65155c877ea",
-  "environment": {},
-  "artifact_prefix": "m6-cp3-tb231-runtime",
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-tb231-closeout",
+  "mailbox_key": "m6-cp3-tb231-closeout",
+  "file_id": "1iir7RyKca2tm6X1cE1W6yxod-PSWDCbg",
+  "patch_sha256": "3f5c21f57cddba7b1ccdb8d5ab2eea51f258d17dbceb169f5749f17bdd891bfe",
+  "base_sha": "16bd41262652fbeca62d28f77df2b7b6006e4450",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record TB231 immutable slice execution evidence and review handoff",
   "retention_days": 14
 }
