@@ -86,3 +86,42 @@ Then: CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature sco
 | Pushed to origin, branch in sync | Prepared against verified snapshot; remote application and final head verification required. No push claimed by this record. |
 
 Procedural limits: first handoff and policy reads preceded explicit snapshot-mode selection; corrected by obtaining exact snapshot. Timer started after initial Library read. Full start checklist and cumulative tool-call ledger not attested; turn-based-coding-agent skill root path returned 404. No independent runtime rerun. These limits are not a product failure. Historical ancestry is not available in the snapshot.
+
+## Adversarial review (AE)
+
+Each claim below was checked against the code by the review agent at the current HEAD (`src/geometry/PureQuadCompletion.cpp`, `src/pipeline/RemeshPipeline.cpp`, `include/directional/geometry/PureQuadCompletion.h`). The file and line numbers are cited from those reads.
+
+- **AE-1 (accept):** The CA-6c pinned count witness and the TB220 row 1110 silence equality are accepted as recorded.
+
+- **AE-2 (realign, existing mechanism):** `PureQuadCompletion.cpp` already has a caller-graph borrowing pattern. The CA-4 DEFN must reuse it, not design a new binding or lifetime contract.
+  - `close_lineage_source_authority_with_graph` (`:926–962`): `reuseGraph` (`:938–940`) is true only when `callerGraph != nullptr && callerGraph->borrows(sourceFaceMatrix, sourceAuthority, hardFeatureEdges)`. When true, the guard checks `callerGraph->source_bound()` (`:942`) and uses `*callerGraph`. When false, the guard falls back to `sourceAuthority->matches_source_faces(...)` and builds a local graph (`:955–957`). A graph that does not borrow the inputs is ignored; it is not refused.
+  - `validate_completion_domain_ownership` (`:1407`) uses the same pattern: `reuseGraph` at `:1442–1444`, local build at `:1447–1448`. This is the body of the `:1415–1450` region named in the coordinator's message. It is not an overload of the close function.
+  - The two `close_completion_lineage_source_authority` overloads (`:1327`, `:1339`) pass `nullptr` and `&sourceTransitions` respectively into the borrowing close function.
+  - `canonical_authoritative_identity` (`:3265–3281`, header `PureQuadCompletion.h:765`) has no graph parameter. It builds `const SourceChartTransitionGraph sourceTransitions(...)` unconditionally at `:3269`. The CA-4 wrapper therefore needs a new optional parameter. The borrowing guard itself already exists.
+  - Corrected falsifier. The REV-233 falsifier `accepted ... wrong graph binding` (Recommendation, `:60`) should read: a wrong-binding graph must not be used, and the identity must equal the per-call result. Under the existing pattern a wrong-binding graph is ignored and a local graph is built. It is not refused.
+
+- **AE-3 (production callers):** `canonical_authoritative_identity` is called from `src/pipeline/RemeshPipeline.cpp:17307` and `:17396`. Findings from the code, with no timing claim:
+  - The `:17307` call is inside a loop over every patch's `vertexLineage` rows (`:17255–17310`). The `:17396` call is inside a loop over `result.outputVertexLineage` rows (`:17386–17400`). Each call builds one `SourceChartTransitionGraph` (`PureQuadCompletion.cpp:3269`). The number of builds is therefore the sum of the two row counts. The phrase "twice per vertex" is not established. It holds only if the patch row count equals the output row count, and I did not measure that on the sphere.
+  - The rebuild function `rebuild_aggregate_output_identity_caches` (`:17247`) is called once, at `:19245`. That call sits inside `remesh_surface_cell_components_from_cross_field_aggregate_impl` (`:17459`), which is reached only when the component split finds more than one component (`:17493` returns early for one component).
+  - Product reachability, checked by grep. The aggregate path is entered only through `remesh_surface_cell_components_from_cross_field` (`:19441`), which is called from `:19775` (gated by `options.parallelizeComponents && surfaceCellsRequested`) and `:19853` (gated by `parallelizeComponents`). `parallelizeComponents` defaults to `false` (`RemeshPipeline.h:251`). The CLI (`src/cli/RemeshCommand.cpp`), the GUI (`src/gui/GuiRemesh.cpp:68, :135`, set to `false`) and the python bindings do not enable it. `ParallelRemeshPipeline` sets it to `true`, but it has no product caller. The benchmark can enable it through a benchmark option (`src/bench/DirectionalBenchmark.cpp:186`). No product entry point that enables the aggregate path was found.
+  - Conclusion: this aggregate path is not reachable from a product entry point as far as the grep shows. Its call count is also not established. The RemeshPipeline call-site hoist is therefore a later DEFN, and it does not block the CA-4 owner work.
+
+- **AE-4 (split):** The REV-233 NEXT_TURN bundled the contract, full identity and refusal equality, mismatch controls and a CB/TB/REV freeze in one DEFN. Split as follows:
+  - `DEFN SHARED-CHART-GRAPH-OWNER`: a wrapper overload that takes an optional borrowed graph, using the existing `borrows`/`source_bound` guard. Freeze an exact test-only plus wrapper diff as CB-275. Tests: shared-graph identity equals the per-call identity for every vertex on the pinned sphere; the nonincident-chart refusal is unchanged; a wrong-binding graph is ignored and the result equals the per-call one; the build tally shows 1 build in place of 5976.
+  - CB-275 (compile only), then TB-EXEC-234 (a slice), then TB-REV-234.
+  - Then a separate DEFN for the RemeshPipeline call-site hoisting (two sites, `:17307` and `:17396`).
+  - The rest of the chain is unchanged.
+
+Verdict: AE-1 accepted. AE-2 realigns CA-4 to the existing borrowing mechanism. AE-3 finds that the two production call sites are reached only through the parallel-components aggregate path, which no product entry point enables, and it makes no timing claim. AE-4 splits the successor.
+
+NEXT_TURN (identical in this section, the handoff Mandatory block and the first fenced NEXT_TURN in TODO.md):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER
+Owner: runtime-free DEFN only (CA-4 slice A); no product change or execution.
+Authority: TB_REV_233 record incl. AE-1..AE-4; TB_REV_230 CA-4/AB-2/AB-3; TB233 result 15996706533.
+Do: reuse existing callerGraph borrows()/source_bound() pattern (PureQuadCompletion.cpp close_lineage_source_authority_with_graph); define optional borrowed-graph overload of canonical_authoritative_identity; freeze exact diff (wrapper + tests) as CB-275: per-vertex identity equality vs per-call on pinned sphere, nonincident refusal unchanged, wrong-binding graph ignored (equals per-call), scoped build tally 1 vs 5976.
+Falsifiers: identity/refusal mismatch; wrong-binding graph used; build count unlike prediction.
+STOP: new binding/lifetime contract beyond existing borrows(); RemeshPipeline call-site change; weakened checks; timing claim; tier/selector promotion; hidden TB213 RED.
+Then: CB-275 -> TB-EXEC-234 -> TB-REV-234 -> DEFN pipeline aggregate-identity graph hoist (RemeshPipeline:17307/17396) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
