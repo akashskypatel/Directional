@@ -13,7 +13,6 @@
 #include <optional>
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -104,21 +103,52 @@ struct SourceAuthoritativeMeshValidationResult : MeshValidationResult {
 namespace source_authoritative_detail {
 
 /**
- * Running totals of resolve_compatible_chart's vertex chart authority pass:
- * one per call that enters it (non-empty authorities and complete inputs),
- * and one per complete authority record it visits. Diagnostic only: nothing
- * in the library reads these totals, so they never change a result. Tests
- * read differences around a measured call.
+ * Diagnostic counts of the vertex chart authority pass: one per pass that
+ * prepare_chart_authority enters (complete inputs), and one per authority
+ * record it visits. A pass charges only the record that a
+ * ScopedChartAuthorityResolutionTally made active on its thread; with none
+ * active it charges nothing. Nothing in the library reads these counts, so
+ * they never change a result.
  */
 struct ChartAuthorityResolutionTally {
-  std::atomic<std::uint64_t> authorityPasses{0};
-  std::atomic<std::uint64_t> authorityRecords{0};
+  std::uint64_t authorityPasses = 0;
+  std::uint64_t authorityRecords = 0;
 };
 
-inline ChartAuthorityResolutionTally &chart_authority_resolution_tally() {
-  static ChartAuthorityResolutionTally tally;
-  return tally;
+namespace chart_authority_tally_detail {
+inline ChartAuthorityResolutionTally *&active_resolution_tally() {
+  thread_local ChartAuthorityResolutionTally *active = nullptr;
+  return active;
 }
+} // namespace chart_authority_tally_detail
+
+/** The record this thread's authority passes charge, or null. */
+inline ChartAuthorityResolutionTally *active_chart_authority_resolution_tally() {
+  return chart_authority_tally_detail::active_resolution_tally();
+}
+
+/**
+ * Makes `tally` the record this thread's authority passes charge for the
+ * scope's lifetime and restores the previous one (possibly null) on exit,
+ * including exit by exception. Scopes nest; they can be neither copied nor
+ * moved, so each ends on the thread and in the order it began.
+ */
+class ScopedChartAuthorityResolutionTally {
+public:
+  explicit ScopedChartAuthorityResolutionTally(ChartAuthorityResolutionTally &tally)
+      : previous_(chart_authority_tally_detail::active_resolution_tally()) {
+    chart_authority_tally_detail::active_resolution_tally() = &tally;
+  }
+  ~ScopedChartAuthorityResolutionTally() {
+    chart_authority_tally_detail::active_resolution_tally() = previous_;
+  }
+  ScopedChartAuthorityResolutionTally(const ScopedChartAuthorityResolutionTally &) = delete;
+  ScopedChartAuthorityResolutionTally &
+  operator=(const ScopedChartAuthorityResolutionTally &) = delete;
+
+private:
+  ChartAuthorityResolutionTally *previous_;
+};
 
 std::vector<int> face_vertices(const Eigen::MatrixXi &faces,
                                       const int face);

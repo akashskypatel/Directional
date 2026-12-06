@@ -12,7 +12,6 @@
 
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -178,21 +177,53 @@ empty_hard_feature_edges() {
 }
 
 /**
- * Running totals of SourceChartTransitionGraph builds that bound their source:
- * one per bound build, its source face rows, and the distinct source edges it
- * indexed. Diagnostic only: nothing in the library reads these totals, so they
- * never change a result. Tests read differences around a measured call.
+ * Diagnostic counts of SourceChartTransitionGraph builds that bound their
+ * source: one per bound build, its source face rows, and the distinct source
+ * edges it indexed. A build charges only the record that a
+ * ScopedSourceChartTransitionBuildTally made active on the building thread;
+ * with none active it charges nothing. Nothing in the library reads these
+ * counts, so they never change a result.
  */
 struct SourceChartTransitionBuildTally {
-  std::atomic<std::uint64_t> boundBuilds{0};
-  std::atomic<std::uint64_t> faceRows{0};
-  std::atomic<std::uint64_t> distinctEdges{0};
+  std::uint64_t boundBuilds = 0;
+  std::uint64_t faceRows = 0;
+  std::uint64_t distinctEdges = 0;
 };
 
-inline SourceChartTransitionBuildTally &source_chart_transition_build_tally() {
-  static SourceChartTransitionBuildTally tally;
-  return tally;
+namespace source_chart_tally_detail {
+inline SourceChartTransitionBuildTally *&active_build_tally() {
+  thread_local SourceChartTransitionBuildTally *active = nullptr;
+  return active;
 }
+} // namespace source_chart_tally_detail
+
+/** The record this thread's graph builds charge, or null. */
+inline SourceChartTransitionBuildTally *active_source_chart_transition_build_tally() {
+  return source_chart_tally_detail::active_build_tally();
+}
+
+/**
+ * Makes `tally` the record this thread's graph builds charge for the scope's
+ * lifetime and restores the previous one (possibly null) on exit, including
+ * exit by exception. Scopes nest; they can be neither copied nor moved, so
+ * each ends on the thread and in the order it began.
+ */
+class ScopedSourceChartTransitionBuildTally {
+public:
+  explicit ScopedSourceChartTransitionBuildTally(SourceChartTransitionBuildTally &tally)
+      : previous_(source_chart_tally_detail::active_build_tally()) {
+    source_chart_tally_detail::active_build_tally() = &tally;
+  }
+  ~ScopedSourceChartTransitionBuildTally() {
+    source_chart_tally_detail::active_build_tally() = previous_;
+  }
+  ScopedSourceChartTransitionBuildTally(const ScopedSourceChartTransitionBuildTally &) = delete;
+  ScopedSourceChartTransitionBuildTally &
+  operator=(const ScopedSourceChartTransitionBuildTally &) = delete;
+
+private:
+  SourceChartTransitionBuildTally *previous_;
+};
 
 /**
  * Canonical source-chart transition graph.
@@ -637,9 +668,11 @@ private:
     sourceBound_ = true;
 
     const int faceCount = faces_->rows();
-    SourceChartTransitionBuildTally &tally = source_chart_transition_build_tally();
-    tally.boundBuilds.fetch_add(1U, std::memory_order_relaxed);
-    tally.faceRows.fetch_add(static_cast<std::uint64_t>(faceCount), std::memory_order_relaxed);
+    SourceChartTransitionBuildTally *const tally = active_source_chart_transition_build_tally();
+    if (tally != nullptr) {
+      ++tally->boundBuilds;
+      tally->faceRows += static_cast<std::uint64_t>(faceCount);
+    }
     int maximumVertex = -1;
     for (int face = 0; face < faceCount; ++face) {
       std::set<int> uniqueVertices;
@@ -671,7 +704,9 @@ private:
         edgeIncidence[*key].push_back({face, corner});
       }
     }
-    tally.distinctEdges.fetch_add(edgeIncidence.size(), std::memory_order_relaxed);
+    if (tally != nullptr) {
+      tally->distinctEdges += edgeIncidence.size();
+    }
 
     std::vector<int> parent(static_cast<std::size_t>(faceCount));
     std::iota(parent.begin(), parent.end(), 0);

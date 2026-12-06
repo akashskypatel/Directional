@@ -786,17 +786,30 @@ PreparedChartAuthority SourcePointLabelSupport::prepare_chart_authority(
       completePoints->empty()) {
     return {};
   }
-  ChartAuthorityResolutionTally &tally = chart_authority_resolution_tally();
-  tally.authorityPasses.fetch_add(1U, std::memory_order_relaxed);
+  ChartAuthorityResolutionTally *const tally = active_chart_authority_resolution_tally();
+  if (tally != nullptr) {
+    ++tally->authorityPasses;
+  }
 
   std::map<const SourceVertexChartAuthority *, std::size_t>
       authorityIndices;
   std::vector<ChartAuthorityRecordGraph> graphs(completeAuthorities->size());
   std::map<SourceHardRailChartEquivalence, std::set<std::size_t>>
       relationOwners;
-  for (std::size_t vertex = 0; vertex < completeAuthorities->size();
-       ++vertex) {
-    tally.authorityRecords.fetch_add(1U, std::memory_order_relaxed);
+  // The records this pass visits are charged once, when it ends by any
+  // return or exception: every record it began, read from the loop index.
+  std::size_t vertex = 0;
+  struct RecordVisitCharge {
+    ChartAuthorityResolutionTally *tally;
+    const std::size_t &next;
+    std::size_t count;
+    ~RecordVisitCharge() {
+      if (tally != nullptr) {
+        tally->authorityRecords += next < count ? next + 1U : count;
+      }
+    }
+  } charge{tally, vertex, completeAuthorities->size()};
+  for (; vertex < completeAuthorities->size(); ++vertex) {
     const SourceVertexChartAuthority &authority =
         (*completeAuthorities)[vertex];
     authorityIndices.emplace(&authority, vertex);

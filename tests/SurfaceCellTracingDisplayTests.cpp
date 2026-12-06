@@ -29,6 +29,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -10715,9 +10716,8 @@ TEST(RegionQuadMeshChain, SphereChainChartAuthorityPassVisitsEveryVertexRecordPe
   ASSERT_TRUE(labels.available());
 
   const auto census = [&](const bool withAuthority) {
-    auto &tally = sad::chart_authority_resolution_tally();
-    const std::uint64_t passes = tally.authorityPasses.load();
-    const std::uint64_t visited = tally.authorityRecords.load();
+    sad::ChartAuthorityResolutionTally tally;
+    std::optional<sad::ScopedChartAuthorityResolutionTally> window(std::in_place, tally);
     std::size_t resolved = 0U;
     for (int face = 0; face < inputs.quads.rows(); ++face) {
       std::vector<const directional::geometry::SurfacePoint *> points;
@@ -10731,8 +10731,8 @@ TEST(RegionQuadMeshChain, SphereChainChartAuthorityPassVisitsEveryVertexRecordPe
         ++resolved;
       }
     }
-    return std::array<std::uint64_t, 3>{tally.authorityPasses.load() - passes,
-                                        tally.authorityRecords.load() - visited, resolved};
+    window.reset();
+    return std::array<std::uint64_t, 3>{tally.authorityPasses, tally.authorityRecords, resolved};
   };
   const auto with = census(true);
   EXPECT_EQ(5974U, with[0]);
@@ -10765,13 +10765,9 @@ TEST(RegionQuadMeshChain, SphereChainOwnerCheckBuildsOneChartGraphPerVertex) {
     ASSERT_TRUE(lineage.has_value()) << "vertex " << row;
     lineages.push_back(std::move(*lineage));
   }
-  auto &tally = directional::geometry::source_chart_transition_build_tally();
-  const auto read = [&] {
-    return std::array<std::uint64_t, 3>{tally.boundBuilds.load(), tally.faceRows.load(),
-                                        tally.distinctEdges.load()};
-  };
-
-  const auto beforeOwner = read();
+  using directional::geometry::ScopedSourceChartTransitionBuildTally;
+  directional::geometry::SourceChartTransitionBuildTally ownerTally;
+  std::optional<ScopedSourceChartTransitionBuildTally> window(std::in_place, ownerTally);
   std::size_t accepted = 0U;
   for (const auto &lineage : lineages) {
     if (directional::geometry::pure_quad_detail::canonical_authoritative_identity(
@@ -10780,13 +10776,14 @@ TEST(RegionQuadMeshChain, SphereChainOwnerCheckBuildsOneChartGraphPerVertex) {
       ++accepted;
     }
   }
-  const auto afterOwner = read();
+  window.reset();
   EXPECT_EQ(5976U, accepted);
-  EXPECT_EQ(5976U, afterOwner[0] - beforeOwner[0]);
-  EXPECT_EQ(1147392U, afterOwner[1] - beforeOwner[1]);
-  EXPECT_EQ(1721088U, afterOwner[2] - beforeOwner[2]);
+  EXPECT_EQ(5976U, ownerTally.boundBuilds);
+  EXPECT_EQ(1147392U, ownerTally.faceRows);
+  EXPECT_EQ(1721088U, ownerTally.distinctEdges);
 
-  const auto beforeShared = read();
+  directional::geometry::SourceChartTransitionBuildTally sharedTally;
+  window.emplace(sharedTally);
   const directional::geometry::SourceChartTransitionGraph shared(*inputs.F, *inputs.authority,
                                                                   kNoHardFeatureEdges);
   std::size_t answered = 0U;
@@ -10796,11 +10793,11 @@ TEST(RegionQuadMeshChain, SphereChainOwnerCheckBuildsOneChartGraphPerVertex) {
       if (row.has_value() && shared.chart(static_cast<int>(row->index())) == chart) ++answered;
     }
   }
-  const auto afterShared = read();
+  window.reset();
   EXPECT_GT(answered, 0U);
-  EXPECT_EQ(1U, afterShared[0] - beforeShared[0]);
-  EXPECT_EQ(192U, afterShared[1] - beforeShared[1]);
-  EXPECT_EQ(288U, afterShared[2] - beforeShared[2]);
+  EXPECT_EQ(1U, sharedTally.boundBuilds);
+  EXPECT_EQ(192U, sharedTally.faceRows);
+  EXPECT_EQ(288U, sharedTally.distinctEdges);
 }
 
 namespace {
@@ -10864,19 +10861,20 @@ TEST(RegionQuadMeshChain, SphereChainPreparedChartAuthorityResolvesEveryQuadAsTh
   const auto &records = inputs.validation.constraints.vertexChartAuthority;
   ASSERT_EQ(5974, inputs.validation.quads.rows());
   ASSERT_EQ(5976U, records.size());
-  auto &tally = chart_resolution::chart_authority_resolution_tally();
-
+  chart_resolution::ChartAuthorityResolutionTally perCallTally;
+  std::optional<chart_resolution::ScopedChartAuthorityResolutionTally> window(std::in_place,
+                                                                              perCallTally);
   std::vector<chart_resolution::SourceChartCompatibility> perCall;
-  const std::uint64_t perCallRecords = tally.authorityRecords.load();
   for (int face = 0; face < inputs.validation.quads.rows(); ++face) {
     const auto arguments = quad_chart_arguments(inputs, face, records);
     perCall.push_back(inputs.labels->resolve_compatible_chart(arguments.first, arguments.second,
                                                               &provenance, &records));
   }
-  EXPECT_EQ(35700624U, tally.authorityRecords.load() - perCallRecords);
+  window.reset();
+  EXPECT_EQ(35700624U, perCallTally.authorityRecords);
 
-  const std::uint64_t passes = tally.authorityPasses.load();
-  const std::uint64_t visited = tally.authorityRecords.load();
+  chart_resolution::ChartAuthorityResolutionTally preparedTally;
+  window.emplace(preparedTally);
   const auto prepared = inputs.labels->prepare_chart_authority(&provenance, &records);
   ASSERT_TRUE(prepared.accepted);
   std::size_t equal = 0U;
@@ -10888,8 +10886,9 @@ TEST(RegionQuadMeshChain, SphereChainPreparedChartAuthorityResolvesEveryQuadAsTh
     if (same_chart_resolution(result, perCall[static_cast<std::size_t>(face)])) ++equal;
     if (result.valid()) ++resolved;
   }
-  EXPECT_EQ(1U, tally.authorityPasses.load() - passes);
-  EXPECT_EQ(5976U, tally.authorityRecords.load() - visited);
+  window.reset();
+  EXPECT_EQ(1U, preparedTally.authorityPasses);
+  EXPECT_EQ(5976U, preparedTally.authorityRecords);
   EXPECT_EQ(5974U, equal);
   EXPECT_EQ(5974U, resolved);
 }
@@ -10970,4 +10969,93 @@ TEST(RegionQuadMeshChain, SphereChainPreparedChartAuthorityRefusesAsThePerCallPa
   EXPECT_FALSE(perCall.valid());
   EXPECT_FALSE(result.valid());
   EXPECT_TRUE(same_chart_resolution(result, perCall));
+}
+
+// The chart authority tallies count only inside a scope on the opting-in
+// thread. Before the scope no record is active. Inside it, one source-bound
+// chart graph build charges 1 build, the sphere's 192 face rows and its 288
+// distinct edges, and one per-call chart resolution of a chain quad charges 1
+// authority pass and the 5976 vertex records. A sibling thread joined inside
+// the scope sees no active record, repeats both operations with equal results
+// and charges nothing. After the scope the previous (null) records are back,
+// and the same operations give equal results without charging the record.
+TEST(RegionQuadMeshChain, ChartAuthorityTalliesAreInactiveOutsideScopedOptIn) {
+  namespace g = directional::geometry;
+  SphereChainChartResolutionInputs inputs;
+  const std::string premise = build_sphere_chain_chart_resolution_inputs(inputs);
+  ASSERT_TRUE(premise.empty()) << premise;
+  const auto &run = prescribed_sphere_run();
+  const auto &authority = *run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions;
+  const auto &hardEdges = inputs.validation.constraints.sourceHardFeatureEdges;
+  const auto &provenance = inputs.validation.mesh.vertexProvenance;
+  const auto &records = inputs.validation.constraints.vertexChartAuthority;
+  ASSERT_EQ(192, run.mesh.F.rows());
+  ASSERT_EQ(5976U, records.size());
+  const auto arguments = quad_chart_arguments(inputs, 0, records);
+
+  struct Observation {
+    std::vector<std::optional<g::SourceProjectionChart>> charts;
+    chart_resolution::SourceChartCompatibility resolution;
+    bool available = false;
+  };
+  const auto observe = [&] {
+    Observation observation;
+    const g::SourceChartTransitionGraph graph(run.mesh.F, authority, hardEdges);
+    observation.available = graph.available();
+    for (int face = 0; face < run.mesh.F.rows(); ++face) {
+      observation.charts.push_back(graph.chart(face));
+    }
+    observation.resolution = inputs.labels->resolve_compatible_chart(
+        arguments.first, arguments.second, &provenance, &records);
+    return observation;
+  };
+  const auto same = [](const Observation &first, const Observation &second) {
+    return first.available == second.available && first.charts == second.charts &&
+           same_chart_resolution(first.resolution, second.resolution);
+  };
+
+  ASSERT_EQ(nullptr, g::active_source_chart_transition_build_tally());
+  ASSERT_EQ(nullptr, chart_resolution::active_chart_authority_resolution_tally());
+  g::SourceChartTransitionBuildTally builds;
+  chart_resolution::ChartAuthorityResolutionTally passes;
+  Observation scoped;
+  bool siblingSawNoRecord = false;
+  Observation sibling;
+  {
+    const g::ScopedSourceChartTransitionBuildTally buildScope(builds);
+    const chart_resolution::ScopedChartAuthorityResolutionTally passScope(passes);
+    EXPECT_EQ(&builds, g::active_source_chart_transition_build_tally());
+    EXPECT_EQ(&passes, chart_resolution::active_chart_authority_resolution_tally());
+    scoped = observe();
+    EXPECT_EQ(1U, builds.boundBuilds);
+    EXPECT_EQ(192U, builds.faceRows);
+    EXPECT_EQ(288U, builds.distinctEdges);
+    EXPECT_EQ(1U, passes.authorityPasses);
+    EXPECT_EQ(5976U, passes.authorityRecords);
+    std::thread worker([&] {
+      siblingSawNoRecord = g::active_source_chart_transition_build_tally() == nullptr &&
+                           chart_resolution::active_chart_authority_resolution_tally() == nullptr;
+      sibling = observe();
+    });
+    worker.join();
+    EXPECT_EQ(1U, builds.boundBuilds);
+    EXPECT_EQ(192U, builds.faceRows);
+    EXPECT_EQ(288U, builds.distinctEdges);
+    EXPECT_EQ(1U, passes.authorityPasses);
+    EXPECT_EQ(5976U, passes.authorityRecords);
+  }
+  ASSERT_TRUE(scoped.available);
+  ASSERT_TRUE(scoped.resolution.valid());
+  EXPECT_TRUE(siblingSawNoRecord);
+  EXPECT_TRUE(same(scoped, sibling));
+
+  EXPECT_EQ(nullptr, g::active_source_chart_transition_build_tally());
+  EXPECT_EQ(nullptr, chart_resolution::active_chart_authority_resolution_tally());
+  const Observation after = observe();
+  EXPECT_TRUE(same(scoped, after));
+  EXPECT_EQ(1U, builds.boundBuilds);
+  EXPECT_EQ(192U, builds.faceRows);
+  EXPECT_EQ(288U, builds.distinctEdges);
+  EXPECT_EQ(1U, passes.authorityPasses);
+  EXPECT_EQ(5976U, passes.authorityRecords);
 }
