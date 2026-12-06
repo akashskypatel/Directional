@@ -31,24 +31,24 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. [TB-REV-234](Architecture_M6_CP3_TB_REV_234_Shared_Chart_Graph_Owner_Independent_Review_20261206.md): CA-4 slice A accepted, 11/11, 8 inherited logs + 3 templates match; 5976 valid/equal identities, 1 vs 5976 builds; refusal and wrong-binding fallback pass. Candidate `16003248949`, result `16004502812`; pre/postflight PASS. CA-6c pinned 1 pass/5976 records and TB220 row 1110 silence accepted (TB-REV-233); CA-5 slice A accepted (TB-REV-232); CA-6 replay 35,700,624 to 5,976 visits (TB-REV-231). CA-5a/CA-6a lifetime, CA-6b, mid-pass and relation-owner refusal, H, production V and aggregate wiring open. Membership 1215/projected 1250 (35 unregistered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
-| First unresolved question | CA-4 aggregate hoist: establish input binding, lifetime, reachable witness and exact call counts at both aggregate loops. CA-6b remains open. |
+| Currency | 2026-12-06. [S2 DEFN](Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_S2_20261206.md): static census, 6 product reads (0 exact, 2 approx, 4 unsupplied), no CB. [TB-REV-234](Architecture_M6_CP3_TB_REV_234_Shared_Chart_Graph_Owner_Independent_Review_20261206.md): CA-4 slice A accepted 11/11 (1 vs 5976 builds); result `16004502812`. CA-6c, CA-5 slice A, CA-6 accepted (TB-REV-231..233). Open: CA-5a/6a, CA-6b, mid-pass/relation-owner refusal, H, production V, aggregate wiring. Membership 1215/projected 1250; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
+| First unresolved question | Hard-feature scope (incl. CA-6b). Owner B8/B9/B10 pending owner input (needed before 65D). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER-S2
-Owner: runtime-free DEFN only (S2 insertion line); no product change or execution.
-Authority: TB_REV_234 record incl. AG-1..AG-5; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md (D2 S2, CA-3 order); Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R5(e)); Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (S2 sequence).
-Do: census every consumer between the completion result and the aggregate lineage mesh in RemeshPipeline.cpp (re-derive lines at HEAD); list each product read and whether the chain supplies it exactly; derive counts on an existing pinned fixture; freeze one exact test-only CB/TB/REV slice if a witness is possible, else end as a static census.
+NEXT_TURN: M6-CP3-DEFN-P13-HARD-FEATURE-SCOPE
+Owner: runtime-free DEFN only (chain hard-feature scope incl. CA-6b); no product change or execution. Owner B8/B9/B10 are owner decisions, pending owner input in parallel; this DEFN does not depend on them (S2 DEFN section F).
+Authority: Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_S2_20261206.md; TB_REV_212 item 5 (rail-identity authority or chain NotApplicable decline); TB_REV_233 CA-6b (wrong-address refusal, valid two-owner control); Chain_Mesh_Provenance DEFN R1 (no hard-feature edges).
+Do: define the chain's hard-feature scope (rail-identity authority or NotApplicable decline) and the CA-6b obligations; freeze one exact test-only CB/TB/REV slice if a witness is possible on an existing fixture, else end static.
 Falsifiers: per authority; any prediction unlike frozen counts.
-STOP: choosing the insertion line or wiring (65D/B7 per AG-5), aggregate-hoist work (deferred AG-3/CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED, owner decisions B8/B9/B10.
-Then: CB/TB/REV -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; re-enter deferred aggregate hoist CA-4b if aggregate path gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+STOP: owner decisions B8/B9/B10, choosing the insertion line or wiring (65D/B7), aggregate-hoist work (CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED.
+Then: CB/TB/REV (if frozen) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; re-enter CA-4b if aggregate path gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-231 (AC-1..AC-4) → CA-5 slice A DEFN/CB273/TB232/REV232 accepted (AD-1..AD-4) → CA-6c slice B DEFN/CB274/TB233/REV233 accepted (AE-1..AE-4) → SHARED-CHART-GRAPH-OWNER (CA-4 slice A DEFN, frozen) → CB-275 → TB-EXEC-234 → TB-REV-234 (accepted) → TB-REV-234 (accepted, pinned slice A; AG-1..AG-4) → **NEXT** `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER-S2` (S2 insertion line) → CB/TB/REV → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (re-enter DEFERRED aggregate hoist CA-4b only if the aggregate path gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+… TB-REV-234 (accepted; AG-1..AG-5) → S2 DEFN (static census, no CB) → **NEXT** `M6-CP3-DEFN-P13-HARD-FEATURE-SCOPE` (incl. CA-6b) → CB/TB/REV if frozen → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1,B4,B6,B7; needs owner B8/B9/B10, pending owner input; re-enter CA-4b only if the aggregate path gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
