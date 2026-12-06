@@ -1,1 +1,0 @@
-.agents/connector-triggers/source-snapshot/tb235-20261206.txt
