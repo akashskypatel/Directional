@@ -1,1 +1,0 @@
-.agents/connector-triggers/source-snapshot/cb274-resume-20261206T134250Z.txt
