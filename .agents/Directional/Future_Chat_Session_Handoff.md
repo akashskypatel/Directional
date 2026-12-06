@@ -31,25 +31,27 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. [DEFN CA-4 A](Architecture_M6_CP3_DEFN_P13_Shared_Chart_Graph_Owner_20261206.md): CB-275 frozen (wrapper+3 tests; 1 vs 5976 builds). [CB-274](Architecture_M6_CP3_CB274_P13_Validator_Chart_Authority_Once_Per_Call_Code_Build_Record_20261206.md): test-only +43/-0; compile verified; candidate `15995127687`, source `5990c61d123c170fbb9b8d89b6bb1d9c34b38e61`. [TB233](Architecture_M6_CP3_TB233_Validator_Chart_Authority_Once_Per_Call_Slice_Execution_Report_20261206.md): 8/8 PASS; result `15996706533`. [TB-REV-233](Architecture_M6_CP3_TB_REV_233_Validator_Chart_Authority_Once_Per_Call_Independent_Review_20261206.md): CA-6c pinned call: 1 pass/5976 records; TB220 row 1110 silence verified. [TB-REV-232](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md): CA-5 slice A accepted 7/7, count-only. Result `15985305987`. [TB-REV-231](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md): 6/6 pinned; 35,700,624 to 5,976 visits. Mid-pass refusal static-only; CA-4, CA-6b, relation-owner refusal, H and production V open. Projected 1247 (32 unregistered). TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
-| First unresolved question | CA-4: CB-275 compile, then TB234 evidence for shared-graph identity, refusal and wrong-binding counts. CA-6b remains open. |
+| Currency | 2026-12-06. [CB-275](Architecture_M6_CP3_CB275_P13_Shared_Chart_Graph_Owner_Code_Build_Record_20261206.md): compile and package verified, candidate `16003248949`; three new tests not run. [DEFN CA-4 A](Architecture_M6_CP3_DEFN_P13_Shared_Chart_Graph_Owner_20261206.md): frozen expectation: 1 vs 5976 builds. [TB-REV-233](Architecture_M6_CP3_TB_REV_233_Validator_Chart_Authority_Once_Per_Call_Independent_Review_20261206.md): CA-6c pinned call: 1 pass/5976 records; TB220 row 1110 silence verified. [TB-REV-232](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md): CA-5 slice A accepted 7/7, count-only. Result `15985305987`. [TB-REV-231](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md): 6/6 pinned; 35,700,624 to 5,976 visits. Mid-pass refusal static-only; CA-4, CA-6b, relation-owner refusal, H and production V open. Projected 1250 (35 unregistered). TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
+| First unresolved question | CA-4: TB234 evidence for shared-graph identity, refusal and wrong-binding counts. CA-6b remains open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-275-P13-SHARED-CHART-GRAPH-OWNER
-Owner: compile-only CB; apply the frozen wrapper + test diff exactly (optional borrowed chart graph for canonical_authoritative_identity, three tests).
-Authority: Architecture_M6_CP3_DEFN_P13_Shared_Chart_Graph_Owner_20261206.md; gates/Architecture_M6_CP3_CB275_TB234_Shared_Chart_Graph_Owner_Exact_Manifest.md (sha256 78bbac02d5a3496445cd4d407fa1936b635f340168db95d8a9069386d403ee8e); diff 263e68edd32f950d21baa9a73dcb956e050a756216833c453d77a3f88bc19f20.
-Do: verify diff sha and pre blobs 0f10a7a1 (PureQuadCompletion.h), 85187c83 (PureQuadCompletion.cpp), 60148947 (test file); apply; verify post blobs ffcb099c, 358817e8, d70e0370 and that only those three files changed; compile directional_compiled_api_tests; no runtime.
-STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), RemeshPipeline call-site change, gate hiding TB213 RED, tier decision.
-Then: TB-EXEC-234 -> TB-REV-234 -> DEFN pipeline aggregate-identity graph hoist (RemeshPipeline:17307/17396) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-EXEC-234
+Owner: artifact-only slice execution; no rebuild or repair.
+Authority: Architecture_M6_CP3_CB275_P13_Shared_Chart_Graph_Owner_Code_Build_Record_20261206.md; gates/Architecture_M6_CP3_CB275_TB234_Shared_Chart_Graph_Owner_Exact_Manifest.md (SHA-256 78bbac02d5a3496445cd4d407fa1936b635f340168db95d8a9069386d403ee8e); candidate 16003248949, source afb48d7c88e152a2576828a0f42a0c7470d80fe9; slice TSV SHA-256 b77bc5bc6f429cf78b17e8dbf7df76e485c5569b62a0d4322188f79d6fb69805.
+Do: verify immutable package, preserve archived executable mode, provide GMP libraries without repair or relink. Execute only the eleven frozen rows, one fresh process per identity; compare eight inherited normalized logs and three new templates. Record shared-graph identity, nonincident refusal and wrong-binding counts.
+STOP: package/source/hash mismatch, row mismatch, row >600 s; no rerun, rebuild, repair, full gate, selector mutation, TB213 RED suppression or promotion.
+Then: TB-REV-234 -> DEFN pipeline aggregate-identity graph hoist (RemeshPipeline:17307/17396) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-231 (AC-1..AC-4) → CA-5 slice A DEFN/CB273/TB232/REV232 accepted (AD-1..AD-4) → CA-6c slice B DEFN/CB274/TB233/REV233 accepted (AE-1..AE-4; see Current immutable authority) → SHARED-CHART-GRAPH-OWNER (CA-4 slice A DEFN, frozen) → CB-275 (**NEXT**) → TB-EXEC-234 → TB-REV-234 → pipeline aggregate-identity graph hoist DEFN → S2 insertion-line → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-231 (AC-1..AC-4) → CA-5 slice A DEFN/CB273/TB232/REV232 accepted (AD-1..AD-4) → CA-6c slice B DEFN/CB274/TB233/REV233 accepted (AE-1..AE-4; see Current immutable authority) → SHARED-CHART-GRAPH-OWNER (CA-4 slice A DEFN, frozen) → CB-275 (compile verified) → TB-EXEC-234 (**NEXT**) → TB-REV-234 → pipeline aggregate-identity graph hoist DEFN → S2 insertion-line → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cb275_build`: [CB-275](Architecture_M6_CP3_CB275_P13_Shared_Chart_Graph_Owner_Code_Build_Record_20261206.md)
 
 `tb233_review`: [TB-REV-233](Architecture_M6_CP3_TB_REV_233_Validator_Chart_Authority_Once_Per_Call_Independent_Review_20261206.md)
 
