@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-cb-276-closeout",
-  "mailbox_key": "m6-cp3-cb-276-closeout",
-  "file_id": "1bXvOSyMiPwowKGOkDHUsaPoD419OBccr",
-  "patch_sha256": "3ef3a4840e1e3fe8b12c809b0af17b7df7f6d91c71cce5f5589e3de218c94703",
-  "base_sha": "93952337ee54658b4bc2c5e6415b05fb455038d9",
+  "request_id": "m6-cp3-tb235-harness",
+  "mailbox_key": "m6-cp3-tb235-harness",
+  "file_id": "1xzIEvU5G9Ln1uGoXBWGixGefbnnrJ3FV",
+  "patch_sha256": "debbfb99b5ce5a1aaf5a5b2a2cfda33bd4609360a925feed918d097c2f5a6a03",
+  "base_sha": "29e020a2c255751a254b4e64303b57bf27589ad1",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record verified CB-276 compile evidence and freeze TB-EXEC-235 handoff",
+  "commit_message": "Prepare immutable TB235 lineage gate witness execution harness",
   "retention_days": 14
 }
