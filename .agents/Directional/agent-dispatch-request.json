@@ -1,12 +1,11 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-cb272-exact-apply",
-  "mailbox_key": "m6-cp3-cb272-exact-apply",
-  "file_id": "1yZw7anUsex39Npqhoc77AuMevvBLNFil",
-  "patch_sha256": "5c62817395d8f146e8259519e63c3ae37f253a971ed80fc02c005041254c2872",
-  "base_sha": "b321310bee9d007b6cf0b8ce0e63fc04b189eefe",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Prepare vertex chart authority once per validation with exact CB-272 witnesses",
-  "retention_days": 14
+  "operation": "compile",
+  "request_id": "m6-cp3-cb272-compile",
+  "mailbox_key": "m6-cp3-cb272-compile",
+  "source_sha": "148004c31decaf75c2487af7b5be856e894e5805",
+  "targets": [
+    "directional_compiled_api_tests"
+  ],
+  "artifact_prefix": "m6-cp3-cb272-compile"
 }
