@@ -1,3 +1,7 @@
+## 2026-12-06 — CB-272 authority set preparation (compile only)
+
+[CB-272](.agents/Directional/Architecture_M6_CP3_CB272_P13_Authority_Set_Preparation_Code_Build_Record_20261206.md): exact three-path frozen diff +445/-194; source `148004c31decaf75c2487af7b5be856e894e5805`; candidate `15973790617`; one GMP/GMPXX target, two witness tests compiled, not run. Membership 1215, projected 1245 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-231` only after formal closeout.
+
 ## 2026-12-06 — TB-REV-230 chart authority cost census independent review
 
 [Review](.agents/Directional/Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md). 4/4 pinned census rows accepted; both inertness controls and both new templates match. The authority-on face replay visits 35,700,624 records; the owner wrapper binds 5,976 chart graphs. The one-build control checks chart lookup, not full owner equivalence. CA-1/CA-2 satisfied for the measured scope; CA-4/CA-5/CA-6 open. Membership 1215; projected 1243 (28 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Corrected frozen narrative without altering immutable execution pins. Next `M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER` only after formal closeout.

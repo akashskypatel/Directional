@@ -6,7 +6,9 @@
 
 **Prior full-gate review (2026-12-04 UTC):** [TB-REV-221](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): 1134/1134 assertions PASS; all 1127 inherited logs equal (784 exact, 343 N1/N2), membership 1215 (81 deferred), D9 PASS, receipt sum 184. D7 predicate and C1 wiring evidence accepted on the pinned sphere/test scope. Row 1134 falsifies the frozen silence prediction: 334 ordered existing fixture diagnostics, equal to TB220 row 1112. TB221 is a prospective comparison reference, not a clean literal frozen-gate acceptance; TB220 1127/1127 remains last strict accepted gate. No product regression or new stable event. Production `accepted=false`; route B pending; no CP3/497/D0/H4/V5 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81.
 
-**Current compile (2026-12-06 UTC):** [CB-271](.agents/Directional/Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md): exact four-path diff +156/-0; source `33801598dea09b09822c2f49ffa7821fa4a2f84a`; candidate `15968977621`; one GMP/GMPXX target, two new tests compiled without runtime at the compile stage. Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. TB-EXEC-230 runtime is recorded below.
+**Current compile (2026-12-06 UTC):** [CB-272](.agents/Directional/Architecture_M6_CP3_CB272_P13_Authority_Set_Preparation_Code_Build_Record_20261206.md): exact three-path frozen diff +445/-194; source `148004c31decaf75c2487af7b5be856e894e5805`; candidate `15973790617`; only `directional_compiled_api_tests`, GMP/GMPXX, no runtime. Membership 1215, projected 1245 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`. Next TB-EXEC-231 only after formal closeout.
+
+**Previous compile (2026-12-06 UTC):** [CB-271](.agents/Directional/Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md): exact four-path diff +156/-0; source `33801598dea09b09822c2f49ffa7821fa4a2f84a`; candidate `15968977621`; one GMP/GMPXX target, two new tests compiled without runtime at the compile stage. Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. TB-EXEC-230 runtime is recorded below.
 
 **Prior compile (2026-12-06 UTC):** [CB-270](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-230-folded-cb270-2026-12-06-utc) PASS, source `639066eb89080df48fa09adb792a9f90b9ba6d51`, candidate `15962359905`; exact test-only compile, no runtime at compile.
 
@@ -190,8 +192,8 @@
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from TB-REV-230 adversarial review AB-1..AB-5):**
   1. `M6-CP3-TB-REV-230` — accepted on pinned scope; successor realigned to CA-6 (AB-2/AB-3).
-  2. **NEXT** `M6-CP3-DEFN-P13-AUTHORITY-SET-PREPARATION` (CA-6; once-per-validator preparation; exact equivalence; record-visit falsifier Q×V → V).
-  3. CA-6 CB/TB-EXEC/TB-REV → tally retirement CB (CA-5) + TB/REV → DEFN SHARED-CHART-GRAPH-OWNER (CA-4) → CB/TB/REV → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  2. `M6-CP3-DEFN-P13-AUTHORITY-SET-PREPARATION` — COMPLETE; CB-272 compile verified; **NEXT** `M6-CP3-TB-EXEC-231`.
+  3. CA-6 TB-EXEC-231/TB-REV-231 → tally retirement CB (CA-5) + TB/REV → DEFN SHARED-CHART-GRAPH-OWNER (CA-4) → CB/TB/REV → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
@@ -292,12 +294,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-272-P13-AUTHORITY-SET-PREPARATION
-Owner: compile-only CB; apply the frozen diff exactly (prepared vertex chart authority pass + two witness tests).
-Authority: Architecture_M6_CP3_DEFN_P13_Authority_Set_Preparation_20261206.md; gates/Architecture_M6_CP3_CB272_TB231_Authority_Set_Preparation_Exact_Manifest.md (sha256 30b29f386c7c8f9e7670111417613d1a2775a7804042bb235ccabe81925aa9c0); diff 4f7afb37f8c9e582697385120dce7c3b9b76d2261cf8c85b8c8477041fb3554b.
-Do: verify diff sha and the three pre blobs; apply; verify the three post blobs and that no other path changed; compile directional_compiled_api_tests; no runtime.
-STOP: any blob/sha mismatch, any edit beyond the diff, compile failure (report, do not fix), refusal-semantics change, production wiring, gate hiding TB213 RED, tier decision.
-Then: TB-EXEC-231 -> TB-REV-231 -> tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-EXEC-231
+Owner: immutable runtime executor; six-row CA-6 slice only.
+Authority: Architecture_M6_CP3_CB272_P13_Authority_Set_Preparation_Code_Build_Record_20261206.md; candidate `15973790617`, source `148004c31decaf75c2487af7b5be856e894e5805`; gates/Architecture_M6_CP3_CB272_TB231_Authority_Set_Preparation_Exact_Manifest.md (sha256 30b29f386c7c8f9e7670111417613d1a2775a7804042bb235ccabe81925aa9c0); TSV sha256 11cc26821fb76b6d78aac3efcf470312c72d76a6607a754d1a2590ba61a60cb1.
+Do: verify immutable package and exact source, preserve executable modes, execute the six frozen rows in order in fresh processes, compare the frozen normalized hashes, preserve logs and postflight evidence.
+STOP: RED, ABNORMAL, immutable mismatch, normalized mismatch or per-row cost >600 s (no rerun). No rebuild, repair, source/test/fixture/selector change, full gate, production wiring or promotion. TB213 RED retained; route B open.
+Then: TB-REV-231 -> tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
