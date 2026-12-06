@@ -3265,13 +3265,21 @@ namespace pure_quad_detail {
 PureQuadStitchIdentity canonical_authoritative_identity(
     const PureQuadVertexLineage &lineage, const Eigen::MatrixXi &sourceFaces,
     const SourceTopologyRegions &sourceAuthority,
-    const std::set<authority::SourceEdgeTopologyKey> *sourceHardFeatureEdges) {
-  const SourceChartTransitionGraph sourceTransitions(
-      &sourceFaces, &sourceAuthority, sourceHardFeatureEdges != nullptr
-          ? *sourceHardFeatureEdges
-          : empty_hard_feature_edges());
+    const std::set<authority::SourceEdgeTopologyKey> *sourceHardFeatureEdges,
+    const SourceChartTransitionGraph *callerGraph) {
+  const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges =
+      sourceHardFeatureEdges != nullptr ? *sourceHardFeatureEdges
+                                        : empty_hard_feature_edges();
+  const bool reuseGraph =
+      callerGraph != nullptr && callerGraph->source_bound() &&
+      callerGraph->borrows(&sourceFaces, &sourceAuthority, hardFeatureEdges);
+  std::optional<SourceChartTransitionGraph> localGraph;
+  if (!reuseGraph) {
+    localGraph.emplace(&sourceFaces, &sourceAuthority, hardFeatureEdges);
+  }
   const auto certificate = owner_validated_typed_authority_certificate(
-      lineage, sourceFaces, sourceAuthority, sourceTransitions);
+      lineage, sourceFaces, sourceAuthority,
+      reuseGraph ? *callerGraph : localGraph.value());
   if (!certificate.has_value() || !lineage.stitchIdentity.valid()) {
     return {};
   }

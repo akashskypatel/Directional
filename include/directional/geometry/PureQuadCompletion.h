@@ -762,10 +762,15 @@ bool quads_are_locally_valid(const std::vector<std::vector<int>> &quads);
 PureQuadStitchIdentity canonical_lineage_stitch_identity(
     const PureQuadMesh &patch, int localRow);
 
+/** A callerGraph that borrows exactly these source faces, authority and
+ * hard-feature set (the empty set when sourceHardFeatureEdges is null) answers
+ * the owner check in place of a graph built per call; any other graph is
+ * ignored. The caller keeps the borrowed inputs alive and unchanged. */
 PureQuadStitchIdentity canonical_authoritative_identity(
     const PureQuadVertexLineage &lineage, const Eigen::MatrixXi &sourceFaces,
     const SourceTopologyRegions &sourceAuthority,
-    const std::set<authority::SourceEdgeTopologyKey> *sourceHardFeatureEdges);
+    const std::set<authority::SourceEdgeTopologyKey> *sourceHardFeatureEdges,
+    const SourceChartTransitionGraph *callerGraph = nullptr);
 
 } // namespace pure_quad_detail
 
