@@ -1,6 +1,10 @@
+## 2026-12-06 — TB-REV-229 chain chart set independent review
+
+[Review](.agents/Directional/Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md). 2/2 pinned chart-set tests accepted; DC-1 and DC-2 discharged on this sphere only. All 5976 vertices pass the owner check; the added nonincident chart is refused. Both normalized logs match independent predictions. Membership 1215; projected 1241 (26 unique prospective test filters; not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`. No promotion. Next `M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS` only after formal closeout.
+
 ## 2026-12-06 — TB-EXEC-229 chain chart set slice
 
-[execution](.agents/Directional/Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md). 2/2 frozen PASS and template matches; preflight/postflight PASS; result `15963562544`. B3 positive 5976 vertices and negative nonincident chart refusal observed; DC-1 reason and DC-2 silence require independent Review. No new regression candidate or accepted-green loss observed; no full gate, no selector registration or promotion. Stable 67/17/50, debt1/deferred81, membership 1215 (projected 1241), CP2 491/491, TB220 strict 1127/1127; TB221 prospective only; TB213 RED preserved, production `accepted=false`. Owner TB-REV-229.
+[execution](.agents/Directional/Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md). 2/2 frozen PASS and template matches; preflight/postflight PASS; result `15963562544`. B3 positive 5976 vertices and negative nonincident chart refusal observed; DC-1 reason and DC-2 silence discharged by TB-REV-229 on pinned scope. No new regression candidate or accepted-green loss observed; no full gate, no selector registration or promotion. Stable 67/17/50, debt1/deferred81, membership 1215 (projected 1241), CP2 491/491, TB220 strict 1127/1127; TB221 prospective only; TB213 RED preserved, production `accepted=false`. Owner TB-REV-229.
 
 ## 2026-12-06 — CB-270 chain chart set (compile only)
 
@@ -24,7 +28,7 @@ TB-REV-228 adversarial review: acceptance confirmed; AX-1 (lineage consumer prec
 
 ## 2026-12-05 — CB-269 region certificate exact arithmetic charge (compile only)
 
-[CB-269](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md): exact five-path frozen diff +319/-46; source `09c7fd2b6c2ce622df82e45f076ec332640edd24`; candidate `15950371183`; eight GMP/GMPXX targets, 28/28 checks, 1543/1543 archived regular files match. Three new tests compiled, not run; no re-pins. Next `M6-CP3-TB-EXEC-228` (35 rows) after formal closeout. TB220 1127/1127 strict; membership 1215 (projected 1239); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
+[CB-269](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-229-folded-cb269-2026-12-06-utc): exact five-path frozen diff +319/-46; source `09c7fd2b6c2ce622df82e45f076ec332640edd24`; candidate `15950371183`; eight GMP/GMPXX targets, 28/28 checks, 1543/1543 archived regular files match. Three new tests compiled, not run; no re-pins. Next `M6-CP3-TB-EXEC-228` (35 rows) after formal closeout. TB220 1127/1127 strict; membership 1215 (projected 1239); CP2 491/491, stable 67/17/50, debt1/deferred81; production `accepted=false`. No promotion.
 
 ## 2026-12-05 — DEFN-P13-REGION-CERTIFICATE-BIT-COST-ADMISSION slice 2c freeze
 

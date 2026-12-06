@@ -31,35 +31,37 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. Slice 2c accepted (TB-REV-228; candidate `15950371183`). TB229 2/2 PASS (result `15963562544`); independent Review pending. Candidate `15962359905`. Membership 1215; projected 1241 (not registered). |
-| First unresolved question | `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER`; route B open. |
+| Currency | 2026-12-06. Slice 2c accepted (TB-REV-228; candidate `15950371183`). TB-REV-229 accepts TB229 2/2 on pinned scope (result `15963562544`); DC-1/DC-2 discharged. Candidate `15962359905`. Membership 1215; projected 1241 (not registered). |
+| First unresolved question | `M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS`; route B open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-229
-Owner: independent static TB Review; no runtime or compile.
-Authority: Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md; result 15963562544 (sha256 fd29345ead1ec41bd0bd9f1bf85fa5093398568450b484b96a075ab1b19c9789), candidate 15962359905, source 639066eb89080df48fa09adb792a9f90b9ba6d51; frozen exact manifest and TSV in the report.
-Do: independently verify the two frozen rows and B3; resolve DC-1 (prove only incidence condition fails in negative control) and DC-2 (template silence premise); preserve both exact logs and review outcome. No selector registration or production promotion.
-STOP: non-discriminating control, missing authority, mismatched evidence, hidden TB213 RED, validator relaxation, tier decision.
-Then: DEFN S1 chart-authority census (count-only, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS
+Owner: definition only, runtime-free; slice S1 of DISPATCH-COMPONENT-CALLER.
+Authority: Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md, D1–D4 and CA-1/CA-2/CA-3.
+Do: freeze a count-only census of authority-dependent work inside resolve_compatible_chart and its callees, on/off, on the pinned sphere chain mesh. Derive exact structural predictions from source and retained evidence; specify one exact test-only diff and separate TB manifest/TSV. Falsifier: observed count differs from the frozen structural prediction. S3 is accepted on pinned scope; carry B1, B3 production wiring, B4–B10.
+STOP: invented counts, non-discriminating controls, wall-clock attribution, production wiring, validator relaxation, hidden TB213 RED, budget/tier decision or missing authority.
+Then: S1 CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-CHAIN-CHART-SET COMPLETE → CB-270 COMPLETE → TB-EXEC-229 COMPLETE → TB-REV-229 (**NEXT**) → S1 count-only census → S2 → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+CHAIN-CHART-SET → CB-270 → TB-EXEC-229 → TB-REV-229 (all COMPLETE) → S1 (**NEXT**, count-only census) → S2 → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb229_execution`: [TB229 execution](Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md): 2/2 PASS, 2/2 template matches, preflight/postflight PASS, result `15963562544`; independent Review pending.
+`tb229_review`: [TB-REV-229](Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md) — independent pinned acceptance, DC-1/DC-2.
 
-`cb270_build`: [CB-270 build](Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md) — exact test-only compile evidence; no execution.
+`tb229_execution`: [TB229 execution](Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md), result `15963562544`.
+
+`cb270_build`: [CB-270 build](Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md) — compile only.
 
 `tb228_review`: [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md)
 
-`tb228_execution`: [TB228 execution](Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md) — 35/35 PASS; result `15951402369`; see [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md).
+`tb228_execution`: [TB228 comparator](Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md), result `15951402369`.
 
-`cb269_build`: [CB-269 build](Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md) — compile only.
+`cb269_build`: [CB-269 build](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-229-folded-cb269-2026-12-06-utc) — compile only.
 
 Earlier compile records: [M6 consolidated index](M6_Consolidated_Record.md).
 

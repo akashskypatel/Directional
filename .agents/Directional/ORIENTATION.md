@@ -1,6 +1,6 @@
-**Current currency — TB-REV-228 (2026-12-05 UTC; no checkpoint promotion):** 35/35 pinned slice 2c accepted; see §3 and §7.
+**Current currency — TB-REV-229 (2026-12-06 UTC; no checkpoint promotion):** 2/2 pinned chart-set tests accepted; DC-1/DC-2 discharged; see §3 and §7.
 
-**Latest execution:** [TB228 slice](Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md), result `15951402369`; see [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md).
+**Latest execution:** [TB229 slice](Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md), result `15963562544`; see [TB-REV-229](Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md).
 
 # Directional — Project Orientation
 
@@ -35,7 +35,9 @@ Each arrow denotes a checked, immutable producer-to-consumer boundary. Details a
 
 ## 3. Where we are
 
-[TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md): D1–D8 accepted for the pinned 35-row slice 2c only; 5 raw, 27 N1/N2, 3 template matches. All eight exact and one-short certificate budget witnesses and limit/8 witnesses pass. Membership 1215; projected 1239 (24 unique prospective additions to TB221, no registration). TB220 1127/1127 strict; TB221 prospective only. CP2 491/491; stable 67/17/50, debt1/deferred81; production `accepted=false`. Overflow runtime witness, production sizes, and owner decisions remain open. No promotion.
+[TB-REV-229](Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md): 2/2 pinned chart-set tests accepted; DC-1 and DC-2 discharged on this sphere only. All 5976 vertices pass the owner check; the added nonincident chart is refused. Both normalized logs match independent predictions. Membership 1215; projected 1241 (26 new filters; not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`. No promotion.
+
+Prior resource slice: [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md) accepts D1–D8 on 35/35 pinned slice 2c; exact/one-short and limit/8 witnesses pass. Production sizes and overflow witness remain open.
 
 Prior support slices: [TB-REV-227](Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md) accepted 32/32; SL1 and pinned support charge accepted. See tracker for historical receipts.
 
@@ -104,7 +106,7 @@ The separation is deliberate: accepted selector continuity and frozen invariants
 
 ## 7. Open problems
 
-**Current priority:** `M6-CP3-DEFN-P13-QUAD-LINEAGE` (R5d), definition only. The resource slices are accepted on their pinned scope; keep the independent replay oracle. HH2 aggregate admission, overflow witness, D5b production free-vertex/region/pair sizes and AT-4 pair scale remain open with caller definition. Membership 1215; projected 1239, not registered. Next full gate preserves the prospective row 1134 diagnostics; no TB221 rerun. D7 chain QuadsIntersect, vertex-star winding, general-input D11, R5d lineage, default-off caller, hard-feature and isolation-seam scope, degraded-region producer remain open. A8 owns cross-region pairs. Owner route B/QR5, bounded precision and Certified-vs-D1 remain open in parallel; four residual production quality failures (reverse P95/max, field P95, size P95), CH3 B, no measured validity RED on the pinned sphere. OO4/RR3, YY4/YY5, AC2/SA3/UU1/HH2 and 27-row timing, O53/HH1, GG3, Vase, O50 and O41/switch carried.
+**Current priority:** `M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS`, definition only, count-only authority-dependent work (CA-1/CA-2). B3 pinned chart-set checks accepted; R5d production wiring remains open at flip. The resource slices are accepted on their pinned scope; keep the independent replay oracle. HH2 aggregate admission, overflow witness, D5b production free-vertex/region/pair sizes and AT-4 pair scale remain open with caller definition. Membership 1215; projected 1241, not registered. Next full gate preserves the prospective row 1134 diagnostics; no TB221 rerun. D7 chain QuadsIntersect, vertex-star winding, general-input D11, R5d lineage, default-off caller, hard-feature and isolation-seam scope, degraded-region producer remain open. A8 owns cross-region pairs. Owner route B/QR5, bounded precision and Certified-vs-D1 remain open in parallel; four residual production quality failures (reverse P95/max, field P95, size P95), CH3 B, no measured validity RED on the pinned sphere. OO4/RR3, YY4/YY5, AC2/SA3/UU1/HH2 and 27-row timing, O53/HH1, GG3, Vase, O50 and O41/switch carried.
 - [TB-REV-192 adv.](Architecture_M6_CP3_TB_REV_192_Adversarial_Review_20261127.md): removal is plain deletion on the sphere (A0 recommended); CB-217 classifier hardening, CB-218 removal and TB-EXEC-193 are complete. CB-219 compiled the activation; TB-REV-194 accepted the pinned O51 trace-removal witness and corrected the prediction premises.
 - Corners and the isolated UC4 construction are accepted on their pinned contracts. DD5 isolated source fill-domain and triangulation accepted; pinned region composition accepted; isolated reciprocal 65B accepted for pinned sphere; PP1 pinned guards accepted; exact span authority and GG3 chained spans remain carried before wiring. O52 slivers 2/4 are quality only. HH1 per-input domain oracle; HH2 checked arithmetic/resource bound before any unbounded or production caller.
 - The TB196 1019-row test gate is independently accepted; exact D7 numerical evidence remains open as a nonblocking independent oracle, not a production claim.
