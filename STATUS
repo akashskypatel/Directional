@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-TB-REV-233
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER
 Started at: 2026-12-06T16:42:44Z
 Resumed at: 
-Ended at: 
+Ended at: 2026-12-06T16:59:54Z
 ---END_TURN_STATUS---
