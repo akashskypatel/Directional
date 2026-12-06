@@ -280,12 +280,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-CHART-SET
-Owner: definition only, runtime-free; slice S3 of DISPATCH-COMPONENT-CALLER (moved first, CA-3).
-Authority: Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md (D1-D4 + adversarial CA-1..CA-3); CHAIN-VERTEX-LINEAGE V2/B3; CHAIN-PATCH-IDENTITY BA-1; PureQuadCompletion.cpp owner_validated_typed_authority_certificate.
-Do: define B3 (sourceCharts = canonical charts of all source faces incident to each chain vertex's SourceSupport) against owner_validated_typed_authority_certificate's exact acceptance conditions (file:line); freeze one test-only CB diff (pre/post blobs) that builds the sphere chain, constructs each vertex's lineage per B3 and asserts the owner check accepts every vertex, plus one corrupted-chart control that must be refused; separate immutable TB manifest/TSV; any predicted log independently derived, never copied. If the rule cannot be stated exactly, freeze nothing and name the blocker.
-STOP: invented authority, a non-discriminating control, product/production change, multi-item CB, gate hiding TB213 RED, validator relaxation, tier decision.
-Then: CB/TB/REV -> DEFN S1 chart-authority census (count-only, authority-dependent branch, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-270-P13-CHAIN-CHART-SET
+Owner: compile-only CB; apply the frozen test-only diff exactly.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Chart_Set_20261206.md; gates/Architecture_M6_CP3_CB270_TB229_Chain_Chart_Set_Exact_Manifest.md (sha256 48f642e0215f242ec0f28c1c6acf8789e962f2b77d00351027de934efe4dc65e); diff be531a9e20d2223297affbe33dbd7727f51e49ddeecce7a25037e5bbb265682d.
+Do: verify diff sha and pre blob c2b79d3b; apply; verify post blob 9e905b5e and that only tests/SurfaceCellTracingDisplayTests.cpp changed; compile directional_compiled_api_tests; no runtime.
+STOP: any blob/sha mismatch, any edit beyond the diff, product/production change, compile failure (report, do not fix), gate hiding TB213 RED, validator relaxation, tier decision.
+Then: TB-EXEC-229 slice (TSV 598eed255157e21082b225c0e3c9b04dcd83d7da29f516b64cf3643356bd83dd, 2 rows, template pins per manifest) -> TB-REV-229 -> DEFN S1 chart-authority census (count-only, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
