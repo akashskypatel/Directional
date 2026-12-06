@@ -32,30 +32,32 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Field | Exact value / evidence owner |
 |---|---|
 | Currency | 2026-12-06. [TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md): 4/4 pinned census rows accepted; CA-1/CA-2 met on measured scope; CA-4/CA-5/CA-6 open. Membership 1215; projected 1245 (not registered). TB213 RED retained; route B open; no promotion. Candidate `15968977621`; result `15969494940`. |
-| First unresolved question | TB-EXEC-231 six-row CA-6 slice; CB-272 candidate `15973790617` compiled only. Route B open. |
+| First unresolved question | TB-REV-231 independent CA-6 review; [TB231 execution](Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md) 6/6 PASS, 4/4 inertness matches, 2/2 template matches; preflight/postflight PASS; result `15974525450`. Candidate `15973790617`. Route B open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-231
-Owner: immutable runtime executor; six-row CA-6 slice only.
-Authority: Architecture_M6_CP3_CB272_P13_Authority_Set_Preparation_Code_Build_Record_20261206.md; candidate `15973790617`, source `148004c31decaf75c2487af7b5be856e894e5805`; gates/Architecture_M6_CP3_CB272_TB231_Authority_Set_Preparation_Exact_Manifest.md (sha256 30b29f386c7c8f9e7670111417613d1a2775a7804042bb235ccabe81925aa9c0); TSV sha256 11cc26821fb76b6d78aac3efcf470312c72d76a6607a754d1a2590ba61a60cb1.
-Do: verify immutable package and exact source, preserve executable modes, execute the six frozen rows in order in fresh processes, compare the frozen normalized hashes, preserve logs and postflight evidence.
-STOP: RED, ABNORMAL, immutable mismatch, normalized mismatch or per-row cost >600 s (no rerun). No rebuild, repair, source/test/fixture/selector change, full gate, production wiring or promotion. TB213 RED retained; route B open.
-Then: TB-REV-231 -> tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-231
+Owner: independent review; runtime-free.
+Authority: Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md; candidate `15973790617`, source `148004c31decaf75c2487af7b5be856e894e5805`; result `15974525450`; frozen CB-272 definition, diff, manifest and TSV.
+Do: verify artifact, six logs, counts, preparation/refusal equivalence and lifetime. Carry unwitnessed relationOwners refusal, H and production V. CA-4/CA-5/CA-6 remain open.
+STOP: missing authority, invalid controls, unsupported equivalence or hidden RED. No runtime, rebuild, registration, wiring or promotion. TB213 RED retained; route B open.
+Then: tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-230 accepted → CA-6 [DEFN](Architecture_M6_CP3_DEFN_P13_Authority_Set_Preparation_20261206.md) frozen → CB-272 (compile-only verified) → TB-EXEC-231 (**NEXT**) → TB-REV-231 → CA-5 tally retirement → CA-4 SHARED-CHART-GRAPH-OWNER → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-230 accepted → CA-6 [DEFN](Architecture_M6_CP3_DEFN_P13_Authority_Set_Preparation_20261206.md) frozen → CB-272 (compile-only verified) → TB-EXEC-231 executed → TB-REV-231 (**NEXT**) → CA-5 tally retirement → CA-4 SHARED-CHART-GRAPH-OWNER → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb230_review`: [TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md) — pinned count census; CA-4/CA-5/CA-6 and successor.
+`tb231_execution`: [TB231](Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md) — result `15974525450`.
+
+`tb230_review`: [TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md) — count census.
 
 `tb230_execution`: [TB230](Architecture_M6_CP3_TB230_Chart_Authority_Cost_Census_Slice_Execution_Report_20261206.md); result `15969494940`.
 
-`cb272_build`: [CB-272](Architecture_M6_CP3_CB272_P13_Authority_Set_Preparation_Code_Build_Record_20261206.md) — exact compile-only candidate `15973790617`.
+`cb272_build`: [CB-272](Architecture_M6_CP3_CB272_P13_Authority_Set_Preparation_Code_Build_Record_20261206.md) — candidate `15973790617`.
 
 `cb271_build`: [CB-271](Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md).
 

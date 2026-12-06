@@ -1,3 +1,7 @@
+## 2026-12-06 — TB-EXEC-231 authority set preparation
+
+[Execution](.agents/Directional/Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md): 6/6 PASS, 4/4 inertness matches, 2/2 template matches; preflight/postflight PASS; result `15974525450`. Independent review pending. Membership 1215, projected 1245 (not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No full gate or promotion. Next `M6-CP3-TB-REV-231` only after formal closeout.
+
 ## 2026-12-06 — CB-272 authority set preparation (compile only)
 
 [CB-272](.agents/Directional/Architecture_M6_CP3_CB272_P13_Authority_Set_Preparation_Code_Build_Record_20261206.md): exact three-path frozen diff +445/-194; source `148004c31decaf75c2487af7b5be856e894e5805`; candidate `15973790617`; one GMP/GMPXX target, two witness tests compiled, not run. Membership 1215, projected 1245 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-231` only after formal closeout.
