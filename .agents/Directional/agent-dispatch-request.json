@@ -1,1 +1,1 @@
-{"schema_version":1,"operation":"compile","request_id":"m6-cp3-cb273-compile","mailbox_key":"m6-cp3-cb273-compile","source_sha":"ed9948cf7107b922833965bb5d110e44ba490ff3","targets":["directional_compiled_api_tests"],"artifact_prefix":"cb273-chart-authority-tally-scope","retention_days":14}
+{"schema_version":1,"operation":"compile","request_id":"m6-cp3-cb273-compile-retry1","mailbox_key":"m6-cp3-cb273-compile-retry1","source_sha":"ed9948cf7107b922833965bb5d110e44ba490ff3","targets":["directional_compiled_api_tests"],"artifact_prefix":"cb273-chart-authority-tally-scope"}
