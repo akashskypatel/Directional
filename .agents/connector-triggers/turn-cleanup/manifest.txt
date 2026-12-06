@@ -1,1 +1,0 @@
-.agents/connector-triggers/source-snapshot/cb270-20261206.txt
