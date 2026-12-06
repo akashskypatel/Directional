@@ -31,25 +31,26 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. [CB-276](Architecture_M6_CP3_CB276_P13_Chain_Lineage_Gate_Witness_Code_Build_Record_20261206.md): compile verified; candidate `16009983722`; two tests unexecuted.  [S2 DEFN](Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_S2_20261206.md): static census, 6 product reads (0 exact, 2 approx, 4 unsupplied), no CB. [TB-REV-234](Architecture_M6_CP3_TB_REV_234_Shared_Chart_Graph_Owner_Independent_Review_20261206.md): CA-4 slice A accepted 11/11 (1 vs 5976 builds); result `16004502812`. CA-6c, CA-5 slice A, CA-6 accepted (TB-REV-231..233). Open: CA-5a/6a, CA-6b, mid-pass/relation-owner refusal, H, production V, aggregate wiring. Membership 1215/projected 1252; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
-| First unresolved question | TB235 evidence that the chain mesh fails the completed-output lineage gate (MissingOutputVertexLineage). Owner B8/B9/B10 pending (before 65D). |
+| Currency | 2026-12-06. [TB-EXEC-235](Architecture_M6_CP3_TB235_Chain_Lineage_Gate_Witness_Slice_Execution_Report_20261206.md): 13/13 PASS; 11/11 inherited normalized logs match; 2/2 new templates match; preflight/postflight PASS; result `16012560252`. 37 prospective filters, not registered; TB221 prospective only; no full gate. [CB-276](Architecture_M6_CP3_CB276_P13_Chain_Lineage_Gate_Witness_Code_Build_Record_20261206.md): compile verified; candidate `16009983722`; two tests compiled.  [S2 DEFN](Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_S2_20261206.md): static census, 6 product reads (0 exact, 2 approx, 4 unsupplied), no CB. [TB-REV-234](Architecture_M6_CP3_TB_REV_234_Shared_Chart_Graph_Owner_Independent_Review_20261206.md): CA-4 slice A accepted 11/11 (1 vs 5976 builds); result `16004502812`. CA-6c, CA-5 slice A, CA-6 accepted (TB-REV-231..233). Open: CA-5a/6a, CA-6b, mid-pass/relation-owner refusal, H, production V, aggregate wiring. Membership 1215/projected 1252; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
+| First unresolved question | Independent review of TB235 lineage gate witness and cross-suite comparison. Owner B8/B9/B10 pending (before 65D). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-235
-Owner: artifact-only TB; use candidate 16009983722, source 929a43c0f9c2188d9883f8e0279be79815d5ddaf.
-Authority: Architecture_M6_CP3_CB276_P13_Chain_Lineage_Gate_Witness_Code_Build_Record_20261206.md; gates/Architecture_M6_CP3_CB276_TB235_Chain_Lineage_Gate_Witness_Exact_Manifest.md (SHA-256 b9afe182320877cf37faab25650a3342b62326f8a6463d95fb7563c278ba6a14); frozen TSV b0bfca1eb9f51ae5df3bf058b12b9d15c4ab572ed9a854091ffe8dd2acba5ff9.
-Do: verify immutable package and source, preserve archived executable mode, provide GMP runtime libraries; execute only 13 frozen rows, one fresh process per identity; compare rows 1-11 to TB234 observed normalized hashes and rows 12-13 to frozen cross-suite predictions. No rebuild, relink or source/test/fixture/selector mutation. No full gate or promotion.
-STOP: mismatch, nonzero exit, or >600 s on a row; no rerun. Independent TB-REV-235 must review any discrepancy, including the cross-suite prediction caveat.
-Then: TB-REV-235 -> DEFN chain vertex+quad lineage producer -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-235
+Owner: independent review; use [TB235 execution](Architecture_M6_CP3_TB235_Chain_Lineage_Gate_Witness_Slice_Execution_Report_20261206.md), CB-276 frozen definition and manifest, result 16012560252, source 929a43c0f9c2188d9883f8e0279be79815d5ddaf.
+Do: independently review the exact source, runtime receipts, inherited equality and cross-suite templates, including any discrepancy; check missing lineage and ordered gate controls, synthetic positive control and call-site scope. No runtime or promotion.
+STOP: preserve any disagreement, open producer and owner obligations; no rerun or successor implementation.
+Then: DEFN chain vertex+quad lineage producer -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… TB-REV-234 (accepted; AG-1..AG-5) → S2 DEFN (static census, no CB; AH) → CHAIN-LINEAGE-GATE-WITNESS DEFN (frozen) → CB-276 (compile verified) → **NEXT** `M6-CP3-TB-EXEC-235` → TB-REV-235 → chain vertex+quad lineage producer DEFN → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1,B4,B6,B7; needs owner B8/B9/B10; CA-4b DEFERRED, re-enter only if aggregate gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+… TB-REV-234 (accepted; AG-1..AG-5) → S2 DEFN (static census, no CB; AH) → CHAIN-LINEAGE-GATE-WITNESS DEFN (frozen) → CB-276 (compile verified) → TB-EXEC-235 (execution verified) → **NEXT** `M6-CP3-TB-REV-235` → chain vertex+quad lineage producer DEFN → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1,B4,B6,B7; needs owner B8/B9/B10; CA-4b DEFERRED, re-enter only if aggregate gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb235_execution`: [TB235](Architecture_M6_CP3_TB235_Chain_Lineage_Gate_Witness_Slice_Execution_Report_20261206.md)
 
 `cb276_build`: [CB-276](Architecture_M6_CP3_CB276_P13_Chain_Lineage_Gate_Witness_Code_Build_Record_20261206.md)
 
