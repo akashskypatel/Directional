@@ -1,1 +1,12 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-tb-rev-234-closeout","mailbox_key":"m6-cp3-tb-rev-234-closeout","file_id":"1dnFjRCtfMyKKBa6xfCApNktO9mVmNlGZ","patch_sha256":"3bbe8530d58b72ef70de2f7ca084679d89a12e46a5b6a765ca3e728cef5315fd","base_sha":"7f67ea0b04a9b7868d08413708f0a0a91bde4b81","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Accept TB-REV-234 pinned chart graph owner evidence and freeze aggregate hoist definition","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb-276-apply",
+  "mailbox_key": "m6-cp3-cb-276-apply",
+  "file_id": "19DPZuO2T-BGLlxsq6q0nwvSiMMRVxAO_",
+  "patch_sha256": "8758780f3995e3bee10441a11784a0a8bece31763bc370438a87e5799f2221b8",
+  "base_sha": "14ada861246c8fea5389854c68799478c48c17cb",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Extract completed output lineage validation gate and add exact chain witnesses",
+  "retention_days": 14
+}
