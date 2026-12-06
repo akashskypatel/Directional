@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-cb272-closeout-retry",
-  "mailbox_key": "m6-cp3-cb272-closeout",
-  "file_id": "1qZXUiroVDDiZ9qsfR8P5a3tVMqTXoeiv",
-  "patch_sha256": "bb68bd14b7af45ef0b7d273764349fd132920cb3b957051ec167363fd4ccfc27",
-  "base_sha": "0ac93dfc1c0a122c4e4aa5e0c240de6c1e81f6f5",
+  "request_id": "m6-cp3-tb231-harness-apply",
+  "mailbox_key": "m6-cp3-tb231-harness-apply",
+  "file_id": "1CfNN2cxeC96Hvjs7aWUD3nWmWTRjd1Ht",
+  "patch_sha256": "32981238ac57c87c19b85bf1abf27036fcca1836f570c6b05b2e41c2a5484bbf",
+  "base_sha": "e7a11eb5daa347a524650022dd4defa3533dca65",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record CB-272 exact compile evidence and next turn authority",
+  "commit_message": "Add immutable authority set preparation slice harness",
   "retention_days": 14
 }
