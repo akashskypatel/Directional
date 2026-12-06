@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb235-closeout",
-  "mailbox_key": "m6-cp3-tb235-closeout",
-  "file_id": "1sWt3T2wzdskKi-5-7NuHHujqWwNZV6VH",
-  "patch_sha256": "3b5e10c64f428af274ec342d2d9e0d8556e81646970b29e5b8e801d8c5907dda",
-  "base_sha": "29e020a2c255751a254b4e64303b57bf27589ad1",
+  "request_id": "m6-cp3-tb235-review-closeout",
+  "mailbox_key": "m6-cp3-tb235-review-closeout",
+  "file_id": "1-vk-o8aN8GMLLP9iaAkO9N_PulND1OIo",
+  "patch_sha256": "7062a9a50d3bf3ecad35386c1660c642f0789ae1a72fc39db633aa756042c789",
+  "base_sha": "66a2f046be01bc3c10ba2f047f7305d3c0a30bdc",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record verified TB235 execution and independent review handoff",
+  "commit_message": "Record independent TB235 lineage gate review",
   "retention_days": 14
 }
