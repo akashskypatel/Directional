@@ -40,10 +40,10 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-LINEAGE-GATE-WITNESS
 Owner: runtime-free DEFN only; no product change or execution.
 Authority: S2 DEFN incl. AH-1..AH-4; RemeshPipeline.cpp completion lineage validation (:14477-14502) and gate (:14752); AssembledQuadMeshGeometry.cpp assembled_quad_mesh; Chain_Mesh_Provenance DEFN.
-Do: derive from code exactly which lineage-validation predicates the pinned sphere chain mesh (Q=5974, V=5976) passes/fails (sizes, per-record valid()); freeze one exact CB/TB/REV slice whose test applies the same predicate the pipeline applies (reuse; if the predicate is inline, a narrowly scoped extraction with unchanged pipeline behaviour is allowed) and pins predicted outcome (expected: quadLineage 0 vs 5974 → reject); no producer fix in this slice.
+Do: confirm from code exactly which lineage-validation predicates the pinned sphere chain mesh (Q=5974, V=5976) passes/fails (sizes, per-record valid()); freeze one exact CB/TB/REV slice whose test applies the same predicate the pipeline applies (reuse; if the predicate is inline, a narrowly scoped extraction with unchanged pipeline behaviour is allowed) and pins predicted outcome (expected: vertexLineage 0 vs 5976 and quadLineage 0 vs 5974 both fail; reported reason MissingOutputVertexLineage); no producer fix in this slice.
 Falsifiers: predicate differs from pipeline's; predicted pass/fail or counts wrong; pipeline behaviour change.
-STOP: producing chain quad lineage (separate later slice), insertion line/wiring (65D/B7), owner B8/B9/B10, aggregate hoist (CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED.
-Then: CB/TB/REV -> DEFN chain quad-lineage producer -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+STOP: producing chain vertex/quad lineage (separate later slice), insertion line/wiring (65D/B7), owner B8/B9/B10, aggregate hoist (CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED.
+Then: CB/TB/REV -> DEFN chain vertex+quad lineage producer -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
