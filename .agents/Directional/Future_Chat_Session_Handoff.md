@@ -32,23 +32,22 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Field | Exact value / evidence owner |
 |---|---|
 | Currency | 2026-12-06. [TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md): 4/4 pinned census rows accepted; CA-1/CA-2 met on measured scope; CA-4/CA-5/CA-6 open. Membership 1215; projected 1243 (not registered). TB213 RED retained; route B open; no promotion. Candidate `15968977621`; result `15969494940`. |
-| First unresolved question | CA-6 AUTHORITY-SET-PREPARATION; route B open. |
+| First unresolved question | CB-272 compile of the frozen CA-6 diff; route B open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-AUTHORITY-SET-PREPARATION
-Owner: runtime-free definition only; CA-6, realigned ahead of CA-4 by TB-REV-230 AB-2/AB-3.
-Authority: Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md (incl. AB-1..AB-5); Architecture_M6_CP3_DEFN_P13_Chart_Authority_Cost_Census_20261206.md; TB230 result 15969494940.
-Do: define a once-per-validator preparation of the face-independent per-record authority work (SourceAuthoritativeMeshValidator.cpp:839–957) with exact equivalence: identical resolved chart and identical refusal for every call, including tampered/incomplete authority records and relationOwners conflicts. Freeze one exact diff, test-witness, manifest/TSV: (i) full-result equality old-vs-prepared on all 5974 pinned face calls plus refusal controls; (ii) record-visit count from the existing tally drops from the derived Q×V to the derived V on the pinned replay.
-Falsifiers: any resolved-chart or refusal mismatch; record-visit count differing from the frozen prediction; any face-dependent check moved into preparation.
-STOP: weakened validation, changed refusal semantics, timing attribution, selector/gate promotion, hidden TB213 RED, resource/tier decision, shared-owner-graph work (CA-4), tally retirement in this turn.
-Then: CA-6 CB/TB-EXEC/TB-REV -> tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-272-P13-AUTHORITY-SET-PREPARATION
+Owner: compile-only CB; apply the frozen diff exactly (prepared vertex chart authority pass + two witness tests).
+Authority: Architecture_M6_CP3_DEFN_P13_Authority_Set_Preparation_20261206.md; gates/Architecture_M6_CP3_CB272_TB231_Authority_Set_Preparation_Exact_Manifest.md (sha256 30b29f386c7c8f9e7670111417613d1a2775a7804042bb235ccabe81925aa9c0); diff 4f7afb37f8c9e582697385120dce7c3b9b76d2261cf8c85b8c8477041fb3554b.
+Do: verify diff sha and the three pre blobs; apply; verify the three post blobs and that no other path changed; compile directional_compiled_api_tests; no runtime.
+STOP: any blob/sha mismatch, any edit beyond the diff, compile failure (report, do not fix), refusal-semantics change, production wiring, gate hiding TB213 RED, tier decision.
+Then: TB-EXEC-231 -> TB-REV-231 -> tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-230 accepted → CA-6 AUTHORITY-SET-PREPARATION (**NEXT**) → CA-5 tally retirement → CA-4 SHARED-CHART-GRAPH-OWNER → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-230 accepted → CA-6 [DEFN](Architecture_M6_CP3_DEFN_P13_Authority_Set_Preparation_20261206.md) frozen → CB-272 (**NEXT**) → TB-EXEC-231 → TB-REV-231 → CA-5 tally retirement → CA-4 SHARED-CHART-GRAPH-OWNER → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
