@@ -188,10 +188,10 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from TB-REV-229 adversarial review AA-1..AA-4):**
-  1. `M6-CP3-TB-REV-229` — accepted on pinned scope; successor amended per AA-4.
-  2. `M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS` → CB-271 → TB-EXEC-230 → TB-REV-230 — complete on pinned scope; CA-4/CA-5/CA-6 carried.
-  3. **NEXT** `M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER` → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from TB-REV-230 adversarial review AB-1..AB-5):**
+  1. `M6-CP3-TB-REV-230` — accepted on pinned scope; successor realigned to CA-6 (AB-2/AB-3).
+  2. **NEXT** `M6-CP3-DEFN-P13-AUTHORITY-SET-PREPARATION` (CA-6; once-per-validator preparation; exact equivalence; record-visit falsifier Q×V → V).
+  3. CA-6 CB/TB-EXEC/TB-REV → tally retirement CB (CA-5) + TB/REV → DEFN SHARED-CHART-GRAPH-OWNER (CA-4) → CB/TB/REV → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
@@ -292,13 +292,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER
-Owner: runtime-free definition only; S1 shared-graph decision per the frozen sequence.
-Authority: Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md; TB230 result 15969494940; TB229 AA-3/AA-4; dispatch-component-caller DEFN CA-1/CA-2/CA-3.
-Do: define the minimum shared-owner graph contract, input binding/lifetime, full identity and refusal equivalence, and exact structural counts; preserve all owner checks. Decide the temporary tally retirement/gating condition and carry the separate repeated validator preparation cost to its own definition. Freeze one bounded successor with a complete witness, not implementation here.
-Falsifiers: any full owner identity/refusal mismatch, acceptance of a nonincident chart or mismatched graph binding, missing required lookup, or graph count differing from the frozen prediction. A successful lookup alone is insufficient.
-STOP: missing source binding proof, weakened owner/validator checks, timing attribution, production wiring, selector/gate promotion, hidden TB213 RED, resource/tier decision, unrelated insertion-line work.
-Then: S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-AUTHORITY-SET-PREPARATION
+Owner: runtime-free definition only; CA-6, realigned ahead of CA-4 by TB-REV-230 AB-2/AB-3.
+Authority: Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md (incl. AB-1..AB-5); Architecture_M6_CP3_DEFN_P13_Chart_Authority_Cost_Census_20261206.md; TB230 result 15969494940.
+Do: define a once-per-validator preparation of the face-independent per-record authority work (SourceAuthoritativeMeshValidator.cpp:839–957) with exact equivalence: identical resolved chart and identical refusal for every call, including tampered/incomplete authority records and relationOwners conflicts. Freeze one exact diff, test-witness, manifest/TSV: (i) full-result equality old-vs-prepared on all 5974 pinned face calls plus refusal controls; (ii) record-visit count from the existing tally drops from the derived Q×V to the derived V on the pinned replay.
+Falsifiers: any resolved-chart or refusal mismatch; record-visit count differing from the frozen prediction; any face-dependent check moved into preparation.
+STOP: weakened validation, changed refusal semantics, timing attribution, selector/gate promotion, hidden TB213 RED, resource/tier decision, shared-owner-graph work (CA-4), tally retirement in this turn.
+Then: CA-6 CB/TB-EXEC/TB-REV -> tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

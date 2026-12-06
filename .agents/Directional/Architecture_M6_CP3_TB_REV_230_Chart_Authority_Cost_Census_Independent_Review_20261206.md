@@ -93,3 +93,35 @@ Then: S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolati
 | review_check.py boundary | Product/test/fixture/build and selector checks PASS; all checked selector hashes equal scratch HEAD. Overall FAIL: historical durable rewrite baseline `8b7299b43` and Git ancestry unavailable in snapshot. Independent comparison with exact snapshot preserves all durable headings and protected policy bytes; append-only ledgers do not shrink. No overall PASS claim. |
 | STATUS lifecycle maintained | Entry IN_PROGRESS 2026-12-06T04:36:01Z, first repository-recorded review entry; final beacon only after verified push and cleanup. |
 | Pushed to origin, branch in sync | Remote workflow must verify exact changed-path set and push; local scratch is not a remote tracking checkout. Verify remote branch before COMPLETE. |
+
+## Adversarial review (Review Agent)
+
+Verified read-only by a Haiku verifier at HEAD `20a22f5ed`. The closing agent spot-checked the cited line numbers at HEAD `2f2a93f68`.
+
+- **AB-1 (accuracy).** The acceptance of the four pinned rows stands, and so do CA-4 and CA-5. The DEFN errata correction is present (DEFN line 3 and line 60).
+- **AB-2 (design; material).**
+  - The per-record loop in `resolve_compatible_chart` (`src/validation/SourceAuthoritativeMeshValidator.cpp:839–957`, plus the cross-record `relationOwners` check at `:952–957`) reads only `completePoints`, the authority records and the member `transitionGraph` (header `:345`). It never reads the calling face. Every refusal inside it is therefore a whole-call refusal, identical for any face.
+  - The first face-dependent step is `:959–965`, followed by `commonComponents` at `:980` and after.
+  - So preparing the authority set once per validator is exactly equivalent, including every refusal. CA-6 is not merely "a separate bounded definition before B9"; this is a concrete exact-equivalence candidate.
+- **AB-3 (trajectory and realignment).**
+  - The face loop (`:1282`, Q calls) and the AABB pairs (`:1445` via `have_compatible_chart`, header `:508–514`, once per tree hit) each repeat the full loop. That costs at least Q×V per validation, quadratic in output size.
+  - The owner-graph rebuild (CA-4) is V_chain × O(F_source log F_source). It grows with source size, not quadratically in output size.
+  - Order CA-6 before CA-4. A shared-graph owner removes the smaller term, and only on a test-only path, since the owner wrapper is not production-wired (the chain is switched off). The validator loop runs in production today.
+- **AB-4 (tally lifetime; refines CA-5).** The tallies are live in `directional_core` at HEAD (`SourceChartTransitions.h:186–193` and `:640`; `SourceAuthoritativeMeshValidator.h:113–119` and `.cpp:831–841`). Only tests read them (tests `:10718`, `:10768`).
+  - Keep them through the CA-6 witness only. The record-visit count is the CA-6 falsifier: the expected value is Q×V before and V after preparation (the derivation belongs to the DEFN).
+  - Then a dedicated retirement CB removes or gates both tallies, before the CA-4 work or any promotion.
+- **AB-5 (accuracy).** The handoff was 17,302 B, over the 16,000 B limit. It is condensed in this review.
+- **Verdict.** TB-REV-230 accepted on pinned scope. Successor realigned to CA-6.
+
+## Realigned NEXT_TURN
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-AUTHORITY-SET-PREPARATION
+Owner: runtime-free definition only; CA-6, realigned ahead of CA-4 by TB-REV-230 AB-2/AB-3.
+Authority: Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md (incl. AB-1..AB-5); Architecture_M6_CP3_DEFN_P13_Chart_Authority_Cost_Census_20261206.md; TB230 result 15969494940.
+Do: define a once-per-validator preparation of the face-independent per-record authority work (SourceAuthoritativeMeshValidator.cpp:839–957) with exact equivalence: identical resolved chart and identical refusal for every call, including tampered/incomplete authority records and relationOwners conflicts. Freeze one exact diff, test-witness, manifest/TSV: (i) full-result equality old-vs-prepared on all 5974 pinned face calls plus refusal controls; (ii) record-visit count from the existing tally drops from the derived Q×V to the derived V on the pinned replay.
+Falsifiers: any resolved-chart or refusal mismatch; record-visit count differing from the frozen prediction; any face-dependent check moved into preparation.
+STOP: weakened validation, changed refusal semantics, timing attribution, selector/gate promotion, hidden TB213 RED, resource/tier decision, shared-owner-graph work (CA-4), tally retirement in this turn.
+Then: CA-6 CB/TB-EXEC/TB-REV -> tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
+
