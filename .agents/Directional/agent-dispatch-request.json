@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "test_benchmark",
-  "request_id": "m6-cp3-tb235-runtime",
-  "mailbox_key": "m6-cp3-tb235-runtime",
-  "executor_sha": "1b7ddd43f9e6b551eff6820133ec5095d7b77791",
-  "semantic_source_sha": "929a43c0f9c2188d9883f8e0279be79815d5ddaf",
-  "turn_id": "M6-CP3-TB-EXEC-235",
-  "harness_path": ".agents/Directional/tools/chain_lineage_gate_witness_artifact_harness.sh",
-  "harness_sha256": "66cf5a12b2f205eb2142a966e6121902621a96fa2b11557ee069899ab76f6020",
-  "environment": {},
-  "artifact_prefix": "tb235-chain-lineage-gate-witness",
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-tb235-closeout",
+  "mailbox_key": "m6-cp3-tb235-closeout",
+  "file_id": "1sWt3T2wzdskKi-5-7NuHHujqWwNZV6VH",
+  "patch_sha256": "3b5e10c64f428af274ec342d2d9e0d8556e81646970b29e5b8e801d8c5907dda",
+  "base_sha": "29e020a2c255751a254b4e64303b57bf27589ad1",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record verified TB235 execution and independent review handoff",
   "retention_days": 14
 }
