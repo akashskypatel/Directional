@@ -31,24 +31,27 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. [TB-EXEC-235](Architecture_M6_CP3_TB235_Chain_Lineage_Gate_Witness_Slice_Execution_Report_20261206.md): 13/13 PASS; 11/11 inherited normalized logs match; 2/2 new templates match; preflight/postflight PASS; result `16012560252`. 37 prospective filters, not registered; TB221 prospective only; no full gate. [CB-276](Architecture_M6_CP3_CB276_P13_Chain_Lineage_Gate_Witness_Code_Build_Record_20261206.md): compile verified; candidate `16009983722`; two tests compiled.  [S2 DEFN](Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_S2_20261206.md): static census, 6 product reads (0 exact, 2 approx, 4 unsupplied), no CB. [TB-REV-234](Architecture_M6_CP3_TB_REV_234_Shared_Chart_Graph_Owner_Independent_Review_20261206.md): CA-4 slice A accepted 11/11 (1 vs 5976 builds); result `16004502812`. CA-6c, CA-5 slice A, CA-6 accepted (TB-REV-231..233). Open: CA-5a/6a, CA-6b, mid-pass/relation-owner refusal, H, production V, aggregate wiring. Membership 1215/projected 1252; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
-| First unresolved question | Independent review of TB235 lineage gate witness and cross-suite comparison. Owner B8/B9/B10 pending (before 65D). |
+| Currency | 2026-12-06. [TB-REV-235](Architecture_M6_CP3_TB_REV_235_Chain_Lineage_Gate_Witness_Independent_Review_20261206.md): 13/13 pinned tests accepted, 11 inherited normalized logs and two templates match; real chain lineage missing; synthetic positive gate control only. [TB235](Architecture_M6_CP3_TB235_Chain_Lineage_Gate_Witness_Slice_Execution_Report_20261206.md), result `16012560252`; [CB-276](Architecture_M6_CP3_CB276_P13_Chain_Lineage_Gate_Witness_Code_Build_Record_20261206.md), candidate `16009983722`. S2 census complete, insertion line undecided. CA-4/5/6 pinned slices accepted; aggregate hoist deferred; CA-5a/6a/6b, relation-owner/mid-pass refusal, H and production V open. Membership 1215/projected 1252; TB220 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
+| First unresolved question | Definition of real chain vertex and quad lineage producer; insertion line remains with 65D/B7. Owner B8/B9/B10 pending. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-235
-Owner: independent review; use [TB235 execution](Architecture_M6_CP3_TB235_Chain_Lineage_Gate_Witness_Slice_Execution_Report_20261206.md), CB-276 frozen definition and manifest, result 16012560252, source 929a43c0f9c2188d9883f8e0279be79815d5ddaf.
-Do: independently review the exact source, runtime receipts, inherited equality and cross-suite templates, including any discrepancy; check missing lineage and ordered gate controls, synthetic positive control and call-site scope. No runtime or promotion.
-STOP: preserve any disagreement, open producer and owner obligations; no rerun or successor implementation.
-Then: DEFN chain vertex+quad lineage producer -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-QUAD-LINEAGE-PRODUCER
+Owner: runtime-free definition only; see Architecture_M6_CP3_TB_REV_235_Chain_Lineage_Gate_Witness_Independent_Review_20261206.md and the chain mesh provenance and dispatch component caller S2 definitions.
+Do: derive the real chain vertex and quad lineage producer from existing certified ownership, source support, region and operation-local identities; define complete, unique, correct row-to-owner correspondence and refusal reasons. Derive pinned positive and negative witnesses from actual producer data, not synthetic records. Freeze one exact bounded CB/TB/REV slice only if the proof and authority are sufficient; otherwise record the unresolved definition.
+Falsifiers: missing, duplicate, wrong-row, wrong-owner or invalid source/feature lineage; non-authoritative operation-local identity; partial output on refusal; a synthetic or paired-only result accepted as producer proof; changed existing gate semantics or an unproved inherited selector change.
+STOP: no product change or runtime in DEFN; no insertion-line choice or wiring (65D/B7); no aggregate hoist (AG-3/CA-4b deferred until a product caller exists), owner B8/B9/B10 decision, hard-feature scope expansion, weakened checks, timing claim, tier/selector promotion or hidden TB213 RED.
+Then: CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… TB-REV-234 (accepted; AG-1..AG-5) → S2 DEFN (static census, no CB; AH) → CHAIN-LINEAGE-GATE-WITNESS DEFN (frozen) → CB-276 (compile verified) → TB-EXEC-235 (execution verified) → **NEXT** `M6-CP3-TB-REV-235` → chain vertex+quad lineage producer DEFN → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1,B4,B6,B7; needs owner B8/B9/B10; CA-4b DEFERRED, re-enter only if aggregate gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+… TB-REV-234 (accepted; AG-1..AG-5) → S2 DEFN (static census, no CB; AH) → CHAIN-LINEAGE-GATE-WITNESS DEFN (frozen) → CB-276 (compile verified) → TB-EXEC-235 (execution verified) → TB-REV-235 (pinned witness accepted; AI-1..AI-4) → **NEXT** `M6-CP3-DEFN-P13-CHAIN-VERTEX-QUAD-LINEAGE-PRODUCER` → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1,B4,B6,B7; needs owner B8/B9/B10; CA-4b DEFERRED, re-enter only if aggregate gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb235_review`: [TB-REV-235](Architecture_M6_CP3_TB_REV_235_Chain_Lineage_Gate_Witness_Independent_Review_20261206.md)
 
 `tb235_execution`: [TB235](Architecture_M6_CP3_TB235_Chain_Lineage_Gate_Witness_Slice_Execution_Report_20261206.md)
 
@@ -58,7 +61,7 @@ Then: DEFN chain vertex+quad lineage producer -> CB/TB/REV -> hard-feature scope
 
 `tb234_execution`: [TB234](Architecture_M6_CP3_TB234_Shared_Chart_Graph_Owner_Slice_Execution_Report_20261206.md)
 
-`cb275_build`: [CB-275](Architecture_M6_CP3_CB275_P13_Shared_Chart_Graph_Owner_Code_Build_Record_20261206.md)
+`cb275_build`: [CB-275](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-235-folded-cb275-2026-12-06-utc)
 
 `tb233_review`: [TB-REV-233](Architecture_M6_CP3_TB_REV_233_Validator_Chart_Authority_Once_Per_Call_Independent_Review_20261206.md)
 
