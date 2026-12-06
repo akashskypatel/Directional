@@ -10529,3 +10529,163 @@ TEST(RegionSquareMapScaling, RowOrderedDiscOfSide14IsRefusedAtTheDefaultWorkLimi
   ASSERT_NE(nullptr, failure) << "the map completed within the default work limit";
   EXPECT_EQ(RegionSquareMapFailureReason::WorkLimitExceeded, failure->reason);
 }
+
+namespace {
+
+using directional::authority::SourceSupport;
+using directional::geometry::PureQuadVertexLineage;
+
+// The source support that carries an exact source point: its vertex, the
+// edge it lies inside, or the face it lies inside.
+SourceSupport support_of_exact_source_point(const ExactSourcePoint &point) {
+  if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+    return directional::authority::SourceVertexSupport{*vertex};
+  }
+  if (const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
+    return directional::authority::SourceEdgeSupport{edge->edge};
+  }
+  return directional::authority::SourceFaceInteriorSupport{
+      std::get<directional::authority::ExactSourceFacePoint>(point).face};
+}
+
+// True when source face row `face` contains every source vertex of `support`.
+bool source_face_contains_support(const SourceSupport &support, const int face,
+                                  const Eigen::MatrixXi &F) {
+  std::vector<std::size_t> required;
+  if (const auto *vertex = std::get_if<directional::authority::SourceVertexSupport>(&support)) {
+    required = {vertex->vertex.index()};
+  } else if (const auto *edge = std::get_if<directional::authority::SourceEdgeSupport>(&support)) {
+    required = {edge->edge.first().index(), edge->edge.second().index()};
+  } else {
+    for (const auto &corner :
+         std::get<directional::authority::SourceFaceInteriorSupport>(support).face.vertices()) {
+      required.push_back(corner.index());
+    }
+  }
+  return std::all_of(required.begin(), required.end(), [&](const std::size_t vertex) {
+    for (int corner = 0; corner < 3; ++corner) {
+      if (static_cast<std::size_t>(F(face, corner)) == vertex) return true;
+    }
+    return false;
+  });
+}
+
+// Adds the canonical chart of source face row `face`, with that row's
+// topology region and isolation sheet, to `lineage`.
+bool add_canonical_face_chart(PureQuadVertexLineage &lineage, const int face,
+                              const directional::geometry::SourceTopologyRegions &authority,
+                              const directional::geometry::SourceChartTransitionGraph &charts) {
+  const auto chart = charts.chart(face);
+  const auto row = directional::authority::SourceFaceId::from_index(face, authority.face_count());
+  if (!chart.has_value() || !row.has_value()) return false;
+  lineage.sourceCharts.push_back(chart.value());
+  lineage.sourceTopologyRegions.push_back(authority.region_for_row(row.value()));
+  lineage.sourceIsolationSheets.push_back(authority.sheet_for_row(row.value()));
+  return true;
+}
+
+// The typed lineage of chain vertex `row`: its support is the support of its
+// exact source point, and its charts are the canonical charts of every source
+// face that contains that support, with those faces' regions and sheets. The
+// stitch identity is a fixed valid placeholder; it is not under test.
+std::optional<PureQuadVertexLineage>
+chain_vertex_chart_set_lineage(const directional::geometry::AssembledVertex &vertex,
+                               const std::size_t row, const Eigen::MatrixXi &F,
+                               const directional::geometry::SourceTopologyRegions &authority,
+                               const directional::geometry::SourceChartTransitionGraph &charts) {
+  PureQuadVertexLineage lineage;
+  lineage.outputVertex = static_cast<int>(row);
+  lineage.sourceSupport = support_of_exact_source_point(vertex.point);
+  using directional::geometry::PureQuadStitchIdentityKind;
+  lineage.stitchIdentity.kind = PureQuadStitchIdentityKind::CanonicalSourcePoint;
+  lineage.stitchIdentity.canonical.valid = true;
+  lineage.stitchIdentity.canonical.values = {static_cast<std::int64_t>(row)};
+  for (int face = 0; face < F.rows(); ++face) {
+    if (source_face_contains_support(*lineage.sourceSupport, face, F) &&
+        !add_canonical_face_chart(lineage, face, authority, charts)) {
+      return std::nullopt;
+    }
+  }
+  return lineage;
+}
+
+struct SphereChainChartSetInputs {
+  const directional::geometry::AssembledQuadComplex *complex = nullptr;
+  const Eigen::MatrixXi *F = nullptr;
+  const directional::geometry::SourceTopologyRegions *authority = nullptr;
+};
+
+const SphereChainChartSetInputs &sphere_chain_chart_set_inputs() {
+  static const directional::geometry::RegionQuadChainResult result =
+      sphere_region_quad_chain(directional::geometry::kQuadAssemblyResourceBudget);
+  static const SphereChainChartSetInputs inputs = [] {
+    SphereChainChartSetInputs value;
+    const auto *chain = std::get_if<RegionQuadChainProducts>(&result);
+    const auto &run = prescribed_sphere_run();
+    if (chain == nullptr || !run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions) {
+      return value;
+    }
+    value.complex = &chain->complex;
+    value.F = &run.mesh.F;
+    value.authority = &*run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions;
+    return value;
+  }();
+  return inputs;
+}
+
+const std::set<directional::authority::SourceEdgeTopologyKey> kNoHardFeatureEdges;
+
+} // namespace
+
+// Every vertex of the sphere chain mesh, given as its source charts the
+// canonical charts of all source faces that contain its exact point's
+// support (with their regions and sheets), passes the completion owner check
+// that canonical_authoritative_identity applies: all 5976 are accepted. Fails
+// if any chain vertex's chart set is refused or a face has no canonical chart.
+TEST(RegionQuadMeshChain, SphereChainVertexChartSetsPassTheOwnerCheck) {
+  const auto &inputs = sphere_chain_chart_set_inputs();
+  ASSERT_NE(nullptr, inputs.complex);
+  const directional::geometry::SourceChartTransitionGraph charts(*inputs.F, *inputs.authority,
+                                                                  kNoHardFeatureEdges);
+  ASSERT_TRUE(charts.available());
+  std::size_t accepted = 0U;
+  for (std::size_t row = 0U; row < inputs.complex->vertices.size(); ++row) {
+    const auto lineage = chain_vertex_chart_set_lineage(inputs.complex->vertices[row], row,
+                                                        *inputs.F, *inputs.authority, charts);
+    ASSERT_TRUE(lineage.has_value()) << "vertex " << row << " has a face without a chart";
+    const auto identity = directional::geometry::pure_quad_detail::canonical_authoritative_identity(
+        *lineage, *inputs.F, *inputs.authority, nullptr);
+    if (identity.valid()) ++accepted;
+  }
+  EXPECT_EQ(5976U, accepted);
+  EXPECT_EQ(inputs.complex->vertices.size(), accepted);
+}
+
+// Control: chain vertex 0's accepted chart set, plus the canonical chart (with
+// its region and sheet) of the first source face that does not contain its
+// support, is refused. Only the incidence condition differs from the accepted
+// set, so the owner check must refuse on incidence.
+TEST(RegionQuadMeshChain, SphereChainVertexChartSetWithANonIncidentChartIsRefused) {
+  const auto &inputs = sphere_chain_chart_set_inputs();
+  ASSERT_NE(nullptr, inputs.complex);
+  ASSERT_FALSE(inputs.complex->vertices.empty());
+  const directional::geometry::SourceChartTransitionGraph charts(*inputs.F, *inputs.authority,
+                                                                  kNoHardFeatureEdges);
+  ASSERT_TRUE(charts.available());
+  auto lineage = chain_vertex_chart_set_lineage(inputs.complex->vertices[0], 0U, *inputs.F,
+                                                *inputs.authority, charts);
+  ASSERT_TRUE(lineage.has_value());
+  ASSERT_TRUE(directional::geometry::pure_quad_detail::canonical_authoritative_identity(
+                  *lineage, *inputs.F, *inputs.authority, nullptr)
+                  .valid());
+  int outside = 0;
+  while (outside < inputs.F->rows() &&
+         source_face_contains_support(*lineage->sourceSupport, outside, *inputs.F)) {
+    ++outside;
+  }
+  ASSERT_LT(outside, inputs.F->rows());
+  ASSERT_TRUE(add_canonical_face_chart(*lineage, outside, *inputs.authority, charts));
+  EXPECT_FALSE(directional::geometry::pure_quad_detail::canonical_authoritative_identity(
+                   *lineage, *inputs.F, *inputs.authority, nullptr)
+                   .valid());
+}
