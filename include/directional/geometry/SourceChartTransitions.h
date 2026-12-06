@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -174,6 +175,23 @@ struct SourceChartTransition {
 empty_hard_feature_edges() {
   static const std::set<authority::SourceEdgeTopologyKey> edges;
   return edges;
+}
+
+/**
+ * Running totals of SourceChartTransitionGraph builds that bound their source:
+ * one per bound build, its source face rows, and the distinct source edges it
+ * indexed. Diagnostic only: nothing in the library reads these totals, so they
+ * never change a result. Tests read differences around a measured call.
+ */
+struct SourceChartTransitionBuildTally {
+  std::atomic<std::uint64_t> boundBuilds{0};
+  std::atomic<std::uint64_t> faceRows{0};
+  std::atomic<std::uint64_t> distinctEdges{0};
+};
+
+inline SourceChartTransitionBuildTally &source_chart_transition_build_tally() {
+  static SourceChartTransitionBuildTally tally;
+  return tally;
 }
 
 /**
@@ -619,6 +637,9 @@ private:
     sourceBound_ = true;
 
     const int faceCount = faces_->rows();
+    SourceChartTransitionBuildTally &tally = source_chart_transition_build_tally();
+    tally.boundBuilds.fetch_add(1U, std::memory_order_relaxed);
+    tally.faceRows.fetch_add(static_cast<std::uint64_t>(faceCount), std::memory_order_relaxed);
     int maximumVertex = -1;
     for (int face = 0; face < faceCount; ++face) {
       std::set<int> uniqueVertices;
@@ -650,6 +671,7 @@ private:
         edgeIncidence[*key].push_back({face, corner});
       }
     }
+    tally.distinctEdges.fetch_add(edgeIncidence.size(), std::memory_order_relaxed);
 
     std::vector<int> parent(static_cast<std::size_t>(faceCount));
     std::iota(parent.begin(), parent.end(), 0);

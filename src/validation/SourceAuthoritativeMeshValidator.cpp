@@ -828,6 +828,8 @@ SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
         completePoints->empty()) {
       return {};
     }
+    ChartAuthorityResolutionTally &tally = chart_authority_resolution_tally();
+    tally.authorityPasses.fetch_add(1U, std::memory_order_relaxed);
 
     std::map<const SourceVertexChartAuthority *, std::size_t>
         authorityIndices;
@@ -836,6 +838,7 @@ SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
         relationOwners;
     for (std::size_t vertex = 0; vertex < completeAuthorities->size();
          ++vertex) {
+      tally.authorityRecords.fetch_add(1U, std::memory_order_relaxed);
       const SourceVertexChartAuthority &authority =
           (*completeAuthorities)[vertex];
       authorityIndices.emplace(&authority, vertex);

@@ -10689,3 +10689,116 @@ TEST(RegionQuadMeshChain, SphereChainVertexChartSetWithANonIncidentChartIsRefuse
                    *lineage, *inputs.F, *inputs.authority, nullptr)
                    .valid());
 }
+
+// Census of the vertex chart authority pass in resolve_compatible_chart on the
+// sphere chain mesh, called once per quad as the final source validator calls
+// it (SourceAuthoritativeMeshValidator.cpp, face loop). With authority, each
+// call enters the pass once and visits every one of the 5976 vertex records,
+// whatever the quad, so 5974 calls visit 5974 * 5976 = 35700624 records. The
+// same calls without authority never enter it. Fails if any count differs or
+// a quad's chart does not resolve.
+TEST(RegionQuadMeshChain, SphereChainChartAuthorityPassVisitsEveryVertexRecordPerQuad) {
+  SphereChainFinalValidationInputs inputs;
+  const std::string premise = build_sphere_chain_final_validation_inputs(inputs);
+  ASSERT_TRUE(premise.empty()) << premise;
+  const auto &run = prescribed_sphere_run();
+  const auto &constraints = inputs.constraints;
+  const auto &provenance = inputs.mesh.vertexProvenance;
+  const auto &records = constraints.vertexChartAuthority;
+  ASSERT_EQ(5974, inputs.quads.rows());
+  ASSERT_EQ(5976U, records.size());
+  ASSERT_EQ(records.size(), provenance.size());
+  namespace sad = directional::validation::source_authoritative_detail;
+  const sad::SourcePointLabelSupport labels(
+      &run.mesh.F, &*run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions,
+      &constraints.sourceHardFeatureEdges);
+  ASSERT_TRUE(labels.available());
+
+  const auto census = [&](const bool withAuthority) {
+    auto &tally = sad::chart_authority_resolution_tally();
+    const std::uint64_t passes = tally.authorityPasses.load();
+    const std::uint64_t visited = tally.authorityRecords.load();
+    std::size_t resolved = 0U;
+    for (int face = 0; face < inputs.quads.rows(); ++face) {
+      std::vector<const directional::geometry::SurfacePoint *> points;
+      std::vector<const directional::validation::SourceVertexChartAuthority *> authorities;
+      for (int corner = 0; corner < 4; ++corner) {
+        const auto vertex = static_cast<std::size_t>(inputs.quads(face, corner));
+        points.push_back(&provenance[vertex]);
+        if (withAuthority) authorities.push_back(&records[vertex]);
+      }
+      if (labels.resolve_compatible_chart(points, authorities, &provenance, &records).valid()) {
+        ++resolved;
+      }
+    }
+    return std::array<std::uint64_t, 3>{tally.authorityPasses.load() - passes,
+                                        tally.authorityRecords.load() - visited, resolved};
+  };
+  const auto with = census(true);
+  EXPECT_EQ(5974U, with[0]);
+  EXPECT_EQ(35700624U, with[1]);
+  EXPECT_EQ(5974U, with[2]);
+  const auto without = census(false);
+  EXPECT_EQ(0U, without[0]);
+  EXPECT_EQ(0U, without[1]);
+  EXPECT_EQ(5974U, without[2]);
+}
+
+// Census of chart graph builds behind the completion owner check on the
+// sphere chain vertices. canonical_authoritative_identity builds its own
+// SourceChartTransitionGraph per call, so the 5976 vertex checks bind 5976
+// graphs, each over the sphere's 192 source faces and 288 distinct edges:
+// 1147392 face rows and 1721088 edges. Control: one shared graph answering
+// the same vertices' charts binds exactly one graph. Fails if any count
+// differs or a vertex is refused.
+TEST(RegionQuadMeshChain, SphereChainOwnerCheckBuildsOneChartGraphPerVertex) {
+  const auto &inputs = sphere_chain_chart_set_inputs();
+  ASSERT_NE(nullptr, inputs.complex);
+  ASSERT_EQ(5976U, inputs.complex->vertices.size());
+  ASSERT_EQ(192, inputs.F->rows());
+  const directional::geometry::SourceChartTransitionGraph charts(*inputs.F, *inputs.authority,
+                                                                  kNoHardFeatureEdges);
+  std::vector<PureQuadVertexLineage> lineages;
+  for (std::size_t row = 0U; row < inputs.complex->vertices.size(); ++row) {
+    auto lineage = chain_vertex_chart_set_lineage(inputs.complex->vertices[row], row, *inputs.F,
+                                                  *inputs.authority, charts);
+    ASSERT_TRUE(lineage.has_value()) << "vertex " << row;
+    lineages.push_back(std::move(*lineage));
+  }
+  auto &tally = directional::geometry::source_chart_transition_build_tally();
+  const auto read = [&] {
+    return std::array<std::uint64_t, 3>{tally.boundBuilds.load(), tally.faceRows.load(),
+                                        tally.distinctEdges.load()};
+  };
+
+  const auto beforeOwner = read();
+  std::size_t accepted = 0U;
+  for (const auto &lineage : lineages) {
+    if (directional::geometry::pure_quad_detail::canonical_authoritative_identity(
+            lineage, *inputs.F, *inputs.authority, nullptr)
+            .valid()) {
+      ++accepted;
+    }
+  }
+  const auto afterOwner = read();
+  EXPECT_EQ(5976U, accepted);
+  EXPECT_EQ(5976U, afterOwner[0] - beforeOwner[0]);
+  EXPECT_EQ(1147392U, afterOwner[1] - beforeOwner[1]);
+  EXPECT_EQ(1721088U, afterOwner[2] - beforeOwner[2]);
+
+  const auto beforeShared = read();
+  const directional::geometry::SourceChartTransitionGraph shared(*inputs.F, *inputs.authority,
+                                                                  kNoHardFeatureEdges);
+  std::size_t answered = 0U;
+  for (const auto &lineage : lineages) {
+    for (const auto &chart : lineage.sourceCharts) {
+      const auto row = shared.source_face_row(chart);
+      if (row.has_value() && shared.chart(static_cast<int>(row->index())) == chart) ++answered;
+    }
+  }
+  const auto afterShared = read();
+  EXPECT_GT(answered, 0U);
+  EXPECT_EQ(1U, afterShared[0] - beforeShared[0]);
+  EXPECT_EQ(192U, afterShared[1] - beforeShared[1]);
+  EXPECT_EQ(288U, afterShared[2] - beforeShared[2]);
+}

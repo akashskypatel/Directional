@@ -13,6 +13,7 @@
 #include <optional>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -101,6 +102,23 @@ struct SourceAuthoritativeMeshValidationResult : MeshValidationResult {
 };
 
 namespace source_authoritative_detail {
+
+/**
+ * Running totals of resolve_compatible_chart's vertex chart authority pass:
+ * one per call that enters it (non-empty authorities and complete inputs),
+ * and one per complete authority record it visits. Diagnostic only: nothing
+ * in the library reads these totals, so they never change a result. Tests
+ * read differences around a measured call.
+ */
+struct ChartAuthorityResolutionTally {
+  std::atomic<std::uint64_t> authorityPasses{0};
+  std::atomic<std::uint64_t> authorityRecords{0};
+};
+
+inline ChartAuthorityResolutionTally &chart_authority_resolution_tally() {
+  static ChartAuthorityResolutionTally tally;
+  return tally;
+}
 
 std::vector<int> face_vertices(const Eigen::MatrixXi &faces,
                                       const int face);
