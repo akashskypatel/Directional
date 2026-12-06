@@ -1,0 +1,2 @@
+# M6-CP3-TB-EXEC-234 temporary inventory
+.agents/connector-triggers/source-snapshot/m6-cp3-tb234-entry.txt
