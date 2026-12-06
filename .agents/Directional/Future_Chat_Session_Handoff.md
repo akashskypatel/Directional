@@ -31,25 +31,27 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. TB-REV-229 accepts TB229 2/2 on pinned scope (result `15963562544`); DC-1/DC-2 discharged. Membership 1215; projected 1241 (not registered). |
-| First unresolved question | `M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS`; route B open. |
+| Currency | 2026-12-06. CB-271 compile-only candidate `15968977621`, source `33801598dea09b09822c2f49ffa7821fa4a2f84a`; TB-REV-229 accepts TB229 2/2 on pinned scope (result `15963562544`), DC-1/DC-2 discharged. Membership 1215; projected 1243 (not registered). |
+| First unresolved question | S1 chart authority cost census runtime and independent review; route B open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-271-P13-CHART-AUTHORITY-COST-CENSUS
-Owner: compile-only CB; apply the frozen diff exactly (inert diagnostic tally seam + two census tests).
-Authority: Architecture_M6_CP3_DEFN_P13_Chart_Authority_Cost_Census_20261206.md; gates/Architecture_M6_CP3_CB271_TB230_Chart_Authority_Cost_Census_Exact_Manifest.md (sha256 fdb7de46b09cc90352f597b47174a559638e2ce131f2ae4b2ca8bb17b307ffdc); diff 2f744707c0a40b610cf1f4dfa2910ba94d6a18db0b58f0f0658cc16e6c356b42.
-Do: verify diff sha and the four pre blobs; apply; verify the four post blobs and that no other path changed; compile directional_compiled_api_tests; no runtime.
-STOP: any blob/sha mismatch, any edit beyond the diff, behaviour or output change outside the tallies, compile failure (report, do not fix), production wiring, validator relaxation, gate hiding TB213 RED, tier decision.
-Then: TB-EXEC-230 slice (TSV 43be25771de725643100e564c59decd2b1f10ec36487d4bad3b34535a93d69b8, 4 rows, pins per manifest) -> TB-REV-230 -> S1 shared-graph decision DEFN -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-EXEC-230
+Owner: artifact-only TB; four-row chart authority cost census slice.
+Authority: Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md; candidate 15968977621, semantic source 33801598dea09b09822c2f49ffa7821fa4a2f84a; Architecture_M6_CP3_DEFN_P13_Chart_Authority_Cost_Census_20261206.md; gates/Architecture_M6_CP3_CB271_TB230_Chart_Authority_Cost_Census_Exact_Manifest.md (SHA-256 fdb7de46b09cc90352f597b47174a559638e2ce131f2ae4b2ca8bb17b307ffdc); TSV SHA-256 43be25771de725643100e564c59decd2b1f10ec36487d4bad3b34535a93d69b8.
+Do: immutable preflight/postflight; preserve modes; run four frozen rows in order, one fresh process per identity; compare to the manifest's four normalized hashes (inertness guards 1–2, census rows 3–4). No rebuild, repair, re-pin, source/test/fixture/selector edits or full gate.
+STOP: RED, ABNORMAL, per-row cost >600 s (no rerun), mismatch or immutable preflight/postflight failure; no promotion. TB213 RED remains.
+Then: TB-REV-230; subsequent routing in Turn Sequence.
 ```
 
 ## Turn Sequence
 
-TB-REV-229 accepted (AA-1..AA-4) → S1 census (**NEXT**) → S1 shared-graph decision → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-229 accepted (AA-1..AA-4) → CB-271 compile-only complete → TB-EXEC-230 (**NEXT**) → TB-REV-230 → S1 shared-graph decision → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cb271_build`: [CB-271](Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md).
 
 `tb229_review`: [TB-REV-229](Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md) — independent pinned acceptance, DC-1/DC-2.
 
