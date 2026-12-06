@@ -1,1 +1,12 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb271-closeout","mailbox_key":"m6-cp3-cb271-closeout","file_id":"1--fKJz1zwXdvAzSeI1g5XhLXMiluxvw5","patch_sha256":"00281c06b954832974d2b92d4c556754f45998d2fbd3c9c29206e6db9eaacfb4","base_sha":"0e62ed9d94687e4dbd08ecd5b30117f18b160253","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record CB-271 chart authority cost census compile evidence and handoff","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-tb230-harness-apply",
+  "mailbox_key": "m6-cp3-tb230-harness-apply",
+  "file_id": "1cc8JVpal3G-A77E5V5dwyxcW3VILduRG",
+  "patch_sha256": "c066a079b7f475c5f8008422394727b5027d0c7345221ca6a57e6c1207e7cd81",
+  "base_sha": "a84d167c52e59cc1e7b12c6fa82122bf56aae3d6",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Install TB230 immutable artifact execution harness",
+  "retention_days": 14
+}
