@@ -83,3 +83,39 @@ Then: CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degrade
 | review_check.py boundary | Code and selector checks PASS; historical rewrite baseline 8b7299b43 is absent in the snapshot, so four history checks FAIL. Independently compared all durable headings with exact snapshot; all preserved. Documentation drift audit: zero errors; size/protected-change warnings only (review landing-file edits authorized). |
 | `STATUS` lifecycle maintained | Entry recorded; final beacon only after remote application and cleanup. |
 | Pushed to origin, branch in sync | Remote workflow applies the verified patch to the working branch; verify exact applied paths, cleanup, and final beacon before reporting completion. Local synthetic snapshot has no origin. |
+
+## Adversarial review (AJ)
+
+Each claim below was checked against the code at HEAD (`src/geometry/AssembledQuadMeshGeometry.cpp`, `include/directional/geometry/AssembledQuadMeshGeometry.h`, `src/geometry/RegionQuadMeshChain.cpp`, `include/directional/geometry/RegionQuadMeshChain.h`, `include/directional/geometry/PureQuadCompletion.h`, `src/geometry/PureQuadCompletion.cpp`).
+
+- **AJ-1 (accept):** AI-1..AI-4 are accepted. The CB-276 extraction equivalence and its 13/13 rows stand. The AI-1 comment-correction carry stands: `RemeshPipeline.cpp:14474–14476` says paired rejection is only a proof-fixture gate, and `validate_completed_output_lineage` (`PureQuadCompletion.cpp:4323–4353`) evaluates it unconditionally.
+
+- **AJ-2 (split, accept):** The frozen producer DEFN (`M6-CP3-DEFN-P13-CHAIN-VERTEX-QUAD-LINEAGE-PRODUCER`) does bundle vertex lineage, quad lineage, refusal semantics and both witnesses in one definition. The slices have different sources: vertex records come from the existing writer (AJ-3); quad records come from a separate identity (AJ-4). The split is accepted, and the NEXT_TURN below is the vertex slice.
+
+- **AJ-3 (vertex slice, verified with corrections):**
+  - Writer. `assembled_mesh_source_provenance` (`AssembledQuadMeshGeometry.cpp:423`; vertex records `:518–529`) has no product call site. A search of `src` and `include` finds only its definition and header. Its callers are in `tests/SurfaceCellTracingDisplayTests.cpp`. The chain's product call at `RegionQuadMeshChain.cpp:232` is `assembled_quad_mesh` only.
+  - Inputs. The writer takes `(mesh, complex, sourceVertices, sourceFaces, sourceAuthority)`. `build_region_quad_mesh` (`RegionQuadMeshChain.cpp:102–104`) has all five in scope: `mesh` and `complex` are `products.mesh` and `products.complex` (`RegionQuadMeshChain.h:58–59`), and `sourceVertices`, `sourceFaces` and `sourceAuthority` are its own arguments. Nothing is missing for the writer's inputs. The product path does not hold `SourceTopologyRegions` as a product member, but it does not need one, because it is an argument.
+  - Refusal. The writer returns `std::variant<PureQuadMesh, AssembledMeshProvenanceFailure>`, so a refusal yields no partial mesh. The "no partial output" assertion can be met by construction.
+  - Records written. The vertex records set `outputVertex`, `kind`, `sourcePoint`, `sourcePatch`, `localVertex` and `sourceSupport` (`:521–529`). They do not set `stitchIdentity`, `authoritativeIdentity`, `sourceTopologyRegions`, `sourceCharts` or `sourceIsolationSheets`. `PureQuadVertexLineage::valid()` (`PureQuadCompletion.h:282–320`) checks only `outputVertex` and `sourcePoint`, which is why row 13 passes the vertex predicate. This is a correction to the framing "vertex lineage": the records are valid under the gate but thin under the owner model.
+  - Consequence for quads. The stitch's quad cycle hashes read `stitchIdentity` and `authoritativeIdentity` (`PureQuadCompletion.cpp:3776–3808`). A quad producer built on these records would hash default identities. The vertex slice must either set these fields or record that they remain unset and that the quad slice must not depend on them.
+  - Identity oracle. The chain has no independent per-row provenance field. Its only chain-side truth is `complex.vertices[v].point`, plus `supports` and `sourceAuthority`. "Source point equal to chain provenance per row" therefore needs an oracle derived from `ExactSourcePoint` and `SourceTopologyRegions`, not from the writer. This is a correction to the AJ-3 wording.
+  - Row 13 is structural (AI-3). The identity assertion is new and must be defined in the DEFN.
+
+- **AJ-4 (quad slice, corrections):**
+  - The TB220 citation is wrong. `Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md` does not contain `region=7 localQuad=945` or any `region=7` line. No file in the repo contains `localQuad=945`. The only `region=7 localQuad` line in the repo is `UniformLiftCensusQuad region=7 localQuad=269` in the TB215 report (`:35`), which is a lift census, not this chain. The region/localQuad identity for the chain is therefore not evidenced by the cited log, and must be derived from code.
+  - The type is `PureQuadFaceLineage` (`PureQuadCompletion.h`), not `PureQuadQuadLineage`. Its `valid()` requires `outputQuad >= 0 && sourcePatch >= 0 && operationLocalQuad >= 0`. It has no region field.
+  - The stitch writes quad lineage by copying the per-patch `quadLineage[localQuad]` entry, setting `outputQuad` and the two cycle hashes (`PureQuadCompletion.cpp:3776–3808`). The chain has no `PureQuadPatch`, so a chain quad producer must create `PureQuadFaceLineage` records itself; it cannot reuse the stitch path. The cycle hashes depend on the vertex identities noted in AJ-3.
+
+- **AJ-5 (paired predicate, verified):** `output_is_only_paired_source_triangle_boundaries` (`PureQuadCompletion.cpp:4314`) reads `mesh.vertexProvenance`. It returns `false` early when `vertexProvenance.size() != vertices.size()` or when `quads` is empty. Before the writer is wired the vertex provenance is empty, so the early return applies. That is why the paired flag is false on the chain path today, and it is not evidence about the geometry (AI-3). Once the writer is wired, the predicate evaluates on real provenance and its outcome on the chain mesh is unpredicted. The vertex slice must predict and assert it, as AJ-5 says.
+
+NEXT_TURN (identical in this section, the handoff Mandatory block and the first fenced NEXT_TURN in TODO.md):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE-PRODUCER
+Owner: runtime-free DEFN only (vertex slice; AJ-2 split); no product change or execution.
+Authority: TB_REV_235 record incl. AI-1..AI-4 and AJ-1..AJ-5; Chain_Lineage_Gate_Witness DEFN; Chain_Mesh_Provenance DEFN; S2 DEFN AH-1..AH-4.
+Do: reuse the existing assembled_mesh_source_provenance writer on the chain product path (RegionQuadMeshChain); establish its inputs exist in chain products or record what is missing; freeze one exact CB/TB/REV slice (product wiring + tests) whose product-path witness on the pinned sphere asserts: 5976 valid vertex lineage records with source point equal to chain provenance per row; gate reason moves MissingOutputVertexLineage -> MissingOutputQuadLineage; paired predicate outcome predicted and asserted; refusal leaves no partial output.
+Falsifiers: wrong-row/owner vertex lineage; gate reason unlike prediction; paired outcome unlike prediction; existing gate or accepted rows changed.
+STOP: quad lineage (next slice), new writer duplicating the existing one, insertion line/wiring into RemeshPipeline (65D/B7), owner B8/B9/B10, aggregate hoist (CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED.
+Then: CB/TB/REV -> DEFN chain quad lineage producer (region/localQuad identity) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
