@@ -1,3 +1,7 @@
+## 2026-12-06 — TB-EXEC-233 validator chart authority once per call
+
+[Execution](.agents/Directional/Architecture_M6_CP3_TB233_Validator_Chart_Authority_Once_Per_Call_Slice_Execution_Report_20261206.md): 8/8 PASS; 7/7 inherited normalized logs match; 1/1 template matches; preflight/postflight PASS; result `15996706533`. CA-6c witness: one authority pass over 5976 records; all strict validator assertions pass. Independent review pending. Membership 1215, projected 1247 (32 prospective filters, not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No full gate or promotion. Next `M6-CP3-TB-REV-233` only after formal closeout.
+
 ## 2026-12-06 — CB-274 validator chart authority once per call (compile only)
 
 [CB-274](.agents/Directional/Architecture_M6_CP3_CB274_P13_Validator_Chart_Authority_Once_Per_Call_Code_Build_Record_20261206.md): exact test-only diff +43/-0; source `5990c61d123c170fbb9b8d89b6bb1d9c34b38e61`; candidate `15995127687`; one GMP/GMPXX target, 23/23 package checks, 1582/1582 archived regular files match. One new count witness compiled, not run. Membership 1215, projected 1247 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-233` after formal closeout only.
