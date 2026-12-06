@@ -75,3 +75,18 @@ Do: verify diff sha and pre blob 568ec82d; apply; verify post blob 60148947 and 
 STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), product change, gate hiding TB213 RED, tier decision.
 Then: TB-EXEC-233 -> TB-REV-233 -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+## Independent verification (Haiku verifier)
+
+The following result was reported by an independent Haiku verifier. The closing agent did not run the verifier.
+
+- All 4 shas match. The diff changes only the test file (+43/−0), pre blob `568ec82d` → post blob `60148947`. The row 1110 body is unchanged. TSV rows 1–7 are byte-equal to TB232.
+- The new test's premise, window, count and row 1110 assertions are present. There is one minor deviation: it omits row 1110's `ASSERT_GT(quads>0)`, which `ASSERT_EQ(5974)` subsumes, so this is not a weakening.
+- `prepare_chart_authority` is reached only at validator `.cpp:1298`. The face loop (`:1324`) and the AABB checks (`:1486`) use the prepared overloads. The wrappers are reached only from `SurfaceMeshOptimizer` (`:1102`, `:1170`, `:2608`; `.h:685`), which is outside the validator. Label-support construction (`:1219`) charges only the build tally.
+- The row 8 hash was recomputed from TB232 `raw/7.log`, and rows 3 and 5 were reproduced.
+- Residuals for TB-REV-233:
+  - The silence check did not cover the helpers the validator calls in other directories (`summarize_topology`, `triangulate_faces`, and so on). TB-REV must confirm silence against the retained TB220 row 1110 raw log, which is the same validator call on the same fixture.
+  - Rows 1–7 are byte-equal to TB232, as above.
+  - The "only at `:1298`" claim rests on static analysis.
+
+Closing-agent recheck (repository artifacts, not the verifier's run): the diff sha `80c62d32…` and manifest sha `81a8822b…` match this DEFN. The diff applied to a temporary index changes 1 file (+43/−0), with pre blob `568ec82d` and post blob `60148947`. TSV lines 1–8 (header and rows 1–7) equal the TB232 TSV.
