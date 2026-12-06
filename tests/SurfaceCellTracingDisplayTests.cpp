@@ -6995,19 +6995,23 @@ TEST(AssembledQuadMeshProvenance, SphereChainLineagePassesTheOwnershipValidator)
   EXPECT_EQ("CompletionOwnershipInvalidMaterializedVertexOwner", ownerFailure);
 }
 
-// The sphere chain mesh from the product chain path, given to the remesh
-// pipeline's completed-output lineage gate exactly as the pipeline passes it
-// (lineage vectors, position rows, quad rows, the mesh and the source faces),
-// is rejected: it carries no vertex lineage for its 5976 vertices and no quad
-// lineage for its 5974 quads, so both mapping conditions fail and the reported
-// reason is the first, MissingOutputVertexLineage. Fails if the chain mesh
-// passes the gate, a count differs, or the reason or its order changes.
+// The sphere chain's mesh before source provenance is written (the name
+// describes this pre-writer mesh, assembled_quad_mesh of the chain complex),
+// given to the remesh pipeline's completed-output lineage gate exactly as the
+// pipeline passes it (lineage vectors, position rows, quad rows, the mesh and
+// the source faces), is rejected: it carries no vertex lineage for its 5976
+// vertices and no quad lineage for its 5974 quads, so both mapping conditions
+// fail and the reported reason is the first, MissingOutputVertexLineage. Fails
+// if that mesh passes the gate, a count differs, or the reason or its order
+// changes.
 TEST(AssembledQuadMeshProvenance, SphereChainMeshFailsTheCompletedOutputLineageGate) {
   namespace g = directional::geometry;
   const auto *chain = sphere_chain_products();
   ASSERT_NE(nullptr, chain);
   const auto &run = prescribed_sphere_run();
-  const g::PureQuadMesh &mesh = chain->mesh;
+  const auto unwritten = g::assembled_quad_mesh(chain->complex, run.mesh.V);
+  ASSERT_TRUE(unwritten.has_value());
+  const g::PureQuadMesh &mesh = *unwritten;
   ASSERT_EQ(5976, mesh.vertexPositions.rows());
   ASSERT_EQ(5974U, mesh.quads.size());
   EXPECT_EQ(0U, mesh.vertexLineage.size());
@@ -7062,6 +7066,89 @@ TEST(AssembledQuadMeshProvenance, SphereChainLineageGateReadsVertexThenQuadLinea
   EXPECT_FALSE(complete.solelyPairedSourceTriangleBoundaries);
   EXPECT_TRUE(complete.valid);
   EXPECT_TRUE(complete.failure.empty()) << complete.failure;
+}
+
+// The product chain mesh carries one vertex lineage record per vertex, each
+// matching a reference read from the chain complex's exact source point and
+// the source authority, independently of the writer: output and local vertex
+// v, SourceTriangle, the point's support, the lowest source row containing
+// that support (every containing row with the same region and sheet), zero
+// weight on corners outside the support and weight one on a vertex point's
+// corner. Given to the completed-output lineage gate as the pipeline passes
+// it, the mesh maps every vertex and no quad: MissingOutputQuadLineage, not
+// solely paired source-triangle boundaries. Fails if any record is missing,
+// invalid or names another row, support, face or owner, or if the gate
+// outcome differs.
+TEST(AssembledQuadMeshProvenance, SphereChainProductMeshCarriesReferenceVertexLineage) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const auto &run = prescribed_sphere_run();
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.sourceTopologyRegions.has_value());
+  const auto &regions = *snapshots.sourceTopologyRegions;
+  const g::PureQuadMesh &mesh = chain->mesh;
+  const Eigen::MatrixXi &F = run.mesh.F;
+  const auto faceCount = static_cast<std::size_t>(F.rows());
+  ASSERT_EQ(5976U, chain->complex.vertices.size());
+  ASSERT_EQ(5976, mesh.vertexPositions.rows());
+  ASSERT_EQ(5974U, mesh.quads.size());
+  ASSERT_EQ(5976U, mesh.vertexLineage.size());
+  ASSERT_EQ(5976U, mesh.vertexProvenance.size());
+  EXPECT_TRUE(mesh.quadLineage.empty());
+
+  const auto contains = [&](const int row, const std::vector<std::size_t> &support) {
+    return std::all_of(support.begin(), support.end(), [&](const std::size_t vertex) {
+      return F(row, 0) == static_cast<int>(vertex) || F(row, 1) == static_cast<int>(vertex) ||
+             F(row, 2) == static_cast<int>(vertex);
+    });
+  };
+  std::size_t matching = 0U;
+  for (std::size_t v = 0U; v < chain->complex.vertices.size(); ++v) {
+    const auto &point = chain->complex.vertices[v].point;
+    const auto support = exact_support_vertices(point);
+    int lowest = -1;
+    bool oneOwner = true;
+    for (int row = 0; row < F.rows(); ++row) {
+      if (!contains(row, support)) continue;
+      if (lowest < 0) {
+        lowest = row;
+        continue;
+      }
+      const auto first = a::SourceFaceId::from_index(lowest, faceCount).value();
+      const auto other = a::SourceFaceId::from_index(row, faceCount).value();
+      oneOwner = oneOwner && regions.region_for_row(first) == regions.region_for_row(other) &&
+                 regions.sheet_for_row(first) == regions.sheet_for_row(other);
+    }
+    const g::PureQuadVertexLineage &lineage = mesh.vertexLineage[v];
+    bool weights = lowest >= 0 && lineage.sourcePoint.face == lowest;
+    for (int corner = 0; weights && corner < 3; ++corner) {
+      const auto vertex = static_cast<std::size_t>(F(lowest, corner));
+      const bool inSupport = std::find(support.begin(), support.end(), vertex) != support.end();
+      const double weight = lineage.sourcePoint.barycentric(corner);
+      weights = inSupport ? (support.size() != 1U || weight == 1.0) : weight == 0.0;
+    }
+    const bool matches = oneOwner && weights && lineage.valid() &&
+                         lineage.outputVertex == static_cast<int>(v) &&
+                         lineage.localVertex == static_cast<int>(v) &&
+                         lineage.kind == g::PureQuadVertexLineageKind::SourceTriangle &&
+                         lineage.sourceSupport.has_value() &&
+                         *lineage.sourceSupport == exact_point_support(point) &&
+                         mesh.vertexProvenance[v].face == lowest;
+    EXPECT_TRUE(matches) << "vertex " << v;
+    if (matches) ++matching;
+  }
+  EXPECT_EQ(5976U, matching);
+
+  const auto validation = g::validate_completed_output_lineage(
+      mesh.vertexLineage, mesh.vertexPositions.rows(), mesh.quadLineage,
+      static_cast<Eigen::Index>(mesh.quads.size()), mesh, F);
+  EXPECT_TRUE(validation.allVerticesMapped);
+  EXPECT_FALSE(validation.allQuadsMapped);
+  EXPECT_FALSE(validation.solelyPairedSourceTriangleBoundaries);
+  EXPECT_FALSE(validation.valid);
+  EXPECT_EQ("MissingOutputQuadLineage", validation.failure);
 }
 
 // Out-of-scope inputs are refused with their typed reason at the first
