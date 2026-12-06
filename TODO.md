@@ -213,7 +213,7 @@
 - **Turn sequence (current, from TB-REV-231 adversarial review AC-1..AC-4):**
   1. `M6-CP3-TB-REV-231` — accepted on pinned scope; successor realigned to CA-5 slice A (AC-4).
   2. `M6-CP3-DEFN-P13-CHART-AUTHORITY-TALLY-SCOPE` — COMPLETE (CA-5 slice A; scoped thread-local tally; default-path cost structural; earlier unscoped proposal withdrawn per AC-2).
-  3. CB-273 (exact diff; compile verified) → TB-EXEC-232 (execution verified) → TB-REV-232 (accepted, AD-1..AD-4) → `M6-CP3-DEFN-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL` (CA-6c, slice B; frozen) → CB-274 (compile verified) → TB-EXEC-233 (execution verified) → TB-REV-233 (accepted, AE-1..AE-4) → DEFN SHARED-CHART-GRAPH-OWNER (CA-4; frozen) → CB-275 (compile verified) → TB-EXEC-234 (execution verified) → TB-REV-234 (accepted on pinned scope; AG-1..AG-5) → S2 DEFN (static census, no CB; AH) → **NEXT** `M6-CP3-DEFN-P13-CHAIN-LINEAGE-GATE-WITNESS` → CB/TB/REV → chain quad-lineage producer DEFN → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7; requires owner B8/B9/B10; re-enter DEFERRED aggregate hoist CA-4b only if the aggregate path gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  3. CB-273 (exact diff; compile verified) → TB-EXEC-232 (execution verified) → TB-REV-232 (accepted, AD-1..AD-4) → `M6-CP3-DEFN-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL` (CA-6c, slice B; frozen) → CB-274 (compile verified) → TB-EXEC-233 (execution verified) → TB-REV-233 (accepted, AE-1..AE-4) → DEFN SHARED-CHART-GRAPH-OWNER (CA-4; frozen) → CB-275 (compile verified) → TB-EXEC-234 (execution verified) → TB-REV-234 (accepted on pinned scope; AG-1..AG-5) → S2 DEFN (static census, no CB; AH) → **NEXT** `M6-CP3-DEFN-P13-CHAIN-LINEAGE-GATE-WITNESS` → CB/TB/REV → chain vertex+quad lineage producer DEFN → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7; requires owner B8/B9/B10; re-enter DEFERRED aggregate hoist CA-4b only if the aggregate path gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
@@ -314,14 +314,15 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215; projected 1250 (35 prospective filters; not registered); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-LINEAGE-GATE-WITNESS
-Owner: runtime-free DEFN only; no product change or execution.
-Authority: S2 DEFN incl. AH-1..AH-4; RemeshPipeline.cpp completion lineage validation (:14477-14502) and gate (:14752); AssembledQuadMeshGeometry.cpp assembled_quad_mesh; Chain_Mesh_Provenance DEFN.
-Do: confirm from code exactly which lineage-validation predicates the pinned sphere chain mesh (Q=5974, V=5976) passes/fails (sizes, per-record valid()); freeze one exact CB/TB/REV slice whose test applies the same predicate the pipeline applies (reuse; if the predicate is inline, a narrowly scoped extraction with unchanged pipeline behaviour is allowed) and pins predicted outcome (expected: vertexLineage 0 vs 5976 and quadLineage 0 vs 5974 both fail; reported reason MissingOutputVertexLineage); no producer fix in this slice.
-Falsifiers: predicate differs from pipeline's; predicted pass/fail or counts wrong; pipeline behaviour change.
-STOP: producing chain vertex/quad lineage (separate later slice), insertion line/wiring (65D/B7), owner B8/B9/B10, aggregate hoist (CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED.
-Then: CB/TB/REV -> DEFN chain vertex+quad lineage producer -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-276-P13-CHAIN-LINEAGE-GATE-WITNESS
+Owner: compile-only CB; apply the frozen diff exactly (pipeline lineage gate extracted to validate_completed_output_lineage, called by the pipeline; two chain-mesh gate tests).
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Lineage_Gate_Witness_20261206.md; gates/Architecture_M6_CP3_CB276_TB235_Chain_Lineage_Gate_Witness_Exact_Manifest.md (sha256 b9afe182320877cf37faab25650a3342b62326f8a6463d95fb7563c278ba6a14); diff a7f04e8656058b1cf54093d7404ecc8733135e4cf63465bbebcc8f67cb4fcad7.
+Do: verify diff sha and pre blobs ffcb099c (PureQuadCompletion.h), 358817e8 (PureQuadCompletion.cpp), 7097063d (RemeshPipeline.cpp), d70e0370 (test file); apply; verify post blobs 8c90ed88, cfbd3653, 0da27831, 3c367a63 and that only those four files changed; compile directional_compiled_api_tests; no runtime.
+STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), product behaviour change beyond the frozen extraction, producer fix, insertion line/wiring, tier decision, gate hiding TB213 RED.
+Then: TB-EXEC-235 -> TB-REV-235 -> DEFN chain vertex+quad lineage producer -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+Turn sequence (CB-276 next): … TB-REV-234 (accepted; AG-1..AG-5) → S2 DEFN (static census, no CB; AH) → CHAIN-LINEAGE-GATE-WITNESS DEFN (frozen) → **NEXT** `M6-CP3-CB-276-P13-CHAIN-LINEAGE-GATE-WITNESS` → TB-EXEC-235 → TB-REV-235 → chain vertex+quad lineage producer DEFN → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1,B4,B6,B7; needs owner B8/B9/B10; CA-4b DEFERRED, re-enter only if aggregate gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
 Owner: definition author; runtime-free; no product change.
