@@ -104,3 +104,23 @@ Do: verify diff sha and the four pre blobs; apply; verify the four post blobs an
 STOP: any blob/sha mismatch, any edit beyond the diff, behaviour or output change outside the tallies, compile failure (report, do not fix), production wiring, validator relaxation, gate hiding TB213 RED, tier decision.
 Then: TB-EXEC-230 slice (TSV 43be25771de725643100e564c59decd2b1f10ec36487d4bad3b34535a93d69b8, 4 rows, pins per manifest) -> TB-REV-230 -> S1 shared-graph decision DEFN -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+## Independent verification (Haiku verifier)
+
+The following result was reported by an independent Haiku verifier. The closing agent did not run the verifier.
+
+- All four artifact shas match. The diff applies and changes exactly 4 files (+156/−0). The post blobs match. The product hunks only add tallies and accessors, with zero deleted product lines.
+- V=98 and F=192, with 288 edges, recounted from `benchmarks/fixtures/milestone-g/sphere_prescribed.obj`.
+- The (a) derivation 5974×5976=35,700,624 is confirmed at `SourceAuthoritativeMeshValidator.cpp` ~824–841 and `:1282`. The off path gives 0.
+- The (b) derivation 192×5976 and 288×5976 is confirmed; the shared control is 1 build.
+- The BLOCKED claim is upheld. Caveat: the "no retained evidence" check covered only the `gates` directory.
+- The row 3 and row 4 predicted hashes were recomputed from `TB229` `raw/1.log`, and the row 2 control was reproduced.
+
+Residuals for TB-REV-230:
+
+- The 5976/5974 chain counts are asserted only in the new tests and were not recomputed from source.
+- The diff is not test-only. It adds a process-global relaxed-atomic tally on the production validator hot path in `directional_core`, about 35.7M increments per pass on this mesh. TB-REV must judge whether it may stay or must be reverted or gated after the census.
+- Finding: the authority branch visits every vertex record per quad, which is O(V·Q) per pass. This is the dominant structural cost and an input to the B9 and S1 shared-graph decisions.
+
+Closing-agent recheck (repository artifacts, not the verifier's run): diff sha `2f744707…`, manifest `fdb7de46…`, TSV `43be2577…` match; applying the diff to a temporary index gives four changed files, +156/−0, with post blobs `31879662`, `a4bd83c8`, `80aa8741` and `a547dcab`, all present in the manifest; OBJ counts V=98, F=192, 288 edges agree.
+
