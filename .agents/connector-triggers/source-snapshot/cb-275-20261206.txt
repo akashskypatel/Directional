@@ -1,3 +1,0 @@
-M6-CP3-CB-275-P13-SHARED-CHART-GRAPH-OWNER
-Parent authority: 9ea4917399a4e44c9c2da894336becbfe2eb8792
-Exact source snapshot; no runtime.
