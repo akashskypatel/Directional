@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "test_benchmark",
-  "request_id": "m6-cp3-tb230-runtime",
-  "mailbox_key": "m6-cp3-tb230-runtime",
-  "executor_sha": "bd0f8ccbc7c1df9ac02c127a6a54bcc0cdc42916",
-  "semantic_source_sha": "33801598dea09b09822c2f49ffa7821fa4a2f84a",
-  "turn_id": "M6-CP3-TB-EXEC-230",
-  "harness_path": ".agents/Directional/tools/chart_authority_cost_census_artifact_harness.sh",
-  "harness_sha256": "603fbac91a4430b8091f6016131e6ade0651a109ae3ecc96ef484e893276000d",
-  "environment": {},
-  "artifact_prefix": "tb230",
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-tb230-closeout-apply",
+  "mailbox_key": "m6-cp3-tb230-closeout-apply",
+  "file_id": "1A_lVsQP9lCkfc0EZj2LItXUExM6Q538E",
+  "patch_sha256": "fce2e5896a16b97bfb9f8adc4cb37b0e423c3556e4353d4779a060440abce091",
+  "base_sha": "5dcec109e4aa33a8568f6d9c006cfdf50654562f",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record TB230 chart authority census execution and review handoff",
   "retention_days": 14
 }
