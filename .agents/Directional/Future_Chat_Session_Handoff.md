@@ -39,16 +39,16 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER-S2
 Owner: runtime-free DEFN only (S2 insertion line); no product change or execution.
-Authority: TB_REV_234 record incl. AG-1..AG-4; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md (D2 S2, CA-3 order); Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R5(e)); Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (S2 sequence).
-Do: freeze the minimum S2 insertion-line contract per its authority; derive exact counts/witness from code on an existing pinned fixture; freeze one exact-diff CB/TB/REV slice (test-only or narrowly scoped product + tests) with predicted outcomes.
+Authority: TB_REV_234 record incl. AG-1..AG-5; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md (D2 S2, CA-3 order); Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R5(e)); Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (S2 sequence).
+Do: census every consumer between the completion result and the aggregate lineage mesh in RemeshPipeline.cpp (re-derive lines at HEAD); list each product read and whether the chain supplies it exactly; derive counts on an existing pinned fixture; freeze one exact test-only CB/TB/REV slice if a witness is possible, else end as a static census.
 Falsifiers: per authority; any prediction unlike frozen counts.
-STOP: ambiguous authority/scope (including the D1 R5(e) conflict in AG-4), aggregate-hoist work (deferred AG-3/CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED, owner decisions B8/B9/B10.
+STOP: choosing the insertion line or wiring (65D/B7 per AG-5), aggregate-hoist work (deferred AG-3/CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED, owner decisions B8/B9/B10.
 Then: CB/TB/REV -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; re-enter deferred aggregate hoist CA-4b if aggregate path gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-231 (AC-1..AC-4) → CA-5 slice A DEFN/CB273/TB232/REV232 accepted (AD-1..AD-4) → CA-6c slice B DEFN/CB274/TB233/REV233 accepted (AE-1..AE-4; see Current immutable authority) → SHARED-CHART-GRAPH-OWNER (CA-4 slice A DEFN, frozen) → CB-275 (compile verified) → TB-EXEC-234 (execution verified) → TB-REV-234 (accepted, pinned slice A) → TB-REV-234 (accepted, pinned slice A; AG-1..AG-4) → **NEXT** `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER-S2` (S2 insertion line) → CB/TB/REV → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (re-enter DEFERRED aggregate hoist CA-4b only if the aggregate path gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-231 (AC-1..AC-4) → CA-5 slice A DEFN/CB273/TB232/REV232 accepted (AD-1..AD-4) → CA-6c slice B DEFN/CB274/TB233/REV233 accepted (AE-1..AE-4) → SHARED-CHART-GRAPH-OWNER (CA-4 slice A DEFN, frozen) → CB-275 → TB-EXEC-234 → TB-REV-234 (accepted) → TB-REV-234 (accepted, pinned slice A; AG-1..AG-4) → **NEXT** `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER-S2` (S2 insertion line) → CB/TB/REV → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (re-enter DEFERRED aggregate hoist CA-4b only if the aggregate path gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

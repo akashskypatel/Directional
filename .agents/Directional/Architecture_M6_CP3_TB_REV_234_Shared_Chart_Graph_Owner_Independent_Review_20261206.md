@@ -110,14 +110,22 @@ Each claim below was checked against the code at the current HEAD (`src/geometry
   - **Conflict, which the coordinator must resolve:** the same DEFN's D1 table, row R5(e) (`:26`), says the choice is "A choice. ... It is a definition, settled in the 65D flip DEFN with B7." That contradicts D2 S2, which makes the definition a DEFN now at `:14391`. I did not find a later amendment that resolves it. The scope used in the NEXT_TURN below is the D2 S2 row, because it is the only row that defines a DEFN with a falsifier and it is the next item in the CA-3 order. The slug `DISPATCH-COMPONENT-CALLER-S2` is derived from the DEFN name and slice id, because no separate name for S2 exists in any record. If D1 governs, the next turn should be the 65D flip DEFN instead, and this NEXT_TURN is void.
   - The `:13961`/`:14391` anchors were measured at base `3e33da993`. At HEAD, `completionResult` is declared at `:13960` and `aggregateLineageMesh` at `:14388`. The anchors still fall on the candidate lines, but the next DEFN must re-derive them.
 
+- **AG-5 (resolution of the AG-4 conflict; reviewer resolution, not an owner decision):** D1 R5(e) and D2 S2 cover different things, so they are compatible.
+  - D1 assigns the choice of insertion line (`:13960` completion vs `:14388` aggregate lineage) to the 65D flip DEFN together with owner B7.
+  - D2 S2 defines evidence only: which consumers between those two lines read a completion product that the chain cannot supply exactly.
+  - So the S2 DEFN takes a census of those consumers and the products each one reads, and states which products the chain can and cannot supply. That census is what 65D/B7 will choose from.
+  - The S2 DEFN must not choose the insertion line and must not wire anything.
+  - If the census cannot be frozen as an exact test-only witness, it ends as a static census, with no CB.
+  - HEAD anchors, checked by grep: completion result declared `:13960`; completion-result field reads (diagnostics) run through about `:14300`; the product reads are at `:14371–14398` (`completedPatchesProduct`, `preparedComplex`, `descriptors`, `assembly.mesh`); `aggregateLineageMesh` is declared at `:14388`. The census must separate diagnostic reads from product reads.
+
 NEXT_TURN (identical in this section, the handoff Mandatory block and the first fenced NEXT_TURN in TODO.md):
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER-S2
 Owner: runtime-free DEFN only (S2 insertion line); no product change or execution.
-Authority: TB_REV_234 record incl. AG-1..AG-4; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md (D2 S2, CA-3 order); Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R5(e)); Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (S2 sequence).
-Do: freeze the minimum S2 insertion-line contract per its authority; derive exact counts/witness from code on an existing pinned fixture; freeze one exact-diff CB/TB/REV slice (test-only or narrowly scoped product + tests) with predicted outcomes.
+Authority: TB_REV_234 record incl. AG-1..AG-5; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md (D2 S2, CA-3 order); Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R5(e)); Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (S2 sequence).
+Do: census every consumer between the completion result and the aggregate lineage mesh in RemeshPipeline.cpp (re-derive lines at HEAD); list each product read and whether the chain supplies it exactly; derive counts on an existing pinned fixture; freeze one exact test-only CB/TB/REV slice if a witness is possible, else end as a static census.
 Falsifiers: per authority; any prediction unlike frozen counts.
-STOP: ambiguous authority/scope (including the D1 R5(e) conflict in AG-4), aggregate-hoist work (deferred AG-3/CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED, owner decisions B8/B9/B10.
+STOP: choosing the insertion line or wiring (65D/B7 per AG-5), aggregate-hoist work (deferred AG-3/CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED, owner decisions B8/B9/B10.
 Then: CB/TB/REV -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; re-enter deferred aggregate hoist CA-4b if aggregate path gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
