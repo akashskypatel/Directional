@@ -31,25 +31,27 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. [TB-REV-231](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md): 6/6 pinned slice accepted; four inherited controls and two new templates match. On 5974 sphere faces, prepared authority resolves every face with full result equality; complete-record visits fall from 35,700,624 to 5,976 (one pass). CA-6 replay and static equivalence accepted under the unchanged-input lifetime contract; relation-owner count refusal, production V and AABB hit H remain unwitnessed. CA-5 slice A: [TB-REV-232](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md): 7/7 pinned tests accepted; 6/6 inherited logs and 1/1 template match. CA-5 slice A accepted for scoped counting under same-thread, last-in-first-out lifetime contract. Build/pass guards are outside record loops; no timing claim. Mid-pass refusal tally remains static-only; CA-6c validator count witness next; CA-4, CA-6b, relation-owner refusal, H and production V remain open. Result `15985305987`. CA-4 shared owner proof open. Membership 1215; projected 1246 (31 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. CB-273 candidate `15977686495`; TB231 result `15974525450`. |
-| First unresolved question | CA-6c validator once-per-call count witness; see [TB-REV-232](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md). CA-4 and CA-6b remain open. |
+| Currency | 2026-12-06. [CB-274](Architecture_M6_CP3_CB274_P13_Validator_Chart_Authority_Once_Per_Call_Code_Build_Record_20261206.md): exact test-only diff +43/-0, compile verified; candidate `15995127687`, source `5990c61d123c170fbb9b8d89b6bb1d9c34b38e61`. CA-6c runtime proof pending. [TB-REV-232](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md): CA-5 slice A accepted on 7/7; scoped counts, no timing claim. Result `15985305987`. [TB-REV-231](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md): 6/6 pinned; 35,700,624 to 5,976 record visits, unchanged-input lifetime contract. Mid-pass refusal static-only; CA-4, CA-6b, relation-owner refusal, H and production V open. Membership 1215; projected 1247 (32 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
+| First unresolved question | CA-6c validator once-per-call runtime count witness (compiled); see [TB-REV-232](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md). CA-4 and CA-6b remain open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-274-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL
-Owner: compile-only CB; apply the frozen test-only diff exactly (one validator once-per-call witness).
-Authority: Architecture_M6_CP3_DEFN_P13_Validator_Chart_Authority_Once_Per_Call_20261206.md; gates/Architecture_M6_CP3_CB274_TB233_Validator_Chart_Authority_Once_Per_Call_Exact_Manifest.md (sha256 81a8822b012b432dabb5d03727ed7b691be5fe690a1d96bc6faefbc906792f98); diff 80c62d329a1c29bd36b5f193856fcd0a9632113b20ef8209a705135672285fc7.
-Do: verify diff sha and pre blob 568ec82d; apply; verify post blob 60148947 and that only the test file changed; compile directional_compiled_api_tests; no runtime.
-STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), product change, gate hiding TB213 RED, tier decision.
-Then: TB-EXEC-233 -> TB-REV-233 -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-EXEC-233
+Owner: artifact-only TB; no rebuild, repair, source/test/fixture/selector mutation, full gate or promotion.
+Authority: Architecture_M6_CP3_CB274_P13_Validator_Chart_Authority_Once_Per_Call_Code_Build_Record_20261206.md; candidate 15995127687, source 5990c61d123c170fbb9b8d89b6bb1d9c34b38e61; gates/Architecture_M6_CP3_CB274_TB233_Validator_Chart_Authority_Once_Per_Call_Exact_Manifest.md; TSV gates/Architecture_M6_CP3_CB274_TB233_Validator_Chart_Authority_Once_Per_Call_Slice_Case_Manifest.tsv (sha256 b37d8bd1e50cbd25d041d2712b912a225c2effef83303311aea09df8cfc156fa); comparator TB232 result 15985305987.
+Do: verify package ZIP, manifest and archive mode; extract with unzip/tar preserving modes; provide GMP runtime libraries; execute the eight frozen rows in fresh processes; compare seven inherited normalized hashes and row 8 template. Record pre/postflight, exact selection, counts and evidence. No timing claim.
+STOP: source/package/manifest/mode mismatch, zero or wrong selection, any assertion/log mismatch, >600 s per row (no rerun), hidden TB213 RED, product change or tier decision.
+Then: TB-REV-233 -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-231 accepted (AC-1..AC-4) → CA-5 slice A [DEFN](Architecture_M6_CP3_DEFN_P13_Chart_Authority_Tally_Scope_20261206.md) frozen → CB-273 (compile verified) → TB-EXEC-232 (execution verified) → TB-REV-232 (accepted, AD-1..AD-4) → CA-6c slice B [DEFN](Architecture_M6_CP3_DEFN_P13_Validator_Chart_Authority_Once_Per_Call_20261206.md) frozen → CB-274 (**NEXT**) → TB-EXEC-233 → TB-REV-233 → SHARED-CHART-GRAPH-OWNER (CA-4) → S2 insertion-line → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-231 accepted (AC-1..AC-4) → CA-5 slice A [DEFN](Architecture_M6_CP3_DEFN_P13_Chart_Authority_Tally_Scope_20261206.md) frozen → CB-273 (compile verified) → TB-EXEC-232 (execution verified) → TB-REV-232 (accepted, AD-1..AD-4) → CA-6c slice B [DEFN](Architecture_M6_CP3_DEFN_P13_Validator_Chart_Authority_Once_Per_Call_20261206.md) frozen → CB-274 (compile verified) → TB-EXEC-233 (**NEXT**) → TB-REV-233 → SHARED-CHART-GRAPH-OWNER (CA-4) → S2 insertion-line → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cb274_build`: [CB-274](Architecture_M6_CP3_CB274_P13_Validator_Chart_Authority_Once_Per_Call_Code_Build_Record_20261206.md)
 
 `tb232_review`: [TB-REV-232](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md)
 

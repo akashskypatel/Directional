@@ -1,3 +1,7 @@
+## 2026-12-06 — CB-274 validator chart authority once per call (compile only)
+
+[CB-274](.agents/Directional/Architecture_M6_CP3_CB274_P13_Validator_Chart_Authority_Once_Per_Call_Code_Build_Record_20261206.md): exact test-only diff +43/-0; source `5990c61d123c170fbb9b8d89b6bb1d9c34b38e61`; candidate `15995127687`; one GMP/GMPXX target, 23/23 package checks, 1582/1582 archived regular files match. One new count witness compiled, not run. Membership 1215, projected 1247 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; no promotion. Next `M6-CP3-TB-EXEC-233` after formal closeout only.
+
 ## 2026-12-06 — TB-REV-232 chart authority tally scope independent review
 
 [TB-REV-232](.agents/Directional/Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md): 7/7 pinned tests accepted; 6/6 inherited logs and 1/1 template match. CA-5 slice A accepted for scoped counting under same-thread, last-in-first-out lifetime contract. Build/pass guards are outside record loops; no timing claim. Mid-pass refusal tally remains static-only; CA-6c validator count witness next; CA-4, CA-6b, relation-owner refusal, H and production V remain open. Stable 67/17/50, debt1/deferred81; membership 1215/projected 1246, no registration; TB220 strict 1127/1127; CP2 491/491; TB213 RED and production `accepted=false` retained. Next `M6-CP3-DEFN-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL` only after formal closeout.
