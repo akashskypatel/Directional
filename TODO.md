@@ -308,13 +308,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215; projected 1247 (32 prospective filters; no registration in CB-274); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER
-Owner: runtime-free definition only, CA-4 shared owner graph; no product change or execution.
-Authority: Architecture_M6_CP3_TB_REV_233_Validator_Chart_Authority_Once_Per_Call_Independent_Review_20261206.md; Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md CA-4 and AB-2/AB-3; TB230 result 15969494940; TB233 result 15996706533; TB229 AA-3/AA-4; dispatch-component-caller DEFN CA-1/CA-2/CA-3.
-Do: freeze the minimum shared graph contract and exact counts, immutable source face/authority/hard-feature binding and lifetime, full canonical identity and refusal equality across every vertex and nonincident chart, source/authority mismatch and invalid hard-feature binding controls. Preserve all owner checks; retain scoped opt-in tally contract and separate CA-6b obligations. Freeze one bounded CB/TB/REV successor, not implementation.
-Falsifiers: full owner identity/refusal mismatch; accepted nonincident chart or wrong graph binding; missing required lookup or graph count unlike prediction. Lookup-only success is insufficient.
-STOP: missing binding/lifetime proof, weakened checks, timing attribution, production wiring, tier/selector promotion, hidden TB213 RED, unrelated insertion-line work.
-Then: CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-275-P13-SHARED-CHART-GRAPH-OWNER
+Owner: compile-only CB; apply the frozen wrapper + test diff exactly (optional borrowed chart graph for canonical_authoritative_identity, three tests).
+Authority: Architecture_M6_CP3_DEFN_P13_Shared_Chart_Graph_Owner_20261206.md; gates/Architecture_M6_CP3_CB275_TB234_Shared_Chart_Graph_Owner_Exact_Manifest.md (sha256 78bbac02d5a3496445cd4d407fa1936b635f340168db95d8a9069386d403ee8e); diff 263e68edd32f950d21baa9a73dcb956e050a756216833c453d77a3f88bc19f20.
+Do: verify diff sha and pre blobs 0f10a7a1 (PureQuadCompletion.h), 85187c83 (PureQuadCompletion.cpp), 60148947 (test file); apply; verify post blobs ffcb099c, 358817e8, d70e0370 and that only those three files changed; compile directional_compiled_api_tests; no runtime.
+STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), RemeshPipeline call-site change, gate hiding TB213 RED, tier decision.
+Then: TB-EXEC-234 -> TB-REV-234 -> DEFN pipeline aggregate-identity graph hoist (RemeshPipeline:17307/17396) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

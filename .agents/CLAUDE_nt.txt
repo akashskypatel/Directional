@@ -1,0 +1,6 @@
+NEXT_TURN: M6-CP3-CB-275-P13-SHARED-CHART-GRAPH-OWNER
+Owner: compile-only CB; apply the frozen wrapper + test diff exactly (optional borrowed chart graph for canonical_authoritative_identity, three tests).
+Authority: Architecture_M6_CP3_DEFN_P13_Shared_Chart_Graph_Owner_20261206.md; gates/Architecture_M6_CP3_CB275_TB234_Shared_Chart_Graph_Owner_Exact_Manifest.md (sha256 78bbac02d5a3496445cd4d407fa1936b635f340168db95d8a9069386d403ee8e); diff 263e68edd32f950d21baa9a73dcb956e050a756216833c453d77a3f88bc19f20.
+Do: verify diff sha and pre blobs 0f10a7a1 (PureQuadCompletion.h), 85187c83 (PureQuadCompletion.cpp), 60148947 (test file); apply; verify post blobs ffcb099c, 358817e8, d70e0370 and that only those three files changed; compile directional_compiled_api_tests; no runtime.
+STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), RemeshPipeline call-site change, gate hiding TB213 RED, tier decision.
+Then: TB-EXEC-234 -> TB-REV-234 -> DEFN pipeline aggregate-identity graph hoist (RemeshPipeline:17307/17396) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.

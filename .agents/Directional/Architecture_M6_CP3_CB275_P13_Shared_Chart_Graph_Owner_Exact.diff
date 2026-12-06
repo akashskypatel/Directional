@@ -1,0 +1,187 @@
+diff --git a/include/directional/geometry/PureQuadCompletion.h b/include/directional/geometry/PureQuadCompletion.h
+index 0f10a7a15..ffcb099cb 100644
+--- a/include/directional/geometry/PureQuadCompletion.h
++++ b/include/directional/geometry/PureQuadCompletion.h
+@@ -762,10 +762,15 @@ bool quads_are_locally_valid(const std::vector<std::vector<int>> &quads);
+ PureQuadStitchIdentity canonical_lineage_stitch_identity(
+     const PureQuadMesh &patch, int localRow);
+ 
++/** A callerGraph that borrows exactly these source faces, authority and
++ * hard-feature set (the empty set when sourceHardFeatureEdges is null) answers
++ * the owner check in place of a graph built per call; any other graph is
++ * ignored. The caller keeps the borrowed inputs alive and unchanged. */
+ PureQuadStitchIdentity canonical_authoritative_identity(
+     const PureQuadVertexLineage &lineage, const Eigen::MatrixXi &sourceFaces,
+     const SourceTopologyRegions &sourceAuthority,
+-    const std::set<authority::SourceEdgeTopologyKey> *sourceHardFeatureEdges);
++    const std::set<authority::SourceEdgeTopologyKey> *sourceHardFeatureEdges,
++    const SourceChartTransitionGraph *callerGraph = nullptr);
+ 
+ } // namespace pure_quad_detail
+ 
+diff --git a/src/geometry/PureQuadCompletion.cpp b/src/geometry/PureQuadCompletion.cpp
+index 85187c83e..358817e8c 100644
+--- a/src/geometry/PureQuadCompletion.cpp
++++ b/src/geometry/PureQuadCompletion.cpp
+@@ -3265,13 +3265,21 @@ namespace pure_quad_detail {
+ PureQuadStitchIdentity canonical_authoritative_identity(
+     const PureQuadVertexLineage &lineage, const Eigen::MatrixXi &sourceFaces,
+     const SourceTopologyRegions &sourceAuthority,
+-    const std::set<authority::SourceEdgeTopologyKey> *sourceHardFeatureEdges) {
+-  const SourceChartTransitionGraph sourceTransitions(
+-      &sourceFaces, &sourceAuthority, sourceHardFeatureEdges != nullptr
+-          ? *sourceHardFeatureEdges
+-          : empty_hard_feature_edges());
++    const std::set<authority::SourceEdgeTopologyKey> *sourceHardFeatureEdges,
++    const SourceChartTransitionGraph *callerGraph) {
++  const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges =
++      sourceHardFeatureEdges != nullptr ? *sourceHardFeatureEdges
++                                        : empty_hard_feature_edges();
++  const bool reuseGraph =
++      callerGraph != nullptr && callerGraph->source_bound() &&
++      callerGraph->borrows(&sourceFaces, &sourceAuthority, hardFeatureEdges);
++  std::optional<SourceChartTransitionGraph> localGraph;
++  if (!reuseGraph) {
++    localGraph.emplace(&sourceFaces, &sourceAuthority, hardFeatureEdges);
++  }
+   const auto certificate = owner_validated_typed_authority_certificate(
+-      lineage, sourceFaces, sourceAuthority, sourceTransitions);
++      lineage, sourceFaces, sourceAuthority,
++      reuseGraph ? *callerGraph : localGraph.value());
+   if (!certificate.has_value() || !lineage.stitchIdentity.valid()) {
+     return {};
+   }
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 601489479..d70e03702 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -10802,6 +10802,129 @@ TEST(RegionQuadMeshChain, SphereChainOwnerCheckBuildsOneChartGraphPerVertex) {
+ 
+ namespace {
+ 
++std::vector<PureQuadVertexLineage> sphere_chain_vertex_chart_set_lineages() {
++  const auto &inputs = sphere_chain_chart_set_inputs();
++  std::vector<PureQuadVertexLineage> lineages;
++  if (inputs.complex == nullptr) return lineages;
++  const directional::geometry::SourceChartTransitionGraph charts(*inputs.F, *inputs.authority,
++                                                                  kNoHardFeatureEdges);
++  for (std::size_t row = 0U; row < inputs.complex->vertices.size(); ++row) {
++    auto lineage = chain_vertex_chart_set_lineage(inputs.complex->vertices[row], row, *inputs.F,
++                                                  *inputs.authority, charts);
++    if (!lineage.has_value()) return {};
++    lineages.push_back(std::move(*lineage));
++  }
++  return lineages;
++}
++
++} // namespace
++
++// The owner check given one caller graph that borrows the sphere's source
++// faces, authority and the owner's own empty hard-feature set returns, for
++// every one of the 5976 chain vertices, exactly the identity of the per-call
++// check, and binds that one graph in place of 5976: 1 build, 192 face rows
++// and 288 edges. Fails if any identity differs, a vertex is refused, or the
++// borrowed graph is not used.
++TEST(RegionQuadMeshChain, SphereChainOwnerCheckWithASharedChartGraphMatchesThePerCallCheck) {
++  namespace pqd = directional::geometry::pure_quad_detail;
++  const auto &inputs = sphere_chain_chart_set_inputs();
++  ASSERT_NE(nullptr, inputs.complex);
++  const auto lineages = sphere_chain_vertex_chart_set_lineages();
++  ASSERT_EQ(5976U, lineages.size());
++  std::vector<directional::geometry::PureQuadStitchIdentity> perCall;
++  for (const auto &lineage : lineages) {
++    perCall.push_back(pqd::canonical_authoritative_identity(lineage, *inputs.F,
++                                                            *inputs.authority, nullptr));
++  }
++  directional::geometry::SourceChartTransitionBuildTally tally;
++  std::optional<directional::geometry::ScopedSourceChartTransitionBuildTally> window(
++      std::in_place, tally);
++  const directional::geometry::SourceChartTransitionGraph shared(
++      *inputs.F, *inputs.authority, directional::geometry::empty_hard_feature_edges());
++  std::size_t accepted = 0U;
++  std::size_t equal = 0U;
++  for (std::size_t row = 0U; row < lineages.size(); ++row) {
++    const auto identity = pqd::canonical_authoritative_identity(
++        lineages[row], *inputs.F, *inputs.authority, nullptr, &shared);
++    if (identity.valid()) ++accepted;
++    if (identity == perCall[row]) ++equal;
++  }
++  window.reset();
++  EXPECT_EQ(5976U, accepted);
++  EXPECT_EQ(5976U, equal);
++  EXPECT_EQ(1U, tally.boundBuilds);
++  EXPECT_EQ(192U, tally.faceRows);
++  EXPECT_EQ(288U, tally.distinctEdges);
++}
++
++// Control: with the shared borrowed graph, chain vertex 0's chart set is
++// accepted, and the same set plus the canonical chart of the first source
++// face that does not contain its support is refused, as by the per-call
++// check. Fails if the shared graph lets the owner accept a nonincident chart.
++TEST(RegionQuadMeshChain, SphereChainSharedChartGraphOwnerCheckRefusesANonIncidentChart) {
++  namespace pqd = directional::geometry::pure_quad_detail;
++  const auto &inputs = sphere_chain_chart_set_inputs();
++  ASSERT_NE(nullptr, inputs.complex);
++  const auto lineages = sphere_chain_vertex_chart_set_lineages();
++  ASSERT_FALSE(lineages.empty());
++  const directional::geometry::SourceChartTransitionGraph shared(
++      *inputs.F, *inputs.authority, directional::geometry::empty_hard_feature_edges());
++  ASSERT_TRUE(shared.available());
++  auto lineage = lineages[0];
++  ASSERT_TRUE(pqd::canonical_authoritative_identity(lineage, *inputs.F, *inputs.authority,
++                                                    nullptr, &shared)
++                  .valid());
++  int outside = 0;
++  while (outside < inputs.F->rows() &&
++         source_face_contains_support(*lineage.sourceSupport, outside, *inputs.F)) {
++    ++outside;
++  }
++  ASSERT_LT(outside, inputs.F->rows());
++  ASSERT_TRUE(add_canonical_face_chart(lineage, outside, *inputs.authority, shared));
++  EXPECT_FALSE(pqd::canonical_authoritative_identity(lineage, *inputs.F, *inputs.authority,
++                                                     nullptr, &shared)
++                   .valid());
++  EXPECT_FALSE(
++      pqd::canonical_authoritative_identity(lineage, *inputs.F, *inputs.authority, nullptr)
++          .valid());
++}
++
++// Control: a caller graph bound to a different hard-feature set object (an
++// equal empty set at another address) does not borrow the owner's inputs, so
++// it is ignored: every one of the 5976 identities equals the per-call one and
++// the check still builds its own graph per vertex, 1 + 5976 = 5977 builds
++// with the ignored graph's own. Fails if the wrong-binding graph is used.
++TEST(RegionQuadMeshChain, SphereChainOwnerCheckIgnoresAWrongBindingChartGraph) {
++  namespace pqd = directional::geometry::pure_quad_detail;
++  const auto &inputs = sphere_chain_chart_set_inputs();
++  ASSERT_NE(nullptr, inputs.complex);
++  const auto lineages = sphere_chain_vertex_chart_set_lineages();
++  ASSERT_EQ(5976U, lineages.size());
++  ASSERT_NE(&kNoHardFeatureEdges, &directional::geometry::empty_hard_feature_edges());
++  directional::geometry::SourceChartTransitionBuildTally tally;
++  std::optional<directional::geometry::ScopedSourceChartTransitionBuildTally> window(
++      std::in_place, tally);
++  const directional::geometry::SourceChartTransitionGraph wrongBinding(
++      *inputs.F, *inputs.authority, kNoHardFeatureEdges);
++  std::size_t equal = 0U;
++  for (const auto &lineage : lineages) {
++    const auto identity = pqd::canonical_authoritative_identity(
++        lineage, *inputs.F, *inputs.authority, nullptr, &wrongBinding);
++    window.reset();
++    const auto perCall =
++        pqd::canonical_authoritative_identity(lineage, *inputs.F, *inputs.authority, nullptr);
++    window.emplace(tally);
++    if (identity.valid() && identity == perCall) ++equal;
++  }
++  window.reset();
++  EXPECT_EQ(5976U, equal);
++  EXPECT_EQ(5977U, tally.boundBuilds);
++  EXPECT_EQ(5977U * 192U, tally.faceRows);
++  EXPECT_EQ(5977U * 288U, tally.distinctEdges);
++}
++
++namespace {
++
+ namespace chart_resolution = directional::validation::source_authoritative_detail;
+ 
+ bool same_chart_resolution(const chart_resolution::SourceChartCompatibility &first,
