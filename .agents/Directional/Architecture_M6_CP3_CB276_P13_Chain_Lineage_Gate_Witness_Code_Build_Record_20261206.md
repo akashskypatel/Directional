@@ -1,0 +1,31 @@
+# CB-276 — Completed-output lineage gate witness (Code + Build)
+
+## Situation
+
+The exact frozen four-file patch is committed, and compile-only verification passed. No runtime or production acceptance is claimed. Entry: 2026-12-06T21:30:14Z.
+
+## Background
+
+Authority: [definition](Architecture_M6_CP3_DEFN_P13_Chain_Lineage_Gate_Witness_20261206.md), [exact manifest](gates/Architecture_M6_CP3_CB276_TB235_Chain_Lineage_Gate_Witness_Exact_Manifest.md), manifest SHA-256 `b9afe182320877cf37faab25650a3342b62326f8a6463d95fb7563c278ba6a14`, frozen TSV SHA-256 `b0bfca1eb9f51ae5df3bf058b12b9d15c4ab572ed9a854091ffe8dd2acba5ff9`.
+
+## Assessment
+
+- Snapshot `14ada861246c8fea5389854c68799478c48c17cb`, run `47704373565`, artifact `16010213829`, ZIP SHA-256 `94abca3cc949bd3c48290928f5178967cd259f999adc1404f567b9cf909ef0c5`, source archive SHA-256 `398caeb034e4552a0a0344e8f5ba022642a16d63493a310340589722f5ee9731`, 6279 file checks passed. Initial STATUS named the completed predecessor, so entry used the requested frozen successor CB-276.
+- Frozen diff SHA-256 `a7f04e8656058b1cf54093d7404ecc8733135e4cf63465bbebcc8f67cb4fcad7`, 11243 B. All four pre/post Git blob and SHA-256 hashes match the manifest. Local apply and whitespace checks passed. Remote commit `929a43c0f9c2188d9883f8e0279be79815d5ddaf` changes exactly four files (+118/-27): `PureQuadCompletion.h` `ffcb099cb8025ab2ae29c9b28a91f90e5de4157b` -> `8c90ed887ec4aa4b9771f45c15642a1f4962cfc8`; `PureQuadCompletion.cpp` `358817e8c4d8aba7c0fe3dd0f2f9c063313be1fb` -> `cfbd3653f383029d5dc5a861c1a3a35a98647b36`; `RemeshPipeline.cpp` `7097063d20374b513b3b3672e86f0d1e881604f6` -> `0da27831f9c84f4ff63d4a35d3f6ba51d3293389`; `SurfaceCellTracingDisplayTests.cpp` `d70e037023966ca6f0e9758710fce92d2c29d338` -> `3c367a63da49c375cef61dbe2a53cbbe067f254c`. Exact extraction of `validate_completed_output_lineage`; no producer fix or product caller wiring. Two tests compiled, not run; prediction is not evidence.
+- Work-preservation patch: 11928 B, SHA-256 `8758780f3995e3bee10441a11784a0a8bece31763bc370438a87e5799f2221b8`, library `libfile_a1c49ecdf7e8819198f7edb1ef870a6a`; Drive `19DPZuO2T-BGLlxsq6q0nwvSiMMRVxAO_` verified and deleted after successful push. Apply event `2a37bcd6436aaa5c1877d0571e3202f82119390c`, run `47704804920`, job `146256888027`, result `16010733228` ZIP SHA-256 `558997e03ebe2f61b3c9734fea206d019f1bfd25808ea0f4c0e87c5489d56175`, log `16011031482` ZIP SHA-256 `7fdc1460087ac0e6fa51db657578dae698d7153c67b8e8dceb57611bd9f8fee5`; both verified, mailbox success.
+- Cleanup event `b2cb07e0a458e31c70553b02f40b6eb791f72493`, run `47704962004`, job `146257361233`, commit `93952337ee54658b4bc2c5e6415b05fb455038d9`; result `16010847306` ZIP SHA-256 `f88df744966597b05d6215f88ad4a4e6b5a478931db5650832f8828c8e3e1dc6`, log `16010897119` ZIP SHA-256 `5f5664b565970106bc9fe7286b9090e58a75d00815efc3382f6d9a0425dcea53`. Both verified. Snapshot trigger and cleanup manifest removed; no PR comments removed. Snapshot-to-cleanup comparison shows only the frozen source diff, dispatcher request and removed trigger. Durable workflows unchanged.
+- Membership 1215, projected 1252 (37 prospective filters, not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. CA-4b deferred, CA-5a/6a, CA-6b, H, production V, owner B8/B9/B10 remain open. Positive control uses synthetic quad lineage. Rows 12-13 predictions are cross-suite templates without a same-suite control. Gate tests are not pipeline runtime evidence.
+
+### Compile verification
+
+candidate=16009983722
+
+Compile run [47704915946](https://github.com/akashskypatel/Directional/actions/runs/47704915946), job `146257342373`, mailbox success 2026-12-06T21:40:49Z; event `92719c8adea84bcfe3f3a66fffa3fe2bd026cb7f`, key `m6-cp3-cb-276-compile` on `workflow-mailbox`. Result `16009983722` (`cb276-chain-lineage-gate-witness-result-47704915946`, 25728015 B), ZIP SHA-256 `191f508fa7a065ee269c3183d728f6de93805c976c05e67c584f06d8d74adf1c`; log `16010602518` (3892 B), ZIP SHA-256 `f6462fad0bceba14384079af24681ce6ada3938ba8b34c44e54a25fbe61e6f23`; both verified. Artifacts expire 2026-12-13. Manifest SHA-256 `26cb2805cb89d9a146f36a6885dfb468ad6a6a88d792f43a9ae8ea141c783558`; 23/23 checks pass and file membership matches manifest plus SHA256SUMS. Source archive SHA-256 `d5411a241f64fc894584cfff24e5c25ba0ae50b160271196153b35580a6c5ca9`; Git archive comment matches source; all 1597 regular files match verified snapshot, frozen diff and source dispatcher request. Five source-status files empty. Only executable `directional_compiled_api_tests` (14855648 B, archived mode 100755, SHA-256 `6f9e41d6337b2f08686b784dcc67991b653c0b399dce8ba7467a974c3635e691`); two static libraries. Preflight and build exit 0; GMP ON, generated link command includes GMPXX and GMP; static ELF inspection of the packaged target confirms both dynamic dependencies. Fixed compiler cache key, 256 MiB cap; 104/122 hits (85.25%), refresh ready. `runtimeExecution=false`. No local compile or runtime.
+
+### Procedural limitations
+
+Some documents were inspected before the snapshot-mode gate. Full start-checklist compliance and the cumulative tool-call ledger cannot be attested. Local Git initially refused the archive directory ownership; retry with a per-command safe-directory setting passed exact checks. The cleanup manifest was written at cleanup initiation. Snapshot audit: 0 errors, one existing ORIENTATION size warning (25099 B vs 24000 B). No out-of-scope repair of that warning. These gaps do not invalidate the independently verified compile package.
+
+## Recommendation
+
+Only after formal closeout: `M6-CP3-TB-EXEC-235` on candidate `16009983722`, source `929a43c0f9c2188d9883f8e0279be79815d5ddaf`. Verify immutable package; preserve archived executable mode; provide GMP runtime libraries without repair or relink. Execute only the thirteen frozen TSV rows, one fresh process per identity. Compare eleven inherited normalized logs and two new cross-suite templates; STOP at a mismatch, nonzero exit, or >600 s per row. No rerun, rebuild, repair, full gate, source/test/fixture/selector mutation, or promotion. Independent TB-REV-235 is necessary. No successor work started.
