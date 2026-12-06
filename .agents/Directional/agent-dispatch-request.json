@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb-276-compile",
-  "mailbox_key": "m6-cp3-cb-276-compile",
-  "source_sha": "929a43c0f9c2188d9883f8e0279be79815d5ddaf",
-  "targets": [
-    "directional_compiled_api_tests"
-  ],
-  "artifact_prefix": "cb276-chain-lineage-gate-witness"
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb-276-closeout",
+  "mailbox_key": "m6-cp3-cb-276-closeout",
+  "file_id": "1bXvOSyMiPwowKGOkDHUsaPoD419OBccr",
+  "patch_sha256": "3ef3a4840e1e3fe8b12c809b0af17b7df7f6d91c71cce5f5589e3de218c94703",
+  "base_sha": "93952337ee54658b4bc2c5e6415b05fb455038d9",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record verified CB-276 compile evidence and freeze TB-EXEC-235 handoff",
+  "retention_days": 14
 }
