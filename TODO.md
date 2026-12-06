@@ -178,7 +178,7 @@
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-CHAIN-CHART-SET):**
   1. `M6-CP3-DEFN-P13-CHAIN-CHART-SET` — COMPLETE (B3 rule; test-only CB-270 diff and TB-229 manifest frozen; residuals DC-1, DC-2).
-  2. **NEXT** `M6-CP3-CB-270-P13-CHAIN-CHART-SET` → `M6-CP3-TB-EXEC-229` → `M6-CP3-TB-REV-229` (code check for DC-1).
+  2. `M6-CP3-CB-270-P13-CHAIN-CHART-SET` — COMPLETE (compile only; candidate `15962359905`); **NEXT** `M6-CP3-TB-EXEC-229` → `M6-CP3-TB-REV-229` (code check for DC-1).
   3. S1 chart-authority census (count-only, CA-1/CA-2) → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
@@ -280,12 +280,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-270-P13-CHAIN-CHART-SET
-Owner: compile-only CB; apply the frozen test-only diff exactly.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Chart_Set_20261206.md; gates/Architecture_M6_CP3_CB270_TB229_Chain_Chart_Set_Exact_Manifest.md (sha256 48f642e0215f242ec0f28c1c6acf8789e962f2b77d00351027de934efe4dc65e); diff be531a9e20d2223297affbe33dbd7727f51e49ddeecce7a25037e5bbb265682d.
-Do: verify diff sha and pre blob c2b79d3b; apply; verify post blob 9e905b5e and that only tests/SurfaceCellTracingDisplayTests.cpp changed; compile directional_compiled_api_tests; no runtime.
-STOP: any blob/sha mismatch, any edit beyond the diff, product/production change, compile failure (report, do not fix), gate hiding TB213 RED, validator relaxation, tier decision.
-Then: TB-EXEC-229 slice (TSV 598eed255157e21082b225c0e3c9b04dcd83d7da29f516b64cf3643356bd83dd, 2 rows, template pins per manifest) -> TB-REV-229 -> DEFN S1 chart-authority census (count-only, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-EXEC-229
+Owner: artifact-only TB; two frozen rows in order, fresh process per row.
+Authority: Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md; candidate 15962359905 (sha256 5c428baf1a88d6fd8429e8f6f65d04a0752cf07547d3828fdd937d27d1fd0f58), source 639066eb89080df48fa09adb792a9f90b9ba6d51; gates/Architecture_M6_CP3_CB270_TB229_Chain_Chart_Set_Exact_Manifest.md (sha256 48f642e0215f242ec0f28c1c6acf8789e962f2b77d00351027de934efe4dc65e); TSV 598eed255157e21082b225c0e3c9b04dcd83d7da29f516b64cf3643356bd83dd.
+Do: verify package, manifest, executable mode and template pins; reproduce TB228 result 15951402369 raw/33.log controls (rows 34/35); run only the two tests; require exact predicted normalized hashes and PASS; retain raw logs and postflight evidence. No rebuild, repair, selector registration or full gate.
+STOP: preflight/postflight mismatch, RED, ABNORMAL, row cost >600 s (no rerun), normalization mismatch, gate hiding TB213 RED, validator relaxation, tier decision.
+Then: TB-REV-229 -> DEFN S1 chart-authority census (count-only, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

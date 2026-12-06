@@ -1,3 +1,7 @@
+## 2026-12-06 — CB-270 chain chart set (compile only)
+
+[CB-270](.agents/Directional/Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md): exact test-only diff +160/-0; source `639066eb89080df48fa09adb792a9f90b9ba6d51`; candidate `15962359905`; one GMP/GMPXX target, 23/23 package checks, 1554/1554 archived regular files match. Two new tests compiled, not run. Membership 1215, projected 1241 (not registered); TB220 strict 1127/1127; CP2 491/491, stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. Next `M6-CP3-TB-EXEC-229` only after formal closeout.
+
 ## 2026-12-05 — DEFN-P13-QUAD-LINEAGE contract closeout
 
 DEFN-P13-QUAD-LINEAGE: contract and pre-registered controls only; wiring deferred to the 65D flip; successor DISPATCH-COMPONENT-CALLER restores TR5/D5b sizes and requires sliced outputs.
