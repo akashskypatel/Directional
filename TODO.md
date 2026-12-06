@@ -176,10 +176,10 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from DEFN-P13-DISPATCH-COMPONENT-CALLER adversarial review CA-1..CA-3):**
-  1. `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER` — COMPLETE (realigned CA-1..CA-3; no slice frozen; B8–B10 owner).
-  2. **NEXT** `M6-CP3-DEFN-P13-CHAIN-CHART-SET` (slice S3, B3; one test-only CB with a corrupted-chart control; moved first per CA-3).
-  3. S1 chart-authority census (count-only, authority-dependent branch, CA-1/CA-2) → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from DEFN-P13-CHAIN-CHART-SET):**
+  1. `M6-CP3-DEFN-P13-CHAIN-CHART-SET` — COMPLETE (B3 rule; test-only CB-270 diff and TB-229 manifest frozen; residuals DC-1, DC-2).
+  2. **NEXT** `M6-CP3-CB-270-P13-CHAIN-CHART-SET` → `M6-CP3-TB-EXEC-229` → `M6-CP3-TB-REV-229` (code check for DC-1).
+  3. S1 chart-authority census (count-only, CA-1/CA-2) → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).

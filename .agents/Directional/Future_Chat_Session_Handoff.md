@@ -47,7 +47,7 @@ Then: TB-EXEC-229 slice (TSV 598eed255157e21082b225c0e3c9b04dcd83d7da29f516b64cf
 
 ## Turn Sequence
 
-DISPATCH-COMPONENT-CALLER COMPLETE (realigned CA-1..CA-3) → CHAIN-CHART-SET (**NEXT**) → S1 census (count-only) → S2 → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+CHAIN-CHART-SET COMPLETE → CB-270 (**NEXT**) → TB-EXEC-229 → TB-REV-229 → S1 count-only census → S2 → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

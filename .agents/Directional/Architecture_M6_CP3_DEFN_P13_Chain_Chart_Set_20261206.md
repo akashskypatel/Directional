@@ -99,3 +99,11 @@ Do: verify diff sha and pre blob c2b79d3b; apply; verify post blob 9e905b5e and 
 STOP: any blob/sha mismatch, any edit beyond the diff, product/production change, compile failure (report, do not fix), gate hiding TB213 RED, validator relaxation, tier decision.
 Then: TB-EXEC-229 slice (TSV 598eed255157e21082b225c0e3c9b04dcd83d7da29f516b64cf3643356bd83dd, 2 rows, template pins per manifest) -> TB-REV-229 -> DEFN S1 chart-authority census (count-only, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+## Review verification (2026-12-06)
+
+- **Independent verifier (reported).** An independent Haiku verifier ran with its own script; the script and its output are not in the repository. Per its report, it reproduced the diff sha `be531a9e…`, the pre blob `c2b79d3b`, the post blob `9e905b5e` (+160/−0, tests only), the manifest sha `48f642e0…` and the TSV sha `598eed25…`. It reproduced the predicted hashes for row 1 (`4ca8b531`) and row 2 (`774895c2`) from TB228 `raw/33.log`, and, as controls, the observed TB228 rows 34 and 35.
+- **Closing check (repository artifacts).** The closing agent confirmed: diff sha256 `be531a9e20d2…`; manifest sha256 `48f642e0215f…`; TSV sha256 `598eed255157…`; manifest rows 1 and 2 carry `4ca8b5312f8a…` and `774895c2b0e2…`. Applying the diff to a temporary index (no working-tree change) gave post blob `9e905b5ee5f4…`, one changed file, +160/−0. The closing agent did not re-read the raw TB228 logs or rows 34 and 35.
+- **Residual DC-1.** The control asserts only that `valid()` is false, not the refusal reason. The added chart, region and sheet are all read from authority, so conditions 2, 4 and 5 hold by construction and only incidence (condition 3) can fail. This was accepted. TB-REV-229 must confirm, by reading the code, that no other refusal path applies.
+- **Residual DC-2.** The silence premise was checked for the added lines. The helper's callees were checked statically only; TB-EXEC-229 itself confirms it.
+
