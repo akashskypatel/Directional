@@ -31,24 +31,23 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. [TB-REV-235](Architecture_M6_CP3_TB_REV_235_Chain_Lineage_Gate_Witness_Independent_Review_20261206.md): 13/13 pinned tests accepted, inherited logs match; synthetic gate control only. [TB235](Architecture_M6_CP3_TB235_Chain_Lineage_Gate_Witness_Slice_Execution_Report_20261206.md), result `16012560252`; [CB-276](Architecture_M6_CP3_CB276_P13_Chain_Lineage_Gate_Witness_Code_Build_Record_20261206.md). S2 census done; insertion undecided. CA-4/5/6 pinned accepted; hoist deferred; CA-5a/6a/6b, relation-owner/mid-pass refusal, H and production V open. Membership 1215/projected 1252; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production accepted=false; route B open. |
-| First unresolved question | Chain vertex/quad lineage producer; insertion line with 65D/B7; owner B8/B9/B10 pending. |
+| Currency | 2026-12-06. [Vertex-lineage DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_Producer_20261206.md): CB-277 frozen (row 12 retargeted). [TB-REV-235](Architecture_M6_CP3_TB_REV_235_Chain_Lineage_Gate_Witness_Independent_Review_20261206.md): 13/13 accepted; result `16012560252`. Insertion undecided; CA-4b deferred; CA-5a/6a/6b, refusal counts, H, production V open. Membership 1215/projected 1253; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production accepted=false; route B open. |
+| First unresolved question | CB-277 compile, TB236 product witness; then chain quad lineage; owner B8/B9/B10 pending. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE-PRODUCER
-Owner: runtime-free DEFN only (vertex slice; AJ-2 split); no product change or execution.
-Authority: TB_REV_235 record incl. AI-1..AI-4 and AJ-1..AJ-5; Chain_Lineage_Gate_Witness DEFN; Chain_Mesh_Provenance DEFN; S2 DEFN AH-1..AH-4.
-Do: reuse the existing assembled_mesh_source_provenance writer on the chain product path (RegionQuadMeshChain); establish its inputs exist in chain products or record what is missing; freeze one exact CB/TB/REV slice (product wiring + tests) whose product-path witness on the pinned sphere asserts: 5976 valid vertex lineage records with source point equal to chain provenance per row; gate reason moves MissingOutputVertexLineage -> MissingOutputQuadLineage; paired predicate outcome predicted and asserted; refusal leaves no partial output.
-Falsifiers: wrong-row/owner vertex lineage; gate reason unlike prediction; paired outcome unlike prediction; existing gate or accepted rows changed.
-STOP: quad lineage (next slice), new writer duplicating the existing one, insertion line/wiring into RemeshPipeline (65D/B7), owner B8/B9/B10, aggregate hoist (CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED.
-Then: CB/TB/REV -> DEFN chain quad lineage producer (region/localQuad identity) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-277-P13-CHAIN-VERTEX-LINEAGE-PRODUCER
+Owner: compile-only CB; apply the frozen diff exactly (chain Mesh stage writes source provenance and vertex lineage via assembled_mesh_source_provenance; row 12 retargeted to the pre-writer mesh; one product-path witness).
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Lineage_Producer_20261206.md; gates/Architecture_M6_CP3_CB277_TB236_Chain_Vertex_Lineage_Producer_Exact_Manifest.md (sha256 89d68ed49c4b94c9d2ec6db94eaa5dfc9ade31701994c49ee1fc0e251ea3e949); diff bc9e87887ceb0619615b68c516a0d5d3db441c56a0ec196e3190173278302b85.
+Do: verify diff sha and pre blobs f6768489 (RegionQuadMeshChain.h), 3afc6b30 (RegionQuadMeshChain.cpp), 3c367a63 (test file); apply; verify post blobs 7d73a98b, 5ad8edfe, 041d18e6 and that only those three files changed; compile directional_compiled_api_tests; no runtime.
+STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), product change beyond the diff, quad lineage, RemeshPipeline wiring, tier decision, gate hiding TB213 RED.
+Then: TB-EXEC-236 -> TB-REV-236 -> DEFN chain quad lineage producer (region/localQuad identity) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… TB-REV-234 (AG) → S2 DEFN (AH) → CB-276 → TB-EXEC-235 → TB-REV-235 (AI, AJ) → **NEXT** `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE-PRODUCER` → CB/TB/REV → DEFN chain quad-lineage producer → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (owner B8/B9/B10; CA-4b deferred) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+… TB-REV-235 (AI, AJ) → CHAIN-VERTEX-LINEAGE-PRODUCER DEFN (row 12 retargeted by ruling; frozen) → **NEXT** `M6-CP3-CB-277-P13-CHAIN-VERTEX-LINEAGE-PRODUCER` → TB-EXEC-236 → TB-REV-236 → DEFN chain quad lineage producer (region/localQuad identity) → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (owner B8/B9/B10; CA-4b deferred) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
