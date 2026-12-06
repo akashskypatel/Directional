@@ -302,13 +302,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215; projected 1246 (31 prospective filters; no registration in CA-5 CB); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL
-Owner: runtime-free definition of CA-6c slice B only; no product change or runtime.
-Authority: Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md (incl. AD-1..AD-4); TB232 result 15985305987, source ed9948cf7107b922833965bb5d110e44ba490ff3; TB-REV-231 AC-4; TB220 row 1110.
-Do: freeze exact diff, manifest, TSV and log predictions for one new test: one positive validator invocation on the existing final-validation fixture/options under a scoped authority tally. Assert valid accepted result, exactly 1 pass and records == complete input size, with that size asserted explicitly as 5976 (AD-2) and derived in the DEFN. Preserve TB232 rows 1–7 and their hashes; leave row 1110 untouched.
-Falsifiers: invalid/unreached validator, authority-off path taken, zero or absent counts, pass count ≠ 1, record count ≠ 5976, changed inherited outcome/count/log, unsupported prediction.
-STOP: missing evidence, weakened assertion, invented count, product wiring/semantic change, timing attribution, CA-4/CA-6b/mid-pass work, hidden TB213 RED, full gate or selector promotion.
-Then: CB-274 -> TB-EXEC-233 -> TB-REV-233 -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-274-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL
+Owner: compile-only CB; apply the frozen test-only diff exactly (one validator once-per-call witness).
+Authority: Architecture_M6_CP3_DEFN_P13_Validator_Chart_Authority_Once_Per_Call_20261206.md; gates/Architecture_M6_CP3_CB274_TB233_Validator_Chart_Authority_Once_Per_Call_Exact_Manifest.md (sha256 81a8822b012b432dabb5d03727ed7b691be5fe690a1d96bc6faefbc906792f98); diff 80c62d329a1c29bd36b5f193856fcd0a9632113b20ef8209a705135672285fc7.
+Do: verify diff sha and pre blob 568ec82d; apply; verify post blob 60148947 and that only the test file changed; compile directional_compiled_api_tests; no runtime.
+STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), product change, gate hiding TB213 RED, tier decision.
+Then: TB-EXEC-233 -> TB-REV-233 -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
