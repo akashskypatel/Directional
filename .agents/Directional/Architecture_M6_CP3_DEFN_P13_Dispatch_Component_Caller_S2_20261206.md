@@ -61,11 +61,55 @@ Owner B8 (production sizes), B9 (aggregate admission cap/budget) and B10 (R5(a) 
 ## NEXT_TURN
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-HARD-FEATURE-SCOPE
-Owner: runtime-free DEFN only (chain hard-feature scope incl. CA-6b); no product change or execution. Owner B8/B9/B10 are owner decisions, pending owner input in parallel; this DEFN does not depend on them (S2 DEFN section F).
-Authority: Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_S2_20261206.md; TB_REV_212 item 5 (rail-identity authority or chain NotApplicable decline); TB_REV_233 CA-6b (wrong-address refusal, valid two-owner control); Chain_Mesh_Provenance DEFN R1 (no hard-feature edges).
-Do: define the chain's hard-feature scope (rail-identity authority or NotApplicable decline) and the CA-6b obligations; freeze one exact test-only CB/TB/REV slice if a witness is possible on an existing fixture, else end static.
-Falsifiers: per authority; any prediction unlike frozen counts.
-STOP: owner decisions B8/B9/B10, choosing the insertion line or wiring (65D/B7), aggregate-hoist work (CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED.
-Then: CB/TB/REV (if frozen) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; re-enter CA-4b if aggregate path gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-LINEAGE-GATE-WITNESS
+Owner: runtime-free DEFN only; no product change or execution.
+Authority: S2 DEFN incl. AH-1..AH-4; RemeshPipeline.cpp completion lineage validation (:14477-14502) and gate (:14752); AssembledQuadMeshGeometry.cpp assembled_quad_mesh; Chain_Mesh_Provenance DEFN.
+Do: derive from code exactly which lineage-validation predicates the pinned sphere chain mesh (Q=5974, V=5976) passes/fails (sizes, per-record valid()); freeze one exact CB/TB/REV slice whose test applies the same predicate the pipeline applies (reuse; if the predicate is inline, a narrowly scoped extraction with unchanged pipeline behaviour is allowed) and pins predicted outcome (expected: quadLineage 0 vs 5974 → reject); no producer fix in this slice.
+Falsifiers: predicate differs from pipeline's; predicted pass/fail or counts wrong; pipeline behaviour change.
+STOP: producing chain quad lineage (separate later slice), insertion line/wiring (65D/B7), owner B8/B9/B10, aggregate hoist (CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED.
+Then: CB/TB/REV -> DEFN chain quad-lineage producer -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
+
+## Adversarial review (AH)
+
+Each cited line was checked against the code at HEAD (`src/pipeline/RemeshPipeline.cpp`, `src/geometry/AssembledQuadMeshGeometry.cpp`, `src/geometry/PureQuadCompletion.cpp`, `include/directional/geometry/AssembledQuadMeshGeometry.h`, `src/geometry/SurfaceCellTracing.cpp`, `include/directional/geometry/SurfaceCellTracing.h`).
+
+- **AH-1 (accept):** P1, P3, P4 and P5 are "not supplied", and a static census with no CB is accepted for those items. Confirmed: no `RegionQuadChainProducts` member of the chain's type supplies them, and P3–P5 are read only under `retainForExecution`.
+
+- **AH-2 (erratum, factual, with correction):** The census premise that `assembled_quad_mesh` writes vertex provenance and vertex lineage is wrong. Verified:
+  - `assembled_quad_mesh` (`AssembledQuadMeshGeometry.cpp:116–139`) writes only `vertexPositions`, `vertices` and `quads`. Its header (`AssembledQuadMeshGeometry.h:71–79`) says that "Lineage and completion fields keep their defaults; the validator reads none of them." That statement concerns `validate_pure_quad_completion`, not the pipeline's lineage gate at `RemeshPipeline.cpp:14478–14502`.
+  - The verifier's writes are real: `result.vertexProvenance.assign` (`:456`), `result.vertexLineage.assign` (`:457`), `result.vertexProvenance[v] = provenance` (`:520`) and the lineage fields from `:522`. But they are in a different function, `assembled_mesh_source_provenance` (`:423`). It is not `assembled_quad_mesh`.
+  - `quadLineage` is written nowhere in `AssembledQuadMeshGeometry.cpp`. The verifier's `quadLineage` statement is correct.
+  - `assembled_mesh_source_provenance` has no product caller. Its only callers are in `tests/SurfaceCellTracingDisplayTests.cpp`. The product chain caller, `RegionQuadMeshChain.cpp:232`, calls only `assembled_quad_mesh`. So on the product path no code writes vertex provenance or vertex lineage.
+  - Erratum to the DEFN: "Provenance/vertex lineage come from the chain provenance writer" (section B, P6) is true of the writer's name but misleading for the product path. Read P6 as: the product chain mesh has no vertex provenance or vertex lineage, because the only writer is test-only.
+  - The DEFN body is not edited, per the instruction.
+
+- **AH-3 (P6 reclassified, verified):** The gate is real, and the census window did hide it.
+  - `aggregateLineageMesh` gets `completedVertexLineage` and `completedQuadLineage` at `:14441–14444`. `lineageValidation.allVerticesMapped` is at `:14478–14483` (size and per-record `valid()`). `allQuadsMapped` is at `:14484–14489`. `valid` is set at `:14494`. The failure reasons are at `:14498–14502`. `completionAccepted` is at `:14751–14752`. The failure is recorded at `:14814–14816` and the `fail_surface_cells(... NotProductionReady, "completion")` call is at `:14817`.
+  - The stitch output does satisfy this by construction: `stitch_pure_quad_patches` writes `result.mesh.quadLineage` at `PureQuadCompletion.cpp:3776, :3784, :3808`.
+  - Correction to the expected outcome in the NEXT_TURN: the gate tests vertices first. For the chain mesh, `allVerticesMapped` fails (`0` vertex lineage against `5976` rows), and `failure` is therefore set to `MissingOutputVertexLineage` (`:14498–14499`), not `MissingOutputQuadLineage`. `allQuadsMapped` also fails (`0` against `5974`). Both predicates fail; the reported reason is the vertex one. The NEXT_TURN text is kept as the coordinator wrote it; the next DEFN must derive the first-failing predicate from code.
+  - Reclassification:
+    - positions and quads: supplied;
+    - quadLineage: NOT supplied, and blocking at `:14484–14489`, `:14752`;
+    - vertexLineage and provenance: NOT supplied on the product path (the only writer is test-only, AH-2), and blocking at `:14478–14483`, not merely "written with unverified validity";
+    - P2 follows P6, because it uses the same aggregate mesh.
+  - Insertion-line independence: the gate is downstream of both candidate lines, because the chain mesh would reach `aggregateLineageMesh` in either case. The claim that the gate rejects "whatever insertion line is chosen" holds for either candidate.
+
+- **Default of `useAuthoritativePhaseFront` (`RemeshPipeline.cpp:13329`):** `useAuthoritativePhaseFront = phaseFrontProduct != nullptr`, where `phaseFrontProduct = traceNetwork.phaseFront.produced_product()` (`:13120–13121`). Statically, the default is the option `enableUniformPhaseFront = true` (`SurfaceCellTracing.h:2657`). `RemeshPipeline.cpp` does not override it, and the other uses in `SurfaceCellTracing.cpp` only gate the attempt. Whether the phase front is produced or rejected is decided at run time by `publish_phase_front_result` (`SurfaceCellTracing.cpp:15044`, called at `:22751`). That outcome is not statically determined, so the default truth value of `useAuthoritativePhaseFront` is not statically established.
+  - Consequence worth recording: when the phase front is produced, `aggregateLineageMesh` comes from `authoritativePhaseFrontMesh.mesh` (`:14391–14393`), not from the completion branch. The P6 analysis for the completion branch applies only when the phase front is not produced.
+
+- **Other cites checked:** `:14359`, `:14367`, `:14371`, `:14372`, `:14376`, `:14380`, `:14382`, `:14385`, `:14396`, `:14400`, `:14441`, `:14506`, `:15177`, `:13960`, `:13992`, `:13995`, `:14388` and `:14392` all match the statements in the DEFN. I did not re-derive the "119 diagnostic reads" count or the "5976 position rows" claim.
+
+- **Residual:** the chain has no product caller, so no pipeline run reaches this gate with chain products. Any pinned count for the gate must come from a test-side replay of the same predicate (the NEXT_TURN slice).
+
+NEXT_TURN (identical in this section, the handoff Mandatory block and the first fenced NEXT_TURN in TODO.md):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-LINEAGE-GATE-WITNESS
+Owner: runtime-free DEFN only; no product change or execution.
+Authority: S2 DEFN incl. AH-1..AH-4; RemeshPipeline.cpp completion lineage validation (:14477-14502) and gate (:14752); AssembledQuadMeshGeometry.cpp assembled_quad_mesh; Chain_Mesh_Provenance DEFN.
+Do: derive from code exactly which lineage-validation predicates the pinned sphere chain mesh (Q=5974, V=5976) passes/fails (sizes, per-record valid()); freeze one exact CB/TB/REV slice whose test applies the same predicate the pipeline applies (reuse; if the predicate is inline, a narrowly scoped extraction with unchanged pipeline behaviour is allowed) and pins predicted outcome (expected: quadLineage 0 vs 5974 → reject); no producer fix in this slice.
+Falsifiers: predicate differs from pipeline's; predicted pass/fail or counts wrong; pipeline behaviour change.
+STOP: producing chain quad lineage (separate later slice), insertion line/wiring (65D/B7), owner B8/B9/B10, aggregate hoist (CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED.
+Then: CB/TB/REV -> DEFN chain quad-lineage producer -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
