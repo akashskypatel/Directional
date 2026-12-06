@@ -31,25 +31,27 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. [TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md): 4/4 pinned census rows accepted; CA-1/CA-2 met on measured scope; CA-4/CA-5/CA-6 open. Membership 1215; projected 1245 (not registered). TB213 RED retained; route B open; no promotion. Candidate `15968977621`; result `15969494940`. |
-| First unresolved question | TB-REV-231 independent CA-6 review; [TB231 execution](Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md) 6/6 PASS, 4/4 inertness matches, 2/2 template matches; preflight/postflight PASS; result `15974525450`. Candidate `15973790617`. Route B open. |
+| Currency | 2026-12-06. [TB-REV-231](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md): 6/6 pinned slice accepted; four inherited controls and two new templates match. On 5974 sphere faces, prepared authority resolves every face with full result equality; complete-record visits fall from 35,700,624 to 5,976 (one pass). CA-6 replay and static equivalence accepted under the unchanged-input lifetime contract; relation-owner count refusal, production V and AABB hit H remain unwitnessed. CA-5 tally retirement next; CA-4 shared owner proof open. Membership 1215; projected 1245 (30 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Candidate `15973790617`; result `15974525450`. |
+| First unresolved question | CA-5 scoped tally retirement; see section 5 of [TB-REV-231](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md). CA-6b/c and CA-4 remain open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-231
-Owner: independent review; runtime-free.
-Authority: Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md; candidate `15973790617`, source `148004c31decaf75c2487af7b5be856e894e5805`; result `15974525450`; frozen CB-272 definition, diff, manifest and TSV.
-Do: verify artifact, six logs, counts, preparation/refusal equivalence and lifetime. Carry unwitnessed relationOwners refusal, H and production V. CA-4/CA-5/CA-6 remain open.
-STOP: missing authority, invalid controls, unsupported equivalence or hidden RED. No runtime, rebuild, registration, wiring or promotion. TB213 RED retained; route B open.
-Then: tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-RETIREMENT
+Owner: bounded Code + Build only (CA-5); no runtime.
+Authority: Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md, section 5; CB-272 source `148004c31decaf75c2487af7b5be856e894e5805`, TB231 result `15974525450`.
+Do: gate both diagnostic tallies with explicit, thread-local, scoped opt-in; default ordinary production calls perform no counter updates. Preserve existing count/identity/refusal assertions, add the frozen validator-count and disabled-window controls in section 5, pin exact diff and separate slice manifest before compile. Compile `directional_compiled_api_tests` with GMP/GMPXX; no execution.
+STOP: changed semantic result/refusal, weaker oracle, unscoped/global counter activity, registration, production wiring, hidden TB213 RED, unsupported count prediction or build failure. No timing attribution or shared owner work.
+Then: separate TB-EXEC-232 and TB-REV-232 only after their exact artifact/handoff is frozen -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-230 accepted → CA-6 [DEFN](Architecture_M6_CP3_DEFN_P13_Authority_Set_Preparation_20261206.md) frozen → CB-272 (compile-only verified) → TB-EXEC-231 executed → TB-REV-231 (**NEXT**) → CA-5 tally retirement → CA-4 SHARED-CHART-GRAPH-OWNER → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-230 accepted → CA-6 [DEFN](Architecture_M6_CP3_DEFN_P13_Authority_Set_Preparation_20261206.md) frozen → CB-272 (compile-only verified) → TB-EXEC-231 executed → TB-REV-231 accepted → `M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-RETIREMENT` (**NEXT**) → CA-4 SHARED-CHART-GRAPH-OWNER → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb231_review`: [TB-REV-231](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md) — scoped acceptance, CA-5 successor.
 
 `tb231_execution`: [TB231](Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md) — result `15974525450`.
 
@@ -59,7 +61,7 @@ TB-REV-230 accepted → CA-6 [DEFN](Architecture_M6_CP3_DEFN_P13_Authority_Set_P
 
 `cb272_build`: [CB-272](Architecture_M6_CP3_CB272_P13_Authority_Set_Preparation_Code_Build_Record_20261206.md) — candidate `15973790617`.
 
-`cb271_build`: [CB-271](Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md).
+`cb271_build`: [CB-271](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-231-folded-cb271-2026-12-06-utc).
 
 `tb229_review`: [TB-REV-229](Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md) — independent pinned acceptance, DC-1/DC-2.
 
@@ -73,13 +75,9 @@ TB-REV-230 accepted → CA-6 [DEFN](Architecture_M6_CP3_DEFN_P13_Authority_Set_P
 
 `cb269_build`: [CB-269](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-229-folded-cb269-2026-12-06-utc) — compile only.
 
-Earlier compile records: [M6 index](M6_Consolidated_Record.md).
-
-`tb227_review`: [TB-REV-227](Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md) — slice 2b accepted.
+Earlier compile and slice records: [M6 index](M6_Consolidated_Record.md), [CHANGELOG](../../CHANGELOG.md).
 
 `tb227_execution`: [TB227](Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md) — 32/32 PASS; result `15946492790`.
-
-`tb227_preflight`: [TB227](Architecture_M6_CP3_TB227_Region_Support_Charge_Preflight_Stop_20261205.md) — pins reconciled.
 
 `tb226_review`: [TB-REV-226](Architecture_M6_CP3_TB_REV_226_Region_Support_Box_Storage_Independent_Review_20261205.md) — slice 2a accepted; 2b margin evidence.
 
@@ -90,12 +88,6 @@ Earlier compile records: [M6 index](M6_Consolidated_Record.md).
 `tb225_execution`: [TB225](Architecture_M6_CP3_TB225_Region_Support_Location_Work_Slice_Execution_Report_20261205.md) — immutable result.
 
 `tb224_review`: [TB-REV-224](Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md): 23/23 PASS; D6 = branch (b).
-
-`tb224_execution`: [TB224](Architecture_M6_CP3_TB224_Region_Support_Charge_Census_Slice_Execution_Report_20261204.md) — 23/23 PASS; result `15892879673`.
-
-`tb223_execution`: [TB223](Architecture_M6_CP3_TB223_Region_Map_Bit_Cost_Admission_Slice_Execution_Report_20261204.md); [review](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md).
-
-`tb222_execution`: [TB222](Architecture_M6_CP3_TB222_Region_Map_Scaling_Census_Slice_Execution_Report_20261204.md) — 13/13 PASS; result `15855043626`.
 
 `tb221_full`: [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md); [exec](Architecture_M6_CP3_TB221_Region_Pair_Intersection_Full_Gate_Execution_Report_20261204.md) — result `15834833236`.
 
@@ -115,8 +107,6 @@ Earlier compile records: [M6 index](M6_Consolidated_Record.md).
 
 `tb220_execution`: [TB220](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md) — exact evidence.
 
-`tb218_execution`: [TB218](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS; result `15780961441`.
-
 `tb219_execution`: [TB219](Architecture_M6_CP3_TB219_Four_Sided_Disc_Balanced_Parameters_Disc_Slice_Execution_Report_20261204.md): 22/22 PASS; result `15801957169`; no full gate or promotion.
 
 `cb261_build`: [CB-261](Architecture_M6_CP3_CB261_P13_Sphere_Chain_Balanced_Row_Registration_Code_Build_Record_20261204.md) (candidate `15806165605`).
@@ -124,8 +114,6 @@ Earlier compile records: [M6 index](M6_Consolidated_Record.md).
 `cb260_build`: [CB-260](Architecture_M6_CP3_CB260_P13_Four_Sided_Disc_Balanced_Parameters_Code_Build_Record_20261204.md) (candidate `15792117956`).
 
 `cb259_build`: [CB-259](Architecture_M6_CP3_CB259_P13_Four_Sided_Disc_Embedding_Shape_Census_Code_Build_Record_20261203.md) (candidate `15771907236`).
-
-`tb217_execution`: [TB217](Architecture_M6_CP3_TB217_Sphere_Chain_Quality_Attribution_Execution_Report_20261203.md) (1123/1123 PASS).
 
 `attribution_defn`: [attribution DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Quality_Attribution_20261203.md) (CB-258 diff 586ea5fe, TSV 60504caa, manifest c0219281; receipt-only).
 

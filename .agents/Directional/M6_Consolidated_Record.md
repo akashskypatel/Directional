@@ -2279,3 +2279,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-230 folded build record (2026-12-06 UTC)
 
 - `Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md` (26 lines; SHA-256 `dcf14bc3083777fbd563826e3224e6f573b66f65d4562c07af69ad7a3e905367`; compile-only PASS, superseded by CB-271); [preserved text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-230-folded-cb270-2026-12-06-utc). Exact preimage `eeddffc051fc0d1b4bd54bd3f1bc9a47f7bfe0a6:.agents/Directional/Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md`.
+
+
+### TB-REV-231 folded build record (2026-12-06 UTC)
+
+- `Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md` (25 lines; SHA-256 `06367c0d3f0b20f0285c863687c177747facbe46bf1a87147da35ef9f70db560`; compile-only PASS, superseded by CB-272); [preserved text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-231-folded-cb271-2026-12-06-utc). Exact preimage `99865295c951982869c97e3c9382465637af9b5e:.agents/Directional/Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md`.

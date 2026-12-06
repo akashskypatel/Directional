@@ -1,3 +1,7 @@
+## 2026-12-06 — TB-REV-231 authority set preparation independent review
+
+[Review](.agents/Directional/Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md). 6/6 pinned slice accepted; four inherited controls and two new templates match. On 5974 sphere faces, prepared authority resolves every face with full result equality; complete-record visits fall from 35,700,624 to 5,976 (one pass). CA-6 replay and static equivalence accepted under the unchanged-input lifetime contract; relation-owner count refusal, production V and AABB hit H remain unwitnessed. CA-5 tally retirement next; CA-4 shared owner proof open. Membership 1215; projected 1245 (30 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Corrected the frozen definition's false const-member statement without changing the lifetime requirement. Next `M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-RETIREMENT` after formal closeout only.
+
 ## 2026-12-06 — TB-EXEC-231 authority set preparation
 
 [Execution](.agents/Directional/Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md): 6/6 PASS, 4/4 inertness matches, 2/2 template matches; preflight/postflight PASS; result `15974525450`. Independent review pending. Membership 1215, projected 1245 (not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No full gate or promotion. Next `M6-CP3-TB-REV-231` only after formal closeout.
@@ -16,7 +20,7 @@
 
 ## 2026-12-06 — CB-271 chart authority cost census (compile only)
 
-[CB-271](.agents/Directional/Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md): exact four-path diff +156/-0; source `33801598dea09b09822c2f49ffa7821fa4a2f84a`; candidate `15968977621`; one GMP/GMPXX target, two new tests compiled but not run. Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. Next `M6-CP3-TB-EXEC-230` only after formal closeout.
+[CB-271](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-231-folded-cb271-2026-12-06-utc): exact four-path diff +156/-0; source `33801598dea09b09822c2f49ffa7821fa4a2f84a`; candidate `15968977621`; one GMP/GMPXX target, two new tests compiled but not run. Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. Next `M6-CP3-TB-EXEC-230` only after formal closeout.
 
 ## 2026-12-06 — TB-REV-229 chain chart set independent review
 

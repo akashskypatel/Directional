@@ -39,7 +39,7 @@ Let W(P, A) be the base per-call result with complete inputs P and A.
 - `PreparedChartAuthority` holds addresses and derived data. It is valid only while P, A and the preparing support are alive and unmodified.
 - The validator's instance is a local of one validation call. It is built after `options` is fixed and used only within that call, and `options` refers to const data.
 - A caller that changes P, A or the support must prepare again. Using a prepared set with a different P is not detected; the contract states this in the header comment.
-- `transitionGraph` is a const member, fixed at construction.
+- ~~`transitionGraph` is a const member, fixed at construction.~~ **TB-REV-231 erratum:** the header declares a non-const public member; the validator constructs a const local `SourcePointLabelSupport` and consumes a const local prepared record. The same alive, unchanged support and inputs remain required. See [independent review](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md) §3. Original frozen text and SHA remain in the CB-272 source package; no witness or refusal contract changes.
 
 **Thread safety.** The prepared set is immutable after construction and read through const references, and the tallies are atomic. Concurrent validations each own their own prepared set.
 

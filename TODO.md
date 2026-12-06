@@ -1,6 +1,6 @@
-**Current slice execution (2026-12-06 UTC):** [TB231 slice](.agents/Directional/Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md): 6/6 PASS, 4/4 inertness matches, 2/2 template matches; preflight/postflight PASS; result `15974525450`. Independent review pending. No full gate or promotion. Membership 1215, projected 1245 (not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open.
+**Current slice execution (2026-12-06 UTC):** [TB231 slice](.agents/Directional/Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md): 6/6 PASS, 4/4 inertness matches, 2/2 template matches; preflight/postflight PASS; result `15974525450`. Independent review accepted pinned slice only. No full gate or promotion. Membership 1215, projected 1245 (not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open.
 
-**Current review (2026-12-06 UTC):** [TB-REV-230](.agents/Directional/Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md): 4/4 pinned census rows accepted; both inertness controls and both new templates match. The authority-on face replay visits 35,700,624 records; the owner wrapper binds 5,976 chart graphs. The one-build control checks chart lookup, not full owner equivalence. CA-1/CA-2 satisfied for the measured scope; CA-4/CA-5/CA-6 open. Membership 1215; projected 1243 (28 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion.
+**Current review (2026-12-06 UTC):** [TB-REV-231](.agents/Directional/Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md): 6/6 pinned slice accepted; four inherited controls and two new templates match. On 5974 sphere faces, prepared authority resolves every face with full result equality; complete-record visits fall from 35,700,624 to 5,976 (one pass). CA-6 replay and static equivalence accepted under the unchanged-input lifetime contract; relation-owner count refusal, production V and AABB hit H remain unwitnessed. CA-5 tally retirement next; CA-4 shared owner proof open. Membership 1215; projected 1245 (30 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion.
 
 **Prior chart-set review:** [TB-REV-229](.agents/Directional/Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md): B3 pinned positive and nonincident negative accepted; DC-1/DC-2 discharged; B3 production wiring and B7 remain open.
 
@@ -10,7 +10,7 @@
 
 **Current compile (2026-12-06 UTC):** [CB-272](.agents/Directional/Architecture_M6_CP3_CB272_P13_Authority_Set_Preparation_Code_Build_Record_20261206.md): exact three-path frozen diff +445/-194; source `148004c31decaf75c2487af7b5be856e894e5805`; candidate `15973790617`; only `directional_compiled_api_tests`, GMP/GMPXX, no runtime. Membership 1215, projected 1245 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`. Next TB-EXEC-231 only after formal closeout.
 
-**Previous compile (2026-12-06 UTC):** [CB-271](.agents/Directional/Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md): exact four-path diff +156/-0; source `33801598dea09b09822c2f49ffa7821fa4a2f84a`; candidate `15968977621`; one GMP/GMPXX target, two new tests compiled without runtime at the compile stage. Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. TB-EXEC-230 runtime is recorded below.
+**Previous compile (2026-12-06 UTC):** [CB-271](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-231-folded-cb271-2026-12-06-utc): exact four-path diff +156/-0; source `33801598dea09b09822c2f49ffa7821fa4a2f84a`; candidate `15968977621`; one GMP/GMPXX target, two new tests compiled without runtime at the compile stage. Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. TB-EXEC-230 runtime is recorded below.
 
 **Prior compile (2026-12-06 UTC):** [CB-270](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-230-folded-cb270-2026-12-06-utc) PASS, source `639066eb89080df48fa09adb792a9f90b9ba6d51`, candidate `15962359905`; exact test-only compile, no runtime at compile.
 
@@ -194,8 +194,8 @@
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from TB-REV-230 adversarial review AB-1..AB-5):**
   1. `M6-CP3-TB-REV-230` — accepted on pinned scope; successor realigned to CA-6 (AB-2/AB-3).
-  2. `M6-CP3-DEFN-P13-AUTHORITY-SET-PREPARATION` — COMPLETE; CB-272 compile verified; TB-EXEC-231 executed; **NEXT** `M6-CP3-TB-REV-231`.
-  3. CA-6 TB-EXEC-231/TB-REV-231 → tally retirement CB (CA-5) + TB/REV → DEFN SHARED-CHART-GRAPH-OWNER (CA-4) → CB/TB/REV → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  2. `M6-CP3-DEFN-P13-AUTHORITY-SET-PREPARATION` — COMPLETE; CB-272 compile verified; TB-EXEC-231 executed; TB-REV-231 accepted pinned replay.
+  3. **NEXT** `M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-RETIREMENT` (CA-5) → TB/REV → DEFN SHARED-CHART-GRAPH-OWNER (CA-4) → CB/TB/REV → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
@@ -294,14 +294,14 @@
   4. `M6-CP3-TB-REV-223`.
   5. `DEFN-P13-REGION-SUPPORT-BIT-COST-ADMISSION` → its CB/TB/REV → `DEFN-P13-QUAD-LINEAGE` (R5d) → `DEFN-P13-DISPATCH-COMPONENT-CALLER` (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → `DEFN-P13-DEGRADED-REGION-PRODUCER` slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
-  - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
+  - **Open items:** membership 1215; projected 1245 (30 prospective filters; no registration in CA-5 CB); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-TB-REV-231
-Owner: independent review; runtime-free.
-Authority: Architecture_M6_CP3_TB231_Authority_Set_Preparation_Slice_Execution_Report_20261206.md; candidate `15973790617`, source `148004c31decaf75c2487af7b5be856e894e5805`; result `15974525450`; frozen CB-272 definition, diff, manifest and TSV.
-Do: independently verify exact artifact, normalized logs, four controls and two new witnesses; inspect count assertions, preparation and refusal equivalence, non-vacuity and prepared-set lifetime. Carry unwitnessed relationOwners refusal, H and production V. CA-4/CA-5/CA-6 remain open pending review.
-STOP: missing authority, non-discriminating control, unsupported equivalence, hidden RED or scope expansion. No runtime, rebuild, registration, production wiring or promotion. TB213 RED retained; route B open.
-Then: tally retirement CB (CA-5) + TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-RETIREMENT
+Owner: bounded Code + Build only (CA-5); no runtime.
+Authority: Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md, section 5; CB-272 source `148004c31decaf75c2487af7b5be856e894e5805`, TB231 result `15974525450`.
+Do: gate both diagnostic tallies with explicit, thread-local, scoped opt-in; default ordinary production calls perform no counter updates. Preserve existing count/identity/refusal assertions, add the frozen validator-count and disabled-window controls in section 5, pin exact diff and separate slice manifest before compile. Compile `directional_compiled_api_tests` with GMP/GMPXX; no execution.
+STOP: changed semantic result/refusal, weaker oracle, unscoped/global counter activity, registration, production wiring, hidden TB213 RED, unsupported count prediction or build failure. No timing attribution or shared owner work.
+Then: separate TB-EXEC-232 and TB-REV-232 only after their exact artifact/handoff is frozen -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
