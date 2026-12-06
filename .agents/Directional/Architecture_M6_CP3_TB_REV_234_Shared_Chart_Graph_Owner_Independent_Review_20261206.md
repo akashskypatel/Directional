@@ -87,3 +87,37 @@ Then: CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature sco
 | Pushed to origin, branch in sync | Prepared against verified snapshot; remote application and head verification required; no push claimed in this prepared record. |
 
 Procedural limitations: initial handoff/policy reads preceded the entry write and explicit snapshot-mode selection. Timer started after initial Library read; use earlier user request time for closeout. Exact local snapshot baseline is synthetic, not historical git ancestry. Full start-checklist and cumulative tool ledger not attested. No runtime rerun. The source comparison and independent artifact checks do not require historical ancestry.
+
+## Adversarial review (AG)
+
+Each claim below was checked against the code at the current HEAD (`src/geometry/PureQuadCompletion.cpp`, `src/pipeline/RemeshPipeline.cpp`, `tests/SurfaceCellTracingDisplayTests.cpp`, `include/directional/pipeline/RemeshPipeline.h`).
+
+- **AG-1 (accept):** CA-4 slice A, the owner wrapper with an optional borrowed graph, is accepted on the pinned scope as recorded in AF-1..AF-3. The current `canonical_authoritative_identity` (`PureQuadCompletion.cpp:3265`) takes `callerGraph`, reuses it only when it is non-null, `source_bound()` and `borrows()` all three input addresses and the hard-feature set, and otherwise builds locally.
+
+- **AG-2 (non-vacuity gap, residual, not blocking):** Confirmed. Row 10, `SphereChainSharedChartGraphOwnerCheckRefusesANonIncidentChart` (`:10864–10896`), has no `ScopedSourceChartTransitionBuildTally`. It asserts only that the shared and per-call checks both refuse. If the shared graph were ignored, row 10 would still pass. Reuse is established only by row 9, `SphereChainOwnerCheckWithASharedChartGraphMatchesThePerCallCheck` (`:10828`), which asserts 5976 accepted and equal, and 1 build, 192 face rows and 288 edges under the tally. Residual: row 10 is a refusal-equality check, not a reuse check. This does not block the CA-4 slice A acceptance.
+
+- **AG-3 (deferred, off the critical path):** Confirmed, with one line correction and one addition.
+  - Reachability, rechecked at HEAD. `parallelizeComponents` defaults to `false` (`RemeshPipeline.h:251`). The aggregate path is entered only through `remesh_surface_cell_components_from_cross_field` (`RemeshPipeline.cpp:19441`), which is called at `:19775` and `:19853` only under `parallelizeComponents`. The CLI (`src/cli`) does not reference the field. The GUI sets it to `false` (`src/gui/GuiRemesh.cpp:68, :135`). The Python bindings do not reference it. `DirectionalBenchmark.cpp:186` sets it to `true`. `ParallelRemeshPipeline.cpp:8, :19` sets it to `true` in `parallel_remesh_from_raw_cross_field` and `parallel_remesh_from_mesh`. Nothing under `src`, `include` or `python` calls the `ParallelRemeshPipeline` functions. The only references are `tests/ComponentParallelismTests.cpp` and the files that define them.
+  - Single-component input returns early. The check is at `RemeshPipeline.cpp:17492`, and the early return body is at `:17493–17499`. AE-3 cited `:17493` for the check. That line number is off by one.
+  - Addition: the test-only reach through `tests/ComponentParallelismTests.cpp` is a witness route that the hoist would need, but it is not a product caller.
+  - Deferred obligation recorded as **AG-3/CA-4b**: `M6-CP3-DEFN-P13-AGGREGATE-IDENTITY-GRAPH-HOIST` is deferred, not cancelled. It is re-entered when the aggregate path gains a product caller, through the parallel or 65D wiring. No timing claim is made.
+
+- **AG-4 (S2 insertion-line authority):** The next turn is the S2 insertion-line DEFN. The authority found is as follows.
+  - `Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md`, D2 row S2 (`:35`): "S2 | R5(e) insertion line. Definition only, at `:14391`, with the B2 product. | DEFN | Some consumer between `:13961` and `:14391` reads a completion product the chain cannot supply exactly."
+  - The same DEFN's CA-3 realignment (`:88`, `:98`) puts the order as "Run S3 first, then S1 (rescoped per CA-1/CA-2), then S2", and its realigned NEXT names "S2 insertion-line DEFN".
+  - `Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md` (`:30`): R5(e) is the insertion line, candidates completion `:13961` or aggregate lineage `:14391`.
+  - `Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md` (`:83`): the sequence contains "S2 insertion-line DEFN".
+  - **Conflict, which the coordinator must resolve:** the same DEFN's D1 table, row R5(e) (`:26`), says the choice is "A choice. ... It is a definition, settled in the 65D flip DEFN with B7." That contradicts D2 S2, which makes the definition a DEFN now at `:14391`. I did not find a later amendment that resolves it. The scope used in the NEXT_TURN below is the D2 S2 row, because it is the only row that defines a DEFN with a falsifier and it is the next item in the CA-3 order. The slug `DISPATCH-COMPONENT-CALLER-S2` is derived from the DEFN name and slice id, because no separate name for S2 exists in any record. If D1 governs, the next turn should be the 65D flip DEFN instead, and this NEXT_TURN is void.
+  - The `:13961`/`:14391` anchors were measured at base `3e33da993`. At HEAD, `completionResult` is declared at `:13960` and `aggregateLineageMesh` at `:14388`. The anchors still fall on the candidate lines, but the next DEFN must re-derive them.
+
+NEXT_TURN (identical in this section, the handoff Mandatory block and the first fenced NEXT_TURN in TODO.md):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER-S2
+Owner: runtime-free DEFN only (S2 insertion line); no product change or execution.
+Authority: TB_REV_234 record incl. AG-1..AG-4; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md (D2 S2, CA-3 order); Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R5(e)); Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (S2 sequence).
+Do: freeze the minimum S2 insertion-line contract per its authority; derive exact counts/witness from code on an existing pinned fixture; freeze one exact-diff CB/TB/REV slice (test-only or narrowly scoped product + tests) with predicted outcomes.
+Falsifiers: per authority; any prediction unlike frozen counts.
+STOP: ambiguous authority/scope (including the D1 R5(e) conflict in AG-4), aggregate-hoist work (deferred AG-3/CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED, owner decisions B8/B9/B10.
+Then: CB/TB/REV -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; re-enter deferred aggregate hoist CA-4b if aggregate path gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```

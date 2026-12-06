@@ -213,7 +213,7 @@
 - **Turn sequence (current, from TB-REV-231 adversarial review AC-1..AC-4):**
   1. `M6-CP3-TB-REV-231` — accepted on pinned scope; successor realigned to CA-5 slice A (AC-4).
   2. `M6-CP3-DEFN-P13-CHART-AUTHORITY-TALLY-SCOPE` — COMPLETE (CA-5 slice A; scoped thread-local tally; default-path cost structural; earlier unscoped proposal withdrawn per AC-2).
-  3. CB-273 (exact diff; compile verified) → TB-EXEC-232 (execution verified) → TB-REV-232 (accepted, AD-1..AD-4) → `M6-CP3-DEFN-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL` (CA-6c, slice B; frozen) → CB-274 (compile verified) → TB-EXEC-233 (execution verified) → TB-REV-233 (accepted, AE-1..AE-4) → DEFN SHARED-CHART-GRAPH-OWNER (CA-4; frozen) → CB-275 (compile verified) → TB-EXEC-234 (execution verified) → TB-REV-234 (accepted on pinned scope) → **NEXT** `M6-CP3-DEFN-P13-AGGREGATE-IDENTITY-GRAPH-HOIST` → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  3. CB-273 (exact diff; compile verified) → TB-EXEC-232 (execution verified) → TB-REV-232 (accepted, AD-1..AD-4) → `M6-CP3-DEFN-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL` (CA-6c, slice B; frozen) → CB-274 (compile verified) → TB-EXEC-233 (execution verified) → TB-REV-233 (accepted, AE-1..AE-4) → DEFN SHARED-CHART-GRAPH-OWNER (CA-4; frozen) → CB-275 (compile verified) → TB-EXEC-234 (execution verified) → TB-REV-234 (accepted on pinned scope; AG-1..AG-4) → **NEXT** `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER-S2` (S2 insertion line) → CB/TB/REV → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7; re-enter DEFERRED aggregate hoist CA-4b only if the aggregate path gains a product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
@@ -314,13 +314,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215; projected 1250 (35 prospective filters; not registered); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-AGGREGATE-IDENTITY-GRAPH-HOIST
-Owner: runtime-free DEFN only; no code change, compile, runtime or promotion.
-Authority: Architecture_M6_CP3_TB_REV_234_Shared_Chart_Graph_Owner_Independent_Review_20261206.md; TB234 result 16004502812, candidate 16003248949; TB-REV-233 AE-3/AE-4; CA-4 slice A accepted on pinned scope only.
-Do: define a bounded aggregate-identity graph hoist at both calls in rebuild_aggregate_output_identity_caches (RemeshPipeline.cpp:17307/17396). Establish exact input and graph lifetime, bindings including actual hard-feature set, reachable multicomponent witness and separate patch/output row counts; derive bound builds and row/edge charges before runtime; freeze exact diff, tests, selector and CB/TB/REV sequence. Preserve four-argument semantics and independent full identity/refusal equality; wrong binding must be ignored. No S2 insertion-line work.
-Falsifiers: identity/refusal difference, graph binding or lifetime mismatch, incorrect count prediction, unintended change to default path, or a witness that does not reach both aggregate loops.
-STOP: ambiguous actual caller inputs or count/witness, unrelated change, weakened owner check, timing claim, selector/tier promotion, hidden TB213 RED.
-Then: CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER-S2
+Owner: runtime-free DEFN only (S2 insertion line); no product change or execution.
+Authority: TB_REV_234 record incl. AG-1..AG-4; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md (D2 S2, CA-3 order); Architecture_M6_CP3_DEFN_P13_Chain_Mesh_Provenance_20261202.md (R5(e)); Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (S2 sequence).
+Do: freeze the minimum S2 insertion-line contract per its authority; derive exact counts/witness from code on an existing pinned fixture; freeze one exact-diff CB/TB/REV slice (test-only or narrowly scoped product + tests) with predicted outcomes.
+Falsifiers: per authority; any prediction unlike frozen counts.
+STOP: ambiguous authority/scope (including the D1 R5(e) conflict in AG-4), aggregate-hoist work (deferred AG-3/CA-4b), weakened checks, timing claim, tier/selector promotion, hidden TB213 RED, owner decisions B8/B9/B10.
+Then: CB/TB/REV -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; re-enter deferred aggregate hoist CA-4b if aggregate path gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
