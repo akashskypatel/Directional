@@ -111,3 +111,25 @@ Do: verify diff sha and the four pre blobs; apply; verify the four post blobs an
 STOP: any blob/sha mismatch, any edit beyond the diff, compile failure (report, do not fix), semantic/refusal change, production wiring, gate hiding TB213 RED, tier decision.
 Then: TB-EXEC-232 -> TB-REV-232 -> DEFN validator once-per-call witness (CA-6c, slice B) -> CB/TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+## Independent verification (Haiku verifier)
+
+The following result was reported by an independent Haiku verifier. The closing agent did not run the verifier.
+
+- All 4 shas match. The diff applies and changes exactly 4 files; the post blobs match; TSV rows 1–6 are byte-equal to TB231.
+- There is no off-by-one. The base increment was the first statement in the loop body (base `.cpp:797–799`), so a refusal in record k charged k+1. `RecordVisitCharge` gives k+1 on refusal and n on completion, and the post-loop `relationOwners` refusal charges n in both versions.
+- All counter writes are null-guarded (`SourceChartTransitions.h:673–674`, `:708`; `.cpp:791`, `:808`). Active pointers are written only in the scope constructors and destructors. The default path does one TLS read per pass and one per build, with no per-record read.
+- The scopes restore the previous pointer and are non-copyable. The `thread_local` objects are function-local statics in inline functions, so there is no ODR issue.
+- The row 3–5 windows cover the same code as before. Row 7's assertions and count derivations are correct.
+- The row 7 hash was recomputed from TB231 `raw/5.log`, and rows 3 and 6 were reproduced.
+
+Residuals for TB-REV-232:
+
+- (a) Non-movability relies on implicit suppression of the move operations, not on explicitly deleted moves. This is a minor note.
+- (b) Row 7's sibling thread reads the shared label support concurrently. That is safe only if its const methods have no `mutable` or lazy state. This is unverified: TB-REV must confirm it by reading the code, and if mutable state exists, it is a test data race and needs a DEFN correction.
+- (c) No row counts a pass refused mid-loop; that case rests on the static proof only.
+- (d) Row 7 cannot tell a pass-level guard from a per-record guard; AC-3 rests on the mechanical proof.
+- (e) `std::thread` linkage still has to be confirmed at compile.
+
+Closing-agent recheck (repository artifacts, not the verifier's run): diff sha256 `4fd3cdbc…`, manifest `1b5587e3…` (both stated in this DEFN) and TSV `357bc4e1…` (stated in the manifest) match. Applying the diff to a temporary index changes 4 files, +226/−60 measured by the closing agent. Pre blobs equal the CB-272 post blobs. TSV lines 1–7 (header and rows 1–6) equal the TB-231 TSV; row 7 is the only new line.
+
