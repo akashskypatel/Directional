@@ -1,1 +1,0 @@
-CB-276: snapshot exact current source for frozen patch verification.
