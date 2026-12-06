@@ -1,12 +1,1 @@
-{
-  "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-tb235-review-closeout",
-  "mailbox_key": "m6-cp3-tb235-review-closeout",
-  "file_id": "1-vk-o8aN8GMLLP9iaAkO9N_PulND1OIo",
-  "patch_sha256": "7062a9a50d3bf3ecad35386c1660c642f0789ae1a72fc39db633aa756042c789",
-  "base_sha": "66a2f046be01bc3c10ba2f047f7305d3c0a30bdc",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record independent TB235 lineage gate review",
-  "retention_days": 14
-}
+{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb277-apply","mailbox_key":"m6-cp3-cb277-apply","file_id":"17BOCQwDhju4gYEuOF-fxpo6p2UeANDDY","patch_sha256":"61d6a92bd7aced8ced63c0847faaf49d0ecee6787082495b8e8eaa1688add943","base_sha":"29435d2b49617fb762dd04b9d60bec7acdefb5f5","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Wire source provenance and vertex lineage in region quad chain","retention_days":14}
