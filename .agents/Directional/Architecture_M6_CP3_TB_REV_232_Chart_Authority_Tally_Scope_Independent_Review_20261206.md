@@ -85,3 +85,14 @@ Then: CB/TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 inser
 | review_check.py boundary | Local code/test/fixture/build and selector checks pass; overall exit 1: four history-dependent checks cannot access rewrite baseline 8b7299b43 in snapshot. Local durable-heading comparison against exact baseline passes. Historical ancestry not verified by this checker. |
 | `STATUS` lifecycle maintained | Entry IN_PROGRESS; Started at 2026-12-06T11:36:57Z. Final beacon after verified patch apply/cleanup only; no successor execution. |
 | Pushed to origin, branch in sync | Remote exact patch application and final branch verification required; this snapshot has no local remote or history. No push claimed by this prepared record. |
+
+## Adversarial review (Review Agent)
+
+The findings below were verified read-only at `914d21b09` by a Haiku verifier. The review agent did not run the verifier.
+
+- **AD-1 (accuracy):** The seven-row acceptance, the AC-3 granularity, the concurrency trace and the CA-5a correction all stand.
+- **AD-2 (premise check for slice B):** The fixture sets `vertexChartAuthority` and `vertexProvenance` (tests `:7226–7227`), and the builder requires both counts to equal `vertexCount` (`:7175`, `:7201–7202`). The validator's cardinality check (`:1229–1231`) and prepare condition (`:1296–1300`) therefore hold, so the accepted row 1110 call (`:7281–7282`) takes the prepared branch. The face loop (`:1324`) and the AABB edge checks (`:1486`) both use the single prepared set, and no validator path reaches the per-call wrapper. One call therefore gives exactly 1 pass, independent of H.
+  - Caveat: the fixture has no literal 5976. It derives `vertexCount` from the chain mesh (`:7174`), and 5976 is asserted only in the census tests (`:10661`, `:10710`) and in TB220 (V5976). The slice B witness must assert the exact record count explicitly, and must assert that the validator took the prepared branch, not just that the result is valid.
+- **AD-3 (trajectory):** Once slice B lands, the count track for production validation is closed. CA-4 (shared-owner graph) affects only the test-only owner path until B3 wiring at 65D. It stays in sequence, but it is not a blocker for owner decisions B8/B9/B10.
+- **AD-4 (accuracy):** The handoff was 17,012 B, over the 16,000 B limit for the third time. It is condensed in the closing commit of this turn. A durable fix still needs the user's authorization.
+- **Verdict:** Accepted on pinned scope. The successor is kept, amended by AD-2.

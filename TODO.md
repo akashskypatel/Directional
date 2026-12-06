@@ -201,7 +201,7 @@
 - **Turn sequence (current, from TB-REV-231 adversarial review AC-1..AC-4):**
   1. `M6-CP3-TB-REV-231` — accepted on pinned scope; successor realigned to CA-5 slice A (AC-4).
   2. `M6-CP3-DEFN-P13-CHART-AUTHORITY-TALLY-SCOPE` — COMPLETE (CA-5 slice A; scoped thread-local tally; default-path cost structural; earlier unscoped proposal withdrawn per AC-2).
-  3. CB-273 (exact diff; compile verified) → TB-EXEC-232 (execution verified) → TB-REV-232 (accepted) → **NEXT** `M6-CP3-DEFN-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL` (CA-6c, slice B) → CB/TB/REV → DEFN SHARED-CHART-GRAPH-OWNER (CA-4) → CB/TB/REV → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+  3. CB-273 (exact diff; compile verified) → TB-EXEC-232 (execution verified) → TB-REV-232 (accepted, AD-1..AD-4) → **NEXT** `M6-CP3-DEFN-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL` (CA-6c, slice B) → CB-274 → TB-EXEC-233 → TB-REV-233 → DEFN SHARED-CHART-GRAPH-OWNER (CA-4) → CB/TB/REV → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
@@ -304,11 +304,11 @@
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-VALIDATOR-CHART-AUTHORITY-ONCE-PER-CALL
 Owner: runtime-free definition of CA-6c slice B only; no product change or runtime.
-Authority: Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md; TB232 result 15985305987, source ed9948cf7107b922833965bb5d110e44ba490ff3; TB-REV-231 AC-4, TB220 row 1110.
-Do: freeze exact diff, manifest, TSV, and log predictions for one positive production-validator invocation with scoped authority tally; use existing final-validation fixture/options and independently derive complete-record count from that input. Assert valid result, one pass, one visit per complete record; preserve TB232 rows 1–7 and their hashes. Establish measured V for this call only. No production flip.
-Falsifiers: invalid or unreached validator, absent or zero counts, pass count other than one, record count other than the complete input size, changed inherited outcome/count/log or unsupported log prediction.
-STOP: missing evidence, weakened assertion, invented count, product wiring or semantic change, timing attribution, unrelated CA-4/CA-6b/mid-pass work, TB213 RED hidden, full gate or selector promotion. Freeze only; do not execute CB/TB.
-Then: CB/TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Authority: Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md (incl. AD-1..AD-4); TB232 result 15985305987, source ed9948cf7107b922833965bb5d110e44ba490ff3; TB-REV-231 AC-4; TB220 row 1110.
+Do: freeze exact diff, manifest, TSV and log predictions for one new test: one positive validator invocation on the existing final-validation fixture/options under a scoped authority tally. Assert valid accepted result, exactly 1 pass and records == complete input size, with that size asserted explicitly as 5976 (AD-2) and derived in the DEFN. Preserve TB232 rows 1–7 and their hashes; leave row 1110 untouched.
+Falsifiers: invalid/unreached validator, authority-off path taken, zero or absent counts, pass count ≠ 1, record count ≠ 5976, changed inherited outcome/count/log, unsupported prediction.
+STOP: missing evidence, weakened assertion, invented count, product wiring/semantic change, timing attribution, CA-4/CA-6b/mid-pass work, hidden TB213 RED, full gate or selector promotion.
+Then: CB-274 -> TB-EXEC-233 -> TB-REV-233 -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
