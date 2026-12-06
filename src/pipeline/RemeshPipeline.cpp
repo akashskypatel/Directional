@@ -14474,33 +14474,11 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     // triangles is always detected, but it is rejected only when the explicit
     // proof-fixture gate is enabled. A valid minimal completed patch can
     // otherwise coincide with the boundary of two source triangles.
-    geometry::PureQuadOutputLineageValidation lineageValidation;
-    lineageValidation.allVerticesMapped =
-        completedVertexLineage.size() ==
-            static_cast<std::size_t>(completedVertices.rows()) &&
-        std::all_of(completedVertexLineage.begin(),
-                    completedVertexLineage.end(),
-                    [](const auto &lineage) { return lineage.valid(); });
-    lineageValidation.allQuadsMapped =
-        completedQuadLineage.size() ==
-            static_cast<std::size_t>(completedQuads.rows()) &&
-        std::all_of(completedQuadLineage.begin(), completedQuadLineage.end(),
-                    [](const auto &lineage) { return lineage.valid(); });
-    lineageValidation.solelyPairedSourceTriangleBoundaries =
-        geometry::output_is_only_paired_source_triangle_boundaries(
-            aggregateLineageMesh, meshWhole.F);
-    const bool pairedBoundaryOutputRejected =
-        lineageValidation.solelyPairedSourceTriangleBoundaries;
-    lineageValidation.valid = lineageValidation.allVerticesMapped &&
-                              lineageValidation.allQuadsMapped &&
-                              !pairedBoundaryOutputRejected;
-    if (!lineageValidation.allVerticesMapped) {
-      lineageValidation.failure = "MissingOutputVertexLineage";
-    } else if (!lineageValidation.allQuadsMapped) {
-      lineageValidation.failure = "MissingOutputQuadLineage";
-    } else if (pairedBoundaryOutputRejected) {
-      lineageValidation.failure = "PairedSourceTriangleBoundaryOutput";
-    }
+    const geometry::PureQuadOutputLineageValidation lineageValidation =
+        geometry::validate_completed_output_lineage(
+            completedVertexLineage, completedVertices.rows(),
+            completedQuadLineage, completedQuads.rows(), aggregateLineageMesh,
+            meshWhole.F);
     result.surfaceCellContext.productSnapshots.outputLineageValidation = lineageValidation;
     result.surfaceCellContext.hasCompletedPatches =
         !completedPatchesProduct.empty();

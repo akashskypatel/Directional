@@ -856,6 +856,17 @@ int source_vertex_from_point(const SurfacePoint &p, const Eigen::MatrixXi &F, do
 bool output_is_only_paired_source_triangle_boundaries(const PureQuadMesh &mesh,const Eigen::MatrixXi &F);
 PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuadMesh &mesh,const Eigen::MatrixXi &F,bool rejectPaired=true);
 
+/** The remesh pipeline's completed-output lineage gate: one valid vertex
+ * lineage record per output vertex row and one valid quad lineage record per
+ * output quad row, and an output that is not solely paired source-triangle
+ * boundaries (always rejected). The reported failure is the first unmet
+ * condition in that order. */
+PureQuadOutputLineageValidation validate_completed_output_lineage(
+    const std::vector<PureQuadVertexLineage> &vertexLineage,
+    Eigen::Index vertexRows,
+    const std::vector<PureQuadFaceLineage> &quadLineage, Eigen::Index quadRows,
+    const PureQuadMesh &outputMesh, const Eigen::MatrixXi &sourceFaces);
+
 } // namespace directional::geometry
 
 #endif // DIRECTIONAL_GEOMETRY_PURE_QUAD_COMPLETION_H

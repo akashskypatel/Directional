@@ -4320,6 +4320,39 @@ bool output_is_only_paired_source_triangle_boundaries(const PureQuadMesh &mesh,c
 
 namespace directional::geometry {
 
+PureQuadOutputLineageValidation validate_completed_output_lineage(
+    const std::vector<PureQuadVertexLineage> &vertexLineage,
+    const Eigen::Index vertexRows,
+    const std::vector<PureQuadFaceLineage> &quadLineage,
+    const Eigen::Index quadRows, const PureQuadMesh &outputMesh,
+    const Eigen::MatrixXi &sourceFaces) {
+  PureQuadOutputLineageValidation lineageValidation;
+  lineageValidation.allVerticesMapped =
+      vertexLineage.size() == static_cast<std::size_t>(vertexRows) &&
+      std::all_of(vertexLineage.begin(), vertexLineage.end(),
+                  [](const auto &lineage) { return lineage.valid(); });
+  lineageValidation.allQuadsMapped =
+      quadLineage.size() == static_cast<std::size_t>(quadRows) &&
+      std::all_of(quadLineage.begin(), quadLineage.end(),
+                  [](const auto &lineage) { return lineage.valid(); });
+  lineageValidation.solelyPairedSourceTriangleBoundaries =
+      output_is_only_paired_source_triangle_boundaries(outputMesh,
+                                                       sourceFaces);
+  const bool pairedBoundaryOutputRejected =
+      lineageValidation.solelyPairedSourceTriangleBoundaries;
+  lineageValidation.valid = lineageValidation.allVerticesMapped &&
+                            lineageValidation.allQuadsMapped &&
+                            !pairedBoundaryOutputRejected;
+  if (!lineageValidation.allVerticesMapped) {
+    lineageValidation.failure = "MissingOutputVertexLineage";
+  } else if (!lineageValidation.allQuadsMapped) {
+    lineageValidation.failure = "MissingOutputQuadLineage";
+  } else if (pairedBoundaryOutputRejected) {
+    lineageValidation.failure = "PairedSourceTriangleBoundaryOutput";
+  }
+  return lineageValidation;
+}
+
 PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuadMesh &mesh,const Eigen::MatrixXi &F,bool rejectPaired){ PureQuadOutputLineageValidation r; r.allVerticesMapped=mesh.vertexLineage.size()==mesh.vertices.size()&&std::all_of(mesh.vertexLineage.begin(),mesh.vertexLineage.end(),[](const auto&x){return x.valid();}); r.allQuadsMapped=mesh.quadLineage.size()==mesh.quads.size()&&std::all_of(mesh.quadLineage.begin(),mesh.quadLineage.end(),[&](const auto&x){return x.valid()&&x.sourcePatch==mesh.sourcePatch;}); r.solelyPairedSourceTriangleBoundaries=output_is_only_paired_source_triangle_boundaries(mesh,F); if(!r.allVerticesMapped)r.failure="MissingOutputVertexLineage"; else if(!r.allQuadsMapped)r.failure="MissingOutputQuadLineage"; else if(rejectPaired&&r.solelyPairedSourceTriangleBoundaries)r.failure="PairedSourceTriangleBoundaryOutput"; else r.valid=true; return r;}
 
 } // namespace directional::geometry

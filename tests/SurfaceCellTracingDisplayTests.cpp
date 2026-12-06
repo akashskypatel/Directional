@@ -6995,6 +6995,75 @@ TEST(AssembledQuadMeshProvenance, SphereChainLineagePassesTheOwnershipValidator)
   EXPECT_EQ("CompletionOwnershipInvalidMaterializedVertexOwner", ownerFailure);
 }
 
+// The sphere chain mesh from the product chain path, given to the remesh
+// pipeline's completed-output lineage gate exactly as the pipeline passes it
+// (lineage vectors, position rows, quad rows, the mesh and the source faces),
+// is rejected: it carries no vertex lineage for its 5976 vertices and no quad
+// lineage for its 5974 quads, so both mapping conditions fail and the reported
+// reason is the first, MissingOutputVertexLineage. Fails if the chain mesh
+// passes the gate, a count differs, or the reason or its order changes.
+TEST(AssembledQuadMeshProvenance, SphereChainMeshFailsTheCompletedOutputLineageGate) {
+  namespace g = directional::geometry;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const auto &run = prescribed_sphere_run();
+  const g::PureQuadMesh &mesh = chain->mesh;
+  ASSERT_EQ(5976, mesh.vertexPositions.rows());
+  ASSERT_EQ(5974U, mesh.quads.size());
+  EXPECT_EQ(0U, mesh.vertexLineage.size());
+  EXPECT_EQ(0U, mesh.quadLineage.size());
+  const auto validation = g::validate_completed_output_lineage(
+      mesh.vertexLineage, mesh.vertexPositions.rows(), mesh.quadLineage,
+      static_cast<Eigen::Index>(mesh.quads.size()), mesh, run.mesh.F);
+  EXPECT_FALSE(validation.allVerticesMapped);
+  EXPECT_FALSE(validation.allQuadsMapped);
+  EXPECT_FALSE(validation.solelyPairedSourceTriangleBoundaries);
+  EXPECT_FALSE(validation.valid);
+  EXPECT_EQ("MissingOutputVertexLineage", validation.failure);
+}
+
+// Controls on the same mesh. With the test-only source provenance writer's
+// vertex lineage (one valid SourceTriangle record per vertex) and still no
+// quad lineage, the gate maps every vertex and rejects on the second
+// condition, MissingOutputQuadLineage. Adding one valid quad lineage record
+// per quad makes the gate accept with no failure. Fails if the gate does not
+// read vertex and quad lineage in that order, or rejects complete lineage.
+TEST(AssembledQuadMeshProvenance, SphereChainLineageGateReadsVertexThenQuadLineage) {
+  namespace g = directional::geometry;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const auto &run = prescribed_sphere_run();
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.sourceTopologyRegions.has_value());
+  const auto converted = g::assembled_mesh_source_provenance(
+      chain->mesh, chain->complex, run.mesh.V, run.mesh.F, *snapshots.sourceTopologyRegions);
+  const auto *withVertexLineage = std::get_if<g::PureQuadMesh>(&converted);
+  ASSERT_NE(nullptr, withVertexLineage) << provenance_refusal(converted);
+  g::PureQuadMesh mesh = *withVertexLineage;
+  ASSERT_EQ(5976U, mesh.vertexLineage.size());
+  ASSERT_TRUE(mesh.quadLineage.empty());
+  const auto gate = [&] {
+    return g::validate_completed_output_lineage(
+        mesh.vertexLineage, mesh.vertexPositions.rows(), mesh.quadLineage,
+        static_cast<Eigen::Index>(mesh.quads.size()), mesh, run.mesh.F);
+  };
+  const auto vertexOnly = gate();
+  EXPECT_TRUE(vertexOnly.allVerticesMapped);
+  EXPECT_FALSE(vertexOnly.allQuadsMapped);
+  EXPECT_FALSE(vertexOnly.valid);
+  EXPECT_EQ("MissingOutputQuadLineage", vertexOnly.failure);
+
+  for (int q = 0; q < static_cast<int>(mesh.quads.size()); ++q) {
+    mesh.quadLineage.push_back({q, 0, g::PureQuadCompletionBackend::Pattern, q});
+  }
+  const auto complete = gate();
+  EXPECT_TRUE(complete.allVerticesMapped);
+  EXPECT_TRUE(complete.allQuadsMapped);
+  EXPECT_FALSE(complete.solelyPairedSourceTriangleBoundaries);
+  EXPECT_TRUE(complete.valid);
+  EXPECT_TRUE(complete.failure.empty()) << complete.failure;
+}
+
 // Out-of-scope inputs are refused with their typed reason at the first
 // offending vertex, and the same points are accepted when the input is in
 // scope: on two triangles sharing edge (0, 2), an edge point on the shared
