@@ -31,25 +31,27 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. Slice 2c accepted (TB-REV-228; candidate `15950371183`). CB-270 compiled candidate `15962359905`; source `639066eb89080df48fa09adb792a9f90b9ba6d51`. Membership 1215; projected 1241 (not registered). |
+| Currency | 2026-12-06. Slice 2c accepted (TB-REV-228; candidate `15950371183`). TB229 2/2 PASS (result `15963562544`); independent Review pending. Candidate `15962359905`. Membership 1215; projected 1241 (not registered). |
 | First unresolved question | `M6-CP3-DEFN-P13-DISPATCH-COMPONENT-CALLER`; route B open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-229
-Owner: artifact-only TB; two frozen rows in order, fresh process per row.
-Authority: Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md; candidate 15962359905 (sha256 5c428baf1a88d6fd8429e8f6f65d04a0752cf07547d3828fdd937d27d1fd0f58), source 639066eb89080df48fa09adb792a9f90b9ba6d51; gates/Architecture_M6_CP3_CB270_TB229_Chain_Chart_Set_Exact_Manifest.md (sha256 48f642e0215f242ec0f28c1c6acf8789e962f2b77d00351027de934efe4dc65e); TSV 598eed255157e21082b225c0e3c9b04dcd83d7da29f516b64cf3643356bd83dd.
-Do: verify package, manifest, executable mode and template pins; reproduce TB228 result 15951402369 raw/33.log controls (rows 34/35); run only the two tests; require exact predicted normalized hashes and PASS; retain raw logs and postflight evidence. No rebuild, repair, selector registration or full gate.
-STOP: preflight/postflight mismatch, RED, ABNORMAL, row cost >600 s (no rerun), normalization mismatch, gate hiding TB213 RED, validator relaxation, tier decision.
-Then: TB-REV-229 -> DEFN S1 chart-authority census (count-only, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-229
+Owner: independent static TB Review; no runtime or compile.
+Authority: Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md; result 15963562544 (sha256 fd29345ead1ec41bd0bd9f1bf85fa5093398568450b484b96a075ab1b19c9789), candidate 15962359905, source 639066eb89080df48fa09adb792a9f90b9ba6d51; frozen exact manifest and TSV in the report.
+Do: independently verify the two frozen rows and B3; resolve DC-1 (prove only incidence condition fails in negative control) and DC-2 (template silence premise); preserve both exact logs and review outcome. No selector registration or production promotion.
+STOP: non-discriminating control, missing authority, mismatched evidence, hidden TB213 RED, validator relaxation, tier decision.
+Then: DEFN S1 chart-authority census (count-only, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-CHAIN-CHART-SET COMPLETE → CB-270 COMPLETE → TB-EXEC-229 (**NEXT**) → TB-REV-229 → S1 count-only census → S2 → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+CHAIN-CHART-SET COMPLETE → CB-270 COMPLETE → TB-EXEC-229 COMPLETE → TB-REV-229 (**NEXT**) → S1 count-only census → S2 → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb229_execution`: [TB229 execution](Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md): 2/2 PASS, 2/2 template matches, preflight/postflight PASS, result `15963562544`; independent Review pending.
 
 `cb270_build`: [CB-270 build](Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md) — exact test-only compile evidence; no execution.
 

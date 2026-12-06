@@ -1,3 +1,7 @@
+## 2026-12-06 — TB-EXEC-229 chain chart set slice
+
+[execution](.agents/Directional/Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md). 2/2 frozen PASS and template matches; preflight/postflight PASS; result `15963562544`. B3 positive 5976 vertices and negative nonincident chart refusal observed; DC-1 reason and DC-2 silence require independent Review. No new regression candidate or accepted-green loss observed; no full gate, no selector registration or promotion. Stable 67/17/50, debt1/deferred81, membership 1215 (projected 1241), CP2 491/491, TB220 strict 1127/1127; TB221 prospective only; TB213 RED preserved, production `accepted=false`. Owner TB-REV-229.
+
 ## 2026-12-06 — CB-270 chain chart set (compile only)
 
 [CB-270](.agents/Directional/Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md): exact test-only diff +160/-0; source `639066eb89080df48fa09adb792a9f90b9ba6d51`; candidate `15962359905`; one GMP/GMPXX target, 23/23 package checks, 1554/1554 archived regular files match. Two new tests compiled, not run. Membership 1215, projected 1241 (not registered); TB220 strict 1127/1127; CP2 491/491, stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. Next `M6-CP3-TB-EXEC-229` only after formal closeout.

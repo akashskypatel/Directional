@@ -2,11 +2,15 @@
 
 **Prior full-gate review (2026-12-04 UTC):** [TB-REV-221](.agents/Directional/Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): 1134/1134 assertions PASS; all 1127 inherited logs equal (784 exact, 343 N1/N2), membership 1215 (81 deferred), D9 PASS, receipt sum 184. D7 predicate and C1 wiring evidence accepted on the pinned sphere/test scope. Row 1134 falsifies the frozen silence prediction: 334 ordered existing fixture diagnostics, equal to TB220 row 1112. TB221 is a prospective comparison reference, not a clean literal frozen-gate acceptance; TB220 1127/1127 remains last strict accepted gate. No product regression or new stable event. Production `accepted=false`; route B pending; no CP3/497/D0/H4/V5 promotion. CP2 491/491; stable 67/17/50, debt1/deferred81.
 
-**Current compile (2026-12-05 UTC):** [CB-269](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md) PASS, source `09c7fd2b6c2ce622df82e45f076ec332640edd24`, candidate `15950371183`; eight GMP/GMPXX targets, five-path frozen diff, no runtime at compile.
+**Current compile (2026-12-06 UTC):** [CB-270](.agents/Directional/Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md) PASS, source `639066eb89080df48fa09adb792a9f90b9ba6d51`, candidate `15962359905`; exact test-only compile, no runtime at compile.
+
+**Prior compile (2026-12-05 UTC):** [CB-269](.agents/Directional/Architecture_M6_CP3_CB269_P13_Region_Certificate_Charge_Code_Build_Record_20261205.md) PASS, source `09c7fd2b6c2ce622df82e45f076ec332640edd24`, candidate `15950371183`; eight GMP/GMPXX targets, five-path frozen diff, no runtime at compile.
 
 **Previous compile (2026-12-04 UTC):** [CB-264](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-224-folded-cb264) PASS, source `d9121a9f5dcdc8867827c7f007b9e2b6616f965f`, candidate `15869922273`, eight GMP/GMPXX targets, no runtime. Exact frozen three-path diff +154/-34; TB220 strict acceptance unchanged.
 
-**Current slice execution (2026-12-05 UTC):** [TB228 slice](.agents/Directional/Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md): 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. Independently accepted for slice 2c only. No full gate or promotion.
+**Current slice execution (2026-12-06 UTC):** [TB229 slice](.agents/Directional/Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md): 2/2 PASS, 2/2 template matches, preflight/postflight PASS, result `15963562544`; Review pending. No full gate or promotion.
+
+**Prior accepted slice (2026-12-05 UTC):** [TB228 slice](.agents/Directional/Architecture_M6_CP3_TB228_Region_Certificate_Charge_Slice_Continuation_20261205.md): 35/35 PASS; 5 exact, 27 N1/N2, 3 template; preflight/postflight PASS; result `15951402369`; no STOP. Independently accepted for slice 2c only. No full gate or promotion.
 
 **Prior accepted slice:** [TB227 slice](.agents/Directional/Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md): 32/32 PASS; result `15946492790`; independently accepted for slice 2b only.
 
@@ -178,7 +182,7 @@
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
 - **Turn sequence (current, from DEFN-P13-CHAIN-CHART-SET):**
   1. `M6-CP3-DEFN-P13-CHAIN-CHART-SET` — COMPLETE (B3 rule; test-only CB-270 diff and TB-229 manifest frozen; residuals DC-1, DC-2).
-  2. `M6-CP3-CB-270-P13-CHAIN-CHART-SET` — COMPLETE (compile only; candidate `15962359905`); **NEXT** `M6-CP3-TB-EXEC-229` → `M6-CP3-TB-REV-229` (code check for DC-1).
+  2. `M6-CP3-CB-270-P13-CHAIN-CHART-SET` — COMPLETE (compile only; candidate `15962359905`); `M6-CP3-TB-EXEC-229` — COMPLETE (2/2 PASS); **NEXT** `M6-CP3-TB-REV-229` (DC-1, DC-2).
   3. S1 chart-authority census (count-only, CA-1/CA-2) → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
@@ -280,12 +284,12 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-229
-Owner: artifact-only TB; two frozen rows in order, fresh process per row.
-Authority: Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md; candidate 15962359905 (sha256 5c428baf1a88d6fd8429e8f6f65d04a0752cf07547d3828fdd937d27d1fd0f58), source 639066eb89080df48fa09adb792a9f90b9ba6d51; gates/Architecture_M6_CP3_CB270_TB229_Chain_Chart_Set_Exact_Manifest.md (sha256 48f642e0215f242ec0f28c1c6acf8789e962f2b77d00351027de934efe4dc65e); TSV 598eed255157e21082b225c0e3c9b04dcd83d7da29f516b64cf3643356bd83dd.
-Do: verify package, manifest, executable mode and template pins; reproduce TB228 result 15951402369 raw/33.log controls (rows 34/35); run only the two tests; require exact predicted normalized hashes and PASS; retain raw logs and postflight evidence. No rebuild, repair, selector registration or full gate.
-STOP: preflight/postflight mismatch, RED, ABNORMAL, row cost >600 s (no rerun), normalization mismatch, gate hiding TB213 RED, validator relaxation, tier decision.
-Then: TB-REV-229 -> DEFN S1 chart-authority census (count-only, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-229
+Owner: independent static TB Review; no runtime or compile.
+Authority: Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md; result 15963562544 (sha256 fd29345ead1ec41bd0bd9f1bf85fa5093398568450b484b96a075ab1b19c9789), candidate 15962359905, source 639066eb89080df48fa09adb792a9f90b9ba6d51; frozen exact manifest and TSV in the report.
+Do: independently verify the two frozen rows and B3; resolve DC-1 (prove only incidence condition fails in negative control) and DC-2 (template silence premise); preserve both exact logs and review outcome. No selector registration or production promotion.
+STOP: non-discriminating control, missing authority, mismatched evidence, hidden TB213 RED, validator relaxation, tier decision.
+Then: DEFN S1 chart-authority census (count-only, CA-1/CA-2) -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
