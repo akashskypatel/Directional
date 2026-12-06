@@ -37,18 +37,17 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-TALLY-SCOPE
-Owner: runtime-free definition only; CA-5 slice A (TB-REV-231 AC-2/AC-4).
-Authority: Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md §5 and AC-1..AC-4; CB-272 source 148004c31decaf75c2487af7b5be856e894e5805; TB231 result 15974525450.
-Do: freeze one exact diff replacing both process-global tallies with an explicit thread-local scoped opt-in (default: no counter writes; guard at pass/build granularity per AC-3, structural default-path cost stated). Preserve TB231 rows 1–6 and their exact counts with counting enabled only in their measured windows; add the §5 item-3 disabled-window/sibling-thread witness. Freeze manifest/TSV (rows 1–6 + new row) and predicted normalized logs from TB231 raw logs with control reproduction.
-Falsifiers: any row 1–6 result/count change; any counter write outside an active scope; sibling thread charged; scope not restored.
-STOP: semantic/refusal change, weakened oracle, global toggle, per-record default-path guard without structural justification, validator-count witness (slice B), timing attribution, production wiring, hidden TB213 RED, unsupported prediction.
-Then: CB-273 (exact diff) -> TB-EXEC-232 -> TB-REV-232 -> DEFN validator once-per-call witness (CA-6c, slice B) -> CB/TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-SCOPE
+Owner: compile-only CB; apply the frozen diff exactly (thread-local scoped tallies + scoped windows + scope witness).
+Authority: Architecture_M6_CP3_DEFN_P13_Chart_Authority_Tally_Scope_20261206.md; gates/Architecture_M6_CP3_CB273_TB232_Chart_Authority_Tally_Scope_Exact_Manifest.md (sha256 1b5587e33907c31af16e9d29c292d7136f36f8272653b1fc310a43115e01c54b); diff 4fd3cdbc042de2a6ff380a0a3b4aaeca4a9b210c1c9022bb947035f7acce90f8.
+Do: verify diff sha and the four pre blobs; apply; verify the four post blobs and that no other path changed; compile directional_compiled_api_tests; no runtime.
+STOP: any blob/sha mismatch, any edit beyond the diff, compile failure (report, do not fix), semantic/refusal change, production wiring, gate hiding TB213 RED, tier decision.
+Then: TB-EXEC-232 -> TB-REV-232 -> DEFN validator once-per-call witness (CA-6c, slice B) -> CB/TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-231 accepted (AC-1..AC-4) → CA-5 slice A TALLY-SCOPE (**NEXT**) → CB-273 (exact diff) → TB-EXEC-232 → TB-REV-232 → CA-6c slice B → SHARED-CHART-GRAPH-OWNER (CA-4) → S2 insertion-line → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-231 accepted (AC-1..AC-4) → CA-5 slice A [DEFN](Architecture_M6_CP3_DEFN_P13_Chart_Authority_Tally_Scope_20261206.md) frozen → CB-273 (**NEXT**) → TB-EXEC-232 → TB-REV-232 → CA-6c slice B → SHARED-CHART-GRAPH-OWNER (CA-4) → S2 insertion-line → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
