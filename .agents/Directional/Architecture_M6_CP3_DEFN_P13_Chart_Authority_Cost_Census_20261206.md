@@ -1,6 +1,6 @@
 # M6-CP3 DEFN-P13-CHART-AUTHORITY-COST-CENSUS (2026-12-06 UTC)
 
-Runtime-free definition. Base `414033c71`. This is slice S1 of the [DISPATCH DEFN](Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md), amended by [TB-REV-229](Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md) AA-3/AA-4 and constrained by CA-1/CA-2: counts only, no wall-clock attribution, and only work that depends on the authority.
+Runtime-free definition. Base `414033c71`. **Review errata (TB-REV-230):** The original frozen execution-authority bytes (SHA-256 `d886ace5206fb45e475db3e2744566efa67ed72797df256c46583c578b7fb89f`) remain at semantic source `33801598dea09b09822c2f49ffa7821fa4a2f84a` and in candidate 15968977621. The struck claims below are corrected narrative, not changes to the exact diff, manifest, or test predictions. This is slice S1 of the [DISPATCH DEFN](Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md), amended by [TB-REV-229](Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md) AA-3/AA-4 and constrained by CA-1/CA-2: counts only, no wall-clock attribution, and only work that depends on the authority.
 
 **Outcome:** one exact diff is frozen. It is a product diagnostic seam (inert) plus two census tests ([manifest](gates/Architecture_M6_CP3_CB271_TB230_Chart_Authority_Cost_Census_Exact_Manifest.md)). Line numbers below are base lines.
 
@@ -57,7 +57,7 @@ Per chain vertex: 1 build, 192 face rows and 288 edges.
 ## D Controls
 
 - **Row 3, off half.** It changes only the `authorities` argument. Passes drop by exactly 5974 and records by exactly 35700624, while resolved stays at 5974. If authority work did not depend on the authority, the off counts would not be 0. If the loop were per face rather than whole-mesh, records would be 4 × 5974 = 23896, not 35700624.
-- **Row 4, shared-graph control.** It answers charts for the same vertices from one graph: builds 1, not 5976. Only the construction count differs between the two windows.
+- **Row 4, shared-graph control.** It answers charts for the same vertices from one graph: builds 1, not 5976. ~~Only the construction count differs between the two windows.~~ [TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md) found that the shared control checks chart lookups only, not the complete owner certificate or stitch identity. The exact count assertions remain binding.
 - **Rows 1–2.** These are the TB229 rows, re-run under the seam as normalized-equal inertness guards.
 
 ## E Adversarial self-review
@@ -67,7 +67,7 @@ Per chain vertex: 1 build, 192 face rows and 288 edges.
   - Exact constants (not ≥ bounds) are asserted, and so are the resolution and acceptance totals, so a silently refusing path cannot pass.
 - **Discrimination.**
   - On and off differ only in the authority argument.
-  - The owner path and the shared path differ only in the number of constructions.
+  - ~~The owner path and the shared path differ only in the number of constructions.~~ The shared path also omits owner validation; the one-build count is valid but cannot prove equivalent owner behavior ([TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md)).
   - A seam that counted something else (for example builds that never bound, or per-face records) would give 5976 × k or 23896 and fail.
 - **Derivability.**
   - Every constant follows from the pinned F/V/E, the 5974/5976 chain counts, the code structure in §A, and the retained localSheet and TB229 evidence. Nothing is measured to be re-pinned.
@@ -120,7 +120,7 @@ Residuals for TB-REV-230:
 
 - The 5976/5974 chain counts are asserted only in the new tests and were not recomputed from source.
 - The diff is not test-only. It adds a process-global relaxed-atomic tally on the production validator hot path in `directional_core`, about 35.7M increments per pass on this mesh. TB-REV must judge whether it may stay or must be reverted or gated after the census.
-- Finding: the authority branch visits every vertex record per quad, which is O(V·Q) per pass. This is the dominant structural cost and an input to the B9 and S1 shared-graph decisions.
+- Finding: the authority branch visits every vertex record per quad, which is O(V·Q) per pass. ~~This is the dominant structural cost~~ This is a confirmed repeated structural cost, not a ranking of total work or timing; it is an input to B9 and S1 decisions ([TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md)).
 
 Closing-agent recheck (repository artifacts, not the verifier's run): diff sha `2f744707…`, manifest `fdb7de46…`, TSV `43be2577…` match; applying the diff to a temporary index gives four changed files, +156/−0, with post blobs `31879662`, `a4bd83c8`, `80aa8741` and `a547dcab`, all present in the manifest; OBJ counts V=98, F=192, 288 edges agree.
 

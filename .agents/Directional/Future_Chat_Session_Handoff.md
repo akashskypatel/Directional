@@ -31,24 +31,28 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. TB230 4/4 PASS, 2/2 inertness matches, 2/2 template matches; result `15969494940`; candidate `15968977621`, semantic source `33801598dea09b09822c2f49ffa7821fa4a2f84a`. TB-REV-229 accepted 2/2 (result `15963562544`), DC-1/DC-2 discharged. Membership 1215; projected 1243 (not registered). |
-| First unresolved question | Independent S1 count-only census review; route B open. |
+| Currency | 2026-12-06. [TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md): 4/4 pinned census rows accepted; both inertness controls and both new templates match. The authority-on face replay visits 35,700,624 records; the owner wrapper binds 5,976 chart graphs. The one-build control checks chart lookup, not full owner equivalence. CA-1/CA-2 satisfied for the measured scope; CA-4/CA-5/CA-6 open. Membership 1215; projected 1243 (28 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Candidate `15968977621`; result `15969494940`; semantic source `33801598dea09b09822c2f49ffa7821fa4a2f84a`. |
+| First unresolved question | S1 shared-owner graph contract; full identity/refusal equivalence, tally retirement/gating, distinct validator preparation cost; route B open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-230
-Owner: independent runtime-free review of the four-row chart authority cost census slice.
-Authority: Architecture_M6_CP3_TB230_Chart_Authority_Cost_Census_Slice_Execution_Report_20261206.md; candidate 15968977621; result 15969494940; exact manifest and DEFN from CB-271.
-Do: adjudicate frozen assertions, both inertness controls and template hashes, immutable boundary, CA-1/CA-2 and tally scope; no runtime, selector edit or promotion. TB213 RED remains.
-Then: subsequent routing in Turn Sequence.
+NEXT_TURN: M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER
+Owner: runtime-free definition only; S1 shared-graph decision per the frozen sequence.
+Authority: Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md; TB230 result 15969494940; TB229 AA-3/AA-4; dispatch-component-caller DEFN CA-1/CA-2/CA-3.
+Do: define the minimum shared-owner graph contract, input binding/lifetime, full identity and refusal equivalence, and exact structural counts; preserve all owner checks. Decide the temporary tally retirement/gating condition and carry the separate repeated validator preparation cost to its own definition. Freeze one bounded successor with a complete witness, not implementation here.
+Falsifiers: any full owner identity/refusal mismatch, acceptance of a nonincident chart or mismatched graph binding, missing required lookup, or graph count differing from the frozen prediction. A successful lookup alone is insufficient.
+STOP: missing source binding proof, weakened owner/validator checks, timing attribution, production wiring, selector/gate promotion, hidden TB213 RED, resource/tier decision, unrelated insertion-line work.
+Then: S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-229 accepted (AA-1..AA-4) → CB-271 compile-only complete → TB-EXEC-230 executed → TB-REV-230 (**NEXT**) → S1 shared-graph decision → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-229 accepted (AA-1..AA-4) → CB-271 compile-only complete → TB-EXEC-230 executed → TB-REV-230 (pinned census accepted) → M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER (**NEXT**) → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb230_review`: [TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md) — pinned count census; CA-4/CA-5/CA-6 and successor.
 
 `tb230_execution`: [TB230 execution](Architecture_M6_CP3_TB230_Chart_Authority_Cost_Census_Slice_Execution_Report_20261206.md); result `15969494940`.
 
@@ -58,7 +62,7 @@ TB-REV-229 accepted (AA-1..AA-4) → CB-271 compile-only complete → TB-EXEC-23
 
 `tb229_execution`: [TB229 execution](Architecture_M6_CP3_TB229_Chain_Chart_Set_Slice_Execution_Report_20261206.md), result `15963562544`.
 
-`cb270_build`: [CB-270 build](Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md) — compile only.
+`cb270_build`: [CB-270 build](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-230-folded-cb270-2026-12-06-utc) — compile only.
 
 `tb228_review`: [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md)
 

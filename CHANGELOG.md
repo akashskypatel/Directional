@@ -1,3 +1,7 @@
+## 2026-12-06 — TB-REV-230 chart authority cost census independent review
+
+[Review](.agents/Directional/Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md). 4/4 pinned census rows accepted; both inertness controls and both new templates match. The authority-on face replay visits 35,700,624 records; the owner wrapper binds 5,976 chart graphs. The one-build control checks chart lookup, not full owner equivalence. CA-1/CA-2 satisfied for the measured scope; CA-4/CA-5/CA-6 open. Membership 1215; projected 1243 (28 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Corrected frozen narrative without altering immutable execution pins. Next `M6-CP3-DEFN-P13-SHARED-CHART-GRAPH-OWNER` only after formal closeout.
+
 ## 2026-12-06 — TB-EXEC-230 chart authority cost census
 
 [Execution](.agents/Directional/Architecture_M6_CP3_TB230_Chart_Authority_Cost_Census_Slice_Execution_Report_20261206.md): 4/4 PASS, 2/2 inertness matches, 2/2 template matches; preflight PASS, postflight PASS; result `15969494940`. Independent review pending. No full gate or promotion. Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. Next `M6-CP3-TB-REV-230` only after formal closeout.
@@ -16,7 +20,7 @@
 
 ## 2026-12-06 — CB-270 chain chart set (compile only)
 
-[CB-270](.agents/Directional/Architecture_M6_CP3_CB270_P13_Chain_Chart_Set_Code_Build_Record_20261206.md): exact test-only diff +160/-0; source `639066eb89080df48fa09adb792a9f90b9ba6d51`; candidate `15962359905`; one GMP/GMPXX target, 23/23 package checks, 1554/1554 archived regular files match. Two new tests compiled, not run. Membership 1215, projected 1241 (not registered); TB220 strict 1127/1127; CP2 491/491, stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. Next `M6-CP3-TB-EXEC-229` only after formal closeout.
+[CB-270](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-230-folded-cb270-2026-12-06-utc): exact test-only diff +160/-0; source `639066eb89080df48fa09adb792a9f90b9ba6d51`; candidate `15962359905`; one GMP/GMPXX target, 23/23 package checks, 1554/1554 archived regular files match. Two new tests compiled, not run. Membership 1215, projected 1241 (not registered); TB220 strict 1127/1127; CP2 491/491, stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. Next `M6-CP3-TB-EXEC-229` only after formal closeout.
 
 ## 2026-12-05 — DEFN-P13-QUAD-LINEAGE contract closeout
 
