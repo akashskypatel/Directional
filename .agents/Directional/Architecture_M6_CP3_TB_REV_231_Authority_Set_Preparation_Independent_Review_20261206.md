@@ -89,3 +89,29 @@ Then: separate TB-EXEC-232 and TB-REV-232 only after their exact artifact/handof
 | review_check.py boundary | Local product/test/fixture/build and selector checks PASS; overall exit 1 because source snapshot has no historical rewrite base `8b7299b43` (four history-dependent checks failed). Local drift audit against exact snapshot baseline: 0 errors; protected-document warnings adjudicated as authorized review updates. Historical ancestry not verified by this checker. |
 | `STATUS` lifecycle maintained | Entry recorded IN_PROGRESS; first repository-recorded entry 2026-12-06T06:39:30Z, no earlier review start; final beacon only after push/cleanup, exact successor above. |
 | Pushed to origin, branch in sync | Verified remote patch application and branch authority required at closeout; no local remote in snapshot. Do not infer push from this prepared record. |
+
+## Adversarial review (Review Agent)
+
+Verified read-only by a Haiku verifier at HEAD `6acd7d892`. The closing agent spot-checked the cited line numbers at HEAD `c8cf68595`.
+
+- **AC-1 (accuracy).** The six-row acceptance, the static equivalence, the CA-6a correction (`transitionGraph` is a non-const public member of `SourcePointLabelSupport`, header `:368–372`) and CA-6b/CA-6c all stand.
+- **AC-2 (architecture; material).** CB-273 as frozen has no exact diff, manifest or TSV; none exists for CB-273 or TB-232. It asks the compile-only implementation turn to design a thread-local scoped-collector API, write two new tests and derive log predictions. That is DEFN work inside a CB, and it breaks the standing rule that the implementation agent receives exact diffs only. It is also monolithic: it bundles tally retirement, a new production-validator count witness (CA-6c) and a disabled-window or thread witness. **Withdraw CB-273 as a successor.** The CB number stays reserved for the frozen diff.
+- **AC-3 (design).** The validator `authorityRecords` increment sits inside the per-record loop (`src/validation/SourceAuthoritativeMeshValidator.cpp:797–799`; pass-level increment at `:790`). The `build()` tallies are once per build (`SourceChartTransitions.h:641–642`, `:674`). A naive per-increment scoped guard would add one thread-local read per record, 5976 per pass, on the default production path. The definition must put the guard at pass or build granularity, or prove its default-path cost structurally; zero counter writes alone is not enough. Default-path cost claims stay count-only and structural, with no timing.
+- **AC-4 (sequencing).** Split into two narrow slices.
+  - **Slice A (CA-5):** the scoped tally only, plus the disabled-window and sibling-thread witness, and rows 1–6 preserved with their exact counts.
+  - **Slice B (CA-6c):** the production-validator once-per-call witness (helpers `build_sphere_chain_final_validation_inputs` `:7122` and `sphere_chain_final_validation_options` `:7219`; accepted test row 1110 `SphereChainMeshPassesTheFinalSourceAuthorityValidator`, PASS in TB220). Slice B depends on Slice A.
+  - Each slice gets its own DEFN, then CB, then TB-EXEC, then TB-REV.
+- **Verdict.** TB-REV-231 accepted on pinned scope; the successor is realigned to the DEFN for Slice A. §5's witness requirements become the requirements input for the two DEFNs.
+
+## Realigned NEXT_TURN
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-TALLY-SCOPE
+Owner: runtime-free definition only; CA-5 slice A (TB-REV-231 AC-2/AC-4).
+Authority: Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md §5 and AC-1..AC-4; CB-272 source 148004c31decaf75c2487af7b5be856e894e5805; TB231 result 15974525450.
+Do: freeze one exact diff replacing both process-global tallies with an explicit thread-local scoped opt-in (default: no counter writes; guard at pass/build granularity per AC-3, structural default-path cost stated). Preserve TB231 rows 1–6 and their exact counts with counting enabled only in their measured windows; add the §5 item-3 disabled-window/sibling-thread witness. Freeze manifest/TSV (rows 1–6 + new row) and predicted normalized logs from TB231 raw logs with control reproduction.
+Falsifiers: any row 1–6 result/count change; any counter write outside an active scope; sibling thread charged; scope not restored.
+STOP: semantic/refusal change, weakened oracle, global toggle, per-record default-path guard without structural justification, validator-count witness (slice B), timing attribution, production wiring, hidden TB213 RED, unsupported prediction.
+Then: CB-273 (exact diff) -> TB-EXEC-232 -> TB-REV-232 -> DEFN validator once-per-call witness (CA-6c, slice B) -> CB/TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
+

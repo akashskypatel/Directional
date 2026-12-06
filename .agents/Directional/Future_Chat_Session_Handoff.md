@@ -37,17 +37,18 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-RETIREMENT
-Owner: bounded Code + Build only (CA-5); no runtime.
-Authority: Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md, section 5; CB-272 source `148004c31decaf75c2487af7b5be856e894e5805`, TB231 result `15974525450`.
-Do: gate both diagnostic tallies with explicit, thread-local, scoped opt-in; default ordinary production calls perform no counter updates. Preserve existing count/identity/refusal assertions, add the frozen validator-count and disabled-window controls in section 5, pin exact diff and separate slice manifest before compile. Compile `directional_compiled_api_tests` with GMP/GMPXX; no execution.
-STOP: changed semantic result/refusal, weaker oracle, unscoped/global counter activity, registration, production wiring, hidden TB213 RED, unsupported count prediction or build failure. No timing attribution or shared owner work.
-Then: separate TB-EXEC-232 and TB-REV-232 only after their exact artifact/handoff is frozen -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-TALLY-SCOPE
+Owner: runtime-free definition only; CA-5 slice A (TB-REV-231 AC-2/AC-4).
+Authority: Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md §5 and AC-1..AC-4; CB-272 source 148004c31decaf75c2487af7b5be856e894e5805; TB231 result 15974525450.
+Do: freeze one exact diff replacing both process-global tallies with an explicit thread-local scoped opt-in (default: no counter writes; guard at pass/build granularity per AC-3, structural default-path cost stated). Preserve TB231 rows 1–6 and their exact counts with counting enabled only in their measured windows; add the §5 item-3 disabled-window/sibling-thread witness. Freeze manifest/TSV (rows 1–6 + new row) and predicted normalized logs from TB231 raw logs with control reproduction.
+Falsifiers: any row 1–6 result/count change; any counter write outside an active scope; sibling thread charged; scope not restored.
+STOP: semantic/refusal change, weakened oracle, global toggle, per-record default-path guard without structural justification, validator-count witness (slice B), timing attribution, production wiring, hidden TB213 RED, unsupported prediction.
+Then: CB-273 (exact diff) -> TB-EXEC-232 -> TB-REV-232 -> DEFN validator once-per-call witness (CA-6c, slice B) -> CB/TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-TB-REV-230 accepted → CA-6 [DEFN](Architecture_M6_CP3_DEFN_P13_Authority_Set_Preparation_20261206.md) frozen → CB-272 (compile-only verified) → TB-EXEC-231 executed → TB-REV-231 accepted → `M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-RETIREMENT` (**NEXT**) → CA-4 SHARED-CHART-GRAPH-OWNER → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-231 accepted (AC-1..AC-4) → CA-5 slice A TALLY-SCOPE (**NEXT**) → CB-273 (exact diff) → TB-EXEC-232 → TB-REV-232 → CA-6c slice B → SHARED-CHART-GRAPH-OWNER (CA-4) → S2 insertion-line → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -103,7 +104,7 @@ Earlier compile and slice records: [M6 index](M6_Consolidated_Record.md), [CHANG
 
 - **TB-REV-218 adversarial (2026-12-03):** [rec](Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md). Split CB-260 → TB-EXEC-219-DISC-SLICE → CB-261 → TB-EXEC-220 → TB-REV-220.
 
-- **DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (2026-12-04):** [def](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md). Predicted min angle 35.90°; falsifier row 1121. Slices: CB-260 → TB-EXEC-219-DISC-SLICE → CB-261 → TB-EXEC-220 → TB-REV-220.
+- **DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (2026-12-04):** [def](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md). Predicted min angle 35.90°; falsifier row 1121.
 
 `tb220_execution`: [TB220](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md) — exact evidence.
 
@@ -135,7 +136,7 @@ Earlier compile and slice records: [M6 index](M6_Consolidated_Record.md), [CHANG
 
 **Review tooling:** `tools/review_check.py` (authority, boundary), `tools/selector_probe.py`, `tools/fixture_probe.py`; see [README](tools/README.md). Consult normative definitions and [LESSONS.md](LESSONS.md) before evidence or semantic decisions.
 
-- Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md — TR1–TR7 construction attribution (read before any disc-embedding DEFN).
+- Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md — TR1–TR7 attribution (read before any disc-embedding DEFN).
 
 - Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Embedding_Shape_Census_20261203.md — CB-259/TB218 shape census, P1–P3 routing.
 

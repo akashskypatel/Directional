@@ -192,10 +192,10 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from TB-REV-230 adversarial review AB-1..AB-5):**
-  1. `M6-CP3-TB-REV-230` — accepted on pinned scope; successor realigned to CA-6 (AB-2/AB-3).
-  2. `M6-CP3-DEFN-P13-AUTHORITY-SET-PREPARATION` — COMPLETE; CB-272 compile verified; TB-EXEC-231 executed; TB-REV-231 accepted pinned replay.
-  3. **NEXT** `M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-RETIREMENT` (CA-5) → TB/REV → DEFN SHARED-CHART-GRAPH-OWNER (CA-4) → CB/TB/REV → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from TB-REV-231 adversarial review AC-1..AC-4):**
+  1. `M6-CP3-TB-REV-231` — accepted on pinned scope; successor realigned to CA-5 slice A (AC-4).
+  2. **NEXT** `M6-CP3-DEFN-P13-CHART-AUTHORITY-TALLY-SCOPE` (CA-5 slice A; scoped thread-local tally; default-path cost structural; CB-273 withdrawn per AC-2).
+  3. CB-273 (exact diff) → TB-EXEC-232 → TB-REV-232 → DEFN validator once-per-call witness (CA-6c, slice B) → CB/TB/REV → DEFN SHARED-CHART-GRAPH-OWNER (CA-4) → CB/TB/REV → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
@@ -296,12 +296,13 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215; projected 1245 (30 prospective filters; no registration in CA-5 CB); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-273-P13-CHART-AUTHORITY-TALLY-RETIREMENT
-Owner: bounded Code + Build only (CA-5); no runtime.
-Authority: Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md, section 5; CB-272 source `148004c31decaf75c2487af7b5be856e894e5805`, TB231 result `15974525450`.
-Do: gate both diagnostic tallies with explicit, thread-local, scoped opt-in; default ordinary production calls perform no counter updates. Preserve existing count/identity/refusal assertions, add the frozen validator-count and disabled-window controls in section 5, pin exact diff and separate slice manifest before compile. Compile `directional_compiled_api_tests` with GMP/GMPXX; no execution.
-STOP: changed semantic result/refusal, weaker oracle, unscoped/global counter activity, registration, production wiring, hidden TB213 RED, unsupported count prediction or build failure. No timing attribution or shared owner work.
-Then: separate TB-EXEC-232 and TB-REV-232 only after their exact artifact/handoff is frozen -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-TALLY-SCOPE
+Owner: runtime-free definition only; CA-5 slice A (TB-REV-231 AC-2/AC-4).
+Authority: Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md §5 and AC-1..AC-4; CB-272 source 148004c31decaf75c2487af7b5be856e894e5805; TB231 result 15974525450.
+Do: freeze one exact diff replacing both process-global tallies with an explicit thread-local scoped opt-in (default: no counter writes; guard at pass/build granularity per AC-3, structural default-path cost stated). Preserve TB231 rows 1–6 and their exact counts with counting enabled only in their measured windows; add the §5 item-3 disabled-window/sibling-thread witness. Freeze manifest/TSV (rows 1–6 + new row) and predicted normalized logs from TB231 raw logs with control reproduction.
+Falsifiers: any row 1–6 result/count change; any counter write outside an active scope; sibling thread charged; scope not restored.
+STOP: semantic/refusal change, weakened oracle, global toggle, per-record default-path guard without structural justification, validator-count witness (slice B), timing attribution, production wiring, hidden TB213 RED, unsupported prediction.
+Then: CB-273 (exact diff) -> TB-EXEC-232 -> TB-REV-232 -> DEFN validator once-per-call witness (CA-6c, slice B) -> CB/TB/REV -> DEFN SHARED-CHART-GRAPH-OWNER (CA-4) -> CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS
