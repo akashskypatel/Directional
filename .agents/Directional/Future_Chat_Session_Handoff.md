@@ -31,23 +31,24 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. Slice 2c accepted (TB-REV-228; candidate `15950371183`). TB-REV-229 accepts TB229 2/2 on pinned scope (result `15963562544`); DC-1/DC-2 discharged. Candidate `15962359905`. Membership 1215; projected 1241 (not registered). |
+| Currency | 2026-12-06. TB-REV-229 accepts TB229 2/2 on pinned scope (result `15963562544`); DC-1/DC-2 discharged. Membership 1215; projected 1241 (not registered). |
 | First unresolved question | `M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS`; route B open. |
 
 ## Mandatory next turn
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS
-Owner: definition only, runtime-free; slice S1 of DISPATCH-COMPONENT-CALLER.
-Authority: Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md, D1–D4 and CA-1/CA-2/CA-3.
-Do: freeze a count-only census of authority-dependent work inside resolve_compatible_chart and its callees, on/off, on the pinned sphere chain mesh. Derive exact structural predictions from source and retained evidence; specify one exact test-only diff and separate TB manifest/TSV. Falsifier: observed count differs from the frozen structural prediction. S3 is accepted on pinned scope; carry B1, B3 production wiring, B4–B10.
-STOP: invented counts, non-discriminating controls, wall-clock attribution, production wiring, validator relaxation, hidden TB213 RED, budget/tier decision or missing authority.
-Then: S1 CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Owner: definition only, runtime-free; slice S1 of DISPATCH-COMPONENT-CALLER, amended by TB-REV-229 AA-4.
+Authority: Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (incl. adversarial AA-1..AA-4); Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md D1–D4, CA-1/CA-2/CA-3.
+Do: freeze a count-only census on the pinned sphere chain mesh of (a) authority-dependent work inside resolve_compatible_chart and callees, on/off, and (b) SourceChartTransitionGraph constructions and build() face/edge work per canonical_authoritative_identity call, denominated per chain vertex. Derive exact structural predictions from source and retained evidence; one exact test-only diff; separate TB manifest/TSV.
+Falsifier: any observed count differs from the frozen structural prediction.
+STOP: invented counts, non-discriminating controls, wall-clock attribution, production wiring or shared-graph seam change, validator relaxation, hidden TB213 RED, budget/tier decision, missing authority.
+Then: S1 CB/TB/REV -> S1 shared-graph decision DEFN -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-CHAIN-CHART-SET → CB-270 → TB-EXEC-229 → TB-REV-229 (all COMPLETE) → S1 (**NEXT**, count-only census) → S2 → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-229 accepted (AA-1..AA-4) → S1 census (**NEXT**) → S1 shared-graph decision → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -95,7 +96,7 @@ Earlier compile records: [M6 consolidated index](M6_Consolidated_Record.md).
 
 `cb262_build`: [CB-262 compile record](Architecture_M6_CP3_CB262_P13_Region_Pair_Intersection_Code_Build_Record_20261204.md) — candidate `15823763055`.
 
-`tb220_review`: [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md) — exact review, D5 and QR5 residual owner packet.
+`tb220_review`: [TB-REV-220](Architecture_M6_CP3_TB_REV_220_Four_Sided_Disc_Balanced_Embedding_Independent_Review_20261204.md) — exact review; D5/QR5 owner packet.
 
 `tb218_review`: [TB-REV-218](Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md), frozen gate and D6 routing.
 
@@ -103,9 +104,9 @@ Earlier compile records: [M6 consolidated index](M6_Consolidated_Record.md).
 
 - **DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (2026-12-04):** [definition](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md). Shared spoke choice for construction and admission; predicted square min angle 35.90°; falsifier row 1121. Slices: CB-260 → TB-EXEC-219-DISC-SLICE → CB-261 → TB-EXEC-220 → TB-REV-220.
 
-`tb220_execution`: [TB220 execution](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md) — exact evidence; see authority above.
+`tb220_execution`: [TB220 execution](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md) — exact evidence.
 
-`tb218_execution`: [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS; membership 1206 (81 deferred); no STOP; result `15780961441`; independent review accepted.
+`tb218_execution`: [TB218 execution](Architecture_M6_CP3_TB218_Four_Sided_Disc_Embedding_Shape_Census_Execution_Report_20261203.md): 1125/1125 PASS; result `15780961441`; independent review accepted.
 
 `tb219_execution`: [TB219 disc slice](Architecture_M6_CP3_TB219_Four_Sided_Disc_Balanced_Parameters_Disc_Slice_Execution_Report_20261204.md): 22/22 PASS; result `15801957169`; no full gate or promotion.
 
@@ -115,7 +116,7 @@ Earlier compile records: [M6 consolidated index](M6_Consolidated_Record.md).
 
 `cb259_build`: [CB-259 compile record](Architecture_M6_CP3_CB259_P13_Four_Sided_Disc_Embedding_Shape_Census_Code_Build_Record_20261203.md) (candidate `15771907236`, no runtime).
 
-`tb217_execution`: [TB217 terminal execution](Architecture_M6_CP3_TB217_Sphere_Chain_Quality_Attribution_Execution_Report_20261203.md) (1123/1123 PASS, independently reviewed).
+`tb217_execution`: [TB217 terminal execution](Architecture_M6_CP3_TB217_Sphere_Chain_Quality_Attribution_Execution_Report_20261203.md) (1123/1123 PASS).
 
 `attribution_defn`: [sphere-chain quality attribution DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Quality_Attribution_20261203.md) (CB-258 diff 586ea5fe, TSV 60504caa, manifest c0219281; receipt-only).
 

@@ -182,10 +182,10 @@
   4. `M6-CP3-CB-263-P13-REGION-MAP-SCALING-CENSUS` — COMPLETE (compile only); `M6-CP3-TB-EXEC-222-MAP-SCALING-SLICE` — PASS (13/13); `M6-CP3-TB-REV-222` — slice accepted, D6 EXACT-SOLVE; **NEXT** `M6-CP3-DEFN-P13-REGION-MAP-EXACT-SOLVE`.
   5. DEFN-P13-QUAD-LINEAGE (R5d) → DEFN-P13-DISPATCH-COMPONENT-CALLER (incl. TR5, production region sizes) → hard-feature scope DEFN → isolation-seam sheet authority → DEFN-P13-DEGRADED-REGION-PRODUCER slices (re-evaluate D11) → owner Certified-vs-D1 → 65D flip DEFN → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   - **Open item:** the next full gate (at the next product-code CB) registers the 6 census rows; membership goes from 1215 to 1221.
-- **Turn sequence (current, from DEFN-P13-CHAIN-CHART-SET):**
-  1. `M6-CP3-DEFN-P13-CHAIN-CHART-SET` — COMPLETE (B3 rule; test-only CB-270 diff and TB-229 manifest frozen; DC-1/DC-2 discharged by TB-REV-229 on pinned scope).
-  2. `M6-CP3-CB-270-P13-CHAIN-CHART-SET` — COMPLETE (compile only; candidate `15962359905`); `M6-CP3-TB-EXEC-229` — COMPLETE (2/2 PASS); `M6-CP3-TB-REV-229` — COMPLETE (DC-1, DC-2 pinned scope).
-  3. **NEXT** `M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS` (count-only, CA-1/CA-2) → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+- **Turn sequence (current, from TB-REV-229 adversarial review AA-1..AA-4):**
+  1. `M6-CP3-TB-REV-229` — accepted on pinned scope; successor amended per AA-4.
+  2. **NEXT** `M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS` (S1, amended by AA-4: count-only; authority-dependent branch and graph constructions/build() work per chain vertex).
+  3. S1 shared-graph decision DEFN → S2 insertion-line DEFN → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1, B4, B6, B7) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
   4. Owner, in parallel: route B; bounded-precision map positions; B1.
 - **Turn sequence (superseded by DEFN-P13-CHAIN-PATCH-IDENTITY; from DEFN-P13-CHAIN-VERTEX-LINEAGE adversarial review AZ-1..AZ-4):**
   1. `M6-CP3-DEFN-P13-CHAIN-VERTEX-LINEAGE` — COMPLETE (realigned AZ-1..AZ-4; flip feasibility undetermined pending AZ-1/AZ-2).
@@ -287,11 +287,12 @@
   - **Open items:** membership 1215→1221 at the next full gate (the next product-code CB registers the 6 census rows); owner bounded-precision map positions.
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS
-Owner: definition only, runtime-free; slice S1 of DISPATCH-COMPONENT-CALLER.
-Authority: Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md; Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md, D1–D4 and CA-1/CA-2/CA-3.
-Do: freeze a count-only census of authority-dependent work inside resolve_compatible_chart and its callees, on/off, on the pinned sphere chain mesh. Derive exact structural predictions from source and retained evidence; specify one exact test-only diff and separate TB manifest/TSV. Falsifier: observed count differs from the frozen structural prediction. S3 is accepted on pinned scope; carry B1, B3 production wiring, B4–B10.
-STOP: invented counts, non-discriminating controls, wall-clock attribution, production wiring, validator relaxation, hidden TB213 RED, budget/tier decision or missing authority.
-Then: S1 CB/TB/REV -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Owner: definition only, runtime-free; slice S1 of DISPATCH-COMPONENT-CALLER, amended by TB-REV-229 AA-4.
+Authority: Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (incl. adversarial AA-1..AA-4); Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md D1–D4, CA-1/CA-2/CA-3.
+Do: freeze a count-only census on the pinned sphere chain mesh of (a) authority-dependent work inside resolve_compatible_chart and callees, on/off, and (b) SourceChartTransitionGraph constructions and build() face/edge work per canonical_authoritative_identity call, denominated per chain vertex. Derive exact structural predictions from source and retained evidence; one exact test-only diff; separate TB manifest/TSV.
+Falsifier: any observed count differs from the frozen structural prediction.
+STOP: invented counts, non-discriminating controls, wall-clock attribution, production wiring or shared-graph seam change, validator relaxation, hidden TB213 RED, budget/tier decision, missing authority.
+Then: S1 CB/TB/REV -> S1 shared-graph decision DEFN -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 ```text
 NEXT_TURN (superseded 2026-12-04 by the map-scaling census DEFN): M6-CP3-DEFN-P13-REGION-MAP-SCALING-CENSUS

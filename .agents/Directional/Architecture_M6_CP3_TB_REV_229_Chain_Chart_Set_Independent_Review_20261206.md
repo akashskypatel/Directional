@@ -60,3 +60,26 @@ Procedure limitations: preliminary handoff/policy reads preceded the entry beaco
 | review_check.py boundary | Product/test/fixture/build and selector checks PASS; selector hashes equal scratch HEAD. Overall historical durable-rewrite ancestry/source checks FAIL because snapshot lacks Git history. Independent document drift audit checks current documents; no false overall PASS. |
 | STATUS lifecycle maintained | Entry IN_PROGRESS; final direct beacon only after verified remote documentation and cleanup. First available attempt timestamp 01:50:28Z; resumed 02:37:45Z. |
 | Pushed to origin, branch in sync | Remote application and exact changed paths require verification before COMPLETE. Local scratch is not a remote-tracking checkout. |
+
+## Adversarial review (Review Agent)
+
+Verified read-only by a Haiku verifier at HEAD `3d1aa10fb`; line references re-checked by the closing agent at HEAD `57a9228b8` (PureQuadCompletion.cpp, SourceChartTransitions.h).
+
+- **AA-1 (accuracy; conclusion unchanged).** DC-1 is upheld. Incidence (`PureQuadCompletion.cpp:2709`) is the first refusing check for the added chart. The record's ordering sentence is incomplete, though. Canonicality is enforced inside `source_face_row` (`SourceChartTransitions.h:254–264`), which runs at `:2704` before incidence. The explicit chart comparison at `:2713–2716` comes after incidence and repeats that check.
+- **AA-2.** The region/sheet counterfactual is derivable but unobserved. The owner is the face's own region (`:2725–2726`). `find_face` assumes `faces_` is sorted and unique without checking it here. Keep it labelled counterfactual. No runtime claim.
+- **AA-3 (design; material).** `canonical_authoritative_identity` (`PureQuadCompletion.cpp:3265–3281`) builds a new `SourceChartTransitionGraph` on every call. Construction is eager: `build()` (`SourceChartTransitions.h:614–898`) does a whole-mesh validation, an edge map, union-find, per-face charts, transitions, fans and a sort. B3 production wiring through this wrapper therefore costs one full graph build per chain vertex, about V × O(F log F). The test helper already reuses one graph, but the owner wrapper does not. TB229 rows 1 and 2 share the static chain inputs, and the row 1 − row 2 gap is 2.31 s for 5976 lineages plus owner calls. That timing is uncontrolled and only a signal (CA-1), not attribution.
+- **AA-4 (trajectory).** The frozen S1 scope (authority-dependent work inside `resolve_compatible_chart`) misses the dominant structural cost of AA-3. S1 must also count graph constructions, and `build()` work per owner call, on the same pinned run. Its denominator must be chain vertices, so the census can decide whether S2/B3 wiring needs a shared-graph owner entry point. Deciding that seam is a later DEFN, not S1. No production change.
+- **Verdict.** TB-REV-229 acceptance stands on pinned scope. Successor amended per AA-4.
+
+## Realigned NEXT_TURN
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHART-AUTHORITY-COST-CENSUS
+Owner: definition only, runtime-free; slice S1 of DISPATCH-COMPONENT-CALLER, amended by TB-REV-229 AA-4.
+Authority: Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md (incl. adversarial AA-1..AA-4); Architecture_M6_CP3_DEFN_P13_Dispatch_Component_Caller_20261205.md D1–D4, CA-1/CA-2/CA-3.
+Do: freeze a count-only census on the pinned sphere chain mesh of (a) authority-dependent work inside resolve_compatible_chart and callees, on/off, and (b) SourceChartTransitionGraph constructions and build() face/edge work per canonical_authoritative_identity call, denominated per chain vertex. Derive exact structural predictions from source and retained evidence; one exact test-only diff; separate TB manifest/TSV.
+Falsifier: any observed count differs from the frozen structural prediction.
+STOP: invented counts, non-discriminating controls, wall-clock attribution, production wiring or shared-graph seam change, validator relaxation, hidden TB213 RED, budget/tier decision, missing authority.
+Then: S1 CB/TB/REV -> S1 shared-graph decision DEFN -> S2 insertion-line DEFN -> owner B8/B9/B10 -> hard-feature scope -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
+
