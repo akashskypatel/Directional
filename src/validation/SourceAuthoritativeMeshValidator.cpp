@@ -659,30 +659,52 @@ std::vector<int> canonical_loop(const std::vector<int> &input) {
 
 namespace directional::validation::source_authoritative_detail {
 
-SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
-    const std::vector<const geometry::SurfacePoint *> &points,
-    const std::vector<const SourceVertexChartAuthority *> &authorities,
+bool SourcePointLabelSupport::scalar_chart_state(
+    const geometry::SurfacePoint &point,
+    geometry::SurfacePointSourceSupport &support,
+    std::optional<geometry::SourceProjectionChart> &declared,
+    std::set<int> &scalarComponents,
+    std::map<int, std::set<int>> &exactFaces) const {
+  if (point.face < 0 || point.face >= sourceFaces->rows()) {
+    return false;
+  }
+  declared = transitionGraph.chart(point.face);
+  if (!declared.has_value()) {
+    return false;
+  }
+  const auto declaredComponent =
+      transitionGraph.source_component(declared.value());
+  const auto declaredSheet =
+      transitionGraph.isolation_sheet(declared.value());
+  if (!declaredComponent.has_value() || !declaredSheet.has_value()) {
+    return false;
+  }
+  support = sourceSupport.resolve(point);
+  if (!support.valid()) {
+    return false;
+  }
+  for (const authority::SourceFaceId sourceFace : support.incidentFaces) {
+    const auto faceRow = sourceFaceRows.find(sourceFace);
+    if (faceRow == sourceFaceRows.end()) {
+      return false;
+    }
+    const int face = faceRow->second;
+    geometry::SurfacePoint rebound;
+    if (!transitionGraph.rebind(point, face, rebound)) {
+      continue;
+    }
+    const int component = transitionGraph.chart_component(face);
+    if (component >= 0) {
+      scalarComponents.insert(component);
+      exactFaces[component].insert(face);
+    }
+  }
+  return !scalarComponents.empty();
+}
+
+PreparedChartAuthority SourcePointLabelSupport::prepare_chart_authority(
     const std::vector<geometry::SurfacePoint> *completePoints,
     const std::vector<SourceVertexChartAuthority> *completeAuthorities) const {
-  SourceChartCompatibility result;
-  if (!available() || points.empty() ||
-      (!authorities.empty() && authorities.size() != points.size())) {
-    return result;
-  }
-
-  struct PointCandidate {
-    bool scalar = false;
-    bool witnessed = false;
-    std::set<int> exactFaces;
-  };
-  struct AuthorityGraph {
-    std::set<int> scalarRoots;
-    std::map<int, std::set<int>> exactFaces;
-    std::map<int, std::set<int>> adjacency;
-    std::set<int> reachable;
-    std::set<int> witnessed;
-  };
-
   const auto route_is_well_formed = [](
                                         const authority::CanonicalRoute &route) {
     if (route.empty()) return false;
@@ -759,49 +781,176 @@ SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
     components = separated;
     return true;
   };
-  const auto initialize_scalar_state = [&]
-      (const geometry::SurfacePoint &point,
-       geometry::SurfacePointSourceSupport &support,
-       std::optional<geometry::SourceProjectionChart> &declared,
-       std::set<int> &scalarComponents,
-       std::map<int, std::set<int>> &exactFaces) {
-    if (point.face < 0 || point.face >= sourceFaces->rows()) {
-      return false;
+  if (!available() || completePoints == nullptr || completeAuthorities == nullptr ||
+      completePoints->size() != completeAuthorities->size() ||
+      completePoints->empty()) {
+    return {};
+  }
+  ChartAuthorityResolutionTally &tally = chart_authority_resolution_tally();
+  tally.authorityPasses.fetch_add(1U, std::memory_order_relaxed);
+
+  std::map<const SourceVertexChartAuthority *, std::size_t>
+      authorityIndices;
+  std::vector<ChartAuthorityRecordGraph> graphs(completeAuthorities->size());
+  std::map<SourceHardRailChartEquivalence, std::set<std::size_t>>
+      relationOwners;
+  for (std::size_t vertex = 0; vertex < completeAuthorities->size();
+       ++vertex) {
+    tally.authorityRecords.fetch_add(1U, std::memory_order_relaxed);
+    const SourceVertexChartAuthority &authority =
+        (*completeAuthorities)[vertex];
+    authorityIndices.emplace(&authority, vertex);
+    if (!authority.retained || authority.sourceCharts.empty() ||
+        !std::is_sorted(authority.sourceCharts.begin(),
+                        authority.sourceCharts.end()) ||
+        std::adjacent_find(authority.sourceCharts.begin(),
+                           authority.sourceCharts.end()) !=
+            authority.sourceCharts.end() ||
+        !std::is_sorted(authority.hardRailEquivalences.begin(),
+                        authority.hardRailEquivalences.end()) ||
+        std::adjacent_find(authority.hardRailEquivalences.begin(),
+                           authority.hardRailEquivalences.end()) !=
+            authority.hardRailEquivalences.end()) {
+      return {};
     }
-    declared = transitionGraph.chart(point.face);
-    if (!declared.has_value()) {
-      return false;
+
+    geometry::SurfacePointSourceSupport support;
+    std::optional<geometry::SourceProjectionChart> declared;
+    std::set<int> scalarComponents;
+    std::map<int, std::set<int>> scalarFaces;
+    if (!scalar_chart_state((*completePoints)[vertex], support,
+                            declared, scalarComponents, scalarFaces)) {
+      return {};
     }
-    const auto declaredComponent =
-        transitionGraph.source_component(declared.value());
-    const auto declaredSheet =
-        transitionGraph.isolation_sheet(declared.value());
-    if (!declaredComponent.has_value() || !declaredSheet.has_value()) {
-      return false;
+    if (!declared.has_value() ||
+        !std::binary_search(authority.sourceCharts.begin(),
+                            authority.sourceCharts.end(), declared.value())) {
+      return {};
     }
-    support = sourceSupport.resolve(point);
-    if (!support.valid()) {
-      return false;
-    }
-    for (const authority::SourceFaceId sourceFace : support.incidentFaces) {
-      const auto faceRow = sourceFaceRows.find(sourceFace);
-      if (faceRow == sourceFaceRows.end()) {
-        return false;
+
+    ChartAuthorityRecordGraph &graph = graphs[vertex];
+    for (const geometry::SourceProjectionChart &chart :
+         authority.sourceCharts) {
+      const auto sourceFaceId = transitionGraph.source_face_row(chart);
+      if (!chart.valid() || !sourceFaceId.has_value() ||
+          !std::binary_search(support.incidentFaces.begin(),
+                              support.incidentFaces.end(),
+                              sourceFaceId.value())) {
+        return {};
       }
-      const int face = faceRow->second;
-      geometry::SurfacePoint rebound;
-      if (!transitionGraph.rebind(point, face, rebound)) {
+      const int sourceFace = static_cast<int>(sourceFaceId->index());
+      const auto actual = transitionGraph.chart(sourceFace);
+      if (!actual.has_value() || actual.value() != chart ||
+          !declared.has_value()) {
+        return {};
+      }
+      const auto actualComponent =
+          transitionGraph.source_component(actual.value());
+      const auto declaredComponent =
+          transitionGraph.source_component(declared.value());
+      if (!actualComponent.has_value() || !declaredComponent.has_value() ||
+          actualComponent.value() != declaredComponent.value()) {
+        return {};
+      }
+      const int component = transitionGraph.chart_component(actual.value());
+      if (component < 0) {
+        return {};
+      }
+      graph.exactFaces[component].insert(sourceFace);
+    }
+    for (const int component : scalarComponents) {
+      if (graph.exactFaces.count(component) != 0U) {
+        graph.scalarRoots.insert(component);
+        graph.exactFaces[component].insert(
+            scalarFaces[component].begin(), scalarFaces[component].end());
+      }
+    }
+    if (graph.scalarRoots.empty()) {
+      return {};
+    }
+
+    for (const SourceHardRailChartEquivalence &equivalence :
+         authority.hardRailEquivalences) {
+      std::pair<int, int> endpoints;
+      if (!relation_components(equivalence, support, endpoints) ||
+          graph.exactFaces.count(endpoints.first) == 0U ||
+          graph.exactFaces.count(endpoints.second) == 0U) {
+        return {};
+      }
+      graph.adjacency[endpoints.first].insert(endpoints.second);
+      graph.adjacency[endpoints.second].insert(endpoints.first);
+      relationOwners[equivalence].insert(vertex);
+    }
+
+    std::vector<int> stack(graph.scalarRoots.begin(),
+                           graph.scalarRoots.end());
+    graph.reachable.insert(graph.scalarRoots.begin(),
+                           graph.scalarRoots.end());
+    while (!stack.empty()) {
+      const int component = stack.back();
+      stack.pop_back();
+      const auto adjacent = graph.adjacency.find(component);
+      if (adjacent == graph.adjacency.end()) {
         continue;
       }
-      const int component = transitionGraph.chart_component(face);
-      if (component >= 0) {
-        scalarComponents.insert(component);
-        exactFaces[component].insert(face);
+      for (const int next : adjacent->second) {
+        if (graph.reachable.insert(next).second) {
+          graph.witnessed.insert(next);
+          stack.push_back(next);
+        }
       }
     }
-    return !scalarComponents.empty();
-  };
+    for (const auto &[component, faces] : graph.exactFaces) {
+      if (faces.empty() || graph.reachable.count(component) == 0U) {
+        return {};
+      }
+    }
+  }
 
+  for (const auto &[equivalence, owners] : relationOwners) {
+    (void)equivalence;
+    if (owners.size() != 2U) {
+      return {};
+    }
+  }
+  PreparedChartAuthority prepared;
+  prepared.completePoints = completePoints;
+  prepared.completeAuthorities = completeAuthorities;
+  prepared.accepted = true;
+  prepared.authorityIndices = std::move(authorityIndices);
+  prepared.graphs = std::move(graphs);
+  return prepared;
+}
+
+SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
+    const std::vector<const geometry::SurfacePoint *> &points,
+    const std::vector<const SourceVertexChartAuthority *> &authorities,
+    const std::vector<geometry::SurfacePoint> *completePoints,
+    const std::vector<SourceVertexChartAuthority> *completeAuthorities) const {
+  // Per call: the authority pass is prepared for this call alone.
+  if (authorities.empty() || !available() || points.empty() ||
+      authorities.size() != points.size()) {
+    return resolve_compatible_chart(points, authorities, PreparedChartAuthority{});
+  }
+  return resolve_compatible_chart(
+      points, authorities, prepare_chart_authority(completePoints, completeAuthorities));
+}
+
+SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
+    const std::vector<const geometry::SurfacePoint *> &points,
+    const std::vector<const SourceVertexChartAuthority *> &authorities,
+    const PreparedChartAuthority &prepared) const {
+  SourceChartCompatibility result;
+  if (!available() || points.empty() ||
+      (!authorities.empty() && authorities.size() != points.size())) {
+    return result;
+  }
+
+  struct PointCandidate {
+    bool scalar = false;
+    bool witnessed = false;
+    std::set<int> exactFaces;
+  };
   std::vector<std::map<int, PointCandidate>> candidates(points.size());
   if (authorities.empty()) {
     for (std::size_t pointIndex = 0; pointIndex < points.size(); ++pointIndex) {
@@ -811,8 +960,8 @@ SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
       std::set<int> scalarComponents;
       std::map<int, std::set<int>> exactFaces;
       if (point == nullptr ||
-          !initialize_scalar_state(*point, support, declared,
-                                   scalarComponents, exactFaces)) {
+          !scalar_chart_state(*point, support, declared,
+                              scalarComponents, exactFaces)) {
         return {};
       }
       for (const int component : scalarComponents) {
@@ -823,139 +972,12 @@ SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
       }
     }
   } else {
-    if (completePoints == nullptr || completeAuthorities == nullptr ||
-        completePoints->size() != completeAuthorities->size() ||
-        completePoints->empty()) {
+    if (!prepared.accepted) {
       return {};
     }
-    ChartAuthorityResolutionTally &tally = chart_authority_resolution_tally();
-    tally.authorityPasses.fetch_add(1U, std::memory_order_relaxed);
-
-    std::map<const SourceVertexChartAuthority *, std::size_t>
-        authorityIndices;
-    std::vector<AuthorityGraph> graphs(completeAuthorities->size());
-    std::map<SourceHardRailChartEquivalence, std::set<std::size_t>>
-        relationOwners;
-    for (std::size_t vertex = 0; vertex < completeAuthorities->size();
-         ++vertex) {
-      tally.authorityRecords.fetch_add(1U, std::memory_order_relaxed);
-      const SourceVertexChartAuthority &authority =
-          (*completeAuthorities)[vertex];
-      authorityIndices.emplace(&authority, vertex);
-      if (!authority.retained || authority.sourceCharts.empty() ||
-          !std::is_sorted(authority.sourceCharts.begin(),
-                          authority.sourceCharts.end()) ||
-          std::adjacent_find(authority.sourceCharts.begin(),
-                             authority.sourceCharts.end()) !=
-              authority.sourceCharts.end() ||
-          !std::is_sorted(authority.hardRailEquivalences.begin(),
-                          authority.hardRailEquivalences.end()) ||
-          std::adjacent_find(authority.hardRailEquivalences.begin(),
-                             authority.hardRailEquivalences.end()) !=
-              authority.hardRailEquivalences.end()) {
-        return {};
-      }
-
-      geometry::SurfacePointSourceSupport support;
-      std::optional<geometry::SourceProjectionChart> declared;
-      std::set<int> scalarComponents;
-      std::map<int, std::set<int>> scalarFaces;
-      if (!initialize_scalar_state((*completePoints)[vertex], support,
-                                   declared, scalarComponents, scalarFaces)) {
-        return {};
-      }
-      if (!declared.has_value() ||
-          !std::binary_search(authority.sourceCharts.begin(),
-                              authority.sourceCharts.end(), declared.value())) {
-        return {};
-      }
-
-      AuthorityGraph &graph = graphs[vertex];
-      for (const geometry::SourceProjectionChart &chart :
-           authority.sourceCharts) {
-        const auto sourceFaceId = transitionGraph.source_face_row(chart);
-        if (!chart.valid() || !sourceFaceId.has_value() ||
-            !std::binary_search(support.incidentFaces.begin(),
-                                support.incidentFaces.end(),
-                                sourceFaceId.value())) {
-          return {};
-        }
-        const int sourceFace = static_cast<int>(sourceFaceId->index());
-        const auto actual = transitionGraph.chart(sourceFace);
-        if (!actual.has_value() || actual.value() != chart ||
-            !declared.has_value()) {
-          return {};
-        }
-        const auto actualComponent =
-            transitionGraph.source_component(actual.value());
-        const auto declaredComponent =
-            transitionGraph.source_component(declared.value());
-        if (!actualComponent.has_value() || !declaredComponent.has_value() ||
-            actualComponent.value() != declaredComponent.value()) {
-          return {};
-        }
-        const int component = transitionGraph.chart_component(actual.value());
-        if (component < 0) {
-          return {};
-        }
-        graph.exactFaces[component].insert(sourceFace);
-      }
-      for (const int component : scalarComponents) {
-        if (graph.exactFaces.count(component) != 0U) {
-          graph.scalarRoots.insert(component);
-          graph.exactFaces[component].insert(
-              scalarFaces[component].begin(), scalarFaces[component].end());
-        }
-      }
-      if (graph.scalarRoots.empty()) {
-        return {};
-      }
-
-      for (const SourceHardRailChartEquivalence &equivalence :
-           authority.hardRailEquivalences) {
-        std::pair<int, int> endpoints;
-        if (!relation_components(equivalence, support, endpoints) ||
-            graph.exactFaces.count(endpoints.first) == 0U ||
-            graph.exactFaces.count(endpoints.second) == 0U) {
-          return {};
-        }
-        graph.adjacency[endpoints.first].insert(endpoints.second);
-        graph.adjacency[endpoints.second].insert(endpoints.first);
-        relationOwners[equivalence].insert(vertex);
-      }
-
-      std::vector<int> stack(graph.scalarRoots.begin(),
-                             graph.scalarRoots.end());
-      graph.reachable.insert(graph.scalarRoots.begin(),
-                             graph.scalarRoots.end());
-      while (!stack.empty()) {
-        const int component = stack.back();
-        stack.pop_back();
-        const auto adjacent = graph.adjacency.find(component);
-        if (adjacent == graph.adjacency.end()) {
-          continue;
-        }
-        for (const int next : adjacent->second) {
-          if (graph.reachable.insert(next).second) {
-            graph.witnessed.insert(next);
-            stack.push_back(next);
-          }
-        }
-      }
-      for (const auto &[component, faces] : graph.exactFaces) {
-        if (faces.empty() || graph.reachable.count(component) == 0U) {
-          return {};
-        }
-      }
-    }
-
-    for (const auto &[equivalence, owners] : relationOwners) {
-      (void)equivalence;
-      if (owners.size() != 2U) {
-        return {};
-      }
-    }
-
+    const auto *completePoints = prepared.completePoints;
+    const auto &authorityIndices = prepared.authorityIndices;
+    const auto &graphs = prepared.graphs;
     for (std::size_t pointIndex = 0; pointIndex < points.size(); ++pointIndex) {
       const SourceVertexChartAuthority *authority = authorities[pointIndex];
       const auto found = authorityIndices.find(authority);
@@ -963,7 +985,7 @@ SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
           points[pointIndex] != &(*completePoints)[found->second]) {
         return {};
       }
-      const AuthorityGraph &graph = graphs[found->second];
+      const ChartAuthorityRecordGraph &graph = graphs[found->second];
       for (const auto &[component, faces] : graph.exactFaces) {
         if (graph.reachable.count(component) == 0U) {
           continue;
@@ -1256,6 +1278,13 @@ validate_source_authoritative_surface_mesh(
       result.fail({MeshValidationFailureCode::MissingSourceAuthority});
     }
   }
+  // The authority pass reads no face, so it runs once for every face and
+  // edge check below instead of once per call.
+  const PreparedChartAuthority preparedChartAuthority =
+      options.vertexChartAuthority != nullptr && chartAuthorityCardinalityValid
+          ? labelSupport.prepare_chart_authority(&provenance,
+                                                 options.vertexChartAuthority)
+          : PreparedChartAuthority{};
   for (int face = 0; face < faces.rows(); ++face) {
     const std::vector<int> polygon = face_vertices(faces, face);
     std::vector<const geometry::SurfacePoint *> facePoints;
@@ -1281,8 +1310,7 @@ validate_source_authoritative_surface_mesh(
         faceProvenanceValid
             ? labelSupport.resolve_compatible_chart(facePoints,
                                                     faceAuthorities,
-                                                    &provenance,
-                                                    options.vertexChartAuthority)
+                                                    preparedChartAuthority)
             : SourceChartCompatibility{};
     if (options.requireLocalSheetCompatibility && !faceChart.valid()) {
       result.localSheetCompatibilityPassed = false;
@@ -1442,9 +1470,8 @@ validate_source_authoritative_surface_mesh(
             &(*options.vertexChartAuthority)[
                 static_cast<std::size_t>(edge.second)]};
       }
-      if (!labelSupport.have_compatible_chart(edgePoints,
-                                              edgeAuthorities, &provenance,
-                                              options.vertexChartAuthority)) {
+      if (!labelSupport.have_compatible_chart(edgePoints, edgeAuthorities,
+                                              preparedChartAuthority)) {
         return;
       }
       const Eigen::Vector3d point = vertices.row(vertex).transpose();

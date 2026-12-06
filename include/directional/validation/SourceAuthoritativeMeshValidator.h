@@ -338,6 +338,33 @@ struct SourceScopeLabel {
   auto operator<=>(const SourceScopeLabel &) const = default;
 };
 
+/** One complete authority record's retained chart reachability. */
+struct ChartAuthorityRecordGraph {
+  std::set<int> scalarRoots;
+  std::map<int, std::set<int>> exactFaces;
+  std::map<int, std::set<int>> adjacency;
+  std::set<int> reachable;
+  std::set<int> witnessed;
+};
+
+/**
+ * The face-independent part of resolve_compatible_chart's vertex chart
+ * authority pass over one complete authority set: every record checked and
+ * its reachability built, and the relation owners checked across records.
+ * `accepted` is false when that pass refuses, which refuses every call that
+ * uses it. It borrows `completePoints` and `completeAuthorities` by address:
+ * it is valid only while both, and the support that prepared it, are alive
+ * and unchanged. It is immutable after preparation, so concurrent calls may
+ * share it.
+ */
+struct PreparedChartAuthority {
+  const std::vector<geometry::SurfacePoint> *completePoints = nullptr;
+  const std::vector<SourceVertexChartAuthority> *completeAuthorities = nullptr;
+  bool accepted = false;
+  std::map<const SourceVertexChartAuthority *, std::size_t> authorityIndices;
+  std::vector<ChartAuthorityRecordGraph> graphs;
+};
+
 struct SourcePointLabelSupport {
   const Eigen::MatrixXi *sourceFaces = nullptr;
   const geometry::SourceTopologyRegions *authority = nullptr;
@@ -464,6 +491,14 @@ struct SourcePointLabelSupport {
     return sharedVertices == 2;
   }
 
+  /** One point's declared chart, exact support and the chart components its
+   *  incident source faces rebind it into; false when any is missing. */
+  bool scalar_chart_state(const geometry::SurfacePoint &point,
+                          geometry::SurfacePointSourceSupport &support,
+                          std::optional<geometry::SourceProjectionChart> &declared,
+                          std::set<int> &scalarComponents,
+                          std::map<int, std::set<int>> &exactFaces) const;
+
   // A completed output face may live on one source chart component or reach
   // one through exact quotient-retained hard-rail relations. Complete output
   // authority establishes reciprocity; proximity, row order, and a global
@@ -474,6 +509,19 @@ struct SourcePointLabelSupport {
       const std::vector<geometry::SurfacePoint> *completePoints = nullptr,
       const std::vector<SourceVertexChartAuthority> *completeAuthorities =
           nullptr) const;
+
+  /** The same result as the overload above with `prepared`'s complete
+   *  points and authorities; the authority pass is read from `prepared`
+   *  instead of being repeated. */
+  [[nodiscard]] SourceChartCompatibility resolve_compatible_chart(
+      const std::vector<const geometry::SurfacePoint *> &points,
+      const std::vector<const SourceVertexChartAuthority *> &authorities,
+      const PreparedChartAuthority &prepared) const;
+
+  /** Runs the face-independent authority pass once for these inputs. */
+  [[nodiscard]] PreparedChartAuthority prepare_chart_authority(
+      const std::vector<geometry::SurfacePoint> *completePoints,
+      const std::vector<SourceVertexChartAuthority> *completeAuthorities) const;
 
   [[nodiscard]] std::vector<int> compatible_chart_faces(
       const std::vector<const geometry::SurfacePoint *> &points,
@@ -514,6 +562,13 @@ struct SourcePointLabelSupport {
     return resolve_compatible_chart(points, authorities, completePoints,
                                     completeAuthorities)
         .valid();
+  }
+
+  [[nodiscard]] bool have_compatible_chart(
+      const std::vector<const geometry::SurfacePoint *> &points,
+      const std::vector<const SourceVertexChartAuthority *> &authorities,
+      const PreparedChartAuthority &prepared) const {
+    return resolve_compatible_chart(points, authorities, prepared).valid();
   }
 
   [[nodiscard]] bool have_common_label(

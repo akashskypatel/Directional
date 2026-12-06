@@ -10802,3 +10802,172 @@ TEST(RegionQuadMeshChain, SphereChainOwnerCheckBuildsOneChartGraphPerVertex) {
   EXPECT_EQ(192U, afterShared[1] - beforeShared[1]);
   EXPECT_EQ(288U, afterShared[2] - beforeShared[2]);
 }
+
+namespace {
+
+namespace chart_resolution = directional::validation::source_authoritative_detail;
+
+bool same_chart_resolution(const chart_resolution::SourceChartCompatibility &first,
+                           const chart_resolution::SourceChartCompatibility &second) {
+  return first.chartComponent == second.chartComponent &&
+         first.semanticSide == second.semanticSide && first.chartFaces == second.chartFaces &&
+         first.pointFaces == second.pointFaces;
+}
+
+// The sphere chain mesh's validation inputs and the label support the final
+// source validator builds from them.
+struct SphereChainChartResolutionInputs {
+  SphereChainFinalValidationInputs validation;
+  std::optional<chart_resolution::SourcePointLabelSupport> labels;
+};
+
+std::string build_sphere_chain_chart_resolution_inputs(SphereChainChartResolutionInputs &inputs) {
+  const std::string premise = build_sphere_chain_final_validation_inputs(inputs.validation);
+  if (!premise.empty()) return premise;
+  const auto &run = prescribed_sphere_run();
+  inputs.labels.emplace(&run.mesh.F,
+                        &*run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions,
+                        &inputs.validation.constraints.sourceHardFeatureEdges);
+  if (!inputs.labels->available()) return "premise failed: the label support is available";
+  return {};
+}
+
+// Quad `face`'s corner points, and their records in `records`.
+std::pair<std::vector<const directional::geometry::SurfacePoint *>,
+          std::vector<const directional::validation::SourceVertexChartAuthority *>>
+quad_chart_arguments(
+    const SphereChainChartResolutionInputs &inputs, const int face,
+    const std::vector<directional::validation::SourceVertexChartAuthority> &records) {
+  std::pair<std::vector<const directional::geometry::SurfacePoint *>,
+            std::vector<const directional::validation::SourceVertexChartAuthority *>>
+      arguments;
+  for (int corner = 0; corner < 4; ++corner) {
+    const auto vertex = static_cast<std::size_t>(inputs.validation.quads(face, corner));
+    arguments.first.push_back(&inputs.validation.mesh.vertexProvenance[vertex]);
+    arguments.second.push_back(&records[vertex]);
+  }
+  return arguments;
+}
+
+} // namespace
+
+// A prepared authority pass resolves each of the 5974 sphere chain quads to
+// exactly the per-call result (component, semantic side, chart faces and
+// point faces). Preparing once visits the 5976 vertex records once; the 5974
+// prepared calls visit none, against 5974 * 5976 = 35700624 for the per-call
+// pass. Fails on any result difference or other count.
+TEST(RegionQuadMeshChain, SphereChainPreparedChartAuthorityResolvesEveryQuadAsThePerCallPass) {
+  SphereChainChartResolutionInputs inputs;
+  const std::string premise = build_sphere_chain_chart_resolution_inputs(inputs);
+  ASSERT_TRUE(premise.empty()) << premise;
+  const auto &provenance = inputs.validation.mesh.vertexProvenance;
+  const auto &records = inputs.validation.constraints.vertexChartAuthority;
+  ASSERT_EQ(5974, inputs.validation.quads.rows());
+  ASSERT_EQ(5976U, records.size());
+  auto &tally = chart_resolution::chart_authority_resolution_tally();
+
+  std::vector<chart_resolution::SourceChartCompatibility> perCall;
+  const std::uint64_t perCallRecords = tally.authorityRecords.load();
+  for (int face = 0; face < inputs.validation.quads.rows(); ++face) {
+    const auto arguments = quad_chart_arguments(inputs, face, records);
+    perCall.push_back(inputs.labels->resolve_compatible_chart(arguments.first, arguments.second,
+                                                              &provenance, &records));
+  }
+  EXPECT_EQ(35700624U, tally.authorityRecords.load() - perCallRecords);
+
+  const std::uint64_t passes = tally.authorityPasses.load();
+  const std::uint64_t visited = tally.authorityRecords.load();
+  const auto prepared = inputs.labels->prepare_chart_authority(&provenance, &records);
+  ASSERT_TRUE(prepared.accepted);
+  std::size_t equal = 0U;
+  std::size_t resolved = 0U;
+  for (int face = 0; face < inputs.validation.quads.rows(); ++face) {
+    const auto arguments = quad_chart_arguments(inputs, face, records);
+    const auto result =
+        inputs.labels->resolve_compatible_chart(arguments.first, arguments.second, prepared);
+    if (same_chart_resolution(result, perCall[static_cast<std::size_t>(face)])) ++equal;
+    if (result.valid()) ++resolved;
+  }
+  EXPECT_EQ(1U, tally.authorityPasses.load() - passes);
+  EXPECT_EQ(5976U, tally.authorityRecords.load() - visited);
+  EXPECT_EQ(5974U, equal);
+  EXPECT_EQ(5974U, resolved);
+}
+
+// Refusal controls on quad 0: each altered authority set or call is refused
+// (the unaltered call resolves), and the prepared pass refuses it exactly as
+// the per-call pass does. Set-wide refusals (an unretained record, a
+// duplicated chart, an unsatisfiable hard-rail relation, a set one record
+// short) refuse in preparation; a record outside the set refuses per call
+// with an accepted preparation.
+TEST(RegionQuadMeshChain, SphereChainPreparedChartAuthorityRefusesAsThePerCallPass) {
+  SphereChainChartResolutionInputs inputs;
+  const std::string premise = build_sphere_chain_chart_resolution_inputs(inputs);
+  ASSERT_TRUE(premise.empty()) << premise;
+  const auto &provenance = inputs.validation.mesh.vertexProvenance;
+  const auto &records = inputs.validation.constraints.vertexChartAuthority;
+  ASSERT_EQ(5976U, records.size());
+  const std::size_t last = records.size() - 1U;
+  int face = 0;
+  while (face < inputs.validation.quads.rows() &&
+         (inputs.validation.quads.row(face).array() == static_cast<int>(last)).any()) {
+    ++face;
+  }
+  ASSERT_LT(face, inputs.validation.quads.rows());
+  {
+    const auto arguments = quad_chart_arguments(inputs, face, records);
+    ASSERT_TRUE(inputs.labels
+                    ->resolve_compatible_chart(arguments.first, arguments.second, &provenance,
+                                               &records)
+                    .valid());
+  }
+
+  const auto expect_same_refusal = [&](const char *control,
+                                       const std::vector<directional::validation::
+                                                             SourceVertexChartAuthority> &set,
+                                       const bool refusedInPreparation) {
+    const auto arguments = quad_chart_arguments(inputs, face, set);
+    const auto perCall = inputs.labels->resolve_compatible_chart(arguments.first,
+                                                                 arguments.second, &provenance,
+                                                                 &set);
+    const auto prepared = inputs.labels->prepare_chart_authority(&provenance, &set);
+    const auto result =
+        inputs.labels->resolve_compatible_chart(arguments.first, arguments.second, prepared);
+    EXPECT_FALSE(perCall.valid()) << control << ": the control is not refused";
+    EXPECT_FALSE(result.valid()) << control;
+    EXPECT_TRUE(same_chart_resolution(result, perCall)) << control;
+    EXPECT_EQ(refusedInPreparation, !prepared.accepted) << control;
+  };
+
+  auto unretained = records;
+  unretained[last].retained = false;
+  expect_same_refusal("unretained record", unretained, true);
+
+  auto duplicated = records;
+  ASSERT_FALSE(duplicated[last].sourceCharts.empty());
+  duplicated[last].sourceCharts.push_back(duplicated[last].sourceCharts.back());
+  expect_same_refusal("duplicated chart", duplicated, true);
+
+  auto related = records;
+  ASSERT_TRUE(related[last].hardRailEquivalences.empty());
+  related[last].hardRailEquivalences.emplace_back();
+  expect_same_refusal("unsatisfiable hard-rail relation", related, true);
+
+  auto shortSet = records;
+  shortSet.pop_back();
+  expect_same_refusal("set one record short", shortSet, true);
+
+  // A record that is not in the set: preparation accepts, the call refuses.
+  const auto outsider = records[static_cast<std::size_t>(inputs.validation.quads(face, 0))];
+  auto arguments = quad_chart_arguments(inputs, face, records);
+  arguments.second[0] = &outsider;
+  const auto perCall = inputs.labels->resolve_compatible_chart(arguments.first, arguments.second,
+                                                               &provenance, &records);
+  const auto prepared = inputs.labels->prepare_chart_authority(&provenance, &records);
+  ASSERT_TRUE(prepared.accepted);
+  const auto result =
+      inputs.labels->resolve_compatible_chart(arguments.first, arguments.second, prepared);
+  EXPECT_FALSE(perCall.valid());
+  EXPECT_FALSE(result.valid());
+  EXPECT_TRUE(same_chart_resolution(result, perCall));
+}
