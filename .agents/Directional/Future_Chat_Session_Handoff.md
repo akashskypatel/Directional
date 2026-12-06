@@ -31,25 +31,26 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-06. CB-271 compile-only candidate `15968977621`, source `33801598dea09b09822c2f49ffa7821fa4a2f84a`; TB-REV-229 accepts TB229 2/2 on pinned scope (result `15963562544`), DC-1/DC-2 discharged. Membership 1215; projected 1243 (not registered). |
-| First unresolved question | S1 chart authority cost census runtime and independent review; route B open. |
+| Currency | 2026-12-06. TB230 4/4 PASS, 2/2 inertness matches, 2/2 template matches; result `15969494940`; candidate `15968977621`, semantic source `33801598dea09b09822c2f49ffa7821fa4a2f84a`. TB-REV-229 accepted 2/2 (result `15963562544`), DC-1/DC-2 discharged. Membership 1215; projected 1243 (not registered). |
+| First unresolved question | Independent S1 count-only census review; route B open. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-230
-Owner: artifact-only TB; four-row chart authority cost census slice.
-Authority: Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md; candidate 15968977621, semantic source 33801598dea09b09822c2f49ffa7821fa4a2f84a; Architecture_M6_CP3_DEFN_P13_Chart_Authority_Cost_Census_20261206.md; gates/Architecture_M6_CP3_CB271_TB230_Chart_Authority_Cost_Census_Exact_Manifest.md (SHA-256 fdb7de46b09cc90352f597b47174a559638e2ce131f2ae4b2ca8bb17b307ffdc); TSV SHA-256 43be25771de725643100e564c59decd2b1f10ec36487d4bad3b34535a93d69b8.
-Do: immutable preflight/postflight; preserve modes; run four frozen rows in order, one fresh process per identity; compare to the manifest's four normalized hashes (inertness guards 1–2, census rows 3–4). No rebuild, repair, re-pin, source/test/fixture/selector edits or full gate.
-STOP: RED, ABNORMAL, per-row cost >600 s (no rerun), mismatch or immutable preflight/postflight failure; no promotion. TB213 RED remains.
-Then: TB-REV-230; subsequent routing in Turn Sequence.
+NEXT_TURN: M6-CP3-TB-REV-230
+Owner: independent runtime-free review of the four-row chart authority cost census slice.
+Authority: Architecture_M6_CP3_TB230_Chart_Authority_Cost_Census_Slice_Execution_Report_20261206.md; candidate 15968977621; result 15969494940; exact manifest and DEFN from CB-271.
+Do: adjudicate frozen assertions, both inertness controls and template hashes, immutable boundary, CA-1/CA-2 and tally scope; no runtime, selector edit or promotion. TB213 RED remains.
+Then: subsequent routing in Turn Sequence.
 ```
 
 ## Turn Sequence
 
-TB-REV-229 accepted (AA-1..AA-4) → CB-271 compile-only complete → TB-EXEC-230 (**NEXT**) → TB-REV-230 → S1 shared-graph decision → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-229 accepted (AA-1..AA-4) → CB-271 compile-only complete → TB-EXEC-230 executed → TB-REV-230 (**NEXT**) → S1 shared-graph decision → S2 insertion-line → owner B8/B9/B10 → hard-feature scope → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb230_execution`: [TB230 execution](Architecture_M6_CP3_TB230_Chart_Authority_Cost_Census_Slice_Execution_Report_20261206.md); result `15969494940`.
 
 `cb271_build`: [CB-271](Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md).
 

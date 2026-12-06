@@ -1,3 +1,7 @@
+## 2026-12-06 — TB-EXEC-230 chart authority cost census
+
+[Execution](.agents/Directional/Architecture_M6_CP3_TB230_Chart_Authority_Cost_Census_Slice_Execution_Report_20261206.md): 4/4 PASS, 2/2 inertness matches, 2/2 template matches; preflight PASS, postflight PASS; result `15969494940`. Independent review pending. No full gate or promotion. Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. Next `M6-CP3-TB-REV-230` only after formal closeout.
+
 ## 2026-12-06 — CB-271 chart authority cost census (compile only)
 
 [CB-271](.agents/Directional/Architecture_M6_CP3_CB271_P13_Chart_Authority_Cost_Census_Code_Build_Record_20261206.md): exact four-path diff +156/-0; source `33801598dea09b09822c2f49ffa7821fa4a2f84a`; candidate `15968977621`; one GMP/GMPXX target, two new tests compiled but not run. Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED preserved; production `accepted=false`. Next `M6-CP3-TB-EXEC-230` only after formal closeout.
