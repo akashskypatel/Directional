@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-tb230-harness-apply",
-  "mailbox_key": "m6-cp3-tb230-harness-apply",
-  "file_id": "1cc8JVpal3G-A77E5V5dwyxcW3VILduRG",
-  "patch_sha256": "c066a079b7f475c5f8008422394727b5027d0c7345221ca6a57e6c1207e7cd81",
-  "base_sha": "a84d167c52e59cc1e7b12c6fa82122bf56aae3d6",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Install TB230 immutable artifact execution harness",
+  "operation": "test_benchmark",
+  "request_id": "m6-cp3-tb230-runtime",
+  "mailbox_key": "m6-cp3-tb230-runtime",
+  "executor_sha": "bd0f8ccbc7c1df9ac02c127a6a54bcc0cdc42916",
+  "semantic_source_sha": "33801598dea09b09822c2f49ffa7821fa4a2f84a",
+  "turn_id": "M6-CP3-TB-EXEC-230",
+  "harness_path": ".agents/Directional/tools/chart_authority_cost_census_artifact_harness.sh",
+  "harness_sha256": "603fbac91a4430b8091f6016131e6ade0651a109ae3ecc96ef484e893276000d",
+  "environment": {},
+  "artifact_prefix": "tb230",
   "retention_days": 14
 }
