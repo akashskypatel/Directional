@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-tb235-harness",
-  "mailbox_key": "m6-cp3-tb235-harness",
-  "file_id": "1xzIEvU5G9Ln1uGoXBWGixGefbnnrJ3FV",
-  "patch_sha256": "debbfb99b5ce5a1aaf5a5b2a2cfda33bd4609360a925feed918d097c2f5a6a03",
-  "base_sha": "29e020a2c255751a254b4e64303b57bf27589ad1",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Prepare immutable TB235 lineage gate witness execution harness",
+  "operation": "test_benchmark",
+  "request_id": "m6-cp3-tb235-runtime",
+  "mailbox_key": "m6-cp3-tb235-runtime",
+  "executor_sha": "1b7ddd43f9e6b551eff6820133ec5095d7b77791",
+  "semantic_source_sha": "929a43c0f9c2188d9883f8e0279be79815d5ddaf",
+  "turn_id": "M6-CP3-TB-EXEC-235",
+  "harness_path": ".agents/Directional/tools/chain_lineage_gate_witness_artifact_harness.sh",
+  "harness_sha256": "66cf5a12b2f205eb2142a966e6121902621a96fa2b11557ee069899ab76f6020",
+  "environment": {},
+  "artifact_prefix": "tb235-chain-lineage-gate-witness",
   "retention_days": 14
 }
