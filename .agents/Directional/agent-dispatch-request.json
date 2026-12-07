@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "test_benchmark",
-  "request_id": "m6-cp3-tb238-runtime",
-  "mailbox_key": "m6-cp3-tb238-runtime",
-  "executor_sha": "7a8fd4250c09c9b4e41154b4195718ab566602a9",
-  "semantic_source_sha": "81d05f860f41f20756c2e336fe9387b9079720c2",
-  "turn_id": "M6-CP3-TB-EXEC-238",
-  "harness_path": ".agents/Directional/tools/quad_lineage_gate_invariants_artifact_harness.sh",
-  "harness_sha256": "ee106bb137b938f0728cebe025307a73035e9dd6b0a7be9e78c92efcfe395f37",
-  "environment": {},
-  "artifact_prefix": "tb238-quad-lineage-gate-invariants",
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-tb238-closeout",
+  "mailbox_key": "m6-cp3-tb238-closeout",
+  "file_id": "1ZXSqqxMbXQPMNKUviJGroXCrtJNPlRsa",
+  "patch_sha256": "c2a0ad2223326d077b0a9f91b1381ac628efd552deda72626b609556ab7f28fd",
+  "base_sha": "386c4cebe93c49c48aa96cfede48df471fb636cb",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record TB-EXEC-238 quad lineage gate invariant execution",
   "retention_days": 14
 }
