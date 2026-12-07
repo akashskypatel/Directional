@@ -33,27 +33,28 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. TB-REV-238 accepted (scoped); CB-280 compile passed, candidate 16112373691. Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
-| First unresolved question | S2 writer runtime proof, then S3a and S3b. B8/B9/B10 pending (delegated). |
+| Currency | 2026-12-07. TB-REV-238 accepted (scoped); TB-EXEC-239 40/40 PASS, 40/40 normalized matches; independent review pending. Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
+| First unresolved question | Independent S2 writer review, then S3a and S3b. B8/B9/B10 pending (delegated). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-239
-Owner: immutable Test + Benchmark slice; no rebuild or repair.
-Authority: Architecture_M6_CP3_CB280_P13_Chain_Quad_Lineage_Writer_Code_Build_Record_20261207.md; gates/Architecture_M6_CP3_CB280_TB239_Chain_Quad_Lineage_Writer_Exact_Manifest.md (sha256 8b322457bb089ed25ac6119635cc9df2075610bfbf80922fef7ec2b1026574cd); slice TSV 03286eebe1822d8accf5b8e9c2f2b56280754b7767e45ea1bbf94fdafad235bf.
-Do: verify candidate 16112373691, ZIP 99ef873a4cb06f73ac3ca82c5c7bcda4edd14f4caf598bbb061febf09e087be1, source a1d497b194e48fc7ce99352ef713dbddc0139c73; execute frozen TSV rows 1–40 only, compare outcomes and normalized hashes, retain raw logs. No rebuild, full gate or promotion.
-STOP: any artifact/source/manifest mismatch, FAIL, or row >600 s; report, do not rerun.
-Then: TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3a) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-239
+Owner: independent review of the frozen S2 writer execution; no implementation, rebuild or repair.
+Authority: Architecture_M6_CP3_TB239_Chain_Quad_Lineage_Writer_Execution_Report_20261207.md; CB-280 record and frozen exact manifest; result 16116200358.
+Do: independently verify the 40 selected outcomes, normalized hashes, exact source, writer invariants and retained limitations; record verdict and preserve all open obligations. No full gate, registration or promotion.
+Then: DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3a) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current turn: S2 writer compiled, runtime pending (5-file diff f779dc40…052b; manifest 8b322457…74cd; 40-row TSV 03286eeb…35bf: rows 1–28 inherited, 13/14 retargeted in place, 29–35 synthetic writer witnesses, 36–40 TB221 sphere guards). Writer assembled_mesh_quad_lineage(mesh, complex, supports) runs in the chain Mesh stage before the vertex writer, sets sourcePatch 0, emits CertifiedRegionAssembly; its per-corner origin check refuses with a typed reason before writing. Residuals: the sphere oracle shares the writer's origin predicate (falsified by synthetic witnesses and separation check); cycle hashes 0 until S3a/S3b; P1 moves to S3b; :2898 reuse witness and CA-4b open.
+Current turn: S2 writer execution PASS, independent review pending (5-file diff f779dc40…052b; manifest 8b322457…74cd; 40-row TSV 03286eeb…35bf: rows 1–28 inherited, 13/14 retargeted in place, 29–35 synthetic writer witnesses, 36–40 TB221 sphere guards). Writer assembled_mesh_quad_lineage(mesh, complex, supports) runs in the chain Mesh stage before the vertex writer, sets sourcePatch 0, emits CertifiedRegionAssembly; its per-corner origin check refuses with a typed reason before writing. Residuals: the sphere oracle shares the writer's origin predicate (falsified by synthetic witnesses and separation check); cycle hashes 0 until S3a/S3b; P1 moves to S3b; :2898 reuse witness and CA-4b open.
 
 ## Turn Sequence
 
-… TB-REV-238 AP-4 → S2 DEFN (frozen) → CB-280 complete (compile only) → **NEXT** TB-EXEC-239 → TB-REV-239 → S3a → S3b → default-path cycle hash → CB/TB/REV → hard-feature scope → … → 65D → … → O41/switch.
+… TB-REV-238 AP-4 → S2 DEFN (frozen) → CB-280 complete (compile only) → TB-EXEC-239 complete → **NEXT** TB-REV-239 → S3a → S3b → default-path cycle hash → CB/TB/REV → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb239_execution`: [TB-EXEC-239](Architecture_M6_CP3_TB239_Chain_Quad_Lineage_Writer_Execution_Report_20261207.md)
 
 `tb238_review`: [TB-REV-238](Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md)
 
