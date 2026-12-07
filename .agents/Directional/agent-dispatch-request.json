@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb-rev238-closeout",
-  "mailbox_key": "m6-cp3-tb-rev238-closeout",
-  "file_id": "1Z-bN6MLa0JWzkZo-LYSXfXvnA468j8eG",
-  "patch_sha256": "3d1ee637dce34931b3000b08a3c76dc115991f67c55b746d7a8b86eeed907284",
-  "base_sha": "94ff524da822c3bdf7a5650e77c8f9f85ce5c447",
+  "request_id": "m6-cp3-cb280-apply",
+  "mailbox_key": "m6-cp3-cb280-apply",
+  "file_id": "1l63P9M5faZtdwPaCFPtxYBZyEEO2KvvU",
+  "patch_sha256": "da8ba4ee970946b4d3ca7d69dccaaadabec64592b7f2b0a4c7d0364685452e27",
+  "base_sha": "753b652828f1b8bb9813c8dded35f1d6f0c6132b",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record independent TB-REV-238 gate invariant review",
+  "commit_message": "Write certified region quad lineage in the chain mesh stage",
   "retention_days": 14
 }
