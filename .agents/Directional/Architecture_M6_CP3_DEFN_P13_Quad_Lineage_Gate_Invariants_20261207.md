@@ -173,7 +173,7 @@ Each negative violates exactly one invariant.
 | 27–28 | accepted TB221 pipeline rows (§A2) | — | PASS; completion accepted through the new checks; normalized hashes from their own TB221 logs (manifest) |
 
 **Non-vacuity.**
-- Each negative fails if its check is missing, misordered or retyped.
+- ~~Each negative fails if its check is missing, misordered or retyped.~~ [TB-REV-238](Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md) correction: each negative distinguishes deletion or a wrong failure type for its own check. Only row 20 tail tests a competing count failure. Rows 19–26 do not distinguish every pairwise ordering of the three record checks or simultaneous vertex/paired and record failures. The required precedence remains unchanged; its implementation order is statically verified. Carry independent competing-failure witnesses to the next authorized gate-test change.
 - Row 19 fails if a check over-rejects (q reused across regions or backends).
 - Row 20's tail fails if the record checks run before the count check.
 

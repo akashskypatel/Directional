@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+- [TB-REV-238](Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md): all 53 selected cases pass and match; five synthetic record witnesses distinguish individual invariant failures in both gates. Static precedence verified; only count-versus-row competing failure tested. Phase-front and disconnected aggregation guards pass on pinned scope; no reuse-path or region-assembly aggregate caller witness.
+
 - [TB-REV-237](Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md): four schema witnesses accepted (unset digest reference, region sensitivity in R4/R25, all seven backend integers/names). Exact tag/framing verified statically; relational witnesses are not encoding or ownership oracles. No new production fixture acceptance.
 
 - [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md): 14/14 pinned tests independently accepted; 13 inherited normalized logs and one same-suite template match. The pinned sphere chain produces 5976 vertex-lineage and provenance records against the frozen reference; 5974 quads have no quad lineage. The gate refuses `MissingOutputQuadLineage`; paired predicate false on real provenance. No integrated pipeline caller or acceptance. Writer refusal is static-only; the reference does not prove every interior barycentric weight or provenance owner field. No production credit.

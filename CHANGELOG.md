@@ -1,3 +1,7 @@
+## 2026-12-07 — TB-REV-238 independent gate invariants review
+
+[TB-REV-238](.agents/Directional/Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md): 53/53 selected tests independently verified; all normalized logs match. Both completed-output lineage gates enforce row identity, exact backend/region agreement and unique certified (region, local quad) pairs. Scope only: no writer, integrated caller, production acceptance, full gate, or promotion. Membership 1215; projected compiled API 1261, not registered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective only; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. Reuse path, CA-4b, S2/S3 and precedence-coverage carry remain open. Corrected the frozen definition’s overly broad non-vacuity statement; no invariant weakened. Next `M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER` after formal closeout.
+
 ## 2026-12-07 — TB-EXEC-238 quad lineage gate invariants
 
 [TB238](.agents/Directional/Architecture_M6_CP3_TB238_Quad_Lineage_Gate_Invariants_Execution_Report_20261207.md): 53/53 PASS, 53/53 normalized log matches; PASS; result `16101434598`. No production acceptance, selector registration, full gate, or promotion. Stable 67/17/50; debt1/deferred81; membership 1215; projected compiled API 1261. TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; TB213 RED retained; production `accepted=false`; route B open. Runtime reuse witness at PatchDescriptor.cpp:2898, CA-4b, S2/S3 remain open. Review next, only after formal closeout.
@@ -24,7 +28,7 @@
 
 ## 2026-12-07 — CB-278 quad lineage schema (compile only)
 
-[CB-278](.agents/Directional/Architecture_M6_CP3_CB278_P13_Quad_Lineage_Schema_Code_Build_Record_20261207.md): exact six-path frozen diff +128/-0; source `20987919f41efe0ad2ce9ad28b3ee4a140141dfb`; candidate `16085846467`; both GMP/GMPXX targets compile verified. Schema value and final region member appended; region enters both digests only when nonnegative. Four witnesses compiled, not run. No chain writer, sourcePatch or merge change. Membership 1215; projected compiled API 1256 and one producer test added (not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Next `M6-CP3-TB-EXEC-237` only after formal closeout.
+[CB-278](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-238-folded-cb278-2026-12-07-utc): exact six-path frozen diff +128/-0; source `20987919f41efe0ad2ce9ad28b3ee4a140141dfb`; candidate `16085846467`; both GMP/GMPXX targets compile verified. Schema value and final region member appended; region enters both digests only when nonnegative. Four witnesses compiled, not run. No chain writer, sourcePatch or merge change. Membership 1215; projected compiled API 1256 and one producer test added (not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Next `M6-CP3-TB-EXEC-237` only after formal closeout.
 
 ## 2026-12-07 — TB-REV-236 independent chain vertex lineage producer review
 

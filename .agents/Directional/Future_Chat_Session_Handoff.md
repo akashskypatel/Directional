@@ -33,27 +33,30 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. TB-REV-237 accepted S1; AO-4. Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
-| First unresolved question | TB-REV-238 on execution evidence, then S2 writer and S3 identity. B8/B9/B10 pending (delegated). |
+| Currency | 2026-12-07. TB-REV-238 scoped gate-invariant review accepted; no promotion. Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
+| First unresolved question | S2 writer DEFN, then S3 identity. B8/B9/B10 pending (delegated). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-238
-Owner: independent review of TB-EXEC-238 only.
-Authority: Architecture_M6_CP3_TB238_Quad_Lineage_Gate_Invariants_Execution_Report_20261207.md; frozen CB-279 manifest and 25 TB221 guards.
-Do: independently verify exact candidate, result artifacts, raw/normalized logs, the frozen three invariants, precedence and all remaining obligations. 53/53 PASS, 53/53 normalized log matches; PASS; result `16101434598`. No production acceptance, selector registration, full gate, or promotion. Stable 67/17/50; debt1/deferred81; membership 1215; projected compiled API 1261. TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; TB213 RED retained; production `accepted=false`; route B open. Runtime reuse witness at PatchDescriptor.cpp:2898, CA-4b, S2/S3 remain open.
-STOP: no runtime, repair, selector registration, product promotion or S2/S3 work.
-Then: DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0; 5974 records; region int<->NetworkRegionId in one place; origin-based (region,q) oracle, not offset sum; rows 13/14 retarget; gate valid=true under invariants) -> CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER
+Owner: runtime-free S2 DEFN only; freeze writer diff, exact manifest and test slice; no implementation, build or runtime.
+Authority: Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md; TB-REV-237 AO-3/AN-4; DESIGN A8 and completed lineage; frozen S1 and gate-invariants contracts.
+Do: define one region int <-> NetworkRegionId mapping; sourcePatch=0 before vertex writer; derive 5974 real face records (6x985 + 2x32), CertifiedRegionAssembly; check each quad's cyclic corners against the named support disc and certified complex vertex origins, not the writer's offset sum. Prove exact-once (region,q), preserve 5976 reference vertices, transactional refusal. Retarget rows 13/14 without weakening pre-writer and real-writer claims. Predict both mapped flags true, paired=false and gate valid=true on pinned sphere only; complete lineage still requires S3. State the changed unpinned completion digest, preserve S1 encoding and carry the reuse, CA-4b and precedence witness gaps.
+Falsifiers: wrong row, missing or duplicate region/q, swapped region blocks, rotated quad, reused q, sourcePatch/backend misuse, changed vertex reference, lost gate-order/synthetic control, fabricated identity/hash, partial refusal or lost inherited claim. R4 tag/R25 framing require exact encoding evidence.
+STOP: ambiguous ownership semantics, unproved refusal, weakening gate/tests, hashing unset identity as authority, insertion/RemeshPipeline wiring, B8/B9/B10, CA-4b aggregate hoist, full gate, hidden TB213 RED, timing or promotion.
+Then: CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current turn: TB-EXEC-238 execution recorded. 53/53 PASS, 53/53 normalized log matches; PASS; result `16101434598`. No production acceptance, selector registration, full gate, or promotion. Stable 67/17/50; debt1/deferred81; membership 1215; projected compiled API 1261. TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; TB213 RED retained; production `accepted=false`; route B open. Runtime reuse witness at PatchDescriptor.cpp:2898, CA-4b, S2/S3 remain open.
+Current turn: TB-REV-238 accepted 53/53 selected cases with exact normalized logs; no promotion. See current review for evidence, frozen counters and carried obligations. S2 DEFN is next after formal closeout.
 
 ## Turn Sequence
 
-… TB-REV-237 AO-4 → DEFN frozen → CB-279 compile complete → TB-EXEC-238 execution recorded → **NEXT** TB-REV-238 → S2 DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3 DEFN → CB/TB/REV → … → 65D → … → O41/switch.
+… TB-REV-237 AO-4 → DEFN frozen → CB-279 compile complete → TB-EXEC-238 execution recorded → TB-REV-238 accepted → **NEXT** S2 DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3 DEFN → CB/TB/REV → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb238_review`: [TB-REV-238](Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md)
 
 `tb238_execution`: [TB-EXEC-238](Architecture_M6_CP3_TB238_Quad_Lineage_Gate_Invariants_Execution_Report_20261207.md)
 
@@ -63,7 +66,7 @@ Current turn: TB-EXEC-238 execution recorded. 53/53 PASS, 53/53 normalized log m
 
 `tb237_execution`: [TB-EXEC-237](Architecture_M6_CP3_TB237_Quad_Lineage_Schema_Slice_Execution_Report_20261207.md)
 
-`cb278_build`: [CB-278](Architecture_M6_CP3_CB278_P13_Quad_Lineage_Schema_Code_Build_Record_20261207.md)
+`cb278_build`: [CB-278](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-238-folded-cb278-2026-12-07-utc)
 
 `tb236_review`: [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md)
 
