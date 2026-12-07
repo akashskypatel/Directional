@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "workflow_key": "m6-cp3-cb280-compile",
+  "workflow": "Agent Durable Operation Dispatcher",
+  "workflow_ref": "akashskypatel/Directional/.github/workflows/agent-operation-dispatcher.yml@refs/heads/agent/surface_cell_quad/p5-recover-bridge-healing",
+  "repository": "akashskypatel/Directional",
+  "event": "push",
+  "event_sha": "364b6402eaba4964beb6647db79527770e131b0a",
+  "source_sha": "a1d497b194e48fc7ce99352ef713dbddc0139c73",
+  "source_ref": "refs/heads/agent/surface_cell_quad/p5-recover-bridge-healing",
+  "ref": "refs/heads/agent/surface_cell_quad/p5-recover-bridge-healing",
+  "ref_name": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "run_id": 47938724359,
+  "run_attempt": 1,
+  "run_number": 2653,
+  "run_url": "https://github.com/akashskypatel/Directional/actions/runs/47938724359",
+  "result": "success",
+  "summary": "durable-dispatch request_id=m6-cp3-cb280-compile operation=compile request_sha256=5a99c553e42ae5452c6c07b8c1b91d85a19bb6fe7914bbbb5486276795703a1c",
+  "reported_at": "2026-12-07T22:56:06Z",
+  "mailbox_branch": "workflow-mailbox",
+  "artifacts": [
+    {
+      "id": 16113885386,
+      "name": "agent-operation-dispatcher-log-47938724359",
+      "size_in_bytes": 493,
+      "digest": "sha256:d34cdb1e7b3a453ee27be3def553a5ef3fcb0e0442b2a5b170b8e1fc2f15fe2f",
+      "expired": false,
+      "created_at": "2026-12-07T22:53:27Z",
+      "expires_at": "2026-12-21T22:53:26Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/47938724359/artifacts/16113885386",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/16113885386/zip"
+    },
+    {
+      "id": 16113395927,
+      "name": "agent-workflow-schema-validator-log-47938724359",
+      "size_in_bytes": 490,
+      "digest": "sha256:88fcbd5087d76344385dd8d034c8183dc267f4f093838844c274f0a136b8dc5e",
+      "expired": false,
+      "created_at": "2026-12-07T22:53:08Z",
+      "expires_at": "2026-12-14T22:53:07Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/47938724359/artifacts/16113395927",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/16113395927/zip"
+    },
+    {
+      "id": 16112503381,
+      "name": "agent-workflow-schema-validator-log-47938724359",
+      "size_in_bytes": 498,
+      "digest": "sha256:1908f4b898855c0a6aa902448d883cbe79d3dd4ebb9ea0059e7fb03c83cca67e",
+      "expired": false,
+      "created_at": "2026-12-07T22:53:13Z",
+      "expires_at": "2026-12-14T22:53:13Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/47938724359/artifacts/16112503381",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/16112503381/zip"
+    },
+    {
+      "id": 16112373744,
+      "name": "workflow-mailbox-publisher-log-47938724359-attempt-1",
+      "size_in_bytes": 388,
+      "digest": "sha256:b3afabe318536437701cbe88f799aa0d86c97f206efbd9819322cd92b5e581ae",
+      "expired": false,
+      "created_at": "2026-12-07T22:56:03Z",
+      "expires_at": "2026-12-21T22:56:02Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/47938724359/artifacts/16112373744",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/16112373744/zip"
+    },
+    {
+      "id": 16112373691,
+      "name": "cb280-chain-quad-lineage-writer-result-47938724359",
+      "size_in_bytes": 41317605,
+      "digest": "sha256:99ef873a4cb06f73ac3ca82c5c7bcda4edd14f4caf598bbb061febf09e087be1",
+      "expired": false,
+      "created_at": "2026-12-07T22:55:41Z",
+      "expires_at": "2026-12-14T22:55:37Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/47938724359/artifacts/16112373691",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/16112373691/zip"
+    },
+    {
+      "id": 16111854544,
+      "name": "agent-workflow-schema-validation-47938724359",
+      "size_in_bytes": 445,
+      "digest": "sha256:8186ab85be682ae50d41e25efd50a0e3ec1929dd9563b1c703c061aad1f8557f",
+      "expired": false,
+      "created_at": "2026-12-07T22:53:13Z",
+      "expires_at": "2026-12-14T22:53:12Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/47938724359/artifacts/16111854544",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/16111854544/zip"
+    },
+    {
+      "id": 16111664791,
+      "name": "cb280-chain-quad-lineage-writer-log-47938724359",
+      "size_in_bytes": 4233,
+      "digest": "sha256:9a591f00f76903cebe1a02855298032a35cfd6d3706e3c859f471db948faf4fd",
+      "expired": false,
+      "created_at": "2026-12-07T22:55:42Z",
+      "expires_at": "2026-12-14T22:55:41Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/47938724359/artifacts/16111664791",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/16111664791/zip"
+    },
+    {
+      "id": 16111598485,
+      "name": "agent-workflow-schema-validation-47938724359",
+      "size_in_bytes": 443,
+      "digest": "sha256:077694b4d0a92361e39240a22a1f974a2112088561a83ba7c2ba373361e2aae8",
+      "expired": false,
+      "created_at": "2026-12-07T22:53:07Z",
+      "expires_at": "2026-12-14T22:53:06Z",
+      "artifact_url": "https://github.com/akashskypatel/Directional/actions/runs/47938724359/artifacts/16111598485",
+      "archive_download_url": "https://api.github.com/repos/akashskypatel/Directional/actions/artifacts/16111598485/zip"
+    }
+  ]
+}
