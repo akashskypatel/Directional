@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-cb278-doc-closeout",
-  "mailbox_key": "m6-cp3-cb278-doc-closeout",
-  "file_id": "1bGaZ02iFaopdi-rpxrvk-mfMOmXqXDBN",
-  "patch_sha256": "595f615996aafc0da6788bff4add2332750033f67d895cc7a818d4de493dbd27",
-  "base_sha": "2395b76bb92e04e922246dc44a17eab5d69dc587",
+  "request_id": "m6-cp3-tb237-harness-apply",
+  "mailbox_key": "m6-cp3-tb237-harness-apply",
+  "file_id": "1I5Q3XIwNLGPV1nH-8XTBED-sycQTcQpq",
+  "patch_sha256": "639ee8fbde822524d10ee31c42d28a2b9ad94304e8d3cb045bd23af2180cc061",
+  "base_sha": "3771f039b2412449e86ff323b4d503714fb9727e",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Close CB-278 compile evidence and authorize TB-EXEC-237",
+  "commit_message": "Add artifact-only quad lineage schema test harness",
   "retention_days": 14
 }
