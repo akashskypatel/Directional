@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-CB-280-P13-CHAIN-QUAD-LINEAGE-WRITER
-Status: COMPLETE
-Successor: M6-CP3-TB-EXEC-239
-Started at: 2026-12-07T22:45:09Z
+Turn: M6-CP3-TB-EXEC-239
+Status: IN_PROGRESS
+Successor: M6-CP3-TB-REV-239
+Started at: 2026-12-07T23:09:45Z
 Resumed at: 
-Ended at: 2026-12-07T23:00:35Z
+Ended at: 
 ---END_TURN_STATUS---
