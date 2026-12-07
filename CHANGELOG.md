@@ -1,3 +1,7 @@
+## 2026-12-07 — TB-EXEC-237 quad lineage schema
+
+[TB237](.agents/Directional/Architecture_M6_CP3_TB237_Quad_Lineage_Schema_Slice_Execution_Report_20261207.md): 18/18 PASS; 14/14 inherited normalized logs match; 4/4 predicted normalized logs match; preflight/postflight PASS. S1 schema only; no chain writer, sourcePatch change, full gate, or promotion. Membership 1215; projected compiled API 1256 and one producer test (not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. Result `16089542446`. Independent review pending.
+
 ## 2026-12-07 — CB-278 quad lineage schema (compile only)
 
 [CB-278](.agents/Directional/Architecture_M6_CP3_CB278_P13_Quad_Lineage_Schema_Code_Build_Record_20261207.md): exact six-path frozen diff +128/-0; source `20987919f41efe0ad2ce9ad28b3ee4a140141dfb`; candidate `16085846467`; both GMP/GMPXX targets compile verified. Schema value and final region member appended; region enters both digests only when nonnegative. Four witnesses compiled, not run. No chain writer, sourcePatch or merge change. Membership 1215; projected compiled API 1256 and one producer test added (not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Next `M6-CP3-TB-EXEC-237` only after formal closeout.
