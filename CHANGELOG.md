@@ -1,3 +1,7 @@
+## 2026-12-07 — CB-280 chain quad lineage writer (compile only)
+
+[CB-280](.agents/Directional/Architecture_M6_CP3_CB280_P13_Chain_Quad_Lineage_Writer_Code_Build_Record_20261207.md): exact five-file frozen diff +419/-19, source `a1d497b194e48fc7ce99352ef713dbddc0139c73`, candidate `16112373691`. Three GMP targets compiled; no runtime. The chain Mesh stage writes certified-region quad lineage after separation, before vertex lineage. Seven synthetic cases compiled, not run; rows 13/14 retargeted. S3a/S3b, cycle hashes, :2898 reuse witness and CA-4b remain open. Membership 1215; projected compiled API 1268, not registered. Stable 67/17/50, debt1/deferred81; TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; TB213 RED retained; production `accepted=false`; route B open. Next `M6-CP3-TB-EXEC-239` only after formal closeout.
+
 ## 2026-12-07 — DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER frozen (S2)
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Writer_20261207.md): chain quad-lineage writer frozen as a 5-file diff (f779dc40…052b), manifest 8b322457…74cd, 40-row TSV. The writer runs in the chain Mesh stage before the vertex writer, sets sourcePatch 0, and refuses with typed reasons before writing. Residuals: falsification shares the origin predicate with the oracle (covered by synthetic witnesses); cycle hashes stay 0 until S3a/S3b; :2898 reuse witness and CA-4b remain open. Static only; CB-280 is next.
