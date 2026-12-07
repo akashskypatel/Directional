@@ -31,24 +31,24 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md): 14/14 pinned tests accepted. Chain: 5976 vertex records; 5974 quads lack quad lineage; gate refuses `MissingOutputQuadLineage`; paired false on real provenance. Result `16017406458`. Insertion undecided; CA-4b deferred; CA-5a/6a/6b, refusal counts, H, production V open. Membership 1215; projected 1253; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production accepted=false; route B open. |
-| First unresolved question | Chain quad lineage field semantics (B11 if owner decision); insertion with 65D/B7; owner B8/B9/B10 pending. |
+| Currency | 2026-12-07. [Quad field-semantics DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Field_Semantics_20261207.md): 26 readers; every gate-valid option needs a new backend enum value or an existing backend (falsifier); owner B11. [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md): 14/14 accepted; 5976 vertex records, no quad lineage. Insertion undecided; CA-4b deferred; CA-5a/6a/6b, H, production V open. Membership 1215/projected 1253; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production accepted=false; route B open. |
+| First unresolved question | Owner B11 (chain quad lineage backend/field contract); B8/B9/B10 pending. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-FIELD-SEMANTICS
-Owner: runtime-free DEFN (static census); no diff, CB, build or execution.
-Authority: TB-REV-236 record AK-1..AK-4 and adversarial AL-1..AL-3; TB-REV-235 AJ-4; PureQuadFaceLineage/PureQuadCompletionBackend contracts; certify_region_quad_separation emission order.
-Do: census every product and diagnostic reader of each PureQuadFaceLineage field and of PureQuadMesh::sourcePatch (gate, aggregate identity, component merge, optimizer, stitch hashes); derive the chain output-quad -> (region, localQuad) mapping from assembly order; state, per field, the value a chain quad record could carry without redefining sourcePatch or fabricating a backend; enumerate options (e.g. existing fields only / new field / new backend value) with each reader's effect, and the gate verdict each predicts on the pinned sphere (V5976, Q5974).
-Falsifiers: region stored in sourcePatch against an existing reader; an existing backend value used for the chain; a gate-valid prediction without an independent per-quad region/localQuad oracle; hashing unset vertex identities; a missed reader.
-STOP: every viable option changes a public struct/enum or field meaning -> record owner item B11 with options, decide nothing; any diff, insertion line/RemeshPipeline wiring, B8/B9/B10, CA-4b, runtime.
-Then: DEFN chain quad lineage producer (exact diff, per B11 if needed) -> CB -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-OWNER-HOLD-B11-CHAIN-QUAD-LINEAGE-FIELDS
+Owner: owner decision B11 (no agent implementation turn until decided); runtime-free.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Field_Semantics_20261207.md (sections C-F); TB-REV-236 AL-2/AL-3.
+Do: owner chooses one B11 option: (C) add a PureQuadCompletionBackend value naming certified region assembly, chain records outputQuad=q, sourcePatch=0 with mesh.sourcePatch=0 (single-patch convention of project_verified_surface_products), operationLocalQuad=q, region/localQuad carried by the support offset order; (B+C) as C plus a region field on PureQuadFaceLineage; (A) reuse an existing backend value as project_verified_surface_products does (ClosedForm), accepting the fabricated-backend falsifier; (E) no chain quad lineage, chain stays MissingOutputQuadLineage until 65D.
+Falsifiers: any agent turn choosing an option; region stored in sourcePatch; hashing unset vertex identities.
+STOP: any diff, CB, build or runtime before the owner decision; insertion line/RemeshPipeline wiring; B8/B9/B10; CA-4b.
+Then: DEFN chain quad lineage producer (exact diff per B11) -> CB -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… TB-REV-235 (AI, AJ) → vertex-lineage DEFN (frozen) → CB-277 → TB-EXEC-236 → TB-REV-236 (AK, AL) → **NEXT** `M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-FIELD-SEMANTICS` → quad producer DEFN → CB/TB/REV → hard-feature scope (CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B8/B9/B10; CA-4b deferred) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+… TB-REV-236 (AK, AL) → quad field-semantics DEFN (STOP: owner B11) → **NEXT** owner hold `M6-CP3-OWNER-HOLD-B11-CHAIN-QUAD-LINEAGE-FIELDS` (options C, B+C, A, E) → quad producer DEFN per B11 → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (owner B8/B9/B10; CA-4b deferred) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
