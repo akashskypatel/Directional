@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-cb280-apply",
-  "mailbox_key": "m6-cp3-cb280-apply",
-  "file_id": "1l63P9M5faZtdwPaCFPtxYBZyEEO2KvvU",
-  "patch_sha256": "da8ba4ee970946b4d3ca7d69dccaaadabec64592b7f2b0a4c7d0364685452e27",
-  "base_sha": "753b652828f1b8bb9813c8dded35f1d6f0c6132b",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Write certified region quad lineage in the chain mesh stage",
-  "retention_days": 14
+  "operation": "compile",
+  "request_id": "m6-cp3-cb280-compile",
+  "mailbox_key": "m6-cp3-cb280-compile",
+  "source_sha": "a1d497b194e48fc7ce99352ef713dbddc0139c73",
+  "targets": [
+    "directional_compiled_api_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests"
+  ],
+  "artifact_prefix": "cb280-chain-quad-lineage-writer"
 }
