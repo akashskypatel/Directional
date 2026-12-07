@@ -929,6 +929,7 @@ int completion_variant_count(const PureQuadPatch &patch,
   case PureQuadCompletionBackend::ClosedForm:
   case PureQuadCompletionBackend::PoleTemplate:
   case PureQuadCompletionBackend::SourceGridRecovery:
+  case PureQuadCompletionBackend::CertifiedRegionAssembly:
     return 1;
   }
   return 1;

@@ -1338,6 +1338,9 @@ benchmark_output_semantic_hash(const pipeline::RemeshResult &result) {
          static_cast<std::int64_t>(lineage.canonicalStitchCycleHash),
          static_cast<std::int64_t>(
              lineage.canonicalAuthoritativeCycleHash)});
+    // The face record is length-framed, so an appended region needs no tag;
+    // faces without a region keep their previous record.
+    if (lineage.region >= 0) faceRecord.push_back(lineage.region);
     component.faces.push_back(std::move(faceRecord));
 
     for (std::size_t corner = 0; corner < vertices.size(); ++corner) {

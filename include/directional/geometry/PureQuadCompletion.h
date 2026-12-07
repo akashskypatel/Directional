@@ -111,6 +111,9 @@ enum class PureQuadCompletionBackend : int {
   BoundedCombinatorial = 3,
   PoleTemplate = 4,
   SourceGridRecovery = 5,
+  /** Quads of one certified quad complex assembled from per-region quad
+   *  meshes; no per-patch completion backend produced them. */
+  CertifiedRegionAssembly = 6,
 };
 
 inline const char *pure_quad_completion_backend_name(
@@ -128,6 +131,8 @@ inline const char *pure_quad_completion_backend_name(
     return "pole-template";
   case PureQuadCompletionBackend::SourceGridRecovery:
     return "source-grid-recovery";
+  case PureQuadCompletionBackend::CertifiedRegionAssembly:
+    return "certified-region-assembly";
   }
   return "unknown";
 }
@@ -317,6 +322,10 @@ struct PureQuadFaceLineage {
   bool boundaryOnly = false;
   std::uint64_t canonicalStitchCycleHash = 0U;
   std::uint64_t canonicalAuthoritativeCycleHash = 0U;
+  /** Network region index of a CertifiedRegionAssembly quad, whose
+   *  operationLocalQuad is then its index within that region. -1 for every
+   *  other producer. Component-local: merges copy it unchanged. */
+  int region = -1;
   [[nodiscard]] bool valid() const { return outputQuad >= 0 && sourcePatch >= 0 && operationLocalQuad >= 0; }
 };
 struct PureQuadOutputLineageValidation { bool valid=false; bool allVerticesMapped=false; bool allQuadsMapped=false; bool solelyPairedSourceTriangleBoundaries=false; std::string failure; };

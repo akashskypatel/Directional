@@ -9935,6 +9935,23 @@ TEST(SurfaceCellTransitionQuotient,
             directional::bench::benchmark_output_semantic_hash(mutation));
 }
 
+TEST(SurfaceCellTransitionQuotient,
+     SemanticDigestDetectsFaceLineageRegion) {
+  const auto baseline = semantic_two_component_result();
+  ASSERT_EQ(-1, baseline.product().outputQuadLineage.front().region);
+  auto first = baseline;
+  first.product().outputQuadLineage.front().region = 0;
+  auto second = baseline;
+  second.product().outputQuadLineage.front().region = 1;
+  const std::uint64_t firstHash =
+      directional::bench::benchmark_output_semantic_hash(first);
+  ASSERT_NE(0U, firstHash);
+  EXPECT_NE(directional::bench::benchmark_output_semantic_hash(baseline),
+            firstHash);
+  EXPECT_NE(firstHash,
+            directional::bench::benchmark_output_semantic_hash(second));
+}
+
 
 TEST(SurfaceCellTypedTransportAuthority,
      ValidHardRailRouteUsesTypedIdentity) {

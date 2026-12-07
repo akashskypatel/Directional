@@ -11381,3 +11381,91 @@ TEST(RegionQuadMeshChain, SphereChainValidatorPreparesAuthorityOnceWithScopedTal
   EXPECT_EQ(1U, tally.authorityPasses);
   EXPECT_EQ(5976U, tally.authorityRecords);
 }
+
+namespace {
+
+directional::geometry::PureQuadMesh face_lineage_digest_mesh() {
+  namespace g = directional::geometry;
+  g::PureQuadMesh mesh;
+  mesh.sourcePatch = 2;
+  mesh.vertices = {0, 1, 2, 3};
+  mesh.boundaryVertices = {0, 1, 2, 3};
+  mesh.backend = g::PureQuadCompletionBackend::Pattern;
+  mesh.usesCenterFan = true;
+  mesh.quadLineage = {
+      {0, 2, g::PureQuadCompletionBackend::Pattern, 0, 1, false, 11U, 12U},
+      {1, 2, g::PureQuadCompletionBackend::SourceGridRecovery, 4, 0, true, 0U,
+       0xfedcba9876543210ULL},
+      {2, 2, g::PureQuadCompletionBackend::ClosedForm, 7, 3, false, 5U, 6U}};
+  return mesh;
+}
+
+} // namespace
+
+TEST(AssembledQuadMeshProvenance, CompletionDigestOfFaceLineageWithoutRegionIsUnchanged) {
+  // The reference mixes each face lineage record as exactly its eight fields,
+  // the record stream hash_completion used before faces could carry a region.
+  namespace p = directional::pipeline;
+  const auto mesh = face_lineage_digest_mesh();
+  ASSERT_TRUE(mesh.vertexPositions.size() == 0 && mesh.quads.empty() &&
+              mesh.vertexProvenance.empty() && mesh.vertexLineage.empty() &&
+              mesh.boundaryNodeIdentities.empty());
+  std::uint64_t reference = p::structural_hash_seed("completion");
+  p::hash_combine_i64(reference, mesh.sourcePatch);
+  p::hash_combine_u64(reference, mesh.domainIdentity.hash());
+  p::hash_combine_i64(reference, mesh.domainIdentity.boundaryNodeCount);
+  p::hash_combine_i64(reference, mesh.domainIdentity.boundaryHalfedgeCount);
+  p::hash_combine_i64(reference, mesh.domainIdentity.sourceSupportCount);
+  p::hash_vector(reference, mesh.vertices);
+  p::hash_combine_u64(reference, 0U);
+  p::hash_matrix(reference, mesh.vertexPositions);
+  p::hash_combine_u64(reference, 0U);
+  p::hash_combine_u64(reference, 0U);
+  p::hash_combine_u64(reference, mesh.quadLineage.size());
+  for (const auto &lineage : mesh.quadLineage) {
+    p::hash_combine_i64(reference, lineage.outputQuad);
+    p::hash_combine_i64(reference, lineage.sourcePatch);
+    p::hash_combine_i64(reference, static_cast<int>(lineage.operation));
+    p::hash_combine_i64(reference, lineage.operationLocalQuad);
+    p::hash_combine_i64(reference, lineage.completionVariant);
+    p::hash_combine_i64(reference, lineage.boundaryOnly ? 1 : 0);
+    p::hash_combine_u64(reference, lineage.canonicalStitchCycleHash);
+    p::hash_combine_u64(reference, lineage.canonicalAuthoritativeCycleHash);
+  }
+  p::hash_vector(reference, mesh.boundaryVertices);
+  p::hash_combine_i64(reference, static_cast<int>(mesh.backend));
+  p::hash_combine_i64(reference, mesh.usesCenterFan ? 1 : 0);
+  EXPECT_EQ(reference, p::hash_completion(mesh));
+}
+
+TEST(AssembledQuadMeshProvenance, CompletionDigestSeparatesFaceLineageRegions) {
+  namespace g = directional::geometry;
+  const auto unset = face_lineage_digest_mesh();
+  ASSERT_EQ(-1, g::PureQuadFaceLineage{}.region);
+  auto first = unset;
+  first.quadLineage[1].region = 0;
+  auto second = unset;
+  second.quadLineage[1].region = 1;
+  const std::uint64_t unsetHash = directional::pipeline::hash_completion(unset);
+  const std::uint64_t firstHash = directional::pipeline::hash_completion(first);
+  EXPECT_NE(unsetHash, firstHash);
+  EXPECT_NE(firstHash, directional::pipeline::hash_completion(second));
+}
+
+TEST(AssembledQuadMeshProvenance, CertifiedRegionAssemblyBackendIsAppendedWithItsName) {
+  using Backend = directional::geometry::PureQuadCompletionBackend;
+  const std::vector<std::pair<Backend, std::string>> expected = {
+      {Backend::ClosedForm, "closed-form"},
+      {Backend::TransitionTemplate, "transition-template"},
+      {Backend::Pattern, "pattern"},
+      {Backend::BoundedCombinatorial, "bounded-combinatorial"},
+      {Backend::PoleTemplate, "pole-template"},
+      {Backend::SourceGridRecovery, "source-grid-recovery"},
+      {Backend::CertifiedRegionAssembly, "certified-region-assembly"}};
+  for (std::size_t value = 0; value < expected.size(); ++value) {
+    EXPECT_EQ(static_cast<int>(value), static_cast<int>(expected[value].first));
+    EXPECT_EQ(expected[value].second,
+              directional::geometry::pure_quad_completion_backend_name(
+                  expected[value].first));
+  }
+}

@@ -2833,6 +2833,10 @@ std::uint64_t hash_completion(const geometry::PureQuadMesh &mesh) {
       hash_grid_automorphism(seed, certificate.composedTransport);
     }
   }
+  // Mixed before a set region. Its high word is neither 0 nor all ones, so it
+  // cannot equal the word that follows a record without a region: the next
+  // record's sign-extended outputQuad or the boundary vertex count.
+  constexpr std::uint64_t kFaceLineageRegionTag = 0x5245474E5155414CULL;
   hash_combine_u64(seed, mesh.quadLineage.size());
   for (const geometry::PureQuadFaceLineage &lineage : mesh.quadLineage) {
     hash_combine_i64(seed, lineage.outputQuad);
@@ -2843,6 +2847,12 @@ std::uint64_t hash_completion(const geometry::PureQuadMesh &mesh) {
     hash_combine_i64(seed, lineage.boundaryOnly ? 1 : 0);
     hash_combine_u64(seed, lineage.canonicalStitchCycleHash);
     hash_combine_u64(seed, lineage.canonicalAuthoritativeCycleHash);
+    // Records without a region (every producer but region assembly) keep
+    // their previous digest.
+    if (lineage.region >= 0) {
+      hash_combine_u64(seed, kFaceLineageRegionTag);
+      hash_combine_i64(seed, lineage.region);
+    }
   }
   hash_vector(seed, mesh.boundaryVertices);
   hash_combine_i64(seed, static_cast<int>(mesh.backend));
