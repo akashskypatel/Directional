@@ -33,26 +33,26 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. TB-REV-238 scoped gate-invariant review accepted; no promotion. Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
-| First unresolved question | S2 writer DEFN, then S3 identity. B8/B9/B10 pending (delegated). |
+| Currency | 2026-12-07. TB-REV-238 accepted (scoped). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
+| First unresolved question | S2 writer DEFN, then S3a and S3b. B8/B9/B10 pending (delegated). |
 
 ## Mandatory next turn
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER
-Owner: runtime-free S2 DEFN only; freeze writer diff, exact manifest and test slice; no implementation, build or runtime.
-Authority: Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md; TB-REV-237 AO-3/AN-4; DESIGN A8 and completed lineage; frozen S1 and gate-invariants contracts.
-Do: define one region int <-> NetworkRegionId mapping; sourcePatch=0 before vertex writer; derive 5974 real face records (6x985 + 2x32), CertifiedRegionAssembly; check each quad's cyclic corners against the named support disc and certified complex vertex origins, not the writer's offset sum. Prove exact-once (region,q), preserve 5976 reference vertices, transactional refusal. Retarget rows 13/14 without weakening pre-writer and real-writer claims. Predict both mapped flags true, paired=false and gate valid=true on pinned sphere only; complete lineage still requires S3. State the changed unpinned completion digest, preserve S1 encoding and carry the reuse, CA-4b and precedence witness gaps.
-Falsifiers: wrong row, missing or duplicate region/q, swapped region blocks, rotated quad, reused q, sourcePatch/backend misuse, changed vertex reference, lost gate-order/synthetic control, fabricated identity/hash, partial refusal or lost inherited claim. R4 tag/R25 framing require exact encoding evidence.
-STOP: ambiguous ownership semantics, unproved refusal, weakening gate/tests, hashing unset identity as authority, insertion/RemeshPipeline wiring, B8/B9/B10, CA-4b aggregate hoist, full gate, hidden TB213 RED, timing or promotion.
-Then: CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Owner: runtime-free S2 DEFN only; freeze writer diff, exact manifest and test slice; no implementation, build or runtime (-fsyntax-only allowed).
+Authority: Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md (AP-1..AP-4); TB-REV-237 AO-3/AN-4; DESIGN A8 (:235) and :804; frozen S1 and gate-invariants contracts.
+Do: define one region int <-> NetworkRegionId mapping; a quad-lineage writer that is a function of (supports, complex[, mesh]) called in the chain Mesh stage (RegionQuadMeshChain.cpp between :232 and :240), sourcePatch=0 set before the vertex writer; 5974 real CertifiedRegionAssembly records (6x985 + 2x32) with outputQuad == row; transactional refusal (no partial lineage). Sphere oracle checks each quad's cyclic corners against supports[].disc.quads and complex.vertices[].origins, never the writer's offset sum; exact-once (region,q); 5976 reference vertices preserved. Synthetic-support runtime witnesses: positive, refusal, swapped region blocks, rotated quad, reused q, unknown region, count mismatch. Retarget rows 13/14 (13 pre-writer; 14 real writer, both mapped flags true, paired=false, gate valid=true, AM nonfatal EXPECT) without weakening. State the changed unpinned completion digest; cycle hashes stay 0 (S3a/S3b own completeness).
+Falsifiers: wrong row, missing or duplicate (region,q), swapped blocks, rotated quad, reused q, sourcePatch/backend misuse, changed vertex reference, lost gate-order/synthetic control, fabricated identity/hash, partial refusal, lost inherited claim, changed unset-region digest.
+STOP: ambiguous ownership semantics, refusal only static, weakened gate/tests, hashing unset identity as authority, RemeshPipeline wiring, B8/B9/B10, CA-4b aggregate hoist, full gate, hidden TB213 RED, timing or promotion; at any decision point choose the recommended design-conforming option and record it.
+Then: CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3a) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b: CertifiedRegionAssembly cycle hashes recomputed from vertex identities; P1 precedence and region -2 witnesses) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH (phase-front/source-grid zero hashes) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current turn: TB-REV-238 accepted 53/53 selected cases with exact normalized logs; no promotion. See current review for evidence, frozen counters and carried obligations. S2 DEFN is next after formal closeout.
+Current turn: TB-REV-238 accepted (53/53); AP-4 splits S3 into S3a/S3b plus a default-path cycle-hash slice; valid=true is not completeness.
 
 ## Turn Sequence
 
-… TB-REV-237 AO-4 → DEFN frozen → CB-279 compile complete → TB-EXEC-238 execution recorded → TB-REV-238 accepted → **NEXT** S2 DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3 DEFN → CB/TB/REV → … → 65D → … → O41/switch.
+… TB-REV-238 AP-4 → **NEXT** S2 writer DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3a → S3b → default-path cycle hash → CB/TB/REV → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -180,7 +180,7 @@ Earlier records: [M6 index](M6_Consolidated_Record.md), [CHANGELOG](../../CHANGE
 3. [Frozen defs](Architecture_M6_Frozen_Definitions.md), [DESIGN.md](DESIGN.md), [tracker](Regression_Root_Cause_Tracker.md) and [TODO](../../TODO.md)
 4. [history](M6_Consolidated_Record.md#tb128-review-folded-execution-record-index-2026-11-17)
 
-**Review tooling:** `tools/review_check.py`, `tools/selector_probe.py`, `tools/fixture_probe.py`; see [README](tools/README.md). Also consult [LESSONS.md](LESSONS.md)
+**Review tooling:** `tools/review_check.py`, `tools/selector_probe.py`, `tools/fixture_probe.py`; [README](tools/README.md). Consult [LESSONS.md](LESSONS.md)
 
 - Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md
 
@@ -192,13 +192,13 @@ Lessons live in `LESSONS.md`; read the relevant section, do not copy incident ac
 
 | Section | Read it before |
 |---|---|
-| 1. Evidence, acceptance, and scope | Interpreting results, claiming acceptance, changing gates/selectors or classifying regressions. |
-| 2. Witnesses, tests, and independent oracles | Designing fixtures, tests, invariants or independent checks. |
-| 3. Semantic ownership, identity, and dataflow | Modifying semantic IDs, representations or producer-consumer contracts. |
-| 4. Geometry, topology, and mathematical obligations | Changing geometric algorithms, topology or exact predicates. |
-| 5. Diagnostics, classifiers, and causal investigation | Instrumentation, rejecting predicates or root-cause hypotheses. |
-| 6. Contracts, planning, reviews, and durable records | Requirements, plans, reviews, authorization or documentation. |
-| 7. Build, artifact, workflow, and tool mechanics | Compilation, packaging, CI, artifacts or repository operations. |
+| 1. Evidence, acceptance, and scope | Results, acceptance, scope, gates, selectors, regressions. |
+| 2. Witnesses, tests, and independent oracles | Fixtures, tests, invariants, independent checks. |
+| 3. Semantic ownership, identity, and dataflow | Semantic IDs, representations, producer-consumer contracts. |
+| 4. Geometry, topology, and mathematical obligations | Geometric algorithms, topology, exact predicates. |
+| 5. Diagnostics, classifiers, and causal investigation | Instrumentation, rejecting predicates, root-cause hypotheses. |
+| 6. Contracts, planning, reviews, and durable records | Requirements, plans, reviews, authorization, documentation. |
+| 7. Build, artifact, workflow, and tool mechanics | Compilation, packaging, CI, artifacts, repository operations. |
 
 New lessons belong in `LESSONS.md`, not here.
 

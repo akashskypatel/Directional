@@ -1,3 +1,7 @@
+## 2026-12-07 — TB-REV-238 adversarial review AP (gate-invariants slice)
+
+[TB-REV-238 AP](.agents/Directional/Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md#adversarial-review-ap): gate-invariant slice accepted on its pinned scope (53/53). Found that gates do not check cycle hashes or vertex identities, so `valid=true` does not imply complete lineage; the default phase-front and source-grid paths ship zero cycle hashes (predates this work). Sequence split into S3a identity producer, S3b completeness gate (absorbs P1 coverage), and a later default-path cycle-hash slice. Static only.
+
 ## 2026-12-07 — TB-REV-238 independent gate invariants review
 
 [TB-REV-238](.agents/Directional/Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md): 53/53 selected tests independently verified; all normalized logs match. Both completed-output lineage gates enforce row identity, exact backend/region agreement and unique certified (region, local quad) pairs. Scope only: no writer, integrated caller, production acceptance, full gate, or promotion. Membership 1215; projected compiled API 1261, not registered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective only; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. Reuse path, CA-4b, S2/S3 and precedence-coverage carry remain open. Corrected the frozen definition’s overly broad non-vacuity statement; no invariant weakened. Next `M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER` after formal closeout.

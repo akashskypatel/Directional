@@ -34,6 +34,8 @@ Re-hash CP2 header+491 rows `483f11016d1f51049921aed879c2b23f523d045efc1a2833889
 
 ## Recommendation — exact successor, not started
 
+Superseded by AP-4 (below): the NEXT_TURN in this section is not the successor.
+
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER
 Owner: runtime-free S2 DEFN only; freeze writer diff, exact manifest and test slice; no implementation, build or runtime.
@@ -68,3 +70,34 @@ Then: CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PROD
 | Pushed to origin, branch in sync | Confirm exact remote commit and cleanup before final beacon. Snapshot has no remote-tracking history; local git status -sb cannot prove origin sync. |
 
 Documentation drift audit: 0 errors, five warnings (handoff 16086 B, orientation 24157 B; protected-change warnings for handoff, orientation and roadmap under authorized review closeout). No policy/selector changes. Procedural limitations: initial direct document reads preceded explicit snapshot mode; later exact snapshot used. Timer began after first Library read. Full start checklist and cumulative tool ledger not attested. Initial connector argument and local synthetic Git ownership/hash-prefix errors corrected; no product execution or safety rejection at evidence review. Historical Git baseline absent from downloaded snapshot, no clone; do not infer full historical audit. Current snapshot-derived patch verifies touched paths and preservation.
+
+
+## Adversarial review (AP)
+
+Static review at origin `7a10ab83c`. Citations re-checked against source. Corrections: `rebuild_aggregate_output_identity_caches` is defined at `src/pipeline/RemeshPipeline.cpp:17235` and called at `:19233` (earlier cited as `:17247`/`:19245`, which are a return line and a counter read). The vertex `valid()` is `include/directional/geometry/PureQuadCompletion.h:311-317`.
+
+**AP-1 (accept TB-REV-238 on its pinned scope).** 53/53 PASS and the census holds. The DEFN misordering sentence was corrected in place (`Architecture_M6_CP3_DEFN_P13_Quad_Lineage_Gate_Invariants_20261207.md:176`). TB-REV-238-P1 (coverage carry for precedence and region -2) has no owner turn: "next authorized gate-test change" would never arrive, because S2 changes no gate tests. P1 is routed into S3b below.
+
+**AP-2 (valid=true does not mean complete lineage; DESIGN :804, A8 :235).**
+- No gate reads cycle hashes or vertex identities (`src/geometry/PureQuadCompletion.cpp:4323-4354` and `:4356`; none in `:4300-4370`). `PureQuadVertexLineage::valid()` (`PureQuadCompletion.h:311-317`) checks only the output index and the source point or feature interval. Presence checks exist only inside ownership and stitch (`PureQuadCompletion.cpp:1718-1720`, `:3283`, `:3607-3609`).
+- The phase-front writer (`src/pipeline/RemeshPipeline.cpp:9216-9229`) and source-grid recovery (`:11995-12050`) ship both cycle hashes as 0 into the gate at `:14488`. Recomputation happens only on the component path (`rebuild_aggregate_output_identity_caches`, `RemeshPipeline.cpp:17235`, called at `:19233`).
+- Only per-patch ownership (`PureQuadCompletion.cpp:1770-1782`) and stitch (`:3795-3807`) compute them.
+- Consequence: completion acceptance on the default pipeline path already certifies lineage whose cycle hashes are zero. This predates this work, and the S2 chain would inherit it.
+- Decision (owner delegation): (a) S3 splits. **S3a** is the chain identity and cycle-hash producer. **S3b** is backend-scoped completeness in the gates: `CertifiedRegionAssembly` records must carry cycle hashes equal to a recomputation from the corner vertex identities, with typed failures, plus the P1 precedence and region -2 witnesses. (b) A later slice, **DEFN-P13-DEFAULT-PATH-CYCLE-HASH**, censuses and repairs the phase-front and source-grid zero hashes; only then can completeness be required for every backend.
+- Rejected: requiring nonzero hashes for all backends now (rejects the default phase-front and source-grid paths before they are repaired); leaving the gate as is (`valid=true` keeps certifying incomplete lineage).
+
+**AP-3 (the S2 writer must be testable on its own).** `build_region_quad_mesh` (`src/geometry/RegionQuadMeshChain.cpp:102-105`) keeps `supports` and `complex` as locals (`:206`). The vertex writer `assembled_mesh_source_provenance` (`src/geometry/AssembledQuadMeshGeometry.cpp:423`, called at `RegionQuadMeshChain.cpp:240`) does not receive the supports. S2 must therefore define the quad-lineage writer as a function of supports and complex (and mesh if needed), called in the chain Mesh stage between `:232` and `:240`. Synthetic supports must exercise its refusal and each falsifier (swapped region blocks, rotated quad, reused q, unknown region id, count mismatch) at runtime. Writer refusal must not again be static-only, as at REV-236 AK-3. The sphere oracle uses `complex.vertices[].origins` (AO-3).
+
+**AP-4 (realigned sequence).** S2 DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3a identity DEFN → CB/TB/REV → S3b completeness-gate DEFN → CB/TB/REV → DEFAULT-PATH-CYCLE-HASH DEFN → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Carried unchanged: everything in TB-REV-238 §4, plus the `:2898` reuse witness and CA-4b.
+
+**NEXT_TURN** (identical in this section, the handoff Mandatory block and TODO.md's first fence):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER
+Owner: runtime-free S2 DEFN only; freeze writer diff, exact manifest and test slice; no implementation, build or runtime (-fsyntax-only allowed).
+Authority: Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md (AP-1..AP-4); TB-REV-237 AO-3/AN-4; DESIGN A8 (:235) and :804; frozen S1 and gate-invariants contracts.
+Do: define one region int <-> NetworkRegionId mapping; a quad-lineage writer that is a function of (supports, complex[, mesh]) called in the chain Mesh stage (RegionQuadMeshChain.cpp between :232 and :240), sourcePatch=0 set before the vertex writer; 5974 real CertifiedRegionAssembly records (6x985 + 2x32) with outputQuad == row; transactional refusal (no partial lineage). Sphere oracle checks each quad's cyclic corners against supports[].disc.quads and complex.vertices[].origins, never the writer's offset sum; exact-once (region,q); 5976 reference vertices preserved. Synthetic-support runtime witnesses: positive, refusal, swapped region blocks, rotated quad, reused q, unknown region, count mismatch. Retarget rows 13/14 (13 pre-writer; 14 real writer, both mapped flags true, paired=false, gate valid=true, AM nonfatal EXPECT) without weakening. State the changed unpinned completion digest; cycle hashes stay 0 (S3a/S3b own completeness).
+Falsifiers: wrong row, missing or duplicate (region,q), swapped blocks, rotated quad, reused q, sourcePatch/backend misuse, changed vertex reference, lost gate-order/synthetic control, fabricated identity/hash, partial refusal, lost inherited claim, changed unset-region digest.
+STOP: ambiguous ownership semantics, refusal only static, weakened gate/tests, hashing unset identity as authority, RemeshPipeline wiring, B8/B9/B10, CA-4b aggregate hoist, full gate, hidden TB213 RED, timing or promotion; at any decision point choose the recommended design-conforming option and record it.
+Then: CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3a) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b: CertifiedRegionAssembly cycle hashes recomputed from vertex identities; P1 precedence and region -2 witnesses) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH (phase-front/source-grid zero hashes) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
