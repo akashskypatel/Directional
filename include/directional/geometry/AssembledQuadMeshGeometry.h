@@ -179,7 +179,8 @@ using AssembledMeshProvenanceResult =
  *   provenance point, the mesh's source patch, and the exact point's support.
  * Lineage region, sheet and chart lists stay empty for the ownership closure
  * (pure_quad_detail::validate_materialized_completion_domain_ownership) to
- * derive; face lineage is not written; hard-feature edges are not read. The
+ * derive; face lineage is not written, and the mesh's quad lineage, backend
+ * and source patch are kept; hard-feature edges are not read. The
  * complex is closed by construction (assemble_certified_quad_complex).
  * Refuses at the first offending vertex in complex order. Deterministic.
  */
@@ -187,6 +188,74 @@ using AssembledMeshProvenanceResult =
     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
     const SourceTopologyRegions &sourceAuthority);
+
+/**
+ * The PureQuadFaceLineage::region value that names `region`: its plan index.
+ * Nothing when the index does not fit an int. face_lineage_network_region is
+ * the inverse; these two are the only conversion between the two forms.
+ */
+[[nodiscard]] std::optional<int> face_lineage_region(authority::NetworkRegionId region) noexcept;
+
+/**
+ * The network region that the PureQuadFaceLineage::region value `region`
+ * names among a plan's `regionCount` regions; nothing for a negative value or
+ * one outside the plan.
+ */
+[[nodiscard]] std::optional<authority::NetworkRegionId> face_lineage_network_region(
+    int region, std::size_t regionCount);
+
+/** Why assembled_mesh_quad_lineage refused. */
+enum class AssembledMeshQuadLineageFailureReason : std::uint8_t {
+  /** The supports' quads do not number the mesh's quads, the count does not
+   *  fit an int, a mesh quad is not four complex vertex ids, or a region
+   *  index does not fit an int. */
+  InputMismatch = 0,
+  /** Two supports name the same region, so a (region, local quad) pair would
+   *  be recorded twice. */
+  RegionRepeated = 1,
+  /** An emitted quad is not its region-local quad: some corner c is not a
+   *  complex vertex with origin {region, local quad corner c}. */
+  QuadOriginMismatch = 2,
+};
+
+[[nodiscard]] const char *assembled_mesh_quad_lineage_failure_reason_name(
+    AssembledMeshQuadLineageFailureReason reason) noexcept;
+
+struct AssembledMeshQuadLineageFailure {
+  AssembledMeshQuadLineageFailureReason reason =
+      AssembledMeshQuadLineageFailureReason::InputMismatch;
+  std::optional<authority::NetworkRegionId> region;
+  /** The region-local quad refused. */
+  std::optional<std::size_t> quad;
+
+  bool operator==(const AssembledMeshQuadLineageFailure &) const = default;
+};
+
+using AssembledMeshQuadLineageResult =
+    std::variant<PureQuadMesh, AssembledMeshQuadLineageFailure>;
+
+/**
+ * `mesh`, assembled_quad_mesh's mesh of `complex`, as one certified region
+ * assembly patch with one quad lineage record per quad. `supports` are the
+ * complex's supports in assembly order, and the mesh lists their quads region
+ * by region in that order, each region's in local order. Output quad o, the
+ * q-th quad of support r, is bound only when every corner c of mesh.quads[o]
+ * is a complex vertex whose origins include {supports[r].region,
+ * supports[r].disc.quads[q][c]}, corner for corner in cyclic order.
+ * Its record: outputQuad o, sourcePatch 0, operation CertifiedRegionAssembly,
+ * operationLocalQuad q, region face_lineage_region(supports[r].region),
+ * completionVariant 0, boundaryOnly false, and both cycle hashes 0 (no vertex
+ * identity is computed here). The mesh's source patch becomes 0, the whole
+ * closed complex being one patch, and its backend CertifiedRegionAssembly;
+ * vertices, positions, quads and vertex lineage are unchanged. Checked in
+ * order: the counts and corner ids, distinct regions, then each quad's
+ * binding in support order. A refusal returns only the failure, naming the
+ * region and local quad when it concerns one. Deterministic; nothing is
+ * printed.
+ */
+[[nodiscard]] AssembledMeshQuadLineageResult assembled_mesh_quad_lineage(
+    const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
+    const std::vector<RegionQuadSupport> &supports);
 
 } // namespace directional::geometry
 

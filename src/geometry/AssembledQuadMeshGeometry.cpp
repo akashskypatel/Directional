@@ -530,4 +530,96 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
   return result;
 }
 
+std::optional<int> face_lineage_region(const authority::NetworkRegionId region) noexcept {
+  if (region.index() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    return std::nullopt;
+  }
+  return static_cast<int>(region.index());
+}
+
+std::optional<authority::NetworkRegionId> face_lineage_network_region(
+    const int region, const std::size_t regionCount) {
+  const auto id = authority::NetworkRegionId::from_index(region, regionCount);
+  if (!id) return std::nullopt;
+  return id.value();
+}
+
+const char *assembled_mesh_quad_lineage_failure_reason_name(
+    const AssembledMeshQuadLineageFailureReason reason) noexcept {
+  switch (reason) {
+  case AssembledMeshQuadLineageFailureReason::InputMismatch:
+    return "input-mismatch";
+  case AssembledMeshQuadLineageFailureReason::RegionRepeated:
+    return "region-repeated";
+  case AssembledMeshQuadLineageFailureReason::QuadOriginMismatch:
+    return "quad-origin-mismatch";
+  }
+  return "unknown";
+}
+
+AssembledMeshQuadLineageResult assembled_mesh_quad_lineage(
+    const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
+    const std::vector<RegionQuadSupport> &supports) {
+  using Reason = AssembledMeshQuadLineageFailureReason;
+  const auto refused = [](const Reason reason,
+                          const std::optional<authority::NetworkRegionId> region = std::nullopt,
+                          const std::optional<std::size_t> quad = std::nullopt) {
+    return AssembledMeshQuadLineageResult{AssembledMeshQuadLineageFailure{reason, region, quad}};
+  };
+  std::size_t quadCount = 0U;
+  for (const RegionQuadSupport &support : supports) quadCount += support.disc.quads.size();
+  if (mesh.quads.size() != quadCount ||
+      quadCount > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+    return refused(Reason::InputMismatch);
+  }
+  for (const std::vector<int> &quad : mesh.quads) {
+    if (quad.size() != 4U) return refused(Reason::InputMismatch);
+    for (const int vertex : quad) {
+      if (vertex < 0 || static_cast<std::size_t>(vertex) >= complex.vertices.size()) {
+        return refused(Reason::InputMismatch);
+      }
+    }
+  }
+  std::vector<int> lineageRegions;
+  lineageRegions.reserve(supports.size());
+  for (const RegionQuadSupport &support : supports) {
+    const auto region = face_lineage_region(support.region);
+    if (!region) return refused(Reason::InputMismatch, support.region);
+    if (std::find(lineageRegions.begin(), lineageRegions.end(), *region) !=
+        lineageRegions.end()) {
+      return refused(Reason::RegionRepeated, support.region);
+    }
+    lineageRegions.push_back(*region);
+  }
+
+  std::vector<PureQuadFaceLineage> records;
+  records.reserve(quadCount);
+  for (std::size_t r = 0U; r < supports.size(); ++r) {
+    const authority::NetworkRegionId region = supports[r].region;
+    const auto &local = supports[r].disc.quads;
+    for (std::size_t q = 0U; q < local.size(); ++q) {
+      const std::vector<int> &emitted = mesh.quads[records.size()];
+      for (std::size_t c = 0U; c < 4U; ++c) {
+        const auto &origins = complex.vertices[static_cast<std::size_t>(emitted[c])].origins;
+        if (std::find(origins.begin(), origins.end(), AssembledVertexOrigin{region, local[q][c]}) ==
+            origins.end()) {
+          return refused(Reason::QuadOriginMismatch, region, q);
+        }
+      }
+      PureQuadFaceLineage lineage;
+      lineage.outputQuad = static_cast<int>(records.size());
+      lineage.sourcePatch = 0;
+      lineage.operation = PureQuadCompletionBackend::CertifiedRegionAssembly;
+      lineage.operationLocalQuad = static_cast<int>(q);
+      lineage.region = lineageRegions[r];
+      records.push_back(lineage);
+    }
+  }
+  PureQuadMesh result = mesh;
+  result.sourcePatch = 0;
+  result.backend = PureQuadCompletionBackend::CertifiedRegionAssembly;
+  result.quadLineage = std::move(records);
+  return result;
+}
+
 } // namespace directional::geometry

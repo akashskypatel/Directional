@@ -120,9 +120,10 @@ struct RegionQuadChainOutcome {
  * whose regions must pass certify_region_quad_separation, each against
  * `separationWorkLimit`; a refusal is a Mesh failure with the certificate's
  * reason name and region. The published mesh then carries
+ * assembled_mesh_quad_lineage's quad lineage, source patch 0 and backend
+ * (its refusal is a Mesh failure with that reason name and region), and then
  * assembled_mesh_source_provenance's source provenance and vertex lineage;
- * its refusal is a Mesh failure with that reason name and no region. Quad
- * lineage is not written.
+ * its refusal is a Mesh failure with that reason name and no region.
  * One StagedResourceAdmission against `budget` admits each dependent stage
  * before it allocates: the fragments before build_region_fill_fragments, the
  * triangulation from the built fragments before

@@ -7026,9 +7026,10 @@ TEST(AssembledQuadMeshProvenance, SphereChainMeshFailsTheCompletedOutputLineageG
   EXPECT_EQ("MissingOutputVertexLineage", validation.failure);
 }
 
-// Controls on the same mesh. With the test-only source provenance writer's
-// vertex lineage (one valid SourceTriangle record per vertex) and still no
-// quad lineage, the gate maps every vertex and rejects on the second
+// Controls on the same pre-writer mesh (assembled_quad_mesh of the chain
+// complex, before the chain writes any lineage). With the source provenance
+// writer's vertex lineage (one valid SourceTriangle record per vertex) and
+// still no quad lineage, the gate maps every vertex and rejects on the second
 // condition, MissingOutputQuadLineage. Adding one valid quad lineage record
 // per quad makes the gate accept with no failure. Fails if the gate does not
 // read vertex and quad lineage in that order, or rejects complete lineage.
@@ -7039,8 +7040,10 @@ TEST(AssembledQuadMeshProvenance, SphereChainLineageGateReadsVertexThenQuadLinea
   const auto &run = prescribed_sphere_run();
   const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
   ASSERT_TRUE(snapshots.sourceTopologyRegions.has_value());
+  const auto unwritten = g::assembled_quad_mesh(chain->complex, run.mesh.V);
+  ASSERT_TRUE(unwritten.has_value());
   const auto converted = g::assembled_mesh_source_provenance(
-      chain->mesh, chain->complex, run.mesh.V, run.mesh.F, *snapshots.sourceTopologyRegions);
+      *unwritten, chain->complex, run.mesh.V, run.mesh.F, *snapshots.sourceTopologyRegions);
   const auto *withVertexLineage = std::get_if<g::PureQuadMesh>(&converted);
   ASSERT_NE(nullptr, withVertexLineage) << provenance_refusal(converted);
   g::PureQuadMesh mesh = *withVertexLineage;
@@ -7074,11 +7077,19 @@ TEST(AssembledQuadMeshProvenance, SphereChainLineageGateReadsVertexThenQuadLinea
 // v, SourceTriangle, the point's support, the lowest source row containing
 // that support (every containing row with the same region and sheet), zero
 // weight on corners outside the support and weight one on a vertex point's
-// corner. Given to the completed-output lineage gate as the pipeline passes
-// it, the mesh maps every vertex and no quad: MissingOutputQuadLineage, not
-// solely paired source-triangle boundaries. Fails if any record is missing,
-// invalid or names another row, support, face or owner, or if the gate
-// outcome differs.
+// corner, source patch 0. It also carries one quad lineage record per quad,
+// checked against an oracle read only from the supports and the complex's
+// vertex origins (never from support offsets): the record's region names
+// exactly one support, its local quad q is in that support, every corner c
+// of its output quad has origin {region, local quad q corner c}, each
+// (region, q) occurs once, and the fields are row, source patch 0,
+// CertifiedRegionAssembly, variant 0, not boundary-only and zero cycle
+// hashes; the supports hold six regions of 985 quads and two of 32. Given to
+// the completed-output lineage gate as the pipeline passes it, and to the
+// patch lineage gate, the mesh maps every vertex and quad, is not solely
+// paired source-triangle boundaries, and is accepted. Fails if any record is
+// missing, invalid or names another row, support, face, owner, region or
+// local quad, or if a gate outcome differs.
 TEST(AssembledQuadMeshProvenance, SphereChainProductMeshCarriesReferenceVertexLineage) {
   namespace g = directional::geometry;
   namespace a = directional::authority;
@@ -7096,7 +7107,9 @@ TEST(AssembledQuadMeshProvenance, SphereChainProductMeshCarriesReferenceVertexLi
   ASSERT_EQ(5974U, mesh.quads.size());
   ASSERT_EQ(5976U, mesh.vertexLineage.size());
   ASSERT_EQ(5976U, mesh.vertexProvenance.size());
-  EXPECT_TRUE(mesh.quadLineage.empty());
+  ASSERT_EQ(5974U, mesh.quadLineage.size());
+  EXPECT_EQ(0, mesh.sourcePatch);
+  EXPECT_EQ(g::PureQuadCompletionBackend::CertifiedRegionAssembly, mesh.backend);
 
   const auto contains = [&](const int row, const std::vector<std::size_t> &support) {
     return std::all_of(support.begin(), support.end(), [&](const std::size_t vertex) {
@@ -7133,7 +7146,7 @@ TEST(AssembledQuadMeshProvenance, SphereChainProductMeshCarriesReferenceVertexLi
                          lineage.outputVertex == static_cast<int>(v) &&
                          lineage.localVertex == static_cast<int>(v) &&
                          lineage.kind == g::PureQuadVertexLineageKind::SourceTriangle &&
-                         lineage.sourceSupport.has_value() &&
+                         lineage.sourcePatch == 0 && lineage.sourceSupport.has_value() &&
                          *lineage.sourceSupport == exact_point_support(point) &&
                          mesh.vertexProvenance[v].face == lowest;
     EXPECT_TRUE(matches) << "vertex " << v;
@@ -7141,14 +7154,56 @@ TEST(AssembledQuadMeshProvenance, SphereChainProductMeshCarriesReferenceVertexLi
   }
   EXPECT_EQ(5976U, matching);
 
+  std::set<std::pair<int, int>> regionQuads;
+  std::size_t bound = 0U;
+  for (std::size_t o = 0U; o < mesh.quadLineage.size(); ++o) {
+    const g::PureQuadFaceLineage &record = mesh.quadLineage[o];
+    const auto region = g::face_lineage_network_region(record.region, chain->supports.size());
+    const auto names = [&](const g::RegionQuadSupport &s) { return region && s.region == *region; };
+    const auto support = std::find_if(chain->supports.begin(), chain->supports.end(), names);
+    bool matches = std::count_if(chain->supports.begin(), chain->supports.end(), names) == 1 &&
+                   record.operationLocalQuad >= 0 &&
+                   static_cast<std::size_t>(record.operationLocalQuad) <
+                       support->disc.quads.size() &&
+                   mesh.quads[o].size() == 4U;
+    for (std::size_t c = 0U; matches && c < 4U; ++c) {
+      const int vertex = mesh.quads[o][c];
+      const auto local =
+          support->disc.quads[static_cast<std::size_t>(record.operationLocalQuad)][c];
+      matches = vertex >= 0 && static_cast<std::size_t>(vertex) < chain->complex.vertices.size();
+      if (!matches) break;
+      const auto &origins = chain->complex.vertices[static_cast<std::size_t>(vertex)].origins;
+      matches = std::find(origins.begin(), origins.end(),
+                          g::AssembledVertexOrigin{*region, local}) != origins.end();
+    }
+    matches = matches && record.outputQuad == static_cast<int>(o) && record.sourcePatch == 0 &&
+              record.operation == g::PureQuadCompletionBackend::CertifiedRegionAssembly &&
+              record.completionVariant == 0 && !record.boundaryOnly &&
+              record.canonicalStitchCycleHash == 0U &&
+              record.canonicalAuthoritativeCycleHash == 0U &&
+              regionQuads.emplace(record.region, record.operationLocalQuad).second;
+    EXPECT_TRUE(matches) << "quad " << o;
+    if (matches) ++bound;
+  }
+  EXPECT_EQ(5974U, bound);
+  std::map<std::size_t, std::size_t> regionsOfQuadCount;
+  for (const auto &support : chain->supports) ++regionsOfQuadCount[support.disc.quads.size()];
+  EXPECT_EQ((std::map<std::size_t, std::size_t>{{32U, 2U}, {985U, 6U}}), regionsOfQuadCount);
+
   const auto validation = g::validate_completed_output_lineage(
       mesh.vertexLineage, mesh.vertexPositions.rows(), mesh.quadLineage,
       static_cast<Eigen::Index>(mesh.quads.size()), mesh, F);
   EXPECT_TRUE(validation.allVerticesMapped);
-  EXPECT_FALSE(validation.allQuadsMapped);
+  EXPECT_TRUE(validation.allQuadsMapped);
   EXPECT_FALSE(validation.solelyPairedSourceTriangleBoundaries);
-  EXPECT_FALSE(validation.valid);
-  EXPECT_EQ("MissingOutputQuadLineage", validation.failure);
+  EXPECT_TRUE(validation.valid);
+  EXPECT_TRUE(validation.failure.empty()) << validation.failure;
+  const auto patchValidation = g::validate_pure_quad_output_lineage(mesh, F, true);
+  EXPECT_TRUE(patchValidation.allVerticesMapped);
+  EXPECT_TRUE(patchValidation.allQuadsMapped);
+  EXPECT_FALSE(patchValidation.solelyPairedSourceTriangleBoundaries);
+  EXPECT_TRUE(patchValidation.valid);
+  EXPECT_TRUE(patchValidation.failure.empty()) << patchValidation.failure;
 }
 
 // Out-of-scope inputs are refused with their typed reason at the first
@@ -11557,4 +11612,181 @@ TEST(AssembledQuadMeshProvenance, LineageGatesRejectARegionOnAnotherBackend) {
   auto records = region_quad_lineage();
   records[3].region = 2;
   expect_region_quad_lineage_rejected(records, "QuadLineageRegionBackendMismatch");
+}
+
+namespace {
+
+// Two regions over a 4 x 2 grid of source vertices, as the chain hands them
+// to the quad lineage writer: region 0 holds the quads (0 1 5 4) and
+// (1 2 6 5), region 1 the quad (2 3 7 6), so vertices 2 and 6 carry an origin
+// in each region and the mesh rows are region 0's two quads, then region 1's.
+std::optional<VertexQuads> two_region_strip() {
+  return vertex_quads({{0.0, 0.0, 0.0},
+                       {1.0, 0.0, 0.0},
+                       {2.0, 0.0, 0.0},
+                       {3.0, 0.0, 0.0},
+                       {0.0, 1.0, 0.0},
+                       {1.0, 1.0, 0.0},
+                       {2.0, 1.0, 0.0},
+                       {3.0, 1.0, 0.0}},
+                      {{{0U, 1U, 5U, 4U}, {1U, 2U, 6U, 5U}}, {{2U, 3U, 7U, 6U}}});
+}
+
+directional::geometry::AssembledMeshQuadLineageResult quad_lineage_of(
+    const SeparationInput &input) {
+  return directional::geometry::assembled_mesh_quad_lineage(input.mesh, input.complex,
+                                                            input.supports);
+}
+
+// `result` is the writer's refusal with `reason`, `region` and `quad`.
+void expect_quad_lineage_refused(
+    const directional::geometry::AssembledMeshQuadLineageResult &result,
+    const directional::geometry::AssembledMeshQuadLineageFailureReason reason,
+    const std::optional<directional::authority::NetworkRegionId> region,
+    const std::optional<std::size_t> quad) {
+  const auto *failure =
+      std::get_if<directional::geometry::AssembledMeshQuadLineageFailure>(&result);
+  ASSERT_NE(nullptr, failure) << "the writer returned a mesh";
+  EXPECT_EQ(reason, failure->reason);
+  EXPECT_EQ(region, failure->region);
+  EXPECT_EQ(quad, failure->quad);
+}
+
+} // namespace
+
+// Every mesh row gets the record of its region-local quad, written as literals
+// here, not from support offsets: rows 0 and 1 are region 0's quads 0 and 1,
+// row 2 is region 1's quad 0. Each record has its row, source patch 0,
+// CertifiedRegionAssembly, variant 0, not boundary-only and zero cycle hashes;
+// the mesh gets source patch 0 and that backend and keeps its vertices,
+// positions, quads and (empty) vertex lineage. Fails if a record names another
+// row, region or local quad, if a field differs, or if the mesh changes
+// otherwise.
+TEST(AssembledMeshQuadLineage, WritesEachRowItsRegionLocalQuad) {
+  namespace g = directional::geometry;
+  const auto strip = two_region_strip();
+  ASSERT_TRUE(strip.has_value());
+  const SeparationInput &input = strip->input;
+  const auto written = quad_lineage_of(input);
+  const auto *mesh = std::get_if<g::PureQuadMesh>(&written);
+  ASSERT_NE(nullptr, mesh) << g::assembled_mesh_quad_lineage_failure_reason_name(
+      std::get<g::AssembledMeshQuadLineageFailure>(written).reason);
+  const std::array<std::pair<int, int>, 3> expected{{{0, 0}, {0, 1}, {1, 0}}};
+  ASSERT_EQ(expected.size(), mesh->quadLineage.size());
+  for (std::size_t row = 0U; row < expected.size(); ++row) {
+    const g::PureQuadFaceLineage &record = mesh->quadLineage[row];
+    EXPECT_EQ(static_cast<int>(row), record.outputQuad) << row;
+    EXPECT_EQ(0, record.sourcePatch) << row;
+    EXPECT_EQ(g::PureQuadCompletionBackend::CertifiedRegionAssembly, record.operation) << row;
+    EXPECT_EQ(expected[row].first, record.region) << row;
+    EXPECT_EQ(expected[row].second, record.operationLocalQuad) << row;
+    EXPECT_EQ(0, record.completionVariant) << row;
+    EXPECT_FALSE(record.boundaryOnly) << row;
+    EXPECT_EQ(0U, record.canonicalStitchCycleHash) << row;
+    EXPECT_EQ(0U, record.canonicalAuthoritativeCycleHash) << row;
+  }
+  EXPECT_EQ(0, mesh->sourcePatch);
+  EXPECT_EQ(g::PureQuadCompletionBackend::CertifiedRegionAssembly, mesh->backend);
+  EXPECT_EQ(input.mesh.vertices, mesh->vertices);
+  EXPECT_EQ(input.mesh.quads, mesh->quads);
+  EXPECT_TRUE(input.mesh.vertexPositions == mesh->vertexPositions);
+  EXPECT_TRUE(mesh->vertexLineage.empty());
+  EXPECT_TRUE(input.mesh.quadLineage.empty());
+}
+
+// Supports handed in the other region order: region 1's quad is checked
+// against mesh row 0, whose corners have no region 1 origin, so the writer
+// refuses as QuadOriginMismatch at region 1, quad 0. Fails if records are
+// assigned by position in the support list without the origin binding.
+TEST(AssembledMeshQuadLineage, RefusesSupportsInAnotherRegionOrder) {
+  auto strip = two_region_strip();
+  ASSERT_TRUE(strip.has_value());
+  SeparationInput &input = strip->input;
+  std::swap(input.supports[0], input.supports[1]);
+  expect_quad_lineage_refused(quad_lineage_of(input),
+                              directional::geometry::AssembledMeshQuadLineageFailureReason::
+                                  QuadOriginMismatch,
+                              region_of(1U, 2U), 0U);
+}
+
+// Region 1's local quad rotated by one corner, (3 7 6 2), has the same
+// vertices as mesh row 2 in another cyclic position: refused as
+// QuadOriginMismatch at region 1, quad 0, after region 0's two quads bound,
+// and only the failure is returned. Fails if corners are compared as a set or
+// up to rotation, or if a partial record list is published.
+TEST(AssembledMeshQuadLineage, RefusesARotatedQuadWithoutPartialRecords) {
+  auto strip = two_region_strip();
+  ASSERT_TRUE(strip.has_value());
+  SeparationInput &input = strip->input;
+  input.supports[1].disc.quads[0] = {3U, 7U, 6U, 2U};
+  expect_quad_lineage_refused(quad_lineage_of(input),
+                              directional::geometry::AssembledMeshQuadLineageFailureReason::
+                                  QuadOriginMismatch,
+                              region_of(1U, 2U), 0U);
+}
+
+// Both supports name region 0, and the complex gives vertices 3 and 7 a
+// region 0 origin as well, so every quad binds and only the distinct-region
+// check stops region 0's quad 0 from being recorded twice: refused as
+// RegionRepeated at region 0. Fails if that check is missing (the writer would
+// then record (0, 0) for rows 0 and 2).
+TEST(AssembledMeshQuadLineage, RefusesARegionNamedByTwoSupports) {
+  auto strip = two_region_strip();
+  ASSERT_TRUE(strip.has_value());
+  SeparationInput &input = strip->input;
+  const auto region = region_of(0U, 2U);
+  input.supports[1].region = region;
+  input.complex.vertices[3].origins.push_back({region, 3U});
+  input.complex.vertices[7].origins.push_back({region, 7U});
+  expect_quad_lineage_refused(
+      quad_lineage_of(input),
+      directional::geometry::AssembledMeshQuadLineageFailureReason::RegionRepeated, region,
+      std::nullopt);
+}
+
+// The second support names region 2, which no complex vertex has as an
+// origin, while its local quad's corner ids are exactly the region 1 origins
+// of mesh row 2: refused as QuadOriginMismatch at region 2, quad 0. Fails if
+// the binding compares local corner ids without their region.
+TEST(AssembledMeshQuadLineage, RefusesARegionTheComplexDoesNotName) {
+  auto strip = two_region_strip();
+  ASSERT_TRUE(strip.has_value());
+  SeparationInput &input = strip->input;
+  input.supports[1].region = region_of(2U, 3U);
+  expect_quad_lineage_refused(quad_lineage_of(input),
+                              directional::geometry::AssembledMeshQuadLineageFailureReason::
+                                  QuadOriginMismatch,
+                              region_of(2U, 3U), 0U);
+}
+
+// With region 1's quad dropped from its support, the supports hold two quads
+// for a mesh of three: refused as InputMismatch with no region or quad. Fails
+// if the writer records only the supports' quads and leaves a mesh row
+// without a record.
+TEST(AssembledMeshQuadLineage, RefusesSupportsThatDoNotHoldEveryMeshQuad) {
+  auto strip = two_region_strip();
+  ASSERT_TRUE(strip.has_value());
+  SeparationInput &input = strip->input;
+  input.supports[1].disc.quads.clear();
+  expect_quad_lineage_refused(
+      quad_lineage_of(input),
+      directional::geometry::AssembledMeshQuadLineageFailureReason::InputMismatch, std::nullopt,
+      std::nullopt);
+}
+
+// The face lineage region of a network region is its plan index, and the
+// inverse returns that region; the inverse refuses -1 and an index outside the
+// plan, and an index beyond int has no face lineage value. Fails if either
+// direction changes the index, accepts a value outside the plan, or narrows
+// an index that does not fit.
+TEST(AssembledMeshQuadLineage, FaceLineageRegionIsThePlanIndexBothWays) {
+  namespace g = directional::geometry;
+  const auto region = region_of(3U, 8U);
+  EXPECT_EQ(std::optional<int>{3}, g::face_lineage_region(region));
+  EXPECT_EQ(std::optional<directional::authority::NetworkRegionId>{region},
+            g::face_lineage_network_region(3, 8U));
+  EXPECT_FALSE(g::face_lineage_network_region(-1, 8U).has_value());
+  EXPECT_FALSE(g::face_lineage_network_region(8, 8U).has_value());
+  const auto beyondInt = static_cast<std::size_t>(std::numeric_limits<int>::max()) + 1U;
+  EXPECT_FALSE(g::face_lineage_region(region_of(beyondInt, beyondInt + 1U)).has_value());
 }

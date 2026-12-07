@@ -237,8 +237,14 @@ RegionQuadChainResult build_region_quad_mesh(
     return run.failed(Stage::Mesh, region_quad_separation_failure_reason_name(separation->reason),
                       separation->region);
   }
-  auto lineageMesh = assembled_mesh_source_provenance(*mesh, products.complex, sourceVertices,
-                                                      sourceFaces, sourceAuthority);
+  auto quadLineageMesh = assembled_mesh_quad_lineage(*mesh, products.complex, products.supports);
+  if (const auto *failure = std::get_if<AssembledMeshQuadLineageFailure>(&quadLineageMesh)) {
+    return run.failed(Stage::Mesh, assembled_mesh_quad_lineage_failure_reason_name(failure->reason),
+                      failure->region);
+  }
+  auto lineageMesh =
+      assembled_mesh_source_provenance(std::get<PureQuadMesh>(quadLineageMesh), products.complex,
+                                       sourceVertices, sourceFaces, sourceAuthority);
   if (const auto *failure = std::get_if<AssembledMeshProvenanceFailure>(&lineageMesh)) {
     return run.failed(Stage::Mesh, assembled_mesh_provenance_failure_reason_name(failure->reason));
   }
