@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb239-closeout",
-  "mailbox_key": "m6-cp3-tb239-closeout",
-  "file_id": "1FM4MijgOSNG0BcnoIb1WYdv5QMCnLHTB",
-  "patch_sha256": "34ba889e5462e0b2f1e30c7f5a758a1304faa042a6b5ac1dd11948e7b464d185",
-  "base_sha": "ccd8919775a943f094c371fa3efc3d3e4c7b02b0",
+  "request_id": "m6-cp3-tb-rev-239-closeout",
+  "mailbox_key": "m6-cp3-tb-rev-239-closeout",
+  "file_id": "1q5_j5d8rR8d97JnOdgCyU6IdIE6ZCnsi",
+  "patch_sha256": "7099d19f3b9e4f705df3de30193d776bf0c776ba0ce907d9b0522d12f2ffae07",
+  "base_sha": "1cf325146e13e9e5ba19dec214a89677fe93ef23",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB239 immutable execution evidence and review handoff",
+  "commit_message": "Accept frozen S2 writer evidence and record independent TB-REV-239 closeout",
   "retention_days": 14
 }
