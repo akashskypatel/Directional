@@ -6,7 +6,7 @@ This file holds the durable operating policy, the exact next action, current aut
 
 The displaced chronological handoff remains in Git history, **not** as instructions to replay.
 
-All instructions and sections prefixed `[ChatGPT Web]` are mandatory for `ChatGPT Web` sessions. Non-`ChatGPT Web` agents (`ChatGPT Work`, `Codex`, `Claude`, etc.) can ignore instructions/sections bearing that prefix.
+Instructions and sections prefixed `[ChatGPT Web]` bind only `ChatGPT Web` sessions; other agents ignore them.
 
 ## Policies - Read first at start of every turn - DURABLE, DO NOT DELETE
 
@@ -33,23 +33,25 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. [TB-REV-237](Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md): S1 accepted; AO gaps open (gate invariants, origin-based S2 oracle, S3 identities). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; production accepted=false; route B open. |
-| First unresolved question | `M6-CP3-DEFN-P13-QUAD-LINEAGE-GATE-INVARIANTS` first (AO-4), then S2 writer and S3 identity. Owner items B8/B9/B10 pending (delegated). |
+| Currency | 2026-12-07. TB-REV-237 accepted S1; AO-4. Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
+| First unresolved question | CB-279 (compile only), then S2 writer and S3 identity. B8/B9/B10 pending (delegated). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE-GATE-INVARIANTS
-Owner: runtime-free DEFN; freeze exact diff, manifest and test slice for record-level quad-lineage invariants in the completed-output gates; no implementation/build/run (-fsyntax-only allowed).
-Authority: Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md (AO-1..AO-4); DESIGN A8 (:235), :804; writer census at 5990fef17.
-Do: census every caller of validate_completed_output_lineage and validate_pure_quad_output_lineage, every valid() reader, and every writer reaching them; prove outputQuad == row for each gate input (merge offset RemeshPipeline.cpp:18983 conditional). Freeze checks: outputQuad == row; CertifiedRegionAssembly iff region >= 0; (region, operationLocalQuad) unique among CertifiedRegionAssembly records; one typed failure each, after existing vertex/quad-count/paired order. Place the coupling in valid() or the gates by census evidence. Witnesses: synthetic positive; one negative per invariant (permuted outputQuad, duplicate (region,q), CertifiedRegionAssembly with region -1, region on another backend); existing gate rows unchanged; row 14 still MissingOutputQuadLineage.
-STOP: a caller whose input violates an invariant (choose the recommended design-conforming option and record it; never weaken), positional-initializer breakage, chain writer, sourcePatch change, RemeshPipeline wiring, enum or digest change, weakened tests.
-Then: CB-279 -> TB-EXEC-238 -> TB-REV-238 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0; 5974 records; region int<->NetworkRegionId in one place; origin-based (region,q) oracle, not offset sum; rows 13/14 retarget; gate valid=true under invariants) -> CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-279-P13-QUAD-LINEAGE-GATE-INVARIANTS
+Owner: compile-only CB; apply the frozen gate-invariants diff exactly (both completed-output lineage gates check outputQuad == row, CertifiedRegionAssembly iff region >= 0 (else -1), unique (region, operationLocalQuad) among CertifiedRegionAssembly records, each a typed failure after the existing vertex/quad/paired order; five witnesses).
+Authority: Architecture_M6_CP3_DEFN_P13_Quad_Lineage_Gate_Invariants_20261207.md; gates/Architecture_M6_CP3_CB279_TB238_Quad_Lineage_Gate_Invariants_Exact_Manifest.md (sha256 68ce67cd66d537c43fa9fe3104665b5add215a802df4fe7908e29dc1d28165d5); diff 7c8d8e89a58e70aaadd1ce672145d85c6dbc0ebd7bc4a6b047427106e64a80ff.
+Do: verify diff sha and pre blobs f8280ad5 (PureQuadCompletion.h), cfbd3653 (PureQuadCompletion.cpp), ef5559e4 (SurfaceCellTracingDisplayTests.cpp); apply; verify post blobs 1c07b56f, deb653af, dead214b and that only those three files changed; compile directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests (rows 18, 27-28); no runtime.
+STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), valid()/enum/digest/writer/sourcePatch/RemeshPipeline change, chain writer.
+Then: TB-EXEC-238 (TSV rows 1-28; also run the 25 TB221-gated PatchDescriptorMilestoneE rows (completion binary, TB221 TSV 080bc2f4) as completion-binary regression guards, each PASS with normalized log equal to TB221; they do not witness PatchDescriptor.cpp:2898, whose runtime reuse-path witness remains an open residual) -> TB-REV-238 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0; 5974 records; region int<->NetworkRegionId in one place; origin-based (region,q) oracle, not offset sum; rows 13/14 retarget; gate valid=true under invariants) -> CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+Current turn: GATE-INVARIANTS DEFN frozen (3-file diff +137/−3, sha 7c8d8e89…80ff; manifest 68ce67cd…65d5; TSV 8b5b8907…291b); rows 1–18 inherited, 19–23 new, 24–26 Phase18, 27–28 TB221 guards; checks in gates. Open: :2898 reuse witness; merged (region,q) (CA-4b); AM-2/S3.
 
 ## Turn Sequence
 
-… TB-REV-237 AO-4 → **NEXT** gate-invariants DEFN → CB-279 → TB-EXEC-238 → TB-REV-238 → S2 writer DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3 vertex identity DEFN → CB/TB/REV → hard-feature scope → … → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+… TB-REV-237 AO-4 → DEFN frozen → **NEXT** CB-279 → TB-EXEC-238 → TB-REV-238 → S2 DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3 DEFN → CB/TB/REV → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -113,7 +115,7 @@ Then: CB-279 -> TB-EXEC-238 -> TB-REV-238 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER 
 
 `cb269_build`: [CB-269](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-229-folded-cb269-2026-12-06-utc)
 
-Earlier compile and slice records: [M6 index](M6_Consolidated_Record.md), [CHANGELOG](../../CHANGELOG.md)
+Earlier records: [M6 index](M6_Consolidated_Record.md), [CHANGELOG](../../CHANGELOG.md)
 
 `tb227_execution`: [TB227](Architecture_M6_CP3_TB227_Region_Support_Charge_Slice_Execution_Report_20261205.md)
 
@@ -171,7 +173,7 @@ Earlier compile and slice records: [M6 index](M6_Consolidated_Record.md), [CHANG
 3. [Frozen defs](Architecture_M6_Frozen_Definitions.md), [DESIGN.md](DESIGN.md), [tracker](Regression_Root_Cause_Tracker.md) and [TODO](../../TODO.md)
 4. [history](M6_Consolidated_Record.md#tb128-review-folded-execution-record-index-2026-11-17)
 
-**Review tooling:** `tools/review_check.py`, `tools/selector_probe.py`, `tools/fixture_probe.py`; see [README](tools/README.md). Consult normative definitions and [LESSONS.md](LESSONS.md)
+**Review tooling:** `tools/review_check.py`, `tools/selector_probe.py`, `tools/fixture_probe.py`; see [README](tools/README.md). Also consult [LESSONS.md](LESSONS.md)
 
 - Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md
 

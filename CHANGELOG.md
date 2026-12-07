@@ -1,3 +1,7 @@
+## 2026-12-07 — DEFN-P13-QUAD-LINEAGE-GATE-INVARIANTS frozen
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Quad_Lineage_Gate_Invariants_20261207.md): record-level invariants (outputQuad == row; CertifiedRegionAssembly iff region >= 0; unique (region, operationLocalQuad)) frozen as a 3-file diff +137/−3 with a 28-row TSV, checked in the completed-output gates rather than valid(). Residuals: the reuse-path witness at PatchDescriptor.cpp:2898 is open; merged multi-component (region, q) uniqueness waits on CA-4b. Static only; CB-279 is next.
+
 ## 2026-12-07 — TB-REV-237 adversarial review AO (quad lineage schema)
 
 [TB-REV-237 AO](.agents/Directional/Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md#adversarial-review-ao): S1 bytes accepted; open gaps recorded: region has no behavioural coupling (valid() ignores region and backend), and the completed-output gates do not check outputQuad == row or (region, q) uniqueness. Decision: a gate-invariant DEFN precedes the S2 writer; chain vertex identity moves to S3. Static only.
