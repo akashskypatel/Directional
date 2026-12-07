@@ -1,0 +1,1 @@
+M6-CP3-TB-REV-237 source snapshot; semantic authority adaf82c97cc92efe825c1be1c0fa21c2e314d149; snapshot the immutable trigger event commit.
