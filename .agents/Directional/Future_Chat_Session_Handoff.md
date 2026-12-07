@@ -31,25 +31,28 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. [TB236](Architecture_M6_CP3_TB236_Chain_Vertex_Lineage_Producer_Slice_Execution_Report_20261207.md): 14/14 PASS; 13 inherited and one same-suite log match; candidate `16016014126`; result `16017406458`; source `235a494582e4a41b65f69acdd9b7f68a41a3f0e1`. Row 12 pre-writer; row 14 product vertex lineage valid against reference, missing quad lineage. Independent review pending. Insertion undecided; CA-4b deferred; CA-5a/6a/6b, refusal counts, H, production V open. Membership 1215/projected 1253; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production accepted=false; route B open. |
-| First unresolved question | TB-REV-236 independent review; then chain quad lineage; owner B8/B9/B10 pending. |
+| Currency | 2026-12-07. [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md): 14/14 pinned tests independently accepted; 13 inherited normalized logs and one same-suite template match. The pinned sphere chain produces 5976 vertex-lineage and provenance records against the frozen reference; 5974 quads have no quad lineage. The gate refuses `MissingOutputQuadLineage`; paired predicate false on real provenance. No integrated pipeline caller or acceptance. Candidate `16016014126`; result `16017406458`; source `235a494582e4a41b65f69acdd9b7f68a41a3f0e1`. Insertion undecided; CA-4b deferred; CA-5a/6a/6b, refusal counts, H, production V open. Membership 1215; projected 1253 (38 prospective filters, not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. |
+| First unresolved question | Chain quad lineage definition; region/localQuad mapping and identity semantics; owner B8/B9/B10 pending. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-236
-Owner: independent review of frozen TB236 artifact-only slice; no runtime or implementation.
-Authority: Architecture_M6_CP3_TB236_Chain_Vertex_Lineage_Producer_Slice_Execution_Report_20261207.md; source 235a494582e4a41b65f69acdd9b7f68a41a3f0e1; candidate 16016014126; result 16017406458; executor 760aa3426cfe2a0cc299250d7d71346183c81037; exact CB277 manifest and DEFN.
-Do: verify all 14 identities, 13 inherited normalized logs and row 14 same-suite template; inspect row 12 pre-writer retargeting and product vertex-lineage reference equality, gate refusal, producer placement and untouched quad-lineage path. Retain all open items, no promotion.
-STOP: any mismatch or unreviewed evidence; no rerun, rebuild, source/test/fixture/selector change, full gate or hidden TB213 RED.
-Then: DEFN chain quad lineage producer (region/localQuad identity) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-PRODUCER
+Owner: runtime-free DEFN only (quad slice); no implementation or execution.
+Authority: Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md (AK-1..AK-4); TB-REV-235 AJ-4; frozen vertex producer DEFN and exact CB277 manifest; chain assembly and PureQuadFaceLineage contracts.
+Do: derive the output-quad to region/localQuad mapping from the actual assembly and independently check the sourcePatch, operationLocalQuad and backend semantics. Freeze one exact CB/TB/REV slice and independent per-quad oracle for 5974 real records on the pinned sphere; retain 5976 vertex records and all 14 inherited claims. Predict both mapped flags, paired result and completed-output gate verdict; specify refusal and identity/cycle-hash semantics, without hashing unset vertex identities as authority.
+Falsifiers: wrong output row, duplicate or missing region/localQuad identity, unsupported sourcePatch/backend mapping, invalid or fabricated lineage/cycle identity, changed vertex reference or gate prediction, partial products on refusal, changed inherited claim. Resolve any conflict with a frozen row before authorizing a build.
+STOP: ambiguous mapping or undefined identity fields; synthetic lineage as product proof, weakened checks, insertion line/RemeshPipeline wiring, B8/B9/B10, CA-4b aggregate hoist, full gate or hidden TB213 RED, timing or promotion.
+Then: CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… TB-REV-235 (AI, AJ) → CHAIN-VERTEX-LINEAGE-PRODUCER DEFN (row 12 retargeted by ruling; frozen) → CB-277 (compile verified) → TB-EXEC-236 (execution verified) → **NEXT** `M6-CP3-TB-REV-236` → DEFN chain quad lineage producer (region/localQuad identity) → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (owner B8/B9/B10; CA-4b deferred) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+… TB-REV-235 (AI, AJ) → CHAIN-VERTEX-LINEAGE-PRODUCER DEFN (row 12 retargeted by ruling; frozen) → CB-277 (compile verified) → TB-EXEC-236 (execution verified) → TB-REV-236 (AK; accepted) → **NEXT** `M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-PRODUCER` → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (owner B8/B9/B10; CA-4b deferred) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb236_review`: [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md)
 
 `tb236_execution`: [TB236](Architecture_M6_CP3_TB236_Chain_Vertex_Lineage_Producer_Slice_Execution_Report_20261207.md)
 
@@ -59,7 +62,7 @@ Then: DEFN chain quad lineage producer (region/localQuad identity) -> CB/TB/REV 
 
 `tb235_execution`: [TB235](Architecture_M6_CP3_TB235_Chain_Lineage_Gate_Witness_Slice_Execution_Report_20261206.md)
 
-`cb276_build`: [CB-276](Architecture_M6_CP3_CB276_P13_Chain_Lineage_Gate_Witness_Code_Build_Record_20261206.md)
+`cb276_build`: [CB-276](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-236-folded-cb276-2026-12-07-utc)
 
 `tb234_review`: [TB-REV-234](Architecture_M6_CP3_TB_REV_234_Shared_Chart_Graph_Owner_Independent_Review_20261206.md)
 
