@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-cb279-closeout",
-  "mailbox_key": "m6-cp3-cb279-closeout",
-  "file_id": "19AUDyFaDpTNGOsyXyBn2oEubra4y0VC7",
-  "patch_sha256": "141885e5575c61929107eb9dc502bddc44ee4eb358fdbb7e7d0c1440375696f1",
-  "base_sha": "442e9ab90b4ac02864926589b754c5d2fa2ab6f7",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record CB-279 quad lineage gate invariant build and handoff",
+  "operation": "test_benchmark",
+  "request_id": "m6-cp3-tb238-runtime",
+  "mailbox_key": "m6-cp3-tb238-runtime",
+  "executor_sha": "7a8fd4250c09c9b4e41154b4195718ab566602a9",
+  "semantic_source_sha": "81d05f860f41f20756c2e336fe9387b9079720c2",
+  "turn_id": "M6-CP3-TB-EXEC-238",
+  "harness_path": ".agents/Directional/tools/quad_lineage_gate_invariants_artifact_harness.sh",
+  "harness_sha256": "ee106bb137b938f0728cebe025307a73035e9dd6b0a7be9e78c92efcfe395f37",
+  "environment": {},
+  "artifact_prefix": "tb238-quad-lineage-gate-invariants",
   "retention_days": 14
 }
