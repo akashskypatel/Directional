@@ -33,25 +33,27 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. [Quad lineage schema DEFN](Architecture_M6_CP3_DEFN_P13_Quad_Lineage_Schema_20261207.md) (S1): CB-278 frozen (CertifiedRegionAssembly = 6; region last; digest-neutral R4 tagged/R25 framed). AM: chain vertex identities and cycle hashes unset (S3). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; production accepted=false; route B open. |
-| First unresolved question | CB-278 compile; then S2 writer. Owner items B8/B9/B10 pending (delegated). |
+| Currency | 2026-12-07. [CB-278](Architecture_M6_CP3_CB278_P13_Quad_Lineage_Schema_Code_Build_Record_20261207.md) (S1): compile verified, candidate `16085846467` (CertifiedRegionAssembly = 6; region last; digest-neutral R4 tagged/R25 framed). AM: chain vertex identities and cycle hashes unset (S3). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; production accepted=false; route B open. |
+| First unresolved question | TB-EXEC-237 slice; then independent review and S2 writer. Owner items B8/B9/B10 pending (delegated). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-278-P13-QUAD-LINEAGE-SCHEMA
-Owner: compile-only CB; apply the frozen schema diff exactly (CertifiedRegionAssembly = 6 and its name; PureQuadFaceLineage::region = -1 appended last; hash_completion and benchmark face record take region only when >= 0; four witnesses).
-Authority: Architecture_M6_CP3_DEFN_P13_Quad_Lineage_Schema_20261207.md; gates/Architecture_M6_CP3_CB278_TB237_Quad_Lineage_Schema_Exact_Manifest.md (sha256 3280eb381e162443b2e5f6a93dbe367c4415298ba3ca3eb733876863f4cbb075); diff 2e2a465a63e0941e695d547abe42a2cce76c91233058b787419cadcf43af546f.
-Do: verify diff sha and pre blobs 8c90ed88 (PureQuadCompletion.h), ebb0ebf7 (BenchmarkQuality.cpp), ab489614 (PatchDescriptor.cpp), 0da27831 (RemeshPipeline.cpp), 041d18e6 (SurfaceCellTracingDisplayTests.cpp), d6518abe (SurfaceCellTransitionQuotientTests.cpp); apply; verify post blobs f8280ad5, 5b034caf, 0d579f2f, bf9d6d1a, ef5559e4, 2c82ecb9 and that only those six files changed; compile directional_compiled_api_tests and directional_surface_cell_producer_tests; no runtime.
-STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), chain writer or sourcePatch change, enum reordering, region not last.
-Then: TB-EXEC-237 -> TB-REV-237 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0, 5974 records, (region,q) oracle, rows 13/14 retarget) -> CB/TB/REV -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3: stitch/authoritative identities, cycle hashes) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-EXEC-237
+Owner: artifact-only Test + Benchmark; no code, build, repair or selector changes.
+Authority: Architecture_M6_CP3_CB278_P13_Quad_Lineage_Schema_Code_Build_Record_20261207.md; candidate 16085846467, source 20987919f41efe0ad2ce9ad28b3ee4a140141dfb; gates/Architecture_M6_CP3_CB278_TB237_Quad_Lineage_Schema_Exact_Manifest.md (SHA-256 3280eb381e162443b2e5f6a93dbe367c4415298ba3ca3eb733876863f4cbb075); gates/Architecture_M6_CP3_CB278_TB237_Quad_Lineage_Schema_Slice_Case_Manifest.tsv (SHA-256 ecab2f826be131687c969d680c8092f9efc84a9656cc33ea8f3d9760aec339ef).
+Do: verify immutable package and source, executable modes and GMP/GMPXX runtime; execute only 18 frozen rows, one fresh process per identity. Rows 1–17 use directional_compiled_api_tests; row 18 uses directional_surface_cell_producer_tests. Compare 14 inherited and four predicted normalized hashes.
+STOP: identity mismatch, nonzero exit, hash mismatch or >600 s per row; no rerun. Row 18 PASS with a different hash alone is a framing-premise miss, not product evidence. No full gate, promotion or chain writer.
+Then: TB-REV-237 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0, 5974 records, (region,q) oracle, rows 13/14 retarget) -> CB/TB/REV -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3: stitch/authoritative identities, cycle hashes) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… field-semantics DEFN (F3; AM review) → quad lineage schema DEFN (S1, frozen) → **NEXT** CB-278 → TB-EXEC-237 → TB-REV-237 → chain quad lineage writer DEFN (S2) → CB/TB/REV → chain vertex identity producer DEFN (S3) → CB/TB/REV → hard-feature scope → … → O41/switch.
+… field-semantics DEFN (F3; AM review) → quad lineage schema DEFN (S1, frozen) → CB-278 (compile verified) → **NEXT** TB-EXEC-237 → TB-REV-237 → chain quad lineage writer DEFN (S2) → CB/TB/REV → chain vertex identity producer DEFN (S3) → CB/TB/REV → hard-feature scope → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cb278_build`: [CB-278](Architecture_M6_CP3_CB278_P13_Quad_Lineage_Schema_Code_Build_Record_20261207.md)
 
 `tb236_review`: [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md)
 
