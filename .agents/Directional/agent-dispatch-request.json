@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb236-closeout",
-  "mailbox_key": "m6-cp3-tb236-closeout",
-  "file_id": "1zFOK7JcejeXlRZztzV55_zz0XgwdDtcY",
-  "patch_sha256": "823c61c8773096fb6723d79b2fbcdfece62d4fef1a574f6c34aceea2446ac417",
-  "base_sha": "5a828aa5b40c0807a794ff70300df12d377b4436",
+  "request_id": "m6-cp3-tbrev236-closeout",
+  "mailbox_key": "m6-cp3-tbrev236-closeout",
+  "file_id": "1mggY_XF2PQukgA3w1QZBjUOiMtFj9p4z",
+  "patch_sha256": "7c2a3a0ddc187f4548020247bfc6024c69db561f100cb0b60c70120cf4d8b781",
+  "base_sha": "5d0273b4e3cc1e20d2e1d6937e35ef33a755d698",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB236 frozen slice execution and review handoff",
+  "commit_message": "Record independent TB-REV-236 vertex lineage review and freeze quad lineage definition",
   "retention_days": 14
 }
