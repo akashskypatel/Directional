@@ -2,15 +2,15 @@
 
 ## Purpose — DURABLE, DO NOT DELETE
 
-This file contains durable operating policy, the exact next action, current immutable authority, standing product state, and resume-critical information required to continue safely. Architecture belongs in `DESIGN.md`; tasks in `TODO.md`; completed history in `CHANGELOG.md`; lessons in `LESSONS.md`; roadmap in `ROADMAP.md`; exact runtime evidence in retained reports/closure records and the regression tracker. Do not add transcripts, chronological tool history, tool/policy/procedural failures, copied old artifact tables, obsolete selections, or procedure owned by policy/skill files. Concision never authorizes deleting durable information.
+This file holds the durable operating policy, the exact next action, current authority and resume-critical information. Architecture belongs in `DESIGN.md`; tasks in `TODO.md`; completed history in `CHANGELOG.md`; lessons in `LESSONS.md`; roadmap in `ROADMAP.md`; exact runtime evidence in retained reports/closure records and the regression tracker. Do not add transcripts, chronological tool history, tool/policy/procedural failures, copied old artifact tables, obsolete selections, or procedure owned by policy/skill files. Concision never authorizes deleting durable information.
 
-This section is durable and must be preserved. The displaced chronological handoff remains in Git history, **not** as instructions to replay.
+The displaced chronological handoff remains in Git history, **not** as instructions to replay.
 
 All instructions and sections prefixed `[ChatGPT Web]` are mandatory for `ChatGPT Web` sessions. Non-`ChatGPT Web` agents (`ChatGPT Work`, `Codex`, `Claude`, etc.) can ignore instructions/sections bearing that prefix.
 
 ## Policies - Read first at start of every turn - DURABLE, DO NOT DELETE
 
-Policies cannot be deleted or modified without explicit user authorization. The list uses verified existing paths (three old template filenames were outdated).
+Policies cannot be deleted or modified without explicit user authorization.
 
 | Policy | File |
 |---|---|
@@ -33,24 +33,23 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. [TB-EXEC-237](Architecture_M6_CP3_TB237_Quad_Lineage_Schema_Slice_Execution_Report_20261207.md): 18/18 PASS; 14/14 inherited normalized logs match; 4/4 predicted normalized logs match; preflight/postflight PASS. Result `16089542446`. Independent review [TB-REV-237](Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md) accepts S1 only (18/18). [CB-278](Architecture_M6_CP3_CB278_P13_Quad_Lineage_Schema_Code_Build_Record_20261207.md) (S1): compile verified, candidate `16085846467` (CertifiedRegionAssembly = 6; region last; digest-neutral R4 tagged/R25 framed). AM: chain vertex identities and cycle hashes unset (S3). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; production accepted=false; route B open. |
-| First unresolved question | `M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER`: real chain quad lineage, S2 only; S3 still open. Owner items B8/B9/B10 pending (delegated). |
+| Currency | 2026-12-07. [TB-REV-237](Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md): S1 accepted; AO gaps open (gate invariants, origin-based S2 oracle, S3 identities). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; production accepted=false; route B open. |
+| First unresolved question | `M6-CP3-DEFN-P13-QUAD-LINEAGE-GATE-INVARIANTS` first (AO-4), then S2 writer and S3 identity. Owner items B8/B9/B10 pending (delegated). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER
-Owner: runtime-free S2 DEFN; freeze exact writer diff, manifest and test slice; no implementation/build/run.
-Authority: Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md (AN-1..4); F3/AM, S1 manifest, AK-3/AL.
-Do: derive outputQuad -> (region,q) from support order; sourcePatch=0 before vertex writer; 5974 real records (6x985 + 2x32), CertifiedRegionAssembly and independent per-quad oracle; preserve 5976 reference vertices; transactional refusal. Row 13 pre-writer, row 14 real writer (incl. AM nonfatal EXPECT); preserve all claims and S1 encoding. Predict both mapped flags, paired=false, gate valid=true on pinned sphere only; complete lineage requires S3.
-Falsifiers: wrong row, missing/duplicate region/q, sourcePatch/backend misuse, changed vertex reference, lost gate-order/synthetic control, changed unset digest, fabricated identity/hash, partial refusal, lost inherited claim. R4 tag/R25 framing require exact encoding evidence.
-STOP: ambiguous field/ownership semantics, unproven refusal, hashing unset identity as authority, weakened checks, insertion line/RemeshPipeline wiring, B8/B9/B10, CA-4b aggregate hoist, full gate, hidden TB213 RED, timing or promotion.
-Then: CB/TB/REV -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3: stitch/authoritative identities, cycle hashes) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE-GATE-INVARIANTS
+Owner: runtime-free DEFN; freeze exact diff, manifest and test slice for record-level quad-lineage invariants in the completed-output gates; no implementation/build/run (-fsyntax-only allowed).
+Authority: Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md (AO-1..AO-4); DESIGN A8 (:235), :804; writer census at 5990fef17.
+Do: census every caller of validate_completed_output_lineage and validate_pure_quad_output_lineage, every valid() reader, and every writer reaching them; prove outputQuad == row for each gate input (merge offset RemeshPipeline.cpp:18983 conditional). Freeze checks: outputQuad == row; CertifiedRegionAssembly iff region >= 0; (region, operationLocalQuad) unique among CertifiedRegionAssembly records; one typed failure each, after existing vertex/quad-count/paired order. Place the coupling in valid() or the gates by census evidence. Witnesses: synthetic positive; one negative per invariant (permuted outputQuad, duplicate (region,q), CertifiedRegionAssembly with region -1, region on another backend); existing gate rows unchanged; row 14 still MissingOutputQuadLineage.
+STOP: a caller whose input violates an invariant (choose the recommended design-conforming option and record it; never weaken), positional-initializer breakage, chain writer, sourcePatch change, RemeshPipeline wiring, enum or digest change, weakened tests.
+Then: CB-279 -> TB-EXEC-238 -> TB-REV-238 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0; 5974 records; region int<->NetworkRegionId in one place; origin-based (region,q) oracle, not offset sum; rows 13/14 retarget; gate valid=true under invariants) -> CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… field-semantics DEFN (F3; AM review) → quad lineage schema DEFN (S1, frozen) → CB-278 (compile verified) → TB-EXEC-237 (execution recorded) → TB-REV-237 (accepted S1) → **NEXT** chain quad lineage writer DEFN (S2) → CB/TB/REV → chain vertex identity producer DEFN (S3) → CB/TB/REV → hard-feature scope → … → O41/switch.
+… TB-REV-237 AO-4 → **NEXT** gate-invariants DEFN → CB-279 → TB-EXEC-238 → TB-REV-238 → S2 writer DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3 vertex identity DEFN → CB/TB/REV → hard-feature scope → … → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -140,9 +139,9 @@ Earlier compile and slice records: [M6 index](M6_Consolidated_Record.md), [CHANG
 
 `tb218_review`: [TB-REV-218](Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md)
 
-- **TB-REV-218 adversarial (2026-12-03):** [rec](Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md)
+- [rec](Architecture_M6_CP3_TB_REV_218_Adversarial_Review_20261203.md)
 
-- **DEFN-P13-FOUR-SIDED-DISC-BALANCED-EMBEDDING (2026-12-04):** [def](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md)
+- [def](Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Balanced_Embedding_20261204.md)
 
 `tb220_execution`: [TB220](Architecture_M6_CP3_TB220_Four_Sided_Disc_Balanced_Embedding_Execution_Report_20261204.md)
 
@@ -162,9 +161,9 @@ Earlier compile and slice records: [M6 index](M6_Consolidated_Record.md), [CHANG
 
 `census_defn`: [census DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Production_Gate_Census_20261203.md)
 
-`review_next`: [TB-REV-216](Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md) (comparator acceptance, route B); [TB216](Architecture_M6_CP3_TB216_Sphere_Chain_Production_Gate_Census_Execution_Report_20261203.md) (64-field receipt); [TB-REV-215](Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md)
+`review_next`: [TB-REV-216](Architecture_M6_CP3_TB_REV_216_Sphere_Chain_Production_Gate_Census_Independent_Review_20261203.md); [TB216](Architecture_M6_CP3_TB216_Sphere_Chain_Production_Gate_Census_Execution_Report_20261203.md); [TB-REV-215](Architecture_M6_CP3_TB_REV_215_Adversarial_Review_20261203.md)
 
-`load_next`: [TB-REV-215](Architecture_M6_CP3_TB_REV_215_Region_Lift_Certificate_Independent_Review_20261203.md); [TB215](Architecture_M6_CP3_TB215_Region_Lift_Certificate_Execution_Report_20261203.md); [CB-256](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-216-folded-cb256); [TB215](gates/Architecture_M6_CP3_CB256_TB215_Region_Lift_Certificate_Exact_Manifest.md); [TB-REV-214](Architecture_M6_CP3_TB_REV_214_Positive_Weight_Square_Map_Independent_Review_20261203.md); [TB214](Architecture_M6_CP3_TB214_Positive_Weight_Square_Map_Execution_Report_20261203.md); [CB-255](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-215-folded-cb255); [TB214](gates/Architecture_M6_CP3_CB255_TB214_Positive_Weight_Square_Map_Exact_Manifest.md); [TB-REV-213](Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md); [TB213](Architecture_M6_CP3_TB213_Sphere_Chain_Final_Validation_Execution_Report_20261202.md); [sphere DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md); [CB-254](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-214-folded-cb254); [TB-EXEC-213](gates/Architecture_M6_CP3_CB254_TB213_Sphere_Chain_Final_Validation_Exact_Manifest.md); [TB-REV-212](Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md); [TB212](Architecture_M6_CP3_TB212_Chain_Mesh_Source_Provenance_Execution_Report_20261202.md); [CB-253](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-213-folded-cb253); [TB-EXEC-212](gates/Architecture_M6_CP3_CB253_TB212_Chain_Mesh_Source_Provenance_Exact_Manifest.md); [TB-REV-211](Architecture_M6_CP3_TB_REV_211_Dispatch_Outcome_Classifier_Independent_Review_20261202.md); Older records: D3 history, CHANGELOG, regression tracker. [DESIGN.md](DESIGN.md) §2.1, §3 A5–A8, §7, §8; [LESSONS.md](LESSONS.md)
+`load_next`: [TB-REV-215](Architecture_M6_CP3_TB_REV_215_Region_Lift_Certificate_Independent_Review_20261203.md); [TB215](Architecture_M6_CP3_TB215_Region_Lift_Certificate_Execution_Report_20261203.md); [CB-256](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-216-folded-cb256); [TB215](gates/Architecture_M6_CP3_CB256_TB215_Region_Lift_Certificate_Exact_Manifest.md); [TB-REV-214](Architecture_M6_CP3_TB_REV_214_Positive_Weight_Square_Map_Independent_Review_20261203.md); [TB214](Architecture_M6_CP3_TB214_Positive_Weight_Square_Map_Execution_Report_20261203.md); [CB-255](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-215-folded-cb255); [TB214](gates/Architecture_M6_CP3_CB255_TB214_Positive_Weight_Square_Map_Exact_Manifest.md); [TB-REV-213](Architecture_M6_CP3_TB_REV_213_Sphere_Chain_Final_Validation_Independent_Review_20261203.md); [TB213](Architecture_M6_CP3_TB213_Sphere_Chain_Final_Validation_Execution_Report_20261202.md); [sphere DEFN](Architecture_M6_CP3_DEFN_P13_Sphere_Chain_Final_Validation_20261202.md); [CB-254](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-214-folded-cb254); [TB-EXEC-213](gates/Architecture_M6_CP3_CB254_TB213_Sphere_Chain_Final_Validation_Exact_Manifest.md); [TB-REV-212](Architecture_M6_CP3_TB_REV_212_Chain_Mesh_Source_Provenance_Independent_Review_20261202.md); [TB212](Architecture_M6_CP3_TB212_Chain_Mesh_Source_Provenance_Execution_Report_20261202.md); [CB-253](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-213-folded-cb253); [TB-EXEC-212](gates/Architecture_M6_CP3_CB253_TB212_Chain_Mesh_Source_Provenance_Exact_Manifest.md); [TB-REV-211](Architecture_M6_CP3_TB_REV_211_Dispatch_Outcome_Classifier_Independent_Review_20261202.md); [DESIGN.md](DESIGN.md); [LESSONS.md](LESSONS.md)
 
 0. [ORIENTATION](ORIENTATION.md)
 1. [ROADMAP.md](ROADMAP.md)
@@ -172,15 +171,15 @@ Earlier compile and slice records: [M6 index](M6_Consolidated_Record.md), [CHANG
 3. [Frozen defs](Architecture_M6_Frozen_Definitions.md), [DESIGN.md](DESIGN.md), [tracker](Regression_Root_Cause_Tracker.md) and [TODO](../../TODO.md)
 4. [history](M6_Consolidated_Record.md#tb128-review-folded-execution-record-index-2026-11-17)
 
-**Review tooling:** `tools/review_check.py` (authority, boundary), `tools/selector_probe.py`, `tools/fixture_probe.py`; see [README](tools/README.md). Consult normative definitions and [LESSONS.md](LESSONS.md)
+**Review tooling:** `tools/review_check.py`, `tools/selector_probe.py`, `tools/fixture_probe.py`; see [README](tools/README.md). Consult normative definitions and [LESSONS.md](LESSONS.md)
 
-- Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md — TR1–TR7 attribution (read before any disc-embedding DEFN).
+- Architecture_M6_CP3_TB_REV_217_Adversarial_Review_20261203.md
 
-- Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Embedding_Shape_Census_20261203.md — CB-259/TB218 shape census, P1–P3 routing.
+- Architecture_M6_CP3_DEFN_P13_Four_Sided_Disc_Embedding_Shape_Census_20261203.md
 
 ## Resume-critical lessons — DURABLE, DO NOT DELETE
 
-The substantive lessons live in `LESSONS.md`; use the relevant section rather than copying incident accounts.
+Lessons live in `LESSONS.md`; read the relevant section, do not copy incident accounts.
 
 | Section | Read it before |
 |---|---|

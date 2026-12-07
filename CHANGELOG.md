@@ -1,3 +1,7 @@
+## 2026-12-07 — TB-REV-237 adversarial review AO (quad lineage schema)
+
+[TB-REV-237 AO](.agents/Directional/Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md#adversarial-review-ao): S1 bytes accepted; open gaps recorded: region has no behavioural coupling (valid() ignores region and backend), and the completed-output gates do not check outputQuad == row or (region, q) uniqueness. Decision: a gate-invariant DEFN precedes the S2 writer; chain vertex identity moves to S3. Static only.
+
 ## 2026-12-07 — TB-REV-237 independent quad lineage schema review
 
 [TB-REV-237](.agents/Directional/Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md): 18/18 pinned tests independently accepted (14 inherited normalized logs, four dual-template matches). S1 only: enum 6 and final region member; R4 tagged and R25 length-framed conditional digests. No chain writer, sourcePatch change, integrated caller or production acceptance. Membership 1215; projected compiled API 1256 and one producer test, not registered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective only; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Exact six-path reverse/forward check, 443 source files, 18 raw logs independently verified. New tests do not prove exact tag/record framing independently; static proof accepted, carry oracle coverage. Next `M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER` only after formal closeout.
