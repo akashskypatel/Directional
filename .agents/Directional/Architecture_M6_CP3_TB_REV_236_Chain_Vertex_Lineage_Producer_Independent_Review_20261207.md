@@ -79,3 +79,35 @@ Then: CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degrade
 | review_check.py boundary | Product and selector checks pass; historical rewrite baseline unavailable (4 failed historical checks), not a full green. Current snapshot durable headings/ledger preservation independently verified. |
 | `STATUS` lifecycle maintained | Entry IN_PROGRESS 2026-12-07T00:22:00Z; final direct beacon after verified push and cleanup. |
 | Pushed to origin, branch in sync | Confirm via Drive apply workflow result and cleanup/branch authority before final beacon; no local remote Git tracking in source snapshot. |
+
+## Adversarial review (AL)
+
+Each citation below was checked against the source at HEAD (`include/directional/geometry/PureQuadCompletion.h`, `src/geometry/PureQuadCompletion.cpp`, `src/pipeline/RemeshPipeline.cpp`, `src/geometry/AssembledQuadMeshGeometry.cpp`).
+
+- **AL-1 (accept AK-1, AK-2, AK-4; accept AK-3's limitation statement):** Accepted. One caveat: the row 14 log hash is a same-suite template, so the log shows only that the test passed, not the data. The evidence that the data is correct is the in-test assertions (direct chain product: 5976 complex, position and provenance records, 5974 quads, no quad lineage, with an independent reference traversal), not the log hash.
+
+- **AL-2 (schema conflict, verified with two citation corrections):**
+  - `PureQuadFaceLineage` is at `PureQuadCompletion.h:314–321`. Its fields are `outputQuad`, `sourcePatch`, `operation`, `operationLocalQuad`, `completionVariant`, `boundaryOnly` and the two cycle hashes. It has no region field. `valid()` (`:320`) requires `outputQuad >= 0 && sourcePatch >= 0 && operationLocalQuad >= 0`.
+  - `PureQuadCompletionBackend` is at `:107–114` (`ClosedForm`, `TransitionTemplate`, `Pattern`, `BoundedCombinatorial`, `PoleTemplate`, `SourceGridRecovery`). There is no chain or assembly value.
+  - The `sourcePatch` comment is at `RemeshPipeline.cpp:14822` (verified). `PureQuadMesh::sourcePatch` is at `PureQuadCompletion.h:372`.
+  - `validate_pure_quad_output_lineage` is at `PureQuadCompletion.cpp:4356` (single line). Its quad check is `x.valid() && x.sourcePatch == mesh.sourcePatch` (verified).
+  - Correction. The aggregate check at `RemeshPipeline.cpp:17271` (`lineage.sourcePatch != patch.sourcePatch`) applies to vertex lineage records, not to quad lineage. The aggregate path writes quad records only for their cycle hashes (`:17347`, `:17350`) and has no quad `sourcePatch` check. The quad `sourcePatch` readers verified so far are `valid()` (`:320`) and `validate_pure_quad_output_lineage` (`:4356`). The full census is the DEFN's job.
+  - `validate_completed_output_lineage` is at `PureQuadCompletion.cpp:4323–4353` (verified). The pipeline gate calls it at `RemeshPipeline.cpp:14478` (verified). It checks only `valid()` on each record and the paired predicate. A non-negative fill of all three fields therefore flips the pinned-sphere gate to valid. That is a vacuous pass, not ownership evidence.
+  - Correction. The emission citation is `AssembledQuadMeshGeometry.cpp:342` (`certify_region_quad_separation`), not `~:354–382`. The emission order is verified: `offset` starts at `:360`, the quad read is `mesh.quads[offset + q]` (about `:367`), and `offset += local.size()` runs at `:405`. Output quad index = cumulative offset + local q, per support, in order. The region/localQuad mapping is therefore derivable. The field semantics are not.
+
+- **AL-3 (realignment, accepted):**
+  - Split the quad slice in two. (a) A runtime-free field-semantics census DEFN, `M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-FIELD-SEMANTICS`. It lists every reader of each `PureQuadFaceLineage` field and of `mesh.sourcePatch`, decides how a chain output records its region/localQuad without redefining `sourcePatch` or fabricating a backend, and lists the options. If every option needs a public-struct or enum change, or changes a field's meaning, that is owner item **B11**: stop and list the options, decide nothing. It freezes no diff. (b) Only then the producer DEFN with the exact diff, then CB, TB-EXEC and TB-REV.
+  - Falsifier added: a gate verdict of `valid` is not ownership evidence unless an independent per-quad oracle checks region/localQuad against the separation order, and the paired check runs on real data.
+  - Carried rule: do not hash unset vertex identities (the stitch quad hashes read `stitchIdentity` and `authoritativeIdentity`, `PureQuadCompletion.cpp:3776–3808`).
+
+NEXT_TURN (identical in this section, the handoff's single Mandatory block and the first fenced NEXT_TURN in TODO.md):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-FIELD-SEMANTICS
+Owner: runtime-free DEFN (static census); no diff, CB, build or execution.
+Authority: TB-REV-236 record AK-1..AK-4 and adversarial AL-1..AL-3; TB-REV-235 AJ-4; PureQuadFaceLineage/PureQuadCompletionBackend contracts; certify_region_quad_separation emission order.
+Do: census every product and diagnostic reader of each PureQuadFaceLineage field and of PureQuadMesh::sourcePatch (gate, aggregate identity, component merge, optimizer, stitch hashes); derive the chain output-quad -> (region, localQuad) mapping from assembly order; state, per field, the value a chain quad record could carry without redefining sourcePatch or fabricating a backend; enumerate options (e.g. existing fields only / new field / new backend value) with each reader's effect, and the gate verdict each predicts on the pinned sphere (V5976, Q5974).
+Falsifiers: region stored in sourcePatch against an existing reader; an existing backend value used for the chain; a gate-valid prediction without an independent per-quad region/localQuad oracle; hashing unset vertex identities; a missed reader.
+STOP: every viable option changes a public struct/enum or field meaning -> record owner item B11 with options, decide nothing; any diff, insertion line/RemeshPipeline wiring, B8/B9/B10, CA-4b, runtime.
+Then: DEFN chain quad lineage producer (exact diff, per B11 if needed) -> CB -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
