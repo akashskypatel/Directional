@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-tb237-harness-apply",
-  "mailbox_key": "m6-cp3-tb237-harness-apply",
-  "file_id": "1I5Q3XIwNLGPV1nH-8XTBED-sycQTcQpq",
-  "patch_sha256": "639ee8fbde822524d10ee31c42d28a2b9ad94304e8d3cb045bd23af2180cc061",
-  "base_sha": "3771f039b2412449e86ff323b4d503714fb9727e",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Add artifact-only quad lineage schema test harness",
+  "operation": "test_benchmark",
+  "request_id": "m6-cp3-tb237-runtime",
+  "mailbox_key": "m6-cp3-tb237-runtime",
+  "executor_sha": "b1721eaaecf2fd93e22817bbe7087ca845c402fd",
+  "semantic_source_sha": "20987919f41efe0ad2ce9ad28b3ee4a140141dfb",
+  "turn_id": "M6-CP3-TB-EXEC-237",
+  "harness_path": ".agents/Directional/tools/quad_lineage_schema_artifact_harness.sh",
+  "harness_sha256": "20c883f3c410fffc681ab91b139a1f2cc0c36a9f4d2595f7ed1fb46340a9791d",
+  "environment": {},
+  "artifact_prefix": "tb237-quad-lineage-schema",
   "retention_days": 14
 }
