@@ -1,3 +1,7 @@
+## 2026-12-07 — CB-279 quad lineage gate invariants (compile only)
+
+[CB-279](.agents/Directional/Architecture_M6_CP3_CB279_P13_Quad_Lineage_Gate_Invariants_Code_Build_Record_20261207.md): exact three-path frozen diff +137/-3. Source `81d05f860f41f20756c2e336fe9387b9079720c2`, candidate `16099306742`. All three targets compiled with the GMP backend. Both gates check row identity, backend/region agreement and certified-region quad uniqueness after the existing checks. Five witnesses compiled, not run. No writer, sourcePatch, enum, digest or selector change. Reuse-path witness and CA-4b remain open. Membership 1215, projected compiled API 1261, no registration. TB220 strict 1127/1127, CP2 491/491, stable 67/17/50, debt1/deferred81. TB213 RED retained, production `accepted=false`, route B open. No promotion. Next `M6-CP3-TB-EXEC-238` only after formal closeout.
+
 ## 2026-12-07 — DEFN-P13-QUAD-LINEAGE-GATE-INVARIANTS frozen
 
 [DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Quad_Lineage_Gate_Invariants_20261207.md): record-level invariants (outputQuad == row; CertifiedRegionAssembly iff region >= 0; unique (region, operationLocalQuad)) frozen as a 3-file diff +137/−3 with a 28-row TSV, checked in the completed-output gates rather than valid(). Residuals: the reuse-path witness at PatchDescriptor.cpp:2898 is open; merged multi-component (region, q) uniqueness waits on CA-4b. Static only; CB-279 is next.
