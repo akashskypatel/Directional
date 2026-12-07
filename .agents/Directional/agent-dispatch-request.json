@@ -1,10 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-cb280-closeout",
-  "mailbox_key": "m6-cp3-cb280-closeout",
-  "base_sha": "0a7986fd05adf8d38f648b7ff17688fad46fa364",
+  "request_id": "m6-cp3-cb280-closeout-corrected",
+  "mailbox_key": "m6-cp3-cb280-closeout-corrected",
   "file_id": "1rs1YsgVMNVN9OfPqMDmATW9glckmNgAH",
   "patch_sha256": "25e5b4a477ffb5819db9d2aee52ceba285c2c30148a131ae307d0edf515a5090",
-  "commit_message": "Record CB280 compile evidence and authorized TB239 handoff"
+  "base_sha": "0a7986fd05adf8d38f648b7ff17688fad46fa364",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record CB280 compile evidence and authorized TB239 handoff",
+  "retention_days": 14
 }
