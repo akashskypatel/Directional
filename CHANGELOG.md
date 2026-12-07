@@ -1,3 +1,7 @@
+## 2026-12-07 — TB-EXEC-238 quad lineage gate invariants
+
+[TB238](.agents/Directional/Architecture_M6_CP3_TB238_Quad_Lineage_Gate_Invariants_Execution_Report_20261207.md): 53/53 PASS, 53/53 normalized log matches; PASS; result `16101434598`. No production acceptance, selector registration, full gate, or promotion. Stable 67/17/50; debt1/deferred81; membership 1215; projected compiled API 1261. TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; TB213 RED retained; production `accepted=false`; route B open. Runtime reuse witness at PatchDescriptor.cpp:2898, CA-4b, S2/S3 remain open. Review next, only after formal closeout.
+
 ## 2026-12-07 — CB-279 quad lineage gate invariants (compile only)
 
 [CB-279](.agents/Directional/Architecture_M6_CP3_CB279_P13_Quad_Lineage_Gate_Invariants_Code_Build_Record_20261207.md): exact three-path frozen diff +137/-3. Source `81d05f860f41f20756c2e336fe9387b9079720c2`, candidate `16099306742`. All three targets compiled with the GMP backend. Both gates check row identity, backend/region agreement and certified-region quad uniqueness after the existing checks. Five witnesses compiled, not run. No writer, sourcePatch, enum, digest or selector change. Reuse-path witness and CA-4b remain open. Membership 1215, projected compiled API 1261, no registration. TB220 strict 1127/1127, CP2 491/491, stable 67/17/50, debt1/deferred81. TB213 RED retained, production `accepted=false`, route B open. No promotion. Next `M6-CP3-TB-EXEC-238` only after formal closeout.

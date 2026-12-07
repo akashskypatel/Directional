@@ -34,26 +34,28 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Exact value / evidence owner |
 |---|---|
 | Currency | 2026-12-07. TB-REV-237 accepted S1; AO-4. Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
-| First unresolved question | TB-EXEC-238 on candidate 16099306742, then S2 writer and S3 identity. B8/B9/B10 pending (delegated). |
+| First unresolved question | TB-REV-238 on execution evidence, then S2 writer and S3 identity. B8/B9/B10 pending (delegated). |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-238
-Owner: artifact-only TB; candidate 16099306742, exact source 81d05f860f41f20756c2e336fe9387b9079720c2; three targets compiled with GMP. No binary executed in CB-279.
-Authority: Architecture_M6_CP3_CB279_P13_Quad_Lineage_Gate_Invariants_Code_Build_Record_20261207.md; Architecture_M6_CP3_DEFN_P13_Quad_Lineage_Gate_Invariants_20261207.md; gates/Architecture_M6_CP3_CB279_TB238_Quad_Lineage_Gate_Invariants_Exact_Manifest.md (sha256 68ce67cd66d537c43fa9fe3104665b5add215a802df4fe7908e29dc1d28165d5); TSV 8b5b89072277a0992426e7f3f7895dc4f4525791017d4d45bbc8786fc0a3291b.
-Do: verify immutable package and source, preserve archived executable modes, supply GMP runtime libraries without repair or relink. Execute TSV rows 1-28 as one fresh process per identity on their pinned binaries. Also execute the 25 TB221-gated PatchDescriptorMilestoneE rows on the completion binary (TB221 full-gate TSV 080bc2f420827781e5343c9ab5bbcbf1d98a4704cfe856295d48c6c1b5386296); each must PASS and match its TB221 normalized log. No build, relink, repair, selector registration, full gate, or product/test/fixture mutation. The 25 regression guards do not witness PatchDescriptor.cpp:2898. Keep its runtime reuse-path witness open.
-STOP: a failed row, a row over 600 s, mismatch of rows 1-18 inherited hashes, or frozen authority/preflight mismatch. Apply the exact manifest's predictions and premise-miss rules for rows 19-28. Record raw logs and do not rerun on a STOP. No acceptance or promotion without the authorized review.
-Then: TB-REV-238 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0; 5974 records; region int<->NetworkRegionId in one place; origin-based (region,q) oracle, not offset sum; rows 13/14 retarget; gate valid=true under invariants) -> CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-238
+Owner: independent review of TB-EXEC-238 only.
+Authority: Architecture_M6_CP3_TB238_Quad_Lineage_Gate_Invariants_Execution_Report_20261207.md; frozen CB-279 manifest and 25 TB221 guards.
+Do: independently verify exact candidate, result artifacts, raw/normalized logs, the frozen three invariants, precedence and all remaining obligations. 53/53 PASS, 53/53 normalized log matches; PASS; result `16101434598`. No production acceptance, selector registration, full gate, or promotion. Stable 67/17/50; debt1/deferred81; membership 1215; projected compiled API 1261. TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; TB213 RED retained; production `accepted=false`; route B open. Runtime reuse witness at PatchDescriptor.cpp:2898, CA-4b, S2/S3 remain open.
+STOP: no runtime, repair, selector registration, product promotion or S2/S3 work.
+Then: DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0; 5974 records; region int<->NetworkRegionId in one place; origin-based (region,q) oracle, not offset sum; rows 13/14 retarget; gate valid=true under invariants) -> CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current turn: CB-279 compile complete (+137/−3); no runtime. Rows 1–18 inherited, 19–23 new, 24–26 Phase18, 27–28 TB221 guards; 25 extra TB221 regression guards. Open: :2898 reuse witness; merged (region,q) (CA-4b); AM-2/S3.
+Current turn: TB-EXEC-238 execution recorded. 53/53 PASS, 53/53 normalized log matches; PASS; result `16101434598`. No production acceptance, selector registration, full gate, or promotion. Stable 67/17/50; debt1/deferred81; membership 1215; projected compiled API 1261. TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; TB213 RED retained; production `accepted=false`; route B open. Runtime reuse witness at PatchDescriptor.cpp:2898, CA-4b, S2/S3 remain open.
 
 ## Turn Sequence
 
-… TB-REV-237 AO-4 → DEFN frozen → CB-279 compile complete → **NEXT** TB-EXEC-238 → TB-REV-238 → S2 DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3 DEFN → CB/TB/REV → … → 65D → … → O41/switch.
+… TB-REV-237 AO-4 → DEFN frozen → CB-279 compile complete → TB-EXEC-238 execution recorded → **NEXT** TB-REV-238 → S2 DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3 DEFN → CB/TB/REV → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb238_execution`: [TB-EXEC-238](Architecture_M6_CP3_TB238_Quad_Lineage_Gate_Invariants_Execution_Report_20261207.md)
 
 `cb279_build`: [CB-279](Architecture_M6_CP3_CB279_P13_Quad_Lineage_Gate_Invariants_Code_Build_Record_20261207.md)
 
