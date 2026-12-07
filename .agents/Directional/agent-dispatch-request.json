@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "test_benchmark",
-  "request_id": "m6-cp3-tb236-runtime",
-  "mailbox_key": "m6-cp3-tb236-runtime",
-  "executor_sha": "760aa3426cfe2a0cc299250d7d71346183c81037",
-  "semantic_source_sha": "235a494582e4a41b65f69acdd9b7f68a41a3f0e1",
-  "turn_id": "M6-CP3-TB-EXEC-236",
-  "harness_path": ".agents/Directional/tools/chain_vertex_lineage_producer_artifact_harness.sh",
-  "harness_sha256": "9d6977dabcc62682f284d92771cd965799bab1373986f016ababcf147c047168",
-  "environment": {},
-  "artifact_prefix": "tb236-chain-vertex-lineage-producer",
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-tb236-closeout",
+  "mailbox_key": "m6-cp3-tb236-closeout",
+  "file_id": "1zFOK7JcejeXlRZztzV55_zz0XgwdDtcY",
+  "patch_sha256": "823c61c8773096fb6723d79b2fbcdfece62d4fef1a574f6c34aceea2446ac417",
+  "base_sha": "5a828aa5b40c0807a794ff70300df12d377b4436",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record TB236 frozen slice execution and review handoff",
   "retention_days": 14
 }
