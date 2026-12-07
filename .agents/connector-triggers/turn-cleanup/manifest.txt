@@ -1,1 +1,2 @@
+# TB238 snapshot verified; cleanup after artifact capture
 .agents/connector-triggers/source-snapshot/tb238-20261207.txt
