@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb278-compile",
-  "mailbox_key": "m6-cp3-cb278-compile",
-  "source_sha": "20987919f41efe0ad2ce9ad28b3ee4a140141dfb",
-  "targets": [
-    "directional_compiled_api_tests",
-    "directional_surface_cell_producer_tests"
-  ],
-  "artifact_prefix": "cb278-quad-lineage-schema"
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb278-doc-closeout",
+  "mailbox_key": "m6-cp3-cb278-doc-closeout",
+  "file_id": "1bGaZ02iFaopdi-rpxrvk-mfMOmXqXDBN",
+  "patch_sha256": "595f615996aafc0da6788bff4add2332750033f67d895cc7a818d4de493dbd27",
+  "base_sha": "2395b76bb92e04e922246dc44a17eab5d69dc587",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Close CB-278 compile evidence and authorize TB-EXEC-237",
+  "retention_days": 14
 }
