@@ -5,16 +5,16 @@ Base `cb8d69bdd`. Both completed-output lineage gates (`validate_completed_outpu
 2. `QuadLineageRegionBackendMismatch`: region is `>= 0` on `CertifiedRegionAssembly` records and `-1` on all others.
 3. `DuplicateCertifiedRegionQuadLineage`: no two `CertifiedRegionAssembly` records share `(region, operationLocalQuad)`.
 
-Five witnesses are added. `PureQuadFaceLineage::valid()`, the enum, both digests, every writer, `sourcePatch` and `RemeshPipeline.cpp` are unchanged.
+Five witnesses are added. Two accepted pipeline rows (27–28) are carried as runtime guards of the product gate caller. `PureQuadFaceLineage::valid()`, the enum, both digests, every writer, `sourcePatch` and `RemeshPipeline.cpp` are unchanged.
 
 ## Files
 
 | Item | SHA-256 | Bytes |
 |---|---|---|
 | Diff `Architecture_M6_CP3_CB279_P13_Quad_Lineage_Gate_Invariants_Exact.diff` | `7c8d8e89a58e70aaadd1ce672145d85c6dbc0ebd7bc4a6b047427106e64a80ff` | 10288 |
-| Slice TSV `gates/Architecture_M6_CP3_CB279_TB238_Quad_Lineage_Gate_Invariants_Slice_Case_Manifest.tsv` | `b363604c4a5c3bcb1388f36cb473ffa028eab705b20e0e205e436db72453eda1` | 6039 |
+| Slice TSV `gates/Architecture_M6_CP3_CB279_TB238_Quad_Lineage_Gate_Invariants_Slice_Case_Manifest.tsv` | `8b5b89072277a0992426e7f3f7895dc4f4525791017d4d45bbc8786fc0a3291b` | 6595 |
 
-The TSV header and rows 1–18 are byte-equal to the TB237 TSV (`ecab2f82…39ef`), checked with `cmp`. Rows 19–26 are appended.
+The TSV header and rows 1–18 are byte-equal to the TB237 TSV (`ecab2f82…39ef`), checked with `cmp`. Rows 19–28 are appended. Rows 1–26 are byte-equal to the first freeze of this TSV (`b363604c…eda1`, commit `e84f354b1`); rows 27–28 were added by the amendment.
 
 ## Blobs
 
@@ -36,7 +36,7 @@ The TSV header and rows 1–18 are byte-equal to the TB237 TSV (`ecab2f82…39ef
 | Target | Rows | Why |
 |---|---|---|
 | `directional_compiled_api_tests` | 1–17, 19–23 | |
-| `directional_surface_cell_producer_tests` | 18 | inherited |
+| `directional_surface_cell_producer_tests` | 18, 27–28 | inherited |
 | `directional_surface_cell_completion_tests` | 24–26 | existing `validate_pure_quad_output_lineage` rows |
 
 ## Template derivation
@@ -66,9 +66,17 @@ Rows 1–18 keep TB237's observed normalized hashes:
 | 25 | `PureQuadCompletionPhase18.P18PairedBoundaryDetectionIsDiagnosticUnlessExplicitlyRejected` | completion | `f6682b389bd6d4ba030fa1aea83e5a4c5a171e6f2a1f9bfd597b70f65ac65ac9` |
 | 26 | `PureQuadCompletionPhase18.P18FailsClosedWhenQuadLineageIsMissing` | completion | `ff71b00882caea7a91a9e0977195d048eaa41a052667e99b7f3bfec655e8c5ce` |
 
+| 27 | `SurfaceCellsPhase10.ExactCommittedPlaneUsesAuthoritativeProductionProducerBoundary` | producer | `cf1c7f5641da7a378411d483d9a736cd18d175e0c065dee099045e793264bf2b` |
+| 28 | `SurfaceCellAuthorityContractCutover.DisconnectedAggregationPublishesGlobalOwnerAndRebuildsIdentityCaches` | producer | `3697a6b813c8b1dd14e22498fd3266d646f757f0a73e0d782896a3f30e516736` |
+
+- **Rows 27–28** are accepted TB221 full-gate rows (TSV `080bc2f4…6386`, rows 280 and 169, identities `selector:238` and `selector:127`). Their predictions are the normalized hashes of their own TB221 logs:
+  - Source: TB221 result `15834833236`, ZIP `3e8a91b313e286c3fc78e6e933f6bffe1802a17853cbd8a87d057c906911dfca`, downloaded fresh and matching the TB221 report. Raw `raw/280.log` `37d4b507…db6d` and `raw/169.log` `d561f36f…e7ca` equal the TB221 ledger.
+  - Both logs are silent (12 lines). TB221 wall time was 1.14 s and 0.96 s.
+  - Cross-check: `raw/280.log` with its identity replaced by row 19's gives row 19's prediction (`3cd5d68f…`). The TB221 and TB227 framings are therefore identical.
+  - Risk: product changes between TB221 and this base (CB-263 to CB-278) are not re-observed on these rows. `tests/SurfaceCellsPhase10Tests.cpp` has no commit since 2026-12-04. A FAIL is a STOP (see the DEFN). A PASS with a different hash means the rows were not silent; it is reported with the raw log.
 - **Rows 24–26** are existing tests with no slice log yet. Their predictions rest on the silence premise and on the completion binary sharing the gtest framing that row 18 confirmed for a second binary. A PASS with a different hash on rows 24–26 alone is a premise miss, not product evidence; it is reported with the raw log.
 - **Time.** No wall-clock prediction is made. More than 600 s on a row is a cost STOP, with no rerun.
 - **Membership.**
   - `directional_compiled_api_tests` is projected to go from 1256 to 1261.
-  - The completion and producer binaries gain no tests.
+  - The completion and producer binaries gain no tests. Rows 24–28 are existing tests.
   - Nothing is registered in this turn.
