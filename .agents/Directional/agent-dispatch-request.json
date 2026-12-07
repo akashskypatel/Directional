@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-cb280-closeout-corrected",
-  "mailbox_key": "m6-cp3-cb280-closeout-corrected",
-  "file_id": "1rs1YsgVMNVN9OfPqMDmATW9glckmNgAH",
-  "patch_sha256": "25e5b4a477ffb5819db9d2aee52ceba285c2c30148a131ae307d0edf515a5090",
-  "base_sha": "0a7986fd05adf8d38f648b7ff17688fad46fa364",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record CB280 compile evidence and authorized TB239 handoff",
+  "operation": "test_benchmark",
+  "request_id": "m6-cp3-tb239-runtime",
+  "mailbox_key": "m6-cp3-tb239-runtime",
+  "executor_sha": "e26f2a7915e5d1ca9ef152edd849d8ab6012dc78",
+  "semantic_source_sha": "a1d497b194e48fc7ce99352ef713dbddc0139c73",
+  "turn_id": "M6-CP3-TB-EXEC-239",
+  "harness_path": ".agents/Directional/tools/chain_quad_lineage_writer_artifact_harness.sh",
+  "harness_sha256": "1ad5487f9b80f5b60feae98bf90417c9cae17e6774bba793b6a3439805614559",
+  "environment": {},
+  "artifact_prefix": "m6-cp3-tb239",
   "retention_days": 14
 }
