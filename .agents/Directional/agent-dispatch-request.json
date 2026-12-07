@@ -1,1 +1,12 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb277-closeout","mailbox_key":"m6-cp3-cb277-closeout","file_id":"1l2XMFqoHMZGNvtPgp4kYG-ovO_waxslQ","patch_sha256":"999b818e213f57351c67812688a4b7933cc7d3f17041f96192a36966bdf4374d","base_sha":"6074938c626616147c05711fa2d486bbb3d182cc","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record CB-277 compile verification and frozen successor","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-tb236-harness-apply",
+  "mailbox_key": "m6-cp3-tb236-harness-apply",
+  "file_id": "1c03KV1yYSDie2dEPsp0gdZLEF36h3iH_",
+  "patch_sha256": "bca308f3cd5224515c89e498826cfaae2a83dc08ceaa7aae72c9d711c455eba4",
+  "base_sha": "5a828aa5b40c0807a794ff70300df12d377b4436",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Install chain vertex lineage producer artifact harness",
+  "retention_days": 14
+}
