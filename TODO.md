@@ -326,18 +326,20 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215; projected 1252 (37 prospective filters; not registered); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE-SCHEMA
-Owner: runtime-free DEFN; freeze exact diff, manifest and TSV for the schema slice only (S1 of AM-3); no build or execution.
-Authority: Field_Semantics DEFN §F2, §F3 (F3a R4/R25/R14/R15/R27, F3d-1..4) and adversarial AM-1..AM-4; DESIGN complete-lineage (:804) and A8 (:235); frozen CB277 manifest (rows 1-14).
-Do: name the new PureQuadCompletionBackend value semantically (appended as 6) and add its pure_quad_completion_backend_name case; append `int region = -1` as the last PureQuadFaceLineage member; make hash_completion (R4) and the benchmark face record (R25) include region only when region >= 0 (decide tagging per AM-4); no chain writer, no sourcePatch change. Freeze witnesses: (a) an existing pinned completion digest or record row unchanged (name it, or freeze one from current behaviour before the diff), (b) a record with region set hashes differently from the same record with region -1, (c) NB name string; inherited rows 1-14 unchanged.
-Falsifiers: any existing digest/record change; region inserted before existing members; enum value reordering; chain writer or sourcePatch change in this slice; weakened assertion.
-Decision points: choose the design-conforming, production-quality option and record rationale (owner delegation 2026-12-07); never edit protected files or weaken tests.
-Then: CB (compile only) -> TB-EXEC -> TB-REV -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0, 5974 records, (region,q) oracle, rows 13/14 retarget) -> CB/TB/REV -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3: stitch/authoritative identities, cycle hashes) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-278-P13-QUAD-LINEAGE-SCHEMA
+Owner: compile-only CB; apply the frozen schema diff exactly (CertifiedRegionAssembly = 6 and its name; PureQuadFaceLineage::region = -1 appended last; hash_completion and benchmark face record take region only when >= 0; four witnesses).
+Authority: Architecture_M6_CP3_DEFN_P13_Quad_Lineage_Schema_20261207.md; gates/Architecture_M6_CP3_CB278_TB237_Quad_Lineage_Schema_Exact_Manifest.md (sha256 3280eb381e162443b2e5f6a93dbe367c4415298ba3ca3eb733876863f4cbb075); diff 2e2a465a63e0941e695d547abe42a2cce76c91233058b787419cadcf43af546f.
+Do: verify diff sha and pre blobs 8c90ed88 (PureQuadCompletion.h), ebb0ebf7 (BenchmarkQuality.cpp), ab489614 (PatchDescriptor.cpp), 0da27831 (RemeshPipeline.cpp), 041d18e6 (SurfaceCellTracingDisplayTests.cpp), d6518abe (SurfaceCellTransitionQuotientTests.cpp); apply; verify post blobs f8280ad5, 5b034caf, 0d579f2f, bf9d6d1a, ef5559e4, 2c82ecb9 and that only those six files changed; compile directional_compiled_api_tests and directional_surface_cell_producer_tests; no runtime.
+STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), chain writer or sourcePatch change, enum reordering, region not last.
+Then: TB-EXEC-237 -> TB-REV-237 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0, 5974 records, (region,q) oracle, rows 13/14 retarget) -> CB/TB/REV -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3: stitch/authoritative identities, cycle hashes) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+Quad lineage schema DEFN complete (S1, 2026-12-07): CB-278 diff, manifest and TSV frozen (rows 1-14 byte-equal plus 15-18); -fsyntax-only 0 errors; audit 0 errors.
 
 Field-semantics DEFN complete (F3, 2026-12-07): 27 readers classified; obligations for the producer DEFN in F3a-F3d; static only, audit 0 errors.
 
-Turn sequence (quad lineage schema DEFN next; AM review): … field-semantics DEFN (F3; AM review) → **NEXT** quad lineage schema DEFN (S1) → CB/TB/REV → chain quad lineage writer DEFN (S2) → CB/TB/REV → chain vertex identity producer DEFN (S3) → CB/TB/REV → hard-feature scope → … → O41/switch.
+Turn sequence (CB-278 next; schema DEFN frozen): … field-semantics DEFN (F3; AM review) → quad lineage schema DEFN (S1, frozen) → **NEXT** CB-278 → TB-EXEC-237 → TB-REV-237 → chain quad lineage writer DEFN (S2) → CB/TB/REV → chain vertex identity producer DEFN (S3) → CB/TB/REV → hard-feature scope → … → O41/switch.
+Historical turn sequence (quad lineage schema DEFN next; AM review): … field-semantics DEFN (F3; AM review) → quad lineage schema DEFN (S1) → CB/TB/REV → chain quad lineage writer DEFN (S2) → CB/TB/REV → chain vertex identity producer DEFN (S3) → CB/TB/REV → hard-feature scope → … → O41/switch.
 Historical turn sequence (B11 decided B+C; quad lineage producer DEFN was next): … field-semantics DEFN (B11 decided B+C, owner delegation 2026-12-07) → quad lineage producer DEFN → CB → TB-EXEC → TB-REV → hard-feature scope (incl. CA-6b) → isolation-seam → … → O41/switch.
 Historical turn sequence (hard-feature scope DEFN was next; owner B11 pending): … field-semantics DEFN (BLOCKED: owner B11) → hard-feature scope DEFN (rerouted while B11 pends) → CB/TB/REV if frozen → [owner B11] quad producer DEFN → CB/TB/REV → isolation-seam → … → O41/switch.
 
