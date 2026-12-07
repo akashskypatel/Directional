@@ -1,0 +1,1 @@
+CB-279 exact source snapshot; event commit authority
