@@ -1,5 +1,17 @@
 # TB-EXEC-238 continuation — 2026-12-07 UTC
 
+**Historical continuation record.** The documentation patch is applied and the consumed Drive file is retired. Do not replay the runtime or patch request. The [execution report](Architecture_M6_CP3_TB238_Quad_Lineage_Gate_Invariants_Execution_Report_20261207.md) owns runtime evidence; the root STATUS and handoff own turn routing.
+
+## Closeout application receipt — 2026-12-07 UTC
+
+Resumed TB-EXEC-238 at 21:10:47Z. Current branch after entry `b42444216d6a4ac36208652492e6d9c926c6289c`. The compare from patch base to entry shows only the continuation record and STATUS changed. The same-turn verified snapshot was reused; no semantic or policy path changed. Patch full and body SHA-256 match. Local diff checks and reverse applicability check pass. Drive metadata matches the staged patch size, MIME type, parent and SHA-256. The repository request writer generated the request with SHA-256 `6fd4081bc220560e5a4552805700f32ec27cf1bfd6a06826c9bf5f1c2d4a9fd4`.
+
+- Request/event `6cbc7c7be8c077b980e37795b327bb8547de958e`; mailbox `m6-cp3-tb238-closeout` on orphan ref `workflow-mailbox`; [run 47920266825](https://github.com/akashskypatel/Directional/actions/runs/47920266825), job `146981349249`, success. Result `16105656391` ZIP SHA-256 `354a3120c9f2b59b02dc4257626f49dc4949bc6936b44a500ac57e1a2383d85c`; log `16104278240` ZIP SHA-256 `458fac120cabf1a5ca9b0b0e400f53adb1b7515df456cd79027da1807df3c245`. Both ZIP hashes match. Download/verification and apply/push exit 0. No runtime execution in the patch workflow.
+- Applied commit `f1eccf75fbd72f6ca3ae6b52ffb0d9bd0c162dad`. The branch head matches. Exactly five intended paths, +106/-16. Independent remote Git blob checks match all five postimages: report `abab8b7c5546d08f78a4c177a6cb9c0a78b906b6`, handoff `0b28f721d27686129f910d818d7cd54f90dad314`, tracker `c921698e7ac589c93f352a12eae4e1cbfcfb1e43`, CHANGELOG `24782f7153619bfe005c2d7ca6c7a57a6b368362`, TODO `db2b94b592407dea5adc2b63f60e2908129c3432`. Local audit of these exact document postimages: zero errors, one protected-handoff warning; the user-authorized turn closeout updates only current routing and retains durable sections. Handoff and TODO name TB-REV-238. No policy, product, test, fixture, selector or workflow changed.
+- Workflow reported owner-side retirement required. Owner-authorized Google Drive delete returned success for exact file `1ZXSqqxMbXQPMNKUviJGroXCrtJNPlRsa`. The File Library preservation copy remains. Prior cleanup removed the snapshot marker and manifest; the continuation created no new temporary repository files. PR #8 remains open, draft and unmerged.
+
+No duplicate execution or successor work. The earlier start-checklist and cumulative ledger limitations remain. The continuation timer started before repository access. The external turn-based skill fetch returned 404; no claim of a new full skill read. A local scratch Git ownership check required an exact-directory configuration for read-only checks; no persistent Git configuration change. No connector mutation failure in this continuation.
+
 ## Situation
 
 Canonical turn `M6-CP3-TB-EXEC-238`, started `2026-12-07T20:44:37Z`; the preceding root STATUS named CB-279 COMPLETE, successor TB-EXEC-238. Do not start TB-REV-238 or run the candidate again. The immutable gate dispatch is already committed; collect its evidence before any new execution.
@@ -21,6 +33,6 @@ The five-path documentation closeout is prepared, not applied. Baseline audit ze
 
 Initial direct reads preceded snapshot selection; timer started late relative to initial read; cumulative tool ledger and full start checklist cannot be attested. First cleanup raced branch advance and failed, corrected cleanup succeeded. No connector safety rejection. No successor work.
 
-## Recommendation
+## Historical recommendation (fulfilled)
 
 Resume TB-EXEC-238 with the exact prepared patch, not runtime. Read root STATUS and preserve Started at, set Resumed at. Verify current authority and unchanged five intended paths against the recorded base; use staged Drive File ID and SHA-256 in the durable drive_apply request, confirm exact commit and evidence, retire the consumed Drive file, audit final documentation and hygiene, then publish COMPLETE STATUS as final repository write. Do not re-run candidate or begin TB-REV-238 in the same turn. The independent review remains the only authorized successor.
