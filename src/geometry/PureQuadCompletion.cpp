@@ -4320,6 +4320,40 @@ bool output_is_only_paired_source_triangle_boundaries(const PureQuadMesh &mesh,c
 
 namespace directional::geometry {
 
+namespace {
+
+// Record-level checks of the completed-output lineage gates, for quad lineage
+// whose records are all valid and one per quad row. In order: every record
+// names its own row; a region is set (>= 0) on CertifiedRegionAssembly records
+// and is -1 on every other record; no two CertifiedRegionAssembly records
+// name the same (region, operationLocalQuad). Returns the first unmet check's
+// failure, or an empty string.
+std::string quad_lineage_record_failure(
+    const std::vector<PureQuadFaceLineage> &quadLineage) {
+  for (std::size_t row = 0; row < quadLineage.size(); ++row) {
+    if (quadLineage[row].outputQuad != static_cast<int>(row)) {
+      return "OutputQuadLineageRowMismatch";
+    }
+  }
+  for (const PureQuadFaceLineage &lineage : quadLineage) {
+    const bool regionAssembly =
+        lineage.operation == PureQuadCompletionBackend::CertifiedRegionAssembly;
+    if (regionAssembly ? lineage.region < 0 : lineage.region != -1) {
+      return "QuadLineageRegionBackendMismatch";
+    }
+  }
+  std::set<std::pair<int, int>> regionQuads;
+  for (const PureQuadFaceLineage &lineage : quadLineage) {
+    if (lineage.operation == PureQuadCompletionBackend::CertifiedRegionAssembly &&
+        !regionQuads.emplace(lineage.region, lineage.operationLocalQuad).second) {
+      return "DuplicateCertifiedRegionQuadLineage";
+    }
+  }
+  return {};
+}
+
+} // namespace
+
 PureQuadOutputLineageValidation validate_completed_output_lineage(
     const std::vector<PureQuadVertexLineage> &vertexLineage,
     const Eigen::Index vertexRows,
@@ -4349,10 +4383,13 @@ PureQuadOutputLineageValidation validate_completed_output_lineage(
     lineageValidation.failure = "MissingOutputQuadLineage";
   } else if (pairedBoundaryOutputRejected) {
     lineageValidation.failure = "PairedSourceTriangleBoundaryOutput";
+  } else {
+    lineageValidation.failure = quad_lineage_record_failure(quadLineage);
+    lineageValidation.valid = lineageValidation.failure.empty();
   }
   return lineageValidation;
 }
 
-PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuadMesh &mesh,const Eigen::MatrixXi &F,bool rejectPaired){ PureQuadOutputLineageValidation r; r.allVerticesMapped=mesh.vertexLineage.size()==mesh.vertices.size()&&std::all_of(mesh.vertexLineage.begin(),mesh.vertexLineage.end(),[](const auto&x){return x.valid();}); r.allQuadsMapped=mesh.quadLineage.size()==mesh.quads.size()&&std::all_of(mesh.quadLineage.begin(),mesh.quadLineage.end(),[&](const auto&x){return x.valid()&&x.sourcePatch==mesh.sourcePatch;}); r.solelyPairedSourceTriangleBoundaries=output_is_only_paired_source_triangle_boundaries(mesh,F); if(!r.allVerticesMapped)r.failure="MissingOutputVertexLineage"; else if(!r.allQuadsMapped)r.failure="MissingOutputQuadLineage"; else if(rejectPaired&&r.solelyPairedSourceTriangleBoundaries)r.failure="PairedSourceTriangleBoundaryOutput"; else r.valid=true; return r;}
+PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuadMesh &mesh,const Eigen::MatrixXi &F,bool rejectPaired){ PureQuadOutputLineageValidation r; r.allVerticesMapped=mesh.vertexLineage.size()==mesh.vertices.size()&&std::all_of(mesh.vertexLineage.begin(),mesh.vertexLineage.end(),[](const auto&x){return x.valid();}); r.allQuadsMapped=mesh.quadLineage.size()==mesh.quads.size()&&std::all_of(mesh.quadLineage.begin(),mesh.quadLineage.end(),[&](const auto&x){return x.valid()&&x.sourcePatch==mesh.sourcePatch;}); r.solelyPairedSourceTriangleBoundaries=output_is_only_paired_source_triangle_boundaries(mesh,F); if(!r.allVerticesMapped)r.failure="MissingOutputVertexLineage"; else if(!r.allQuadsMapped)r.failure="MissingOutputQuadLineage"; else if(rejectPaired&&r.solelyPairedSourceTriangleBoundaries)r.failure="PairedSourceTriangleBoundaryOutput"; else { r.failure=quad_lineage_record_failure(mesh.quadLineage); r.valid=r.failure.empty(); } return r;}
 
 } // namespace directional::geometry

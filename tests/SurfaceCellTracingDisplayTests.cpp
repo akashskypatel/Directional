@@ -11469,3 +11469,92 @@ TEST(AssembledQuadMeshProvenance, CertifiedRegionAssemblyBackendIsAppendedWithIt
                   expected[value].first));
   }
 }
+
+namespace {
+
+// One quad lineage record per row of a four-quad mesh: region 0's quads 0 and
+// 1, region 1's quad 0 and a Pattern quad without a region.
+std::vector<directional::geometry::PureQuadFaceLineage> region_quad_lineage() {
+  namespace g = directional::geometry;
+  using Backend = g::PureQuadCompletionBackend;
+  std::vector<g::PureQuadFaceLineage> records = {
+      {0, 0, Backend::CertifiedRegionAssembly, 0},
+      {1, 0, Backend::CertifiedRegionAssembly, 1},
+      {2, 0, Backend::CertifiedRegionAssembly, 0},
+      {3, 0, Backend::Pattern, 0}};
+  records[0].region = 0;
+  records[1].region = 0;
+  records[2].region = 1;
+  return records;
+}
+
+// Both completed-output lineage gates on a four-quad mesh with `records` and
+// no vertices, whose output is not paired source-triangle boundaries.
+std::array<directional::geometry::PureQuadOutputLineageValidation, 2>
+region_quad_lineage_gates(
+    const std::vector<directional::geometry::PureQuadFaceLineage> &records) {
+  namespace g = directional::geometry;
+  g::PureQuadMesh mesh;
+  mesh.sourcePatch = 0;
+  mesh.quads = {{0, 1, 2, 3}, {1, 4, 5, 2}, {4, 6, 7, 5}, {6, 8, 9, 7}};
+  mesh.quadLineage = records;
+  const Eigen::MatrixXi sourceFaces;
+  return {g::validate_completed_output_lineage(
+              mesh.vertexLineage, 0, mesh.quadLineage,
+              static_cast<Eigen::Index>(mesh.quads.size()), mesh, sourceFaces),
+          g::validate_pure_quad_output_lineage(mesh, sourceFaces, true)};
+}
+
+void expect_region_quad_lineage_rejected(
+    const std::vector<directional::geometry::PureQuadFaceLineage> &records,
+    const std::string &failure) {
+  for (const auto &validation : region_quad_lineage_gates(records)) {
+    EXPECT_TRUE(validation.allVerticesMapped);
+    EXPECT_TRUE(validation.allQuadsMapped);
+    EXPECT_FALSE(validation.solelyPairedSourceTriangleBoundaries);
+    EXPECT_FALSE(validation.valid);
+    EXPECT_EQ(failure, validation.failure);
+  }
+}
+
+} // namespace
+
+TEST(AssembledQuadMeshProvenance, LineageGatesAcceptRowAlignedRegionQuadRecords) {
+  for (const auto &validation : region_quad_lineage_gates(region_quad_lineage())) {
+    EXPECT_TRUE(validation.allVerticesMapped);
+    EXPECT_TRUE(validation.allQuadsMapped);
+    EXPECT_FALSE(validation.solelyPairedSourceTriangleBoundaries);
+    EXPECT_TRUE(validation.valid);
+    EXPECT_TRUE(validation.failure.empty()) << validation.failure;
+  }
+}
+
+TEST(AssembledQuadMeshProvenance, LineageGatesRejectAPermutedOutputQuad) {
+  auto records = region_quad_lineage();
+  std::swap(records[0].outputQuad, records[1].outputQuad);
+  expect_region_quad_lineage_rejected(records, "OutputQuadLineageRowMismatch");
+  // The record-level checks follow the quad count check.
+  records.pop_back();
+  for (const auto &validation : region_quad_lineage_gates(records)) {
+    EXPECT_FALSE(validation.allQuadsMapped);
+    EXPECT_EQ("MissingOutputQuadLineage", validation.failure);
+  }
+}
+
+TEST(AssembledQuadMeshProvenance, LineageGatesRejectADuplicateRegionQuad) {
+  auto records = region_quad_lineage();
+  records[2].region = 0;
+  expect_region_quad_lineage_rejected(records, "DuplicateCertifiedRegionQuadLineage");
+}
+
+TEST(AssembledQuadMeshProvenance, LineageGatesRejectRegionAssemblyWithoutARegion) {
+  auto records = region_quad_lineage();
+  records[1].region = -1;
+  expect_region_quad_lineage_rejected(records, "QuadLineageRegionBackendMismatch");
+}
+
+TEST(AssembledQuadMeshProvenance, LineageGatesRejectARegionOnAnotherBackend) {
+  auto records = region_quad_lineage();
+  records[3].region = 2;
+  expect_region_quad_lineage_rejected(records, "QuadLineageRegionBackendMismatch");
+}
