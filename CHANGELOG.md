@@ -1,6 +1,10 @@
+## 2026-12-07 — TB-REV-237 independent quad lineage schema review
+
+[TB-REV-237](.agents/Directional/Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md): 18/18 pinned tests independently accepted (14 inherited normalized logs, four dual-template matches). S1 only: enum 6 and final region member; R4 tagged and R25 length-framed conditional digests. No chain writer, sourcePatch change, integrated caller or production acceptance. Membership 1215; projected compiled API 1256 and one producer test, not registered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective only; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Exact six-path reverse/forward check, 443 source files, 18 raw logs independently verified. New tests do not prove exact tag/record framing independently; static proof accepted, carry oracle coverage. Next `M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER` only after formal closeout.
+
 ## 2026-12-07 — TB-EXEC-237 quad lineage schema
 
-[TB237](.agents/Directional/Architecture_M6_CP3_TB237_Quad_Lineage_Schema_Slice_Execution_Report_20261207.md): 18/18 PASS; 14/14 inherited normalized logs match; 4/4 predicted normalized logs match; preflight/postflight PASS. S1 schema only; no chain writer, sourcePatch change, full gate, or promotion. Membership 1215; projected compiled API 1256 and one producer test (not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. Result `16089542446`. Independent review pending.
+[TB237](.agents/Directional/Architecture_M6_CP3_TB237_Quad_Lineage_Schema_Slice_Execution_Report_20261207.md): 18/18 PASS; 14/14 inherited normalized logs match; 4/4 predicted normalized logs match; preflight/postflight PASS. S1 schema only; no chain writer, sourcePatch change, full gate, or promotion. Membership 1215; projected compiled API 1256 and one producer test (not registered). TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. Result `16089542446`. Independent review accepted on pinned scope; see [TB-REV-237](.agents/Directional/Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md).
 
 ## 2026-12-07 — CB-278 quad lineage schema (compile only)
 
@@ -16,7 +20,7 @@
 
 ## 2026-12-06 — CB-277 chain vertex lineage producer (compile only)
 
-[CB-277](.agents/Directional/Architecture_M6_CP3_CB277_P13_Chain_Vertex_Lineage_Producer_Code_Build_Record_20261206.md): exact three-path frozen diff +105/-10; source `235a494582e4a41b65f69acdd9b7f68a41a3f0e1`; candidate `16016014126`; one GMP/GMPXX target, compile verified. Existing source provenance writer wired in the chain Mesh stage; row 12 retargeted by ruling; one new product-path witness compiled, not run. No quad-lineage or RemeshPipeline wiring. Membership 1215, projected 1253 (38 prospective filters, not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Next `M6-CP3-TB-EXEC-236` only after formal closeout.
+[CB-277](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-237-folded-cb277-2026-12-07-utc): exact three-path frozen diff +105/-10; source `235a494582e4a41b65f69acdd9b7f68a41a3f0e1`; candidate `16016014126`; one GMP/GMPXX target, compile verified. Existing source provenance writer wired in the chain Mesh stage; row 12 retargeted by ruling; one new product-path witness compiled, not run. No quad-lineage or RemeshPipeline wiring. Membership 1215, projected 1253 (38 prospective filters, not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. No promotion. Next `M6-CP3-TB-EXEC-236` only after formal closeout.
 
 ## 2026-12-06 — TB-REV-235 independent completed-output lineage gate review
 
