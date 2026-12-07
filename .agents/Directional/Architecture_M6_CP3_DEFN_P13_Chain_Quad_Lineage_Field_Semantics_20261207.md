@@ -110,3 +110,23 @@ Falsifiers: any agent turn choosing an option; region stored in sourcePatch; has
 STOP: any diff, CB, build or runtime before the owner decision; insertion line/RemeshPipeline wiring; B8/B9/B10; CA-4b.
 Then: DEFN chain quad lineage producer (exact diff per B11) -> CB -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+
+## F2 Owner decision (2026-12-07)
+
+Decided under the owner delegation of 2026-12-07 (user): at a decision point, choose the design-conforming, production-quality option, record rationale and rejected options, and continue. Protected files and test strength are unchanged.
+
+**B11 = B+C.**
+- Add a `PureQuadCompletionBackend` value naming certified region assembly.
+- Add a `region` field to `PureQuadFaceLineage`, default `-1` for every existing producer, so existing records are unchanged.
+- Chain records: `outputQuad = o` (global), `sourcePatch = 0` (single-patch convention, precedent `RemeshPipeline.cpp:9128` and `:9213`), `operationLocalQuad = q` (region-local), `region = supports[r].region`.
+
+Rationale: DESIGN requires pure quads, one cell to one quad, complete lineage (`DESIGN.md:804`), and A8 independent verification of lineage (`DESIGN.md:235`). B+C stores region and local quad in each record, so A8 and an oracle can check them directly. Nothing is inferred from support order, and no operation is fabricated.
+
+Rejected:
+- A: fabricates the backend (falsifier, section E).
+- C alone: region is recoverable only from the unstored support-order offset, and `operationLocalQuad` would have to be global, so lineage is incomplete.
+- E: no lineage; blocks the gate and production.
+- D: does not supply the operation field.
+
+Obligations for the producer DEFN: classify every reader in section A (copy, hash, merge, remap, backend switches at `PureQuadCompletion.h:118` and `PatchDescriptor.cpp:923`, benchmark records) as reads the new field, ignores it safely, or needs a remap. Existing producers' digests must stay unchanged; the producer DEFN must prove this (for example, the field enters a hash only when set).

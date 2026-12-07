@@ -27,28 +27,30 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 | Patch Application Strategy | `.agents/Directional/Patch_Application_Strategy.md` |
 | Mandatory End Checklist | `.agents/Directional/Mandatory_End_Checklist.md` |
 
+Owner delegation (user, 2026-12-07): at any decision point choose the design-conforming, production-quality option, record rationale and rejected options, continue; protected files and test strength unchanged.
+
 ## Current immutable authority — replace in place
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. [Quad field-semantics DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Field_Semantics_20261207.md): 26 readers; every gate-valid option needs a new backend enum value or an existing backend (falsifier); owner B11. [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md): 14/14 accepted; 5976 vertex records, no quad lineage. Insertion undecided; CA-4b deferred; CA-5a/6a/6b, H, production V open. Membership 1215/projected 1253; TB220 1127/1127; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production accepted=false; route B open. |
-| First unresolved question | Owner B11 (chain quad lineage backend/field contract); B8/B9/B10 pending. |
+| Currency | 2026-12-07. [Quad field-semantics DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Field_Semantics_20261207.md): B11 decided B+C (F2, 2026-12-07). [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md): 14/14 accepted; 5976 vertex records, no quad lineage. Insertion undecided; CA-4b deferred; CA-5a/6a/6b, H, production V open. production accepted=false; route B open. |
+| First unresolved question | B11 decided B+C (F2); owner items B8/B9/B10 pending. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-HARD-FEATURE-SCOPE
-Owner: runtime-free DEFN (static census); no diff, CB, build or execution. Runs while owner item B11 (chain quad lineage contract) is pending; does not consume quad lineage.
-Authority: TB-REV-236 AK/AL; Field_Semantics DEFN (B11 options C, B+C, A, E); CA-6b record; empty_hard_feature_edges() and hardSet consumers in PureQuadCompletion.cpp and RemeshPipeline.cpp.
-Do: census every product reader/producer of the hard-feature edge set (hardSet, empty_hard_feature_edges, borrows/source_bound checks); state what the pinned sphere chain passes today (empty set) and which product paths would supply a non-empty set; define CA-6b scope (who owns the hard set, lifetime, refusal); determine statically whether that scope depends on owner items B8/B9/B10 or on B11. If independent, freeze the smallest CB/TB/REV slice (exact diff, falsifiers, pinned predictions); otherwise freeze nothing.
-Falsifiers: a missed hard-set reader; an empty-set witness claimed as non-empty coverage; a gate-valid claim using chain quad lineage; changed inherited rows 1-14.
-STOP: dependence on B8/B9/B10 or B11 -> record which and decide nothing; insertion line/RemeshPipeline wiring, CA-4b, runtime, weakened checks.
-Then: CB/TB/REV (if frozen) -> on B11 decision: quad producer DEFN per B11 -> CB/TB-EXEC/TB-REV -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-PRODUCER
+Owner: runtime-free DEFN; freeze exact diff, manifest and TSV; no build or execution.
+Authority: Field_Semantics DEFN §A–§F2 (owner decision B11 = B+C, 2026-12-07); TB-REV-236 AK/AL; DESIGN complete-lineage and A8; frozen CB277 manifest (rows 1-14).
+Do: specify the new PureQuadCompletionBackend value and PureQuadFaceLineage region field (default -1); classify every census reader (copy/hash/merge/remap/switch/benchmark) and keep existing producers' digests unchanged (prove digest neutrality); chain Mesh stage writes 5974 quad records (outputQuad o, sourcePatch 0, new backend, operationLocalQuad q, region supports[r].region) after the vertex writer, refusal without partial products; freeze an exact diff and one witness row with an independent per-quad (region, q) oracle from supports order (counts 6x985 + 2x32); predict gate valid=true (vertices and quads mapped, paired false) and retarget nothing in rows 1-14 except where the frozen gate prediction changes (state each changed row and why).
+Falsifiers: fabricated or default identity used as authority; hashing unset vertex identities; region/q mismatch with the oracle; changed digest for an existing producer; missed reader; partial products on refusal; weakened assertion.
+Decision points: choose the design-conforming, production-quality option and record rationale (owner delegation 2026-12-07); never edit protected files or weaken tests.
+Then: CB (compile only) -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 decided under owner delegation when reached; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… field-semantics DEFN (BLOCKED: owner B11) → **NEXT** hard-feature scope DEFN (rerouted while B11 pends) → CB/TB/REV if frozen → [owner B11] quad producer DEFN → CB/TB/REV → isolation-seam → … → O41/switch.
+… field-semantics DEFN (B11 decided B+C, owner delegation 2026-12-07) → **NEXT** quad lineage producer DEFN → CB → TB-EXEC → TB-REV → hard-feature scope (incl. CA-6b) → isolation-seam → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
