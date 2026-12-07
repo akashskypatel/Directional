@@ -130,3 +130,110 @@ Rejected:
 - D: does not supply the operation field.
 
 Obligations for the producer DEFN: classify every reader in section A (copy, hash, merge, remap, backend switches at `PureQuadCompletion.h:118` and `PatchDescriptor.cpp:923`, benchmark records) as reads the new field, ignores it safely, or needs a remap. Existing producers' digests must stay unchanged; the producer DEFN must prove this (for example, the field enters a hash only when set).
+
+## F3 Completion after B11
+
+Runtime-free census at origin `56c2265a3`. `src` and `include` are unchanged since the §A base (`git diff 4571a234e HEAD -- src include` is empty), so every §A line number still holds. No diff.
+
+### F3a Reader classification under B+C
+
+The new field is `region`. The new backend value is called "NB" below.
+
+| # | Site | Effect of `region` | Effect of NB | Producer obligation |
+|---|---|---|---|---|
+| R1 | `valid()` h:320 | no effect (not required) | no effect | none; F2 adds no region condition to `valid()` |
+| R2 | `validate_completed_output_lineage` cpp:4335 | no effect | no effect | none |
+| R3 | `validate_pure_quad_output_lineage` cpp:4356 | no effect | no effect | mesh.sourcePatch must equal 0 (F3c) |
+| R4 | `hash_completion` RP:2836-2845 | **hashes** if added | hashed as int 6 | digest neutrality: hash `region` only when `>= 0` (F3d-2) |
+| R5 | RP:2746 mesh.sourcePatch hash | no effect | no effect | none |
+| R6 | RP:15012-15015 diagnostic cell | no effect | no effect | none (reports sourcePatch 0 for chain quads) |
+| R7 | RP:17242 extent | no effect | no effect | none |
+| R8 | RP:17261-17264 patch metadata | no effect | no effect | none |
+| R9 | RP:17386-17394 outputQuad | no effect | no effect | none |
+| R10 | RP:18220 merge reject | no effect | no effect | none |
+| R11 | RP:18962-18980 merge remap | **copies** (record copied whole) | copies | region is component-local, not remapped (F3d-3) |
+| R12 | RP:18989-18997 | no effect | no effect | none |
+| R13 | RP:19044-19050 | **copies** | copies | as R11 |
+| R14 | cpp:3060-3068 conflict identity | no effect | **reads** (`completionBackend = int(operation)`) | none; records 6 |
+| R15 | cpp:3105-3107, 3136-3142 conflict record | no effect | **reads** | none |
+| R16 | cpp:3434 stitch size | no effect | no effect | none |
+| R17 | cpp:3784 stitch copy | **copies** | copies | none; stitch producers leave region -1 |
+| R18 | cpp:1382, 1480 ownership validators | no effect | no effect | vertex lineage sourcePatch must equal mesh.sourcePatch, so set mesh.sourcePatch = 0 before the vertex writer (F3c) |
+| R19 | cpp:2589 `stable_patch_owner` | no effect | no effect | none |
+| R20 | cpp:603, 806 failure records | no effect | no effect | none |
+| R21 | PatchDescriptor.cpp:2327-2328 | no effect | no effect | none |
+| R22 | PatchDescriptor.cpp:3022-3024 | no effect | no effect | none |
+| R23 | BenchmarkQuality.cpp:960 | no effect | no effect | none |
+| R24 | BenchmarkQuality.cpp:1060-1066 | no effect | no effect | none |
+| R25 | BenchmarkQuality.cpp:1336-1340 face record | **hashes/records** if added | recorded as 6 | append `region` only when `>= 0` (F3d-2) |
+| R26 | AssembledQuadMeshGeometry.cpp:526 | no effect | no effect | copies mesh.sourcePatch (0) into vertex lineage |
+
+**Switch.** `pure_quad_completion_backend_name` (h:116-133) needs a case for NB; without one, NB prints "unknown". `completion_variant_count` (PatchDescriptor.cpp:921) switches on the patch's expected backend, not on lineage, so the chain never reaches it with NB; it needs no case.
+
+**Missed by §A** (flagged, now counted):
+- **R27** `PureQuadCompletion.cpp:3224-3236`: conflict text, `pure_quad_completion_backend_name(conflict.*CompletionBackend)`, which reads `operation` through R15. Diagnostic. It **switches** on NB, so it is covered by the name-switch case above.
+- **R28** `tests/support/SurfaceCellProductOracle.cpp:662-689`: output face lineage cardinality, validity, duplicates and missing faces. Test support only, not a product reader. No effect.
+- **Positional brace initializers**: `RemeshPipeline.cpp:11993-11996` and `:12037-12040`, and tests `SurfaceCellTracingDisplayTests.cpp:7061`, `PureQuadCompletionPhase18Tests.cpp:1076` and `:1109`. These are writers, not readers, but they constrain where the field goes (F3d-1).
+
+**Count:** 26 + 1 product-side diagnostic reader (R27) = **27 product/diagnostic/benchmark readers**, plus 1 test-support reader (R28). Of these, 4 copy or hash `region` (R4, R11, R13, R17, with R25 in the benchmark), 4 read NB (R14, R15, R27, and R25 as recorded data), 1 switch needs a case (name), and the rest are unaffected.
+
+### F3b Per-field contract of a chain record (B+C)
+
+| Field | Value | Justification |
+|---|---|---|
+| outputQuad | `o = Σ_{r'<r} |supports[r'].disc.quads| + q` | §B mapping |
+| sourcePatch | 0, with `mesh.sourcePatch = 0` | F2 single-patch convention |
+| operation | NB | F2 |
+| operationLocalQuad | `q` (region-local) | F2 |
+| region | `supports[r].region` index | F2 |
+| completionVariant | 0 | The chain has no completion variants. 0 is the default and the `project_verified_surface_products` precedent (RP:9217). |
+| boundaryOnly | false | In patch completion it marks a quad whose corners are all patch-boundary rows (cpp:1757, 1774-1775). The chain record's patch is sourcePatch 0, the whole closed sphere, which has no boundary rows. |
+| canonicalStitchCycleHash, canonicalAuthoritativeCycleHash | 0 (unset) | The chain vertex records leave `stitchIdentity` and `authoritativeIdentity` unset (AK-3). Hashing them is forbidden (AL-3). The aggregate rebuild (RP:17347, 17427) would compute them from unset identities if the chain ever reached it; it cannot today (AG-3/CA-4b). |
+
+### F3c Gate predictions on the pinned sphere (V5976, Q5974)
+
+Each prediction is falsified unless the witness also checks every record's `(region, q)` against an independent oracle. The oracle recomputes `o` from `supports` order and checks the origins of `mesh.quads[o]` against `{region, supports[r].disc.quads[q][c]}`. A `valid()` pass alone is structural only (AL-2).
+
+- **`validate_completed_output_lineage`: valid, failure empty.**
+  - Vertices are mapped (5976 records, TB236 row 14).
+  - Quads are mapped: 5974 records with outputQuad ≥ 0, sourcePatch 0 and q ≥ 0.
+  - Paired is false. It reads only provenance, quads and F, which are unchanged from the TB236 witness (AJ-5).
+- **`validate_pure_quad_output_lineage`: valid only if `mesh.sourcePatch == 0`.**
+  - The chain mesh's sourcePatch is the `PureQuadMesh` default **-1** (h:372). `assembled_quad_mesh` (AssembledQuadMeshGeometry.cpp:116-139) does not set it, so as produced today R3 would fail every quad record.
+  - **Producer obligation:** set `mesh.sourcePatch = 0` before the vertex writer runs, so R26 copies 0 into every vertex record. That keeps R18 and `SphereChainVerticesCarryTheirExactSourcePoints` (`tests/…:6862`, `lineage.sourcePatch == chain->mesh.sourcePatch`) consistent. With it, R3 is valid: vertex counts match, every record is valid with sourcePatch 0 == 0, and paired is false.
+- **Rows that change** (the producer DEFN must state them):
+  - **Row 14** asserts empty quad lineage and `MissingOutputQuadLineage`; both flip.
+  - **Row 13** re-applies the writer to `chain->mesh`. The writer copies the whole mesh (`PureQuadMesh result = mesh`, AssembledQuadMeshGeometry.cpp:455), including quad lineage, so its `ASSERT_TRUE(mesh.quadLineage.empty())` flips.
+  - **Row 12** uses the pre-writer mesh and is unchanged.
+
+### F3d Decisions under the owner delegation (2026-12-07)
+
+1. **Field position:** `int region = -1;` is appended as the **last** member of `PureQuadFaceLineage`, after `canonicalAuthoritativeCycleHash`. Positional brace initializers (F3a) keep their meaning. It stores `NetworkRegionId::index()` as an int, consistent with the struct's int identity fields and the F2 default of -1.
+   - Rejected: inserting it next to `operationLocalQuad`, which silently shifts brace initializers.
+   - Rejected: `std::optional<NetworkRegionId>`, which conflicts with F2's -1 default and the int-only struct.
+2. **Digest neutrality:** `hash_completion` (R4) and the benchmark face record (R25) include `region` only when `region >= 0`. Every existing producer leaves it -1, so their digests and records stay byte-identical.
+   - Rejected: always hashing it, which changes every existing digest.
+   - Rejected: never hashing it, which would let two chain records differing only in region share a digest.
+3. **Merge:** `region` is component-local, like `operationLocalQuad`. The component merge (R11, R13) copies it unchanged.
+   - Rejected: remapping it now. No chain record reaches the merge (no aggregate product caller, AG-3). If one ever does, CA-4b must add a remap or a component-qualified region.
+4. **Backend value:** NB is appended as integer 6, after `SourceGridRecovery = 5`, so existing values and their hashed ints are unchanged. It gets a name-switch case. Its exact identifier is left to the producer DEFN (semantic name, for example certified region assembly).
+5. **Producer scope:** the NEXT_TURN authority now cites §A-§F3 so the producer DEFN consumes this classification. Its Do, falsifiers and chain are unchanged.
+
+### F3e Verification
+
+- Static only.
+- Drift audit: 0 errors.
+- No product, test, selector or protected-file change.
+- The earlier `## NEXT_TURN` block (owner B11 hold) is superseded by F2 and by the block below.
+
+## NEXT_TURN
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-PRODUCER
+Owner: runtime-free DEFN; freeze exact diff, manifest and TSV; no build or execution.
+Authority: Field_Semantics DEFN §A–§F3 (owner decision B11 = B+C, 2026-12-07; F3 reader classification and producer obligations); TB-REV-236 AK/AL; DESIGN complete-lineage and A8; frozen CB277 manifest (rows 1-14).
+Do: specify the new PureQuadCompletionBackend value and PureQuadFaceLineage region field (default -1); classify every census reader (copy/hash/merge/remap/switch/benchmark) and keep existing producers' digests unchanged (prove digest neutrality); chain Mesh stage writes 5974 quad records (outputQuad o, sourcePatch 0, new backend, operationLocalQuad q, region supports[r].region) after the vertex writer, refusal without partial products; freeze an exact diff and one witness row with an independent per-quad (region, q) oracle from supports order (counts 6x985 + 2x32); predict gate valid=true (vertices and quads mapped, paired false) and retarget nothing in rows 1-14 except where the frozen gate prediction changes (state each changed row and why).
+Falsifiers: fabricated or default identity used as authority; hashing unset vertex identities; region/q mismatch with the oracle; changed digest for an existing producer; missed reader; partial products on refusal; weakened assertion.
+Decision points: choose the design-conforming, production-quality option and record rationale (owner delegation 2026-12-07); never edit protected files or weaken tests.
+Then: CB (compile only) -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 decided under owner delegation when reached; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```

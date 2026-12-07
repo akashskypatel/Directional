@@ -328,12 +328,14 @@
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-PRODUCER
 Owner: runtime-free DEFN; freeze exact diff, manifest and TSV; no build or execution.
-Authority: Field_Semantics DEFN §A–§F2 (owner decision B11 = B+C, 2026-12-07); TB-REV-236 AK/AL; DESIGN complete-lineage and A8; frozen CB277 manifest (rows 1-14).
+Authority: Field_Semantics DEFN §A–§F3 (owner decision B11 = B+C, 2026-12-07; F3 reader classification and producer obligations); TB-REV-236 AK/AL; DESIGN complete-lineage and A8; frozen CB277 manifest (rows 1-14).
 Do: specify the new PureQuadCompletionBackend value and PureQuadFaceLineage region field (default -1); classify every census reader (copy/hash/merge/remap/switch/benchmark) and keep existing producers' digests unchanged (prove digest neutrality); chain Mesh stage writes 5974 quad records (outputQuad o, sourcePatch 0, new backend, operationLocalQuad q, region supports[r].region) after the vertex writer, refusal without partial products; freeze an exact diff and one witness row with an independent per-quad (region, q) oracle from supports order (counts 6x985 + 2x32); predict gate valid=true (vertices and quads mapped, paired false) and retarget nothing in rows 1-14 except where the frozen gate prediction changes (state each changed row and why).
 Falsifiers: fabricated or default identity used as authority; hashing unset vertex identities; region/q mismatch with the oracle; changed digest for an existing producer; missed reader; partial products on refusal; weakened assertion.
 Decision points: choose the design-conforming, production-quality option and record rationale (owner delegation 2026-12-07); never edit protected files or weaken tests.
 Then: CB (compile only) -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 decided under owner delegation when reached; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+Field-semantics DEFN complete (F3, 2026-12-07): 27 readers classified; obligations for the producer DEFN in F3a-F3d; static only, audit 0 errors.
 
 Turn sequence (B11 decided B+C; quad lineage producer DEFN next): … field-semantics DEFN (B11 decided B+C, owner delegation 2026-12-07) → **NEXT** quad lineage producer DEFN → CB → TB-EXEC → TB-REV → hard-feature scope (incl. CA-6b) → isolation-seam → … → O41/switch.
 Historical turn sequence (hard-feature scope DEFN was next; owner B11 pending): … field-semantics DEFN (BLOCKED: owner B11) → hard-feature scope DEFN (rerouted while B11 pends) → CB/TB/REV if frozen → [owner B11] quad producer DEFN → CB/TB/REV → isolation-seam → … → O41/switch.

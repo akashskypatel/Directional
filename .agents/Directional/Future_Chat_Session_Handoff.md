@@ -33,7 +33,7 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. [Quad field-semantics DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Field_Semantics_20261207.md): B11 decided B+C (F2, 2026-12-07). [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md): 14/14 accepted; 5976 vertex records, no quad lineage. Insertion undecided; CA-4b deferred; CA-5a/6a/6b, H, production V open. production accepted=false; route B open. |
+| Currency | 2026-12-07. [Quad field-semantics DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Field_Semantics_20261207.md): B11 = B+C (F2); F3: 27 readers classified; producer obligations in F3a-F3d. [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md): 14/14 accepted. CA-4b deferred; CA-5a/6a/6b, H, production V open. |
 | First unresolved question | B11 decided B+C (F2); owner items B8/B9/B10 pending. |
 
 ## Mandatory next turn
@@ -41,7 +41,7 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-PRODUCER
 Owner: runtime-free DEFN; freeze exact diff, manifest and TSV; no build or execution.
-Authority: Field_Semantics DEFN §A–§F2 (owner decision B11 = B+C, 2026-12-07); TB-REV-236 AK/AL; DESIGN complete-lineage and A8; frozen CB277 manifest (rows 1-14).
+Authority: Field_Semantics DEFN §A–§F3 (owner decision B11 = B+C, 2026-12-07; F3 reader classification and producer obligations); TB-REV-236 AK/AL; DESIGN complete-lineage and A8; frozen CB277 manifest (rows 1-14).
 Do: specify the new PureQuadCompletionBackend value and PureQuadFaceLineage region field (default -1); classify every census reader (copy/hash/merge/remap/switch/benchmark) and keep existing producers' digests unchanged (prove digest neutrality); chain Mesh stage writes 5974 quad records (outputQuad o, sourcePatch 0, new backend, operationLocalQuad q, region supports[r].region) after the vertex writer, refusal without partial products; freeze an exact diff and one witness row with an independent per-quad (region, q) oracle from supports order (counts 6x985 + 2x32); predict gate valid=true (vertices and quads mapped, paired false) and retarget nothing in rows 1-14 except where the frozen gate prediction changes (state each changed row and why).
 Falsifiers: fabricated or default identity used as authority; hashing unset vertex identities; region/q mismatch with the oracle; changed digest for an existing producer; missed reader; partial products on refusal; weakened assertion.
 Decision points: choose the design-conforming, production-quality option and record rationale (owner delegation 2026-12-07); never edit protected files or weaken tests.
