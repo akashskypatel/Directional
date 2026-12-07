@@ -1,0 +1,2 @@
+M6-CP3-CB-280-P13-CHAIN-QUAD-LINEAGE-WRITER
+Capture the exact event SHA for the current code/build turn.
