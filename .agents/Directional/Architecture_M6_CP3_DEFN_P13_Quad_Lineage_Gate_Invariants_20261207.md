@@ -12,7 +12,7 @@ Base `cb8d69bdd`. Runtime-free: no build or run. The only local check was `-fsyn
 - Manifest `gates/…CB279_TB238_Quad_Lineage_Gate_Invariants_Exact_Manifest.md`, `68ce67cd…65d5`.
 - TSV `gates/…CB279_TB238_Quad_Lineage_Gate_Invariants_Slice_Case_Manifest.tsv`, `8b5b8907…291b`: rows 1–18 byte-equal to TB237, plus rows 19–28.
 
-**Amendment (coordinator review of `e84f354b1`).** Rows 27–28 were added: accepted runtime guards of the pipeline gate caller (§A2). The reuse caller has no accepted runtime row, which is recorded as a residual and as a TB-EXEC-238 requirement. The diff is byte-identical (`7c8d8e89…80ff`). The first freeze's TSV `b363604c…eda1` and manifest `65177cba…375f` are superseded.
+**Amendment (coordinator review of `e84f354b1`).** Rows 27–28 were added: accepted runtime guards of the pipeline gate caller (§A2). The reuse caller has no accepted runtime row; that is recorded as an open residual. TB-EXEC-238 also runs 25 completion-binary regression guards, which are not evidence that the reuse branch ran (second amendment, coordinator review of `8ef74d4cd`). The diff is byte-identical (`7c8d8e89…80ff`). The first freeze's TSV `b363604c…eda1` and manifest `65177cba…375f` are superseded.
 
 ## A Census (origin `cb8d69bdd`)
 
@@ -85,11 +85,18 @@ The census in §A is static. The rows below are accepted runtime evidence that i
 - No accepted row asserts that reuse occurred.
 - No new test is written that would only hope to reach the reuse branch.
 
-Decision (owner delegation): record the gap and require TB-EXEC-238 to run the reuse caller's covering suite. That is the 25 TB221-gated `PatchDescriptorMilestoneE` rows (completion binary, TB221 TSV `080bc2f4…6386`), each expected to PASS with its normalized log equal to TB221.
-- This falsifies any gated outcome change through `complete_surface_cell_complex_pass`, the function that contains `:2898`.
-- It does not prove the reuse branch ran.
-- Rejected: a new synthetic reuse test (a cache-hit fixture is P07b's open work).
-- Rejected: claiming coverage from the off-gate RED tests.
+Decision (owner delegation): record the gap as open. TB-EXEC-238 also runs the 25 TB221-gated `PatchDescriptorMilestoneE` rows (completion binary, TB221 TSV `080bc2f4…6386`), each expected to PASS with its normalized log equal to TB221. These are **regression guards for the completion binary, not coverage of `:2898`.**
+
+**Reachability of `:2898` from these 25 rows is unproven.** A run reaches `:2898` only if all of the following hold:
+1. The first pass fails. An initially successful assembly returns at `PatchDescriptor.cpp:3581-3582`, so `AlreadySuccessfulComplexPerformsNoStructuralRepair` does not reach it.
+2. The structural repair loop then produces a subdivision (`:3895-3923`).
+3. Its product cache is taken (`:3926`) and passed to `complete_surface_cell_complex_pass` (`:3948`), so `reusableProducts != nullptr` (`:2807`).
+4. A cached product has an exact dependency (`:2853-2880`).
+
+No gated test asserts any of these. The only assertion of a structural repair attempt (`tests/PatchDescriptorMilestoneETests.cpp:1513`) and the only assertions of a reuse (`:1518`, `:1622`) are in the two off-gate RED tests. I cannot show statically that any of the 25 reaches `:2898`, so I make no such claim.
+
+- Rejected: a new synthetic reuse test, which would only hope to reach the branch. A green cache-hit fixture is P07b's open work.
+- Rejected: claiming coverage from the off-gate RED tests or from the 25 guards.
 
 **Writers without an asserting accepted row.** These remain static-only (§F):
 - stitch (`PureQuadCompletion.cpp:3775-3808`);
@@ -194,11 +201,11 @@ Predicted normalized hashes are in the manifest (silent template TB227 `raw/1.lo
 A PASS with a different hash on rows 24–26 alone is a premise miss (manifest).
 
 **Residuals:**
-- **Reuse caller `PatchDescriptor.cpp:2898` has no accepted runtime row.** TB-EXEC-238 runs the 25 TB221-gated `PatchDescriptorMilestoneE` rows. The reuse branch stays unproven at runtime until the P07b reuse tests (ledger v5 rows 60 and 68) return to the gate.
+- **OPEN: runtime reuse-path witness for `PatchDescriptor.cpp:2898`.** The new checks inside the reused-completion rebind are covered by the static census only (§A: the rebuild at `PureQuadCompletion.cpp:1740-1786` runs before `:2898`). Nothing at runtime shows the branch ran with the checks in place. This residual stays open until a green reuse fixture exists; the P07b tests (ledger v5 rows 60 and 68) returning to the gate would qualify. The 25 `PatchDescriptorMilestoneE` regression guards run in TB-EXEC-238 do not close it.
 - **Stitch and recovery writers** reach `:14488` without an accepted asserting row. Their row equality and region -1 rest on §A.
 - **Rows 27–28 predictions** come from TB221 logs. Product changes from CB-263 to CB-278 have not been re-observed on these rows.
 - **Merged output and uniqueness.** Merged multi-component output is not gated. Because regions are component-local, `(region, q)` uniqueness holds per component only. If 65D gives the chain a multi-component caller, the aggregate check needs a component-qualified key (`CA-4b`).
-- **Three targets, not two.** The CB compiles three targets: rows 18 and 27–28 are in the producer binary, and rows 24–26 (and the TB-EXEC-238 reuse-caller rows) are in the completion binary.
+- **Three targets, not two.** The CB compiles three targets: rows 18 and 27–28 are in the producer binary, and rows 24–26 (and the 25 TB-EXEC-238 regression guards) are in the completion binary.
 - **Rows 24–26 framing premise.** Their hashes are predicted, not yet observed.
 - **AM-2 stands.** Gate validity is not complete lineage until S3 sets the cycle hashes and vertex identities.
 
@@ -217,5 +224,5 @@ Owner: compile-only CB; apply the frozen gate-invariants diff exactly (both comp
 Authority: Architecture_M6_CP3_DEFN_P13_Quad_Lineage_Gate_Invariants_20261207.md; gates/Architecture_M6_CP3_CB279_TB238_Quad_Lineage_Gate_Invariants_Exact_Manifest.md (sha256 68ce67cd66d537c43fa9fe3104665b5add215a802df4fe7908e29dc1d28165d5); diff 7c8d8e89a58e70aaadd1ce672145d85c6dbc0ebd7bc4a6b047427106e64a80ff.
 Do: verify diff sha and pre blobs f8280ad5 (PureQuadCompletion.h), cfbd3653 (PureQuadCompletion.cpp), ef5559e4 (SurfaceCellTracingDisplayTests.cpp); apply; verify post blobs 1c07b56f, deb653af, dead214b and that only those three files changed; compile directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests (rows 18, 27-28); no runtime.
 STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), valid()/enum/digest/writer/sourcePatch/RemeshPipeline change, chain writer.
-Then: TB-EXEC-238 (TSV rows 1-28; also run the 25 TB221-gated PatchDescriptorMilestoneE rows (completion binary, TB221 TSV 080bc2f4) as reuse-caller PatchDescriptor.cpp:2898 coverage, each PASS with normalized log equal to TB221) -> TB-REV-238 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0; 5974 records; region int<->NetworkRegionId in one place; origin-based (region,q) oracle, not offset sum; rows 13/14 retarget; gate valid=true under invariants) -> CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Then: TB-EXEC-238 (TSV rows 1-28; also run the 25 TB221-gated PatchDescriptorMilestoneE rows (completion binary, TB221 TSV 080bc2f4) as completion-binary regression guards, each PASS with normalized log equal to TB221; they do not witness PatchDescriptor.cpp:2898, whose runtime reuse-path witness remains an open residual) -> TB-REV-238 -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0; 5974 records; region int<->NetworkRegionId in one place; origin-based (region,q) oracle, not offset sum; rows 13/14 retarget; gate valid=true under invariants) -> CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
