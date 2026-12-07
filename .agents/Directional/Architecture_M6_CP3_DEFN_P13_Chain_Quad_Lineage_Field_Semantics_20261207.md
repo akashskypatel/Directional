@@ -237,3 +237,40 @@ Falsifiers: fabricated or default identity used as authority; hashing unset vert
 Decision points: choose the design-conforming, production-quality option and record rationale (owner delegation 2026-12-07); never edit protected files or weaken tests.
 Then: CB (compile only) -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 decided under owner delegation when reached; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+
+## Adversarial review (AM)
+
+Static review at origin `406383659`. Every citation below was re-verified against source before this section was written.
+
+**Verified:** `RemeshPipeline.cpp:2841` (the only product reader of `operationLocalQuad`); `PureQuadCompletion.cpp:3229`, `:3235` (backend casts); `SurfaceCellTracingDisplayTests.cpp:7048` (ASSERT, row 13 `SphereChainLineageGateReadsVertexThenQuadLineage`, `:7035`); `:7099` (EXPECT, row 14 `SphereChainProductMeshCarriesReferenceVertexLineage`, `:7082`); `PureQuadCompletion.cpp:1725` and `:1735` (stitch identity writes); `RemeshPipeline.cpp:17283-17284` and `:17372-17373` (aggregate recompute); CB-277 record line 15 (row 12 pre-writer ruling; row 14 is a new product-path witness). No array sized by `PureQuadCompletionBackend` exists in `src`, `include` or `tests`.
+
+**Correction to F3c.** The row-change list omits `:7099`. Row 14 also flips at that EXPECT. It is non-fatal, so it fails without aborting the test. S2 must state the new expected value for it.
+
+**AM-1 (accept F3, with confirmations).**
+- `operationLocalQuad` has one product reader (`RemeshPipeline.cpp:2841`), so a region-local q with sourcePatch 0 creates no key collision.
+- Appending the new backend as 6 is safe. No count-sized arrays exist, and the only int-to-enum conversions are the diagnostic casts above.
+- Row 13 must be retargeted to the pre-quad-writer mesh, as row 12 was under the CB-277 ruling. The ASSERT at `:7048` aborts the test if the writer runs, so the row's synthetic-control and gate-order claims would go unexecuted. The row keeps its name, its TSV row and every assertion.
+
+**AM-2 (trajectory gap, accepted).** F3b leaves both cycle hashes at 0 and leaves chain vertex `stitchIdentity` and `authoritativeIdentity` unset. Completion producers set them (`:1725`, `:1735`), and the aggregate path recomputes them (`RemeshPipeline.cpp:17283`, `:17372`). DESIGN `:804` requires complete lineage and `:235` requires independent lineage checks. A gate-valid chain mesh with zero cycle hashes is therefore not complete lineage and must not be reported as complete. A chain vertex identity producer (S3) is added before 65D.
+
+**AM-3 (realignment, accepted).** The monolithic producer turn is split into three slices, each a DEFN followed by CB, TB-EXEC and TB-REV.
+- **S1** `M6-CP3-DEFN-P13-QUAD-LINEAGE-SCHEMA`: backend value and name case; `int region = -1` appended last; digest-neutral hashing at R4 and R25. Witnesses: an existing pinned digest is unchanged (named or frozen); a record with region set hashes differently from region -1.
+- **S2** `M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER`: `mesh.sourcePatch = 0` before the vertex writer; 5974 quad records; refusal without partial products; independent (region, q) oracle; rows 13 and 14 retargeted, every claim preserved.
+- **S3** `M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER`: stitch and authoritative identities for chain vertices; quad cycle hashes; oracle.
+
+Until S3 lands, chain output may report gate validity but not complete lineage.
+
+**AM-4 (nit, delegated to S1).** Conditional hashing under F3d-2 appends a variable-length word per record. S1 decides whether to tag it, under the owner delegation. This review does not decide it.
+
+**NEXT_TURN** (identical in the handoff Mandatory block and TODO.md):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE-SCHEMA
+Owner: runtime-free DEFN; freeze exact diff, manifest and TSV for the schema slice only (S1 of AM-3); no build or execution.
+Authority: Field_Semantics DEFN §F2, §F3 (F3a R4/R25/R14/R15/R27, F3d-1..4) and adversarial AM-1..AM-4; DESIGN complete-lineage (:804) and A8 (:235); frozen CB277 manifest (rows 1-14).
+Do: name the new PureQuadCompletionBackend value semantically (appended as 6) and add its pure_quad_completion_backend_name case; append `int region = -1` as the last PureQuadFaceLineage member; make hash_completion (R4) and the benchmark face record (R25) include region only when region >= 0 (decide tagging per AM-4); no chain writer, no sourcePatch change. Freeze witnesses: (a) an existing pinned completion digest or record row unchanged (name it, or freeze one from current behaviour before the diff), (b) a record with region set hashes differently from the same record with region -1, (c) NB name string; inherited rows 1-14 unchanged.
+Falsifiers: any existing digest/record change; region inserted before existing members; enum value reordering; chain writer or sourcePatch change in this slice; weakened assertion.
+Decision points: choose the design-conforming, production-quality option and record rationale (owner delegation 2026-12-07); never edit protected files or weaken tests.
+Then: CB (compile only) -> TB-EXEC -> TB-REV -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0, 5974 records, (region,q) oracle, rows 13/14 retarget) -> CB/TB/REV -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3: stitch/authoritative identities, cycle hashes) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```

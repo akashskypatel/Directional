@@ -33,24 +33,24 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. [Quad field-semantics DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Field_Semantics_20261207.md): B11 = B+C (F2); F3: 27 readers classified; producer obligations in F3a-F3d. [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md): 14/14 accepted. CA-4b deferred; CA-5a/6a/6b, H, production V open. |
+| Currency | 2026-12-07. [Quad field-semantics DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Field_Semantics_20261207.md): B11 B+C; AM: chain vertex identities and cycle hashes unset (S3). TB-REV-236 accepted; no quad lineage. Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; production accepted=false; route B open. |
 | First unresolved question | B11 decided B+C (F2); owner items B8/B9/B10 pending. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-PRODUCER
-Owner: runtime-free DEFN; freeze exact diff, manifest and TSV; no build or execution.
-Authority: Field_Semantics DEFN §A–§F3 (owner decision B11 = B+C, 2026-12-07; F3 reader classification and producer obligations); TB-REV-236 AK/AL; DESIGN complete-lineage and A8; frozen CB277 manifest (rows 1-14).
-Do: specify the new PureQuadCompletionBackend value and PureQuadFaceLineage region field (default -1); classify every census reader (copy/hash/merge/remap/switch/benchmark) and keep existing producers' digests unchanged (prove digest neutrality); chain Mesh stage writes 5974 quad records (outputQuad o, sourcePatch 0, new backend, operationLocalQuad q, region supports[r].region) after the vertex writer, refusal without partial products; freeze an exact diff and one witness row with an independent per-quad (region, q) oracle from supports order (counts 6x985 + 2x32); predict gate valid=true (vertices and quads mapped, paired false) and retarget nothing in rows 1-14 except where the frozen gate prediction changes (state each changed row and why).
-Falsifiers: fabricated or default identity used as authority; hashing unset vertex identities; region/q mismatch with the oracle; changed digest for an existing producer; missed reader; partial products on refusal; weakened assertion.
+NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE-SCHEMA
+Owner: runtime-free DEFN; freeze exact diff, manifest and TSV for the schema slice only (S1 of AM-3); no build or execution.
+Authority: Field_Semantics DEFN §F2, §F3 (F3a R4/R25/R14/R15/R27, F3d-1..4) and adversarial AM-1..AM-4; DESIGN complete-lineage (:804) and A8 (:235); frozen CB277 manifest (rows 1-14).
+Do: name the new PureQuadCompletionBackend value semantically (appended as 6) and add its pure_quad_completion_backend_name case; append `int region = -1` as the last PureQuadFaceLineage member; make hash_completion (R4) and the benchmark face record (R25) include region only when region >= 0 (decide tagging per AM-4); no chain writer, no sourcePatch change. Freeze witnesses: (a) an existing pinned completion digest or record row unchanged (name it, or freeze one from current behaviour before the diff), (b) a record with region set hashes differently from the same record with region -1, (c) NB name string; inherited rows 1-14 unchanged.
+Falsifiers: any existing digest/record change; region inserted before existing members; enum value reordering; chain writer or sourcePatch change in this slice; weakened assertion.
 Decision points: choose the design-conforming, production-quality option and record rationale (owner delegation 2026-12-07); never edit protected files or weaken tests.
-Then: CB (compile only) -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 decided under owner delegation when reached; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+Then: CB (compile only) -> TB-EXEC -> TB-REV -> DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER (S2: sourcePatch 0, 5974 records, (region,q) oracle, rows 13/14 retarget) -> CB/TB/REV -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3: stitch/authoritative identities, cycle hashes) -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 under owner delegation; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… field-semantics DEFN (B11 decided B+C, owner delegation 2026-12-07) → **NEXT** quad lineage producer DEFN → CB → TB-EXEC → TB-REV → hard-feature scope (incl. CA-6b) → isolation-seam → … → O41/switch.
+… field-semantics DEFN (F3; AM review) → **NEXT** quad lineage schema DEFN (S1) → CB/TB/REV → chain quad lineage writer DEFN (S2) → CB/TB/REV → chain vertex identity producer DEFN (S3) → CB/TB/REV → hard-feature scope → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
