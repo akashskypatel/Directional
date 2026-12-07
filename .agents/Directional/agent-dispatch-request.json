@@ -1,1 +1,12 @@
-{"schema_version":1,"operation":"drive_apply","request_id":"m6-cp3-cb278-schema-apply-corrected","mailbox_key":"m6-cp3-cb278-schema-apply-corrected","file_id":"1qHDYxHKqNhkkydDN_fypcHdfx-xpVrvm","patch_sha256":"0b083c9ab0d15e49756f6be97027f7a863e183d9d0fb9a78623f812a8fec14f6","base_sha":"1e2879450f25748111a45d188d30f7ea7fc77994","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Append certified region quad lineage schema and digest witnesses","retention_days":14}
+{
+  "schema_version": 1,
+  "operation": "compile",
+  "request_id": "m6-cp3-cb278-compile",
+  "mailbox_key": "m6-cp3-cb278-compile",
+  "source_sha": "20987919f41efe0ad2ce9ad28b3ee4a140141dfb",
+  "targets": [
+    "directional_compiled_api_tests",
+    "directional_surface_cell_producer_tests"
+  ],
+  "artifact_prefix": "cb278-quad-lineage-schema"
+}
