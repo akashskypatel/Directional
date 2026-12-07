@@ -37,18 +37,18 @@ Policies cannot be deleted or modified without explicit user authorization. The 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-OWNER-HOLD-B11-CHAIN-QUAD-LINEAGE-FIELDS
-Owner: owner decision B11 (no agent implementation turn until decided); runtime-free.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Field_Semantics_20261207.md (sections C-F); TB-REV-236 AL-2/AL-3.
-Do: owner chooses one B11 option: (C) add a PureQuadCompletionBackend value naming certified region assembly, chain records outputQuad=q, sourcePatch=0 with mesh.sourcePatch=0 (single-patch convention of project_verified_surface_products), operationLocalQuad=q, region/localQuad carried by the support offset order; (B+C) as C plus a region field on PureQuadFaceLineage; (A) reuse an existing backend value as project_verified_surface_products does (ClosedForm), accepting the fabricated-backend falsifier; (E) no chain quad lineage, chain stays MissingOutputQuadLineage until 65D.
-Falsifiers: any agent turn choosing an option; region stored in sourcePatch; hashing unset vertex identities.
-STOP: any diff, CB, build or runtime before the owner decision; insertion line/RemeshPipeline wiring; B8/B9/B10; CA-4b.
-Then: DEFN chain quad lineage producer (exact diff per B11) -> CB -> TB-EXEC -> TB-REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-HARD-FEATURE-SCOPE
+Owner: runtime-free DEFN (static census); no diff, CB, build or execution. Runs while owner item B11 (chain quad lineage contract) is pending; does not consume quad lineage.
+Authority: TB-REV-236 AK/AL; Field_Semantics DEFN (B11 options C, B+C, A, E); CA-6b record; empty_hard_feature_edges() and hardSet consumers in PureQuadCompletion.cpp and RemeshPipeline.cpp.
+Do: census every product reader/producer of the hard-feature edge set (hardSet, empty_hard_feature_edges, borrows/source_bound checks); state what the pinned sphere chain passes today (empty set) and which product paths would supply a non-empty set; define CA-6b scope (who owns the hard set, lifetime, refusal); determine statically whether that scope depends on owner items B8/B9/B10 or on B11. If independent, freeze the smallest CB/TB/REV slice (exact diff, falsifiers, pinned predictions); otherwise freeze nothing.
+Falsifiers: a missed hard-set reader; an empty-set witness claimed as non-empty coverage; a gate-valid claim using chain quad lineage; changed inherited rows 1-14.
+STOP: dependence on B8/B9/B10 or B11 -> record which and decide nothing; insertion line/RemeshPipeline wiring, CA-4b, runtime, weakened checks.
+Then: CB/TB/REV (if frozen) -> on B11 decision: quad producer DEFN per B11 -> CB/TB-EXEC/TB-REV -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; requires owner B8/B9/B10; CA-4b if aggregate gains product caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… TB-REV-236 (AK, AL) → quad field-semantics DEFN (STOP: owner B11) → **NEXT** owner hold `M6-CP3-OWNER-HOLD-B11-CHAIN-QUAD-LINEAGE-FIELDS` (options C, B+C, A, E) → quad producer DEFN per B11 → CB/TB/REV → hard-feature scope (incl. CA-6b) → isolation-seam → degraded producers → Certified-vs-D1 → 65D (owner B8/B9/B10; CA-4b deferred) → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+… field-semantics DEFN (BLOCKED: owner B11) → **NEXT** hard-feature scope DEFN (rerouted while B11 pends) → CB/TB/REV if frozen → [owner B11] quad producer DEFN → CB/TB/REV → isolation-seam → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
