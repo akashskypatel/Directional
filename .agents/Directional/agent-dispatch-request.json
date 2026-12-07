@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb-rev237-docs",
-  "mailbox_key": "m6-cp3-tb-rev237-docs",
-  "file_id": "1DcKPtFjTNHSo96VzFDNHlaxaJ8D-_t5m",
-  "patch_sha256": "a896f4d2d62907f5a676a464ad33c3e82bfed5c443de7548797b91c309b8e2d8",
-  "base_sha": "b20dbc12a8be27c69790a5e84f87348eb9e45cf7",
+  "request_id": "m6-cp3-cb279-gate-invariants-apply",
+  "mailbox_key": "m6-cp3-cb279-gate-invariants-apply",
+  "file_id": "1ATDR8CX9EEhFmgNpssXPQgi_KZ4WJ-CU",
+  "patch_sha256": "f02abe15424a074e4d098fb46f05318bc987034be985b2744c9ce4f9043123d5",
+  "base_sha": "80ca912022536093f2f275c5919cf4914c01c58c",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record M6-CP3-TB-REV-237 independent S1 review",
+  "commit_message": "Enforce completed output quad lineage invariants",
   "retention_days": 14
 }
