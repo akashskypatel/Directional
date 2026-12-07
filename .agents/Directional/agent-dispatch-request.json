@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tbrev236-closeout",
-  "mailbox_key": "m6-cp3-tbrev236-closeout",
-  "file_id": "1mggY_XF2PQukgA3w1QZBjUOiMtFj9p4z",
-  "patch_sha256": "7c2a3a0ddc187f4548020247bfc6024c69db561f100cb0b60c70120cf4d8b781",
-  "base_sha": "5d0273b4e3cc1e20d2e1d6937e35ef33a755d698",
+  "request_id": "m6-cp3-cb278-schema-apply",
+  "mailbox_key": "m6-cp3-cb278-schema-apply",
+  "file_id": "11fKVa7VMay29kdvjg9uS-BhxYFEyYQEC",
+  "patch_sha256": "69c8bcbdb84796b4b90ec0e05559b3eeb4d0a9e510663dc1a5b2ff5002f46f34",
+  "base_sha": "1e2879450f25748111a45d188d30f7ea7fc77994",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record independent TB-REV-236 vertex lineage review and freeze quad lineage definition",
+  "commit_message": "Append certified region quad lineage schema and digest witnesses",
   "retention_days": 14
 }
