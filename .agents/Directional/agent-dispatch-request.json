@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb238-closeout",
-  "mailbox_key": "m6-cp3-tb238-closeout",
-  "file_id": "1ZXSqqxMbXQPMNKUviJGroXCrtJNPlRsa",
-  "patch_sha256": "c2a0ad2223326d077b0a9f91b1381ac628efd552deda72626b609556ab7f28fd",
-  "base_sha": "386c4cebe93c49c48aa96cfede48df471fb636cb",
+  "request_id": "m6-cp3-tb-rev238-closeout",
+  "mailbox_key": "m6-cp3-tb-rev238-closeout",
+  "file_id": "1Z-bN6MLa0JWzkZo-LYSXfXvnA468j8eG",
+  "patch_sha256": "3d1ee637dce34931b3000b08a3c76dc115991f67c55b746d7a8b86eeed907284",
+  "base_sha": "94ff524da822c3bdf7a5650e77c8f9f85ce5c447",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB-EXEC-238 quad lineage gate invariant execution",
+  "commit_message": "Record independent TB-REV-238 gate invariant review",
   "retention_days": 14
 }
