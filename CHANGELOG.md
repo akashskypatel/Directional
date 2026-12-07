@@ -1,3 +1,7 @@
+## 2026-12-07 — DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER frozen (S2)
+
+[DEFN](.agents/Directional/Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Writer_20261207.md): chain quad-lineage writer frozen as a 5-file diff (f779dc40…052b), manifest 8b322457…74cd, 40-row TSV. The writer runs in the chain Mesh stage before the vertex writer, sets sourcePatch 0, and refuses with typed reasons before writing. Residuals: falsification shares the origin predicate with the oracle (covered by synthetic witnesses); cycle hashes stay 0 until S3a/S3b; :2898 reuse witness and CA-4b remain open. Static only; CB-280 is next.
+
 ## 2026-12-07 — TB-REV-238 adversarial review AP (gate-invariants slice)
 
 [TB-REV-238 AP](.agents/Directional/Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md#adversarial-review-ap): gate-invariant slice accepted on its pinned scope (53/53). Found that gates do not check cycle hashes or vertex identities, so `valid=true` does not imply complete lineage; the default phase-front and source-grid paths ship zero cycle hashes (predates this work). Sequence split into S3a identity producer, S3b completeness gate (absorbs P1 coverage), and a later default-path cycle-hash slice. Static only.

@@ -39,20 +39,19 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-QUAD-LINEAGE-WRITER
-Owner: runtime-free S2 DEFN only; freeze writer diff, exact manifest and test slice; no implementation, build or runtime.
-Authority: Architecture_M6_CP3_TB_REV_238_Quad_Lineage_Gate_Invariants_Independent_Review_20261207.md (AP-1..AP-4); TB-REV-237 AO-3/AN-4; DESIGN A8 (:235), :804; frozen S1 and gate-invariants contracts.
-Do: one region int <-> NetworkRegionId mapping; quad-lineage writer as a function of (supports, complex[, mesh]) called in the chain Mesh stage (RegionQuadMeshChain.cpp :232-:240); sourcePatch=0 before the vertex writer; 5974 CertifiedRegionAssembly records (6x985 + 2x32), outputQuad == row; transactional refusal. Sphere oracle from supports[].disc.quads and complex.vertices[].origins, never the offset sum; exact-once (region,q); 5976 reference vertices preserved. Synthetic-support runtime witnesses: positive, refusal, swapped blocks, rotated quad, reused q, unknown region, count mismatch. Retarget rows 13 (pre-writer) and 14 (real writer: both mapped, paired=false, gate valid=true) without weakening. State the changed unpinned digest; cycle hashes stay 0.
-Falsifiers: also changed vertex reference, fabricated identity/hash, lost inherited claim or gate-order control, changed unset-region digest.
-STOP: ambiguous ownership, static-only refusal, weakened gate/tests, RemeshPipeline wiring, B8/B9/B10, CA-4b hoist, full gate, hidden TB213 RED, timing or promotion; at decision points choose the recommended design-conforming option and record it.
-Then: CB-280 -> TB-EXEC-239 -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3a) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-280-P13-CHAIN-QUAD-LINEAGE-WRITER
+Owner: compile-only CB; apply the frozen chain quad-lineage writer diff exactly.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Quad_Lineage_Writer_20261207.md; gates/Architecture_M6_CP3_CB280_TB239_Chain_Quad_Lineage_Writer_Exact_Manifest.md (sha256 8b322457bb089ed25ac6119635cc9df2075610bfbf80922fef7ec2b1026574cd); diff f779dc40558967a159e1095e40973e450d86bf13b8b1ad0a626899fa5610052b.
+Do: verify diff sha and pre blobs 81ab06b7 (AssembledQuadMeshGeometry.h), 7d73a98b (RegionQuadMeshChain.h), 9c28425a (AssembledQuadMeshGeometry.cpp), 5ad8edfe (RegionQuadMeshChain.cpp), dead214b (SurfaceCellTracingDisplayTests.cpp); apply; verify post blobs 29f4672a, 7817eb7b, 3fb5d1ff, c1fa5834, 0818db58 and that only those five files changed; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
+STOP: any blob/sha mismatch, edit beyond the diff, compile failure (report, do not fix), gate/enum/digest/RemeshPipeline change.
+Then: TB-EXEC-239 (TSV rows 1-40) -> TB-REV-239 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER (S3a) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current turn: TB-REV-238 accepted (53/53); AP-4 splits S3 into S3a/S3b plus a default-path cycle-hash slice; valid=true is not completeness.
+Current turn: S2 writer frozen (5-file diff f779dc40…052b; manifest 8b322457…74cd; 40-row TSV 03286eeb…35bf: rows 1–28 inherited, 13/14 retargeted in place, 29–35 synthetic writer witnesses, 36–40 TB221 sphere guards). Writer assembled_mesh_quad_lineage(mesh, complex, supports) runs in the chain Mesh stage before the vertex writer, sets sourcePatch 0, emits CertifiedRegionAssembly; its per-corner origin check refuses with a typed reason before writing. Residuals: the sphere oracle shares the writer's origin predicate (falsified by synthetic witnesses and separation check); cycle hashes 0 until S3a/S3b; P1 moves to S3b; :2898 reuse witness and CA-4b open.
 
 ## Turn Sequence
 
-… TB-REV-238 AP-4 → **NEXT** S2 writer DEFN → CB-280 → TB-EXEC-239 → TB-REV-239 → S3a → S3b → default-path cycle hash → CB/TB/REV → hard-feature scope → … → 65D → … → O41/switch.
+… TB-REV-238 AP-4 → S2 DEFN (frozen) → **NEXT** CB-280 → TB-EXEC-239 → TB-REV-239 → S3a → S3b → default-path cycle hash → CB/TB/REV → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
