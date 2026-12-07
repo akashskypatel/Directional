@@ -1,2 +1,0 @@
-# M6-CP3-TB-REV-238 temporary state
-.agents/connector-triggers/source-snapshot/rev238-20261207.txt
