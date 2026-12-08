@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-CB-281-P13-CHAIN-VERTEX-TYPED-AUTHORITY
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-TB-EXEC-240
 Started at: 2026-12-08T00:45:45Z
 Resumed at: 
-Ended at: 
+Ended at: 2026-12-08T01:01:27Z
 ---END_TURN_STATUS---
