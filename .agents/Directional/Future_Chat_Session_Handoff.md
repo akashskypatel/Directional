@@ -33,25 +33,27 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-243 accepted S3a-2b-ii 62/62; S3b and default-path hashes open; AS-1a, CA-4b/5a/6a/6b, H, V, insertion open. Membership 1215/API1287 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. |
-| First unresolved question | S3b (P1, AU-4); B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-243 accepted S3a-2b-ii 62/62; TB244 72/72 execution only, S3b-1 review pending; default-path hashes open; AS-1a, CA-4b/5a/6a/6b, H, V, insertion open. Membership 1215/API1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. |
+| First unresolved question | S3b-1 review (P1); AU-4 exact typed authority remains at 65D; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-285-P13-CERTIFIED-LINEAGE-HASH-GATE
-Owner: compile-only CB; apply frozen diff exactly.
-Authority: Architecture_M6_CP3_DEFN_P13_Certified_Lineage_Hash_Gate_20261208.md; manifest 63108681; diff 9d1760f5.
-Do: verify diff sha, pre blobs 775835fa bcd1f569 b074bb26; apply; post blobs 766d27c5 6ebd34d8 01a7d302, only those three; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
-STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
-Then (each step CB/TB/REV): TB-244 -> default-path hash -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-TB-REV-244
+Owner: independent review; runtime-free.
+Authority: Architecture_M6_CP3_TB244_Certified_Lineage_Hash_Gate_Execution_Report_20261208.md; definition Architecture_M6_CP3_DEFN_P13_Certified_Lineage_Hash_Gate_20261208.md; manifest 63108681; result 16172236637.
+Do: verify exact source/package and all 72 results; assess row 14, new rows 63–72, certified-only scope, precedence, -2 and non-certified controls; adjudicate S3b-1 on pinned scope only. Retain AU-4/65D, default-path AU-3/AS-1a, AU-5 and prior obligations. No full gate, registration or promotion.
+STOP: evidence, authority, non-vacuity or contract mismatch; record findings and route by review policy.
+Then (each step CB/TB/REV): default-path hash -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-S3a-1..2b-ii accepted on pinned scope; TB-REV-243 (AV) → S3b-1 (frozen) → **NEXT** CB-285 → TB-244 → default-path hash → hard-feature scope → 65D → O41/switch.
+S3a-1..2b-ii accepted on pinned scope; TB-REV-243 (AV) → S3b-1 (frozen) → CB-285 complete → TB-EXEC-244 execution complete → **NEXT** TB-REV-244 → default-path hash → hard-feature scope → 65D → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb244_execution`: [TB244](Architecture_M6_CP3_TB244_Certified_Lineage_Hash_Gate_Execution_Report_20261208.md) links CB-285 evidence, definition and manifest.
 
 `tb243_review`: [TB-REV-243](Architecture_M6_CP3_TB_REV_243_Chain_Face_Cycle_Hash_Independent_Review_20261208.md); [TB243](Architecture_M6_CP3_TB243_Chain_Face_Cycle_Hash_Execution_Report_20261208.md) links CB-284, DEFN and manifest.
 
