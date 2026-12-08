@@ -140,3 +140,11 @@ Do: verify diff sha and pre blobs 1c07b56f, deb653af, bf9d6d1a, 9e50b882, f0daa9
 STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix), gate/enum/digest/chain/identity change.
 Then: TB-EXEC-241 (TSV rows 1-50)/TB-REV-241 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2b, AS-2 min-origin key) -> CB/TB/REV -> S3b completeness gate (incl. P1) -> CB/TB/REV -> default-path cycle hash -> CB/TB/REV -> hard-feature scope (CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+## Review verification
+
+Independent Haiku check: PASS.
+- Diff `db389930…7baa` (+278/−50) applies cleanly; five pre and five post blobs match; only the five listed files change. Manifest `a5d5ad30…6ee6`; TSV header and rows 1–46 are byte-identical to TB240; 50 rows.
+- Every stored cycle-hash assignment goes through `pure_quad_detail::canonical_stitch_cycle_hash` (`PureQuadCompletion.cpp:1782–1784, 3803–3806`; `RemeshPipeline.cpp:17326–17329, 17405–17408`). The aggregate duplicate is removed from src, include and tests. The reversed comparison and diagnostic calls are unchanged (`:2994–2995, :3022–3024`). No gate, enum, digest, chain or identity change.
+- Oracles: row 47 hand-unrolled FNV pinned to `0x0d7e0cf525b8285e`. Row 49 pins the reversed literal `0x42d339d97d5ff7b6`; its `EXPECT_NE` compares production values, acceptable given both literal pins. Row 50 uses a test-local `std::rotate`, `lexicographical_compare` and FNV reference and checks the stored per-patch and aggregate output hashes; the restitched output is not checked.
+- Residual: no independent witness of the per-patch writer value (`:1782`) before aggregation overwrites it.

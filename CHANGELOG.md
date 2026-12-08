@@ -1,3 +1,7 @@
+## 2026-12-08 — DEFN-P13-SHARED-QUAD-CYCLE-ENCODING frozen (S3a-2a)
+
+One forward quad-cycle encoding, `pure_quad_detail::canonical_stitch_cycle_hash`, declared once in a header; the RemeshPipeline duplicate is removed and all stored hashes use it. Diff, manifest and 50-row TSV frozen; static verification by independent Haiku check; CB-282 is next.
+
 ## 2026-12-08 — TB-REV-240 adversarial review AS (S3a-2 split)
 
 AS: S3a-2 split into S3a-2a (one shared forward quad-cycle encoding in a header; RemeshPipeline duplicate replaced) and S3a-2b (identities keyed by the minimum certified origin). Static only; S3a-2a is next.
