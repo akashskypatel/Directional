@@ -572,9 +572,11 @@ bool validate_completion_domain_ownership(
     const SourceChartTransitionGraph *sourceTransitions = nullptr);
 
 /**
- * The stored cycle hash of one quad: every canonicalStitchCycleHash and
- * canonicalAuthoritativeCycleHash in PureQuadFaceLineage is this value of
- * the quad's corner identities in face order. It picks the smallest of the
+ * The stored cycle hash of one quad: every nonzero canonicalStitchCycleHash
+ * and canonicalAuthoritativeCycleHash in PureQuadFaceLineage is this value of
+ * the quad's corner identities in face order. 0 means unset: completion and
+ * stitching never hash a cycle with an invalid corner identity, and a
+ * completed patch has no authoritative identities before stitching. It picks the smallest of the
  * four forward rotations (PureQuadStitchIdentity order; reversed orders are
  * not candidates, so a cycle and its reversal may differ), then folds each
  * corner's kind and canonical.hash() with 64-bit FNV multiplication from the

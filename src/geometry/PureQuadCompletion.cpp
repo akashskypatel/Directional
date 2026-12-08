@@ -1779,9 +1779,20 @@ bool validate_completion_domain_ownership(
       lineage.boundaryOnly =
           lineage.boundaryOnly && boundaryRows.count(localVertex) != 0U;
     }
-    lineage.canonicalStitchCycleHash = canonical_stitch_cycle_hash(stitchCycle);
-    lineage.canonicalAuthoritativeCycleHash =
-        canonical_stitch_cycle_hash(authoritativeCycle);
+    // Only a cycle of four valid identities is hashed; otherwise the hash
+    // stays 0 (unset). Authoritative identities do not exist before the
+    // stitch assigns them, and a topology-only patch (no source faces) has no
+    // stitch identities either.
+    const auto validCycleHash =
+        [](const std::array<PureQuadStitchIdentity, 4> &cycle) {
+          const bool allValid = std::all_of(
+              cycle.begin(), cycle.end(),
+              [](const PureQuadStitchIdentity &id) { return id.valid(); });
+          return allValid ? canonical_stitch_cycle_hash(cycle)
+                          : std::uint64_t{0U};
+        };
+    lineage.canonicalStitchCycleHash = validCycleHash(stitchCycle);
+    lineage.canonicalAuthoritativeCycleHash = validCycleHash(authoritativeCycle);
     mesh.quadLineage.push_back(std::move(lineage));
   }
   return true;
@@ -3795,6 +3806,14 @@ PureQuadAssemblyResult stitch_pure_quad_patches(
       }
       const PureQuadVertexLineage &vertexLineage =
           result.mesh.vertexLineage[static_cast<std::size_t>(vertex)];
+      // Defensive: unreachable through this function, because every output
+      // vertex row was admitted with a valid stitch key and emitted only with
+      // a valid authoritative identity. An invalid identity is never hashed.
+      if (!vertexLineage.stitchIdentity.valid() ||
+          !vertexLineage.authoritativeIdentity.valid()) {
+        result.failure = "InvalidStitchedQuadCornerIdentity";
+        return result;
+      }
       stitchCycle[static_cast<std::size_t>(corner)] =
           vertexLineage.stitchIdentity;
       authoritativeCycle[static_cast<std::size_t>(corner)] =

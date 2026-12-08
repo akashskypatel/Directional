@@ -2887,3 +2887,273 @@ TEST(PureQuadCompletionPhase18,
   EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
             quad_embedding_failure(square, nullptr, tolerance));
 }
+
+namespace {
+
+constexpr std::uint64_t kCycleFoldOffset = 1469598103934665603ULL;
+constexpr std::uint64_t kCycleFoldPrime = 1099511628211ULL;
+
+using CornerIdentities = std::array<directional::geometry::PureQuadStitchIdentity, 4>;
+
+// SurfaceCellCanonicalIdentity::hash() unrolled from its definition: FNV
+// steps from the offset over valid, the value count and each value, then,
+// when any typed collection is nonempty, the tag "TYPE" and the eight
+// collection sizes in declaration order.
+std::uint64_t reference_identity_hash(
+    const directional::geometry::SurfaceCellCanonicalIdentity &identity) {
+  std::uint64_t seed = kCycleFoldOffset;
+  const auto mix = [&](const std::int64_t value) {
+    seed ^= static_cast<std::uint64_t>(value);
+    seed *= kCycleFoldPrime;
+  };
+  mix(identity.valid ? 1 : 0);
+  mix(static_cast<std::int64_t>(identity.values.size()));
+  for (const std::int64_t value : identity.values) mix(value);
+  const std::array<std::size_t, 8> typedSizes{
+      identity.topologyRegions.size(), identity.isolationSheets.size(),
+      identity.ownershipClasses.size(), identity.sourceCharts.size(),
+      identity.hardRails.size(),       identity.supportVertices.size(),
+      identity.supportEdges.size(),    identity.supportFaces.size()};
+  const auto nonempty = [](const std::size_t size) { return size > 0U; };
+  if (std::any_of(typedSizes.begin(), typedSizes.end(), nonempty)) {
+    mix(0x54595045);
+    for (const std::size_t size : typedSizes) mix(static_cast<std::int64_t>(size));
+  }
+  return seed;
+}
+
+// The forward cycle fold, computed without the product encoding: the least of
+// the four forward rotations (identity order), then each corner's kind and
+// canonical identity hash folded with FNV from the offset.
+std::uint64_t reference_cycle_fold(const CornerIdentities &cycle) {
+  CornerIdentities least = cycle;
+  for (std::size_t start = 1U; start < 4U; ++start) {
+    CornerIdentities rotation;
+    for (std::size_t k = 0U; k < 4U; ++k) rotation[k] = cycle[(start + k) % 4U];
+    if (rotation < least) least = rotation;
+  }
+  std::uint64_t seed = kCycleFoldOffset;
+  for (const auto &identity : least) {
+    seed ^= static_cast<std::uint64_t>(identity.kind);
+    seed *= kCycleFoldPrime;
+    seed ^= reference_identity_hash(identity.canonical);
+    seed *= kCycleFoldPrime;
+  }
+  return seed;
+}
+
+std::size_t valid_identity_count(const CornerIdentities &cycle) {
+  return static_cast<std::size_t>(std::count_if(
+      cycle.begin(), cycle.end(), [](const auto &identity) { return identity.valid(); }));
+}
+
+// The stored value a cycle must have: its fold when all four identities are
+// valid, otherwise 0 (unset).
+std::uint64_t expected_cycle_hash(const CornerIdentities &cycle) {
+  return valid_identity_count(cycle) == 4U ? reference_cycle_fold(cycle) : 0U;
+}
+
+struct QuadCorners {
+  CornerIdentities stitch;
+  CornerIdentities authoritative;
+};
+
+// Corner identities of quad `quad` in emitted order. Patch meshes locate a
+// corner by its local vertex id (`byLocalVertex`); a stitched mesh indexes
+// vertexLineage directly.
+bool quad_corners(const directional::geometry::PureQuadMesh &mesh, const std::size_t quad,
+                  const bool byLocalVertex, QuadCorners &corners) {
+  if (quad >= mesh.quads.size() || mesh.quads[quad].size() != 4U) return false;
+  for (std::size_t c = 0U; c < 4U; ++c) {
+    const int vertex = mesh.quads[quad][c];
+    std::size_t row = static_cast<std::size_t>(vertex);
+    if (byLocalVertex) {
+      const auto found = std::find(mesh.vertices.begin(), mesh.vertices.end(), vertex);
+      if (found == mesh.vertices.end()) return false;
+      row = static_cast<std::size_t>(std::distance(mesh.vertices.begin(), found));
+    }
+    if (vertex < 0 && !byLocalVertex) return false;
+    if (row >= mesh.vertexLineage.size()) return false;
+    corners.stitch[c] = mesh.vertexLineage[row].stitchIdentity;
+    corners.authoritative[c] = mesh.vertexLineage[row].authoritativeIdentity;
+  }
+  return true;
+}
+
+// Quads whose record names its own row and whose two stored hashes equal the
+// expected value of their corner identities.
+std::size_t quads_matching_expected_hashes(const directional::geometry::PureQuadMesh &mesh,
+                                           const bool byLocalVertex) {
+  std::size_t matching = 0U;
+  for (std::size_t q = 0U; q < mesh.quads.size() && q < mesh.quadLineage.size(); ++q) {
+    QuadCorners corners;
+    const auto &record = mesh.quadLineage[q];
+    if (record.outputQuad == static_cast<int>(q) &&
+        quad_corners(mesh, q, byLocalVertex, corners) &&
+        record.canonicalStitchCycleHash == expected_cycle_hash(corners.stitch) &&
+        record.canonicalAuthoritativeCycleHash ==
+            expected_cycle_hash(corners.authoritative)) {
+      ++matching;
+    }
+  }
+  return matching;
+}
+
+// A typed patch mesh as completion ownership leaves it: every quad has four
+// valid stitch identities hashed to their fold and no authoritative identity,
+// so its authoritative hash is unset. Returns the quad count checked.
+std::size_t expect_patch_stitch_fold_and_unset_authority(
+    const directional::geometry::PureQuadMesh &mesh) {
+  EXPECT_FALSE(mesh.quads.empty());
+  EXPECT_EQ(mesh.quads.size(), mesh.quadLineage.size());
+  std::size_t checked = 0U;
+  for (std::size_t q = 0U; q < mesh.quads.size() && q < mesh.quadLineage.size(); ++q) {
+    QuadCorners corners;
+    EXPECT_TRUE(quad_corners(mesh, q, true, corners)) << "quad " << q;
+    EXPECT_EQ(static_cast<int>(q), mesh.quadLineage[q].outputQuad);
+    EXPECT_EQ(4U, valid_identity_count(corners.stitch)) << "quad " << q;
+    EXPECT_EQ(0U, valid_identity_count(corners.authoritative)) << "quad " << q;
+    EXPECT_EQ(reference_cycle_fold(corners.stitch),
+              mesh.quadLineage[q].canonicalStitchCycleHash) << "quad " << q;
+    EXPECT_NE(0U, mesh.quadLineage[q].canonicalStitchCycleHash) << "quad " << q;
+    EXPECT_EQ(0U, mesh.quadLineage[q].canonicalAuthoritativeCycleHash) << "quad " << q;
+    ++checked;
+  }
+  EXPECT_EQ(mesh.quads.size(), quads_matching_expected_hashes(mesh, true));
+  return checked;
+}
+
+} // namespace
+
+TEST(PatchCycleHashes, OwnershipStoresStitchFoldAndLeavesAuthorityUnset) {
+  const CompletionFixture fixture = generated_plane_patch();
+  directional::geometry::PureQuadCompletionOptions options;
+  options.sourcePatch = 0;
+  options.sourceVertices = &fixture.vertices;
+  options.sourceFaces = &fixture.faces;
+  const auto sourceAuthority = test_source_authority(fixture.faces, {0, 0, 1}, {0, 0, 1});
+  options.sourceAuthority = &sourceAuthority;
+  const auto completion =
+      directional::geometry::complete_pure_quad_patch(fixture.patch, options);
+  ASSERT_TRUE(completion.is_produced());
+  ASSERT_FALSE(completion.product().quads.empty());
+
+  // Hashes as the ownership writer stores them, observed directly after it.
+  auto owned = completion.product();
+  for (auto &record : owned.quadLineage) {
+    record.canonicalStitchCycleHash = 0x5bd1e995ULL;
+    record.canonicalAuthoritativeCycleHash = 0x5bd1e995ULL;
+  }
+  directional::geometry::SurfacePointSourceSupportResolver resolver(fixture.faces);
+  directional::geometry::PureQuadCompletionOwnershipRejection rejection;
+  std::string failure;
+  ASSERT_TRUE(directional::geometry::pure_quad_detail::validate_completion_domain_ownership(
+      fixture.patch, owned, 0, &resolver, &fixture.faces, &sourceAuthority, failure,
+      &rejection, &no_hard_feature_edges()))
+      << failure;
+  EXPECT_FALSE(rejection.active);
+  ASSERT_EQ(owned.quads.size(), completion.product().quads.size());
+  EXPECT_EQ(owned.quads.size(), expect_patch_stitch_fold_and_unset_authority(owned));
+  // The completion result carries the writer's values unchanged.
+  EXPECT_EQ(completion.product().quads.size(),
+            expect_patch_stitch_fold_and_unset_authority(completion.product()));
+
+  // A wrong stored value is detected: a perturbed stitch hash, and the fold
+  // of the four invalid authoritative identities stored instead of unset.
+  QuadCorners corners;
+  ASSERT_TRUE(quad_corners(owned, 0U, true, corners));
+  auto wrongStitch = owned;
+  wrongStitch.quadLineage[0].canonicalStitchCycleHash ^= 1U;
+  EXPECT_EQ(owned.quads.size() - 1U, quads_matching_expected_hashes(wrongStitch, true));
+  auto hashedInvalid = owned;
+  hashedInvalid.quadLineage[0].canonicalAuthoritativeCycleHash =
+      reference_cycle_fold(corners.authoritative);
+  ASSERT_NE(0U, hashedInvalid.quadLineage[0].canonicalAuthoritativeCycleHash);
+  EXPECT_EQ(owned.quads.size() - 1U, quads_matching_expected_hashes(hashedInvalid, true));
+}
+
+TEST(PatchCycleHashes, CompletedCylinderPatchesStoreStitchFoldAndUnsetAuthority) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  const auto patches = completed_cylinder_patches(vertices, faces);
+  ASSERT_EQ(8U, patches.size());
+  std::size_t checked = 0U;
+  for (const auto &patch : patches) {
+    ASSERT_FALSE(patch.quads.empty());
+    checked += expect_patch_stitch_fold_and_unset_authority(patch);
+  }
+  EXPECT_GE(checked, patches.size());
+
+  auto wrong = patches.front();
+  wrong.quadLineage[0].canonicalStitchCycleHash += 1U;
+  EXPECT_EQ(wrong.quads.size() - 1U, quads_matching_expected_hashes(wrong, true));
+}
+
+TEST(PatchCycleHashes, TopologyOnlyCompletionLeavesBothCycleHashesUnset) {
+  directional::geometry::PureQuadCompletionOptions options;
+  options.sourcePatch = 42;
+  const auto completion =
+      directional::geometry::complete_pure_quad_patch(patch({2, 2, 2, 2}), options);
+  ASSERT_TRUE(completion.is_produced());
+  const auto &mesh = completion.product();
+  ASSERT_FALSE(mesh.quads.empty());
+  ASSERT_EQ(mesh.quads.size(), mesh.quadLineage.size());
+  std::size_t checked = 0U;
+  for (std::size_t q = 0U; q < mesh.quads.size(); ++q) {
+    QuadCorners corners;
+    ASSERT_TRUE(quad_corners(mesh, q, true, corners)) << "quad " << q;
+    EXPECT_EQ(0U, valid_identity_count(corners.stitch)) << "quad " << q;
+    EXPECT_EQ(0U, valid_identity_count(corners.authoritative)) << "quad " << q;
+    EXPECT_EQ(0U, mesh.quadLineage[q].canonicalStitchCycleHash) << "quad " << q;
+    EXPECT_EQ(0U, mesh.quadLineage[q].canonicalAuthoritativeCycleHash) << "quad " << q;
+    ++checked;
+  }
+  EXPECT_EQ(mesh.quads.size(), checked);
+  EXPECT_EQ(mesh.quads.size(), quads_matching_expected_hashes(mesh, true));
+
+  // Hashing the invalid stitch identities, the value stored before, is wrong.
+  QuadCorners corners;
+  ASSERT_TRUE(quad_corners(mesh, 0U, true, corners));
+  auto hashedInvalid = mesh;
+  hashedInvalid.quadLineage[0].canonicalStitchCycleHash =
+      reference_cycle_fold(corners.stitch);
+  ASSERT_NE(0U, hashedInvalid.quadLineage[0].canonicalStitchCycleHash);
+  EXPECT_EQ(mesh.quads.size() - 1U, quads_matching_expected_hashes(hashedInvalid, true));
+}
+
+TEST(PatchCycleHashes, StitchStoresForwardFoldsOfStitchAndAuthoritativeCorners) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  const auto patches = completed_cylinder_patches(vertices, faces);
+  ASSERT_EQ(8U, patches.size());
+  const auto sourceAuthority = test_source_authority(
+      faces, std::vector<int>(static_cast<std::size_t>(faces.rows()), 0),
+      std::vector<int>(static_cast<std::size_t>(faces.rows()), 0));
+  const auto assembly = directional::geometry::stitch_pure_quad_patches(
+      patches, 1.0e-9, &faces, &sourceAuthority, &no_hard_feature_edges());
+  ASSERT_TRUE(assembly.success) << assembly.failure;
+  const auto &mesh = assembly.mesh;
+  ASSERT_EQ(8U, mesh.quads.size());
+  ASSERT_EQ(mesh.quads.size(), mesh.quadLineage.size());
+  for (std::size_t q = 0U; q < mesh.quads.size(); ++q) {
+    QuadCorners corners;
+    ASSERT_TRUE(quad_corners(mesh, q, false, corners)) << "quad " << q;
+    EXPECT_EQ(static_cast<int>(q), mesh.quadLineage[q].outputQuad);
+    EXPECT_EQ(4U, valid_identity_count(corners.stitch)) << "quad " << q;
+    EXPECT_EQ(4U, valid_identity_count(corners.authoritative)) << "quad " << q;
+    EXPECT_EQ(reference_cycle_fold(corners.stitch),
+              mesh.quadLineage[q].canonicalStitchCycleHash) << "quad " << q;
+    EXPECT_EQ(reference_cycle_fold(corners.authoritative),
+              mesh.quadLineage[q].canonicalAuthoritativeCycleHash) << "quad " << q;
+    EXPECT_NE(0U, mesh.quadLineage[q].canonicalStitchCycleHash) << "quad " << q;
+    EXPECT_NE(0U, mesh.quadLineage[q].canonicalAuthoritativeCycleHash) << "quad " << q;
+  }
+  EXPECT_EQ(mesh.quads.size(), quads_matching_expected_hashes(mesh, false));
+
+  auto wrongStitch = mesh;
+  wrongStitch.quadLineage[0].canonicalStitchCycleHash += 1U;
+  EXPECT_EQ(mesh.quads.size() - 1U, quads_matching_expected_hashes(wrongStitch, false));
+  auto wrongAuthority = mesh;
+  wrongAuthority.quadLineage[0].canonicalAuthoritativeCycleHash += 1U;
+  EXPECT_EQ(mesh.quads.size() - 1U, quads_matching_expected_hashes(wrongAuthority, false));
+}
