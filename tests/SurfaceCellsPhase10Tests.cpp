@@ -6846,6 +6846,152 @@ TEST(SurfaceCellAuthorityContractCutover,
   EXPECT_TRUE(restitched.success) << restitched.failure;
 }
 
+namespace {
+
+// Independent reference for a stored quad cycle hash: the smallest of the
+// four forward rotations, then 64-bit FNV steps over each corner's kind and
+// canonical hash from the stored offset.
+std::uint64_t reference_forward_cycle_hash(
+    std::array<directional::geometry::PureQuadStitchIdentity, 4> cycle) {
+  auto smallest = cycle;
+  for (int shift = 1; shift < 4; ++shift) {
+    std::rotate(cycle.begin(), cycle.begin() + 1, cycle.end());
+    if (std::lexicographical_compare(cycle.begin(), cycle.end(), smallest.begin(),
+                                     smallest.end())) {
+      smallest = cycle;
+    }
+  }
+  std::uint64_t seed = 1469598103934665603ULL;
+  for (const auto &identity : smallest) {
+    seed ^= static_cast<std::uint64_t>(identity.kind);
+    seed *= 1099511628211ULL;
+    seed ^= identity.canonical.hash();
+    seed *= 1099511628211ULL;
+  }
+  return seed;
+}
+
+} // namespace
+
+// Disconnected aggregation rewrites every completed patch's quad cycle
+// hashes and every output quad's cycle hashes from the rebuilt identities,
+// and restitching the published patches writes them once more. Each stored
+// stitch and authoritative cycle hash must equal the independent forward
+// reference over the corner identities it was written from. Fails if any of
+// these writers stores a different encoding.
+TEST(SurfaceCellAuthorityContractCutover,
+     DisconnectedAggregationStoresForwardCanonicalCycleHashes) {
+  namespace g = directional::geometry;
+  const directional::TriMesh mesh = make_disconnected_square_pair_mesh();
+  const auto crossField =
+      directional::pipeline::finalize_surface_cell_raw_cross_field(
+          mesh, constant_xy_raw_field(mesh.F.rows()));
+  directional::pipeline::RemeshOptions options;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.parallelizeComponents = true;
+  options.maxComponentThreads = 2;
+  options.lengthRatio = 0.2;
+
+  const auto result =
+      directional::pipeline::remesh_surface_cell_components_from_cross_field(
+          mesh.V, mesh.F, crossField, options);
+  ASSERT_TRUE(result.is_produced())
+      << result.diagnostics.terminalFailureCode << ':'
+      << result.diagnostics.terminalFailureStage;
+  ASSERT_TRUE(result.surfaceCellContext.productSnapshots.sourceTopologyRegions.has_value());
+  const auto &authority =
+      result.surfaceCellContext.productSnapshots.sourceTopologyRegions.value();
+  const auto &patches = result.surfaceCellContext.productSnapshots.completedPatches;
+  ASSERT_FALSE(patches.empty());
+
+  std::size_t patchQuads = 0U;
+  for (std::size_t patch = 0; patch < patches.size(); ++patch) {
+    std::map<int, std::size_t> rowByLocalVertex;
+    for (std::size_t row = 0; row < patches[patch].vertexLineage.size(); ++row) {
+      rowByLocalVertex.emplace(patches[patch].vertexLineage[row].localVertex, row);
+    }
+    ASSERT_EQ(patches[patch].quads.size(), patches[patch].quadLineage.size());
+    for (std::size_t quad = 0; quad < patches[patch].quads.size(); ++quad) {
+      ASSERT_EQ(4U, patches[patch].quads[quad].size());
+      std::array<g::PureQuadStitchIdentity, 4> stitch;
+      std::array<g::PureQuadStitchIdentity, 4> authoritative;
+      for (std::size_t corner = 0; corner < 4U; ++corner) {
+        const auto row = rowByLocalVertex.find(patches[patch].quads[quad][corner]);
+        ASSERT_NE(rowByLocalVertex.end(), row);
+        stitch[corner] = patches[patch].vertexLineage[row->second].stitchIdentity;
+        authoritative[corner] =
+            patches[patch].vertexLineage[row->second].authoritativeIdentity;
+      }
+      EXPECT_EQ(reference_forward_cycle_hash(stitch),
+                patches[patch].quadLineage[quad].canonicalStitchCycleHash)
+          << "patch " << patch << " quad " << quad;
+      EXPECT_EQ(reference_forward_cycle_hash(authoritative),
+                patches[patch].quadLineage[quad].canonicalAuthoritativeCycleHash)
+          << "patch " << patch << " quad " << quad;
+      ++patchQuads;
+    }
+  }
+  EXPECT_GT(patchQuads, 0U);
+
+  const auto &product = result.product();
+  std::map<int, std::size_t> lineageByOutputVertex;
+  for (std::size_t row = 0; row < product.outputVertexLineage.size(); ++row) {
+    lineageByOutputVertex.emplace(product.outputVertexLineage[row].outputVertex, row);
+  }
+  ASSERT_GT(product.faces.rows(), 0);
+  ASSERT_EQ(static_cast<std::size_t>(product.faces.rows()),
+            product.outputQuadLineage.size());
+  for (const auto &quad : product.outputQuadLineage) {
+    ASSERT_GE(quad.outputQuad, 0);
+    ASSERT_LT(quad.outputQuad, product.faces.rows());
+    std::array<g::PureQuadStitchIdentity, 4> stitch;
+    std::array<g::PureQuadStitchIdentity, 4> authoritative;
+    for (int corner = 0; corner < 4; ++corner) {
+      const auto row = lineageByOutputVertex.find(product.faces(quad.outputQuad, corner));
+      ASSERT_NE(lineageByOutputVertex.end(), row);
+      stitch[static_cast<std::size_t>(corner)] =
+          product.outputVertexLineage[row->second].stitchIdentity;
+      authoritative[static_cast<std::size_t>(corner)] =
+          product.outputVertexLineage[row->second].authoritativeIdentity;
+    }
+    EXPECT_EQ(reference_forward_cycle_hash(stitch), quad.canonicalStitchCycleHash)
+        << "output quad " << quad.outputQuad;
+    EXPECT_EQ(reference_forward_cycle_hash(authoritative),
+              quad.canonicalAuthoritativeCycleHash)
+        << "output quad " << quad.outputQuad;
+  }
+
+  const auto restitched = g::stitch_pure_quad_patches(
+      patches, 1.0e-9, &mesh.F, &authority, &g::empty_hard_feature_edges());
+  ASSERT_TRUE(restitched.success) << restitched.failure;
+  ASSERT_EQ(restitched.mesh.quads.size(), restitched.mesh.quadLineage.size());
+  ASSERT_FALSE(restitched.mesh.quads.empty());
+  for (std::size_t quad = 0; quad < restitched.mesh.quads.size(); ++quad) {
+    ASSERT_EQ(4U, restitched.mesh.quads[quad].size());
+    std::array<g::PureQuadStitchIdentity, 4> stitch;
+    std::array<g::PureQuadStitchIdentity, 4> authoritative;
+    for (std::size_t corner = 0; corner < 4U; ++corner) {
+      const int vertex = restitched.mesh.quads[quad][corner];
+      ASSERT_GE(vertex, 0);
+      ASSERT_LT(static_cast<std::size_t>(vertex), restitched.mesh.vertexLineage.size());
+      stitch[corner] =
+          restitched.mesh.vertexLineage[static_cast<std::size_t>(vertex)].stitchIdentity;
+      authoritative[corner] = restitched.mesh.vertexLineage[static_cast<std::size_t>(vertex)]
+                                  .authoritativeIdentity;
+    }
+    EXPECT_EQ(reference_forward_cycle_hash(stitch),
+              restitched.mesh.quadLineage[quad].canonicalStitchCycleHash)
+        << "restitched quad " << quad;
+    EXPECT_EQ(reference_forward_cycle_hash(authoritative),
+              restitched.mesh.quadLineage[quad].canonicalAuthoritativeCycleHash)
+        << "restitched quad " << quad;
+  }
+}
+
 // RA-47.7: compare genuine disconnected component aggregation against
 // independent single-component producer runs on the identical source geometry.
 // The second component has a nonzero global vertex offset; treating typed

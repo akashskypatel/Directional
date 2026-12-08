@@ -12024,3 +12024,105 @@ TEST(AssembledQuadMeshProvenance, RefusesAmbiguousSheetAuthorityWithoutAPartialW
   EXPECT_EQ(std::optional<std::size_t>{2U}, failure->vertex);
   EXPECT_TRUE(pair.points->mesh.vertexLineage.empty());
 }
+
+namespace {
+
+directional::geometry::PureQuadStitchIdentity cycle_test_identity(
+    const directional::geometry::PureQuadStitchIdentityKind kind, const std::int64_t value) {
+  directional::geometry::PureQuadStitchIdentity identity;
+  identity.kind = kind;
+  identity.canonical.valid = true;
+  identity.canonical.values = {value};
+  return identity;
+}
+
+// Corners in face order: (kind 2, 7), (kind 1, 5), (kind 4, 9), (kind 2, 3).
+// Its smallest forward rotation starts at (kind 1, 5); the smallest rotation
+// of its reversal, (1, 5) (2, 7) (2, 3) (4, 9), is smaller still.
+std::array<directional::geometry::PureQuadStitchIdentity, 4> asymmetric_test_cycle() {
+  using Kind = directional::geometry::PureQuadStitchIdentityKind;
+  return {cycle_test_identity(Kind::CanonicalSourcePoint, 7),
+          cycle_test_identity(Kind::ArrangementBoundaryNode, 5),
+          cycle_test_identity(Kind::GeneratedPatchInterior, 9),
+          cycle_test_identity(Kind::CanonicalSourcePoint, 3)};
+}
+
+constexpr std::uint64_t kCycleHashOffset = 1469598103934665603ULL;
+constexpr std::uint64_t kCycleHashPrime = 1099511628211ULL;
+
+// canonical.hash() of a valid identity with one value and no typed authority:
+// FNV steps over valid = 1, values.size() = 1, then the value.
+std::uint64_t single_value_identity_hash(const std::uint64_t value) {
+  std::uint64_t seed = kCycleHashOffset;
+  seed ^= 1U;
+  seed *= kCycleHashPrime;
+  seed ^= 1U;
+  seed *= kCycleHashPrime;
+  seed ^= value;
+  seed *= kCycleHashPrime;
+  return seed;
+}
+
+} // namespace
+
+// The stored quad cycle hash of the asymmetric cycle, unrolled by hand over
+// its smallest forward rotation (1, 5) (4, 9) (2, 3) (2, 7), equals the shared
+// encoding and the literal derived offline from the same steps. Fails if the
+// offset, prime, step order (kind, then canonical hash) or the chosen
+// rotation changes, which would change every stored cycle hash.
+TEST(PureQuadCycleEncoding, ForwardCanonicalCycleHashIsTheLiteralFnvOfTheSmallestRotation) {
+  std::uint64_t seed = kCycleHashOffset;
+  seed ^= 1U;
+  seed *= kCycleHashPrime;
+  seed ^= single_value_identity_hash(5);
+  seed *= kCycleHashPrime;
+  seed ^= 4U;
+  seed *= kCycleHashPrime;
+  seed ^= single_value_identity_hash(9);
+  seed *= kCycleHashPrime;
+  seed ^= 2U;
+  seed *= kCycleHashPrime;
+  seed ^= single_value_identity_hash(3);
+  seed *= kCycleHashPrime;
+  seed ^= 2U;
+  seed *= kCycleHashPrime;
+  seed ^= single_value_identity_hash(7);
+  seed *= kCycleHashPrime;
+  EXPECT_EQ(0x0d7e0cf525b8285eULL, seed);
+  EXPECT_EQ(seed, directional::geometry::pure_quad_detail::canonical_stitch_cycle_hash(
+                      asymmetric_test_cycle()));
+}
+
+// Each of the four rotations of the cycle is the same quad, so each stores
+// the same hash. Fails if the encoding depends on which corner comes first.
+TEST(PureQuadCycleEncoding, ForwardCanonicalCycleHashIsRotationInvariant) {
+  namespace pqd = directional::geometry::pure_quad_detail;
+  auto cycle = asymmetric_test_cycle();
+  for (int start = 0; start < 4; ++start) {
+    EXPECT_EQ(0x0d7e0cf525b8285eULL, pqd::canonical_stitch_cycle_hash(cycle))
+        << "start " << start;
+    std::rotate(cycle.begin(), cycle.begin() + 1, cycle.end());
+  }
+}
+
+// Reversed orders are not candidates: the reversed cycle hashes as its own
+// smallest forward rotation (1, 5) (2, 7) (2, 3) (4, 9), not as the forward
+// one. Fails if the stored encoding starts treating a cycle and its reversal
+// as one.
+TEST(PureQuadCycleEncoding, ForwardCanonicalCycleHashSeparatesAnAsymmetricReversal) {
+  namespace pqd = directional::geometry::pure_quad_detail;
+  auto reversed = asymmetric_test_cycle();
+  std::reverse(reversed.begin(), reversed.end());
+  std::uint64_t seed = kCycleHashOffset;
+  for (const auto &[kind, value] : std::array<std::pair<std::uint64_t, std::uint64_t>, 4>{
+           {{1U, 5U}, {2U, 7U}, {2U, 3U}, {4U, 9U}}}) {
+    seed ^= kind;
+    seed *= kCycleHashPrime;
+    seed ^= single_value_identity_hash(value);
+    seed *= kCycleHashPrime;
+  }
+  EXPECT_EQ(0x42d339d97d5ff7b6ULL, seed);
+  EXPECT_EQ(seed, pqd::canonical_stitch_cycle_hash(reversed));
+  EXPECT_NE(pqd::canonical_stitch_cycle_hash(asymmetric_test_cycle()),
+            pqd::canonical_stitch_cycle_hash(reversed));
+}

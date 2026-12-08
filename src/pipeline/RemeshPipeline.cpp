@@ -17191,37 +17191,6 @@ namespace directional::pipeline {
 
 namespace {
 
-std::array<geometry::PureQuadStitchIdentity, 4>
-canonical_aggregate_quad_cycle(
-    const std::array<geometry::PureQuadStitchIdentity, 4> &cycle) {
-  std::array<geometry::PureQuadStitchIdentity, 4> best{};
-  bool initialized = false;
-  for (int start = 0; start < 4; ++start) {
-    std::array<geometry::PureQuadStitchIdentity, 4> candidate{};
-    for (int offset = 0; offset < 4; ++offset) {
-      candidate[static_cast<std::size_t>(offset)] =
-          cycle[static_cast<std::size_t>((start + offset) % 4)];
-    }
-    if (!initialized || candidate < best) {
-      best = std::move(candidate);
-      initialized = true;
-    }
-  }
-  return best;
-}
-
-std::uint64_t aggregate_stitch_cycle_hash(
-    const std::array<geometry::PureQuadStitchIdentity, 4> &cycle) {
-  std::uint64_t seed = 1469598103934665603ULL;
-  for (const geometry::PureQuadStitchIdentity &identity : cycle) {
-    seed ^= static_cast<std::uint64_t>(identity.kind);
-    seed *= 1099511628211ULL;
-    seed ^= identity.canonical.hash();
-    seed *= 1099511628211ULL;
-  }
-  return seed;
-}
-
 struct AggregateIdentityRebuildResult {
   const char *failure = nullptr;
   int patch = -1;
@@ -17355,11 +17324,10 @@ AggregateIdentityRebuildResult rebuild_aggregate_output_identity_caches(
             lineage.authoritativeIdentity;
       }
       patch.quadLineage[quad].canonicalStitchCycleHash =
-          aggregate_stitch_cycle_hash(
-              canonical_aggregate_quad_cycle(stitchCycle));
+          geometry::pure_quad_detail::canonical_stitch_cycle_hash(stitchCycle);
       patch.quadLineage[quad].canonicalAuthoritativeCycleHash =
-          aggregate_stitch_cycle_hash(
-              canonical_aggregate_quad_cycle(authoritativeCycle));
+          geometry::pure_quad_detail::canonical_stitch_cycle_hash(
+              authoritativeCycle);
     }
   }
 
@@ -17434,10 +17402,11 @@ AggregateIdentityRebuildResult rebuild_aggregate_output_identity_caches(
     geometry::PureQuadFaceLineage &lineage =
         result.outputQuadLineage[static_cast<std::size_t>(
             lineageByOutputQuad[static_cast<std::size_t>(face)])];
-    lineage.canonicalStitchCycleHash = aggregate_stitch_cycle_hash(
-        canonical_aggregate_quad_cycle(stitchCycle));
-    lineage.canonicalAuthoritativeCycleHash = aggregate_stitch_cycle_hash(
-        canonical_aggregate_quad_cycle(authoritativeCycle));
+    lineage.canonicalStitchCycleHash =
+        geometry::pure_quad_detail::canonical_stitch_cycle_hash(stitchCycle);
+    lineage.canonicalAuthoritativeCycleHash =
+        geometry::pure_quad_detail::canonical_stitch_cycle_hash(
+            authoritativeCycle);
   }
   return outcome;
 }

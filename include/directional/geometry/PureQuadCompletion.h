@@ -571,6 +571,18 @@ bool validate_completion_domain_ownership(
     const std::set<authority::SourceEdgeTopologyKey> *sourceHardFeatureEdges,
     const SourceChartTransitionGraph *sourceTransitions = nullptr);
 
+/**
+ * The stored cycle hash of one quad: every canonicalStitchCycleHash and
+ * canonicalAuthoritativeCycleHash in PureQuadFaceLineage is this value of
+ * the quad's corner identities in face order. It picks the smallest of the
+ * four forward rotations (PureQuadStitchIdentity order; reversed orders are
+ * not candidates, so a cycle and its reversal may differ), then folds each
+ * corner's kind and canonical.hash() with 64-bit FNV multiplication from the
+ * offset 1469598103934665603. Stored values depend on this exact encoding.
+ */
+std::uint64_t canonical_stitch_cycle_hash(
+    const std::array<PureQuadStitchIdentity, 4> &cycle);
+
 } // namespace pure_quad_detail
 
 struct PureQuadAssemblyResult {

@@ -178,6 +178,11 @@ std::uint64_t stitch_cycle_hash(
   return seed;
 }
 
+std::uint64_t canonical_stitch_cycle_hash(
+    const std::array<PureQuadStitchIdentity, 4> &cycle) {
+  return stitch_cycle_hash(canonical_quad_cycle(cycle, false).values);
+}
+
 bool same_unoriented_cycle(
     const CanonicalQuadCycle<PureQuadStitchIdentity> &firstForward,
     const CanonicalQuadCycle<PureQuadStitchIdentity> &firstReversed,
@@ -1774,13 +1779,9 @@ bool validate_completion_domain_ownership(
       lineage.boundaryOnly =
           lineage.boundaryOnly && boundaryRows.count(localVertex) != 0U;
     }
-    const auto canonicalStitch = canonical_quad_cycle(stitchCycle, false);
-    const auto canonicalAuthoritative =
-        canonical_quad_cycle(authoritativeCycle, false);
-    lineage.canonicalStitchCycleHash =
-        stitch_cycle_hash(canonicalStitch.values);
+    lineage.canonicalStitchCycleHash = canonical_stitch_cycle_hash(stitchCycle);
     lineage.canonicalAuthoritativeCycleHash =
-        stitch_cycle_hash(canonicalAuthoritative.values);
+        canonical_stitch_cycle_hash(authoritativeCycle);
     mesh.quadLineage.push_back(std::move(lineage));
   }
   return true;
@@ -3799,12 +3800,10 @@ PureQuadAssemblyResult stitch_pure_quad_patches(
       authoritativeCycle[static_cast<std::size_t>(corner)] =
           vertexLineage.authoritativeIdentity;
     }
-    lineage.canonicalStitchCycleHash = pure_quad_detail::stitch_cycle_hash(
-        pure_quad_detail::canonical_quad_cycle(stitchCycle, false).values);
+    lineage.canonicalStitchCycleHash =
+        pure_quad_detail::canonical_stitch_cycle_hash(stitchCycle);
     lineage.canonicalAuthoritativeCycleHash =
-        pure_quad_detail::stitch_cycle_hash(
-            pure_quad_detail::canonical_quad_cycle(authoritativeCycle, false)
-                .values);
+        pure_quad_detail::canonical_stitch_cycle_hash(authoritativeCycle);
     result.mesh.quadLineage.push_back(std::move(lineage));
   }
 
