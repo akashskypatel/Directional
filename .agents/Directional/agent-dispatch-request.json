@@ -1,13 +1,11 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-cb-288-iso1-compile",
-  "operation": "compile",
-  "mailbox_key": "m6-cp3-cb-288-iso1-compile",
-  "source_sha": "fa450ff09188ea0cfce09688e5450c07d88f1421",
-  "targets": [
-    "directional_surface_cell_producer_tests",
-    "directional_compiled_api_tests",
-    "directional_surface_cell_completion_tests"
-  ],
-  "artifact_prefix": "m6-cp3-cb-288-iso1"
+  "request_id": "m6-cp3-tb-exec-247-harness-apply",
+  "operation": "drive_apply",
+  "mailbox_key": "m6-cp3-tb-exec-247-harness-apply",
+  "file_id": "1rAmpIU62lSn9ZG_m9VDBs-ebLBDXkNCo",
+  "patch_sha256": "4f5bc64cb71af32d2f263a4a93e85f402a7558d50f88caee960108ad659c0880",
+  "base_sha": "27165fbef351f33f4ed8e00b99dd72c317fcf994",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Prepare TB247 immutable artifact execution harness"
 }
