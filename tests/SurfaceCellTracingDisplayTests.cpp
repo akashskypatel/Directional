@@ -13341,3 +13341,22 @@ TEST(CertifiedLineageGates, OtherBackendsSkipTheCertifiedChecks) {
   }
   EXPECT_EQ(18U, passing);
 }
+
+// The sphere chain's input carries no rail: its network has no mandatory edge
+// and its plan only Trace arcs, so the chain's refusal of non-Trace walk nodes
+// never applies, and the chain completes every stage.
+TEST(RegionQuadMeshChain, SphereChainInputHasNoMandatoryEdgeAndCompletes) {
+  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.fieldAlignedCurveNetwork.has_value());
+  ASSERT_TRUE(snapshots.globalTopologyPlan.has_value());
+  EXPECT_TRUE(snapshots.fieldAlignedCurveNetwork->mandatory_edges().empty());
+  const auto &arcs = snapshots.globalTopologyPlan->arcs();
+  ASSERT_FALSE(arcs.empty());
+  EXPECT_TRUE(std::all_of(arcs.begin(), arcs.end(), [](const auto &arc) {
+    return arc.kind == directional::geometry::GlobalTopologyArcKind::Trace;
+  }));
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  EXPECT_FALSE(chain->sides.empty());
+  EXPECT_FALSE(chain->mesh.quads.empty());
+}
