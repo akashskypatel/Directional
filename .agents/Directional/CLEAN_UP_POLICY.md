@@ -1,6 +1,6 @@
 # Cleanup Policy
 
-> This file requires EXPLICIT USER AUTHORIZATION to modify or delete. Any modifications or deletions must be reverted during documentation drift audit unless explicitly approved by the user.
+> This file requires EXPLICIT USER AUTHORIZATION to modify or delete. Any modifications or deletions must be reverted during documentation drift audit unless explicitly approved by the user. Owner modified on 2026-12-08.
 
 ## Purpose
 
@@ -12,13 +12,13 @@ Retention and destructive-mutation rules are defined in `RETENTION_POLICY.md`.
 
 `[ChatGPT Web]` GitHub Actions workflow, trigger, Google Drive patch transport, and remote-artifact lifecycle rules are defined in `GitHub_Workflow_Policy.md`.
 
-## `[ChatGPT Web]` Temporary File Ledger
+## Temporary File Ledger
 
 Each turn must maintain a record of every temporary files created during the turn or files to be deleted at the end of the turn in `.agents/connector-triggers/turn-cleanup/manifest.txt`. The durable `.agents/Directional/agent-dispatch-request.json` request slot and durable dispatcher/reusable workflows are never temporary-ledger entries. \
 
 Each turn must end with executing `.github/workflows/agent-turn-cleanup.yml` to clean up temporary files using the temporary file ledger. The durable `.workflow-mailbox/**` discovery state and global root `latest.json` live **only on orphan branch `workflow-mailbox`**, and must never be placed in working-branch cleanup manifests or deleted as temporary state. The working branch must remain free of mailbox records.
 
-## `[ChatGPT Web]` Workflow mailbox retention
+## Workflow mailbox retention
 
 **Dedicated source separation:** Preserve the standalone `workflow-mailbox` orphan ref; it contains only `.workflow-mailbox/**` and root `latest.json`. All mailbox history checks must use `ref: workflow-mailbox`; cleanup operates on the separate working/source branch and must not modify this mailbox ref. Do not restore the formerly removed mailbox records to the working branch.
 
