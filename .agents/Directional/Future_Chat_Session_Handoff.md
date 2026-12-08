@@ -33,23 +33,23 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. 79/79 independently accepted; 79 normalized matches. AS-1a/AU-3 patch/stitch scope accepted under refined AU-3: unset absent identities, hash valid cycles; public stitch refusals pinned, defensive branch static-only. AU-4/65D, AU-5, AX-2, AW-1 and integration open. Membership 1215/API1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. Result 16187046585; four new/three existing completion witnesses unregistered. CA-4b/5a/6a/6b, H, V and insertion open. |
-| First unresolved question | CA-6b hard-feature scope; AW-1 precedence; AU-4 at 65D; AU-5 orientation; AX-2 degraded producers; B8/B9/B10 delegated. |
+| Currency | 2026-12-08. 79/79 independently accepted; 79 normalized matches. AS-1a/AU-3 scope accepted (refined AU-3); defensive stitch branch static-only. AU-4/65D, AU-5, AX-2, AW-1 and integration open. Membership 1215/API1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. Result 16187046585; four new/three existing completion witnesses unregistered. CA-4b/5a/6a/6b, H, V and insertion open. |
+| First unresolved question | HF-1 chain decline (AZ-4); HF-2 CA-6b; AW-1; AU-4 at 65D; AU-5; AX-2; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-HARD-FEATURE-SCOPE
-Owner: runtime-free DEFN; freeze exact bounded diff/manifest/TSV, not implementation.
-Authority: Architecture_M6_CP3_TB_REV_245_Patch_Cycle_Hash_Validity_Independent_Review_20261208.md; CA-6b, TB-REV-212 and TB-REV-233; dispatch S2 definition.
-Do: define hard-feature rail-identity authority for the chain or an explicit NotApplicable decline. Freeze wrong-address binding refusal and valid two-owner control; compare full identities and refusals with per-call authority.
-STOP: invalid/wrong-owner graph accepted or reused; erased hard-rail identity, blanket empty-feature assumption, weakened owner checks, invented tier/production acceptance; unresolved authority must fail closed.
-Then (each step CB/TB/REV): isolation-seam -> degraded producers (AX-2) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-HARD-FEATURE-DECLINE
+Owner: runtime-free DEFN; freeze diff/manifest/TSV.
+Authority: TB-REV-245 record, Adversarial review (AZ-1..AZ-4).
+Do: chain fails closed on hard-feature input: verify the TB-REV-237 non-Trace-arc premise; add an early typed build_region_quad_mesh refusal for any mandatory/rail edge, before mesh publication. Witnesses: real hard-feature fixture refused with exact reason; sphere chain unchanged.
+STOP: silent acceptance of rails, empty-set identity on rail input, weakened checks, rail authority work (HF-2).
+Then (each step CB/TB/REV): CB-287/TB-246 -> isolation-seam -> degraded producers (AX-2) -> chain hard-feature authority (HF-2, CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-S3b-1 frozen; TB-REV-244 accepted; patch-cycle validity DEFN frozen (18f1f49db); CB-286 compile complete; TB-EXEC-245 verified → TB-REV-245 accepted → **NEXT** M6-CP3-DEFN-P13-HARD-FEATURE-SCOPE → isolation-seam → degraded producers (AX-2) → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-244 accepted; patch-cycle validity frozen (18f1f49db), CB-286 and TB-EXEC-245 complete; TB-REV-245 accepted (AZ) → **NEXT** M6-CP3-DEFN-P13-CHAIN-HARD-FEATURE-DECLINE → CB-287/TB-246 → isolation-seam → degraded producers (AX-2) → HF-2 (CA-6b) → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

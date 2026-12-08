@@ -35,14 +35,16 @@ CP2 header + 491 rows `483f11016d1f51049921aed879c2b23f523d045efc1a2833889a12bb9
 
 Follow the existing CA-6b sequence. The standing owner delegation permits selecting the design-conforming order, not changing the product tier. Choose hard-feature scope before isolation-seam, rather than extending hash guards into degraded producers now or activating the certified caller without typed authority. The next definition must resolve actual rail authority or explicitly decline unsupported inputs; retain wrong-address and two-owner controls. B8/B9/B10 remain prerequisites to 65D, not to this definition. No successor work in this turn.
 
-```text
-NEXT_TURN: M6-CP3-DEFN-P13-HARD-FEATURE-SCOPE
-Owner: runtime-free DEFN; freeze exact bounded diff/manifest/TSV, not implementation.
-Authority: Architecture_M6_CP3_TB_REV_245_Patch_Cycle_Hash_Validity_Independent_Review_20261208.md; CA-6b, TB-REV-212 and TB-REV-233; dispatch S2 definition.
-Do: define hard-feature rail-identity authority for the chain or an explicit NotApplicable decline. Freeze wrong-address binding refusal and valid two-owner control; compare full identities and refusals with per-call authority.
-STOP: invalid/wrong-owner graph accepted or reused; erased hard-rail identity, blanket empty-feature assumption, weakened owner checks, invented tier/production acceptance; unresolved authority must fail closed.
-Then (each step CB/TB/REV): isolation-seam -> degraded producers (AX-2) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
-```
+Historical successor (superseded by AZ-4):
+
+    ```text
+    NEXT_TURN: M6-CP3-DEFN-P13-HARD-FEATURE-SCOPE
+    Owner: runtime-free DEFN; freeze exact bounded diff/manifest/TSV, not implementation.
+    Authority: Architecture_M6_CP3_TB_REV_245_Patch_Cycle_Hash_Validity_Independent_Review_20261208.md; CA-6b, TB-REV-212 and TB-REV-233; dispatch S2 definition.
+    Do: define hard-feature rail-identity authority for the chain or an explicit NotApplicable decline. Freeze wrong-address binding refusal and valid two-owner control; compare full identities and refusals with per-call authority.
+    STOP: invalid/wrong-owner graph accepted or reused; erased hard-rail identity, blanket empty-feature assumption, weakened owner checks, invented tier/production acceptance; unresolved authority must fail closed.
+    Then (each step CB/TB/REV): isolation-seam -> degraded producers (AX-2) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+    ```
 
 ## Review closeout
 
@@ -66,3 +68,24 @@ Then (each step CB/TB/REV): isolation-seam -> degraded producers (AX-2) -> Certi
 | review_check.py boundary | Local snapshot: product and selector checks pass; historical rewrite ancestor and three durable blobs unavailable from the snapshot Git history. Snapshot preimage durable headings preserved. Historical ancestry/ledger scan not attested (both tools exit 1 for unavailable rewrite baseline). Handoff 17162 B exceeds 16000 B budget; retain live CLP references rather than silently drop authority. |
 | STATUS lifecycle maintained | Entry beacon 2026-12-08T16:39:41Z before snapshot; predecessor complete, initial review entry, no resume timestamp. Final beacon follows verified publication and cleanup. |
 | Pushed to origin, branch in sync | Connector-mode publication; exact apply receipt and final branch head must be verified before COMPLETE. No local clone or fabricated git status. |
+
+## Adversarial review (AZ)
+
+- AZ-0: TB-REV-245 is accepted on its frozen scope (79/79). AY-1 and AY-2 stand: the defensive stitch branch is static-only; AU-4, AU-5, AX-2 and AW-1 stay open.
+- AZ-1: Correctness risk (census at a64ce0aeb; coordinator-supplied, not re-verified in this closeout). Mandatory edges are the input's hard-feature rails: FieldAlignedMandatoryEdge carries a HardRailId (SurfaceCellTracing.h:550), built at SurfaceCellTracing.cpp:5704-5750, and GlobalTopologyPlan.cpp:991-1018 makes them region boundaries. The chain nevertheless drops rail authority: closure nullptr (AssembledQuadMeshGeometry.cpp:583-584), chart graph empty_hard_feature_edges() (:586-587), canonical_authoritative_identity nullptr (:589-590). build_region_quad_mesh takes no hard-feature argument (RegionQuadMeshChain.cpp:102-106). No chain writer sets the hardRails typed field (SurfaceCellOwnership.h:45). The default path passes the real set (RemeshPipeline.cpp:12626-12628, then :13358). No guard on the chain path refuses hard-feature input, so the TB-REV-237 premise ("passing no hard-feature edges is valid only while the chain refuses non-Trace arcs") is unverified in code. A hard-feature input could reach the chain and get identities and charts that silently omit its rails: fail-open. No chain fixture has hard features; the sphere has none (TB-REV-231), so there is no observed regression.
+- AZ-2: The TB-REV-245 successor was monolithic. Split: HF-1 (next, fail closed): verify the TB-REV-237 premise, then add an early typed chain refusal for any input with mandatory/rail edges, before mesh publication; the DEFN chooses and records the stage (Schedules/CornerSides or a new reason) and the exact predicate (mandatory edge or non-Trace arc). HF-2 (later, chain hard-feature authority): thread the rail set, add hardRails identities, the chart split and a hard-feature fixture the chain accepts. CA-6b two-owner and wrong-address witnesses need an accepted hard-feature chain run, so CA-6b moves to HF-2.
+- AZ-3: Sequence: HF-1 → isolation-seam → degraded producers (AX-2) → HF-2 → Certified-vs-D1 → 65D. HF-2 must precede Certified-vs-D1 and 65D, because the chain cannot replace the default path on sharp inputs without rails.
+- AZ-4: Decisions under the standing rule: fail-closed decline first. Rejected: implementing full rail authority now (monolithic, no fixture); keeping the empty-set assumption (fail-open; violates the "unresolved authority must fail closed" STOP); the TB-REV-245 combined turn.
+- AZ-5: Everything else is carried unchanged.
+- AZ-6: The TB-REV-245 closeout grew the handoff to 17,162 B, above the 16,000 B budget. Condensed non-lossily in this closeout: the Turn Sequence paragraph, the Currency row (AS-1a/AU-3 wording) and the First unresolved row; handoff 17162 B → 16958 B. CLP and DURABLE text are untouched. The budget and CLP retention still need a user decision.
+
+Live block (also in the handoff Mandatory next turn and the TODO NEXT fence):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-HARD-FEATURE-DECLINE
+Owner: runtime-free DEFN; freeze diff/manifest/TSV.
+Authority: TB-REV-245 record, Adversarial review (AZ-1..AZ-4).
+Do: chain fails closed on hard-feature input: verify the TB-REV-237 non-Trace-arc premise; add an early typed build_region_quad_mesh refusal for any mandatory/rail edge, before mesh publication. Witnesses: real hard-feature fixture refused with exact reason; sphere chain unchanged.
+STOP: silent acceptance of rails, empty-set identity on rail input, weakened checks, rail authority work (HF-2).
+Then (each step CB/TB/REV): CB-287/TB-246 -> isolation-seam -> degraded producers (AX-2) -> chain hard-feature authority (HF-2, CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+```
