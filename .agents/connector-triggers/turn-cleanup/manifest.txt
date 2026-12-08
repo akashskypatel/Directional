@@ -1,2 +1,0 @@
-# TB-REV-243 temporary-state cleanup
-.agents/connector-triggers/source-snapshot/tb-rev-243.txt
