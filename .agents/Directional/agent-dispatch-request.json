@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-cb-287-frozen-diff-apply",
-  "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-cb-287-frozen-diff-apply",
-  "file_id": "1QXzIyshWHJrRJjMnTNxUo8aMe2LyjlhQ",
-  "patch_sha256": "b325fdad24bd2770e8b9a101d645a21b0779a850a54b4d7283b11c3f0cd7dcc9",
-  "base_sha": "eec38e54727f08a7d489e4334ab94dfa58b19bb9",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Apply CB-287 frozen chain hard-feature decline witnesses",
-  "retention_days": 14
+  "request_id": "m6-cp3-cb287-compile",
+  "operation": "compile",
+  "mailbox_key": "m6-cp3-cb287-compile",
+  "source_sha": "656393435c28849af5706f75a27fc9a404e399fe",
+  "targets": [
+    "directional_surface_cell_producer_tests",
+    "directional_compiled_api_tests",
+    "directional_surface_cell_completion_tests"
+  ],
+  "artifact_prefix": "m6-cp3-cb287-compile"
 }
