@@ -34,22 +34,22 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Exact value / evidence owner |
 |---|---|
 | Currency | 2026-12-08. 79/79 independently accepted; 79 normalized matches. AS-1a/AU-3 scope accepted (refined AU-3); defensive stitch branch static-only. AU-4/65D, AU-5, AX-2, AW-1 and integration open. Membership 1215/API1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. Result 16187046585; four new/three existing completion witnesses unregistered. CA-4b/5a/6a/6b, H, V and insertion open. |
-| First unresolved question | HF-1 chain decline (AZ-4); HF-2 CA-6b; AW-1; AU-4 at 65D; AU-5; AX-2; B8/B9/B10 delegated. |
+| First unresolved question | CB-287 compile (HF-1, frozen 4906b030d); HF-2 CA-6b; AW-1; AU-4 at 65D; AU-5; AX-2; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-HARD-FEATURE-DECLINE
-Owner: runtime-free DEFN; freeze diff/manifest/TSV.
-Authority: TB-REV-245 record, Adversarial review (AZ-1..AZ-4).
-Do: chain fails closed on hard-feature input: verify the TB-REV-237 non-Trace-arc premise; add an early typed build_region_quad_mesh refusal for any mandatory/rail edge, before mesh publication. Witnesses: real hard-feature fixture refused with exact reason; sphere chain unchanged.
-STOP: silent acceptance of rails, empty-set identity on rail input, weakened checks, rail authority work (HF-2).
-Then (each step CB/TB/REV): CB-287/TB-246 -> isolation-seam -> degraded producers (AX-2) -> chain hard-feature authority (HF-2, CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-CB-287-P13-CHAIN-HARD-FEATURE-DECLINE
+Owner: compile-only CB; apply frozen diff exactly.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Hard_Feature_Decline_20261208.md; manifest fa25b75c; diff e86c9807.
+Do: verify diff sha, pre blobs 34448f5e 01a7d302; apply; post blobs b73e98a3 1f8945dc, only those two; compile directional_surface_cell_producer_tests, directional_compiled_api_tests, directional_surface_cell_completion_tests; no runtime.
+STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
+Then (each step CB/TB/REV): TB-246 -> isolation-seam -> degraded producers (AX-2) -> chain hard-feature authority (HF-2, CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-TB-REV-244 accepted; patch-cycle validity frozen (18f1f49db), CB-286 and TB-EXEC-245 complete; TB-REV-245 accepted (AZ) → **NEXT** M6-CP3-DEFN-P13-CHAIN-HARD-FEATURE-DECLINE → CB-287/TB-246 → isolation-seam → degraded producers (AX-2) → HF-2 (CA-6b) → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-245 accepted (AZ); CHAIN-HARD-FEATURE-DECLINE DEFN frozen (4906b030d) → **NEXT** M6-CP3-CB-287-P13-CHAIN-HARD-FEATURE-DECLINE → TB-246 → isolation-seam → degraded producers (AX-2) → HF-2 (CA-6b) → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

@@ -89,3 +89,5 @@ Do: chain fails closed on hard-feature input: verify the TB-REV-237 non-Trace-ar
 STOP: silent acceptance of rails, empty-set identity on rail input, weakened checks, rail authority work (HF-2).
 Then (each step CB/TB/REV): CB-287/TB-246 -> isolation-seam -> degraded producers (AX-2) -> chain hard-feature authority (HF-2, CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
+
+- AZ-1 correction (Review agent error; DEFN-P13-CHAIN-HARD-FEATURE-DECLINE verification): a complete fail-closed guard already exists — every mandatory edge becomes a Mandatory region-boundary arc or the plan is refused, and CornerSides refuses any non-Trace arc before admission (RegionCornerSides.cpp:111-115). The TB-REV-237 premise holds; the chain was not fail-open. HF-1 reduces to witnesses; HF-2 unchanged.

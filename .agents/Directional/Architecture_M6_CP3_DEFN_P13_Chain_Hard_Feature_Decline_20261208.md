@@ -127,3 +127,34 @@ Do: verify diff sha, pre blobs 34448f5e 01a7d302; apply; post blobs b73e98a3 1f8
 STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
 Then (each step CB/TB/REV): TB-246 -> isolation-seam -> degraded producers (AX-2) -> chain hard-feature authority (HF-2, CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
+
+## Review verification
+
+Independent check passed (Haiku verifier, runtime-free), including the premise below. The NEXT_TURN in section H replaces the author's draft.
+
+- Full sha256: diff `e86c98071310c9ae104d60bf21fc8d9af34fb493ca67cc885a94664f86f4d60b`; manifest `fa25b75ccb659120506b27abf1b866487c5e5f172fba6ef4f23e3304ac7c1c73`; TSV `fdd4cd1afba0e26b8b49214ec9bb9b851b3eb7fd4ad89660fe4f79968c80b984` (81 rows; rows 1–79 cmp-identical to TB245).
+- Blobs: `34448f5e`/`01a7d302` → `b73e98a3`/`1f8945dc`; only those files changed. +106/−0, tests only.
+- C++20 `-fsyntax-only`: 0 errors on both changed TUs.
+
+Premise confirmed in source:
+
+- CornerSides refuses any non-Trace in or out arc (`RegionCornerSides.cpp:111-115`) over every schedule and side.
+- Every mandatory edge becomes a Mandatory arc on a region boundary, or the plan is refused (`GlobalTopologyPlan.cpp:1017-1026`; `validate_candidate_structure` `:2874-2905`, which runs on every plan via make → `make_from_candidate` `:3010`). An edge wholly inside a region therefore never reaches the chain.
+- The `GlobalTopologyArcKind` enum is closed: Mandatory/Trace/Cut (`GlobalTopologyPlan.h:31-35`).
+- Schedules (`:111-117`) then CornerSides (`:119-126`) run before admission (`:128`).
+- The network/plan binding digest is checked (`RegionCornerSides.cpp:38-39`).
+- A Mandatory arc the baseline does not bind is refused even earlier, at Schedules (`ArcNotScheduled`), which is also fail-closed.
+
+Decision accepted: witness the existing refusal (CornerSides / unsupported-arc-kind, a NotApplicable decline) rather than add a duplicate. Rejected: a chain-entry mandatory-edge check, as redundant.
+
+Residuals:
+
+- Boundary rails only; interior crease witnesses go to HF-2.
+- No rails-removed counterfactual.
+- The row 80 rail membership check is a weak `any_of`.
+- Row 81's name says "completes", but its body asserts products, sides and quads, not every stage.
+- Decline rather than terminal rejection is a DESIGN classification question.
+- The row-80 log prediction assumes a square with no singularity.
+- The null and empty hard-feature arguments are unreachable with rails; HF-2 replaces them.
+
+Runtime-free.
