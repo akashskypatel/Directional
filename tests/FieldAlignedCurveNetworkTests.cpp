@@ -33,6 +33,7 @@
 #include <directional/fields/PCFaceTangentBundle.h>
 #include <directional/geometry/GlobalConformityBaseline.h>
 #include <directional/geometry/GlobalTopologyPlan.h>
+#include <directional/geometry/RegionQuadMeshChain.h>
 #include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/io/ReadOBJ.h>
 #include <directional/pipeline/RemeshPipeline.h>
@@ -8373,6 +8374,89 @@ const Cp4cProductionFixture &cp4c_torus_fixture() {
   static const Cp4cProductionFixture fixture =
       build_cp4c_production_fixture("torus", "torus");
   return fixture;
+}
+
+// The committed torus's production source authority holds a topology region
+// spanning two isolation sheets with an internal isolation seam. Sheets bound
+// neither regions nor arcs, so the seam is no arc of the plan; its genus-one
+// cuts are, and every Cut arc lies on a region walk. The region quad chain
+// therefore stops at its schedule or corner-side stage, before any stage
+// reads source sheets, with the failure its own stage producer reports.
+TEST(RegionQuadMeshChainIsolationSheets,
+     TorusMultiSheetRegionIsDeclinedBeforeAnySheetIsRead) {
+  namespace g = directional::geometry;
+  const auto &fixture = cp4c_torus_fixture();
+  ASSERT_TRUE(fixture.sourceAuthority.has_value());
+  ASSERT_TRUE(fixture.network.has_value());
+  ASSERT_TRUE(fixture.plan.has_value());
+  ASSERT_TRUE(fixture.baseline.has_value())
+      << fixture.terminalFailureCode << '/' << fixture.terminalFailureStage;
+  const auto &authority = *fixture.sourceAuthority;
+  const auto &plan = *fixture.plan;
+
+  // Non-vacuity: one region spans at least two sheets across an internal seam.
+  std::set<std::size_t> sheets;
+  std::size_t multiSheetRegions = 0U;
+  std::size_t isolationSeams = 0U;
+  for (const auto &region : authority.regions()) {
+    const auto regionSheets = region.isolation_sheets();
+    for (const auto sheet : regionSheets) sheets.insert(sheet.index());
+    isolationSeams += region.isolation_seams().size();
+    if (regionSheets.size() >= 2U && !region.isolation_seams().empty()) {
+      ++multiSheetRegions;
+    }
+  }
+  ASSERT_GE(sheets.size(), 2U);
+  ASSERT_GT(multiSheetRegions, 0U);
+
+  // Premise: some region walk holds a Cut arc, which no corner side admits.
+  std::size_t cutWalkArcs = 0U;
+  for (const auto &region : plan.regions()) {
+    for (const auto &oriented : region.boundary) {
+      const auto *arc = plan.find_arc(oriented.arc);
+      ASSERT_NE(nullptr, arc);
+      if (arc->kind == g::GlobalTopologyArcKind::Cut) ++cutWalkArcs;
+    }
+  }
+  ASSERT_GT(cutWalkArcs, 0U);
+
+  const auto chain = g::build_region_quad_mesh(fixture.mesh.V, fixture.mesh.F, authority,
+                                               *fixture.network, plan, *fixture.baseline);
+  EXPECT_FALSE(std::holds_alternative<g::RegionQuadChainProducts>(chain));
+  const auto *failure = std::get_if<g::RegionQuadChainFailure>(&chain);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_FALSE(failure->admission.has_value());
+  const auto schedules = g::build_region_boundary_schedules(plan, *fixture.baseline);
+  if (const auto *scheduleFailure = std::get_if<g::RegionBoundaryScheduleFailure>(&schedules)) {
+    EXPECT_EQ(g::RegionQuadChainStage::Schedules, failure->stage);
+    EXPECT_STREQ(g::region_boundary_schedule_failure_reason_name(scheduleFailure->reason),
+                 failure->reason);
+    EXPECT_TRUE(failure->region == scheduleFailure->region);
+    EXPECT_TRUE(failure->completed.empty());
+  } else {
+    const auto &bound = std::get<std::vector<g::RegionBoundarySchedule>>(schedules);
+    const auto sides = g::build_region_corner_sides(plan, *fixture.network, bound);
+    const auto *sidesFailure = std::get_if<g::RegionCornerSidesFailure>(&sides);
+    ASSERT_NE(nullptr, sidesFailure);
+    EXPECT_EQ(g::RegionQuadChainStage::CornerSides, failure->stage);
+    EXPECT_STREQ(g::region_corner_sides_failure_reason_name(sidesFailure->reason),
+                 failure->reason);
+    EXPECT_TRUE(failure->region == sidesFailure->region);
+    EXPECT_EQ(std::vector<g::RegionQuadChainStage>{g::RegionQuadChainStage::Schedules},
+              failure->completed);
+  }
+
+  std::cout << "ISOLATION_SHEET_CHAIN_RECEIPT sheets=" << sheets.size()
+            << " multiSheetRegions=" << multiSheetRegions
+            << " isolationSeams=" << isolationSeams << " cutWalkArcs=" << cutWalkArcs
+            << " stage=" << g::region_quad_chain_stage_name(failure->stage)
+            << " reason=" << failure->reason << " region="
+            << (failure->region.has_value() ? std::to_string(failure->region->index())
+                                            : std::string("none"))
+            << " completed=" << failure->completed.size() << " outcome="
+            << g::region_quad_chain_outcome_kind_name(
+                   g::classify_region_quad_chain_failure(*failure).kind)
+            << '\n';
 }
 
 TEST(M4CP4, ProducedSameRegionMultiplicityTwoSurvivesA2bToBaselineBinder) {
