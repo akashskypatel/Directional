@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "compile",
-  "request_id": "m6-cp3-cb281-compile",
-  "mailbox_key": "m6-cp3-cb281-compile",
-  "source_sha": "e2e35588458a92ec7f4797cd66d672e1d8d0ad2e",
-  "targets": [
-    "directional_compiled_api_tests",
-    "directional_surface_cell_producer_tests",
-    "directional_surface_cell_completion_tests"
-  ],
-  "artifact_prefix": "m6-cp3-cb281-compile"
+  "operation": "drive_apply",
+  "request_id": "m6-cp3-cb281-closeout",
+  "mailbox_key": "m6-cp3-cb281-closeout",
+  "file_id": "17lHfWwnfQrbv_v8zvCJEkQnRJNCWVOo_",
+  "patch_sha256": "1e292f6e670329b6743ac169d018194c90e0158c4ba9de6c3f6109575e5aa908",
+  "base_sha": "1d3ab21e33f9f0f17b53f83374939e81a591ec8b",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record CB-281 compile verification and frozen successor handoff",
+  "retention_days": 14
 }
