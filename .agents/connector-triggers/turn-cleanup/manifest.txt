@@ -1,2 +1,0 @@
-# TB-REV-244 temporary source snapshot trigger only
-.agents/connector-triggers/source-snapshot/rev244-20261208T135740Z.txt

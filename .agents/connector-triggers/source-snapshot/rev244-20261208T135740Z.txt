@@ -1,1 +1,0 @@
-M6-CP3-TB-REV-244: snapshot exact push event SHA; review only.
