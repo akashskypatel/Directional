@@ -11185,6 +11185,12 @@ recover_unique_field_aligned_source_quads(
     result.failure = "InvalidSourceGridInput";
     return result;
   }
+  if (sourceAuthority != nullptr &&
+      !sourceAuthority->matches_source_faces(
+          mesh.F, static_cast<std::size_t>(mesh.V.rows()))) {
+    result.failure = "SourceGridRecoverySourceAuthorityMismatch";
+    return result;
+  }
 
   struct Candidate {
     int firstFace = -1;

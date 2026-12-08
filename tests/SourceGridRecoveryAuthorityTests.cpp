@@ -347,6 +347,54 @@ TEST(MilestoneGP26,
   EXPECT_EQ(8, recoveredCases);
 }
 
+TEST(MilestoneGP26, SourceGridRecoveryRejectsForeignRowBoundAuthority) {
+  const auto cases =
+      directional::bench::load_benchmark_manifest(fixture_manifest());
+  const auto &benchmarkCase = find_case(cases, "plane__surface_cells");
+  const auto meshData = directional::bench::load_benchmark_mesh(benchmarkCase);
+  const auto fieldData = directional::bench::load_benchmark_field(
+      benchmarkCase, meshData.faces.rows());
+  ASSERT_TRUE(fieldData.available);
+  directional::TriMesh mesh;
+  mesh.set_mesh(meshData.vertices, meshData.faces);
+  const auto field = recovery_field(fieldData);
+  const auto ownAuthority = recovery_source_authority(mesh.F, {}, {});
+
+  // A real producer must first succeed with this exact mesh/field. Only the
+  // supplied authority changes for the refusal below.
+  const auto control =
+      directional::pipeline::recover_unique_field_aligned_source_quads(
+          mesh, field, &ownAuthority, &no_recovery_excluded_edges());
+  ASSERT_TRUE(control.success) << control.failure;
+  ASSERT_FALSE(control.mesh.quads.empty());
+
+  ASSERT_GT(mesh.F.rows(), 1);
+  Eigen::MatrixXi foreignFaces = mesh.F;
+  foreignFaces.row(0).swap(foreignFaces.row(foreignFaces.rows() - 1));
+  const auto foreignAuthority = recovery_source_authority(foreignFaces, {}, {});
+  ASSERT_EQ(ownAuthority.face_count(), foreignAuthority.face_count());
+  ASSERT_FALSE(foreignAuthority.matches_source_faces(
+      mesh.F, static_cast<std::size_t>(mesh.V.rows())));
+
+  const auto bindingChecksBefore =
+      directional::geometry::source_binding_check_count();
+  const auto refused =
+      directional::pipeline::recover_unique_field_aligned_source_quads(
+          mesh, field, &foreignAuthority, &no_recovery_excluded_edges());
+  EXPECT_EQ(bindingChecksBefore + 1U,
+            directional::geometry::source_binding_check_count());
+  EXPECT_FALSE(refused.success);
+  EXPECT_EQ("SourceGridRecoverySourceAuthorityMismatch", refused.failure);
+  EXPECT_EQ(0U, refused.candidatePairCount);
+  EXPECT_EQ(0U, refused.matchedPairCount);
+  EXPECT_TRUE(refused.mesh.vertices.empty());
+  EXPECT_EQ(0, refused.mesh.vertexPositions.rows());
+  EXPECT_TRUE(refused.mesh.vertexProvenance.empty());
+  EXPECT_TRUE(refused.mesh.vertexLineage.empty());
+  EXPECT_TRUE(refused.mesh.quads.empty());
+  EXPECT_TRUE(refused.mesh.quadLineage.empty());
+}
+
 TEST(MilestoneGP26, SourceCellRecoveryFailsClosedForIncompleteField) {
   directional::TriMesh mesh;
   Eigen::MatrixXd vertices(4, 3);

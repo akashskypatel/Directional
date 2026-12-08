@@ -1981,6 +1981,10 @@ int source_quad_edge_family(
     const int firstFace, const int secondFace, const int a, const int b,
     double &alignment);
 
+/** A supplied source authority must match mesh.F row bindings; referenced
+ * vertex IDs are checked against mesh.V.rows() when nonzero. Mismatches
+ * are refused before candidate/output construction. A null authority keeps
+ * the existing behavior; this contract does not certify that output. */
 FieldAlignedSourceQuadRecoveryResult
 recover_unique_field_aligned_source_quads(
     const TriMesh &mesh, const fields::CrossFieldResult &crossField,
