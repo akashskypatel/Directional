@@ -33,23 +33,23 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-241 accepted S3a-2a 50/50; chain identity/hash unset, pre-aggregation witness open. CA-4b, CA-5a/6a/6b, H, production V, insertion open; accepted=false; route B open. Membership 1215/API1275 projected, unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED. |
-| First unresolved question | S3a-2b (AS-2 min-origin key); B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-241 (AT) accepted S3a-2a 50/50; chain identity/hash unset; AS-1a accepted. CA-4b, CA-5a/6a/6b, H, production V, insertion open; accepted=false; route B open. Membership 1215/API1275 projected, unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED. |
+| First unresolved question | S3a-2b-i (AT-5); B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH
-Owner: runtime-free S3a-2b DEFN; freeze diff/manifest/TSV.
-Authority: Architecture_M6_CP3_TB_REV_241_Shared_Quad_Cycle_Encoding_Independent_Review_20261208.md; TB-REV-240 AS-2/3/4, AQ-2/3; accepted S3a-2a.
-Do: define min-origin chain identity and both hashes; preserve S3a-1. Require origin/row permutation invariance, distinct keys and wrong-key discriminator. Flip pins only here.
-STOP: unproved/colliding keys, encoding change, weakened guards, unrelated gate/insertion.
-Then: CB/TB/REV -> S3b (incl. P1, recompute and compare) -> CB/TB/REV -> default-path cycle hash (pre-aggregation witness) -> CB/TB/REV -> hard-feature scope (CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY
+Owner: runtime-free DEFN (S3a-2b-i); freeze diff/manifest/TSV.
+Authority: TB-REV-241 record, Adversarial review (AT-1..AT-5); TB-REV-240 AS-2.
+Do: chain vertex stitchIdentity from min (region, localVertex) origin (AT-3 kind rule), then canonical_authoritative_identity; never origins[0], row or sourcePatch. Tests: valid, distinct, origin/output-row/source-row permutation invariant (AT-2), wrong-key discriminator; flip only unset-identity pins; hashes unset.
+STOP: collision, invalid identity, region-order dependence (producer fix, record), encoding change, weakened guard, insertion.
+Then: CB/TB/REV -> DEFN-P13-CHAIN-FACE-CYCLE-HASH (row-14 pin) -> CB/TB/REV -> S3b (P1, identity validity, recompute) -> CB/TB/REV -> default-path cycle hash (AS-1a) -> CB/TB/REV -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 ## Turn Sequence
 
-… TB-REV-239 AQ → S3a-1 AS → S3a-2a DEFN/CB-282/TB-EXEC-241/TB-REV-241 accepted → **NEXT** S3a-2b → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… S3a-1 AS → S3a-2a, CB-282, TB-EXEC/REV-241 accepted (AT) → **NEXT** S3a-2b-i → S3a-2b-ii → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -193,7 +193,7 @@ Earlier records: [M6 index](M6_Consolidated_Record.md), [CHANGELOG](../../CHANGE
 
 0. [ORIENTATION](ORIENTATION.md)
 1. [ROADMAP.md](ROADMAP.md)
-2. This handoff. Earlier records: [index](M6_Consolidated_Record.md#tb128-review-folded-execution-record-index-2026-11-17). [RA-245](Architecture_M6_CP3_TB126_P13_Edge_Terminal_Correction_Independent_Review_20261117.md), [TB127](Architecture_M6_CP3_TB127_P13_Guard_And_Rotation_Locus_Independent_Review_20261117.md) and [RA-244](Architecture_M6_CP3_DEFN_P13_Edge_Terminal_Equivalence_Decision_Review_20261117.md)
+2. Earlier records: [index](M6_Consolidated_Record.md#tb128-review-folded-execution-record-index-2026-11-17). [RA-245](Architecture_M6_CP3_TB126_P13_Edge_Terminal_Correction_Independent_Review_20261117.md), [TB127](Architecture_M6_CP3_TB127_P13_Guard_And_Rotation_Locus_Independent_Review_20261117.md) and [RA-244](Architecture_M6_CP3_DEFN_P13_Edge_Terminal_Equivalence_Decision_Review_20261117.md)
 3. [Frozen defs](Architecture_M6_Frozen_Definitions.md), [DESIGN.md](DESIGN.md), [tracker](Regression_Root_Cause_Tracker.md) and [TODO](../../TODO.md)
 4. [history](M6_Consolidated_Record.md#tb128-review-folded-execution-record-index-2026-11-17)
 

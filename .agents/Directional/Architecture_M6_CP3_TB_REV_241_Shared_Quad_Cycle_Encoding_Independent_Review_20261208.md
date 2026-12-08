@@ -39,20 +39,14 @@ AS-2: min-origin certified key remains the next definition; not `origins[0]`, ou
 
 ## Recommendation — successor authority only; not started
 
-Accept the single forward entry and retire the duplicate, as proven; reject reopening the refactor, exposing reversed canonicalization to writers, or counting an overwritten field as a runtime witness. Freeze only the next turn authority; do not author the next definition during this review.
-
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH
-Owner: runtime-free DEFN (S3a-2b); freeze exact diff, manifest and TSV.
-Authority: Architecture_M6_CP3_TB_REV_241_Shared_Quad_Cycle_Encoding_Independent_Review_20261208.md; TB-REV-240 AS-2/3/4, AQ-2/3; accepted S3a-2a.
-Do: define canonical minimum certified origin key, actual chain identities and both forward cycle hashes; preserve S3a-1 fields. Require origin-order/output-row invariance, distinct vertex keys and a discriminator for first-origin/row-index keys. Change zero/unset pins only here.
-STOP: collision or unproved identity authority, changed existing encoding, weakened guards, unrelated gate or pipeline insertion.
-Then: CB/TB/REV -> S3b (incl. P1, recompute and compare) -> CB/TB/REV -> default-path cycle hash (pre-aggregation witness) -> CB/TB/REV -> hard-feature scope (CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY
+Owner: runtime-free DEFN (S3a-2b-i); freeze diff/manifest/TSV.
+Authority: TB-REV-241 record, Adversarial review (AT-1..AT-5); TB-REV-240 AS-2.
+Do: chain vertex stitchIdentity from min (region, localVertex) origin (AT-3 kind rule), then canonical_authoritative_identity; never origins[0], row or sourcePatch. Tests: valid, distinct, origin/output-row/source-row permutation invariant (AT-2), wrong-key discriminator; flip only unset-identity pins; hashes unset.
+STOP: collision, invalid identity, region-order dependence (producer fix, record), encoding change, weakened guard, insertion.
+Then: CB/TB/REV -> DEFN-P13-CHAIN-FACE-CYCLE-HASH (row-14 pin) -> CB/TB/REV -> S3b (P1, identity validity, recompute) -> CB/TB/REV -> default-path cycle hash (AS-1a) -> CB/TB/REV -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
-
-Process limitations:initial direct policy/document reads preceded snapshot selection; corrected by exact snapshot. External turn-based skill root request returned 404; repository policies and available library skills used. Initial compile artifact inventory comparison needed removal of leading `./` from archive paths; corrected comparison passed. Full cumulative tool ledger unavailable. No runtime was executed to resolve these limitations.
-
-Publication evidence: verified Drive apply run 47994141380, job 147233492096, result 16138980347 (SHA-256 `c7722e1f7cc84450b581bff3a4b109572c84c07f24a72b93f828788c543e30ce`), log 16137613952 (SHA-256 `5bce42e04e71ab334b10ec7a7bca352247cfcdfaa61dd623e5ad130a16d962e5`); exact 83,164-byte patch SHA-256 `c1a06e34aa965e650a81bab1d43859713d88a9b3986491cd0281f7f1ebbb8af9`. The first review patch pushed successfully, the owner-side connector retired the exact Drive staging file, and cleanup run 47994333085, job 147234036373, completed successfully. The first table combined required duties; this correction restores each policy row explicitly. The final STATUS write is the formal closeout authority.
 
 ## Review closeout
 
@@ -76,3 +70,25 @@ Publication evidence: verified Drive apply run 47994141380, job 147233492096, re
 | review_check.py boundary | Product/test/fixture/build and selector checks pass. Four historical rewrite ancestry/source checks fail locally (snapshot lacks Git history). Independent connector compare proves rewrite commit 8b7299b43764a6ba3444e5bc774a2f1b65e99731 is ancestor (behind 0); all five historical durable headings independently retrieved and retained. Drift audit 0 errors, 3 authorized maintenance warnings; all landing size limits pass. |
 | `STATUS` lifecycle maintained | Entry IN_PROGRESS on TB-REV-241, started 2026-12-08T05:13:44Z, no resume timestamp; final COMPLETE only after verified push/cleanup, successor as above. The actual root STATUS records end timestamp and exact final state. |
 | Pushed to origin, branch in sync | First patch push and exact changed-path comparison verified. Source snapshot has no origin working tree; local `git status -sb` cannot prove remote synchronization. Verify corrective patch push and branch comparison through dispatcher result and connector before final beacon. |
+
+## Adversarial review (AT)
+
+AT-0. TB-REV-241 is accepted as scoped to S3a-2a. Its correction stands: row 50 does check the restitched output, so the frozen DEFN's verification sentence ("the restitched output is not checked") was wrong. That error was the Review agent's, and the correction is acknowledged. AS-1a (the pre-aggregation per-patch witness) is accepted and moves to the default-path cycle-hash slice.
+
+AT-1 (corrects AQ-2). `canonical_authoritative_identity` (`src/geometry/PureQuadCompletion.cpp:3266-3288`) never reads `sourcePatch` or `stable_patch_owner`. It returns invalid unless `stitchIdentity` is valid (:3284), and its typed key includes regions, sheets, charts and support (`canonical_typed_authority_identity`, :2794-2817). The collision risk from the fabricated `sourcePatch = 0` applies only to keys built with `stable_patch_owner` (`canonical_lineage_stitch_identity`); the chain must never use that function. The chain writer never sets `stitchIdentity` (`src/geometry/AssembledQuadMeshGeometry.cpp`, no hits), so every chain vertex's authoritative identity is currently invalid. AQ-2's sourcePatch honesty question stays with CA-4b and 65D.
+
+AT-2 (determinism; new). The AS-2 key uses `NetworkRegionId`. Region ids are the rank after `std::sort` of drafts by their boundary arc vector (`src/geometry/GlobalTopologyPlan.cpp:1100-1114`; sort at :1111, id assignment :1623-1628). No evidence yet shows this is invariant under source-face row permutation. If it is not, chain identities, cycle hashes and the digest would depend on row order, violating DESIGN §10.1. The identity DEFN must include a source-face row-permutation witness. If identities depend on row order, the fix goes to the region producer as a recorded decision; the key must not be patched to hide it.
+
+AT-3 (origin uniqueness; established). Each `(region, localVertex)` is an origin of exactly one `AssembledVertex` (`src/geometry/CertifiedQuadComplexAssembly.cpp:269-284`), and `audit_assembled_vertex_origins` (:105-125, called at :333) refuses violations, so distinct min-origin keys follow. Nothing branches semantically on `kind`; it is used only in equality, ordering, the hash and names (`include/directional/geometry/SurfaceCellOwnership.h:391-442`). Rule: `kind = ArrangementBoundaryNode` exactly when the vertex has more than one origin, matching the default path's sharedBoundary meaning; otherwise `GeneratedPatchInterior`. The DEFN must document this.
+
+AT-4 (no product validation). No product code validates identities or cycle hashes. The completion closure (`PureQuadCompletion.cpp:1357-1410`) reads neither; the only readers of the hashes are the digest and the benchmark. S3b must therefore require every chain vertex's stitch and authoritative identities to be valid, in addition to recomputing and comparing the hashes.
+
+AT-5 (realignment). S3a-2b splits into two independently testable turns, so each pin moves in exactly one turn:
+- S3a-2b-i, DEFN-P13-CHAIN-VERTEX-IDENTITY: vertex identities only; flips only the unset-identity pins.
+- S3a-2b-ii, DEFN-P13-CHAIN-FACE-CYCLE-HASH: both face hashes; flips the row-14 zero-hash pin.
+- S3b follows immediately after S3a-2b-ii, as AS-3 requires.
+Rejected: one combined turn, because the AT-2 determinism risk needs its own review.
+
+AT-6. Everything else is carried unchanged: AS-1a, AS-3, AS-4, AQ-3, AR-2/AR-3, CA-4b, CA-6b, P1 and the rest.
+
+AT-7 (decision). Decisions under the standing rule: the AT-5 split; the AT-2 STOP route (fix the producer, do not mask it in the key); the AT-3 kind rule. The successor block was shortened by the coordinator to fit the handoff limit. Rejected: (a) dropping the stale counters in Current immutable authority (lossy); (b) dropping the "Current evidence" pointer (lossy); (c) condensing DURABLE handoff prose (protected). The full successor detail is AT-0..AT-6 in this section.
