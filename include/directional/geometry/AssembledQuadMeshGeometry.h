@@ -281,6 +281,50 @@ using AssembledMeshQuadLineageResult =
     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
     const std::vector<RegionQuadSupport> &supports);
 
+/** Why assembled_mesh_face_cycle_hashes refused. */
+enum class AssembledMeshFaceCycleHashFailureReason : std::uint8_t {
+  /** The quad lineage does not number the mesh's quads row for row (count or
+   *  outputQuad), a quad is not four corners, or a corner is not a vertex
+   *  lineage row whose output vertex is that corner. */
+  InputMismatch = 0,
+  /** A corner's stitch or authoritative identity is not valid, so no cycle
+   *  hash of the quad would stand for certified identities. */
+  UncertifiedCornerIdentity = 1,
+};
+
+[[nodiscard]] const char *assembled_mesh_face_cycle_hash_failure_reason_name(
+    AssembledMeshFaceCycleHashFailureReason reason) noexcept;
+
+struct AssembledMeshFaceCycleHashFailure {
+  AssembledMeshFaceCycleHashFailureReason reason =
+      AssembledMeshFaceCycleHashFailureReason::InputMismatch;
+  /** The refused output quad; nothing when the quad and lineage counts differ. */
+  std::optional<std::size_t> quad;
+  /** The corner vertex whose identity is not valid. */
+  std::optional<std::size_t> vertex;
+
+  bool operator==(const AssembledMeshFaceCycleHashFailure &) const = default;
+};
+
+using AssembledMeshFaceCycleHashResult =
+    std::variant<PureQuadMesh, AssembledMeshFaceCycleHashFailure>;
+
+/**
+ * `mesh` with both cycle hashes of every quad lineage record written from the
+ * vertex identities already published on its vertex lineage. Record o's
+ * corners are mesh.quads[o] in emitted order, each a vertex lineage row;
+ * canonicalStitchCycleHash is pure_quad_detail::canonical_stitch_cycle_hash
+ * of the corners' stitch identities and canonicalAuthoritativeCycleHash that
+ * of their authoritative identities. The stored values are not read. Every
+ * other field is unchanged. Checked in quad order: the counts, then for each
+ * quad its row, its corner count, and each corner's row and identities in
+ * corner order. A quad with a corner whose stitch or authoritative identity
+ * is not valid is refused, never hashed; a refusal returns only the failure.
+ * Deterministic; nothing is printed.
+ */
+[[nodiscard]] AssembledMeshFaceCycleHashResult assembled_mesh_face_cycle_hashes(
+    const PureQuadMesh &mesh);
+
 } // namespace directional::geometry
 
 #endif

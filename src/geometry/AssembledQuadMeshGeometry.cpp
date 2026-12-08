@@ -682,4 +682,52 @@ AssembledMeshQuadLineageResult assembled_mesh_quad_lineage(
   return result;
 }
 
+const char *assembled_mesh_face_cycle_hash_failure_reason_name(
+    const AssembledMeshFaceCycleHashFailureReason reason) noexcept {
+  switch (reason) {
+  case AssembledMeshFaceCycleHashFailureReason::InputMismatch:
+    return "input-mismatch";
+  case AssembledMeshFaceCycleHashFailureReason::UncertifiedCornerIdentity:
+    return "uncertified-corner-identity";
+  }
+  return "unknown";
+}
+
+AssembledMeshFaceCycleHashResult assembled_mesh_face_cycle_hashes(const PureQuadMesh &mesh) {
+  using Reason = AssembledMeshFaceCycleHashFailureReason;
+  const auto refused = [](const Reason reason, const std::optional<std::size_t> quad = {},
+                          const std::optional<std::size_t> vertex = {}) {
+    return AssembledMeshFaceCycleHashResult{
+        AssembledMeshFaceCycleHashFailure{reason, quad, vertex}};
+  };
+  if (mesh.quadLineage.size() != mesh.quads.size()) return refused(Reason::InputMismatch);
+  PureQuadMesh result = mesh;
+  for (std::size_t o = 0U; o < mesh.quads.size(); ++o) {
+    const std::vector<int> &corners = mesh.quads[o];
+    if (corners.size() != 4U || mesh.quadLineage[o].outputQuad != static_cast<int>(o)) {
+      return refused(Reason::InputMismatch, o);
+    }
+    std::array<PureQuadStitchIdentity, 4> stitchCycle;
+    std::array<PureQuadStitchIdentity, 4> authoritativeCycle;
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      const int vertex = corners[c];
+      if (vertex < 0 || static_cast<std::size_t>(vertex) >= mesh.vertexLineage.size()) {
+        return refused(Reason::InputMismatch, o);
+      }
+      const PureQuadVertexLineage &lineage = mesh.vertexLineage[static_cast<std::size_t>(vertex)];
+      if (lineage.outputVertex != vertex) return refused(Reason::InputMismatch, o);
+      if (!lineage.stitchIdentity.valid() || !lineage.authoritativeIdentity.valid()) {
+        return refused(Reason::UncertifiedCornerIdentity, o, static_cast<std::size_t>(vertex));
+      }
+      stitchCycle[c] = lineage.stitchIdentity;
+      authoritativeCycle[c] = lineage.authoritativeIdentity;
+    }
+    PureQuadFaceLineage &record = result.quadLineage[o];
+    record.canonicalStitchCycleHash = pure_quad_detail::canonical_stitch_cycle_hash(stitchCycle);
+    record.canonicalAuthoritativeCycleHash =
+        pure_quad_detail::canonical_stitch_cycle_hash(authoritativeCycle);
+  }
+  return result;
+}
+
 } // namespace directional::geometry

@@ -123,8 +123,11 @@ struct RegionQuadChainOutcome {
  * assembled_mesh_quad_lineage's quad lineage, source patch 0 and backend
  * (its refusal is a Mesh failure with that reason name and region), and then
  * assembled_mesh_source_provenance's source provenance and vertex lineage,
- * closed to typed region, sheet and chart authority; its refusal is a Mesh
- * failure with that reason name and no region.
+ * closed to typed region, sheet and chart authority, with each vertex's stitch
+ * and authoritative identity (its refusal is a Mesh failure with that reason
+ * name and no region), and then assembled_mesh_face_cycle_hashes' cycle
+ * hashes of every quad from those identities; its refusal is a Mesh failure
+ * with that reason name and no region.
  * One StagedResourceAdmission against `budget` admits each dependent stage
  * before it allocates: the fragments before build_region_fill_fragments, the
  * triangulation from the built fragments before

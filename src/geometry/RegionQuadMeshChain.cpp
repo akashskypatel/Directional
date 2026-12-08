@@ -248,7 +248,12 @@ RegionQuadChainResult build_region_quad_mesh(
   if (const auto *failure = std::get_if<AssembledMeshProvenanceFailure>(&lineageMesh)) {
     return run.failed(Stage::Mesh, assembled_mesh_provenance_failure_reason_name(failure->reason));
   }
-  products.mesh = std::get<PureQuadMesh>(std::move(lineageMesh));
+  auto hashedMesh = assembled_mesh_face_cycle_hashes(std::get<PureQuadMesh>(lineageMesh));
+  if (const auto *failure = std::get_if<AssembledMeshFaceCycleHashFailure>(&hashedMesh)) {
+    return run.failed(Stage::Mesh,
+                      assembled_mesh_face_cycle_hash_failure_reason_name(failure->reason));
+  }
+  products.mesh = std::get<PureQuadMesh>(std::move(hashedMesh));
   products.admitted = admission.admitted();
   return products;
 }

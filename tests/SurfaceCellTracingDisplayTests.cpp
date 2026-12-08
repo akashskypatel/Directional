@@ -7113,7 +7113,7 @@ TEST(AssembledQuadMeshProvenance, SphereChainLineageGateReadsVertexThenQuadLinea
 // exactly one support, its local quad q is in that support, every corner c
 // of its output quad has origin {region, local quad q corner c}, each
 // (region, q) occurs once, and the fields are row, source patch 0,
-// CertifiedRegionAssembly, variant 0, not boundary-only and zero cycle
+// CertifiedRegionAssembly, variant 0, not boundary-only and nonzero cycle
 // hashes; the supports hold six regions of 985 quads and two of 32. Given to
 // the completed-output lineage gate as the pipeline passes it, and to the
 // patch lineage gate, the mesh maps every vertex and quad, is not solely
@@ -7209,8 +7209,8 @@ TEST(AssembledQuadMeshProvenance, SphereChainProductMeshCarriesReferenceVertexLi
     matches = matches && record.outputQuad == static_cast<int>(o) && record.sourcePatch == 0 &&
               record.operation == g::PureQuadCompletionBackend::CertifiedRegionAssembly &&
               record.completionVariant == 0 && !record.boundaryOnly &&
-              record.canonicalStitchCycleHash == 0U &&
-              record.canonicalAuthoritativeCycleHash == 0U &&
+              record.canonicalStitchCycleHash != 0U &&
+              record.canonicalAuthoritativeCycleHash != 0U &&
               regionQuads.emplace(record.region, record.operationLocalQuad).second;
     EXPECT_TRUE(matches) << "quad " << o;
     if (matches) ++bound;
@@ -12352,11 +12352,15 @@ TEST(AssembledQuadMeshProvenance, RefusesAVertexWithoutAnOriginAsAnUncertifiedId
 
 // Typed authority does not change the chain's quad records or vertex
 // reference: the product mesh has assembled_quad_mesh's vertices, quads and
-// positions, and assembled_mesh_quad_lineage's records on that mesh field for
-// field; every vertex lineage keeps its output and local vertex, kind, source
-// patch 0, its provenance point bit for bit, the exact point's support, and
-// no quotient, occurrence, equivalence or relation-path field. Fails if the
-// closure reorders or rewrites any of these.
+// positions; source provenance written on assembled_mesh_quad_lineage's mesh
+// keeps that writer's records field for field, cycle hashes included; and the
+// product's records equal those records field for field except the two cycle
+// hashes, which equal what assembled_mesh_face_cycle_hashes writes on the
+// provenance mesh. Every vertex lineage keeps its output and local vertex,
+// kind, source patch 0, its provenance point bit for bit, the exact point's
+// support, and no quotient, occurrence, equivalence or relation-path field.
+// Fails if the closure reorders or rewrites any of these, or the chain's
+// hashes are not the face hash writer's on the provenance mesh.
 TEST(AssembledQuadMeshProvenance, SphereChainTypedAuthorityKeepsQuadRecordsAndVertexReference) {
   namespace g = directional::geometry;
   const auto *chain = sphere_chain_products();
@@ -12368,6 +12372,14 @@ TEST(AssembledQuadMeshProvenance, SphereChainTypedAuthorityKeepsQuadRecordsAndVe
       g::assembled_mesh_quad_lineage(*unwritten, chain->complex, chain->supports);
   const auto *records = std::get_if<g::PureQuadMesh>(&quadWritten);
   ASSERT_NE(nullptr, records);
+  const auto provenanceWritten = g::assembled_mesh_source_provenance(
+      *records, chain->complex, run.mesh.V, run.mesh.F,
+      *run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions);
+  const auto *closed = std::get_if<g::PureQuadMesh>(&provenanceWritten);
+  ASSERT_NE(nullptr, closed);
+  const auto hashWritten = g::assembled_mesh_face_cycle_hashes(*closed);
+  const auto *hashed = std::get_if<g::PureQuadMesh>(&hashWritten);
+  ASSERT_NE(nullptr, hashed);
   const g::PureQuadMesh &mesh = chain->mesh;
   EXPECT_EQ(unwritten->vertices, mesh.vertices);
   EXPECT_EQ(unwritten->quads, mesh.quads);
@@ -12376,17 +12388,28 @@ TEST(AssembledQuadMeshProvenance, SphereChainTypedAuthorityKeepsQuadRecordsAndVe
   EXPECT_EQ(g::PureQuadCompletionBackend::CertifiedRegionAssembly, mesh.backend);
   ASSERT_EQ(5974U, mesh.quadLineage.size());
   ASSERT_EQ(records->quadLineage.size(), mesh.quadLineage.size());
+  ASSERT_EQ(records->quadLineage.size(), closed->quadLineage.size());
+  ASSERT_EQ(records->quadLineage.size(), hashed->quadLineage.size());
+  const auto sameRecord = [](const g::PureQuadFaceLineage &want,
+                             const g::PureQuadFaceLineage &have) {
+    return want.outputQuad == have.outputQuad && want.sourcePatch == have.sourcePatch &&
+           want.operation == have.operation &&
+           want.operationLocalQuad == have.operationLocalQuad &&
+           want.completionVariant == have.completionVariant &&
+           want.boundaryOnly == have.boundaryOnly && want.region == have.region;
+  };
   for (std::size_t o = 0U; o < mesh.quadLineage.size(); ++o) {
     const g::PureQuadFaceLineage &want = records->quadLineage[o];
+    const g::PureQuadFaceLineage &kept = closed->quadLineage[o];
     const g::PureQuadFaceLineage &have = mesh.quadLineage[o];
-    EXPECT_TRUE(want.outputQuad == have.outputQuad && want.sourcePatch == have.sourcePatch &&
-                want.operation == have.operation &&
-                want.operationLocalQuad == have.operationLocalQuad &&
-                want.completionVariant == have.completionVariant &&
-                want.boundaryOnly == have.boundaryOnly &&
-                want.canonicalStitchCycleHash == have.canonicalStitchCycleHash &&
-                want.canonicalAuthoritativeCycleHash == have.canonicalAuthoritativeCycleHash &&
-                want.region == have.region)
+    const g::PureQuadFaceLineage &hashes = hashed->quadLineage[o];
+    EXPECT_TRUE(sameRecord(want, kept) &&
+                want.canonicalStitchCycleHash == kept.canonicalStitchCycleHash &&
+                want.canonicalAuthoritativeCycleHash == kept.canonicalAuthoritativeCycleHash)
+        << "quad " << o;
+    EXPECT_TRUE(sameRecord(want, have) &&
+                hashes.canonicalStitchCycleHash == have.canonicalStitchCycleHash &&
+                hashes.canonicalAuthoritativeCycleHash == have.canonicalAuthoritativeCycleHash)
         << "quad " << o;
   }
   ASSERT_EQ(chain->complex.vertices.size(), mesh.vertexLineage.size());
@@ -12622,4 +12645,279 @@ TEST(PureQuadCycleEncoding, ForwardCanonicalCycleHashSeparatesAnAsymmetricRevers
   EXPECT_EQ(seed, pqd::canonical_stitch_cycle_hash(reversed));
   EXPECT_NE(pqd::canonical_stitch_cycle_hash(asymmetric_test_cycle()),
             pqd::canonical_stitch_cycle_hash(reversed));
+}
+
+namespace {
+
+// SurfaceCellCanonicalIdentity::hash() unrolled from its definition: FNV
+// steps from the offset over valid, the value count and each value, then,
+// when any typed collection is nonempty, the tag "TYPE" and the eight
+// collection sizes in declaration order.
+std::uint64_t reference_canonical_identity_hash(
+    const directional::geometry::SurfaceCellCanonicalIdentity &identity) {
+  std::uint64_t seed = kCycleHashOffset;
+  const auto mix = [&](const std::int64_t value) {
+    seed ^= static_cast<std::uint64_t>(value);
+    seed *= kCycleHashPrime;
+  };
+  mix(identity.valid ? 1 : 0);
+  mix(static_cast<std::int64_t>(identity.values.size()));
+  for (const std::int64_t value : identity.values) mix(value);
+  const std::array<std::size_t, 8> typedSizes{
+      identity.topologyRegions.size(), identity.isolationSheets.size(),
+      identity.ownershipClasses.size(), identity.sourceCharts.size(),
+      identity.hardRails.size(),       identity.supportVertices.size(),
+      identity.supportEdges.size(),    identity.supportFaces.size()};
+  const auto nonempty = [](const std::size_t size) { return size > 0U; };
+  if (std::any_of(typedSizes.begin(), typedSizes.end(), nonempty)) {
+    mix(0x54595045);
+    for (const std::size_t size : typedSizes) mix(static_cast<std::int64_t>(size));
+  }
+  return seed;
+}
+
+using CornerCycle = std::array<directional::geometry::PureQuadStitchIdentity, 4>;
+
+// The stored cycle hash of `cycle`, computed independently of the product
+// encoding: the least of its four forward rotations (identity order), then
+// for each corner the kind and the canonical identity hash folded with FNV
+// from the offset.
+std::uint64_t reference_forward_cycle_hash(const CornerCycle &cycle) {
+  CornerCycle least = cycle;
+  for (std::size_t start = 1U; start < 4U; ++start) {
+    CornerCycle rotation;
+    for (std::size_t k = 0U; k < 4U; ++k) rotation[k] = cycle[(start + k) % 4U];
+    if (rotation < least) least = rotation;
+  }
+  std::uint64_t seed = kCycleHashOffset;
+  for (const auto &identity : least) {
+    seed ^= static_cast<std::uint64_t>(identity.kind);
+    seed *= kCycleHashPrime;
+    seed ^= reference_canonical_identity_hash(identity.canonical);
+    seed *= kCycleHashPrime;
+  }
+  return seed;
+}
+
+// The identities of quad o's corners, in the order `corners` lists them.
+CornerCycle corner_cycle(const directional::geometry::PureQuadMesh &mesh,
+                         const std::vector<int> &corners, const bool authoritative) {
+  CornerCycle cycle;
+  for (std::size_t c = 0U; c < 4U; ++c) {
+    const auto &lineage = mesh.vertexLineage[static_cast<std::size_t>(corners[c])];
+    cycle[c] = authoritative ? lineage.authoritativeIdentity : lineage.stitchIdentity;
+  }
+  return cycle;
+}
+
+// The quads of `mesh` whose stored stitch and authoritative cycle hashes both
+// equal the reference of their corners in emitted order, with a record that
+// names its row and four in-range corners.
+std::size_t quads_matching_reference_hashes(const directional::geometry::PureQuadMesh &mesh) {
+  std::size_t matching = 0U;
+  for (std::size_t o = 0U; o < mesh.quads.size() && o < mesh.quadLineage.size(); ++o) {
+    const auto &corners = mesh.quads[o];
+    const auto &record = mesh.quadLineage[o];
+    bool matches = record.outputQuad == static_cast<int>(o) && corners.size() == 4U;
+    for (std::size_t c = 0U; matches && c < 4U; ++c) {
+      matches = corners[c] >= 0 &&
+                static_cast<std::size_t>(corners[c]) < mesh.vertexLineage.size();
+    }
+    matches = matches &&
+              record.canonicalStitchCycleHash ==
+                  reference_forward_cycle_hash(corner_cycle(mesh, corners, false)) &&
+              record.canonicalAuthoritativeCycleHash ==
+                  reference_forward_cycle_hash(corner_cycle(mesh, corners, true));
+    if (matches) ++matching;
+  }
+  return matching;
+}
+
+// The first quad of `mesh` with `vertex` as a corner, if any.
+std::optional<std::size_t> first_quad_with_corner(const directional::geometry::PureQuadMesh &mesh,
+                                                  const int vertex) {
+  for (std::size_t o = 0U; o < mesh.quads.size(); ++o) {
+    if (std::find(mesh.quads[o].begin(), mesh.quads[o].end(), vertex) != mesh.quads[o].end()) {
+      return o;
+    }
+  }
+  return std::nullopt;
+}
+
+} // namespace
+
+// Every one of the sphere chain's 5974 quad lineage records names its row,
+// has four corners, and stores a nonzero stitch and a nonzero authoritative
+// cycle hash, each equal to a reference computed in this test from the
+// corners' identities in emitted order: least forward rotation, then the FNV
+// fold of kind and canonical hash, both unrolled here rather than taken from
+// the product encoding. Every corner identity is valid. Fails if a hash is
+// missing, unset, computed from other corners or another corner order, or
+// from invalid identities.
+TEST(AssembledMeshFaceCycleHashes, SphereChainFaceHashesEqualAnIndependentForwardFold) {
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const auto &mesh = chain->mesh;
+  ASSERT_EQ(5974U, mesh.quads.size());
+  ASSERT_EQ(mesh.quads.size(), mesh.quadLineage.size());
+  ASSERT_EQ(5976U, mesh.vertexLineage.size());
+  std::size_t nonzero = 0U;
+  std::size_t validCorners = 0U;
+  for (std::size_t o = 0U; o < mesh.quads.size(); ++o) {
+    const auto &record = mesh.quadLineage[o];
+    ASSERT_EQ(static_cast<int>(o), record.outputQuad) << "quad " << o;
+    ASSERT_EQ(4U, mesh.quads[o].size()) << "quad " << o;
+    if (record.canonicalStitchCycleHash != 0U && record.canonicalAuthoritativeCycleHash != 0U) {
+      ++nonzero;
+    }
+    for (const int vertex : mesh.quads[o]) {
+      ASSERT_GE(vertex, 0);
+      ASSERT_LT(static_cast<std::size_t>(vertex), mesh.vertexLineage.size());
+      const auto &lineage = mesh.vertexLineage[static_cast<std::size_t>(vertex)];
+      if (lineage.stitchIdentity.valid() && lineage.authoritativeIdentity.valid()) ++validCorners;
+    }
+  }
+  EXPECT_EQ(5974U, nonzero);
+  EXPECT_EQ(4U * 5974U, validCorners);
+  EXPECT_EQ(5974U, quads_matching_reference_hashes(mesh));
+}
+
+// On every sphere chain quad the stitch cycle and the authoritative cycle of
+// its corners differ (the authoritative identity carries typed authority the
+// stitch identity does not), and so do its two stored hashes. Fails if one
+// hash is written from the other cycle, or both from the same identities.
+TEST(AssembledMeshFaceCycleHashes, SphereChainStitchAndAuthoritativeHashesDifferWhereCyclesDiffer) {
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const auto &mesh = chain->mesh;
+  ASSERT_EQ(5974U, mesh.quads.size());
+  ASSERT_EQ(mesh.quads.size(), mesh.quadLineage.size());
+  std::size_t differingCycles = 0U;
+  std::size_t separated = 0U;
+  for (std::size_t o = 0U; o < mesh.quads.size(); ++o) {
+    ASSERT_EQ(4U, mesh.quads[o].size()) << "quad " << o;
+    const bool cyclesDiffer =
+        corner_cycle(mesh, mesh.quads[o], false) != corner_cycle(mesh, mesh.quads[o], true);
+    if (!cyclesDiffer) continue;
+    ++differingCycles;
+    const auto &record = mesh.quadLineage[o];
+    const bool differs = record.canonicalStitchCycleHash != record.canonicalAuthoritativeCycleHash;
+    EXPECT_TRUE(differs) << "quad " << o;
+    if (differs) ++separated;
+  }
+  EXPECT_EQ(5974U, differingCycles);
+  EXPECT_EQ(differingCycles, separated);
+}
+
+// Discriminators on the sphere chain mesh, whose quads have four distinct
+// corners:
+// - one deliberately wrong stored hash (quad 0's stitch hash plus one) is the
+//   only quad the reference check rejects;
+// - the writer run on the mesh with every quad's corners rotated by one gives
+//   every quad the same two hashes;
+// - run with every quad's corners reversed it changes both hashes of every
+//   quad, and the reference of the emitted reversal matches the new values.
+// Fails if the check cannot see a wrong value, the hash depends on the first
+// corner, or a reversal hashes as the forward cycle.
+TEST(AssembledMeshFaceCycleHashes, DiscriminatesAWrongStoredHashARotationAndAReversal) {
+  namespace g = directional::geometry;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const g::PureQuadMesh &mesh = chain->mesh;
+  ASSERT_EQ(5974U, mesh.quads.size());
+  ASSERT_EQ(mesh.quads.size(), mesh.quadLineage.size());
+  for (std::size_t o = 0U; o < mesh.quads.size(); ++o) {
+    ASSERT_EQ(4U, mesh.quads[o].size());
+    const std::set<int> corners(mesh.quads[o].begin(), mesh.quads[o].end());
+    ASSERT_EQ(4U, corners.size()) << "quad " << o;
+  }
+  ASSERT_EQ(5974U, quads_matching_reference_hashes(mesh));
+
+  g::PureQuadMesh wrong = mesh;
+  wrong.quadLineage[0].canonicalStitchCycleHash += 1U;
+  EXPECT_EQ(5973U, quads_matching_reference_hashes(wrong));
+
+  g::PureQuadMesh rotated = mesh;
+  g::PureQuadMesh reversed = mesh;
+  for (std::size_t o = 0U; o < mesh.quads.size(); ++o) {
+    auto &turn = rotated.quads[o];
+    std::rotate(turn.begin(), turn.begin() + 1, turn.end());
+    std::reverse(reversed.quads[o].begin(), reversed.quads[o].end());
+    ASSERT_NE(mesh.quads[o], turn);
+    ASSERT_NE(mesh.quads[o], reversed.quads[o]);
+  }
+  const auto rotatedResult = g::assembled_mesh_face_cycle_hashes(rotated);
+  const auto *rotatedMesh = std::get_if<g::PureQuadMesh>(&rotatedResult);
+  ASSERT_NE(nullptr, rotatedMesh);
+  const auto reversedResult = g::assembled_mesh_face_cycle_hashes(reversed);
+  const auto *reversedMesh = std::get_if<g::PureQuadMesh>(&reversedResult);
+  ASSERT_NE(nullptr, reversedMesh);
+  std::size_t sameUnderRotation = 0U;
+  std::size_t changedUnderReversal = 0U;
+  for (std::size_t o = 0U; o < mesh.quads.size(); ++o) {
+    const auto &forward = mesh.quadLineage[o];
+    const auto &turned = rotatedMesh->quadLineage[o];
+    const auto &back = reversedMesh->quadLineage[o];
+    const bool same = turned.canonicalStitchCycleHash == forward.canonicalStitchCycleHash &&
+                      turned.canonicalAuthoritativeCycleHash ==
+                          forward.canonicalAuthoritativeCycleHash;
+    const bool changed = back.canonicalStitchCycleHash != forward.canonicalStitchCycleHash &&
+                         back.canonicalAuthoritativeCycleHash !=
+                             forward.canonicalAuthoritativeCycleHash;
+    EXPECT_TRUE(same) << "quad " << o;
+    EXPECT_TRUE(changed) << "quad " << o;
+    if (same) ++sameUnderRotation;
+    if (changed) ++changedUnderReversal;
+  }
+  EXPECT_EQ(5974U, sameUnderRotation);
+  EXPECT_EQ(5974U, changedUnderReversal);
+  EXPECT_EQ(5974U, quads_matching_reference_hashes(*reversedMesh));
+}
+
+// The face hash writer accepts the sphere chain mesh, whose corner v of quad
+// 7 has valid identities, and refuses, never hashes: with corner vertex v
+// given an invalid stitch identity, then separately an invalid authoritative
+// identity, it refuses as UncertifiedCornerIdentity at the first quad with
+// corner v, naming v, and returns only the failure. A quad lineage record
+// that names another row is refused as InputMismatch at that quad. Fails if
+// an invalid identity is hashed or a partial mesh is returned.
+TEST(AssembledMeshFaceCycleHashes, RefusesAQuadWithAnInvalidCornerIdentity) {
+  namespace g = directional::geometry;
+  using Reason = g::AssembledMeshFaceCycleHashFailureReason;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  ASSERT_GT(chain->mesh.quads.size(), 7U);
+  ASSERT_EQ(4U, chain->mesh.quads[7].size());
+  const int vertex = chain->mesh.quads[7][2];
+  const auto firstQuad = first_quad_with_corner(chain->mesh, vertex);
+  ASSERT_TRUE(firstQuad.has_value());
+  ASSERT_LE(*firstQuad, 7U);
+  const auto &cornerLineage = chain->mesh.vertexLineage.at(static_cast<std::size_t>(vertex));
+  ASSERT_TRUE(cornerLineage.stitchIdentity.valid() && cornerLineage.authoritativeIdentity.valid());
+  const auto control = g::assembled_mesh_face_cycle_hashes(chain->mesh);
+  ASSERT_NE(nullptr, std::get_if<g::PureQuadMesh>(&control));
+
+  const auto expect_refused = [&](const g::PureQuadMesh &input, const Reason reason,
+                                  const std::optional<std::size_t> quad,
+                                  const std::optional<std::size_t> corner) {
+    const auto result = g::assembled_mesh_face_cycle_hashes(input);
+    EXPECT_EQ(nullptr, std::get_if<g::PureQuadMesh>(&result));
+    const auto *failure = std::get_if<g::AssembledMeshFaceCycleHashFailure>(&result);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(reason, failure->reason);
+    EXPECT_EQ(quad, failure->quad);
+    EXPECT_EQ(corner, failure->vertex);
+  };
+  g::PureQuadMesh stitchless = chain->mesh;
+  stitchless.vertexLineage[static_cast<std::size_t>(vertex)].stitchIdentity = {};
+  expect_refused(stitchless, Reason::UncertifiedCornerIdentity, firstQuad,
+                 static_cast<std::size_t>(vertex));
+  g::PureQuadMesh unauthorized = chain->mesh;
+  unauthorized.vertexLineage[static_cast<std::size_t>(vertex)].authoritativeIdentity = {};
+  expect_refused(unauthorized, Reason::UncertifiedCornerIdentity, firstQuad,
+                 static_cast<std::size_t>(vertex));
+  g::PureQuadMesh misnumbered = chain->mesh;
+  misnumbered.quadLineage[7].outputQuad = 8;
+  expect_refused(misnumbered, Reason::InputMismatch, std::optional<std::size_t>{7U},
+                 std::nullopt);
 }
