@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb-rev-246-closeout",
+  "request_id": "m6-cp3-cb-288-iso1-apply",
   "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-tb-rev-246-closeout",
-  "file_id": "1z_ukz20k_N258s-UEs9jUSIoM1MIyIy2",
-  "patch_sha256": "0135d4672c5bc8bd95439711284a48f16f8c4b05d6d6c2669d60113555b4d207",
-  "base_sha": "c4a6289b2f81d3816138d13283c8dcfec0d18a18",
+  "mailbox_key": "m6-cp3-cb-288-iso1-apply",
+  "file_id": "1S2stMsCds4Sf8uUH8qh3HVfEjzaaiJif",
+  "patch_sha256": "3a2294106c4834d9853258719edfb4882af1d4ead8b1fd66ce996d36ee5a5825",
+  "base_sha": "2aed2c8071120d9fb877a9011db3131e45cef972",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "docs: independently review TB-246 hard-feature decline and freeze isolation-seam definition",
+  "commit_message": "test: witness isolation sheet reachability in the torus region quad chain",
   "retention_days": 7
 }
