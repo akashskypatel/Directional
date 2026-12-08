@@ -1,1 +1,13 @@
-{"schema_version":1,"request_id":"m6-cp3-cb-283-apply","operation":"drive_apply","mailbox_key":"m6-cp3-cb-283-apply","file_id":"14CCp3o_HPz9uhSMWgur_H_IIbB88OPca","patch_sha256":"fe90a7074dfa0fc0ea9b95b3cd5a682ef41dc6eb654f38aad67b3d92c17d2147","base_sha":"297acbaafd1c49de120e2529af24297f85a79830","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Apply frozen chain vertex identity changes","retention_days":14}
+{
+  "schema_version": 1,
+  "request_id": "m6-cp3-cb-283-compile",
+  "operation": "compile",
+  "mailbox_key": "m6-cp3-cb-283-compile",
+  "source_sha": "b8d68017c9d05e31500ca29fb36420eaa0f70922",
+  "targets": [
+    "directional_compiled_api_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests"
+  ],
+  "artifact_prefix": "m6-cp3-cb-283-compile"
+}
