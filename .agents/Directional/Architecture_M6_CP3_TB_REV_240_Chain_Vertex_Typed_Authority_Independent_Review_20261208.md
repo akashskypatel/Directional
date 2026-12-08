@@ -33,7 +33,7 @@ AQ-1 S3a-1 accepted on pinned scope; AQ-2/AQ-3 remain open. AR-2/3 test descript
 
 ## Recommendation — successor authority only; not started
 
-`NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH`. Definition only: use existing typed authority and canonical stitch/authoritative identity derivations and shared cycle encoding. Establish certified-origin keys that remain invariant under output-row permutations. Reject fabricated sourcePatch=0, position-only, output-row-only or hash-only authority keys, a second identity encoding, and a third cycle-hash implementation. Census all forward/reversed callers: `PureQuadCompletion.cpp:2993–2994` computes both and chooses the minimum; do not assume every caller passes false. Freeze exact nonzero identity/cycle-hash witnesses and independently recomputed expected values, plus permutation and collision falsifiers. Replace only the zero-hash pins in row14 and the unset-identity pins in row41 that encode the old state; retain all other assertions. No weakening of region/sheet/chart, geometry, S2 records or refusal checks. Stop if a stable semantic origin or shared encoding cannot be established. Do not enter S3b completeness until independent acceptance of S3a-2; retain P1 competing-failure precedence and region -2, default-path zero hashes, reuse-path witness at PatchDescriptor.cpp:2898, CA-4b and all other obligations. No implementation, runtime or next-turn definition performed here.
+Superseded by Adversarial review (AS); see NEXT_TURN there.
 
 ## Review closeout
 
@@ -41,3 +41,29 @@ AQ-1 S3a-1 accepted on pinned scope; AQ-2/AQ-3 remain open. AR-2/3 test descript
 - ORIENTATION currency and §§3/7, fixture reference §4, TODO, handoff, roadmap, changelog and regression tracker updated. §8 unchanged (no new defect pattern); selector manifest unchanged; existing LESSONS 160/170/171 apply. CB280 folded verbatim into D3 with index and link remaps. Review-only boundary; no product/test/fixture/build/selector changes. No Git remote tracking in snapshot; remote commit must be verified before closeout.
 - Process limitations: initial direct policy/document reads preceded verified snapshot; snapshot marker cleanup inventory prepared late; initial connector argument and local Git ownership errors corrected; full initial checklist and cumulative tool-call ledger cannot be attested. Source-tree comparison is exact for the stated paths, not Git history. Historical ledger audit cannot be attested from the snapshot's synthetic Git base. No runtime executed in review.
 - Document drift audit: 0 errors, 3 warnings for authorized review maintenance of handoff, orientation and roadmap; both document size limits pass. Review boundary: product/test/fixture/build and selector checks pass; four historical durable-rewrite checks fail because historical Git base 8b7299b43 is absent. Current diff and preserved historical record checked directly.
+
+
+## Adversarial review (AS)
+
+AS-0 Accepted. Haiku confirmed the four CB-281 post blobs at HEAD (f08a18e9, 792a90c1, aab92869, 9e50b882) and that only those files changed since 77feb4b99. The 46/46 acceptance stands, as do the AR-2/AR-3 corrections: row 42 is numerical, not bitwise; row 43 is a graph-unavailable refusal; row 44 is an early refusal.
+
+AS-1 (architecture; realigns S3a-2). The "shared cycle encoding" is not callable. `CanonicalQuadCycle` (`src/geometry/PureQuadCompletion.cpp:142`), `canonical_quad_cycle` (:148) and `stitch_cycle_hash` (:169) are file-local and declared in no header; RemeshPipeline.cpp carries a duplicate (`canonical_aggregate_quad_cycle` :17195, `aggregate_stitch_cycle_hash` :17213; used at :17357-17362 and :17437-17440). Stored hashes canonicalize forward only (:1777/:1779, :3802-3806, :17195); the reversed calls at :2993-2994 and :3021-3023 are comparison and diagnostic uses. Decision (owner-delegated; one encoding at the shared source):
+- S3a-2a DEFN-P13-SHARED-QUAD-CYCLE-ENCODING: declare the forward canonical cycle and hash once in a header; replace the RemeshPipeline duplicate with calls to it; bit-identical and digest-neutral.
+- S3a-2b DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH: consumes it.
+Rejected: a third copy in the chain writer; exposing the function while keeping the duplicate; folding the exposure into S3a-2b (mixes a refactor with a new producer and loses falsifier independence).
+
+AS-2 (design; constrains S3a-2b). `AssembledVertex` holds only `point` and `origins` of `{region, localVertex}` (`include/directional/geometry/CertifiedQuadComplexAssembly.h:66-76`), with no network node, arc or corner id. Origins are appended in loop order (`src/geometry/CertifiedQuadComplexAssembly.cpp:284`), so origins[0] is not canonical. typed_lineage_stitch_identity (PureQuadCompletion.cpp:2819-2836) keys a shared-boundary vertex by one int64 `{localVertex}` and an interior vertex by `{patchOwner, localVertex}`. The only row-invariant certified key is the canonical origin: the lexicographic minimum of (region index, localVertex). Never origins[0], the output row, or sourcePatch. Recommended: kind ArrangementBoundaryNode when more than one origin, otherwise GeneratedPatchInterior; canonical values from the minimum origin; typed region and sheet from the S3a-1 fields; authoritativeIdentity through canonical_authoritative_identity with no hard-feature edges; the same PureQuadStitchIdentity type and S3a-2a encoding. S3a-2b must justify why the single-int boundary form cannot be reused, or reuse it without a row index. Falsifiers: permuting output rows or origin order leaves every identity unchanged; distinct vertices never collide; an origins[0]- or row-index-based identity is detectably wrong on a synthetic case.
+
+AS-3 (consumer). Only the completion digest (RemeshPipeline.cpp:2848-2849) and the benchmark face record (`src/bench/BenchmarkQuality.cpp:1338-1340`) read cycle hashes; no gate or validator does. S3a-2b changes the chain completion digest, which nothing pins; its first behavioural consumer is S3b, which must follow S3a-2b immediately and recompute the hashes from corner identities and compare.
+
+AS-4. Carry TB-REV-240 section 3 and AQ-2/AQ-3 unchanged. The row-14 zero-hash pins and row-41 unset-identity pins flip only in S3a-2b.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-SHARED-QUAD-CYCLE-ENCODING
+Owner: runtime-free DEFN (S3a-2a); -fsyntax-only allowed; freeze exact diff, manifest, TSV for CB-282.
+Authority: TB-REV-240 record, Adversarial review (AS-1..AS-4).
+Do: declare once in PureQuadCompletion.h (pure_quad_detail) the forward canonical quad cycle and stitch cycle hash now file-local at PureQuadCompletion.cpp:142-180; replace RemeshPipeline.cpp:17195-17225 duplicate with calls. Bit-identical, digest-neutral. Witnesses: independent literal hash for a fixed cycle; rotation invariance; forward-only; carried per-patch/stitch/aggregate and digest guards (TB240 rows 15, 24-28).
+Falsifiers: changed stored hash or digest; duplicate kept; reversed rule on stored hashes; chain/identity work.
+STOP: equivalence unprovable -> choose recommended design-conforming option, record it; no gate/enum/digest-format change.
+Then: CB-282/TB-EXEC-241/TB-REV-241 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2b, AS-2 min-origin key) -> CB/TB/REV -> S3b completeness gate (incl. P1) -> CB/TB/REV -> default-path cycle hash -> CB/TB/REV -> hard-feature scope (CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```

@@ -33,25 +33,26 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-240 accepts 46/46 pinned S3a-1 cases and logs. Identity/cycle hashes unset; insertion, CA-4b, CA-5a/6a/6b, H, production V open; accepted=false; route B open. Membership 1215/API1272 unregistered; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED retained. |
+| Currency | 2026-12-08. TB-REV-240 accepts 46/46 pinned S3a-1 cases and logs. Identity/cycle hashes unset; insertion, CA-4b, CA-5a/6a/6b, H, production V open; accepted=false; route B open. Membership 1215/API1272 unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED. |
 | First unresolved question | S3a-2 identity and cycle hash definition; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH
-Owner: runtime-free definition; no implementation or execution.
-Authority: Architecture_M6_CP3_TB_REV_240_Chain_Vertex_Typed_Authority_Independent_Review_20261208.md; AQ-1..AQ-4, AR-1..AR-3; S3a-1 typed authority accepted on pinned scope; exact source e2e35588458a92ec7f4797cd66d672e1d8d0ad2e.
-Do: freeze existing derivations and shared cycle encoding, certified-origin row-invariant keys (no sourcePatch=0), forward/reversed rule, exact identity/hash and permutation/collision witnesses; preserve all unrelated assertions. See review Recommendation.
-STOP: no valid semantic origin or shared encoding; no new identity/encoding owner; no S3b before independent S3a-2 acceptance.
-Then: CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-SHARED-QUAD-CYCLE-ENCODING
+Owner: runtime-free DEFN (S3a-2a); -fsyntax-only allowed; freeze exact diff, manifest, TSV for CB-282.
+Authority: TB-REV-240 record, Adversarial review (AS-1..AS-4).
+Do: declare once in PureQuadCompletion.h (pure_quad_detail) the forward canonical quad cycle and stitch cycle hash now file-local at PureQuadCompletion.cpp:142-180; replace RemeshPipeline.cpp:17195-17225 duplicate with calls. Bit-identical, digest-neutral. Witnesses: independent literal hash for a fixed cycle; rotation invariance; forward-only; carried per-patch/stitch/aggregate and digest guards (TB240 rows 15, 24-28).
+Falsifiers: changed stored hash or digest; duplicate kept; reversed rule on stored hashes; chain/identity work.
+STOP: equivalence unprovable -> choose recommended design-conforming option, record it; no gate/enum/digest-format change.
+Then: CB-282/TB-EXEC-241/TB-REV-241 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2b, AS-2 min-origin key) -> CB/TB/REV -> S3b completeness gate (incl. P1) -> CB/TB/REV -> default-path cycle hash -> CB/TB/REV -> hard-feature scope (CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
 Current evidence: see `tb240_review` below.
 
 ## Turn Sequence
 
-… TB-REV-239 AQ → S3a-1 DEFN/CB-281/TB-EXEC-240/TB-REV-240 (pinned acceptance) → **NEXT** S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… TB-REV-239 AQ → S3a-1 to AS → **NEXT** S3a-2a → S3a-2b → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

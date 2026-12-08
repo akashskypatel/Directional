@@ -1,3 +1,7 @@
+## 2026-12-08 — TB-REV-240 adversarial review AS (S3a-2 split)
+
+AS: S3a-2 split into S3a-2a (one shared forward quad-cycle encoding in a header; RemeshPipeline duplicate replaced) and S3a-2b (identities keyed by the minimum certified origin). Static only; S3a-2a is next.
+
 ## 2026-12-08 — TB-REV-240 independent chain vertex typed authority review
 
 [TB-REV-240](.agents/Directional/Architecture_M6_CP3_TB_REV_240_Chain_Vertex_Typed_Authority_Independent_Review_20261208.md): 46/46 frozen cases independently accepted; all normalized logs match. S3a-1 only: all 5976 pinned sphere vertex lineages carry the validated typed region, sheet and chart sets; 5974 quad records and reference positions/support preserved; typed refusals return no partial mesh. Identities and cycle hashes stay unset. No full gate, integrated caller, registration, production acceptance or promotion. Membership 1215; projected compiled API 1272, not registered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective only; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. AR-2/3 witness limits recorded. Next `M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH` after formal closeout.
