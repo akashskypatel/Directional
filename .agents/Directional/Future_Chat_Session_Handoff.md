@@ -33,27 +33,28 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. CB-282 compile verified. TB-REV-240 accepted (AS). Identity/cycle hashes unset; insertion, CA-4b, CA-5a/6a/6b, H, production V open; accepted=false; route B open. Membership 1215/API1275 projected, unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED. |
-| First unresolved question | TB-EXEC-241 runtime proof; S3a-2b pending; B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-EXEC-241 50/50 PASS, review pending. TB-REV-240 accepted (AS). Identity/cycle hashes unset; insertion, CA-4b, CA-5a/6a/6b, H, production V open; accepted=false; route B open. Membership 1215/API1275 projected, unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED. |
+| First unresolved question | TB-REV-241 scoped review; S3a-2b pending; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-241
-Owner: artifact-only test execution; no rebuild, repair, registration or promotion.
-Authority: Architecture_M6_CP3_CB282_P13_Shared_Quad_Cycle_Encoding_Code_Build_Record_20261208.md; source b8ad8a3c37945c9e0198778493e87ad9ccc22b5d; candidate 16131864508; exact 50-row manifest and TSV in the record.
-Do: verify package, frozen hashes and archived modes; execute rows 1–50 once each in fresh processes; compare outcomes and normalized log hashes; retain raw logs and preflight/postflight.
-STOP: any FAIL, hash mismatch or row >600 s; do not rerun; report evidence.
-Then: TB-REV-241 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2b, AS-2 min-origin key) -> CB/TB/REV -> S3b completeness gate (incl. P1) -> CB/TB/REV -> default-path cycle hash -> CB/TB/REV -> hard-feature scope (CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-241
+Owner: independent scoped review; no runtime, build or promotion.
+Authority: Architecture_M6_CP3_TB241_Shared_Quad_Cycle_Encoding_Execution_Report_20261208.md; result 16135647899; candidate 16131864508; frozen CB-282 manifest/DEFN.
+Do: review the exact source, all 50 runtime receipts and witness strength. Adjudicate S3a-2a only; carry the pre-aggregation witness gap and unresolved obligations.
+Then, only on acceptance: DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2b, AS-2 min-origin key) -> CB/TB/REV -> S3b completeness gate (incl. P1) -> CB/TB/REV -> default-path cycle hash -> CB/TB/REV -> hard-feature scope (CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current evidence: see `cb282_build` below.
+Evidence: `tb241_execution` and `cb282_build`.
 
 ## Turn Sequence
 
-… TB-REV-239 AQ → S3a-1 to AS → S3a-2a DEFN → CB-282 COMPLETE (compile only) → **NEXT** TB-EXEC-241 → TB-REV-241 → S3a-2b → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… TB-REV-239 AQ → S3a-1 to AS → S3a-2a DEFN → CB-282 COMPLETE (compile only) → TB-EXEC-241 COMPLETE (execution only) → **NEXT** TB-REV-241 → S3a-2b → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb241_execution`: [TB241](Architecture_M6_CP3_TB241_Shared_Quad_Cycle_Encoding_Execution_Report_20261208.md)
 
 `cb282_build`: [CB-282](Architecture_M6_CP3_CB282_P13_Shared_Quad_Cycle_Encoding_Code_Build_Record_20261208.md)
 
