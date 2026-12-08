@@ -6,7 +6,7 @@ This file holds the durable operating policy, the exact next action, current aut
 
 The displaced chronological handoff remains in Git history, **not** as instructions to replay.
 
-Instructions and sections prefixed `[ChatGPT Web]` bind only `ChatGPT Web` sessions; other agents ignore them.
+User-authorized 2026-12-08: named-agent operating procedures and Google Drive-to-GitHub patch transport are disabled. `.agents/Directional/TOOL_USE_CONSERVATION_POLICY.md` and `.agents/Directional/Patch_Application_Strategy.md` are retired references, not required startup reads. Agent-neutral requirements and role-based duties, including `[Review Agent]`, remain in force under `AGENT_POLICY.md`.
 
 ## Policies - Read first at start of every turn - DURABLE, DO NOT DELETE
 
@@ -23,8 +23,6 @@ Policies cannot be deleted or modified without explicit user authorization.
 | GMP Compile Policy | `.agents/Directional/GMP_COMPILE_POLICY.md` |
 | Retention Policy | `.agents/Directional/RETENTION_POLICY.md` |
 | Review Turn Policy | `.agents/Directional/REVIEW_TURN_POLICY.md` |
-| Tool Use Conservation Policy | `.agents/Directional/TOOL_USE_CONSERVATION_POLICY.md` |
-| Patch Application Strategy | `.agents/Directional/Patch_Application_Strategy.md` |
 | Mandatory End Checklist | `.agents/Directional/Mandatory_End_Checklist.md` |
 
 Owner delegation (user, 2026-12-07): at any decision point choose the design-conforming, production-quality option, record rationale and rejected options, continue; protected files and test strength unchanged.

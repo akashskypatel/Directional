@@ -2,6 +2,8 @@
 
 > This file requires EXPLICIT USER AUTHORIZATION to modify or delete. Any modifications or deletions must be reverted during documentation drift audit unless explicitly approved by the user.
 
+> User-authorized 2026-12-08: named-agent operating steps and Google Drive-to-GitHub patch transport are disabled. The remaining agent-neutral requirements and role-based review duties remain in force; see `AGENT_POLICY.md`.
+
 ## Status — DURABLE, MANDATORY, DO NOT DELETE
 
 This is repository-wide compile authority for Directional. It applies to **every future compile**, regardless of agent, host, IDE, CI provider, or build entry point. It may be strengthened or corrected, but it must not be weakened, bypassed, or removed without explicit user authorization.
@@ -17,7 +19,7 @@ This is repository-wide compile authority for Directional. It applies to **every
 
 ## GitHub Actions implementation
 
-All ChatGPT Web compile work must continue to use `.github/workflows/agent-compile-reusable.yml`. Compile callers must also publish their completed run through the authoritative dedicated **orphan branch `workflow-mailbox`** process defined by `GitHub_Workflow_Policy.md`; all compile mailbox reads use that ref, never the source ref; PR run-observer comments are fallback-only. That durable compile workflow is the implementation authority for this policy and must continue to:
+When GitHub Actions is used for compilation, `.github/workflows/agent-compile-reusable.yml` implements the universal GMP requirements. Its compile and evidence checks must continue to:
 
 - provision/verify GMP before configure;
 - force `DIRECTIONAL_ENABLE_GMP=ON`;

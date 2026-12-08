@@ -1,10 +1,12 @@
-# `[ChatGPT Web]` GitHub Workflow Policy
+# GitHub Workflow Policy
 
 > This file requires EXPLICIT USER AUTHORIZATION to modify or delete. Any modifications or deletions must be reverted during documentation drift audit unless explicitly approved by the user.
 
+> User-authorized 2026-12-08: named-agent operating steps and Google Drive-to-GitHub patch transport are disabled. The remaining agent-neutral requirements and role-based review duties remain in force; see `AGENT_POLICY.md`.
+
 ## Purpose
 
-GitHub is the control plane; GitHub Actions is the bounded remote execution plane for computation the connector cannot perform. The turn-based cadence remains authoritative. Actions never relax Code + Build, Test + Benchmark, or Review boundaries.
+This policy governs operations performed through GitHub Actions. Its workflow requirements apply when that execution mechanism is used, regardless of agent or client. The turn-based cadence remains authoritative. Actions never relax Code + Build, Test + Benchmark, or Review boundaries.
 
 Retention and destructive-mutation rules: `RETENTION_POLICY.md`. Repository cleanup: `CLEAN_UP_POLICY.md`.
 
@@ -21,9 +23,6 @@ Every Test + Benchmark turn MUST categorize every observed regression in `.agent
 Github workflows may only be used for the following actions. Unauthorized use is explicitly DISALLOWED.
 
 - Run long running compile/build jobs that would take too long or too much resources to run in local container
-- Applying a verified non-minor code/documentation patch staged externally in `My Drive/Directional-CI` and addressed by Google Drive File ID, using durable `agent-google-drive-reusable.yml`.
-  - Using workflows to apply small changes that are easily and safely done with the GitHub connector API is **explicitly unauthorized**. Keep direct write mode for genuinely minor changes within the observed connector write ceiling.
-  - Repository-staged Base64 patch payloads/fragments are no longer the standard patch transport and must not be created for new turns.
 - Generating repository code snapshot to download to local container
 - Querying the repository-wide GitHub Actions runs API and packaging the result for monitoring/error diagnosis when the connector cannot directly list `repos/<owner>/<repo>/actions/runs`.
 - Validating a GitHub Actions YAML draft against the current SchemaStore GitHub-workflow schema before publishing or updating `.github/workflows/**`.
@@ -34,20 +33,20 @@ Github workflows may only be used for the following actions. Unauthorized use is
 Retain these durable workflows on the working branch:
 
 - `.github/workflows/agent-source-snapshot.yml` — historical/source-snapshot utility only; not an approved current compile/test entry point. It publishes its final run/artifact rendezvous through the workflow mailbox.
-- `.github/workflows/agent-compile-reusable.yml` — **mandatory reusable compile implementation for every build/compile task**.
-- `.github/workflows/agent-google-drive-reusable.yml` — mandatory reusable transport for non-minor source/documentation patches. It downloads the exact staged patch by Google Drive File ID, verifies full/diff-body hashes and base/touched-path authority, applies/commits/pushes it, and only after a successful push may move the staged file to Drive trash when its workflow identity is authorized. Final owner-side retirement is performed from the ChatGPT control plane with the user-authorized Google Drive connector. It must reject patches that modify `.github/workflows/**`.
+- `.github/workflows/agent-compile-reusable.yml` — **mandatory reusable compile implementation for GitHub Actions build/compile tasks**.
+- `.github/workflows/agent-google-drive-reusable.yml` — retained infrastructure whose patch-transport operating procedure is disabled. Its presence does not authorize invoking that transport.
 - `.github/workflows/workflow-mailbox-publisher.yml` — **authoritative reusable workflow-run rendezvous publisher**. It writes `.workflow-mailbox/<workflow-key>/latest.json` plus immutable per-run-attempt records, captures artifact metadata, and resolves concurrent publication races without force-push.
 - `.github/workflows/agent-run-observer-reusable.yml` — fallback run-ID observer for PR-comment reporting and the legacy optional temporary branch-file channel. It is not the authoritative discovery path when a workflow mailbox record is available.
 - `.github/workflows/agent-recent-workflow-runs-reusable.yml` — fallback authenticated Actions-run inventory for a missing/stale mailbox or a workflow that never reached mailbox publication. It queries `repos/${GITHUB_REPOSITORY}/actions/runs` and uploads bounded discovery artifacts.
 - `.github/workflows/agent-workflow-schema-validator-reusable.yml` — mandatory reusable pre-publication GitHub-workflow schema validator. It validates YAML against SchemaStore's `github-workflow.json`, uploads a validation report and diagnostic log, and fails closed on schema or document validation errors.
-- `.github/workflows/agent-operation-dispatcher.yml` — **durable standard ChatGPT Web execution entry point** for Drive patch apply, compile/package, and artifact-only Test + Benchmark operations. It is triggered only by changes to `.agents/Directional/agent-dispatch-request.json`, validates a strict allowlisted request schema, calls only durable reusable workflows, and publishes the requested mailbox key.
+- `.github/workflows/agent-operation-dispatcher.yml` — durable dispatcher for compile/package and artifact-only Test + Benchmark operations. Changes to `.agents/Directional/agent-dispatch-request.json` trigger its validated reusable-workflow calls and mailbox publication.
 - `.github/workflows/agent-test-benchmark-reusable.yml` — mandatory reusable artifact-only Test + Benchmark executor. It verifies an exact executor commit, exact harness path/hash, bounded non-secret environment, immutable-artifact execution boundary, result/log uploads, and propagates the harness status without configuring, compiling, relinking, repairing, or generating discovery.
 
-Any workflow that compiles Directional must call `agent-compile-reusable.yml`. Do not duplicate its checkout, configure, compile, ccache, cache-pruning, packaging, or compile-evidence logic. The standard ChatGPT Web path is a `compile` request through `agent-operation-dispatcher.yml`; the request may provide only the exact source SHA, approved target list, artifact prefix, mailbox key, and request identity. **Neither the dispatcher request nor any legacy caller may provide or invent a cache epoch, cache namespace, cache compatibility key, or per-turn cache lineage.** The reusable compile workflow alone owns cache compatibility/versioning.
+Any workflow that compiles Directional must call `agent-compile-reusable.yml`. Do not duplicate its checkout, configure, compile, ccache, cache-pruning, packaging, or compile-evidence logic. **Neither the dispatcher request nor any legacy caller may provide or invent a cache epoch, cache namespace, cache compatibility key, or per-turn cache lineage.** The reusable compile workflow alone owns cache compatibility/versioning.
 
 ## Mandatory GMP compile backend
 
-`.agents/Directional/GMP_COMPILE_POLICY.md` is binding on every compile. For ChatGPT Web, `agent-compile-reusable.yml` is the mandatory implementation authority: it must provision GMP, configure `DIRECTIONAL_ENABLE_GMP=ON`, verify CMake discovery, verify both `gmpxx` and `gmp` on an authoritative generated link command, and package `exactArithmeticBackend=GMP` evidence. A missing GMP dependency, a disabled GMP option, failed link verification, or fallback `BigInteger`/`ExactNumber` selection is a **compile failure**, not a supported fallback. Turn-specific callers may not expose or supply an option that weakens this requirement.
+`.agents/Directional/GMP_COMPILE_POLICY.md` is binding on every compile. The reusable GitHub Actions compile workflow must provision GMP, configure `DIRECTIONAL_ENABLE_GMP=ON`, verify CMake discovery, verify both `gmpxx` and `gmp` on an authoritative generated link command, and package `exactArithmeticBackend=GMP` evidence. A missing GMP dependency, a disabled GMP option, failed link verification, or fallback `BigInteger`/`ExactNumber` selection is a **compile failure**, not a supported fallback. Turn-specific callers may not expose or supply an option that weakens this requirement.
 
 The durable dispatcher workflows and `.agents/Directional/agent-dispatch-request.json` are retained control-plane infrastructure. Standard dispatcher requests overwrite that one durable request slot and do not create temporary workflow YAML or trigger-marker files. Legacy turn-specific callers/markers, generated workflow-observation files, and generated repository artifacts remain temporary and must be removed after their evidence and exact source authority are verified.
 
@@ -67,55 +66,9 @@ Every agent workflow must:
 10. use indentation-safe YAML/shell construction;
 11. validate every new or modified GitHub workflow YAML against `.github/workflows/agent-workflow-schema-validator-reusable.yml` before it is treated as publishable workflow authority. Draft new workflows outside `.github/workflows/**` when practical, validate the draft first, then publish it. For an existing workflow that must be edited in place, validate the exact resulting file before triggering it. Schema validation complements but does not replace reusable-input and permission-ceiling checks.
 12. when an orchestration request/template contains an expected SHA-256 literal, author the template with `@@SHA256:<name>@@` placeholders and materialize it through `.agents/Directional/tools/write_orchestration_payload.py --sha256 <name>=<digest>`. The writer works for JSON request templates as well as YAML drafts and rejects any value that is not exactly 64 lowercase hexadecimal characters **before the output file is written**; do not bypass it by manually transcribing expected digests into dispatcher requests or legacy callers.
-13. for every connector-driven workflow whose run must be recovered by ChatGPT Web, publish a final same-repository mailbox record through `.github/workflows/workflow-mailbox-publisher.yml`;
 14. upload task result/log artifacts before mailbox publication so the mailbox can report their artifact IDs, authenticated artifact URLs, REST download URLs, digests, sizes, and expiry metadata;
 15. preserve the exact task/source commit separately from the mailbox commit. `source_sha` in the mailbox record is source authority; the branch head after mailbox publication is not;
 16. never use task-level `concurrency` as mailbox synchronization. Concurrency is only for task semantics; the publisher itself is race-safe and preserves concurrent run-attempt records.
-
-## `[ChatGPT Web]` Standard Google Drive patch transport
-
-For coherent source/code or documentation edits that are not a genuinely minor direct connector write, this is the required patch transport:
-
-1. Obtain and verify one exact source snapshot with `agent-source-snapshot.yml`.
-2. Edit only the local snapshot-derived tree. Generate one complete `git diff --binary --full-index --no-ext-diff` patch, including new/deleted/binary files as needed, with the retention-policy metadata header. Verify `git apply --check` against the exact base and `git diff --check`.
-3. Emit the exact patch as a user-visible downloadable chat/File-Library backup **before** remote orchestration.
-4. Upload those exact patch bytes with the Google Drive connector to `My Drive/Directional-CI`; retain the returned File ID and complete patch SHA-256. Do not create repository patch payloads, compressed Base64, or fragments.
-5. Overwrite the durable `.agents/Directional/agent-dispatch-request.json` with one validated `drive_apply` request containing the exact `file_id`, `patch_sha256`, `base_sha`, target branch, commit message, mailbox key, and request ID. That single request commit is the trigger; do not create a temporary workflow YAML or marker.
-6. The reusable must download by File ID, verify full patch SHA-256 and embedded `base_sha`/`diff_body_sha256`/`intended_paths`, prove no intended path changed between patch base and caller event SHA, run `git apply --check`, apply, run `git diff --check`, prove the actual changed-path set equals the intended set, commit, and push without force.
-7. Patch transport is forbidden from changing `.github/workflows/**` because workflows may not modify workflow files from inside Actions. Workflow-file edits remain direct GitHub connector writes within the safe content ceiling and must be schema-validated before execution.
-8. **Only after the patch commit pushes successfully** and required result/log evidence are verified, perform final staging cleanup from the ChatGPT control plane with the **user-authorized Google Drive connector**. If the staged patch is still addressable, call the connector's permanent `delete_file` action on that exact Drive File ID/URL and require a successful deletion result.
-9. After Drive cleanup evidence is verified, retain the durable dispatcher and request slot. No workflow/marker cleanup is required for the standard dispatcher path; only legacy fallback control files, if any, are cleaned. The repository must contain no patch-transfer payload/fragments.
-
-The chat/File-Library backup is durability/recovery material; Google Drive is transient remote transport; the pushed Git commit becomes repository authority.
-
-
-## `[ChatGPT Web]` Durable operation dispatcher — standard path
-
-The standard ChatGPT Web execution path for operations that previously required per-turn workflow callers is `.github/workflows/agent-operation-dispatcher.yml`. **Do not create a turn-specific workflow YAML or push-marker when the requested operation fits the durable dispatcher contract.** The dispatcher is the permanent bootstrap fix for connector restrictions on `.github/workflows/**`.
-
-The sole mutable trigger slot is `.agents/Directional/agent-dispatch-request.json`. It is durable control-plane infrastructure, not semantic/build/test authority and not temporary cleanup state. Each request overwrites the complete file in one commit. The push event SHA freezes the exact request bytes consumed by that run, so later request commits do not alter an in-flight run. Dispatcher concurrency is serialized per ref with `cancel-in-progress: false`.
-
-Allowed operations are strictly enumerated:
-
-- `drive_apply` — invokes only `agent-google-drive-reusable.yml`; requires exact Drive File ID, lowercase patch SHA-256, exact base SHA, current target branch, bounded commit message, mailbox key, and request ID. The dispatcher mailbox records the base/source authority; the semantic applied commit is recovered from the Drive reusable result artifact and independently verified before any compile request.
-- `compile` — invokes only `agent-compile-reusable.yml`; requires a literal exact source SHA, a bounded tokenized target list, artifact prefix, mailbox key, and request ID. The dispatcher exposes no cache-key/cache-epoch input.
-- `test_benchmark` — invokes only `agent-test-benchmark-reusable.yml`; requires exact executor SHA, semantic package source SHA, turn ID, repository harness path under `.agents/Directional/tools/`, exact harness SHA-256, bounded non-secret scalar environment JSON, artifact prefix, mailbox key, and request ID. The reusable executes only the verified artifact-only harness with `--execute`; it never configures, compiles, relinks, repairs package bytes/modes, or generates discovery.
-- `noop` — control-plane validation only. It performs no source/build/runtime workload and is used for dispatcher bootstrap or bounded orchestration verification.
-
-Binding dispatcher rules:
-
-1. The request is a strict JSON object with `schema_version: 1`; unknown fields and unknown operations fail closed.
-2. Request IDs, mailbox keys, artifact prefixes, target names, SHAs, hashes, branch names, harness paths, retention ranges, and environment keys are syntactically validated before any workload job can start.
-3. Test/benchmark environment injection is data-only: reserved runner/GitHub/shell-loader variables are rejected by the reusable executor, values are passed directly through a subprocess environment rather than appended to `GITHUB_ENV`, and no secret may appear in request JSON.
-4. The dispatcher validates both its own workflow YAML and the durable Test + Benchmark reusable workflow with `agent-workflow-schema-validator-reusable.yml` on every request before parsing/execution.
-5. Every successful parsed request publishes the caller-selected stable mailbox key through `workflow-mailbox-publisher.yml`; result/log artifacts are produced before mailbox publication.
-6. A request commit is the execution trigger. Do not make a second marker commit, do not install/delete a caller, and do not delete the request slot at cleanup.
-7. A deterministic request failure is corrected by overwriting the full request once with a new request ID/retry identity; do not replay unchanged malformed input.
-8. The standard dispatcher does not modify `.github/workflows/**` at runtime. Durable dispatcher/reusable workflow edits are direct control-plane GitHub changes and require schema validation.
-9. Bootstrap exception: when installing the dispatcher itself for the first time and no durable dispatcher exists yet, user-authorized control-plane installation may use exact Git blob/tree/commit/ref operations after local YAML/structural validation, followed immediately by a `noop` request whose run must show both reusable SchemaStore validation jobs GREEN before the dispatcher is accepted as durable authority. This one-time bootstrap exception does not authorize future temporary callers.
-10. A temporary caller is permitted only as an explicitly diagnosed **legacy fallback** when the durable dispatcher cannot represent the required event semantics or the dispatcher itself is broken/unavailable. Record the blocker before using that fallback and repair the durable control plane rather than normalizing the exception.
-
-Canonical request shapes are intentionally data-only; request templates containing SHA-256 values use `@@SHA256:<name>@@` and `.agents/Directional/tools/write_orchestration_payload.py`.
 
 ## Workflow mailbox observability
 
@@ -149,7 +102,7 @@ A missing/stale mailbox is not proof a workflow never ran. Startup/schema errors
 
 ## Legacy fallback — drafting, executing, observing, and deleting a temporary workflow
 
-This section is **exception-only**. Use it only after recording why `.github/workflows/agent-operation-dispatcher.yml` cannot safely represent the required operation/event semantics or is itself unavailable/broken. Standard Drive apply, compile/package, and artifact-only Test + Benchmark work must use the durable dispatcher and must not create temporary workflow YAML. When this fallback is genuinely required, the procedure below prevents malformed callers, trigger races, permission failures, and cleanup debris.
+This section is **exception-only**. Use it only after recording why `.github/workflows/agent-operation-dispatcher.yml` cannot safely represent the required operation/event semantics or is itself unavailable/broken. Standard compile/package and artifact-only Test + Benchmark work must use the durable dispatcher and must not create temporary workflow YAML. When this fallback is genuinely required, the procedure below prevents malformed callers, trigger races, permission failures, and cleanup debris.
 
 ### Phase 0 — preflight and fixed decisions
 
@@ -165,11 +118,10 @@ Before writing any workflow file:
    - the exact working branch;
    - the exact PR number only when PR-comment fallback is enabled;
    - whether PR-comment/branch-file fallback is disabled (default) or explicitly justified;
-   - the Google Drive File ID/hash for patch transport when applicable; repository patch/payload paths are not used for standard patch transport.
 4. Default to a narrowly scoped `push` trigger on the working branch plus the single unique marker path. Use another event only when the task specifically requires that event's semantics. An agent-controlled workflow must never use a broad branch-wide push trigger merely to make execution easier.
 5. Compute caller permissions as the **union of permissions required by every called reusable workflow**, not only the jobs expected to execute. Standard mailbox publication requires `actions: read` and `contents: write`. Reusable workflows cannot elevate beyond the caller's permission ceiling.
 6. Add `issues: write` and `pull-requests: write` only when PR-comment fallback is actually enabled. The legacy observer reusable still contains an optional `branch-file` job that requests `contents: write`, so callers using that fallback must retain the permission ceiling its reusable contract requires. If the caller also invokes `agent-compile-reusable.yml` on a cache-write-capable event, include `actions: write`.
-7. Decide the exact source identity the workload will consume. For a normal push-marker caller, `${{ github.sha }}` is the marker-trigger commit. Repository source/fixtures required by the workload must already exist before the marker-trigger commit. A standard patch itself is external Drive state referenced by immutable File ID/hash inputs, not a repository payload.
+7. Decide the exact source identity the workload will consume. For a normal push-marker caller, `${{ github.sha }}` is the marker-trigger commit. Repository source/fixtures required by the workload must already exist before the marker-trigger commit.
 
 ### Phase 1 — draft the caller without triggering it
 
@@ -251,7 +203,7 @@ Apply these syntax rules before committing:
    - the caller permission ceiling includes `actions: read` and `contents: write`;
    - PR-comment fallback, if present, depends on mailbox failure and is not an unconditional observer job;
    - `secrets: inherit` is present only where required.
-4. Verify any repository source/control file required by the workload is present at branch authority before triggering. For Drive patch transport, verify the retained File ID and patch SHA-256 rather than a repository payload.
+4. Verify any repository source/control file required by the workload is present at branch authority before triggering.
 5. Do **not** treat the caller-install commit as an execution attempt. The marker has not changed, so the workflow should not be considered triggered.
 
 ### Phase 3 — trigger exactly once
@@ -300,10 +252,9 @@ Do not use trial-and-error retries.
 Cleanup begins only after the run, logs/artifacts, and source identity have been verified and all durable facts required by the active turn have been preserved.
 
 1. Re-read the current working-branch head before cleanup. If a branch-file observer was enabled, account for any bot-authored observation commit before mutating files.
-2. Fetch the temporary caller, marker, and observation/control files to obtain their current blob SHAs. Do not delete using stale SHAs. Standard patch bytes are external Drive state; after a successful push the reusable moves them to trash when its Drive identity has `capabilities.canTrash`, otherwise it reports that owner-authorized Drive retirement is still required.
+2. Fetch the temporary caller, marker, and observation/control files to obtain their current blob SHAs. Do not delete using stale SHAs.
 3. **Delete the temporary workflow caller first.** Commit that deletion and verify the caller no longer exists on the working branch.
 4. Only after the caller deletion is branch authority, delete the marker file. Deleting the marker after the caller is gone prevents cleanup from triggering the temporary workflow again.
-5. For a successfully pushed Drive patch, verify either `drive_file_trashed=true` or `drive_file_retirement_required=true`. If retirement is required, use the owner-authorized Drive control plane to retire the file before turn closeout. If the workflow failed before push, retain the File ID until the retry/abandon decision is complete.
 6. Delete any `.agents/workflow-observation/run-<run-id>.txt` file created by the branch-file fallback.
 7. Re-inspect `.github/workflows/`, `.agents/connector-triggers/`, `.agents/workflow-observation/`, `.agents/Directional/turn-payloads/`, and the relevant `.workflow-mailbox/<workflow-key>/` record **on branch `workflow-mailbox` only**. Verify no temporary state remains while preserving mailbox history.
 8. Do not delete remote Actions result/log artifacts that remain authoritative evidence unless retention policy explicitly authorizes it.
@@ -322,7 +273,7 @@ Code + Build workflows may checkout exact pushed source, apply a pre-verified so
 
 They must not execute generated Directional binaries: no tests, benchmarks, discovery/list/help/version commands, CLI/GUI, `ctest`, fuzzers, or custom inputs. Every build package records `runtimeExecution=false`.
 
-All compile/build execution must use `.github/workflows/agent-compile-reusable.yml`.
+All GitHub Actions compile/build execution must use `.github/workflows/agent-compile-reusable.yml`.
 
 ## Compile-cache policy
 
@@ -359,7 +310,7 @@ Focused reproduction or diagnostic commands that are not themselves the complete
 
 ## Trigger and temporary control lifecycle
 
-For standard ChatGPT Web execution, connector dispatch is the durable request-slot commit to `.agents/Directional/agent-dispatch-request.json`; no temporary caller/marker lifecycle exists. The rules below apply only to the documented legacy fallback when the durable dispatcher cannot be used.
+The rules below apply only when the documented legacy fallback requires a temporary workflow caller. Durable dispatcher requests use the retained request slot and do not create a temporary caller or marker.
 
 When that legacy fallback is required:
 
@@ -370,11 +321,10 @@ When that legacy fallback is required:
 5. upload result/log artifacts before the mailbox job and record the exact source SHA/ref separately from the mailbox commit;
 6. use `agent-run-observer-reusable.yml` PR comments only as fallback when mailbox publication is unavailable/failed; enable the branch-file observer only as a specifically justified tertiary fallback;
 7. when repository secret `GH_TOKEN` is available, pass it to workload reusable workflows with `secrets: inherit` when needed for workflow-originated pushes. Mailbox publication itself uses `github.token` so its commit does not recursively trigger ordinary push workflows;
-8. for standard non-minor code/docs patch application, keep patch bytes in Google Drive and create no repository patch/payload files; only minimal caller/marker control files are permitted;
 9. trigger once unless a diagnosed retry is required;
 10. discover the authoritative completed run from `.workflow-mailbox/<workflow-key>/latest.json`; use PR-comment/recent-runs/branch-file discovery only as fallback, then verify exact run, source, result/log artifacts, and outputs;
 11. remove/disable the temporary caller before deleting its marker and any generated legacy workflow-observation/control file; **do not delete `.workflow-mailbox/**` records as temporary state**;
-12. verify final workflow, trigger, turn-payload, and legacy workflow-observation directories, verify the relevant mailbox record on `workflow-mailbox` is valid, and verify the Drive patch was deleted after a successful push.
+12. verify final workflow, trigger, turn-payload, and legacy workflow-observation directories, verify the relevant mailbox record on `workflow-mailbox` is valid.
 
 Never leave turn-specific workflow/trigger/observation debris on the long-lived branch.
 

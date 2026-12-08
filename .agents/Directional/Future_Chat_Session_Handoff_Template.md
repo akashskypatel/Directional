@@ -8,8 +8,7 @@ This file contains durable operating policy, the exact next action, current immu
 
 This section is durable. It may be corrected or extended, but it must not be deleted, collapsed into another section, or replaced by a summary without explicit user authorization.
 
-All instructions and sections prefixed with `[ChatGPT Web]` are mandatory for all `ChatGPT Web` sessions and must be followed exactly as written.
-All non-`ChatGPT Web` agents, i.e. `ChatGPT Work`, `Codex`, `Claude`, etc., can safely ignore any instruction or section prefixed with `[ChatGPT Web]`.
+User-authorized 2026-12-08: named-agent operating procedures and Google Drive-to-GitHub patch transport are disabled. `.agents/Directional/TOOL_USE_CONSERVATION_POLICY.md` and `.agents/Directional/Patch_Application_Strategy.md` are retired references, not required startup reads. Agent-neutral requirements and role-based duties, including `[Review Agent]`, remain in force under `AGENT_POLICY.md`.
 
 ## Policies - Read first at start of every turn - DURABLE, DO NOT DELETE
 
@@ -26,8 +25,6 @@ These policies cannot be deleted or modified without explicit user authorization
 | GMP Compile Policy | .agents\Directional\GMP_COMPILE_POLICY.md |
 | Retention Policy | .agents\Directional\RETENTION_POLICY.md |
 | Review Turn Policy | .agents\Directional\REVIEW_TURN_POLICY.md |
-| Tool Use Conservation Policy | .agents\Directional\TOOL_USE_CONSERVATION_POLICY.md |
-| Patch Application Strategy | .agents\Directional\Patch_Application_Strategy.md |
 | Mandatory End Checklist | .agents\Directional\Mandatory_End_Checklist.md |
 
 ## Current immutable authority — replace in place
