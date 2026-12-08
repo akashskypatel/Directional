@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb245-execute",
-  "operation": "test_benchmark",
-  "mailbox_key": "m6-cp3-tb245-execute",
-  "executor_sha": "3b23a5f9d8881cd042c46a612d3e8adbe8ae4426",
-  "semantic_source_sha": "a0a66117d727f05a53a15907011920804d7e6a19",
-  "turn_id": "M6-CP3-TB-EXEC-245",
-  "harness_path": ".agents/Directional/tools/patch_cycle_hash_validity_artifact_harness.sh",
-  "harness_sha256": "4ad4ce0ea26b7ea1401713fd4416fbb0d76758b4e0b60455c7103b0504a99dcc",
-  "environment": {},
-  "artifact_prefix": "m6-cp3-tb245",
+  "request_id": "m6-cp3-tb245-doc-closeout",
+  "operation": "drive_apply",
+  "mailbox_key": "m6-cp3-tb245-doc-closeout",
+  "file_id": "1CelHr2eQD_FGU08MBYXOp7xgcJwOjtSB",
+  "patch_sha256": "462baa4fed3e195c17a65dcd60f7a85996d4cd261f86a38b8b55e422e44ffd6e",
+  "base_sha": "2a7ef2d449d6e278395fc29262951a4739707e87",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record TB-EXEC-245 verified execution and independent review handoff",
   "retention_days": 14
 }
