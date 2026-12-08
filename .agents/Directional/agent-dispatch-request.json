@@ -1,11 +1,14 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb-exec-247-harness-apply",
-  "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-tb-exec-247-harness-apply",
-  "file_id": "1rAmpIU62lSn9ZG_m9VDBs-ebLBDXkNCo",
-  "patch_sha256": "4f5bc64cb71af32d2f263a4a93e85f402a7558d50f88caee960108ad659c0880",
-  "base_sha": "27165fbef351f33f4ed8e00b99dd72c317fcf994",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Prepare TB247 immutable artifact execution harness"
+  "request_id": "m6-cp3-tb-exec-247-runtime",
+  "operation": "test_benchmark",
+  "mailbox_key": "m6-cp3-tb-exec-247-runtime",
+  "executor_sha": "9d7c9b24480e3b975b30aa4f246023e4c3ee3ca2",
+  "semantic_source_sha": "fa450ff09188ea0cfce09688e5450c07d88f1421",
+  "turn_id": "M6-CP3-TB-EXEC-247",
+  "harness_path": ".agents/Directional/tools/chain_isolation_sheet_reachability_artifact_harness.sh",
+  "harness_sha256": "b8ba5dce4f0cdc3c01fb4d6e5d634f88cbec5dc031d5772f8275254067c6fd12",
+  "environment": {},
+  "artifact_prefix": "m6-cp3-tb-exec-247",
+  "retention_days": 7
 }
