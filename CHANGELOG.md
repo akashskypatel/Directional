@@ -1,3 +1,7 @@
+## 2026-12-08 — DEFN-P13-CHAIN-VERTEX-TYPED-AUTHORITY frozen (S3a-1)
+
+Chain vertex typed authority frozen as a +267/−14 diff (sha 107fe298…) with a 46-row TSV; the production change calls the existing domain-ownership validator once after the per-vertex loop. Static verification by independent Haiku check; CB-281 is next.
+
 ## 2026-12-07 — TB-REV-239 adversarial review AQ (S3a split)
 
 AQ: S3a split into S3a-1 (typed chain vertex authority) and S3a-2 (identities and cycle hashes through the existing encoding); the cycle-encoding caller claim was corrected (:2993-2994 takes the min of forward and reversed). Static only; CB-281 is next.

@@ -39,22 +39,23 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-TYPED-AUTHORITY
-Owner: runtime-free DEFN (S3a-1); -fsyntax-only allowed. Freeze an exact diff, manifest and TSV for CB-281; do not implement.
-Authority: TB-REV-239 record, Adversarial review (AQ-1..AQ-4); TB-REV-238 AP-2/AP-4; DESIGN single typed authority.
-Do: specify how the chain vertex lineage writer (assembled_mesh_source_provenance) publishes sourceTopologyRegions, sourceIsolationSheets and sourceCharts for each chain vertex, taken from the chain's existing owner-validated per-vertex authority (no new authority source), with a typed transactional refusal when any of them is missing or ambiguous. Keep the S2 quad records, sourceSupport, sourcePoint, vertex count and order unchanged. Do not set stitchIdentity, authoritativeIdentity or cycle hashes (S3a-2). Witnesses: per-vertex equality with the chain's validated chart sets on the pinned sphere; synthetic refusal with no partial write; all 40 TB239 rows carried.
-Falsifiers: authority from position, row or hash; a new encoding or second authority path; changed S2 or vertex reference fields; row-14 hash pins altered; a weakened or lost guard.
-STOP: authority ownership unresolved -> choose the recommended design-conforming option and record it; no gate, enum, digest or RemeshPipeline change; no identity or cycle-hash work.
-Then: CB-281/TB-EXEC-240/TB-REV-240 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-281-P13-CHAIN-VERTEX-TYPED-AUTHORITY
+Owner: compile-only CB; apply the frozen chain vertex typed-authority diff exactly.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Typed_Authority_20261208.md; gates/Architecture_M6_CP3_CB281_TB240_Chain_Vertex_Typed_Authority_Exact_Manifest.md (sha256 06f2bdedadbfb26cf13fb6eabef9ee5a4f0e80d7b57c3960fc8b472c569391ef); diff 107fe298906c50d51454373bd2b49ca63139d2806add6de5fc8519414295e76e.
+Do: verify diff sha and pre blobs 29f4672a, 7817eb7b, 3fb5d1ff, 0818db58; apply; verify post blobs f08a18e9, 792a90c1, aab92869, 9e50b882, only those four files; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
+STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix), gate/enum/digest/RemeshPipeline change.
+Then: TB-EXEC-240 (TSV rows 1-46)/TB-REV-240 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current evidence: S2 accepted; TB-REV-239 AQ closed (TODO.md).
+Current evidence: S2 accepted; TB-REV-239 AQ closed; S3a-1 DEFN frozen (8928227ca).
 
 ## Turn Sequence
 
-… TB-REV-239 AQ → **NEXT** S3a-1 DEFN → CB-281 → TB-EXEC-240 → TB-REV-240 → S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… TB-REV-239 AQ → S3a-1 DEFN (frozen) → **NEXT** CB-281 → TB-EXEC-240 → TB-REV-240 → S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cvtypedauth_defn`: [DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Typed_Authority_20261208.md)
 
 `tb239_review`: [TB-REV-239](Architecture_M6_CP3_TB_REV_239_Chain_Quad_Lineage_Writer_Independent_Review_20261207.md)
 

@@ -111,3 +111,20 @@ Do: verify diff sha and pre blobs 29f4672a, 7817eb7b, 3fb5d1ff, 0818db58; apply;
 STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix), gate/enum/digest/RemeshPipeline change.
 Then: TB-EXEC-240 (TSV rows 1-46)/TB-REV-240 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+## Review verification
+
+Independent Haiku check: PASS.
+- Diff sha `107fe298…` is +267/−14 and applies cleanly; four pre and four post blobs match; only those files change.
+- Manifest sha `06f2bded…91ef`.
+- TSV header and rows 1–40 are byte-identical to TB239. Rows 41–44 are new, at `tests` :11812, :11863, :11957, :12011. Rows 45–46 are pre-existing, at :6884 and :7223.
+- The row-41 oracle is test-local (:10757–10827) with no closure call.
+- No identity, cycle-hash, gate, digest or RemeshPipeline change.
+
+Production change: the vertex-typed authority calls the existing `pure_quad_detail::validate_materialized_completion_domain_ownership` (`src/geometry/PureQuadCompletion.cpp:1352`) once, after the per-vertex loop.
+
+Notes (not weakening):
+- Row 38 checks only that charts are non-empty; row 41 pins the exact sets.
+- Row 43's no-partial-write follows from the variant result; its empty-lineage check is on the input.
+- The closure's failure string is dropped. This is diagnostic only; a residual.
+- Passing no hard-feature edges is valid only while the chain refuses non-Trace arcs. Revisit in the hard-feature scope slice (CA-6b).
