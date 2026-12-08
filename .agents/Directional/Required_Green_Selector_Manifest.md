@@ -989,3 +989,5 @@ TB-REV-221 (2026-12-04 UTC): [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_
 
 
 TB-REV-231 (2026-12-06 UTC): [review](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md) accepts 6/6 pinned slice only; exact TSV `11cc26821fb76b6d78aac3efcf470312c72d76a6607a754d1a2590ba61a60cb1` extends TB230 slice byte-for-byte. TB220 strict 1127/1127 and CP2 491/491 unchanged; TB221 prospective only. Membership 1215; projected 1245, no registration. No selector file changed or promotion.
+
+TB-REV-244 (2026-12-08): [scoped review](Architecture_M6_CP3_TB_REV_244_Certified_Lineage_Hash_Gate_Independent_Review_20261208.md) accepts 72/72 slice cases (62 exact TB243 prefix, ten new); TSV SHA-256 `0a8fadec4153193a04c357418cccc847e77992598187b931f51db63e6557c56b`. Package 16166438648, result 16172236637, no registered selector or full-gate change. Membership 1215; projected compiled API 1297 unregistered. CP2 491/491, TB220 1127/1127, TB221 prospective.

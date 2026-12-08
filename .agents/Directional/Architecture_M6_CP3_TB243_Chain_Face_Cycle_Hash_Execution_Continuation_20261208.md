@@ -6,7 +6,7 @@ M6-CP3-TB-EXEC-243 is active. Root STATUS governs formal completion. Resume this
 
 ## Background
 
-- [CB-284](Architecture_M6_CP3_CB284_P13_Chain_Face_Cycle_Hash_Code_Build_Record_20261208.md), [frozen manifest](gates/Architecture_M6_CP3_CB284_TB243_Chain_Face_Cycle_Hash_Exact_Manifest.md).
+- [CB-284](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-244-folded-cb284-2026-12-08-utc), [frozen manifest](gates/Architecture_M6_CP3_CB284_TB243_Chain_Face_Cycle_Hash_Exact_Manifest.md).
 - Candidate 16155931880; exact semantic source 4ce15643286d40c20bad9bbe7a80471ab0032fb4. ZIP SHA-256 58f14425e0d691715fb24ebd05b6d209b2859a78d589c96d72bf952ece5703e6; 25/25 package hashes match. Source archive SHA-256 22e342c7464f36aaecd9d4040506d2d31faa52c743dc281cebe8579f79d7ba6c. All three executable modes are 755. Build/preflight exits zero; no compiled runtime execution during CB.
 - Verified snapshot 16156557494 from run 48037416520/job 147377767221, source b2e15e744d82626140b3d5bd781d9da9c5844808. ZIP SHA-256 ea858ac302d2ca67fbc512d0ae6765e4ce71e9082cc26f2f8cc6ebfeb1571d80; 6338/6338 internal checks. Five frozen post-implementation blobs match. Product/test/fixture/build paths match the packaged source.
 - Frozen manifest SHA-256 80cd5e8f779e9a985a92e87377f54b0b516c9176fa84379a3023f281a77c3d01; TSV 832e0b422a873dee214737c2f8dced1b16101a3d36cba4cfc0e4772f1eb7663b; diff b8c4a377e597d826a448e37dd9bc31e82bcf2d9120c87b1140a57c9cb53c928f. Prior TB242 result 16146857356, 179/179 hashes; all 62 expected normalized hashes independently reproduced (58 prior rows, four new predictions).

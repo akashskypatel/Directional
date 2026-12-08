@@ -2294,3 +2294,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-242 folded build record (2026-12-08 UTC)
 
 - Folded document index: `Architecture_M6_CP3_CB282_P13_Shared_Quad_Cycle_Encoding_Code_Build_Record_20261208.md` — compile-only PASS; source b8ad8a3c37945c9e0198778493e87ad9ccc22b5d, candidate 16131864508; 46 lines, SHA-256 `9102f4e229e2623db5c85e6c50d325480f07e76572218b9d7228734c713c22db`; exact preimage `950a121559a4dd1d0c9d2e68b0bc44fd9dcdff02:.agents/Directional/Architecture_M6_CP3_CB282_P13_Shared_Quad_Cycle_Encoding_Code_Build_Record_20261208.md`. Historical only. [Preserved text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-242-folded-cb282-2026-12-08-utc).
+
+
+### TB-REV-244 folded build record (2026-12-08 UTC)
+
+- `Architecture_M6_CP3_CB284_P13_Chain_Face_Cycle_Hash_Code_Build_Record_20261208.md` (31 lines; SHA-256 `f59de84b0a300ad8310796faf279006e3a169f4e5d52d9adc681ca8d1ecfd95e`; compile-only PASS, superseded by CB-285); [preserved text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-244-folded-cb284-2026-12-08-utc); exact recovery snapshot `d939d9a21949783a4e0c468841939e5273a10475`.
