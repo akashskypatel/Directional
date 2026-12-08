@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+- [TB-REV-247](Architecture_M6_CP3_TB_REV_247_Chain_Isolation_Sheet_Reachability_Independent_Review_20261208.md): 82/82 independently accepted, 81/81 carried log matches. ISO-1 scoped torus refusal at CornerSides, `unsupported-arc-kind`, region 0, no admission/products; no sheet discrimination or Mesh-stage proof. ISO-2 after HF-2. Membership 1215; no registration/promotion; CP2 491/491, TB220 strict 1127/1127, TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open.
+
 - [TB-REV-246](Architecture_M6_CP3_TB_REV_246_Chain_Hard_Feature_Decline_Independent_Review_20261208.md): 81/81 pass/match; square with actual boundary rails: exact CornerSides decline, no products; rail-free Trace-only sphere: nonempty chain sides/quads. Earlier failure allowed in general. No interior crease, all-stage oracle or production credit. HF-2 and isolation-seam remain open.
 
 - [TB-REV-245](Architecture_M6_CP3_TB_REV_245_Patch_Cycle_Hash_Validity_Independent_Review_20261208.md): 79/79 selected cases pass/match. Pre-aggregate plane and eight cylinder patches: valid stitch fold and unset authoritative hash; topology-only both unset; stitched cylinder eight quads both forward folds. Wrong stored values detected; three public earlier refusals pinned, final defensive branch static-only. AU-4/AU-5 and AX-2 carried. No production credit.

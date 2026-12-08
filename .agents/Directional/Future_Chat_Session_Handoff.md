@@ -33,25 +33,27 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-246 HF-1 accepted 81/81 (result 16200776788); HF-2 open. TB245 79/79 accepted. Membership 1215; projected API 1297 unregistered; two tests unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. ISO-1 (BB-1) CB-288 compiled; TB247 82/82 PASS, 81/81 carried matches (result 16214789945); review pending; HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AX-2, AW-1, CA-4b/5a/6a, H, V and insertion open. |
-| First unresolved question | TB-REV-247 ISO-1 witness adjudication; HF-2 CA-6b; ISO-2; AW-1; AU-4 at 65D; AU-5; AX-2; B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-247 ISO-1 scoped torus decline accepted 82/82, 81/81 carried (result 16214789945); no sheet discrimination. HF-1 TB246 81/81; TB245 79/79. Membership 1215; projected API1297 unregistered; three additional tests unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AX-2, AW-1, CA-4b/5a/6a, H, V and insertion open. |
+| First unresolved question | AX-2 degraded producers; HF-2/CA-6b; ISO-2; AW-1; AU-4 at 65D; AU-5; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-247
-Owner: independent runtime evidence review; no compile or runtime.
-Authority: TB247 execution report; result 16214789945; frozen CB288 exact manifest 7f62862a; DEFN ISO-1.
-Do: re-open evidence; verify 82/82 PASS, 81/81 inherited log matches, unpredicted row 82 receipt and witness adequacy. Pin exact refusal stage, reason and region if supported; preserve membership and prior obligations.
-STOP: mismatched authority, failed evidence or witness contradiction. No production acceptance or registration.
-Then (each step CB/TB/REV): degraded producers (AX-2) -> HF-2 (CA-6b) -> ISO-2 -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER
+Owner: runtime-free DEFN; freeze a bounded witness and exact diff/manifest/TSV, or record missing premise.
+Authority: TB-REV-247 (BC-1..BC-3); TB-REV-244 AX-2; DESIGN and existing degraded-producer lineage contracts.
+Do: census actual phase-front and source-grid producers, their typed vertex/quad identities, provenance and valid cycle hashes; identify the owning authority or explicit decline. Freeze one smallest real producer witness with wrong/missing identity and invalid cycle falsifiers; re-evaluate D11. Preserve the 82-row slice, strict gates and all prior obligations.
+STOP: synthetic identities, unsupported ownership, no real reachable producer, weakened checks, or any attempt to activate/register/promote. No build/runtime in DEFN.
+Then (each step CB/TB/REV): HF-2 (CA-6b) -> ISO-2 -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-TB-REV-246 HF-1 accepted (BB); ISO-1 DEFN frozen (2c36e4aec) → CB-288 compile complete → TB-EXEC-247 PASS → **NEXT** M6-CP3-TB-REV-247 → degraded producers (AX-2) → HF-2 (CA-6b) → ISO-2 → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-246 HF-1 accepted (BB); ISO-1 DEFN frozen (2c36e4aec) → CB-288 compile complete → TB-EXEC-247 PASS → TB-REV-247 accepted → **NEXT** M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER (AX-2) → HF-2 (CA-6b) → ISO-2 → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb247_review`: [TB-REV-247](Architecture_M6_CP3_TB_REV_247_Chain_Isolation_Sheet_Reachability_Independent_Review_20261208.md).
 
 `tb247_execution`: [TB247](Architecture_M6_CP3_TB247_Chain_Isolation_Sheet_Reachability_Execution_Report_20261208.md); exact receipt, result and frozen manifest.
 
