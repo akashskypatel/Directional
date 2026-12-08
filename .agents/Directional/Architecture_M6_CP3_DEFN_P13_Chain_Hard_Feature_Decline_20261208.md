@@ -4,7 +4,7 @@ Runtime-free definition of HF-1 (TB-REV-245 AZ-1 to AZ-4).
 
 **Status: frozen (runtime-free).** Base `fae6c002a`. Nothing was built or run.
 
-**Premise finding: the refusal exists and is complete** (§A). The chain already refuses every input whose network has a mandatory (rail) edge. It does so at CornerSides, with `unsupported-arc-kind`, before fragments, a mesh, provenance or identities exist.
+**Premise finding: the refusal exists and is complete** (§A). The chain cannot publish products for a valid bound plan whose network has a mandatory (rail) edge. CornerSides refuses the non-Trace arc with `unsupported-arc-kind` unless an earlier guard refuses the input first (§A3, Review verification). Row 80 pins the exact CornerSides refusal before fragments, a mesh, provenance or identities exist. Clarified by TB-REV-246 BA-1; frozen diff, manifest and assertions unchanged.
 
 So HF-1 reduces to witnessing that refusal. This slice freezes tests only: no product source, header or build file changes. The TB-REV-237 note "passing no hard-feature edges is valid only while the chain refuses non-Trace arcs" is now verified in code, and pinned by row 80.
 
