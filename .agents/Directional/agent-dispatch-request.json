@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb-rev-247-r1-closeout",
-  "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-tb-rev-247-r1-closeout",
-  "file_id": "1Fn43z5oKMDyioQDgidpWriPs4lOmczPu",
-  "patch_sha256": "e0c2944e6cc128005f6ca3d96a10aef7cb59ff75246aa0ef21524e6a842a9d96",
-  "base_sha": "54baff766121dbbdb98f19b4f3b3ad6945e06d52",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB247 adversarial review and freeze narrow source-grid binding repair",
-  "retention_days": 7
+  "request_id": "m6-cp3-cb-289-compile",
+  "operation": "compile",
+  "mailbox_key": "m6-cp3-cb-289-compile",
+  "source_sha": "06bc06147d36d254230d49d46f10453193b48210",
+  "targets": [
+    "directional_compiled_api_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_producer_tests"
+  ],
+  "artifact_prefix": "m6-cp3-cb-289"
 }
