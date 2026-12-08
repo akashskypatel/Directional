@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb-exec-247-closeout",
+  "request_id": "m6-cp3-tb-rev-247-closeout",
   "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-tb-exec-247-closeout",
-  "file_id": "1zKCGip0utUFtNu9qedPwH56NX7yL_KBf",
-  "patch_sha256": "261075c9b60143ec04dd1679ff62fd3c393b4202c7b2669f09f949766719e43a",
-  "base_sha": "82a635803e5db660ffba184f891a357ec59bd199",
+  "mailbox_key": "m6-cp3-tb-rev-247-closeout",
+  "file_id": "1nixJm-DIwfy5YnLnav3iDayqgN0Th6h7",
+  "patch_sha256": "2d1a40308094095bb35f07afa08f84dc2112ea44e243c30e22b1b2209d548e39",
+  "base_sha": "f850e0eefbc53f56c9414af243c7a5e2f9a8d622",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB247 immutable execution evidence and authorized review handoff",
+  "commit_message": "Record independent TB247 isolation-sheet reachability review and handoff",
   "retention_days": 7
 }
