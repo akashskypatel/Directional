@@ -33,31 +33,31 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-244: 72/72 independently accepted and normalized logs match; S3b-1 certified-only stored identity/hash consistency. P1 region -2 and record ordering pinned; combined older failure witnesses carried. Default-path hashes, exact typed authority and integration open. Membership 1215/API1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. AS-1a, CA-4b/5a/6a/6b, H, V and insertion open. |
-| First unresolved question | Default-path hash DEFN (AS-1a/AU-3); P1 residual AW-1; AU-4 at 65D; B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-244: 72/72 accepted, normalized logs match; S3b-1 certified-only stored identity/hash consistency. P1 region -2 and record ordering pinned; older failure witnesses carried. Patch/stitch hash validity (AX), default-path hashes, exact typed authority and integration open. Membership 1215/API1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. AS-1a, CA-4b/5a/6a/6b, H, V and insertion open. |
+| First unresolved question | Patch/stitch hash validity (AX-4); default-path hash (AS-1a/AU-3); P1 residual AW-1; AU-4 at 65D; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DEFAULT-PATH-CYCLE-HASH
-Owner: runtime-free DEFN only; freeze exact diff, manifest and test slice.
-Authority: Architecture_M6_CP3_TB_REV_244_Certified_Lineage_Hash_Gate_Independent_Review_20261208.md; TB-REV-238 AP-2/AP-4; TB-REV-243 AV-5; AS-1a/AU-3.
-Do: census and correct default-path phase-front and source-grid face-cycle hash writers before aggregation; require valid stored identities, emitted corner order, independent forward-fold witnesses before aggregation. Freeze P1 remaining conflicting old failure controls at the next gate-test change. Keep certified scope and controls.
-STOP: hashing invalid identities, hash-only typed authority, weakened precedence, all-backend enforcement before writer proof, changed protected paths or integration. No code/build/runtime in DEFN.
-Then (each step CB/TB/REV): CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-DEFN-P13-PATCH-CYCLE-HASH-VALIDITY
+Owner: runtime-free DEFN; freeze diff/manifest/TSV.
+Authority: TB-REV-244 record, Adversarial review (AX-1..AX-4).
+Do: per-patch (PureQuadCompletion.cpp:1782) and stitch (:3803) hash writers refuse an invalid corner identity via existing failure channel (AU-3); show reachability. Witness AS-1a: per-patch and stitch hashes equal an independent forward fold before aggregation.
+STOP: hashing invalid identities, encoding change, gate change, phase-front/source-grid scope.
+Then (each step CB/TB/REV): CB-286/TB-245 -> CA-6b -> isolation-seam -> degraded producers (phase-front/source-grid identities+hashes, AX-2) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-S3a-1..2b-ii accepted on pinned scope; TB-REV-243 (AV) → S3b-1 (frozen) → CB-285 complete → TB-EXEC-244 execution complete → TB-REV-244 accepted S3b-1 → **NEXT** default-path hash DEFN → hard-feature scope → 65D → O41/switch.
+S3a-1..2b-ii accepted; S3b-1 frozen, CB-285 and TB-EXEC-244 complete; TB-REV-244 accepted S3b-1; AX closeout → **NEXT** M6-CP3-DEFN-P13-PATCH-CYCLE-HASH-VALIDITY → CB-286/TB-245 → CA-6b → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
 `tb244_review`: [TB-REV-244](Architecture_M6_CP3_TB_REV_244_Certified_Lineage_Hash_Gate_Independent_Review_20261208.md).
 
-`tb244_execution`: [TB244](Architecture_M6_CP3_TB244_Certified_Lineage_Hash_Gate_Execution_Report_20261208.md) links CB-285 evidence, definition and manifest.
+`tb244_execution`: [TB244](Architecture_M6_CP3_TB244_Certified_Lineage_Hash_Gate_Execution_Report_20261208.md) links CB-285 evidence.
 
-`tb243_review`: [TB-REV-243](Architecture_M6_CP3_TB_REV_243_Chain_Face_Cycle_Hash_Independent_Review_20261208.md); [TB243](Architecture_M6_CP3_TB243_Chain_Face_Cycle_Hash_Execution_Report_20261208.md) links CB-284, DEFN and manifest.
+`tb243_review`: [TB-REV-243](Architecture_M6_CP3_TB_REV_243_Chain_Face_Cycle_Hash_Independent_Review_20261208.md); [TB243](Architecture_M6_CP3_TB243_Chain_Face_Cycle_Hash_Execution_Report_20261208.md) links CB-284 evidence.
 
 `tb241_review`: [TB-REV-241](Architecture_M6_CP3_TB_REV_241_Shared_Quad_Cycle_Encoding_Independent_Review_20261208.md)
 

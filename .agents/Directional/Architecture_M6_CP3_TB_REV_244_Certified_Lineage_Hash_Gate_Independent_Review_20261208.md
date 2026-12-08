@@ -34,14 +34,16 @@ For this review update the carry: AP-2 and AT-4 certified stored-identity/hash s
 
 ## Recommendation — successor only, not started
 
-```text
-NEXT_TURN: M6-CP3-DEFN-P13-DEFAULT-PATH-CYCLE-HASH
-Owner: runtime-free DEFN only; freeze exact diff, manifest and test slice.
-Authority: Architecture_M6_CP3_TB_REV_244_Certified_Lineage_Hash_Gate_Independent_Review_20261208.md; TB-REV-238 AP-2/AP-4; TB-REV-243 AV-5; AS-1a/AU-3.
-Do: census and correct default-path phase-front and source-grid face-cycle hash writers before aggregation; require valid stored identities, emitted corner order, independent forward-fold witnesses before aggregation. Freeze P1 remaining conflicting old failure controls at the next gate-test change. Keep certified scope and controls.
-STOP: hashing invalid identities, hash-only typed authority, weakened precedence, all-backend enforcement before writer proof, changed protected paths or integration. No code/build/runtime in DEFN.
-Then (each step CB/TB/REV): CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
-```
+Historical successor (superseded by AX-4):
+
+    ```text
+    NEXT_TURN: M6-CP3-DEFN-P13-DEFAULT-PATH-CYCLE-HASH
+    Owner: runtime-free DEFN only; freeze exact diff, manifest and test slice.
+    Authority: Architecture_M6_CP3_TB_REV_244_Certified_Lineage_Hash_Gate_Independent_Review_20261208.md; TB-REV-238 AP-2/AP-4; TB-REV-243 AV-5; AS-1a/AU-3.
+    Do: census and correct default-path phase-front and source-grid face-cycle hash writers before aggregation; require valid stored identities, emitted corner order, independent forward-fold witnesses before aggregation. Freeze P1 remaining conflicting old failure controls at the next gate-test change. Keep certified scope and controls.
+    STOP: hashing invalid identities, hash-only typed authority, weakened precedence, all-backend enforcement before writer proof, changed protected paths or integration. No code/build/runtime in DEFN.
+    Then (each step CB/TB/REV): CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+    ```
 
 ## Review closeout
 
@@ -65,3 +67,24 @@ Then (each step CB/TB/REV): CA-6b -> isolation-seam -> degraded producers -> Cer
 | review_check.py boundary | Local snapshot check: product and selector checks PASS; exit 1 because historical rewrite commit 8b7299b43 and its three durable source blobs are absent from snapshot Git history. All protected headings against the exact snapshot preimage preserved; historical ancestry check remains unverified. |
 | STATUS lifecycle maintained | Entry beacon before snapshot; final beacon after verified publication; started 2026-12-08T13:57:40Z. Prior beacon was TB-EXEC-244 complete, so review entry has no resume timestamp. |
 | Pushed to origin, branch in sync | Connector-mode publication requires verified apply result and exact branch head; no local clone or fabricated git status. Final status remains authority. |
+
+## Adversarial review (AX)
+
+- AX-0: Closeout of the TB-REV-244 adversarial review. Documentation only: handoff budget condensation, TODO sequence and successor replacement. No code, test, fixture, DESIGN, policy, ORIENTATION, ROADMAP or dispatch-request change.
+- AX-1: Writer census (coordinator-supplied; not re-verified in this closeout). Seven PureQuadFaceLineage writers. Per-patch cycle hashes at PureQuadCompletion.cpp:1782-1784 and stitch hashes at :3803-3806 are written without valid(). Phase-front RemeshPipeline.cpp:9221-9229, source-grid :11996-12003 and source-grid template :12047-12052 leave hashes 0. Certified chain AssembledQuadMeshGeometry.cpp:669-681 writes hashes after a valid() check. Component-remap copy :18940 adds no hashes. Aggregate rewrite at :17326 and :17405.
+- AX-2: Phase-front and source-grid vertex lineage carry no stitch or authoritative identities, so their hashes cannot be fixed without identity-authority design. They move to the degraded-producers step.
+- AX-3: Default-path validity scope: per-patch and stitch writers refuse an invalid corner identity through the existing failure channel (AU-3), with a reachability witness, and AS-1a equality with an independent forward fold before aggregation.
+- AX-4: Successor is M6-CP3-DEFN-P13-PATCH-CYCLE-HASH-VALIDITY, replacing M6-CP3-DEFN-P13-DEFAULT-PATH-CYCLE-HASH (historical successor above).
+- AX-5: Non-lossy handoff condensation applied: Turn Sequence; Currency row (all counters kept); First unresolved row; tb243_review and tb244_execution CLP summary sentences (keys and paths unchanged). Rejected: option (a), dropping CLP pairs; option (b), moving CLP-adjacent content.
+- AX-6: handoff remains 16682 B (> 16,000 B budget) after non-lossy condensation (condensed: Turn Sequence, Currency words, First unresolved, two CLP summary sentences); the TB-REV-244 closeout pushed it to 16819 B; further reduction requires a user decision on CLP retention/the budget; no CLP pair or DURABLE text dropped. DOCUMENT_BLOAT warning accepted.
+
+Live block (also in the handoff Mandatory next turn and the TODO NEXT fence):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-PATCH-CYCLE-HASH-VALIDITY
+Owner: runtime-free DEFN; freeze diff/manifest/TSV.
+Authority: TB-REV-244 record, Adversarial review (AX-1..AX-4).
+Do: per-patch (PureQuadCompletion.cpp:1782) and stitch (:3803) hash writers refuse an invalid corner identity via existing failure channel (AU-3); show reachability. Witness AS-1a: per-patch and stitch hashes equal an independent forward fold before aggregation.
+STOP: hashing invalid identities, encoding change, gate change, phase-front/source-grid scope.
+Then (each step CB/TB/REV): CB-286/TB-245 -> CA-6b -> isolation-seam -> degraded producers (phase-front/source-grid identities+hashes, AX-2) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+```
