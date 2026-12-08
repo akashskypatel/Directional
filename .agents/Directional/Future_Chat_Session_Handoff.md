@@ -33,25 +33,27 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-241 (AT) accepted S3a-2a 50/50; chain identity/hash unset in accepted TB241; AS-1a accepted. CA-4b, CA-5a/6a/6b, H, production V, insertion open; accepted=false; route B open. Membership 1215/API1283 projected, unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED. |
-| First unresolved question | TB-EXEC-242 (S3a-2b-i); [CB-283 compile PASS](Architecture_M6_CP3_CB283_P13_Chain_Vertex_Identity_Code_Build_Record_20261208.md), candidate 16143052886. B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB242 58/58 PASS/match, review pending. TB-REV-241 (AT) accepted S3a-2a 50/50, identities/hashes unset then; AS-1a open. CA-4b, CA-5a/6a/6b, H, production V, insertion open; accepted=false; route B open. Membership 1215/API1283 projected, unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED. |
+| First unresolved question | TB-REV-242 (S3a-2b-i); [TB242](Architecture_M6_CP3_TB242_Chain_Vertex_Identity_Execution_Report_20261208.md), result 16146857356. B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-242
-Owner: artifact-only TB. Frozen 58 rows, candidate 16143052886.
-Authority: CB-283 record above; exact manifest and TSV linked there.
-Do: verify package, source, manifest, TSV and modes. Run one identity per fresh process in row order. Preserve raw logs, compare normalized hashes and verify immutable postflight. No build, repair, registration or promotion.
-STOP: FAIL, hash mismatch, wrong selection or row >600 s. Route rows 51–53 per manifest. No rerun or key change.
-Then: TB-REV-242 -> DEFN-P13-CHAIN-FACE-CYCLE-HASH -> S3b (P1, identity validity, recompute) -> default-path cycle hash (AS-1a) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-TB-REV-242
+Owner: independent Review, S3a-2b-i.
+Authority: TB242 report above, CB-283, DEFN, manifest and result.
+Do: review contract, source, identity witnesses, refusal, raw logs, resource and integrity receipts, cost observation. Decide scoped acceptance only.
+STOP on contract/evidence failure. No build, rerun, registration or promotion. Carry open obligations.
+Then: DEFN-P13-CHAIN-FACE-CYCLE-HASH -> S3b (P1, identity validity, recompute) -> default-path cycle hash (AS-1a) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 (compile only) → **NEXT** TB-EXEC-242 → TB-REV-242 → S3a-2b-ii → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 (compile only) → TB-EXEC-242 (58/58 execution) → **NEXT** TB-REV-242 → S3a-2b-ii → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb242_execution`: TB242 report above links CB-283, DEFN and exact manifest.
 
 `tb241_review`: [TB-REV-241](Architecture_M6_CP3_TB_REV_241_Shared_Quad_Cycle_Encoding_Independent_Review_20261208.md)
 
