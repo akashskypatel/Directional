@@ -50,17 +50,29 @@ STOP: collision or unproved identity authority, changed existing encoding, weake
 Then: CB/TB/REV -> S3b (incl. P1, recompute and compare) -> CB/TB/REV -> default-path cycle hash (pre-aggregation witness) -> CB/TB/REV -> hard-feature scope (CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
+Process limitations:initial direct policy/document reads preceded snapshot selection; corrected by exact snapshot. External turn-based skill root request returned 404; repository policies and available library skills used. Initial compile artifact inventory comparison needed removal of leading `./` from archive paths; corrected comparison passed. Full cumulative tool ledger unavailable. No runtime was executed to resolve these limitations.
+
+Publication evidence: verified Drive apply run 47994141380, job 147233492096, result 16138980347 (SHA-256 `c7722e1f7cc84450b581bff3a4b109572c84c07f24a72b93f828788c543e30ce`), log 16137613952 (SHA-256 `5bce42e04e71ab334b10ec7a7bca352247cfcdfaa61dd623e5ad130a16d962e5`); exact 83,164-byte patch SHA-256 `c1a06e34aa965e650a81bab1d43859713d88a9b3986491cd0281f7f1ebbb8af9`. The first review patch pushed successfully, the owner-side connector retired the exact Drive staging file, and cleanup run 47994333085, job 147234036373, completed successfully. The first table combined required duties; this correction restores each policy row explicitly. The final STATUS write is the formal closeout authority.
+
 ## Review closeout
 
-| Duty | Result |
+| Duty | Answer |
 |---|---|
-| Accepted prefix, independent evidence and non-vacuity | Sections 1–3; 50/50; exact 46-row prefix; no new stable event. |
-| ORIENTATION currency, §§3/7, §4 witness, §8 defects | Updated currency, evidence, priorities and fixture reference; no new defect pattern. |
-| TODO, CHANGELOG, tracker, handoff, roadmap | Updated exact current authority and single successor. |
-| Selector manifest | Unchanged; no membership registration or promotion. |
-| LESSONS | No new lesson; 160/170/171 apply. |
-| Consolidation | CB281 folded verbatim with exact filename, hash and verdict; live references repaired. Current CB282, TB241 and frozen definitions retained. |
-| Review boundary | No product/test/fixture/build/selector change; local snapshot comparison and exact patch checks. `review_check.py boundary`: product/test/fixture/build and selector checks pass; four historical rewrite ancestry/source subchecks fail because the snapshot has no Git history. `document_drift_audit.py --base HEAD`: 0 errors, 3 authorized maintenance warnings. All three landing documents are within size limits. |
-| Publication and cleanup | Verified patch transport and final root STATUS are required for formal completion. See repository STATUS for completion authority. No successor execution. |
-
-Process limitations: initial direct policy/document reads preceded snapshot selection; corrected by exact snapshot. External turn-based skill root request returned 404; repository policies and available library skills used. Initial compile artifact inventory comparison needed removal of leading `./` from archive paths; corrected comparison passed. Full cumulative tool ledger unavailable. No runtime was executed to resolve these limitations.
+| Accepted selector prefix re-hashed | Exact TB240 46-row prefix `bf7ce044ab5091ad2d93bf279cd405aaae81cd95f395b62833bb3df7678ecd11`; TB241 50-row TSV `27882bd14825e0529e38def5430e627e58e0ffe436c88d6589728b31570021e2`. Independently re-hashed CP2 491-row prefix `483f11016d1f51049921aed879c2b23f523d045efc1a2833889a12bb9852a038`, TB220 `06698fc1820ef215747d6487e02773fad1087e607c7c65490fb4eac989a8162f` and TB221 `080bc2f420827781e5343c9ab5bbcbf1d98a4704cfe856295d48c6c1b5386296`; exact TB220 prefix of TB221. |
+| Decisive claims independently re-derived | Sections 1–2: all receipts, frozen blob pre/post, literal hashes, static equivalence and exact writer paths. |
+| Non-vacuity checked | Rows 47–49 discriminate rotation, encoding and reversal. Row 50 asserts actual nonempty patch/output/restitch and independently checks both fields. AS-1a remains open. |
+| Prior obligations discharged/carried | Section 3 and AS-1/2/3/4 dispositions; AQ-2/3, AR-2/3 and all named prior obligations retained. |
+| Stable accounting | 67/17/50; debt 1/deferred 81; CP2 491/491, TB220 strict 1127/1127, TB221 prospective. TB241 candidate 16131864508 and 50-row TSV scoped only; membership 1215/API1275 projected, unregistered; TB213 RED retained. |
+| New candidates/obligations recorded | AS-1a non-stable witness obligation, regression tracker updated. No new stable regression. |
+| ORIENTATION currency line | TB-REV-241, 2026-12-08 UTC. |
+| ORIENTATION §3 / §4 / §7 / §8 | §3 and §7 updated; §4 fixture reference updated; §8 unchanged because no new defect pattern. |
+| CHANGELOG | TB-REV-241 entry added. |
+| ROADMAP | Date and current scope updated; no milestone change. |
+| Selector manifest | n/a; no selector acceptance registration or change in membership. |
+| LESSONS | Existing 160/170/171; no new lesson. |
+| Consolidation under CLEAN_UP_POLICY | Superseded CB281 folded verbatim with exact filename, hash and verdict; live references repaired. Current CB282/TB241 and frozen definitions retained. |
+| Successor frozen | `M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH`; falsifiers in Recommendation, AS-2, prior review. Not started. |
+| Turn boundary held | Runtime-free; no product, test, fixture, benchmark, build or selector mutation. |
+| review_check.py boundary | Product/test/fixture/build and selector checks pass. Four historical rewrite ancestry/source checks fail locally (snapshot lacks Git history). Independent connector compare proves rewrite commit 8b7299b43764a6ba3444e5bc774a2f1b65e99731 is ancestor (behind 0); all five historical durable headings independently retrieved and retained. Drift audit 0 errors, 3 authorized maintenance warnings; all landing size limits pass. |
+| `STATUS` lifecycle maintained | Entry IN_PROGRESS on TB-REV-241, started 2026-12-08T05:13:44Z, no resume timestamp; final COMPLETE only after verified push/cleanup, successor as above. The actual root STATUS records end timestamp and exact final state. |
+| Pushed to origin, branch in sync | First patch push and exact changed-path comparison verified. Source snapshot has no origin working tree; local `git status -sb` cannot prove remote synchronization. Verify corrective patch push and branch comparison through dispatcher result and connector before final beacon. |
