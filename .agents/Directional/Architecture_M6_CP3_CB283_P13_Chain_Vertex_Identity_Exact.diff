@@ -43,10 +43,10 @@ index f08a18e98..99ab7ccb1 100644
  [[nodiscard]] AssembledMeshProvenanceResult assembled_mesh_source_provenance(
      const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
 diff --git a/src/geometry/AssembledQuadMeshGeometry.cpp b/src/geometry/AssembledQuadMeshGeometry.cpp
-index aab928694..0ba50699f 100644
+index aab928694..0fe1d38a0 100644
 --- a/src/geometry/AssembledQuadMeshGeometry.cpp
 +++ b/src/geometry/AssembledQuadMeshGeometry.cpp
-@@ -408,6 +408,43 @@ std::optional<RegionQuadSeparationFailure> certify_region_quad_separation(
+@@ -408,6 +408,44 @@ std::optional<RegionQuadSeparationFailure> certify_region_quad_separation(
    return std::nullopt;
  }
  
@@ -56,7 +56,8 @@ index aab928694..0ba50699f 100644
 +// (region index, local vertex) among the region-local vertices it stands
 +// for. Each region-local vertex is an origin of exactly one assembled vertex,
 +// so distinct vertices have distinct keys. The kind is ArrangementBoundaryNode
-+// when the vertex joins regions, GeneratedPatchInterior otherwise. The
++// when the vertex stands for more than one region-local vertex,
++// GeneratedPatchInterior otherwise. The
 +// region-local index alone is not a key: regions number their vertices
 +// independently. Invalid when the vertex has no origin or its origin does not
 +// fit the key's integers.
@@ -90,7 +91,7 @@ index aab928694..0ba50699f 100644
  const char *assembled_mesh_provenance_failure_reason_name(
      const AssembledMeshProvenanceFailureReason reason) noexcept {
    switch (reason) {
-@@ -419,6 +456,8 @@ const char *assembled_mesh_provenance_failure_reason_name(
+@@ -419,6 +457,8 @@ const char *assembled_mesh_provenance_failure_reason_name(
      return "ambiguous-source-sheet";
    case AssembledMeshProvenanceFailureReason::UnclosedSourceAuthority:
      return "unclosed-source-authority";
@@ -99,7 +100,7 @@ index aab928694..0ba50699f 100644
    }
    return "unknown";
  }
-@@ -535,6 +574,18 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
+@@ -535,6 +575,18 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
            result, sourceFaces, &sourceAuthority, nullptr, closureFailure)) {
      return refused(Reason::UnclosedSourceAuthority);
    }
@@ -119,7 +120,7 @@ index aab928694..0ba50699f 100644
  }
  
 diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
-index 36752adbf..7bd20c0b4 100644
+index 36752adbf..61a0e6131 100644
 --- a/tests/SurfaceCellTracingDisplayTests.cpp
 +++ b/tests/SurfaceCellTracingDisplayTests.cpp
 @@ -24,7 +24,9 @@
@@ -229,7 +230,7 @@ index 36752adbf..7bd20c0b4 100644
      EXPECT_TRUE(matches) << "vertex " << v;
      if (matches) ++matching;
      PureQuadVertexLineage keyed = lineage;
-@@ -11853,6 +11878,469 @@ TEST(AssembledQuadMeshProvenance, SphereChainVertexLineageCarriesTheValidatedCha
+@@ -11853,6 +11878,478 @@ TEST(AssembledQuadMeshProvenance, SphereChainVertexLineageCarriesTheValidatedCha
    EXPECT_EQ(5976U, accepted);
  }
  
@@ -280,9 +281,28 @@ index 36752adbf..7bd20c0b4 100644
 +  return sphere;
 +}
 +
++// Empty when `order` (entry i = the old row placed at row i) is a real
++// reordering: it is nonempty, a permutation of 0..n-1, more than half its
++// rows move, and row 0 moves.
++std::string moving_permutation_premise(const std::vector<int> &order) {
++  if (order.empty()) return "the order is empty";
++  std::vector<int> sorted = order;
++  std::sort(sorted.begin(), sorted.end());
++  for (std::size_t i = 0U; i < sorted.size(); ++i) {
++    if (sorted[i] != static_cast<int>(i)) return "the order is not a permutation";
++  }
++  std::size_t moved = 0U;
++  for (std::size_t row = 0U; row < order.size(); ++row) {
++    if (order[row] != static_cast<int>(row)) ++moved;
++  }
++  if (2U * moved <= order.size()) return "fewer than half the rows move";
++  if (order.front() == 0) return "row 0 stays in place";
++  return {};
++}
++
 +// Empty when the shuffled run is a real reordering of the sphere's rows: the
-+// shuffle is a permutation, the run's row i is original row originalOfRow[i],
-+// most rows move, and the lowest row moves too.
++// shuffle passes moving_permutation_premise and the run's row i is original
++// row originalOfRow[i] over the same vertices.
 +std::string shuffled_rows_premise(const ShuffledSphere &shuffled) {
 +  const Eigen::MatrixXi &F = prescribed_sphere_run().mesh.F;
 +  const auto &order = shuffled.originalOfRow;
@@ -291,19 +311,12 @@ index 36752adbf..7bd20c0b4 100644
 +      !(shuffled.run.mesh.V == prescribed_sphere_run().mesh.V)) {
 +    return "the shuffled run does not have the sphere's rows";
 +  }
-+  std::vector<int> sorted = order;
-+  std::sort(sorted.begin(), sorted.end());
-+  for (std::size_t i = 0U; i < sorted.size(); ++i) {
-+    if (sorted[i] != static_cast<int>(i)) return "the shuffle is not a permutation";
-+  }
-+  std::size_t moved = 0U;
++  const std::string permutation = moving_permutation_premise(order);
++  if (!permutation.empty()) return permutation;
 +  for (Eigen::Index row = 0; row < F.rows(); ++row) {
 +    const int original = order[static_cast<std::size_t>(row)];
 +    if (!(shuffled.run.mesh.F.row(row) == F.row(original))) return "row " + std::to_string(row);
-+    if (original != static_cast<int>(row)) ++moved;
 +  }
-+  if (2U * moved <= order.size()) return "fewer than half the rows move";
-+  if (order.front() == 0) return "the lowest row stays in place";
 +  return {};
 +}
 +
@@ -589,20 +602,17 @@ index 36752adbf..7bd20c0b4 100644
 +}
 +
 +// The writer run again on the sphere complex with its vertex rows shuffled
-+// (pinned seed; most rows move) and its quads renumbered gives the vertex at
-+// each new row exactly the identities of the vertex it was. Fails if an
-+// identity depends on the output row.
++// (pinned seed; a permutation in which most rows and row 0 move) and its
++// quads renumbered gives the vertex at each new row exactly the identities of
++// the vertex it was. Fails if an identity depends on the output row.
 +TEST(AssembledQuadMeshProvenance, ChainVertexIdentitiesFollowTheirVertexUnderAnOutputRowShuffle) {
 +  const auto *chain = sphere_chain_products();
 +  ASSERT_NE(nullptr, chain);
 +  const int count = static_cast<int>(chain->complex.vertices.size());
 +  ASSERT_EQ(5976, count);
 +  const auto order = seeded_shuffle(count, kSphereRowShuffleSeed);
-+  std::size_t moved = 0U;
-+  for (int row = 0; row < count; ++row) {
-+    if (order[static_cast<std::size_t>(row)] != row) ++moved;
-+  }
-+  ASSERT_GT(2U * moved, static_cast<std::size_t>(count));
++  const std::string premise = moving_permutation_premise(order);
++  ASSERT_TRUE(premise.empty()) << premise;
 +  const auto shuffled = complex_with_vertex_rows(chain->complex, order);
 +  ASSERT_TRUE(shuffled.has_value());
 +  const auto lineage = sphere_lineage_of(shuffled->mesh, shuffled->complex);

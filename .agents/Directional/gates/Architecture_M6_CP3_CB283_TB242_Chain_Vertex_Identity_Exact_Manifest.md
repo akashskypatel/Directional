@@ -20,7 +20,7 @@ Contract, AT-2 finding and decisions: [DEFN](../Architecture_M6_CP3_DEFN_P13_Cha
 
 | Item | SHA-256 | Bytes |
 |---|---|---|
-| Diff `Architecture_M6_CP3_CB283_P13_Chain_Vertex_Identity_Exact.diff` | `f479fd2ab6dd3fe6098ade9628d4504eca56b18534e4ab86f59a080af877a12f` | 36715 |
+| Diff `Architecture_M6_CP3_CB283_P13_Chain_Vertex_Identity_Exact.diff` | `357f47e8b391e21e8e81ad012fe05d70e9608fee873d2f54ec9279dbdc491678` | 37191 |
 | Slice TSV `gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Slice_Case_Manifest.tsv` | `f673b33da4a68eb1c4013fea7b6576175c12b65f07f47bb6f67024916d46ffd6` | 13388 |
 
 The TSV header and rows 1–50 are byte-equal to the accepted TB241 TSV (`27882bd1…21e2`); this was checked with `cmp` on its leading 11504 bytes. Rows 51–58 are appended. No carried TSV line changes. Carried test bodies that change are listed under Predictions.
@@ -30,10 +30,10 @@ The TSV header and rows 1–50 are byte-equal to the accepted TB241 TSV (`27882b
 | Path | Pre blob | Post blob | Pre SHA-256 | Post SHA-256 | Bytes | Lines | +/− |
 |---|---|---|---|---|---|---|---|
 | `include/directional/geometry/AssembledQuadMeshGeometry.h` | `f08a18e9805aae4acb65fad9c5779325bc51cb6c` | `99ab7ccb1d4d281a84a549d01e64c42405083e27` | `ec414ba6…67e1` | `4f457516…9643` | 13164 → 14137 | 272 → 286 | +20/−6 |
-| `src/geometry/AssembledQuadMeshGeometry.cpp` | `aab928694f85b3dc549db1dd734a96e4e10737c2` | `0ba50699f4e3dc1e7c7b07832b3c333c5fd62e9b` | `5484e1e2…9b1b` | `4d3911e1…a414` | 27935 → 30708 | 633 → 684 | +51/−0 |
-| `tests/SurfaceCellTracingDisplayTests.cpp` | `36752adbfcdb06d64fdc7d9fcfdc8f22f74e35fe` | `7bd20c0b497153509b906e59b21456418ffbdd63` | `d52c1ac4…bc24` | `66b45116…6d16` | 607121 → 631752 | 12128 → 12616 | +499/−11 |
+| `src/geometry/AssembledQuadMeshGeometry.cpp` | `aab928694f85b3dc549db1dd734a96e4e10737c2` | `0fe1d38a0221ab1299e56b859b2e680d38981cc3` | `5484e1e2…9b1b` | `b86710dd…7f36` | 27935 → 30742 | 633 → 685 | +52/−0 |
+| `tests/SurfaceCellTracingDisplayTests.cpp` | `36752adbfcdb06d64fdc7d9fcfdc8f22f74e35fe` | `61a0e6131b6f1b83ad35c77347c556a337c39eeb` | `d52c1ac4…bc24` | `895b73bd…99b9` | 607121 → 632184 | 12128 → 12625 | +508/−11 |
 
-Total: +570/−17.
+Total: +580/−17. This supersedes the first freeze (diff `f479fd2a…7a12f`, post blobs `0ba50699`, `7bd20c0b`). The refreeze adds a shared non-vacuity helper and rewords the kind comment; see DEFN §E and §D6.
 - The pre blobs are the CB-281 header and source post blobs and the CB-282 test post blob.
 - On a clean scratch worktree at the base, `git apply --check` and `git diff --check` pass. Applying the diff reproduced all three post blobs.
 - No other path changes, including build files.
@@ -73,6 +73,8 @@ The row-14 zero-hash pins (`tests/…:7187-7188`) are untouched.
 - Rows 51–53 use TB221 `raw/1078.log`, renamed. They run the original sphere and one shuffled sphere, and their chains are silent.
 - Rows 54–58 use TB241 `raw/14.log`, renamed. They run one sphere, and the chain and the writer are silent.
 
+The refreeze changed rows 51–53 and 56 only by adding assertions. It adds no print site, so these predictions are the same as in the first freeze.
+
 | Row | Test | Predicted normalized SHA-256 |
 |---|---|---|
 | 51 | `GlobalTopologyPlanRowOrder.RegionIdsFollowTheirSourceFacesUnderARowShuffle` | `eb214edf8f96e315a04b8a8277acd71cd93ee41a9cc09b6c8263acf978de6280` |
@@ -85,7 +87,7 @@ The row-14 zero-hash pins (`tests/…:7187-7188`) are untouched.
 | 58 | `AssembledQuadMeshProvenance.RefusesAVertexWithoutAnOriginAsAnUncertifiedIdentity` | `66e77c6d7efdf5dcb85f9668759b20546f9a1c6590a877e4df4a6bf63c2e51ad` |
 
 **Risks and routing.**
-- **Rows 51–53 are the AT-2 witnesses.** They use a seeded Fisher–Yates shuffle (seed `20261208`, `std::mt19937`). Each asserts that the shuffle is a permutation, that the run's rows are the original rows in that order, that more than half the rows move, and that row 0 moves. Each also asserts a one-to-one pairing with nonzero counts.
+- **Rows 51–53 are the AT-2 witnesses.** They use a seeded Fisher–Yates shuffle (seed `20261208`, `std::mt19937`). Each asserts `shuffled_rows_premise`, which runs `moving_permutation_premise` (nonempty, a permutation, more than half the rows move, row 0 moves) and checks that the run's rows are the original rows in that order. Each also asserts a one-to-one pairing with nonzero counts. Row 56 asserts `moving_permutation_premise` on its output-row order. The exact lines for each row are in DEFN §E.
   - A RED on row 51 (plan) or row 52 (disc) is a producer row-order defect, routed to a separate producer DEFN before S3a-2b-ii. The key is never patched.
   - A RED only on row 53 is a defect of this slice.
   - If one of these rows passes with a hash other than predicted, the shuffled run printed differently from the original: a row-dependent diagnostic, which is evidence for review. Report the raw log.

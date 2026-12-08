@@ -2,19 +2,23 @@
 
 Runtime-free definition of slice S3a-2b-i.
 
-**Status: frozen (runtime-free).** The coordinator approved §B (layered witnesses first, minimum-origin key kept, rejected options stand). Nothing was built or run; clang `-fsyntax-only` only.
+**Status: frozen (runtime-free), refrozen once.** The coordinator approved §B (layered witnesses first, minimum-origin key kept, rejected options stand). Independent verification of the first freeze (`bc7bc92f5`, diff `f479fd2a…7a12f`) found two defects:
+- §E claimed non-vacuity checks that rows 51–53 and 56 did not all assert;
+- the kind comment in the writer said "joins regions".
+
+Both are fixed in this freeze (§D6, §E), which supersedes the first. Nothing was built or run; clang `-fsyntax-only` only.
 
 | Item | SHA-256 | Bytes |
 |---|---|---|
-| Exact diff `Architecture_M6_CP3_CB283_P13_Chain_Vertex_Identity_Exact.diff` | `f479fd2ab6dd3fe6098ade9628d4504eca56b18534e4ab86f59a080af877a12f` | 36715 |
-| Exact manifest `gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Exact_Manifest.md` | `9f8fe78bd755919560df7f833562baaec83ab9f6904a0fb9d0d1b2259e9cddd7` | 8867 |
+| Exact diff `Architecture_M6_CP3_CB283_P13_Chain_Vertex_Identity_Exact.diff` | `357f47e8b391e21e8e81ad012fe05d70e9608fee873d2f54ec9279dbdc491678` | 37191 |
+| Exact manifest `gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Exact_Manifest.md` | `70b39ddcbb107956059588b7a6418afc27dff200cb87856e381735259bcbfb12` | 9379 |
 | Slice TSV `gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Slice_Case_Manifest.tsv` (58 rows; rows 1–50 byte-equal to TB241 `27882bd1…21e2`) | `f673b33da4a68eb1c4013fea7b6576175c12b65f07f47bb6f67024916d46ffd6` | 13388 |
 
 | Path | Pre blob | Post blob | +/− |
 |---|---|---|---|
 | `include/directional/geometry/AssembledQuadMeshGeometry.h` | `f08a18e9805aae4acb65fad9c5779325bc51cb6c` | `99ab7ccb1d4d281a84a549d01e64c42405083e27` | +20/−6 |
-| `src/geometry/AssembledQuadMeshGeometry.cpp` | `aab928694f85b3dc549db1dd734a96e4e10737c2` | `0ba50699f4e3dc1e7c7b07832b3c333c5fd62e9b` | +51/−0 |
-| `tests/SurfaceCellTracingDisplayTests.cpp` | `36752adbfcdb06d64fdc7d9fcfdc8f22f74e35fe` | `7bd20c0b497153509b906e59b21456418ffbdd63` | +499/−11 |
+| `src/geometry/AssembledQuadMeshGeometry.cpp` | `aab928694f85b3dc549db1dd734a96e4e10737c2` | `0fe1d38a0221ab1299e56b859b2e680d38981cc3` | +52/−0 |
+| `tests/SurfaceCellTracingDisplayTests.cpp` | `36752adbfcdb06d64fdc7d9fcfdc8f22f74e35fe` | `61a0e6131b6f1b83ad35c77347c556a337c39eeb` | +508/−11 |
 
 **Authority:**
 - TB-REV-241 adversarial review AT-1 to AT-7;
@@ -85,10 +89,34 @@ Row-freeness of the derived identity (static): every component is row-free — t
 3. **One shared chart graph per call**: the per-vertex local graph that `canonical_authoritative_identity` would otherwise build is avoided (5976 vertices on the sphere).
 4. **Row-permuted fixture helper** generalized to `run_fixture_with_face_row_order(name, rowOrder)`; the existing reverse-and-rotate map is kept byte-for-byte in behaviour, so TB221 rows 1078/1114 are unaffected.
 5. **Shuffle**: Fisher–Yates driven directly by `std::mt19937` (`engine() % (i + 1)`), pinned seed `20261208`. `std::shuffle` and distributions are implementation-defined and were not used. Not a rotation: each witness asserts more than half the rows move and row 0 moves.
+6. **The AT-3 kind rule is by origin count**, not by region count. A vertex with more than one origin (more than one region-local vertex) is `ArrangementBoundaryNode`. The union-find merge (`CertifiedQuadComplexAssembly.cpp:243-284`) and its audit prove only that each `(region, localVertex)` pair appears once, not that a vertex's origins span distinct regions. The writer comment now says "stands for more than one region-local vertex", which matches the header.
 
 ## E Witnesses (TSV rows 51–58, all `directional_compiled_api_tests`)
 
-Every permutation witness asserts non-vacuity: the order is a permutation, the run's rows are the original rows in that order, more than half the rows move, row 0 moves (source shuffle) / more than half move (output shuffle), the pairing is a bijection, and counts are nonzero.
+Every permutation witness (rows 51–53 and 56) asserts each non-vacuity claim through ASSERT/EXPECT. Line numbers are in the post blob `61a0e613`. Helpers return a reason string or `std::nullopt`, and the row asserts on the result, so a failed check fails the row instead of returning silently.
+
+**Shared helpers:**
+- `moving_permutation_premise(order)` (`:11931-11945`):
+  - nonempty (`:11932`);
+  - a permutation of 0..n−1 (sorted equals identity, `:11936`);
+  - more than half the rows move (`:11942`);
+  - row 0 moves (`:11943`).
+- `shuffled_rows_premise` (`:11950-11965`):
+  - the same face count and the same `V` (`:11956`);
+  - calls `moving_permutation_premise` (`:11958`);
+  - row i of the run equals original row `order[i]` (`:11962`).
+- `region_counterparts` returns `std::nullopt` unless the pairing is one-to-one:
+  - nonempty with equal sizes (`:11981`);
+  - keys unique in the shuffled plan (`:11984`);
+  - every region found, none used twice (`:11990`).
+- `vertex_counterparts` does the same for vertices (`:12000`, `:12005`, `:12011`).
+
+| Row | Permutation, rows moved, row 0 moved, rows are the original rows | Bijection | Nonzero counts |
+|---|---|---|---|
+| 51 | `ASSERT_TRUE(premise.empty())` on `shuffled_rows_premise` (`:12073`) | `ASSERT_TRUE(counterparts.has_value())` (`:12082`) | `ASSERT_GT(regions.size(), 0U)` (`:12080`) |
+| 52 | `ASSERT_TRUE(premise.empty())` (`:12098`) | regions `:12111`; supports: equal counts `:12113`, exactly one counterpart `:12124`, none reused `:12126`, all used `:12131` | supports `:12112`, local vertices `:12132` |
+| 53 | `ASSERT_TRUE(premise.empty())` (`:12142`) | `ASSERT_TRUE(counterparts.has_value())` (`:12150`), equal lineage counts `:12151` | `ASSERT_EQ(5976U, …vertices.size())` (`:12148`), `EXPECT_EQ(5976U, equal)` (`:12162`) |
+| 56 | `ASSERT_TRUE(premise.empty())` on `moving_permutation_premise(order)` (`:12258-12259`); the shuffled complex is built from that order (`:12261`) | the permutation asserted at `:12259` is the row-to-row bijection; equal lineage count `:12264` | `ASSERT_EQ(5976, count)` (`:12256`), `EXPECT_EQ(count, equal)` (`:12276`) |
 
 | Row | Test | Claim / falsifier |
 |---|---|---|
@@ -108,7 +136,8 @@ Flip: only row 41's pin (`tests/…:11866` post) now requires both identities va
 1. **Unproven: multi-component `SourceComponentId`/`IsolationSheetId` row-order invariance.** These come from raw per-row labels (§A3). The sphere has one component and one sheet, so rows 51–53 cannot see a dependence, and the authoritative identity carries `IsolationSheetId`. **Owner (standing rule): the isolation-seam DEFN** in the chain below — the first turn whose fixtures need more than one sheet. It must add a multi-component, multi-sheet source-face row-shuffle witness (same non-vacuity rules) before any isolation-seam claim; RED routes to a producer DEFN for component/sheet labelling. Until then no turn may claim identity row-invariance beyond one component and one sheet.
 2. **P1/P2 remain statically unproven**; rows 51–52 are their runtime evidence on the sphere only.
 3. **Fixture limit**: if two regions shared sorted source faces and boundary length, rows 51–52 fail at their premise (fixture limit, not a defect).
-4. **Cost**: authoritative derivation for every chain vertex adds writer time on every sphere-chain row; no wall-clock prediction. >600 s on a row is a cost STOP.
+4. **Kind by origin count.** If seams allow a vertex with more than one origin in the same region, it is labelled `ArrangementBoundaryNode`. This is harmless: nothing branches semantically on kind (AT-3). Kind enters the identity values only as a recorded label, and distinctness comes from the minimum origin.
+5. **Cost**: authoritative derivation for every chain vertex adds writer time on every sphere-chain row; no wall-clock prediction. >600 s on a row is a cost STOP.
 
 ## G STOP
 
@@ -119,8 +148,8 @@ CB-283 applies the exact diff and compiles the three targets only. Any apply, bl
 ```text
 NEXT_TURN: M6-CP3-CB-283-P13-CHAIN-VERTEX-IDENTITY
 Owner: compile-only CB; apply the frozen diff exactly.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Identity_20261208.md; gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Exact_Manifest.md (sha256 9f8fe78b…cddd7); diff f479fd2a…7a12f.
-Do: verify diff sha and pre blobs f08a18e9, aab92869, 36752adb; apply; verify post blobs 99ab7ccb, 0ba50699, 7bd20c0b, only those three files; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Identity_20261208.md; gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Exact_Manifest.md (sha256 70b39ddc…fbb12); diff 357f47e8…91678.
+Do: verify diff sha and pre blobs f08a18e9, aab92869, 36752adb; apply; verify post blobs 99ab7ccb, 0fe1d38a, 61a0e613, only those three files; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
 STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
 Then: TB-EXEC-242/TB-REV-242 -> DEFN-P13-CHAIN-FACE-CYCLE-HASH -> CB/TB/REV -> S3b (P1, identity validity, recompute) -> CB/TB/REV -> default-path cycle hash (AS-1a) -> CB/TB/REV -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
