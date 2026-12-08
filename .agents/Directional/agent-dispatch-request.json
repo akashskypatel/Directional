@@ -1,12 +1,1 @@
-{
-  "schema_version": 1,
-  "request_id": "m6-cp3-tb240-closeout",
-  "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-tb240-closeout",
-  "file_id": "1bxj7loI7LtCZ7VTKGLURhhvri1o3SWJ8",
-  "patch_sha256": "65603676893384b5e370ea96e3681f246b911265acb99eed007b2182395749b7",
-  "base_sha": "2c430cfc58f8d233b5b66cf1872b7b6f13be85b3",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB-EXEC-240 typed authority execution evidence and review handoff",
-  "retention_days": 14
-}
+{"schema_version":1,"request_id":"m6-cp3-tb-rev-240-closeout","operation":"drive_apply","mailbox_key":"m6-cp3-tb-rev-240-closeout","file_id":"1OwQGvIOcWJWYiFvYl0Y5UjGOsQCiZllt","patch_sha256":"9f17d0eb0dd7744acaef598c145e423935ee49ff957cdfcefbb90325626aa482","base_sha":"468846bbfdbaa82e497d5eed6efc5d71e9fce482","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record independent TB-REV-240 typed authority review and successor scope","retention_days":14}
