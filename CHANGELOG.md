@@ -1,3 +1,7 @@
+## 2026-12-08 — CB-282 shared quad cycle encoding (compile only)
+
+[CB-282](.agents/Directional/Architecture_M6_CP3_CB282_P13_Shared_Quad_Cycle_Encoding_Code_Build_Record_20261208.md): exact five-file frozen diff +278/-50, source `b8ad8a3c37945c9e0198778493e87ad9ccc22b5d`, candidate `16131864508`. All three authorized targets compiled and linked with GMP/GMPXX. The four stored-hash writers use one forward canonical encoding; the aggregate duplicate is removed. No gate, enum, chain, identity, digest format or selector change. Rows 47–50 compiled, not executed; prior 46 rows unchanged. Membership 1215; projected API 1275, not registered. Stable 67/17/50, debt1/deferred81; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; TB213 RED retained; production `accepted=false`; route B open. No promotion or runtime proof. Next `M6-CP3-TB-EXEC-241` only after formal closeout.
+
 ## 2026-12-08 — DEFN-P13-SHARED-QUAD-CYCLE-ENCODING frozen (S3a-2a)
 
 One forward quad-cycle encoding, `pure_quad_detail::canonical_stitch_cycle_hash`, declared once in a header; the RemeshPipeline duplicate is removed and all stored hashes use it. Diff, manifest and 50-row TSV frozen; static verification by independent Haiku check; CB-282 is next.

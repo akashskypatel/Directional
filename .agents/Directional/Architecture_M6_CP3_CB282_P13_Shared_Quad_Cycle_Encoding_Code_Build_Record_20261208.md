@@ -2,7 +2,7 @@
 
 ## Situation
 
-IN_PROGRESS. The exact frozen implementation is committed. Compile verification passed; formal closeout remains open. No successor work, local build, tests or benchmarks started. The predecessor was COMPLETE at entry; entry 2026-12-08T03:33:00Z. Repository `akashskypatel/Directional`, configured branch `agent/surface_cell_quad/p5-recover-bridge-healing`, PR #8 open, draft, unmerged.
+The exact frozen implementation is committed. Compile verification passed. This record closes the Code + Build scope; the final repository STATUS beacon governs formal completion. No successor work, local build, tests or benchmarks started. The predecessor was COMPLETE at entry; entry 2026-12-08T03:33:00Z. Repository `akashskypatel/Directional`, configured branch `agent/surface_cell_quad/p5-recover-bridge-healing`, PR #8 open, draft, unmerged.
 
 ## Background
 
@@ -19,9 +19,11 @@ One forward canonical stitch-cycle hash implementation serves all four stored-ha
 
 Procedural limitations: initial policy and handoff reads preceded verified snapshot selection; full initial start-checklist compliance cannot be attested. Named Library skills located; external turn-based-coding-agent skill entrypoint returned 404. Exact cumulative tool-call count not retained. Initial local Git ownership check required a scoped safe.directory retry. No protected workflow changes.
 
-Documentation drift audit of the prepared record, handoff and task index: 0 errors.
+Documentation drift audit of the continuation record, handoff and task index: 0 errors. On resume, exact snapshot `1f1b86800bdc2e57e215636a17cea732eba0a0ca` (run `47982852583`, artifact `16133386228`, ZIP SHA-256 `730e8f0fb830ccd0183650148988bef8652ba4d0b415e4f970d22e23d9ce9d90`, source archive SHA-256 `8b0b2ff3ccfa8d37dda81b2ef23239db78c9ca4191fa76997a85f1865440377f`) passed all 6324 file hashes. Both prior preservation patches and all five frozen post blobs match. Branch comparison to the compiled source found only documentation/control changes. The compile mailbox still identifies the verified candidate. The resume performs no new source edit or build. The four closeout document changes preserve all durable headings and the accepted review/selector evidence.
 
 ### Compile verification (PASS)
+
+candidate=16131864508
 
 Candidate `16131864508` (41405358 B), ZIP SHA-256 `c930d2378a520192714a519aeaeb941af78f3ffe41956c8aa4d2d0e4e2bd959c`; log `16133151184`, ZIP SHA-256 `c6120661940794ce560d35f5c48b8188c683cc0eac5b76cd2c4a011e1f71b7ad`. Both verified. Internal manifest `d29c68a013fd4432bec15a0563545beb817b3637fc366b36c79fa9c6ac050fbd`: exact membership, 25/25 hashes. Source archive `d410b9b5091d83672357adaf15689dbe29ccaaadd7aa4864c9b6dea5ee697be7`: exact Git commit comment and 400/400 include/src/tests files match. Five empty source-status files; preflight/build exit 0; GMP/GMPXX link evidence verified; all three binary modes 100755, no extra executable. Cache 110/145 hits. `runtimeExecution=false`. Mailbox confirmed success and exact source.
 
@@ -35,4 +37,4 @@ Continuation documentation apply run `47981602546`, result `16132888221`, log `1
 
 ## Recommendation
 
-Resume CB-282 at formal documentation closeout. Existing build evidence is verified; do not reapply the patch, rebuild, or execute runtime. Reconcile the current handoff and TODO with the verified candidate, update CHANGELOG, audit and publish final COMPLETE beacon. TB-EXEC-241 is authorized only after formal closeout.
+After formal CB-282 closeout, execute only `M6-CP3-TB-EXEC-241` against candidate `16131864508` and the frozen 50-row manifest. Check the immutable package, source, manifest, TSV and archived modes before execution. Execute one selected identity per fresh process; preserve the raw logs and compare the normalized hashes. Require all 50 identities and unchanged package bytes in postflight. Any FAIL, hash mismatch or row over 600 s is a STOP; report the evidence, do not rerun. Do not rebuild, relink, repair, register selectors, expand the slice or promote. The per-patch pre-aggregation witness remains a gap; S3a-2b, S3b and TB-REV-241 remain pending. No successor work started in CB-282.
