@@ -2,7 +2,7 @@
 
 ## Situation
 
-IN_PROGRESS. The exact frozen implementation is applied. Compile verification passed. Formal closeout remains pending. Resume CB-283 for closeout only; do not reapply, rebuild or start TB-EXEC-242. Repository STATUS showed predecessor COMPLETE at entry; Started at 2026-12-08T06:47:26Z. Branch `agent/surface_cell_quad/p5-recover-bridge-healing`; PR #8 open, draft, unmerged.
+The exact frozen implementation is committed. Compile verification passed. This record closes the Code + Build scope. Root STATUS governs formal completion. Do not reapply or rebuild. No successor execution started. Repository STATUS showed predecessor COMPLETE at entry; Started at 2026-12-08T06:47:26Z. Branch `agent/surface_cell_quad/p5-recover-bridge-healing`; PR #8 open, draft, unmerged.
 
 ## Background
 
@@ -20,7 +20,7 @@ Minimum certified region/local-vertex origin, kind by origin count, typed lineag
 
 ## Recommendation
 
-Resume CB-283 for formal closeout only. Do not reapply or request a duplicate compile. The existing compile run, mailbox, candidate, log, source archive, modes and hashes are verified. Any apply, blob or compile mismatch is STOP; report, do not fix. Preserve evidence. Finalize CB-283 only after compile verification and applicable handoff/checklist requirements. No semantic documentation closeout or successor execution in CB-283 (DEFN §G). TB-EXEC-242 conditional on formal completion. Handoff and TODO still name CB-283; this receipt records the completed apply and compile phases; handoff/task-index transition and final formal completion remain pending.
+After formal CB-283 completion, execute only `M6-CP3-TB-EXEC-242` against candidate `16143052886` and the frozen 58-row manifest. Verify the package, source, hashes, TSV and executable modes before execution. Preserve raw logs and compare the frozen normalized hashes. Execute one identity per fresh process in row order. Verify immutable postflight. Any FAIL, hash mismatch, invalid selection or row over 600 s is a STOP. Follow the manifest routing for rows 51–53. Do not change the identity key or rerun. Do not rebuild, repair, register selectors, expand the slice or promote. No successor work started in CB-283.
 
 ### Compile verification (PASS)
 
@@ -34,4 +34,8 @@ Candidate `16143052886` (41539277 B), ZIP SHA-256 `5f5aae1c33727951b13dda1d43b4f
 | directional_surface_cell_completion_tests | 13735112 | `4e5339269b752a5fc53d38ab8e51882dba729a32f21b3c01b3fd1761edcc5e0c` |
 | directional_surface_cell_producer_tests | 24309624 | `86fb1e4d1db323b790083829c7dc99e1081e8011214b1e82ab48931b6f4090e3` |
 
-Time-bounded closeout: source snapshot documentation audit returned 0 errors, 0 warnings; final handoff/task-index transition not performed. Do not claim formal completion until the required durable closeout and final beacon are verified. No runtime, selector registration or promotion. Next TB-EXEC-242 remains conditional.
+The initial response ended before the required lifecycle documentation transition. The resumed attempt started at 2026-12-08T07:14:59Z. No new source edit or compilation was necessary. Closeout snapshot `4341759662d64b62c576b0d517d5d86bc4999fe4`, run `48009201724`, job `147282804871`, artifact `16143509393`, ZIP SHA-256 `d23ebffe9f70d62226cd6f197f4f3543f64e29c51431d5b9a3d25fdba177aba9`, source archive SHA-256 `b4110dd5f9b91b8ce4b2e8db346478a2b308054136bf597baf07a7dfadde91c0`. All 6331 file checksums match. All three post blobs match the frozen manifest. The compile candidate and log ZIP hashes still match. Ten durable workflows and the dispatcher remain present. The source branch has no mailbox. The only temporary path is the closeout snapshot trigger.
+
+### Closeout scope
+
+DEFN §G prohibits semantic documentation closeout in CB-283. The mandatory end checklist and durable handoff policy require the lifecycle transition before the final beacon. Apply only the build record, handoff, task index and changelog changes. Preserve the accepted TB241 evidence and all frozen contracts. Do not add a review, acceptance, gate, registration or production claim. Rejected: advancing without consistent handoff/TODO, or using compile evidence to close a runtime obligation. The baseline documentation audit returned 0 errors, 0 warnings. No protected policy changes.
