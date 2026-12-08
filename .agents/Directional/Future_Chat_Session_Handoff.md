@@ -33,23 +33,23 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-242 accepted S3a-2b-i 58/58; CB-284 face hash writer compiled, runtime unverified; AS-1a, CA-4b/5a/6a/6b, H, V, insertion open. Membership 1215/API1287 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. |
-| First unresolved question | TB-EXEC-243 (S3a-2b-ii); B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-242 accepted S3a-2b-i 58/58; TB243 62/62 PASS/log match; S3a-2b-ii review pending; AS-1a, CA-4b/5a/6a/6b, H, V, insertion open. Membership 1215/API1287 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. |
+| First unresolved question | TB-REV-243 (S3a-2b-ii); B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-243
-Owner: immutable TB.
-Authority: Architecture_M6_CP3_CB284_P13_Chain_Face_Cycle_Hash_Code_Build_Record_20261208.md; gates/Architecture_M6_CP3_CB284_TB243_Chain_Face_Cycle_Hash_Exact_Manifest.md (80cd5e8f); TSV 832e0b42, 62 rows.
-Do: verify candidate 16155931880 per record; fresh process per row in order; normalized hashes, raw logs and postflight.
-STOP: FAIL, hash mismatch, invalid selection or >600 s per row; manifest routing; no rebuild, repair, rerun, registration, promotion or full gate.
-Then (each step CB/TB/REV): TB-REV-243 -> S3b (P1, AU-4) -> default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-TB-REV-243
+Owner: independent review (runtime-free).
+Authority: Architecture_M6_CP3_TB243_Chain_Face_Cycle_Hash_Execution_Report_20261208.md (links CB-284, exact manifest 80cd5e8f, TSV 832e0b42).
+Do: review result 16158925072 (62/62), source/diff, changed pins, forward fold, distinct cycles, rotation/reversal, refusal, and carried obligations per report.
+STOP: evidence, oracle or scope defect; record disposition. No rebuild, rerun, registration, promotion or full gate.
+Then (each step CB/TB/REV): S3b (P1, AU-4) -> default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 → TB-EXEC-242 → TB-REV-242 accepted (AU) → S3a-2b-ii DEFN (frozen, a65d1f5c5) → CB-284 COMPLETE (compile only) → **NEXT** TB-EXEC-243 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 → TB-EXEC-242 → TB-REV-242 accepted (AU) → S3a-2b-ii DEFN (frozen, a65d1f5c5) → CB-284 COMPLETE (compile only) → TB-EXEC-243 COMPLETE (62/62) → **NEXT** TB-REV-243 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
