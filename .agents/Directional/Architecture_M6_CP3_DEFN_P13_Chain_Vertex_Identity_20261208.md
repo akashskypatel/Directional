@@ -2,7 +2,19 @@
 
 Runtime-free definition of slice S3a-2b-i.
 
-**Status: the AT-2 decision is recorded here, and the package is not frozen.** TB-REV-241 AT-2 and the turn instructions say that if row-order invariance of `NetworkRegionId` cannot be proven, the decision is recorded and reported before anything beyond it is frozen. It could not be proven completely (§A). No diff, manifest or TSV exists yet. Nothing was built or run.
+**Status: frozen (runtime-free).** The coordinator approved §B (layered witnesses first, minimum-origin key kept, rejected options stand). Nothing was built or run; clang `-fsyntax-only` only.
+
+| Item | SHA-256 | Bytes |
+|---|---|---|
+| Exact diff `Architecture_M6_CP3_CB283_P13_Chain_Vertex_Identity_Exact.diff` | `f479fd2ab6dd3fe6098ade9628d4504eca56b18534e4ab86f59a080af877a12f` | 36715 |
+| Exact manifest `gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Exact_Manifest.md` | `9f8fe78bd755919560df7f833562baaec83ab9f6904a0fb9d0d1b2259e9cddd7` | 8867 |
+| Slice TSV `gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Slice_Case_Manifest.tsv` (58 rows; rows 1–50 byte-equal to TB241 `27882bd1…21e2`) | `f673b33da4a68eb1c4013fea7b6576175c12b65f07f47bb6f67024916d46ffd6` | 13388 |
+
+| Path | Pre blob | Post blob | +/− |
+|---|---|---|---|
+| `include/directional/geometry/AssembledQuadMeshGeometry.h` | `f08a18e9805aae4acb65fad9c5779325bc51cb6c` | `99ab7ccb1d4d281a84a549d01e64c42405083e27` | +20/−6 |
+| `src/geometry/AssembledQuadMeshGeometry.cpp` | `aab928694f85b3dc549db1dd734a96e4e10737c2` | `0ba50699f4e3dc1e7c7b07832b3c333c5fd62e9b` | +51/−0 |
+| `tests/SurfaceCellTracingDisplayTests.cpp` | `36752adbfcdb06d64fdc7d9fcfdc8f22f74e35fe` | `7bd20c0b497153509b906e59b21456418ffbdd63` | +499/−11 |
 
 **Authority:**
 - TB-REV-241 adversarial review AT-1 to AT-7;
@@ -55,12 +67,60 @@ The AS-2 key is the minimum `(NetworkRegionId, localVertex)` origin. It is row-o
    - Changing the key to a geometric one, which masks AT-2.
    - A pre-emptive canonical renumbering of regions, which is a producer change with no shown defect.
 
-## C Next step (awaiting coordinator)
+## C Contract (frozen)
 
-On approval of §B, this DEFN continues and freezes:
-- the writer diff: min-origin stitch identity with the AT-3 kind rule, then `canonical_authoritative_identity`, and a typed refusal if an identity cannot be certified;
-- the layered witnesses in §B3;
-- the remaining witnesses: validity, pairwise distinctness, origin-order and output-row permutation, and a test-local first-origin, row-index and sourcePatch discriminator;
-- the flip of only the existing unset-identity pin. A grep of the test sources finds exactly one: row 41's `!lineage.stitchIdentity.valid() && !lineage.authoritativeIdentity.valid()` (`tests/SurfaceCellTracingDisplayTests.cpp:11841`). The row-14 zero-hash pins (`:7187-7188`) are untouched;
-- the manifest and TSV (TB241's 50 rows carried byte-identical);
-- the CB-283 NEXT_TURN.
+`assembled_mesh_source_provenance`, after the unchanged S3a-1 closure succeeds, for every output vertex v in row order:
+1. **Stitch identity** from `complex.vertices[v].origins` only. The canonical origin is the least by `(region.index(), localVertex)`; its position in `origins` and v play no part. Kind `ArrangementBoundaryNode` if `origins.size() > 1`, else `GeneratedPatchInterior`. `canonical.values = {region index, localVertex}`; `topologyRegions`/`isolationSheets` are the lineage's closure-published lists.
+2. **Authoritative identity** = `pure_quad_detail::canonical_authoritative_identity(lineage, F, authority, nullptr, &graph)`, with one `SourceChartTransitionGraph` built once per call over the empty hard-feature set and reused for every vertex.
+3. **Refusal** `UncertifiedVertexIdentity` (= 4, appended) at v, returning only the failure, if v has no origin, its canonical origin does not fit `std::int64_t`, or the authoritative derivation refuses. Never fabricated, never partial.
+4. Not used: `origins[0]`, v, `sourcePatch`, `stable_patch_owner`, `canonical_lineage_stitch_identity`.
+5. Unchanged: closure and `UnclosedSourceAuthority`; quad lineage; face cycle hashes stay unset (row-14 zero-hash pins untouched); gates, digests, enum values 0–3, shared cycle encoding, `RemeshPipeline.cpp`, pipeline insertion.
+
+Row-freeness of the derived identity (static): every component is row-free — the stitch values (given §A), `TopologyRegionId`, `FieldChartId`, chart faces and face/edge supports as `SourceFaceTopologyKey`/`SourceEdgeTopologyKey` (`SurfaceCellOwnership.h:122-130`, `SourceSupport.h:18-32`), vertex supports as `SourceVertexId` (vertex rows are not permuted) — except `IsolationSheetId` (§F1).
+
+## D Decisions
+
+1. **New refusal reason `UncertifiedVertexIdentity = 4`** rather than reusing `UnclosedSourceAuthority`. The closure passed; conflating the two would misreport which certification failed. Appending keeps values 0–3 and their names.
+2. **`point_complex` fixture correction (test-only).** It built vertices with no origin, which no real assembled vertex has (every assembled vertex stands for at least one region-local vertex). Point i now carries origin `(region 0, local vertex i)`. Without it, the positive controls in rows 43–46 would be refused by the new rule, i.e. the fixture, not the product, would change. The refusals those rows pin happen before the identity step.
+3. **One shared chart graph per call**: the per-vertex local graph that `canonical_authoritative_identity` would otherwise build is avoided (5976 vertices on the sphere).
+4. **Row-permuted fixture helper** generalized to `run_fixture_with_face_row_order(name, rowOrder)`; the existing reverse-and-rotate map is kept byte-for-byte in behaviour, so TB221 rows 1078/1114 are unaffected.
+5. **Shuffle**: Fisher–Yates driven directly by `std::mt19937` (`engine() % (i + 1)`), pinned seed `20261208`. `std::shuffle` and distributions are implementation-defined and were not used. Not a rotation: each witness asserts more than half the rows move and row 0 moves.
+
+## E Witnesses (TSV rows 51–58, all `directional_compiled_api_tests`)
+
+Every permutation witness asserts non-vacuity: the order is a permutation, the run's rows are the original rows in that order, more than half the rows move, row 0 moves (source shuffle) / more than half move (output shuffle), the pairing is a bijection, and counts are nonzero.
+
+| Row | Test | Claim / falsifier |
+|---|---|---|
+| 51 | `GlobalTopologyPlanRowOrder.RegionIdsFollowTheirSourceFacesUnderARowShuffle` | Plan layer: regions paired by (sorted source-face keys, boundary length) carry equal `NetworkRegionId` and boundary. RED → producer DEFN (region numbering). |
+| 52 | `RegionQuadMeshChain.DiscLocalVerticesKeepTheirSourcePointsUnderARowShuffle` | Disc layer: paired supports have equal disc and equal exact source point at every `localVertex`. RED → producer DEFN (disc numbering). |
+| 53 | `AssembledQuadMeshProvenance.ChainVertexIdentitiesSurviveASourceFaceRowShuffle` | Identity layer: vertices paired by exact point have equal valid stitch and authoritative identities. RED alone → this slice. |
+| 54 | `…SphereChainVerticesCarryValidDistinctMinimumOriginIdentities` | All 5976 valid; equal to a test-local min-origin reference and to `canonical_authoritative_identity`; both kinds occur; pairwise distinct (stitch and authoritative). |
+| 55 | `…ChainVertexIdentitiesIgnoreOriginOrder` | Origins reversed (some vertex's first origin changes) → identical identities. |
+| 56 | `…ChainVertexIdentitiesFollowTheirVertexUnderAnOutputRowShuffle` | Complex rows shuffled, quads renumbered → each vertex keeps its identities. |
+| 57 | `…FirstOriginRowAndSourcePatchKeysFailWhereTheMinimumOriginHolds` | Test-local discriminator: first-origin key moves under reversal, row key moves under the shuffle, `sourcePatch` collides (all 0); min-origin is stable, distinct, and equals every published value. |
+| 58 | `…RefusesAVertexWithoutAnOriginAsAnUncertifiedIdentity` | Origin-less vertex 100 → `UncertifiedVertexIdentity` at 100, failure only. |
+
+Flip: only row 41's pin (`tests/…:11866` post) now requires both identities valid. Row-14 zero-hash pins unchanged. Predictions and routing: exact manifest.
+
+## F Residuals
+
+1. **Unproven: multi-component `SourceComponentId`/`IsolationSheetId` row-order invariance.** These come from raw per-row labels (§A3). The sphere has one component and one sheet, so rows 51–53 cannot see a dependence, and the authoritative identity carries `IsolationSheetId`. **Owner (standing rule): the isolation-seam DEFN** in the chain below — the first turn whose fixtures need more than one sheet. It must add a multi-component, multi-sheet source-face row-shuffle witness (same non-vacuity rules) before any isolation-seam claim; RED routes to a producer DEFN for component/sheet labelling. Until then no turn may claim identity row-invariance beyond one component and one sheet.
+2. **P1/P2 remain statically unproven**; rows 51–52 are their runtime evidence on the sphere only.
+3. **Fixture limit**: if two regions shared sorted source faces and boundary length, rows 51–52 fail at their premise (fixture limit, not a defect).
+4. **Cost**: authoritative derivation for every chain vertex adds writer time on every sphere-chain row; no wall-clock prediction. >600 s on a row is a cost STOP.
+
+## G STOP
+
+CB-283 applies the exact diff and compiles the three targets only. Any apply, blob or compile mismatch is a STOP. No run, gate, registration, promotion or doc closeout in CB-283.
+
+## H NEXT_TURN
+
+```text
+NEXT_TURN: M6-CP3-CB-283-P13-CHAIN-VERTEX-IDENTITY
+Owner: compile-only CB; apply the frozen diff exactly.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Identity_20261208.md; gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Exact_Manifest.md (sha256 9f8fe78b…cddd7); diff f479fd2a…7a12f.
+Do: verify diff sha and pre blobs f08a18e9, aab92869, 36752adb; apply; verify post blobs 99ab7ccb, 0ba50699, 7bd20c0b, only those three files; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
+STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
+Then: TB-EXEC-242/TB-REV-242 -> DEFN-P13-CHAIN-FACE-CYCLE-HASH -> CB/TB/REV -> S3b (P1, identity validity, recompute) -> CB/TB/REV -> default-path cycle hash (AS-1a) -> CB/TB/REV -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+```

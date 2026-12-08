@@ -1,0 +1,701 @@
+diff --git a/include/directional/geometry/AssembledQuadMeshGeometry.h b/include/directional/geometry/AssembledQuadMeshGeometry.h
+index f08a18e98..99ab7ccb1 100644
+--- a/include/directional/geometry/AssembledQuadMeshGeometry.h
++++ b/include/directional/geometry/AssembledQuadMeshGeometry.h
+@@ -151,6 +151,11 @@ enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
+    *  region and sheet, or the support, owner or source binding does not
+    *  close. Nothing is published. */
+   UnclosedSourceAuthority = 3,
++  /** The vertex's stitch or authoritative identity cannot be certified: it
++   *  stands for no region-local vertex, its canonical origin does not fit the
++   *  identity's integers, or canonical_authoritative_identity refuses its
++   *  typed authority. Nothing is published. */
++  UncertifiedVertexIdentity = 4,
+ };
+ 
+ [[nodiscard]] const char *assembled_mesh_provenance_failure_reason_name(
+@@ -187,12 +192,21 @@ using AssembledMeshProvenanceResult =
+  * pure_quad_detail::validate_materialized_completion_domain_ownership, with no
+  * hard-feature edges: each lineage gets its row's topology region and
+  * isolation sheet and the canonical source charts of the rows incident to
+- * its support in that region and sheet. Stitch and authoritative identities
+- * stay unset. Face lineage is not written, and the mesh's quad lineage,
+- * backend and source patch are kept. The complex is closed by construction
+- * (assemble_certified_quad_complex). Refuses at the first offending vertex in
+- * complex order, then as UnclosedSourceAuthority if the closure refuses; a
+- * refusal publishes nothing. Deterministic.
++ * its support in that region and sheet. Each vertex then gets its stitch
++ * identity from its canonical origin, the least (region index, local vertex)
++ * among complex.vertices[v].origins: kind ArrangementBoundaryNode when the
++ * vertex stands for more than one region-local vertex, GeneratedPatchInterior
++ * otherwise; values {region index, local vertex}; and the lineage's topology
++ * regions and isolation sheets. Origin order, output row, source patch and
++ * source face rows take no part. Its authoritative identity is
++ * pure_quad_detail::canonical_authoritative_identity of that lineage, with no
++ * hard-feature edges. Face lineage, and so every face cycle hash, is not
++ * written, and the mesh's quad lineage, backend and source patch are kept.
++ * The complex is closed by construction (assemble_certified_quad_complex).
++ * Refuses at the first offending vertex in complex order, then as
++ * UnclosedSourceAuthority if the closure refuses, then as
++ * UncertifiedVertexIdentity at the first vertex whose identity cannot be
++ * certified; a refusal publishes nothing. Deterministic.
+  */
+ [[nodiscard]] AssembledMeshProvenanceResult assembled_mesh_source_provenance(
+     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
+diff --git a/src/geometry/AssembledQuadMeshGeometry.cpp b/src/geometry/AssembledQuadMeshGeometry.cpp
+index aab928694..0ba50699f 100644
+--- a/src/geometry/AssembledQuadMeshGeometry.cpp
++++ b/src/geometry/AssembledQuadMeshGeometry.cpp
+@@ -408,6 +408,43 @@ std::optional<RegionQuadSeparationFailure> certify_region_quad_separation(
+   return std::nullopt;
+ }
+ 
++namespace {
++
++// The stitch key of a chain vertex, from its canonical origin: the least
++// (region index, local vertex) among the region-local vertices it stands
++// for. Each region-local vertex is an origin of exactly one assembled vertex,
++// so distinct vertices have distinct keys. The kind is ArrangementBoundaryNode
++// when the vertex joins regions, GeneratedPatchInterior otherwise. The
++// region-local index alone is not a key: regions number their vertices
++// independently. Invalid when the vertex has no origin or its origin does not
++// fit the key's integers.
++PureQuadStitchIdentity chain_vertex_stitch_identity(const AssembledVertex &vertex,
++                                                    const PureQuadVertexLineage &lineage) {
++  if (vertex.origins.empty()) return {};
++  const auto key = [](const AssembledVertexOrigin &origin) {
++    return std::pair{origin.region.index(), origin.localVertex};
++  };
++  const auto canonical = std::min_element(
++      vertex.origins.begin(), vertex.origins.end(),
++      [&](const AssembledVertexOrigin &lhs, const AssembledVertexOrigin &rhs) {
++        return key(lhs) < key(rhs);
++      });
++  const auto [region, localVertex] = key(*canonical);
++  constexpr auto largest = static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max());
++  if (region > largest || localVertex > largest) return {};
++  PureQuadStitchIdentity identity;
++  identity.kind = vertex.origins.size() > 1U ? PureQuadStitchIdentityKind::ArrangementBoundaryNode
++                                             : PureQuadStitchIdentityKind::GeneratedPatchInterior;
++  identity.canonical.valid = true;
++  identity.canonical.values = {static_cast<std::int64_t>(region),
++                               static_cast<std::int64_t>(localVertex)};
++  identity.canonical.topologyRegions = lineage.sourceTopologyRegions;
++  identity.canonical.isolationSheets = lineage.sourceIsolationSheets;
++  return identity;
++}
++
++} // namespace
++
+ const char *assembled_mesh_provenance_failure_reason_name(
+     const AssembledMeshProvenanceFailureReason reason) noexcept {
+   switch (reason) {
+@@ -419,6 +456,8 @@ const char *assembled_mesh_provenance_failure_reason_name(
+     return "ambiguous-source-sheet";
+   case AssembledMeshProvenanceFailureReason::UnclosedSourceAuthority:
+     return "unclosed-source-authority";
++  case AssembledMeshProvenanceFailureReason::UncertifiedVertexIdentity:
++    return "uncertified-vertex-identity";
+   }
+   return "unknown";
+ }
+@@ -535,6 +574,18 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
+           result, sourceFaces, &sourceAuthority, nullptr, closureFailure)) {
+     return refused(Reason::UnclosedSourceAuthority);
+   }
++  const SourceChartTransitionGraph sourceCharts(&sourceFaces, &sourceAuthority,
++                                                empty_hard_feature_edges());
++  for (std::size_t v = 0U; v < count; ++v) {
++    PureQuadVertexLineage &lineage = result.vertexLineage[v];
++    lineage.stitchIdentity = chain_vertex_stitch_identity(complex.vertices[v], lineage);
++    if (!lineage.stitchIdentity.valid()) return refused(Reason::UncertifiedVertexIdentity, v);
++    lineage.authoritativeIdentity = pure_quad_detail::canonical_authoritative_identity(
++        lineage, sourceFaces, sourceAuthority, nullptr, &sourceCharts);
++    if (!lineage.authoritativeIdentity.valid()) {
++      return refused(Reason::UncertifiedVertexIdentity, v);
++    }
++  }
+   return result;
+ }
+ 
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 36752adbf..7bd20c0b4 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -24,7 +24,9 @@
+ #include <iostream>
+ #include <map>
+ #include <numbers>
++#include <numeric>
+ #include <optional>
++#include <random>
+ #include <set>
+ #include <sstream>
+ #include <stdexcept>
+@@ -4545,10 +4547,12 @@ TEST(CertifiedQuadComplexAssembly, RefusesARegionWithReversedOrientation) {
+ 
+ namespace {
+ 
+-// Row i of the permuted faces is original row n - 1 - ((i + n / 3) mod n):
+-// the rows reversed, then rotated by a third. Each row keeps its vertex order,
+-// and the raw field rows move with their faces.
+-FixtureRun run_fixture_with_permuted_face_rows(const std::string &name) {
++// The fixture with its source face rows reordered: row i of the run is
++// original row order[i], where order = rowOrder(face count) is a permutation.
++// Each row keeps its vertex order, and the raw field rows move with their
++// faces.
++template <typename RowOrder>
++FixtureRun run_fixture_with_face_row_order(const std::string &name, RowOrder rowOrder) {
+   directional::TriMesh source;
+   const auto stem = directional::tests::benchmark_fixture_path("milestone-g/" + name);
+   if (!directional::readOBJ(stem.string() + ".obj", source)) {
+@@ -4564,10 +4568,14 @@ FixtureRun run_fixture_with_permuted_face_rows(const std::string &name) {
+   for (int face = 0; face < faces; ++face) {
+     for (int column = 0; column < 12; ++column) stream >> raw(face, column);
+   }
++  const std::vector<int> order = rowOrder(faces);
++  if (static_cast<int>(order.size()) != faces) {
++    throw std::runtime_error("Row order does not cover " + name);
++  }
+   Eigen::MatrixXi permutedFaces(faces, 3);
+   Eigen::MatrixXd permutedRaw(faces, 12);
+   for (int row = 0; row < faces; ++row) {
+-    const int original = faces - 1 - (row + faces / 3) % faces;
++    const int original = order[static_cast<std::size_t>(row)];
+     permutedFaces.row(row) = source.F.row(original);
+     permutedRaw.row(row) = raw.row(original);
+   }
+@@ -4578,6 +4586,18 @@ FixtureRun run_fixture_with_permuted_face_rows(const std::string &name) {
+   return run;
+ }
+ 
++// Row i of the permuted faces is original row n - 1 - ((i + n / 3) mod n):
++// the rows reversed, then rotated by a third.
++FixtureRun run_fixture_with_permuted_face_rows(const std::string &name) {
++  return run_fixture_with_face_row_order(name, [](const int faces) {
++    std::vector<int> order(static_cast<std::size_t>(faces));
++    for (int row = 0; row < faces; ++row) {
++      order[static_cast<std::size_t>(row)] = faces - 1 - (row + faces / 3) % faces;
++    }
++    return order;
++  });
++}
++
+ // The whole region chain of a run, from its fill fragments to the assembly.
+ struct RunAssembly {
+   std::vector<RegionQuadSupport> supports;
+@@ -6766,7 +6786,9 @@ directional::authority::SourceVertexId source_vertex(const std::size_t index,
+       .value();
+ }
+ 
+-// A complex holding the given points and no quads, with its mesh.
++// A complex holding the given points and no quads, with its mesh. Point i
++// stands for local vertex i of one region, as every assembled vertex stands
++// for at least one region-local vertex.
+ struct PointComplex {
+   AssembledQuadComplex complex;
+   directional::geometry::PureQuadMesh mesh;
+@@ -6776,7 +6798,10 @@ std::optional<PointComplex> point_complex(
+     const std::vector<directional::authority::ExactSourcePoint> &points,
+     const Eigen::MatrixXd &V) {
+   PointComplex built;
+-  for (const auto &point : points) built.complex.vertices.push_back({point, {}});
++  const auto region = directional::authority::NetworkRegionId::from_index(0, 1U).value();
++  for (std::size_t i = 0U; i < points.size(); ++i) {
++    built.complex.vertices.push_back({points[i], {{region, i}}});
++  }
+   auto mesh = directional::geometry::assembled_quad_mesh(built.complex, V);
+   if (!mesh) return std::nullopt;
+   built.mesh = std::move(*mesh);
+@@ -11806,9 +11831,9 @@ TEST(AssembledMeshQuadLineage, FaceLineageRegionIsThePlanIndexBothWays) {
+ // provenance row. A copy keyed with the oracle's placeholder stitch identity
+ // passes canonical_authoritative_identity, so the published authority is the
+ // one the owner check accepts; the lineage's own stitch and authoritative
+-// identities stay unset. Fails if a vertex misses a chart, carries the chart
+-// of a row that does not contain its support, carries another region or
+-// sheet, or publishes an identity.
++// identities are published and valid. Fails if a vertex misses a chart,
++// carries the chart of a row that does not contain its support, carries
++// another region or sheet, or lacks a valid identity.
+ TEST(AssembledQuadMeshProvenance, SphereChainVertexLineageCarriesTheValidatedChartSets) {
+   namespace g = directional::geometry;
+   const auto *chain = sphere_chain_products();
+@@ -11838,7 +11863,7 @@ TEST(AssembledQuadMeshProvenance, SphereChainVertexLineageCarriesTheValidatedCha
+         lineage.sourceCharts == normalized(expected->sourceCharts) &&
+         lineage.sourceTopologyRegions == normalized(expected->sourceTopologyRegions) &&
+         lineage.sourceIsolationSheets == normalized(expected->sourceIsolationSheets) &&
+-        !lineage.stitchIdentity.valid() && !lineage.authoritativeIdentity.valid();
++        lineage.stitchIdentity.valid() && lineage.authoritativeIdentity.valid();
+     EXPECT_TRUE(matches) << "vertex " << v;
+     if (matches) ++matching;
+     PureQuadVertexLineage keyed = lineage;
+@@ -11853,6 +11878,469 @@ TEST(AssembledQuadMeshProvenance, SphereChainVertexLineageCarriesTheValidatedCha
+   EXPECT_EQ(5976U, accepted);
+ }
+ 
++namespace {
++
++// The seed of the sphere's source-face row shuffle, pinned.
++constexpr std::uint32_t kSphereRowShuffleSeed = 20261208U;
++
++// A permutation of `count` indices by Fisher-Yates on std::mt19937, whose
++// output sequence the standard fixes, so every platform draws the same order.
++// Entry i is the index placed at position i.
++std::vector<int> seeded_shuffle(const int count, const std::uint32_t seed) {
++  std::vector<int> order(static_cast<std::size_t>(count));
++  std::iota(order.begin(), order.end(), 0);
++  std::mt19937 engine(seed);
++  for (int i = count - 1; i > 0; --i) {
++    const auto j = static_cast<int>(engine() % static_cast<std::uint32_t>(i + 1));
++    std::swap(order[static_cast<std::size_t>(i)], order[static_cast<std::size_t>(j)]);
++  }
++  return order;
++}
++
++// The prescribed sphere with its source face rows shuffled, and its region
++// chain, built once per process.
++struct ShuffledSphere {
++  std::vector<int> originalOfRow;
++  FixtureRun run;
++  std::optional<directional::geometry::RegionQuadChainResult> chain;
++};
++
++const ShuffledSphere &shuffled_sphere() {
++  static const ShuffledSphere sphere = [] {
++    ShuffledSphere built;
++    built.run = run_fixture_with_face_row_order("sphere_prescribed", [&](const int faces) {
++      built.originalOfRow = seeded_shuffle(faces, kSphereRowShuffleSeed);
++      return built.originalOfRow;
++    });
++    const auto &snapshots = built.run.result.surfaceCellContext.productSnapshots;
++    if (snapshots.sourceTopologyRegions && snapshots.fieldAlignedCurveNetwork &&
++        snapshots.globalTopologyPlan && snapshots.globalConformityBaseline) {
++      built.chain = directional::geometry::build_region_quad_mesh(
++          built.run.mesh.V, built.run.mesh.F, *snapshots.sourceTopologyRegions,
++          *snapshots.fieldAlignedCurveNetwork, *snapshots.globalTopologyPlan,
++          *snapshots.globalConformityBaseline);
++    }
++    return built;
++  }();
++  return sphere;
++}
++
++// Empty when the shuffled run is a real reordering of the sphere's rows: the
++// shuffle is a permutation, the run's row i is original row originalOfRow[i],
++// most rows move, and the lowest row moves too.
++std::string shuffled_rows_premise(const ShuffledSphere &shuffled) {
++  const Eigen::MatrixXi &F = prescribed_sphere_run().mesh.F;
++  const auto &order = shuffled.originalOfRow;
++  if (order.size() != static_cast<std::size_t>(F.rows()) ||
++      shuffled.run.mesh.F.rows() != F.rows() ||
++      !(shuffled.run.mesh.V == prescribed_sphere_run().mesh.V)) {
++    return "the shuffled run does not have the sphere's rows";
++  }
++  std::vector<int> sorted = order;
++  std::sort(sorted.begin(), sorted.end());
++  for (std::size_t i = 0U; i < sorted.size(); ++i) {
++    if (sorted[i] != static_cast<int>(i)) return "the shuffle is not a permutation";
++  }
++  std::size_t moved = 0U;
++  for (Eigen::Index row = 0; row < F.rows(); ++row) {
++    const int original = order[static_cast<std::size_t>(row)];
++    if (!(shuffled.run.mesh.F.row(row) == F.row(original))) return "row " + std::to_string(row);
++    if (original != static_cast<int>(row)) ++moved;
++  }
++  if (2U * moved <= order.size()) return "fewer than half the rows move";
++  if (order.front() == 0) return "the lowest row stays in place";
++  return {};
++}
++
++using RegionFacesKey =
++    std::pair<std::vector<directional::authority::SourceFaceTopologyKey>, std::size_t>;
++
++// A plan region's geometric key: its sorted source-face fragments and its
++// boundary length, neither of which names a row or an id.
++RegionFacesKey region_faces_key(const directional::geometry::GlobalTopologyRegion &region) {
++  return {region.sourceFaces, region.boundary.size()};
++}
++
++// For each region of `before`, the index of its counterpart in `after` by
++// geometric key; empty unless the keys pair the two plans one to one.
++std::optional<std::vector<std::size_t>> region_counterparts(
++    const std::vector<directional::geometry::GlobalTopologyRegion> &before,
++    const std::vector<directional::geometry::GlobalTopologyRegion> &after) {
++  if (before.empty() || before.size() != after.size()) return std::nullopt;
++  std::map<RegionFacesKey, std::size_t> afterByKey;
++  for (std::size_t i = 0U; i < after.size(); ++i) {
++    if (!afterByKey.emplace(region_faces_key(after[i]), i).second) return std::nullopt;
++  }
++  std::vector<std::size_t> counterparts;
++  std::set<std::size_t> used;
++  for (const auto &region : before) {
++    const auto found = afterByKey.find(region_faces_key(region));
++    if (found == afterByKey.end() || !used.insert(found->second).second) return std::nullopt;
++    counterparts.push_back(found->second);
++  }
++  return counterparts;
++}
++
++// For each vertex of `before`, the vertex of `after` at the same exact source
++// point; empty unless the points pair the two complexes one to one.
++std::optional<std::vector<std::size_t>> vertex_counterparts(const AssembledQuadComplex &before,
++                                                            const AssembledQuadComplex &after) {
++  if (before.vertices.empty() || before.vertices.size() != after.vertices.size()) {
++    return std::nullopt;
++  }
++  std::map<directional::authority::ExactSourcePoint, std::size_t> afterByPoint;
++  for (std::size_t v = 0U; v < after.vertices.size(); ++v) {
++    if (!afterByPoint.emplace(after.vertices[v].point, v).second) return std::nullopt;
++  }
++  std::vector<std::size_t> counterparts;
++  std::set<std::size_t> used;
++  for (const auto &vertex : before.vertices) {
++    const auto found = afterByPoint.find(vertex.point);
++    if (found == afterByPoint.end() || !used.insert(found->second).second) return std::nullopt;
++    counterparts.push_back(found->second);
++  }
++  return counterparts;
++}
++
++// The least (region index, local vertex) origin of a chain vertex, read
++// independently of the writer.
++std::pair<std::size_t, std::size_t> minimum_origin(
++    const directional::geometry::AssembledVertex &vertex) {
++  std::pair<std::size_t, std::size_t> least{std::numeric_limits<std::size_t>::max(),
++                                            std::numeric_limits<std::size_t>::max()};
++  for (const auto &origin : vertex.origins) {
++    least = std::min(least, std::pair{origin.region.index(), origin.localVertex});
++  }
++  return least;
++}
++
++// The complex with its vertex rows placed in order[new row] = old row, its
++// quads renumbered to match, with the mesh assembled_quad_mesh builds for it.
++std::optional<PointComplex> complex_with_vertex_rows(const AssembledQuadComplex &complex,
++                                                     const std::vector<int> &order) {
++  PointComplex moved;
++  std::vector<std::size_t> newOfOld(complex.vertices.size());
++  for (std::size_t row = 0U; row < order.size(); ++row) {
++    moved.complex.vertices.push_back(complex.vertices[static_cast<std::size_t>(order[row])]);
++    newOfOld[static_cast<std::size_t>(order[row])] = row;
++  }
++  for (const auto &quad : complex.quads) {
++    moved.complex.quads.push_back(
++        {newOfOld[quad[0]], newOfOld[quad[1]], newOfOld[quad[2]], newOfOld[quad[3]]});
++  }
++  auto mesh =
++      directional::geometry::assembled_quad_mesh(moved.complex, prescribed_sphere_run().mesh.V);
++  if (!mesh) return std::nullopt;
++  moved.mesh = std::move(*mesh);
++  return moved;
++}
++
++// The sphere chain's vertex lineage written again from `complex`.
++std::optional<std::vector<PureQuadVertexLineage>> sphere_lineage_of(
++    const directional::geometry::PureQuadMesh &mesh, const AssembledQuadComplex &complex) {
++  const auto &run = prescribed_sphere_run();
++  const auto converted = directional::geometry::assembled_mesh_source_provenance(
++      mesh, complex, run.mesh.V, run.mesh.F,
++      *run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions);
++  const auto *written = std::get_if<directional::geometry::PureQuadMesh>(&converted);
++  if (written == nullptr) return std::nullopt;
++  return written->vertexLineage;
++}
++
++} // namespace
++
++// Plan layer of the row-order witnesses. With the sphere's source face rows
++// shuffled (pinned seed; most rows and the lowest row move), every plan
++// region pairs one to one with a region of the shuffled plan by its sorted
++// source-face fragments and boundary length, and the two carry the same
++// NetworkRegionId and the same boundary arcs. Fails if region or arc
++// numbering depends on source-face row order.
++TEST(GlobalTopologyPlanRowOrder, RegionIdsFollowTheirSourceFacesUnderARowShuffle) {
++  const auto &shuffled = shuffled_sphere();
++  const std::string premise = shuffled_rows_premise(shuffled);
++  ASSERT_TRUE(premise.empty()) << premise;
++  const auto &before = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
++  const auto &after = shuffled.run.result.surfaceCellContext.productSnapshots;
++  ASSERT_TRUE(before.globalTopologyPlan.has_value());
++  ASSERT_TRUE(after.globalTopologyPlan.has_value());
++  const auto &regions = before.globalTopologyPlan->regions();
++  const auto &shuffledRegions = after.globalTopologyPlan->regions();
++  ASSERT_GT(regions.size(), 0U);
++  const auto counterparts = region_counterparts(regions, shuffledRegions);
++  ASSERT_TRUE(counterparts.has_value()) << "regions do not pair one to one";
++  for (std::size_t r = 0U; r < regions.size(); ++r) {
++    const auto &other = shuffledRegions[(*counterparts)[r]];
++    EXPECT_EQ(regions[r].id, other.id) << "region " << r;
++    EXPECT_TRUE(regions[r].boundary == other.boundary) << "region " << r;
++  }
++}
++
++// Disc layer of the row-order witnesses. Each region support of the sphere
++// chain pairs one to one, through its plan region's geometric counterpart,
++// with a support of the shuffled chain, and the two have the same disc and
++// the same exact source point at every local vertex index. Fails if local
++// vertex numbering depends on source-face row order.
++TEST(RegionQuadMeshChain, DiscLocalVerticesKeepTheirSourcePointsUnderARowShuffle) {
++  const auto &shuffled = shuffled_sphere();
++  const std::string premise = shuffled_rows_premise(shuffled);
++  ASSERT_TRUE(premise.empty()) << premise;
++  const auto *chain = sphere_chain_products();
++  ASSERT_NE(nullptr, chain);
++  ASSERT_TRUE(shuffled.chain.has_value());
++  const auto *shuffledChain = std::get_if<RegionQuadChainProducts>(&*shuffled.chain);
++  ASSERT_NE(nullptr, shuffledChain);
++  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
++  const auto &shuffledSnapshots = shuffled.run.result.surfaceCellContext.productSnapshots;
++  ASSERT_TRUE(snapshots.globalTopologyPlan.has_value());
++  ASSERT_TRUE(shuffledSnapshots.globalTopologyPlan.has_value());
++  const auto &regions = snapshots.globalTopologyPlan->regions();
++  const auto &shuffledRegions = shuffledSnapshots.globalTopologyPlan->regions();
++  const auto counterparts = region_counterparts(regions, shuffledRegions);
++  ASSERT_TRUE(counterparts.has_value()) << "regions do not pair one to one";
++  ASSERT_GT(chain->supports.size(), 0U);
++  ASSERT_EQ(chain->supports.size(), shuffledChain->supports.size());
++  std::set<std::size_t> used;
++  std::size_t localVertices = 0U;
++  for (const auto &support : chain->supports) {
++    const auto region = std::find_if(regions.begin(), regions.end(),
++                                     [&](const auto &item) { return item.id == support.region; });
++    ASSERT_NE(regions.end(), region);
++    const auto counterpartId =
++        shuffledRegions[(*counterparts)[static_cast<std::size_t>(region - regions.begin())]].id;
++    const auto names = [&](const RegionQuadSupport &item) { return item.region == counterpartId; };
++    const auto &others = shuffledChain->supports;
++    ASSERT_EQ(1, std::count_if(others.begin(), others.end(), names));
++    const auto other = std::find_if(others.begin(), others.end(), names);
++    ASSERT_TRUE(used.insert(static_cast<std::size_t>(other - others.begin())).second);
++    EXPECT_TRUE(support.disc == other->disc) << "region " << support.region.index();
++    EXPECT_TRUE(support.sourcePoints == other->sourcePoints) << "region " << support.region.index();
++    localVertices += support.sourcePoints.size();
++  }
++  EXPECT_EQ(chain->supports.size(), used.size());
++  EXPECT_GT(localVertices, 0U);
++}
++
++// Identity layer of the row-order witnesses. Every sphere chain vertex pairs
++// one to one with the shuffled chain's vertex at the same exact source point,
++// and the two have equal, valid stitch and authoritative identities. Fails if
++// a chain identity depends on source-face row order.
++TEST(AssembledQuadMeshProvenance, ChainVertexIdentitiesSurviveASourceFaceRowShuffle) {
++  const auto &shuffled = shuffled_sphere();
++  const std::string premise = shuffled_rows_premise(shuffled);
++  ASSERT_TRUE(premise.empty()) << premise;
++  const auto *chain = sphere_chain_products();
++  ASSERT_NE(nullptr, chain);
++  ASSERT_TRUE(shuffled.chain.has_value());
++  const auto *shuffledChain = std::get_if<RegionQuadChainProducts>(&*shuffled.chain);
++  ASSERT_NE(nullptr, shuffledChain);
++  ASSERT_EQ(5976U, chain->complex.vertices.size());
++  const auto counterparts = vertex_counterparts(chain->complex, shuffledChain->complex);
++  ASSERT_TRUE(counterparts.has_value()) << "vertices do not pair one to one";
++  ASSERT_EQ(chain->mesh.vertexLineage.size(), shuffledChain->mesh.vertexLineage.size());
++  std::size_t equal = 0U;
++  for (std::size_t v = 0U; v < chain->mesh.vertexLineage.size(); ++v) {
++    const auto &lineage = chain->mesh.vertexLineage[v];
++    const auto &other = shuffledChain->mesh.vertexLineage[(*counterparts)[v]];
++    const bool same = lineage.stitchIdentity.valid() && lineage.authoritativeIdentity.valid() &&
++                      lineage.stitchIdentity == other.stitchIdentity &&
++                      lineage.authoritativeIdentity == other.authoritativeIdentity;
++    EXPECT_TRUE(same) << "vertex " << v;
++    if (same) ++equal;
++  }
++  EXPECT_EQ(5976U, equal);
++}
++
++// Every one of the 5976 sphere chain vertices has a valid stitch identity
++// equal to the test-local minimum-origin reference: kind
++// ArrangementBoundaryNode exactly when it has more than one origin, values
++// {region index, local vertex} of its least origin, and its lineage's
++// topology regions and isolation sheets; and a valid authoritative identity
++// equal to canonical_authoritative_identity of that lineage. Both kinds occur,
++// and the stitch and authoritative identities are pairwise distinct. Fails
++// if any vertex lacks an identity, is keyed otherwise, or collides.
++TEST(AssembledQuadMeshProvenance, SphereChainVerticesCarryValidDistinctMinimumOriginIdentities) {
++  namespace g = directional::geometry;
++  const auto *chain = sphere_chain_products();
++  ASSERT_NE(nullptr, chain);
++  const auto &run = prescribed_sphere_run();
++  const auto &regions = *run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions;
++  const g::SourceChartTransitionGraph charts(run.mesh.F, regions, kNoHardFeatureEdges);
++  ASSERT_EQ(5976U, chain->mesh.vertexLineage.size());
++  ASSERT_EQ(chain->complex.vertices.size(), chain->mesh.vertexLineage.size());
++  std::set<g::PureQuadStitchIdentity> stitches;
++  std::set<g::PureQuadStitchIdentity> authoritative;
++  std::size_t matching = 0U;
++  std::size_t boundary = 0U;
++  for (std::size_t v = 0U; v < chain->mesh.vertexLineage.size(); ++v) {
++    const auto &vertex = chain->complex.vertices[v];
++    const auto &lineage = chain->mesh.vertexLineage[v];
++    ASSERT_FALSE(vertex.origins.empty()) << "vertex " << v;
++    const auto [region, localVertex] = minimum_origin(vertex);
++    g::PureQuadStitchIdentity expected;
++    using Kind = g::PureQuadStitchIdentityKind;
++    expected.kind = vertex.origins.size() > 1U ? Kind::ArrangementBoundaryNode
++                                               : Kind::GeneratedPatchInterior;
++    expected.canonical.valid = true;
++    expected.canonical.values = {static_cast<std::int64_t>(region),
++                                 static_cast<std::int64_t>(localVertex)};
++    expected.canonical.topologyRegions = lineage.sourceTopologyRegions;
++    expected.canonical.isolationSheets = lineage.sourceIsolationSheets;
++    const bool matches =
++        lineage.stitchIdentity.valid() && lineage.stitchIdentity == expected &&
++        lineage.authoritativeIdentity.valid() &&
++        lineage.authoritativeIdentity == g::pure_quad_detail::canonical_authoritative_identity(
++                                             lineage, run.mesh.F, regions, &kNoHardFeatureEdges,
++                                             &charts);
++    EXPECT_TRUE(matches) << "vertex " << v;
++    if (matches) ++matching;
++    if (vertex.origins.size() > 1U) ++boundary;
++    stitches.insert(lineage.stitchIdentity);
++    authoritative.insert(lineage.authoritativeIdentity);
++  }
++  EXPECT_EQ(5976U, matching);
++  EXPECT_GT(boundary, 0U);
++  EXPECT_LT(boundary, 5976U);
++  EXPECT_EQ(5976U, stitches.size());
++  EXPECT_EQ(5976U, authoritative.size());
++}
++
++// The writer run again on the sphere complex with every vertex's origins in
++// reverse order gives every vertex the same stitch and authoritative
++// identities. Some vertices have more than one origin, so their first origin
++// changes. Fails if an identity depends on origin order.
++TEST(AssembledQuadMeshProvenance, ChainVertexIdentitiesIgnoreOriginOrder) {
++  const auto *chain = sphere_chain_products();
++  ASSERT_NE(nullptr, chain);
++  AssembledQuadComplex reordered = chain->complex;
++  std::size_t changed = 0U;
++  for (auto &vertex : reordered.vertices) {
++    std::reverse(vertex.origins.begin(), vertex.origins.end());
++    if (vertex.origins.size() > 1U) ++changed;
++  }
++  ASSERT_GT(changed, 0U);
++  const auto lineage = sphere_lineage_of(chain->mesh, reordered);
++  ASSERT_TRUE(lineage.has_value());
++  ASSERT_EQ(chain->mesh.vertexLineage.size(), lineage->size());
++  std::size_t equal = 0U;
++  for (std::size_t v = 0U; v < lineage->size(); ++v) {
++    const auto &original = chain->mesh.vertexLineage[v];
++    const bool same = original.stitchIdentity.valid() &&
++                      (*lineage)[v].stitchIdentity == original.stitchIdentity &&
++                      (*lineage)[v].authoritativeIdentity == original.authoritativeIdentity;
++    EXPECT_TRUE(same) << "vertex " << v;
++    if (same) ++equal;
++  }
++  EXPECT_EQ(5976U, equal);
++}
++
++// The writer run again on the sphere complex with its vertex rows shuffled
++// (pinned seed; most rows move) and its quads renumbered gives the vertex at
++// each new row exactly the identities of the vertex it was. Fails if an
++// identity depends on the output row.
++TEST(AssembledQuadMeshProvenance, ChainVertexIdentitiesFollowTheirVertexUnderAnOutputRowShuffle) {
++  const auto *chain = sphere_chain_products();
++  ASSERT_NE(nullptr, chain);
++  const int count = static_cast<int>(chain->complex.vertices.size());
++  ASSERT_EQ(5976, count);
++  const auto order = seeded_shuffle(count, kSphereRowShuffleSeed);
++  std::size_t moved = 0U;
++  for (int row = 0; row < count; ++row) {
++    if (order[static_cast<std::size_t>(row)] != row) ++moved;
++  }
++  ASSERT_GT(2U * moved, static_cast<std::size_t>(count));
++  const auto shuffled = complex_with_vertex_rows(chain->complex, order);
++  ASSERT_TRUE(shuffled.has_value());
++  const auto lineage = sphere_lineage_of(shuffled->mesh, shuffled->complex);
++  ASSERT_TRUE(lineage.has_value());
++  ASSERT_EQ(static_cast<std::size_t>(count), lineage->size());
++  std::size_t equal = 0U;
++  for (int row = 0; row < count; ++row) {
++    const auto old = static_cast<std::size_t>(order[static_cast<std::size_t>(row)]);
++    const auto &original = chain->mesh.vertexLineage[old];
++    const auto &written = (*lineage)[static_cast<std::size_t>(row)];
++    const bool same = original.stitchIdentity.valid() &&
++                      written.stitchIdentity == original.stitchIdentity &&
++                      written.authoritativeIdentity == original.authoritativeIdentity;
++    EXPECT_TRUE(same) << "row " << row;
++    if (same) ++equal;
++  }
++  EXPECT_EQ(static_cast<std::size_t>(count), equal);
++}
++
++// Discriminator, with test-local keys only. On the sphere complex:
++// - a first-origin key changes for some vertex when origins are reversed;
++// - a row-index key changes for some vertex under the output-row shuffle;
++// - a source-patch key gives every vertex the same value;
++// while the minimum-origin key is unchanged by reversing origins (it is a
++// property of the vertex, so the output-row shuffle carries it along),
++// distinct for all 5976 vertices, and equal to the values of every published
++// stitch identity. Fails if any of these alternative keys would pass or the
++// published values are not the minimum origin.
++TEST(AssembledQuadMeshProvenance, FirstOriginRowAndSourcePatchKeysFailWhereTheMinimumOriginHolds) {
++  const auto *chain = sphere_chain_products();
++  ASSERT_NE(nullptr, chain);
++  const auto &vertices = chain->complex.vertices;
++  ASSERT_EQ(5976U, vertices.size());
++  ASSERT_EQ(vertices.size(), chain->mesh.vertexLineage.size());
++
++  std::size_t firstOriginChanged = 0U;
++  std::set<std::pair<std::size_t, std::size_t>> minimumKeys;
++  std::set<int> sourcePatches;
++  std::size_t published = 0U;
++  for (std::size_t v = 0U; v < vertices.size(); ++v) {
++    auto reversed = vertices[v];
++    std::reverse(reversed.origins.begin(), reversed.origins.end());
++    ASSERT_FALSE(reversed.origins.empty());
++    const auto first = [](const auto &vertex) {
++      return std::pair{vertex.origins.front().region.index(), vertex.origins.front().localVertex};
++    };
++    if (first(vertices[v]) != first(reversed)) ++firstOriginChanged;
++    EXPECT_EQ(minimum_origin(vertices[v]), minimum_origin(reversed)) << "vertex " << v;
++    minimumKeys.insert(minimum_origin(vertices[v]));
++    sourcePatches.insert(chain->mesh.vertexLineage[v].sourcePatch);
++    const auto [region, localVertex] = minimum_origin(vertices[v]);
++    if (chain->mesh.vertexLineage[v].stitchIdentity.canonical.values ==
++        std::vector<std::int64_t>{static_cast<std::int64_t>(region),
++                                  static_cast<std::int64_t>(localVertex)}) {
++      ++published;
++    }
++  }
++  EXPECT_GT(firstOriginChanged, 0U) << "a first-origin key would follow origin order";
++  EXPECT_EQ(1U, sourcePatches.size()) << "a source-patch key would collide";
++  EXPECT_EQ(5976U, minimumKeys.size());
++  EXPECT_EQ(5976U, published);
++
++  const auto order = seeded_shuffle(static_cast<int>(vertices.size()), kSphereRowShuffleSeed);
++  std::size_t rowKeyChanged = 0U;
++  for (std::size_t row = 0U; row < order.size(); ++row) {
++    const auto old = static_cast<std::size_t>(order[row]);
++    if (old != row) ++rowKeyChanged;
++  }
++  EXPECT_GT(rowKeyChanged, 0U) << "a row-index key would follow the output row";
++}
++
++// A complex vertex that stands for no region-local vertex has no canonical
++// origin: the writer refuses as UncertifiedVertexIdentity at that vertex and
++// returns only the failure, after every earlier check and the closure pass.
++// Fails if an identity is fabricated for it or a partial mesh is returned.
++TEST(AssembledQuadMeshProvenance, RefusesAVertexWithoutAnOriginAsAnUncertifiedIdentity) {
++  namespace g = directional::geometry;
++  const auto *chain = sphere_chain_products();
++  ASSERT_NE(nullptr, chain);
++  ASSERT_GT(chain->complex.vertices.size(), 100U);
++  AssembledQuadComplex orphaned = chain->complex;
++  orphaned.vertices[100].origins.clear();
++  const auto &run = prescribed_sphere_run();
++  const auto refused = g::assembled_mesh_source_provenance(
++      chain->mesh, orphaned, run.mesh.V, run.mesh.F,
++      *run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions);
++  EXPECT_EQ(nullptr, std::get_if<g::PureQuadMesh>(&refused));
++  const auto *failure = std::get_if<g::AssembledMeshProvenanceFailure>(&refused);
++  ASSERT_NE(nullptr, failure);
++  EXPECT_EQ(g::AssembledMeshProvenanceFailureReason::UncertifiedVertexIdentity, failure->reason);
++  EXPECT_EQ(std::optional<std::size_t>{100U}, failure->vertex);
++}
++
+ // Typed authority does not change the chain's quad records or vertex
+ // reference: the product mesh has assembled_quad_mesh's vertices, quads and
+ // positions, and assembled_mesh_quad_lineage's records on that mesh field for
