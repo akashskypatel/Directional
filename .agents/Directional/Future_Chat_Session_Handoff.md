@@ -33,23 +33,23 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-244: 72/72 accepted, normalized logs match; S3b-1 certified-only stored identity/hash consistency. P1 region -2 and record ordering pinned; older failure witnesses carried. Patch/stitch hash validity (AX), default-path hashes, exact typed authority and integration open. Membership 1215/API1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. AS-1a, CA-4b/5a/6a/6b, H, V and insertion open. |
-| First unresolved question | Patch/stitch hash validity (AX-4); default-path hash (AS-1a/AU-3); P1 residual AW-1; AU-4 at 65D; B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-244: 72/72 accepted, normalized logs match; S3b-1 certified-only stored identity/hash consistency. P1 region -2 and record ordering pinned; older failure witnesses carried. Patch/stitch validity DEFN frozen (18f1f49db), CB-286 next; default-path hashes, exact typed authority and integration open. Membership 1215/API1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. AS-1a, CA-4b/5a/6a/6b, H, V and insertion open. |
+| First unresolved question | CB-286 compile; default-path hash (AS-1a/AU-3); P1 residual AW-1; AU-4 at 65D; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-PATCH-CYCLE-HASH-VALIDITY
-Owner: runtime-free DEFN; freeze diff/manifest/TSV.
-Authority: TB-REV-244 record, Adversarial review (AX-1..AX-4).
-Do: per-patch (PureQuadCompletion.cpp:1782) and stitch (:3803) hash writers refuse an invalid corner identity via existing failure channel (AU-3); show reachability. Witness AS-1a: per-patch and stitch hashes equal an independent forward fold before aggregation.
-STOP: hashing invalid identities, encoding change, gate change, phase-front/source-grid scope.
-Then (each step CB/TB/REV): CB-286/TB-245 -> CA-6b -> isolation-seam -> degraded producers (phase-front/source-grid identities+hashes, AX-2) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-CB-286-P13-PATCH-CYCLE-HASH-VALIDITY
+Owner: compile-only CB; apply frozen diff exactly.
+Authority: Architecture_M6_CP3_DEFN_P13_Patch_Cycle_Hash_Validity_20261208.md; manifest 474c6985; diff fe8da78f.
+Do: verify diff sha, pre blobs 766d27c5 6ebd34d8 34f763d3; apply; post blobs 3f10660a ec9bfbd1 d598f1c3, only those three; compile directional_surface_cell_completion_tests, directional_compiled_api_tests, directional_surface_cell_producer_tests; no runtime.
+STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
+Then (each step CB/TB/REV): TB-245 -> CA-6b -> isolation-seam -> degraded producers (AX-2) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-S3a-1..2b-ii accepted; S3b-1 frozen, CB-285 and TB-EXEC-244 complete; TB-REV-244 accepted S3b-1; AX closeout → **NEXT** M6-CP3-DEFN-P13-PATCH-CYCLE-HASH-VALIDITY → CB-286/TB-245 → CA-6b → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+S3b-1 frozen, CB-285 and TB-EXEC-244 complete; TB-REV-244 accepted; AX closeout; patch-cycle validity DEFN frozen (18f1f49db) → **NEXT** CB-286 → TB-245 → CA-6b → isolation-seam → degraded producers → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

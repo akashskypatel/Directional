@@ -169,3 +169,31 @@ Do: verify diff sha, pre blobs 766d27c5 6ebd34d8 34f763d3; apply; post blobs 3f1
 STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
 Then (each step CB/TB/REV): TB-245 -> CA-6b -> isolation-seam -> degraded producers (AX-2) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
+
+## Review verification
+
+Independent check passed (Haiku verifier, runtime-free):
+
+- Full sha256: diff `fe8da78f215e3d6f0a50fd462c81c30eccff09a1a3c0533ebe67ca67223d25f9`; manifest `474c698534580e2d6ded382813e5f5c47eda259a8ab5b75fbae351affd60e2c4`; TSV `a2c5268ba47e4291afc3131f45cb45989aeef19174881587efbaeeb9a185d70c` (79 rows; rows 1–72 cmp-identical to TB244).
+- Blobs: pre `766d27c5`/`6ebd34d8`/`34f763d3` → post `3f10660a`/`ec9bfbd1`/`d598f1c3`; only those files changed.
+- C++20 `-fsyntax-only`: 0 errors on both changed TUs.
+- Test diff +270/−0. Rows 77–79 are pre-existing, unchanged tests. Rows 73–76 use a test-local fold that reimplements the identity hash and calls no product hash function.
+
+Review ruling (standing rule). AU-3 is refined to: never hash an invalid identity; refuse where the contract makes the identity mandatory (stitch); store unset 0 where it does not exist by design (per-patch: the authoritative identity is first established at the stitch, and topology-only patches have no stitch identity).
+
+- Rejected: refusing every quad (breaks all default-path completions); keeping the constant hash of invalid identities (the AU-3 defect, present on every per-patch quad); refusing topology-only completion; returning 0 from the shared encoding.
+- The author's STOP that exposed this is recorded as correct.
+
+Reader census clean: no digest, benchmark, pinned test or production flow observes per-patch hashes. `hash_completion` has no src caller. The aggregate and stitch overwrite without reading.
+
+Correction to the author's residual: the aggregate rebuild hashes (`RemeshPipeline.cpp:17326`/`:17405`) are reached only after the identity validity fail-returns at `:17257-17268` and `:17350-17357`. Invalid identities therefore cannot reach them; there is no AU-3 issue there. Whether a fail-return leaves partial writes is not verified and remains a residual.
+
+Verifier qualifications (residuals):
+
+- (a) The stitch defensive refusal returns with earlier quads still in `result.mesh`. This is the same convention as the existing `UnknownPatchVertex` early return; caller discard is not traced; the path is unreachable through the public API (rows 77–79 pin the earlier refusals); no runtime witness.
+- (b) Row 74 counts with `EXPECT_GE`, but its per-quad helper is exact.
+- (c) The BenchmarkQuality face-list source is only partly traced.
+
+Other residuals: the 64-bit collision assumption; default-path hashes not gated (AV-5); phase-front and source-grid identities belong to AX-2 and the degraded producers.
+
+11 TUs fail syntax on base and patched alike (legacy tests, GUI, bindings), outside the CB targets. Runtime-free.
