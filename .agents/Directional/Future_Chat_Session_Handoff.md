@@ -33,29 +33,29 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-246 accepts HF-1 81/81; result 16200776788; boundary-rail decline, rail-free sphere control; HF-2 open. TB245 79/79 independently accepted (AS-1a/refined AU-3; defensive stitch branch static-only). Membership 1215; previous projected API membership 1297 unregistered; two additional tests remain unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. AU-4/65D, AU-5, AX-2, AW-1, isolation-seam, HF-2/CA-6b and integration open; CA-4b/5a/6a, H, V and insertion open. |
-| First unresolved question | Isolation-seam sheet authority; HF-2 CA-6b; AW-1; AU-4 at 65D; AU-5; AX-2; B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-246 HF-1 accepted 81/81 (result 16200776788); HF-2 open. TB245 79/79 accepted. Membership 1215; projected API 1297 unregistered; two tests unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. Isolation-seam reachability (BB-1), HF-2/CA-6b, AU-4/65D, AU-5, AX-2, AW-1, CA-4b/5a/6a, H, V and insertion open. |
+| First unresolved question | ISO-1 sheet/seam reachability (BB-1); HF-2 CA-6b; AW-1; AU-4 at 65D; AU-5; AX-2; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-ISOLATION-SEAM-SHEET-AUTHORITY
-Owner: runtime-free DEFN; freeze one bounded exact diff/manifest/TSV or report the missing premise.
-Authority: Architecture_M6_CP3_TB_REV_246_Chain_Hard_Feature_Decline_Independent_Review_20261208.md; DESIGN exact source/region/sheet and isolation-seam authority; M6 frozen definitions G4-B004 and R5; TB-REV-245 AZ-3.
-Do: census the actual chain's sheet, region, source identity and seam-certificate consumers against the typed A0/M5 products. Define a positive produced seam witness and wrong/missing-owner and order-reversal falsifiers; prove exact-once consumption without recreating producer facts. Scope the first reachable slice, or explicitly record the earlier domain refusal. No implementation or runtime in DEFN.
-STOP: no reachable typed witness; unresolved sheet/region ownership; positional merging, reapplying seam transport as quotient transport, fabricated certificate, weakening refusal/verification, new tier or activation. Do not credit G4-B004 or production without separate evidence.
-Then (separate turns): degraded producers (AX-2) -> HF-2 (CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-ISOLATION-SHEET-REACHABILITY
+Owner: runtime-free DEFN; freeze diff/manifest/TSV or record missing premise.
+Authority: TB-REV-246 record, Adversarial review (BB-1..BB-4); DESIGN sheet/region domains; G4-B004.
+Do: trace how isolation sheets/seams enter network, cut graph and plan (Cut arc or absent); witness a real multi-sheet fixture (e.g. split_isolation_fixture via real producers) through build_region_quad_mesh: refusal -> exact stage/reason; acceptance -> per-vertex sheet provenance and typed isolationSheets state. Sphere chain unchanged.
+STOP: synthetic network/plan, assumed reachability, sheet-authority implementation (ISO-2), weakened checks; no real fixture builds chain inputs -> record missing premise.
+Then (each step CB/TB/REV): ISO-2 if accepted -> degraded producers (AX-2) -> HF-2 (CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-TB-REV-245 accepted (AZ); CHAIN-HARD-FEATURE-DECLINE DEFN frozen (4906b030d) → CB-287 COMPLETE (compile only) → TB-246 reviewed → **NEXT** M6-CP3-DEFN-P13-ISOLATION-SEAM-SHEET-AUTHORITY → degraded producers (AX-2) → HF-2 (CA-6b) → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-246 HF-1 accepted (BB); CB-287 complete → **NEXT** M6-CP3-DEFN-P13-CHAIN-ISOLATION-SHEET-REACHABILITY → ISO-2 if accepted → degraded producers (AX-2) → HF-2 (CA-6b) → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
 `tb246_review`: [TB-REV-246](Architecture_M6_CP3_TB_REV_246_Chain_Hard_Feature_Decline_Independent_Review_20261208.md).
 
-`tb246_execution`: [TB-EXEC-246](Architecture_M6_CP3_TB246_Chain_Hard_Feature_Decline_Execution_Report_20261208.md) links CB-287, frozen HF-1 evidence and the two new witnesses.
+`tb246_execution`: [TB-EXEC-246](Architecture_M6_CP3_TB246_Chain_Hard_Feature_Decline_Execution_Report_20261208.md) links CB-287 and HF-1 evidence.
 
 `tb245_review`: [TB-REV-245](Architecture_M6_CP3_TB_REV_245_Patch_Cycle_Hash_Validity_Independent_Review_20261208.md).
 

@@ -42,14 +42,16 @@ AZ-1 corrected by frozen definition and BA-1; AZ-2 HF-1 discharged, HF-2 and CA-
 
 Use the already ordered isolation-seam successor, rather than implement rail threading or activate a production caller. The precise delimited identifier is fixed here under the standing owner delegation. The definition must determine whether the actual chain can reach an isolation-seam case without the HF-1 refusal. Do not assume reachability or run the successor in this review.
 
-```text
-NEXT_TURN: M6-CP3-DEFN-P13-ISOLATION-SEAM-SHEET-AUTHORITY
-Owner: runtime-free DEFN; freeze one bounded exact diff/manifest/TSV or report the missing premise.
-Authority: Architecture_M6_CP3_TB_REV_246_Chain_Hard_Feature_Decline_Independent_Review_20261208.md; DESIGN exact source/region/sheet and isolation-seam authority; M6 frozen definitions G4-B004 and R5; TB-REV-245 AZ-3.
-Do: census the actual chain's sheet, region, source identity and seam-certificate consumers against the typed A0/M5 products. Define a positive produced seam witness and wrong/missing-owner and order-reversal falsifiers; prove exact-once consumption without recreating producer facts. Scope the first reachable slice, or explicitly record the earlier domain refusal. No implementation or runtime in DEFN.
-STOP: no reachable typed witness; unresolved sheet/region ownership; positional merging, reapplying seam transport as quotient transport, fabricated certificate, weakening refusal/verification, new tier or activation. Do not credit G4-B004 or production without separate evidence.
-Then (separate turns): degraded producers (AX-2) -> HF-2 (CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
-```
+Historical successor (superseded by BB-4):
+
+    ```text
+    NEXT_TURN: M6-CP3-DEFN-P13-ISOLATION-SEAM-SHEET-AUTHORITY
+    Owner: runtime-free DEFN; freeze one bounded exact diff/manifest/TSV or report the missing premise.
+    Authority: Architecture_M6_CP3_TB_REV_246_Chain_Hard_Feature_Decline_Independent_Review_20261208.md; DESIGN exact source/region/sheet and isolation-seam authority; M6 frozen definitions G4-B004 and R5; TB-REV-245 AZ-3.
+    Do: census the actual chain's sheet, region, source identity and seam-certificate consumers against the typed A0/M5 products. Define a positive produced seam witness and wrong/missing-owner and order-reversal falsifiers; prove exact-once consumption without recreating producer facts. Scope the first reachable slice, or explicitly record the earlier domain refusal. No implementation or runtime in DEFN.
+    STOP: no reachable typed witness; unresolved sheet/region ownership; positional merging, reapplying seam transport as quotient transport, fabricated certificate, weakening refusal/verification, new tier or activation. Do not credit G4-B004 or production without separate evidence.
+    Then (separate turns): degraded producers (AX-2) -> HF-2 (CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+    ```
 
 ## Review closeout
 
@@ -73,3 +75,34 @@ Then (separate turns): degraded producers (AX-2) -> HF-2 (CA-6b) -> Certified-vs
 | review_check.py boundary | Product/test/build and all selector byte checks PASS; script exits 1 only because the archive lacks the historical rewrite commit and three baseline durable blobs. Ledger history check exits 1 for the absent rewrite base. Current snapshot comparison preserves every durable heading and prior ledger line; documentation drift audit: zero errors, six warnings (three authorized landing-page changes and pre-existing size excesses). Historical ancestry not independently attested. |
 | STATUS lifecycle maintained | Entry 2026-12-08T19:04:58Z before snapshot; predecessor COMPLETE authorized review entry, no resume timestamp. Final beacon only after publication/cleanup verification. |
 | Pushed to origin, branch in sync | Connector-mode application: verify exact apply receipt and branch head before COMPLETE; no local clone or fabricated git status. |
+
+## Adversarial review (BB)
+
+Census at `5b5bc2b69`, static; nothing run.
+
+- BB-0: TB-REV-246 is accepted on its frozen HF-1 scope (81/81). BA-1 and BA-2 stand. The AZ-1 correction is confirmed; HF-2/CA-6b are carried.
+- BB-1: Reachability of isolation sheets on the chain is unknown, not shown.
+  - Sheets are connectivity labels from `classify_source_surface_labels` (`SurfaceCellTracing.cpp:9165`, `:9390-9398`); the pipeline sets them at `RemeshPipeline.cpp:12808`. Seam certificates are `SurfaceIsolationSeamTransportCertificate` (`SurfaceCellTracing.h:1673`; built at `SurfaceCellTracing.cpp:20123`/`:21298`). Their consumers are default-path only (`RemeshPipeline.cpp:3308`, `:3414-3428`, `:3865-3904`; `PureQuadCompletion.cpp:1264`, `:2745`).
+  - The chain path (plan, baseline, corner sides, fragments, triangulation, square map, quad support, `RegionQuadMeshChain.cpp`) has no sheet or isolation-seam reference. Its `certify_seam_reciprocity` is region-seam reciprocity, not isolation seams.
+  - The only sheet handling is provenance closure at `AssembledQuadMeshGeometry.cpp:539-552`, which refuses `AmbiguousSourceSheet` per point when support rows span sheets. No chain writer of `lineage.sourceIsolationSheets` was found; the only writer is `PureQuadCompletion.cpp:429`, so chain identities likely carry empty `isolationSheets` (unverified).
+  - `GlobalTopologyArcKind` is closed (Mandatory/Trace/Cut). Whether an isolation seam appears as a Cut arc (refused at CornerSides) or not at all is unknown.
+  - No chain fixture is multi-sheet. `split_isolation_fixture` (`tests/SurfaceCellTransitionQuotientTests.cpp:841`) is never run through the chain.
+  - Per the AZ-1 lesson, this is recorded as unknown reachability, not as a fail-open claim.
+- BB-2: The successor was monolithic and premature. A census, a positive produced seam witness, wrong/missing-owner and order-reversal falsifiers, and an exact-once proof together need a reachable multi-sheet chain run, which does not exist and may be refused earlier. Split:
+  - ISO-1 (next, reachability): statically trace how sheets and isolation seams enter the network/cut graph/plan (Cut arc or absent). Then freeze a witness that runs a real multi-sheet/multi-component fixture (e.g. `split_isolation_fixture`, through real producers) into `build_region_quad_mesh`. Outcomes: if refused, pin the exact stage and reason (as HF-1 did); if accepted, pin per-vertex sheet provenance and whether typed `isolationSheets` is empty; if no real fixture can build the chain inputs, STOP and record the missing premise.
+  - ISO-2 (only if ISO-1 shows acceptance): sheet authority in chain identities (`isolationSheets`, the G4-B004 exact-once seam certificate). If ISO-1 shows refusal, ISO-2 moves after HF-2, next to the chain's general-input work.
+- BB-3: G4-B004's M6 half and R5's OrdinaryFront isolation-seam identity stay open, with no credit.
+- BB-4 (decision, standing rule): reachability first. Rejected: defining sheet authority before reachability is known (speculative, no witness); skipping to degraded producers (AX-2), which leaves the seam premise unknown; the TB-REV-246 combined turn.
+- BB-5: Everything else is carried.
+- BB-6: The TB-REV-246 closeout grew the handoff to 17,782 B. Condensed non-lossily in this closeout: Currency row, First unresolved row, Turn Sequence paragraph, `tb246_execution` CLP summary sentence (keys and paths unchanged). Handoff 17782 B → 17234 B. CLP and DURABLE text are otherwise untouched. The size budget is still a user decision.
+
+Live block (also in the handoff Mandatory next turn and the TODO NEXT fence):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-ISOLATION-SHEET-REACHABILITY
+Owner: runtime-free DEFN; freeze diff/manifest/TSV or record missing premise.
+Authority: TB-REV-246 record, Adversarial review (BB-1..BB-4); DESIGN sheet/region domains; G4-B004.
+Do: trace how isolation sheets/seams enter network, cut graph and plan (Cut arc or absent); witness a real multi-sheet fixture (e.g. split_isolation_fixture via real producers) through build_region_quad_mesh: refusal -> exact stage/reason; acceptance -> per-vertex sheet provenance and typed isolationSheets state. Sphere chain unchanged.
+STOP: synthetic network/plan, assumed reachability, sheet-authority implementation (ISO-2), weakened checks; no real fixture builds chain inputs -> record missing premise.
+Then (each step CB/TB/REV): ISO-2 if accepted -> degraded producers (AX-2) -> HF-2 (CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+```
