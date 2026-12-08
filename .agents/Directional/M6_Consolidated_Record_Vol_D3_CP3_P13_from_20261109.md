@@ -10637,3 +10637,71 @@ After formal completion, execute only `M6-CP3-TB-EXEC-243` against candidate `16
 ### Closeout scope
 
 DEFN §G prohibits semantic documentation closeout. Mandatory end checklist and durable handoff policy require lifecycle transition. As in CB-283, change only the build record, handoff, task index and changelog. Rejected: advancing without consistent handoff/TODO or closing runtime obligations with compile evidence. Baseline documentation audit 0 errors, 0 warnings. No protected policy change.
+
+
+## TB-REV-245 folded TB244 continuation (2026-12-08 UTC)
+
+Folded document index: `Architecture_M6_CP3_TB244_Certified_Lineage_Hash_Gate_Execution_Continuation_20261208.md` — historical pending-runtime continuation, superseded by terminal TB244 execution report and independent review. Exact preimage `2eefefdfa326ee444ce3c6649928947b9902bee7:.agents/Directional/Architecture_M6_CP3_TB244_Certified_Lineage_Hash_Gate_Execution_Continuation_20261208.md`; 24 lines, SHA-256 `05e761046924d5258b8717c61d4e81354228762fcf75c36930bac947036eb75c`. Historical only.
+
+# TB-EXEC-244 — Certified lineage hash gate continuation (2026-12-08 UTC)
+
+## Situation
+
+M6-CP3-TB-EXEC-244 remains in progress. Entry beacon records 2026-12-08T13:05:06Z. The immediately preceding STATUS recorded CB-285 COMPLETE and TB-EXEC-244 as its successor; the durable handoff/TODO still named CB-285. Do not replay CB-285 or begin TB-REV-244. This continuation record supplies the current execution authority until the terminal report and handoff are committed.
+
+## Background
+
+- Frozen definition: Architecture_M6_CP3_DEFN_P13_Certified_Lineage_Hash_Gate_20261208.md. Exact manifest SHA-256 6310868146519ea5ee6835d02ee2509743138365ba543c15f3069c156997dcf9; 72-row TSV 0a8fadec4153193a04c357418cccc847e77992598187b931f51db63e6557c56b; diff 9d1760f53e616d34c995887024c5ae266fd663bcde55ad08f208add1a89b03c2. Three post blobs match the frozen manifest.
+- CB-285 package 16166438648, source 89a1ee5684b6edb777bc9d7584fdd63e7cb0d354, compile run 48059831264. ZIP SHA-256 4b87cc2a7dd1a2fb9918ccc6af8b2cd0c2bee4b678d61a2e6fb8ee0f64dc10e8; package manifest f4bd43cd334113fd95d49a837938693d7149559025f52f03a60f33f09ed84430; source archive 02b7d47f1d782b06a98a864b61bbe687fbc80ecb3ce37c257cc021575cd388f3. Exact inventory and 25/25 hashes verified. Three executable modes 755; GMP linkage metadata; five empty source-status files; compile and preflight exit 0; runtimeExecution=false.
+- TB243 comparator 16158925072, ZIP 1045cf4bf6b61873eaa4221184643ea4d202b9b125cb15fe49c602c3108fb955; manifest d645ea7e6d5eb21a642a3fad0f8d303ca10d6f9faf008f19cf17f4b5a18d561e; exact inventory and 191/191 hashes verified.
+- Snapshot b199707c2f2cdacb2777fe0cef9aec56254d1c8a, run 48066493895, job 147477976720, artifact 16169243707; ZIP 55ea075aad4d19f8b7f3ddb33117c6a95a96c0c8e750c6c5110c6b60de5a476f; source archive 56d958e70c4843a8a01ad4b41742886d2b299980063bcfdd700eff5651b91c44; 6345/6345 hashes. Product, test, fixture, CMake paths match package. Source branch has no mailbox directory or root latest.json.
+- Executor 8018a986ae106a3939b8fdb6287e88cf7fb583d8; harness .agents/Directional/tools/certified_lineage_hash_gate_artifact_harness.sh; SHA-256 77988c05013021b396668c00f9fddfd97d036ffe072484166e3a7e66207f4109; blob 89f93673b54507ff5488801d52ef90bac23e1660; 9421 bytes. Bash and Python syntax checks passed; all 72 predictions verified locally with TB243 raw logs. Carried TSV prefix byte-identical, 65 compiled API / 4 producer / 3 completion. No product, test, fixture, build or workflow source changes. No local test execution.
+- Dispatch event f3492bd59fb312a94e9f943a98a211bb161e9d2a; request SHA-256 49d8c773d45cd6923202f713110cd9abb5a988e85bfbb6ce19b7afa1041918b1; mailbox key m6-cp3-tb-exec-244 on workflow-mailbox. Run https://github.com/akashskypatel/Directional/actions/runs/48067195839; runtime job 147480475031. Both schema jobs and parse succeeded; compile, drive_apply and noop skipped; artifact-only runtime in progress.
+
+## Assessment
+
+No terminal runtime evidence yet. Local preparation checks establish artifact identity and predictions, not test verdicts. Stable 67/17/50; debt1/deferred81; membership 1215; compiled API 1297 projected, unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; TB213 RED retained; accepted=false; route B open. No registration, promotion, full gate or independent review. S3b-1 scope only; default-path hashes, AU-4 typed authority equality, AU-5 orientation, CA-4b/5a/6a/6b, H, V, insertion and other prior obligations remain open.
+
+## Recommendation
+
+Resume the same canonical TB-EXEC-244. Preserve entry timestamp; update resume timestamp. Observe the existing run by its known ID and exact mailbox key, not a new dispatch. At terminal state fetch job status, artifact inventory and result/log artifacts; verify exact source, package and request identities, artifact ZIP and manifests, independent raw/normalized logs for all executed rows, resource receipts, immutable preflight/postflight and STOP conditions. A semantic RED or prediction mismatch must retain evidence and route to review, without repair/rerun. Record results and any regression/candidate in the durable report/tracker and update handoff/TODO/CHANGELOG; no successor work. Temporary cleanup path .agents/connector-triggers/source-snapshot/tb244.txt; defer cleanup until evidence is captured. Retain durable dispatcher/request slot and mailbox history.
+
+Procedure limitations: early connector document reads preceded verified snapshot; relevant named Library skills were not returned by the search and full start-checklist compliance is not attested. Current handoff/TODO are stale predecessor pointers; this record plus root STATUS and the dispatcher identify the live execution. No connector mutation failure occurred. Final runtime and closeout are pending, not blocked.
+
+
+
+## TB-REV-245 folded TB245 continuation (2026-12-08 UTC)
+
+Folded document index: `Architecture_M6_CP3_TB245_Patch_Cycle_Hash_Validity_Execution_Continuation_20261208.md` — historical pending-runtime continuation, superseded by terminal TB245 execution report and independent review. Exact preimage `2eefefdfa326ee444ce3c6649928947b9902bee7:.agents/Directional/Architecture_M6_CP3_TB245_Patch_Cycle_Hash_Validity_Execution_Continuation_20261208.md`; 31 lines, SHA-256 `ffb9d7dbd0eb79f790859f11cd29e0656ba50bc9a575de6e5c79f6261f3d1a4b`. Historical only.
+
+# M6-CP3-TB-EXEC-245 — execution continuation (2026-12-08 UTC)
+
+## Situation
+
+The canonical turn remains M6-CP3-TB-EXEC-245. The repository STATUS is IN_PROGRESS. CB-286 is complete; the 79-row TB245 execution is dispatched, not accepted. Do not start TB-REV-245.
+
+## Background
+
+- Branch: agent/surface_cell_quad/p5-recover-bridge-healing; PR #8.
+- Entry STATUS commit: 751b3f95531ed411b62a6faa0f4644121438d9b6. The preceding STATUS had CB-286 COMPLETE and named TB-EXEC-245 as successor. No earlier TB245 start timestamp or run was recorded there. Entry start: 2026-12-08T15:52:39Z.
+- Semantic source: a0a66117d727f05a53a15907011920804d7e6a19.
+- CB286 run 48090550018; job 147563066632; package 16181514462; build log 16181459784.
+- Package ZIP SHA-256: 80f5cfb323aee887ec6595e2778c66f9d417a32904290bda463a1e7f28a38d38.
+- Package manifest SHA-256: 9337ad5eae8cc1bd5cdbc566761b3b346efe18097bb59a0a06b3553c39c5aa7c.
+- Source archive SHA-256: f97c623fb8b14f1b149c04a1578a8c705540dc8093b89132525443031aa1d2a9.
+- Verified 25/25 package entries, exact source archive comment, three post blobs, three archived executable modes, five empty source-status files, build/preflight exits 0, GMP evidence, runtimeExecution=false. No generated binary was executed locally.
+- Frozen diff SHA-256: fe8da78f215e3d6f0a50fd462c81c30eccff09a1a3c0533ebe67ca67223d25f9.
+- Exact manifest SHA-256: 474c698534580e2d6ded382813e5f5c47eda259a8ab5b75fbae351affd60e2c4.
+- Slice TSV SHA-256: a2c5268ba47e4291afc3131f45cb45989aeef19174881587efbaeeb9a185d70c. Rows 1–72 and header are byte-identical to TB244.
+- Prior accepted TB244 result 16172236637; ZIP cd52f44fbc40b6809f7500907f57543daa197724157020b4d520c11dd4c73092; manifest cb35851e6d40358d896146f1bc3772e769cb7256d1b9c63229f624e77e18d92e; 221 entries. The harness must verify this artifact before execution and use row 24 for new predictions.
+- Executor 3b23a5f9d8881cd042c46a612d3e8adbe8ae4426; harness .agents/Directional/tools/patch_cycle_hash_validity_artifact_harness.sh; blob 5406baf3dde5555dd863be6114a1c20e3bf60a20; SHA-256 4ad4ce0ea26b7ea1401713fd4416fbb0d76758b4e0b60455c7103b0504a99dcc. Adapted from the prior verified TB244 harness; Python parse and bash syntax checks passed. Remote blob matches local bytes. Source-to-executor compare contains only control paths and this harness.
+- Dispatch event f8c1d6ef50f88241bd6d00ca992b763cc9c672e6; request SHA-256 0e8fafc5f8b6d9a3a5c75dc4734634d3ef523eee9dbac9b6fe11ed5a013c0155; request blob 5f5e2633fd9e180a96bcffeb2302bb8e10b06e66. No injected environment.
+- Runtime run [48100707784](https://github.com/akashskypatel/Directional/actions/runs/48100707784); job 147599264722. Both schema jobs and parse succeeded; compile, drive_apply and noop skipped. Last observation: runtime job in progress, checkout executor step. Mailbox key m6-cp3-tb245-execute on workflow-mailbox.
+
+## Assessment
+
+No TB245 runtime verdict yet. Preserve all existing totals and production accepted=false. No full gate, registration, promotion, source/test/fixture change, or successor work. The archived compile source was verified and used for local static inspection; no new source-snapshot workflow was run. Initial document inspection preceded the required snapshot/read-mode gate. Full mandatory checklist and cumulative tool accounting are not attested. The main handoff and TODO still describe CB-286 because its frozen definition prohibited CB documentation closeout. Do not treat that text as authorization to recompile or reapply the diff.
+
+## Recommendation
+
+Resume the same canonical turn, preserving Started at and setting Resumed at. Do not dispatch a duplicate run. Read the exact run and, when terminal, .workflow-mailbox/m6-cp3-tb245-execute/latest.json on workflow-mailbox. Verify event, source, executor, request, job and artifact identities. Download the result, harness and wrapper logs; verify outer digests, complete internal inventory, raw logs, frozen predictions, ledger, command boundary, resource records and postflight. Stop on the first semantic or orchestration discrepancy according to the frozen manifest and Turn Cadence. Record exact evidence and observed regressions, update the main handoff/TODO/CHANGELOG and tracker as applicable, complete required hygiene and publish final STATUS. Do not start TB-REV-245. If the result is still pending, preserve the same run and yield IN_PROGRESS.

@@ -2,7 +2,7 @@
 
 ## Situation
 
-72/72 PASS and 72/72 normalized log matches (62 carried, ten new); preflight/postflight PASS; result `16172236637`. S3b-1 execution only; independent review pending. No semantic regression or cost STOP in the frozen scope. Membership 1215; projected compiled API 1297, not registered. Stable 67/17/50, debt1/deferred81; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; TB213 RED retained; production `accepted=false`; route B open. No full gate, registration, promotion or production acceptance. This report supersedes the pending-runtime disposition in [the continuation record](Architecture_M6_CP3_TB244_Certified_Lineage_Hash_Gate_Execution_Continuation_20261208.md). The root STATUS governs formal completion.
+72/72 PASS and 72/72 normalized log matches (62 carried, ten new); preflight/postflight PASS; result `16172236637`. S3b-1 execution only; independent review pending. No semantic regression or cost STOP in the frozen scope. Membership 1215; projected compiled API 1297, not registered. Stable 67/17/50, debt1/deferred81; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; TB213 RED retained; production `accepted=false`; route B open. No full gate, registration, promotion or production acceptance. This report supersedes the pending-runtime disposition in [the continuation record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-245-folded-tb244-continuation-2026-12-08-utc). The root STATUS governs formal completion.
 
 ## Background
 
