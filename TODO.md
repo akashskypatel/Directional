@@ -1,6 +1,8 @@
 **Standing rule (owner delegation, user 2026-12-07):** Owner delegation (user, 2026-12-07): at any decision point choose the design-conforming, production-quality option, record rationale and rejected options, continue; protected files and test strength unchanged.
 
-**Current review (2026-12-08 UTC):** [TB-REV-247-R1](.agents/Directional/Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md) retains ISO-1 on torus refusal scope:82/82 and81/81 carried logs independently verified. BD-1 supplied source-grid authority mismatch is a static correctness defect; exact CB-289 repair frozen. BD-2 separates PhaseFront publication, source-grid eligibility and M7 degradation; BD-3 rejects the universal HF-2 prerequisite; BD-4 requires isolation-seam inventory/consumption; BD-5 carries relational-oracle limits. Membership1215; CP2491/491; TB2201127/1127 strict; TB221 prospective;67/17/50,debt1/deferred81; TB213 RED; accepted=false; routeB open. No promotion.
+**Current partial CB (2026-12-08 UTC):** [CB-289](.agents/Directional/Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md) implementation committed at`06bc06147d36d254230d49d46f10453193b48210`; compile run`48189020354` launched and unverified. User ended response without waiting. Resume existing run/package verification; no duplicate build, no runtime or acceptance.
+
+**Current review (2026-12-08 UTC):** [TB-REV-247-R1](.agents/Directional/Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md) retains ISO-1 on torus refusal scope:82/82 and81/81 carried logs independently verified. BD-1 supplied source-grid authority mismatch is a static correctness defect; exact CB-289 repair committed; build verification remains pending. BD-2 separates PhaseFront publication, source-grid eligibility and M7 degradation; BD-3 rejects the universal HF-2 prerequisite; BD-4 requires isolation-seam inventory/consumption; BD-5 carries relational-oracle limits. Membership1215; CP2491/491; TB2201127/1127 strict; TB221 prospective;67/17/50,debt1/deferred81; TB213 RED; accepted=false; routeB open. No promotion.
 
 **Prior review (2026-12-08 UTC):** [TB-REV-246](.agents/Directional/Architecture_M6_CP3_TB_REV_246_Chain_Hard_Feature_Decline_Independent_Review_20261208.md): 81/81 independently accepted and normalized matches (79 carried, two new); HF-1 scoped boundary-rail decline and rail-free sphere control. Earlier refusals remain valid; no interior crease or integrated caller proof. Membership 1215; previous projected 1297 plus two unregistered tests; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; production `accepted=false`; route B open. Historical next definition superseded by the frozen ISO-1 execution. TB-REV-247 subsequently accepted.
 
@@ -362,20 +364,20 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215; projected 1252 (37 prospective filters; not registered); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-289-P13-SOURCE-GRID-AUTHORITY-BINDING
-Owner: Implementation agent; Code + Build only.
-Authority: TB-REV-247-R1 BD-1; Architecture_M6_CP3_DEFN_P13_Source_Grid_Authority_Binding_20261208.md; gates/Architecture_M6_CP3_CB289_TB248_Source_Grid_Authority_Binding_Exact_Manifest.md.
-Do: apply only Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Exact.diff (SHA-256 556915db98f548e211b6b9ba85b90d7cfb683f958354b9807ab0473faeff2aef); verify the three pre/post blobs; compile/package directional_compiled_api_tests, directional_surface_cell_completion_tests, directional_surface_cell_producer_tests with GMP/GMPXX. The patch validates non-null supplied source authority once before recovery candidates and adds one real-plane positive/foreign-row refusal witness.
-Preserve: null legacy behavior, InvalidSourceGridInput precedence, all product algorithms, immutable 82-row prefix, strict gates, and every carried obligation.
-STOP: pre/post-blob mismatch, patch drift, compile failure, synthetic authority, any extra semantic repair, runtime execution, registration, activation or promotion.
-Then: M6-CP3-TB-EXEC-248 (immutable 86-row slice, SHA-256 2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521) -> M6-CP3-TB-REV-248. Do not start either in this CB. AX-2 identity/hash and degraded-region architecture remain open.
+NEXT_TURN: M6-CP3-CB-289-P13-SOURCE-GRID-AUTHORITY-BINDING (resume)
+Owner: Implementation agent; Code + Build closeout only.
+Authority: Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md; the frozen CB289/TB248 definition, exact diff and manifest.
+Already done: exact three-file patch committed at 06bc06147d36d254230d49d46f10453193b48210; compile request 6e199bef03ea6afc4fec3cc58f183f78fd8384b6; existing run 48189020354, workload job147911892044. All three remote post-blobs match the frozen manifest. No product runtime requested.
+Do: inspect the existing run and verify its terminal result, immutable package/log hashes, exact source and target inventory, GMP/GMPXX evidence, executable modes and runtimeExecution=false. Finish the build report and synchronized handoff/TODO/CHANGELOG only when evidence supports completion.
+Preserve: do not reapply the patch, start a duplicate build, change product semantics, run tests, register selectors or claim acceptance. A compile failure or frozen-identity mismatch returns to Review under the frozen STOP rules.
+Then: M6-CP3-TB-EXEC-248 executes the immutable 86-row slice (SHA-256 2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521), followed by M6-CP3-TB-REV-248. Neither begins before CB289's build evidence is verified and its final completion beacon is published.
 ```
 
 ## Active bounded turn sequence — TB-REV-247-R1
 
 | Order | Separate turn / bounded deliverable | Evidence required before advancing |
 |---|---|---|
-| 1 | **CB-289: supplied source-grid authority binding only** | Exact three-file patch; three GMP/GMPXX targets packaged; no runtime. |
+| 1 | **CB-289: IN_PROGRESS, build verification pending** | Exact patch committed at `06bc06147d36d254230d49d46f10453193b48210`; existing compile run `48189020354`; no runtime requested. Resume this run, do not reapply/rebuild. |
 | 2 | **TB-EXEC-248: immutable 86-row slice only** | All 82 inherited logs retained; real matched-source control, foreign same-count authority refusal, no partial products, invalid-input precedence, eight-fixture compatibility. |
 | 3 | **TB-REV-248: binding adjudication only** | Re-derive the first two turns; discharge BD-1 only if proved; no AX-2 or D2 promotion. |
 | 4 | DEFN-P13-PHASE-FRONT-VERTEX-IDENTITY-PUBLICATION, then its own CB/TB/REV | Map retained occurrence/quotient/source authority to typed vertex identity; reject missing/wrong authority; emission/source-row permutation falsifiers. No quad-cycle change. |
