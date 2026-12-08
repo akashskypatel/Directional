@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "operation": "test_benchmark",
-  "request_id": "m6-cp3-tb-exec-240",
-  "mailbox_key": "m6-cp3-tb-exec-240",
-  "executor_sha": "68e0402aed63049148a335255e769cc653b06f16",
-  "semantic_source_sha": "e2e35588458a92ec7f4797cd66d672e1d8d0ad2e",
-  "turn_id": "M6-CP3-TB-EXEC-240",
-  "harness_path": ".agents/Directional/tools/chain_vertex_typed_authority_artifact_harness.sh",
-  "harness_sha256": "6d524255f9b7b195bc0be85ea25fa8950bffa540131bf7a054a58b67371bc1d3",
-  "environment": {},
-  "artifact_prefix": "m6-cp3-tb240-chain-vertex-typed-authority",
+  "request_id": "m6-cp3-tb240-closeout",
+  "operation": "drive_apply",
+  "mailbox_key": "m6-cp3-tb240-closeout",
+  "file_id": "1bxj7loI7LtCZ7VTKGLURhhvri1o3SWJ8",
+  "patch_sha256": "65603676893384b5e370ea96e3681f246b911265acb99eed007b2182395749b7",
+  "base_sha": "2c430cfc58f8d233b5b66cf1872b7b6f13be85b3",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record TB-EXEC-240 typed authority execution evidence and review handoff",
   "retention_days": 14
 }
