@@ -33,27 +33,29 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. CB-281 compile verified; TB-REV-239 accepted (AQ). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
-| First unresolved question | S3a-1 runtime (TB-EXEC-240); B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-EXEC-240 46/46 PASS; 46/46 normalized log matches; 46/46 executed; independent review pending; TB-REV-239 accepted (AQ). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
+| First unresolved question | S3a-1 independent review (TB-REV-240); B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-240
-Owner: artifact-only TB; execute exactly the frozen 46-row slice.
-Authority: Architecture_M6_CP3_CB281_P13_Chain_Vertex_Typed_Authority_Code_Build_Record_20261208.md; source e2e35588458a92ec7f4797cd66d672e1d8d0ad2e; candidate 16122880209; ZIP sha256 cf0523bdd6a7e3267ede0c8ceac5cc55c8cf9d35bc2ae0de4b467b20644abd1c; gates/Architecture_M6_CP3_CB281_TB240_Chain_Vertex_Typed_Authority_Exact_Manifest.md (sha256 06f2bdedadbfb26cf13fb6eabef9ee5a4f0e80d7b57c3960fc8b472c569391ef); slice TSV sha256 bf7ce044ab5091ad2d93bf279cd405aaae81cd95f395b62833bb3df7678ecd11.
-Do: verify artifact and manifest; execute rows 1-46 only; compare outcomes and normalized log hashes, retain raw logs; no rebuild, repair, expansion, or promotion.
-STOP: any FAIL, outcome/hash mismatch, row over 600 s, or authority mismatch; report, do not rerun.
-Then: TB-REV-240 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-REV-240
+Owner: independent review; no execution or implementation.
+Authority: Architecture_M6_CP3_TB240_Chain_Vertex_Typed_Authority_Execution_Report_20261208.md; exact frozen CB281 manifest and slice; runtime result 16123684390; source e2e35588458a92ec7f4797cd66d672e1d8d0ad2e.
+Do: independently audit product changes, test strength, exact evidence, refusal and regression scope; preserve all open obligations.
+STOP: no acceptance if evidence is incomplete or mismatched; no rerun or repair in review.
+Then (only on review acceptance): DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current evidence: S2 accepted; TB-REV-239 AQ closed; S3a-1 CB-281 compile verified; runtime pending.
+Current evidence: S2 accepted; TB-REV-239 AQ closed; S3a-1 CB-281 compile verified; TB240 execution recorded; 46/46 PASS; 46/46 normalized log matches; 46/46 executed.
 
 ## Turn Sequence
 
-… TB-REV-239 AQ → S3a-1 DEFN (frozen) → CB-281 (compile verified) → **NEXT** TB-EXEC-240 → TB-REV-240 → S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… TB-REV-239 AQ → S3a-1 DEFN (frozen) → CB-281 (compile verified) → TB-EXEC-240 (execution recorded) → **NEXT** TB-REV-240 → S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb240_execution`: [TB240](Architecture_M6_CP3_TB240_Chain_Vertex_Typed_Authority_Execution_Report_20261208.md)
 
 `cb281_build`: [CB-281](Architecture_M6_CP3_CB281_P13_Chain_Vertex_Typed_Authority_Code_Build_Record_20261208.md)
 
