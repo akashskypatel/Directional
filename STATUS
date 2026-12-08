@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-CB-287-P13-CHAIN-HARD-FEATURE-DECLINE
-Status: COMPLETE
-Successor: M6-CP3-TB-EXEC-246
-Started at: 2026-12-08T17:50:18Z
+Turn: M6-CP3-TB-EXEC-246
+Status: IN_PROGRESS
+Successor: M6-CP3-TB-REV-246
+Started at: 2026-12-08T18:17:32Z
 Resumed at: 
-Ended at: 2026-12-08T18:02:26Z
+Ended at: 
 ---END_TURN_STATUS---
