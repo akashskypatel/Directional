@@ -1,12 +1,1 @@
-{
-  "schema_version": 1,
-  "request_id": "m6-cp3-tb-exec-242-closeout",
-  "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-tb-exec-242-closeout",
-  "file_id": "1UIuBtNKe3CH6qlf-v32AIbUICgQyaew6",
-  "patch_sha256": "471e1ba292bd4ca46d01212829e16e26455c1bc678f2e6b59fbc2fa30803aeb2",
-  "base_sha": "327cc727368fa48bc8d565e792367c128c0a88c5",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB-EXEC-242 execution evidence and review handoff",
-  "retention_days": 14
-}
+{"schema_version":1,"request_id":"m6-cp3-tb-rev-242-closeout","operation":"drive_apply","mailbox_key":"m6-cp3-tb-rev-242-closeout","file_id":"1PMmF1wGubTom3Rea40qUSKJtQTUo0GTP","patch_sha256":"ffab19d921c1f9cc5e7ead4aeddecacfa44542833d67b55e291b95bac82d3add","base_sha":"950a121559a4dd1d0c9d2e68b0bc44fd9dcdff02","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Record TB-REV-242 independent review and handoff","retention_days":14}
