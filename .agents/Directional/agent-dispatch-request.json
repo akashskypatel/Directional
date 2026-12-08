@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-cb-283-formal-closeout",
-  "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-cb-283-formal-closeout",
-  "file_id": "19x-IlR7yktX-IjeXWNwEZ_sFX8V_YZdV",
-  "patch_sha256": "7fab669db5bde3048c192af11ef53d5304ee2a5613415d82121cc78ff83206e5",
-  "base_sha": "4341759662d64b62c576b0d517d5d86bc4999fe4",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Complete CB-283 compile-only lifecycle documentation",
+  "request_id": "m6-cp3-tb-exec-242",
+  "operation": "test_benchmark",
+  "mailbox_key": "m6-cp3-tb-exec-242",
+  "executor_sha": "48609a281e3ec65b465f20da7a4b040759782e6d",
+  "semantic_source_sha": "b8d68017c9d05e31500ca29fb36420eaa0f70922",
+  "turn_id": "M6-CP3-TB-EXEC-242",
+  "harness_path": ".agents/Directional/tools/chain_vertex_identity_artifact_harness.sh",
+  "harness_sha256": "2dfd68935d30f81bac97599d6aa7554b0799cd8803c66ebf3be8d455e7ed3787",
+  "environment": {},
+  "artifact_prefix": "m6-cp3-tb-exec-242",
   "retention_days": 14
 }
