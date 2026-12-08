@@ -33,27 +33,29 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. TB-REV-239 accepted (AQ). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
-| First unresolved question | S3a-1 DEFN (CB-281); B8/B9/B10 delegated. |
+| Currency | 2026-12-08. CB-281 compile verified; TB-REV-239 accepted (AQ). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
+| First unresolved question | S3a-1 runtime (TB-EXEC-240); B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-281-P13-CHAIN-VERTEX-TYPED-AUTHORITY
-Owner: compile-only CB; apply the frozen chain vertex typed-authority diff exactly.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Typed_Authority_20261208.md; gates/Architecture_M6_CP3_CB281_TB240_Chain_Vertex_Typed_Authority_Exact_Manifest.md (sha256 06f2bdedadbfb26cf13fb6eabef9ee5a4f0e80d7b57c3960fc8b472c569391ef); diff 107fe298906c50d51454373bd2b49ca63139d2806add6de5fc8519414295e76e.
-Do: verify diff sha and pre blobs 29f4672a, 7817eb7b, 3fb5d1ff, 0818db58; apply; verify post blobs f08a18e9, 792a90c1, aab92869, 9e50b882, only those four files; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
-STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix), gate/enum/digest/RemeshPipeline change.
-Then: TB-EXEC-240 (TSV rows 1-46)/TB-REV-240 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-TB-EXEC-240
+Owner: artifact-only TB; execute exactly the frozen 46-row slice.
+Authority: Architecture_M6_CP3_CB281_P13_Chain_Vertex_Typed_Authority_Code_Build_Record_20261208.md; source e2e35588458a92ec7f4797cd66d672e1d8d0ad2e; candidate 16122880209; ZIP sha256 cf0523bdd6a7e3267ede0c8ceac5cc55c8cf9d35bc2ae0de4b467b20644abd1c; gates/Architecture_M6_CP3_CB281_TB240_Chain_Vertex_Typed_Authority_Exact_Manifest.md (sha256 06f2bdedadbfb26cf13fb6eabef9ee5a4f0e80d7b57c3960fc8b472c569391ef); slice TSV sha256 bf7ce044ab5091ad2d93bf279cd405aaae81cd95f395b62833bb3df7678ecd11.
+Do: verify artifact and manifest; execute rows 1-46 only; compare outcomes and normalized log hashes, retain raw logs; no rebuild, repair, expansion, or promotion.
+STOP: any FAIL, outcome/hash mismatch, row over 600 s, or authority mismatch; report, do not rerun.
+Then: TB-REV-240 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current evidence: S2 accepted; TB-REV-239 AQ closed; S3a-1 DEFN frozen (8928227ca).
+Current evidence: S2 accepted; TB-REV-239 AQ closed; S3a-1 CB-281 compile verified; runtime pending.
 
 ## Turn Sequence
 
-… TB-REV-239 AQ → S3a-1 DEFN (frozen) → **NEXT** CB-281 → TB-EXEC-240 → TB-REV-240 → S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… TB-REV-239 AQ → S3a-1 DEFN (frozen) → CB-281 (compile verified) → **NEXT** TB-EXEC-240 → TB-REV-240 → S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`cb281_build`: [CB-281](Architecture_M6_CP3_CB281_P13_Chain_Vertex_Typed_Authority_Code_Build_Record_20261208.md)
 
 `cvtypedauth_defn`: [DEFN](Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Typed_Authority_20261208.md)
 

@@ -1,3 +1,7 @@
+## 2026-12-08 — CB-281 chain vertex typed authority (compile only)
+
+[CB-281](.agents/Directional/Architecture_M6_CP3_CB281_P13_Chain_Vertex_Typed_Authority_Code_Build_Record_20261208.md): exact four-file frozen diff +267/-14, source `e2e35588458a92ec7f4797cd66d672e1d8d0ad2e`, candidate `16122880209`. Three GMP targets compiled; no runtime. The chain vertex writer calls the existing domain-ownership validator once after the per-vertex loop and publishes region, sheet and chart authority or refuses transactionally with a typed reason. Row 38 strengthened, rows 41–44 added; 45–46 existing controls. Identity and cycle hashes stay unset. Membership 1215; projected compiled API 1272, not registered. Stable 67/17/50, debt1/deferred81; TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; TB213 RED retained; production `accepted=false`; route B open. Next `M6-CP3-TB-EXEC-240` only after formal closeout.
+
 ## 2026-12-08 — DEFN-P13-CHAIN-VERTEX-TYPED-AUTHORITY frozen (S3a-1)
 
 Chain vertex typed authority frozen as a +267/−14 diff (sha 107fe298…) with a 46-row TSV; the production change calls the existing domain-ownership validator once after the per-vertex loop. Static verification by independent Haiku check; CB-281 is next.
