@@ -39,17 +39,17 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE
-Owner: runtime-free DEFN (S3b); freeze exact diff, manifest and test slice.
-Authority: Architecture_M6_CP3_TB_REV_243_Chain_Face_Cycle_Hash_Independent_Review_20261208.md; TB-REV-238 AP-2/P1; TB-REV-241 AT-4; TB-REV-242 AU-4.
-Do: CertifiedRegionAssembly completeness in both gates; valid identities, exact typed recomputation, both actual-corner hashes, typed refusals, P1 precedence and region -2.
-STOP: weakened gate/precedence, hash-only authority, other backend scope or insertion. No code/build/runtime.
-Then (each step CB/TB/REV): default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-DEFN-P13-CERTIFIED-LINEAGE-HASH-GATE
+Owner: runtime-free DEFN (S3b-1); freeze diff/manifest/TSV.
+Authority: TB-REV-243 record, Adversarial review (AV-1..AV-5).
+Do: both lineage gates, CertifiedRegionAssembly only: valid identities; nonzero hashes equal to recomputation from stored corners; named string refusals. Witnesses: chain output passes both gates (RED -> chain DEFN), each refusal, P1/region -2 (AV-4).
+STOP: weakened check/precedence, other-backend enforcement, signature change.
+Then (each step CB/TB/REV): CB-285/TB-244 -> default-path hash (AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D (AU-4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-S3a-1/2a/2b-i/2b-ii accepted on pinned scope → **NEXT** S3b → default-path hash → hard-feature scope → 65D → O41/switch (see Mandatory block).
+S3a-1/2a/2b-i/2b-ii accepted on pinned scope; TB-REV-243 (AV) → **NEXT** S3b-1 → CB-285 → TB-244 → default-path hash → hard-feature scope → 65D → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

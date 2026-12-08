@@ -39,15 +39,50 @@ AU-2 and AU-3 chain part discharged on the pinned scope. AU-4 and AT-4 are S3b: 
 
 ## Recommendation — successor authority only; not started
 
-```text
-NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE
-Owner: runtime-free DEFN (S3b); freeze exact diff, manifest and test slice.
-Authority: Architecture_M6_CP3_TB_REV_243_Chain_Face_Cycle_Hash_Independent_Review_20261208.md; TB-REV-238 AP-2/P1; TB-REV-241 AT-4; TB-REV-242 AU-4.
-Do: CertifiedRegionAssembly completeness in both gates; valid identities, exact typed recomputation, both actual-corner hashes, typed refusals, P1 precedence and region -2.
-STOP: weakened gate/precedence, hash-only authority, other backend scope or insertion. No code/build/runtime.
-Then (each step CB/TB/REV): default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
-```
+Historical successor (superseded by AV-5):
+
+    NEXT_TURN: M6-CP3-DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE
+    Owner: runtime-free DEFN (S3b); freeze exact diff, manifest and test slice.
+    Authority: Architecture_M6_CP3_TB_REV_243_Chain_Face_Cycle_Hash_Independent_Review_20261208.md; TB-REV-238 AP-2/P1; TB-REV-241 AT-4; TB-REV-242 AU-4.
+    Do: CertifiedRegionAssembly completeness in both gates; valid identities, exact typed recomputation, both actual-corner hashes, typed refusals, P1 precedence and region -2.
+    STOP: weakened gate/precedence, hash-only authority, other backend scope or insertion. No code/build/runtime.
+    Then (each step CB/TB/REV): default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 
 ## Review closeout
 
 CP2/TB220/TB221 selector hashes re-derived; TB220 is an exact prefix of TB221. All five source pre/post blobs and 443 paths checked; scope and non-vacuity assessed above. Update currency, fixture witness reference, open priority, roadmap, tracker, TODO, handoff and CHANGELOG. Fold superseded CB283 record byte-identically, retain current CB284 and immutable manifests. Preserve durable headings. No source, test, fixture, build, selector or policy edits. No production credit. Final publication and cleanup are governed by STATUS. The snapshot lacks remote Git history; ancestry requires connector evidence. Initial direct policy reads preceded snapshot selection; exact snapshot corrected this procedure error. No successor work.
+
+
+## Adversarial review (AV)
+
+AV-0. TB-REV-243 is accepted as scoped to S3a-2b-ii, with 62/62 rows. Its limits stand: the hash cannot certify typed authority; orientation agreement between producers is not established; no exhaustive malformed-input coverage is claimed. The cost observation (-15.32% after +16.96%) confirms the AU-1 runner-variance reading.
+
+AV-1 (architecture). Neither lineage gate has a chain caller. `validate_pure_quad_output_lineage` (`src/geometry/PureQuadCompletion.cpp:4392`) is called only at `src/geometry/PatchDescriptor.cpp:2898`. `validate_completed_output_lineage` (:4356-4390) is called only at `src/pipeline/RemeshPipeline.cpp:14488`. The chain's output has therefore never been checked by either existing gate (AI-3 "integrated validation open"). S3b-1's first witness must run both gates on the actual sphere chain output, before any new check is added. A RED on an existing check is a chain defect: it routes to a chain-fix DEFN, and the gate is not relaxed.
+
+AV-2 (scope). The TB-REV-243 draft bundled completeness, exact typed recomputation, hashes, typed refusals, P1 and region -2 into one turn. S3b-1 (next) is gate-local: only checks computable from the mesh the gates already receive. For backend `CertifiedRegionAssembly` only (`PureQuadMesh.backend`, set at `src/geometry/AssembledQuadMeshGeometry.cpp:680`): every vertex has valid stitch and authoritative identities, and every face has both hashes nonzero and equal to a recomputation from the stored corner identities through the shared encoding. Completeness and P1/region -2 are carried in S3b-1 as witnesses (AV-4); there is no separate S3b-2 turn in the sequence.
+
+AV-3 (correcting AU-4 placement). The gates receive only `sourceFaces`/F. They have no sourceAuthority, no chart graph and no AssembledQuadComplex (signatures at `include/directional/geometry/PureQuadCompletion.h:882` and :893-898). Recomputing identities with the same product functions in the same process, immediately after the writer, is a tautology and proves nothing new. Exact typed identity equality is meaningful only where a consumer receives a mesh it did not just produce, so it moves to the 65D integration boundary, which owns it. S3b-1 keeps the cheap, non-tautological hash-versus-stored-identity consistency check, which catches any later mutation of either field. Rejected: widening gate signatures now; it changes two gate contracts for a check with no consumer.
+
+AV-4 (P1 and region -2 definitions). TB-REV-238 does not define "P1 competing failure precedence" or "region -2" precisely; AP-1/AP-2 only route them to S3b. S3b-1 must define both from the TB-REV-238 record and the code, and pin them. Working reading:
+- precedence is the existing check order vertex → quad → paired → row → region/backend → duplicate (`PureQuadCompletion.cpp:4330-4386`), with the new checks placed after the existing ones;
+- region -2 is a value that is neither -1 nor nonnegative and is rejected under both branches (:4370-4376).
+The DEFN must confirm or correct this reading and record the decision.
+
+AV-5 (decisions under the standing rule).
+- Refusals keep the existing `std::string` reason contract (`PureQuadOutputLineageValidation`, `include/directional/geometry/PureQuadCompletion.h:331`), with new named reasons. Rejected: converting the gate to an enum, an unrelated contract change.
+- Enforcement is backend-scoped. Default-path phase-front records still have zero hashes (`src/pipeline/RemeshPipeline.cpp:9221-9229`), and enforcing on all backends would reject them before they are repaired. Other backends stay unchanged; the default-path hash turn owns them.
+- AU-4 moves to 65D.
+- The chain-output-through-existing-gates witness comes first.
+
+AV-6. Everything else is carried unchanged: AU-3, AU-5, AS-1a, CA-4b, CA-6b, isolation-seam residuals and the rest.
+
+AV-7. The live block was shortened to fit the handoff cap; AV-1..AV-6 carry the full scope (incl. AS-1a with the default-path hash turn).
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CERTIFIED-LINEAGE-HASH-GATE
+Owner: runtime-free DEFN (S3b-1); freeze diff/manifest/TSV.
+Authority: TB-REV-243 record, Adversarial review (AV-1..AV-5).
+Do: both lineage gates, CertifiedRegionAssembly only: valid identities; nonzero hashes equal to recomputation from stored corners; named string refusals. Witnesses: chain output passes both gates (RED -> chain DEFN), each refusal, P1/region -2 (AV-4).
+STOP: weakened check/precedence, other-backend enforcement, signature change.
+Then (each step CB/TB/REV): CB-285/TB-244 -> default-path hash (AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D (AU-4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+```
