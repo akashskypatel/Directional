@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "operation": "drive_apply",
-  "request_id": "m6-cp3-tb-rev-239-closeout",
-  "mailbox_key": "m6-cp3-tb-rev-239-closeout",
-  "file_id": "1q5_j5d8rR8d97JnOdgCyU6IdIE6ZCnsi",
-  "patch_sha256": "7099d19f3b9e4f705df3de30193d776bf0c776ba0ce907d9b0522d12f2ffae07",
-  "base_sha": "1cf325146e13e9e5ba19dec214a89677fe93ef23",
+  "request_id": "m6-cp3-cb281-chain-vertex-typed-authority-apply",
+  "mailbox_key": "m6-cp3-cb281-chain-vertex-typed-authority-apply",
+  "file_id": "1BfB4cC9tXXZyWboYkLGSIBJpUWfBcu4p",
+  "patch_sha256": "002ffd5f6743985c86273243fb2c9156c489cf354efb431b9c247f2e14d83a88",
+  "base_sha": "82d866b4820fba35311fd56fb1b65d91011cf5c6",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Accept frozen S2 writer evidence and record independent TB-REV-239 closeout",
+  "commit_message": "Apply frozen chain vertex typed authority implementation",
   "retention_days": 14
 }
