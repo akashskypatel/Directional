@@ -1,3 +1,7 @@
+## 2026-12-08 — CB-284 chain face cycle hash (compile only)
+
+[CB-284](.agents/Directional/Architecture_M6_CP3_CB284_P13_Chain_Face_Cycle_Hash_Code_Build_Record_20261208.md): exact frozen five-file diff +417/-19; source `4ce15643286d40c20bad9bbe7a80471ab0032fb4`, candidate `16155931880`. Three GMP targets compiled and linked, 25/25 package hashes and all five post blobs match. Dedicated post-provenance writer computes both forward cycle hashes and refuses invalid identity without partial publication. Rows 59–62 compiled, not executed. Membership 1215, projected API 1287, not registered. Stable 67/17/50, debt1/deferred81; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; TB213 RED; production `accepted=false`; route B open. No gate or promotion. Next `M6-CP3-TB-EXEC-243` only after formal closeout.
+
 ## 2026-12-08 — TB-REV-242 scoped chain vertex identity acceptance
 
 [TB-REV-242](.agents/Directional/Architecture_M6_CP3_TB_REV_242_Chain_Vertex_Identity_Independent_Review_20261208.md): 58/58 independently accepted and normalized logs match; S3a-2b-i only. Face-cycle hashes unset; integrated caller and production open. Membership 1215/API1283 unregistered; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; production `accepted=false`; route B open. AS-2/AT-2/3 scoped only; S3b, AS-1a and all carried obligations remain. Next `M6-CP3-DEFN-P13-CHAIN-FACE-CYCLE-HASH` after formal closeout.
