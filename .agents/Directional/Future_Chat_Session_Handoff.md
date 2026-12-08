@@ -34,21 +34,22 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Exact value / evidence owner |
 |---|---|
 | Currency | 2026-12-08. TB-REV-242 accepted S3a-2b-i 58/58; face hashes unset; AS-1a, CA-4b/5a/6a/6b, H, V, insertion open. Membership 1215/API1283 unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. |
-| First unresolved question | S3a-2b-ii; [TB-REV-242](Architecture_M6_CP3_TB_REV_242_Chain_Vertex_Identity_Independent_Review_20261208.md). B8/B9/B10 delegated. |
+| First unresolved question | S3a-2b-ii; TB-REV-242. B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-FACE-CYCLE-HASH
-Owner: runtime-free DEFN, S3a-2b-ii.
-Authority: [TB-REV-242](Architecture_M6_CP3_TB_REV_242_Chain_Vertex_Identity_Independent_Review_20261208.md); Recommendation.
-Do: both actual corner cycle hashes, independent reference; flip only row14 hash pins; retain identity guards. STOP invalid identity, mismatch, changed encoding, weakened guard, insertion.
-Then: CB/TB/REV -> S3b (P1, validity, recompute) -> default-path hash (AS-1a) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+Owner: runtime-free DEFN (S3a-2b-ii); freeze diff/manifest/TSV.
+Authority: TB-REV-242 record, Adversarial review (AU-2..AU-6); CB283 identity contract.
+Do: write both chain face hashes after vertex identities exist (AU-2 writer choice), emitted corner order, shared forward encoding; refuse invalid corner identity (AU-3). Witnesses: independent reference, row-aligned quads, wrong-hash/rotation/reversal discriminators; flip only row-14 pins.
+STOP: invalid identity hashed, encoding change, weakened guard, insertion.
+Then (each step CB/TB/REV): CB-284/TB-243 -> S3b (P1, AU-4) -> default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 (compile only) → TB-EXEC-242 (58/58 execution) → TB-REV-242 accepted → **NEXT** S3a-2b-ii → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 → TB-EXEC-242 → TB-REV-242 accepted (AU) → **NEXT** S3a-2b-ii → CB-284 → TB-243 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

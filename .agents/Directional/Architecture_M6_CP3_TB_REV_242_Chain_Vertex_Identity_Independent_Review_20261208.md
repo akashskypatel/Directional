@@ -35,14 +35,14 @@ AS-2 and AT-2/3 scoped discharge only; retain general row-order P1/P2 and isolat
 
 Accept the exact pinned identity producer contract. Reject a new geometric key or preemptive renumbering because neither is supported by a failure. Reject general invariance, completeness or production claims. Keep the shared authoritative helper limitation explicit. Freeze the following next-turn scope, not its implementation or definition.
 
-```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-FACE-CYCLE-HASH
-Owner: runtime-free DEFN (S3a-2b-ii); freeze diff/manifest/TSV.
-Authority: Architecture_M6_CP3_TB_REV_242_Chain_Vertex_Identity_Independent_Review_20261208.md; CB283 identity contract; TB-REV-241 AT-5, AS-3/4.
-Do: derive both chain face-cycle hashes from actual certified corner identities with shared forward encoding. Independent forward reference; nonempty, row-aligned actual quads; discriminating wrong-hash, rotation and reversal witnesses. Change only row-14 unset-hash pins; retain identity witnesses.
-STOP: invalid identity, wrong or missing cycle hash, altered encoding, weakened guard, insertion. No production promotion.
-Then: CB/TB/REV -> S3b (P1, identity validity, recompute) -> default-path cycle hash (AS-1a) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
-```
+Historical successor (superseded by AU-6):
+
+    NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-FACE-CYCLE-HASH
+    Owner: runtime-free DEFN (S3a-2b-ii); freeze diff/manifest/TSV.
+    Authority: Architecture_M6_CP3_TB_REV_242_Chain_Vertex_Identity_Independent_Review_20261208.md; CB283 identity contract; TB-REV-241 AT-5, AS-3/4.
+    Do: derive both chain face-cycle hashes from actual certified corner identities with shared forward encoding. Independent forward reference; nonempty, row-aligned actual quads; discriminating wrong-hash, rotation and reversal witnesses. Change only row-14 unset-hash pins; retain identity witnesses.
+    STOP: invalid identity, wrong or missing cycle hash, altered encoding, weakened guard, insertion. No production promotion.
+    Then: CB/TB/REV -> S3b (P1, identity validity, recompute) -> default-path cycle hash (AS-1a) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 
 Process limitations: initial direct policy/document reads preceded snapshot selection; corrected by verified snapshot. The local snapshot lacks Git history, so historical ancestry cannot be inferred from the local baseline. Cumulative tool ledger incomplete. The entry STATUS showed TB-EXEC-242 COMPLETE, so the canonical review receives the first start timestamp, not a fabricated resume timestamp. No successor work or project runtime occurred. Publication and cleanup remain subject to the final STATUS lifecycle.
 
@@ -68,3 +68,35 @@ Process limitations: initial direct policy/document reads preceded snapshot sele
 | review_check.py boundary | Product/test/fixture/build and selector checks PASS. Four local historical checks cannot pass without history; connector comparison independently confirms rewrite baseline 8b7299b43764a6ba3444e5bc774a2f1b65e99731 is ancestor (behind 0); all five durable headings preserved. Drift audit 0 errors, 3 authorized lifecycle warnings. Landing sizes pass. |
 | `STATUS` lifecycle maintained | Entry 2026-12-08T08:28:00Z IN_PROGRESS; final beacon governs formal completion. |
 | Pushed to origin, branch in sync | Publication requires verified dispatcher result, cleanup and final STATUS. This snapshot has no origin working tree. |
+
+
+## Adversarial review (AU)
+
+AU-0. TB-REV-242 is accepted as scoped to S3a-2b-i, with 58/58 rows. Its limits stand: row 54's authoritative reference shares the product helper; P1/P2 are sphere-only; the multi-component/sheet residual belongs to the isolation-seam turn.
+
+AU-1 (cost census). The carried rows took +60.30 s. 61% of that (+36.75 s, rows 1–11) is in rows with no path to `assembled_mesh_source_provenance`; `build_region_quad_mesh` is its only src caller (`src/geometry/RegionQuadMeshChain.cpp:102`). Writer-reaching rows (12–14, 36–42) took +23.28 s, a similar percentage (+17.1% against +16.5%). The census does not attribute the increase to the identity writer; runner variance is the consistent explanation. TB-REV-242's "no causal verdict, no stable event" is confirmed. No cost obligation is opened.
+
+AU-2 (design). In the chain, `assembled_mesh_quad_lineage` (`src/geometry/RegionQuadMeshChain.cpp:240`) writes face lineage before `assembled_mesh_source_provenance` (:246) publishes vertex identities. Nothing later writes the face hashes. The face-hash DEFN must therefore choose, and record under the standing rule, which writer computes the hashes after the identities exist. Candidates: a post-provenance step, or reordering so the lineage writer takes the published vertex lineage. Hashes must use the emitted corner order (`mesh.quads`, row-aligned; `src/geometry/AssembledQuadMeshGeometry.cpp:117-140, 655-660`). The S2 writer's accepted contract otherwise stays the same.
+
+AU-3 (pre-existing defect). The default-path writers (`src/geometry/PureQuadCompletion.cpp:1776-1786, 3790-3808`) hash corner identities without checking `valid()`, so an invalid identity yields a plausible-looking hash. The chain face-hash writer must refuse, never hash, an invalid corner identity. The default-path fix goes to the default-path cycle-hash turn (with AS-1a). It is not a new stable event.
+
+AU-4. `SurfaceCellCanonicalIdentity::hash()` (`include/directional/geometry/SurfaceCellOwnership.h:57-80`) folds only the sizes of the typed-authority collections, by design. A recomputed hash cannot detect corruption of typed-authority values. S3b must therefore require exact identity equality (`operator==`) between each stored corner identity and a recomputed one, in addition to recomputing and comparing the hashes. This extends AT-4.
+
+AU-5. Chain quads have only consistent orientation (`src/geometry/CertifiedQuadComplexAssembly.cpp:289-316`, InconsistentOrientation), and the hash is forward-only. Whether the chain's orientation convention matches the default path's is unknown, so hashes of the same geometric quad could differ by reversal. Nothing compares hashes across producers today. The Certified-vs-D1 turn must pin the convention or compare orientation-aware. Recorded as an obligation.
+
+AU-6 (realignment). The successor stays DEFN-P13-CHAIN-FACE-CYCLE-HASH, with its scope sharpened by AU-2 and AU-3. AU-4 is added to S3b, AU-3 to the default-path turn and AU-5 to Certified-vs-D1. No further split: the face-hash slice is one writer step plus its witnesses.
+
+AU-7. Everything else is carried unchanged.
+
+AU-8. The live block was shortened to fit the handoff cap; AU-2..AU-6 carry the full scope.
+
+Decisions under the standing rule: AU-1 opens no cost obligation; AU-2 requires the writer choice in the DEFN; AU-3 refuse-not-hash; the AU-4/AU-5 assignments.
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-FACE-CYCLE-HASH
+Owner: runtime-free DEFN (S3a-2b-ii); freeze diff/manifest/TSV.
+Authority: TB-REV-242 record, Adversarial review (AU-2..AU-6); CB283 identity contract.
+Do: write both chain face hashes after vertex identities exist (AU-2 writer choice), emitted corner order, shared forward encoding; refuse invalid corner identity (AU-3). Witnesses: independent reference, row-aligned quads, wrong-hash/rotation/reversal discriminators; flip only row-14 pins.
+STOP: invalid identity hashed, encoding change, weakened guard, insertion.
+Then (each step CB/TB/REV): CB-284/TB-243 -> S3b (P1, AU-4) -> default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+```
