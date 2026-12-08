@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb-exec-247-runtime",
-  "operation": "test_benchmark",
-  "mailbox_key": "m6-cp3-tb-exec-247-runtime",
-  "executor_sha": "9d7c9b24480e3b975b30aa4f246023e4c3ee3ca2",
-  "semantic_source_sha": "fa450ff09188ea0cfce09688e5450c07d88f1421",
-  "turn_id": "M6-CP3-TB-EXEC-247",
-  "harness_path": ".agents/Directional/tools/chain_isolation_sheet_reachability_artifact_harness.sh",
-  "harness_sha256": "b8ba5dce4f0cdc3c01fb4d6e5d634f88cbec5dc031d5772f8275254067c6fd12",
-  "environment": {},
-  "artifact_prefix": "m6-cp3-tb-exec-247",
+  "request_id": "m6-cp3-tb-exec-247-closeout",
+  "operation": "drive_apply",
+  "mailbox_key": "m6-cp3-tb-exec-247-closeout",
+  "file_id": "1zKCGip0utUFtNu9qedPwH56NX7yL_KBf",
+  "patch_sha256": "261075c9b60143ec04dd1679ff62fd3c393b4202c7b2669f09f949766719e43a",
+  "base_sha": "82a635803e5db660ffba184f891a357ec59bd199",
+  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
+  "commit_message": "Record TB247 immutable execution evidence and authorized review handoff",
   "retention_days": 7
 }
