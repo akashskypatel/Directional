@@ -2,7 +2,7 @@
 
 ## Situation
 
-IN_PROGRESS. The exact frozen implementation is applied. Compile evidence is pending. Resume CB-283; do not reapply the patch or start TB-EXEC-242. Repository STATUS showed predecessor COMPLETE at entry; Started at 2026-12-08T06:47:26Z. Branch `agent/surface_cell_quad/p5-recover-bridge-healing`; PR #8 open, draft, unmerged.
+IN_PROGRESS. The exact frozen implementation is applied. Compile verification passed. Formal closeout remains pending. Resume CB-283 for closeout only; do not reapply, rebuild or start TB-EXEC-242. Repository STATUS showed predecessor COMPLETE at entry; Started at 2026-12-08T06:47:26Z. Branch `agent/surface_cell_quad/p5-recover-bridge-healing`; PR #8 open, draft, unmerged.
 
 ## Background
 
@@ -11,7 +11,7 @@ IN_PROGRESS. The exact frozen implementation is applied. Compile evidence is pen
 - Preservation patch Library `libfile_ffa6e84f5e8081918dd052c11a80b273`, 38030 B, SHA-256 `fe90a7074dfa0fc0ea9b95b3cd5a682ef41dc6eb654f38aad67b3d92c17d2147`, body `dd301deaaf9359676870bc8fb47b5285db7b5fcb0cba0d0f329cc9945595352f`. Only blob index abbreviations expanded for transport.
 - Apply event `58a3734d831743740de6b6008fd271024ca58a68`, run `48006064406`, job `147272608388`, result `16143039536` ZIP SHA-256 `c25705d398ebf8490bd1760c28c5c9beb75fc3e3ec6a6e50a7bcf08e61a960ed`, log `16142474303` ZIP SHA-256 `d624cad56aeeae4fa8511c5a85d2a31cc1d5c228b880e79904aa23383e96521c`. Both verified; push exit 0. Owner connector deleted consumed Drive file; Library backup retained.
 - Exact semantic source `b8d68017c9d05e31500ca29fb36420eaa0f70922`: three paths only, +580/-17. Remote post blobs match: header `99ab7ccb1d4d281a84a549d01e64c42405083e27`; implementation `0fe1d38a0221ab1299e56b859b2e680d38981cc3`; tests `61a0e6131b6f1b83ad35c77347c556a337c39eeb`.
-- Compile event `7c004112400c6bb8842ea21ea4883e71db61d2dd`, [run 48006549697](https://github.com/akashskypatel/Directional/actions/runs/48006549697), job `147274279311`, mailbox `m6-cp3-cb-283-compile` on `workflow-mailbox`. Exact semantic source above; targets `directional_compiled_api_tests`, `directional_surface_cell_producer_tests`, `directional_surface_cell_completion_tests`. Last observed compile/link step in progress. No candidate verified.
+- Compile event `7c004112400c6bb8842ea21ea4883e71db61d2dd`, [run 48006549697](https://github.com/akashskypatel/Directional/actions/runs/48006549697), job `147274279311`, mailbox `m6-cp3-cb-283-compile` on `workflow-mailbox`. Exact semantic source above; targets `directional_compiled_api_tests`, `directional_surface_cell_producer_tests`, `directional_surface_cell_completion_tests`. Compile job and mailbox succeeded. Candidate and log verified below.
 - Cleanup event `de467963f8e019323d9d1975251c81930c7d3e9c`, run `48006633222`, job `147274478045`, commit `eeccbc7e2bef1c5a24807e8666466f9bb0b157b9`, result `16143232871` ZIP SHA-256 `0ded8e692dbe2a12b754f6e7b9d793e77c400fd797954e50ece11fcd525005ba`, log `16143937398` ZIP SHA-256 `0de00808e1f4512ac8d07059ad7e0ac8450a6d347d124791ece9d89b91bd2a09`. Both verified. Snapshot trigger and cleanup manifest removed; ten durable workflows retained; zero PR comments deleted. Dispatcher slot remains compile request.
 
 ## Assessment
@@ -20,4 +20,18 @@ Minimum certified region/local-vertex origin, kind by origin count, typed lineag
 
 ## Recommendation
 
-Resume CB-283 by checking the existing compile run and mailbox. Do not reapply or request a duplicate compile. Verify terminal status, exact source, all three targets, GMP/GMPXX linkage, executable modes, candidate and log digests, package manifest, source archive, and runtimeExecution=false. Any apply, blob or compile mismatch is STOP; report, do not fix. Preserve evidence. Finalize CB-283 only after compile verification and applicable handoff/checklist requirements. No semantic documentation closeout or successor execution in CB-283 (DEFN §G). TB-EXEC-242 conditional on formal completion. Handoff and TODO still name CB-283; this receipt records the completed apply phase and exact pending build.
+Resume CB-283 for formal closeout only. Do not reapply or request a duplicate compile. The existing compile run, mailbox, candidate, log, source archive, modes and hashes are verified. Any apply, blob or compile mismatch is STOP; report, do not fix. Preserve evidence. Finalize CB-283 only after compile verification and applicable handoff/checklist requirements. No semantic documentation closeout or successor execution in CB-283 (DEFN §G). TB-EXEC-242 conditional on formal completion. Handoff and TODO still name CB-283; this receipt records the completed apply and compile phases; handoff/task-index transition and final formal completion remain pending.
+
+### Compile verification (PASS)
+
+candidate=16143052886
+
+Candidate `16143052886` (41539277 B), ZIP SHA-256 `5f5aae1c33727951b13dda1d43b4f69eaae181f2537df63d8cb71dee1c513be1`; log `16143841284`, ZIP SHA-256 `6e46fce374570e3d39ccb7e024a03e12c49301649518859faa790a3742e041f3`. Both verified. Manifest SHA-256 `d27e0cc54b39f41f4558f09df096c3ebf1b2992b4e451cd59ce871b9ec565917`, exact membership and 25/25 hashes match. Source archive SHA-256 `290cb6179449465a7e823eadd0fe2b9b55e71853bade6cb7513a5bb22cfd7a3f`: Git commit comment matches semantic source, all 400 include/src/tests files match including the three frozen postimages. Five source-status files empty; preflight and build exit 0. Three authorized targets, executable modes 100755, no extra executable. GMP configured with GMPXX; all three ELF binaries list libgmp.so.10, API and producer also list libgmpxx.so.4; completion does not retain a separate GMPXX dynamic dependency. Compiler cache 140/145 hits. runtimeExecution=false. Mailbox success and exact source confirmed.
+
+| Target | Bytes | SHA-256 |
+|---|---:|---|
+| directional_compiled_api_tests | 15174008 | `8dc21804b0c61b9c57830a0663ef3ef4c7d5427d470623c86fea864a417155c4` |
+| directional_surface_cell_completion_tests | 13735112 | `4e5339269b752a5fc53d38ab8e51882dba729a32f21b3c01b3fd1761edcc5e0c` |
+| directional_surface_cell_producer_tests | 24309624 | `86fb1e4d1db323b790083829c7dc99e1081e8011214b1e82ab48931b6f4090e3` |
+
+Time-bounded closeout: source snapshot documentation audit returned 0 errors, 0 warnings; final handoff/task-index transition not performed. Do not claim formal completion until the required durable closeout and final beacon are verified. No runtime, selector registration or promotion. Next TB-EXEC-242 remains conditional.
