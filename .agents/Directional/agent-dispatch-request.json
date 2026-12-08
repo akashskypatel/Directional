@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-cb281-closeout",
-  "mailbox_key": "m6-cp3-cb281-closeout",
-  "file_id": "17lHfWwnfQrbv_v8zvCJEkQnRJNCWVOo_",
-  "patch_sha256": "1e292f6e670329b6743ac169d018194c90e0158c4ba9de6c3f6109575e5aa908",
-  "base_sha": "1d3ab21e33f9f0f17b53f83374939e81a591ec8b",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record CB-281 compile verification and frozen successor handoff",
+  "operation": "test_benchmark",
+  "request_id": "m6-cp3-tb-exec-240",
+  "mailbox_key": "m6-cp3-tb-exec-240",
+  "executor_sha": "68e0402aed63049148a335255e769cc653b06f16",
+  "semantic_source_sha": "e2e35588458a92ec7f4797cd66d672e1d8d0ad2e",
+  "turn_id": "M6-CP3-TB-EXEC-240",
+  "harness_path": ".agents/Directional/tools/chain_vertex_typed_authority_artifact_harness.sh",
+  "harness_sha256": "6d524255f9b7b195bc0be85ea25fa8950bffa540131bf7a054a58b67371bc1d3",
+  "environment": {},
+  "artifact_prefix": "m6-cp3-tb240-chain-vertex-typed-authority",
   "retention_days": 14
 }
