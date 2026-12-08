@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "operation": "drive_apply",
-  "request_id": "m6-cp3-cb281-chain-vertex-typed-authority-apply",
-  "mailbox_key": "m6-cp3-cb281-chain-vertex-typed-authority-apply",
-  "file_id": "1BfB4cC9tXXZyWboYkLGSIBJpUWfBcu4p",
-  "patch_sha256": "002ffd5f6743985c86273243fb2c9156c489cf354efb431b9c247f2e14d83a88",
-  "base_sha": "82d866b4820fba35311fd56fb1b65d91011cf5c6",
-  "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Apply frozen chain vertex typed authority implementation",
-  "retention_days": 14
+  "operation": "compile",
+  "request_id": "m6-cp3-cb281-compile",
+  "mailbox_key": "m6-cp3-cb281-compile",
+  "source_sha": "e2e35588458a92ec7f4797cd66d672e1d8d0ad2e",
+  "targets": [
+    "directional_compiled_api_tests",
+    "directional_surface_cell_producer_tests",
+    "directional_surface_cell_completion_tests"
+  ],
+  "artifact_prefix": "m6-cp3-cb281-compile"
 }
