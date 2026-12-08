@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb-rev-245-doc-closeout-r1",
+  "request_id": "m6-cp3-cb-287-frozen-diff-apply",
   "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-tb-rev-245-doc-closeout-r1",
-  "file_id": "1y-Fml8aAVrjKUhihFcd55vsW_QjULDk3",
-  "patch_sha256": "ab96d89f0df5a1c15fc00cd9ed7c50003c0337484525074a4b36c7970e46ec9a",
-  "base_sha": "2eefefdfa326ee444ce3c6649928947b9902bee7",
+  "mailbox_key": "m6-cp3-cb-287-frozen-diff-apply",
+  "file_id": "1QXzIyshWHJrRJjMnTNxUo8aMe2LyjlhQ",
+  "patch_sha256": "b325fdad24bd2770e8b9a101d645a21b0779a850a54b4d7283b11c3f0cd7dcc9",
+  "base_sha": "eec38e54727f08a7d489e4334ab94dfa58b19bb9",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB-REV-245 scoped independent acceptance and handoff",
+  "commit_message": "Apply CB-287 frozen chain hard-feature decline witnesses",
   "retention_days": 14
 }
