@@ -2,7 +2,7 @@
 
 ## Situation
 
-M6-CP3-TB-EXEC-243 is active. Root STATUS governs formal completion. Resume this turn, not TB-REV-243. The runtime request is already dispatched: [run 48038053350](https://github.com/akashskypatel/Directional/actions/runs/48038053350), job 147380071724, event commit 0430f0f38eaa5b2aa2b06f29bdf4a239dc05c2a1. At 10:20 UTC the job was executing the immutable gate; no terminal evidence had been inspected. Do not dispatch again.
+M6-CP3-TB-EXEC-243 is active. Root STATUS governs formal completion. Resume this turn, not TB-REV-243. The runtime request is already dispatched: [run 48038053350](https://github.com/akashskypatel/Directional/actions/runs/48038053350), job 147380071724, event commit 0430f0f38eaa5b2aa2b06f29bdf4a239dc05c2a1. At 10:25 UTC the job was still executing the immutable gate; no terminal evidence had been inspected. Dispatcher validation and harness checks succeeded. Runtime log fetch while active returned HTTP 404; no row result is claimed. Do not dispatch again.
 
 ## Background
 
@@ -16,6 +16,8 @@ M6-CP3-TB-EXEC-243 is active. Root STATUS governs formal completion. Resume this
 ## Assessment
 
 Only preparation and dispatch are verified. No test result, performance change, or acceptance is inferred. No product, test, fixture or workflow YAML changes; no rebuild, repair, rerun, registration, promotion or full gate. The entry beacon showed CB-284 COMPLETE with TB-EXEC-243 as successor; no earlier TB-243 start timestamp existed in STATUS, so the initial TB-243 beacon records 2026-12-08T10:12:12Z. Some source reads preceded snapshot verification; the exact snapshot was verified before dispatch. Full start-checklist compliance is not attested. Cumulative tool-call count is not reliable.
+
+The verified snapshot documentation drift audit found zero errors and zero warnings. Final-tree audit, runtime report, tracker disposition and cleanup remain pending. The two-path continuation patch (handoff and TODO only) passed git apply --check and git diff --check on the exact snapshot base. It is preserved in File Library `/Directional/Directional__M6-CP3-TB-EXEC-243__base-b2e15e744d82__work-preservation.patch` and staged in Drive `Directional-CI` (File ID `1lKIySqPtdjklJ_RyixCepsEYXCleIOZr`, text/x-diff, 3267 bytes, SHA-256 `768ab397828b30942a2591cc304d45bdc8411a6c4d5fd3d29272d6b2f610e2c5`, diff body SHA-256 `26f4f1fb2cd8e4cadcbd21c06e865d2c4c52ea5b83c393fdd4502b63ad6f7569`). Drive metadata matched. Patch is NOT applied; do not replace the active runtime request. If the run is terminal on continuation, recover its evidence before deciding whether to supersede the checkpoint patch with the exact final lifecycle edits. Do not apply stale continuation text after completion. No unresolved safety-check rejection. One local artifact export permission error was resolved by retry with a writable file. 
 
 ## Recommendation
 
