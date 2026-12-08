@@ -1,3 +1,0 @@
-# TB-EXEC-246 terminal cleanup; exact temporary snapshot triggers only
-.agents/connector-triggers/source-snapshot/tb-exec-246-20261208.txt
-.agents/connector-triggers/source-snapshot/tb-exec-246-closeout-20261208.txt
