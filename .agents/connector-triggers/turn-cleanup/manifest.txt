@@ -1,2 +1,0 @@
-.agents/connector-triggers/source-snapshot/tb-rev-241-20261208.txt
-.agents/connector-triggers/turn-cleanup/manifest.txt
