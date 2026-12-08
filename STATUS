@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-CB-282-P13-SHARED-QUAD-CYCLE-ENCODING
-Status: COMPLETE
-Successor: M6-CP3-TB-EXEC-241
-Started at: 2026-12-08T03:33:00Z
-Resumed at: 2026-12-08T03:57:06Z
-Ended at: 2026-12-08T04:05:57Z
+Turn: M6-CP3-TB-EXEC-241
+Status: IN_PROGRESS
+Successor: M6-CP3-TB-REV-241
+Started at: 2026-12-08T04:22:39Z
+Resumed at: 
+Ended at: 
 ---END_TURN_STATUS---
