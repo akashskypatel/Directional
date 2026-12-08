@@ -4351,6 +4351,76 @@ std::string quad_lineage_record_failure(
   return {};
 }
 
+// Checks of the completed-output lineage gates for an output mesh whose
+// backend is CertifiedRegionAssembly, run only after every other check has
+// passed. In order: each vertex lineage record, in row order, has a valid
+// stitch identity (MissingCertifiedStitchIdentity) and then a valid
+// authoritative identity (MissingCertifiedAuthoritativeIdentity). Then each
+// quad, in row order: the output mesh has one quad per record, the quad has
+// four corners, and each corner is exactly one output vertex id with a
+// lineage record (UnresolvedCertifiedQuadCorner); both cycle hashes are
+// nonzero (UnsetCertifiedQuadCycleHash); and both equal
+// canonical_stitch_cycle_hash of the corners' stored stitch, respectively
+// authoritative, identities in emitted corner order
+// (CertifiedQuadCycleHashMismatch). Returns the first unmet check's failure,
+// or an empty string.
+std::string certified_region_lineage_failure(
+    const std::vector<PureQuadVertexLineage> &vertexLineage,
+    const std::vector<PureQuadFaceLineage> &quadLineage, const PureQuadMesh &outputMesh) {
+  for (const PureQuadVertexLineage &lineage : vertexLineage) {
+    if (!lineage.stitchIdentity.valid()) return "MissingCertifiedStitchIdentity";
+    if (!lineage.authoritativeIdentity.valid()) return "MissingCertifiedAuthoritativeIdentity";
+  }
+  if (outputMesh.quads.size() != quadLineage.size()) return "UnresolvedCertifiedQuadCorner";
+  std::unordered_map<int, std::size_t> rowOfVertex;
+  std::unordered_set<int> repeatedVertices;
+  for (std::size_t row = 0; row < outputMesh.vertices.size(); ++row) {
+    if (!rowOfVertex.emplace(outputMesh.vertices[row], row).second) {
+      repeatedVertices.insert(outputMesh.vertices[row]);
+    }
+  }
+  for (std::size_t quad = 0; quad < quadLineage.size(); ++quad) {
+    const std::vector<int> &corners = outputMesh.quads[quad];
+    if (corners.size() != 4U) return "UnresolvedCertifiedQuadCorner";
+    std::array<PureQuadStitchIdentity, 4> stitchCycle;
+    std::array<PureQuadStitchIdentity, 4> authoritativeCycle;
+    for (std::size_t corner = 0; corner < 4U; ++corner) {
+      const auto row = rowOfVertex.find(corners[corner]);
+      if (row == rowOfVertex.end() || repeatedVertices.count(corners[corner]) != 0U ||
+          row->second >= vertexLineage.size()) {
+        return "UnresolvedCertifiedQuadCorner";
+      }
+      stitchCycle[corner] = vertexLineage[row->second].stitchIdentity;
+      authoritativeCycle[corner] = vertexLineage[row->second].authoritativeIdentity;
+    }
+    const PureQuadFaceLineage &lineage = quadLineage[quad];
+    if (lineage.canonicalStitchCycleHash == 0U ||
+        lineage.canonicalAuthoritativeCycleHash == 0U) {
+      return "UnsetCertifiedQuadCycleHash";
+    }
+    if (lineage.canonicalStitchCycleHash !=
+            pure_quad_detail::canonical_stitch_cycle_hash(stitchCycle) ||
+        lineage.canonicalAuthoritativeCycleHash !=
+            pure_quad_detail::canonical_stitch_cycle_hash(authoritativeCycle)) {
+      return "CertifiedQuadCycleHashMismatch";
+    }
+  }
+  return {};
+}
+
+// The record-level checks, then, for a CertifiedRegionAssembly output mesh,
+// certified_region_lineage_failure.
+std::string completed_lineage_record_failure(
+    const std::vector<PureQuadVertexLineage> &vertexLineage,
+    const std::vector<PureQuadFaceLineage> &quadLineage, const PureQuadMesh &outputMesh) {
+  std::string failure = quad_lineage_record_failure(quadLineage);
+  if (failure.empty() &&
+      outputMesh.backend == PureQuadCompletionBackend::CertifiedRegionAssembly) {
+    failure = certified_region_lineage_failure(vertexLineage, quadLineage, outputMesh);
+  }
+  return failure;
+}
+
 } // namespace
 
 PureQuadOutputLineageValidation validate_completed_output_lineage(
@@ -4383,12 +4453,13 @@ PureQuadOutputLineageValidation validate_completed_output_lineage(
   } else if (pairedBoundaryOutputRejected) {
     lineageValidation.failure = "PairedSourceTriangleBoundaryOutput";
   } else {
-    lineageValidation.failure = quad_lineage_record_failure(quadLineage);
+    lineageValidation.failure =
+        completed_lineage_record_failure(vertexLineage, quadLineage, outputMesh);
     lineageValidation.valid = lineageValidation.failure.empty();
   }
   return lineageValidation;
 }
 
-PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuadMesh &mesh,const Eigen::MatrixXi &F,bool rejectPaired){ PureQuadOutputLineageValidation r; r.allVerticesMapped=mesh.vertexLineage.size()==mesh.vertices.size()&&std::all_of(mesh.vertexLineage.begin(),mesh.vertexLineage.end(),[](const auto&x){return x.valid();}); r.allQuadsMapped=mesh.quadLineage.size()==mesh.quads.size()&&std::all_of(mesh.quadLineage.begin(),mesh.quadLineage.end(),[&](const auto&x){return x.valid()&&x.sourcePatch==mesh.sourcePatch;}); r.solelyPairedSourceTriangleBoundaries=output_is_only_paired_source_triangle_boundaries(mesh,F); if(!r.allVerticesMapped)r.failure="MissingOutputVertexLineage"; else if(!r.allQuadsMapped)r.failure="MissingOutputQuadLineage"; else if(rejectPaired&&r.solelyPairedSourceTriangleBoundaries)r.failure="PairedSourceTriangleBoundaryOutput"; else { r.failure=quad_lineage_record_failure(mesh.quadLineage); r.valid=r.failure.empty(); } return r;}
+PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuadMesh &mesh,const Eigen::MatrixXi &F,bool rejectPaired){ PureQuadOutputLineageValidation r; r.allVerticesMapped=mesh.vertexLineage.size()==mesh.vertices.size()&&std::all_of(mesh.vertexLineage.begin(),mesh.vertexLineage.end(),[](const auto&x){return x.valid();}); r.allQuadsMapped=mesh.quadLineage.size()==mesh.quads.size()&&std::all_of(mesh.quadLineage.begin(),mesh.quadLineage.end(),[&](const auto&x){return x.valid()&&x.sourcePatch==mesh.sourcePatch;}); r.solelyPairedSourceTriangleBoundaries=output_is_only_paired_source_triangle_boundaries(mesh,F); if(!r.allVerticesMapped)r.failure="MissingOutputVertexLineage"; else if(!r.allQuadsMapped)r.failure="MissingOutputQuadLineage"; else if(rejectPaired&&r.solelyPairedSourceTriangleBoundaries)r.failure="PairedSourceTriangleBoundaryOutput"; else { r.failure=completed_lineage_record_failure(mesh.vertexLineage,mesh.quadLineage,mesh); r.valid=r.failure.empty(); } return r;}
 
 } // namespace directional::geometry

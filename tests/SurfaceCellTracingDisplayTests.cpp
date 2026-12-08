@@ -12921,3 +12921,423 @@ TEST(AssembledMeshFaceCycleHashes, RefusesAQuadWithAnInvalidCornerIdentity) {
   expect_refused(misnumbered, Reason::InputMismatch, std::optional<std::size_t>{7U},
                  std::nullopt);
 }
+
+namespace {
+
+using LineageGateResults = std::array<directional::geometry::PureQuadOutputLineageValidation, 3>;
+
+// The lineage gates on `mesh` with the arguments their callers pass: the
+// remesh pipeline's completed-output gate (vertex lineage, position rows,
+// quad lineage, quad rows, the mesh, the source faces), then the completed
+// patch gate as the patch cache calls it (rejectPaired true), then the patch
+// gate with paired boundaries only diagnosed.
+LineageGateResults lineage_gates(const directional::geometry::PureQuadMesh &mesh,
+                                 const Eigen::MatrixXi &F) {
+  namespace g = directional::geometry;
+  return {g::validate_completed_output_lineage(mesh.vertexLineage, mesh.vertexPositions.rows(),
+                                               mesh.quadLineage,
+                                               static_cast<Eigen::Index>(mesh.quads.size()),
+                                               mesh, F),
+          g::validate_pure_quad_output_lineage(mesh, F, true),
+          g::validate_pure_quad_output_lineage(mesh, F, false)};
+}
+
+// The number of gate results in `results` that report exactly `failure`,
+// with validity matching (valid exactly when `failure` is empty).
+std::size_t gates_reporting(const LineageGateResults &results, const std::string &failure) {
+  return static_cast<std::size_t>(
+      std::count_if(results.begin(), results.end(), [&](const auto &result) {
+        return result.failure == failure && result.valid == failure.empty();
+      }));
+}
+
+const Eigen::MatrixXi &sphere_source_faces() { return prescribed_sphere_run().mesh.F; }
+
+// A copy of the sphere chain mesh, which the caller tampers with.
+directional::geometry::PureQuadMesh sphere_chain_mesh_copy() {
+  const auto *chain = sphere_chain_products();
+  if (chain == nullptr) throw std::runtime_error("sphere chain unavailable");
+  return chain->mesh;
+}
+
+// One CertifiedRegionAssembly quad over two source triangles sharing an edge,
+// so its output is solely a paired source-triangle boundary. Its vertex
+// lineage is valid but carries no identity and its record no cycle hash.
+struct PairedCertifiedQuad {
+  directional::geometry::PureQuadMesh mesh;
+  Eigen::MatrixXi F;
+};
+
+PairedCertifiedQuad paired_certified_quad() {
+  namespace g = directional::geometry;
+  PairedCertifiedQuad fixture;
+  fixture.F.resize(2, 3);
+  fixture.F << 0, 1, 2, 0, 2, 3;
+  g::PureQuadMesh &mesh = fixture.mesh;
+  mesh.sourcePatch = 0;
+  mesh.backend = g::PureQuadCompletionBackend::CertifiedRegionAssembly;
+  mesh.vertices = {0, 1, 2, 3};
+  mesh.quads = {{0, 1, 2, 3}};
+  mesh.vertexPositions = Eigen::MatrixXd::Zero(4, 3);
+  for (int v = 0; v < 4; ++v) {
+    g::SurfacePoint point;
+    point.face = v == 3 ? 1 : 0;
+    point.barycentric = Eigen::Vector3d::Zero();
+    point.barycentric(v == 3 ? 2 : v) = 1.0;
+    mesh.vertexProvenance.push_back(point);
+    g::PureQuadVertexLineage lineage;
+    lineage.outputVertex = v;
+    lineage.sourcePoint = point;
+    mesh.vertexLineage.push_back(lineage);
+  }
+  g::PureQuadFaceLineage record{0, 0, g::PureQuadCompletionBackend::CertifiedRegionAssembly, 0};
+  record.region = 0;
+  mesh.quadLineage.push_back(record);
+  return fixture;
+}
+
+} // namespace
+
+// The actual sphere chain output (build_region_quad_mesh's mesh, backend
+// CertifiedRegionAssembly) passes the completed-output gate with the
+// pipeline's arguments and the patch gate with and without paired
+// rejection: every vertex and quad is mapped, the output is not paired
+// source-triangle boundaries, and no failure is reported. The certified
+// checks have work to do: all 5976 vertices carry valid identities and all
+// 5974 quads two nonzero hashes. Fails if any existing or certified check
+// rejects the chain's output.
+TEST(CertifiedLineageGates, SphereChainOutputPassesBothLineageGates) {
+  namespace g = directional::geometry;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const g::PureQuadMesh &mesh = chain->mesh;
+  ASSERT_EQ(g::PureQuadCompletionBackend::CertifiedRegionAssembly, mesh.backend);
+  ASSERT_EQ(5976, mesh.vertexPositions.rows());
+  ASSERT_EQ(5976U, mesh.vertices.size());
+  ASSERT_EQ(5976U, mesh.vertexLineage.size());
+  ASSERT_EQ(5974U, mesh.quads.size());
+  ASSERT_EQ(5974U, mesh.quadLineage.size());
+  const auto identified = std::count_if(
+      mesh.vertexLineage.begin(), mesh.vertexLineage.end(), [](const auto &lineage) {
+        return lineage.stitchIdentity.valid() && lineage.authoritativeIdentity.valid();
+      });
+  EXPECT_EQ(5976, identified);
+  const auto hashed = std::count_if(
+      mesh.quadLineage.begin(), mesh.quadLineage.end(), [](const auto &record) {
+        return record.canonicalStitchCycleHash != 0U &&
+               record.canonicalAuthoritativeCycleHash != 0U;
+      });
+  EXPECT_EQ(5974, hashed);
+  const auto results = lineage_gates(mesh, sphere_source_faces());
+  for (const auto &result : results) {
+    EXPECT_TRUE(result.allVerticesMapped);
+    EXPECT_TRUE(result.allQuadsMapped);
+    EXPECT_FALSE(result.solelyPairedSourceTriangleBoundaries);
+    EXPECT_TRUE(result.valid);
+    EXPECT_TRUE(result.failure.empty()) << result.failure;
+  }
+  EXPECT_EQ(3U, gates_reporting(results, ""));
+}
+
+// On the sphere chain output, vertex 1234's stitch identity made invalid
+// (it was valid, and the untampered output passes) is refused by every gate
+// as MissingCertifiedStitchIdentity, and its authoritative identity made
+// invalid instead as MissingCertifiedAuthoritativeIdentity. Fails if a gate
+// accepts a certified vertex without an identity or names another reason.
+TEST(CertifiedLineageGates, RejectAnInvalidStitchOrAuthoritativeIdentityOnSphereChainOutput) {
+  auto mesh = sphere_chain_mesh_copy();
+  ASSERT_GT(mesh.vertexLineage.size(), 1234U);
+  ASSERT_EQ(3U, gates_reporting(lineage_gates(mesh, sphere_source_faces()), ""));
+  auto &lineage = mesh.vertexLineage[1234];
+  ASSERT_TRUE(lineage.stitchIdentity.valid() && lineage.authoritativeIdentity.valid());
+  auto stitchless = mesh;
+  stitchless.vertexLineage[1234].stitchIdentity = {};
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(stitchless, sphere_source_faces()),
+                                "MissingCertifiedStitchIdentity"));
+  auto unauthorized = mesh;
+  unauthorized.vertexLineage[1234].authoritativeIdentity = {};
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(unauthorized, sphere_source_faces()),
+                                "MissingCertifiedAuthoritativeIdentity"));
+}
+
+// On the sphere chain output, quad 100's stitch hash set to zero, then its
+// authoritative hash set to zero instead, is refused by every gate as
+// UnsetCertifiedQuadCycleHash. Both hashes were nonzero and the untampered
+// output passes. Fails if a gate accepts an unset certified hash.
+TEST(CertifiedLineageGates, RejectAnUnsetCycleHashOnSphereChainOutput) {
+  auto mesh = sphere_chain_mesh_copy();
+  ASSERT_GT(mesh.quadLineage.size(), 100U);
+  ASSERT_EQ(3U, gates_reporting(lineage_gates(mesh, sphere_source_faces()), ""));
+  ASSERT_NE(0U, mesh.quadLineage[100].canonicalStitchCycleHash);
+  ASSERT_NE(0U, mesh.quadLineage[100].canonicalAuthoritativeCycleHash);
+  auto stitchUnset = mesh;
+  stitchUnset.quadLineage[100].canonicalStitchCycleHash = 0U;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(stitchUnset, sphere_source_faces()),
+                                "UnsetCertifiedQuadCycleHash"));
+  auto authoritativeUnset = mesh;
+  authoritativeUnset.quadLineage[100].canonicalAuthoritativeCycleHash = 0U;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(authoritativeUnset, sphere_source_faces()),
+                                "UnsetCertifiedQuadCycleHash"));
+}
+
+// On the sphere chain output, every gate refuses as
+// CertifiedQuadCycleHashMismatch: quad 100's stitch hash plus one (still
+// nonzero), its authoritative hash plus one, and, with both hashes kept, a
+// still-valid stitch identity of quad 100's first corner whose values were
+// changed after hashing. Fails if a gate accepts a stored hash that is not
+// the recomputation from the stored corner identities.
+TEST(CertifiedLineageGates, RejectAMismatchedCycleHashOnSphereChainOutput) {
+  auto mesh = sphere_chain_mesh_copy();
+  ASSERT_GT(mesh.quadLineage.size(), 100U);
+  ASSERT_EQ(3U, gates_reporting(lineage_gates(mesh, sphere_source_faces()), ""));
+  auto stitchWrong = mesh;
+  stitchWrong.quadLineage[100].canonicalStitchCycleHash += 1U;
+  ASSERT_NE(0U, stitchWrong.quadLineage[100].canonicalStitchCycleHash);
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(stitchWrong, sphere_source_faces()),
+                                "CertifiedQuadCycleHashMismatch"));
+  auto authoritativeWrong = mesh;
+  authoritativeWrong.quadLineage[100].canonicalAuthoritativeCycleHash += 1U;
+  ASSERT_NE(0U, authoritativeWrong.quadLineage[100].canonicalAuthoritativeCycleHash);
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(authoritativeWrong, sphere_source_faces()),
+                                "CertifiedQuadCycleHashMismatch"));
+  auto identityMoved = mesh;
+  ASSERT_EQ(4U, identityMoved.quads[100].size());
+  auto &identity =
+      identityMoved.vertexLineage[static_cast<std::size_t>(identityMoved.quads[100][0])]
+          .stitchIdentity;
+  ASSERT_EQ(2U, identity.canonical.values.size());
+  identity.canonical.values[1] += 1000000;
+  ASSERT_TRUE(identity.valid());
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(identityMoved, sphere_source_faces()),
+                                "CertifiedQuadCycleHashMismatch"));
+}
+
+// On the sphere chain output, quad 100 with a corner that is no output vertex
+// id is refused by every gate as UnresolvedCertifiedQuadCorner. Fails if a
+// gate hashes or skips a corner it cannot resolve.
+TEST(CertifiedLineageGates, RejectAnUnresolvedCornerOnSphereChainOutput) {
+  auto mesh = sphere_chain_mesh_copy();
+  ASSERT_GT(mesh.quads.size(), 100U);
+  ASSERT_EQ(3U, gates_reporting(lineage_gates(mesh, sphere_source_faces()), ""));
+  ASSERT_EQ(mesh.vertices.end(), std::find(mesh.vertices.begin(), mesh.vertices.end(), -5));
+  mesh.quads[100][2] = -5;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(mesh, sphere_source_faces()),
+                                "UnresolvedCertifiedQuadCorner"));
+}
+
+// Existing checks precede the certified ones. Each input below also has
+// vertex 10's stitch identity invalid and quad 0's stitch hash unset, which
+// alone every gate refuses as MissingCertifiedStitchIdentity; adding one
+// earlier violation makes every applicable gate report that earlier reason:
+// an invalid vertex lineage record (MissingOutputVertexLineage), an invalid
+// quad lineage record (MissingOutputQuadLineage), two swapped record rows
+// (OutputQuadLineageRowMismatch), a certified record without a region
+// (QuadLineageRegionBackendMismatch) and a repeated (region, local quad)
+// (DuplicateCertifiedRegionQuadLineage). On a certified quad that is solely
+// a paired source-triangle boundary, without identities or hashes, the gates
+// that reject paired output report PairedSourceTriangleBoundaryOutput and
+// the diagnosing patch gate MissingCertifiedStitchIdentity. Fails if a
+// certified check runs before, or hides, an existing one.
+TEST(CertifiedLineageGates, ExistingChecksPrecedeTheCertifiedChecks) {
+  auto base = sphere_chain_mesh_copy();
+  ASSERT_GT(base.quadLineage.size(), 3U);
+  ASSERT_GT(base.vertexLineage.size(), 10U);
+  base.vertexLineage[10].stitchIdentity = {};
+  base.quadLineage[0].canonicalStitchCycleHash = 0U;
+  ASSERT_EQ(3U, gates_reporting(lineage_gates(base, sphere_source_faces()),
+                                "MissingCertifiedStitchIdentity"));
+
+  auto vertexInvalid = base;
+  vertexInvalid.vertexLineage[5].outputVertex = -1;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(vertexInvalid, sphere_source_faces()),
+                                "MissingOutputVertexLineage"));
+  auto quadInvalid = base;
+  quadInvalid.quadLineage[3].operationLocalQuad = -1;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(quadInvalid, sphere_source_faces()),
+                                "MissingOutputQuadLineage"));
+  auto swapped = base;
+  std::swap(swapped.quadLineage[1].outputQuad, swapped.quadLineage[2].outputQuad);
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(swapped, sphere_source_faces()),
+                                "OutputQuadLineageRowMismatch"));
+  auto regionless = base;
+  regionless.quadLineage[2].region = -1;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(regionless, sphere_source_faces()),
+                                "QuadLineageRegionBackendMismatch"));
+  auto repeated = base;
+  repeated.quadLineage[2].region = repeated.quadLineage[1].region;
+  repeated.quadLineage[2].operationLocalQuad = repeated.quadLineage[1].operationLocalQuad;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(repeated, sphere_source_faces()),
+                                "DuplicateCertifiedRegionQuadLineage"));
+
+  const auto paired = paired_certified_quad();
+  const auto results = lineage_gates(paired.mesh, paired.F);
+  for (const auto &result : results) {
+    EXPECT_TRUE(result.allVerticesMapped);
+    EXPECT_TRUE(result.allQuadsMapped);
+    EXPECT_TRUE(result.solelyPairedSourceTriangleBoundaries);
+    EXPECT_FALSE(result.valid);
+  }
+  EXPECT_EQ("PairedSourceTriangleBoundaryOutput", results[0].failure);
+  EXPECT_EQ("PairedSourceTriangleBoundaryOutput", results[1].failure);
+  EXPECT_EQ("MissingCertifiedStitchIdentity", results[2].failure);
+}
+
+// The certified checks report in their defined order on the sphere chain
+// output: every vertex before any quad, and at one vertex the stitch identity
+// before the authoritative one; quads in row order, and within one quad its
+// corners, then unset hashes, then mismatched hashes. Pairs of violations:
+// - vertex 9's stitch invalid and quad 0's hash unset: stitch identity;
+// - vertex 5's authoritative invalid and vertex 9's stitch invalid: the
+//   authoritative identity of the earlier vertex;
+// - vertex 7's stitch and authoritative both invalid: stitch identity;
+// - quad 0's hash mismatched and quad 1's unset: mismatch;
+// - quad 2's stitch hash unset and authoritative mismatched: unset;
+// - quad 3's corner unresolved and its hash mismatched: unresolved.
+// Fails if any check runs out of that order.
+TEST(CertifiedLineageGates, CertifiedChecksReportInTheirDefinedOrder) {
+  const auto base = sphere_chain_mesh_copy();
+  ASSERT_GT(base.quadLineage.size(), 3U);
+  ASSERT_GT(base.vertexLineage.size(), 9U);
+  ASSERT_EQ(3U, gates_reporting(lineage_gates(base, sphere_source_faces()), ""));
+  const auto expect = [](const directional::geometry::PureQuadMesh &mesh,
+                         const std::string &failure) {
+    EXPECT_EQ(3U, gates_reporting(lineage_gates(mesh, sphere_source_faces()), failure))
+        << failure;
+  };
+  auto vertexBeforeQuad = base;
+  vertexBeforeQuad.vertexLineage[9].stitchIdentity = {};
+  vertexBeforeQuad.quadLineage[0].canonicalStitchCycleHash = 0U;
+  expect(vertexBeforeQuad, "MissingCertifiedStitchIdentity");
+  auto earlierVertex = base;
+  earlierVertex.vertexLineage[5].authoritativeIdentity = {};
+  earlierVertex.vertexLineage[9].stitchIdentity = {};
+  expect(earlierVertex, "MissingCertifiedAuthoritativeIdentity");
+  auto sameVertex = base;
+  sameVertex.vertexLineage[7].stitchIdentity = {};
+  sameVertex.vertexLineage[7].authoritativeIdentity = {};
+  expect(sameVertex, "MissingCertifiedStitchIdentity");
+  auto earlierQuad = base;
+  earlierQuad.quadLineage[0].canonicalStitchCycleHash += 1U;
+  earlierQuad.quadLineage[1].canonicalStitchCycleHash = 0U;
+  ASSERT_NE(0U, earlierQuad.quadLineage[0].canonicalStitchCycleHash);
+  expect(earlierQuad, "CertifiedQuadCycleHashMismatch");
+  auto unsetBeforeMismatch = base;
+  unsetBeforeMismatch.quadLineage[2].canonicalStitchCycleHash = 0U;
+  unsetBeforeMismatch.quadLineage[2].canonicalAuthoritativeCycleHash += 1U;
+  ASSERT_NE(0U, unsetBeforeMismatch.quadLineage[2].canonicalAuthoritativeCycleHash);
+  expect(unsetBeforeMismatch, "UnsetCertifiedQuadCycleHash");
+  auto cornerBeforeHash = base;
+  cornerBeforeHash.quads[3][1] = -5;
+  cornerBeforeHash.quadLineage[3].canonicalStitchCycleHash += 1U;
+  expect(cornerBeforeHash, "UnresolvedCertifiedQuadCorner");
+}
+
+// The record checks keep their order (row, then region/backend coupling,
+// then duplicate) when one input violates two of them, on the four-record
+// fixture (a mesh of another backend) and on the sphere chain output:
+// - two swapped rows and a certified record without a region: row;
+// - a certified record without a region and a repeated (region, local quad):
+//   coupling;
+// - two swapped rows and a repeated (region, local quad): row.
+// Fails if a later record check hides an earlier one.
+TEST(CertifiedLineageGates, RecordChecksKeepTheirOrderUnderConflictingFields) {
+  auto rowAndCoupling = region_quad_lineage();
+  std::swap(rowAndCoupling[0].outputQuad, rowAndCoupling[1].outputQuad);
+  rowAndCoupling[2].region = -1;
+  expect_region_quad_lineage_rejected(rowAndCoupling, "OutputQuadLineageRowMismatch");
+  auto couplingAndDuplicate = region_quad_lineage();
+  couplingAndDuplicate[0].region = -1;
+  couplingAndDuplicate[2].region = couplingAndDuplicate[1].region;
+  couplingAndDuplicate[2].operationLocalQuad = couplingAndDuplicate[1].operationLocalQuad;
+  expect_region_quad_lineage_rejected(couplingAndDuplicate, "QuadLineageRegionBackendMismatch");
+  auto rowAndDuplicate = region_quad_lineage();
+  std::swap(rowAndDuplicate[0].outputQuad, rowAndDuplicate[3].outputQuad);
+  rowAndDuplicate[2].region = 0;
+  expect_region_quad_lineage_rejected(rowAndDuplicate, "OutputQuadLineageRowMismatch");
+
+  const auto base = sphere_chain_mesh_copy();
+  ASSERT_GT(base.quadLineage.size(), 5U);
+  ASSERT_EQ(3U, gates_reporting(lineage_gates(base, sphere_source_faces()), ""));
+  auto chainRowAndCoupling = base;
+  std::swap(chainRowAndCoupling.quadLineage[0].outputQuad,
+            chainRowAndCoupling.quadLineage[1].outputQuad);
+  chainRowAndCoupling.quadLineage[4].region = -1;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(chainRowAndCoupling, sphere_source_faces()),
+                                "OutputQuadLineageRowMismatch"));
+  auto chainCouplingAndDuplicate = base;
+  chainCouplingAndDuplicate.quadLineage[5].region = -1;
+  chainCouplingAndDuplicate.quadLineage[2].region = chainCouplingAndDuplicate.quadLineage[1].region;
+  chainCouplingAndDuplicate.quadLineage[2].operationLocalQuad =
+      chainCouplingAndDuplicate.quadLineage[1].operationLocalQuad;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(chainCouplingAndDuplicate, sphere_source_faces()),
+                                "QuadLineageRegionBackendMismatch"));
+  auto chainRowAndDuplicate = base;
+  std::swap(chainRowAndDuplicate.quadLineage[3].outputQuad,
+            chainRowAndDuplicate.quadLineage[4].outputQuad);
+  chainRowAndDuplicate.quadLineage[2].region = chainRowAndDuplicate.quadLineage[1].region;
+  chainRowAndDuplicate.quadLineage[2].operationLocalQuad =
+      chainRowAndDuplicate.quadLineage[1].operationLocalQuad;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(chainRowAndDuplicate, sphere_source_faces()),
+                                "OutputQuadLineageRowMismatch"));
+}
+
+// Region -2, a negative region other than the -1 sentinel, is refused as
+// QuadLineageRegionBackendMismatch by both gates under both branches of the
+// coupling check: on the four-record fixture's Pattern record (which must be
+// exactly -1) and its certified record (which must be nonnegative), and on
+// a record of the sphere chain output. Fails if a gate treats any negative
+// region as unset or accepts it on a certified record.
+TEST(CertifiedLineageGates, RejectRegionMinusTwoUnderBothBranches) {
+  using Backend = directional::geometry::PureQuadCompletionBackend;
+  auto otherBackend = region_quad_lineage();
+  ASSERT_EQ(Backend::Pattern, otherBackend[3].operation);
+  otherBackend[3].region = -2;
+  expect_region_quad_lineage_rejected(otherBackend, "QuadLineageRegionBackendMismatch");
+  auto certified = region_quad_lineage();
+  ASSERT_EQ(Backend::CertifiedRegionAssembly, certified[0].operation);
+  certified[0].region = -2;
+  expect_region_quad_lineage_rejected(certified, "QuadLineageRegionBackendMismatch");
+
+  auto mesh = sphere_chain_mesh_copy();
+  ASSERT_GT(mesh.quadLineage.size(), 100U);
+  ASSERT_EQ(3U, gates_reporting(lineage_gates(mesh, sphere_source_faces()), ""));
+  ASSERT_EQ(Backend::CertifiedRegionAssembly, mesh.quadLineage[100].operation);
+  mesh.quadLineage[100].region = -2;
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(mesh, sphere_source_faces()),
+                                "QuadLineageRegionBackendMismatch"));
+}
+
+// The certified checks apply only to a CertifiedRegionAssembly output mesh.
+// The sphere chain output with every vertex identity cleared and every cycle
+// hash zero is refused as MissingCertifiedStitchIdentity under its own
+// backend, and passes every gate unchanged under each of the six other
+// backends, as zero-hash output of those producers does today. Fails if the
+// certified checks reach another backend or stop applying to their own.
+TEST(CertifiedLineageGates, OtherBackendsSkipTheCertifiedChecks) {
+  using Backend = directional::geometry::PureQuadCompletionBackend;
+  auto mesh = sphere_chain_mesh_copy();
+  ASSERT_EQ(5976U, mesh.vertexLineage.size());
+  ASSERT_EQ(5974U, mesh.quadLineage.size());
+  for (auto &lineage : mesh.vertexLineage) {
+    lineage.stitchIdentity = {};
+    lineage.authoritativeIdentity = {};
+  }
+  for (auto &record : mesh.quadLineage) {
+    record.canonicalStitchCycleHash = 0U;
+    record.canonicalAuthoritativeCycleHash = 0U;
+  }
+  ASSERT_EQ(Backend::CertifiedRegionAssembly, mesh.backend);
+  EXPECT_EQ(3U, gates_reporting(lineage_gates(mesh, sphere_source_faces()),
+                                "MissingCertifiedStitchIdentity"));
+  const std::array<Backend, 6> others{Backend::ClosedForm,   Backend::TransitionTemplate,
+                                      Backend::Pattern,      Backend::BoundedCombinatorial,
+                                      Backend::PoleTemplate, Backend::SourceGridRecovery};
+  std::size_t passing = 0U;
+  for (const Backend backend : others) {
+    mesh.backend = backend;
+    const std::size_t accepted = gates_reporting(lineage_gates(mesh, sphere_source_faces()), "");
+    EXPECT_EQ(3U, accepted) << static_cast<int>(backend);
+    passing += accepted;
+  }
+  EXPECT_EQ(18U, passing);
+}

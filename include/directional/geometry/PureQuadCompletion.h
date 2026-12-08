@@ -878,7 +878,9 @@ bool output_is_only_paired_source_triangle_boundaries(const PureQuadMesh &mesh,c
 /** A completed patch's lineage gate: one valid vertex lineage record per mesh
  * vertex, one valid quad lineage record per quad with the mesh's sourcePatch,
  * paired source-triangle boundaries rejected only when `rejectPaired`, then
- * the record-level checks of validate_completed_output_lineage. */
+ * the record-level checks of validate_completed_output_lineage and, for a
+ * CertifiedRegionAssembly mesh, its certified checks on the mesh's own vertex
+ * and quad lineage, in that order. */
 PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuadMesh &mesh,const Eigen::MatrixXi &F,bool rejectPaired=true);
 
 /** The remesh pipeline's completed-output lineage gate: one valid vertex
@@ -888,8 +890,18 @@ PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuad
  * row (OutputQuadLineageRowMismatch), a region exactly on
  * CertifiedRegionAssembly records (QuadLineageRegionBackendMismatch), and no
  * two CertifiedRegionAssembly records with the same (region,
- * operationLocalQuad) (DuplicateCertifiedRegionQuadLineage). The reported
- * failure is the first unmet condition in that order. */
+ * operationLocalQuad) (DuplicateCertifiedRegionQuadLineage). Then, only when
+ * outputMesh.backend is CertifiedRegionAssembly: each vertex lineage record
+ * in row order has a valid stitch identity (MissingCertifiedStitchIdentity)
+ * and then a valid authoritative identity
+ * (MissingCertifiedAuthoritativeIdentity); then each quad in row order has
+ * four corners that are distinct output vertex ids with a lineage record, in
+ * an output mesh with one quad per record (UnresolvedCertifiedQuadCorner),
+ * both cycle hashes nonzero (UnsetCertifiedQuadCycleHash), and both equal to
+ * pure_quad_detail::canonical_stitch_cycle_hash of its corners' stored
+ * stitch, respectively authoritative, identities in emitted order
+ * (CertifiedQuadCycleHashMismatch). The reported failure is the first unmet
+ * condition in that order. */
 PureQuadOutputLineageValidation validate_completed_output_lineage(
     const std::vector<PureQuadVertexLineage> &vertexLineage,
     Eigen::Index vertexRows,
