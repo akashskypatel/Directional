@@ -1,2 +1,0 @@
-# TB-REV-246 verified documentation publication; remove turn-specific snapshot marker only.
-.agents/connector-triggers/source-snapshot/tb-rev-246-20261208.txt

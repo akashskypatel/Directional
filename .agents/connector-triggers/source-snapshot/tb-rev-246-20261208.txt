@@ -1,3 +1,0 @@
-turn=M6-CP3-TB-REV-246
-base=a269d45b9b4200af7bcfa52d923cd025f516b884
-purpose=independent review snapshot
