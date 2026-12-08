@@ -1,0 +1,23 @@
+# TB-EXEC-241 — Shared quad cycle encoding execution (2026-12-08 UTC)
+
+## Situation
+
+IN_PROGRESS. The immutable runtime request is active. Do not dispatch or execute it again. No current test result or production acceptance is verified. Root STATUS governs the turn; TB-REV-241 is the successor only after this turn completes.
+
+## Background
+
+- CB-282 candidate 16131864508; semantic source b8ad8a3c37945c9e0198778493e87ad9ccc22b5d; compile run 47980848320, job 147189681596. Candidate ZIP SHA-256 c930d2378a520192714a519aeaeb941af78f3ffe41956c8aa4d2d0e4e2bd959c; SHA256SUMS d29c68a013fd4432bec15a0563545beb817b3637fc366b36c79fa9c6ac050fbd, 25/25 file hashes verified. Three executables archived mode 100755 and extracted mode 755; GNU multiple precision (GMP/GMPXX) linkage, five empty source status records, build/preflight exit 0, compile-only boundary. Source archive d410b9b5091d83672357adaf15689dbe29ccaaadd7aa4864c9b6dea5ee697be7.
+- Exact manifest SHA-256 a5d5ad308211908fbd345ad19f708af999f604f9134b9b3bd30794eb792e6ee6; slice TSV 27882bd14825e0529e38def5430e627e58e0ffe436c88d6589728b31570021e2; exact diff db389930619af11bc2b870a7ea47cdcad7eb5bbffc6e2a0cae149728df1c7baa; prior TSV bf7ce044ab5091ad2d93bf279cd405aaae81cd95f395b62833bb3df7678ecd11. TB240 result 16123684390, ZIP 206daebf3bc1389eab07f4c7d77386f206cae16437595a953eba176992f684be; manifest 734c5b225b4b6f6b53f4afdb6f9aab8ae66969a7b99c02c31b4bee7c26f79606, 143/143 file hashes verified. All 50 frozen expected normalized hashes reproduced locally from the prior verified raw logs and four exact predictions.
+- Snapshot run 47986194433, job 147207240289, event/source b7b7484d394596cc5aca95cb7adc3e8ab6cfd1c8, artifact 16135680123, ZIP 6755e8864d3b9ad6a574678d618a91ea87c50a44b6426cc830bb5e632775bbef, archive ca271b1f49d8b06911a7a97e399ce298a84bc5d1b89fd61d9cba06700a513e8d; 6324/6324 file hashes verified. Source, include, tests, benchmarks, cmake and CMakeLists.txt match the immutable candidate.
+- Executor fccc265161283c18cbf8281a9f62f16959eb82d8; harness tools/shared_quad_cycle_encoding_artifact_harness.sh, SHA-256 73d548e975485c48d0d7c3fec948005cacf4cab77d36e8abcbde92670ef46516; Git blob 18938036f36941cf8726b39da4e71f0a5347e2e0 matched local. Shell syntax and embedded Python syntax checked. Reuses prior harness logic and normalization, with updated pins and ZIP integrity postflight. No source, test, fixture, selector or acceptance criterion changes.
+- Dispatch event efa66fe04f7b13ccadc90b9c72c8b75ad680fa72; request blob a2cb251ef7e548793e82404f658464d5fe1e14f8; request SHA-256 d6c8261644c94b939676fe9bf220676bcce60250b00630d4ef430a6afc1a5be7. Runtime [run 47986965797](https://github.com/akashskypatel/Directional/actions/runs/47986965797), job 147209893520; mailbox key m6-cp3-tb-exec-241 on workflow-mailbox. Both schema validation jobs and request parse succeeded. Runtime job reached Execute immutable artifact-only gate; compile, drive_apply and noop skipped.
+
+## Assessment
+
+Local preflight verified package and reference integrity, not the runtime outcome. The 50-row execution must stop on any FAIL, normalized hash mismatch or elapsed time >600 s; each selected identity runs once in a fresh process. No local product execution, build, repair, registration or successor work. Membership 1215, projected compiled API 1275 unregistered; stable 67/17/50, debt1/deferred81; CP2 491/491; TB220 1127/1127; TB221 prospective; TB213 RED retained; production accepted=false, route B open. S3a-2b, S3b, default-path hash and pre-aggregation independent witness remain open. No runtime regression disposition until result verification.
+
+## Recommendation — resume this same turn
+
+1. Read root STATUS and this report. Recover existing run 47986965797/job 147209893520, using the mailbox on workflow-mailbox. Do not create another dispatch or rerun any row.
+2. After the job finishes, download result and diagnostic log once, verify outer and internal hashes, executed identity/order, raw/normalized/predicted log hashes, elapsed time, resources, preflight/postflight and execution boundary against the exact manifest. Report all actual rows, including STOP if present; do not infer results from workflow status.
+3. Update this report and the regression tracker, TODO, CHANGELOG and handoff with verified evidence. Complete the documentation drift audit. Retire only the temporary snapshot marker .agents/connector-triggers/source-snapshot/tb-exec-241-20261208.txt via the cleanup manifest/workflow, preserving the durable dispatcher request slot and orphan mailbox. Verify cleanup. Final direct STATUS write last; successor TB-REV-241 remains untouched.
