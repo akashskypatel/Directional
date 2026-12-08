@@ -1,1 +1,0 @@
-.agents/connector-triggers/source-snapshot/cb286-20261208T1505Z.txt
