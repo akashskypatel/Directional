@@ -1,3 +1,0 @@
-# M6-CP3-TB-REV-247-R1 verified snapshot cleanup
-.agents/connector-triggers/source-snapshot/tb-rev-247-r1.txt
-.agents/connector-triggers/turn-cleanup/manifest.txt

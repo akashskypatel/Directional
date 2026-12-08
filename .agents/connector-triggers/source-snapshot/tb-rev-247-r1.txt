@@ -1,2 +1,0 @@
-M6-CP3-TB-REV-247-R1 source snapshot for adversarial review.
-Semantic baseline 54baff766121dbbdb98f19b4f3b3ad6945e06d52; only lifecycle and this trigger changed before snapshot.
