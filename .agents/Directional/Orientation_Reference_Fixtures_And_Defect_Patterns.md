@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+- [TB-REV-243](Architecture_M6_CP3_TB_REV_243_Chain_Face_Cycle_Hash_Independent_Review_20261208.md): 62/62 selected tests pass/match. Pinned sphere 5974 face cycles, independent forward fold, distinct stitch and authority cycles, wrong stored value, rotation and reversal, invalid identity refusal. Completeness gate, cross-producer orientation and production remain open.
+
 - [TB-REV-242](Architecture_M6_CP3_TB_REV_242_Chain_Vertex_Identity_Independent_Review_20261208.md): 58/58 selected tests pass/match. Pinned sphere region/disc/identity permutation, minimum origin, distinctness, origin and output-row reorder, wrong-key and no-origin refusal. Shared authoritative reference checks wiring only; multi-sheet/general permutation and face hashes open. No integrated caller or production credit.
 
 - [TB-REV-241](Architecture_M6_CP3_TB_REV_241_Shared_Quad_Cycle_Encoding_Independent_Review_20261208.md): 50/50 selected cases pass and match. Literal, rotation and reversal hash pins; independent forward reference for published aggregate patch, output and restitched quads. Original per-patch value before aggregation remains static-only; no chain identity/hash or production credit.
