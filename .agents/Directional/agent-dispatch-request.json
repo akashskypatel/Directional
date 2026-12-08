@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb245-doc-closeout",
+  "request_id": "m6-cp3-tb-rev-245-doc-closeout",
   "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-tb245-doc-closeout",
-  "file_id": "1CelHr2eQD_FGU08MBYXOp7xgcJwOjtSB",
-  "patch_sha256": "462baa4fed3e195c17a65dcd60f7a85996d4cd261f86a38b8b55e422e44ffd6e",
-  "base_sha": "2a7ef2d449d6e278395fc29262951a4739707e87",
+  "mailbox_key": "m6-cp3-tb-rev-245-doc-closeout",
+  "file_id": "1XvNi-HYCGigtr_ej_GxMy754r0X12yBa",
+  "patch_sha256": "6e4d5db771fc71d93bc9b8ca8bd11f4a4184e543b301cca39eec969b4c09914b",
+  "base_sha": "2eefefdfa326ee444ce3c6649928947b9902bee7",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "Record TB-EXEC-245 verified execution and independent review handoff",
+  "commit_message": "Record TB-REV-245 scoped independent acceptance and handoff",
   "retention_days": 14
 }
