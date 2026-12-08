@@ -33,25 +33,27 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-246 HF-1 accepted 81/81 (result 16200776788); HF-2 open. TB245 79/79 accepted. Membership 1215; projected API 1297 unregistered; two tests unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. ISO-1 (BB-1) frozen 2c36e4aec, CB-288 next; HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AX-2, AW-1, CA-4b/5a/6a, H, V and insertion open. |
-| First unresolved question | CB-288 compile (ISO-1); HF-2 CA-6b; ISO-2; AW-1; AU-4 at 65D; AU-5; AX-2; B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-246 HF-1 accepted 81/81 (result 16200776788); HF-2 open. TB245 79/79 accepted. Membership 1215; projected API 1297 unregistered; two tests unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. ISO-1 (BB-1) CB-288 compiled; TB247 82/82 PASS, 81/81 carried matches (result 16214789945); review pending; HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AX-2, AW-1, CA-4b/5a/6a, H, V and insertion open. |
+| First unresolved question | TB-REV-247 ISO-1 witness adjudication; HF-2 CA-6b; ISO-2; AW-1; AU-4 at 65D; AU-5; AX-2; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-288-P13-CHAIN-ISOLATION-SHEET-REACHABILITY
-Owner: compile-only CB; apply frozen diff exactly.
-Authority: Architecture_M6_CP3_DEFN_P13_Chain_Isolation_Sheet_Reachability_20261208.md; manifest 7f62862a; diff ccc4db3b.
-Do: verify diff sha, pre blob e64c38b7; apply; post blob b3e77c9e, only that path; compile directional_surface_cell_producer_tests, directional_compiled_api_tests, directional_surface_cell_completion_tests; no runtime.
-STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
-Then (each step CB/TB/REV): TB-247 -> degraded producers (AX-2) -> HF-2 (CA-6b) -> ISO-2 -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-TB-REV-247
+Owner: independent runtime evidence review; no compile or runtime.
+Authority: TB247 execution report; result 16214789945; frozen CB288 exact manifest 7f62862a; DEFN ISO-1.
+Do: re-open evidence; verify 82/82 PASS, 81/81 inherited log matches, unpredicted row 82 receipt and witness adequacy. Pin exact refusal stage, reason and region if supported; preserve membership and prior obligations.
+STOP: mismatched authority, failed evidence or witness contradiction. No production acceptance or registration.
+Then (each step CB/TB/REV): degraded producers (AX-2) -> HF-2 (CA-6b) -> ISO-2 -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-TB-REV-246 HF-1 accepted (BB); ISO-1 DEFN frozen (2c36e4aec) → **NEXT** M6-CP3-CB-288-P13-CHAIN-ISOLATION-SHEET-REACHABILITY → TB-247 → degraded producers (AX-2) → HF-2 (CA-6b) → ISO-2 → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-246 HF-1 accepted (BB); ISO-1 DEFN frozen (2c36e4aec) → CB-288 compile complete → TB-EXEC-247 PASS → **NEXT** M6-CP3-TB-REV-247 → degraded producers (AX-2) → HF-2 (CA-6b) → ISO-2 → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb247_execution`: [TB247](Architecture_M6_CP3_TB247_Chain_Isolation_Sheet_Reachability_Execution_Report_20261208.md); exact receipt, result and frozen manifest.
 
 `tb246_review`: [TB-REV-246](Architecture_M6_CP3_TB_REV_246_Chain_Hard_Feature_Decline_Independent_Review_20261208.md).
 
