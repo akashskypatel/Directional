@@ -2,7 +2,7 @@
 
 ## Situation
 
-IN_PROGRESS. The exact frozen implementation is committed. Compile result verification and formal closeout remain open. No successor work, local build, tests or benchmarks started. The predecessor was COMPLETE at entry; entry 2026-12-08T03:33:00Z. Repository `akashskypatel/Directional`, configured branch `agent/surface_cell_quad/p5-recover-bridge-healing`, PR #8 open, draft, unmerged.
+IN_PROGRESS. The exact frozen implementation is committed. Compile verification passed; formal closeout remains open. No successor work, local build, tests or benchmarks started. The predecessor was COMPLETE at entry; entry 2026-12-08T03:33:00Z. Repository `akashskypatel/Directional`, configured branch `agent/surface_cell_quad/p5-recover-bridge-healing`, PR #8 open, draft, unmerged.
 
 ## Background
 
@@ -21,10 +21,18 @@ Procedural limitations: initial policy and handoff reads preceded verified snaps
 
 Documentation drift audit of the prepared record, handoff and task index: 0 errors.
 
-### Compile state
+### Compile verification (PASS)
 
-The dispatcher validated both schemas and parsed the request. The compile job started the preflight/compile/link step. No completed candidate is claimed.
+Candidate `16131864508` (41405358 B), ZIP SHA-256 `c930d2378a520192714a519aeaeb941af78f3ffe41956c8aa4d2d0e4e2bd959c`; log `16133151184`, ZIP SHA-256 `c6120661940794ce560d35f5c48b8188c683cc0eac5b76cd2c4a011e1f71b7ad`. Both verified. Internal manifest `d29c68a013fd4432bec15a0563545beb817b3637fc366b36c79fa9c6ac050fbd`: exact membership, 25/25 hashes. Source archive `d410b9b5091d83672357adaf15689dbe29ccaaadd7aa4864c9b6dea5ee697be7`: exact Git commit comment and 400/400 include/src/tests files match. Five empty source-status files; preflight/build exit 0; GMP/GMPXX link evidence verified; all three binary modes 100755, no extra executable. Cache 110/145 hits. `runtimeExecution=false`. Mailbox confirmed success and exact source.
+
+| Target | Bytes | SHA-256 |
+|---|---:|---|
+| `directional_compiled_api_tests` | 15066616 | `4c32c58ae6ce1cfbd74af89b78ac0462be43b85c6b1f4264cb96fbb86450832b` |
+| `directional_surface_cell_completion_tests` | 13735112 | `4e5339269b752a5fc53d38ab8e51882dba729a32f21b3c01b3fd1761edcc5e0c` |
+| `directional_surface_cell_producer_tests` | 24309624 | `86fb1e4d1db323b790083829c7dc99e1081e8011214b1e82ab48931b6f4090e3` |
+
+Continuation documentation apply run `47981602546`, result `16132888221`, log `16131869601`, both verified; committed as `ae2bdbe5b6b3a8f0c2b4ec541f8f61cc188ba68c`; consumed Drive file deleted. Verified compile receipt retained in File Library `libfile_a012acd006dc8191b1272c8ca70bfb1c`.
 
 ## Recommendation
 
-Resume CB-282 at the existing compile run; do not reapply the frozen diff or dispatch a duplicate build. Verify the compile mailbox and exact result/log artifacts; inspect manifest hashes, archive source identity, all five postimages, three binary targets, GMP/GMPXX linkage, clean source status and runtime boundary. If compile fails, report and stop; do not fix the frozen diff. Complete the durable record, changelog and handoff before final COMPLETE beacon. TB-EXEC-241 is the authorized successor only after CB-282 completes.
+Resume CB-282 at formal documentation closeout. Existing build evidence is verified; do not reapply the patch, rebuild, or execute runtime. Reconcile the current handoff and TODO with the verified candidate, update CHANGELOG, audit and publish final COMPLETE beacon. TB-EXEC-241 is authorized only after formal closeout.
