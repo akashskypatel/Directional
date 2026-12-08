@@ -138,8 +138,22 @@ CB-284 applies the exact diff and compiles the three targets only. Any apply, bl
 ```text
 NEXT_TURN: M6-CP3-CB-284-P13-CHAIN-FACE-CYCLE-HASH
 Owner: compile-only CB; apply frozen diff exactly.
-Authority: DEFN_P13_Chain_Face_Cycle_Hash; CB284/TB243 manifest 80cd5e8f; diff b8c4a377.
-Do: verify diff sha, pre blobs 99ab7ccb 792a90c1 0fe1d38a c1fa5834 61a0e613; apply; post blobs b064110f 5c85b039 624cb380 e1c08e64 b074bb26, only those five; compile compiled_api, producer, completion tests; no runtime.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Face_Cycle_Hash_20261208.md (full shas there); manifest 80cd5e8f; diff b8c4a377.
+Do: verify diff sha, pre blobs 99ab7ccb 792a90c1 0fe1d38a c1fa5834 61a0e613; apply; post blobs b064110f 5c85b039 624cb380 e1c08e64 b074bb26, only those five; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
 STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
 Then (each step CB/TB/REV): TB-243 -> S3b (P1, AU-4) -> default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
+
+## Review verification
+
+Independent Haiku check: PASS on the freeze (verifier result).
+- Shas: diff `b8c4a377…`, manifest `80cd5e8f…`, TSV `832e0b42…` (62 rows). All five pre blobs and five post blobs match, and only those files changed.
+- TSV header and rows 1–58 are cmp-identical to TB242. C++20 `-fsyntax-only` passed with 0 errors on the three changed TUs.
+- `assembled_mesh_face_cycle_hashes` checks that both identities are valid for every corner before hashing. It refuses with `UncertifiedCornerIdentity` and publishes nothing partial. `build_region_quad_mesh` calls it after provenance; a refusal becomes a Mesh-stage failure. The lineage and provenance writer bodies are untouched.
+- Row 59's reference is fully test-local: it re-implements the identity hash and calls no product hash function, so it independently confirms the encoding. It also reproduces the AU-4 limit, because the identity hash folds only collection sizes.
+- Removed test lines are comments, the row-14 flip and row 42. Row 42 decision (§D3), accepted under the standing rule: its claim that the final hashes equal the lineage writer's zeros contradicted the requirement. The claim is kept on the provenance output; the non-hash fields are still compared, and the final hashes are checked against the new writer. No claim is lost.
+- Row 29's zero pins are untouched. Rows 59–62 assert non-vacuity in their own bodies, with no silent success path. Runtime-free; nothing built or run.
+- Decisions (standing rule): the dedicated post-provenance writer (rejected: reordering the lineage writer, folding into provenance, inline in the chain, reusing the default path); a separate refusal enum; the row-42 adjustment.
+- Residuals: AU-3, AU-4, AU-5, the 64-bit collision assumption in rows 60–61, sphere only, cost (600 s STOP).
+- The §H NEXT_TURN section held the author's draft; it is replaced by the final block below, byte-identical to the handoff and TODO copies.
+- No new CLP pair, the same rule as last time: the DEFN is reachable through the NEXT_TURN Authority line.

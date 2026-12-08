@@ -34,22 +34,22 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Exact value / evidence owner |
 |---|---|
 | Currency | 2026-12-08. TB-REV-242 accepted S3a-2b-i 58/58; face hashes unset; AS-1a, CA-4b/5a/6a/6b, H, V, insertion open. Membership 1215/API1283 unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. |
-| First unresolved question | S3a-2b-ii; TB-REV-242. B8/B9/B10 delegated. |
+| First unresolved question | CB-284 (S3a-2b-ii); B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-FACE-CYCLE-HASH
-Owner: runtime-free DEFN (S3a-2b-ii); freeze diff/manifest/TSV.
-Authority: TB-REV-242 record, Adversarial review (AU-2..AU-6); CB283 identity contract.
-Do: write both chain face hashes after vertex identities exist (AU-2 writer choice), emitted corner order, shared forward encoding; refuse invalid corner identity (AU-3). Witnesses: independent reference, row-aligned quads, wrong-hash/rotation/reversal discriminators; flip only row-14 pins.
-STOP: invalid identity hashed, encoding change, weakened guard, insertion.
-Then (each step CB/TB/REV): CB-284/TB-243 -> S3b (P1, AU-4) -> default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-CB-284-P13-CHAIN-FACE-CYCLE-HASH
+Owner: compile-only CB; apply frozen diff exactly.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Face_Cycle_Hash_20261208.md (full shas there); manifest 80cd5e8f; diff b8c4a377.
+Do: verify diff sha, pre blobs 99ab7ccb 792a90c1 0fe1d38a c1fa5834 61a0e613; apply; post blobs b064110f 5c85b039 624cb380 e1c08e64 b074bb26, only those five; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
+STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
+Then (each step CB/TB/REV): TB-243 -> S3b (P1, AU-4) -> default-path hash (AS-1a, AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 → TB-EXEC-242 → TB-REV-242 accepted (AU) → **NEXT** S3a-2b-ii → CB-284 → TB-243 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 → TB-EXEC-242 → TB-REV-242 accepted (AU) → S3a-2b-ii DEFN (frozen, a65d1f5c5) → **NEXT** CB-284 → TB-243 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
