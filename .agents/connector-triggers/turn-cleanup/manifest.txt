@@ -1,2 +1,0 @@
-# TB-EXEC-244 temporary source snapshot trigger only
-.agents/connector-triggers/source-snapshot/tb244.txt
