@@ -1,1 +1,13 @@
-{"schema_version":1,"request_id":"m6-cp3-cb286-exact-patch","operation":"drive_apply","mailbox_key":"m6-cp3-cb286-exact-patch","file_id":"1gY0qqDt6lg8ibKRnQ9zaldyrlGFhP5_Q","patch_sha256":"a4f9962eae51a5663fd4db9222a110334715c53d926fe7707bbfa308b1a2d8a6","base_sha":"035c3ae0d36098ce86fdd01e6eb72a9fc73b2c04","target_branch":"agent/surface_cell_quad/p5-recover-bridge-healing","commit_message":"Apply frozen patch cycle hash validity changes","retention_days":7}
+{
+  "schema_version": 1,
+  "request_id": "m6-cp3-cb286-compile",
+  "operation": "compile",
+  "mailbox_key": "m6-cp3-cb286-compile",
+  "source_sha": "a0a66117d727f05a53a15907011920804d7e6a19",
+  "targets": [
+    "directional_surface_cell_completion_tests",
+    "directional_compiled_api_tests",
+    "directional_surface_cell_producer_tests"
+  ],
+  "artifact_prefix": "m6-cp3-cb286"
+}
