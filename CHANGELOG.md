@@ -1,5 +1,12 @@
 ## 2026-12-08 — TB-REV-247 scoped isolation-sheet reachability
 
+## 2026-12-08 — M6-CP3-TB-REV-247-R1 adversarial review
+
+- Independently reconfirmed82/82 and81 inherited logs; retained ISO-1's early torus refusal scope without sheet/production acceptance.
+- Identified unchecked supplied source-grid authority; froze exact three-file CB-289 repair and86-row prospective slice (82-row prefix unchanged), no product/runtime change in Review.
+- Corrected universal reachability/HF-2 inference in the owning frozen definition; separated verified PhaseFront publication, source-grid eligibility and eventual M7 degraded construction; required explicit isolation-seam inventory and occurrence proof.
+- Reconciled handoff/TODO with one concrete NEXT_TURN and narrow conditional sequence; all standing gates, REDs, debts and accounting retained. [Review](.agents/Directional/Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md).
+
 [TB-REV-247](.agents/Directional/Architecture_M6_CP3_TB_REV_247_Chain_Isolation_Sheet_Reachability_Independent_Review_20261208.md): 82/82 independently accepted, 81/81 carried log matches. ISO-1 scoped torus refusal at CornerSides, `unsupported-arc-kind`, region 0, no admission/products; no sheet discrimination or Mesh-stage proof. ISO-2 after HF-2. Membership 1215; no registration/promotion; CP2 491/491, TB220 strict 1127/1127, TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. BC-1–3: refusal is not sheet discrimination; ISO-2 remains after HF-2. Next `M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER` after formal closeout only.
 
 ## 2026-12-08 — TB-EXEC-247 chain isolation-sheet reachability

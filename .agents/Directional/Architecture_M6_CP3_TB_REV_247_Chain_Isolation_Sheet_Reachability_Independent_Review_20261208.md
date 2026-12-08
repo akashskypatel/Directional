@@ -40,7 +40,9 @@ AZ-1 corrected by frozen definition and BA-1; AZ-2 HF-1 discharged, HF-2 and CA-
 
 BA-1 HF-1 remains scoped discharged; BA-2 HF-2/CA-6b and its interior-rail, wrong-owner and two-owner controls remain open. The BB-2 ordering supersedes the earlier isolation-before-AX-2 wording. Preserve all other prior obligations with their owners.
 
-## Recommendation — one bounded successor
+## Recommendation — historical, superseded by TB-REV-247-R1
+
+[Adversarial re-review](Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md) retains the execution/ISO-1 verdict, corrects the universal reachability inference in the owning definition, and freezes CB-289 plus independent later slices. The successor block below is historical.
 
 Use the already named degraded-region-producer definition in TODO (AX-2). Real typed authority or explicit decline, not invented identities. Rejected: premature ISO-2 implementation before general-input reachability, changing test strength, combining unrelated work, and any production promotion. The next definition must freeze its own witness and select the smallest supported slice; it is not started here.
 

@@ -33,25 +33,42 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-REV-247 ISO-1 scoped torus decline accepted 82/82, 81/81 carried (result 16214789945); no sheet discrimination. HF-1 TB246 81/81; TB245 79/79. Membership 1215; projected API1297 unregistered; three additional tests unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AX-2, AW-1, CA-4b/5a/6a, H, V and insertion open. |
-| First unresolved question | AX-2 degraded producers; HF-2/CA-6b; ISO-2; AW-1; AU-4 at 65D; AU-5; B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-247-R1 independently reconfirms 82/82 and 81 carried logs; BD-1–5 realign ownership and sequencing, no promotion. TB-REV-247 ISO-1 scoped torus decline accepted 82/82, 81/81 carried (result 16214789945); no sheet discrimination. HF-1 TB246 81/81; TB245 79/79. Membership 1215; projected API 1297 unregistered; three additional tests unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt 1/deferred 81; TB213 RED; accepted=false; route B open. HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AX-2, AW-1, CA-4b/5a/6a, H, V and insertion open. |
+| First unresolved question | BD-1 supplied source-grid authority binding (CB-289 frozen); then separate PhaseFront vertex/quad publication and source-grid eligibility. HF-2 is not proved prerequisite to ISO-2; seam inventory/consumption stays open. AW-1, AU-4/65D, AU-5, B8/B9/B10 carried. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER
-Owner: runtime-free DEFN; freeze a bounded witness and exact diff/manifest/TSV, or record missing premise.
-Authority: TB-REV-247 (BC-1..BC-3); TB-REV-244 AX-2; DESIGN and existing degraded-producer lineage contracts.
-Do: census actual phase-front and source-grid producers, their typed vertex/quad identities, provenance and valid cycle hashes; identify the owning authority or explicit decline. Freeze one smallest real producer witness with wrong/missing identity and invalid cycle falsifiers; re-evaluate D11. Preserve the 82-row slice, strict gates and all prior obligations.
-STOP: synthetic identities, unsupported ownership, no real reachable producer, weakened checks, or any attempt to activate/register/promote. No build/runtime in DEFN.
-Then (each step CB/TB/REV): HF-2 (CA-6b) -> ISO-2 -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-CB-289-P13-SOURCE-GRID-AUTHORITY-BINDING
+Owner: Implementation agent; Code + Build only.
+Authority: TB-REV-247-R1 BD-1; Architecture_M6_CP3_DEFN_P13_Source_Grid_Authority_Binding_20261208.md; gates/Architecture_M6_CP3_CB289_TB248_Source_Grid_Authority_Binding_Exact_Manifest.md.
+Do: apply only Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Exact.diff (SHA-256 556915db98f548e211b6b9ba85b90d7cfb683f958354b9807ab0473faeff2aef); verify the three pre/post blobs; compile/package directional_compiled_api_tests, directional_surface_cell_completion_tests, directional_surface_cell_producer_tests with GMP/GMPXX. The patch validates non-null supplied source authority once before recovery candidates and adds one real-plane positive/foreign-row refusal witness.
+Preserve: null legacy behavior, InvalidSourceGridInput precedence, all product algorithms, immutable 82-row prefix, strict gates, and every carried obligation.
+STOP: pre/post-blob mismatch, patch drift, compile failure, synthetic authority, any extra semantic repair, runtime execution, registration, activation or promotion.
+Then: M6-CP3-TB-EXEC-248 (immutable 86-row slice, SHA-256 2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521) -> M6-CP3-TB-REV-248. Do not start either in this CB. AX-2 identity/hash and degraded-region architecture remain open.
 ```
 
 ## Turn Sequence
 
-TB-REV-246 HF-1 accepted (BB); ISO-1 DEFN frozen (2c36e4aec) → CB-288 compile complete → TB-EXEC-247 PASS → TB-REV-247 accepted → **NEXT** M6-CP3-DEFN-P13-DEGRADED-REGION-PRODUCER (AX-2) → HF-2 (CA-6b) → ISO-2 → Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch.
+TB-REV-247 ISO-1 refusal acceptance retained by TB-REV-247-R1. The broad AX-2 census successor is superseded by the completed narrow source-binding definition.
+
+| Order | Separate turn / bounded deliverable | Evidence required before advancing |
+|---|---|---|
+| 1 | **CB-289: supplied source-grid authority binding only** | Exact three-file patch; three GMP/GMPXX targets packaged; no runtime. |
+| 2 | **TB-EXEC-248: immutable 86-row slice only** | All 82 inherited logs retained; real matched-source control, foreign same-count authority refusal, no partial products, invalid-input precedence, eight-fixture compatibility. |
+| 3 | **TB-REV-248: binding adjudication only** | Re-derive the first two turns; discharge BD-1 only if proved; no AX-2 or D2 promotion. |
+| 4 | DEFN-P13-PHASE-FRONT-VERTEX-IDENTITY-PUBLICATION, then its own CB/TB/REV | Map retained occurrence/quotient/source authority to typed vertex identity; reject missing/wrong authority; emission/source-row permutation falsifiers. No quad-cycle change. |
+| 5 | DEFN-P13-PHASE-FRONT-QUAD-CYCLE-PUBLICATION, then its own CB/TB/REV | Consume the accepted vertex identity; rotated cycles equivalent, reversal distinct, invalid/missing corners refused. No source-grid changes. |
+| 6 | DEFN-P13-SOURCE-GRID-PRODUCER-ELIGIBILITY (design only) | Decide explicit decline/legacy containment versus an A4 contract consuming immutable A3 rails; record region/strict-failure/degradation ownership. A hash is not conformance. M7 owns actual degraded construction/disposition. |
+| 7 | HF-2/CA-6b, separately frozen CB/TB/REV slices | Real interior-rail owner, wrong-owner and two-owner controls; no implied sheet proof. |
+| 8 | DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT, then one witness CB/TB/REV if supported | Real producer-built multi-sheet input reaches the relevant stage; examine genus-zero/no-hard-feature candidates independently of HF-2. No relabelled sphere. |
+| 9 | ISO-2, split into seam-inventory producer, occurrence/quotient consumption, and independent verifier slices, each DEFN/CB/TB/REV | An independently enumerated A0 isolation-seam inventory is consumed exactly once; omission, duplication, wrong owner and cross-sheet mutations reject. Vertex sheet labels and plan-arc reciprocity alone do not discharge this. |
+
+Only the first turn is currently implementation-authorized. Later rows are conditional scopes, not a batch assignment. HF-2 before the ISO census is scheduling order, not a proved semantic prerequisite; a newly found reachable real input can justify reordering at Review. After these gates, retain the existing separately owned sequence: Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11 and all integration/quality obligations remain open.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb247_r1_review`: [Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md](Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md); [Architecture_M6_CP3_DEFN_P13_Source_Grid_Authority_Binding_20261208.md](Architecture_M6_CP3_DEFN_P13_Source_Grid_Authority_Binding_20261208.md).
 
 `tb247_review`: [TB-REV-247](Architecture_M6_CP3_TB_REV_247_Chain_Isolation_Sheet_Reachability_Independent_Review_20261208.md).
 

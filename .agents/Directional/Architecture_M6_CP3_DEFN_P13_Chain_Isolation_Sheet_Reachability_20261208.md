@@ -4,7 +4,7 @@ Runtime-free definition of ISO-1 (TB-REV-246 BB-1 to BB-4).
 
 **Status: frozen (runtime-free).** Base `ce46b8721`. Nothing was built or run.
 
-**Finding.** Isolation sheets and seams never reach the network, cut graph or plan as structure (§A1–A3). A pipeline-produced multi-sheet topology region does build all chain inputs: the committed torus. The chain refuses it at Schedules or CornerSides, before any stage reads source sheets (§C). The sheet premise of the chain is therefore not reachable on any real fixture today. Outcome (a): refused. ISO-2 moves after HF-2 (BB-2), next to the chain's general-input work.
+**Finding.** Isolation sheets and seams never reach the network, cut graph or plan as structure (§A1–A3). A pipeline-produced multi-sheet topology region does build all chain inputs: the committed torus. The chain refuses it at Schedules or CornerSides, before any stage reads source sheets (§C). ~~The sheet premise of the chain is therefore not reachable on any real fixture today.~~ **TB-REV-247-R1 BD-3 correction:** this census proves only the selected torus cannot reach sheet access. Other authentic multi-sheet inputs, including genus-zero/no-hard-feature candidates, remain unestablished; see [review](Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md). Outcome (a): refused. ISO-2 moves after HF-2 (BB-2), next to the chain's general-input work.
 
 **Correction to BB-1.** BB-1 said chain identities "likely carry empty `isolationSheets` (unverified)". That is wrong: chain identities carry exactly the provenance face's sheet (§A5). The writer is the shared lineage closure (`PureQuadCompletion.cpp:1046-1048`), not only `:429`.
 
@@ -74,11 +74,11 @@ The torus is chosen because it is the only real fixture with a classifier-produc
 
 ## D Decisions
 
-1. **Outcome (a), not (b).** No real accepted chain input is multi-sheet. Injecting split labels into the sphere's producers would mix a relabelled authority with products bound to the classifier's labels (the region hash covers sheets, §A3). That is synthesis, so it is rejected.
+1. **Outcome (a), not (b).** No multi-sheet chain input accepted through Mesh was established by this fixture census; this is not a proof that none exists. Injecting split labels into the sphere's producers would mix a relabelled authority with products bound to the classifier's labels (the region hash covers sheets, §A3). That is synthesis, so it is rejected.
 2. **The test pins the classification relationally** instead of guessing literal bytes or reasons (prediction honesty). The literal stage, reason and region are TB observations.
 3. **Placement:** `FieldAlignedCurveNetworkTests.cpp`, which owns the cached torus fixture builder. Reusing the cache adds no pipeline run.
 4. **No new sphere row for the identity answer.** §A5 follows from code plus the already-accepted row 81. A sphere row could not show more than one sheet.
-5. **Routing (BB-2):** refusal → ISO-2 after HF-2, next to the chain's general-input (cut/genus and hard-feature) work. The chain must first accept a non-disc or creased input before sheet authority is reachable.
+5. **Routing (BB-2):** refusal → ISO-2 after HF-2, next to the chain's general-input (cut/genus and hard-feature) work. ~~The chain must first accept a non-disc or creased input before sheet authority is reachable.~~ **BD-3 correction:** HF-2 is scheduling order only. ISO-2 requires a real producer-built multi-sheet input reaching the relevant stage; hard features or non-disc support are neither proved necessary nor sufficient.
 
 ## E STOP check
 
@@ -131,7 +131,7 @@ Critical limitation, accepted and recorded: row 82 does NOT discriminate on shee
 - whether a genus-0 multi-sheet region without Cut/Mandatory arcs exists and reaches the Mesh stage;
 - whether the `AmbiguousSourceSheet` guard (`AssembledQuadMeshGeometry.cpp:539-546`) handles such input correctly.
 
-Decision under the standing rule: accept the decline witness as ISO-1. The outcome is refusal, so ISO-2 (sheet authority, G4-B004 exact-once, R5) moves after HF-2, together with the chain's non-disc/general-input acceptance. Rejected: strengthening row 82 to a sheet discriminator (no real genus-0 multi-sheet chain fixture is known); synthesizing a relabelled sphere (fabrication).
+Decision under the standing rule: accept the decline witness as ISO-1. The outcome is refusal. ISO-2 (sheet authority, G4-B004 exact-once, R5) was scheduled after HF-2, but TB-REV-247-R1 BD-3 corrects the implied dependency: only an authentic reachable multi-sheet witness establishes its entry premise. BD-4 additionally requires independent seam inventory and occurrence consumption, not only a Mesh-guard witness. Rejected: strengthening row 82 to a sheet discriminator (no real genus-0 multi-sheet chain fixture is known); synthesizing a relabelled sphere (fabrication).
 
 Residuals:
 

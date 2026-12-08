@@ -1,0 +1,85 @@
+--- a/src/pipeline/RemeshPipeline.cpp
++++ b/src/pipeline/RemeshPipeline.cpp
+@@ -11183,6 +11183,12 @@
+       crossField.primaryDirections.rows() != mesh.F.rows() ||
+       crossField.secondaryDirections.rows() != mesh.F.rows()) {
+     result.failure = "InvalidSourceGridInput";
++    return result;
++  }
++  if (sourceAuthority != nullptr &&
++      !sourceAuthority->matches_source_faces(
++          mesh.F, static_cast<std::size_t>(mesh.V.rows()))) {
++    result.failure = "SourceGridRecoverySourceAuthorityMismatch";
+     return result;
+   }
+
+--- a/include/directional/pipeline/RemeshPipeline.h
++++ b/include/directional/pipeline/RemeshPipeline.h
+@@ -1981,6 +1981,10 @@
+     const int firstFace, const int secondFace, const int a, const int b,
+     double &alignment);
+
++/** A supplied source authority must match mesh.F row bindings; referenced
++ * vertex IDs are checked against mesh.V.rows() when nonzero. Mismatches
++ * are refused before candidate/output construction. A null authority keeps
++ * the existing behavior; this contract does not certify that output. */
+ FieldAlignedSourceQuadRecoveryResult
+ recover_unique_field_aligned_source_quads(
+     const TriMesh &mesh, const fields::CrossFieldResult &crossField,
+--- a/tests/SourceGridRecoveryAuthorityTests.cpp
++++ b/tests/SourceGridRecoveryAuthorityTests.cpp
+@@ -347,6 +347,54 @@
+   EXPECT_EQ(8, recoveredCases);
+ }
+
++TEST(MilestoneGP26, SourceGridRecoveryRejectsForeignRowBoundAuthority) {
++  const auto cases =
++      directional::bench::load_benchmark_manifest(fixture_manifest());
++  const auto &benchmarkCase = find_case(cases, "plane__surface_cells");
++  const auto meshData = directional::bench::load_benchmark_mesh(benchmarkCase);
++  const auto fieldData = directional::bench::load_benchmark_field(
++      benchmarkCase, meshData.faces.rows());
++  ASSERT_TRUE(fieldData.available);
++  directional::TriMesh mesh;
++  mesh.set_mesh(meshData.vertices, meshData.faces);
++  const auto field = recovery_field(fieldData);
++  const auto ownAuthority = recovery_source_authority(mesh.F, {}, {});
++
++  // A real producer must first succeed with this exact mesh/field. Only the
++  // supplied authority changes for the refusal below.
++  const auto control =
++      directional::pipeline::recover_unique_field_aligned_source_quads(
++          mesh, field, &ownAuthority, &no_recovery_excluded_edges());
++  ASSERT_TRUE(control.success) << control.failure;
++  ASSERT_FALSE(control.mesh.quads.empty());
++
++  ASSERT_GT(mesh.F.rows(), 1);
++  Eigen::MatrixXi foreignFaces = mesh.F;
++  foreignFaces.row(0).swap(foreignFaces.row(foreignFaces.rows() - 1));
++  const auto foreignAuthority = recovery_source_authority(foreignFaces, {}, {});
++  ASSERT_EQ(ownAuthority.face_count(), foreignAuthority.face_count());
++  ASSERT_FALSE(foreignAuthority.matches_source_faces(
++      mesh.F, static_cast<std::size_t>(mesh.V.rows())));
++
++  const auto bindingChecksBefore =
++      directional::geometry::source_binding_check_count();
++  const auto refused =
++      directional::pipeline::recover_unique_field_aligned_source_quads(
++          mesh, field, &foreignAuthority, &no_recovery_excluded_edges());
++  EXPECT_EQ(bindingChecksBefore + 1U,
++            directional::geometry::source_binding_check_count());
++  EXPECT_FALSE(refused.success);
++  EXPECT_EQ("SourceGridRecoverySourceAuthorityMismatch", refused.failure);
++  EXPECT_EQ(0U, refused.candidatePairCount);
++  EXPECT_EQ(0U, refused.matchedPairCount);
++  EXPECT_TRUE(refused.mesh.vertices.empty());
++  EXPECT_EQ(0, refused.mesh.vertexPositions.rows());
++  EXPECT_TRUE(refused.mesh.vertexProvenance.empty());
++  EXPECT_TRUE(refused.mesh.vertexLineage.empty());
++  EXPECT_TRUE(refused.mesh.quads.empty());
++  EXPECT_TRUE(refused.mesh.quadLineage.empty());
++}
++
+ TEST(MilestoneGP26, SourceCellRecoveryFailsClosedForIncompleteField) {
+   directional::TriMesh mesh;
+   Eigen::MatrixXd vertices(4, 3);
