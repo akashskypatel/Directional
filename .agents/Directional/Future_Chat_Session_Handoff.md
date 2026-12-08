@@ -39,17 +39,17 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CERTIFIED-LINEAGE-HASH-GATE
-Owner: runtime-free DEFN (S3b-1); freeze diff/manifest/TSV.
-Authority: TB-REV-243 record, Adversarial review (AV-1..AV-5).
-Do: both lineage gates, CertifiedRegionAssembly only: valid identities; nonzero hashes equal to recomputation from stored corners; named string refusals. Witnesses: chain output passes both gates (RED -> chain DEFN), each refusal, P1/region -2 (AV-4).
-STOP: weakened check/precedence, other-backend enforcement, signature change.
-Then (each step CB/TB/REV): CB-285/TB-244 -> default-path hash (AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D (AU-4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-CB-285-P13-CERTIFIED-LINEAGE-HASH-GATE
+Owner: compile-only CB; apply frozen diff exactly.
+Authority: Architecture_M6_CP3_DEFN_P13_Certified_Lineage_Hash_Gate_20261208.md; manifest 63108681; diff 9d1760f5.
+Do: verify diff sha, pre blobs 775835fa bcd1f569 b074bb26; apply; post blobs 766d27c5 6ebd34d8 01a7d302, only those three; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
+STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
+Then (each step CB/TB/REV): TB-244 -> default-path hash -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-S3a-1/2a/2b-i/2b-ii accepted on pinned scope; TB-REV-243 (AV) → **NEXT** S3b-1 → CB-285 → TB-244 → default-path hash → hard-feature scope → 65D → O41/switch.
+S3a-1..2b-ii accepted on pinned scope; TB-REV-243 (AV) → S3b-1 (frozen) → **NEXT** CB-285 → TB-244 → default-path hash → hard-feature scope → 65D → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

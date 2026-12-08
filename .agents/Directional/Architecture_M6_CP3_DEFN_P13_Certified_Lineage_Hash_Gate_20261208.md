@@ -174,8 +174,25 @@ CB-285 applies the exact diff and compiles the three targets only. Any apply, bl
 ```text
 NEXT_TURN: M6-CP3-CB-285-P13-CERTIFIED-LINEAGE-HASH-GATE
 Owner: compile-only CB; apply frozen diff exactly.
-Authority: Architecture_M6_CP3_DEFN_P13_Certified_Lineage_Hash_Gate_20261208.md; CB285/TB244 manifest 63108681; diff 9d1760f5.
+Authority: Architecture_M6_CP3_DEFN_P13_Certified_Lineage_Hash_Gate_20261208.md; manifest 63108681; diff 9d1760f5.
 Do: verify diff sha, pre blobs 775835fa bcd1f569 b074bb26; apply; post blobs 766d27c5 6ebd34d8 01a7d302, only those three; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
 STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
-Then (each step CB/TB/REV): TB-244 -> default-path hash (AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D (AU-4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+Then (each step CB/TB/REV): TB-244 -> default-path hash -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
+
+## Review verification
+
+Independent Haiku check: PASS (verifier result, attributed).
+- Shas: diff `9d1760f5…`, manifest `63108681…`, TSV `0a8fadec…` (72 rows). The three pre blobs and three post blobs match, and only those files changed.
+- TSV header and rows 1–62 are cmp-identical to TB243. C++20 `-fsyntax-only` passed with 0 errors on both changed TUs. The header change is comment-only.
+- The certified checks run only when the mesh backend is `CertifiedRegionAssembly` and all existing checks pass, so other backends are unchanged. The recomputation uses the emitted corner order through `canonical_stitch_cycle_hash`.
+- No signature, caller, enum or writer change. The test diff is +420/−0; no existing assertion changed. Rows 63–72 assert non-vacuity in their own bodies.
+- The only src producer of a `CertifiedRegionAssembly` mesh is `AssembledQuadMeshGeometry.cpp:680`. No src gate caller receives one yet, so the gate becomes live only at 65D.
+- Correction to AV-1 (the Review agent's error): the chain output had already passed `validate_completed_output_lineage` in test row 14 (`tests/SurfaceCellTracingDisplayTests.cpp:7223-7224`). AV-1's "never checked by either gate" is accurate only for src callers and the patch gate. Row 63 now covers both gates.
+- AV-4 definitions as recorded in §B: P1 precedence, including the pairwise record conflicts; and region -2 under both branches.
+- Decisions: scope by mesh backend, not per-record operation; one shared gate helper, deliberately not shared with the writer, so the check stays independent; the added reason `UnresolvedCertifiedQuadCorner`; the one existing over-100-column line is kept in its style.
+- Residuals: AU-3/AU-4/AU-5 owners as before; the gate checks consistency, not correctness; the 64-bit collision assumption in rows 66 and 69; multi-component output is unexercised; a 600 s cost STOP.
+- 11 TUs fail syntax on base and patched alike (legacy tests, GUI, pybind); none is in the CB targets.
+- Runtime-free.
+- The §H NEXT_TURN section held the author's draft; it is replaced by the final block in §H, byte-identical to the handoff and TODO copies.
+- No new CLP pair, the same rule as before; the DEFN is reachable through the NEXT_TURN Authority line.

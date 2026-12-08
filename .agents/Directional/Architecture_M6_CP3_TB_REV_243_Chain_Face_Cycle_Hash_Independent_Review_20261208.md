@@ -86,3 +86,4 @@ Do: both lineage gates, CertifiedRegionAssembly only: valid identities; nonzero 
 STOP: weakened check/precedence, other-backend enforcement, signature change.
 Then (each step CB/TB/REV): CB-285/TB-244 -> default-path hash (AU-3) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 (AU-5) -> 65D (AU-4) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
+AV-1 correction (DEFN-P13-CERTIFIED-LINEAGE-HASH-GATE verification): test row 14 already passed the chain output through validate_completed_output_lineage; AV-1 holds for src callers and the patch gate only.
