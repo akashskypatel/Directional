@@ -33,23 +33,22 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB242 58/58 PASS/match, review pending. TB-REV-241 (AT) accepted S3a-2a 50/50, identities/hashes unset then; AS-1a open. CA-4b, CA-5a/6a/6b, H, production V, insertion open; accepted=false; route B open. Membership 1215/API1283 projected, unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED. |
-| First unresolved question | TB-REV-242 (S3a-2b-i); [TB242](Architecture_M6_CP3_TB242_Chain_Vertex_Identity_Execution_Report_20261208.md), result 16146857356. B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-242 accepted S3a-2b-i 58/58; face hashes unset; AS-1a, CA-4b/5a/6a/6b, H, V, insertion open. Membership 1215/API1283 unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open. |
+| First unresolved question | S3a-2b-ii; [TB-REV-242](Architecture_M6_CP3_TB_REV_242_Chain_Vertex_Identity_Independent_Review_20261208.md). B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-242
-Owner: independent Review, S3a-2b-i.
-Authority: TB242 report above, CB-283, DEFN, manifest and result.
-Do: review contract, source, identity witnesses, refusal, raw logs, resource and integrity receipts, cost observation. Decide scoped acceptance only.
-STOP on contract/evidence failure. No build, rerun, registration or promotion. Carry open obligations.
-Then: DEFN-P13-CHAIN-FACE-CYCLE-HASH -> S3b (P1, identity validity, recompute) -> default-path cycle hash (AS-1a) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-FACE-CYCLE-HASH
+Owner: runtime-free DEFN, S3a-2b-ii.
+Authority: [TB-REV-242](Architecture_M6_CP3_TB_REV_242_Chain_Vertex_Identity_Independent_Review_20261208.md); Recommendation.
+Do: both actual corner cycle hashes, independent reference; flip only row14 hash pins; retain identity guards. STOP invalid identity, mismatch, changed encoding, weakened guard, insertion.
+Then: CB/TB/REV -> S3b (P1, validity, recompute) -> default-path hash (AS-1a) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 (compile only) → TB-EXEC-242 (58/58 execution) → **NEXT** TB-REV-242 → S3a-2b-ii → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → CB-283 (compile only) → TB-EXEC-242 (58/58 execution) → TB-REV-242 accepted → **NEXT** S3a-2b-ii → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
@@ -59,7 +58,7 @@ Then: DEFN-P13-CHAIN-FACE-CYCLE-HASH -> S3b (P1, identity validity, recompute) -
 
 `tb241_execution`: [TB241](Architecture_M6_CP3_TB241_Shared_Quad_Cycle_Encoding_Execution_Report_20261208.md)
 
-`cb282_build`: [CB-282](Architecture_M6_CP3_CB282_P13_Shared_Quad_Cycle_Encoding_Code_Build_Record_20261208.md)
+`cb282_build`: [CB-282](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-242-folded-cb282-2026-12-08-utc)
 
 `tb240_review`: [TB-REV-240](Architecture_M6_CP3_TB_REV_240_Chain_Vertex_Typed_Authority_Independent_Review_20261208.md)
 

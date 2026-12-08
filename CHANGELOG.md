@@ -1,3 +1,7 @@
+## 2026-12-08 — TB-REV-242 scoped chain vertex identity acceptance
+
+[TB-REV-242](.agents/Directional/Architecture_M6_CP3_TB_REV_242_Chain_Vertex_Identity_Independent_Review_20261208.md): 58/58 independently accepted and normalized logs match; S3a-2b-i only. Face-cycle hashes unset; integrated caller and production open. Membership 1215/API1283 unregistered; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; production `accepted=false`; route B open. AS-2/AT-2/3 scoped only; S3b, AS-1a and all carried obligations remain. Next `M6-CP3-DEFN-P13-CHAIN-FACE-CYCLE-HASH` after formal closeout.
+
 ## 2026-12-08 — TB-EXEC-242 chain vertex identity
 
 [TB242](.agents/Directional/Architecture_M6_CP3_TB242_Chain_Vertex_Identity_Execution_Report_20261208.md): 58/58 PASS, 58/58 normalized log matches (50 inherited and eight new). Preflight/postflight PASS; result `16146857356`. S3a-2b-i execution only; independent review pending. No new observed regression in the frozen scope. Membership 1215; projected compiled API 1283, not registered. Stable 67/17/50; debt1/deferred81; CP2 491/491; TB220 strict 1127/1127; TB221 prospective only; TB213 RED retained; production `accepted=false`; route B open. No full gate, registration or promotion. Rows 51–58 pass the layered identity witnesses, including the typed no-origin refusal. All 50 inherited normalized logs match. Next `M6-CP3-TB-REV-242` only after formal closeout.
@@ -16,7 +20,7 @@
 
 ## 2026-12-08 — CB-282 shared quad cycle encoding (compile only)
 
-[CB-282](.agents/Directional/Architecture_M6_CP3_CB282_P13_Shared_Quad_Cycle_Encoding_Code_Build_Record_20261208.md): exact five-file frozen diff +278/-50, source `b8ad8a3c37945c9e0198778493e87ad9ccc22b5d`, candidate `16131864508`. All three authorized targets compiled and linked with GMP/GMPXX. The four stored-hash writers use one forward canonical encoding; the aggregate duplicate is removed. No gate, enum, chain, identity, digest format or selector change. Rows 47–50 compiled, not executed; prior 46 rows unchanged. Membership 1215; projected API 1275, not registered. Stable 67/17/50, debt1/deferred81; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; TB213 RED retained; production `accepted=false`; route B open. No promotion or runtime proof. Next `M6-CP3-TB-EXEC-241` only after formal closeout.
+[CB-282](.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-242-folded-cb282-2026-12-08-utc): exact five-file frozen diff +278/-50, source `b8ad8a3c37945c9e0198778493e87ad9ccc22b5d`, candidate `16131864508`. All three authorized targets compiled and linked with GMP/GMPXX. The four stored-hash writers use one forward canonical encoding; the aggregate duplicate is removed. No gate, enum, chain, identity, digest format or selector change. Rows 47–50 compiled, not executed; prior 46 rows unchanged. Membership 1215; projected API 1275, not registered. Stable 67/17/50, debt1/deferred81; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; TB213 RED retained; production `accepted=false`; route B open. No promotion or runtime proof. Next `M6-CP3-TB-EXEC-241` only after formal closeout.
 
 ## 2026-12-08 — DEFN-P13-SHARED-QUAD-CYCLE-ENCODING frozen (S3a-2a)
 
