@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb-exec-246-closeout",
+  "request_id": "m6-cp3-tb-rev-246-closeout",
   "operation": "drive_apply",
-  "mailbox_key": "m6-cp3-tb-exec-246-closeout",
-  "file_id": "16beK7uvXKLd8-1RtcBCZkYC9wbUYNcBS",
-  "patch_sha256": "a8c7d37a4e29a154ff027a19cf74c1df56aedead95326a1aedabc64f4a4616d8",
-  "base_sha": "0b1d2c567cce0ef22d8f1dd5dc8931aec1d1d304",
+  "mailbox_key": "m6-cp3-tb-rev-246-closeout",
+  "file_id": "1z_ukz20k_N258s-UEs9jUSIoM1MIyIy2",
+  "patch_sha256": "0135d4672c5bc8bd95439711284a48f16f8c4b05d6d6c2669d60113555b4d207",
+  "base_sha": "c4a6289b2f81d3816138d13283c8dcfec0d18a18",
   "target_branch": "agent/surface_cell_quad/p5-recover-bridge-healing",
-  "commit_message": "docs: record TB-EXEC-246 verified execution and independent review handoff",
+  "commit_message": "docs: independently review TB-246 hard-feature decline and freeze isolation-seam definition",
   "retention_days": 7
 }
