@@ -39,6 +39,19 @@ AS-2: min-origin certified key remains the next definition; not `origins[0]`, ou
 
 ## Recommendation — successor authority only; not started
 
+Accept the single forward entry and retire the duplicate, as proven; reject reopening the refactor, exposing reversed canonicalization to writers, or counting an overwritten field as a runtime witness. Freeze only the next turn authority; do not author the next definition during this review.
+
+Historical successor (superseded by AT-5):
+
+    NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH
+    Owner: runtime-free DEFN (S3a-2b); freeze exact diff, manifest and TSV.
+    Authority: Architecture_M6_CP3_TB_REV_241_Shared_Quad_Cycle_Encoding_Independent_Review_20261208.md; TB-REV-240 AS-2/3/4, AQ-2/3; accepted S3a-2a.
+    Do: define canonical minimum certified origin key, actual chain identities and both forward cycle hashes; preserve S3a-1 fields. Require origin-order/output-row invariance, distinct vertex keys and a discriminator for first-origin/row-index keys. Change zero/unset pins only here.
+    STOP: collision or unproved identity authority, changed existing encoding, weakened guards, unrelated gate or pipeline insertion.
+    Then: CB/TB/REV -> S3b (incl. P1, recompute and compare) -> CB/TB/REV -> default-path cycle hash (pre-aggregation witness) -> CB/TB/REV -> hard-feature scope (CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+
+Live successor (Adversarial review AT):
+
 ```text
 NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY
 Owner: runtime-free DEFN (S3a-2b-i); freeze diff/manifest/TSV.
@@ -47,6 +60,10 @@ Do: chain vertex stitchIdentity from min (region, localVertex) origin (AT-3 kind
 STOP: collision, invalid identity, region-order dependence (producer fix, record), encoding change, weakened guard, insertion.
 Then: CB/TB/REV -> DEFN-P13-CHAIN-FACE-CYCLE-HASH (row-14 pin) -> CB/TB/REV -> S3b (P1, identity validity, recompute) -> CB/TB/REV -> default-path cycle hash (AS-1a) -> CB/TB/REV -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
+
+Process limitations:initial direct policy/document reads preceded snapshot selection; corrected by exact snapshot. External turn-based skill root request returned 404; repository policies and available library skills used. Initial compile artifact inventory comparison needed removal of leading `./` from archive paths; corrected comparison passed. Full cumulative tool ledger unavailable. No runtime was executed to resolve these limitations.
+
+Publication evidence: verified Drive apply run 47994141380, job 147233492096, result 16138980347 (SHA-256 `c7722e1f7cc84450b581bff3a4b109572c84c07f24a72b93f828788c543e30ce`), log 16137613952 (SHA-256 `5bce42e04e71ab334b10ec7a7bca352247cfcdfaa61dd623e5ad130a16d962e5`); exact 83,164-byte patch SHA-256 `c1a06e34aa965e650a81bab1d43859713d88a9b3986491cd0281f7f1ebbb8af9`. The first review patch pushed successfully, the owner-side connector retired the exact Drive staging file, and cleanup run 47994333085, job 147234036373, completed successfully. The first table combined required duties; this correction restores each policy row explicitly. The final STATUS write is the formal closeout authority.
 
 ## Review closeout
 
@@ -91,4 +108,4 @@ Rejected: one combined turn, because the AT-2 determinism risk needs its own rev
 
 AT-6. Everything else is carried unchanged: AS-1a, AS-3, AS-4, AQ-3, AR-2/AR-3, CA-4b, CA-6b, P1 and the rest.
 
-AT-7 (decision). Decisions under the standing rule: the AT-5 split; the AT-2 STOP route (fix the producer, do not mask it in the key); the AT-3 kind rule. The successor block was shortened by the coordinator to fit the handoff limit. Rejected: (a) dropping the stale counters in Current immutable authority (lossy); (b) dropping the "Current evidence" pointer (lossy); (c) condensing DURABLE handoff prose (protected). The full successor detail is AT-0..AT-6 in this section.
+AT-7 (decision). Decisions under the standing rule: the AT-5 split; the AT-2 STOP route (fix the producer, do not mask it in the key); the AT-3 kind rule. The successor block was shortened by the coordinator to fit the handoff limit. Rejected: (a) dropping the stale counters in Current immutable authority (lossy); (b) dropping the "Current evidence" pointer (lossy); (c) condensing DURABLE handoff prose (protected). The full successor detail is AT-0..AT-6 in this section. The first AT closeout wrongly replaced the reviewer's Recommendation text; the original Recommendation paragraphs and the historical successor block have been restored.
