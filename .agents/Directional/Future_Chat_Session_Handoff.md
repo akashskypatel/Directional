@@ -33,24 +33,26 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-07. TB-REV-239 accepted S2 (40/40 selected cases and normalized matches). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
-| First unresolved question | S3a canonical chain vertex identity and cycle hashes, then S3b completeness gate. B8/B9/B10 pending (delegated). |
+| Currency | 2026-12-07. TB-REV-239 accepted (AQ). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
+| First unresolved question | S3a-1 DEFN (CB-281); B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER
-Owner: runtime-free S3a DEFN only; define and freeze the chain vertex identity and quad cycle-hash producer. Do not implement, compile or execute in DEFN.
-Authority: Architecture_M6_CP3_TB_REV_239_Chain_Quad_Lineage_Writer_Independent_Review_20261207.md; TB-REV-238 AP-2/AP-4; DESIGN A8 and frozen S1/S2 contracts.
-Do: freeze canonical source/chart/quotient identity, both cycle hashes, refusal and independent witnesses. Exact successor contract, falsifiers and STOP: see TB-REV-239 Recommendation.
-Then: CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-TYPED-AUTHORITY
+Owner: runtime-free DEFN (S3a-1); -fsyntax-only allowed. Freeze an exact diff, manifest and TSV for CB-281; do not implement.
+Authority: TB-REV-239 record, Adversarial review (AQ-1..AQ-4); TB-REV-238 AP-2/AP-4; DESIGN single typed authority.
+Do: specify how the chain vertex lineage writer (assembled_mesh_source_provenance) publishes sourceTopologyRegions, sourceIsolationSheets and sourceCharts for each chain vertex, taken from the chain's existing owner-validated per-vertex authority (no new authority source), with a typed transactional refusal when any of them is missing or ambiguous. Keep the S2 quad records, sourceSupport, sourcePoint, vertex count and order unchanged. Do not set stitchIdentity, authoritativeIdentity or cycle hashes (S3a-2). Witnesses: per-vertex equality with the chain's validated chart sets on the pinned sphere; synthetic refusal with no partial write; all 40 TB239 rows carried.
+Falsifiers: authority from position, row or hash; a new encoding or second authority path; changed S2 or vertex reference fields; row-14 hash pins altered; a weakened or lost guard.
+STOP: authority ownership unresolved -> choose the recommended design-conforming option and record it; no gate, enum, digest or RemeshPipeline change; no identity or cycle-hash work.
+Then: CB-281/TB-EXEC-240/TB-REV-240 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current evidence: S2 writer independently accepted on pinned scope (5-file diff f779dc40…052b; manifest 8b322457…74cd; 40-row TSV 03286eeb…35bf: rows 1–28 inherited, 13/14 retargeted in place, 29–35 synthetic writer witnesses, 36–40 TB221 sphere guards). Writer assembled_mesh_quad_lineage(mesh, complex, supports) runs in the chain Mesh stage before the vertex writer, sets sourcePatch 0, emits CertifiedRegionAssembly; its per-corner origin check refuses with a typed reason before writing. Residuals: the sphere oracle shares the writer's origin predicate (falsified by synthetic witnesses and separation check); cycle hashes 0 until S3a/S3b; P1 moves to S3b; :2898 reuse witness and CA-4b open.
+Current evidence: S2 accepted; TB-REV-239 AQ closed (TODO.md).
 
 ## Turn Sequence
 
-… TB-REV-238 AP-4 → S2 DEFN (frozen) → CB-280 complete (compile only) → TB-EXEC-239 complete → TB-REV-239 accepted → **NEXT** S3a → S3b → default-path cycle hash → CB/TB/REV → hard-feature scope → … → 65D → … → O41/switch.
+… TB-REV-239 AQ → **NEXT** S3a-1 DEFN → CB-281 → TB-EXEC-240 → TB-REV-240 → S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

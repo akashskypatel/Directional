@@ -1,3 +1,7 @@
+## 2026-12-07 — TB-REV-239 adversarial review AQ (S3a split)
+
+AQ: S3a split into S3a-1 (typed chain vertex authority) and S3a-2 (identities and cycle hashes through the existing encoding); the cycle-encoding caller claim was corrected (:2993-2994 takes the min of forward and reversed). Static only; CB-281 is next.
+
 ## 2026-12-07 — TB-REV-239 independent chain quad lineage writer review
 
 [TB-REV-239](.agents/Directional/Architecture_M6_CP3_TB_REV_239_Chain_Quad_Lineage_Writer_Independent_Review_20261207.md): 40/40 frozen cases independently accepted; all 40 normalized logs match. S2 writer accepted on the pinned sphere and synthetic witnesses only: 5974 certified-region quad records, 5976 unchanged reference vertex records, exact row and region/local-quad ownership, transactional typed refusal. Both gates pass on the pinned product, but vertex identities and cycle hashes remain incomplete. No integrated caller, full gate, production acceptance, registration or promotion. Membership 1215; projected compiled API 1268, not registered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective only; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open. AM-1 and AJ-4 scoped discharge; S3a/S3b, default-path zero hashes, reuse witness, CA-4b, production and integrated validation remain open. Next `M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER` only after formal closeout.

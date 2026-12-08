@@ -32,15 +32,7 @@ Independent SHA-256: CP2 header+491 rows `483f11016d1f51049921aed879c2b23f523d04
 
 Use the S3a/S3b split fixed by AP-2/AP-4. Reject combining completeness with default-path repair: existing phase-front and recovery zero hashes would be rejected before their producer is fixed. Do not accept zero/fabricated hashes as identity evidence. The following is the bounded next definition task, not implementation authority.
 
-```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-PRODUCER
-Owner: runtime-free S3a DEFN only; define and freeze the chain vertex identity and quad cycle-hash producer. Do not implement, compile or execute in DEFN.
-Authority: Architecture_M6_CP3_TB_REV_239_Chain_Quad_Lineage_Writer_Independent_Review_20261207.md; TB-REV-238 AP-2/AP-4; DESIGN A8 and frozen S1/S2 contracts.
-Do: specify one canonical vertex identity from authoritative source/chart and certified quotient origins; bind both quad cycle hashes to the ordered corner identities with exact encoding and independent oracle. Preserve S2 ownership and vertex provenance, refuse missing/ambiguous identity transactionally. Specify exact diff, frozen manifest and independently falsifiable witnesses before Code + Build. Keep S3b gate completeness and P1 separate; default-path zero hashes require their own later slice.
-Falsifiers: identity from position, row index or hash alone; unequal equivalent origins, equal inequivalent origins, lost chart authority, wrong ordered corner or canonical cycle, zero/fabricated hashes, partial write on refusal, changed S2 ownership/vertex reference, or loss of a pinned guard.
-STOP: unresolved identity ownership or encoding; weakened gate/tests; default-path repair, integrated insertion, CA-4b hoist, full gate, promotion, or production credit.
-Then: CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
-```
+Superseded by Adversarial review (AQ); see NEXT_TURN there.
 
 ## Review closeout
 
@@ -68,3 +60,35 @@ Then: CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/
 Procedural limitations: initial direct policy/handoff reads preceded snapshot selection; exact verified snapshot then supplied source authority. Full start-checklist and cumulative tool-call count cannot be attested; relevant named Library skills not located. Snapshot marker cleanup requested after snapshot acquisition rather than at creation. Initial connector argument and synthetic local Git ownership errors corrected. No weakening of product, test or acceptance criteria.
 
 Documentation drift audit: 0 errors; four warnings (orientation 24317 B, and authorized review maintenance of handoff, orientation and roadmap). Other durable headings and protected policy/selector files preserved. No workflow or product changes.
+
+
+## Adversarial review (AQ)
+
+Static review at origin `05e685ad5`. Citations checked against source.
+
+**AQ-0 Accepted.** Confirmed: the five post blobs at HEAD (29f4672a, 7817eb7b, 3fb5d1ff, c1fa5834, 0818db58), and only those files changed in `src`, `include` and `tests` since `1f777ef76`. The refusal helper uses `ASSERT_NE(nullptr, failure)` and then checks reason, region and quad (`tests/SurfaceCellTracingDisplayTests.cpp:11642-11652`); row 29 checks literal records. CB-279 is folded verbatim into D3 (`.agents/Directional/M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md`, heading at :10351; sha `e33697ac…`), with no dangling links. The 40/40 acceptance stands.
+
+**AQ-1 Split S3a (design).** The recommended S3a conflicts with the existing typed authority.
+- `PureQuadVertexLineage` already carries `stitchIdentity` and `authoritativeIdentity` (`include/directional/geometry/PureQuadCompletion.h:292`, `:297`), derived by `canonical_lineage_stitch_identity` (`:771`; `src/geometry/PureQuadCompletion.cpp:2842`), `typed_lineage_stitch_identity` (`cpp:2819`) and `canonical_authoritative_identity` (`h:778`; `cpp:3265`). The aggregate rebuild uses them (`src/pipeline/RemeshPipeline.cpp:17287`, `:17295`, `:17384`).
+- `typed_lineage_stitch_identity` returns invalid unless `sourceTopologyRegions`, `sourceIsolationSheets`, `sourceCharts` and `sourceSupport` are present (`PureQuadCompletion.cpp:2828`). The chain vertex writer `assembled_mesh_source_provenance` (`src/geometry/AssembledQuadMeshGeometry.cpp:423-530`) sets only `sourcePoint`, `sourcePatch` and `sourceSupport` (`:525-528`). The gap is typed authority on chain vertex lineage, not a new identity encoding.
+- The cycle encoding exists once as `pure_quad_detail::canonical_quad_cycle` and `stitch_cycle_hash` (`PureQuadCompletion.cpp:148`, `:169`), and again as `canonical_aggregate_quad_cycle` and `aggregate_stitch_cycle_hash` (`RemeshPipeline.cpp:17195`, `:17213`).
+- **Correction to AQ-1 as dispatched.** "Every caller passes reversed=false" holds for the cited sites (`PureQuadCompletion.cpp:1777-1783`, `:3802-3807`), not for all callers. `:2993-2994` computes forward and reversed and takes the minimum. S3a-2 must reuse the encoding including that rule and must not add a third copy.
+- Decision (owner delegation, single typed authority): split into S3a-1 (typed authority for chain vertex lineage) and S3a-2 (identities and cycle hashes through the existing derivations). Rejected: one combined S3a (two falsifier sets, larger CB); a new identity encoding (duplicate authority, contrary to `h:765-768`).
+
+**AQ-2 Design hazard.** `stable_patch_owner` returns `patch.sourcePatch` when it is >= 0 (`PureQuadCompletion.cpp:2588`). The chain sets `sourcePatch=0` on the mesh and every record, so 0 is a fabricated owner. `typed_lineage_stitch_identity` keys interior vertices on `{patchOwner, localVertex}` and boundary vertices on `{localVertex}` (`:2832-2834`); applied unchanged, it yields row-index identities and would collide with real patch-0 identities after merge. S3a-2 must derive identities that are invariant under output-row permutation, come from certified origin or typed authority, and never use the fabricated `sourcePatch`. The honesty of `sourcePatch=0` goes to CA-4b and 65D.
+
+**AQ-3 Test.** Row 14 pins `canonicalStitchCycleHash == 0U` and `canonicalAuthoritativeCycleHash == 0U` (`tests/SurfaceCellTracingDisplayTests.cpp:7182-7183`) and asserts no identity validity. S3a-2 replaces those pins with valid-identity and exact-hash assertions recomputed through the shared encoding. Every other row-14 assertion stays. S3a-1 does not touch them.
+
+**AQ-4 Carry.** Everything else in TB-REV-239 §3 is unchanged, including P1 to S3b and the `:2898` reuse witness.
+
+**NEXT_TURN** (identical in this section, the handoff Mandatory block and TODO.md's first fence):
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-TYPED-AUTHORITY
+Owner: runtime-free DEFN (S3a-1); -fsyntax-only allowed. Freeze an exact diff, manifest and TSV for CB-281; do not implement.
+Authority: TB-REV-239 record, Adversarial review (AQ-1..AQ-4); TB-REV-238 AP-2/AP-4; DESIGN single typed authority.
+Do: specify how the chain vertex lineage writer (assembled_mesh_source_provenance) publishes sourceTopologyRegions, sourceIsolationSheets and sourceCharts for each chain vertex, taken from the chain's existing owner-validated per-vertex authority (no new authority source), with a typed transactional refusal when any of them is missing or ambiguous. Keep the S2 quad records, sourceSupport, sourcePoint, vertex count and order unchanged. Do not set stitchIdentity, authoritativeIdentity or cycle hashes (S3a-2). Witnesses: per-vertex equality with the chain's validated chart sets on the pinned sphere; synthetic refusal with no partial write; all 40 TB239 rows carried.
+Falsifiers: authority from position, row or hash; a new encoding or second authority path; changed S2 or vertex reference fields; row-14 hash pins altered; a weakened or lost guard.
+STOP: authority ownership unresolved -> choose the recommended design-conforming option and record it; no gate, enum, digest or RemeshPipeline change; no identity or cycle-hash work.
+Then: CB-281/TB-EXEC-240/TB-REV-240 -> DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+```
