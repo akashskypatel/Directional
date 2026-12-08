@@ -151,6 +151,11 @@ enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
    *  region and sheet, or the support, owner or source binding does not
    *  close. Nothing is published. */
   UnclosedSourceAuthority = 3,
+  /** The vertex's stitch or authoritative identity cannot be certified: it
+   *  stands for no region-local vertex, its canonical origin does not fit the
+   *  identity's integers, or canonical_authoritative_identity refuses its
+   *  typed authority. Nothing is published. */
+  UncertifiedVertexIdentity = 4,
 };
 
 [[nodiscard]] const char *assembled_mesh_provenance_failure_reason_name(
@@ -187,12 +192,21 @@ using AssembledMeshProvenanceResult =
  * pure_quad_detail::validate_materialized_completion_domain_ownership, with no
  * hard-feature edges: each lineage gets its row's topology region and
  * isolation sheet and the canonical source charts of the rows incident to
- * its support in that region and sheet. Stitch and authoritative identities
- * stay unset. Face lineage is not written, and the mesh's quad lineage,
- * backend and source patch are kept. The complex is closed by construction
- * (assemble_certified_quad_complex). Refuses at the first offending vertex in
- * complex order, then as UnclosedSourceAuthority if the closure refuses; a
- * refusal publishes nothing. Deterministic.
+ * its support in that region and sheet. Each vertex then gets its stitch
+ * identity from its canonical origin, the least (region index, local vertex)
+ * among complex.vertices[v].origins: kind ArrangementBoundaryNode when the
+ * vertex stands for more than one region-local vertex, GeneratedPatchInterior
+ * otherwise; values {region index, local vertex}; and the lineage's topology
+ * regions and isolation sheets. Origin order, output row, source patch and
+ * source face rows take no part. Its authoritative identity is
+ * pure_quad_detail::canonical_authoritative_identity of that lineage, with no
+ * hard-feature edges. Face lineage, and so every face cycle hash, is not
+ * written, and the mesh's quad lineage, backend and source patch are kept.
+ * The complex is closed by construction (assemble_certified_quad_complex).
+ * Refuses at the first offending vertex in complex order, then as
+ * UnclosedSourceAuthority if the closure refuses, then as
+ * UncertifiedVertexIdentity at the first vertex whose identity cannot be
+ * certified; a refusal publishes nothing. Deterministic.
  */
 [[nodiscard]] AssembledMeshProvenanceResult assembled_mesh_source_provenance(
     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,

@@ -408,6 +408,44 @@ std::optional<RegionQuadSeparationFailure> certify_region_quad_separation(
   return std::nullopt;
 }
 
+namespace {
+
+// The stitch key of a chain vertex, from its canonical origin: the least
+// (region index, local vertex) among the region-local vertices it stands
+// for. Each region-local vertex is an origin of exactly one assembled vertex,
+// so distinct vertices have distinct keys. The kind is ArrangementBoundaryNode
+// when the vertex stands for more than one region-local vertex,
+// GeneratedPatchInterior otherwise. The
+// region-local index alone is not a key: regions number their vertices
+// independently. Invalid when the vertex has no origin or its origin does not
+// fit the key's integers.
+PureQuadStitchIdentity chain_vertex_stitch_identity(const AssembledVertex &vertex,
+                                                    const PureQuadVertexLineage &lineage) {
+  if (vertex.origins.empty()) return {};
+  const auto key = [](const AssembledVertexOrigin &origin) {
+    return std::pair{origin.region.index(), origin.localVertex};
+  };
+  const auto canonical = std::min_element(
+      vertex.origins.begin(), vertex.origins.end(),
+      [&](const AssembledVertexOrigin &lhs, const AssembledVertexOrigin &rhs) {
+        return key(lhs) < key(rhs);
+      });
+  const auto [region, localVertex] = key(*canonical);
+  constexpr auto largest = static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max());
+  if (region > largest || localVertex > largest) return {};
+  PureQuadStitchIdentity identity;
+  identity.kind = vertex.origins.size() > 1U ? PureQuadStitchIdentityKind::ArrangementBoundaryNode
+                                             : PureQuadStitchIdentityKind::GeneratedPatchInterior;
+  identity.canonical.valid = true;
+  identity.canonical.values = {static_cast<std::int64_t>(region),
+                               static_cast<std::int64_t>(localVertex)};
+  identity.canonical.topologyRegions = lineage.sourceTopologyRegions;
+  identity.canonical.isolationSheets = lineage.sourceIsolationSheets;
+  return identity;
+}
+
+} // namespace
+
 const char *assembled_mesh_provenance_failure_reason_name(
     const AssembledMeshProvenanceFailureReason reason) noexcept {
   switch (reason) {
@@ -419,6 +457,8 @@ const char *assembled_mesh_provenance_failure_reason_name(
     return "ambiguous-source-sheet";
   case AssembledMeshProvenanceFailureReason::UnclosedSourceAuthority:
     return "unclosed-source-authority";
+  case AssembledMeshProvenanceFailureReason::UncertifiedVertexIdentity:
+    return "uncertified-vertex-identity";
   }
   return "unknown";
 }
@@ -534,6 +574,18 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
   if (!pure_quad_detail::validate_materialized_completion_domain_ownership(
           result, sourceFaces, &sourceAuthority, nullptr, closureFailure)) {
     return refused(Reason::UnclosedSourceAuthority);
+  }
+  const SourceChartTransitionGraph sourceCharts(&sourceFaces, &sourceAuthority,
+                                                empty_hard_feature_edges());
+  for (std::size_t v = 0U; v < count; ++v) {
+    PureQuadVertexLineage &lineage = result.vertexLineage[v];
+    lineage.stitchIdentity = chain_vertex_stitch_identity(complex.vertices[v], lineage);
+    if (!lineage.stitchIdentity.valid()) return refused(Reason::UncertifiedVertexIdentity, v);
+    lineage.authoritativeIdentity = pure_quad_detail::canonical_authoritative_identity(
+        lineage, sourceFaces, sourceAuthority, nullptr, &sourceCharts);
+    if (!lineage.authoritativeIdentity.valid()) {
+      return refused(Reason::UncertifiedVertexIdentity, v);
+    }
   }
   return result;
 }
