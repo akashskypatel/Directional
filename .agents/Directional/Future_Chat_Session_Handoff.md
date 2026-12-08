@@ -33,27 +33,29 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. TB-EXEC-240 46/46 PASS; 46/46 normalized log matches; 46/46 executed; independent review pending; TB-REV-239 accepted (AQ). Open: insertion, CA-4b, CA-5a/6a/6b, H, production V; accepted=false; route B open. |
-| First unresolved question | S3a-1 independent review (TB-REV-240); B8/B9/B10 delegated. |
+| Currency | 2026-12-08. TB-REV-240 accepts 46/46 pinned S3a-1 cases and logs. Identity/cycle hashes unset; insertion, CA-4b, CA-5a/6a/6b, H, production V open; accepted=false; route B open. Membership 1215/API1272 unregistered; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED retained. |
+| First unresolved question | S3a-2 identity and cycle hash definition; B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-240
-Owner: independent review; no execution or implementation.
-Authority: Architecture_M6_CP3_TB240_Chain_Vertex_Typed_Authority_Execution_Report_20261208.md; exact frozen CB281 manifest and slice; runtime result 16123684390; source e2e35588458a92ec7f4797cd66d672e1d8d0ad2e.
-Do: independently audit product changes, test strength, exact evidence, refusal and regression scope; preserve all open obligations.
-STOP: no acceptance if evidence is incomplete or mismatched; no rerun or repair in review.
-Then (only on review acceptance): DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH (S3a-2; reuse the existing derivations and encoding; no sourcePatch key) -> CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY-AND-CYCLE-HASH
+Owner: runtime-free definition; no implementation or execution.
+Authority: Architecture_M6_CP3_TB_REV_240_Chain_Vertex_Typed_Authority_Independent_Review_20261208.md; AQ-1..AQ-4, AR-1..AR-3; S3a-1 typed authority accepted on pinned scope; exact source e2e35588458a92ec7f4797cd66d672e1d8d0ad2e.
+Do: freeze existing derivations and shared cycle encoding, certified-origin row-invariant keys (no sourcePatch=0), forward/reversed rule, exact identity/hash and permutation/collision witnesses; preserve all unrelated assertions. See review Recommendation.
+STOP: no valid semantic origin or shared encoding; no new identity/encoding owner; no S3b before independent S3a-2 acceptance.
+Then: CB/TB/REV -> DEFN-P13-QUAD-LINEAGE-COMPLETENESS-GATE (S3b incl. P1) -> CB/TB/REV -> DEFN-P13-DEFAULT-PATH-CYCLE-HASH -> CB/TB/REV -> hard-feature scope (incl. CA-6b) -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D (B1,B4,B6,B7; B8/B9/B10 delegated; CA-4b and sourcePatch honesty if aggregate caller) -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
 ```
 
-Current evidence: S2 accepted; TB-REV-239 AQ closed; S3a-1 CB-281 compile verified; TB240 execution recorded; 46/46 PASS; 46/46 normalized log matches; 46/46 executed.
+Current evidence: see `tb240_review` below.
 
 ## Turn Sequence
 
-… TB-REV-239 AQ → S3a-1 DEFN (frozen) → CB-281 (compile verified) → TB-EXEC-240 (execution recorded) → **NEXT** TB-REV-240 → S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… TB-REV-239 AQ → S3a-1 DEFN/CB-281/TB-EXEC-240/TB-REV-240 (pinned acceptance) → **NEXT** S3a-2 → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb240_review`: [TB-REV-240](Architecture_M6_CP3_TB_REV_240_Chain_Vertex_Typed_Authority_Independent_Review_20261208.md)
 
 `tb240_execution`: [TB240](Architecture_M6_CP3_TB240_Chain_Vertex_Typed_Authority_Execution_Report_20261208.md)
 
@@ -69,7 +71,7 @@ Current evidence: S2 accepted; TB-REV-239 AQ closed; S3a-1 CB-281 compile verifi
 
 `tb238_execution`: [TB-EXEC-238](Architecture_M6_CP3_TB238_Quad_Lineage_Gate_Invariants_Execution_Report_20261207.md)
 
-`cb280_build`: [CB-280](Architecture_M6_CP3_CB280_P13_Chain_Quad_Lineage_Writer_Code_Build_Record_20261207.md)
+`cb280_build`: [CB-280](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-240-folded-cb280-2026-12-08-utc)
 
 `cb279_build`: [CB-279](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-239-folded-cb279-2026-12-07-utc)
 
