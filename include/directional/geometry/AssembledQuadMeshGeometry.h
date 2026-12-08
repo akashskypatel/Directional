@@ -146,6 +146,11 @@ enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
   /** The rows carrying the point's support lie in more than one topology
    *  region or isolation sheet, so no single row fixes its region and sheet. */
   AmbiguousSourceSheet = 2,
+  /** The materialized ownership closure refused the written lineage: no
+   *  canonical source chart is published for the point's support in its
+   *  region and sheet, or the support, owner or source binding does not
+   *  close. Nothing is published. */
+  UnclosedSourceAuthority = 3,
 };
 
 [[nodiscard]] const char *assembled_mesh_provenance_failure_reason_name(
@@ -155,7 +160,8 @@ struct AssembledMeshProvenanceFailure {
   AssembledMeshProvenanceFailureReason reason =
       AssembledMeshProvenanceFailureReason::InputMismatch;
   /** The first refused complex vertex; nothing only when the refusal is not
-   *  about one vertex (the source binding or the vertex counts). */
+   *  about one vertex (the source binding, the vertex counts or the closure,
+   *  which reports no vertex). */
   std::optional<std::size_t> vertex;
 
   bool operator==(const AssembledMeshProvenanceFailure &) const = default;
@@ -177,12 +183,16 @@ using AssembledMeshProvenanceResult =
  *   unchanged; squared distance zero;
  * - lineage: the vertex as output and local vertex, SourceTriangle, the
  *   provenance point, the mesh's source patch, and the exact point's support.
- * Lineage region, sheet and chart lists stay empty for the ownership closure
- * (pure_quad_detail::validate_materialized_completion_domain_ownership) to
- * derive; face lineage is not written, and the mesh's quad lineage, backend
- * and source patch are kept; hard-feature edges are not read. The
- * complex is closed by construction (assemble_certified_quad_complex).
- * Refuses at the first offending vertex in complex order. Deterministic.
+ * The written mesh then goes through the single typed-authority closure,
+ * pure_quad_detail::validate_materialized_completion_domain_ownership, with no
+ * hard-feature edges: each lineage gets its row's topology region and
+ * isolation sheet and the canonical source charts of the rows incident to
+ * its support in that region and sheet. Stitch and authoritative identities
+ * stay unset. Face lineage is not written, and the mesh's quad lineage,
+ * backend and source patch are kept. The complex is closed by construction
+ * (assemble_certified_quad_complex). Refuses at the first offending vertex in
+ * complex order, then as UnclosedSourceAuthority if the closure refuses; a
+ * refusal publishes nothing. Deterministic.
  */
 [[nodiscard]] AssembledMeshProvenanceResult assembled_mesh_source_provenance(
     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,

@@ -6799,8 +6799,9 @@ std::string provenance_refusal(const directional::geometry::AssembledMeshProvena
 // point's own row for a face point), that row's component and sheet, weights
 // that give the vertex position in row order, the chain's position bit for
 // bit, squared distance zero, and SourceTriangle lineage that repeats the
-// point and names the exact support, with charts and quotient fields left for
-// the ownership closure. Mesh ids, positions and quads are unchanged. Fails
+// point and names the exact support, with that row's topology region and
+// isolation sheet and at least one source chart from the ownership closure,
+// and no quotient fields. Mesh ids, positions and quads are unchanged. Fails
 // if a row that does not contain the support is chosen, if component or sheet
 // come from another row, if weights are written in another corner order on a
 // row whose order differs, if the position is re-derived from rounded
@@ -6862,9 +6863,13 @@ TEST(AssembledQuadMeshProvenance, SphereChainVerticesCarryTheirExactSourcePoints
     EXPECT_EQ(chain->mesh.sourcePatch, lineage.sourcePatch);
     ASSERT_TRUE(lineage.sourceSupport.has_value()) << v;
     EXPECT_TRUE(*lineage.sourceSupport == exact_point_support(point)) << v;
-    EXPECT_TRUE(lineage.sourceCharts.empty()) << v;
-    EXPECT_TRUE(lineage.sourceTopologyRegions.empty()) << v;
-    EXPECT_TRUE(lineage.sourceIsolationSheets.empty()) << v;
+    EXPECT_FALSE(lineage.sourceCharts.empty()) << v;
+    EXPECT_TRUE(lineage.sourceTopologyRegions ==
+                std::vector<directional::authority::TopologyRegionId>{regions.region_for_row(row)})
+        << v;
+    EXPECT_TRUE(lineage.sourceIsolationSheets ==
+                std::vector<directional::authority::IsolationSheetId>{regions.sheet_for_row(row)})
+        << v;
     EXPECT_FALSE(lineage.quotientClass.has_value()) << v;
     EXPECT_TRUE(lineage.sourceOccurrences.empty()) << v;
   }
@@ -11789,4 +11794,233 @@ TEST(AssembledMeshQuadLineage, FaceLineageRegionIsThePlanIndexBothWays) {
   EXPECT_FALSE(g::face_lineage_network_region(8, 8U).has_value());
   const auto beyondInt = static_cast<std::size_t>(std::numeric_limits<int>::max()) + 1U;
   EXPECT_FALSE(g::face_lineage_region(region_of(beyondInt, beyondInt + 1U)).has_value());
+}
+
+// Every vertex lineage of the chain's product mesh carries exactly the typed
+// authority of the chain's validated chart-set rule (chain_vertex_chart_set_lineage,
+// the rule the owner check accepts for every chain vertex): the canonical
+// charts of every source row that contains the vertex's exact support, with
+// those rows' topology regions and isolation sheets, compared as sorted sets.
+// The oracle reads only the complex's exact points, the source faces, the
+// source authority and the chart graph, never the writer's output or its
+// provenance row. A copy keyed with the oracle's placeholder stitch identity
+// passes canonical_authoritative_identity, so the published authority is the
+// one the owner check accepts; the lineage's own stitch and authoritative
+// identities stay unset. Fails if a vertex misses a chart, carries the chart
+// of a row that does not contain its support, carries another region or
+// sheet, or publishes an identity.
+TEST(AssembledQuadMeshProvenance, SphereChainVertexLineageCarriesTheValidatedChartSets) {
+  namespace g = directional::geometry;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const auto &run = prescribed_sphere_run();
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.sourceTopologyRegions.has_value());
+  const auto &regions = *snapshots.sourceTopologyRegions;
+  const Eigen::MatrixXi &F = run.mesh.F;
+  const g::SourceChartTransitionGraph charts(F, regions, kNoHardFeatureEdges);
+  ASSERT_TRUE(charts.available());
+  ASSERT_EQ(5976U, chain->mesh.vertexLineage.size());
+  ASSERT_EQ(chain->complex.vertices.size(), chain->mesh.vertexLineage.size());
+  const auto normalized = [](auto values) {
+    std::sort(values.begin(), values.end());
+    values.erase(std::unique(values.begin(), values.end()), values.end());
+    return values;
+  };
+  std::size_t matching = 0U;
+  std::size_t accepted = 0U;
+  for (std::size_t v = 0U; v < chain->mesh.vertexLineage.size(); ++v) {
+    const auto expected =
+        chain_vertex_chart_set_lineage(chain->complex.vertices[v], v, F, regions, charts);
+    ASSERT_TRUE(expected.has_value()) << "vertex " << v << " has a face without a chart";
+    const PureQuadVertexLineage &lineage = chain->mesh.vertexLineage[v];
+    const bool matches =
+        lineage.sourceCharts == normalized(expected->sourceCharts) &&
+        lineage.sourceTopologyRegions == normalized(expected->sourceTopologyRegions) &&
+        lineage.sourceIsolationSheets == normalized(expected->sourceIsolationSheets) &&
+        !lineage.stitchIdentity.valid() && !lineage.authoritativeIdentity.valid();
+    EXPECT_TRUE(matches) << "vertex " << v;
+    if (matches) ++matching;
+    PureQuadVertexLineage keyed = lineage;
+    keyed.stitchIdentity = expected->stitchIdentity;
+    if (g::pure_quad_detail::canonical_authoritative_identity(keyed, F, regions,
+                                                              &kNoHardFeatureEdges, &charts)
+            .valid()) {
+      ++accepted;
+    }
+  }
+  EXPECT_EQ(5976U, matching);
+  EXPECT_EQ(5976U, accepted);
+}
+
+// Typed authority does not change the chain's quad records or vertex
+// reference: the product mesh has assembled_quad_mesh's vertices, quads and
+// positions, and assembled_mesh_quad_lineage's records on that mesh field for
+// field; every vertex lineage keeps its output and local vertex, kind, source
+// patch 0, its provenance point bit for bit, the exact point's support, and
+// no quotient, occurrence, equivalence or relation-path field. Fails if the
+// closure reorders or rewrites any of these.
+TEST(AssembledQuadMeshProvenance, SphereChainTypedAuthorityKeepsQuadRecordsAndVertexReference) {
+  namespace g = directional::geometry;
+  const auto *chain = sphere_chain_products();
+  ASSERT_NE(nullptr, chain);
+  const auto &run = prescribed_sphere_run();
+  const auto unwritten = g::assembled_quad_mesh(chain->complex, run.mesh.V);
+  ASSERT_TRUE(unwritten.has_value());
+  const auto quadWritten =
+      g::assembled_mesh_quad_lineage(*unwritten, chain->complex, chain->supports);
+  const auto *records = std::get_if<g::PureQuadMesh>(&quadWritten);
+  ASSERT_NE(nullptr, records);
+  const g::PureQuadMesh &mesh = chain->mesh;
+  EXPECT_EQ(unwritten->vertices, mesh.vertices);
+  EXPECT_EQ(unwritten->quads, mesh.quads);
+  EXPECT_TRUE(unwritten->vertexPositions == mesh.vertexPositions);
+  EXPECT_EQ(0, mesh.sourcePatch);
+  EXPECT_EQ(g::PureQuadCompletionBackend::CertifiedRegionAssembly, mesh.backend);
+  ASSERT_EQ(5974U, mesh.quadLineage.size());
+  ASSERT_EQ(records->quadLineage.size(), mesh.quadLineage.size());
+  for (std::size_t o = 0U; o < mesh.quadLineage.size(); ++o) {
+    const g::PureQuadFaceLineage &want = records->quadLineage[o];
+    const g::PureQuadFaceLineage &have = mesh.quadLineage[o];
+    EXPECT_TRUE(want.outputQuad == have.outputQuad && want.sourcePatch == have.sourcePatch &&
+                want.operation == have.operation &&
+                want.operationLocalQuad == have.operationLocalQuad &&
+                want.completionVariant == have.completionVariant &&
+                want.boundaryOnly == have.boundaryOnly &&
+                want.canonicalStitchCycleHash == have.canonicalStitchCycleHash &&
+                want.canonicalAuthoritativeCycleHash == have.canonicalAuthoritativeCycleHash &&
+                want.region == have.region)
+        << "quad " << o;
+  }
+  ASSERT_EQ(chain->complex.vertices.size(), mesh.vertexLineage.size());
+  ASSERT_EQ(mesh.vertexLineage.size(), mesh.vertexProvenance.size());
+  for (std::size_t v = 0U; v < mesh.vertexLineage.size(); ++v) {
+    const g::PureQuadVertexLineage &lineage = mesh.vertexLineage[v];
+    const g::SurfacePoint &provenance = mesh.vertexProvenance[v];
+    const Eigen::Vector3d position =
+        mesh.vertexPositions.row(static_cast<Eigen::Index>(v)).transpose();
+    EXPECT_TRUE(lineage.outputVertex == static_cast<int>(v) &&
+                lineage.localVertex == static_cast<int>(v) &&
+                lineage.kind == g::PureQuadVertexLineageKind::SourceTriangle &&
+                lineage.sourcePatch == 0 && lineage.sourcePoint.face == provenance.face &&
+                lineage.sourcePoint.barycentric == provenance.barycentric &&
+                lineage.sourcePoint.position == provenance.position &&
+                provenance.position == position && lineage.sourceSupport.has_value() &&
+                *lineage.sourceSupport == exact_point_support(chain->complex.vertices[v].point) &&
+                !lineage.quotientClass.has_value() && lineage.sourceOccurrences.empty() &&
+                lineage.equivalences.empty() && lineage.selectedRelationPaths.empty())
+        << "vertex " << v;
+  }
+}
+
+namespace {
+
+// Two triangles over the unit square sharing edge (0, 2): row 0 is (0 1 2),
+// row 1 runs the shared edge as `secondRow` does, and the points are source
+// vertex 1 (row 0 only), then the centroid of row 1, then the midpoint of the
+// shared edge.
+struct SharedEdgePair {
+  Eigen::MatrixXd V;
+  Eigen::MatrixXi F;
+  std::optional<PointComplex> points;
+};
+
+SharedEdgePair shared_edge_pair(const std::array<int, 3> &secondRow) {
+  namespace a = directional::authority;
+  SharedEdgePair pair;
+  pair.V.resize(4, 3);
+  pair.V << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  pair.F.resize(2, 3);
+  pair.F << 0, 1, 2, secondRow[0], secondRow[1], secondRow[2];
+  const auto faceKey = a::SourceFaceTopologyKey::make(
+                           {source_vertex(0, 4), source_vertex(2, 4), source_vertex(3, 4)})
+                           .value();
+  const auto sharedEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 4), source_vertex(2, 4)).value();
+  pair.points = point_complex(
+      {a::ExactSourcePoint{source_vertex(1, 4)},
+       a::ExactSourceFacePoint{faceKey, {exact_ratio(1, 3), exact_ratio(1, 3), exact_ratio(1, 3)}},
+       a::ExactSourceEdgePoint{sharedEdge, exact_ratio(1, 2)}},
+      pair.V);
+  return pair;
+}
+
+} // namespace
+
+// Missing chart authority: when row 1 runs the shared edge in the same
+// direction as row 0, the source-chart graph is inconsistent and publishes no
+// chart, so the closure refuses the written lineage as UnclosedSourceAuthority
+// and only the failure is returned. The same points on the consistently
+// oriented pair are accepted, each lineage with its row's region and sheet and
+// at least one chart. Fails if lineage without a published chart is returned,
+// or if the control is refused or lacks typed authority.
+TEST(AssembledQuadMeshProvenance, RefusesLineageWithoutAPublishedSourceChart) {
+  namespace g = directional::geometry;
+  using Reason = g::AssembledMeshProvenanceFailureReason;
+  const SharedEdgePair consistent = shared_edge_pair({0, 2, 3});
+  ASSERT_TRUE(consistent.points.has_value());
+  const auto consistentRegions = labelled_regions(consistent.F, {0, 0}, {0, 0});
+  ASSERT_TRUE(consistentRegions.has_value());
+  const auto control =
+      g::assembled_mesh_source_provenance(consistent.points->mesh, consistent.points->complex,
+                                          consistent.V, consistent.F, *consistentRegions);
+  const auto *controlMesh = std::get_if<g::PureQuadMesh>(&control);
+  ASSERT_NE(nullptr, controlMesh) << provenance_refusal(control);
+  ASSERT_EQ(3U, controlMesh->vertexLineage.size());
+  for (std::size_t v = 0U; v < 3U; ++v) {
+    const auto &lineage = controlMesh->vertexLineage[v];
+    const auto row = directional::authority::SourceFaceId::from_index(
+                         controlMesh->vertexProvenance[v].face, 2U)
+                         .value();
+    EXPECT_FALSE(lineage.sourceCharts.empty()) << v;
+    EXPECT_TRUE(lineage.sourceTopologyRegions ==
+                std::vector<directional::authority::TopologyRegionId>{
+                    consistentRegions->region_for_row(row)})
+        << v;
+    EXPECT_TRUE(lineage.sourceIsolationSheets ==
+                std::vector<directional::authority::IsolationSheetId>{
+                    consistentRegions->sheet_for_row(row)})
+        << v;
+  }
+
+  const SharedEdgePair sameDirection = shared_edge_pair({2, 0, 3});
+  ASSERT_TRUE(sameDirection.points.has_value());
+  const auto sameDirectionRegions = labelled_regions(sameDirection.F, {0, 0}, {0, 0});
+  ASSERT_TRUE(sameDirectionRegions.has_value());
+  ASSERT_FALSE(g::SourceChartTransitionGraph(sameDirection.F, *sameDirectionRegions,
+                                             kNoHardFeatureEdges)
+                   .available());
+  const auto refused = g::assembled_mesh_source_provenance(
+      sameDirection.points->mesh, sameDirection.points->complex, sameDirection.V,
+      sameDirection.F, *sameDirectionRegions);
+  EXPECT_EQ(nullptr, std::get_if<g::PureQuadMesh>(&refused));
+  const auto *failure = std::get_if<g::AssembledMeshProvenanceFailure>(&refused);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(Reason::UnclosedSourceAuthority, failure->reason);
+  EXPECT_FALSE(failure->vertex.has_value());
+  EXPECT_TRUE(sameDirection.points->mesh.vertexLineage.empty());
+}
+
+// Ambiguous sheet authority: on the consistently oriented pair labelled with
+// one sheet per row, vertices 0 and 1 each lie in one row, but vertex 2, on
+// the shared edge, lies in rows of two sheets. The writer refuses as
+// AmbiguousSourceSheet at vertex 2 and returns only the failure, never the
+// typed lineage already written for vertices 0 and 1; the input mesh keeps no
+// lineage. Fails if the ambiguity is settled by choosing a row or a partial
+// mesh is returned.
+TEST(AssembledQuadMeshProvenance, RefusesAmbiguousSheetAuthorityWithoutAPartialWrite) {
+  namespace g = directional::geometry;
+  const SharedEdgePair pair = shared_edge_pair({0, 2, 3});
+  ASSERT_TRUE(pair.points.has_value());
+  const auto twoSheets = labelled_regions(pair.F, {0, 0}, {0, 1});
+  ASSERT_TRUE(twoSheets.has_value());
+  const auto refused = g::assembled_mesh_source_provenance(pair.points->mesh,
+                                                           pair.points->complex, pair.V, pair.F,
+                                                           *twoSheets);
+  EXPECT_EQ(nullptr, std::get_if<g::PureQuadMesh>(&refused));
+  const auto *failure = std::get_if<g::AssembledMeshProvenanceFailure>(&refused);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(g::AssembledMeshProvenanceFailureReason::AmbiguousSourceSheet, failure->reason);
+  EXPECT_EQ(std::optional<std::size_t>{2U}, failure->vertex);
+  EXPECT_TRUE(pair.points->mesh.vertexLineage.empty());
 }

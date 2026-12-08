@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <iterator>
 #include <limits>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -416,6 +417,8 @@ const char *assembled_mesh_provenance_failure_reason_name(
     return "missing-source-face";
   case AssembledMeshProvenanceFailureReason::AmbiguousSourceSheet:
     return "ambiguous-source-sheet";
+  case AssembledMeshProvenanceFailureReason::UnclosedSourceAuthority:
+    return "unclosed-source-authority";
   }
   return "unknown";
 }
@@ -526,6 +529,11 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
     lineage.sourcePatch = mesh.sourcePatch;
     lineage.localVertex = static_cast<int>(v);
     lineage.sourceSupport = support;
+  }
+  std::string closureFailure;
+  if (!pure_quad_detail::validate_materialized_completion_domain_ownership(
+          result, sourceFaces, &sourceAuthority, nullptr, closureFailure)) {
+    return refused(Reason::UnclosedSourceAuthority);
   }
   return result;
 }
