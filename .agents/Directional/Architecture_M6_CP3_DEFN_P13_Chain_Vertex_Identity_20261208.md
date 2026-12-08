@@ -151,5 +151,15 @@ Owner: compile-only CB; apply the frozen diff exactly.
 Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Identity_20261208.md; gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Exact_Manifest.md (sha256 70b39ddc…fbb12); diff 357f47e8…91678.
 Do: verify diff sha and pre blobs f08a18e9, aab92869, 36752adb; apply; verify post blobs 99ab7ccb, 0fe1d38a, 61a0e613, only those three files; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
 STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
-Then: TB-EXEC-242/TB-REV-242 -> DEFN-P13-CHAIN-FACE-CYCLE-HASH -> CB/TB/REV -> S3b (P1, identity validity, recompute) -> CB/TB/REV -> default-path cycle hash (AS-1a) -> CB/TB/REV -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+Then (each step CB/TB/REV): TB-EXEC-242/TB-REV-242 -> DEFN-P13-CHAIN-FACE-CYCLE-HASH -> S3b (P1, identity validity, recompute) -> default-path cycle hash (AS-1a) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
+
+## Review verification
+
+Independent Haiku check: PASS on the refreeze.
+- The first freeze (diff `f479fd2a`, commit `bc7bc92f5`) was checked independently: shas, apply and syntax passed. It found two defects: row 56 lacked the permutation and row-0-moved assertions, and the kind comment said "joins regions".
+- The author fixed both by strengthening the tests and rewording the comment; no claim was weakened. Refreeze: diff `357f47e8…91678`, manifest `70b39ddc…bcbfb12`, TSV `f673b33d…` (unchanged), post blobs `99ab7ccb`, `0fe1d38a`, `61a0e613`.
+- Re-verification passed: shas; pre and post blobs, with only the three files changed; `clang -fsyntax-only` C++20 with 0 errors; non-vacuity assertions at rows 51 (`:12072`), 52 (`:12097`), 53 (`:12141`) and 56 (`:12258`), with no silent success path; the old-to-new diff only adds assertions.
+- Runtime-free: nothing built or run.
+- Decisions (standing rule): min-origin key with layered row-shuffle witnesses (plan, disc, identity) first; new refusal `UncertifiedVertexIdentity = 4`; `point_complex` fixture origins; a shared chart graph per call; the isolation-seam DEFN owns the multi-component/sheet residual.
+- The `cvidentity_defn` CLP pair was omitted because of the handoff size cap; this DEFN is reachable through the NEXT_TURN Authority line.

@@ -34,22 +34,22 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Exact value / evidence owner |
 |---|---|
 | Currency | 2026-12-08. TB-REV-241 (AT) accepted S3a-2a 50/50; chain identity/hash unset; AS-1a accepted. CA-4b, CA-5a/6a/6b, H, production V, insertion open; accepted=false; route B open. Membership 1215/API1275 projected, unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED. |
-| First unresolved question | S3a-2b-i (AT-5); B8/B9/B10 delegated. |
+| First unresolved question | CB-283 (S3a-2b-i); B8/B9/B10 delegated. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-CHAIN-VERTEX-IDENTITY
-Owner: runtime-free DEFN (S3a-2b-i); freeze diff/manifest/TSV.
-Authority: TB-REV-241 record, Adversarial review (AT-1..AT-5); TB-REV-240 AS-2.
-Do: chain vertex stitchIdentity from min (region, localVertex) origin (AT-3 kind rule), then canonical_authoritative_identity; never origins[0], row or sourcePatch. Tests: valid, distinct, origin/output-row/source-row permutation invariant (AT-2), wrong-key discriminator; flip only unset-identity pins; hashes unset.
-STOP: collision, invalid identity, region-order dependence (producer fix, record), encoding change, weakened guard, insertion.
-Then: CB/TB/REV -> DEFN-P13-CHAIN-FACE-CYCLE-HASH (row-14 pin) -> CB/TB/REV -> S3b (P1, identity validity, recompute) -> CB/TB/REV -> default-path cycle hash (AS-1a) -> CB/TB/REV -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch.
+NEXT_TURN: M6-CP3-CB-283-P13-CHAIN-VERTEX-IDENTITY
+Owner: compile-only CB; apply the frozen diff exactly.
+Authority: Architecture_M6_CP3_DEFN_P13_Chain_Vertex_Identity_20261208.md; gates/Architecture_M6_CP3_CB283_TB242_Chain_Vertex_Identity_Exact_Manifest.md (sha256 70b39ddc…fbb12); diff 357f47e8…91678.
+Do: verify diff sha and pre blobs f08a18e9, aab92869, 36752adb; apply; verify post blobs 99ab7ccb, 0fe1d38a, 61a0e613, only those three files; compile directional_compiled_api_tests, directional_surface_cell_producer_tests, directional_surface_cell_completion_tests; no runtime.
+STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
+Then (each step CB/TB/REV): TB-EXEC-242/TB-REV-242 -> DEFN-P13-CHAIN-FACE-CYCLE-HASH -> S3b (P1, identity validity, recompute) -> default-path cycle hash (AS-1a) -> CA-6b -> isolation-seam -> degraded producers -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
 
 ## Turn Sequence
 
-… S3a-1 AS → S3a-2a, CB-282, TB-EXEC/REV-241 accepted (AT) → **NEXT** S3a-2b-i → S3a-2b-ii → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
+… S3a-1 AS → S3a-2a → S3a-2b-i DEFN → **NEXT** CB-283 → S3a-2b-ii → S3b → default-path cycle hash → hard-feature scope → … → 65D → … → O41/switch.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
