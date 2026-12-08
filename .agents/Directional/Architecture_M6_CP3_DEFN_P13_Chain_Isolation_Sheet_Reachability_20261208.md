@@ -106,5 +106,38 @@ Owner: compile-only CB; apply frozen diff exactly.
 Authority: Architecture_M6_CP3_DEFN_P13_Chain_Isolation_Sheet_Reachability_20261208.md; manifest 7f62862a; diff ccc4db3b.
 Do: verify diff sha, pre blob e64c38b7; apply; post blob b3e77c9e, only that path; compile directional_surface_cell_producer_tests, directional_compiled_api_tests, directional_surface_cell_completion_tests; no runtime.
 STOP: blob/sha mismatch, edit beyond diff, compile failure (report, do not fix).
-Then (each step CB/TB/REV): TB-247 -> ISO-2 if accepted -> degraded producers (AX-2) -> HF-2 (CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
+Then (each step CB/TB/REV): TB-247 -> degraded producers (AX-2) -> HF-2 (CA-6b) -> ISO-2 -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
+
+## Review verification
+
+Independent check passed (Haiku verifier, runtime-free). The NEXT_TURN in section H replaces the author's draft.
+
+- Full sha256: diff `ccc4db3bdfd36c429aea724b08373b0fbf063ddc96a58420ab33ba133f2bd1c1`; manifest `7f62862af3d2b54149a7d8b23a2067916fd8774f8bc20ce630a70496abaae9cd`; TSV `c7268330e5cc112137a9fa09e149ec8d4d5a791b163302530051a403b72356e0` (82 rows; the first 18518 B are cmp-identical to CB-287).
+- Blob `e64c38b7` → `b3e77c9e`, only that file changed. +84/−0, tests only.
+- C++20 `-fsyntax-only`: 0 errors.
+
+Trace claims confirmed in source:
+
+- Regions merge across non-hard-feature edges regardless of sheet (`SurfaceCellTracing.cpp:11336-11343`); inter-sheet edges become internal isolation seams (`:11482-11486`), not boundaries.
+- The atlas has no sheet term (`src/authority/FieldTransportAtlas.cpp:2398-2409`; the DEFN path/line is off by one).
+- The chain's closure takes the non-A5 fallback and sets one sheet per vertex (`PureQuadCompletion.cpp:1036-1048`).
+- Cut arcs lie on region walks (`GlobalTopologyPlan.cpp:1059-1095`, with `:1602-1608`).
+
+Oracle assessment: non-vacuous. Producing products fails the row, and so does both direct stages succeeding. The receipt line is printed, not asserted.
+
+Critical limitation, accepted and recorded: row 82 does NOT discriminate on sheets. The refusal comes from a non-Trace walk arc, most likely Cut (torus genus); the body neither identifies the refusing arc nor asserts that Mandatory arcs are absent. It proves only that multi-sheet torus input is declined before any sheet is read. Still unknown:
+
+- whether a genus-0 multi-sheet region without Cut/Mandatory arcs exists and reaches the Mesh stage;
+- whether the `AmbiguousSourceSheet` guard (`AssembledQuadMeshGeometry.cpp:539-546`) handles such input correctly.
+
+Decision under the standing rule: accept the decline witness as ISO-1. The outcome is refusal, so ISO-2 (sheet authority, G4-B004 exact-once, R5) moves after HF-2, together with the chain's non-disc/general-input acceptance. Rejected: strengthening row 82 to a sheet discriminator (no real genus-0 multi-sheet chain fixture is known); synthesizing a relabelled sphere (fabrication).
+
+Residuals:
+
+- Row 82's exact stage, reason, region and log bytes are unpredicted; TB-247 records them from the receipt and TB-REV-247 pins them.
+- The Mesh-stage ambiguous-source-sheet guard is unwitnessed.
+- The sphere's sheet count is unrecorded.
+- G4-B004's M6 half and R5 stay open.
+
+Runtime-free.

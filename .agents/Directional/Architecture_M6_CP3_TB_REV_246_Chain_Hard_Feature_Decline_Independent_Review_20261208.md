@@ -106,3 +106,5 @@ Do: trace how isolation sheets/seams enter network, cut graph and plan (Cut arc 
 STOP: synthetic network/plan, assumed reachability, sheet-authority implementation (ISO-2), weakened checks; no real fixture builds chain inputs -> record missing premise.
 Then (each step CB/TB/REV): ISO-2 if accepted -> degraded producers (AX-2) -> HF-2 (CA-6b) -> Certified-vs-D1 -> 65D -> YY5 -> O53/HH1 -> GG3 -> Vase -> O50 -> O41/switch
 ```
+
+- BB-1 correction (Review agent error; DEFN-P13-CHAIN-ISOLATION-SHEET-REACHABILITY): chain typed `isolationSheets` is populated — the closure's non-A5 fallback sets one selected sheet per vertex (`PureQuadCompletion.cpp:1036-1048`) and valid authoritative identity requires it non-empty; not "likely empty". It is a per-vertex choice, not the G4-B004 exact-once seam certificate. Outcome refusal (torus, non-Trace walk arc), so ISO-2 follows HF-2.
