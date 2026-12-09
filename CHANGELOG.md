@@ -1,3 +1,7 @@
+## 2026-12-09 — M6-CP3-CB-290 A5 wedge-region owner verification build
+
+[Build report](.agents/Directional/Architecture_M6_CP3_CB290_P13_A5_Wedge_Region_Owner_Verification_Build_Report_20261209.md): exact frozen +19/+301 lines, no deletions, old test prefix preserved, source `c60253ba3ead46c09b92105c20246639de80c39e`, run `48210918663`, package `16240304248` 25/25 hashes verified; prior TB248 262/262, all 86 exact raw/normalized hashes rederived; 443-path comparison changes only the two frozen paths. All three GMP targets compiled, 105 selected test bodies statically verified; no Directional runtime. TB249 harness mechanically adapted and pinned. No registration, promotion or BE-1 acceptance. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; production accepted=false; route B open. Next solely M6-CP3-TB-EXEC-249.
+
 ## 2026-12-09 — M6-CP3-TB-REV-248-R1 retains BD-1, repairs successor prerequisites
 
 [Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_248_R1_Adversarial_Review_20261209.md) upholds supplied source-topology row binding and supersedes immediate PhaseFront identity publication. Independently reopened TB248/TB247 results: 262/262 and250/250 checksums, 86/86 exact PASS, 82/82 actual inherited normalized matches, immutable inventories and443 current source-file matches. The prior25/25 CB289 package proof is carried, not newly extracted.
