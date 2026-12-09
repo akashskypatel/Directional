@@ -98,7 +98,7 @@ Rows 7–9 are complete; only row 10's definition is the immediate assignment. I
 
 `cb292_build`: [build report](Architecture_M6_CP3_CB292_P13_A5_Chart_Component_Verification_Build_Report_20261209.md); exact patch applied, package 16334468548, executable harness and 117 static bodies, no runtime.
 
-`cb291_build`: [build report](Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Build_Report_20261209.md); exact source `7b444d8b3283d7fd9bcd78432930584012ffc295`, run `48356611338`, package `16309123562`, executable immutable harness and 113 static bodies; no runtime.
+`cb291_build`: [build report](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-251-folded-cb291-build-2026-12-09-utc); exact source `7b444d8b3283d7fd9bcd78432930584012ffc295`, run `48356611338`, package `16309123562`, executable immutable harness and 113 static bodies; no runtime.
 
 `tb249_review`: [Architecture_M6_CP3_TB_REV_249_A5_Wedge_Region_Owner_Verification_Independent_Review_20261209.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-r1-folded-tb-rev-249-2026-12-09-utc); historical scoped BE-1 acceptance retained; R1 narrows/completes the successor and adds prerequisites.
 
