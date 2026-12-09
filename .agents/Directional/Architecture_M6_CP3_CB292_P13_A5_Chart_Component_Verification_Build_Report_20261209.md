@@ -46,4 +46,4 @@ Next solely M6-CP3-TB-EXEC-251 via the durable dispatcher and payload writer wit
 
 ## Closeout checks
 
-No temporary repository state or workflow mutation; dispatcher slot retained and mailbox isolated. Static archive/tree, exact source delta, checksum and harness verification complete; no runtime evidence or acceptance claimed. Handoff and TODO advance together. Document audit is required on the final candidate; retain durable sections and existing scope.
+No temporary repository state or workflow mutation; dispatcher slot retained and mailbox isolated. Static archive/tree, exact source delta, checksum and harness verification complete; no runtime evidence or acceptance claimed. Handoff and TODO advance together. Candidate-tree document drift audit: 0 errors, 2 existing heuristic navigation-budget warnings (handoff and ROADMAP). Exact candidate navigation/history document bytes matched Git blobs; protected policies and durable sections preserved. No automatic trimming.
