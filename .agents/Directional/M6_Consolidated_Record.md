@@ -2314,3 +2314,13 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-249-R1 folded predecessor review (2026-12-09 UTC)
 
 - `Architecture_M6_CP3_TB_REV_249_A5_Wedge_Region_Owner_Verification_Independent_Review_20261209.md` — Review role; **BE-1 accepted only for region existence/nonempty/every-face ownership, retained by R1; chart successor completed and split**. 76 LF lines; SHA-256 `7039c4d2e33593bfc408832094fa1232564cd18b4a41c83a12588113cc72f6f5`; exact preimage `7565bb340:.agents/Directional/Architecture_M6_CP3_TB_REV_249_A5_Wedge_Region_Owner_Verification_Independent_Review_20261209.md`. [Full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-r1-folded-tb-rev-249-2026-12-09-utc). Original receipts, verdict, exclusions, obligations and closeout retained verbatim.
+
+
+### TB-REV-250-R1 folded TB-REV-250 (2026-12-09 UTC)
+
+- `Architecture_M6_CP3_TB_REV_250_A5_Chart_Binding_Independent_Review_20261209.md` — Review; **BE-2a exact chart/input acceptance retained by R1; original receipts, limitations and obligations preserved**. 10,936 bytes / 62 LF lines; SHA-256 `2052b37f0c8620de7e122d1211ec578ed61218238a09e506e59fb092f2f090e2`; Git blob `ac0d292186723912ed12b399748d51eb8bf22808`. Exact preimage `8bd852766:.agents/Directional/Architecture_M6_CP3_TB_REV_250_A5_Chart_Binding_Independent_Review_20261209.md`. [Preserved full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-r1-folded-tb-rev-250-2026-12-09-utc). The complete original remains recoverable, and current runtime/build/frozen authorities are retained.
+
+
+### TB-REV-250-R1 folded BE2b assignment (2026-12-09 UTC)
+
+- `Architecture_M6_CP3_TB_REV_250_BE2b_Component_Identity_Definition_Assignment_20261209.md` — Definition assignment; **Superseded by completed BE-2b definition and frozen CB292; original prospective scope and restrictions preserved**. 4,508 bytes / 19 LF lines; SHA-256 `1bd2376fad8c5d0816680f35b8c40cac4ee03e69142c08aa1d2d0b309ba80985`; Git blob `d80cd44be9c76461abcea44ed7aec0d9a118e4c3`. Exact preimage `8bd852766:.agents/Directional/Architecture_M6_CP3_TB_REV_250_BE2b_Component_Identity_Definition_Assignment_20261209.md`. [Preserved full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-r1-folded-be2b-assignment-2026-12-09-utc). The complete original remains recoverable, and current runtime/build/frozen authorities are retained.

@@ -1,0 +1,134 @@
+{
+  "review": "M6-CP3-TB-REV-250-R1",
+  "date_utc": "2026-12-09",
+  "runtime_executed_in_review": false,
+  "compiler_invoked_in_review": false,
+  "reviewed_head": "8bd852766",
+  "entry_commit": "f3600577e3f2f50c345ce7f7f77bbf9a8a69a6a3",
+  "semantic_source": "7b444d8b3283d7fd9bcd78432930584012ffc295",
+  "artifact_ids": {
+    "CB291": 16309123562,
+    "TB250": 16320565125,
+    "TB249": 16241733867
+  },
+  "run_ids": {
+    "CB291": 48356611338,
+    "TB250": 48370421588,
+    "TB249": 48213697563
+  },
+  "observed_original_evidence": {
+    "archives": {
+      "CB291": {
+        "bytes": 42226538,
+        "sha256": "fdf097a808eef8ee2665c5814dc74bb5dffbb442bcac7888ad3455fc3f853a89",
+        "manifest_sha256": "adeed7508847c00c3c195ee924fe5d3e87d9382cd8a2fb8a9faeb5bae6fd233d",
+        "count": 25
+      },
+      "TB250": {
+        "bytes": 811901,
+        "sha256": "48a0ff6ddb6e5c296841ca58767de22fd6563786a90f5e8279dac6b7fc94b7ba",
+        "manifest_sha256": "4e8120490b2f9ef7db706bf33fd6bb5464e07b58a72df15fd72787b4350ed76d",
+        "count": 339
+      },
+      "TB249": {
+        "bytes": 779600,
+        "sha256": "2a7feff1a6b23fede7b752d041ca6ef73dfa816d5623fc2e2107aea7f4287b8d",
+        "manifest_sha256": "fb976b2b47ed4f1957220f0b47801d4e1a7c7c03d9d71f57a9b093ebcd8ab47c",
+        "count": 304
+      }
+    },
+    "checks": [
+      "all manifests exact coverage",
+      "all raw identities/pass/exits/resources",
+      "actual prior normalized equality",
+      "selector prefix and identity exact",
+      "source hashes/sizes/modes/Git objects",
+      "package/prior inventories",
+      "pre/post equality",
+      "live semantic Git entries unchanged",
+      "GMP/PRE_TEST/build receipts"
+    ],
+    "selector": {
+      "bytes": 25003,
+      "sha256": "f0f0d8992d5c8da04fcaa2d606dde1daccbd1ad371ecdcbdc28c1d667d19d41f",
+      "prefix_bytes": 23465,
+      "prefix_sha256": "0e7936be3e42056f14cc29d8a11e4957043ff1b33dd44ffdbaabff05dadf69e6",
+      "counts": {
+        "directional_compiled_api_tests": 66,
+        "directional_surface_cell_producer_tests": 37,
+        "directional_surface_cell_completion_tests": 10
+      }
+    },
+    "TB250": {
+      "rows": 113,
+      "normalized": 105,
+      "wall_seconds": 1003.53,
+      "max_rss_kib": 106752,
+      "inventory_sha256": "33d8b8ec3ae2b981ced2fe654b3576bb4e99805ca57b427781151bf71ba84344"
+    },
+    "TB249": {
+      "rows": 105,
+      "normalized": 86,
+      "wall_seconds": 814.99,
+      "max_rss_kib": 106848,
+      "inventory_sha256": "f4afa10de8a2fd0536af6c463569a2e8dfff202fe1809b7bc3022271f3ba1e19"
+    },
+    "raw_identical": 45,
+    "row82_normalized": "bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5",
+    "source": {
+      "sha256": "1be1bdf28f041fc8afc76d44f8108b0c939ea2a874f1c7fde5c8f04a6370b90f",
+      "records": 1709,
+      "semantic_records": 530,
+      "changed_paths": [
+        "src/pipeline/RemeshPipeline.cpp",
+        "tests/SurfaceCellTransitionQuotientTests.cpp"
+      ],
+      "live_semantic_entries": 533
+    },
+    "binaries": {
+      "bin/directional_surface_cell_completion_tests": "f0a8942d8bb96f434df3c30a202e053bcd060ae318c29bdf7e46a166c7374460",
+      "bin/directional_compiled_api_tests": "f17dffcba053a81475def73ac7c1e69ea68731e038faf47939cf494dbdc57cc8",
+      "bin/directional_surface_cell_producer_tests": "280d74e92b72d7293e30e4d0970c90ca66bfdb68a9a460b48af637247f4dbf70"
+    }
+  },
+  "prospective_unapplied_uncompiled_unexecuted": {
+    "patch": {
+      "name": "Architecture_M6_CP3_CB292_P13_A5_Chart_Component_Verification_Exact.diff",
+      "bytes": 17563,
+      "sha256": "3b05d2facafae0226094c711b40986c7963d74e2d51f46f8a1c7da6ea92a835b"
+    },
+    "selector": {
+      "name": "Architecture_M6_CP3_CB292_TB251_A5_Chart_Component_Verification_Slice_Case_Manifest.tsv",
+      "bytes": 25827,
+      "sha256": "3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c",
+      "rows": 117,
+      "prefix_bytes": 25003,
+      "prefix_sha256": "f0f0d8992d5c8da04fcaa2d606dde1daccbd1ad371ecdcbdc28c1d667d19d41f"
+    },
+    "files": {
+      "src/pipeline/RemeshPipeline.cpp": {
+        "preimage": "aa674874a98ab92a6a6e872510b51037c640eb21",
+        "postimage": "141e748c32155c808df033a9a620c1e5d5765fdb",
+        "before_bytes": 936660,
+        "after_bytes": 937965
+      },
+      "tests/SurfaceCellTransitionQuotientTests.cpp": {
+        "preimage": "3aaf4a6eed269acd372e1012db324aa306200ee8",
+        "postimage": "2923c2774c1568c88140df6941c0d9094e2f5911",
+        "before_bytes": 626708,
+        "after_bytes": 642203
+      }
+    },
+    "test_suffix": {
+      "bytes": 15495,
+      "lines": 295
+    },
+    "new_tests": [
+      "M6CP3.VerifierRejectsMalformedWedgeChartComponentIdentity",
+      "M6CP3.VerifierBindsWedgeComponentToIndependentHardRailMembership",
+      "M6CP3.VerifierPreservesWedgeComponentsUnderSourceFacePermutation",
+      "M6CP3.VerifierPreservesPriorFailuresBeforeWedgeChartComponent"
+    ]
+  },
+  "source_mode_comparison": "All 1709 source archive bytes/hashes/sizes match inventory and Git blobs; extracted inventory mode equals tar mode & ~0022 (group/other-write masking); pre/post extracted modes unchanged."
+}
