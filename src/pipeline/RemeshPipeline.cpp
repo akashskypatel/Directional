@@ -8292,6 +8292,8 @@ VerificationReport SurfaceProductVerifier::verify_records(
 
   // A5 source-incidence partition, independently against A0.
   const geometry::SurfacePointSourceSupportResolver supportResolver(sourceFaces);
+  const geometry::SourceChartTransitionGraph chartTransitions(
+      sourceFaces, sourceAuthority, hardFeatureEdges);
   for (const auto &[id, occurrence] : occurrenceById) {
     const auto pointRow = authority::SourceFaceId::from_index(
         occurrence->point.face, static_cast<std::size_t>(sourceFaces.rows()));
@@ -8353,6 +8355,7 @@ VerificationReport SurfaceProductVerifier::verify_records(
       continue;
     }
     const auto &region = sourceAuthority.region(occurrence->topologyRegion);
+    const std::size_t findingsBeforeIsolation = report.findings.size();
     for (const auto &transition : occurrence->cornerWedgeIsolation) {
       const auto incidence = facesByEdge.find(transition.seam);
       if (transition.region != occurrence->topologyRegion ||
@@ -8384,6 +8387,20 @@ VerificationReport SurfaceProductVerifier::verify_records(
             VerificationFailureCode::SourceIncidenceMismatch,
             "a5:wedge-isolation", id.cell(), id);
       }
+    }
+    if (report.findings.size() != findingsBeforeIsolation) continue;
+    if (std::any_of(occurrence->cornerWedgeBindings.begin(),
+                    occurrence->cornerWedgeBindings.end(),
+                    [&](const CornerWedgeFaceBinding &binding) {
+                      const auto row = sourceAuthority.row_for_topology(binding.face);
+                      if (!row.has_value()) return true;
+                      const auto expected = chartTransitions.chart(
+                          static_cast<int>(row->index()));
+                      return !expected.has_value() || expected.value() != binding.chart;
+                    })) {
+      add(VerificationStage::A5,
+          VerificationFailureCode::SourceIncidenceMismatch,
+          "a5:wedge-chart-owner", id.cell(), id);
     }
   }
   if (!report.findings.empty()) {
@@ -9432,13 +9449,9 @@ build_authoritative_phase_front_mesh_with_hard_features(
         std::make_shared<const SourceAttachedGeometryProduct>(*geometryProduct);
   }
 
-  static const std::set<authority::SourceEdgeTopologyKey> kNoHardFeatureEdges;
-  const auto &verificationHardFeatureEdges =
-      hardFeatureRailEdges == nullptr ? kNoHardFeatureEdges
-                                      : *hardFeatureRailEdges;
   auto verificationConstruction = produce_verified_surface_products(
       sourceVertices, sourceFaces, phaseFront.sourceTopologyRegions(),
-      verificationHardFeatureEdges, *occurrenceComplex, *quotientProduct,
+      phaseFront.hardFeatureEdges(), *occurrenceComplex, *quotientProduct,
       *geometryProduct);
   const auto *verifiedProducts =
       std::get_if<VerifiedSurfaceProducts>(&verificationConstruction);
