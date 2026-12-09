@@ -1,3 +1,7 @@
+## 2026-12-08 — CB-289 source-grid supplied-authority binding (compile only)
+
+[Build report](.agents/Directional/Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md): applied only the frozen three-file diff (+58/-0) at semantic source `06bc06147d36d254230d49d46f10453193b48210`. Recovery now checks a non-null supplied source authority before candidate construction and refuses mismatched row bindings without products. The real-plane positive/foreign-row witness is compiled, not run. Compile run `48189020354`, package `16231586273`, 25/25 checksums and frozen post-blobs verified; three requested targets compiled with mandatory GMP/GMPXX linkage evidence and `runtimeExecution=false`. Package ZIP `c810ecc909ee5602b550d13469a060df6b60a7eda58ca84c0335224fa76cd617`. No runtime acceptance, registration, activation or promotion. Membership 1215; CP2 491/491 accepted; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt 1/deferred 81; TB213 RED retained; production accepted=false; route B open. Next: `M6-CP3-TB-EXEC-248`, frozen 86-row slice, then `M6-CP3-TB-REV-248`; broader identity/degradation work remains separate.
+
 ## 2026-12-08 — TB-REV-247 scoped isolation-sheet reachability
 
 ## 2026-12-08 — M6-CP3-TB-REV-247-R1 adversarial review

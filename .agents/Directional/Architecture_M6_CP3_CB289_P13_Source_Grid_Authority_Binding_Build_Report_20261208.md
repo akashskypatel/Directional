@@ -1,47 +1,79 @@
-# M6-CP3-CB-289 — source-grid supplied-authority binding (build verification pending)
+# M6-CP3-CB-289 — source-grid supplied-authority binding (compile only)
 
-## Current state
+## Outcome
 
-The exact frozen implementation is committed. CI has been launched; its final result and package have not been verified. The user explicitly requested ending this response without waiting for CI. The existing workflow remains running; this record does not claim compile success or formal CB completion.
+The exact frozen three-file change is implemented and compiled successfully. The immutable package is verified; product tests, test discovery, benchmarks and other Directional runtime were not executed. BD-1's runtime proof remains pending TB-EXEC-248 and independent TB-REV-248. No production or checkpoint acceptance is implied.
 
-- Semantic source: [`06bc06147d36d254230d49d46f10453193b48210`](https://github.com/akashskypatel/Directional/commit/06bc06147d36d254230d49d46f10453193b48210).
-- Compile request event: `6e199bef03ea6afc4fec3cc58f183f78fd8384b6`; this control commit is distinct from semantic source.
-- [Existing compile run `48189020354`](https://github.com/akashskypatel/Directional/actions/runs/48189020354), workload job `147911892044`.
-- Last observed workload: compile/link step in progress after successful exact-source checkout, cache restore and GMP/PRE_TEST configuration.
-- Requested targets: `directional_compiled_api_tests`, `directional_surface_cell_completion_tests`, `directional_surface_cell_producer_tests`.
-- Expected result artifact name: `m6-cp3-cb-289-result-48189020354`; expected log artifact name: `m6-cp3-cb-289-log-48189020354`. No artifact ID or digest is accepted yet.
-- No product runtime was requested. The workflow contract is Code + Build only; packaged `runtimeExecution=false` remains to be verified.
+## Exact implementation
 
-## Verified implementation scope
+Semantic source: [`06bc06147d36d254230d49d46f10453193b48210`](https://github.com/akashskypatel/Directional/commit/06bc06147d36d254230d49d46f10453193b48210). Its parent comparison contains only `RemeshPipeline.cpp` +6/-0, `RemeshPipeline.h` +4/-0, and `SourceGridRecoveryAuthorityTests.cpp` +48/-0. Frozen diff SHA-256: `556915db98f548e211b6b9ba85b90d7cfb683f958354b9807ab0473faeff2aef`.
 
-Applied only `Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Exact.diff`, SHA-256 `556915db98f548e211b6b9ba85b90d7cfb683f958354b9807ab0473faeff2aef`. Local application/whitespace checks passed; an independent remote comparison confirms exactly +6/-0 implementation lines, +4/-0 header lines and +48/-0 test lines, with no extra source changes.
+The source-grid recovery entry validates non-null supplied authority with its existing `matches_source_faces` owner before candidate construction. A mismatch returns `SourceGridRecoverySourceAuthorityMismatch` with no candidates or products. Existing malformed-input precedence and null behavior remain unchanged. The new real-plane test requires matched-authority success before testing a same-count foreign row binding, the exact refusal, one check and empty products. That witness is compiled, not executed.
 
-| File | Before Git blob | Verified committed after Git blob |
+| Source file | Verified post Git blob |
+|---|---|
+| `src/pipeline/RemeshPipeline.cpp` | `e95fe04455f4a8979d71dadd76d6481bb6ce4e55` |
+| `include/directional/pipeline/RemeshPipeline.h` | `ae207321e45ffb32ed346c0fac3a29bc690285fb` |
+| `tests/SourceGridRecoveryAuthorityTests.cpp` | `258d3f1eddf6cf4bbdcf548cf94f94087cbcfd62` |
+
+## Verified build and artifact authority
+
+- [Compile run `48189020354`](https://github.com/akashskypatel/Directional/actions/runs/48189020354); [workload job `147911892044`](https://github.com/akashskypatel/Directional/actions/runs/48189020354/job/147911892044).
+- Request event: `6e199bef03ea6afc4fec3cc58f183f78fd8384b6`. The request event is orchestration authority; compiled source is `06bc06147d36d254230d49d46f10453193b48210`.
+- Terminal successful build verified at `2026-12-08T23:57:36Z`.
+- Package artifact: `16231586273` / `m6-cp3-cb-289-result-48189020354`.
+- Package ZIP SHA-256: `c810ecc909ee5602b550d13469a060df6b60a7eda58ca84c0335224fa76cd617`.
+- Packaged source archive SHA-256: `76fb02c2bd28dba63bde132f34ad062194717c8fe105b356f5cef00f06c4279e`.
+- Internal package checksums: **25/25 verified**; exact source post-blobs and clean source-status evidence verified.
+- Exact requested targets: `directional_compiled_api_tests`, `directional_surface_cell_completion_tests`, `directional_surface_cell_producer_tests`.
+- Exact arithmetic backend: **GMP**. The workflow's packaged generated authority-kernel link-command evidence verifies both `gmpxx` and `gmp`; `directional_core` carries public GMP/GMPXX linkage. This is not a claim that separate generated link-command receipts were packaged for each requested test target.
+- Boundary evidence: `runtimeExecution=false`; compile/package only.
+- Package artifact size: 42038723 bytes.
+
+| Diagnostic artifact | ID | Verified ZIP SHA-256 |
 |---|---|---|
-| `src/pipeline/RemeshPipeline.cpp` | `649343f5fd19ebeb7481b9ee4dff534e5b8e6617` | `e95fe04455f4a8979d71dadd76d6481bb6ce4e55` |
-| `include/directional/pipeline/RemeshPipeline.h` | `3f6750d6acec5a5b5d834cd0dcb0a220a9f0184c` | `ae207321e45ffb32ed346c0fac3a29bc690285fb` |
-| `tests/SourceGridRecoveryAuthorityTests.cpp` | `70d43ef873848a878987b69549b9cf0a835ee571` | `258d3f1eddf6cf4bbdcf548cf94f94087cbcfd62` |
+| m6-cp3-cb-289-log-48189020354 | `16232066296` | `10235feeb10173d12b61b50f994ac097f00b76bdd7053ed79d7519a15946f445` |
 
-The guard binds non-null supplied source authority before candidates/output. The existing invalid-input precedence and null branch remain unchanged. The new real-plane positive/foreign-row refusal witness is implemented; no runtime outcome is claimed. All1690 repository blobs were reconciled to the semantic-source tree for local inspection.
+## Verification notes
 
-## Remaining Code + Build work
+- Every non-manifest package file is covered once by the independently verified SHA256SUMS.
+- All 1690 packaged source blobs independently match the exact semantic-source Git tree.
+- All three packaged executables preserve execute permission and have ELF headers; none was executed.
+- The generated GMP link evidence is for the authority-kernel build target; requested targets inherit directional_core public GMP/GMPXX linkage. Per-requested-target link lines are not claimed.
+- The packaged source reproduces all three frozen postimage blobs and the unchanged 86-row manifest/82-row prefix.
+- Preflight/full compile exits are zero; source status is clean; PRE_TEST/runtime-free metadata is retained.
+- All three top-level dependency revisions match the compiled commit gitlinks; all nine recursive submodule receipt entries are initialized and clean.
+- Independent ZIP/source verification reconfirmed all package checks. Static ELF inspection retains GMPXX and GMP dependencies in API/producer binaries and GMP in completion; no per-binary GMPXX dependency claim is made.
 
-Observe the existing run without duplicate dispatch. If it succeeds, independently verify the package ZIP digest, every internal checksum, exact source archive, the three binary identities/modes, clean source snapshots, zero compile/preflight exits, GMP/GMPXX evidence and the runtime-free boundary. The workflow packages a generated authority-kernel target link command; do not claim per-requested-target link receipts. Record exact package/log identities, replace this pending record with the verified outcome, and update the handoff, TODO and CHANGELOG before final CB completion. If the frozen compile fails, retain evidence and return to Review; do not add an unreviewed semantic repair.
+## Packaged binary inventory
 
-No temporary repository caller, marker, patch payload or cleanup manifest was created. The durable dispatcher request is retained. No Google Drive transport was used. The user-authorized operating-policy retirement remains intact.
+| Path | SHA-256 | Archived mode |
+|---|---|---|
+| `bin/directional_compiled_api_tests` | `514e6b007ad40514259200565e9909b276192670820541b8ffbbe5eea31009fe` | `0o755` |
+| `bin/directional_surface_cell_completion_tests` | `af2f698412dec5e0a6d2e41a1da6e6ef505342e15af0878423ffd962fa184a6d` | `0o755` |
+| `bin/directional_surface_cell_producer_tests` | `612a4d47e7f58e8bd7df1d7b9d10aa332a52b7211e609caa5593601291274dd5` | `0o755` |
 
-## Acceptance remains pending
+## Retained acceptance and next evidence
 
-BD-1 remains unadjudicated until TB-EXEC-248 and TB-REV-248. Frozen slice SHA-256 `2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521`; its first18788bytes preserve the complete82-row TB247 file, SHA-256 `c7268330e5cc112137a9fa09e149ec8d4d5a791b163302530051a403b72356e0`. No new TB harness, runtime acceptance, selector registration, activation or promotion. Membership1215; stable67/17/50,debt1/deferred81; CP2491/491; TB2201127/1127 strict; TB221 prospective; TB213 RED; accepted=false; routeB open. AX-2 and degraded-producer obligations stay open.
+Membership 1215; CP2 491/491 accepted; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt 1/deferred 81; TB213 RED retained; production accepted=false; route B open. No accepted-green registration, stable regression change, activation, disposition claim or promotion. AX-2 identity/hash authority and degraded-producer architecture remain open.
+
+The existing compile run was resumed for verification; the frozen patch was not reapplied and no duplicate build was dispatched. The durable dispatcher request is retained. No temporary repository caller, marker, patch payload or cleanup manifest was created for this CB. No Google Drive transport was used, and the user-authorized operating-policy retirement remains intact.
+
+Frozen runtime authority contains 86 rows, SHA-256 `2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521`. Its first 18,788 bytes preserve the complete TB247 header and 82 rows, SHA-256 `c7268330e5cc112137a9fa09e149ec8d4d5a791b163302530051a403b72356e0`. CB289 did not run that slice or prepare a new TB harness. TB248 executes each row in a fresh process using its declared owning binary, retains rows1-82 raw logs for timing-only normalization/comparison, and reports new-row assertions without inventing predicted log hashes. The complete slice runs uninterrupted even when a runtime row is RED; complete evidence and tracker classification precede Review, with no repair or acceptance advance. Preflight identity/mode failures prevent execution; zero selection or postflight immutable-hash failure invalidates it.
 
 ## NEXT_TURN
 
 ```text
-NEXT_TURN: M6-CP3-CB-289-P13-SOURCE-GRID-AUTHORITY-BINDING (resume)
-Owner: Implementation agent; Code + Build closeout only.
-Authority: Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md; the frozen CB289/TB248 definition, exact diff and manifest.
-Already done: exact three-file patch committed at 06bc06147d36d254230d49d46f10453193b48210; compile request 6e199bef03ea6afc4fec3cc58f183f78fd8384b6; existing run 48189020354, workload job147911892044. All three remote post-blobs match the frozen manifest. No product runtime requested.
-Do: inspect the existing run and verify its terminal result, immutable package/log hashes, exact source and target inventory, GMP/GMPXX evidence, executable modes and runtimeExecution=false. Finish the build report and synchronized handoff/TODO/CHANGELOG only when evidence supports completion.
-Preserve: do not reapply the patch, start a duplicate build, change product semantics, run tests, register selectors or claim acceptance. A compile failure or frozen-identity mismatch returns to Review under the frozen STOP rules.
-Then: M6-CP3-TB-EXEC-248 executes the immutable 86-row slice (SHA-256 2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521), followed by M6-CP3-TB-REV-248. Neither begins before CB289's build evidence is verified and its final completion beacon is published.
+NEXT_TURN: M6-CP3-TB-EXEC-248
+Owner: Implementation agent; artifact-only Test + Benchmark.
+Authority: Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md; DEFN-P13-SOURCE-GRID-AUTHORITY-BINDING and frozen CB289/TB248 exact manifest.
+Package: artifact 16231586273; compiled source 06bc06147d36d254230d49d46f10453193b48210; ZIP SHA-256 c810ecc909ee5602b550d13469a060df6b60a7eda58ca84c0335224fa76cd617.
+Do: verify the immutable package and execute the complete frozen 86-row slice (SHA-256 2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521), each row in a fresh process using its declared owning binary. Preserve the exact 82-row TB247 prefix and rows1-82 raw logs for timing-only normalization/comparison; rows83-86 require matched-source success, foreign same-count authority refusal with one check/no products, invalid-input behavior, and eight-fixture compatibility.
+Boundary: no rebuild, relink, repair, new discovery, package/fixture/selector edits, registration, activation or promotion; extract with mode-preserving unzip/tar. Run the complete 86-row slice uninterrupted; a runtime RED does not authorize shortening it. No TB harness work or runtime occurred in CB289.
+Evidence: publish the execution report, preflight/postflight immutable-package hashes, per-row raw logs and result ledger. Classify every observed RED in Regression_Root_Cause_Tracker.md with supported root cause, falsifier and owner; change stable accounting only when its criteria are met.
+Invalid execution: a preflight source/package/hash or executable-mode mismatch prevents execution; zero selection or a failed postflight immutable-hash check invalidates the execution. Preserve the failure evidence; do not repair the package.
+On runtime RED, changed refusal or inherited-log mismatch: retain the complete slice evidence and route Review without repair or advancing acceptance.
+Then: M6-CP3-TB-REV-248 adjudicates BD-1 only. PhaseFront publication, source-grid eligibility, AX-2, HF-2/ISO-2 and M7 degradation remain separately scoped and conditional.
 ```
+
+Turn sequence: CB-289 complete (implementation/compile only) -> TB-EXEC-248 (pending immutable 86-row execution) -> TB-REV-248 (pending binding-only adjudication) -> separate PhaseFront vertex publication definition -> separate PhaseFront quad-cycle definition -> source-grid eligibility definition -> separately frozen HF-2/ISO-2 and later sequence. Later work is conditional, not a combined assignment.
