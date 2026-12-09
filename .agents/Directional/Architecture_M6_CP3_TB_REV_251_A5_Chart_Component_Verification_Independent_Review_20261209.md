@@ -4,7 +4,7 @@
 
 ## 1. Original evidence and independent rederivation
 
-Reopened the actual three original ZIPs rather than adopting the execution report's results. CB292 source 07ceb5695e6e805e33e50ee5700c614da8065b49 (tar PAX comment matches), package 16334468548/run48406287799, TB251 result16343474438/run48421613650; actual TB250 result16320565125/run48370421588. See [execution report](Architecture_M6_CP3_TB251_A5_Chart_Component_Verification_Execution_Report_20261209.md) for full run provenance.
+[Recomputed machine-readable evidence](evidence/Architecture_M6_CP3_TB_REV_251_Recomputed_Evidence_20261209.json). Reopened the actual three original ZIPs rather than adopting the execution report's results. CB292 source 07ceb5695e6e805e33e50ee5700c614da8065b49 (tar PAX comment matches), package 16334468548/run48406287799, TB251 result16343474438/run48421613650; actual TB250 result16320565125/run48370421588. See [execution report](Architecture_M6_CP3_TB251_A5_Chart_Component_Verification_Execution_Report_20261209.md) for full run provenance.
 
 | Original ZIP | SHA-256 independently computed | Exact internal non-self checksum coverage |
 |---|---|---|
@@ -14,7 +14,7 @@ Reopened the actual three original ZIPs rather than adopting the execution repor
 
 Independent byte-level checks: unique ZIP paths and complete checksum coverage; exact selector-to-ledger row/identity/filter/binary and GUARD/PASS/- fields, 117 distinct identities and filters; single exact RUN/OK/PASSED per raw log, zero process/resource exits and correct resource command and RSS, no skip/error/signal. 117/117 PASS (66 API,10 completion,41 producer). Normalize only CRLF and numeric GoogleTest timing; all 113 current logs equal independently normalized actual TB250 raw bytes and stored predictions; 42 raw logs byte-identical. Prior rows1–105 predicted true; 106–113 null; current114–117 unpredicted. Complete boundary 117 planned/attempted/executed/passed,113 equal, preflight/postflight/valid/complete true; no errors, unexecuted rows, forbidden mutation or promotion. Row82 exact ISO-1 receipt retains early CornerSides unsupported-arc-kind region0 refusal, not Mesh or sheet-discrimination proof.
 
-Both selectors taken from archived source: current 25,827 B SHA256 3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c; actual predecessor first 25,003 B SHA256 f0f0d8992d5c8da04fcaa2d606dde1daccbd1ad371ecdcbdc28c1d667d19d41f. Entire header+113 rows byte-identical. Pre/post inventories byte-identical for both runs; recomputed all 1,716 archived regular-file hashes, sizes and modes (write-mask equivalence), 26 package and 340 actual prior ZIP entries, 33 execution-view entries and 517 executor directory-path entries against archive; root executor inputs are also part of archived source inventory. Current/prior semantic source inventory differs only at RemeshPipeline.cpp and SurfaceCellTransitionQuotientTests.cpp. Exact live branch compare from frozen source to review entry shows no semantic drift; documentation, STATUS, request slot and added artifact harness only.
+Both selectors taken from archived source: current 25,827 B SHA256 3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c; actual predecessor first 25,003 B SHA256 f0f0d8992d5c8da04fcaa2d606dde1daccbd1ad371ecdcbdc28c1d667d19d41f. Entire header+113 rows byte-identical. Pre/post inventories byte-identical for both runs; recomputed all 1,716 archived regular-file hashes, sizes and modes (write-mask equivalence), 26 package and 340 actual prior ZIP entries, 33 execution-view entries and 517 executor directory-path entries plus 13 root inputs (530 semantic executor paths) and four frozen authority files against archive. Current/prior semantic source inventory differs only at RemeshPipeline.cpp and SurfaceCellTransitionQuotientTests.cpp. Exact live branch compare from frozen source to review entry shows no semantic drift; documentation, STATUS, request slot and added artifact harness only.
 
 ## 2. Product code and architecture
 
@@ -54,14 +54,14 @@ Only the separately bounded BF-1 definition assignment is frozen. Actual immutab
 | Stable accounting | 67/17/50, debt1/deferred81, membership1215; CP2 491/491, TB220 strict1127/1127, TB221 prospective; TB213 RED, no promotion. |
 | New candidates/obligations recorded | None new; BF-1/BF-2 and other carried obligations remain. |
 | ORIENTATION currency line | Updated for TB-REV-251, 2026-12-09 UTC. |
-| ORIENTATION §3 / §4 / §7 / §8 | Scoped acceptance and BF-1 priority updated; §4 no new fixture construction (four scoped executed witnesses adjudicated here); §8 no new defect pattern. |
+| ORIENTATION §3 / §4 / §7 / §8 | Scoped acceptance and BF-1 priority updated; §4 witness reference updated: four formerly prospective witnesses accepted on frozen scope; §8 no new defect pattern. |
 | CHANGELOG | New review entry, historical evidence retained. |
 | ROADMAP | n/a: no checkpoint status move. |
 | Selector manifest | n/a: no required-green selector added or promoted; focused TSV stays frozen. |
 | LESSONS | Existing Witnesses, tests, and independent oracles and Semantic ownership, identity, and dataflow rules; no novel defect pattern. |
-| Consolidation under CLEAN_UP_POLICY | Preserve current CB292/TB251 exact authority and comparator TB250; superseded prior review/definition history remains recoverable; see final consolidation receipt. |
+| Consolidation under CLEAN_UP_POLICY | Superseded CB291 build report folded verbatim (48 LF lines, original blob f3491d8cb2c5b8fada10508edac555e1ea2242b8) into [D3 consolidated index](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-251-folded-cb291-build-2026-12-09-utc); live references repaired, exact original verified before removal. Preserve current CB292/TB251 and actual prior TB250 comparator; frozen normative definition retained. |
 | Successor frozen | Exactly one definition assignment, linked above. |
 | Turn boundary held | Runtime-free and no product/test/fixture/selector/benchmark/build-source mutation. |
-| review_check.py boundary | No local Git clone under start.txt; direct connector compare and candidate-document preservation checks are the equivalent available checks. Literal git-based helper not executed against a local checkout. |
+| review_check.py boundary | No local Git clone under start.txt; direct connector compare against entry, exact live recursive tree, protected path audit, durable heading preservation, navigation-link existence and identical NEXT_TURN blocks yielded zero errors. Two pre-existing heuristic navigation-budget warnings (handoff, ROADMAP), no automatic trimming. Literal git-based helper not executed against a local checkout. |
 | STATUS lifecycle maintained | Entry/resume and final direct-write beacon, exact chat footer. |
-| Pushed to origin, branch in sync | Direct writes to working branch, compare and verify live branch; no local checkout or git status -sb. |
+| Pushed to origin, branch in sync | Direct writes to working branch verified by exact live head and ancestor compare; no local checkout or git status -sb. |
