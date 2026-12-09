@@ -32,24 +32,20 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Exact value / evidence owner |
 |---|---|
 | Currency | 2026-12-09. [TB-REV-249-R1](Architecture_M6_CP3_TB_REV_249_R1_Adversarial_Review_20261209.md) retains **BE-1 only** and BD-1. Reopened CB290/TB249/TB248:25/304/262 exact hashes; 105/105 PASS; 86/86 actual inherited logs; 1,701 source entries and 443 current source files. Source `c60253ba3ead46c09b92105c20246639de80c39e`; package 16240304248; result 16241733867. No runtime or promotion. |
-| First unresolved boundary | **BE-2a: exact per-binding chart and actual PhaseFront inputs.** [CB-291](Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Build_Report_20261209.md) COMPLETE: exact patch, verified compile/package 16309123562, harness frozen; 113 prospective cases, not executed. TB-EXEC-250 dispatched as run 48370421588, runtime evidence pending. BE-2b full component identity remains separate. |
+| First unresolved boundary | **BE-2a: exact per-binding chart and actual PhaseFront inputs.** [TB250](Architecture_M6_CP3_TB250_A5_Chart_Binding_Verification_Execution_Report_20261209.md) COMPLETE: 113/113 exact PASS, 105/105 actual inherited normalized matches, 339/304/25 checksums verified, immutable inventories equal; result 16320565125, run 48370421588. [CB291](Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Build_Report_20261209.md) exact source 7b444d8b3283d7fd9bcd78432930584012ffc295, package 16309123562. Independent TB-REV-250 pending; BE-2b remains separate. |
 | Additional A5 prerequisites | BF-1: authentic donor wedge is not bound to actual A4 cell; BF-2: duplicate/ordered/complete fan is unchecked. Separate cell-owner, uniqueness and fan turns precede identity publication. BE-3 lineage/equivalence, BE-4 typed publication and BE-5 eligibility remain open; actual wrapper retains A5/A6/A7, not A0/A3. |
 | Preserved acceptance and debt | BE-1/BD-1 scoped discharged; ISO-1 early torus refusal, no sheet discrimination. Membership 1215; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; production accepted=false; route B open. BD-2/3/4/5, AX-2, HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AW-1, CA-4b/5a/6a, H/V, M7 and production insertion retain owners. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-250
-Owner: Implementation Agent; one artifact-only Test + Benchmark turn, no rebuild or repair.
-Authority: TB-REV-249-R1, completed BE-2a definition, exact CB291/TB250 manifest and CB291 build report in .agents/Directional.
-Pin: semantic source 7b444d8b3283d7fd9bcd78432930584012ffc295; compile run 48356611338, package 16309123562, ZIP SHA-256 fdf097a808eef8ee2665c5814dc74bb5dffbb442bcac7888ad3455fc3f853a89. Executor b339e209ddfdba9ac50a722feca6a5bec13e29d0, .agents/Directional/tools/a5_chart_binding_artifact_harness.sh, SHA-256 d06c7bb5dcba5d8f8e9ce6bc911d48bbae12c322010212cd9ba75d4903030894. Use durable dispatcher and payload writer.
-Resume: artifact-only runtime dispatched once by event 1e09eeadb16688d2ba505bd044a5136f210c8ea9; run 48370421588 (in progress at yield), mailbox key m6-cp3-tb-exec-250-runtime. Validated request SHA-256 9f841d0dd269dc2ea30212d09e197acfbf97085d168b0b611fdd2ef9f6a53588. Exact executor, harness, package and prior artifact hashes verified before dispatch; do not redispatch. Resume this existing run; verify terminal mailbox, result ZIP/checksum coverage, all planned row identities and exits, actual inherited normalized bytes, row82 receipt, resource records, REDs and complete immutable inventories. No source, test or harness repair.
-Do (existing dispatch; do not repeat): execute only the frozen 113-case immutable slice, 66 API / 10 completion / 37 producer, one exact selection per fresh process. Preflight source/archive/binary/GMP/mode/fixture and exact 105-row prefix checks; derive 105 predictions from actual TB249 result 16241733867, not templates; rows106-113 unpredicted. CB291 verified 25/25 package and 304/304 prior hashes, 113 static bodies and all 105 actual prior log identities. No Directional runtime in CB.
-Require: exact PASS and both exits zero for each row; all 105 inherited normalized logs match; retain exact row82 receipt and complete findings for chart negatives; all eight appended assertions evaluated. Pre/post immutable inventories identical; publish complete raw/resource logs, ledger, manifest and all RED. No new normalization or arbitrary cutoff.
-STOP: bad immutable authority/missing selected body stops before runtime; any failed premise, changed inherited log or semantic RED returns to Review without repair or semantic rerun. If CI is long-running, preserve run ID and end response instead of waiting.
-Next: M6-CP3-TB-REV-250 adjudicates BE-2a only.
-Preserve: BE-1/BD-1 scoped acceptance; TB249 105/105 and 86/86 inherited; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; membership 1215; TB213 RED; route B open; production accepted=false.
-Out of scope: BE-2b full component, BF-1 actual A4 cell, BF-2 uniqueness/full fan, A7 lineage/equivalence, PhaseFront vertex/quad identity, source-grid eligibility, HF-2/ISO-2, M7 degradation, registration, activation, promotion, full gate and semantic source mutation.
+NEXT_TURN: M6-CP3-TB-REV-250
+Owner: Review Agent; independent, runtime-free adjudication of BE-2a only.
+Authority: TB-REV-249-R1, completed chart-owner definition, exact CB291/TB250 manifest, CB291 build report and TB250 execution report.
+Pin: source 7b444d8b3283d7fd9bcd78432930584012ffc295; CB291 package 16309123562, run 48356611338; executor b339e209ddfdba9ac50a722feca6a5bec13e29d0; TB250 run 48370421588, result 16320565125, ZIP SHA-256 48a0ff6ddb6e5c296841ca58767de22fd6563786a90f5e8279dac6b7fc94b7ba. Prior TB249 result 16241733867.
+Do: reopen original artifacts; independently rederive 339/304/25 manifest checks, exact source and frozen 105-row prefix, all 113 selected PASS identities and exits, all 105 actual TB249 normalized log matches, unchanged inventories and row82 receipt. Review code and assertion non-vacuity: full typed chart and every binding, exact actual PhaseFront input forwarding across call routes, independent hard-rail oracle and empty-feature refusal, one graph build, earlier refusal priority, honest source-row permutation scope. All eight appended cases passed; do not infer mutant execution or full component identity.
+Disposition: accept/reject BE-2a on its pinned scope only; retain all other obligations. Freeze at most one bounded authorized successor with explicit falsifiers; BE-2b full chart-component identity is the conditional next definition, not implementation authorization. No rebuild, rerun, repair, source/test/fixture mutation, registration, activation, promotion or full gate.
+Preserve: BE-1/BD-1 scoped acceptance; ISO-1 early refusal only; CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; membership 1215; TB213 RED; route B open; production accepted=false. BE-2b, BF-1/BF-2, BE-3/4/5, HF-2/ISO-2 and M7 remain separate.
 ```
 
 ## Turn Sequence
@@ -61,8 +57,8 @@ The previous CB-289 → TB-EXEC-248 → TB-REV-248 sequence and CB-290 → TB-EX
 | 1 | **COMPLETE: CB-290 → TB-EXEC-249 → TB-REV-249** | Exact owner patch; immutable 105/105 and 86/86 inherited; BE-1 only. |
 | 2 | **COMPLETE: TB-REV-249-R1 review and chart-owner definition** | Original artifacts rederived; BF-1/BF-2 recorded; BE-2a exact patch and 113-case plan frozen, unapplied. |
 | 3 | **COMPLETE: M6-CP3-CB-291-P13-A5-CHART-BINDING-VERIFICATION** (BE-2a) | Exact patch, verified three-target GMP/GMPXX package and frozen 113-case harness; no runtime. |
-| 4 | **IN PROGRESS: M6-CP3-TB-EXEC-250** | Immutable 113 cases; all 105 actual TB249 normalized logs match; eight appended exact assertions, no fabricated predictions. |
-| 5 | **M6-CP3-TB-REV-250** | Independently accept/reject BE-2a only; no component, full-A5, identity or production claim. |
+| 4 | **COMPLETE: M6-CP3-TB-EXEC-250** | 113/113 exact PASS; all 105 actual TB249 normalized logs match; eight unpredicted appended cases pass, immutable inventories equal. |
+| 5 | **NEXT: M6-CP3-TB-REV-250** | Independently accept/reject BE-2a only; no component, full-A5, identity or production claim. |
 | 6 | **DEFN-P13-A5-CHART-COMPONENT-IDENTITY → own CB/TB/REV** (BE-2b) | Compare complete valid sorted unique graph-member identity for every binding/occurrence; invalid, foreign, omitted, duplicated, reordered and altered member negatives. |
 | 7 | **DEFN-P13-A5-A4-CELL-OWNER-BINDING → own CB/TB/REV** (BF-1) | Bind exact occurrence CellId and region to actual immutable A4 product and the same A0; authentic donor-wedge splice and missing/foreign-cell negatives. No copied owner map or representative-face proxy. |
 | 8 | **DEFN-P13-A5-WEDGE-UNIQUENESS → own CB/TB/REV** (BF-2a) | Repeated real face binding must reject; preserve actual multi-binding positives. This alone does not prove fan completeness. |
@@ -77,13 +73,15 @@ The previous CB-289 → TB-EXEC-248 → TB-REV-248 sequence and CB-290 → TB-EX
 | 17 | **DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT**, then bounded witness CB/TB/REV | Real multi-sheet input reaches owning stage; examine genus-zero/no-hard-feature cases independently of HF-2. No relabelled sphere. |
 | 18 | **ISO-2 seam-inventory producer; occurrence/quotient consumer; independent verifier — separate DEFN/CB/TB/REV per boundary** | Independently enumerate and consume A0 seams; omission, duplication, owner and cross-sheet mutations. Labels/plan-arc reciprocity alone do not prove consumption. |
 
-Only row 4 is the execution assignment; later rows are conditional, independently reviewable scopes. HF-2 before ISO reachability is scheduling order, not a proved universal prerequisite. Retain the separately owned downstream sequence: Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
+Only row 5 is the independent review assignment; later rows are conditional, independently reviewable scopes. HF-2 before ISO reachability is scheduling order, not a proved universal prerequisite. Retain the separately owned downstream sequence: Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
 `tb249_r1_review`: [Architecture_M6_CP3_TB_REV_249_R1_Adversarial_Review_20261209.md](Architecture_M6_CP3_TB_REV_249_R1_Adversarial_Review_20261209.md); current adversarial verdict, BF-1/BF-2 and completed BE-2a definition. [Recomputed evidence](evidence/Architecture_M6_CP3_TB_REV_249_R1_Recomputed_Evidence_20261209.json).
 
-`cb291_definition`: [definition](Architecture_M6_CP3_DEFN_P13_A5_Chart_Owner_Verification_20261209.md), [exact patch](Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Exact.diff), [exact manifest](gates/Architecture_M6_CP3_CB291_TB250_A5_Chart_Binding_Verification_Exact_Manifest.md); exact frozen definition consumed by CB291; runtime/independent acceptance still prospective.
+`cb291_definition`: [definition](Architecture_M6_CP3_DEFN_P13_A5_Chart_Owner_Verification_20261209.md), [exact patch](Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Exact.diff), [exact manifest](gates/Architecture_M6_CP3_CB291_TB250_A5_Chart_Binding_Verification_Exact_Manifest.md); exact frozen definition implemented and executed; independent acceptance pending.
+
+`tb250_execution`: [execution report](Architecture_M6_CP3_TB250_A5_Chart_Binding_Verification_Execution_Report_20261209.md); 113/113 exact PASS, 105/105 actual inherited normalized matches, 339/304/25 exact checksums; pre/post inventories equal, no RED. Result `16320565125`, run `48370421588`; BE-2a awaits independent TB-REV-250.
 
 `cb291_build`: [build report](Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Build_Report_20261209.md); exact source `7b444d8b3283d7fd9bcd78432930584012ffc295`, run `48356611338`, package `16309123562`, executable immutable harness and 113 static bodies; no runtime.
 
