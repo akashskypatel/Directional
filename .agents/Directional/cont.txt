@@ -1,0 +1,62 @@
+Resume from repository authority and the latest completed work. GitHub mutation using connector is authorized.
+
+If the authoritative current turn is incomplete, continue that same turn without repeating completed work or advancing. If it is formally COMPLETE, proceed only to its authorized successor. Repository handoff/TODO/turn documents override conflicting conversational prose. Review or Plan turns may be performed by the same agent when repository authority permits.
+
+Follow all policies strictly. Preserve incomplete work before turn termination by emitting work as a downloadable unified patch in chat.
+
+## STATUS beacon: first action AND last action
+
+Before substantive work, read repository-root `STATUS`, resolve the current authorized turn, and immediately direct-write its start-of-attempt beacon through the @GitHub connector. This beacon update must precede other repository mutations. Do not begin `Successor` work while the `STATUS` beacon still shows the previous turn as `IN_PROGRESS` or otherwise stale. First update `STATUS` to the correct final state for the current turn, including its authorized `Successor`, then end the turn. Successor work may begin only in the next turn.
+
+Use UTC timestamps exactly as `YYYY-MM-DDTHH:MM:SSZ`:
+
+- If resuming the same incomplete turn, preserve `Started at`, replace `Resumed at` with the current timestamp, and keep `Ended at` empty.
+- If the prior turn is COMPLETE and this response starts its successor, this is a new turn: set `Started at` to now and leave `Resumed at` and `Ended at` empty.
+- `Started at` never changes during one turn.
+- `Ended at` is written only when that turn becomes COMPLETE.
+
+Canonical beacon/footer:
+
+```text
+---TURN_STATUS---
+Turn: <TURN_ID>
+Status: <COMPLETE|IN_PROGRESS|BLOCKED>
+Successor: <TURN_ID|UNKNOWN>
+Started at: <UTC_TIMESTAMP>
+Resumed at: <UTC_TIMESTAMP_OR_EMPTY>
+Ended at: <UTC_TIMESTAMP_OR_EMPTY>
+---END_TURN_STATUS---
+```
+
+When `Status: BLOCKED`, append these `[Blocker Type]` and `[Blocker Details]` required fields inside the same `TURN_STATUS` block in both the repository-root `STATUS` beacon and the final response:
+
+```text
+Blocker Type: <GITHUB_OUTAGE|REVIEW_BLOCKER|OTHER>
+Blocker Details: <one line explaining the blocker and what is needed to resolve it>
+```
+
+Both values must be nonempty. Classify a blocker **during the turn reporting it**;\
+do not wait for, request, or submit a separate blocker-triage response. Keep\
+the same current turn, leave `Ended at` blank, and retain the authorized\
+successor if known or use `UNKNOWN`. Preserve the classification and details\
+on resumption until the blocker is resolved. For nonblocked turns, omit these\
+fields or leave them empty.
+
+Use `REVIEW_BLOCKER` for design, architecture, planning, review, approval,\
+handoff/document authority, and conditional gates. Use `OTHER` for other\
+blockers; the monitor opens a GitHub issue for that occurrence. Use\
+`GITHUB_OUTAGE` only after confirming a current GitHub Status incident. In\
+that case, begin `Blocker Details` with\
+`GitHub component: <exact GitHub Status component name>; ` followed by\
+the explanation, so the monitor can watch the affected component without a\
+third required field.
+
+For `IN_PROGRESS` or `BLOCKED`, `Ended at` is empty. `Successor` may equal `Turn` when same-turn continuation is explicitly represented, or be `UNKNOWN` when no successor is yet established; never invent one. For `COMPLETE`, use the authorized successor and set `Ended at`; use `UNKNOWN` only when repository authority genuinely cannot establish the successor.
+
+**Blocker classification:** Any unresolved condition that prevents authorized continuation of the **current canonical turn** requires `Status: BLOCKED` in both the repository `STATUS` beacon and the final response `TURN_STATUS` block. It need not literally be labeled `BLOCKER` or be impossible to resolve next turn. This includes a required independent design/architecture/review decision, approval, conflicting or incomplete planning/handoff authority, a conditional gate, or a platform/service failure. Classify the cause in `Blocker Type` as specified above. Both classifications map to `BLOCKED`. Preserve `BLOCKED` when resuming while the condition persists; read-only investigation does not make the canonical turn unblocked. Put the concise cause in `Blocker Details` inside the footer; do not send a separate triage response. Do not advance to successor work while blocked. A merely unfinished turn or unknown successor without such a stopping condition is `IN_PROGRESS`; tool/context/token/time exhaustion alone is also `IN_PROGRESS`. GitHub mutation errors, ChatGPT session failures, and outages are platform blockers when they prevent continuation.
+
+## End of response
+
+Immediately before responding, re-evaluate the worked turn and direct-write repository-root `STATUS` beacon with the final canonical block. Preserve the turn's `Started at` and this attempt's `Resumed at`; set `Ended at` only if the turn is now COMPLETE. `STATUS` must be written directly with the @GitHub connector, never only through patch transport.
+
+The response footer must exactly match the final `STATUS` block and be the final textual status block. Do not repeat the literal status field labels elsewhere. If BLOCKED, include the required `Blocker Type` and `Blocker Details` **inside** the final `TURN_STATUS` block; do not add a separate `Blocker Reason` line or triage response. Downloadable attachments may follow the footer without repeating status fields.
