@@ -4,7 +4,7 @@
 
 **COMPLETE — 113/113 exact PASS; independent BE-2a adjudication pending.** Artifact-only execution on the frozen CB291 package; no product/test/fixture/harness mutation, rebuild, repair, registration, activation, promotion or full gate. This is execution evidence, not independent acceptance of BE-2a. Next sole authorized turn: **M6-CP3-TB-REV-250**.
 
-Authority: [TB-REV-249-R1](Architecture_M6_CP3_TB_REV_249_R1_Adversarial_Review_20261209.md), [chart-owner definition](Architecture_M6_CP3_DEFN_P13_A5_Chart_Owner_Verification_20261209.md), [exact manifest](gates/Architecture_M6_CP3_CB291_TB250_A5_Chart_Binding_Verification_Exact_Manifest.md), [CB291 build report](Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Build_Report_20261209.md).
+Authority: [TB-REV-249-R1](Architecture_M6_CP3_TB_REV_249_R1_Adversarial_Review_20261209.md), [chart-owner definition](Architecture_M6_CP3_DEFN_P13_A5_Chart_Owner_Verification_20261209.md), [exact manifest](gates/Architecture_M6_CP3_CB291_TB250_A5_Chart_Binding_Verification_Exact_Manifest.md), [CB291 build report](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-251-folded-cb291-build-2026-12-09-utc).
 
 ## Immutable provenance
 
