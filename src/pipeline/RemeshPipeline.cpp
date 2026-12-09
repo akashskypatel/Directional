@@ -8408,6 +8408,33 @@ VerificationReport SurfaceProductVerifier::verify_records(
     return report;
   }
 
+  // A5 chart-component identity partition. Preserve the complete earlier
+  // source-incidence failure partition before checking component identities.
+  for (const auto &[id, occurrence] : occurrenceById) {
+    // The ordinal is local to this graph; the complete typed identity remains
+    // the occurrence's semantic authority and is compared without repair.
+    const int expectedComponent = chartTransitions.chart_component(
+        occurrence->cornerWedgeBindings.front().chart);
+    const auto &expectedIdentity =
+        chartTransitions.chart_component_identity(expectedComponent);
+    if (expectedComponent < 0 || !expectedIdentity.valid ||
+        expectedIdentity != occurrence->chartComponent ||
+        std::any_of(occurrence->cornerWedgeBindings.begin(),
+                    occurrence->cornerWedgeBindings.end(),
+                    [&](const CornerWedgeFaceBinding &binding) {
+                      return chartTransitions.chart_component(binding.chart) !=
+                             expectedComponent;
+                    })) {
+      add(VerificationStage::A5,
+          VerificationFailureCode::SourceIncidenceMismatch,
+          "a5:wedge-chart-component", id.cell(), id);
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+
   // A5 selected-step/value binding. The selected step is an A5-published
   // projection of canonicalRelationValue, so no downstream search is needed.
   for (const auto &relation : occurrences.ownedRelations) {
