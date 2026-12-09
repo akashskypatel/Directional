@@ -31,22 +31,24 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | 2026-12-08. CB-289 compile-only complete: source `06bc06147d36d254230d49d46f10453193b48210`, package `16231586273`, 25/25 hashes; runtime pending TB248. [Build report](Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md). TB-REV-247-R1 independently reconfirms 82/82 and 81 carried logs; BD-1–5 realign ownership and sequencing, no promotion. TB-REV-247 ISO-1 scoped torus decline accepted 82/82, 81/81 carried (result 16214789945); no sheet discrimination. HF-1 TB246 81/81; TB245 79/79. Membership 1215; projected API 1297 unregistered; three prior additional tests and the new CB-289 witness unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt 1/deferred 81; TB213 RED; accepted=false; route B open. HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AX-2, AW-1, CA-4b/5a/6a, H, V and insertion open. |
-| First unresolved question | BD-1 supplied source-grid authority binding runtime proof (CB-289 compiled; TB248/REV248 pending); then separate PhaseFront vertex/quad publication and source-grid eligibility. HF-2 is not proved prerequisite to ISO-2; seam inventory/consumption stays open. AW-1, AU-4/65D, AU-5, B8/B9/B10 carried. |
+| Currency | 2026-12-08. TB-EXEC-248 **IN_PROGRESS**: existing run `48194652003`, observed `in_progress` at `2026-12-09T00:18:28Z`; no runtime verdict or acceptance. [Pending execution/resume report](Architecture_M6_CP3_TB248_Source_Grid_Authority_Binding_Execution_Report_20261208.md). CB-289 compile-only complete: source `06bc06147d36d254230d49d46f10453193b48210`, package `16231586273`, 25/25 hashes; TB248 result verification pending. [Build report](Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md). TB-REV-247-R1 independently reconfirms 82/82 and 81 carried logs; BD-1–5 realign ownership and sequencing, no promotion. TB-REV-247 ISO-1 scoped torus decline accepted 82/82, 81/81 carried (result 16214789945); no sheet discrimination. HF-1 TB246 81/81; TB245 79/79. Membership 1215; projected API 1297 unregistered; three prior additional tests and the new CB-289 witness unregistered. CP2 491/491; TB220 strict 1127/1127; TB221 prospective; stable 67/17/50, debt 1/deferred 81; TB213 RED; accepted=false; route B open. HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AX-2, AW-1, CA-4b/5a/6a, H, V and insertion open. |
+| First unresolved question | BD-1 supplied source-grid authority binding runtime proof (CB-289 compiled; TB248 dispatched, result verification pending; independent REV248 pending); then separate PhaseFront vertex/quad publication and source-grid eligibility. HF-2 is not proved prerequisite to ISO-2; seam inventory/consumption stays open. AW-1, AU-4/65D, AU-5, B8/B9/B10 carried. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-248
-Owner: Implementation agent; artifact-only Test + Benchmark.
-Authority: Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md; DEFN-P13-SOURCE-GRID-AUTHORITY-BINDING and frozen CB289/TB248 exact manifest.
+NEXT_TURN: M6-CP3-TB-EXEC-248 — RESUME
+Owner: Implementation agent; continue the same artifact-only Test + Benchmark turn.
+Current run: 48194652003; request event 59c49604fd1c498a1359da1263f06eac91e8d70b; executor 754f11e5ee5f250009106bbb124b7cfca1849cd7; observed status in_progress at 2026-12-09T00:18:28Z. Execution/result verification remains pending.
+Authority: Architecture_M6_CP3_TB248_Source_Grid_Authority_Binding_Execution_Report_20261208.md; Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md; DEFN-P13-SOURCE-GRID-AUTHORITY-BINDING and the frozen CB289/TB248 exact manifest.
 Package: artifact 16231586273; compiled source 06bc06147d36d254230d49d46f10453193b48210; ZIP SHA-256 c810ecc909ee5602b550d13469a060df6b60a7eda58ca84c0335224fa76cd617.
-Do: verify the immutable package and execute the complete frozen 86-row slice (SHA-256 2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521), each row in a fresh process using its declared owning binary. Preserve the exact 82-row TB247 prefix and rows1-82 raw logs for timing-only normalization/comparison; rows83-86 require matched-source success, foreign same-count authority refusal with one check/no products, invalid-input behavior, and eight-fixture compatibility.
-Boundary: no rebuild, relink, repair, new discovery, package/fixture/selector edits, registration, activation or promotion; extract with mode-preserving unzip/tar. Run the complete 86-row slice uninterrupted; a runtime RED does not authorize shortening it. No TB harness work or runtime occurred in CB289.
-Evidence: publish the execution report, preflight/postflight immutable-package hashes, per-row raw logs and result ledger. Classify every observed RED in Regression_Root_Cause_Tracker.md with supported root cause, falsifier and owner; change stable accounting only when its criteria are met.
-Invalid execution: a preflight source/package/hash or executable-mode mismatch prevents execution; zero selection or a failed postflight immutable-hash check invalidates the execution. Preserve the failure evidence; do not repair the package.
-On runtime RED, changed refusal or inherited-log mismatch: retain the complete slice evidence and route Review without repair or advancing acceptance.
-Then: M6-CP3-TB-REV-248 adjudicates BD-1 only. PhaseFront publication, source-grid eligibility, AX-2, HF-2/ISO-2 and M7 degradation remain separately scoped and conditional.
+Do: retrieve and verify this existing run's terminal result, wrapper and raw evidence. Do not dispatch a duplicate execution. Verify the complete frozen 86-row slice (SHA-256 2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521), each row in a fresh process in its declared owning binary; retain and compare all 82 inherited TB247 logs after timing-only normalization. Rows83-86 retain their compiled assertions, with no invented predicted log hashes.
+Boundary: no configure, rebuild, relink, repair, permission repair, new discovery, package/fixture/selector edits, registration, activation or promotion. Extract with mode-preserving unzip/tar. Runtime RED does not authorize shortening the complete 86-row slice.
+Evidence: publish verified preflight/postflight immutable-package hashes, per-row raw logs and result ledger. Classify every observed RED/candidate in Regression_Root_Cause_Tracker.md with supported cause, falsifier and owner; change stable accounting only if its criteria are met.
+Invalid execution: preflight source/package/hash or executable-mode mismatch prevents execution; zero selection or failed postflight immutable-hash verification invalidates it. Preserve evidence without repairing the package.
+On runtime RED, changed refusal or inherited-log mismatch: retain complete available slice evidence and route Review without repair or advancing acceptance. Do not infer a result from workflow status alone.
+Long CI: end the chat turn while the existing CI session runs, as the user requested; resume this same turn when its evidence is available.
+Then, conditional on terminal evidence verification: M6-CP3-TB-REV-248 independently adjudicates BD-1 only. PhaseFront publication, source-grid eligibility, AX-2, HF-2/ISO-2 and M7 degradation remain separately scoped and conditional.
 ```
 
 ## Turn Sequence
@@ -56,7 +58,7 @@ TB-REV-247 ISO-1 refusal acceptance retained by TB-REV-247-R1. The broad AX-2 ce
 | Order | Separate turn / bounded deliverable | Evidence required before advancing |
 |---|---|---|
 | 1 | **CB-289: COMPLETE, supplied source-grid authority binding only** | Exact three-file patch compiled; verified package `16231586273`; no runtime. |
-| 2 | **TB-EXEC-248: immutable 86-row slice only** | All 82 inherited logs retained; real matched-source control, foreign same-count authority refusal, no partial products, invalid-input precedence, eight-fixture compatibility. |
+| 2 | **TB-EXEC-248: IN_PROGRESS, immutable 86-row slice only** | Existing run `48194652003`; execution/result verification pending. Retain all 82 inherited logs and rows83-86 binding/compatibility assertions; no runtime verdict yet. |
 | 3 | **TB-REV-248: binding adjudication only** | Re-derive the first two turns; discharge BD-1 only if proved; no AX-2 or D2 promotion. |
 | 4 | DEFN-P13-PHASE-FRONT-VERTEX-IDENTITY-PUBLICATION, then its own CB/TB/REV | Map retained occurrence/quotient/source authority to typed vertex identity; reject missing/wrong authority; emission/source-row permutation falsifiers. No quad-cycle change. |
 | 5 | DEFN-P13-PHASE-FRONT-QUAD-CYCLE-PUBLICATION, then its own CB/TB/REV | Consume the accepted vertex identity; rotated cycles equivalent, reversal distinct, invalid/missing corners refused. No source-grid changes. |
@@ -65,9 +67,11 @@ TB-REV-247 ISO-1 refusal acceptance retained by TB-REV-247-R1. The broad AX-2 ce
 | 8 | DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT, then one witness CB/TB/REV if supported | Real producer-built multi-sheet input reaches the relevant stage; examine genus-zero/no-hard-feature candidates independently of HF-2. No relabelled sphere. |
 | 9 | ISO-2, split into seam-inventory producer, occurrence/quotient consumption, and independent verifier slices, each DEFN/CB/TB/REV | An independently enumerated A0 isolation-seam inventory is consumed exactly once; omission, duplication, wrong owner and cross-sheet mutations reject. Vertex sheet labels and plan-arc reciprocity alone do not discharge this. |
 
-CB-289 is complete. Only TB-EXEC-248 is the next execution turn; TB-REV-248 follows its evidence. Later rows are conditional scopes, not a batch assignment. HF-2 before the ISO census is scheduling order, not a proved semantic prerequisite; a newly found reachable real input can justify reordering at Review. After these gates, retain the existing separately owned sequence: Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11 and all integration/quality obligations remain open.
+CB-289 is complete. TB-EXEC-248 remains IN_PROGRESS; resume only existing run `48194652003` without duplicate execution. TB-REV-248 remains conditional on verified terminal evidence. Later rows are conditional scopes, not a batch assignment. HF-2 before the ISO census is scheduling order, not a proved semantic prerequisite; a newly found reachable real input can justify reordering at Review. After these gates, retain the existing separately owned sequence: Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11 and all integration/quality obligations remain open.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb248_execution`: [Architecture_M6_CP3_TB248_Source_Grid_Authority_Binding_Execution_Report_20261208.md](Architecture_M6_CP3_TB248_Source_Grid_Authority_Binding_Execution_Report_20261208.md); **IN_PROGRESS**, resume existing run `48194652003` and verify terminal evidence. No duplicate request or acceptance advance.
 
 `cb289_build`: [Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md](Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md); verified immutable package `16231586273`, exact compiled source `06bc06147d36d254230d49d46f10453193b48210`.
 
