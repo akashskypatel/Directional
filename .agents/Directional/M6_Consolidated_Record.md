@@ -2309,3 +2309,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-249 folded predecessor execution (2026-12-09 UTC)
 
 - Folded document index: `Architecture_M6_CP3_TB248_Source_Grid_Authority_Binding_Execution_Report_20261208.md` — TB248 86/86 exact PASS and 82/82 inherited; BD-1 narrowly accepted by TB-REV-248/R1, no promotion. 96 LF lines; SHA-256 `6452bf1338bfe2fc1436768875d494a49503f9354e508ab330bad21ddd26e5ad`; exact Git blob `83790fdaef74d43a3a4ed22606c782e80fa6d485`; exact preimage `d7452f6fc0334a65db936c14322696a2be742088:.agents/Directional/Architecture_M6_CP3_TB248_Source_Grid_Authority_Binding_Execution_Report_20261208.md`. [Preserved full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-folded-tb248-execution-2026-12-09-utc). Historical execution authority, with original pending-review wording retained. TB249/CB290 and R1 unresolved findings remain live.
+
+
+### TB-REV-249-R1 folded predecessor review (2026-12-09 UTC)
+
+- `Architecture_M6_CP3_TB_REV_249_A5_Wedge_Region_Owner_Verification_Independent_Review_20261209.md` — Review role; **BE-1 accepted only for region existence/nonempty/every-face ownership, retained by R1; chart successor completed and split**. 76 LF lines; SHA-256 `7039c4d2e33593bfc408832094fa1232564cd18b4a41c83a12588113cc72f6f5`; exact preimage `7565bb340:.agents/Directional/Architecture_M6_CP3_TB_REV_249_A5_Wedge_Region_Owner_Verification_Independent_Review_20261209.md`. [Full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-r1-folded-tb-rev-249-2026-12-09-utc). Original receipts, verdict, exclusions, obligations and closeout retained verbatim.
