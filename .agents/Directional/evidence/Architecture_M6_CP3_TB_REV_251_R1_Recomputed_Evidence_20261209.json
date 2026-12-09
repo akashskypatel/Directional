@@ -1,0 +1,139 @@
+{
+  "turn": "M6-CP3-TB-REV-251-R1",
+  "source": "07ceb5695e6e805e33e50ee5700c614da8065b49",
+  "artifacts": {
+    "TB251": {
+      "bytes": 823970,
+      "sha256": "d810d2ef54f2df6d19931ee1a90208a2e87e77d63a0a1b71971012405ca91c2f",
+      "manifest_sha256": "4bbc32b395d4c24176c14c8e03781f844f993c807b815022c2d58fbb3ac3dba1",
+      "verified_checksums": 355,
+      "artifact_id": 16343474438,
+      "run_id": 48421613650
+    },
+    "TB250": {
+      "bytes": 811901,
+      "sha256": "48a0ff6ddb6e5c296841ca58767de22fd6563786a90f5e8279dac6b7fc94b7ba",
+      "manifest_sha256": "4e8120490b2f9ef7db706bf33fd6bb5464e07b58a72df15fd72787b4350ed76d",
+      "verified_checksums": 339,
+      "artifact_id": 16320565125,
+      "run_id": 48370421588
+    },
+    "CB292": {
+      "bytes": 42329388,
+      "sha256": "c96987227856ffed4ce99ad62184b71470a21152b4583ff15577f47a05df89d1",
+      "manifest_sha256": "8341496bd307bdef011a3c6aef7cf1ef4f92360c12dde8b039d5e90a97b2a24c",
+      "verified_checksums": 25,
+      "artifact_id": 16334468548,
+      "run_id": 48406287799
+    }
+  },
+  "checks": [
+    "original ZIPs exact checksum coverage",
+    "all raw test identities/PASS/exits/resources",
+    "actual prior normalized equality",
+    "selector prefix exact",
+    "1716 source hashes/sizes/modes/Git objects",
+    "complete package/prior/executor/authority/execution-view inventories",
+    "pre/post byte equality",
+    "live semantic Git entries unchanged",
+    "exact patch reverse preimages and unchanged test prefix",
+    "GMP/PRE_TEST/dependency/build receipts",
+    "independent harness ledger and final boundary match"
+  ],
+  "selector": {
+    "bytes": 25827,
+    "sha256": "3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c",
+    "prefix_bytes": 25003,
+    "prefix_sha256": "f0f0d8992d5c8da04fcaa2d606dde1daccbd1ad371ecdcbdc28c1d667d19d41f",
+    "distribution": {
+      "directional_compiled_api_tests": 66,
+      "directional_surface_cell_producer_tests": 41,
+      "directional_surface_cell_completion_tests": 10
+    }
+  },
+  "TB251": {
+    "passes": 117,
+    "inherited_predictions": 113,
+    "wall_seconds": 696.6,
+    "max_rss_kib": 106960,
+    "inventory_sha256": "88cd253765b0ec6ba99fd8ea8519827a998664552857c196b99614e510a7ae33"
+  },
+  "TB250": {
+    "passes": 113,
+    "inherited_predictions": 105,
+    "wall_seconds": 1003.53,
+    "max_rss_kib": 106752,
+    "inventory_sha256": "33d8b8ec3ae2b981ced2fe654b3576bb4e99805ca57b427781151bf71ba84344"
+  },
+  "inherited_actual_normalized_matches": 113,
+  "inherited_raw_equal": 42,
+  "row82": {
+    "receipt": "ISOLATION_SHEET_CHAIN_RECEIPT sheets=3 multiSheetRegions=1 isolationSeams=12 cutWalkArcs=56 stage=corner-sides reason=unsupported-arc-kind region=0 completed=1 outcome=not-applicable",
+    "normalized_sha256": "bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5"
+  },
+  "inventory": {
+    "source_regular": 1716,
+    "source_archive_sha256": "d0b56b40ef145af36b421ed782a997de7b3eee793a17533287aa1dee79f531b1",
+    "package_entries": 26,
+    "prior_entries": 340,
+    "execution_view_entries": 33,
+    "executor_semantic_paths": 530,
+    "executor_authority_files": 4,
+    "pre_post_equal": true,
+    "semantic_delta": [
+      "src/pipeline/RemeshPipeline.cpp",
+      "tests/SurfaceCellTransitionQuotientTests.cpp"
+    ]
+  },
+  "patch": {
+    "bytes": 17563,
+    "sha256": "3b05d2facafae0226094c711b40986c7963d74e2d51f46f8a1c7da6ea92a835b",
+    "pre_blobs": {
+      "src/pipeline/RemeshPipeline.cpp": "aa674874a98ab92a6a6e872510b51037c640eb21",
+      "tests/SurfaceCellTransitionQuotientTests.cpp": "3aaf4a6eed269acd372e1012db324aa306200ee8"
+    },
+    "post_blobs": {
+      "src/pipeline/RemeshPipeline.cpp": "141e748c32155c808df033a9a620c1e5d5765fdb",
+      "tests/SurfaceCellTransitionQuotientTests.cpp": "2923c2774c1568c88140df6941c0d9094e2f5911"
+    },
+    "test_prefix_bytes": 626708
+  },
+  "binaries": {
+    "bin/directional_compiled_api_tests": "a26fd5a6378c5936f6fb2651946ad8395eaacfe0c2633b5a81286276fd85cca2",
+    "bin/directional_surface_cell_producer_tests": "72861ea269737e5d7b561c4e1b56c7b051eff1d60c3c017df4c7fb933466fc9f",
+    "bin/directional_surface_cell_completion_tests": "d9518f7366217f244c5109a27c5cc6e05fb7a4fa50a19ae28981ad98f844f077"
+  },
+  "harness": {
+    "bytes": 18217,
+    "sha256": "84b493c42af7e4d12572ccc80f1f396288ac90f737d3ce9079cd98f50d016f17",
+    "ledger_rows_equal": 117,
+    "final_boundary_equal": true
+  },
+  "review_boundary": {
+    "directional_runtime": false,
+    "compile": false,
+    "new_mutant_execution": false,
+    "semantic_source_unchanged": true
+  },
+  "static_findings": [
+    {
+      "id": "BF-1",
+      "classification": "carried P1, exact domain-completeness refinement",
+      "runtime_observed": false,
+      "required_predicate": "set(actual A4 CellIds) == set(submitted A5 CellIds)",
+      "falsifiers": [
+        "coherent donor tuple",
+        "nonempty whole-component omission",
+        "empty submitted domain"
+      ]
+    },
+    {
+      "id": "BG-1",
+      "classification": "new P1 static public verifier source-geometry binding gap",
+      "runtime_observed": false,
+      "counterexample": "unchanged genuine square products at z=0; supplied same-shaped V translated to z=1",
+      "reader_trace": "verify_records only reads sourceVertices.cols()/rows() at RemeshPipeline.cpp:8211-8225",
+      "owner": "M6-CP3-DEFN-P13-A7-SOURCE-GEOMETRY-BINDING"
+    }
+  ]
+}

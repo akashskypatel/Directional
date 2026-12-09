@@ -2324,3 +2324,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-250-R1 folded BE2b assignment (2026-12-09 UTC)
 
 - `Architecture_M6_CP3_TB_REV_250_BE2b_Component_Identity_Definition_Assignment_20261209.md` — Definition assignment; **Superseded by completed BE-2b definition and frozen CB292; original prospective scope and restrictions preserved**. 4,508 bytes / 19 LF lines; SHA-256 `1bd2376fad8c5d0816680f35b8c40cac4ee03e69142c08aa1d2d0b309ba80985`; Git blob `d80cd44be9c76461abcea44ed7aec0d9a118e4c3`. Exact preimage `8bd852766:.agents/Directional/Architecture_M6_CP3_TB_REV_250_BE2b_Component_Identity_Definition_Assignment_20261209.md`. [Preserved full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-r1-folded-be2b-assignment-2026-12-09-utc). The complete original remains recoverable, and current runtime/build/frozen authorities are retained.
+
+
+### TB-REV-251-R1 folded TB-REV-251 (2026-12-09 UTC)
+
+- Original `Architecture_M6_CP3_TB_REV_251_A5_Chart_Component_Verification_Independent_Review_20261209.md`; role: Review; verdict: **BE-2b scoped acceptance retained by R1; exact receipts, exclusions, obligations and closeout preserved**. Exact preimage `3fd3f2de0:.agents/Directional/Architecture_M6_CP3_TB_REV_251_A5_Chart_Component_Verification_Independent_Review_20261209.md`; Git blob `b3413357de48412ecc44e5f4133f9879c5b50d48`; 12,939 bytes / 67 LF lines; SHA-256 `6fa3ae1d629fee6d2bb4452546d518b4c319139ee5338b64b07af8878de82a86`. [Preserved full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-251-r1-folded-tb-rev-251-2026-12-09-utc). Current CB292/TB251 source/runtime authority, actual TB250 comparator and the revised single BF-1 assignment remain live.
