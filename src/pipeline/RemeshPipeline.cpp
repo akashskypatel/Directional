@@ -8333,6 +8333,25 @@ VerificationReport SurfaceProductVerifier::verify_records(
           "a5:wedge-bindings", id.cell(), id);
       continue;
     }
+    // Wedge faces own the occurrence's region. The representative point face
+    // remains a representation choice and need not belong to the wedge.
+    const std::size_t ownerIndex = occurrence->topologyRegion.index();
+    if (ownerIndex >= sourceAuthority.regions().size() ||
+        sourceAuthority.regions()[ownerIndex].id() != occurrence->topologyRegion ||
+        occurrence->cornerWedgeBindings.empty() ||
+        std::any_of(occurrence->cornerWedgeBindings.begin(),
+                    occurrence->cornerWedgeBindings.end(),
+                    [&](const CornerWedgeFaceBinding &binding) {
+                      const auto row = sourceAuthority.row_for_topology(binding.face);
+                      return !row.has_value() ||
+                             sourceAuthority.region_for_row(row.value()) !=
+                                 occurrence->topologyRegion;
+                    })) {
+      add(VerificationStage::A5,
+          VerificationFailureCode::SourceIncidenceMismatch,
+          "a5:wedge-region-owner", id.cell(), id);
+      continue;
+    }
     const auto &region = sourceAuthority.region(occurrence->topologyRegion);
     for (const auto &transition : occurrence->cornerWedgeIsolation) {
       const auto incidence = facesByEdge.find(transition.seam);

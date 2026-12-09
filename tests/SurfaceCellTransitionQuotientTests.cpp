@@ -12587,3 +12587,304 @@ TEST(M6CP1, A5PhaseFrontSourceFailuresKeepDistinctDiagnostics) {
 }
 
 } // namespace
+
+namespace {
+
+directional::pipeline::VerificationFailure m6cp3_wedge_region_owner_failure(
+    const directional::authority::OccurrenceId occurrence) {
+  directional::pipeline::VerificationFailure expected;
+  expected.code =
+      directional::pipeline::VerificationFailureCode::SourceIncidenceMismatch;
+  expected.locus.stage = directional::pipeline::VerificationStage::A5;
+  expected.locus.cell = occurrence.cell();
+  expected.locus.occurrence = occurrence;
+  expected.locus.site = "a5:wedge-region-owner";
+  return expected;
+}
+
+TEST(M6CP3, VerifierRejectsOccurrenceRegionOwnerMismatch) {
+  auto records = make_m6cp2_verification_fixture(overlap_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(records).verified());
+  const auto &source =
+      records.fixture->network.phaseFront.product().sourceTopologyRegions();
+  ASSERT_GE(source.regions().size(), 2U);
+  ASSERT_GT(records.a5.occurrences.size(), 1U);
+  auto occurrence = std::find_if(
+      records.a5.occurrences.begin(), records.a5.occurrences.end(),
+      [](const auto &candidate) {
+        return !candidate.cornerWedgeBindings.empty() &&
+               candidate.cornerWedgeIsolation.empty();
+      });
+  ASSERT_NE(occurrence, records.a5.occurrences.end());
+  const auto originalRegion = occurrence->topologyRegion;
+  ASSERT_LT(originalRegion.index(), source.regions().size());
+  ASSERT_EQ(source.regions()[originalRegion.index()].id(), originalRegion);
+  for (const auto &binding : occurrence->cornerWedgeBindings) {
+    const auto row = source.row_for_topology(binding.face);
+    ASSERT_TRUE(row.has_value());
+    ASSERT_EQ(source.region_for_row(row.value()), originalRegion);
+  }
+  const auto wrongOwner = std::find_if(
+      source.regions().begin(), source.regions().end(),
+      [&](const auto &region) { return region.id() != originalRegion; });
+  ASSERT_NE(wrongOwner, source.regions().end());
+  ASSERT_LT(wrongOwner->id().index(), source.regions().size());
+  ASSERT_NE(wrongOwner->id(), originalRegion);
+  const auto expected = m6cp3_wedge_region_owner_failure(occurrence->id);
+
+  // Change one record field: all source, support, wedge, A6 and A7 bytes remain
+  // those of the producer-built positive control.
+  occurrence->topologyRegion = wrongOwner->id();
+  const auto rejected = verify_m6cp2_records(records);
+  ASSERT_EQ(rejected.findings.size(), 1U);
+  EXPECT_EQ(rejected.findings.front(), expected);
+
+  const auto firstId = records.a5.occurrences.front().id;
+  std::reverse(records.a5.occurrences.begin(), records.a5.occurrences.end());
+  ASSERT_NE(records.a5.occurrences.front().id, firstId);
+  EXPECT_EQ(verify_m6cp2_records(records).findings, rejected.findings);
+}
+
+TEST(M6CP3, VerifierRejectsOutOfRangeOccurrenceRegionOwner) {
+  auto records = make_m6cp2_verification_fixture(square_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(records).verified());
+  const auto &source =
+      records.fixture->network.phaseFront.product().sourceTopologyRegions();
+  ASSERT_FALSE(source.regions().empty());
+  ASSERT_FALSE(records.a5.occurrences.empty());
+  auto occurrence = std::find_if(
+      records.a5.occurrences.begin(), records.a5.occurrences.end(),
+      [](const auto &candidate) {
+        return !candidate.cornerWedgeBindings.empty() &&
+               candidate.cornerWedgeIsolation.empty();
+      });
+  ASSERT_NE(occurrence, records.a5.occurrences.end());
+  ASSERT_LT(occurrence->topologyRegion.index(), source.regions().size());
+  for (const auto &binding : occurrence->cornerWedgeBindings) {
+    const auto row = source.row_for_topology(binding.face);
+    ASSERT_TRUE(row.has_value());
+    ASSERT_EQ(source.region_for_row(row.value()), occurrence->topologyRegion);
+  }
+  ASSERT_LT(source.regions().size(),
+            static_cast<std::size_t>(std::numeric_limits<int>::max()));
+  const auto missingOwner =
+      test_topology_region_id(static_cast<int>(source.regions().size()));
+  ASSERT_GE(missingOwner.index(), source.regions().size());
+  ASSERT_NE(missingOwner, occurrence->topologyRegion);
+  const auto expected = m6cp3_wedge_region_owner_failure(occurrence->id);
+
+  occurrence->topologyRegion = missingOwner;
+  directional::pipeline::VerificationReport rejected;
+  ASSERT_NO_THROW(rejected = verify_m6cp2_records(records));
+  ASSERT_EQ(rejected.findings.size(), 1U);
+  EXPECT_EQ(rejected.findings.front(), expected);
+}
+
+TEST(M6CP3, VerifierRejectsEmptyCornerWedgeAuthority) {
+  auto records = make_m6cp2_verification_fixture(square_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(records).verified());
+  const auto &source =
+      records.fixture->network.phaseFront.product().sourceTopologyRegions();
+  ASSERT_FALSE(records.a5.occurrences.empty());
+  auto occurrence = std::find_if(
+      records.a5.occurrences.begin(), records.a5.occurrences.end(),
+      [](const auto &candidate) {
+        return !candidate.cornerWedgeBindings.empty() &&
+               !candidate.cornerWedgeSheets.empty() &&
+               candidate.cornerWedgeIsolation.empty();
+      });
+  ASSERT_NE(occurrence, records.a5.occurrences.end());
+  ASSERT_LT(occurrence->topologyRegion.index(), source.regions().size());
+  for (const auto &binding : occurrence->cornerWedgeBindings) {
+    const auto row = source.row_for_topology(binding.face);
+    ASSERT_TRUE(row.has_value());
+    ASSERT_EQ(source.region_for_row(row.value()), occurrence->topologyRegion);
+  }
+  const auto expected = m6cp3_wedge_region_owner_failure(occurrence->id);
+
+  // Clear both projections to expose the empty/empty equality that previously
+  // passed a5:wedge-bindings. No source, support, owner, A6 or A7 record changes.
+  occurrence->cornerWedgeBindings.clear();
+  occurrence->cornerWedgeSheets.clear();
+  const auto rejected = verify_m6cp2_records(records);
+  ASSERT_EQ(rejected.findings.size(), 1U);
+  EXPECT_EQ(rejected.findings.front(), expected);
+}
+
+TEST(M6CP3, VerifierPreservesRegionBindingUnderSourceFacePermutation) {
+  const auto &baselineFixture = square_fixture();
+  const auto permutedFixture = make_square_fixture_with_reversed_source_face_rows();
+  ASSERT_EQ(baselineFixture.mesh.V.rows(), permutedFixture.mesh.V.rows());
+  ASSERT_EQ(baselineFixture.mesh.V.cols(), permutedFixture.mesh.V.cols());
+  ASSERT_TRUE((baselineFixture.mesh.V.array() ==
+               permutedFixture.mesh.V.array()).all());
+  ASSERT_EQ(baselineFixture.mesh.F.rows(), permutedFixture.mesh.F.rows());
+  ASSERT_EQ(baselineFixture.mesh.F.cols(), permutedFixture.mesh.F.cols());
+  ASSERT_GE(baselineFixture.mesh.F.rows(), 2);
+  int movedRows = 0;
+  for (int row = 0; row < baselineFixture.mesh.F.rows(); ++row) {
+    const int originalRow = baselineFixture.mesh.F.rows() - row - 1;
+    ASSERT_TRUE((permutedFixture.mesh.F.row(row).array() ==
+                 baselineFixture.mesh.F.row(originalRow).array()).all());
+    if (!(permutedFixture.mesh.F.row(row).array() ==
+          baselineFixture.mesh.F.row(row).array()).all()) ++movedRows;
+  }
+  ASSERT_EQ(movedRows, baselineFixture.mesh.F.rows());
+
+  const auto baseline = make_m6cp2_verification_fixture(baselineFixture);
+  const auto permuted = make_m6cp2_verification_fixture(permutedFixture);
+  ASSERT_TRUE(verify_m6cp2_records(baseline).verified());
+  ASSERT_TRUE(verify_m6cp2_records(permuted).verified());
+
+  // This independently compares source support and wedge ownership, including
+  // multiplicity. It is not a claim of complete vertex/quotient identity.
+  using SignatureEntry = std::tuple<
+      directional::authority::SourceSupport,
+      directional::authority::TopologyRegionId,
+      std::vector<directional::authority::SourceFaceTopologyKey>>;
+  std::array<std::vector<SignatureEntry>, 2> signatures;
+  const std::array<const M6CP2VerificationFixture *, 2> runs{
+      &baseline, &permuted};
+  for (std::size_t run = 0; run < runs.size(); ++run) {
+    const auto &records = *runs[run];
+    const auto &source =
+        records.fixture->network.phaseFront.product().sourceTopologyRegions();
+    ASSERT_FALSE(source.regions().empty());
+    ASSERT_FALSE(records.a5.occurrences.empty());
+    for (const auto &occurrence : records.a5.occurrences) {
+      ASSERT_FALSE(occurrence.cornerWedgeBindings.empty());
+      ASSERT_LT(occurrence.topologyRegion.index(), source.regions().size());
+      ASSERT_EQ(source.regions()[occurrence.topologyRegion.index()].id(),
+                occurrence.topologyRegion);
+      std::vector<directional::authority::SourceFaceTopologyKey> wedgeFaces;
+      for (const auto &binding : occurrence.cornerWedgeBindings) {
+        const auto row = source.row_for_topology(binding.face);
+        ASSERT_TRUE(row.has_value());
+        ASSERT_EQ(source.region_for_row(row.value()), occurrence.topologyRegion);
+        wedgeFaces.push_back(binding.face);
+      }
+      std::sort(wedgeFaces.begin(), wedgeFaces.end());
+      signatures[run].emplace_back(occurrence.support, occurrence.topologyRegion,
+                                   std::move(wedgeFaces));
+    }
+    ASSERT_EQ(signatures[run].size(), records.a5.occurrences.size());
+    std::sort(signatures[run].begin(), signatures[run].end());
+  }
+  ASSERT_FALSE(signatures[0].empty());
+  ASSERT_EQ(signatures[0].size(), signatures[1].size());
+  EXPECT_EQ(signatures[0], signatures[1]);
+}
+
+
+TEST(M6CP3, VerifierRejectsForeignRegionAfterValidWedgeBinding) {
+  auto records = make_m6cp2_verification_fixture(hard_rail_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(records).verified());
+  const auto &source =
+      records.fixture->network.phaseFront.product().sourceTopologyRegions();
+  ASSERT_GE(source.regions().size(), 2U);
+  ASSERT_FALSE(records.a6.records.classes.empty());
+  std::map<directional::authority::OccurrenceId,
+           directional::pipeline::SurfaceOccurrence *> byId;
+  for (auto &occurrence : records.a5.occurrences) {
+    ASSERT_TRUE(byId.emplace(occurrence.id, &occurrence).second);
+  }
+
+  directional::pipeline::SurfaceOccurrence *victim = nullptr;
+  const directional::pipeline::SurfaceOccurrence *donor = nullptr;
+  const directional::pipeline::SurfaceQuotientClass *owningClass = nullptr;
+  for (const auto &quotientClass : records.a6.records.classes) {
+    for (const auto first : quotientClass.members) {
+      const auto firstEntry = byId.find(first);
+      ASSERT_NE(firstEntry, byId.end());
+      auto *candidate = firstEntry->second;
+      if (candidate->cornerWedgeBindings.empty() ||
+          !candidate->cornerWedgeIsolation.empty()) continue;
+      for (const auto second : quotientClass.members) {
+        const auto secondEntry = byId.find(second);
+        ASSERT_NE(secondEntry, byId.end());
+        const auto *other = secondEntry->second;
+        if (other->topologyRegion == candidate->topologyRegion ||
+            other->support != candidate->support ||
+            other->cornerWedgeBindings.empty()) continue;
+        victim = candidate;
+        donor = other;
+        owningClass = &quotientClass;
+        break;
+      }
+      if (victim != nullptr) break;
+    }
+    if (victim != nullptr) break;
+  }
+  ASSERT_NE(victim, nullptr);
+  ASSERT_NE(donor, nullptr);
+  ASSERT_NE(owningClass, nullptr);
+  ASSERT_NE(victim->id, donor->id);
+  ASSERT_EQ(victim->support, donor->support);
+  ASSERT_NE(victim->topologyRegion, donor->topologyRegion);
+  ASSERT_LT(victim->topologyRegion.index(), source.regions().size());
+  ASSERT_LT(donor->topologyRegion.index(), source.regions().size());
+  ASSERT_NE(std::find(owningClass->members.begin(), owningClass->members.end(),
+                      victim->id), owningClass->members.end());
+  ASSERT_NE(std::find(owningClass->members.begin(), owningClass->members.end(),
+                      donor->id), owningClass->members.end());
+  ASSERT_TRUE(victim->cornerWedgeIsolation.empty());
+  const auto originalBindings = victim->cornerWedgeBindings;
+  ASSERT_FALSE(originalBindings.empty());
+  for (const auto &binding : originalBindings) {
+    const auto row = source.row_for_topology(binding.face);
+    ASSERT_TRUE(row.has_value());
+    ASSERT_EQ(source.region_for_row(row.value()), victim->topologyRegion);
+    ASSERT_EQ(source.sheet_for_row(row.value()), binding.sheet);
+  }
+  const auto foreignBinding = donor->cornerWedgeBindings.front();
+  const auto foreignRow = source.row_for_topology(foreignBinding.face);
+  ASSERT_TRUE(foreignRow.has_value());
+  ASSERT_EQ(source.region_for_row(foreignRow.value()), donor->topologyRegion);
+  ASSERT_NE(source.region_for_row(foreignRow.value()), victim->topologyRegion);
+  ASSERT_EQ(source.sheet_for_row(foreignRow.value()), foreignBinding.sheet);
+
+  // Independently establish elementary support incidence for the copied face.
+  const auto &faceVertices = foreignBinding.face.vertices();
+  const auto contains = [&](const directional::authority::SourceVertexId vertex) {
+    return std::find(faceVertices.begin(), faceVertices.end(), vertex) !=
+           faceVertices.end();
+  };
+  bool supportIncident = false;
+  if (const auto *vertex =
+          std::get_if<directional::authority::SourceVertexSupport>(&victim->support)) {
+    supportIncident = contains(vertex->vertex);
+  } else if (const auto *edge =
+                 std::get_if<directional::authority::SourceEdgeSupport>(
+                     &victim->support)) {
+    supportIncident = contains(edge->edge.first()) && contains(edge->edge.second());
+  } else if (const auto *face =
+                 std::get_if<directional::authority::SourceFaceInteriorSupport>(
+                     &victim->support)) {
+    supportIncident = face->face == foreignBinding.face;
+  }
+  ASSERT_TRUE(supportIncident);
+  const auto expected = m6cp3_wedge_region_owner_failure(victim->id);
+
+  // Keep the valid first binding and its entire prefix. Only the appended
+  // foreign binding and the corresponding sheet projection change; all A6/A7
+  // records and the occurrence's claimed region remain the positive control.
+  victim->cornerWedgeBindings.push_back(foreignBinding);
+  victim->cornerWedgeSheets.clear();
+  for (const auto &binding : victim->cornerWedgeBindings) {
+    victim->cornerWedgeSheets.push_back(binding.sheet);
+  }
+  std::sort(victim->cornerWedgeSheets.begin(), victim->cornerWedgeSheets.end());
+  victim->cornerWedgeSheets.erase(
+      std::unique(victim->cornerWedgeSheets.begin(), victim->cornerWedgeSheets.end()),
+      victim->cornerWedgeSheets.end());
+  ASSERT_EQ(victim->cornerWedgeBindings.size(), originalBindings.size() + 1U);
+  ASSERT_TRUE(std::equal(originalBindings.begin(), originalBindings.end(),
+                         victim->cornerWedgeBindings.begin()));
+  ASSERT_EQ(victim->cornerWedgeBindings.front(), originalBindings.front());
+  ASSERT_EQ(victim->cornerWedgeBindings.back(), foreignBinding);
+  const auto rejected = verify_m6cp2_records(records);
+  ASSERT_EQ(rejected.findings.size(), 1U);
+  EXPECT_EQ(rejected.findings.front(), expected);
+}
+
+} // namespace
