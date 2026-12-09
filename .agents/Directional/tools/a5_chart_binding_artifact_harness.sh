@@ -1,0 +1,637 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 1 && $1 == --execute ]]
+exec > >(tee "$RUNNER_TEMP/$TURN_ID.log") 2>&1
+python3 - <<'PY'
+import csv
+import hashlib
+import json
+import math
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import stat
+import subprocess
+import tarfile
+import zipfile
+
+
+REPOSITORY = "akashskypatel/Directional"
+TURN = "M6-CP3-TB-EXEC-250"
+SOURCE = "7b444d8b3283d7fd9bcd78432930584012ffc295"
+PRIOR_SOURCE = "c60253ba3ead46c09b92105c20246639de80c39e"
+BINARIES = (
+    "directional_compiled_api_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_producer_tests",
+)
+PACKAGE = {
+    "id": 16309123562,
+    "run": 48356611338,
+    "size": 42226538,
+    "sha256": "fdf097a808eef8ee2665c5814dc74bb5dffbb442bcac7888ad3455fc3f853a89",
+    "manifest": "adeed7508847c00c3c195ee924fe5d3e87d9382cd8a2fb8a9faeb5bae6fd233d",
+    "entries": 25,
+}
+PRIOR = {
+    "id": 16241733867,
+    "run": 48213697563,
+    "size": 779600,
+    "sha256": "2a7feff1a6b23fede7b752d041ca6ef73dfa816d5623fc2e2107aea7f4287b8d",
+    "manifest": "fb976b2b47ed4f1957220f0b47801d4e1a7c7c03d9d71f57a9b093ebcd8ab47c",
+    "entries": 304,
+}
+ARCHIVE_SHA256 = "1be1bdf28f041fc8afc76d44f8108b0c939ea2a874f1c7fde5c8f04a6370b90f"
+FROZEN_FILES = {
+    "gates/Architecture_M6_CP3_CB291_TB250_A5_Chart_Binding_Verification_Exact_Manifest.md":
+        "87db32b8033c28db22e69629cadf2b0aa16f9dab54720131630b7482b98445dc",
+    "gates/Architecture_M6_CP3_CB291_TB250_A5_Chart_Binding_Verification_Slice_Case_Manifest.tsv":
+        "f0f0d8992d5c8da04fcaa2d606dde1daccbd1ad371ecdcbdc28c1d667d19d41f",
+    "gates/Architecture_M6_CP3_CB290_TB249_A5_Wedge_Region_Owner_Verification_Slice_Case_Manifest.tsv":
+        "0e7936be3e42056f14cc29d8a11e4957043ff1b33dd44ffdbaabff05dadf69e6",
+    "Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Exact.diff":
+        "e2a241d6f4355e030584536fb496e72be1bda333f2ee5394e495285a340a959a",
+}
+POST_BLOBS = {
+    "src/pipeline/RemeshPipeline.cpp": "aa674874a98ab92a6a6e872510b51037c640eb21",
+    "tests/SurfaceCellTransitionQuotientTests.cpp": "3aaf4a6eed269acd372e1012db324aa306200ee8",
+}
+GITLINKS = {
+    "external/eigen": "769c72fd8019e389810d1de1e7c243521a43b594",
+    "external/googletest": "3940de91897160fea4815998e08d0fa3c2fb077e",
+    "external/polyscope": "59da72df6517cab8379865899bdffdbc96171301",
+}
+APPENDED_TESTS = (
+    "M6CP3.A5ChartBarriersConsumeTypedHardFeatureAuthorityAcrossRelationKinds",
+    "M6CP1.NonzeroZ4WitnessPassesProductionCompletionOwnership",
+    "M6CP1.A5PhaseFrontSourceFailuresKeepDistinctDiagnostics",
+    "M6CP3.VerifierRejectsWedgeChartIdSubstitution",
+    "M6CP3.VerifierRejectsWedgeChartFaceSubstitution",
+    "M6CP3.VerifierRejectsLaterWedgeChartAfterValidPrefix",
+    "M6CP3.VerifierPreservesWedgeChartsUnderSourceFacePermutation",
+    "M6CP3.VerifierUsesPhaseFrontChartBarriersAcrossCallRoutes",
+)
+ROW82_TEST = "RegionQuadMeshChainIsolationSheets.TorusMultiSheetRegionIsDeclinedBeforeAnySheetIsRead"
+ROW82_RAW = "7ec769b5fa95f4189d3dc50615da746938b1ce7a6867b30d787af9d55191ffde"
+ROW82_NORMALIZED = "bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5"
+ROW82_RECEIPT = (
+    "ISOLATION_SHEET_CHAIN_RECEIPT sheets=3 multiSheetRegions=1 "
+    "isolationSeams=12 cutWalkArcs=56 stage=corner-sides "
+    "reason=unsupported-arc-kind region=0 completed=1 outcome=not-applicable"
+)
+
+workspace = Path(os.environ["GITHUB_WORKSPACE"])
+authority = workspace / ".agents/Directional"
+temporary = Path(os.environ["RUNNER_TEMP"]) / TURN
+output = Path(str(temporary) + "-result")
+temporary.mkdir()
+for directory in (output / "raw", output / "resources", output / "predictions"):
+    directory.mkdir(parents=True)
+
+cases = []
+ledger = []
+predictions = {}
+immutable_roots = {}
+immutable_files = {}
+preflight_inventory = None
+global_errors = []
+boundary = {
+    "turn": TURN, "artifact": PACKAGE["id"], "source": SOURCE,
+    "prior_result_artifact": PRIOR["id"], "planned": 113,
+    "attempted": 0, "executed": 0, "passed": 0, "normalized_equal": 0,
+    "preflight": False, "postflight": False, "runtimeExecution": False,
+    "compile": False, "configure": False, "relink": False,
+    "repair": False, "benchmark": False, "discovery": False,
+    "registration": False, "activation": False, "semanticPromotion": False,
+    "scope": "frozen-focused-113-only", "full_gate_executed": False,
+    "runtime_cutoff": None, "continue_after_runtime_failure": True,
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def file_digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def verify_hash(path, expected):
+    require(file_digest(path) == expected, "SHA256 mismatch: " + str(path))
+
+
+def file_record(path):
+    require(not path.is_symlink() and path.is_file(), "not a regular file: " + str(path))
+    status = path.stat()
+    return {"sha256": file_digest(path), "mode": status.st_mode, "size": status.st_size}
+
+
+def inventory(root):
+    require(root.is_dir(), "missing inventory root: " + str(root))
+    records = {}
+    for path in sorted(root.rglob("*")):
+        require(not path.is_symlink(), "symlink in immutable inventory: " + str(path))
+        if path.is_file():
+            records[path.relative_to(root).as_posix()] = file_record(path)
+    return records
+
+
+def snapshot():
+    result = {"roots": {}, "files": {}, "errors": []}
+    for label, root in immutable_roots.items():
+        try:
+            result["roots"][label] = inventory(root)
+        except Exception as error:
+            result["errors"].append(label + ": " + str(error))
+    for label, path in immutable_files.items():
+        try:
+            result["files"][label] = file_record(path)
+        except Exception as error:
+            result["errors"].append(label + ": " + str(error))
+    return result
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+def safe_checkpoint():
+    # Evidence I/O failure must not silently shorten an otherwise launchable slice.
+    try:
+        write_json(output / "ledger.json", ledger)
+        write_json(output / "execution-boundary.json", boundary)
+    except Exception as error:
+        message = "evidence-checkpoint: " + str(error)
+        if message not in global_errors:
+            global_errors.append(message)
+        print(message, flush=True)
+
+
+def normalized(data):
+    data = data.replace(b"\r\n", b"\n")
+    data = re.sub(
+        rb"(?m)^(\[       OK \] [^\n]+) \([0-9]+ ms\)$", rb"\1 (ms)", data
+    )
+    return re.sub(
+        rb"(?m)^(\[----------\] 1 test from [^\n]+|\[==========\] 1 test from 1 test suite ran\.) \([0-9]+ ms total\)$",
+        rb"\1 (ms total)", data,
+    )
+
+
+def single_test(data, test, code):
+    runs = re.findall(rb"(?m)^\[ RUN      \] ([^\r\n]+)", data)
+    passed = re.findall(rb"(?m)^\[       OK \] ([^\r\n]+) \([0-9]+ ms\)\r?$", data)
+    correct = runs == passed == [test.encode()]
+    success = (
+        code == 0 and correct and data.count(b"[  PASSED  ] 1 test.") == 1
+        and b"[  SKIPPED ]" not in data and b"[  FAILED  ]" not in data
+    )
+    return success, runs
+
+
+def manifest_entries(root):
+    entries = {}
+    for line in (root / "SHA256SUMS").read_text().splitlines():
+        expected, name = line.split("  ", 1)
+        path = PurePosixPath(name)
+        require(re.fullmatch(r"[0-9a-f]{64}", expected), "invalid manifest hash")
+        require(not path.is_absolute() and ".." not in path.parts, "unsafe manifest path")
+        name = path.as_posix()
+        require(name not in entries and name != "SHA256SUMS", "duplicate/self manifest entry")
+        entries[name] = expected
+    return entries
+
+
+def fetch_artifact(specification, label):
+    token = os.environ["GH_TOKEN"]
+    require(token and "\n" not in token and "\r" not in token, "missing/invalid artifact credential")
+    # Pass the credential through stdin, never a command echoed in an exception.
+    escaped = token.replace("\\", "\\\\").replace('"', '\\"')
+    curl_config = ('header = "Authorization: Bearer ' + escaped + '"\n').encode()
+    url = "https://api.github.com/repos/" + REPOSITORY + "/actions/artifacts/" + str(specification["id"])
+
+    def curl(suffix, destination=None):
+        command = ["curl", "--fail", "--silent", "--show-error", "--location", "--config", "-"]
+        if destination is not None:
+            command += ["--output", str(destination)]
+        command.append(url + suffix)
+        result = subprocess.run(command, input=curl_config, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        require(result.returncode == 0, "artifact download failed: " + label + " " + suffix)
+        return result.stdout
+
+    metadata = json.loads(curl(""))
+    require(
+        metadata["id"] == specification["id"]
+        and metadata["digest"] == "sha256:" + specification["sha256"]
+        and metadata["size_in_bytes"] == specification["size"]
+        and metadata["workflow_run"]["id"] == specification["run"]
+        and metadata["expired"] is False,
+        "artifact metadata mismatch: " + label,
+    )
+    archive = temporary / (label + ".zip")
+    curl("/zip", archive)
+    require(archive.stat().st_size == specification["size"], "artifact size mismatch: " + label)
+    verify_hash(archive, specification["sha256"])
+    immutable_files[label + "-zip"] = archive
+    with zipfile.ZipFile(archive) as package:
+        names = package.namelist()
+        require(len(names) == len(set(names)), "duplicate archive entry: " + label)
+        for info in package.infolist():
+            path = PurePosixPath(info.filename)
+            require(not path.is_absolute() and ".." not in path.parts and "\\" not in info.filename,
+                    "unsafe ZIP entry: " + label)
+            require(not stat.S_ISLNK(info.external_attr >> 16), "ZIP symlink: " + label)
+        if label == "package":
+            for binary in BINARIES:
+                require(package.getinfo("bin/" + binary).external_attr >> 16 == 0o100755,
+                        "archived executable mode: " + binary)
+    destination = temporary / label
+    destination.mkdir()
+    subprocess.run(["unzip", "-q", str(archive), "-d", str(destination)], check=True)
+    immutable_roots[label] = destination
+    verify_hash(destination / "SHA256SUMS", specification["manifest"])
+    expected = manifest_entries(destination)
+    actual = {name: record["sha256"] for name, record in inventory(destination).items()
+              if name != "SHA256SUMS"}
+    require(len(expected) == specification["entries"] and actual == expected,
+            "artifact inventory mismatch: " + label)
+    print("VERIFIED", label, specification["id"], len(expected), flush=True)
+    return destination
+
+
+def read_cases(path):
+    with path.open(newline="") as stream:
+        return list(csv.DictReader(stream, delimiter="\t"))
+
+
+def preflight():
+    require(os.environ["GITHUB_REPOSITORY"] == REPOSITORY and os.environ["TURN_ID"] == TURN,
+            "repository/turn mismatch")
+    require(os.access("/usr/bin/time", os.X_OK), "GNU time unavailable")
+    for tool in ("curl", "unzip", "tar", "ldd", "nm"):
+        require(shutil.which(tool) is not None, "missing host utility: " + tool)
+    for relative, expected in FROZEN_FILES.items():
+        path = authority / relative
+        verify_hash(path, expected)
+        immutable_files["executor-authority/" + relative] = path
+    immutable_files["executor-harness"] = authority / "tools/a5_chart_binding_artifact_harness.sh"
+    current = authority / "gates/Architecture_M6_CP3_CB291_TB250_A5_Chart_Binding_Verification_Slice_Case_Manifest.tsv"
+    previous = authority / "gates/Architecture_M6_CP3_CB290_TB249_A5_Wedge_Region_Owner_Verification_Slice_Case_Manifest.tsv"
+    selected = read_cases(current)
+    require(b"".join(current.read_bytes().splitlines(keepends=True)[:106]) == previous.read_bytes(),
+            "TB249 105-row prefix mismatch")
+    require(len(selected) == 113 and [row["row"] for row in selected] == list(map(str, range(1, 114))),
+            "exact 113-row selector required")
+    require(len({row["identity"] for row in selected}) == len({row["test"] for row in selected}) == 113,
+            "duplicate selector identity/test")
+    require(all(row["kind"] == "GUARD" and row["expect"] == "PASS" and row["asserted_site"] == "-"
+                and row["binary"] in BINARIES for row in selected), "selector contract mismatch")
+    require(tuple(sum(row["binary"] == binary for row in selected) for binary in BINARIES) == (66, 10, 37),
+            "selector binary distribution mismatch")
+    require(tuple(row["test"] for row in selected[105:]) == APPENDED_TESTS
+            and all(row["binary"] == BINARIES[2] for row in selected[105:])
+            and selected[81]["test"] == ROW82_TEST, "appended/receipt row mismatch")
+    cases.extend(selected)
+
+    package = fetch_artifact(PACKAGE, "package")
+    prior = fetch_artifact(PRIOR, "prior249")
+    metadata = package / "metadata"
+    require((metadata / "source-commit.txt").read_text().strip() == SOURCE, "compiled source mismatch")
+    statuses = list(metadata.glob("source-status*.txt"))
+    require(len(statuses) == 5 and all(path.stat().st_size == 0 for path in statuses), "unclean compiled source")
+    require(all((metadata / name).read_text().strip() == "0"
+                for name in ("build-exit-code.txt", "preflight-exit-code.txt")), "compile/preflight failed")
+    require((metadata / "preflight-target.txt").read_text().strip() == BINARIES[0], "compile preflight target")
+    require((metadata / "compiled-targets.txt").read_text().splitlines() == list(BINARIES), "compiled target set/order")
+    require({"runtimeExecution=false", "exactArithmeticBackend=GMP", "semanticContracts=compiled-not-executed"}
+            <= set((metadata / "command-boundary.txt").read_text().splitlines()), "compile boundary mismatch")
+    require(all(value in (metadata / "gmp-evidence.txt").read_text()
+                for value in ("libgmpxx.so", "libgmp.so")), "GMP/GMPXX link evidence missing")
+    cache = (metadata / "CMakeCache.txt").read_text()
+    require("DIRECTIONAL_ENABLE_GMP:BOOL=ON" in cache
+            and "CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE:UNINITIALIZED=PRE_TEST" in cache,
+            "GMP/PRE_TEST configure evidence missing")
+    dependencies = {}
+    for line in (metadata / "dependency-revisions.txt").read_text().splitlines():
+        match = re.fullmatch(r" ([0-9a-f]{40}) (\S+)(?: \(.*\))?", line)
+        require(match is not None, "uninitialized/modified dependency receipt")
+        require(match[2] not in dependencies, "duplicate dependency receipt")
+        dependencies[match[2]] = match[1]
+    require(len(dependencies) == 9 and all(dependencies.get(path) == sha for path, sha in GITLINKS.items()),
+            "source gitlink/dependency mismatch")
+
+    archive = package / "source" / ("source-" + SOURCE + ".tar.gz")
+    verify_hash(archive, ARCHIVE_SHA256)
+    with tarfile.open(archive) as source_archive:
+        require(source_archive.pax_headers.get("comment") == SOURCE, "source archive commit mismatch")
+        for member in source_archive.getmembers():
+            path = PurePosixPath(member.name)
+            require(not path.is_absolute() and ".." not in path.parts
+                    and (member.isdir() or member.isfile()), "unsafe source archive member")
+    source = temporary / "source"
+    source.mkdir()
+    subprocess.run(["tar", "-xzf", str(archive), "-C", str(source)], check=True)
+    immutable_roots["source"] = source
+    prior_inventory = json.loads((prior / "preflight-immutable-inventory.json").read_text())
+    require(not prior_inventory["errors"] and prior_inventory ==
+            json.loads((prior / "postflight-immutable-inventory.json").read_text()),
+            "prior TB249 immutable source inventory mismatch")
+    # Only agent authority and the three lifecycle/history documents may differ
+    # outside the prescribed semantic files. Include build and workflow inputs.
+    def semantic_inventory(records):
+        return {name: record["sha256"] for name, record in records.items()
+                if not name.startswith(".agents/") and name not in
+                ("CHANGELOG.md", "STATUS", "TODO.md")}
+
+    old_source = semantic_inventory(prior_inventory["roots"]["source"])
+    new_source = semantic_inventory(inventory(source))
+    require(set(old_source) == set(new_source) and
+            {name for name in new_source if new_source[name] != old_source[name]} == set(POST_BLOBS),
+            "CB290 to CB291 semantic source delta mismatch")
+    for directory in ("src", "include", "tests", "benchmarks", "cmake", ".github", "python", "tutorial", "benchmark-results"):
+        archived = {name: record["sha256"] for name, record in inventory(source / directory).items()}
+        executor = {name: record["sha256"] for name, record in inventory(workspace / directory).items()}
+        require(archived == executor, "executor/product mismatch: " + directory)
+        immutable_roots["executor/" + directory] = workspace / directory
+    for relative in sorted(name for name in new_source if "/" not in name):
+        require(file_digest(source / relative) == file_digest(workspace / relative),
+                "executor root source mismatch: " + relative)
+        immutable_files["executor/" + relative] = workspace / relative
+    for relative, expected in POST_BLOBS.items():
+        data = (source / relative).read_bytes()
+        actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+        require(actual == expected, "frozen postimage mismatch: " + relative)
+    for relative, expected in FROZEN_FILES.items():
+        verify_hash(source / ".agents/Directional" / relative, expected)
+
+    view = temporary / "view"
+    shutil.copytree(package / "bin", view / "bin")
+    shutil.copytree(source / "benchmarks/fixtures", view / "test-data/benchmarks/fixtures")
+    immutable_roots["execution-view"] = view
+    for binary in BINARIES:
+        original, staged = package / "bin" / binary, view / "bin" / binary
+        require(file_digest(original) == file_digest(staged)
+                and stat.S_IMODE(original.stat().st_mode) == stat.S_IMODE(staged.stat().st_mode) == 0o755,
+                "extracted/staged executable mismatch: " + binary)
+        linked = subprocess.check_output(["ldd", str(staged)], text=True)
+        require("not found" not in linked and "libgmp.so" in linked
+                and (binary == BINARIES[1] or "libgmpxx.so" in linked), "unavailable GMP runtime: " + binary)
+        (output / ("dependencies-" + binary + ".txt")).write_text(linked)
+        # Static symbol inspection, not generated discovery or test execution.
+        symbols = subprocess.check_output(["nm", "-C", "--defined-only", str(staged)], text=True)
+        symbol_names = {line.split(maxsplit=2)[-1] for line in symbols.splitlines() if line.strip()}
+        for case in cases:
+            if case["binary"] == binary:
+                suite, name = case["test"].split(".", 1)
+                test_body = suite + "_" + name + "_Test::TestBody()"
+                require(any(symbol == test_body or symbol.endswith("::" + test_body)
+                            for symbol in symbol_names),
+                        "missing compiled test body: " + case["test"])
+
+    prior_boundary = json.loads((prior / "execution-boundary.json").read_text())
+    require(prior_boundary["artifact"] == 16240304248 and prior_boundary["source"] == PRIOR_SOURCE
+            and prior_boundary["planned"] == prior_boundary["executed"] == prior_boundary["passed"] == 105
+            and prior_boundary["normalized_equal"] == 86
+            and prior_boundary["preflight"] is True and prior_boundary["postflight"] is True
+            and prior_boundary["unexecuted"] == []
+            and prior_boundary["turn"] == "M6-CP3-TB-EXEC-249"
+            and prior_boundary["valid_execution"] is True and prior_boundary["outcome"] == "PASS"
+            and all(prior_boundary[key] is False for key in ("compile", "configure", "relink", "repair", "benchmark",
+                                                            "discovery", "registration", "activation", "semanticPromotion", "full_gate_executed")),
+            "prior TB249 boundary mismatch")
+    old_ledger = json.loads((prior / "ledger.json").read_text())
+    old = {str(row["row"]): row for row in old_ledger}
+    require(len(old_ledger) == 105 and set(old) == set(map(str, range(1, 106))), "prior TB249 row coverage")
+    for case in cases[:105]:
+        key = case["row"]
+        row = old[key]
+        require(all(row[field] == case[field] for field in ("row", "identity", "test", "binary")),
+                "prior row identity mismatch: " + key)
+        raw = prior / "raw" / (key + ".log")
+        verify_hash(raw, row["log_sha256"])
+        data = raw.read_bytes()
+        require(row["exit"] == 0 and row["resource_exit"] == 0 and row["verdict"] == "PASS" and single_test(data, case["test"], 0)[0],
+                "prior test was not an exact PASS: " + key)
+        prediction = normalized(data)
+        require(digest(prediction) == row["normalized_sha256"], "prior normalized hash mismatch: " + key)
+        if key == "82":
+            receipt = re.findall(rb"(?m)^ISOLATION_SHEET_CHAIN_RECEIPT [^\r\n]+", data)
+            require(row["log_sha256"] == ROW82_RAW and row["normalized_sha256"] == ROW82_NORMALIZED
+                    and receipt == [ROW82_RECEIPT.encode()] and row["observed_receipt"] == [ROW82_RECEIPT],
+                    "prior observed row82 receipt mismatch")
+        if int(key) <= 86:
+            require(row["predicted_log_equal"] is True, "prior inherited prediction mismatch: " + key)
+            require((prior / "predictions" / (key + ".log")).read_bytes() == prediction,
+                    "prior prediction bytes mismatch: " + key)
+        else:
+            require(row["predicted_log_equal"] is None and row["prediction"] == "none",
+                    "prior appended prediction mismatch: " + key)
+        predictions[key] = prediction
+        (output / "predictions" / (key + ".log")).write_bytes(prediction)
+    require(len(predictions) == 105, "missing inherited predictions")
+    return view
+
+
+def classify_test_result(data, test, code):
+    passed, runs = single_test(data, test, code)
+    result = {
+        "test_passed": passed, "verdict": "ABNORMAL", "classifications": [],
+        "selected_tests": [name.decode("utf-8", errors="replace") for name in runs],
+    }
+    failures = result["classifications"]
+    if not runs:
+        failures.append("orchestration-zero-selection")
+    elif runs != [test.encode()]:
+        failures.append("orchestration-wrong-selection")
+    if b"[  SKIPPED ]" in data:
+        failures.append("orchestration-skipped-test")
+    if passed:
+        result["verdict"] = "PASS"
+    elif runs == [test.encode()] and code == 1 and b"[  FAILED  ]" in data:
+        result["verdict"] = "RED"
+        failures.append("semantic-red-needs-review")
+    elif runs == [test.encode()] and code is not None and code != 0:
+        # The selected test started. Its crash/abnormal exit is observed runtime
+        # evidence requiring Review, even without a Google Test failure summary.
+        failures.append("reached-test-abnormal-needs-review")
+    else:
+        failures.append("orchestration-abnormal-test-result")
+    return result
+
+
+def parse_resources(path):
+    result = {"termination_signal": None}
+    for line in path.read_text().splitlines():
+        signal_match = re.fullmatch(r"Command terminated by signal ([0-9]+)", line.strip())
+        if signal_match:
+            require(result["termination_signal"] is None, "duplicate termination signal")
+            result["termination_signal"] = int(signal_match[1])
+            require(1 <= result["termination_signal"] <= 64, "invalid termination signal")
+        elif "Elapsed (wall clock) time" in line:
+            seconds = 0.0
+            for part in line.rsplit(": ", 1)[1].split(":"):
+                seconds = seconds * 60 + float(part)
+            result["wall_seconds"] = seconds
+        elif "Maximum resident set size" in line:
+            result["peak_rss_kib"] = int(line.rsplit(": ", 1)[1])
+        elif line.strip().startswith("Exit status:"):
+            result["resource_exit"] = int(line.rsplit(": ", 1)[1])
+    require(set(result) == {"wall_seconds", "peak_rss_kib", "resource_exit", "termination_signal"},
+            "incomplete resource record")
+    require(math.isfinite(result["wall_seconds"]) and result["wall_seconds"] >= 0
+            and result["peak_rss_kib"] >= 0, "invalid resource values")
+    return result
+
+
+def validate_resource_exit(resources, process_exit):
+    termination_signal = resources["termination_signal"]
+    if termination_signal is None:
+        require(resources["resource_exit"] == process_exit, "resource/process exit mismatch")
+    else:
+        # GNU time can print Exit status: 0 for a signalled child, while the
+        # wrapper returns 128 + signal. Preserve both observations explicitly.
+        require(process_exit in (-termination_signal, 128 + termination_signal),
+                "termination signal/process exit mismatch")
+        require(resources["resource_exit"] in (0, 128 + termination_signal),
+                "termination signal/resource exit mismatch")
+
+
+def execute_case(case, view):
+    key, test = case["row"], case["test"]
+    raw = output / "raw" / (key + ".log")
+    resource = output / "resources" / (key + ".time.txt")
+    work = temporary / "run" / key
+    row = {field: case[field] for field in ("row", "identity", "test", "binary")}
+    row.update(exit=None, verdict="ABNORMAL", launched=False, predicted_log_equal=None,
+               normalized_sha256=None, log_sha256=None, wall_seconds=None, peak_rss_kib=None,
+               resource_exit=None, termination_signal=None, classifications=[], errors=[], test_passed=False,
+               prediction="TB249-raw-log" if key in predictions else "none")
+    try:
+        work.mkdir(parents=True)
+        command = ["/usr/bin/time", "-v", "-o", str(resource), "env",
+                   "GTEST_FAIL_IF_NO_TEST_SELECTED=1", "GTEST_COLOR=no",
+                   str(view / "bin" / case["binary"]), "--gtest_filter=" + test]
+        environment = os.environ.copy()
+        environment.pop("GH_TOKEN", None)
+        environment["LC_ALL"] = "C"
+        with raw.open("wb") as stream:
+            process = subprocess.Popen(command, cwd=work, env=environment, stdout=stream, stderr=subprocess.STDOUT)
+            row["launched"] = True
+            # The complete frozen slice has no repository-imposed runtime cutoff.
+            row["exit"] = process.wait()
+    except Exception as error:
+        row["classifications"].append("orchestration-launch-error")
+        row["errors"].append(str(error))
+
+    try:
+        data = raw.read_bytes()
+        row["log_sha256"] = digest(data)
+        row["normalized_sha256"] = digest(normalized(data))
+        classified = classify_test_result(data, test, row["exit"])
+        row["classifications"].extend(classified.pop("classifications"))
+        row.update(classified)
+        if key in predictions:
+            row["predicted_log_equal"] = normalized(data) == predictions[key]
+            if not row["predicted_log_equal"]:
+                row["classifications"].append("inherited-log-mismatch")
+        if key == "82":
+            receipts = re.findall(rb"(?m)^ISOLATION_SHEET_CHAIN_RECEIPT [^\r\n]+", data)
+            row["observed_receipt"] = [value.decode("utf-8", errors="replace") for value in receipts]
+            if receipts != [ROW82_RECEIPT.encode()]:
+                row["classifications"].append("refusal-receipt-mismatch")
+    except Exception as error:
+        row["classifications"].append("orchestration-raw-log-error")
+        row["errors"].append(str(error))
+
+    try:
+        row.update(parse_resources(resource))
+        validate_resource_exit(row, row["exit"])
+    except Exception as error:
+        row["classifications"].append("orchestration-resource-error")
+        row["errors"].append(str(error))
+    if any(value.startswith("orchestration-") for value in row["classifications"]):
+        row["verdict"] = "ABNORMAL"
+    row["classification"] = ",".join(row["classifications"]) if row["classifications"] else "pass"
+    return row
+
+
+try:
+    execution_view = preflight()
+    preflight_inventory = snapshot()
+    require(not preflight_inventory["errors"], "preflight inventory capture failed")
+    write_json(output / "preflight-immutable-inventory.json", preflight_inventory)
+    boundary["preflight"] = True
+    print("PREFLIGHT 113 rows; 105 inherited predictions; rows106-113 unpredicted", flush=True)
+except Exception as error:
+    global_errors.append("preflight: " + str(error))
+    print("PREFLIGHT FAILED", error, flush=True)
+
+if boundary["preflight"]:
+    for case in cases:
+        # A runtime RED, log mismatch or resource error does not shorten this loop.
+        try:
+            row = execute_case(case, execution_view)
+        except Exception as error:
+            row = {field: case[field] for field in ("row", "identity", "test", "binary")}
+            row.update(exit=None, verdict="ABNORMAL", launched=False, predicted_log_equal=None,
+                       test_passed=False, classification="orchestration-unexpected-row-error",
+                       classifications=["orchestration-unexpected-row-error"], errors=[str(error)])
+        ledger.append(row)
+        boundary["attempted"] += 1
+        boundary["executed"] += int(row["launched"])
+        boundary["passed"] += int(row["verdict"] == "PASS")
+        boundary["normalized_equal"] += int(row["predicted_log_equal"] is True)
+        boundary["runtimeExecution"] = boundary["executed"] > 0
+        print(json.dumps(row, sort_keys=True), flush=True)
+        safe_checkpoint()
+
+postflight_inventory = snapshot()
+if preflight_inventory is None:
+    # A partial capture is evidence of failed preflight, never a passing baseline.
+    preflight_inventory = postflight_inventory
+write_json(output / "preflight-immutable-inventory.json", preflight_inventory)
+write_json(output / "postflight-immutable-inventory.json", postflight_inventory)
+boundary["postflight"] = (boundary["preflight"] and not postflight_inventory["errors"]
+                          and postflight_inventory == preflight_inventory)
+if boundary["preflight"] and not boundary["postflight"]:
+    global_errors.append("postflight-immutable-inventory-mismatch")
+boundary["unexecuted"] = [str(index) for index in range(1, 114)
+                          if not any(row["row"] == str(index) and row["launched"] for row in ledger)]
+boundary["complete_slice"] = boundary["attempted"] == boundary["executed"] == 113
+boundary["valid_execution"] = (
+    boundary["preflight"] and boundary["postflight"] and boundary["complete_slice"]
+    and not global_errors
+    and not any(any(value.startswith("orchestration-") for value in row["classifications"]) for row in ledger)
+)
+success = (boundary["valid_execution"] and boundary["passed"] == 113
+           and boundary["normalized_equal"] == 105
+           and all(not row["classifications"] for row in ledger))
+boundary["outcome"] = "PASS" if success else "REVIEW_REQUIRED" if boundary["valid_execution"] else "INVALID_EXECUTION"
+boundary["errors"] = global_errors
+boundary["row_failure_count"] = sum(bool(row["classifications"]) for row in ledger)
+write_json(output / "ledger.json", ledger)
+write_json(output / "execution-boundary.json", boundary)
+write_json(output / "failure-classification.json", {
+    "outcome": boundary["outcome"], "global_errors": global_errors,
+    "rows": [{key: row[key] for key in ("row", "identity", "verdict", "classifications", "errors")}
+             for row in ledger if row["classifications"]],
+    "semantic_promotion": False,
+    "next_action": "independent Review; no package repair or acceptance advancement",
+})
+result_files = inventory(output)
+result_manifest = {name: record["sha256"] for name, record in result_files.items() if name != "SHA256SUMS"}
+(output / "SHA256SUMS").write_text("".join(value + "  " + name + "\n"
+                                          for name, value in sorted(result_manifest.items())))
+require(manifest_entries(output) == result_manifest, "result manifest self/coverage mismatch")
+require({name: record["sha256"] for name, record in inventory(output).items() if name != "SHA256SUMS"}
+        == result_manifest, "result manifest final hash mismatch")
+print("FINAL", json.dumps(boundary, sort_keys=True), flush=True)
+raise SystemExit(0 if success else 1)
+PY
