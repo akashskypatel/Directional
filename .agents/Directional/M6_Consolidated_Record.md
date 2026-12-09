@@ -2304,3 +2304,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-248-R1 folded predecessor review (2026-12-09 UTC)
 
 - `Architecture_M6_CP3_TB_REV_248_Source_Grid_Authority_Binding_Independent_Review_20261209.md` — Review role; **BD-1 accepted on supplied source-topology row binding only; immediate PhaseFront successor superseded by TB-REV-248-R1**. 72 LF lines; SHA-256 `fb955cd66b3b18555c0842d94020674cd347bd31855eed9fe1341b800014e895`. [Exact full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-248-r1-folded-tb-rev-248-2026-12-09-utc); exact preimage `d91ab8a5e7fc483ca52ef0daa9b1d03fd5c98bb5:.agents/Directional/Architecture_M6_CP3_TB_REV_248_Source_Grid_Authority_Binding_Independent_Review_20261209.md`. No historical evidence, original verdict, limitations or named obligation was deleted.
+
+
+### TB-REV-249 folded predecessor execution (2026-12-09 UTC)
+
+- Folded document index: `Architecture_M6_CP3_TB248_Source_Grid_Authority_Binding_Execution_Report_20261208.md` — TB248 86/86 exact PASS and 82/82 inherited; BD-1 narrowly accepted by TB-REV-248/R1, no promotion. 96 LF lines; SHA-256 `6452bf1338bfe2fc1436768875d494a49503f9354e508ab330bad21ddd26e5ad`; exact Git blob `83790fdaef74d43a3a4ed22606c782e80fa6d485`; exact preimage `d7452f6fc0334a65db936c14322696a2be742088:.agents/Directional/Architecture_M6_CP3_TB248_Source_Grid_Authority_Binding_Execution_Report_20261208.md`. [Preserved full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-folded-tb248-execution-2026-12-09-utc). Historical execution authority, with original pending-review wording retained. TB249/CB290 and R1 unresolved findings remain live.
