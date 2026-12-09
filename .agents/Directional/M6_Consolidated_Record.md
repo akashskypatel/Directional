@@ -2299,3 +2299,8 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### TB-REV-244 folded build record (2026-12-08 UTC)
 
 - `Architecture_M6_CP3_CB284_P13_Chain_Face_Cycle_Hash_Code_Build_Record_20261208.md` (31 lines; SHA-256 `f59de84b0a300ad8310796faf279006e3a169f4e5d52d9adc681ca8d1ecfd95e`; compile-only PASS, superseded by CB-285); [preserved text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-244-folded-cb284-2026-12-08-utc); exact recovery snapshot `d939d9a21949783a4e0c468841939e5273a10475`.
+
+
+### TB-REV-248-R1 folded predecessor review (2026-12-09 UTC)
+
+- `Architecture_M6_CP3_TB_REV_248_Source_Grid_Authority_Binding_Independent_Review_20261209.md` — Review role; **BD-1 accepted on supplied source-topology row binding only; immediate PhaseFront successor superseded by TB-REV-248-R1**. 72 LF lines; SHA-256 `fb955cd66b3b18555c0842d94020674cd347bd31855eed9fe1341b800014e895`. [Exact full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-248-r1-folded-tb-rev-248-2026-12-09-utc); exact preimage `d91ab8a5e7fc483ca52ef0daa9b1d03fd5c98bb5:.agents/Directional/Architecture_M6_CP3_TB_REV_248_Source_Grid_Authority_Binding_Independent_Review_20261209.md`. No historical evidence, original verdict, limitations or named obligation was deleted.

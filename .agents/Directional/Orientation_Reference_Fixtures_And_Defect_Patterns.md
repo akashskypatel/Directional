@@ -4,7 +4,9 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
-- [TB-REV-248](Architecture_M6_CP3_TB_REV_248_Source_Grid_Authority_Binding_Independent_Review_20261209.md): committed `plane__surface_cells` mesh/field supports a nonempty successful source-grid recovery with its own `SourceTopologyRegions`. Replacing only that authority with a same-face-count, swapped-face-row product is independently established as nonmatching, then refuses with `SourceGridRecoverySourceAuthorityMismatch`, one binding check and no output. TB248 run `48194652003` passes 86/86, with 82/82 inherited TB247 logs and 262/262 result checksums. BD-1 discharged **only** for supplied source-topology row binding, not geometric/oriented source identity, multi-sheet discrimination, degraded output or pipeline activation. The existing provenance-label, invalid-input and eight-fixture controls also pass; null branch and simultaneous malformed+foreign precedence remain static-only.
+- **TB-REV-248-R1 (2026-12-09 UTC):** [review](Architecture_M6_CP3_TB_REV_248_R1_Adversarial_Review_20261209.md); [completed CB-290 definition](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Region_Owner_Verification_20261209.md). Five new A5 region-owner witnesses are **frozen and unexecuted**, not accepted runtime: real disconnected-region wrong owner; out-of-range owner without exception; empty wedge/sheet evidence; genuine square source-face-row permutation; real HardRail cross-region donor appended after valid wedge bindings. Baselines use existing producer-built square/overlap/hard-rail fixtures and require independent A5/A6/A7 verification before mutations. The fifth test preserves support/sheet validity while falsifying first-binding-only checks. The positive permutation compares support/owner/wedge multisets, not full semantic identity. Exact diff +19 product/+301 test lines; focused105 = existing TB24886 + CP2 controls12 + A5 controls2 + new5. The exact original test source remains a byte prefix. TB248 BD-1 remains accepted on its narrow scope; no new product runtime, fixture source or registration.
+
+- [TB-REV-248](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-248-r1-folded-tb-rev-248-2026-12-09-utc): committed `plane__surface_cells` mesh/field supports a nonempty successful source-grid recovery with its own `SourceTopologyRegions`. Replacing only that authority with a same-face-count, swapped-face-row product is independently established as nonmatching, then refuses with `SourceGridRecoverySourceAuthorityMismatch`, one binding check and no output. TB248 run `48194652003` passes 86/86, with 82/82 inherited TB247 logs and 262/262 result checksums. BD-1 discharged **only** for supplied source-topology row binding, not geometric/oriented source identity, multi-sheet discrimination, degraded output or pipeline activation. The existing provenance-label, invalid-input and eight-fixture controls also pass; null branch and simultaneous malformed+foreign precedence remain static-only.
 
 - [TB-REV-247](Architecture_M6_CP3_TB_REV_247_Chain_Isolation_Sheet_Reachability_Independent_Review_20261208.md): 82/82 independently accepted, 81/81 carried log matches. ISO-1 scoped torus refusal at CornerSides, `unsupported-arc-kind`, region 0, no admission/products; no sheet discrimination or Mesh-stage proof. HF-2 before ISO-2 is scheduling only, not a proven prerequisite (BD-3). Membership 1215; no registration/promotion; CP2 491/491, TB220 strict 1127/1127, TB221 prospective; stable 67/17/50, debt1/deferred81; TB213 RED; accepted=false; route B open.
 
@@ -135,7 +137,54 @@ The **ten-case representative direct matrix** is defined by [tests/TESTING_STRAT
 
 Fixture generation, provenance, licenses and checksums are recorded in [generate_milestone_g_fixtures.py](../../benchmarks/fixtures/generate_milestone_g_fixtures.py) and [asset-manifest.json](../../benchmarks/fixtures/milestone-g/asset-manifest.json). The matrix also contains legacy-backend comparisons; **strict direct** testing selects `SurfaceCells`, `SurfaceCellFallbackPolicy::Fail`, with source-grid recovery disabled. **A present fixture or focused green gate does not establish D0 acceptance across the full matrix.**
 
+### Historical scoped review references relocated from ORIENTATION §3 (TB-REV-248-R1)
+
+[TB-REV-246](Architecture_M6_CP3_TB_REV_246_Chain_Hard_Feature_Decline_Independent_Review_20261208.md): 81/81 independently accepted and normalized matches (79 carried, two new); HF-1 scoped boundary-rail decline and rail-free sphere control. Earlier refusals remain valid; no interior crease or integrated caller proof. Membership 1215; two new unregistered tests; strict gate/accounting unchanged (below). Production `accepted=false`; route B open.
+
+[TB-REV-245](Architecture_M6_CP3_TB_REV_245_Patch_Cycle_Hash_Validity_Independent_Review_20261208.md): 79/79 independently accepted; 79 normalized matches. AS-1a/AU-3 patch/stitch scope accepted under refined AU-3: unset absent identities, hash valid cycles; public stitch refusals pinned, defensive branch static-only. AU-4/65D, AU-5, AX-2, AW-1 and integration open. Membership 1215/API 1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt 1/deferred 81; TB213 RED; accepted=false; route B open.
+
+Historical certified gate: [TB-REV-244](Architecture_M6_CP3_TB_REV_244_Certified_Lineage_Hash_Gate_Independent_Review_20261208.md): 72/72 independently accepted and normalized logs match; S3b-1 certified-only stored identity/hash consistency. P1 region -2 and record ordering pinned; combined older failure witnesses carried. Default-path hashes, exact typed authority and integration open. Membership 1215/API 1297 projected unregistered; CP2 491/491; TB220 1127/1127; TB221 prospective; stable 67/17/50, debt 1/deferred 81; TB213 RED; accepted=false; route B open.
+
+Historical schema evidence: [TB-REV-237](Architecture_M6_CP3_TB_REV_237_Quad_Lineage_Schema_Independent_Review_20261207.md); S1 accepted on pinned scope; exact encoding witnesses carried.
+
+Historical vertex/gate evidence: [TB-REV-236](Architecture_M6_CP3_TB_REV_236_Chain_Vertex_Lineage_Producer_Independent_Review_20261207.md), [TB-REV-235](Architecture_M6_CP3_TB_REV_235_Chain_Lineage_Gate_Witness_Independent_Review_20261206.md).
+
+Historical evidence: [TB-REV-234](Architecture_M6_CP3_TB_REV_234_Shared_Chart_Graph_Owner_Independent_Review_20261206.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-233](Architecture_M6_CP3_TB_REV_233_Validator_Chart_Authority_Once_Per_Call_Independent_Review_20261206.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-232](Architecture_M6_CP3_TB_REV_232_Chart_Authority_Tally_Scope_Independent_Review_20261206.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-231](Architecture_M6_CP3_TB_REV_231_Authority_Set_Preparation_Independent_Review_20261206.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-230](Architecture_M6_CP3_TB_REV_230_Chart_Authority_Cost_Census_Independent_Review_20261206.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-229](Architecture_M6_CP3_TB_REV_229_Chain_Chart_Set_Independent_Review_20261206.md); see the review and tracker for exact receipts and carried obligations.
+
+Prior resource slice: [TB-REV-228](Architecture_M6_CP3_TB_REV_228_Region_Certificate_Charge_Independent_Review_20261205.md) accepts D1–D8 on 35/35 pinned slice 2c; exact/one-short and limit/8 witnesses pass. Production sizes and overflow witness remain open.
+
+Prior support slices: [TB-REV-227](Architecture_M6_CP3_TB_REV_227_Region_Support_Charge_Independent_Review_20261205.md) accepted 32/32; SL1 and pinned support charge accepted. See tracker for historical receipts.
+
+Historical evidence: [TB-REV-224](Architecture_M6_CP3_TB_REV_224_Region_Support_Charge_Census_Independent_Review_20261204.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-223](Architecture_M6_CP3_TB_REV_223_Region_Map_Bit_Cost_Admission_Independent_Review_20261204.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-222](Architecture_M6_CP3_TB_REV_222_Region_Map_Scaling_Census_Independent_Review_20261204.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-218](Architecture_M6_CP3_TB_REV_218_Four_Sided_Disc_Embedding_Shape_Census_Independent_Review_20261203.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical evidence: [TB-REV-217](Architecture_M6_CP3_TB_REV_217_Sphere_Chain_Quality_Attribution_Independent_Review_20261203.md); see the review and tracker for exact receipts and carried obligations.
+
+Historical gate and corner-visit sequence: [TB-REV-169](Architecture_M6_CP3_TB_REV_169_Region_Visit_Reader_Independent_Review_20261123.md).
+
+
+Historical sliding-wall contact evidence and failure limits: [TB148 independent Review](Architecture_M6_CP3_TB148_P13_Sphere_Entry_On_Sliding_Wall_Full_Gate_Independent_Review_20261120.md).
+
 ## 8. Recurring defect patterns
+
+- **2026-12-09 — TB-REV-248-R1, unchecked fields inside a verified wrapper:** [BE-1–BE-4](Architecture_M6_CP3_TB_REV_248_R1_Adversarial_Review_20261209.md#findings) show that checking support, certificates or representative geometry does not independently check every published semantic owner/projection. A5 region/chart fields and A7 lineage vectors lack the corresponding reader predicates; output row labels are not semantic quotient identities. Apply the existing single-writer/independent-oracle lessons: enumerate each producer-to-verifier field boundary, mutate one claim while preserving its earlier premises, compare complete findings and preserve actual typed owner correspondence. CB-290 repairs only region ownership; chart, projection and identity slices remain separate. Static correctness findings, not a new accepted-green regression count.
 
 - **TB-REV-221:** [TB-REV-221](Architecture_M6_CP3_TB_REV_221_Region_Pair_Intersection_Independent_Review_20261204.md): recurring TB209 fixture-output prediction error; exact 334 pre-existing ordered lines, no product regression; retain literal discrepancy and freeze prospective full-log comparison.
 
