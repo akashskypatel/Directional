@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-TB-REV-249-R1
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-CB-291-P13-A5-CHART-BINDING-VERIFICATION
 Started at: 2026-12-09T16:33:21Z
 Resumed at: 
-Ended at: 
+Ended at: 2026-12-09T16:54:06Z
 ---END_TURN_STATUS---
