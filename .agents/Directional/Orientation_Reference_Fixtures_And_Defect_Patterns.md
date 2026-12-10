@@ -4,7 +4,9 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
-- **TB-REV-252 (2026-12-10 UTC):** [review](Architecture_M6_CP3_TB_REV_252_A5_A4_Cell_Owner_Binding_Independent_Review_20261210.md) independently accepts rows 118–122 on frozen BF-1 scope: actual hard-rail authentic donor tuple, coherent foreign CellId, genuine disconnected overlap whole-component omission, nonempty A4/empty submitted domain, genuine ordinary/split isolation plus hard-feature authority. Actual baseline and exact full findings asserted, storage-order invariance and earlier-refusal controls retained. All 122 exact PASS, 117 actual normalized matches. No mutant execution, fan/geometry proof, registration or production acceptance. Row82 remains early refusal only; BF-2a duplicate wedge static next.
+- **TB-REV-252-R1 (2026-12-10 UTC):** [review](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md) retains every executed BF-1 witness. The genuine seam-free square with unchanged products and supplied V(0,3) is an additional static BG-1 counterexample, not runtime evidence. Duplicate-wedge and empty-source negatives await their separate definitions and CB/TB cycles.
+
+- **TB-REV-252 (2026-12-10 UTC):** [review](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-r1-folded-tb-rev-252-2026-12-10-utc) independently accepts rows 118–122 on frozen BF-1 scope: actual hard-rail authentic donor tuple, coherent foreign CellId, genuine disconnected overlap whole-component omission, nonempty A4/empty submitted domain, genuine ordinary/split isolation plus hard-feature authority. Actual baseline and exact full findings asserted, storage-order invariance and earlier-refusal controls retained. All 122 exact PASS, 117 actual normalized matches. No mutant execution, fan/geometry proof, registration or production acceptance. Row82 remains early refusal only; BF-2a duplicate wedge static next.
 
 - **TB-REV-251-R1 (2026-12-09 UTC):** [review](Architecture_M6_CP3_TB_REV_251_R1_Adversarial_Review_20261209.md) retains all executed TB251 witness states. BF-1 nonempty component-omission premise uses genuine overlap_fixture positives (rows 89, 91, 93, 101); omission/empty-domain mutations remain prospective. BG-1's unchanged immutable square products with translated supplied source is a static public-verifier counterexample, not executed evidence; coherent-copy negative and regenerated translated positive await a separate definition. Later-binding component witness remains unproved. No production or registration promotion.
 
@@ -195,6 +197,8 @@ Historical gate and corner-visit sequence: [TB-REV-169](Architecture_M6_CP3_TB_R
 Historical sliding-wall contact evidence and failure limits: [TB148 independent Review](Architecture_M6_CP3_TB148_P13_Sphere_Entry_On_Sliding_Wall_Full_Gate_Independent_Review_20261120.md).
 
 ## 8. Recurring defect patterns
+
+- **2026-12-10 — TB-REV-252-R1, a supplied empty domain is not an absent extent:** [review](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md) refines BG-1: a face-only helper's zero sentinel cannot authenticate an explicitly supplied empty vertex container. Preserve the helper's valid callers and enforce the caller's source contract. Static instance of the existing domain/authority lesson; no stable event.
 
 - **2026-12-09 — TB-REV-251-R1, missing upstream domain/value dependency:** [review](Architecture_M6_CP3_TB_REV_251_R1_Adversarial_Review_20261209.md) sharpens BF-1: mutually consistent reduced A5/A6/A7 records cannot prove full actual A4 coverage. New BG-1: A5/A7 copy equality cannot bind values to supplied source coordinates that A8 never reads. Use existing semantic-owner, exact-complex and independent-derivation lessons; separate actual-cell and source-geometry boundaries. Static findings only, no stable event.
 

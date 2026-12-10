@@ -1,0 +1,173 @@
+{
+  "turn": "M6-CP3-TB-REV-252-R1",
+  "source": "ed0cb58fdb243e94a8f07f4f5c6391763d9edce4",
+  "artifacts": {
+    "CUR": {
+      "bytes": 834131,
+      "sha256": "fe1afa0f4675dfe3f9189d3380d98530c8ddaf493ef38b99c112323094146379",
+      "manifest_sha256": "b7310cabe27910af46ff7462952ed0c69e8b15c861bffac3a40db0e54e4ad89e",
+      "verified_checksums": 369
+    },
+    "PREV": {
+      "bytes": 823970,
+      "sha256": "d810d2ef54f2df6d19931ee1a90208a2e87e77d63a0a1b71971012405ca91c2f",
+      "manifest_sha256": "4bbc32b395d4c24176c14c8e03781f844f993c807b815022c2d58fbb3ac3dba1",
+      "verified_checksums": 355
+    },
+    "PACKAGE": {
+      "bytes": 42453249,
+      "sha256": "11f325a7fe701591ce7d8b8cf57d895199a53405509a99b3f5de579c45b5a8a8",
+      "manifest_sha256": "3d41dc426d84ef6c425ee4257d6854fa4c35205a28aeb9945398f77f72a30f75",
+      "verified_checksums": 25
+    }
+  },
+  "checks": [
+    "original ZIPs exact checksum coverage",
+    "all raw test identities/PASS/exits/resources",
+    "actual prior normalized equality",
+    "selector prefix exact",
+    "1727 source hashes/sizes/modes/Git objects",
+    "complete package/prior/executor/authority/execution-view inventories",
+    "pre/post byte equality",
+    "live semantic Git entries unchanged",
+    "exact patch reverse preimages and forward postimages",
+    "GMP/PRE_TEST/dependency/build receipts",
+    "independent harness ledger and final boundary match"
+  ],
+  "selector": {
+    "bytes": 26656,
+    "sha256": "e7827c35e513d29f8705448e7bbee1de836a01e3421bb6ccf8bbb4d6f0af537e",
+    "prefix_bytes": 25827,
+    "prefix_sha256": "3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c",
+    "distribution": {
+      "directional_compiled_api_tests": 66,
+      "directional_surface_cell_producer_tests": 46,
+      "directional_surface_cell_completion_tests": 10
+    }
+  },
+  "CUR": {
+    "passes": 122,
+    "inherited_predictions": 117,
+    "wall_seconds": 700.32,
+    "max_rss_kib": 106880,
+    "inventory_sha256": "39a0ccc74cdee4e358b911585770f5aed8302d903c1fafc866a6d4541125e0e4"
+  },
+  "PREV": {
+    "passes": 117,
+    "inherited_predictions": 113,
+    "wall_seconds": 696.6,
+    "max_rss_kib": 106960,
+    "inventory_sha256": "88cd253765b0ec6ba99fd8ea8519827a998664552857c196b99614e510a7ae33"
+  },
+  "inherited_actual_normalized_matches": 117,
+  "inherited_raw_equal": 56,
+  "row82": {
+    "receipt": "ISOLATION_SHEET_CHAIN_RECEIPT sheets=3 multiSheetRegions=1 isolationSeams=12 cutWalkArcs=56 stage=corner-sides reason=unsupported-arc-kind region=0 completed=1 outcome=not-applicable",
+    "normalized_sha256": "bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5"
+  },
+  "inventory": {
+    "source_regular": 1727,
+    "source_archive_sha256": "8178350c8c9a602b0d9ea5a9a2254138039ab24c6f28a6cd8c2222a73ba720e8",
+    "package_entries": 26,
+    "prior_entries": 356,
+    "execution_view_entries": 33,
+    "executor_semantic_paths": 530,
+    "executor_authority_files": 4,
+    "pre_post_equal": true,
+    "semantic_delta": [
+      "include/directional/pipeline/RemeshPipeline.h",
+      "src/pipeline/RemeshPipeline.cpp",
+      "tests/SurfaceCellTransitionQuotientTests.cpp"
+    ]
+  },
+  "patch": {
+    "bytes": 39160,
+    "sha256": "bcf91bf1a0ea1e4ee92af1c0defedb294ee8ec1dfef0c4a744a7f440e7822463",
+    "pre_blobs": {
+      "include/directional/pipeline/RemeshPipeline.h": "ae207321e45ffb32ed346c0fac3a29bc690285fb",
+      "src/pipeline/RemeshPipeline.cpp": "141e748c32155c808df033a9a620c1e5d5765fdb",
+      "tests/SurfaceCellTransitionQuotientTests.cpp": "2923c2774c1568c88140df6941c0d9094e2f5911"
+    },
+    "post_blobs": {
+      "include/directional/pipeline/RemeshPipeline.h": "ef5bf099ae77d15cd9237454ce63e926910ec8c0",
+      "src/pipeline/RemeshPipeline.cpp": "2838a37efe31430550e30abda348b6594f8303f9",
+      "tests/SurfaceCellTransitionQuotientTests.cpp": "cba653d25145928b672dcf7bb76de399209fff4b"
+    }
+  },
+  "binaries": {
+    "bin/directional_surface_cell_completion_tests": "5a82af291bf2f6aa8fa65baf9cc01d730093278ec5cb3fa9c0f861d3a4226638",
+    "bin/directional_compiled_api_tests": "38bd5c82facdc5ac0c8966333db4ae0df9ebe85714f04022eeb59de5f5f79d0d",
+    "bin/directional_surface_cell_producer_tests": "3ba5d59aae954d842b1d23f284f887b0ba5e16aa430a198fcea24b3ba4db1cb6"
+  },
+  "harness": {
+    "bytes": 18815,
+    "sha256": "cfd349618ebd1bc7b4e1e7cede1109af0e81c2640735dfd6249d67435339055e",
+    "ledger_rows_equal": 122,
+    "final_boundary_equal": true
+  },
+  "inherited_ordered_hash_digest": "ab959f8257eeeccc02371c1f5d2ed656cf129683fc46537e58c94bff607bf11e",
+  "new_rows": [
+    {
+      "row": "118",
+      "test": "M6CP3.VerifierRejectsAuthenticA4ForeignRegionTuple",
+      "log_sha256": "7e283654de6c865bd4e9766f8d2656755d28711a055d3359ef8f4638823cebe6",
+      "normalized_sha256": "d6c2d66812da8296fb93d422494878c75e6c18de2c8feb19055baa5f783c3909",
+      "prediction": "none",
+      "predicted_log_equal": null
+    },
+    {
+      "row": "119",
+      "test": "M6CP3.VerifierRejectsForeignA4CellId",
+      "log_sha256": "5f7e40c9962652bdd7f66002eac67ebd2827311811dbde7a532cf55186507735",
+      "normalized_sha256": "7ceb628651decb41c0657c5f1c966677cb03ee608b41d03e22ad419b7f7c9a43",
+      "prediction": "none",
+      "predicted_log_equal": null
+    },
+    {
+      "row": "120",
+      "test": "M6CP3.VerifierRejectsWholeA4ComponentOmission",
+      "log_sha256": "39ee2b14bf1a4c02107e15b1d8cd52801338a84c0d19294ef8860fea8aa18992",
+      "normalized_sha256": "a7658cdbf94c82fdf7c6f1cff53515b8a3af75596fc9f321bbf6411d699f4a58",
+      "prediction": "none",
+      "predicted_log_equal": null
+    },
+    {
+      "row": "121",
+      "test": "M6CP3.VerifierRejectsEmptyA5CellDomain",
+      "log_sha256": "6f44f3246883758d68b30671e4fec1342d05d694109f8fceb23b8f40d72534b3",
+      "normalized_sha256": "5e4dcf25519497d625b5d72fbe7e87dcfda747ca65964f83f72f488d3d871912",
+      "prediction": "none",
+      "predicted_log_equal": null
+    },
+    {
+      "row": "122",
+      "test": "M6CP3.VerifierRejectsSplitA4SourceAuthority",
+      "log_sha256": "ff241f347d257bcb6ba610e7da59b6a0740f783fb6823211e54269b455fcd9d0",
+      "normalized_sha256": "9f8d131d872f8507e7c2804fd6dfd03de7fc9aafdde6f869dd995c3165d26f8f",
+      "prediction": "none",
+      "predicted_log_equal": null
+    }
+  ],
+  "request_sha256": "4dbcb082d99d62c1c4e18f89a609ea41ac093ef46e9fc1b8a8e66a0e61c3980a",
+  "provenance": {
+    "request": {
+      "schema_version": 1,
+      "request_id": "m6-cp3-tb-exec-252",
+      "operation": "test_benchmark",
+      "mailbox_key": "m6-cp3-tb-exec-252",
+      "executor_sha": "c261f48f82a2ecf2a6d8690ecc74a65f86761ebe",
+      "semantic_source_sha": "ed0cb58fdb243e94a8f07f4f5c6391763d9edce4",
+      "turn_id": "M6-CP3-TB-EXEC-252",
+      "harness_path": ".agents/Directional/tools/a5_a4_cell_owner_artifact_harness.sh",
+      "harness_sha256": "2c79c16d73f5902ddc48b6d4c9e8e3ae81ca06846dc88c19a66f00f2452e885e",
+      "environment": {},
+      "artifact_prefix": "m6-cp3-tb-252",
+      "retention_days": 14
+    },
+    "mailbox_source_run_result_verified": true,
+    "github_runtime_job": 148817964159,
+    "runtime_conclusion": "success",
+    "compile_noop_drive": "skipped"
+  },
+  "github_artifact_digests_equal_originals": true
+}

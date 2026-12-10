@@ -2334,3 +2334,10 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 ### BF1 definition review folded consumed assignment (2026-12-10 UTC)
 
 - Original `Architecture_M6_CP3_TB_REV_251_BF1_A4_Cell_Owner_Definition_Assignment_20261209.md`; consumed definition assignment, completed by the BF-1 definition and approved by this review. Exact preimage `ba82d39f5:.agents/Directional/Architecture_M6_CP3_TB_REV_251_BF1_A4_Cell_Owner_Definition_Assignment_20261209.md`; Git blob `6e552af5802111719fedcfc79d2c6d00f32b34a6`; 10,036 bytes / 65 LF lines; SHA-256 `4326f43afeab0663394b58b2b3252b90eac242b1e66b0475fb514f632841e379`. Original obligations and historical NEXT_TURN below are preserved verbatim; CB-293 is now the current successor. Historical links to this filename resolve through this preserved section and the M6 folded index. [Preserved full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#bf1-definition-review-folded-bf1-assignment-2026-12-10-utc). Current definition, CB293 patch, prospective selector and CB292/TB251 runtime authority remain live.
+
+
+## TB-REV-252-R1 folded review index (2026-12-10 UTC)
+
+| Original filename | Retained home / verdict | Immutable provenance |
+|---|---|---|
+| `Architecture_M6_CP3_TB_REV_252_A5_A4_Cell_Owner_Binding_Independent_Review_20261210.md` | [Full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-r1-folded-tb-rev-252-2026-12-10-utc); BF-1 scoped accepted, R1 retains verdict | `e3161972dd638e0e7da359029020d40806be38dd`; 17265 bytes; SHA256 `36873454fe1fe3fb343ad04b790fe5c42145feb70e9073566d25fb834162df51`; recovery `git show 1dc4d224170568b0f8c1383c3b792983d2fd707b:.agents/Directional/Architecture_M6_CP3_TB_REV_252_A5_A4_Cell_Owner_Binding_Independent_Review_20261210.md` |

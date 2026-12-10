@@ -31,9 +31,9 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | [TB-REV-252](Architecture_M6_CP3_TB_REV_252_A5_A4_Cell_Owner_Binding_Independent_Review_20261210.md) independently accepted BF-1 on exact CB293/TB252 scope: actual immutable A4 cell domain/region and A0 topology/region/sheet/feature authority. 122/122 exact PASS, all 117 original normalized matches, five new cases, 369/355/25 checksums, identical pre/post inventories (1,727 source files), zero RED. Run 48448343840/result 16354933901. **BF-2a wedge uniqueness definition next.** No full-gate or production acceptance. |
+| Currency | [R1](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md) retains BF-1 on exact CB293/TB252 scope: actual A4 cell-domain/region and A0 topology/region/sheet/feature authority. 122/122 PASS, 117 actual inherited matches, five new cases, 369/355/25 checksums, identical inventories (1,727 source files), zero RED. **BF-2a definition next.** No full-gate or production acceptance. |
 | Immediate boundary | Only M6-CP3-DEFN-P13-A5-WEDGE-UNIQUENESS: freeze exact typed per-occurrence wedge-face uniqueness and discriminating falsifiers. No runtime, compile, implementation, repair, selector change or promotion in definition. |
-| Separate P1 source-value gap | **BG-1:** public A8 reads V dimensions, never coordinates; unchanged genuine products at z=0 receive the same verdict with same-shaped source V at z=1. Static, unexecuted; owner DEFN-P13-A7-SOURCE-GEOMETRY-BINDING. BF-1 does not close it. |
+| Separate P1 source-value gap | **BG-1:** public A8 reads V dimensions, never coordinates; unchanged genuine seam-free products can also pass with V(0,3), because zero means inferred extent to the face helper; translated same-shaped V remains unauthenticated. Static, unexecuted; owner DEFN-P13-A7-SOURCE-GEOMETRY-BINDING. BF-1 does not close it. |
 | Immutable execution | CB293 source ed0cb58fdb243e94a8f07f4f5c6391763d9edce4/package 16354590799/run 48444187187; executor c261f48f82a2ecf2a6d8690ecc74a65f86761ebe. TB252 run 48448343840/result 16354933901/harness log 16356860276; prior runtime: source 07ceb5695e6e805e33e50ee5700c614da8065b49; CB292 package 16334468548; TB251 run 48421613650/result 16343474438. Mixed-component later-binding runtime witness remains unproved. |
 | Additional prerequisites | BF-2a uniqueness and BF-2b full ordered fan remain separate. BE-3 lineage/equivalence, BE-4 typed publication and BE-5 eligibility stay open. Wrapper retains A5/A6/A7, not A0/A3; output rows are not canonical identity. |
 | Preserved acceptance/debt | BF-1/BE-1/BE-2a/BE-2b/BD-1 scoped; ISO-1 early refusal only. Membership 1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; production accepted=false; route B open. BD/BC, AX-2, HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AW-1, CA-4b/5a/6a, H/V, M7 and production insertion retain owners. |
@@ -61,7 +61,7 @@ CB-289/TB248 (BD-1), CB-290/TB249 (BE-1), CB-291/TB250 (BE-2a), CB-292/TB251 (BE
 | 4 | COMPLETE: M6-CP3-TB-REV-252 | Independently accepted actual A4 cell domain/owner and A0 authority, exact five falsifiers and 117 inherited actual matches. |
 | 5 | **NEXT: M6-CP3-DEFN-P13-A5-WEDGE-UNIQUENESS → own CB/TB/REV** (BF-2a) | Repeated genuine face binding rejects; preserve real multi-binding positives. Uniqueness alone does not prove the fan. |
 | 6 | **DEFN-P13-A5-CELL-INTERIOR-FAN-VERIFICATION → own CB/TB/REV** (BF-2b) | Checked side anchors, complete oriented fan and seam inventory; real omission/reversal/disconnected-fan negatives, no representative-face reconstruction. |
-| 7 | **DEFN-P13-A7-SOURCE-GEOMETRY-BINDING → own CB/TB/REV** (BG-1) | Actual source-value/arithmetic contract; unchanged genuine products with translated supplied V reject; coherent-position negative and regenerated translated positive; exact source-row control and failure precedence. |
+| 7 | **DEFN-P13-A7-SOURCE-GEOMETRY-BINDING → own CB/TB/REV** (BG-1) | Actual source-value/arithmetic contract; unchanged genuine products with translated supplied V reject; empty V(0,3) extent and coherent-position negatives; regenerated translated positive; exact source-row control and failure precedence. |
 | 8 | **DEFN-P13-A7-LINEAGE-SET-PROJECTION → own CB/TB/REV** (BE-3a) | Exact sorted unique region/chart/sheet unions from checked A5 members; omission/substitution/duplication negatives. |
 | 9 | **DEFN-P13-A6-EQUIVALENCE-AUTHORITY → own CB/TB/REV** (BE-3b upstream) | Independently check complete A6 equivalence provenance against actual relation/wedge evidence. |
 | 10 | **DEFN-P13-A7-EQUIVALENCE-PROJECTION → own CB/TB/REV** (BE-3b downstream) | Exact A7 projection of already checked A6 equivalences; copied unchecked values are insufficient. |
@@ -76,7 +76,9 @@ Only row 5 is the immediate assignment; BF-1 is complete only on its frozen inde
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`tb252_review`: [independent review](Architecture_M6_CP3_TB_REV_252_A5_A4_Cell_Owner_Binding_Independent_Review_20261210.md); original archives independently rehashed, actual A4 owner/domain and source authority, five non-vacuity controls, BF-1 scoped accepted. BF-2a next; no gate promotion.
+`tb252_r1_review`: [review](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md); [recomputed bytes](evidence/Architecture_M6_CP3_TB_REV_252_R1_Recomputed_Evidence_20261210.json). BF-1 retained; BG-1 extent negative; RA-11 reconciled.
+
+`tb252_review`: [original review](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-r1-folded-tb-rev-252-2026-12-10-utc); BF-1 exact cell-domain/owner and source-authority acceptance, with five real falsifiers. R1 retains this verdict; BF-2a next.
 
 `tb252_execution`: [execution report](Architecture_M6_CP3_TB252_A5_A4_Cell_Owner_Binding_Execution_Report_20261210.md); 122/122 exact PASS, 117/117 actual TB251 normalized matches, five new cases PASS, 369/355/25 checksums, equal pre/post inventories (1,727 source files), zero RED. Run 48448343840/result 16354933901. Independently accepted only for BF-1 by TB-REV-252.
 
@@ -92,7 +94,7 @@ Only row 5 is the immediate assignment; BF-1 is complete only on its frozen inde
 
 `cb292_definition`: [definition](Architecture_M6_CP3_DEFN_P13_A5_Chart_Component_Identity_20261209.md), [exact manifest](gates/Architecture_M6_CP3_CB292_TB251_A5_Chart_Component_Verification_Exact_Manifest.md); frozen patch and 117-case selector, complete inherited prefix, explicit all-binding witness limitation. Original review and assignment retained verbatim in the consolidated index.
 
-`tb249_r1_review`: [Architecture_M6_CP3_TB_REV_249_R1_Adversarial_Review_20261209.md](Architecture_M6_CP3_TB_REV_249_R1_Adversarial_Review_20261209.md); prior adversarial verdict, BF-1/BF-2 and completed BE-2a definition. [Recomputed evidence](evidence/Architecture_M6_CP3_TB_REV_249_R1_Recomputed_Evidence_20261209.json).
+`tb249_r1_review`: [record](Architecture_M6_CP3_TB_REV_249_R1_Adversarial_Review_20261209.md); prior adversarial verdict, BF-1/BF-2 and completed BE-2a definition. [Recomputed evidence](evidence/Architecture_M6_CP3_TB_REV_249_R1_Recomputed_Evidence_20261209.json).
 
 `cb291_definition`: [definition](Architecture_M6_CP3_DEFN_P13_A5_Chart_Owner_Verification_20261209.md), [exact patch](Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Exact.diff), [exact manifest](gates/Architecture_M6_CP3_CB291_TB250_A5_Chart_Binding_Verification_Exact_Manifest.md); exact frozen definition implemented, executed and independently accepted on BE-2a scope.
 
@@ -104,23 +106,23 @@ Only row 5 is the immediate assignment; BF-1 is complete only on its frozen inde
 
 `cb291_build`: [build report](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-251-folded-cb291-build-2026-12-09-utc); exact source `7b444d8b3283d7fd9bcd78432930584012ffc295`, run `48356611338`, package `16309123562`, executable immutable harness and 113 static bodies; no runtime.
 
-`tb249_review`: [Architecture_M6_CP3_TB_REV_249_A5_Wedge_Region_Owner_Verification_Independent_Review_20261209.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-r1-folded-tb-rev-249-2026-12-09-utc); historical scoped BE-1 acceptance retained; R1 narrows/completes the successor and adds prerequisites.
+`tb249_review`: [record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-r1-folded-tb-rev-249-2026-12-09-utc); historical scoped BE-1 acceptance retained; R1 narrows/completes the successor and adds prerequisites.
 
-`tb249_execution`: [M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-tb249-execution-2026-12-09-utc](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-tb249-execution-2026-12-09-utc); **COMPLETE**, 105/105 exact PASS, 86/86 inherited normalized bytes match actual TB248, 304/304 result, 262/262 prior and 25/25 package hashes verified; pre/post inventories equal (1,701 archived source entries), zero RED. BE-1 independently discharged on its frozen scope. Source `c60253ba3ead46c09b92105c20246639de80c39e`, package `16240304248`, result `16241733867`, run `48213697563`.
+`tb249_execution`: [retained record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-tb249-execution-2026-12-09-utc); **COMPLETE**, 105/105 exact PASS, 86/86 inherited normalized bytes match actual TB248, 304/304 result, 262/262 prior and 25/25 package hashes verified; pre/post inventories equal (1,701 archived source entries), zero RED. BE-1 independently discharged on its frozen scope. Source `c60253ba3ead46c09b92105c20246639de80c39e`, package `16240304248`, result `16241733867`, run `48213697563`.
 
-`cb290_build`: [M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-cb290-build-2026-12-09-utc](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-cb290-build-2026-12-09-utc); **COMPLETE** compile/package only, source `c60253ba3ead46c09b92105c20246639de80c39e`, package `16240304248`, run `48210918663`; 25/25 internal hashes verified; 105 static test-body matches. TB249 complete; BE-1 independently discharged on its frozen scope.
+`cb290_build`: [retained record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-cb290-build-2026-12-09-utc); **COMPLETE** compile/package only, source `c60253ba3ead46c09b92105c20246639de80c39e`, package `16240304248`, run `48210918663`; 25/25 internal hashes verified; 105 static test-body matches. TB249 complete; BE-1 independently discharged on its frozen scope.
 
-`tb248_r1_review`: [Architecture_M6_CP3_TB_REV_248_R1_Adversarial_Review_20261209.md](Architecture_M6_CP3_TB_REV_248_R1_Adversarial_Review_20261209.md); original BE-1–BE-5 findings; BE-1 subsequently discharged, BE-2–BE-5 and BD-1 scope retained.
+`tb248_r1_review`: [record](Architecture_M6_CP3_TB_REV_248_R1_Adversarial_Review_20261209.md); original BE-1–BE-5 findings; BE-1 subsequently discharged, BE-2–BE-5 and BD-1 scope retained.
 
-`cb290_definition`: [Architecture_M6_CP3_DEFN_P13_A5_Wedge_Region_Owner_Verification_20261209.md](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Region_Owner_Verification_20261209.md); exact patch compiled and 105-case slice executed/accepted for BE-1 only; frozen manifest linked there.
+`cb290_definition`: [record](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Region_Owner_Verification_20261209.md); exact patch compiled and 105-case slice executed/accepted for BE-1 only; frozen manifest linked there.
 
-`tb248_review`: [Architecture_M6_CP3_TB_REV_248_Source_Grid_Authority_Binding_Independent_Review_20261209.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-248-r1-folded-tb-rev-248-2026-12-09-utc); BD-1 accepted only for exact non-null supplied source-topology row check; restrictions and named obligations carried.
+`tb248_review`: [record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-248-r1-folded-tb-rev-248-2026-12-09-utc); BD-1 accepted only for exact non-null supplied source-topology row check; restrictions and named obligations carried.
 
-`tb248_execution`: [Architecture_M6_CP3_TB248_Source_Grid_Authority_Binding_Execution_Report_20261208.md](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-folded-tb248-execution-2026-12-09-utc); **COMPLETE**, 86/86 PASS, 82/82 inherited matches, result `16232438478`; independent Review complete.
+`tb248_execution`: [record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-folded-tb248-execution-2026-12-09-utc); **COMPLETE**, 86/86 PASS, 82/82 inherited matches, result `16232438478`; independent Review complete.
 
-`cb289_build`: [Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md](Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md); verified immutable package `16231586273`, exact compiled source `06bc06147d36d254230d49d46f10453193b48210`.
+`cb289_build`: [record](Architecture_M6_CP3_CB289_P13_Source_Grid_Authority_Binding_Build_Report_20261208.md); verified immutable package `16231586273`, exact compiled source `06bc06147d36d254230d49d46f10453193b48210`.
 
-`tb247_r1_review`: [Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md](Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md); [Architecture_M6_CP3_DEFN_P13_Source_Grid_Authority_Binding_20261208.md](Architecture_M6_CP3_DEFN_P13_Source_Grid_Authority_Binding_20261208.md).
+`tb247_r1_review`: [record](Architecture_M6_CP3_TB_REV_247_R1_Adversarial_Review_20261208.md); [record](Architecture_M6_CP3_DEFN_P13_Source_Grid_Authority_Binding_20261208.md).
 
 `tb247_review`: [TB-REV-247](Architecture_M6_CP3_TB_REV_247_Chain_Isolation_Sheet_Reachability_Independent_Review_20261208.md).
 
