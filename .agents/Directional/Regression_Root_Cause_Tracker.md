@@ -1,3 +1,9 @@
+## 2026-12-10 UTC — BF-2b-2 side-anchor definition complete; implementation unproved
+
+[Definition](Architecture_M6_CP3_DEFN_P13_A5_Side_Anchor_Verification_20261210.md) and [exact manifest](gates/Architecture_M6_CP3_CB296_TB255_A5_Side_Anchor_Verification_Exact_Manifest.md) freeze only actual A4 orientation and first/last retained side-anchor authentication against A0 incidence/winding/region/sheet/chart, then published span endpoint equality. Exact unapplied +145 verifier/+365 appended test lines; eight prospective tests;140-row selector preserves all132 original TB254 rows and132 raw-derived normalized predictions. Source pre/postimages, forward/reverse patch replay, unique test identities, numerical underflow discrimination and complete earlier-partition controls passed static independent audits. No compile/runtime or new RED/stable event. CB296 → TB-EXEC-255 → TB-REV-255, then separately ordered-fan DEFN.
+
+BF-2b-2 remains open until its own implementation, execution and Review. BF-2b-1 scoped acceptance is retained. Binary64 zero compatibility is not geometric point authenticity. Ordered fan, corner-wedge seams, BH-1a/b full side authority, BG-1a/b/c distinct geometry owners, BE-3/4/5 and all prior R1 obligations remain open. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-10 UTC — TB-REV-254-R1: retain BF-2b-1; full-side and point-binding owners
 
 [Adversarial review](Architecture_M6_CP3_TB_REV_254_R1_Adversarial_Review_20261210.md) independently rederives132/132 exact PASS,127 actual predecessor matches,808 checksums,1746 source files and exact+27/+346 delta. No acceptance-undermining defect, executed RED or stable loss. BF-2b-1 retained only; side-anchor DEFN next.

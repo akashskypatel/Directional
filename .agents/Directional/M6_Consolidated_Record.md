@@ -2369,3 +2369,10 @@ No intervening per-turn report was removed (CB295/TB254 and original TB253 are c
 ## TB-REV-254-R1 folded review index (2026-12-10 UTC)
 
 - `Architecture_M6_CP3_TB_REV_254_A5_A4_Corner_Support_Binding_Independent_Review_20261210.md` — BF-2b-1 scoped acceptance retained; [full original text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-254-r1-folded-tb-rev-254-2026-12-10-utc). 15439 bytes; SHA256 `fc9c526ce2b2d6a78810e6ee40a97b56057f70f80c032863461b2d139eb86f54`; Git blob `ff97824fbe2120a9cf3667adea075796244ba478`; recovery `git show 722b6c102:.agents/Directional/Architecture_M6_CP3_TB_REV_254_A5_A4_Corner_Support_Binding_Independent_Review_20261210.md`. Runtime/build/frozen authorities remain live.
+
+
+## Side-anchor DEFN consumed-assignment index (2026-12-10 UTC)
+
+| Retained material | Destination | Exact recovery |
+|---|---|---|
+| Prior side-anchor NEXT_TURN and full active sequence, shared by handoff/TODO | [Verbatim text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#side-anchor-defn-consumed-assignment-and-sequence-2026-12-10-utc); completed by [DEFN](Architecture_M6_CP3_DEFN_P13_A5_Side_Anchor_Verification_20261210.md), CB296 next | 5344 bytes; SHA256 `edc60e01347c8d395601406ba08a871b2874b0a6964878cd90139d1fd03e73eb`; source `8baddf3890029f9e036a679ee4765307d4771aaa:.agents/Directional/Future_Chat_Session_Handoff.md`, Mandatory next turn and Turn Sequence. |

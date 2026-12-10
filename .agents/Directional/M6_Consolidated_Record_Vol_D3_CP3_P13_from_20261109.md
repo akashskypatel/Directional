@@ -11938,3 +11938,51 @@ Ran the unmodified document_drift_audit.py against a read-only landing reconstru
 | review_check.py boundary | Invoked on authenticated archive; local Git baseline 8b7299b43 absent, so literal helper cannot certify durable-history ancestry and selector tracking. Connector ancestry and all baseline durable-heading checks pass; review-entry compare proves documentation-only scope. See audit above. |
 | STATUS lifecycle maintained | Entry beacon IN_PROGRESS 2026-12-10T19:36:05Z, final direct connector beacon after documentation. |
 | Pushed to origin, branch in sync | Direct connector commit/ref lease and readback, not local git status -sb (no working clone). |
+
+
+## Side-anchor DEFN consumed assignment and sequence (2026-12-10 UTC)
+
+Consumed by [Architecture_M6_CP3_DEFN_P13_A5_Side_Anchor_Verification_20261210.md](Architecture_M6_CP3_DEFN_P13_A5_Side_Anchor_Verification_20261210.md); immediate implementation is CB296. The following prior handoff/TODO assignment and full sequence are historical, preserved verbatim: 5344 bytes, SHA256 `edc60e01347c8d395601406ba08a871b2874b0a6964878cd90139d1fd03e73eb`. Recovery: `8baddf3890029f9e036a679ee4765307d4771aaa:.agents/Directional/Future_Chat_Session_Handoff.md`, between Mandatory next turn and Context Load Plan. Current source, runtime, normative and frozen selector authorities stay live.
+
+<details><summary>Verbatim consumed side-anchor assignment and sequence</summary>
+
+```text
+NEXT_TURN: M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION
+Owner: Review Agent; definition only, no product/test mutation or runtime.
+Authority: Architecture_M6_CP3_TB_REV_254_R1_Adversarial_Review_20261210.md; BF-2b DEFN and R1; actual CB295 source 86bf042a463bf03cdcb504885002d5a6a19eaf98, TB254 result 16445198323, all 132 exact predecessor rows.
+Freeze BF-2b-2 only: actual A4 boundaryPaths/canonical roles/orientation, first-positive outgoing and last-positive incoming segment, RA-1 A0 winding, region and barrier checks. Resolve binary64 reconstructed-position squaredNorm positivity versus alternative arithmetic explicitly; BG-1 stays separate. Do not use submitted A5 side authority as expected authority or rerun the producer.
+Require genuine incoming/outgoing, row/storage, source-boundary/hard-rail and zero-segment controls where reachable; independently discriminating changed/cleared/zero-only A4 path and wrong-anchor negatives, complete earlier refusal partition; freeze exact patch, sites/findings, manifest and 132 actual inherited predictions. Stop if a premise, authority, arithmetic compatibility or real witness is missing; state bounded prerequisite instead of inventing a CB.
+No ordered fan/wedge seams, BH-1 full side payload, BG-1 point/geometry, BE-3/4/5 or production promotion.
+```
+
+## Turn Sequence
+
+Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), and BF-2b-1 (CB295/TB254/REV254-R1) retain only their frozen scopes. Each later row is a separate definition and CB/TB/REV cycle; its own witnesses and exact patch must be frozen before implementation.
+
+| Order | Separate bounded turn / deliverable | Evidence required before advancing |
+|---|---|---|
+| 1 | COMPLETE: CB295 | Exact +27/+346 patch; immutable GMP package. |
+| 2 | COMPLETE: M6-CP3-TB-EXEC-254 | 132/132 PASS;127 actual matches;808 checksums. |
+| 3 | COMPLETE: M6-CP3-TB-REV-254/R1 | BF-2b-1 typed-entity acceptance only. |
+| 4 | **NEXT: M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION** → own CB/TB/REV | Actual A4 first/last nonzero segments, orientation, A0 winding/region/barriers; explicit binary64 compatibility. |
+| 5 | M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION → own CB/TB/REV | Checked anchors; complete ordered adjacency; real omission/reversal and sufficiently large disconnected/interior-gap controls. |
+| 6 | M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY → own CB/TB/REV | RA-8 reversed direction; exact crossed corner seams; missing/extra/duplicate/reversed/foreign negatives and multi-sheet positives. |
+| 7 | M6-CP3-DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION → own CB/TB/REV (BH-1a) | Actual A4 segment/span coverage, support and carriers; genuine source-boundary/hard-rail controls. |
+| 8 | M6-CP3-DEFN-P13-A5-SIDE-TRANSITION-INVENTORY → own CB/TB/REV (BH-1b) | Exact per-span and aggregate directed evidence against A0/A4; distinct from corner-wedge seams. |
+| 9 | M6-CP3-DEFN-P13-A7-SOURCE-GEOMETRY-BINDING → own CB/TB/REV (BG-1a) | Actual V extent/values/arithmetic; V(0,3), translated/coherent-copy negatives and regenerated positives. |
+| 10 | M6-CP3-DEFN-P13-A5-A4-CORNER-POINT-BINDING → own CB/TB/REV (BG-1b) | Actual A4 canonical point versus A5; same-entity displacement negative and equivalent source representations. |
+| 11 | M6-CP3-DEFN-P13-A4-SIDE-PATH-GEOMETRY → own CB/TB/REV (BG-1c) | Actual path endpoints/corner coincidence and segment continuity under the adopted arithmetic. |
+| 12 | M6-CP3-DEFN-P13-A7-LINEAGE-SET-PROJECTION → own CB/TB/REV (BE-3a) | Exact sorted unique member unions; omission/substitution/duplication negatives. |
+| 13 | M6-CP3-DEFN-P13-A6-EQUIVALENCE-AUTHORITY → own CB/TB/REV (BE-3b) | Actual relation/wedge provenance, then separately checked A7 projection. |
+| 14 | M6-CP3-DEFN-P13-A7-EQUIVALENCE-PROJECTION → own CB/TB/REV | Exact projection of independently checked A6 equivalences. |
+| 15 | M6-CP3-DEFN-P13-PHASE-FRONT-VERTEX-IDENTITY-PUBLICATION → own CB/TB/REV | Checked cell/fan/side/lineage owners; row invariance; missing/wrong-origin/collision refusals. Full attachment also needs BG-1. |
+| 16 | M6-CP3-DEFN-P13-PHASE-FRONT-QUAD-CYCLE-PUBLICATION → own CB/TB/REV | Rotations equivalent, reversal distinct; invalid/missing corners refused. |
+| 17 | M6-CP3-DEFN-P13-SOURCE-GRID-PRODUCER-ELIGIBILITY → own CB/TB/REV (BE-5/BD-4) | Checked seam/occurrence/A3 consumption or conservative containment; real barrier/row controls; M7 degradation separate. |
+| 18 | HF-2/CA-6b → own DEFN/CB/TB/REV | Actual interior-rail authority; wrong-owner/two-owner controls. |
+| 19 | M6-CP3-DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own CB/TB/REV | Real multi-sheet reachability; inspect genus-zero/no-hard-feature cases independently of HF-2. |
+| 20 | ISO-2 producer, occurrence/quotient consumer and verifier — separate cycles | Actual A0 seam inventory/consumption; omission/duplication/owner/cross-sheet negatives; labels/reciprocity alone insufficient. |
+
+Only row4 is immediate. Entity support and endpoint anchors do not prove point equality, full fan or complete side payload. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch; route B/QR5, D11, resources/precision, integration and quality owners remain open.
+
+
+</details>

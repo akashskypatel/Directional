@@ -47,7 +47,7 @@ Each completed milestone's [closure record](M3_Closure_Record.md) retains detail
 | **M6-CP2** | Independent `SurfaceProductVerifier`: recompute permitted invariants; reject malformed authority without repair. | **Closed** · [closure](M6_CP2_Closure_Record.md) |
 | **M6-CP3** | End-to-end direct-production and invariant re-proof, including the remaining closed-complex candidate-extraction witness and discriminating tamper. | **Active / blocked on evidence; not accepted** |
 
-**Current verification completeness (TB-REV-254-R1):** actual A4 canonical-corner entity binding is accepted on its focused scope. Side anchors, complete ordered fans, corner-wedge seams, complete side payload, source values and actual point/path geometry remain independently owned before dependent identity/publication claims. The [review](Architecture_M6_CP3_TB_REV_254_R1_Adversarial_Review_20261210.md) and handoff give separate executable slices; no checkpoint moved.
+**Current verification completeness (TB-REV-254-R1 / side-anchor DEFN):** actual A4 canonical-corner entity binding is accepted on its focused scope. Side anchors are defined only; CB296→TB255→REV255 supplies their next evidence. Full fans, wedge seams, side payload, source values and actual point/path geometry retain independent owners before identity/publication claims. The [review](Architecture_M6_CP3_TB_REV_254_R1_Adversarial_Review_20261210.md) and handoff give separate executable slices; no checkpoint moved.
 
 **Historical CP3 boundary (2026-11-03):** superseded by later CP3 records; the detail is folded into the [M6 consolidated record](M6_Consolidated_Record.md).
 
