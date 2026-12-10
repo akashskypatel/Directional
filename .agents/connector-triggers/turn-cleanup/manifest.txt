@@ -1,0 +1,5 @@
+# M6-CP3-DEFN-P13-A5-A4-CELL-OWNER-BINDING-REV
+# No repository temporary paths were created; only this cleanup trigger.
+# Static review scratch is outside the repository: /tmp/bf1-definition-evidence-ai3jv56p/.
+# Durable evidence is retained under .agents/Directional/evidence/.
+# Preserve all durable workflows, request slot and workflow-mailbox branch.
