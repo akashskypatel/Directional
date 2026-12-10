@@ -993,6 +993,8 @@ TB-REV-231 (2026-12-06 UTC): [review](Architecture_M6_CP3_TB_REV_231_Authority_S
 TB-REV-244 (2026-12-08): [scoped review](Architecture_M6_CP3_TB_REV_244_Certified_Lineage_Hash_Gate_Independent_Review_20261208.md) accepts 72/72 slice cases (62 exact TB243 prefix, ten new); TSV SHA-256 `0a8fadec4153193a04c357418cccc847e77992598187b931f51db63e6557c56b`. Package 16166438648, result 16172236637, no registered selector or full-gate change. Membership 1215; projected compiled API 1297 unregistered. CP2 491/491, TB220 1127/1127, TB221 prospective.
 
 
-### 2026-12-10 — BF-1 prospective unregistered focused slice
+### 2026-12-10 — BF-1 independently accepted, unregistered focused slice
 
 [122-row prospective manifest](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md); [selector](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Slice_Case_Manifest.tsv); full SHA256 e7827c35e513d29f8705448e7bbee1de836a01e3421bb6ccf8bbb4d6f0af537e. Exact 25,827-byte TB251 prefix117/117 SHA256 3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c. [Definition review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md) approves the unchanged prospective design only; no new execution, registration or full-gate acceptance; membership1215 unchanged.
+
+[TB-REV-252](Architecture_M6_CP3_TB_REV_252_A5_A4_Cell_Owner_Binding_Independent_Review_20261210.md) independently accepts the exact 122/122 immutable slice, all 117 actual TB251 normalized matches, five new PASS, 369/355/25 checksums, exact A4 owner/domain and source-authority scope. CB293 package 16354590799, TB252 run 48448343840/result 16354933901. No selector byte change, registration, activation or full gate. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; TB213 RED. BF-2a separate next definition.
