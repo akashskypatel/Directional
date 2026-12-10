@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-CB-295-P13-A5-A4-CORNER-SUPPORT-BINDING
-Status: COMPLETE
-Successor: M6-CP3-TB-EXEC-254
-Started at: 2026-12-10T17:49:00Z
-Resumed at: 2026-12-10T18:40:24Z
-Ended at: 2026-12-10T18:47:00Z
+Turn: M6-CP3-TB-EXEC-254
+Status: IN_PROGRESS
+Successor: M6-CP3-TB-REV-254
+Started at: 2026-12-10T18:58:00Z
+Resumed at: 
+Ended at: 
 ---END_TURN_STATUS---
