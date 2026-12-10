@@ -1,3 +1,7 @@
+## 2026-12-10 UTC — BF-1 actual A4 ownership definition frozen
+
+[Definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_20261210.md); [manifest](.agents/Directional/gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md); exact 39160-byte unapplied patch, three exact pre/post blobs, 122 prospective filters with all117 original TB251 rows preserved. Original immutable archives and actual logs rederived; static replay only, no compile/runtime. CB293 only next; TB252 and REV252 separate. No registration/promotion; all carried accounting unchanged.
+
 ## 2026-12-09 UTC — M6-CP3-TB-REV-251-R1: retain BE-2b; require complete A4 domain and source-geometry binding
 
 [Adversarial review](.agents/Directional/Architecture_M6_CP3_TB_REV_251_R1_Adversarial_Review_20261209.md) rederived original CB292 package 16334468548, TB251 run 48421613650/result 16343474438, actual TB250 result 16320565125 and harness16342773461. Verified 25/355/339 hashes, 117 exact PASS, 113 actual inherited normalized matches, 42 raw matches, 1716 source records and exact two-file delta. Scoped BE-2b acceptance and its explicit later-binding runtime witness limitation remain.

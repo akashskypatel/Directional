@@ -1,0 +1,749 @@
+diff --git a/include/directional/pipeline/RemeshPipeline.h b/include/directional/pipeline/RemeshPipeline.h
+index ae207321e45ffb32ed346c0fac3a29bc690285fb..ef5bf099ae77d15cd9237454ce63e926910ec8c0 100644
+--- a/include/directional/pipeline/RemeshPipeline.h
++++ b/include/directional/pipeline/RemeshPipeline.h
+@@ -1625,8 +1625,7 @@ public:
+   static Result verify(
+       const Eigen::MatrixXd &sourceVertices,
+       const Eigen::MatrixXi &sourceFaces,
+-      const geometry::SourceTopologyRegions &sourceAuthority,
+-      const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
++      const geometry::SurfacePhaseFrontProduct &phaseFront,
+       const SurfaceOccurrenceComplex &occurrences,
+       const SurfaceQuotientProduct &quotient,
+       const SourceAttachedGeometryProduct &geometry);
+@@ -1634,6 +1633,18 @@ public:
+   static VerificationReport verify_records(
+       const Eigen::MatrixXd &sourceVertices,
+       const Eigen::MatrixXi &sourceFaces,
++      const geometry::SurfacePhaseFrontProduct &phaseFront,
++      const SurfaceOccurrenceVerificationRecords &occurrences,
++      const SurfaceQuotientVerificationRecords &quotient,
++      const SourceAttachedGeometryVerificationRecords &geometry);
++
++  // Explicit malformed-record/authority diagnostic seam. The actual A4 is
++  // mandatory, and disagreement with its authority can never verify. Only
++  // the product API above can construct VerifiedSurfaceProducts.
++  static VerificationReport verify_records_with_diagnostic_authority(
++      const Eigen::MatrixXd &sourceVertices,
++      const Eigen::MatrixXi &sourceFaces,
++      const geometry::SurfacePhaseFrontProduct &phaseFront,
+       const geometry::SourceTopologyRegions &sourceAuthority,
+       const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
+       const SurfaceOccurrenceVerificationRecords &occurrences,
+@@ -1644,8 +1655,7 @@ public:
+ SurfaceProductVerifier::Result produce_verified_surface_products(
+     const Eigen::MatrixXd &sourceVertices,
+     const Eigen::MatrixXi &sourceFaces,
+-    const geometry::SourceTopologyRegions &sourceAuthority,
+-    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
++    const geometry::SurfacePhaseFrontProduct &phaseFront,
+     const SurfaceOccurrenceComplex &occurrences,
+     const SurfaceQuotientProduct &quotient,
+     const SourceAttachedGeometryProduct &geometry);
+diff --git a/src/pipeline/RemeshPipeline.cpp b/src/pipeline/RemeshPipeline.cpp
+index 141e748c32155c808df033a9a620c1e5d5765fdb..2838a37efe31430550e30abda348b6594f8303f9 100644
+--- a/src/pipeline/RemeshPipeline.cpp
++++ b/src/pipeline/RemeshPipeline.cpp
+@@ -8180,6 +8180,18 @@ std::string verification_failure_message(const VerificationReport &report) {
+ 
+ VerificationReport SurfaceProductVerifier::verify_records(
+     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
++    const geometry::SurfacePhaseFrontProduct &phaseFront,
++    const SurfaceOccurrenceVerificationRecords &occurrences,
++    const SurfaceQuotientVerificationRecords &quotient,
++    const SourceAttachedGeometryVerificationRecords &geometry) {
++  return verify_records_with_diagnostic_authority(
++      sourceVertices, sourceFaces, phaseFront, phaseFront.sourceTopologyRegions(),
++      phaseFront.hardFeatureEdges(), occurrences, quotient, geometry);
++}
++
++VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_authority(
++    const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
++    const geometry::SurfacePhaseFrontProduct &phaseFront,
+     const geometry::SourceTopologyRegions &sourceAuthority,
+     const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
+     const SurfaceOccurrenceVerificationRecords &occurrences,
+@@ -8454,6 +8466,82 @@ VerificationReport SurfaceProductVerifier::verify_records(
+     return report;
+   }
+ 
++  // Bind the supplied diagnostic authority to the actual immutable A4.
++  // Keep the complete earlier A0/A5 refusal partitions, including the chart
++  // findings for an omitted hard-feature barrier, before this equality check.
++  const auto &actualAuthority = phaseFront.sourceTopologyRegions();
++  bool sameAuthority =
++      actualAuthority.face_count() == sourceAuthority.face_count() &&
++      actualAuthority.regions() == sourceAuthority.regions();
++  for (std::size_t i = 0; sameAuthority && i < sourceAuthority.face_count(); ++i) {
++    const auto row = authority::SourceFaceId::from_index(
++        static_cast<std::int64_t>(i), sourceAuthority.face_count());
++    sameAuthority = row.has_value() &&
++        actualAuthority.topology_for_row(row.value()) ==
++            sourceAuthority.topology_for_row(row.value()) &&
++        actualAuthority.region_for_row(row.value()) ==
++            sourceAuthority.region_for_row(row.value());
++  }
++  if (!sameAuthority) {
++    add(VerificationStage::A0, VerificationFailureCode::SourceIncidenceMismatch,
++        "a0:a4-source-authority");
++  }
++  if (phaseFront.hardFeatureEdges() != hardFeatureEdges) {
++    add(VerificationStage::A0, VerificationFailureCode::SourceIncidenceMismatch,
++        "a0:a4-hard-feature-authority");
++  }
++  if (!report.findings.empty()) {
++    finalize_verification_report(report);
++    return report;
++  }
++
++  // A4 owns the cell domain and region; never derive expectations from A5.
++  std::map<authority::CellId, authority::TopologyRegionId> actualCellRegions;
++  for (const auto &cell : phaseFront.cells()) {
++    if (!actualCellRegions.emplace(cell.id, cell.sourceTopologyRegion).second) {
++      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
++          "a5:a4-duplicate-cell", cell.id);
++    }
++    const auto region = cell.sourceTopologyRegion;
++    if (region.index() >= actualAuthority.regions().size() ||
++        actualAuthority.regions()[region.index()].id() != region) {
++      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
++          "a5:a4-invalid-cell-region", cell.id);
++    }
++  }
++  if (!report.findings.empty()) {
++    finalize_verification_report(report);
++    return report;
++  }
++  // Both directions of the bijection are required, including an empty
++  // submitted domain. Report every missing/foreign CellId deterministically.
++  for (const auto &[id, unused] : cellById) {
++    if (!actualCellRegions.contains(id)) {
++      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
++          "a5:a4-foreign-cell", id);
++    }
++  }
++  for (const auto &[id, unused] : actualCellRegions) {
++    if (!cellById.contains(id)) {
++      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
++          "a5:a4-omitted-cell", id);
++    }
++  }
++  if (!report.findings.empty()) {
++    finalize_verification_report(report);
++    return report;
++  }
++  for (const auto &[id, occurrence] : occurrenceById) {
++    if (occurrence->topologyRegion != actualCellRegions.at(id.cell())) {
++      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
++          "a5:a4-cell-region", id.cell(), id);
++    }
++  }
++  if (!report.findings.empty()) {
++    finalize_verification_report(report);
++    return report;
++  }
++
+   // A6 identity/indexing and exact-ledger partition.
+   std::map<SurfaceOccurrenceRelationId, const SurfaceOccurrenceRelation *> relationById;
+   for (const auto &relation : occurrences.ownedRelations) {
+@@ -9169,13 +9257,12 @@ VerificationReport SurfaceProductVerifier::verify_records(
+ 
+ SurfaceProductVerifier::Result SurfaceProductVerifier::verify(
+     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+-    const geometry::SourceTopologyRegions &sourceAuthority,
+-    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
++    const geometry::SurfacePhaseFrontProduct &phaseFront,
+     const SurfaceOccurrenceComplex &occurrences,
+     const SurfaceQuotientProduct &quotient,
+     const SourceAttachedGeometryProduct &geometry) {
+   VerificationReport report = verify_records(
+-      sourceVertices, sourceFaces, sourceAuthority, hardFeatureEdges,
++      sourceVertices, sourceFaces, phaseFront,
+       occurrences.verification_records(), quotient.verification_records(),
+       geometry.verification_records());
+   if (!report.verified()) return report;
+@@ -9185,13 +9272,12 @@ SurfaceProductVerifier::Result SurfaceProductVerifier::verify(
+ 
+ SurfaceProductVerifier::Result produce_verified_surface_products(
+     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+-    const geometry::SourceTopologyRegions &sourceAuthority,
+-    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
++    const geometry::SurfacePhaseFrontProduct &phaseFront,
+     const SurfaceOccurrenceComplex &occurrences,
+     const SurfaceQuotientProduct &quotient,
+     const SourceAttachedGeometryProduct &geometry) {
+   return SurfaceProductVerifier::verify(sourceVertices, sourceFaces,
+-                                        sourceAuthority, hardFeatureEdges,
++                                        phaseFront,
+                                         occurrences, quotient, geometry);
+ }
+ 
+@@ -9477,8 +9563,7 @@ build_authoritative_phase_front_mesh_with_hard_features(
+   }
+ 
+   auto verificationConstruction = produce_verified_surface_products(
+-      sourceVertices, sourceFaces, phaseFront.sourceTopologyRegions(),
+-      phaseFront.hardFeatureEdges(), *occurrenceComplex, *quotientProduct,
++      sourceVertices, sourceFaces, phaseFront, *occurrenceComplex, *quotientProduct,
+       *geometryProduct);
+   const auto *verifiedProducts =
+       std::get_if<VerifiedSurfaceProducts>(&verificationConstruction);
+diff --git a/tests/SurfaceCellTransitionQuotientTests.cpp b/tests/SurfaceCellTransitionQuotientTests.cpp
+index 2923c2774c1568c88140df6941c0d9094e2f5911..cba653d25145928b672dcf7bb76de399209fff4b 100644
+--- a/tests/SurfaceCellTransitionQuotientTests.cpp
++++ b/tests/SurfaceCellTransitionQuotientTests.cpp
+@@ -11184,8 +11184,7 @@ directional::pipeline::VerificationReport verify_m6cp2_records(
+     const M6CP2VerificationFixture &records) {
+   return directional::pipeline::SurfaceProductVerifier::verify_records(
+       records.fixture->mesh.V, records.fixture->mesh.F,
+-      records.fixture->network.phaseFront.product().sourceTopologyRegions(),
+-      records.fixture->network.phaseFront.product().hardFeatureEdges(),
++      records.fixture->network.phaseFront.product(),
+       records.a5, records.a6, records.a7);
+ }
+ 
+@@ -11203,12 +11202,11 @@ bool has_m6cp2_finding(
+ template <typename A5>
+ concept M6CP2VerifierAcceptsA5 = requires(
+     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+-    const directional::geometry::SourceTopologyRegions &sourceAuthority,
+-    const std::set<directional::authority::SourceEdgeTopologyKey> &features,
++    const directional::geometry::SurfacePhaseFrontProduct &phaseFront,
+     const A5 &a5, const directional::pipeline::SurfaceQuotientProduct &a6,
+     const directional::pipeline::SourceAttachedGeometryProduct &a7) {
+   directional::pipeline::SurfaceProductVerifier::verify(
+-      vertices, faces, sourceAuthority, features, a5, a6, a7);
++      vertices, faces, phaseFront, a5, a6, a7);
+ };
+ 
+ template <typename Product>
+@@ -11225,14 +11223,24 @@ concept M6CP2VerifierHasRecordSignature = requires {
+ using M6CP2MutableRecordVerifier =
+     directional::pipeline::VerificationReport (*)(
+         Eigen::MatrixXd &, Eigen::MatrixXi &,
+-        directional::geometry::SourceTopologyRegions &,
+-        std::set<directional::authority::SourceEdgeTopologyKey> &,
++        directional::geometry::SurfacePhaseFrontProduct &,
+         directional::pipeline::SurfaceOccurrenceVerificationRecords &,
+         directional::pipeline::SurfaceQuotientVerificationRecords &,
+         directional::pipeline::SourceAttachedGeometryVerificationRecords &);
+ 
+ static_assert(!M6CP2VerifierHasRecordSignature<M6CP2MutableRecordVerifier>);
+ 
++using M6CP2LegacyRecordVerifier =
++    directional::pipeline::VerificationReport (*)(
++        const Eigen::MatrixXd &, const Eigen::MatrixXi &,
++        const directional::geometry::SourceTopologyRegions &,
++        const std::set<directional::authority::SourceEdgeTopologyKey> &,
++        const directional::pipeline::SurfaceOccurrenceVerificationRecords &,
++        const directional::pipeline::SurfaceQuotientVerificationRecords &,
++        const directional::pipeline::SourceAttachedGeometryVerificationRecords &);
++static_assert(!M6CP2VerifierHasRecordSignature<M6CP2LegacyRecordVerifier>);
++static_assert(M6CP2VerifierAcceptsA5<directional::pipeline::SurfaceOccurrenceComplex>);
++
+ static_assert(M6CP2ProjectionAccepts<
+               directional::pipeline::VerifiedSurfaceProducts>);
+ static_assert(!M6CP2ProjectionAccepts<
+@@ -11313,8 +11321,9 @@ TEST(M6CP2, VerifierRecomputesA0AndA5ElementaryIncidenceIndependently) {
+                        faces,
+                        static_cast<std::size_t>(sourceMismatch.fixture->mesh.V.rows())));
+   static const std::set<directional::authority::SourceEdgeTopologyKey> noHardFeatures;
+-  const auto a0Report = directional::pipeline::SurfaceProductVerifier::verify_records(
++  const auto a0Report = directional::pipeline::SurfaceProductVerifier::verify_records_with_diagnostic_authority(
+       sourceMismatch.fixture->mesh.V, faces,
++      sourceMismatch.fixture->network.phaseFront.product(),
+       sourceMismatch.fixture->network.phaseFront.product().sourceTopologyRegions(),
+       noHardFeatures, sourceMismatch.a5, sourceMismatch.a6, sourceMismatch.a7);
+   EXPECT_TRUE(has_m6cp2_finding(
+@@ -11327,8 +11336,9 @@ TEST(M6CP2, VerifierRecomputesA0AndA5ElementaryIncidenceIndependently) {
+       test_source_edge_topology(1, 3,
+           static_cast<std::size_t>(hardFeature.fixture->mesh.V.rows()))};
+   const auto hardFeatureReport =
+-      directional::pipeline::SurfaceProductVerifier::verify_records(
++      directional::pipeline::SurfaceProductVerifier::verify_records_with_diagnostic_authority(
+           hardFeature.fixture->mesh.V, hardFeature.fixture->mesh.F,
++          hardFeature.fixture->network.phaseFront.product(),
+           hardFeature.fixture->network.phaseFront.product().sourceTopologyRegions(),
+           invalidHardFeature, hardFeature.a5, hardFeature.a6, hardFeature.a7);
+   EXPECT_TRUE(has_m6cp2_finding(
+@@ -11990,8 +12000,7 @@ TEST(M6CP2, PipelineRunsVerifierAfterA7BeforeAdapterProjection) {
+   static const std::set<directional::authority::SourceEdgeTopologyKey> noHardFeatures;
+   auto verifiedConstruction = directional::pipeline::produce_verified_surface_products(
+       fixture.mesh.V, fixture.mesh.F,
+-      fixture.network.phaseFront.product().sourceTopologyRegions(), noHardFeatures,
+-      *a5, *a6, *a7);
++      fixture.network.phaseFront.product(), *a5, *a6, *a7);
+   const auto *verified =
+       std::get_if<directional::pipeline::VerifiedSurfaceProducts>(
+           &verifiedConstruction);
+@@ -12184,8 +12193,8 @@ TEST(M6CP2, PipelineRunsVerifierAfterA7BeforeAdapterProjection) {
+   records.cells.front().directedSides[0] =
+       {records.cells.front().cornerOccurrences[0],
+        records.cells.front().cornerOccurrences[2]};
+-  const auto rejected = directional::pipeline::SurfaceProductVerifier::verify_records(
+-      fixture.mesh.V, fixture.mesh.F,
++  const auto rejected = directional::pipeline::SurfaceProductVerifier::verify_records_with_diagnostic_authority(
++      fixture.mesh.V, fixture.mesh.F, fixture.network.phaseFront.product(),
+       fixture.network.phaseFront.product().sourceTopologyRegions(), noHardFeatures,
+       records, a6->verification_records(), a7->verification_records());
+   EXPECT_EQ(directional::pipeline::verification_failure_message(rejected),
+@@ -13138,8 +13147,8 @@ TEST(M6CP3, VerifierUsesPhaseFrontChartBarriersAcrossCallRoutes) {
+   EXPECT_EQ(tally.faceRows, 8U);
+   EXPECT_EQ(tally.distinctEdges, 16U);
+   const std::set<directional::authority::SourceEdgeTopologyKey> noHardFeatures;
+-  const auto omitted = directional::pipeline::SurfaceProductVerifier::verify_records(
+-      fixture.mesh.V, fixture.mesh.F, source, noHardFeatures,
++  const auto omitted = directional::pipeline::SurfaceProductVerifier::verify_records_with_diagnostic_authority(
++      fixture.mesh.V, fixture.mesh.F, front, source, noHardFeatures,
+       baseline.a5, baseline.a6, baseline.a7);
+   EXPECT_EQ(omitted.findings, expectedEmptyFailures);
+ 
+@@ -13461,3 +13470,447 @@ TEST(M6CP3, VerifierPreservesPriorFailuresBeforeWedgeChartComponent) {
+ }
+ 
+ } // namespace
++
++namespace {
++
++using BF1Cell = directional::authority::CellId;
++using BF1Occurrence = directional::authority::OccurrenceId;
++using BF1Class = directional::pipeline::SurfaceQuotientClassId;
++using BF1Region = directional::authority::TopologyRegionId;
++using BF1Failure = directional::pipeline::VerificationFailure;
++using BF1Code = directional::pipeline::VerificationFailureCode;
++using BF1Stage = directional::pipeline::VerificationStage;
++
++std::map<BF1Cell, BF1Region> bf1_actual_owners(
++    const directional::geometry::SurfacePhaseFrontProduct &front) {
++  std::map<BF1Cell, BF1Region> owners;
++  for (const auto &cell : front.cells())
++    owners.emplace(cell.id, cell.sourceTopologyRegion);
++  return owners;
++}
++
++BF1Failure bf1_finding(const char *site, std::optional<BF1Cell> cell = {},
++                       std::optional<BF1Occurrence> occurrence = {},
++                       BF1Stage stage = BF1Stage::A5,
++                       BF1Code code = BF1Code::OccurrenceOwnershipMismatch) {
++  BF1Failure failure;
++  failure.code = code;
++  failure.locus.stage = stage;
++  failure.locus.cell = cell;
++  failure.locus.occurrence = occurrence;
++  failure.locus.site = site;
++  return failure;
++}
++
++void bf1_expect_findings(M6CP2VerificationFixture records,
++                         const std::vector<BF1Failure> &expected) {
++  ASSERT_EQ(verify_m6cp2_records(records).findings, expected);
++  std::reverse(records.a5.cells.begin(), records.a5.cells.end());
++  std::reverse(records.a5.occurrences.begin(), records.a5.occurrences.end());
++  std::reverse(records.a5.ownedRelations.begin(), records.a5.ownedRelations.end());
++  EXPECT_EQ(verify_m6cp2_records(records).findings, expected);
++}
++
++TEST(M6CP3, VerifierRejectsAuthenticA4ForeignRegionTuple) {
++  auto records = make_m6cp2_verification_fixture(hard_rail_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(records).verified());
++  const auto &front = records.fixture->network.phaseFront.product();
++  const auto owners = bf1_actual_owners(front);
++  ASSERT_EQ(owners.size(), front.cells().size());
++  std::map<BF1Occurrence, directional::pipeline::SurfaceOccurrence *> byId;
++  for (auto &occurrence : records.a5.occurrences) {
++    ASSERT_TRUE(byId.emplace(occurrence.id, &occurrence).second);
++    ASSERT_TRUE(owners.contains(occurrence.id.cell()));
++    ASSERT_EQ(owners.at(occurrence.id.cell()), occurrence.topologyRegion);
++  }
++  directional::pipeline::SurfaceOccurrence *victim = nullptr;
++  const directional::pipeline::SurfaceOccurrence *donor = nullptr;
++  for (const auto &quotientClass : records.a6.records.classes) {
++    for (const auto first : quotientClass.members) {
++      for (const auto second : quotientClass.members) {
++        const auto *other = byId.at(second);
++        auto *candidate = byId.at(first);
++        if (candidate->support == other->support &&
++            candidate->topologyRegion != other->topologyRegion &&
++            !candidate->cornerWedgeBindings.empty() &&
++            candidate->cornerWedgeIsolation.empty() &&
++            !other->cornerWedgeBindings.empty()) {
++          victim = candidate;
++          donor = other;
++          break;
++        }
++      }
++      if (victim != nullptr) break;
++    }
++    if (victim != nullptr) break;
++  }
++  ASSERT_NE(victim, nullptr);
++  ASSERT_NE(donor, nullptr);
++  ASSERT_NE(victim->id.cell(), donor->id.cell());
++  ASSERT_EQ(victim->support, donor->support);
++  ASSERT_NE(owners.at(victim->id.cell()), owners.at(donor->id.cell()));
++  // Both tuples are genuine, independently checked above. Equal support makes
++  // all donor binding/isolation incidence predicates transferable. Keep the
++  // victim point, support, placement, ID, cell cycle and downstream records.
++  const auto id = victim->id;
++  victim->topologyRegion = donor->topologyRegion;
++  victim->chartComponent = donor->chartComponent;
++  victim->cornerWedgeBindings = donor->cornerWedgeBindings;
++  victim->cornerWedgeSheets = donor->cornerWedgeSheets;
++  victim->cornerWedgeIsolation = donor->cornerWedgeIsolation;
++  bf1_expect_findings(records, {bf1_finding("a5:a4-cell-region", id.cell(), id)});
++  // A different occurrence's earlier component failure owns the whole refusal.
++  const auto otherId = donor->id;
++  byId.at(otherId)->chartComponent.valid = false;
++  bf1_expect_findings(records, {m6cp3_wedge_chart_component_failure(otherId)});
++}
++
++TEST(M6CP3, VerifierRejectsForeignA4CellId) {
++  auto records = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(records).verified());
++  const auto &front = records.fixture->network.phaseFront.product();
++  const auto owners = bf1_actual_owners(front);
++  ASSERT_EQ(owners.size(), front.cells().size());
++  ASSERT_FALSE(records.a5.cells.empty());
++  const auto foreign = BF1Cell::from_index(99, 100);
++  ASSERT_TRUE(foreign.has_value());
++  ASSERT_FALSE(owners.contains(foreign.value()));
++  auto cell = records.a5.cells.front();
++  const auto originalCorners = cell.cornerOccurrences;
++  cell.id = foreign.value();
++  for (std::size_t i = 0; i < 4U; ++i) {
++    const auto found = std::find_if(records.a5.occurrences.begin(),
++        records.a5.occurrences.end(), [&](const auto &o) { return o.id == originalCorners[i]; });
++    ASSERT_NE(found, records.a5.occurrences.end());
++    auto occurrence = *found;
++    const auto id = BF1Occurrence::from_cell_corner(cell.id, static_cast<std::int64_t>(i));
++    ASSERT_TRUE(id.has_value());
++    occurrence.id = id.value();
++    cell.cornerOccurrences[i] = id.value();
++    records.a5.occurrences.push_back(std::move(occurrence));
++  }
++  for (std::size_t i = 0; i < 4U; ++i)
++    cell.directedSides[i] = {cell.cornerOccurrences[i], cell.cornerOccurrences[(i + 1U) % 4U]};
++  records.a5.cells.push_back(std::move(cell));
++  ++records.a5.certificate.cellCount;
++  records.a5.certificate.occurrenceCount += 4U;
++  records.a5.certificate.directedSideCount += 4U;
++  bf1_expect_findings(records, {bf1_finding("a5:a4-foreign-cell", foreign.value())});
++}
++
++// Recount only aggregate certificate fields. Never rebuild or renumber any
++// semantic survivor; compute Euler/components from the retained quad incidence.
++void bf1_recount(M6CP2VerificationFixture &r) {
++  auto &a = r.a5.certificate;
++  auto &q = r.a6.quotientCertificate;
++  auto &m = r.a6.materializationCertificate;
++  auto &g = r.a7.certificate;
++  auto &v = r.a6.records;
++  a.cellCount = r.a5.cells.size();
++  a.occurrenceCount = r.a5.occurrences.size();
++  a.directedSideCount = 4U * a.cellCount;
++  a.ownedRelationCount = r.a5.ownedRelations.size();
++  a.validatedIsolationCertificateCount = 0U;
++  q.ownedRelationCount = a.ownedRelationCount;
++  q.relationCertificateCount = v.relationCertificates.size();
++  q.consumptionCount = v.relationConsumptions.size();
++  q.joiningCount = std::count_if(v.relationConsumptions.begin(), v.relationConsumptions.end(),
++      [](const auto &c) { return c.disposition == directional::pipeline::QuotientRelationDisposition::Joining; });
++  q.cycleClosingCount = q.consumptionCount - q.joiningCount;
++  m.sourceCellCount = a.cellCount;
++  m.classedCellCount = v.classedCells.size();
++  m.sourceOccurrenceCount = a.occurrenceCount;
++  m.classMemberCount = 0U;
++  for (const auto &c : v.classes) m.classMemberCount += c.members.size();
++  g.quotientClassCount = v.classes.size();
++  g.embeddedVertexCount = r.a7.vertices.size();
++  g.classedCellCount = r.a7.topology.size();
++  g.boundaryLoopCount = r.a7.boundaryLoops.size();
++  std::map<std::pair<BF1Class, BF1Class>, std::vector<BF1Cell>> edges;
++  std::set<BF1Class> vertices;
++  std::map<BF1Cell, std::set<BF1Cell>> adjacency;
++  for (const auto &cell : r.a7.topology) {
++    adjacency[cell.id];
++    for (std::size_t i = 0; i < 4U; ++i) {
++      auto first = cell.corners[i];
++      auto second = cell.corners[(i + 1U) % 4U];
++      vertices.insert(first);
++      if (second < first) std::swap(first, second);
++      edges[{first, second}].push_back(cell.id);
++    }
++  }
++  for (const auto &[edge, cells] : edges) {
++    for (auto first : cells)
++      for (auto second : cells) adjacency.at(first).insert(second);
++  }
++  std::set<BF1Cell> visited;
++  g.connectedComponents = 0;
++  for (const auto &[id, neighbors] : adjacency) {
++    if (!visited.insert(id).second) continue;
++    ++g.connectedComponents;
++    std::vector<BF1Cell> pending{id};
++    while (!pending.empty()) {
++      const auto current = pending.back();
++      pending.pop_back();
++      for (auto next : adjacency.at(current))
++        if (visited.insert(next).second) pending.push_back(next);
++    }
++  }
++  g.eulerCharacteristic = static_cast<int>(vertices.size()) - static_cast<int>(edges.size()) +
++                          static_cast<int>(r.a7.topology.size());
++}
++
++TEST(M6CP3, VerifierRejectsWholeA4ComponentOmission) {
++  auto records = make_m6cp2_verification_fixture(overlap_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(records).verified());
++  const auto &front = records.fixture->network.phaseFront.product();
++  const auto &source = front.sourceTopologyRegions();
++  const auto owners = bf1_actual_owners(front);
++  ASSERT_EQ(owners.size(), front.cells().size());
++  ASSERT_EQ(records.a7.certificate.connectedComponents, 2);
++  ASSERT_EQ(records.a7.certificate.boundaryLoopCount, 2U);
++  ASSERT_EQ(records.a7.certificate.eulerCharacteristic, 2);
++  ASSERT_FALSE(records.a6.closedComplexView.has_value());
++  ASSERT_TRUE(front.isolationSeamTransportCertificates().empty());
++  ASSERT_EQ(records.a5.certificate.validatedIsolationCertificateCount, 0U);
++  ASSERT_EQ(source.regions().size(), 2U);
++  std::set<BF1Cell> omitted, kept;
++  for (const auto &[id, region] : owners) {
++    const auto &authority = source.region(region);
++    const auto component = authority.component().index();
++    ASSERT_LT(component, 2U);
++    for (const auto &face : authority.faces())
++      for (auto vertex : face.topology.vertices())
++        ASSERT_EQ(vertex.index() / 4U, component);
++    (component == 0U ? omitted : kept).insert(id);
++  }
++  ASSERT_FALSE(omitted.empty());
++  ASSERT_FALSE(kept.empty());
++  const auto omitCell = [&](BF1Cell id) { return omitted.contains(id); };
++  const auto omitOccurrence = [&](BF1Occurrence id) { return omitCell(id.cell()); };
++  const auto omitClass = [&](const BF1Class &id) { return omitOccurrence(id.members.front()); };
++  const auto omitRelation = [&](const auto &id) { return omitOccurrence(id.first); };
++  const auto allMembers = [&](const auto &members, bool omit) {
++    return !members.empty() && std::all_of(members.begin(), members.end(), [&](auto id) {
++      return owners.contains(id.cell()) && omitOccurrence(id) == omit;
++    });
++  };
++  for (const auto &c : records.a5.cells) {
++    ASSERT_TRUE(owners.contains(c.id));
++    ASSERT_TRUE(allMembers(c.cornerOccurrences, omitCell(c.id)));
++    for (const auto &[a, b] : c.directedSides) {
++      ASSERT_EQ(omitOccurrence(a), omitCell(c.id));
++      ASSERT_EQ(omitOccurrence(b), omitCell(c.id));
++    }
++  }
++  const auto faceInComponent = [](const auto &face, bool omit) {
++    const auto vertices = face.vertices();
++    return std::all_of(vertices.begin(), vertices.end(),
++        [&](auto vertex) { return (vertex.index() < 4U) == omit; });
++  };
++  const auto supportInComponent = [&](const directional::authority::SourceSupport &support, bool omit) {
++    if (const auto *v = std::get_if<directional::authority::SourceVertexSupport>(&support))
++      return (v->vertex.index() < 4U) == omit;
++    if (const auto *e = std::get_if<directional::authority::SourceEdgeSupport>(&support))
++      return (e->edge.first().index() < 4U) == omit && (e->edge.second().index() < 4U) == omit;
++    if (const auto *f = std::get_if<directional::authority::SourceFaceInteriorSupport>(&support))
++      return faceInComponent(f->face, omit);
++    return false;
++  };
++  for (const auto &o : records.a5.occurrences) {
++    ASSERT_TRUE(owners.contains(o.id.cell()));
++    ASSERT_EQ(owners.at(o.id.cell()), o.topologyRegion);
++    const bool omit = omitOccurrence(o.id);
++    ASSERT_TRUE(supportInComponent(o.support, omit));
++    ASSERT_EQ(o.point.face < 2, omit);
++    for (const auto &binding : o.cornerWedgeBindings)
++      ASSERT_TRUE(faceInComponent(binding.face, omit));
++    for (const auto &member : o.chartComponent.members)
++      ASSERT_TRUE(faceInComponent(member.face, omit));
++  }
++  for (const auto &r : records.a5.ownedRelations) {
++    // Storage endpoint orientation is not canonical ID orientation.
++    ASSERT_EQ(omitOccurrence(r.firstOccurrence), omitRelation(r.id));
++    ASSERT_EQ(omitOccurrence(r.secondOccurrence), omitRelation(r.id));
++    ASSERT_EQ(omitOccurrence(r.id.first), omitOccurrence(r.id.second));
++    ASSERT_FALSE(r.id.hardRail.has_value());
++    ASSERT_FALSE(r.id.periodicRelation.has_value());
++  }
++  auto &v = records.a6.records;
++  for (const auto &c : v.relationCertificates) {
++    ASSERT_EQ(omitOccurrence(c.first), omitRelation(c.relation));
++    ASSERT_EQ(omitOccurrence(c.second), omitRelation(c.relation));
++    ASSERT_EQ(omitOccurrence(c.relation.first), omitOccurrence(c.relation.second));
++  }
++  for (const auto &c : v.relationConsumptions)
++    ASSERT_EQ(omitOccurrence(c.relation.first), omitOccurrence(c.relation.second));
++  for (const auto &e : v.selectedForest) {
++    ASSERT_EQ(omitOccurrence(e.first), omitRelation(e.relation));
++    ASSERT_EQ(omitOccurrence(e.second), omitRelation(e.relation));
++  }
++  for (const auto &c : v.classes) {
++    ASSERT_FALSE(c.id.members.empty());
++    ASSERT_EQ(c.id.members, c.members);
++    ASSERT_TRUE(allMembers(c.members, omitClass(c.id)));
++  }
++  for (const auto &p : v.selectedPaths) {
++    ASSERT_FALSE(p.quotientClass.members.empty());
++    const bool omit = omitClass(p.quotientClass);
++    ASSERT_EQ(omitOccurrence(p.root), omit);
++    ASSERT_EQ(omitOccurrence(p.target), omit);
++    for (const auto &id : p.orderedRelations) {
++      ASSERT_EQ(omitOccurrence(id.first), omit);
++      ASSERT_EQ(omitOccurrence(id.second), omit);
++    }
++  }
++  for (const auto &cell : v.classedCells)
++    for (const auto &c : cell.corners) {
++      ASSERT_FALSE(c.members.empty());
++      ASSERT_TRUE(allMembers(c.members, omitCell(cell.id)));
++    }
++  for (const auto &vertex : records.a7.vertices) {
++    ASSERT_FALSE(vertex.quotientClass.members.empty());
++    const bool omit = omitClass(vertex.quotientClass);
++    ASSERT_EQ(omitOccurrence(vertex.representative), omit);
++    ASSERT_TRUE(allMembers(vertex.sourceOccurrences, omit));
++    ASSERT_EQ(vertex.sourcePoint.face < 2, omit);
++    ASSERT_TRUE(supportInComponent(vertex.support, omit));
++    for (const auto &chart : vertex.sourceCharts)
++      ASSERT_TRUE(faceInComponent(chart.face, omit));
++    for (const auto &path : vertex.selectedRelationPaths) {
++      ASSERT_TRUE(path.sourceSupport.has_value());
++      ASSERT_TRUE(supportInComponent(path.sourceSupport.value(), omit));
++    }
++    for (const auto region : vertex.sourceTopologyRegions)
++      ASSERT_EQ(source.region(region).component().index() == 0U, omit);
++  }
++  for (const auto &cert : records.a7.sourceSupportCertificates) {
++    ASSERT_FALSE(cert.quotientClass.members.empty());
++    const bool omit = omitClass(cert.quotientClass);
++    ASSERT_EQ(omitOccurrence(cert.representative), omit);
++    ASSERT_TRUE(allMembers(cert.members, omit));
++    ASSERT_TRUE(supportInComponent(cert.publishedSupport, omit));
++  }
++  for (const auto &cell : records.a7.topology)
++    for (const auto &c : cell.corners) {
++      ASSERT_FALSE(c.members.empty());
++      ASSERT_TRUE(allMembers(c.members, omitCell(cell.id)));
++    }
++  for (const auto &loop : records.a7.boundaryLoops) {
++    ASSERT_FALSE(loop.empty());
++    ASSERT_FALSE(loop.front().members.empty());
++    for (const auto &c : loop) {
++      ASSERT_FALSE(c.members.empty());
++      ASSERT_EQ(omitClass(c), omitClass(loop.front()));
++    }
++  }
++  // Erase whole typed records only. The surviving IDs, certificates, payloads
++  // and all source authority are unchanged; no subset A4 is constructed.
++  std::erase_if(records.a5.cells, [&](const auto &c) { return omitCell(c.id); });
++  std::erase_if(records.a5.occurrences, [&](const auto &o) { return omitOccurrence(o.id); });
++  std::erase_if(records.a5.ownedRelations, [&](const auto &r) { return omitRelation(r.id); });
++  std::erase_if(v.relationCertificates, [&](const auto &c) { return omitRelation(c.relation); });
++  std::erase_if(v.relationConsumptions, [&](const auto &c) { return omitRelation(c.relation); });
++  std::erase_if(v.selectedForest, [&](const auto &e) { return omitRelation(e.relation); });
++  std::erase_if(v.selectedPaths, [&](const auto &p) { return omitClass(p.quotientClass); });
++  std::erase_if(v.classes, [&](const auto &c) { return omitClass(c.id); });
++  std::erase_if(v.classedCells, [&](const auto &c) { return omitCell(c.id); });
++  std::erase_if(records.a7.vertices, [&](const auto &g) { return omitClass(g.quotientClass); });
++  std::erase_if(records.a7.sourceSupportCertificates, [&](const auto &c) { return omitClass(c.quotientClass); });
++  std::erase_if(records.a7.topology, [&](const auto &c) { return omitCell(c.id); });
++  std::erase_if(records.a7.boundaryLoops, [&](const auto &l) { return omitClass(l.front()); });
++  bf1_recount(records);
++  std::set<BF1Cell> surviving;
++  for (const auto &cell : records.a5.cells) ASSERT_TRUE(surviving.insert(cell.id).second);
++  ASSERT_EQ(surviving, kept);
++  ASSERT_EQ(records.a7.certificate.connectedComponents, 1);
++  ASSERT_EQ(records.a7.certificate.boundaryLoopCount, 1U);
++  ASSERT_EQ(records.a7.certificate.eulerCharacteristic, 1);
++  std::vector<BF1Failure> expected;
++  for (auto cell : omitted) expected.push_back(bf1_finding("a5:a4-omitted-cell", cell));
++  bf1_expect_findings(records, expected);
++}
++
++TEST(M6CP3, VerifierRejectsEmptyA5CellDomain) {
++  auto records = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(records).verified());
++  const auto &front = records.fixture->network.phaseFront.product();
++  const auto owners = bf1_actual_owners(front);
++  ASSERT_EQ(owners.size(), front.cells().size());
++  ASSERT_FALSE(owners.empty());
++  ASSERT_FALSE(records.a6.closedComplexView.has_value());
++  ASSERT_TRUE(front.isolationSeamTransportCertificates().empty());
++  records.a5.cells.clear();
++  records.a5.occurrences.clear();
++  records.a5.ownedRelations.clear();
++  records.a6.records = {};
++  records.a7.vertices.clear();
++  records.a7.sourceSupportCertificates.clear();
++  records.a7.topology.clear();
++  records.a7.boundaryLoops.clear();
++  bf1_recount(records);
++  ASSERT_EQ(records.a7.certificate.connectedComponents, 0);
++  ASSERT_EQ(records.a7.certificate.eulerCharacteristic, 0);
++  std::vector<BF1Failure> expected;
++  for (const auto &[cell, region] : owners)
++    expected.push_back(bf1_finding("a5:a4-omitted-cell", cell));
++  bf1_expect_findings(records, expected);
++}
++
++TEST(M6CP3, VerifierRejectsSplitA4SourceAuthority) {
++  const auto ordinary = make_m6cp2_verification_fixture(square_fixture());
++  auto split = make_m6cp2_verification_fixture(split_isolation_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(ordinary).verified());
++  ASSERT_TRUE(verify_m6cp2_records(split).verified());
++  const auto &ordinaryFront = ordinary.fixture->network.phaseFront.product();
++  const auto &splitFront = split.fixture->network.phaseFront.product();
++  const auto &ordinarySource = ordinaryFront.sourceTopologyRegions();
++  const auto &splitSource = splitFront.sourceTopologyRegions();
++  ASSERT_TRUE((ordinary.fixture->mesh.V.array() == split.fixture->mesh.V.array()).all());
++  ASSERT_TRUE((ordinary.fixture->mesh.F.array() == split.fixture->mesh.F.array()).all());
++  const auto ordinaryOwners = bf1_actual_owners(ordinaryFront);
++  const auto splitOwners = bf1_actual_owners(splitFront);
++  ASSERT_FALSE(ordinaryOwners.empty());
++  ASSERT_EQ(ordinaryOwners.size(), ordinaryFront.cells().size());
++  ASSERT_EQ(splitOwners.size(), splitFront.cells().size());
++  ASSERT_EQ(ordinaryOwners, splitOwners);
++  ASSERT_EQ(ordinaryFront.hardFeatureEdges(), splitFront.hardFeatureEdges());
++  ASSERT_EQ(ordinarySource.face_count(), 2U);
++  ASSERT_EQ(splitSource.face_count(), 2U);
++  ASSERT_EQ(ordinarySource.regions().size(), 1U);
++  ASSERT_EQ(splitSource.regions().size(), 1U);
++  const auto row = directional::authority::SourceFaceId::from_index(1, 2U);
++  ASSERT_TRUE(row.has_value());
++  ASSERT_EQ(ordinarySource.topology_for_row(row.value()), splitSource.topology_for_row(row.value()));
++  ASSERT_EQ(ordinarySource.region_for_row(row.value()), splitSource.region_for_row(row.value()));
++  ASSERT_NE(ordinarySource.sheet_for_row(row.value()), splitSource.sheet_for_row(row.value()));
++  ASSERT_TRUE(ordinarySource.regions().front().isolation_seams().empty());
++  ASSERT_FALSE(splitSource.regions().front().isolation_seams().empty());
++  const auto diagnostic = [&]() {
++    return directional::pipeline::SurfaceProductVerifier::verify_records_with_diagnostic_authority(
++        split.fixture->mesh.V, split.fixture->mesh.F, ordinaryFront, splitSource,
++        splitFront.hardFeatureEdges(), split.a5, split.a6, split.a7);
++  };
++  const std::vector<BF1Failure> expected{bf1_finding("a0:a4-source-authority", {}, {},
++      BF1Stage::A0, BF1Code::SourceIncidenceMismatch)};
++  ASSERT_EQ(diagnostic().findings, expected);
++  std::reverse(split.a5.occurrences.begin(), split.a5.occurrences.end());
++  EXPECT_EQ(diagnostic().findings, expected);
++  ASSERT_FALSE(split.a5.occurrences.empty());
++  auto &victim = split.a5.occurrences.front();
++  victim.chartComponent.valid = false;
++  const std::vector<BF1Failure> earlier{m6cp3_wedge_chart_component_failure(victim.id)};
++  EXPECT_EQ(diagnostic().findings, earlier);
++  // A real boundary edge has valid incidence and cannot alter a two-face
++  // chart transition. It is nevertheless not an A4-owned hard feature.
++  ASSERT_TRUE(ordinaryFront.hardFeatureEdges().empty());
++  auto foreignFeatures = ordinaryFront.hardFeatureEdges();
++  ASSERT_TRUE(foreignFeatures.insert(test_source_edge_topology(0, 1, 4U)).second);
++  const std::vector<BF1Failure> featureExpected{bf1_finding("a0:a4-hard-feature-authority", {}, {},
++      BF1Stage::A0, BF1Code::SourceIncidenceMismatch)};
++  EXPECT_EQ(directional::pipeline::SurfaceProductVerifier::verify_records_with_diagnostic_authority(
++      ordinary.fixture->mesh.V, ordinary.fixture->mesh.F, ordinaryFront, ordinarySource,
++      foreignFeatures, ordinary.a5, ordinary.a6, ordinary.a7).findings, featureExpected);
++}
++
++} // namespace

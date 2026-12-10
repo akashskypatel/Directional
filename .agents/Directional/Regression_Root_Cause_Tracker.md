@@ -1,3 +1,7 @@
+## 2026-12-10 UTC — BF-1 definition complete, unimplemented
+
+BF-1 definition complete (2026-12-10 UTC): [definition](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_20261210.md), [exact manifest](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md); CB293 next, unimplemented; 122 prospective cases, all 117 TB251 inherited. Exact failure partitions preserve rows113–117, genuine source/domain/owner falsifiers prospective; no new regression or acceptance, stable accounting unchanged.
+
 ## TB-REV-251-R1 (2026-12-09 UTC) — BE-2b retained; complete A4 domain and source-value gaps
 
 [Adversarial review](Architecture_M6_CP3_TB_REV_251_R1_Adversarial_Review_20261209.md) independently reopens original CB292/TB251/TB250 and harness:25/355/339 checksums, 117/117 PASS, 113/113 actual inherited matches, 1716 source records, exact preserved test/selector prefixes and immutable inventories. Retain BE-2b only; all-binding dynamic witness remains unproved.
