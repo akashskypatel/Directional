@@ -2,7 +2,7 @@
 
 >This rewrite was expressly requested on 2026-10-16.
 
-**Updated:** 2026-12-08 · **Track:** experimental direct surface-cell quadrangulation (Pipeline B) · **Target:** certified, production-ready output.
+**Updated:** 2026-12-10 · **Track:** experimental direct surface-cell quadrangulation (Pipeline B) · **Target:** certified, production-ready output.
 
 This roadmap answers **what is done, what comes next, and what each milestone delivers**. It is not a turn log, task queue, test ledger, definition spec or handoff. The product and acceptance contract is [DESIGN.md](DESIGN.md) (especially §§2 and 14); status, detailed plans, unresolved findings, and exact next-turn authorization live in [ORIENTATION.md](ORIENTATION.md), [Future_Chat_Session_Handoff.md](Future_Chat_Session_Handoff.md), [TODO.md](../../TODO.md), and [Regression_Root_Cause_Tracker.md](Regression_Root_Cause_Tracker.md).
 
@@ -46,6 +46,8 @@ Each completed milestone's [closure record](M3_Closure_Record.md) retains detail
 | **M6-CP1** | Product separation: occurrence, quotient, source-attached embedding, and thin adapter without semantic welding. | **Closed, mechanism-only** · [closure](M6_CP1_Closure_Record.md) |
 | **M6-CP2** | Independent `SurfaceProductVerifier`: recompute permitted invariants; reject malformed authority without repair. | **Closed** · [closure](M6_CP2_Closure_Record.md) |
 | **M6-CP3** | End-to-end direct-production and invariant re-proof, including the remaining closed-complex candidate-extraction witness and discriminating tamper. | **Active / blocked on evidence; not accepted** |
+
+**Current verification completeness (TB-REV-254-R1):** actual A4 canonical-corner entity binding is accepted on its focused scope. Side anchors, complete ordered fans, corner-wedge seams, complete side payload, source values and actual point/path geometry remain independently owned before dependent identity/publication claims. The [review](Architecture_M6_CP3_TB_REV_254_R1_Adversarial_Review_20261210.md) and handoff give separate executable slices; no checkpoint moved.
 
 **Historical CP3 boundary (2026-11-03):** superseded by later CP3 records; the detail is folded into the [M6 consolidated record](M6_Consolidated_Record.md).
 

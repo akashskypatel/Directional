@@ -1,0 +1,221 @@
+{
+  "all_checks_passed": true,
+  "artifact_checks": {
+    "cb295": {
+      "CRC_ok": true,
+      "bytes": 42654976,
+      "checksum_count": 25,
+      "checksum_manifest_sha256": "36a516d86df6a3e9dfce524fc67220cec46399f55be10b8bd865187074f3bb51",
+      "sha256": "4cb4e5c1be86533cbc0bdcfc77dbf3e0d87f390882a5ac336a97f2d4b2e8b005"
+    },
+    "log": {
+      "CRC_ok": true,
+      "bytes": 20073,
+      "checksum_count": null,
+      "checksum_manifest_sha256": null,
+      "sha256": "6fa433853eb2d54e12433d22007b7279f3d8166100524cb69ec213b8119ab71b"
+    },
+    "tb253": {
+      "CRC_ok": true,
+      "bytes": 844695,
+      "checksum_count": 384,
+      "checksum_manifest_sha256": "e262b84ee2e1bd7a726c51763a03670cb53d6c6e27608de2c6d25213b0c08060",
+      "sha256": "bc01bc053c08830e8024dc523950c094120405bf7f9098e5d7b50140615472a4"
+    },
+    "tb254": {
+      "CRC_ok": true,
+      "bytes": 855381,
+      "checksum_count": 399,
+      "checksum_manifest_sha256": "3c485be4d9ba09cb99736f0431022d9e3744bd812c283c6a37fde2d86874b1c2",
+      "sha256": "2cc5b3d600cfbc07104a9396130d9c72b2d0410f61ecb62dacafb3228687ead8"
+    }
+  },
+  "boundary": {
+    "activation": false,
+    "artifact": 16434282969,
+    "attempted": 132,
+    "benchmark": false,
+    "compile": false,
+    "complete_slice": true,
+    "configure": false,
+    "continue_after_runtime_failure": true,
+    "discovery": false,
+    "errors": [],
+    "executed": 132,
+    "full_gate_executed": false,
+    "normalized_equal": 127,
+    "outcome": "PASS",
+    "passed": 132,
+    "planned": 132,
+    "postflight": true,
+    "preflight": true,
+    "prior_result_artifact": 16371350957,
+    "registration": false,
+    "relink": false,
+    "repair": false,
+    "row_failure_count": 0,
+    "runtimeExecution": true,
+    "runtime_cutoff": null,
+    "scope": "frozen-focused-132-only",
+    "semanticPromotion": false,
+    "source": "86bf042a463bf03cdcb504885002d5a6a19eaf98",
+    "turn": "M6-CP3-TB-EXEC-254",
+    "unexecuted": [],
+    "valid_execution": true
+  },
+  "current_immutable_inventory": {
+    "equal": true,
+    "files": 22,
+    "roots": {
+      "execution-view": 33,
+      "executor/.github": 10,
+      "executor/benchmark-results": 2,
+      "executor/benchmarks": 30,
+      "executor/cmake": 12,
+      "executor/include": 156,
+      "executor/python": 4,
+      "executor/src": 175,
+      "executor/tests": 69,
+      "executor/tutorial": 59,
+      "package": 26,
+      "prior253": 385,
+      "source": 1746
+    },
+    "sha256": "08abd9b9ff1b47a811ca3e7ec4ac647ef6ad78d812f5377ec61bc7c6e42ef2de"
+  },
+  "execution": {
+    "inheritance_sha256": "3adc8148ae89d34ce5c70184c37ec33e31f49917911903278bd47cd0be862332",
+    "inherited_normalized_equal": 127,
+    "inherited_ordered_digest": "26e00d8f4ba712e1d4986153a5c599498ed324aebbfa3c0b6a38ab87b4f430e4",
+    "inherited_raw_equal": 63,
+    "max_rss_kib": 107064,
+    "new_cases": [
+      {
+        "binary": "directional_surface_cell_producer_tests",
+        "identity": "defn-a5-a4-corner-support:m6cp3.verifierrejectsa4cornerrolesupportpermutation",
+        "normalized_sha256": "1cfee30c1e9ddc377c9638268e6cb235294210fc280bc8b6060a5c3c1d053470",
+        "raw_sha256": "9c883daa6459ecb2950e355697de6f1f6e758a6c228a0744a258b414bc54dc82",
+        "row": "128",
+        "test": "M6CP3.VerifierRejectsA4CornerRoleSupportPermutation"
+      },
+      {
+        "binary": "directional_surface_cell_producer_tests",
+        "identity": "defn-a5-a4-corner-support:m6cp3.verifierrejectsinvalidactuala4cornersupport",
+        "normalized_sha256": "b5c147e9102007e6f77d34df6b736988be53f44dd105fbe7625bc81928ac6ba6",
+        "raw_sha256": "507d3561012e5d54fb889c510617b30fe288c1742452448c872ad4e864bf5c67",
+        "row": "129",
+        "test": "M6CP3.VerifierRejectsInvalidActualA4CornerSupport"
+      },
+      {
+        "binary": "directional_surface_cell_producer_tests",
+        "identity": "defn-a5-a4-corner-support:m6cp3.verifierreportsallactuala4cornersupportmismatches",
+        "normalized_sha256": "37dd5fb50729137d8117988e4994b93bf0d1ae133193e83f05d8e9ada59b824b",
+        "raw_sha256": "d73f10aedca03ed82a5b51d32ec7bbf082d89be845fb4a0fd7ed96d5acda0c5d",
+        "row": "130",
+        "test": "M6CP3.VerifierReportsAllActualA4CornerSupportMismatches"
+      },
+      {
+        "binary": "directional_surface_cell_producer_tests",
+        "identity": "defn-a5-a4-corner-support:m6cp3.verifierpreservesgenuineandreexpresseda4cornersupports",
+        "normalized_sha256": "12d7bdc1a3e0a7693954f450cebc9586510c31b5dde4275de05d8f834b87943f",
+        "raw_sha256": "8b1abdb28e1ee785dde48ae60aed60ed503060a971c86dcfa2282d88ea87d854",
+        "row": "131",
+        "test": "M6CP3.VerifierPreservesGenuineAndReexpressedA4CornerSupports"
+      },
+      {
+        "binary": "directional_surface_cell_producer_tests",
+        "identity": "defn-a5-a4-corner-support:m6cp3.verifierpreservesearlierpartitionsbeforea4cornersupport",
+        "normalized_sha256": "04790a0628488d3803d4bb17c0d16fa1cf1117caae2e56e6c0e0dcdd9b0fb6c6",
+        "raw_sha256": "969d18748b99aa8b380e3690f52aeee789fa390676c0b7b8763e089643940504",
+        "row": "132",
+        "test": "M6CP3.VerifierPreservesEarlierPartitionsBeforeA4CornerSupport"
+      }
+    ],
+    "passed": 132,
+    "wall_seconds_sum": 704.42
+  },
+  "harness_ledger_and_final_equal": true,
+  "isolation_receipt": [
+    "ISOLATION_SHEET_CHAIN_RECEIPT sheets=3 multiSheetRegions=1 isolationSeams=12 cutWalkArcs=56 stage=corner-sides reason=unsupported-arc-kind region=0 completed=1 outcome=not-applicable"
+  ],
+  "prior_immutable_inventory": {
+    "equal": true,
+    "files": 22,
+    "roots": {
+      "execution-view": 33,
+      "executor/.github": 10,
+      "executor/benchmark-results": 2,
+      "executor/benchmarks": 30,
+      "executor/cmake": 12,
+      "executor/include": 156,
+      "executor/python": 4,
+      "executor/src": 175,
+      "executor/tests": 69,
+      "executor/tutorial": 59,
+      "package": 26,
+      "prior252": 370,
+      "source": 1736
+    },
+    "sha256": "4a085103f45ebfd2324a6542434baf6eb9a704f1185aafb977df8ed58dde0a68"
+  },
+  "review": "M6-CP3-TB-REV-254-R1",
+  "runtime_executed": false,
+  "selector": {
+    "binaries": {
+      "directional_compiled_api_tests": 66,
+      "directional_surface_cell_completion_tests": 10,
+      "directional_surface_cell_producer_tests": 56
+    },
+    "bytes": 28591,
+    "prefix_bytes": 27614,
+    "prefix_sha256": "776e7380071859882aa66065a0992f60730cc6c582283db0806283e10eeb55cd",
+    "rows": 132,
+    "sha256": "bced8c0353610395489b767e12aab80e40f0810786c489bb78053f86959ef370"
+  },
+  "source": {
+    "archive_sha256": "9a030a5f54d37e9b6ec837dc8d3dca5157d29d138ec2a61eba27bbfffdc4cee4",
+    "delta": [
+      "src/pipeline/RemeshPipeline.cpp",
+      "tests/SurfaceCellTransitionQuotientTests.cpp"
+    ],
+    "forward_reverse_replay": true,
+    "git_tree_files_equal": 1746,
+    "gitlinks": {
+      "external/eigen": "769c72fd8019e389810d1de1e7c243521a43b594",
+      "external/googletest": "3940de91897160fea4815998e08d0fa3c2fb077e",
+      "external/polyscope": "59da72df6517cab8379865899bdffdbc96171301"
+    },
+    "numstat": "27\t0\tsrc/pipeline/RemeshPipeline.cpp\n346\t0\ttests/SurfaceCellTransitionQuotientTests.cpp\n",
+    "old_test_prefix_bytes": 688225,
+    "parent": "7a646b59a8535d291a41be10082ccbb7683916bd",
+    "patch_bytes": 19326,
+    "patch_sha256": "a5c3148f6811efd2b8747c23445deaf78f0bb5e588c92415e06a07d321375753",
+    "postimage_blobs": {
+      "src/pipeline/RemeshPipeline.cpp": "713d88cd7ebd7dc591307844648500a20e574a32",
+      "tests/SurfaceCellTransitionQuotientTests.cpp": "2d172c2416dffe3bf7bc6e917c637e8535cf442e"
+    },
+    "regular_files": 1746,
+    "semantic_files": 530,
+    "source": "86bf042a463bf03cdcb504885002d5a6a19eaf98"
+  },
+  "static_binary_inspection": {
+    "directional_compiled_api_tests": {
+      "ELF_needed_GMP": true,
+      "ELF_needed_GMPXX": true,
+      "selected_unique_bodies": 66,
+      "sha256": "682bc624cc1783b37b8ef738f1a68aa2f4320c66111d828f2b667ae721445a07"
+    },
+    "directional_surface_cell_completion_tests": {
+      "ELF_needed_GMP": true,
+      "ELF_needed_GMPXX": false,
+      "selected_unique_bodies": 10,
+      "sha256": "4fee123171438edba66c978717c89aeca7a5757596eeba0147be82b2462ba18e"
+    },
+    "directional_surface_cell_producer_tests": {
+      "ELF_needed_GMP": true,
+      "ELF_needed_GMPXX": true,
+      "selected_unique_bodies": 56,
+      "sha256": "c9f289cb0931305f52d41efc67bccabb87060a90d7351cd39964cd3cb3478208"
+    }
+  }
+}

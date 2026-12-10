@@ -2361,6 +2361,11 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 
 | Retained material | Retained home / verdict | Immutable provenance |
 |---|---|---|
-| Consumed REV254 assignment and active handoff/TODO sequences | [Verbatim text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-254-consumed-assignment-and-sequence-2026-12-10-utc); BF-2b-1 accepted, side-anchor definition next | Source c5816fdded6488c687642453fcf5957bd6257ef9: .agents/Directional/Future_Chat_Session_Handoff.md and TODO.md; review [here](Architecture_M6_CP3_TB_REV_254_A5_A4_Corner_Support_Binding_Independent_Review_20261210.md) |
+| Consumed REV254 assignment and active handoff/TODO sequences | [Verbatim text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-254-consumed-assignment-and-sequence-2026-12-10-utc); BF-2b-1 accepted, side-anchor definition next | Source c5816fdded6488c687642453fcf5957bd6257ef9: .agents/Directional/Future_Chat_Session_Handoff.md and TODO.md; review [here](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-254-r1-folded-tb-rev-254-2026-12-10-utc) |
 
 No intervening per-turn report was removed (CB295/TB254 and original TB253 are current source/runtime/comparator evidence). The earlier R1 review and frozen definition remain cited obligation/contract authority.
+
+
+## TB-REV-254-R1 folded review index (2026-12-10 UTC)
+
+- `Architecture_M6_CP3_TB_REV_254_A5_A4_Corner_Support_Binding_Independent_Review_20261210.md` — BF-2b-1 scoped acceptance retained; [full original text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-254-r1-folded-tb-rev-254-2026-12-10-utc). 15439 bytes; SHA256 `fc9c526ce2b2d6a78810e6ee40a97b56057f70f80c032863461b2d139eb86f54`; Git blob `ff97824fbe2120a9cf3667adea075796244ba478`; recovery `git show 722b6c102:.agents/Directional/Architecture_M6_CP3_TB_REV_254_A5_A4_Corner_Support_Binding_Independent_Review_20261210.md`. Runtime/build/frozen authorities remain live.

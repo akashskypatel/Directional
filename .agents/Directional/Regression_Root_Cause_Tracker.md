@@ -1,6 +1,20 @@
+## 2026-12-10 UTC — TB-REV-254-R1: retain BF-2b-1; full-side and point-binding owners
+
+[Adversarial review](Architecture_M6_CP3_TB_REV_254_R1_Adversarial_Review_20261210.md) independently rederives132/132 exact PASS,127 actual predecessor matches,808 checksums,1746 source files and exact+27/+346 delta. No acceptance-undermining defect, executed RED or stable loss. BF-2b-1 retained only; side-anchor DEFN next.
+
+| Obligation | Static evidence / boundary | Separate owner |
+|---|---|---|
+| BH-1a / P1 | A8 never reads span support/collinearEdge; clear a genuine source-boundary span's collinearEdge with all endpoints/A4/A6/A7 fixed. A7's consumed boundary justification changes while A8 inputs do not. | DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION → CB/TB/REV, before dependent publication/eligibility. |
+| BH-1b / P1 | Per-span and aggregate directed side isolation evidence remain unread; corner-wedge seams do not cover the separate side payload. | DEFN-P13-A5-SIDE-TRANSITION-INVENTORY → separate CB/TB/REV. |
+| BG-1a / P1 carried | Actual supplied V extent/values/arithmetic, including V(0,3), translated-V and coherent-copy falsifiers. | Existing DEFN-P13-A7-SOURCE-GEOMETRY-BINDING. |
+| BG-1b / P1 refined | Actual A4 edge corner (.5,0,.5)→(.25,0,.75) preserves typed support; fixed paths/A5/A6/A7 preserve current and proposed endpoint checks. | DEFN-P13-A5-A4-CORNER-POINT-BINDING; preserve equivalent incident-face representations. |
+| BG-1c / P1 refined | Endpoint face anchors alone do not prove actual side-path endpoint/corner coincidence or segment continuity. | DEFN-P13-A4-SIDE-PATH-GEOMETRY under adopted arithmetic, separate from source-value binding. |
+
+These are static completeness obligations, not observed default-adapter corruption or accepted-green loss. BF-2b-2 anchors, BF-2b-3 complete ordered fan, directed wedge seams, BE-3/4/5, HF-2/ISO-2 and every named R1 owner remain open. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-10 UTC — TB-REV-254: BF-2b-1 scoped acceptance
 
-[Independent review](Architecture_M6_CP3_TB_REV_254_A5_A4_Corner_Support_Binding_Independent_Review_20261210.md): CB295/TB254 exact 132/132 PASS, 127 actual TB253 normalized matches (63 raw), 808 complete nonself checksums, exact +27/+346 two-path delta, equal pre/post inventories; no new executed RED/candidate/stable loss. BF-2b-1 discharged on frozen scope only: actual A4 role-specific typed entity compared with authenticated A5 occurrence. Five discriminating tests; shared RA-9 classifier unchanged; no point equality or broader production claim.
+[Independent review](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-254-r1-folded-tb-rev-254-2026-12-10-utc): CB295/TB254 exact 132/132 PASS, 127 actual TB253 normalized matches (63 raw), 808 complete nonself checksums, exact +27/+346 two-path delta, equal pre/post inventories; no new executed RED/candidate/stable loss. BF-2b-1 discharged on frozen scope only: actual A4 role-specific typed entity compared with authenticated A5 occurrence. Five discriminating tests; shared RA-9 classifier unchanged; no point equality or broader production claim.
 
 BF-2b-2 remains P1: actual A4 paths/orientation and first/last positive segments are not read by A8; cleared actual path falsifier is static. Owner M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION; freeze winding/region/barrier, binary64 positivity compatibility and real negatives/positives; prohibit downstream self-authority or silent exact-arithmetic substitution. BF-2b-3 ordered fan and exact directed seam inventory remain independently owned, including genuine larger-fan omission/reversal/gap and RA-8 reverse transition direction. BG-1 V extent/value, BE-3a/b, BE-4, BE-5, HF-2/ISO-2, M7 and all named R1 obligations carried without weakening. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
 
