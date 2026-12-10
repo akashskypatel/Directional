@@ -31,27 +31,27 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | [R1](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md) retains BF-1 on exact CB293/TB252 scope: actual A4 cell-domain/region and A0 topology/region/sheet/feature authority. 122/122 PASS, 117 actual inherited matches, five new cases, 369/355/25 checksums, identical inventories (1,727 source files), zero RED. **BF-2a [CB294](Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md) complete, TB253 next.** No full-gate or production acceptance. |
-| Immediate boundary | Only M6-CP3-TB-EXEC-253: immutable CB294 package 16366288835, exact 127 filters and all 122 actual TB252 predictions. No rebuild or repair. |
+| Currency | [R1](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md) retains BF-1 on exact actual A4 cell-domain/region and A0 topology/region/sheet/feature authority. **[TB253](Architecture_M6_CP3_TB253_A5_Wedge_Uniqueness_Execution_Report_20261210.md) complete: 127/127 PASS, 122 inherited matches, five new PASS; BF-2a REV253 pending.** No full-gate or production acceptance. |
+| Immediate boundary | Only M6-CP3-TB-REV-253: independent BF-2a review of immutable CB294/TB253/TB252 evidence; no runtime or repair. |
 | Separate P1 source-value gap | **BG-1:** public A8 reads V dimensions, never coordinates; unchanged genuine seam-free products can also pass with V(0,3), because zero means inferred extent to the face helper; translated same-shaped V remains unauthenticated. Static, unexecuted; owner DEFN-P13-A7-SOURCE-GEOMETRY-BINDING. BF-1 does not close it. |
-| Immutable execution | CB293 source ed0cb58fdb243e94a8f07f4f5c6391763d9edce4/package 16354590799/run 48444187187; executor c261f48f82a2ecf2a6d8690ecc74a65f86761ebe. TB252 run 48448343840/result 16354933901/harness log 16356860276; prior runtime: source 07ceb5695e6e805e33e50ee5700c614da8065b49; CB292 package 16334468548; TB251 run 48421613650/result 16343474438. Mixed-component later-binding runtime witness remains unproved. |
+| Immutable execution | CB294 source 7a646b59a8535d291a41be10082ccbb7683916bd/package 16366288835/run 48472100917; TB253 run 48480620560/result 16371350957/log 16370882599. CB293/TB252 and earlier exact receipts remain in the context-load plan and reports. Mixed-component later-binding runtime witness remains unproved. |
 | Additional prerequisites | BF-2a uniqueness and BF-2b full ordered fan remain separate. BE-3 lineage/equivalence, BE-4 typed publication and BE-5 eligibility stay open. Wrapper retains A5/A6/A7, not A0/A3; output rows are not canonical identity. |
 | Preserved acceptance/debt | BF-1/BE-1/BE-2a/BE-2b/BD-1 scoped; ISO-1 early refusal only. Membership 1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; production accepted=false; route B open. BD/BC, AX-2, HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AW-1, CA-4b/5a/6a, H/V, M7 and production insertion retain owners. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-253
-Owner: Implementation Agent; exact immutable 127-case Test + Benchmark execution only.
-Authority: Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md; DEFN section 5 and gates/Architecture_M6_CP3_CB294_TB253_A5_Wedge_Uniqueness_Exact_Manifest.md.
-Pin: CB294 source 7a646b59a8535d291a41be10082ccbb7683916bd; package 16366288835/run 48472100917; TB252 result 16354933901/run 48448343840. Executor 5de70431fce94476d575f9acb6fab39b69241d74; harness tools/a5_wedge_uniqueness_artifact_harness.sh SHA256 e7ab78edf16b3eb809552d328cfe2ec70b0082e63d267697c5b5ae6f9b0cef04.
-Dispatched once: request m6-cp3-tb-253, event 29a8532aa46679f598d67014dde544180929a494, request SHA256 d65dd7bf7af63d2a194e06a7e4f3e380d436661e95c2d48fc0e582d18cc4fcfb, run 48480620560 (queued at observation). Resume by reading this run and workflow-mailbox key m6-cp3-tb-253; verify event/source, jobs and immutable result/log evidence, never redispatch. Pinned executor/source/harness, empty environment, turn M6-CP3-TB-EXEC-253, artifact prefix m6-cp3-tb-253, retention 14 days. Execute exact 127 filters once in fresh processes; all 122 actual TB252 normalized predictions must match; five new unpredicted cases must satisfy complete assertions. Preserve 117/5 predecessor boundary, all resources/logs, unique checksums and equal immutable inventories. No configure/compile/relink/discovery/repair/retry/benchmark/registration/promotion. End after launching long CI, retain resume state; preserve RED or invalid evidence for disposition, not repair.
-Separate successors: M6-CP3-TB-REV-253 -> M6-CP3-DEFN-P13-A5-CELL-INTERIOR-FAN-VERIFICATION on scoped acceptance. BF-2b, BG-1, BE-3/4/5, HF-2/ISO-2 and M7 remain separate; production accepted=false.
+NEXT_TURN: M6-CP3-TB-REV-253
+Owner: Review Agent; independent immutable BF-2a adjudication only.
+Authority: Architecture_M6_CP3_TB253_A5_Wedge_Uniqueness_Execution_Report_20261210.md; CB294 build report; BF-2a DEFN §§2–6 and exact manifest.
+Pin: CB294 source 7a646b59a8535d291a41be10082ccbb7683916bd/package 16366288835/run 48472100917; TB253 run 48480620560/result 16371350957/harness log 16370882599; TB252 result 16354933901/run 48448343840; executor 5de70431fce94476d575f9acb6fab39b69241d74.
+Independently reopen original package, TB253/TB252 archives and logs; rederive 127 exact PASS, 122 actual predecessor normalized matches, 384/369/25 checksums, immutable inventories and exact two-path delta. Review all five genuine falsifiers, distinct-face/multi-sheet positives, full deterministic duplicate findings, row/storage invariance and prior refusal precedence against DESIGN and frozen M6 §§6.1–6.2. Decide per-occurrence typed-face uniqueness only; no runtime, repair, registration, promotion or complete-fan acceptance.
+On scoped acceptance, next M6-CP3-DEFN-P13-A5-CELL-INTERIOR-FAN-VERIFICATION; otherwise freeze only bounded corrective review authority. BF-2b, BG-1, BE-3/4/5, HF-2/ISO-2 and M7 remain separate; production accepted=false.
 ```
 
 ## Turn Sequence
 
-BF-1 definition, CB293, TB252 and independent TB-REV-252/R1 are complete only on their frozen actual A4/A0 scope. R1 retains 122/122 PASS and all 117 actual inherited matches, refines BG-1 and reconciles RA-11. BF-2a DEFN and CB294 compile/package are complete; exact two-file patch and 127 static bodies verified, with all 122 actual TB252 predictions rederived. TB253 runtime and REV253 acceptance remain separate. Historical BD-1/BE-1/BE-2a/BE-2b counts and evidence remain in their owning reports.
+BF-1 definition, CB293, TB252 and independent TB-REV-252/R1 are complete only on their frozen actual A4/A0 scope. R1 retains 122/122 PASS and all 117 actual inherited matches, refines BG-1 and reconciles RA-11. BF-2a DEFN and CB294 compile/package are complete; exact two-file patch and 127 static bodies verified, with all 122 actual TB252 predictions rederived. TB253 completed 127/127 exact PASS, 122 actual inherited matches and five new tests; REV253 acceptance remains separate. Historical BD-1/BE-1/BE-2a/BE-2b counts and evidence remain in their owning reports.
 
 | Order | Separate bounded turn / deliverable | Evidence required before advancing |
 |---|---|---|
@@ -61,8 +61,8 @@ BF-1 definition, CB293, TB252 and independent TB-REV-252/R1 are complete only on
 | 4 | COMPLETE: M6-CP3-TB-REV-252 and R1 | Independent actual A4 domain/owner and A0 authority acceptance on exact scope. |
 | 5 | COMPLETE: M6-CP3-DEFN-P13-A5-WEDGE-UNIQUENESS | Exact two-path patch, five tests, full findings/precedence, 127-row manifest and 122 actual predictions; no runtime. |
 | 6 | COMPLETE: M6-CP3-CB-294-P13-A5-WEDGE-UNIQUENESS | Exact +18 verifier/+447 tests, three GMP targets, immutable harness, 127 static bodies; no runtime. |
-| 7 | **NEXT: M6-CP3-TB-EXEC-253** | Immutable 127-case slice, all 122 actual TB252 normalized matches; complete logs/inventories, no repair. |
-| 8 | **M6-CP3-TB-REV-253** | Independently rederive originals and exact five falsifiers; decide BF-2a uniqueness only. |
+| 7 | COMPLETE: M6-CP3-TB-EXEC-253 | 127/127 PASS, 122/122 actual TB252 normalized matches, five new PASS, complete immutable evidence. |
+| 8 | **NEXT: M6-CP3-TB-REV-253** | Independently rederive originals and exact five falsifiers; decide BF-2a uniqueness only. |
 | 9 | **DEFN-P13-A5-CELL-INTERIOR-FAN-VERIFICATION → own CB/TB/REV** (BF-2b) | Checked side anchors, complete oriented fan/seam inventory; real omission/reversal/disconnected-fan negatives. No representative-face reconstruction. |
 | 10 | **DEFN-P13-A7-SOURCE-GEOMETRY-BINDING → own CB/TB/REV** (BG-1) | Actual source-value/arithmetic contract; empty V(0,3), translated-V and coherent-position negatives; regenerated positive, row/precedence controls. |
 | 11 | **DEFN-P13-A7-LINEAGE-SET-PROJECTION → own CB/TB/REV** (BE-3a) | Exact sorted unique region/chart/sheet unions from checked A5 members; omission/substitution/duplication negatives. |
@@ -75,17 +75,19 @@ BF-1 definition, CB293, TB252 and independent TB-REV-252/R1 are complete only on
 | 18 | **DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own witness CB/TB/REV** | Real multi-sheet input reaches its owner; inspect genus-zero/no-hard-feature cases independently of HF-2. |
 | 19 | **ISO-2 seam producer; occurrence/quotient consumer; independent verifier — separate cycles** | Enumerate/consume actual A0 seams; omission/duplication/owner/cross-sheet negatives. Labels/reciprocity alone are insufficient. |
 
-Only row 7 is immediate. Later rows each freeze a bounded CB/TB/REV; BF-2a does not prove the complete fan. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
+Only row 8 is immediate. Later rows each freeze a bounded CB/TB/REV; BF-2a does not prove the complete fan. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`bf2a_definition`: [DEFN](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Uniqueness_20261210.md); [exact manifest](gates/Architecture_M6_CP3_CB294_TB253_A5_Wedge_Uniqueness_Exact_Manifest.md). Frozen exact two-path patch applied and compiled; TB253 → REV253.
+`bf2a_definition`: [DEFN](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Uniqueness_20261210.md); [exact manifest](gates/Architecture_M6_CP3_CB294_TB253_A5_Wedge_Uniqueness_Exact_Manifest.md). Frozen exact two-path patch applied, compiled and executed; REV253 next.
+
+`tb253_execution`: [execution report](Architecture_M6_CP3_TB253_A5_Wedge_Uniqueness_Execution_Report_20261210.md); 127/127 PASS, 122 actual inherited matches, five new PASS; 384/369/25 checksums and equal immutable inventories. BF-2a review pending.
 
 `cb294_build`: [build report](Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md); verified GMP package 16366288835, 127 static bodies, 122 actual TB252 predictions, exact executor/harness; no runtime.
 
 `tb252_r1_review`: [review](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md); [recomputed bytes](evidence/Architecture_M6_CP3_TB_REV_252_R1_Recomputed_Evidence_20261210.json). BF-1 retained; BG-1 extent negative; RA-11 reconciled.
 
-`tb252_review`: [original review](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-r1-folded-tb-rev-252-2026-12-10-utc); BF-1 exact cell-domain/owner and source-authority acceptance, with five real falsifiers. R1 retains this verdict; BF-2a DEFN/CB294 complete; TB253 next.
+`tb252_review`: [original review](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-r1-folded-tb-rev-252-2026-12-10-utc); BF-1 exact cell-domain/owner and source-authority acceptance, with five real falsifiers. R1 retains this verdict; BF-2a DEFN/CB294/TB253 complete; REV253 next.
 
 `tb252_execution`: [execution report](Architecture_M6_CP3_TB252_A5_A4_Cell_Owner_Binding_Execution_Report_20261210.md); 122/122 exact PASS, 117/117 actual TB251 normalized matches, five new cases PASS, 369/355/25 checksums, equal pre/post inventories (1,727 source files), zero RED. Run 48448343840/result 16354933901. Independently accepted only for BF-1 by TB-REV-252.
 
