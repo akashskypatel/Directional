@@ -8560,6 +8560,33 @@ VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_author
     return report;
   }
 
+  // Bind each occurrence's source entity to its actual A4 canonical corner.
+  // Earlier identity/domain partitions authenticate the A5 lookup keys; A4
+  // alone supplies the expected support. This does not bind point coordinates
+  // or infer either directed-side anchor or the ordered corner fan.
+  for (const auto &actualCell : phaseFront.cells()) {
+    const auto *publishedCell = cellById.at(actualCell.id);
+    for (std::size_t corner = 0; corner < 4U; ++corner) {
+      const auto id = publishedCell->cornerOccurrences[corner];
+      const auto *occurrence = occurrenceById.at(id);
+      const auto &actualCorner = actualCell.corners[corner];
+      geometry::SurfacePoint point;
+      point.face = actualCorner.face;
+      point.barycentric = actualCorner.barycentric.transpose();
+      const auto expected = supportResolver.resolve(point);
+      if (!expected.valid() ||
+          expected.identity.value() != occurrence->support) {
+        add(VerificationStage::A5,
+            VerificationFailureCode::SourceSupportIncidenceMismatch,
+            "a5:a4-corner-support", actualCell.id, id);
+      }
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+
   // A6 identity/indexing and exact-ledger partition.
   std::map<SurfaceOccurrenceRelationId, const SurfaceOccurrenceRelation *> relationById;
   for (const auto &relation : occurrences.ownedRelations) {
