@@ -31,27 +31,26 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | [REV254-R1](Architecture_M6_CP3_TB_REV_254_R1_Adversarial_Review_20261210.md): BF-2b-1 retained;132/132 PASS,127 actual matches,808 checksums. BF-2b-2 exact CB296 compile/package complete; unexecuted. |
-| Immediate boundary | [Side-anchor DEFN](Architecture_M6_CP3_DEFN_P13_A5_Side_Anchor_Verification_20261210.md) and [exact manifest](gates/Architecture_M6_CP3_CB296_TB255_A5_Side_Anchor_Verification_Exact_Manifest.md): CB296 complete → TB255 → REV255;140 cases/132 inherited. |
-| Immutable execution | [CB296](Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md): source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811; executor efabbe65dbdc558796ff74169ffdfe80fccb8767. CB295 source 86bf042a463bf03cdcb504885002d5a6a19eaf98/package16434282969/run48609143085; TB254 run48622658290/result16445198323/log16444832415; original TB253 result16371350957. Exact executor and earlier authority in owning reports/context-load plan. |
+| Currency | [REV254-R1](Architecture_M6_CP3_TB_REV_254_R1_Adversarial_Review_20261210.md): BF-2b-1 retained;132/132 PASS,127 actual matches,808 checksums. BF-2b-2 CB296/TB255 complete;140/140 PASS,132 original matches,844 checksums; independent acceptance pending. |
+| Immediate boundary | [Side-anchor DEFN](Architecture_M6_CP3_DEFN_P13_A5_Side_Anchor_Verification_20261210.md) and [exact manifest](gates/Architecture_M6_CP3_CB296_TB255_A5_Side_Anchor_Verification_Exact_Manifest.md): CB296 and TB255 complete → REV255 only;140 cases/132 inherited. |
+| Immutable execution | [TB255](Architecture_M6_CP3_TB255_A5_Side_Anchor_Verification_Execution_Report_20261210.md): run48642784062/result16454817956/log16454388479; [CB296](Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md): source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811; executor efabbe65dbdc558796ff74169ffdfe80fccb8767. CB295 source 86bf042a463bf03cdcb504885002d5a6a19eaf98/package16434282969/run48609143085; TB254 run48622658290/result16445198323/log16444832415; original TB253 result16371350957. Exact executor and earlier authority in owning reports/context-load plan. |
 | Open authority | BH-1 full side payload; BG-1a V extent/values, BG-1b actual corner point, BG-1c path geometry; BE-3/4/5. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
 | Preserved state | BF-1/BE-1/BE-2a/BE-2b/BD-1/BF-2a/BF-2b-1 scoped; ISO-1 early refusal. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. All R1 named obligations and context-load owners carried. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-255
-Owner: Implementation Agent; immutable Test + Benchmark only.
-Authority: Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md; gates/Architecture_M6_CP3_CB296_TB255_A5_Side_Anchor_Verification_Exact_Manifest.md.
-Source a7eebf76e7e521243995682e2ded826f46fe86c5; package 16453056272/run48638773811; executor efabbe65dbdc558796ff74169ffdfe80fccb8767; harness .agents/Directional/tools/a5_side_anchor_artifact_harness.sh SHA256 2ebb44873e830f5869e7ba240c484cc63dae981ccd1e71607e33510d91b65084; environment {}.
-Resume: TB255 already dispatched once at event c3bc538ebe17546c84d54092522a89fdca5eb3af, run 48642784062, request SHA256 3aa8d86b3dfef79aeb5cb09ed8821a9cacba254cca3623dc3abef13ee2138fb9, mailbox key m6-cp3-tb-exec-255. Do not redispatch; obtain terminal mailbox receipt and verify retained result/log evidence before closeout.
-Execute exactly140 filters once each in fresh processes, compare132 original TB254 raw-derived predictions; eight unpredicted tests. Preserve complete PASS/RED and420 non-self checksums on complete PASS, equal immutable inventories. No compile/configure/relink/repair/discovery/registration/promotion or retry-to-green.
-Then M6-CP3-TB-REV-255 independently adjudicates endpoint anchors only. Stop on authority mismatch or semantic RED; preserve evidence. Full fan/seams, BH-1a/b, BG-1a/b/c and downstream lineage/publication stay separate; production accepted=false.
+NEXT_TURN: M6-CP3-TB-REV-255
+Owner: Review Agent; independent artifact/source review only, no runtime or implementation.
+Authority: Architecture_M6_CP3_TB255_A5_Side_Anchor_Verification_Execution_Report_20261210.md; Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md; gates/Architecture_M6_CP3_CB296_TB255_A5_Side_Anchor_Verification_Exact_Manifest.md; REV254-R1.
+Reopen actual CB296 source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811, TB255 run48642784062/result16454817956/log16454388479, original TB254 run48622658290/result16445198323. Independently rederive exact patch/delta, immutable inventories, selector prefix,140 exact PASS,132 actual inherited normalized bytes, eight unpredicted bodies and all844 checksums.
+Adjudicate only BF-2b-2 actual A4 endpoint anchors; audit non-vacuity, source winding, both wedge and published span bindings, orientation/invalid/zero controls, binary64 underflow, earlier partitions, all R1 obligations. Do not promote full fan/seams, BH-1a/b, BG-1a/b/c or downstream publication; production accepted=false.
+If accepted, separately define M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION; if refused, record findings and bounded corrective authority. No successor work before Review closeout.
 ```
 
 ## Turn Sequence
 
-Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), and BF-2b-1 (CB295/TB254/REV254-R1) retain only their frozen scopes. BF-2b-2 compiled only; no runtime or acceptance. Rows8 onward each require a separate DEFN/CB/TB/REV with their own frozen witnesses and patch.
+Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), and BF-2b-1 (CB295/TB254/REV254-R1) retain only their frozen scopes. BF-2b-2 compiled and executed on its frozen scope; independent adjudication pending. Rows8 onward each require a separate DEFN/CB/TB/REV with their own frozen witnesses and patch.
 
 | Order | Separate bounded turn / deliverable | Evidence required before advancing |
 |---|---|---|
@@ -60,8 +59,8 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), and BF-2b-1 (CB295/TB254/REV
 | 3 | COMPLETE: M6-CP3-TB-REV-254/R1 | BF-2b-1 typed-entity acceptance only. |
 | 4 | COMPLETE: M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION | Exact +145/+365 patch; eight tests;140/132 freeze; unapplied. |
 | 5 | COMPLETE: CB296 | Exact +145/+365 patch, immutable GMP/PRE_TEST package;140 static bodies,132 original predictions. |
-| 6 | **NEXT: M6-CP3-TB-EXEC-255** | Immutable140 cases;132 actual predictions; eight new;420 checksums. |
-| 7 | M6-CP3-TB-REV-255 | Independent endpoint-only decision, then ordered-fan DEFN. |
+| 6 | COMPLETE: M6-CP3-TB-EXEC-255 | 140/140 PASS;132 actual normalized matches; eight new PASS;844 checksums. |
+| 7 | **NEXT: M6-CP3-TB-REV-255** | Independent endpoint-only decision, then ordered-fan DEFN. |
 | 8 | M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION → own CB/TB/REV | Checked anchors; complete ordered adjacency; real omission/reversal and sufficiently large disconnected/interior-gap controls. |
 | 9 | M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY → own CB/TB/REV | RA-8 reversed direction; exact crossed corner seams; missing/extra/duplicate/reversed/foreign negatives and multi-sheet positives. |
 | 10 | M6-CP3-DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION → own CB/TB/REV (BH-1a) | Actual A4 segment/span coverage, support and carriers; genuine source-boundary/hard-rail controls. |
@@ -79,9 +78,13 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), and BF-2b-1 (CB295/TB254/REV
 | 22 | M6-CP3-DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own CB/TB/REV | Real multi-sheet reachability; inspect genus-zero/no-hard-feature cases independently of HF-2. |
 | 23 | ISO-2 producer, occurrence/quotient consumer and verifier — separate cycles | Actual A0 seam inventory/consumption; omission/duplication/owner/cross-sheet negatives; labels/reciprocity alone insufficient. |
 
-Only row6 is immediate; row7 remains separate independent Review. Entity support and endpoint anchors do not prove point equality, full fan or complete side payload. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch; route B/QR5, D11, resources/precision, integration and quality owners remain open.
+Only row7 is immediate; row8 remains separate definition after independent adjudication. Entity support and endpoint anchors do not prove point equality, full fan or complete side payload. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch; route B/QR5, D11, resources/precision, integration and quality owners remain open.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`tb255_execution`: [execution report](Architecture_M6_CP3_TB255_A5_Side_Anchor_Verification_Execution_Report_20261210.md);140/140 exact PASS,132 original TB254 normalized matches (46 raw),420/399/25 checksums, equal 1757-file source inventories, zero RED. Review pending.
+
+`cb296_build`: [build report](Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md); exact +145/+365, GMP package16453056272/source a7eebf76e7e521243995682e2ded826f46fe86c5,140 static bodies; harness/executor frozen.
 
 `tb254_execution`: [execution report](Architecture_M6_CP3_TB254_A5_A4_Corner_Support_Binding_Execution_Report_20261210.md); 132/132 PASS, 127 actual TB253 normalized matches (63 raw), 399/384/25 checksums, equal inventories, zero RED; BF-2b-1 independently accepted by REV254.
 
