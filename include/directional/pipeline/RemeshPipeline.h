@@ -1625,8 +1625,7 @@ public:
   static Result verify(
       const Eigen::MatrixXd &sourceVertices,
       const Eigen::MatrixXi &sourceFaces,
-      const geometry::SourceTopologyRegions &sourceAuthority,
-      const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
+      const geometry::SurfacePhaseFrontProduct &phaseFront,
       const SurfaceOccurrenceComplex &occurrences,
       const SurfaceQuotientProduct &quotient,
       const SourceAttachedGeometryProduct &geometry);
@@ -1634,6 +1633,18 @@ public:
   static VerificationReport verify_records(
       const Eigen::MatrixXd &sourceVertices,
       const Eigen::MatrixXi &sourceFaces,
+      const geometry::SurfacePhaseFrontProduct &phaseFront,
+      const SurfaceOccurrenceVerificationRecords &occurrences,
+      const SurfaceQuotientVerificationRecords &quotient,
+      const SourceAttachedGeometryVerificationRecords &geometry);
+
+  // Explicit malformed-record/authority diagnostic seam. The actual A4 is
+  // mandatory, and disagreement with its authority can never verify. Only
+  // the product API above can construct VerifiedSurfaceProducts.
+  static VerificationReport verify_records_with_diagnostic_authority(
+      const Eigen::MatrixXd &sourceVertices,
+      const Eigen::MatrixXi &sourceFaces,
+      const geometry::SurfacePhaseFrontProduct &phaseFront,
       const geometry::SourceTopologyRegions &sourceAuthority,
       const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
       const SurfaceOccurrenceVerificationRecords &occurrences,
@@ -1644,8 +1655,7 @@ public:
 SurfaceProductVerifier::Result produce_verified_surface_products(
     const Eigen::MatrixXd &sourceVertices,
     const Eigen::MatrixXi &sourceFaces,
-    const geometry::SourceTopologyRegions &sourceAuthority,
-    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
+    const geometry::SurfacePhaseFrontProduct &phaseFront,
     const SurfaceOccurrenceComplex &occurrences,
     const SurfaceQuotientProduct &quotient,
     const SourceAttachedGeometryProduct &geometry);

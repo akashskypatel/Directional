@@ -8180,6 +8180,18 @@ std::string verification_failure_message(const VerificationReport &report) {
 
 VerificationReport SurfaceProductVerifier::verify_records(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+    const geometry::SurfacePhaseFrontProduct &phaseFront,
+    const SurfaceOccurrenceVerificationRecords &occurrences,
+    const SurfaceQuotientVerificationRecords &quotient,
+    const SourceAttachedGeometryVerificationRecords &geometry) {
+  return verify_records_with_diagnostic_authority(
+      sourceVertices, sourceFaces, phaseFront, phaseFront.sourceTopologyRegions(),
+      phaseFront.hardFeatureEdges(), occurrences, quotient, geometry);
+}
+
+VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_authority(
+    const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+    const geometry::SurfacePhaseFrontProduct &phaseFront,
     const geometry::SourceTopologyRegions &sourceAuthority,
     const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
     const SurfaceOccurrenceVerificationRecords &occurrences,
@@ -8447,6 +8459,82 @@ VerificationReport SurfaceProductVerifier::verify_records(
       add(VerificationStage::A5,
           VerificationFailureCode::CertificatePayloadMismatch,
           "a5:selected-step-value", {}, {}, relation.id);
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+
+  // Bind the supplied diagnostic authority to the actual immutable A4.
+  // Keep the complete earlier A0/A5 refusal partitions, including the chart
+  // findings for an omitted hard-feature barrier, before this equality check.
+  const auto &actualAuthority = phaseFront.sourceTopologyRegions();
+  bool sameAuthority =
+      actualAuthority.face_count() == sourceAuthority.face_count() &&
+      actualAuthority.regions() == sourceAuthority.regions();
+  for (std::size_t i = 0; sameAuthority && i < sourceAuthority.face_count(); ++i) {
+    const auto row = authority::SourceFaceId::from_index(
+        static_cast<std::int64_t>(i), sourceAuthority.face_count());
+    sameAuthority = row.has_value() &&
+        actualAuthority.topology_for_row(row.value()) ==
+            sourceAuthority.topology_for_row(row.value()) &&
+        actualAuthority.region_for_row(row.value()) ==
+            sourceAuthority.region_for_row(row.value());
+  }
+  if (!sameAuthority) {
+    add(VerificationStage::A0, VerificationFailureCode::SourceIncidenceMismatch,
+        "a0:a4-source-authority");
+  }
+  if (phaseFront.hardFeatureEdges() != hardFeatureEdges) {
+    add(VerificationStage::A0, VerificationFailureCode::SourceIncidenceMismatch,
+        "a0:a4-hard-feature-authority");
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+
+  // A4 owns the cell domain and region; never derive expectations from A5.
+  std::map<authority::CellId, authority::TopologyRegionId> actualCellRegions;
+  for (const auto &cell : phaseFront.cells()) {
+    if (!actualCellRegions.emplace(cell.id, cell.sourceTopologyRegion).second) {
+      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
+          "a5:a4-duplicate-cell", cell.id);
+    }
+    const auto region = cell.sourceTopologyRegion;
+    if (region.index() >= actualAuthority.regions().size() ||
+        actualAuthority.regions()[region.index()].id() != region) {
+      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
+          "a5:a4-invalid-cell-region", cell.id);
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+  // Both directions of the bijection are required, including an empty
+  // submitted domain. Report every missing/foreign CellId deterministically.
+  for (const auto &[id, unused] : cellById) {
+    if (!actualCellRegions.contains(id)) {
+      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
+          "a5:a4-foreign-cell", id);
+    }
+  }
+  for (const auto &[id, unused] : actualCellRegions) {
+    if (!cellById.contains(id)) {
+      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
+          "a5:a4-omitted-cell", id);
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+  for (const auto &[id, occurrence] : occurrenceById) {
+    if (occurrence->topologyRegion != actualCellRegions.at(id.cell())) {
+      add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
+          "a5:a4-cell-region", id.cell(), id);
     }
   }
   if (!report.findings.empty()) {
@@ -9169,13 +9257,12 @@ VerificationReport SurfaceProductVerifier::verify_records(
 
 SurfaceProductVerifier::Result SurfaceProductVerifier::verify(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
-    const geometry::SourceTopologyRegions &sourceAuthority,
-    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
+    const geometry::SurfacePhaseFrontProduct &phaseFront,
     const SurfaceOccurrenceComplex &occurrences,
     const SurfaceQuotientProduct &quotient,
     const SourceAttachedGeometryProduct &geometry) {
   VerificationReport report = verify_records(
-      sourceVertices, sourceFaces, sourceAuthority, hardFeatureEdges,
+      sourceVertices, sourceFaces, phaseFront,
       occurrences.verification_records(), quotient.verification_records(),
       geometry.verification_records());
   if (!report.verified()) return report;
@@ -9185,13 +9272,12 @@ SurfaceProductVerifier::Result SurfaceProductVerifier::verify(
 
 SurfaceProductVerifier::Result produce_verified_surface_products(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
-    const geometry::SourceTopologyRegions &sourceAuthority,
-    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
+    const geometry::SurfacePhaseFrontProduct &phaseFront,
     const SurfaceOccurrenceComplex &occurrences,
     const SurfaceQuotientProduct &quotient,
     const SourceAttachedGeometryProduct &geometry) {
   return SurfaceProductVerifier::verify(sourceVertices, sourceFaces,
-                                        sourceAuthority, hardFeatureEdges,
+                                        phaseFront,
                                         occurrences, quotient, geometry);
 }
 
@@ -9477,8 +9563,7 @@ build_authoritative_phase_front_mesh_with_hard_features(
   }
 
   auto verificationConstruction = produce_verified_surface_products(
-      sourceVertices, sourceFaces, phaseFront.sourceTopologyRegions(),
-      phaseFront.hardFeatureEdges(), *occurrenceComplex, *quotientProduct,
+      sourceVertices, sourceFaces, phaseFront, *occurrenceComplex, *quotientProduct,
       *geometryProduct);
   const auto *verifiedProducts =
       std::get_if<VerifiedSurfaceProducts>(&verificationConstruction);
