@@ -8542,6 +8542,24 @@ VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_author
     return report;
   }
 
+  // A5 wedge-face uniqueness is local to each occurrence. Preserve every
+  // complete earlier partition, including actual A4 authority and ownership.
+  for (const auto &[id, occurrence] : occurrenceById) {
+    std::set<authority::SourceFaceTopologyKey> faces;
+    for (const auto &binding : occurrence->cornerWedgeBindings) {
+      if (!faces.insert(binding.face).second) {
+        add(VerificationStage::A5,
+            VerificationFailureCode::SourceIncidenceMismatch,
+            "a5:wedge-face-uniqueness", id.cell(), id);
+        break;
+      }
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+
   // A6 identity/indexing and exact-ledger partition.
   std::map<SurfaceOccurrenceRelationId, const SurfaceOccurrenceRelation *> relationById;
   for (const auto &relation : occurrences.ownedRelations) {
