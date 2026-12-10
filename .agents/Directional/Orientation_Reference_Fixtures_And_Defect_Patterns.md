@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+- **TB-REV-253-R1 / BF-2b DEFN (2026-12-10 UTC):** [review](Architecture_M6_CP3_TB_REV_253_R1_Adversarial_Review_20261210.md) revalidates the executed BF-2a controls, 127 exact PASS and 122 actual inherited matches. [Definition](Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md) freezes five prospective support-only tests: canonical-role permutation, malformed actual A4 corner support, complete multi-cell findings, genuine all-kind/row controls and same-point source-face re-expression, and earlier-refusal priority. Altered A4 is diagnostic tampering admitted by its current checked factory, not a regenerated producer-positive; old A5/A6/A7 remain fixed. Same-point alternate-face representation is a scoped representation control, not new geometry verification. The 132-row slice carries all 127 actual TB253 predictions. No new runtime claim. Ordinary-square omission/reversal and split-square seam deletion/duplication/reversal are static fan/seam counterexamples; disconnected/interior-gap coverage still needs a real sufficiently large accepted fan in its later DEFN.
+
 - **BF-2a DEFN (2026-12-10 UTC):** [definition](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Uniqueness_20261210.md) freezes five prospective, unapplied/uncompiled/unexecuted tests: authentic single/nonadjacent/multiple-occurrence duplicates, genuine distinct-face same-sheet/FieldChartId and multi-sheet positives, source-row/storage invariance and complete earlier refusal vectors. Exact 127-row slice carries all 122 actual TB252 predictions. CB294 → TB253 → REV253 remain separate; no full-fan, geometry or runtime acceptance is claimed.
 
 - **TB-REV-252-R1 (2026-12-10 UTC):** [review](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md) retains every executed BF-1 witness. The genuine seam-free square with unchanged products and supplied V(0,3) is an additional static BG-1 counterexample, not runtime evidence. Duplicate-wedge and empty-source negatives await their separate definitions and CB/TB cycles.
@@ -199,6 +201,8 @@ Historical gate and corner-visit sequence: [TB-REV-169](Architecture_M6_CP3_TB_R
 Historical sliding-wall contact evidence and failure limits: [TB148 independent Review](Architecture_M6_CP3_TB148_P13_Sphere_Entry_On_Sliding_Wall_Full_Gate_Independent_Review_20261120.md).
 
 ## 8. Recurring defect patterns
+
+- **2026-12-10 — TB-REV-253-R1, authentic support without its canonical upstream role:** [review](Architecture_M6_CP3_TB_REV_253_R1_Adversarial_Review_20261210.md) shows that rotating genuine A4 corner payloads preserves the support multiset while changing the role-to-support relation. A8 currently reads no actual A4 corner. Freeze direct actual-corner-to-corresponding-occurrence typed equality; do not mistake entity equality for point equality or use unchecked A5 side spans to authenticate a fan. This applies the existing semantic-owner and independent-derivation lessons; no new stable event or duplicate LESSONS entry.
 
 - **2026-12-10 — TB-REV-252-R1, a supplied empty domain is not an absent extent:** [review](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md) refines BG-1: a face-only helper's zero sentinel cannot authenticate an explicitly supplied empty vertex container. Preserve the helper's valid callers and enforce the caller's source contract. Static instance of the existing domain/authority lesson; no stable event.
 
