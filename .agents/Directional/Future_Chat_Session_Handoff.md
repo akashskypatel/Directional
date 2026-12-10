@@ -31,8 +31,8 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | [REV255](Architecture_M6_CP3_TB_REV_255_A5_Side_Anchor_Verification_Independent_Review_20261210.md): BF-2b-2 accepted on frozen endpoint scope;140/140 PASS,132 actual TB254 matches,844 checksums. [REV254-R1](Architecture_M6_CP3_TB_REV_254_R1_Adversarial_Review_20261210.md) retains BF-2b-1. |
-| Immediate boundary | Ordered-fan DEFN only; see [REV255](Architecture_M6_CP3_TB_REV_255_A5_Side_Anchor_Verification_Independent_Review_20261210.md). No full fan, seams, side payload, point geometry or publication acceptance. |
+| Currency | [REV255](Architecture_M6_CP3_TB_REV_255_A5_Side_Anchor_Verification_Independent_Review_20261210.md): latest runtime review, endpoint scope only. REV252 recheck retains BF-1: 122 PASS, 117 original matches, 749 checksums. Earlier scopes retained. |
+| Immediate boundary | Ordered-fan definition complete. CB297 applies the exact proposed patch and compiles only. The fan remains unimplemented and unexecuted. Seam inventory, side payload, point geometry and publication retain separate owners. |
 | Immutable execution | [TB255](Architecture_M6_CP3_TB255_A5_Side_Anchor_Verification_Execution_Report_20261210.md): run48642784062/result16454817956/log16454388479; [CB296](Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md): source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811; executor efabbe65dbdc558796ff74169ffdfe80fccb8767. CB295 source 86bf042a463bf03cdcb504885002d5a6a19eaf98/package16434282969/run48609143085; TB254 run48622658290/result16445198323/log16444832415; original TB253 result16371350957. Exact executor and earlier authority in owning reports/context-load plan. |
 | Open authority | BH-1 full side payload; BG-1a V extent/values, BG-1b actual corner point, BG-1c path geometry; BE-3/4/5. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
 | Preserved state | BF-1/BE-1/BE-2a/BE-2b/BD-1/BF-2a/BF-2b-1/BF-2b-2 scoped; ISO-1 early refusal. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. All R1 named obligations and context-load owners carried. |
@@ -40,15 +40,21 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION
-Owner: Review/Definition Agent; definition only, no implementation or runtime.
-Authority: Architecture_M6_CP3_TB_REV_255_A5_Side_Anchor_Verification_Independent_Review_20261210.md; frozen M6 §6.2; CB296 source a7eebf76e7e521243995682e2ded826f46fe86c5 and TB255 result16454817956 (140 cases; preserve actual normalized bytes).
-Define the independent complete ordered fan predicate from actual A0/A4 support and authenticated outgoing/incoming anchors. Freeze genuine positives, row/storage invariance, omission and interior reversal that preserve valid anchors, and real sufficiently large disconnected/interior-gap falsifiers; complete findings and earlier refusal priority. Stop if a witness or authority is not established. No producer rerun, repair, representative face or sorting; seam inventory, full side payload, BG-1 and downstream checks separate. Freeze exact patch and own CB/TB/REV only; production accepted=false.
+NEXT_TURN: M6-CP3-CB-297-P13-A5-ORDERED-FAN-VERIFICATION
+Owner: Implementation Agent; Code + Build only.
+Definition: M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION, complete.
+Check preimages, apply the linked +72/+425 patch, then check postimages.
+Compile/package its three test targets with GMP/GMPXX and PRE_TEST. No project runtime or discovery.
+TB256 preserves 140 original TB255 rows and outputs, then adds seven tests: 147 cases.
+A failed premise or required semantic change returns to Review.
+Then M6-CP3-TB-EXEC-256 -> M6-CP3-TB-REV-256. Production accepted=false.
 ```
+
+[Exact definition bundle](https://chatgpt.com/library?file_id=libfile_1be205d551208191bae388ad0c8aff92&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970). ZIP SHA256 `f7aa8be911dbef70bd9849e8517dad309ab5524c213364af1a84c8115c28889c`. The bundle owns code, tests, hashes and stop rules. Keep it outside Git. The patch is unapplied and unexecuted.
 
 ## Turn Sequence
 
-Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), and BF-2b-1 (CB295/TB254/REV254-R1) retain only their frozen scopes. BF-2b-2 (CB296/TB255/REV255) retains its endpoint-only scope. Rows8 onward each require a separate DEFN/CB/TB/REV with their own frozen witnesses and patch.
+Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-R1) and BF-2b-2 (CB296/TB255/REV255) retain only their frozen scopes. The ordered-fan definition is complete; its code and runtime remain unproved. Rows 9 onward need separate definitions and implementation cycles.
 
 | Order | Separate bounded turn / deliverable | Evidence required before advancing |
 |---|---|---|
@@ -59,7 +65,10 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), and BF-2b-1 (CB295/TB254/REV
 | 5 | COMPLETE: CB296 | Exact +145/+365 patch, immutable GMP/PRE_TEST package;140 static bodies,132 original predictions. |
 | 6 | COMPLETE: M6-CP3-TB-EXEC-255 | 140/140 PASS;132 actual normalized matches; eight new PASS;844 checksums. |
 | 7 | COMPLETE: M6-CP3-TB-REV-255 | BF-2b-2 scoped acceptance;140/140,132 actual matches,844 checksums. |
-| 8 | **NEXT: M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION** → own CB/TB/REV | Checked anchors; complete ordered adjacency; real omission/interior reversal with anchors intact and sufficiently large disconnected/interior-gap controls. |
+| 8 | COMPLETE: M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION | Exact +72/+425 proposed patch; seven tests; 147-case slice with 140 original predictions. No code or runtime acceptance. |
+| 8a | **NEXT: M6-CP3-CB-297-P13-A5-ORDERED-FAN-VERIFICATION** | Apply exact patch; compile and package three GMP/GMPXX/PRE_TEST targets; no project runtime. |
+| 8b | M6-CP3-TB-EXEC-256 | Run the immutable 147-case slice; require 140 original normalized matches and seven complete new test results. |
+| 8c | M6-CP3-TB-REV-256 | Independently check the complete directed fan, fixed-anchor negatives, opposite closed-fan arc and earlier refusal priority. |
 | 9 | M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY → own CB/TB/REV | RA-8 reversed direction; exact crossed corner seams; missing/extra/duplicate/reversed/foreign negatives and multi-sheet positives. |
 | 10 | M6-CP3-DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION → own CB/TB/REV (BH-1a) | Actual A4 segment/span coverage, support and carriers; genuine source-boundary/hard-rail controls. |
 | 11 | M6-CP3-DEFN-P13-A5-SIDE-TRANSITION-INVENTORY → own CB/TB/REV (BH-1b) | Exact per-span and aggregate directed evidence against A0/A4; distinct from corner-wedge seams. |
@@ -76,7 +85,7 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), and BF-2b-1 (CB295/TB254/REV
 | 22 | M6-CP3-DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own CB/TB/REV | Real multi-sheet reachability; inspect genus-zero/no-hard-feature cases independently of HF-2. |
 | 23 | ISO-2 producer, occurrence/quotient consumer and verifier — separate cycles | Actual A0 seam inventory/consumption; omission/duplication/owner/cross-sheet negatives; labels/reciprocity alone insufficient. |
 
-Only row8 is immediate; BF-2b-2 is accepted on its frozen scope. Entity support and endpoint anchors do not prove point equality, full fan or complete side payload. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch; route B/QR5, D11, resources/precision, integration and quality owners remain open.
+Only row 8a is immediate. A failed new premise returns to Review. BF-2b-2 is accepted on its frozen scope. Entity support and endpoint anchors do not prove point equality, full fan or complete side payload. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch; route B/QR5, D11, resources/precision, integration and quality owners remain open.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
