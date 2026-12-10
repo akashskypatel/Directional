@@ -14707,3 +14707,368 @@ TEST(M6CP3, VerifierPreservesEarlierPartitionsBeforeA4CornerSupport) {
 }
 
 } // namespace
+
+namespace {
+
+BF1Failure bf2b2_anchor_failure(const BF1Cell cell, const std::size_t corner,
+                               const bool outgoing) {
+  const auto id = BF1Occurrence::from_cell_corner(cell, corner).value();
+  return bf1_finding(outgoing ? "a5:a4-outgoing-anchor" : "a5:a4-incoming-anchor",
+                     cell, id, BF1Stage::A5, BF1Code::SourceIncidenceMismatch);
+}
+
+std::vector<BF1Failure> bf2b2_side_failures(const BF1Cell cell,
+                                          const std::size_t side) {
+  std::vector<BF1Failure> failures{
+      bf2b2_anchor_failure(cell, side, true),
+      bf2b2_anchor_failure(cell, (side + 1U) % 4U, false)};
+  std::sort(failures.begin(), failures.end());
+  return failures;
+}
+
+TEST(M6CP3, VerifierRejectsMissingAndZeroOnlyA4SidePaths) {
+  const auto reversed = make_square_fixture_with_reversed_source_face_rows();
+  for (const auto *fixture : {&square_fixture(), &reversed}) {
+    const auto records = make_m6cp2_verification_fixture(*fixture);
+    ASSERT_TRUE(verify_m6cp2_records(records).verified());
+    for (int mode = 0; mode < 3; ++mode) {
+      auto draft = phase_front_draft(*fixture);
+      ASSERT_GT(draft.cells.size(), 1U);
+      auto &first = draft.cells.front();
+      ASSERT_FALSE(first.boundaryPaths[0].empty());
+      auto expected = bf2b2_side_failures(first.id, 0U);
+      if (mode == 1) {
+        for (auto &segment : first.boundaryPaths[0])
+          segment.endBarycentric = segment.startBarycentric;
+      } else {
+        first.boundaryPaths[0].clear();
+      }
+      if (mode == 2) {
+        auto &last = draft.cells.back();
+        ASSERT_NE(first.id, last.id);
+        last.boundaryPaths[2].clear();
+        const auto more = bf2b2_side_failures(last.id, 2U);
+        expected.insert(expected.end(), more.begin(), more.end());
+        std::sort(expected.begin(), expected.end());
+      }
+      bf2b1_expect_findings(records, draft, expected);
+    }
+  }
+}
+
+TEST(M6CP3, VerifierRejectsInvalidA4SideAnchorInputs) {
+  const auto records = make_m6cp2_verification_fixture(square_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(records).verified());
+  for (int mode = 0; mode < 6; ++mode) {
+    auto draft = phase_front_draft(*records.fixture);
+    ASSERT_FALSE(draft.cells.empty());
+    auto &cell = draft.cells.front();
+    ASSERT_FALSE(cell.boundaryPaths[0].empty());
+    auto expected = bf2b2_side_failures(cell.id, 0U);
+    auto &segment = cell.boundaryPaths[0].front();
+    if (mode == 0) segment.face = -1;
+    else if (mode == 1) segment.face = records.fixture->mesh.F.rows();
+    else if (mode == 2)
+      segment.startBarycentric(0) = std::numeric_limits<double>::quiet_NaN();
+    else if (mode == 3) segment.startBarycentric.setZero();
+    else if (mode == 4) segment.startBarycentric << -0.25, 0.5, 0.75;
+    else {
+      cell.orientationValidated = false;
+      expected = {bf1_finding("a5:a4-cell-orientation", cell.id, {},
+          BF1Stage::A5, BF1Code::SourceIncidenceMismatch)};
+    }
+    bf2b1_expect_findings(records, draft, expected);
+  }
+}
+
+TEST(M6CP3, VerifierBindsIncomingAndOutgoingWedgeAnchors) {
+  const auto baseline = make_m6cp2_verification_fixture(square_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(baseline).verified());
+  const auto witness = std::find_if(baseline.a5.occurrences.begin(),
+      baseline.a5.occurrences.end(), [](const auto &value) {
+        return value.cornerWedgeBindings.size() == 2U;
+      });
+  ASSERT_NE(witness, baseline.a5.occurrences.end());
+  ASSERT_NE(witness->cornerWedgeBindings.front(), witness->cornerWedgeBindings.back());
+  ASSERT_EQ(witness->cornerWedgeSheets.size(), 1U);
+  for (int mode = 0; mode < 3; ++mode) {
+    auto records = baseline;
+    auto target = std::find_if(records.a5.occurrences.begin(),
+        records.a5.occurrences.end(),
+        [&](const auto &value) { return value.id == witness->id; });
+    ASSERT_NE(target, records.a5.occurrences.end());
+    std::vector<BF1Failure> expected;
+    if (mode == 0) target->cornerWedgeBindings.erase(target->cornerWedgeBindings.begin());
+    else if (mode == 1) target->cornerWedgeBindings.pop_back();
+    else std::reverse(target->cornerWedgeBindings.begin(), target->cornerWedgeBindings.end());
+    if (mode != 1) expected.push_back(bf2b2_anchor_failure(
+        target->id.cell(), target->id.canonical_corner_role(), true));
+    if (mode != 0) expected.push_back(bf2b2_anchor_failure(
+        target->id.cell(), target->id.canonical_corner_role(), false));
+    std::sort(expected.begin(), expected.end());
+    // Two distinct same-sheet faces satisfy every earlier source/uniqueness
+    // predicate. No repeated face or foreign chart hides the endpoint check.
+    bf2b1_expect_findings(records, phase_front_draft(*records.fixture), expected);
+  }
+}
+
+TEST(M6CP3, VerifierBindsPublishedSideEndpointAnchors) {
+  const auto baseline = make_m6cp2_verification_fixture(square_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(baseline).verified());
+  ASSERT_FALSE(baseline.a5.cells.empty());
+  for (int mode = 0; mode < 5; ++mode) {
+    auto records = baseline;
+    auto &cell = records.a5.cells.front();
+    auto &spans = cell.directedSideAuthority[0].spans;
+    ASSERT_FALSE(spans.empty());
+    std::vector<BF1Failure> expected;
+    if (mode == 4) {
+      spans.clear();
+      expected = bf2b2_side_failures(cell.id, 0U);
+    } else {
+      const bool outgoing = mode < 2;
+      auto &binding = outgoing ? spans.front().interiorBinding : spans.back().interiorBinding;
+      if (mode % 2 == 0) {
+        const auto wrong = test_isolation_sheet_id(1000);
+        ASSERT_NE(binding.sheet, wrong);
+        binding.sheet = wrong;
+      } else {
+        const auto wrong = test_projection_chart(1000, 1000);
+        ASSERT_NE(binding.chart, wrong);
+        binding.chart = wrong;
+      }
+      expected.push_back(bf2b2_anchor_failure(cell.id, outgoing ? 0U : 1U, outgoing));
+      if (spans.size() == 1U)
+        expected.push_back(bf2b2_anchor_failure(cell.id, outgoing ? 1U : 0U, !outgoing));
+      std::sort(expected.begin(), expected.end());
+    }
+    bf2b1_expect_findings(records, phase_front_draft(*records.fixture), expected);
+  }
+}
+
+TEST(M6CP3, VerifierUsesActualA4SidePathAndSourceWinding) {
+  const auto reversed = make_square_fixture_with_reversed_source_face_rows();
+  const std::array<const PhaseFrontFixture *, 3> fixtures{
+      &square_fixture(), &reversed, &hard_rail_fixture()};
+  for (std::size_t run = 0U; run < fixtures.size(); ++run) {
+    const auto &fixture = *fixtures[run];
+    const auto records = make_m6cp2_verification_fixture(fixture);
+    ASSERT_TRUE(verify_m6cp2_records(records).verified());
+    auto draft = phase_front_draft(fixture);
+    const auto boundary = std::find_if(draft.edges.begin(), draft.edges.end(),
+        [&](const auto &edge) {
+          return edge.filledSide >= 0 && edge.filledSide < 4 &&
+                 edge.boundaryKind == (run == 2U
+              ? SurfaceFrontBoundaryKind::HardRail
+              : SurfaceFrontBoundaryKind::GenuineSourceBoundary);
+        });
+    ASSERT_NE(boundary, draft.edges.end());
+    ASSERT_GE(boundary->filledSide, 0);
+    ASSERT_LT(boundary->filledSide, 4);
+    const auto cell = bf2b1_cell_by_id(draft.cells, boundary->filledCell);
+    ASSERT_NE(cell, draft.cells.end());
+    const auto side = static_cast<std::size_t>(boundary->filledSide);
+    auto &path = cell->boundaryPaths[side];
+    ASSERT_FALSE(path.empty());
+    // Confirm the genuine path is source-edge-collinear directly from its
+    // A4 midpoint and source topology, without an A5 span as expected input.
+    const directional::geometry::SurfacePointSourceSupportResolver resolver(fixture.mesh.F);
+    std::size_t nonzeroSegments = 0U;
+    for (const auto &segment : path) {
+      const auto position = [&](const Eigen::RowVector3d &weights) {
+        return Eigen::Vector3d(
+            weights(0) * fixture.mesh.V.row(fixture.mesh.F(segment.face, 0)).transpose() +
+            weights(1) * fixture.mesh.V.row(fixture.mesh.F(segment.face, 1)).transpose() +
+            weights(2) * fixture.mesh.V.row(fixture.mesh.F(segment.face, 2)).transpose());
+      };
+      const auto start = position(segment.startBarycentric);
+      const auto end = position(segment.endBarycentric);
+      ASSERT_TRUE(start.allFinite());
+      ASSERT_TRUE(end.allFinite());
+      if ((end - start).squaredNorm() == 0.0) continue;
+      ++nonzeroSegments;
+      directional::geometry::SurfacePoint midpoint;
+      midpoint.face = segment.face;
+      midpoint.barycentric = (0.5 * (segment.startBarycentric + segment.endBarycentric)).transpose();
+      const auto resolved = resolver.resolve(midpoint);
+      ASSERT_TRUE(resolved.valid());
+      ASSERT_TRUE(std::holds_alternative<directional::authority::SourceEdgeSupport>(
+          resolved.identity.value()));
+    }
+    ASSERT_GT(nonzeroSegments, 0U);
+    std::reverse(path.begin(), path.end());
+    for (auto &segment : path) std::swap(segment.startBarycentric, segment.endBarycentric);
+    // Corner support, submitted sides and submitted wedge endpoints remain
+    // genuine. Only actual A4 direction changed: source-boundary winding is
+    // absent, or hard-rail winding names the opposite region.
+    bf2b1_expect_findings(records, draft, bf2b2_side_failures(cell->id, side));
+  }
+}
+
+TEST(M6CP3, VerifierPreservesGenuineSideAnchorsAndZeroSegments) {
+  const auto reversed = make_square_fixture_with_reversed_source_face_rows();
+  const auto reversedSplit = make_split_isolation_fixture_with_reversed_source_face_rows();
+  const std::array<const PhaseFrontFixture *, 5> fixtures{
+      &square_fixture(), &reversed, &split_isolation_fixture(), &reversedSplit,
+      &hard_rail_fixture()};
+  for (const auto *fixture : fixtures) {
+    const auto records = make_m6cp2_verification_fixture(*fixture);
+    ASSERT_TRUE(verify_m6cp2_records(records).verified());
+    bf2b1_expect_findings(records, phase_front_draft(*fixture), {});
+    auto draft = phase_front_draft(*fixture);
+    ASSERT_FALSE(draft.cells.empty());
+    for (auto &cell : draft.cells) {
+      for (auto &path : cell.boundaryPaths) {
+        ASSERT_FALSE(path.empty());
+        auto firstZero = path.front();
+        firstZero.endBarycentric = firstZero.startBarycentric;
+        auto lastZero = path.back();
+        lastZero.startBarycentric = lastZero.endBarycentric;
+        path.insert(path.begin(), firstZero);
+        path.push_back(lastZero);
+      }
+    }
+    // Diagnostic representation control: added zero segments cannot replace
+    // the first/last genuine positive segment or manufacture a new anchor.
+    bf2b1_expect_findings(records, draft, {});
+  }
+}
+
+TEST(M6CP3, VerifierPreservesSideAnchorBinary64ZeroPredicate) {
+  const auto records = make_m6cp2_verification_fixture(square_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(records).verified());
+  const auto &vertices = records.fixture->mesh.V;
+  const auto &faces = records.fixture->mesh.F;
+  ASSERT_EQ(faces(0, 0), 0);
+  ASSERT_EQ(faces(0, 1), 1);
+  ASSERT_TRUE(vertices.row(0).isZero());
+  ASSERT_EQ(vertices(1, 0), 1.0);
+  directional::geometry::SurfaceTraceSegment underflow;
+  underflow.face = 0;
+  underflow.startBarycentric << 1.0, 0.0, 0.0;
+  underflow.endBarycentric << 1.0, 1.0e-200, 0.0;
+  ASSERT_FALSE((underflow.startBarycentric.array() ==
+                underflow.endBarycentric.array()).all());
+  ASSERT_EQ(underflow.startBarycentric.sum(), 1.0);
+  ASSERT_EQ(underflow.endBarycentric.sum(), 1.0);
+  const Eigen::Vector3d start =
+      underflow.startBarycentric(0) * vertices.row(faces(0, 0)).transpose() +
+      underflow.startBarycentric(1) * vertices.row(faces(0, 1)).transpose() +
+      underflow.startBarycentric(2) * vertices.row(faces(0, 2)).transpose();
+  const Eigen::Vector3d end =
+      underflow.endBarycentric(0) * vertices.row(faces(0, 0)).transpose() +
+      underflow.endBarycentric(1) * vertices.row(faces(0, 1)).transpose() +
+      underflow.endBarycentric(2) * vertices.row(faces(0, 2)).transpose();
+  ASSERT_TRUE(start.allFinite());
+  ASSERT_TRUE(end.allFinite());
+  ASSERT_NE(start.x(), end.x());
+  ASSERT_EQ((end - start).squaredNorm(), 0.0);
+  const auto row = directional::authority::SourceFaceId::from_index(0, 2U);
+  ASSERT_TRUE(row.has_value());
+  const auto face = records.fixture->network.phaseFront.product()
+                        .sourceTopologyRegions().topology_for_row(row.value());
+  ASSERT_TRUE(std::any_of(records.a5.occurrences.begin(), records.a5.occurrences.end(),
+      [&](const auto &value) { return value.cornerWedgeBindings.front().face != face; }));
+  auto draft = phase_front_draft(*records.fixture);
+  for (auto &cell : draft.cells)
+    for (auto &path : cell.boundaryPaths) {
+      ASSERT_FALSE(path.empty());
+      path.insert(path.begin(), underflow);
+      path.push_back(underflow);
+    }
+  // Scoped zero-segment representation control on unchanged genuine source
+  // coordinates. Treating distinct barycentrics as positive would choose
+  // face0 for every anchor and fail the independently asserted face1 premise.
+  bf2b1_expect_findings(records, draft, {});
+}
+
+TEST(M6CP3, VerifierPreservesEarlierPartitionsBeforeSideAnchors) {
+  const auto baseline = make_m6cp2_verification_fixture(square_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(baseline).verified());
+  ASSERT_GE(baseline.a5.occurrences.size(), 3U);
+  auto badPath = phase_front_draft(*baseline.fixture);
+  ASSERT_FALSE(badPath.cells.empty());
+  const auto pathCell = badPath.cells.front().id;
+  badPath.cells.front().boundaryPaths[0].clear();
+  bf2b1_expect_findings(baseline, badPath, bf2b2_side_failures(pathCell, 0U));
+  for (int mode = 0; mode < 7; ++mode) {
+    auto records = baseline;
+    auto draft = badPath;
+    auto &last = records.a5.occurrences.back();
+    auto &other = records.a5.occurrences[1];
+    ASSERT_NE(last.id, other.id);
+    std::vector<BF1Failure> expected;
+    if (mode == 0) {
+      expected = {bf1_finding("a5:duplicate-occurrence", {}, last.id)};
+      const auto repeated = last;
+      records.a5.occurrences.push_back(repeated);
+    } else if (mode == 1) {
+      for (auto *target : {&last, &other}) {
+        target->cornerWedgeBindings.front().sheet = test_isolation_sheet_id(1000);
+        expected.push_back(bf1_finding("a5:wedge-bindings", target->id.cell(),
+            target->id, BF1Stage::A5, BF1Code::SourceIncidenceMismatch));
+      }
+    } else if (mode == 2) {
+      last.chartComponent.valid = false;
+      expected = {m6cp3_wedge_chart_component_failure(last.id)};
+    } else if (mode == 3) {
+      records.a5.cells.clear();
+      records.a5.occurrences.clear();
+      for (const auto &cell : draft.cells)
+        expected.push_back(bf1_finding("a5:a4-omitted-cell", cell.id));
+    } else if (mode == 4) {
+      for (auto *target : {&last, &other}) {
+        ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*target));
+        expected.push_back(bf2_wedge_face_failure(target->id));
+      }
+    } else if (mode == 5) {
+      for (const auto id : {last.id, other.id}) {
+        ASSERT_NO_FATAL_FAILURE(bf2b1_copy_foreign_support_corner(draft, records, id));
+        expected.push_back(bf2b1_corner_support_failure(id));
+      }
+    } else {
+      const auto wrong = test_topology_region_id(1000);
+      last.topologyRegion = wrong;
+      expected = {m6cp3_wedge_region_owner_failure(last.id)};
+    }
+    std::sort(expected.begin(), expected.end());
+    bf2b1_expect_findings(records, draft, expected);
+  }
+  const auto construction = construct_phase_front_product(badPath);
+  const auto *front = std::get_if<directional::geometry::SurfacePhaseFrontProduct>(&construction);
+  ASSERT_NE(front, nullptr);
+  auto invalidFaces = baseline.fixture->mesh.F;
+  invalidFaces(0, 0) = invalidFaces(0, 1);
+  EXPECT_EQ(directional::pipeline::SurfaceProductVerifier::verify_records(
+      baseline.fixture->mesh.V, invalidFaces, *front, baseline.a5, baseline.a6,
+      baseline.a7).findings, (std::vector<BF1Failure>{bf1_finding(
+          "a0:source-faces", {}, {}, BF1Stage::A0, BF1Code::SourceIncidenceMismatch)}));
+  const auto split = make_m6cp2_verification_fixture(split_isolation_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(split).verified());
+  EXPECT_EQ(directional::pipeline::SurfaceProductVerifier::verify_records_with_diagnostic_authority(
+      split.fixture->mesh.V, split.fixture->mesh.F, *front,
+      split.fixture->network.phaseFront.product().sourceTopologyRegions(),
+      split.fixture->network.phaseFront.product().hardFeatureEdges(), split.a5,
+      split.a6, split.a7).findings,
+      (std::vector<BF1Failure>{bf1_finding("a0:a4-source-authority", {}, {},
+          BF1Stage::A0, BF1Code::SourceIncidenceMismatch)}));
+  auto hard = make_m6cp2_verification_fixture(hard_rail_fixture());
+  ASSERT_TRUE(verify_m6cp2_records(hard).verified());
+  auto hardDraft = phase_front_draft(*hard.fixture);
+  hardDraft.cells.front().boundaryPaths[0].clear();
+  const auto relation = std::find_if(hard.a5.ownedRelations.begin(),
+      hard.a5.ownedRelations.end(), [](const auto &value) {
+        return value.evidence.canonicalSelectedStep.has_value() &&
+               value.evidence.canonicalRelationValue.has_value();
+      });
+  ASSERT_NE(relation, hard.a5.ownedRelations.end());
+  relation->evidence.canonicalRelationValue->shift.x += 1;
+  BF1Failure selected;
+  selected.code = BF1Code::CertificatePayloadMismatch;
+  selected.locus.stage = BF1Stage::A5;
+  selected.locus.relation = relation->id;
+  selected.locus.site = "a5:selected-step-value";
+  bf2b1_expect_findings(hard, hardDraft, {selected});
+}
+
+} // namespace

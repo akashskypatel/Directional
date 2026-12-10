@@ -8587,6 +8587,151 @@ VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_author
     return report;
   }
 
+  // Authenticate only the two endpoint anchors of each actual A4 side.
+  // No A5 span/support claim supplies expected authority and no fan is built.
+  // Keep A5's binary64 reconstructed-position zero predicate verbatim; this
+  // local access check does not bind supplied source coordinates to A4/A7.
+  const auto anchor_point = [&](const int face,
+                                const Eigen::RowVector3d &weights)
+      -> std::optional<geometry::SurfacePoint> {
+    if (face < 0 || face >= sourceFaces.rows() || !weights.allFinite() ||
+        std::abs(weights.sum() - 1.0) > 1.0e-8 ||
+        weights.minCoeff() < -1.0e-8) return std::nullopt;
+    for (int local = 0; local < 3; ++local) {
+      if (sourceFaces(face, local) < 0 ||
+          sourceFaces(face, local) >= sourceVertices.rows()) return std::nullopt;
+    }
+    geometry::SurfacePoint point;
+    point.face = face;
+    point.barycentric = weights.transpose();
+    point.position =
+        point.barycentric(0) * sourceVertices.row(sourceFaces(face, 0)).transpose() +
+        point.barycentric(1) * sourceVertices.row(sourceFaces(face, 1)).transpose() +
+        point.barycentric(2) * sourceVertices.row(sourceFaces(face, 2)).transpose();
+    return point.position.allFinite()
+               ? std::optional<geometry::SurfacePoint>(point) : std::nullopt;
+  };
+  const auto anchor_matches = [&](const geometry::SurfaceTraceSegment &segment,
+                                   const authority::TopologyRegionId region,
+                                   const CornerWedgeFaceBinding &claimed) {
+    const auto segmentRow = authority::SourceFaceId::from_index(
+        segment.face, static_cast<std::size_t>(sourceFaces.rows()));
+    const auto claimedRow = actualAuthority.row_for_topology(claimed.face);
+    if (!segmentRow.has_value() || !claimedRow.has_value() ||
+        actualAuthority.region_for_row(segmentRow.value()) != region ||
+        actualAuthority.region_for_row(claimedRow.value()) != region ||
+        actualAuthority.sheet_for_row(claimedRow.value()) != claimed.sheet) {
+      return false;
+    }
+    const auto segmentChart = chartTransitions.chart(segment.face);
+    const auto claimedChart = chartTransitions.chart(
+        static_cast<int>(claimedRow->index()));
+    if (!segmentChart.has_value() || !claimedChart.has_value() ||
+        claimedChart.value() != claimed.chart) return false;
+    const auto start = anchor_point(segment.face, segment.startBarycentric);
+    const auto end = anchor_point(segment.face, segment.endBarycentric);
+    const Eigen::RowVector3d midpointWeights =
+        0.5 * (segment.startBarycentric + segment.endBarycentric);
+    if (!start.has_value() || !end.has_value() || !midpointWeights.allFinite() ||
+        std::abs(midpointWeights.sum() - 1.0) > 1.0e-8 ||
+        midpointWeights.minCoeff() < -1.0e-8) return false;
+    geometry::SurfacePoint midpoint;
+    midpoint.face = segment.face;
+    midpoint.barycentric = midpointWeights.transpose();
+    const auto startSupport = supportResolver.resolve(start.value());
+    const auto endSupport = supportResolver.resolve(end.value());
+    const auto midpointSupport = supportResolver.resolve(midpoint);
+    if (!startSupport.valid() || !endSupport.valid() ||
+        !midpointSupport.valid()) return false;
+    const auto *edge = std::get_if<authority::SourceEdgeSupport>(
+        &midpointSupport.identity.value());
+    const auto in_closure = [&](const authority::SourceSupport &support) {
+      if (const auto *vertex = std::get_if<authority::SourceVertexSupport>(&support))
+        return vertex->vertex == edge->edge.first() ||
+               vertex->vertex == edge->edge.second();
+      const auto *supportedEdge = std::get_if<authority::SourceEdgeSupport>(&support);
+      return supportedEdge != nullptr && supportedEdge->edge == edge->edge;
+    };
+    if (edge == nullptr || !in_closure(startSupport.identity.value()) ||
+        !in_closure(endSupport.identity.value())) {
+      return claimed.face == actualAuthority.topology_for_row(segmentRow.value());
+    }
+    const auto incident = facesByEdge.find(edge->edge);
+    if (incident == facesByEdge.end() || incident->second.empty() ||
+        incident->second.size() > 2U ||
+        std::find(incident->second.begin(), incident->second.end(), claimed.face) ==
+            incident->second.end()) return false;
+    int parameterColumn = -1;
+    for (int local = 0; local < 3; ++local)
+      if (sourceFaces(segment.face, local) ==
+          static_cast<int>(edge->edge.second().index())) parameterColumn = local;
+    if (parameterColumn < 0 ||
+        segment.startBarycentric(parameterColumn) ==
+            segment.endBarycentric(parameterColumn)) return false;
+    const bool forward = segment.endBarycentric(parameterColumn) >
+                         segment.startBarycentric(parameterColumn);
+    const auto from = forward ? edge->edge.first() : edge->edge.second();
+    const auto to = forward ? edge->edge.second() : edge->edge.first();
+    // RA-1 is a local incidence/winding predicate, not an A5 fan search.
+    std::size_t windingMatches = 0U;
+    bool claimedWinding = false;
+    for (const auto &face : incident->second) {
+      const auto row = actualAuthority.row_for_topology(face);
+      if (!row.has_value()) return false;
+      for (int local = 0; local < 3; ++local) {
+        if (sourceFaces(row->index(), local) == static_cast<int>(from.index()) &&
+            sourceFaces(row->index(), (local + 1) % 3) ==
+                static_cast<int>(to.index())) {
+          ++windingMatches;
+          claimedWinding = face == claimed.face;
+        }
+      }
+    }
+    return windingMatches == 1U && claimedWinding;
+  };
+  for (const auto &actualCell : phaseFront.cells()) {
+    if (!actualCell.orientationValidated) {
+      add(VerificationStage::A5, VerificationFailureCode::SourceIncidenceMismatch,
+          "a5:a4-cell-orientation", actualCell.id);
+      continue;
+    }
+    const auto *publishedCell = cellById.at(actualCell.id);
+    for (std::size_t side = 0; side < 4U; ++side) {
+      const geometry::SurfaceTraceSegment *first = nullptr;
+      const geometry::SurfaceTraceSegment *last = nullptr;
+      bool validPath = true;
+      for (const auto &segment : actualCell.boundaryPaths[side]) {
+        const auto start = anchor_point(segment.face, segment.startBarycentric);
+        const auto end = anchor_point(segment.face, segment.endBarycentric);
+        if (!start.has_value() || !end.has_value()) { validPath = false; break; }
+        if ((end->position - start->position).squaredNorm() == 0.0) continue;
+        if (first == nullptr) first = &segment;
+        last = &segment;
+      }
+      const auto outgoingId = publishedCell->cornerOccurrences[side];
+      const auto incomingId = publishedCell->cornerOccurrences[(side + 1U) % 4U];
+      const auto &outgoing = occurrenceById.at(outgoingId)->cornerWedgeBindings.front();
+      const auto &incoming = occurrenceById.at(incomingId)->cornerWedgeBindings.back();
+      const auto &spans = publishedCell->directedSideAuthority[side].spans;
+      if (!validPath || first == nullptr || spans.empty() ||
+          !anchor_matches(*first, actualCell.sourceTopologyRegion, outgoing) ||
+          spans.front().interiorBinding != outgoing) {
+        add(VerificationStage::A5, VerificationFailureCode::SourceIncidenceMismatch,
+            "a5:a4-outgoing-anchor", actualCell.id, outgoingId);
+      }
+      if (!validPath || last == nullptr || spans.empty() ||
+          !anchor_matches(*last, actualCell.sourceTopologyRegion, incoming) ||
+          spans.back().interiorBinding != incoming) {
+        add(VerificationStage::A5, VerificationFailureCode::SourceIncidenceMismatch,
+            "a5:a4-incoming-anchor", actualCell.id, incomingId);
+      }
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+
   // A6 identity/indexing and exact-ledger partition.
   std::map<SurfaceOccurrenceRelationId, const SurfaceOccurrenceRelation *> relationById;
   for (const auto &relation : occurrences.ownedRelations) {
