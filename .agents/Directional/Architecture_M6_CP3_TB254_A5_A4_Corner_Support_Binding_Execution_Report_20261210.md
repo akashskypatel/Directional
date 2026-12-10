@@ -1,0 +1,49 @@
+# M6-CP3-TB-EXEC-254 — BF-2b-1 actual A4 canonical-corner support execution
+
+2026-12-10 UTC. **COMPLETE on the frozen execution scope: 132/132 exact PASS, 127/127 actual predecessor normalized matches, five new unpredicted cases PASS.** Sole immediate successor M6-CP3-TB-REV-254 for independent scoped adjudication. No full gate, registration, activation or semantic promotion.
+
+## Immutable provenance
+
+Authority: [definition](Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md) §§2–6; [exact manifest](gates/Architecture_M6_CP3_CB295_TB254_A5_A4_Corner_Support_Binding_Exact_Manifest.md); [CB295 build report](Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md).
+
+| Item | Exact verified identity |
+|---|---|
+| Semantic source | `86bf042a463bf03cdcb504885002d5a6a19eaf98` |
+| Compile run/package | [48609143085](https://github.com/akashskypatel/Directional/actions/runs/48609143085) / [16434282969](https://github.com/akashskypatel/Directional/actions/runs/48609143085/artifacts/16434282969), 42,654,976 bytes |
+| Package ZIP SHA-256 | `4cb4e5c1be86533cbc0bdcfc77dbf3e0d87f390882a5ac336a97f2d4b2e8b005` |
+| Executor/harness | `21d78683304c724f4c0c8685ddb41b2073b32857`; [a5_a4_corner_support_artifact_harness.sh](tools/a5_a4_corner_support_artifact_harness.sh), blob `ffe363b3e9e218738f4a4cc587dcd573a0911177`, 33,950 bytes, mode 100755, SHA-256 `41bf333e5d6474bee6708ffd4d0cc7f21a93a36fac7be31b58d108a85be39a51` |
+| Dispatcher event/request | `bdc741c4790a2d538bf0af170d3d1adb9ded7eca`; m6-cp3-tb-exec-254, SHA-256 `970b5fa09cd32db528821f4eaad485c3decbb26102af322c5000c18c6c5890f9`; empty environment, retention 14 days |
+| Mailbox | workflow-mailbox/m6-cp3-tb-exec-254; key-local latest and immutable attempt-1 record agree on event, source, run, request digest and success |
+| Runtime run/job | [48622658290](https://github.com/akashskypatel/Directional/actions/runs/48622658290) / 149425134931 SUCCESS; dispatcher and reusable schema validators, parse, runtime and mailbox jobs success; compile, noop and drive_apply skipped |
+| Result | [16445198323](https://github.com/akashskypatel/Directional/actions/runs/48622658290/artifacts/16445198323), 855,381 bytes, ZIP SHA-256 `2cc5b3d600cfbc07104a9396130d9c72b2d0410f61ecb62dacafb3228687ead8` |
+| Harness log | [16444832415](https://github.com/akashskypatel/Directional/actions/runs/48622658290/artifacts/16444832415), 20,073 bytes, ZIP SHA-256 `6fa433853eb2d54e12433d22007b7279f3d8166100524cb69ec213b8119ab71b` |
+| Reusable wrapper log | 16444412456, 580 bytes, ZIP SHA-256 `d353ff3b617e1209a404a4eee7d083e9fdef7989bc37a43ac60d35022d3a0e56`; exact executor/source/harness, empty environment, harness_exit=0 |
+| Original TB253 comparator | run 48480620560 / [16371350957](https://github.com/akashskypatel/Directional/actions/runs/48480620560/artifacts/16371350957), 844,695 bytes, ZIP SHA-256 `bc01bc053c08830e8024dc523950c094120405bf7f9098e5d7b50140615472a4` |
+
+Reopened the five original ZIPs and verified ZIP SHA-256 and CRCs. Recomputed unique, complete non-self checksum coverage: result **399/399**, predecessor **384/384**, package **25/25** (808 total). SHA256SUMS digests respectively `3c485be4d9ba09cb99736f0431022d9e3744bd812c283c6a37fde2d86874b1c2`, `e262b84ee2e1bd7a726c51763a03670cb53d6c6e27608de2c6d25213b0c08060`, `36a516d86df6a3e9dfce524fc67220cec46399f55be10b8bd865187074f3bb51`; package manifest paths have a leading ./ which resolves to the same unique relative names. All 132 harness JSON rows and FINAL boundary exactly equal the result ledger/boundary. Wrapper runtime 18:59:27Z–19:11:38Z; mailbox reported 19:12:13Z. No retry or second dispatch.
+
+## Exact runtime receipts
+
+Archived selector 28,591 bytes SHA-256 `bced8c0353610395489b767e12aab80e40f0810786c489bb78053f86959ef370`; original header+127 rows exactly the 27,614-byte prefix SHA-256 `776e7380071859882aa66065a0992f60730cc6c582283db0806283e10eeb55cd`. All 132 unique identity/filter/binary tuples match selector rows, GUARD/PASS, 66 API / 10 completion / 56 producer. Recomputed each exact RUN/OK/PASSED, raw and normalized hashes, zero process/resource exits, no skipped/failed/unexecuted rows, exact per-row resource command and selected binary/filter, and RSS. Actual TB253 127 raw logs normalized with only the frozen CRLF and GTest timing substitutions; all 127 original identity/filter/binary/raw/normalized tuples agree with the archived inheritance JSON; all 127 resulting byte strings equal both the current normalized raw logs and prediction files. 63/127 inherited raw logs also byte-identical. Inherited JSON 60,558 bytes SHA-256 `3adc8148ae89d34ce5c70184c37ec33e31f49917911903278bd47cd0be862332`; ordered row-tab-normalized-SHA256-newline digest `26e00d8f4ba712e1d4986153a5c599498ed324aebbfa3c0b6a38ab87b4f430e4`. Prior rows1–122 predicted and123–127 unpredicted; current rows1–127 predicted,128–132 unpredicted.
+
+| Row | Exact new producer test (M6CP3.) | Raw SHA-256 | Normalized SHA-256 |
+|---:|---|---|---|
+| 128 | VerifierRejectsA4CornerRoleSupportPermutation | `9c883daa6459ecb2950e355697de6f1f6e758a6c228a0744a258b414bc54dc82` | `1cfee30c1e9ddc377c9638268e6cb235294210fc280bc8b6060a5c3c1d053470` |
+| 129 | VerifierRejectsInvalidActualA4CornerSupport | `507d3561012e5d54fb889c510617b30fe288c1742452448c872ad4e864bf5c67` | `b5c147e9102007e6f77d34df6b736988be53f44dd105fbe7625bc81928ac6ba6` |
+| 130 | VerifierReportsAllActualA4CornerSupportMismatches | `d73f10aedca03ed82a5b51d32ec7bbf082d89be845fb4a0fd7ed96d5acda0c5d` | `37dd5fb50729137d8117988e4994b93bf0d1ae133193e83f05d8e9ada59b824b` |
+| 131 | VerifierPreservesGenuineAndReexpressedA4CornerSupports | `8b1abdb28e1ee785dde48ae60aed60ed503060a971c86dcfa2282d88ea87d854` | `12d7bdc1a3e0a7693954f450cebc9586510c31b5dde4275de05d8f834b87943f` |
+| 132 | VerifierPreservesEarlierPartitionsBeforeA4CornerSupport | `969d18748b99aa8b380e3690f52aeee789fa390676c0b7b8763e089643940504` | `04790a0628488d3803d4bb17c0d16fa1cf1117caae2e56e6c0e0dcdd9b0fb6c6` |
+
+All five new exact frozen bodies PASS, no synthesized predictions. Review must inspect the actual A4 support role-permutation falsifier, invalid payloads, complete two-cell findings, genuine/alternate representation controls, source-row and storage invariance and complete earlier partitions against the frozen definition. Test execution alone does not adjudicate witness non-vacuity or full point/fan authority. Row82 actual raw SHA-256 `eeb3f382fd285ab4f8c938b63b31fdecfefe2e01b6b6cfde3503fccdac40643b`, normalized `bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5`; unchanged receipt: `ISOLATION_SHEET_CHAIN_RECEIPT sheets=3 multiSheetRegions=1 isolationSeams=12 cutWalkArcs=56 stage=corner-sides reason=unsupported-arc-kind region=0 completed=1 outcome=not-applicable`. ISO-1 early refusal only; later mixed-component binding remains unproved.
+
+## Immutable inventory, resources and boundary
+
+Current pre/post inventory byte-identical SHA-256 `08abd9b9ff1b47a811ca3e7ec4ac647ef6ad78d812f5377ec61bc7c6e42ef2de`; original predecessor pre/post byte-identical SHA-256 `4a085103f45ebfd2324a6542434baf6eb9a704f1185aafb977df8ed58dde0a68`; no inventory errors. Recomputed all 1,746 archived regular source records (bytes, size, regular mode with group/other write masking) from tar, SHA-256 `9a030a5f54d37e9b6ec837dc8d3dca5157d29d138ec2a61eba27bbfffdc4cee4`, PAX comment matches source; all 26 package and 385 prior-result inventory records match ZIP contents in bytes/sizes, 33 execution-view records unchanged. All six frozen executor authority records and semantic executor roots/single-file records match archived source. Harness inventory hash, size and mode equal frozen authority; wrapper independently checked hash. Exact semantic inventory delta against TB253 only `src/pipeline/RemeshPipeline.cpp` and `tests/SurfaceCellTransitionQuotientTests.cpp` (CB295 frozen +27/+346). Runtime dependencies show GMP all three, GMPXX API/producer, completion dynamically GMP only with generated preflight GMP/GMPXX linkage established by CB295. No local runtime or compile.
+
+Boundary: planned/attempted/executed/passed=132, normalized_equal=127, complete_slice, valid_execution, runtimeExecution, preflight and postflight true; zero global/row errors, cutoff null, zero unexecuted. No configure, compile, relink, repair, discovery, benchmark, registration, activation, full gate or semantic promotion. Ledger wall sum 704.42 s, peak RSS 107,064 KiB (observational, no cost or benchmark claim). No new RED, regression candidate or accepted-green loss.
+
+## Disposition
+
+Retain the exact CB295/TB254/TB253 evidence, CB295 definition/patch/gate/inheritance/harness and prior review for independent review; no removal of current or comparator authority. No temporary caller, marker or payload created; dispatcher request is durable and cleanup manifest absent. Stable67/17/50, debt1/deferred81, membership1215, CP2 491/491, TB220 strict1127/1127, TB221 prospective, TB213 RED, route B open, production accepted=false. BF-1/BE-1/BE-2a/BE-2b/BD-1, BF-2a and ISO-1 retain scoped verdicts. BF-2b-1 remains open pending independent review; side anchors, ordered fan, exact seams, BG-1, BE-3/4/5, HF-2/ISO-2 and M7 retain separate owners.
+
+**Next solely M6-CP3-TB-REV-254:** reopen original CB295/TB254/TB253 artifacts and source, independently rederive the exact two-path delta, selector/prefix and all 132 identities, 127 actual normalized predictions, five complete assertion bodies, inventories, and prior obligations. Adjudicate only actual A4 canonical-corner typed entity support. No point/coordinate equality, fan/anchor/seam coverage, full gate, promotion or activation. If independently accepted, freeze separately bounded side-anchor definition; if refused, retain exact findings and bounded corrective authority. No successor work in this execution turn.
