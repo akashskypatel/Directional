@@ -11775,3 +11775,73 @@ BF-1 definition, CB293, TB252 and independent TB-REV-252/R1 are complete only on
 Only row 9 is immediate. Later rows each freeze a bounded CB/TB/REV; BF-2a does not prove the complete fan. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
 
 ``````
+
+
+## TB-REV-254 consumed assignment and sequence (2026-12-10 UTC)
+
+Exact pre-review live handoff at c5816fdded6488c687642453fcf5957bd6257ef9; consumed by [Architecture_M6_CP3_TB_REV_254_A5_A4_Corner_Support_Binding_Independent_Review_20261210.md](Architecture_M6_CP3_TB_REV_254_A5_A4_Corner_Support_Binding_Independent_Review_20261210.md). The TODO sequence differed in currency and is also preserved verbatim below; the successor sequence now agrees.
+
+``````text
+## Mandatory next turn
+
+```text
+NEXT_TURN: M6-CP3-TB-REV-254
+Owner: Review Agent; runtime-free independent review only.
+Authority: Architecture_M6_CP3_TB254_A5_A4_Corner_Support_Binding_Execution_Report_20261210.md, CB295 build report, BF-2b definition and exact CB295/TB254 manifest.
+Reopen source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969, executor 21d78683304c724f4c0c8685ddb41b2073b32857, TB254 run 48622658290/result 16445198323/log 16444832415 and original TB253 result 16371350957. Re-derive exact two-path delta, frozen 132-row selector and 127 actual predictions, all five new complete assertion bodies, checksums and inventories; inspect non-vacuity and all carried obligations.
+Adjudicate only actual A4 canonical-corner typed support. If accepted, separately define M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION; otherwise retain exact findings and bounded corrective authority. No runtime, source/test/selector mutation or promotion. Point equality, side anchors, ordered fan, directed seams, BG-1 and BE-3/4/5 remain separate; production accepted=false.
+```
+
+## Turn Sequence
+
+Completed: BF-1 DEFN → CB293 → TB252 → TB-REV-252/R1; BF-2a DEFN → CB294 → TB253 → TB-REV-253/R1; BF-2b decomposition, exact support-only DEFN, CB295 compile/package and TB254 immutable execution. Historical scoped verdicts and full receipts remain in the owning reports and context-load plan. Independent support-only adjudication pending.
+
+| Order | Separate bounded turn / deliverable | Evidence required before advancing |
+|---|---|---|
+| 1 | COMPLETE: CB295 | Frozen two-path +27/+346 patch, three GMP targets, verified package/harness; no runtime. |
+| 2 | COMPLETE: M6-CP3-TB-EXEC-254 | 132/132 PASS, 127 actual TB253 normalized matches, five new PASS, 808 checksums and equal immutable inventories. |
+| 3 | **NEXT: M6-CP3-TB-REV-254** | Independent BF-2b-1 support-only acceptance/refusal. |
+| 4 | M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION → own CB/TB/REV | Actual A4 first-positive outgoing/last-positive incoming anchors, winding/region/barriers; explicit arithmetic compatibility. |
+| 5 | M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION → own CB/TB/REV | Checked support/anchors, complete winding-directed adjacency and endpoints; real omission/reversal and sufficiently large disconnected/interior-gap witnesses. |
+| 6 | M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY → own CB/TB/REV | Exact crossed seams with RA-8 reversed evidence direction; missing/extra/duplicate/reversed/foreign negatives and real multi-sheet positives. |
+| 7 | DEFN-P13-A7-SOURCE-GEOMETRY-BINDING → own CB/TB/REV (BG-1) | Actual source extent/values/arithmetic; V(0,3), translated-V/coherent-copy negatives and regenerated positive. |
+| 8 | DEFN-P13-A7-LINEAGE-SET-PROJECTION → own CB/TB/REV (BE-3a) | Exact sorted unique region/chart/sheet unions from checked A5 members; omission/substitution/duplication negatives. |
+| 9 | DEFN-P13-A6-EQUIVALENCE-AUTHORITY → own CB/TB/REV (BE-3b upstream) | Complete A6 equivalence provenance against actual relation/wedge evidence. |
+| 10 | DEFN-P13-A7-EQUIVALENCE-PROJECTION → own CB/TB/REV (BE-3b downstream) | Exact A7 projection of already checked A6 equivalences. |
+| 11 | DEFN-P13-PHASE-FRONT-VERTEX-IDENTITY-PUBLICATION → own CB/TB/REV (BE-4/BD-2) | Checked typed owners; row invariance and missing/wrong-origin/collision refusals. Actual-cell/fan/lineage prerequisites; full source attachment also needs BG-1. |
+| 12 | DEFN-P13-PHASE-FRONT-QUAD-CYCLE-PUBLICATION → own CB/TB/REV | Accepted vertex identity; rotations equivalent, reversal distinct, invalid/missing corners refused. |
+| 13 | DEFN-P13-SOURCE-GRID-PRODUCER-ELIGIBILITY → own CB/TB/REV (BE-5/BD-4) | Checked seam/occurrence/A3 consumption or conservative unsupported-input containment; real barrier/row witnesses. M7 owns degradation. |
+| 14 | HF-2/CA-6b → own DEFN/CB/TB/REV | Actual interior-rail authority and wrong-owner/two-owner controls; no implied sheet proof. |
+| 15 | DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own witness CB/TB/REV | Real multi-sheet input reaches its owner; inspect genus-zero/no-hard-feature cases independently of HF-2. |
+| 16 | ISO-2 seam producer; occurrence/quotient consumer; independent verifier — separate cycles | Actual A0 seam enumeration/consumption; omission/duplication/owner/cross-sheet negatives. Labels/reciprocity alone are insufficient. |
+
+Only row 3 is immediate. Each later definition must freeze its own exact implementation and witnesses before a CB; no open-ended fan/test-design assignment. SourceSupport names an entity, not a point. BF-2a uniqueness and BF-2b-1 support do not prove complete fans. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
+
+``````
+
+``````text
+## Active bounded turn sequence — support binding execution next
+
+Completed: BF-1 DEFN → CB293 → TB252 → TB-REV-252/R1; BF-2a DEFN → CB294 → TB253 → TB-REV-253/R1; BF-2b decomposition, exact support-only DEFN and CB295 compile/package. Historical scoped verdicts and full receipts remain in the owning reports and context-load plan. No support-only runtime acceptance yet.
+
+| Order | Separate bounded turn / deliverable | Evidence required before advancing |
+|---|---|---|
+| 1 | COMPLETE: CB295 | Frozen two-path +27/+346 patch, three GMP targets, verified package/harness; no runtime. |
+| 2 | COMPLETE: M6-CP3-TB-EXEC-254 | 132/132 PASS, 127 actual TB253 normalized matches, five new PASS, 808 checksums and equal immutable inventories. |
+| 3 | **NEXT: M6-CP3-TB-REV-254** | Independent BF-2b-1 support-only acceptance/refusal. |
+| 4 | M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION → own CB/TB/REV | Actual A4 first-positive outgoing/last-positive incoming anchors, winding/region/barriers; explicit arithmetic compatibility. |
+| 5 | M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION → own CB/TB/REV | Checked support/anchors, complete winding-directed adjacency and endpoints; real omission/reversal and sufficiently large disconnected/interior-gap witnesses. |
+| 6 | M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY → own CB/TB/REV | Exact crossed seams with RA-8 reversed evidence direction; missing/extra/duplicate/reversed/foreign negatives and real multi-sheet positives. |
+| 7 | DEFN-P13-A7-SOURCE-GEOMETRY-BINDING → own CB/TB/REV (BG-1) | Actual source extent/values/arithmetic; V(0,3), translated-V/coherent-copy negatives and regenerated positive. |
+| 8 | DEFN-P13-A7-LINEAGE-SET-PROJECTION → own CB/TB/REV (BE-3a) | Exact sorted unique region/chart/sheet unions from checked A5 members; omission/substitution/duplication negatives. |
+| 9 | DEFN-P13-A6-EQUIVALENCE-AUTHORITY → own CB/TB/REV (BE-3b upstream) | Complete A6 equivalence provenance against actual relation/wedge evidence. |
+| 10 | DEFN-P13-A7-EQUIVALENCE-PROJECTION → own CB/TB/REV (BE-3b downstream) | Exact A7 projection of already checked A6 equivalences. |
+| 11 | DEFN-P13-PHASE-FRONT-VERTEX-IDENTITY-PUBLICATION → own CB/TB/REV (BE-4/BD-2) | Checked typed owners; row invariance and missing/wrong-origin/collision refusals. Actual-cell/fan/lineage prerequisites; full source attachment also needs BG-1. |
+| 12 | DEFN-P13-PHASE-FRONT-QUAD-CYCLE-PUBLICATION → own CB/TB/REV | Accepted vertex identity; rotations equivalent, reversal distinct, invalid/missing corners refused. |
+| 13 | DEFN-P13-SOURCE-GRID-PRODUCER-ELIGIBILITY → own CB/TB/REV (BE-5/BD-4) | Checked seam/occurrence/A3 consumption or conservative unsupported-input containment; real barrier/row witnesses. M7 owns degradation. |
+| 14 | HF-2/CA-6b → own DEFN/CB/TB/REV | Actual interior-rail authority and wrong-owner/two-owner controls; no implied sheet proof. |
+| 15 | DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own witness CB/TB/REV | Real multi-sheet input reaches its owner; inspect genus-zero/no-hard-feature cases independently of HF-2. |
+| 16 | ISO-2 seam producer; occurrence/quotient consumer; independent verifier — separate cycles | Actual A0 seam enumeration/consumption; omission/duplication/owner/cross-sheet negatives. Labels/reciprocity alone are insufficient. |
+
+Only row 3 is immediate. Each later definition must freeze its own exact implementation and witnesses before a CB; no open-ended fan/test-design assignment. SourceSupport names an entity, not a point. BF-2a uniqueness and BF-2b-1 support do not prove complete fans. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
+``````

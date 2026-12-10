@@ -2355,3 +2355,12 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 |---|---|---|
 | `Architecture_M6_CP3_TB_REV_253_A5_Wedge_Uniqueness_Independent_Review_20261210.md` | [Full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-253-r1-folded-tb-rev-253-2026-12-10-utc); BF-2a scoped acceptance retained by R1 | 12900 bytes; SHA256 `d7eb096d1be31e2767ed781702b6df2ecc5e602346b9775a40be7fafe5b95bf1`; Git blob `75fb4d3f40a9e90b7f7fe3d80b004d012f8b1207`; recovery `git show b6733949c:.agents/Directional/Architecture_M6_CP3_TB_REV_253_A5_Wedge_Uniqueness_Independent_Review_20261210.md` |
 | Prior BF-2b NEXT_TURN and full active sequence | [Verbatim text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#bf-2b-defn-consumed-assignment-and-sequence-2026-12-10-utc); consumed by completed BF-2b DEFN, CB295 next | 6267 bytes; SHA256 `3c40095878d3d0aa8ad0dd9424b84311aeac98debbcc4f3e217337c113548cd4`; recovery `b6733949c:.agents/Directional/Future_Chat_Session_Handoff.md`, Mandatory next turn and Turn Sequence |
+
+
+## TB-REV-254 folded index (2026-12-10 UTC)
+
+| Retained material | Retained home / verdict | Immutable provenance |
+|---|---|---|
+| Consumed REV254 assignment and active handoff/TODO sequences | [Verbatim text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-254-consumed-assignment-and-sequence-2026-12-10-utc); BF-2b-1 accepted, side-anchor definition next | Source c5816fdded6488c687642453fcf5957bd6257ef9: .agents/Directional/Future_Chat_Session_Handoff.md and TODO.md; review [here](Architecture_M6_CP3_TB_REV_254_A5_A4_Corner_Support_Binding_Independent_Review_20261210.md) |
+
+No intervening per-turn report was removed (CB295/TB254 and original TB253 are current source/runtime/comparator evidence). The earlier R1 review and frozen definition remain cited obligation/contract authority.
