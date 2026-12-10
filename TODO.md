@@ -1,10 +1,10 @@
 **Standing rule (owner delegation, user 2026-12-07):** Owner delegation (user, 2026-12-07): at any decision point choose the design-conforming, production-quality option, record rationale and rejected options, continue; protected files and test strength unchanged.
 
-**Current review and successor definition (2026-12-10 UTC):** [TB-REV-253-R1](.agents/Directional/Architecture_M6_CP3_TB_REV_253_R1_Adversarial_Review_20261210.md) retains BF-2a on exact CB294/TB253 scope: 127/127 PASS, 122 actual inherited matches and 778 checksums. [Completed BF-2b definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md) freezes only actual A4 canonical-corner support binding: exact +27/+346 prospective patch, five tests, 132 rows and all 127 original TB253 predictions. Only CB295 → TB254 → REV254 is immediate. Subsequent side-anchor, ordered-fan and directed-seam definitions are separate; BG-1 and BE-3/4/5 remain open. BF-1 retained; no compile/runtime in this review/definition, registration or promotion; production accepted=false.
+**Current review and successor definition (2026-12-10 UTC):** [TB-REV-253-R1](.agents/Directional/Architecture_M6_CP3_TB_REV_253_R1_Adversarial_Review_20261210.md) retains BF-2a on exact CB294/TB253 scope: 127/127 PASS, 122 actual inherited matches and 778 checksums. [Completed BF-2b definition](.agents/Directional/Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md) freezes only actual A4 canonical-corner support binding: exact +27/+346 prospective patch, five tests, 132 rows and all 127 original TB253 predictions. CB295 compile/package complete; only TB254 → REV254 is immediate. Subsequent side-anchor, ordered-fan and directed-seam definitions are separate; BG-1 and BE-3/4/5 remain open. BF-1 retained; no compile/runtime in this review/definition, registration or promotion; production accepted=false.
 
-**Active CB295 — IN_PROGRESS (2026-12-10 UTC):** exact frozen two-file +27/+346 patch applied with verified pre/postimages and old test prefix, source `86bf042a463bf03cdcb504885002d5a6a19eaf98`; compile-only run [48609143085](https://github.com/akashskypatel/Directional/actions/runs/48609143085), event `49130687b8b0e8b1c732b2bc7c174f8a76d90e8d`, queued. Resume CB295 package/evidence and mechanical harness binding per the [handoff](.agents/Directional/Future_Chat_Session_Handoff.md#cb295-continuation--compile-dispatched-do-not-reapply); no redispatch, no Directional runtime, no successor before closeout. 132-row selector and frozen 127 inheritance tuples verified; independent actual TB253 raw-log derivation and package/static-body verification pending. Production accepted=false.
+**Latest build (2026-12-10 UTC):** [CB295](.agents/Directional/Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md) **COMPLETE**; exact +27/+346 two-path patch; source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969/run 48609143085; 25/25 package and 384/384 predecessor checksums, 132 static bodies and all127 actual TB253 predictions; GMP/GMPXX/PRE_TEST, no runtime. Next TB-EXEC-254 only; no production acceptance.
 
-**Latest build (2026-12-10 UTC):** [CB294](.agents/Directional/Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md) complete on compile/package scope, exact source 7a646b59a8535d291a41be10082ccbb7683916bd, package 16366288835/run 48472100917, 127 static bodies and all 122 actual TB252 predictions verified; no runtime. TB253 execution and scoped REV253 acceptance complete.
+**Prior build (2026-12-10 UTC):** [CB294](.agents/Directional/Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md) complete on compile/package scope, exact source 7a646b59a8535d291a41be10082ccbb7683916bd, package 16366288835/run 48472100917, 127 static bodies and all 122 actual TB252 predictions verified; no runtime. TB253 execution and scoped REV253 acceptance complete.
 
 **Latest execution (2026-12-10 UTC):** [TB-EXEC-253](.agents/Directional/Architecture_M6_CP3_TB253_A5_Wedge_Uniqueness_Execution_Report_20261210.md) **COMPLETE**; 127/127 exact PASS, 122/122 actual original TB252 normalized matches, five new unpredicted PASS, 384/369/25 checksums, equal 1,736-file source inventories, zero RED. Run 48480620560/result 16371350957, immutable CB294 package 16366288835/source 7a646b59a8535d291a41be10082ccbb7683916bd. Independent BF-2a review complete on frozen scope; no registration or promotion. Stable 67/17/50, debt 1/deferred 81, membership 1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; TB213 RED; route B open; production accepted=false.
 
@@ -390,25 +390,24 @@
   6. Owner, in parallel: route B; bounded-precision map positions (DESIGN amendment, AR-D).
   - **Open items:** membership 1215; projected 1252 (37 prospective filters; not registered); owner bounded-precision map positions.
 ```text
-NEXT_TURN: M6-CP3-CB-295-P13-A5-A4-CORNER-SUPPORT-BINDING
-Owner: Implementation Agent; Code + Build only.
-Authority: Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md and gates/Architecture_M6_CP3_CB295_TB254_A5_A4_Corner_Support_Binding_Exact_Manifest.md.
-Preimage: CB294 source 7a646b59a8535d291a41be10082ccbb7683916bd; verify both frozen semantic preimages.
-Apply only Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Exact.diff, SHA256 a5c3148f6811efd2b8747c23445deaf78f0bb5e588c92415e06a07d321375753: +27 verifier/+346 appended test lines, actual A4 canonical-corner typed support after BF-2a and before A6.
-Compile/package directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP/GMPXX/PRE_TEST; no Directional runtime/discovery. Bind actual source/package/executor and the permitted mechanical artifact harness.
-Preserve the exact original 127 TB253 rows and all 127 actual normalized predictions. Prospective TB254: 132 rows, selector SHA256 bced8c0353610395489b767e12aab80e40f0810786c489bb78053f86959ef370.
-Stop on mismatch, missing premise, changed prior behavior or required deviation; return evidence to Review without weakening/repairing the freeze.
-Then M6-CP3-TB-EXEC-254 -> M6-CP3-TB-REV-254. Side anchors, full fan, seams, BG-1 and BE-3/4/5 remain separate; production accepted=false.
+NEXT_TURN: M6-CP3-TB-EXEC-254
+Owner: Implementation Agent; Test + Benchmark only, artifact-only.
+Authority: CB295 build report and Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md; exact CB295/TB254 manifest.
+Source: 86bf042a463bf03cdcb504885002d5a6a19eaf98; package 16434282969/run 48609143085; ZIP SHA256 4cb4e5c1be86533cbc0bdcfc77dbf3e0d87f390882a5ac336a97f2d4b2e8b005.
+Executor: 21d78683304c724f4c0c8685ddb41b2073b32857; .agents/Directional/tools/a5_a4_corner_support_artifact_harness.sh, SHA256 41bf333e5d6474bee6708ffd4d0cc7f21a93a36fac7be31b58d108a85be39a51; empty environment, artifact-only dispatcher.
+Run exactly 132 frozen filters (66/10/56), selector SHA256 bced8c0353610395489b767e12aab80e40f0810786c489bb78053f86959ef370. Verify original TB253 result 16371350957 and all127 actual raw-derived predictions; rows128–132 unpredicted except PASS/full assertions. Preserve archived executable modes using unzip/tar, no repair.
+Require132/132 exact PASS,127 actual normalized byte matches, unique complete checksums and equal immutable inventories; retain all RED/invalid evidence. No rebuild/configure/relink/discovery, semantic repair, registration or promotion.
+Then M6-CP3-TB-REV-254 only; independent scope actual canonical-corner typed support. Side anchors, full fan, seams, BG-1 and BE-3/4/5 remain separate; production accepted=false.
 ```
 
-## Active bounded turn sequence — support binding implementation next
+## Active bounded turn sequence — support binding execution next
 
-Completed: BF-1 DEFN → CB293 → TB252 → TB-REV-252/R1; BF-2a DEFN → CB294 → TB253 → TB-REV-253/R1; BF-2b decomposition and exact support-only DEFN. Historical scoped verdicts and full receipts remain in the owning reports and context-load plan. No support-only runtime acceptance yet.
+Completed: BF-1 DEFN → CB293 → TB252 → TB-REV-252/R1; BF-2a DEFN → CB294 → TB253 → TB-REV-253/R1; BF-2b decomposition, exact support-only DEFN and CB295 compile/package. Historical scoped verdicts and full receipts remain in the owning reports and context-load plan. No support-only runtime acceptance yet.
 
 | Order | Separate bounded turn / deliverable | Evidence required before advancing |
 |---|---|---|
-| 1 | **NEXT: M6-CP3-CB-295-P13-A5-A4-CORNER-SUPPORT-BINDING** | Frozen two-path +27/+346 patch, three GMP targets, actual immutable package/harness; no runtime. |
-| 2 | M6-CP3-TB-EXEC-254 | Exactly 132 cases, all 127 actual TB253 normalized predictions, five new cases and immutable inventories. |
+| 1 | COMPLETE: CB295 | Frozen two-path +27/+346 patch, three GMP targets, verified package/harness; no runtime. |
+| 2 | **NEXT: M6-CP3-TB-EXEC-254** | Exactly 132 cases, all 127 actual TB253 normalized predictions, five new cases and immutable inventories. |
 | 3 | M6-CP3-TB-REV-254 | Independent BF-2b-1 support-only acceptance/refusal. |
 | 4 | M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION → own CB/TB/REV | Actual A4 first-positive outgoing/last-positive incoming anchors, winding/region/barriers; explicit arithmetic compatibility. |
 | 5 | M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION → own CB/TB/REV | Checked support/anchors, complete winding-directed adjacency and endpoints; real omission/reversal and sufficiently large disconnected/interior-gap witnesses. |
@@ -424,7 +423,7 @@ Completed: BF-1 DEFN → CB293 → TB252 → TB-REV-252/R1; BF-2a DEFN → CB294
 | 15 | DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own witness CB/TB/REV | Real multi-sheet input reaches its owner; inspect genus-zero/no-hard-feature cases independently of HF-2. |
 | 16 | ISO-2 seam producer; occurrence/quotient consumer; independent verifier — separate cycles | Actual A0 seam enumeration/consumption; omission/duplication/owner/cross-sheet negatives. Labels/reciprocity alone are insufficient. |
 
-Only row 1 is immediate. Each later definition must freeze its own exact implementation and witnesses before a CB; no open-ended fan/test-design assignment. SourceSupport names an entity, not a point. BF-2a uniqueness and BF-2b-1 support do not prove complete fans. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
+Only row 2 is immediate. Each later definition must freeze its own exact implementation and witnesses before a CB; no open-ended fan/test-design assignment. SourceSupport names an entity, not a point. BF-2a uniqueness and BF-2b-1 support do not prove complete fans. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
 
 TB-EXEC-243 execution: [report](.agents/Directional/Architecture_M6_CP3_TB243_Chain_Face_Cycle_Hash_Execution_Report_20261208.md); 62/62 PASS, 62/62 normalized log matches (58 carried and four new). Preflight/postflight PASS; result `16158925072`. S3a-2b-ii execution accepted by TB-REV-243. No new observed semantic regression in the frozen scope. Membership 1215; projected compiled API 1287, not registered. Stable 67/17/50; debt1/deferred81; CP2 491/491; TB220 strict 1127/1127; TB221 prospective only; TB213 RED retained; production `accepted=false`; route B open. No full gate, registration, promotion or production acceptance.
 

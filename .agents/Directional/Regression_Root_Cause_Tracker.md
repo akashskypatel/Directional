@@ -1,3 +1,7 @@
+## 2026-12-10 UTC — BF-2b-1 CB295 compile/package complete; TB254 next
+
+[Build](Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md): exact +27/+346 two-path patch; source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969/run 48609143085; 25/25 package and 384/384 predecessor checksums, 132 static bodies and all127 actual TB253 predictions; GMP/GMPXX/PRE_TEST, no runtime. BF-2b-1 remains open pending exact execution and independent Review. No observed runtime RED, regression candidate or stable event in compile-only turn. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-10 UTC — TB-REV-253-R1 and BF-2b definition: retain uniqueness; split independent fan prerequisites
 
 [Review](Architecture_M6_CP3_TB_REV_253_R1_Adversarial_Review_20261210.md) independently rederives 127/127 exact PASS, 122 actual normalized matches, 778 checksums and the exact CB294 +18/+447 delta. BF-2a retained only; no new executed RED, stable loss or production acceptance. [Completed definition](Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md) freezes BF-2b-1, not the full fan.
