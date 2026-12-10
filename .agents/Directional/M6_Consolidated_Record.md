@@ -2376,3 +2376,12 @@ No intervening per-turn report was removed (CB295/TB254 and original TB253 are c
 | Retained material | Destination | Exact recovery |
 |---|---|---|
 | Prior side-anchor NEXT_TURN and full active sequence, shared by handoff/TODO | [Verbatim text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#side-anchor-defn-consumed-assignment-and-sequence-2026-12-10-utc); completed by [DEFN](Architecture_M6_CP3_DEFN_P13_A5_Side_Anchor_Verification_20261210.md), CB296 next | 5344 bytes; SHA256 `edc60e01347c8d395601406ba08a871b2874b0a6964878cd90139d1fd03e73eb`; source `8baddf3890029f9e036a679ee4765307d4771aaa:.agents/Directional/Future_Chat_Session_Handoff.md`, Mandatory next turn and Turn Sequence. |
+
+
+## TB-REV-255 folded assignment index (2026-12-10 UTC)
+
+| Retained material | Retained home / verdict | Immutable provenance |
+|---|---|---|
+| Consumed REV255 assignment and active handoff/TODO sequences | [Verbatim text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-255-consumed-assignment-and-sequence-2026-12-10-utc); [REV255](Architecture_M6_CP3_TB_REV_255_A5_Side_Anchor_Verification_Independent_Review_20261210.md) accepts BF-2b-2 only; ordered-fan DEFN next | Source be331a197c8b024ef8014ec138a41794d2456645: .agents/Directional/Future_Chat_Session_Handoff.md (5734 bytes of assignment/sequence), TODO.md (5754 bytes); original blobs c691bd79c41b236bba5719c67363199417073acb and 94a13c825ecadb881c338e00ded5e34013566185. |
+
+Retain CB296/TB255, CB295/TB254, REV254-R1 and the exact frozen definition/manifest as current source, comparator, and obligation authority. No source, selector, evidence or policy file retired by this review.
