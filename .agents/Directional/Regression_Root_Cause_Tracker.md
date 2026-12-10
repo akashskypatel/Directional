@@ -1,3 +1,7 @@
+## 2026-12-10 UTC — TB253 execution complete; BF-2a independent review next
+
+[Execution report](Architecture_M6_CP3_TB253_A5_Wedge_Uniqueness_Execution_Report_20261210.md): immutable CB294 package 16366288835, source 7a646b59a8535d291a41be10082ccbb7683916bd, run 48480620560/result 16371350957/log 16370882599; 127/127 PASS, 122/122 normalized original TB252 matches, 5/5 new PASS, 384/369/25 complete checksums, equal 1,736-file source inventories, zero RED or new regression candidate. BF-2a remains open pending TB-REV-253; BF-2b complete ordered fan and BG-1, BE-3/4/5, HF-2/ISO-2/M7 retain separate owners. Stable67/17/50, debt1/deferred81, membership1215, CP2 491/491, TB220 strict1127/1127, TB221 prospective, TB213 RED, route B open, production accepted=false. No repair, registration or promotion.
+
 ## 2026-12-10 UTC — BF-2a CB294 compile/package complete; TB253 next
 
 [Build](Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md) verifies exact two-file delta, immutable GMP package 16366288835, 127 static bodies and all 122 actual TB252 predictions. **BF-2a / P1 remains open** pending immutable TB-EXEC-253 and independent TB-REV-253. No new runtime result, RED, regression classification, registration or promotion. Stable67/17/50; debt1/deferred81; membership1215; production accepted=false.
