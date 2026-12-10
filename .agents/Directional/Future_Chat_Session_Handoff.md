@@ -44,6 +44,7 @@ NEXT_TURN: M6-CP3-TB-EXEC-255
 Owner: Implementation Agent; immutable Test + Benchmark only.
 Authority: Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md; gates/Architecture_M6_CP3_CB296_TB255_A5_Side_Anchor_Verification_Exact_Manifest.md.
 Source a7eebf76e7e521243995682e2ded826f46fe86c5; package 16453056272/run48638773811; executor efabbe65dbdc558796ff74169ffdfe80fccb8767; harness .agents/Directional/tools/a5_side_anchor_artifact_harness.sh SHA256 2ebb44873e830f5869e7ba240c484cc63dae981ccd1e71607e33510d91b65084; environment {}.
+Resume: TB255 already dispatched once at event c3bc538ebe17546c84d54092522a89fdca5eb3af, run 48642784062, request SHA256 3aa8d86b3dfef79aeb5cb09ed8821a9cacba254cca3623dc3abef13ee2138fb9, mailbox key m6-cp3-tb-exec-255. Do not redispatch; obtain terminal mailbox receipt and verify retained result/log evidence before closeout.
 Execute exactly140 filters once each in fresh processes, compare132 original TB254 raw-derived predictions; eight unpredicted tests. Preserve complete PASS/RED and420 non-self checksums on complete PASS, equal immutable inventories. No compile/configure/relink/repair/discovery/registration/promotion or retry-to-green.
 Then M6-CP3-TB-REV-255 independently adjudicates endpoint anchors only. Stop on authority mismatch or semantic RED; preserve evidence. Full fan/seams, BH-1a/b, BG-1a/b/c and downstream lineage/publication stay separate; production accepted=false.
 ```
