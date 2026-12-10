@@ -31,34 +31,31 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | [R1](Architecture_M6_CP3_TB_REV_253_R1_Adversarial_Review_20261210.md) retains BF-2a: 127/127 exact PASS, 122 actual inherited matches, 778 checksums. [BF-2b DEFN](Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md) complete; support-only patch compiled; [CB295 build](Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md) complete, runtime pending. |
-| Immediate boundary | TB254 exact actual-A4 canonical-corner typed support, then REV254. Side anchors, oriented fan and exact directed seams have separate definitions. |
-| Immutable execution | CB294 source 7a646b59a8535d291a41be10082ccbb7683916bd/package 16366288835/run 48472100917; TB253 run 48480620560/result 16371350957/log 16370882599. CB295 source 86bf042a463bf03cdcb504885002d5a6a19eaf98/package16434282969/run48609143085; executor pinned below. Earlier authority: context-load plan. |
+| Currency | [R1](Architecture_M6_CP3_TB_REV_253_R1_Adversarial_Review_20261210.md) retains BF-2a. [TB254 execution](Architecture_M6_CP3_TB254_A5_A4_Corner_Support_Binding_Execution_Report_20261210.md) complete: 132/132 exact PASS, 127 actual inherited matches, 808 checksums. BF-2b-1 independent adjudication pending. |
+| Immediate boundary | REV254 adjudicates actual A4 canonical-corner typed support only. Side anchors, oriented fan and exact directed seams have separate definitions. |
+| Immutable execution | CB295 source 86bf042a463bf03cdcb504885002d5a6a19eaf98/package16434282969/run48609143085; TB254 run48622658290/result16445198323/log16444832415; original TB253 result16371350957. Exact executor and earlier authority in owning reports/context-load plan. |
 | Open authority | BG-1 actual V extent/values (including V(0,3)); BE-3 lineage/equivalence; BE-4 typed publication; BE-5 eligibility. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
 | Preserved state | BF-1/BE-1/BE-2a/BE-2b/BD-1 scoped; ISO-1 early refusal. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. All R1 named obligations and context-load owners carried. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-254
-Owner: Implementation Agent; Test + Benchmark only, artifact-only.
-Authority: CB295 build report and Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md; exact CB295/TB254 manifest.
-Source: 86bf042a463bf03cdcb504885002d5a6a19eaf98; package 16434282969/run 48609143085; ZIP SHA256 4cb4e5c1be86533cbc0bdcfc77dbf3e0d87f390882a5ac336a97f2d4b2e8b005.
-Executor: 21d78683304c724f4c0c8685ddb41b2073b32857; .agents/Directional/tools/a5_a4_corner_support_artifact_harness.sh, SHA256 41bf333e5d6474bee6708ffd4d0cc7f21a93a36fac7be31b58d108a85be39a51; empty environment, artifact-only dispatcher.
-Run exactly 132 frozen filters (66/10/56), selector SHA256 bced8c0353610395489b767e12aab80e40f0810786c489bb78053f86959ef370. Verify original TB253 result 16371350957 and all127 actual raw-derived predictions; rows128–132 unpredicted except PASS/full assertions. Preserve archived executable modes using unzip/tar, no repair.
-Require132/132 exact PASS,127 actual normalized byte matches, unique complete checksums and equal immutable inventories; retain all RED/invalid evidence. No rebuild/configure/relink/discovery, semantic repair, registration or promotion.
-Then M6-CP3-TB-REV-254 only; independent scope actual canonical-corner typed support. Side anchors, full fan, seams, BG-1 and BE-3/4/5 remain separate; production accepted=false.
+NEXT_TURN: M6-CP3-TB-REV-254
+Owner: Review Agent; runtime-free independent review only.
+Authority: Architecture_M6_CP3_TB254_A5_A4_Corner_Support_Binding_Execution_Report_20261210.md, CB295 build report, BF-2b definition and exact CB295/TB254 manifest.
+Reopen source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969, executor 21d78683304c724f4c0c8685ddb41b2073b32857, TB254 run 48622658290/result 16445198323/log 16444832415 and original TB253 result 16371350957. Re-derive exact two-path delta, frozen 132-row selector and 127 actual predictions, all five new complete assertion bodies, checksums and inventories; inspect non-vacuity and all carried obligations.
+Adjudicate only actual A4 canonical-corner typed support. If accepted, separately define M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION; otherwise retain exact findings and bounded corrective authority. No runtime, source/test/selector mutation or promotion. Point equality, side anchors, ordered fan, directed seams, BG-1 and BE-3/4/5 remain separate; production accepted=false.
 ```
 
 ## Turn Sequence
 
-Completed: BF-1 DEFN → CB293 → TB252 → TB-REV-252/R1; BF-2a DEFN → CB294 → TB253 → TB-REV-253/R1; BF-2b decomposition, exact support-only DEFN and CB295 compile/package. Historical scoped verdicts and full receipts remain in the owning reports and context-load plan. No support-only runtime acceptance yet.
+Completed: BF-1 DEFN → CB293 → TB252 → TB-REV-252/R1; BF-2a DEFN → CB294 → TB253 → TB-REV-253/R1; BF-2b decomposition, exact support-only DEFN, CB295 compile/package and TB254 immutable execution. Historical scoped verdicts and full receipts remain in the owning reports and context-load plan. Independent support-only adjudication pending.
 
 | Order | Separate bounded turn / deliverable | Evidence required before advancing |
 |---|---|---|
 | 1 | COMPLETE: CB295 | Frozen two-path +27/+346 patch, three GMP targets, verified package/harness; no runtime. |
-| 2 | **NEXT: M6-CP3-TB-EXEC-254** | Exactly 132 cases, all 127 actual TB253 normalized predictions, five new cases and immutable inventories. |
-| 3 | M6-CP3-TB-REV-254 | Independent BF-2b-1 support-only acceptance/refusal. |
+| 2 | COMPLETE: M6-CP3-TB-EXEC-254 | 132/132 PASS, 127 actual TB253 normalized matches, five new PASS, 808 checksums and equal immutable inventories. |
+| 3 | **NEXT: M6-CP3-TB-REV-254** | Independent BF-2b-1 support-only acceptance/refusal. |
 | 4 | M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION → own CB/TB/REV | Actual A4 first-positive outgoing/last-positive incoming anchors, winding/region/barriers; explicit arithmetic compatibility. |
 | 5 | M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION → own CB/TB/REV | Checked support/anchors, complete winding-directed adjacency and endpoints; real omission/reversal and sufficiently large disconnected/interior-gap witnesses. |
 | 6 | M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY → own CB/TB/REV | Exact crossed seams with RA-8 reversed evidence direction; missing/extra/duplicate/reversed/foreign negatives and real multi-sheet positives. |
@@ -73,11 +70,13 @@ Completed: BF-1 DEFN → CB293 → TB252 → TB-REV-252/R1; BF-2a DEFN → CB294
 | 15 | DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own witness CB/TB/REV | Real multi-sheet input reaches its owner; inspect genus-zero/no-hard-feature cases independently of HF-2. |
 | 16 | ISO-2 seam producer; occurrence/quotient consumer; independent verifier — separate cycles | Actual A0 seam enumeration/consumption; omission/duplication/owner/cross-sheet negatives. Labels/reciprocity alone are insufficient. |
 
-Only row 2 is immediate. Each later definition must freeze its own exact implementation and witnesses before a CB; no open-ended fan/test-design assignment. SourceSupport names an entity, not a point. BF-2a uniqueness and BF-2b-1 support do not prove complete fans. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
+Only row 3 is immediate. Each later definition must freeze its own exact implementation and witnesses before a CB; no open-ended fan/test-design assignment. SourceSupport names an entity, not a point. BF-2a uniqueness and BF-2b-1 support do not prove complete fans. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`cb295_build`: [build report](Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md); exact +27/+346 two-path patch; source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969/run 48609143085; 25/25 package and 384/384 predecessor checksums, 132 static bodies and all127 actual TB253 predictions; GMP/GMPXX/PRE_TEST, no runtime. Immutable TB254 harness/executor above.
+`tb254_execution`: [execution report](Architecture_M6_CP3_TB254_A5_A4_Corner_Support_Binding_Execution_Report_20261210.md); 132/132 PASS, 127 actual TB253 normalized matches (63 raw), 399/384/25 checksums, equal inventories, zero RED; independent TB-REV-254 next.
+
+`cb295_build`: [build report](Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md); exact +27/+346 two-path patch; source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969/run 48609143085; 25/25 package and 384/384 predecessor checksums, 132 static bodies and all127 actual TB253 predictions; GMP/GMPXX/PRE_TEST, no runtime. Immutable harness/executor in build and execution reports.
 
 `tb253_review`: [R1](Architecture_M6_CP3_TB_REV_253_R1_Adversarial_Review_20261210.md); [original review](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-253-r1-folded-tb-rev-253-2026-12-10-utc); 127/127 exact PASS, 122 actual predecessor matches, 778 checksums. BF-2a retained. [Completed BF-2b DEFN](Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md) and [CB295 manifest](gates/Architecture_M6_CP3_CB295_TB254_A5_A4_Corner_Support_Binding_Exact_Manifest.md) freeze support-only CB295; anchors/fan/seams remain separate.
 
