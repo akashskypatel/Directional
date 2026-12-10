@@ -995,4 +995,4 @@ TB-REV-244 (2026-12-08): [scoped review](Architecture_M6_CP3_TB_REV_244_Certifie
 
 ### 2026-12-10 — BF-1 prospective unregistered focused slice
 
-[122-row prospective manifest](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md); [selector](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Slice_Case_Manifest.tsv); exact TB251 prefix 117/117, SHA256 e7827c35e513d29f8705448e7bbee1de836a01e3421bb6ccf8bbb4d6f0af537e. Not a registered selector or full gate; membership 1215 unchanged.
+[122-row prospective manifest](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md); [selector](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Slice_Case_Manifest.tsv); full SHA256 e7827c35e513d29f8705448e7bbee1de836a01e3421bb6ccf8bbb4d6f0af537e. Exact 25,827-byte TB251 prefix117/117 SHA256 3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c. [Definition review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md) approves the unchanged prospective design only; no new execution, registration or full-gate acceptance; membership1215 unchanged.

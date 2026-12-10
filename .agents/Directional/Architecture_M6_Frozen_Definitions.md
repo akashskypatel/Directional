@@ -5053,7 +5053,9 @@ A7 owns fail-closed `GeometryEmbeddingFailure` codes for missing/ambiguous sourc
 
 **Sole producer:** `SurfaceProductVerifier` (M6 structural A8).
 
-**Typed inputs:** immutable A0, A5, A6, and A7 products and their certificates. The verifier outputs immutable `VerificationReport` only.
+**Typed inputs:** immutable A0, the actual immutable A4 owner product, A5, A6, and A7 products and their certificates. The verifier outputs immutable `VerificationReport` only.
+
+**BF-1 input amendment (2026-12-10 UTC):** the former input list, ~~A0, A5, A6, and A7 only~~, is insufficient to verify the every-accepted-A4-cell requirement in §§3.2–3.4: internally consistent downstream products can omit a complete actual A4 component or claim another cell's authentic region tuple. The [BF-1 definition review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md) accepts the bounded correction: canonical verifier entry points require the actual `SurfacePhaseFrontProduct` and obtain source topology/region/component/sheet/seam and hard-feature authority from it. An explicit report-only diagnostic seam may supply deliberately malformed authority, but cannot report success when it differs from actual A4 and cannot publish verified products. This is a definition amendment for CB-293, not a claim of implemented or runtime-accepted BF-1 behavior.
 
 `OutputDisposition`, `DegradationCertificate`, tier assignment, omission, and degraded production remain **M7**. The full DESIGN A8 contract is completed in M7; M6 must not pull disposition/degradation forward merely because the verifier exists first.
 
@@ -5063,6 +5065,7 @@ The verifier may independently recompute only elementary facts from immutable in
 
 - source face/edge/vertex incidence and component adjacency from A0;
 - exact incidence of a published `SourceSupport` using the shared source-support kernel;
+- unique actual A4 `CellId` ownership and membership of each cell's region in that same source authority; exact two-way equality of actual A4 and submitted A5 cell domains; and each A5 occurrence's region equality with its actual A4 cell owner;
 - occurrence ownership counts and directed-side cycle incidence from A5;
 - output quad incidence, edge incidence, connected components, boundary loops, Euler characteristic, and manifoldness from A6 topology;
 - cell-to-quad and occurrence-to-class membership by reading the published A5/A6 IDs;
@@ -5071,6 +5074,8 @@ The verifier may independently recompute only elementary facts from immutable in
 - deterministic equality of immutable certificate payloads under semantic ordering.
 
 Shared primitive value types and exact algebra are allowed. Reusing a producer's **decision procedure** is not independent verification.
+
+The BF-1 checks read the published actual A4 cell inventory; they do not derive expected owners from A5, infer ownership from a representative face, reconstruct a smaller A4, or require every member of a quotient class to share one region/component. Complete wedge uniqueness/ordered-fan verification (BF-2), binding embedded coordinates to supplied source values (BG-1), and downstream lineage/equivalence projections retain their separate obligations. The BF-1 diagnostic failure partitions and exact precedence are frozen in the [scoped definition](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_20261210.md); this amendment does not weaken any prior refusal or authorize verifier repair.
 
 ### 6.3 What the verifier may never do
 

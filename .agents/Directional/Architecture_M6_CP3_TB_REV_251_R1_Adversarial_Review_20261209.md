@@ -108,7 +108,7 @@ This is a separate prerequisite for a full verified source-attachment or product
 
 ## 6. Ordered continuation and obligation disposition
 
-The [BF-1 assignment](Architecture_M6_CP3_TB_REV_251_BF1_A4_Cell_Owner_Definition_Assignment_20261209.md) is corrected in place. Handoff and TODO carry identical NEXT_TURN and the same bounded sequence: BF-1 DEFN → its one CB → immutable TB → independent REV; BF-2 uniqueness; BF-2 full oriented fan; BG-1 source geometry; BE-3 lineage and A6 equivalence then A7 projection; BE-4 vertex then quad identity; BE-5 eligibility; separate HF-2 and ISO reachability/consumption work. No future CB number or implementation is invented before its definition.
+The [BF-1 assignment](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#bf1-definition-review-folded-bf1-assignment-2026-12-10-utc) is corrected in place. Handoff and TODO carry identical NEXT_TURN and the same bounded sequence: BF-1 DEFN → its one CB → immutable TB → independent REV; BF-2 uniqueness; BF-2 full oriented fan; BG-1 source geometry; BE-3 lineage and A6 equivalence then A7 projection; BE-4 vertex then quad identity; BE-5 eligibility; separate HF-2 and ISO reachability/consumption work. No future CB number or implementation is invented before its definition.
 
 | Obligation | Disposition |
 |---|---|

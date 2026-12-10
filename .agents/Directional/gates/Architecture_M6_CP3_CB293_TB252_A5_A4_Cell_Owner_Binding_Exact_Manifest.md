@@ -1,6 +1,6 @@
 # CB293 / TB252 exact prospective manifest
 
-Authority: [definition](../Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_20261210.md). Only CB293 is authorized next; TB-EXEC-252 and independent TB-REV-252 are separate later turns.
+Authority: [definition](../Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_20261210.md). [Independent definition review](../Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md) approves these unchanged bytes and aligns the frozen M6 input contract. Only CB293 is authorized next; TB-EXEC-252 and independent TB-REV-252 are separate later turns.
 
 ## Immutable preimage
 Source 07ceb5695e6e805e33e50ee5700c614da8065b49; CB292 package 16334468548 (42329388 bytes, SHA256 c96987227856ffed4ce99ad62184b71470a21152b4583ff15577f47a05df89d1); source archive SHA256 d0b56b40ef145af36b421ed782a997de7b3eee793a17533287aa1dee79f531b1, 1716 regular files; TB251 run 48421613650/result 16343474438 (823970 bytes, SHA256 d810d2ef54f2df6d19931ee1a90208a2e87e77d63a0a1b71971012405ca91c2f). Actual checksums 25/25 and 355/355; TB251 non-self manifest SHA256 4bbc32b395d4c24176c14c8e03781f844f993c807b815022c2d58fbb3ac3dba1.
