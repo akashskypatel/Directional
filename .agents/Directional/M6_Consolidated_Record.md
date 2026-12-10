@@ -2341,3 +2341,9 @@ Historical CB-248/249 compile records superseded by CB-250 and the corrected run
 | Original filename | Retained home / verdict | Immutable provenance |
 |---|---|---|
 | `Architecture_M6_CP3_TB_REV_252_A5_A4_Cell_Owner_Binding_Independent_Review_20261210.md` | [Full text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-r1-folded-tb-rev-252-2026-12-10-utc); BF-1 scoped accepted, R1 retains verdict | `e3161972dd638e0e7da359029020d40806be38dd`; 17265 bytes; SHA256 `36873454fe1fe3fb343ad04b790fe5c42145feb70e9073566d25fb834162df51`; recovery `git show 1dc4d224170568b0f8c1383c3b792983d2fd707b:.agents/Directional/Architecture_M6_CP3_TB_REV_252_A5_A4_Cell_Owner_Binding_Independent_Review_20261210.md` |
+
+## BF-2a DEFN consumed-assignment index (2026-12-10 UTC)
+
+| Retained material | Destination | Exact recovery |
+|---|---|---|
+| Prior BF-2a NEXT_TURN and full active sequence, shared by handoff/TODO | [Verbatim text](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#bf-2a-defn-consumed-assignment-and-sequence-2026-12-10-utc) | 6419 bytes, SHA256 `e92bb6305e0c500f2b69f5c1b40a4712a58a11d5ed7296c6ac26649f28c850c1`; source `cf6abce14e989b612b8dd99b31eb81ae143026bd:.agents/Directional/Future_Chat_Session_Handoff.md`, Mandatory next turn and Turn Sequence; completed by [DEFN](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Uniqueness_20261210.md). |

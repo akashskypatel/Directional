@@ -1,3 +1,9 @@
+## 2026-12-10 UTC — BF-2a definition complete; CB294 next
+
+[DEFN](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Uniqueness_20261210.md) freezes the exact unapplied two-path patch: per-occurrence typed face uniqueness in a separate partition after actual A4 checks and before A6. Five appended tests require authentic duplicate/nonadjacent/multiple-occurrence negatives, real distinct-face and multi-sheet positives, source-row invariance, storage reversal and complete earlier-partition priority. Static replay and independent source/test audit pass; **BF-2a / P1 remains open until CB294 → TB253 → independent REV253**. No new runtime RED or claimed discharge. The prospective 127 rows preserve every original 122 row and actual TB252 prediction; no registered membership change.
+
+BF-2b full fan/side anchors/seam inventory, BG-1 actual V extent/coordinates, BE-3/4/5, HF-2/ISO-2 and other retained owners remain separate. BF-1 stays accepted on exact scope. Frozen R2/§6.2 now explicitly name per-occurrence typed-face uniqueness while preserving full-fan obligations and RA-11. Stable67/17/50; debt1/deferred81; membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-10 UTC — TB-REV-252-R1: BF-1 retained; BG-1 input-extent refinement
 
 [Review](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md) independently reopens original CB293/TB252/TB251/harness evidence: 122/122 exact PASS, 117 original normalized matches, 749 complete checksums, exact three-file semantic delta. Five real falsifiers remain adequate on BF-1 scope; no repair/new stable loss. BF-2a remains the bounded duplicate-face successor; full fan BF-2b remains separate.

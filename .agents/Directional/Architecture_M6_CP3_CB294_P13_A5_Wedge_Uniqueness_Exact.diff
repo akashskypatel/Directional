@@ -1,0 +1,484 @@
+diff --git a/src/pipeline/RemeshPipeline.cpp b/src/pipeline/RemeshPipeline.cpp
+index 2838a37efe31430550e30abda348b6594f8303f9..4556b2e95fd052af2a21638f4a1f64cf3b0e9f9d 100644
+--- a/src/pipeline/RemeshPipeline.cpp
++++ b/src/pipeline/RemeshPipeline.cpp
+@@ -8535,6 +8535,24 @@
+     if (occurrence->topologyRegion != actualCellRegions.at(id.cell())) {
+       add(VerificationStage::A5, VerificationFailureCode::OccurrenceOwnershipMismatch,
+           "a5:a4-cell-region", id.cell(), id);
++    }
++  }
++  if (!report.findings.empty()) {
++    finalize_verification_report(report);
++    return report;
++  }
++
++  // A5 wedge-face uniqueness is local to each occurrence. Preserve every
++  // complete earlier partition, including actual A4 authority and ownership.
++  for (const auto &[id, occurrence] : occurrenceById) {
++    std::set<authority::SourceFaceTopologyKey> faces;
++    for (const auto &binding : occurrence->cornerWedgeBindings) {
++      if (!faces.insert(binding.face).second) {
++        add(VerificationStage::A5,
++            VerificationFailureCode::SourceIncidenceMismatch,
++            "a5:wedge-face-uniqueness", id.cell(), id);
++        break;
++      }
+     }
+   }
+   if (!report.findings.empty()) {
+diff --git a/tests/SurfaceCellTransitionQuotientTests.cpp b/tests/SurfaceCellTransitionQuotientTests.cpp
+index cba653d25145928b672dcf7bb76de399209fff4b..fbe3ba85136484615ba87e386130f546d96530d6 100644
+--- a/tests/SurfaceCellTransitionQuotientTests.cpp
++++ b/tests/SurfaceCellTransitionQuotientTests.cpp
+@@ -13914,3 +13914,450 @@
+ }
+ 
+ } // namespace
++
++namespace {
++
++directional::pipeline::VerificationFailure bf2_wedge_face_failure(
++    const directional::authority::OccurrenceId occurrence) {
++  auto expected = m6cp3_wedge_region_owner_failure(occurrence);
++  expected.locus.site = "a5:wedge-face-uniqueness";
++  return expected;
++}
++
++void bf2_repeat_first_binding(directional::pipeline::SurfaceOccurrence &occurrence) {
++  ASSERT_FALSE(occurrence.cornerWedgeBindings.empty());
++  const auto original = occurrence.cornerWedgeBindings;
++  const auto repeated = original.front();
++  occurrence.cornerWedgeBindings.push_back(repeated);
++  ASSERT_EQ(occurrence.cornerWedgeBindings.size(), original.size() + 1U);
++  ASSERT_TRUE(std::equal(original.begin(), original.end(),
++                         occurrence.cornerWedgeBindings.begin()));
++  ASSERT_EQ(occurrence.cornerWedgeBindings.back(), repeated);
++}
++
++TEST(M6CP3, VerifierRejectsRepeatedGenuineWedgeFace) {
++  auto records = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(records).verified());
++  const auto &front = records.fixture->network.phaseFront.product();
++  const auto &source = front.sourceTopologyRegions();
++  ASSERT_FALSE(front.cells().empty());
++  const auto victim = std::find_if(records.a5.occurrences.begin(),
++      records.a5.occurrences.end(), [](const auto &occurrence) {
++        return !occurrence.cornerWedgeBindings.empty() &&
++               !occurrence.cornerWedgeSheets.empty() &&
++               occurrence.cornerWedgeIsolation.empty();
++      });
++  ASSERT_NE(victim, records.a5.occurrences.end());
++  const auto id = victim->id;
++  const auto originalSheets = victim->cornerWedgeSheets;
++  const auto originalBindings = victim->cornerWedgeBindings;
++  for (std::size_t i = 0; i < originalBindings.size(); ++i) {
++    const auto &binding = originalBindings[i];
++    const auto row = source.row_for_topology(binding.face);
++    ASSERT_TRUE(row.has_value());
++    ASSERT_EQ(source.region_for_row(row.value()), victim->topologyRegion);
++    ASSERT_EQ(source.sheet_for_row(row.value()), binding.sheet);
++    ASSERT_EQ(binding.chart.face, binding.face);
++    for (std::size_t j = 0; j < i; ++j)
++      ASSERT_NE(originalBindings[j].face, binding.face);
++  }
++  const std::vector<BF1Failure> expected{bf2_wedge_face_failure(id)};
++  // Only this ordered binding vector changes. Every appended tuple is genuine;
++  // the earlier incidence/owner/chart/component and actual-A4 checks stay true.
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*victim));
++  EXPECT_EQ(victim->cornerWedgeSheets, originalSheets);
++  ASSERT_NO_FATAL_FAILURE(bf1_expect_findings(records, expected));
++  // Multiplicity changes neither the number of affected occurrences nor its
++  // deterministic locus: exactly one finding for this occurrence.
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*victim));
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*victim));
++  EXPECT_EQ(victim->cornerWedgeSheets, originalSheets);
++  bf1_expect_findings(records, expected);
++}
++
++TEST(M6CP3, VerifierReportsAllRepeatedWedgeFaces) {
++  auto records = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(records).verified());
++  const auto multi = std::find_if(records.a5.occurrences.begin(),
++      records.a5.occurrences.end(), [](const auto &occurrence) {
++        return occurrence.cornerWedgeBindings.size() >= 2U &&
++               occurrence.cornerWedgeIsolation.empty();
++      });
++  ASSERT_NE(multi, records.a5.occurrences.end());
++  const auto other = std::find_if(records.a5.occurrences.begin(),
++      records.a5.occurrences.end(), [&](const auto &occurrence) {
++        return occurrence.id != multi->id &&
++               !occurrence.cornerWedgeBindings.empty() &&
++               occurrence.cornerWedgeIsolation.empty();
++      });
++  ASSERT_NE(other, records.a5.occurrences.end());
++  const auto original = multi->cornerWedgeBindings;
++  for (std::size_t i = 0; i < original.size(); ++i)
++    for (std::size_t j = 0; j < i; ++j)
++      ASSERT_NE(original[i].face, original[j].face);
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*multi));
++  ASSERT_NE(multi->cornerWedgeBindings[multi->cornerWedgeBindings.size() - 2U].face,
++            multi->cornerWedgeBindings.back().face);
++  ASSERT_EQ(multi->cornerWedgeBindings.front().face,
++            multi->cornerWedgeBindings.back().face);
++  // The first repeat is separated by a genuine distinct face, defeating an
++  // adjacent-only test. Repeats on another occurrence must also be reported.
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*other));
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*other));
++  std::vector<BF1Failure> expected{
++      bf2_wedge_face_failure(multi->id), bf2_wedge_face_failure(other->id)};
++  std::sort(expected.begin(), expected.end());
++  ASSERT_EQ(expected.size(), 2U);
++  ASSERT_NE(expected.front(), expected.back());
++  bf1_expect_findings(records, expected);
++}
++
++TEST(M6CP3, VerifierPreservesDistinctWedgeFacesUnderSourceFacePermutation) {
++  const auto &square = square_fixture();
++  const auto permutedFixture = make_square_fixture_with_reversed_source_face_rows();
++  const auto &split = split_isolation_fixture();
++  ASSERT_EQ(square.mesh.F.rows(), 2);
++  ASSERT_EQ(permutedFixture.mesh.F.rows(), 2);
++  ASSERT_TRUE((square.mesh.V.array() == permutedFixture.mesh.V.array()).all());
++  ASSERT_TRUE((square.mesh.F.array() == split.mesh.F.array()).all());
++  for (int row = 0; row < 2; ++row) {
++    ASSERT_TRUE((permutedFixture.mesh.F.row(row).array() ==
++                 square.mesh.F.row(1 - row).array()).all());
++    ASSERT_FALSE((permutedFixture.mesh.F.row(row).array() ==
++                  square.mesh.F.row(row).array()).all());
++  }
++  using Face = directional::authority::SourceFaceTopologyKey;
++  using Signature = std::map<BF1Occurrence, std::vector<Face>>;
++  std::array<Signature, 2> signatures;
++  std::array<std::vector<BF1Failure>, 2> duplicateReports;
++  const std::array<const PhaseFrontFixture *, 3> fixtures{
++      &square, &permutedFixture, &split};
++  for (std::size_t run = 0; run < fixtures.size(); ++run) {
++    const auto &fixture = *fixtures[run];
++    auto records = make_m6cp2_verification_fixture(fixture);
++    ASSERT_TRUE(verify_m6cp2_records(records).verified());
++    const auto &front = fixture.network.phaseFront.product();
++    const auto &source = front.sourceTopologyRegions();
++    ASSERT_TRUE(front.hardFeatureEdges().empty());
++    ASSERT_EQ(source.face_count(), 2U);
++    ASSERT_GT(records.a5.occurrences.size(), 1U);
++    bool multiFace = false;
++    bool sameSheetAndChartOrdinal = false;
++    bool multiSheet = false;
++    std::map<Face, std::size_t> uses;
++    for (const auto &occurrence : records.a5.occurrences) {
++      const auto &bindings = occurrence.cornerWedgeBindings;
++      ASSERT_FALSE(bindings.empty());
++      std::vector<Face> faces;
++      bool sameSheetAndChart = true;
++      for (std::size_t i = 0; i < bindings.size(); ++i) {
++        const auto &binding = bindings[i];
++        const auto row = source.row_for_topology(binding.face);
++        ASSERT_TRUE(row.has_value());
++        EXPECT_EQ(source.region_for_row(row.value()), occurrence.topologyRegion);
++        EXPECT_EQ(source.sheet_for_row(row.value()), binding.sheet);
++        EXPECT_EQ(binding.chart.face, binding.face);
++        for (std::size_t j = 0; j < i; ++j)
++          EXPECT_NE(bindings[j].face, binding.face);
++        sameSheetAndChart = sameSheetAndChart &&
++            binding.sheet == bindings.front().sheet &&
++            binding.chart.chart == bindings.front().chart.chart;
++        faces.push_back(binding.face);
++        ++uses[binding.face];
++      }
++      multiFace = multiFace || faces.size() > 1U;
++      sameSheetAndChartOrdinal = sameSheetAndChartOrdinal ||
++          (faces.size() > 1U && sameSheetAndChart);
++      multiSheet = multiSheet || occurrence.cornerWedgeSheets.size() > 1U;
++      if (run < signatures.size()) {
++        // Compare only the uniqueness domain; sorted copies make no claim
++        // about the separate BF-2b ordered-fan verification obligation.
++        std::sort(faces.begin(), faces.end());
++        ASSERT_TRUE(signatures[run].emplace(occurrence.id, std::move(faces)).second);
++      }
++    }
++    ASSERT_TRUE(multiFace);
++    ASSERT_TRUE(std::any_of(uses.begin(), uses.end(),
++        [](const auto &entry) { return entry.second > 1U; }));
++    if (run < signatures.size()) ASSERT_TRUE(sameSheetAndChartOrdinal);
++    else ASSERT_TRUE(multiSheet);
++    // Sharing a source face across different occurrences is legal, as are
++    // distinct faces sharing a FieldChartId and sheet inside one occurrence.
++    ASSERT_NO_FATAL_FAILURE(bf1_expect_findings(records, {}));
++    if (run < duplicateReports.size()) {
++      const auto id = signatures[run].begin()->first;
++      const auto victim = std::find_if(records.a5.occurrences.begin(),
++          records.a5.occurrences.end(), [&](const auto &occurrence) {
++            return occurrence.id == id;
++          });
++      ASSERT_NE(victim, records.a5.occurrences.end());
++      ASSERT_TRUE(victim->cornerWedgeIsolation.empty());
++      ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*victim));
++      duplicateReports[run] = {bf2_wedge_face_failure(id)};
++      bf1_expect_findings(records, duplicateReports[run]);
++    }
++  }
++  ASSERT_FALSE(signatures[0].empty());
++  EXPECT_EQ(signatures[0], signatures[1]);
++  EXPECT_EQ(duplicateReports[0], duplicateReports[1]);
++}
++
++TEST(M6CP3, VerifierPreservesPriorPartitionsBeforeWedgeUniqueness) {
++  const auto square = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(square).verified());
++  ASSERT_GE(square.a5.occurrences.size(), 3U);
++  ASSERT_LT(square.a5.occurrences.front().id, square.a5.occurrences.back().id);
++  const auto absentChart = directional::authority::FieldChartId::from_index(1, 2U);
++  ASSERT_TRUE(absentChart.has_value());
++  const std::array<const char *, 7> controls{
++      "support", "sheet", "region", "chart", "component",
++      "complete-source-partition", "identity"};
++  for (std::size_t control = 0; control < controls.size(); ++control) {
++    SCOPED_TRACE(controls[control]);
++    auto records = square;
++    auto &duplicate = records.a5.occurrences.front();
++    auto &earlier = records.a5.occurrences.back();
++    ASSERT_NE(duplicate.id, earlier.id);
++    ASSERT_FALSE(earlier.cornerWedgeBindings.empty());
++    ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(duplicate));
++    auto expected = m6cp3_wedge_region_owner_failure(earlier.id);
++    std::vector<BF1Failure> findings;
++    if (control == 0U) {
++      const auto donor = std::find_if(square.a5.occurrences.begin(),
++          square.a5.occurrences.end(), [&](const auto &occurrence) {
++            return occurrence.support != earlier.support;
++          });
++      ASSERT_NE(donor, square.a5.occurrences.end());
++      earlier.support = donor->support;
++      expected.code = BF1Code::SourceSupportIncidenceMismatch;
++      expected.locus.site = "a5:support-resolver";
++    } else if (control == 1U || control == 5U) {
++      auto &sheetVictim = control == 5U ? records.a5.occurrences[1] : earlier;
++      const auto wrongSheet = test_isolation_sheet_id(1);
++      ASSERT_NE(sheetVictim.cornerWedgeBindings.front().sheet, wrongSheet);
++      sheetVictim.cornerWedgeBindings.front().sheet = wrongSheet;
++      expected = m6cp3_wedge_region_owner_failure(sheetVictim.id);
++      expected.locus.site = "a5:wedge-bindings";
++      if (control == 5U) {
++        ASSERT_NE(sheetVictim.id, duplicate.id);
++        ASSERT_NE(sheetVictim.id, earlier.id);
++        ASSERT_NE(earlier.cornerWedgeBindings.back().chart.chart, absentChart.value());
++        earlier.cornerWedgeBindings.back().chart.chart = absentChart.value();
++        findings.push_back(m6cp3_wedge_chart_owner_failure(earlier.id));
++      }
++    } else if (control == 2U) {
++      const auto &source = records.fixture->network.phaseFront.product().sourceTopologyRegions();
++      earlier.topologyRegion = test_topology_region_id(static_cast<int>(source.regions().size()));
++      ASSERT_GE(earlier.topologyRegion.index(), source.regions().size());
++    } else if (control == 3U) {
++      ASSERT_NE(earlier.cornerWedgeBindings.back().chart.chart, absentChart.value());
++      earlier.cornerWedgeBindings.back().chart.chart = absentChart.value();
++      expected = m6cp3_wedge_chart_owner_failure(earlier.id);
++    } else if (control == 4U) {
++      ASSERT_TRUE(earlier.chartComponent.valid);
++      earlier.chartComponent.valid = false;
++      expected = m6cp3_wedge_chart_component_failure(earlier.id);
++    } else {
++      expected = bf1_finding("a5:duplicate-occurrence", {}, earlier.id);
++      const auto repeatedOccurrence = earlier;
++      records.a5.occurrences.push_back(repeatedOccurrence);
++    }
++    findings.push_back(expected);
++    std::sort(findings.begin(), findings.end());
++    ASSERT_EQ(findings.size(), control == 5U ? 2U : 1U);
++    // The duplicate is on the lowest ID; the earlier fault is on a distinct
++    // later ID. A fused per-occurrence pass cannot hide its duplicate finding.
++    bf1_expect_findings(records, findings);
++  }
++  auto sourceMismatch = square;
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(sourceMismatch.a5.occurrences.front()));
++  Eigen::MatrixXi invalidFaces = sourceMismatch.fixture->mesh.F;
++  invalidFaces(0, 0) = invalidFaces(0, 1);
++  const std::vector<BF1Failure> sourceExpected{bf1_finding("a0:source-faces", {}, {},
++      BF1Stage::A0, BF1Code::SourceIncidenceMismatch)};
++  const auto invalidSource = [&]() {
++    return directional::pipeline::SurfaceProductVerifier::verify_records(
++        sourceMismatch.fixture->mesh.V, invalidFaces,
++        sourceMismatch.fixture->network.phaseFront.product(), sourceMismatch.a5,
++        sourceMismatch.a6, sourceMismatch.a7);
++  };
++  EXPECT_EQ(invalidSource().findings, sourceExpected);
++  std::reverse(sourceMismatch.a5.occurrences.begin(), sourceMismatch.a5.occurrences.end());
++  EXPECT_EQ(invalidSource().findings, sourceExpected);
++
++  auto isolation = make_m6cp2_verification_fixture(split_isolation_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(isolation).verified());
++  const auto seam = std::find_if(isolation.a5.occurrences.begin(),
++      isolation.a5.occurrences.end(), [](const auto &occurrence) {
++        return occurrence.cornerWedgeBindings.size() >= 2U &&
++               !occurrence.cornerWedgeIsolation.empty();
++      });
++  ASSERT_NE(seam, isolation.a5.occurrences.end());
++  const auto separate = std::find_if(isolation.a5.occurrences.begin(),
++      isolation.a5.occurrences.end(), [&](const auto &occurrence) {
++        return occurrence.id != seam->id && !occurrence.cornerWedgeBindings.empty();
++      });
++  ASSERT_NE(separate, isolation.a5.occurrences.end());
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*separate));
++  auto &transition = seam->cornerWedgeIsolation.front();
++  ASSERT_NE(transition.fromSheet, transition.toSheet);
++  transition.fromSheet = transition.toSheet;
++  auto isolationExpected = m6cp3_wedge_region_owner_failure(seam->id);
++  isolationExpected.locus.site = "a5:wedge-isolation";
++  ASSERT_NO_FATAL_FAILURE(bf1_expect_findings(isolation, {isolationExpected}));
++
++  auto selected = make_m6cp2_verification_fixture(hard_rail_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(selected).verified());
++  ASSERT_FALSE(selected.a5.occurrences.empty());
++  const auto relation = std::find_if(selected.a5.ownedRelations.begin(),
++      selected.a5.ownedRelations.end(), [](const auto &candidate) {
++        return candidate.evidence.canonicalSelectedStep.has_value() &&
++               candidate.evidence.canonicalRelationValue.has_value();
++      });
++  ASSERT_NE(relation, selected.a5.ownedRelations.end());
++  const auto originalValue = relation->evidence.canonicalRelationValue.value();
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(selected.a5.occurrences.front()));
++  relation->evidence.canonicalRelationValue->shift.x += 1;
++  ASSERT_NE(relation->evidence.canonicalRelationValue.value(), originalValue);
++  BF1Failure selectedExpected;
++  selectedExpected.code = BF1Code::CertificatePayloadMismatch;
++  selectedExpected.locus.stage = BF1Stage::A5;
++  selectedExpected.locus.relation = relation->id;
++  selectedExpected.locus.site = "a5:selected-step-value";
++  bf1_expect_findings(selected, {selectedExpected});
++}
++
++TEST(M6CP3, VerifierPreservesA4PartitionsBeforeWedgeUniqueness) {
++  const auto ordinary = make_m6cp2_verification_fixture(square_fixture());
++  auto split = make_m6cp2_verification_fixture(split_isolation_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(ordinary).verified());
++  ASSERT_TRUE(verify_m6cp2_records(split).verified());
++  const auto &ordinaryFront = ordinary.fixture->network.phaseFront.product();
++  const auto &splitFront = split.fixture->network.phaseFront.product();
++  ASSERT_TRUE((ordinary.fixture->mesh.V.array() == split.fixture->mesh.V.array()).all());
++  ASSERT_TRUE((ordinary.fixture->mesh.F.array() == split.fixture->mesh.F.array()).all());
++  ASSERT_EQ(bf1_actual_owners(ordinaryFront), bf1_actual_owners(splitFront));
++  ASSERT_EQ(ordinaryFront.hardFeatureEdges(), splitFront.hardFeatureEdges());
++  ASSERT_TRUE(ordinaryFront.sourceTopologyRegions().regions().front().isolation_seams().empty());
++  ASSERT_FALSE(splitFront.sourceTopologyRegions().regions().front().isolation_seams().empty());
++  ASSERT_FALSE(split.a5.occurrences.empty());
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(split.a5.occurrences.front()));
++  const auto splitAuthority = [&]() {
++    return directional::pipeline::SurfaceProductVerifier::verify_records_with_diagnostic_authority(
++        split.fixture->mesh.V, split.fixture->mesh.F, ordinaryFront,
++        splitFront.sourceTopologyRegions(), splitFront.hardFeatureEdges(),
++        split.a5, split.a6, split.a7);
++  };
++  const std::vector<BF1Failure> sourceExpected{bf1_finding("a0:a4-source-authority", {}, {},
++      BF1Stage::A0, BF1Code::SourceIncidenceMismatch)};
++  EXPECT_EQ(splitAuthority().findings, sourceExpected);
++  std::reverse(split.a5.occurrences.begin(), split.a5.occurrences.end());
++  EXPECT_EQ(splitAuthority().findings, sourceExpected);
++
++  auto feature = ordinary;
++  ASSERT_FALSE(feature.a5.occurrences.empty());
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(feature.a5.occurrences.front()));
++  auto foreignFeatures = ordinaryFront.hardFeatureEdges();
++  ASSERT_TRUE(foreignFeatures.empty());
++  ASSERT_TRUE(foreignFeatures.insert(test_source_edge_topology(0, 1, 4U)).second);
++  const std::vector<BF1Failure> featureExpected{bf1_finding("a0:a4-hard-feature-authority", {}, {},
++      BF1Stage::A0, BF1Code::SourceIncidenceMismatch)};
++  const auto featureAuthority = [&]() {
++    return directional::pipeline::SurfaceProductVerifier::verify_records_with_diagnostic_authority(
++        feature.fixture->mesh.V, feature.fixture->mesh.F, ordinaryFront,
++        ordinaryFront.sourceTopologyRegions(), foreignFeatures,
++        feature.a5, feature.a6, feature.a7);
++  };
++  EXPECT_EQ(featureAuthority().findings, featureExpected);
++  std::reverse(feature.a5.occurrences.begin(), feature.a5.occurrences.end());
++  EXPECT_EQ(featureAuthority().findings, featureExpected);
++
++  auto domain = ordinary;
++  ASSERT_GT(domain.a5.cells.size(), 1U);
++  const auto omittedCell = domain.a5.cells.back();
++  const auto duplicate = std::find_if(domain.a5.occurrences.begin(),
++      domain.a5.occurrences.end(), [&](const auto &occurrence) {
++        return occurrence.id.cell() != omittedCell.id;
++      });
++  ASSERT_NE(duplicate, domain.a5.occurrences.end());
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*duplicate));
++  const auto foreign = BF1Cell::from_index(99, 100);
++  ASSERT_TRUE(foreign.has_value());
++  ASSERT_FALSE(bf1_actual_owners(ordinaryFront).contains(foreign.value()));
++  auto replacement = omittedCell;
++  replacement.id = foreign.value();
++  for (std::size_t i = 0; i < 4U; ++i) {
++    const auto original = std::find_if(ordinary.a5.occurrences.begin(),
++        ordinary.a5.occurrences.end(), [&](const auto &occurrence) {
++          return occurrence.id == omittedCell.cornerOccurrences[i];
++        });
++    ASSERT_NE(original, ordinary.a5.occurrences.end());
++    auto occurrence = *original;
++    const auto id = BF1Occurrence::from_cell_corner(replacement.id, static_cast<std::int64_t>(i));
++    ASSERT_TRUE(id.has_value());
++    occurrence.id = id.value();
++    replacement.cornerOccurrences[i] = id.value();
++    domain.a5.occurrences.push_back(std::move(occurrence));
++  }
++  for (std::size_t i = 0; i < 4U; ++i)
++    replacement.directedSides[i] = {replacement.cornerOccurrences[i],
++        replacement.cornerOccurrences[(i + 1U) % 4U]};
++  std::erase_if(domain.a5.cells, [&](const auto &cell) { return cell.id == omittedCell.id; });
++  std::erase_if(domain.a5.occurrences, [&](const auto &occurrence) {
++    return occurrence.id.cell() == omittedCell.id;
++  });
++  domain.a5.cells.push_back(std::move(replacement));
++  ASSERT_EQ(domain.a5.cells.size(), ordinary.a5.cells.size());
++  ASSERT_EQ(domain.a5.occurrences.size(), ordinary.a5.occurrences.size());
++  std::vector<BF1Failure> domainExpected{
++      bf1_finding("a5:a4-foreign-cell", foreign.value()),
++      bf1_finding("a5:a4-omitted-cell", omittedCell.id)};
++  std::sort(domainExpected.begin(), domainExpected.end());
++  ASSERT_NO_FATAL_FAILURE(bf1_expect_findings(domain, domainExpected));
++
++  auto owner = make_m6cp2_verification_fixture(hard_rail_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(owner).verified());
++  const auto owners = bf1_actual_owners(owner.fixture->network.phaseFront.product());
++  std::map<BF1Occurrence, directional::pipeline::SurfaceOccurrence *> byId;
++  for (auto &occurrence : owner.a5.occurrences) {
++    ASSERT_TRUE(byId.emplace(occurrence.id, &occurrence).second);
++    ASSERT_TRUE(owners.contains(occurrence.id.cell()));
++    ASSERT_EQ(owners.at(occurrence.id.cell()), occurrence.topologyRegion);
++  }
++  directional::pipeline::SurfaceOccurrence *victim = nullptr;
++  const directional::pipeline::SurfaceOccurrence *donor = nullptr;
++  for (const auto &quotientClass : owner.a6.records.classes) {
++    for (const auto first : quotientClass.members) {
++      for (const auto second : quotientClass.members) {
++        auto *candidate = byId.at(first);
++        const auto *other = byId.at(second);
++        if (candidate->support == other->support &&
++            candidate->topologyRegion != other->topologyRegion &&
++            !candidate->cornerWedgeBindings.empty() &&
++            candidate->cornerWedgeIsolation.empty() &&
++            !other->cornerWedgeBindings.empty()) {
++          victim = candidate;
++          donor = other;
++          break;
++        }
++      }
++      if (victim != nullptr) break;
++    }
++    if (victim != nullptr) break;
++  }
++  ASSERT_NE(victim, nullptr);
++  ASSERT_NE(donor, nullptr);
++  ASSERT_NE(victim->id.cell(), donor->id.cell());
++  ASSERT_EQ(victim->support, donor->support);
++  ASSERT_NE(owners.at(victim->id.cell()), owners.at(donor->id.cell()));
++  const auto id = victim->id;
++  victim->topologyRegion = donor->topologyRegion;
++  victim->chartComponent = donor->chartComponent;
++  victim->cornerWedgeBindings = donor->cornerWedgeBindings;
++  victim->cornerWedgeSheets = donor->cornerWedgeSheets;
++  victim->cornerWedgeIsolation = donor->cornerWedgeIsolation;
++  ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(*victim));
++  bf1_expect_findings(owner, {bf1_finding("a5:a4-cell-region", id.cell(), id)});
++}
++
++} // namespace

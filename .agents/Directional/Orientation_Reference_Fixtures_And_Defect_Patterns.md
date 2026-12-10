@@ -4,6 +4,8 @@ Purpose: long-form fixture, witness and defect-pattern history moved byte-identi
 
 ## 4. Fixtures and witnesses
 
+- **BF-2a DEFN (2026-12-10 UTC):** [definition](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Uniqueness_20261210.md) freezes five prospective, unapplied/uncompiled/unexecuted tests: authentic single/nonadjacent/multiple-occurrence duplicates, genuine distinct-face same-sheet/FieldChartId and multi-sheet positives, source-row/storage invariance and complete earlier refusal vectors. Exact 127-row slice carries all 122 actual TB252 predictions. CB294 → TB253 → REV253 remain separate; no full-fan, geometry or runtime acceptance is claimed.
+
 - **TB-REV-252-R1 (2026-12-10 UTC):** [review](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md) retains every executed BF-1 witness. The genuine seam-free square with unchanged products and supplied V(0,3) is an additional static BG-1 counterexample, not runtime evidence. Duplicate-wedge and empty-source negatives await their separate definitions and CB/TB cycles.
 
 - **TB-REV-252 (2026-12-10 UTC):** [review](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-r1-folded-tb-rev-252-2026-12-10-utc) independently accepts rows 118–122 on frozen BF-1 scope: actual hard-rail authentic donor tuple, coherent foreign CellId, genuine disconnected overlap whole-component omission, nonempty A4/empty submitted domain, genuine ordinary/split isolation plus hard-feature authority. Actual baseline and exact full findings asserted, storage-order invariance and earlier-refusal controls retained. All 122 exact PASS, 117 actual normalized matches. No mutant execution, fan/geometry proof, registration or production acceptance. Row82 remains early refusal only; BF-2a duplicate wedge static next.
