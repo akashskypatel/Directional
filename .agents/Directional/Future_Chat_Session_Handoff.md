@@ -50,6 +50,8 @@ Stop on preimage mismatch, missing genuine premise, compile failure or any need 
 Separate successors: M6-CP3-TB-EXEC-253 -> M6-CP3-TB-REV-253 -> M6-CP3-DEFN-P13-A5-CELL-INTERIOR-FAN-VERIFICATION. BF-2b, BG-1, BE-3/4/5, HF-2/ISO-2 and M7 remain separate; production accepted=false.
 ```
 
+**CB294 resume — source applied, compile/package queued:** [provisional build record](Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md). Source `7a646b59a8535d291a41be10082ccbb7683916bd` (tree `dc64ee32364c8c019f4d2af49f92c7772ba8cd52`), dispatcher event `3d901ac985a164520404f45ba56d88770f2a8fe0`, [run 48472100917](https://github.com/akashskypatel/Directional/actions/runs/48472100917), mailbox `m6-cp3-cb-294-compile` on `workflow-mailbox`. Do not reapply or redispatch. Resume this same CB294 turn by checking terminal mailbox/run/job and package, verifying actual CB294 archive/tree and 127 static test bodies, reopening actual TB252 result 16354933901 for all 122 predictions, and mechanically binding the immutable harness per DEFN §5 (prior prediction partition 117/5). No runtime. Only after those checks and completed durable closeout may TB-EXEC-253 start.
+
 ## Turn Sequence
 
 BF-1 definition, CB293, TB252 and independent TB-REV-252/R1 are complete only on their frozen actual A4/A0 scope. R1 retains 122/122 PASS and all 117 actual inherited matches, refines BG-1 and reconciles RA-11. BF-2a DEFN is now complete with an exact unapplied two-file patch and prospective 127 rows carrying all 122 actual TB252 predictions. Historical BD-1/BE-1/BE-2a/BE-2b counts and evidence remain in their owning reports.
