@@ -88,23 +88,23 @@ Only row7 is immediate; row8 remains separate definition after independent adjud
 
 `tb254_execution`: [execution report](Architecture_M6_CP3_TB254_A5_A4_Corner_Support_Binding_Execution_Report_20261210.md); 132/132 PASS, 127 actual TB253 normalized matches (63 raw), 399/384/25 checksums, equal inventories, zero RED; BF-2b-1 independently accepted by REV254.
 
-`cb295_build`: [build report](Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md); exact +27/+346 two-path patch; source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969/run 48609143085; 25/25 package and 384/384 predecessor checksums, 132 static bodies and all127 actual TB253 predictions; GMP/GMPXX/PRE_TEST, no runtime. Immutable harness/executor in build and execution reports.
+`cb295_build`: [build report](Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md); exact +27/+346, GMP/PRE_TEST build only; full source/package/executor and static evidence in report.
 
 `tb253_review`: [R1](Architecture_M6_CP3_TB_REV_253_R1_Adversarial_Review_20261210.md); [original review](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-253-r1-folded-tb-rev-253-2026-12-10-utc); 127/127 exact PASS, 122 actual predecessor matches, 778 checksums. BF-2a retained. [Completed BF-2b DEFN](Architecture_M6_CP3_DEFN_P13_A5_Cell_Interior_Fan_Verification_20261210.md) and [CB295 manifest](gates/Architecture_M6_CP3_CB295_TB254_A5_A4_Corner_Support_Binding_Exact_Manifest.md) freeze support-only CB295; anchors/fan/seams remain separate.
 
 `bf2a_definition`: [DEFN](Architecture_M6_CP3_DEFN_P13_A5_Wedge_Uniqueness_20261210.md); [exact manifest](gates/Architecture_M6_CP3_CB294_TB253_A5_Wedge_Uniqueness_Exact_Manifest.md). Frozen exact two-path patch applied, compiled and executed; REV253 narrowly accepted BF-2a.
 
-`tb253_execution`: [execution report](Architecture_M6_CP3_TB253_A5_Wedge_Uniqueness_Execution_Report_20261210.md); 127/127 PASS, 122 actual inherited matches, five new PASS; 384/369/25 checksums and equal immutable inventories. BF-2a narrowly accepted by REV253.
+`tb253_execution`: [execution report](Architecture_M6_CP3_TB253_A5_Wedge_Uniqueness_Execution_Report_20261210.md); BF-2a scoped PASS; exact inherited outputs and checksum evidence in report.
 
-`cb294_build`: [build report](Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md); verified GMP package 16366288835, 127 static bodies, 122 actual TB252 predictions, exact executor/harness; no runtime.
+`cb294_build`: [build report](Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md); GMP build only, immutable package and harness in report.
 
 `tb252_r1_review`: [review](Architecture_M6_CP3_TB_REV_252_R1_Adversarial_Review_20261210.md); [recomputed bytes](evidence/Architecture_M6_CP3_TB_REV_252_R1_Recomputed_Evidence_20261210.json). BF-1 retained; BG-1 extent negative; RA-11 reconciled.
 
 `tb252_review`: [original review](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-r1-folded-tb-rev-252-2026-12-10-utc); BF-1 exact cell-domain/owner and source-authority acceptance, with five real falsifiers. R1 retains this verdict; BF-2a DEFN/CB294/TB253 complete; REV253 narrowly accepted BF-2a.
 
-`tb252_execution`: [report](Architecture_M6_CP3_TB252_A5_A4_Cell_Owner_Binding_Execution_Report_20261210.md); BF-1 scoped REV252 acceptance:122/122 PASS,117 actual matches,5 new PASS,369/355/25 hashes,1727-file equal inventories,0 RED;run48448343840/result16354933901.
+`tb252_execution`: [report](Architecture_M6_CP3_TB252_A5_A4_Cell_Owner_Binding_Execution_Report_20261210.md); BF-1 scoped REV252 acceptance; exact run, counts and hashes in report.
 
-`cb293_build`: [build report](Architecture_M6_CP3_CB293_P13_A5_A4_Cell_Owner_Binding_Build_Report_20261210.md); exact patch, verified GMP package 16354590799, 122 static bodies, all 117 actual inherited predictions; no runtime.
+`cb293_build`: [build report](Architecture_M6_CP3_CB293_P13_A5_A4_Cell_Owner_Binding_Build_Report_20261210.md); GMP build only; exact patch, source/package and predecessor predictions in report.
 
 `bf1_definition_review`: [review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md), [bytes](evidence/Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Review_Evidence_20261210.json), [manifest](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md); static three-postimage/117-row approval; subsequent CB293/TB252/REV252 accepted BF-1 only.
 
@@ -120,19 +120,19 @@ Only row7 is immediate; row8 remains separate definition after independent adjud
 
 `cb291_definition`: [definition](Architecture_M6_CP3_DEFN_P13_A5_Chart_Owner_Verification_20261209.md), [exact patch](Architecture_M6_CP3_CB291_P13_A5_Chart_Binding_Verification_Exact.diff), [exact manifest](gates/Architecture_M6_CP3_CB291_TB250_A5_Chart_Binding_Verification_Exact_Manifest.md); exact frozen definition implemented, executed and independently accepted on BE-2a scope.
 
-`tb251_execution`: [execution report](Architecture_M6_CP3_TB251_A5_Chart_Component_Verification_Execution_Report_20261209.md); 117/117 exact PASS, all 113 actual TB250 normalized matches, four unpredicted new cases PASS, 355/339/25 checksums; result `16343474438`, run `48421613650`; BE-2b independently accepted by TB-REV-251 on exact scope.
+`tb251_execution`: [execution report](Architecture_M6_CP3_TB251_A5_Chart_Component_Verification_Execution_Report_20261209.md); BE-2b independently accepted on exact scope; immutable receipts in report.
 
-`tb250_execution`: [execution report](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-folded-tb250-execution-2026-12-10-utc); 113/113 exact PASS, 105/105 actual inherited normalized matches, 339/304/25 exact checksums; pre/post inventories equal, no RED. Result `16320565125`, run `48370421588`; BE-2a independently accepted by TB-REV-250.
+`tb250_execution`: [execution report](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-252-folded-tb250-execution-2026-12-10-utc); BE-2a independently accepted on exact scope; immutable receipts in folded report.
 
 `cb292_build`: [build report](Architecture_M6_CP3_CB292_P13_A5_Chart_Component_Verification_Build_Report_20261209.md); exact patch applied, package 16334468548, executable harness and 117 static bodies, no runtime.
 
-`cb291_build`: [build report](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-251-folded-cb291-build-2026-12-09-utc); exact source `7b444d8b3283d7fd9bcd78432930584012ffc295`, run `48356611338`, package `16309123562`, executable immutable harness and 113 static bodies; no runtime.
+`cb291_build`: [build report](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-251-folded-cb291-build-2026-12-09-utc); GMP build only; exact source, package and harness in folded report.
 
 `tb249_review`: [record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-249-r1-folded-tb-rev-249-2026-12-09-utc); historical scoped BE-1 acceptance retained; R1 narrows/completes the successor and adds prerequisites.
 
-`tb249_execution`: [record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-tb249-execution-2026-12-09-utc); BE-1 scoped accepted:105/105 PASS,86 actual TB248 matches,304/262/25 hashes,1701-file equal inventories,0 RED. Source `c60253ba3ead46c09b92105c20246639de80c39e`, package16240304248,result16241733867,run48213697563.
+`tb249_execution`: [record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-tb249-execution-2026-12-09-utc); BE-1 scoped accepted; immutable receipts in folded report.
 
-`cb290_build`: [record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-cb290-build-2026-12-09-utc); compile/package only;source `c60253ba3ead46c09b92105c20246639de80c39e`,package16240304248,run48210918663;25 hashes,105 static bodies. Subsequent TB249/REV249 accepted BE-1 only.
+`cb290_build`: [record](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-250-folded-cb290-build-2026-12-09-utc); compile/package only; BE-1 subsequently accepted on exact scope; immutable receipts in folded report.
 
 `tb248_r1_review`: [record](Architecture_M6_CP3_TB_REV_248_R1_Adversarial_Review_20261209.md); original BE-1–BE-5 findings; BE-1 subsequently discharged, BE-2–BE-5 and BD-1 scope retained.
 
