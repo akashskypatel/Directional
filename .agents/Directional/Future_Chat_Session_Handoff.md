@@ -37,6 +37,8 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Open authority | BH-1 full side payload; BG-1a V extent/values, BG-1b actual corner point, BG-1c path geometry; BE-3/4/5. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
 | Preserved state | BF-1/BE-1/BE-2a/BE-2b/BD-1/BF-2a/BF-2b-1 scoped; ISO-1 early refusal. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. All R1 named obligations and context-load owners carried. |
 
+**CB296 in-progress receipt (2026-12-10 UTC):** exact patch committed as `a7eebf76e7e521243995682e2ded826f46fe86c5` (tree `0303c591a4dd2f74b36e75bef90824d1079c52b9`); both preimages matched CB295 and working branch by blob, byte length, and SHA256; exact-context forward/reverse replay, postimage SHA256/blob identities, old test prefix, and +145/+365 two-path compare passed. Selector 140 unique rows (66/10/64), original132 byte-prefix and frozen inheritance JSON hash passed. Compile dispatched once through durable request `m6-cp3-cb-296-compile`, event `8e779ee72226fd11139f2bdc0d8ef17563b2991e`, run [48638773811](https://github.com/akashskypatel/Directional/actions/runs/48638773811) in progress, source above, exact three targets, no runtime. Resume CB296 by checking matching mailbox on `workflow-mailbox` (do not redispatch); verify terminal jobs/package/source/dependencies/static 140 bodies, actual 132 TB254 raw-log predictions and mechanical harness binding before COMPLETE. No successor runtime authorized yet.
+
 ## Mandatory next turn
 
 ```text
