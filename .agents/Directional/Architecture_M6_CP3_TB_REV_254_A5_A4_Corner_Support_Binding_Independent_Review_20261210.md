@@ -59,6 +59,10 @@ No ordered fan/seam inventory, point equality, BG-1, BE-3/4/5, full gate or prod
 
 Choosing an independent actual-path anchor verifier rather than treating submitted directed side authority as expected authority preserves A4→A5 ownership; combining fan/seam/point binding here would erase independent falsifiers. No exact patch or implementation authored in this REVIEW; successor definition must freeze its own executable scope.
 
+## Documentation and boundary audit
+
+Ran the unmodified document_drift_audit.py against a read-only landing reconstruction from the verified CB295 source archive plus exact published landing-document edits. Handoff and ORIENTATION Git blob hashes independently match the published blobs; ROADMAP and handoff template hashes match untouched archive files. Three new linked report paths were verified directly at the published commit and represented as existence-only entries for the link checker. Prospective COMPLETE beacon successor matches the handoff. Result: **exit 0, zero errors, two pre-existing navigation-budget warnings** (handoff 31828 bytes >16000; ROADMAP 16876 >16000); ORIENTATION 23962 bytes within budget. Preserve load-bearing content; consolidate only under separately authorized retention rules. Candidate TODO replacement was narrowed before moving the branch, and the entire original 621723-character historical suffix is identical. GitHub compare of review-entry to published documentation commit confirms exactly nine documentation paths, zero code/test/fixture/build/selector changes. The repository's literal review_check.py boundary invocation on the archive cannot access local Git history; its missing-baseline failures were independently resolved using GitHub comparison against 8b7299b43764a6ba3444e5bc774a2f1b65e99731 (merge base equals baseline, behind=0) and rechecking all baseline durable headings: handoff 4/4, ORIENTATION 1/1, tracker 0/0. No claim of a local Git-history helper PASS. No temporary repo state created; trigger/observation/payload directories absent, working-branch mailbox/root latest absent, durable dispatcher retained, authoritative mailbox remains on orphan ref. No cleanup dispatch necessary. 
+
 ## Review closeout
 
 | Duty | Answer |
@@ -78,6 +82,6 @@ Choosing an independent actual-path anchor verifier rather than treating submitt
 | Consolidation under CLEAN_UP_POLICY | Consumed live assignment and both sequences preserved verbatim in D3/index; previous reports still bind immutable comparator, frozen definition and obligations. No destructive deletion; no intervening retired report found. |
 | Successor frozen | Section 4, M6-CP3-DEFN-P13-A5-SIDE-ANCHOR-VERIFICATION only; exact authority/falsifiers/stops, not open-ended CB. |
 | Turn boundary held | Runtime-free; no product/test/fixture/selector/build mutation. |
-| review_check.py boundary | Invoked on authenticated archive; local Git baseline 8b7299b43 absent, so literal helper cannot certify durable-history ancestry and selector tracking. Connector compare is the independent semantic-delta check; final commit restricted to documentation and beacon. |
+| review_check.py boundary | Invoked on authenticated archive; local Git baseline 8b7299b43 absent, so literal helper cannot certify durable-history ancestry and selector tracking. Connector ancestry and all baseline durable-heading checks pass; review-entry compare proves documentation-only scope. See audit above. |
 | STATUS lifecycle maintained | Entry beacon IN_PROGRESS 2026-12-10T19:36:05Z, final direct connector beacon after documentation. |
 | Pushed to origin, branch in sync | Direct connector commit/ref lease and readback, not local git status -sb (no working clone). |
