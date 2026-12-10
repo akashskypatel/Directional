@@ -31,7 +31,7 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | BF-1 definition independently approved by the [adversarial review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md); unchanged exact three-file patch and 122 prospective cases, including all 117 TB251 rows. Frozen M6 §§6.1–6.2 now explicitly name actual A4 ownership. **CB-293 next; BF-1 unimplemented; runtime acceptance pending.** |
+| Currency | BF-1 definition independently approved by the [adversarial review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md); unchanged exact three-file patch and 122 prospective cases, including all 117 TB251 rows. Frozen M6 §§6.1–6.2 now explicitly name actual A4 ownership. **CB-293 in progress; exact patch landed, compile/package verification pending; BF-1 runtime acceptance pending.** [Partial build report](Architecture_M6_CP3_CB293_P13_A5_A4_Cell_Owner_Binding_Build_Report_20261210.md). |
 | Immediate boundary | Only M6-CP3-CB-293-P13-A5-A4-CELL-OWNER-BINDING: exact patch, GMP compile/package; separate immutable TB-EXEC-252 and TB-REV-252. No runtime in CB. |
 | Separate P1 source-value gap | **BG-1:** public A8 reads V dimensions, never coordinates; unchanged genuine products at z=0 receive the same verdict with same-shaped source V at z=1. Static, unexecuted; owner DEFN-P13-A7-SOURCE-GEOMETRY-BINDING. BF-1 does not close it. |
 | Immutable execution | Source 07ceb5695e6e805e33e50ee5700c614da8065b49; CB292 package 16334468548; TB251 run 48421613650/result 16343474438. Mixed-component later-binding runtime witness remains unproved. |
@@ -49,6 +49,7 @@ Apply only the 39160-byte Architecture_M6_CP3_CB293_P13_A5_A4_Cell_Owner_Binding
 Compile/package directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP ON, verified GMP/GMPXX and PRE_TEST. No Directional runtime or discovery execution.
 Adapt the existing artifact harness mechanically; preserve normalizer, resources, inventory/dependency checks and all 117 actual inherited log predictions. Freeze exact immutable source/package evidence.
 Stop on source/API/hash/compile/semantic drift. Do not redesign or weaken assertions. New producer-premise or inherited-finding failure is retained for review.
+Resume CB-293 (source already applied, do not reapply or redispatch): source ed0cb58fdb243e94a8f07f4f5c6391763d9edce4; dispatcher event 618dad814081c6fefea4f5795fe00cf22914df90; run 48444187187; mailbox key m6-cp3-cb-293-compile on workflow-mailbox only. Inspect terminal run/package, independently verify archive/metadata/checksums and actual inherited TB251 raw logs, mechanically finalize and statically verify TB252 harness with actual immutable package hashes, then close CB. No runtime; do not advance before evidence verification.
 After CB closeout: separate TB-EXEC-252 runs the 122-row immutable slice; separate TB-REV-252 assesses it. These are conditional later turns, not part of CB-293.
 BF-1 remains unaccepted until runtime/review. BF-2, BG-1, BE-3/4/5, HF-2/ISO-2 and M7 remain separate. No full gate, registration, activation or promotion; production accepted=false.
 ```
