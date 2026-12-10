@@ -31,27 +31,24 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | BF-1 definition independently approved by the [adversarial review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md); unchanged exact three-file patch and 122 prospective cases, including all 117 TB251 rows. Frozen M6 §§6.1–6.2 now explicitly name actual A4 ownership. **CB-293 in progress; exact patch landed, compile/package verification pending; BF-1 runtime acceptance pending.** [Partial build report](Architecture_M6_CP3_CB293_P13_A5_A4_Cell_Owner_Binding_Build_Report_20261210.md). |
-| Immediate boundary | Only M6-CP3-CB-293-P13-A5-A4-CELL-OWNER-BINDING: exact patch, GMP compile/package; separate immutable TB-EXEC-252 and TB-REV-252. No runtime in CB. |
+| Currency | BF-1 definition independently approved by the [adversarial review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md); unchanged exact three-file patch and 122 prospective cases, including all 117 TB251 rows. Frozen M6 §§6.1–6.2 now explicitly name actual A4 ownership. **CB-293 complete (compile/package only); TB-EXEC-252 next; BF-1 runtime acceptance pending.** [Build report](Architecture_M6_CP3_CB293_P13_A5_A4_Cell_Owner_Binding_Build_Report_20261210.md). |
+| Immediate boundary | Only M6-CP3-TB-EXEC-252: immutable 122-row runtime slice; separate TB-REV-252 adjudication. No compile/relink/repair/discovery or promotion. |
 | Separate P1 source-value gap | **BG-1:** public A8 reads V dimensions, never coordinates; unchanged genuine products at z=0 receive the same verdict with same-shaped source V at z=1. Static, unexecuted; owner DEFN-P13-A7-SOURCE-GEOMETRY-BINDING. BF-1 does not close it. |
-| Immutable execution | Source 07ceb5695e6e805e33e50ee5700c614da8065b49; CB292 package 16334468548; TB251 run 48421613650/result 16343474438. Mixed-component later-binding runtime witness remains unproved. |
+| Immutable execution | CB293 source ed0cb58fdb243e94a8f07f4f5c6391763d9edce4/package 16354590799/run 48444187187; executor c261f48f82a2ecf2a6d8690ecc74a65f86761ebe. Prior runtime: source 07ceb5695e6e805e33e50ee5700c614da8065b49; CB292 package 16334468548; TB251 run 48421613650/result 16343474438. Mixed-component later-binding runtime witness remains unproved. |
 | Additional prerequisites | BF-2a uniqueness and BF-2b full ordered fan remain separate. BE-3 lineage/equivalence, BE-4 typed publication and BE-5 eligibility stay open. Wrapper retains A5/A6/A7, not A0/A3; output rows are not canonical identity. |
 | Preserved acceptance/debt | BE-1/BE-2a/BE-2b/BD-1 scoped; ISO-1 early refusal only. Membership 1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; production accepted=false; route B open. BD/BC, AX-2, HF-2/CA-6b, ISO-2, AU-4/65D, AU-5, AW-1, CA-4b/5a/6a, H/V, M7 and production insertion retain owners. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-293-P13-A5-A4-CELL-OWNER-BINDING
-Owner: Implementation Agent; Code + Build only.
-Authority: Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_20261210.md; Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md; frozen M6 §§6.1–6.2; gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md.
-Pin: source 07ceb5695e6e805e33e50ee5700c614da8065b49; CB292 package 16334468548; TB251 run 48421613650/result 16343474438.
-Apply only the 39160-byte Architecture_M6_CP3_CB293_P13_A5_A4_Cell_Owner_Binding_Exact.diff, SHA256 bcf91bf1a0ea1e4ee92af1c0defedb294ee8ec1dfef0c4a744a7f440e7822463; verify all three exact pre/postimages.
-Compile/package directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP ON, verified GMP/GMPXX and PRE_TEST. No Directional runtime or discovery execution.
-Adapt the existing artifact harness mechanically; preserve normalizer, resources, inventory/dependency checks and all 117 actual inherited log predictions. Freeze exact immutable source/package evidence.
-Stop on source/API/hash/compile/semantic drift. Do not redesign or weaken assertions. New producer-premise or inherited-finding failure is retained for review.
-Resume CB-293 (source already applied, do not reapply or redispatch): source ed0cb58fdb243e94a8f07f4f5c6391763d9edce4; dispatcher event 618dad814081c6fefea4f5795fe00cf22914df90; run 48444187187; mailbox key m6-cp3-cb-293-compile on workflow-mailbox only. Inspect terminal run/package, independently verify archive/metadata/checksums and actual inherited TB251 raw logs, mechanically finalize and statically verify TB252 harness with actual immutable package hashes, then close CB. No runtime; do not advance before evidence verification.
-After CB closeout: separate TB-EXEC-252 runs the 122-row immutable slice; separate TB-REV-252 assesses it. These are conditional later turns, not part of CB-293.
-BF-1 remains unaccepted until runtime/review. BF-2, BG-1, BE-3/4/5, HF-2/ISO-2 and M7 remain separate. No full gate, registration, activation or promotion; production accepted=false.
+NEXT_TURN: M6-CP3-TB-EXEC-252
+Owner: Implementation Agent; immutable Test + Benchmark only.
+Authority: Architecture_M6_CP3_CB293_P13_A5_A4_Cell_Owner_Binding_Build_Report_20261210.md; gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md; independently approved BF-1 definition.
+Pin: source ed0cb58fdb243e94a8f07f4f5c6391763d9edce4; compile run 48444187187/package 16354590799, ZIP SHA256 11f325a7fe701591ce7d8b8cf57d895199a53405509a99b3f5de579c45b5a8a8; TB251 run 48421613650/result 16343474438.
+Executor: c261f48f82a2ecf2a6d8690ecc74a65f86761ebe; .agents/Directional/tools/a5_a4_cell_owner_artifact_harness.sh, SHA256 2c79c16d73f5902ddc48b6d4c9e8e3ae81ca06846dc88c19a66f00f2452e885e. Use durable dispatcher and payload writer; operation test_benchmark; no environment overrides.
+Run all 122 exact fresh-process filters, 66 API/10 completion/46 producer, including 117 actual inherited normalized matches and five unpredicted cases. Preserve exact row82 receipt, resource evidence, complete checksums, pre/post inventories and every failure. No runtime cutoff or premature truncation.
+Do not rebuild, relink, repair, generate discovery or mutate tests/source/fixtures; no full gate, registration, activation or promotion. Missing producer premise, changed inherited finding/log or failed case is evidence for review, not repair. Stop on immutable authority/preflight drift.
+After this execution closes, separate M6-CP3-TB-REV-252 adjudicates BF-1. BF-2, BG-1, BE-3/4/5, HF-2/ISO-2 and M7 remain separate; all prior scoped acceptance/accounting retained; production accepted=false.
 ```
 
 ## Turn Sequence
@@ -61,8 +58,8 @@ CB-289/TB248 (BD-1), CB-290/TB249 (BE-1), CB-291/TB250 (BE-2a), CB-292/TB251 (BE
 | Order | Separate bounded turn / deliverable | Evidence required before advancing |
 |---|---|---|
 | 1 | COMPLETE: BF-1 definition and adversarial review | Exact actual A4 API, refusal partitions, five prospective falsifiers and unchanged frozen patch/122 rows; normative A4 input amendment. No runtime acceptance. |
-| 2 | **NEXT: M6-CP3-CB-293-P13-A5-A4-CELL-OWNER-BINDING** | Apply only frozen three-file patch; compile/package GMP; no runtime. |
-| 3 | M6-CP3-TB-EXEC-252 | Immutable 122-row slice, actual 117 inherited matches and five exact falsifiers. |
+| 2 | COMPLETE: M6-CP3-CB-293-P13-A5-A4-CELL-OWNER-BINDING | Exact three-file patch; verified GMP compile/package and static 122-body harness; no runtime. |
+| 3 | **NEXT: M6-CP3-TB-EXEC-252** | Immutable 122-row slice, actual 117 inherited matches and five exact falsifiers. |
 | 4 | M6-CP3-TB-REV-252 | Independently assess full ownership domain, authority and prior findings, no implicit acceptance. |
 | 5 | **DEFN-P13-A5-WEDGE-UNIQUENESS → own CB/TB/REV** (BF-2a) | Repeated genuine face binding rejects; preserve real multi-binding positives. Uniqueness alone does not prove the fan. |
 | 6 | **DEFN-P13-A5-CELL-INTERIOR-FAN-VERIFICATION → own CB/TB/REV** (BF-2b) | Checked side anchors, complete oriented fan and seam inventory; real omission/reversal/disconnected-fan negatives, no representative-face reconstruction. |
@@ -77,11 +74,13 @@ CB-289/TB248 (BD-1), CB-290/TB249 (BE-1), CB-291/TB250 (BE-2a), CB-292/TB251 (BE
 | 15 | **DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own witness CB/TB/REV** | Real multi-sheet input reaches the owning stage; inspect genus-zero/no-hard-feature cases independently of HF-2. |
 | 16 | **ISO-2 seam inventory producer; occurrence/quotient consumer; independent verifier — separate cycles per boundary** | Independently enumerate/consume A0 seams; omission, duplication, owner and cross-sheet mutations; labels/reciprocity alone are insufficient. |
 
-Only row 2 is the immediate assignment. Rows 3–4 are distinct conditional turns after CB-293 closes; subsequent rows each freeze their own bounded CB/TB/REV. BG-1 after the fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Keep the separately owned downstream sequence: Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
+Only row 3 is the immediate assignment. Row 4 is a distinct conditional review after TB-EXEC-252 closes; subsequent rows each freeze their own bounded CB/TB/REV. BG-1 after the fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Keep the separately owned downstream sequence: Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resource/precision, integration and quality obligations remain open.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`bf1_definition_review`: [adversarial review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md), [recomputed evidence](evidence/Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Review_Evidence_20261210.json), [exact manifest](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md). Static definition approval only; three exact postimages and complete 117-row inheritance verified. CB-293 next.
+`cb293_build`: [build report](Architecture_M6_CP3_CB293_P13_A5_A4_Cell_Owner_Binding_Build_Report_20261210.md); exact patch, verified GMP package 16354590799, 122 static bodies, all 117 actual inherited predictions; no runtime.
+
+`bf1_definition_review`: [adversarial review](Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Adversarial_Review_20261210.md), [recomputed evidence](evidence/Architecture_M6_CP3_DEFN_P13_A5_A4_Cell_Owner_Binding_Review_Evidence_20261210.json), [exact manifest](gates/Architecture_M6_CP3_CB293_TB252_A5_A4_Cell_Owner_Binding_Exact_Manifest.md). Static definition approval only; three exact postimages and complete 117-row inheritance verified. CB-293 compiled; TB-EXEC-252 next.
 
 `tb251_r1_review`: [adversarial review](Architecture_M6_CP3_TB_REV_251_R1_Adversarial_Review_20261209.md), [recomputed evidence](evidence/Architecture_M6_CP3_TB_REV_251_R1_Recomputed_Evidence_20261209.json), [revised BF-1 assignment](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#bf1-definition-review-folded-bf1-assignment-2026-12-10-utc); BE-2b retained, exact A4 cell-domain coverage required, BG-1 source geometry separately scheduled. New falsifiers are static, not executed.
 
