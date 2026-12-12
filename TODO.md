@@ -1,8 +1,8 @@
 **Standing rule (owner delegation, user 2026-12-07):** Owner delegation (user, 2026-12-07): at any decision point choose the design-conforming, production-quality option, record rationale and rejected options, continue; protected files and test strength unchanged.
 
-**Current review (2026-12-11 Pacific):** [REV256-R1](CHANGELOG.md#2026-12-11-pacific--tb-rev-256-r1-and-corner-wedge-seam-definition) retains BF-2b-3 on exact CB297/TB256 scope: 147/147 PASS, 140 original TB255 normalized matches (53 raw), 887 primary checksums, exact patch and prefix, genuine producer premises and complete directed fan. The seam definition is complete. Next: M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY. RA-8, BH-1a/b, BG-1a/b/c, BE-3/4/5 and all retained owners remain open. No registration or promotion.
+**Current review (2026-12-11 Pacific):** [REV256-R1](CHANGELOG.md#2026-12-11-pacific--tb-rev-256-r1-and-corner-wedge-seam-definition) retains BF-2b-3 on exact CB297/TB256 scope: 147/147 PASS, 140 original TB255 normalized matches (53 raw), 887 primary checksums, exact patch and prefix, genuine producer premises and complete directed fan. The seam definition is complete. Next: M6-CP3-TB-EXEC-257. RA-8, BH-1a/b, BG-1a/b/c, BE-3/4/5 and all retained owners remain open. No registration or promotion.
 
-**Latest build (2026-12-12 UTC):** [CB297](CHANGELOG.md#2026-12-12-utc--cb297-ordered-corner-fan-compile-and-package) **COMPLETE**; source f99b326cbbcae68433d5aea45e8d5ff971dc7b62, package 16592562496, run 48919335743; executor 642a0660ec12b07d0c5421a16ea58d0176f7cbbe; exact +72/+425, 25/25 package and 420/420 predecessor checksums, 147 unique static test bodies and 140 actual TB255 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-256 and scoped TB-REV-256 complete; wedge-seam definition complete; CB-298 next; production accepted=false.
+**Latest build (2026-12-12 UTC):** [CB298](CHANGELOG.md#2026-12-12-utc--cb298-corner-wedge-seam-inventory-compile-and-package) **COMPLETE**; source aa33aa72e18a42dfe454e16761258d0260d46ab3, package 16599903142, run 48935234113; executor 1f4f2e782c9df9e45e1820c4ae4a89dd1a567b7e; exact +34/+502/-2, 25/25 package and 442/442 predecessor checksums, 156 static test bodies and 147 actual TB256 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-257 next; production accepted=false.
 
 **Prior build (2026-12-10 UTC):** [CB296](.agents/Directional/Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md) **COMPLETE**; source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811, executor efabbe65dbdc558796ff74169ffdfe80fccb8767; exact +145/+365, 25/25 package and399/399 predecessor checksums,140 static unique bodies,132 actual TB254 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-255 and scoped REV255 complete; ordered-fan definition complete; CB297 subsequently compiled; no production acceptance.
 
@@ -10,7 +10,7 @@
 
 **Prior execution (2026-12-10 UTC):** [TB255](.agents/Directional/Architecture_M6_CP3_TB255_A5_Side_Anchor_Verification_Execution_Report_20261210.md) **COMPLETE**; source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48642784062/result16454817956/log16454388479. 140/140 exact PASS,132 actual TB254 normalized matches (46 raw),eight new unpredicted PASS,420/399/25 checksums (844),equal immutable 1757-file source inventories,zero RED. REV255 accepts actual A4 endpoint anchors only; full fan/seams, side payload and actual source geometry remain separate. Membership1215;CP2 491/491;TB220 strict1127/1127;TB221 prospective;stable67/17/50;debt1/deferred81;TB213 RED;route B open;production accepted=false.
 
-**Prior build (2026-12-10 UTC):** [CB295](.agents/Directional/Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md) **COMPLETE**; exact +27/+346 two-path patch; source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969/run 48609143085; 25/25 package and 384/384 predecessor checksums, 132 static bodies and all127 actual TB253 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-254 and scoped TB-REV-254 complete; side-anchor definition and CB296 complete; TB255 and scoped REV255 complete; ordered-fan definition, CB297, TB256 and scoped REV256 complete; wedge-seam definition complete; CB-298 next; no production acceptance.
+**Prior build (2026-12-10 UTC):** [CB295](.agents/Directional/Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md) **COMPLETE**; exact +27/+346 two-path patch; source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969/run 48609143085; 25/25 package and 384/384 predecessor checksums, 132 static bodies and all127 actual TB253 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-254 and scoped TB-REV-254 complete; side-anchor definition and CB296 complete; TB255 and scoped REV255 complete; ordered-fan definition, CB297, TB256 and scoped REV256 complete; wedge-seam definition complete; CB-298 complete; TB-EXEC-257 next; no production acceptance.
 
 **Prior build (2026-12-10 UTC):** [CB294](.agents/Directional/Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md) complete on compile/package scope, exact source 7a646b59a8535d291a41be10082ccbb7683916bd, package 16366288835/run 48472100917, 127 static bodies and all 122 actual TB252 predictions verified; no runtime. TB253 execution and scoped REV253 acceptance complete.
 
@@ -403,20 +403,19 @@
 ## Current next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY
+NEXT_TURN: M6-CP3-TB-EXEC-257
 Owner: Implementation Agent.
-Type: Code + Build only.
-Authority: completed M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY; TB-REV-256-R1; RA-8; frozen M6 §6.2.
-Pin: product source f99b326cbbcae68433d5aea45e8d5ff971dc7b62; TB256 run 48925412225/result 16595983973.
-Verify the bundle and both source preimages. Apply its exact two-file patch: 34 verifier lines and nine tests, with two fixture-helper lines changed. Verify both postimages.
-After the complete ordered-fan partition, compare reverse adjacent authenticated bindings with actual A4 region seams. Require exact directed records and count at a5:wedge-seam-inventory. Preserve all earlier complete partitions.
-Preserve all 147 accepted filters and actual output expectations. Use the frozen 156-row selector. Compile and package the three targets with GMP/GMPXX and PRE_TEST. Run no tests in CB. End the turn after dispatch if compile will take a long time.
-Stop on changed preimages or any required change outside the frozen scope. New producer premises remain unproved until TB; a failed premise or earlier refusal in a seam-only negative returns to Review, without fixture or assertion changes.
-Then: M6-CP3-TB-EXEC-257; M6-CP3-TB-REV-257. Keep BH-1a/b, BG-1a/b/c, BE-3/4/5 and HF-2/ISO-2 separate. No registration or promotion.
+Type: Test + Benchmark only; immutable artifact.
+Authority: completed CB-298 and M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY; TB-REV-256-R1; RA-8; frozen M6 §6.2.
+Source: aa33aa72e18a42dfe454e16761258d0260d46ab3; compile run 48935234113; package 16599903142.
+Executor: 1f4f2e782c9df9e45e1820c4ae4a89dd1a567b7e; harness .agents/Directional/tools/a5_corner_wedge_seam_inventory_artifact_harness.sh; SHA256 a8285491ff63eaf2102d523152d768dd71044b4c5c57986f21ee18bc67de3f38.
+Prior: TB256 run 48925412225/result 16595983973. Run the frozen 156 exact filters once each; compare all 147 original normalized outputs, keep nine new tests unpredicted and preserve row 82. Require complete findings, raw logs, resource exits, equal immutable inventories and checksums.
+New producer premises are unproved. A failed premise or earlier refusal in a seam-only negative returns to Review; retain all results. No configure, compile, relink, repair, discovery, fixture or assertion change, registration or promotion.
+Then: M6-CP3-TB-REV-257. Keep BH-1a/b, BG-1a/b/c, BE-3/4/5 and HF-2/ISO-2 separate.
 Production accepted=false.
 ```
 
-[Exact seam definition bundle](https://chatgpt.com/library?file_id=libfile_1b89d453c290819180dddc9ac9bf2423&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 44,424 bytes; ZIP SHA256 `3ef6042ef1429bbc857a3d534731b44ae916acecdda8ec5d0551c4259f62ece5`. It owns the exact patch, tests, preimages/postimages, 156-row selector, all 147 original TB256 log hashes, static checks and stop rules. Keep it outside Git. The four-sheet fixtures are not compiled or executed. RA-8 remains open until its own tests and review pass.
+[Exact seam definition bundle](https://chatgpt.com/library?file_id=libfile_1fcf3c6a373081918cc805b5b86df602&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 44,424 bytes; ZIP SHA256 `3ef6042ef1429bbc857a3d534731b44ae916acecdda8ec5d0551c4259f62ece5`. It owns the exact patch, tests, preimages/postimages, 156-row selector, all 147 original TB256 log hashes, static checks and stop rules. Keep it outside Git. The four-sheet fixtures are compiled, not executed. RA-8 remains open until its own tests and review pass.
 
 The new seam check has an exact 29,249-byte patch, SHA256 `a728617f59266a104ff0df23abfc09bff369608e6f32c4dd258f259ed47d34d5`. The 156-row selector is 32,765 bytes, SHA256 `e79772582ea426d2a5129d089a9a8a384ceb9bfac006bd5dc71234a4dab2f723`. Its first 31,232 bytes equal the complete accepted TB256 selector. All 147 actual predecessor output hashes are frozen. New cases cover genuine zero/one/three-seam controls, missing, duplicate, reversed, reordered, extra and foreign records, complete findings and earlier refusal priority. Source-row and product-storage permutations are required. Only the two intended helper lines change before the appended tests; every old test body is byte-identical. The whole old file is not an unchanged prefix.
 
@@ -424,9 +423,9 @@ The proposal passed static topology, exact patch replay/reversal and selector ch
 
 [Retained ordered-fan bundle](https://chatgpt.com/library?file_id=libfile_4c336a78f494819197062714a8598bea&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 50,447 bytes; ZIP SHA256 `f7aa8be911dbef70bd9849e8517dad309ab5524c213364af1a84c8115c28889c`. CB297 compiled its exact +72/+425 patch. TB256 passed the 147-row selector, SHA256 `457f7fa62d74e56265aa4400e1fb6dea34039b7e3e79c33cd634193491a26f74`, whose first 30,043 bytes equal TB255. REV256-R1 retains the exact ordered-fan acceptance. The seven tests and the independent 1,957-sequence check per fan distinguish the wrong directed route from ordinary adjacency. Equal endpoint faces keep the singleton rule. Full source-star manifoldness, A3 consumption and point/path geometry remain unproved.
 
-## Active bounded turn sequence — wedge-seam build next
+## Active bounded turn sequence — wedge-seam inventory
 
-Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-R1) and BF-2b-2 (CB296/TB255/REV255) retain only their frozen scopes. The REV252 recheck retains BF-1. REV255-R1 retains the completed ordered-fan definition. CB297 compiled the exact patch; TB256 passed all 147 cases. REV256-R1 retains BF-2b-3 on the exact scope. Row 9 is now defined. Row 9a is the sole next implementation; rows 10 onward retain separate definitions and cycles.
+Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-R1) and BF-2b-2 (CB296/TB255/REV255) retain only their frozen scopes. The REV252 recheck retains BF-1. REV255-R1 retains the completed ordered-fan definition. CB297 compiled the exact patch; TB256 passed all 147 cases. REV256-R1 retains BF-2b-3 on the exact scope. CB-298 is complete on compile scope. Row 9b is the sole next execution; rows 10 onward retain separate definitions and cycles.
 
 | Order | Separate bounded turn / deliverable | Evidence required before advancing |
 |---|---|---|
@@ -442,8 +441,8 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-
 | 8b | COMPLETE: M6-CP3-TB-EXEC-256 | 147/147 PASS; 140 original normalized matches; seven new PASS; 442 complete checksums. |
 | 8c | COMPLETE: M6-CP3-TB-REV-256 and M6-CP3-TB-REV-256-R1 | 147/147, 140 actual inherited matches, 887 primary checksums; ordered fan accepted on frozen scope only. |
 | 9 | COMPLETE: M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY | Exact two-file patch, nine tests, 156-row selector and 147 actual output expectations; runtime remains open. |
-| 9a | **NEXT: M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY** | Exact patch and postimages; three-target GMP/GMPXX PRE_TEST compile; immutable package; no runtime. |
-| 9b | M6-CP3-TB-EXEC-257 | 156 exact cases; all 147 actual normalized predecessor outputs; genuine producer premises and exact new findings. |
+| 9a | COMPLETE: M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY | Exact patch and postimages; three-target GMP/GMPXX PRE_TEST compile; immutable package; no runtime. |
+| 9b | **NEXT: M6-CP3-TB-EXEC-257** | 156 exact cases; all 147 actual normalized predecessor outputs; genuine producer premises and exact new findings. |
 | 9c | M6-CP3-TB-REV-257 | Independently reopen package, raw results and immutable inputs; decide RA-8 corner seam scope only. |
 | 10 | M6-CP3-DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION → own CB/TB/REV (BH-1a) | Actual A4 segment/span coverage, support and carriers; genuine source-boundary/hard-rail controls. |
 | 11 | M6-CP3-DEFN-P13-A5-SIDE-TRANSITION-INVENTORY → own CB/TB/REV (BH-1b) | Exact per-span and aggregate directed evidence against A0/A4; distinct from corner-wedge seams. |
