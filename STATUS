@@ -1,8 +1,10 @@
 ---TURN_STATUS---
 Turn: M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY
-Status: IN_PROGRESS
+Status: BLOCKED
 Successor: M6-CP3-TB-EXEC-257
 Started at: 2026-12-12T05:04:07Z
 Resumed at: 
 Ended at: 
+Blocker Type: OTHER
+Blocker Details: The frozen 44424-byte wedge seam definition ZIP is inaccessible from the attachment, Library, and Drive; supply the exact archive with SHA256 3ef6042ef1429bbc857a3d534731b44ae916acecdda8ec5d0551c4259f62ece5 before source verification or mutation.
 ---END_TURN_STATUS---
