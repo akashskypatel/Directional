@@ -47,7 +47,7 @@ Each completed milestone's [closure record](M3_Closure_Record.md) retains detail
 | **M6-CP2** | Independent `SurfaceProductVerifier`: recompute permitted invariants; reject malformed authority without repair. | **Closed** · [closure](M6_CP2_Closure_Record.md) |
 | **M6-CP3** | End-to-end direct-production and invariant re-proof, including the remaining closed-complex candidate-extraction witness and discriminating tamper. | **Active / blocked on evidence; not accepted** |
 
-**Current verification completeness (TB-REV-255):** actual A4 canonical-corner entity and side-endpoint binding are accepted only on their focused scopes. [REV255](Architecture_M6_CP3_TB_REV_255_A5_Side_Anchor_Verification_Independent_Review_20261210.md) independently verifies CB296/TB255:140/140,132 inherited matches,844 checksums. Ordered fan, wedge seams, complete side payload, source values and actual point/path geometry retain independent owners before identity/publication claims. No checkpoint moved.
+**Current verification completeness (TB-REV-256):** actual A4 canonical-corner entity, side-endpoint binding and the directed corner fan are accepted only on their focused scopes. [REV256](../../CHANGELOG.md#2026-12-12-utc--tb-rev-256-ordered-corner-fan-accepted-scoped): CB297/TB256, 147/147 PASS, 140 actual inherited matches, 887 primary checksums. Next define exact RA-8 corner-wedge seam inventory; complete side payload, source values and actual point/path geometry retain independent owners before identity/publication claims. No checkpoint moved.
 
 **Historical CP3 boundary (2026-11-03):** superseded by later CP3 records; the detail is folded into the [M6 consolidated record](M6_Consolidated_Record.md).
 

@@ -1,3 +1,93 @@
+## 2026-12-12 UTC — TB-REV-256: ordered corner fan accepted (scoped)
+
+**Decision:** Accept BF-2b-3 only on the exact CB297/TB256 scope. Retain BF-1, BF-2a, BF-2b-1, BF-2b-2, BE-1/2a/2b, BD-1 and ISO-1 on their previously reviewed scopes. No checkpoint closure, registered selector, production promotion or new stable event.
+
+### Independent evidence
+
+Reopened original package [16592562496](https://github.com/akashskypatel/Directional/actions/runs/48919335743/artifacts/16592562496), TB256 [result 16595983973](https://github.com/akashskypatel/Directional/actions/runs/48925412225/artifacts/16595983973), [harness log 16595819714](https://github.com/akashskypatel/Directional/actions/runs/48925412225/artifacts/16595819714) and [original TB255 result 16454817956](https://github.com/akashskypatel/Directional/actions/runs/48642784062/artifacts/16454817956). Terminal runtime job 150474795471 success; compile skipped. Orphan mailbox run 48925412225, attempt 1, source f99b326cbbcae68433d5aea45e8d5ff971dc7b62, executor 642a0660ec12b07d0c5421a16ea58d0176f7cbbe. Harness 36,878 bytes, blob 7f1dff92251222e22ccda65b4b8a9abaf87d6de9; pinned inventory SHA256 ad128d2bde33fb10113ddd09fc19f34289487e82190947f5c027a7ca7508d71b.
+
+| Archive | Independently computed ZIP SHA256 | Complete non-self checksums |
+|---|---|---:|
+| CB297 | 4e625df8e2eace3c39f377b02b400084805ef50421fb4eb6c46d4c780a395f0b | 25/25 |
+| TB256 | 305e05307bc2352e5bb3910e2775c71a918d4ab90f8ce3f1754216d3a0f459b5 | 442/442 |
+| TB255 | 1c006b8bd7b2e04a29a9c61b3567bfde018b11bdb5b7ff4ca906f705e8ee72f7 | 420/420 |
+| TB256 harness log | e372f7476c0d6e1491c63285ab170ad5f346ddb223b9e5b07e5ba13e0c42d80b | ZIP/content checked |
+| External frozen definition | f7aa8be911dbef70bd9849e8517dad309ab5524c213364af1a84c8115c28889c | 9/9 additional |
+
+Full primary coverage 887/887. Unique manifest names, exact coverage and matching bytes. Independently reconstructed the packaged Git tree from 1,761 tar files, archived modes and three pinned gitlinks: 9dfc2fb6281d2e67e9de81317f7ef88bb428e07f. Tar comment equals semantic source. GitHub compare confirms source is an ancestor of review entry 53beffeddc17f97097cc9db64888d3f068bf4142, with no product/test/build drift. Static nm checks find 66 API, 10 completion and 71 producer test bodies, each unique. ELF inspection retains GMP in all three binaries and GMPXX in API/producer; completion has no GMPXX DT_NEEDED. Generated link evidence contains GMP/GMPXX and PRE_TEST. No Directional executable ran in this review.
+
+Selector: 31,232 bytes, SHA256 457f7fa62d74e56265aa4400e1fb6dea34039b7e3e79c33cd634193491a26f74. First 30,043 bytes equal original TB255 selector SHA256 ca965ed83123e5b28c6f279ef60751342d6e598c380d8dc85a6c38cc8c6f1771. All 147 selected identities and commands have one matching RUN/OK/PASSED, process exit 0, resource exit 0, no FAIL/SKIP, and matching ledger/harness records. All 140 predecessor normalized logs match actual TB255 bytes (only CRLF/GTest timing normalization); 53 raw logs match. Ordered digest ee56d605db3afaedaa1bd4d06eb004b5843f1af36f6a386aff22e63a8205c39a. Seven new tests have no predictions. Equal pre/post immutable inventories contain 2,781 file records (1,761 source files), SHA256 e157b86707feb39995f88e048a7d6f3f78b30e12e264d9da1360213647fe4ad8. Checked archived source, package, prior result and execution-view content against inventory records. Resource observations are not a performance gate.
+
+Frozen patch SHA256 4a494105f06ebb15a38f56f84e508fe49a4718faaadafc81cc2da5f37896761c; +72 verifier and +425 appended test lines. Reverse and forward replay match both frozen preimages/postimages. Verifier pre/post SHA256 aaaa4c40b1802211450d9b9227902346ace33b2494cf3b67edfe129c134364ff / 143e1010d5421395e9e76b05d6f5f20f9321e96d778ab8f76a602a77329511d8. Test pre/post SHA256 bf1b0a119cd843042013232d5fee7e771d10672a607a35753cba2661f768d9d9 / 3ac8b6f1c7475c0aba2c4d2f235519c1444f2d54c194b3d5001828e21fe0ed3e. Old test prefix 722,697 bytes preserved.
+
+### Semantic adjudication
+
+After earlier complete A5 partitions authenticate actual A4 canonical support, endpoints, cell domain, region, chart component, sheet/chart and uniqueness, each adjacent vertex-support pair crosses the preceding radial edge of the first source face. Require exactly the two incident faces, no hard feature and opposite winding in the second face. The outgoing anchor fixes the start, incoming anchor fixes the end, and uniqueness prevents a repeated loop. Each accepted pair must follow the unique directed successor. No producer replay, sorting, route search or repair. Face-interior singleton and edge one/two-face checks retain defensive scope; equal endpoint faces retain the singleton convention.
+
+Independently derived directed successors from oriented halfedges of each genuine eight-face input, not from verifier output. Exact triangle areas 1/8, total area 1. Boundary fan V/E/F=10/17/8, closed-center fan 9/16/8; Euler characteristic 1 and manifold radial-edge incidence. Enumerated 1,957 distinct simple sequences with fixed endpoints for each fan: only boundary sequence 1–8 and interior sequence 8,1 satisfy every directed adjacency. Wrong closed sequence 8–1 has seven undirected shared edges but zero valid directed adjacencies. Thus the closed test distinguishes directed from undirected validation. Both use actual A4 uniform production and actual A5/A6/A7 products, assert Produced and accepted baselines, exact cell counts and genuine typed fan premises. No GlobalConformityPlan supplied; no A3 or integrated caller proof.
+
+| Row | Exact SurfaceProductVerifier test | Distinguishing evidence |
+|---|---|---|
+| 141 | PreservesCompleteOrderedCornerFans | Genuine eight-face boundary and two-face closed arc; source-face row reversal and product-storage reversal. |
+| 142 | RejectsOmittedInteriorCornerFanFace | Delete an interior binding, retain both authenticated endpoints. |
+| 143 | RejectsInteriorCornerFanReversal | Reverse only the six interior bindings, retain endpoints. |
+| 144 | RejectsDisconnectedCornerFanSubchains | Retain two separated submitted subchains inside one genuine connected source fan. |
+| 145 | RejectsOppositeWindingCornerFanArc | Authentic distinct bindings from genuine center occurrences; same support/region/component/sheet and endpoints; undirected adjacency insufficient. |
+| 146 | ReportsEveryInvalidCornerFan | Exact complete two-cell findings; source and storage permutations. |
+| 147 | PreservesEarlierPartitionsBeforeCornerFan | Later fan fault remains; earlier identity, incidence, chart component, domain, uniqueness, support and side-anchor findings retain exact priority. |
+
+Each passes actual assertions. New finding site a5:ordered-corner-fan, stage A5, SourceIncidenceMismatch; actual cell/occurrence, empty relation/class loci. No first-failure truncation. Inherited rows 131 and 140 retain support-kind and earlier actual-source/selected-step controls. Static negative reasoning is not runtime mutation testing. No full source-star manifoldness, geometric corner-point or side-path proof, independent complete side spans, exact RA-8 seam inventory, A3 consumption, publication or production eligibility claim.
+
+### Carry and successor
+
+RA-8 corner-wedge seams separate: directed recorded transitions incoming to outgoing, reverse of outgoing-to-incoming fan traversal. Require actual crossed seam inventory, genuine multi-sheet positive controls and missing/extra/duplicate/reversed/foreign negatives after earlier gates; no repair. BH-1a span/segment coverage, support/carriers and boundary/hard-rail controls; BH-1b directed per-span/aggregate transitions. BG-1a exact source V extent/values/arithmetic (keep V(0,3), translated/coherent-copy falsifiers), BG-1b actual A4 point and equivalent source representations, BG-1c path endpoints and continuity. BE-3a member lineage unions; BE-3b actual A6 equivalence authority then exact A7 projection; BE-4 vertex and quad-cycle publication; BE-5 source-grid eligibility and BD-4 seam/occurrence/A3 consumption. Wrapper retains A5/A6/A7, not A0/A3; rows are not identities. Mixed-component later-binding runtime witness unproved. HF-2/CA-6b interior rail authority and ISO-2 real reachable multi-sheet input and independent seam/occurrence inventory stay separate; no proved HF-2 prerequisite. M7 degradation separate. Carry BD-3/5, BC-1/2/3, BB/BA/AZ, AX-2, AU-4/65D, AU-5, AW-1, CA-4b/5a/6a, H/V, R5d, D7/D11, HH1/HH2, AN-4/TB221 row1134, resources/precision, production insertion, route B/QR5, four quality failures, CH3 B, OO4/RR3, YY4/YY5, AC2/SA3/UU1, O53/HH1, GG3, Vase, O50 and O41/switch with existing tracker owners and falsifiers.
+
+Sole successor: M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY, exact definition-only assignment and stop conditions in handoff and TODO.md. No successor work executed. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
+
+Consumed assignment (verbatim, historical provenance only):
+
+```text
+NEXT_TURN: M6-CP3-TB-REV-256
+Owner: Review Agent.
+Type: Independent Review only.
+Authority: retained REV255-R1 ordered-fan definition and completed CB297/TB256.
+Source: f99b326cbbcae68433d5aea45e8d5ff971dc7b62
+Package: 16592562496; compile run 48919335743.
+Executor: 642a0660ec12b07d0c5421a16ea58d0176f7cbbe
+Harness: .agents/Directional/tools/a5_ordered_corner_fan_artifact_harness.sh
+Harness SHA256: ad128d2bde33fb10113ddd09fc19f34289487e82190947f5c027a7ca7508d71b
+TB256 run: 48925412225; result: 16595983973; log: 16595819714.
+Reopen original package, result, log and TB255 predecessor 16454817956.
+Independently verify 147 exact executions, 140 original normalized matches, seven new results, complete checksums and equal immutable inventories.
+Adjudicate complete directed fan, actual producer fixture premises, fixed anchors, opposite closed-fan arc, complete findings and earlier refusal priority.
+Retain all earlier scopes and open obligations. No registration or production acceptance.
+If accepted on exact scope, the next definition is M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY. Otherwise return a bounded corrective assignment.
+Production accepted=false.
+```
+
+### Review closeout
+
+| Duty | Answer |
+|---|---|
+| Accepted selector prefix re-hashed | 30,043 bytes, ca965ed83123e5b28c6f279ef60751342d6e598c380d8dc85a6c38cc8c6f1771; exact prefix. |
+| Decisive claims independently re-derived | 887 primary and nine definition checksums, source Git tree, 147 exact raw executions and 140 predecessor comparisons, complete inventories, patch replay, static symbols and directed topology. |
+| Non-vacuity checked | Seven source bodies checked against genuine producer baselines and fixed-anchor, opposite-winding, complete-finding and priority falsifiers; no runtime mutant execution. |
+| Prior obligations discharged/carried | BF-2b-3 scoped discharged; all other owners and limits carried above and in tracker. |
+| Stable accounting | 67/17/50; debt1/deferred81; membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; TB213 RED. |
+| New candidates/obligations recorded | None; existing RA-8 next. |
+| ORIENTATION currency line | TB-REV-256, 2026-12-12 UTC. |
+| ORIENTATION §3 / §4 / §7 / §8 | Updated §3 and §7 scoped state; updated referenced §4 fixture record; §8 no new defect pattern. |
+| CHANGELOG | This retained review record. |
+| ROADMAP | Updated verification completeness only; checkpoint unchanged. |
+| Selector manifest | N/A; no registered selector change. |
+| LESSONS | N/A; existing genuine-witness and independent-oracle rules apply. |
+| Consolidation under CLEAN_UP_POLICY | No files retired between prior R1 review pin and entry; CB297/TB256 receipts already in CHANGELOG; retain load-bearing REV255 endpoint report. Consumed assignment above, full sequence in TODO; removed duplicate handoff table without loss. |
+| Successor frozen | M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY only. |
+| Turn boundary held | Review only; no code, tests, selectors, build, runtime or workflow mutation. |
+| review_check.py boundary | Connector-equivalent tree comparison and rewrite-baseline durable-heading check; no local Git checkout, CLI boundary command not applicable. All 54 selector directory entries and all non-document paths remain unchanged. The local document_drift_audit.py check uses the original source archive with byte-verified proposed landing documents and the intended successor. Zero errors; handoff and roadmap size warnings are retained because durable context must remain. |
+| STATUS lifecycle maintained | Entry TB-REV-256 IN_PROGRESS; started 2026-12-12T03:59:00Z; final direct beacon after publication and verification. |
+| Pushed to origin, branch in sync | Atomic non-force connector commit with expected entry head; verify published tree and final ref. No local checkout. |
+
 ## 2026-12-12 UTC — TB256: ordered corner fan execution
 
 [Run 48925412225](https://github.com/akashskypatel/Directional/actions/runs/48925412225), attempt 1, dispatcher event `94bd91cfaccfffd9c87a5a1a49b287a23e96cb4a`, success. Source `f99b326cbbcae68433d5aea45e8d5ff971dc7b62`, CB297 package 16592562496, compile run 48919335743; executor `642a0660ec12b07d0c5421a16ea58d0176f7cbbe`, harness SHA256 `ad128d2bde33fb10113ddd09fc19f34289487e82190947f5c027a7ca7508d71b`, environment {}.
