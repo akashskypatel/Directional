@@ -1,0 +1,66 @@
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 2f69c8994..c1dd6af0c 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -4554,26 +4554,55 @@ TEST(QuadAssemblyResourceAdmission, DiscDemandIsTheConstructionsExactSize) {
+ // Side counts near the size_t cap overflow the size product; the admission
+ // refuses them by arithmetic alone, before any stage runs or allocates.
+ TEST(QuadAssemblyResourceAdmission, RefusesAnOverflowingSizeProductBeforeAllocating) {
+-  const std::size_t nearCap = std::size_t{1} << 62U;
++  constexpr std::size_t maximum = std::numeric_limits<std::size_t>::max();
++  {
++    // The size product alone overflows: four equal sides k = 2^(digits / 2),
++    // whose boundary 4k (and the embedding's 2 (2k + 1) = 4k + 2) is
++    // representable, positive and even, while the grid's k * k is not. Only
++    // the product guard can refuse this: a wrapped k * k is 0 (mod 2^digits),
++    // after which every later count (2k + 1 vertices, 4k + 2 exact numbers)
++    // fits and the demand would be returned.
++    const std::size_t k = std::size_t{1} << (std::numeric_limits<std::size_t>::digits / 2);
++    ASSERT_GT(k, 0U);
++    ASSERT_LE(k, (maximum - 2U) / 4U) << "4k + 2 must be representable";
++    ASSERT_EQ(0U, (4U * k) % 2U);
++    ASSERT_GT(k, maximum / k) << "k * k must not be representable";
++    EXPECT_EQ(std::optional{ResourceAdmissionFailure::CountOverflow},
++              admission_failure_of(directional::geometry::four_sided_disc_resources(
++                  {k, k, k, k}, true)));
++  }
++  // Four sides of maximum / 4 + 1: their boundary sum overflows before any
++  // product is formed, so this case is refused by the checked addition.
++  const std::size_t quarterPastCap = maximum / 4U + 1U;
++  ASSERT_GT(quarterPastCap, maximum - 3U * quarterPastCap) << "the four-side sum must overflow";
+   EXPECT_EQ(std::optional{ResourceAdmissionFailure::CountOverflow},
+             admission_failure_of(directional::geometry::four_sided_disc_resources(
+-                {nearCap, nearCap, nearCap, nearCap}, true)));
++                {quarterPastCap, quarterPastCap, quarterPastCap, quarterPastCap}, true)));
+   const auto inputs = sphere_region_inputs();
+   ASSERT_TRUE(inputs.has_value());
+   ASSERT_TRUE(std::holds_alternative<QuadAssemblyResources>(
+       directional::geometry::admit_region_quad_assembly(inputs->sides, inputs->triangulations)));
++  ASSERT_LE(quarterPastCap,
++            static_cast<std::size_t>(std::numeric_limits<long long>::max()));
+   {
++    // The same overflowing boundary through the aggregate admission, by
++    // arithmetic alone: no stage runs and nothing is allocated. (Where
++    // unsigned long is narrower than std::size_t the count conversion
++    // refuses it first, with the same reason.)
+     auto sides = inputs->sides;
+-    for (auto &side : sides.front().sides) side.count = EInt(static_cast<long long>(nearCap));
++    for (auto &side : sides.front().sides) {
++      side.count = EInt(static_cast<long long>(quarterPastCap));
++    }
+     EXPECT_EQ(std::optional{ResourceAdmissionFailure::CountOverflow},
+               admission_failure_of(directional::geometry::admit_region_quad_assembly(
+                   sides, inputs->triangulations)));
+   }
+   {
+-    // A count that does not fit in std::size_t at all.
++    // A count that does not fit in std::size_t at all: refused when it is
++    // converted, before any demand is computed.
+     auto sides = inputs->sides;
+-    sides.front().sides.front().count = EInt(static_cast<long long>(nearCap)) *
+-                                        EInt(static_cast<long long>(nearCap));
++    sides.front().sides.front().count = EInt(static_cast<long long>(quarterPastCap)) *
++                                        EInt(static_cast<long long>(quarterPastCap));
+     EXPECT_EQ(std::optional{ResourceAdmissionFailure::CountOverflow},
+               admission_failure_of(directional::geometry::admit_region_quad_assembly(
+                   sides, inputs->triangulations)));

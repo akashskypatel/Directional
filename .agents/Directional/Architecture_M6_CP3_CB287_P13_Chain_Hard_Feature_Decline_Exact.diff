@@ -1,0 +1,129 @@
+diff --git a/tests/GlobalConformityBaselineTests.cpp b/tests/GlobalConformityBaselineTests.cpp
+index 34448f5e3..b73e98a32 100644
+--- a/tests/GlobalConformityBaselineTests.cpp
++++ b/tests/GlobalConformityBaselineTests.cpp
+@@ -22,6 +22,7 @@
+ #include <directional/fields/CrossField.h>
+ #include <directional/geometry/GlobalConformityBaseline.h>
+ #include <directional/geometry/GlobalTopologyPlan.h>
++#include <directional/geometry/RegionQuadMeshChain.h>
+ #include <directional/geometry/SourceTopologyRegions.h>
+ #include <directional/geometry/SurfaceCellTracing.h>
+ #include <directional/geometry/SurfaceCutGraph.h>
+@@ -2378,3 +2379,89 @@ TEST(GlobalConformityBaseline, D5BaselineRejectsChainsThatDoNotPartitionTheArcs)
+   EXPECT_EQ(partition, detail(single));
+   std::cout << "D5_BINDING_RECEIPT case=baselineRejections count=1 partition=4\n";
+ }
++
++// The region quad chain refuses an input whose network carries mandatory
++// (rail) edges: every such edge lies on a Mandatory arc of some region's walk,
++// and the corner-side stage declines any walk node joining a non-Trace arc,
++// before fragments, a mesh, provenance or identities exist. The square's four
++// boundary edges are real rails of the default producers.
++TEST(RegionQuadMeshChainHardFeatures, BoundaryRailSquareIsDeclinedAtCornerSides) {
++  namespace g = directional::geometry;
++  const TriMesh mesh = make_square_mesh();
++  const auto sourceAuthority = make_source_authority(mesh);
++  ASSERT_TRUE(sourceAuthority.has_value());
++  auto atlas = zero_transport_atlas_for_semantic_success(mesh, *sourceAuthority);
++  const auto rails = rails_from_atlas(mesh, atlas.value());
++  ASSERT_FALSE(rails.empty());
++  auto network = FieldAlignedCurveNetwork::make(mesh, *sourceAuthority, atlas.value(), rails);
++  ASSERT_TRUE(network);
++  auto cutGraph = g::SurfaceCutGraph::make(mesh.F, static_cast<std::size_t>(mesh.V.rows()),
++                                           *sourceAuthority, atlas.value(), network.value());
++  ASSERT_TRUE(cutGraph);
++  auto topology = GlobalTopologyPlan::make(mesh.F, static_cast<std::size_t>(mesh.V.rows()),
++                                           *sourceAuthority, network.value(), cutGraph.value());
++  ASSERT_TRUE(topology);
++  const TopologyFixture fixture{mesh, topology.value(), network.value().mandatory_edges()};
++  const auto baseline = g::build_global_conformity_baseline(
++      fixture.topology, make_per_arc_baseline_input(fixture, 0.5));
++  ASSERT_TRUE(baseline);
++
++  // Non-vacuity: the network has mandatory edges, each carrying one of the
++  // input rails, and the plan has Mandatory arcs.
++  const auto &mandatory = network.value().mandatory_edges();
++  ASSERT_FALSE(mandatory.empty());
++  for (const auto &edge : mandatory) {
++    EXPECT_TRUE(std::any_of(rails.begin(), rails.end(),
++                            [&](const SurfaceCellRail &rail) { return rail.id == edge.rail; }));
++  }
++  const auto &arcs = fixture.topology.arcs();
++  const auto mandatoryArcs = std::count_if(arcs.begin(), arcs.end(), [](const auto &arc) {
++    return arc.kind == GlobalTopologyArcKind::Mandatory;
++  });
++  ASSERT_GT(mandatoryArcs, 0);
++
++  // Premise: the schedules bind, and the first region's first walk node (its
++  // last and first walk arcs) joins a non-Trace arc.
++  ASSERT_FALSE(fixture.topology.regions().empty());
++  const auto &firstWalk = fixture.topology.regions().front().boundary;
++  ASSERT_FALSE(firstWalk.empty());
++  const auto kind_of = [&](const auto &oriented) {
++    const auto *arc = fixture.topology.find_arc(oriented.arc);
++    EXPECT_NE(nullptr, arc);
++    return arc != nullptr ? arc->kind : GlobalTopologyArcKind::Trace;
++  };
++  ASSERT_TRUE(kind_of(firstWalk.back()) != GlobalTopologyArcKind::Trace ||
++              kind_of(firstWalk.front()) != GlobalTopologyArcKind::Trace);
++  const auto schedules = g::build_region_boundary_schedules(fixture.topology, baseline.value());
++  const auto *bound = std::get_if<std::vector<g::RegionBoundarySchedule>>(&schedules);
++  ASSERT_NE(nullptr, bound);
++
++  // The corner-side stage refuses at that node, which joins a Mandatory arc.
++  const auto sides = g::build_region_corner_sides(fixture.topology, network.value(), *bound);
++  const auto *sidesFailure = std::get_if<g::RegionCornerSidesFailure>(&sides);
++  ASSERT_NE(nullptr, sidesFailure);
++  EXPECT_EQ(g::RegionCornerSidesFailureReason::UnsupportedArcKind, sidesFailure->reason);
++  ASSERT_TRUE(sidesFailure->scheduleSide.has_value());
++  const std::size_t side = *sidesFailure->scheduleSide;
++  ASSERT_LT(side, firstWalk.size());
++  const std::size_t previous = (side + firstWalk.size() - 1U) % firstWalk.size();
++  EXPECT_TRUE(kind_of(firstWalk[side]) == GlobalTopologyArcKind::Mandatory ||
++              kind_of(firstWalk[previous]) == GlobalTopologyArcKind::Mandatory);
++
++  // The chain stops there: a CornerSides domain decline with the exact
++  // reason and region, after Schedules only, publishing no products.
++  const auto chain = g::build_region_quad_mesh(mesh.V, mesh.F, *sourceAuthority, network.value(),
++                                               fixture.topology, baseline.value());
++  EXPECT_FALSE(std::holds_alternative<g::RegionQuadChainProducts>(chain));
++  const auto *failure = std::get_if<g::RegionQuadChainFailure>(&chain);
++  ASSERT_NE(nullptr, failure);
++  EXPECT_EQ(g::RegionQuadChainStage::CornerSides, failure->stage);
++  EXPECT_STREQ("unsupported-arc-kind", failure->reason);
++  EXPECT_FALSE(failure->admission.has_value());
++  ASSERT_TRUE(failure->region.has_value());
++  EXPECT_TRUE(*failure->region == fixture.topology.regions().front().id);
++  EXPECT_EQ(std::vector<g::RegionQuadChainStage>{g::RegionQuadChainStage::Schedules},
++            failure->completed);
++  EXPECT_EQ(g::RegionQuadChainOutcomeKind::NotApplicable,
++            g::classify_region_quad_chain_failure(*failure).kind);
++}
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 01a7d302f..1f8945dca 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -13341,3 +13341,22 @@ TEST(CertifiedLineageGates, OtherBackendsSkipTheCertifiedChecks) {
+   }
+   EXPECT_EQ(18U, passing);
+ }
++
++// The sphere chain's input carries no rail: its network has no mandatory edge
++// and its plan only Trace arcs, so the chain's refusal of non-Trace walk nodes
++// never applies, and the chain completes every stage.
++TEST(RegionQuadMeshChain, SphereChainInputHasNoMandatoryEdgeAndCompletes) {
++  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
++  ASSERT_TRUE(snapshots.fieldAlignedCurveNetwork.has_value());
++  ASSERT_TRUE(snapshots.globalTopologyPlan.has_value());
++  EXPECT_TRUE(snapshots.fieldAlignedCurveNetwork->mandatory_edges().empty());
++  const auto &arcs = snapshots.globalTopologyPlan->arcs();
++  ASSERT_FALSE(arcs.empty());
++  EXPECT_TRUE(std::all_of(arcs.begin(), arcs.end(), [](const auto &arc) {
++    return arc.kind == directional::geometry::GlobalTopologyArcKind::Trace;
++  }));
++  const auto *chain = sphere_chain_products();
++  ASSERT_NE(nullptr, chain);
++  EXPECT_FALSE(chain->sides.empty());
++  EXPECT_FALSE(chain->mesh.quads.empty());
++}

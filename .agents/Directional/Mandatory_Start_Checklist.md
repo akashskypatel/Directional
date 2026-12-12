@@ -1,0 +1,19 @@
+# Mandatory start-of-turn checklist — DURABLE, DO NOT DELETE
+
+> This file requires EXPLICIT USER AUTHORIZATION to modify or delete. Any modifications or deletions must be reverted during documentation drift audit unless explicitly approved by the user. Owner modified on 2026-12-08.
+
+> User-authorized 2026-12-08: named-agent operating steps and Google Drive-to-GitHub patch transport are disabled. The remaining agent-neutral requirements and role-based review duties remain in force; see `AGENT_POLICY.md`.
+
+> Agents MUST maintain an in-memory checklist of all the steps in this file and verify each step before closing the turn. Turn chat response MUST include evidence of the checklist completion.</br>
+> Scope labels identify applicability: `[All]` or a task role such as `[Review Agent]`; they do not identify a particular agent product or client.
+
+1. `[All]` **Before substantive work, read/create repository-root `STATUS`, update it immediately using Github connector direct write.** Follow `Durable_Handoff_Policy.md` item 15 exactly: first entry sets `Started at` and leaves `Resumed at`/`Ended at` empty; resuming the same incomplete turn preserves `Started at` and replaces `Resumed at`; advancing from a COMPLETE beacon to its successor starts a new turn with a new `Started at`. This bootstrap read/write is the only repository operation intentionally allowed before the normal policy/read-mode sequence. A canonical turn is not considered started until the `STATUS` beacon is updated to reflect the current turn, status, successor, and timestamps. 
+2. `[All]` Do not begin Successor work while the STATUS beacon still shows the previous turn as IN_PROGRESS or otherwise stale. First update STATUS to the correct final state for the current turn, including its authorized Successor, then end the turn. Successor work may begin only in the next turn.
+3. `[All]` Maintain a record of every temporary file created during the turn or file to be deleted at the end of the turn in `.agents/connector-triggers/turn-cleanup/manifest.txt`; never add `.workflow-mailbox/**`, `.agents/Directional/agent-dispatch-request.json`, or durable dispatcher/reusable workflows. This file is used by `.github/workflows/agent-turn-cleanup.yml` to clean up temporary files at the end of the turn.
+4. `[All]` Fully review this handoff, `RETENTION_POLICY.md`, and `CLEAN_UP_POLICY.md`.
+5. `[All]` **Review `LESSONS.md` in full, and re-read the sections governing this turn's work before authoring any plan, fixture, gate criterion, or corrective measure.** This step is mandatory and is not satisfied by having read it in a prior turn.
+   - `[All]` Before every Code + Build turn, also review `.agents/Directional/GMP_COMPILE_POLICY.md`. GMP/GMPXX linkage is mandatory for every future compile; fallback exact arithmetic is not authoritative build evidence.
+6. `[All]` Review `TODO.md` (including exact completed/current partial-CB status), `DESIGN.md`, `REORIENTATION_PLAN.md`, the active next-turn plan, and `Regression_Root_Cause_Tracker.md`.
+7. `[All]` Confirm the configured working branch, branch head, exact implementation/source authority, and requested turn type before any write after the initial `STATUS` beacon.
+8. `[All]` For Code + Build workflow work, verify the reusable compile workflow still owns the durable cache namespace/schema and that the dispatcher request exposes no per-turn cache epoch/key.
+9. `[All]` Inspect `.github/workflows`, `.agents/Directional/agent-dispatch-request.json`, `.agents/connector-triggers`, `.agents/workflow-observation`, `.agents/Directional/turn-payloads`, and relevant `.workflow-mailbox/<workflow-key>/` records **using ref `workflow-mailbox` exclusively**; verify source-branch `.workflow-mailbox/**` remains absent. Confirm the durable dispatcher/reusables and request slot are present; remove only stale legacy temporary state and preserve mailbox history.

@@ -1,0 +1,134 @@
+{
+  "archives": {
+    "cb290": {
+      "bytes": 42132347,
+      "manifest_sha256": "fcf310b3c044060dfd7d8a16a1b0ee3140694d2588672aff0d7fa1bf3975cb7f",
+      "sha256": "b0af5ec7fb23a3c5bd4133347cab5a0451b9f16f547196e20fab8f9aec709793",
+      "verified_files": 25
+    },
+    "tb248": {
+      "bytes": 751881,
+      "manifest_sha256": "2b2c7f76b6532914c44bdb948f6bd3d23ea60e49d3917be87b164d85ba2dbef3",
+      "sha256": "53c08e34adcfb753e96ace72c7d5bc4c43897142ccccbe8befa4bcb818d6aa2d",
+      "verified_files": 262
+    },
+    "tb249": {
+      "bytes": 779600,
+      "manifest_sha256": "fb976b2b47ed4f1957220f0b47801d4e1a7c7c03d9d71f57a9b093ebcd8ab47c",
+      "sha256": "2a7feff1a6b23fede7b752d041ca6ef73dfa816d5623fc2e2107aea7f4287b8d",
+      "verified_files": 304
+    }
+  },
+  "boundary": {
+    "activation": false,
+    "artifact": 16240304248,
+    "attempted": 105,
+    "benchmark": false,
+    "compile": false,
+    "complete_slice": true,
+    "configure": false,
+    "continue_after_runtime_failure": true,
+    "discovery": false,
+    "errors": [],
+    "executed": 105,
+    "full_gate_executed": false,
+    "normalized_equal": 86,
+    "outcome": "PASS",
+    "passed": 105,
+    "planned": 105,
+    "postflight": true,
+    "preflight": true,
+    "prior_result_artifact": 16232438478,
+    "registration": false,
+    "relink": false,
+    "repair": false,
+    "row_failure_count": 0,
+    "runtimeExecution": true,
+    "runtime_cutoff": null,
+    "scope": "frozen-focused-105-only",
+    "semanticPromotion": false,
+    "source": "c60253ba3ead46c09b92105c20246639de80c39e",
+    "turn": "M6-CP3-TB-EXEC-249",
+    "unexecuted": [],
+    "valid_execution": true
+  },
+  "frozen_patch_sha256": "b80eef21f0b4b78b611f13a8d6a1b3331f861ed2f33941165c52355ba6f4b700",
+  "method": "Read-only artifact/source rederivation; no Directional runtime or compilation.",
+  "review": "M6-CP3-TB-REV-249-R1",
+  "reviewed_head": "7565bb340",
+  "selector": {
+    "binary_counts": {
+      "directional_compiled_api_tests": 66,
+      "directional_surface_cell_completion_tests": 10,
+      "directional_surface_cell_producer_tests": 29
+    },
+    "bytes": 23465,
+    "prefix_bytes": 19672,
+    "prefix_exact": true,
+    "prefix_sha256": "2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521",
+    "rows": 105,
+    "sha256": "0e7936be3e42056f14cc29d8a11e4957043ff1b33dd44ffdbaabff05dadf69e6"
+  },
+  "semantic_source": "c60253ba3ead46c09b92105c20246639de80c39e",
+  "source": {
+    "archive_files": 1701,
+    "archive_sha256": "d2c11cd982642750518f632d91399f8c5cba3b5d9cc8df5ba592bf860e3152b6",
+    "current_product_files_exact": 443,
+    "old_test_prefix_bytes": 597343,
+    "old_test_prefix_sha256": "57ed1fd4bd7e06e28299f79d208d522296b72f01ce9c7c00667bf42ba5039565",
+    "semantic_changes": [
+      "19\t0\tsrc/pipeline/RemeshPipeline.cpp",
+      "301\t0\ttests/SurfaceCellTransitionQuotientTests.cpp"
+    ]
+  },
+  "tb248": {
+    "exact_passes": 86,
+    "inventory_sha256": "5049bf07f5b14ada1d0037aeea37fb523dc3483c018f6ba0c2db89acb6736e50",
+    "pre_post_equal": true
+  },
+  "tb249": {
+    "actual_inherited_normalized_matches": 86,
+    "appended_without_prediction": 19,
+    "exact_passes": 105,
+    "inventory_sha256": "f4afa10de8a2fd0536af6c463569a2e8dfff202fe1809b7bc3022271f3ba1e19",
+    "new_rows": [
+      {
+        "log_sha256": "da991d0b2ceb18709919a648f50581851da5be7e03e2914d97c93629cee20b77",
+        "normalized_sha256": "980ead464e756ef8a93d0e832effc5f9fb66f8cde079d4121c7c6b39a4d22577",
+        "row": "101",
+        "test": "M6CP3.VerifierRejectsOccurrenceRegionOwnerMismatch",
+        "verdict": "PASS"
+      },
+      {
+        "log_sha256": "2a9464b6d85b33935c8006aeb28239d134901e5cf835fa6ab3292ff437980874",
+        "normalized_sha256": "03d73c8a40faaeb18de935519a8b13e0f6aba52c5a492660691a23400ed39532",
+        "row": "102",
+        "test": "M6CP3.VerifierRejectsOutOfRangeOccurrenceRegionOwner",
+        "verdict": "PASS"
+      },
+      {
+        "log_sha256": "dcea3b72c8c83d816add9cfcd9e0ecae655ec5432303ce81161c8d44513eb231",
+        "normalized_sha256": "394a5edc560f20706fedb6518bc8a39c176744a9256ad81ee0281434d2da7513",
+        "row": "103",
+        "test": "M6CP3.VerifierRejectsEmptyCornerWedgeAuthority",
+        "verdict": "PASS"
+      },
+      {
+        "log_sha256": "695f9d99be090c9b4069355f51901e67b6f7381071cb245a05ead82a025f8cec",
+        "normalized_sha256": "ae44f41524d548e2ad367aa50ec61305cc8489323f7ae09860342592092edc85",
+        "row": "104",
+        "test": "M6CP3.VerifierPreservesRegionBindingUnderSourceFacePermutation",
+        "verdict": "PASS"
+      },
+      {
+        "log_sha256": "d40a64b0ff96bd944128cb79a4c6946ae9e9b1ebcc4f59c93bc04d812f50b4ab",
+        "normalized_sha256": "630ea991b1700741bfb5dc9a915173e0e0f756229d6831b58a16d5a01579c1a8",
+        "row": "105",
+        "test": "M6CP3.VerifierRejectsForeignRegionAfterValidWedgeBinding",
+        "verdict": "PASS"
+      }
+    ],
+    "pre_post_equal": true,
+    "row82_receipt": "ISOLATION_SHEET_CHAIN_RECEIPT sheets=3 multiSheetRegions=1 isolationSeams=12 cutWalkArcs=56 stage=corner-sides reason=unsupported-arc-kind region=0 completed=1 outcome=not-applicable"
+  }
+}

@@ -1,0 +1,51 @@
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 568ec82d2..601489479 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -11059,3 +11059,46 @@ TEST(RegionQuadMeshChain, ChartAuthorityTalliesAreInactiveOutsideScopedOptIn) {
+   EXPECT_EQ(1U, passes.authorityPasses);
+   EXPECT_EQ(5976U, passes.authorityRecords);
+ }
++
++// One final source validator call on the sphere chain mesh, with the options
++// of SphereChainMeshPassesTheFinalSourceAuthorityValidator, prepares the
++// vertex chart authority once: the scoped tally records exactly 1 authority
++// pass and the 5976 vertex records, whatever the number of face and edge
++// checks that use it, and the call is accepted with the same substantive
++// results. Fails if the validator takes the authority-off path (0 passes),
++// repeats the pass, or visits another number of records.
++TEST(RegionQuadMeshChain, SphereChainValidatorPreparesAuthorityOnceWithScopedTally) {
++  SphereChainFinalValidationInputs inputs;
++  const std::string premise = build_sphere_chain_final_validation_inputs(inputs);
++  ASSERT_TRUE(premise.empty()) << premise;
++  ASSERT_EQ(5974, inputs.quads.rows());
++  ASSERT_EQ(5976, inputs.mesh.vertexPositions.rows());
++  ASSERT_EQ(5976U, inputs.mesh.vertexProvenance.size());
++  ASSERT_EQ(5976U, inputs.constraints.vertexChartAuthority.size());
++  const auto options = sphere_chain_final_validation_options(inputs);
++  ASSERT_EQ(&inputs.constraints.vertexChartAuthority, options.vertexChartAuthority);
++  ASSERT_EQ(&inputs.mesh.vertexProvenance, options.vertexProvenance);
++
++  namespace sad = directional::validation::source_authoritative_detail;
++  sad::ChartAuthorityResolutionTally tally;
++  std::optional<sad::ScopedChartAuthorityResolutionTally> window(std::in_place, tally);
++  const auto result = directional::validation::validate_source_authoritative_surface_mesh(
++      inputs.mesh.vertexPositions, inputs.quads, options);
++  window.reset();
++
++  ASSERT_TRUE(result.sourceAuthorityUsed) << validation_issue_names(result);
++  ASSERT_EQ(0, result.sourceTopology.boundaryLoopCount)
++      << "premise failed: the source sphere is closed";
++  EXPECT_TRUE(result.strictValidationUsed);
++  EXPECT_TRUE(result.provenanceValidationUsed);
++  EXPECT_TRUE(result.featureRailAuthorityUsed);
++  EXPECT_EQ(static_cast<int>(inputs.quads.rows()), result.outputTopology.faces);
++  EXPECT_TRUE(result.accepted) << validation_issue_names(result);
++  EXPECT_TRUE(result.issues.empty()) << validation_issue_names(result);
++  EXPECT_TRUE(result.provenanceCoverageComplete);
++  EXPECT_TRUE(result.localSheetCompatibilityPassed);
++  EXPECT_TRUE(result.orderedBoundaryCyclesPassed);
++  EXPECT_TRUE(result.featureRailsPassed);
++  EXPECT_EQ(1U, tally.authorityPasses);
++  EXPECT_EQ(5976U, tally.authorityRecords);
++}

@@ -1,0 +1,88 @@
+Purpose: resume ongoing surface cell implementation from repository authority. GitHub mutation using connector is authorized.
+
+## Repository authority
+
+Use the @GitHub connector on branch `agent/surface_cell_quad/p5-recover-bridge-healing`.
+
+Authoritative guidance:
+
+- `.agents/Directional/Future_Chat_Session_Handoff.md`
+- `TODO.md`
+- applicable turn, plan, design, and handoff documents
+
+Determine the authorized current turn before doing substantive work. Resume it if incomplete; if formally complete, proceed only to its authorized successor. Do not invent a turn when repository authority identifies one. Create an internal checklist for the turn.
+
+## Execution constraints
+
+Follow repository instructions and policies strictly. Preserve locally made work before turn terminiation. Do not run builds locally; use the GitHub workflow for compile checks. Do not change reusable workflow permissions.
+
+For ChatGPT Web sessions, do not `git clone`. Use `.github/workflows/agent-source-snapshot.yml`: resolve and freeze the exact source SHA, run the snapshot workflow for that SHA, obtain the run ID once from its PR #8 observer comment, fetch jobs once, fetch artifacts once after the snapshot job is terminal, then download the source snapshot once.
+
+During the closeout window:
+
+- Preserve all locally made changes. If repository changes are incomplete, stage the exact work-preservation patch as an emitted downloadable file in chat.
+- Emit all locally created or modified work needed for continuation as downloadable chat content; do not leave recoverable work only in the container.
+- Record enough continuation context to resume the exact current turn without repeating completed work or inventing successor work.
+- Re-evaluate the current turn under repository authority and update the repository-root `STATUS` beacon as the final repository action, following the rules below.
+- End the response according to this file's footer and turn-policy requirements.
+
+If the 15-minute timer cannot be started or does not fire, begin closeout no later than 15 minutes after the response starts anyway. Tool, context, token, or time exhaustion alone is `IN_PROGRESS`, not `BLOCKED`; if a separate unresolved prerequisite prevents continuation of the current canonical turn, classify the turn as `BLOCKED` regardless of the response timer.
+
+## STATUS beacon - first AND last action
+
+At the beginning of the turn, before substantive work, read repository-root `STATUS` if present, determine the current turn, and immediately direct-write the current beacon through the @GitHub connector. This initial beacon update must precede other repository mutations. Do not begin `Successor` work while the `STATUS` beacon still shows the previous turn as `IN_PROGRESS` or otherwise stale. First update `STATUS` to the correct final state for the current turn, including its authorized `Successor`, then end the turn. Successor work may begin only in the next turn.
+
+Use UTC timestamps exactly as `YYYY-MM-DDTHH:MM:SSZ`:
+
+- `Started at`: set once when this turn is first entered and preserve for the lifetime of the turn.
+- `Resumed at`: leave empty on the initial attempt. If the same incomplete turn is resumed, preserve `Started at` and immediately replace `Resumed at` with the current timestamp.
+- `Ended at`: leave empty unless the turn becomes `COMPLETE`; then set it when publishing the final COMPLETE beacon.
+- If the previous beacon is `COMPLETE` and work advances to its successor, that successor is a new turn: set a new `Started at`, clear `Resumed at`, and clear `Ended at`.
+
+Canonical beacon/footer:
+
+```text
+---TURN_STATUS---
+Turn: <TURN_ID>
+Status: <COMPLETE|IN_PROGRESS|BLOCKED>
+Successor: <TURN_ID|UNKNOWN>
+Started at: <UTC_TIMESTAMP>
+Resumed at: <UTC_TIMESTAMP_OR_EMPTY>
+Ended at: <UTC_TIMESTAMP_OR_EMPTY>
+---END_TURN_STATUS---
+```
+
+When `Status: BLOCKED`, append these `[Blocker Type]` and `[Blocker Details]` required fields inside the same `TURN_STATUS` block in both the repository-root `STATUS` beacon and the final response:
+
+```text
+Blocker Type: <GITHUB_OUTAGE|REVIEW_BLOCKER|OTHER>
+Blocker Details: <one line explaining the blocker and what is needed to resolve it>
+```
+
+Both values must be nonempty. Classify a blocker **during the turn reporting it**;\
+do not wait for, request, or submit a separate blocker-triage response. Keep\
+the same current turn, leave `Ended at` blank, and retain the authorized\
+successor if known or use `UNKNOWN`. Preserve the classification and details\
+on resumption until the blocker is resolved. For nonblocked turns, omit these\
+fields or leave them empty.
+
+Use `REVIEW_BLOCKER` for design, architecture, planning, review, approval,\
+handoff/document authority, and conditional gates. Use `OTHER` for other\
+blockers; the monitor opens a GitHub issue for that occurrence. Use\
+`GITHUB_OUTAGE` only after confirming a current GitHub Status incident. In\
+that case, begin `Blocker Details` with\
+`GitHub component: <exact GitHub Status component name>; ` followed by\
+the explanation, so the monitor can watch the affected component without a\
+third required field.
+
+Status rules:
+
+- `COMPLETE`: the worked turn formally completed; `Successor` is its authorized next turn and `Ended at` is set.
+- `IN_PROGRESS`: the current canonical turn is unfinished but has an authorized next action that can safely proceed. `Ended at` is empty. `Successor` may equal `Turn` when continuation of the same turn is explicitly represented, or `UNKNOWN` when no successor is yet established. Tool, context, token, time, or tool-window exhaustion alone is `IN_PROGRESS`, not `BLOCKED`.
+- `BLOCKED`: **any unresolved condition that prevents authorized continuation of the current canonical turn**, whether or not a source literally labels it `BLOCKER`, and whether or not read-only investigation is still possible. This includes unresolved design/architecture decisions, required independent reviews or approvals, conflicting/missing plan or handoff authority, conditional dependency gates, and platform/service failures. Do not require proof that it cannot be resolved next turn. Classify the cause with the `Blocker Type` field as specified above; use `GITHUB_OUTAGE` only for verified current GitHub Status incidents. **Both categories require `Status: BLOCKED` in the repository `STATUS` beacon and the final response `TURN_STATUS` block.** Keep `Turn` on the current canonical turn, leave `Ended at` empty, retain the authorized `Successor` if known or use `UNKNOWN`, and do not start successor work. GitHub mutation failures, ChatGPT session failures, and outages are platform blockers when they prevent continuation. A merely unfinished turn or unknown successor, without a blocking prerequisite, is not by itself `BLOCKED`.
+- At entry/resume, preserve `BLOCKED` while its blocking condition remains unresolved; do not overwrite it with `IN_PROGRESS` merely because a new session has started. Put the single-line cause in `Blocker Details` inside the footer; no separate triage or blocker-reason line.
+- For `COMPLETE`, use the authorized successor; if it genuinely cannot be established from repository authority, use `UNKNOWN`.
+
+Immediately before responding, re-evaluate the worked turn and direct-write `STATUS` with the final canonical block. `Started at` and the current attempt's `Resumed at` remain unchanged from the beginning-of-turn beacon; only state/successor and, for COMPLETE, `Ended at` change.
+
+The response footer must exactly match the final `STATUS` block and be the final textual status block. Do not repeat the literal status field labels elsewhere. If BLOCKED, include the required `Blocker Type` and `Blocker Details` **inside** the final `TURN_STATUS` block; do not add a separate `Blocker Reason` line or triage response. Downloadable attachments may follow the footer without repeating status fields.

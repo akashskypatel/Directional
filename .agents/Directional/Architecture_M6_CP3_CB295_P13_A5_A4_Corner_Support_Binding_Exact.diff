@@ -1,0 +1,392 @@
+diff --git a/src/pipeline/RemeshPipeline.cpp b/src/pipeline/RemeshPipeline.cpp
+index 4556b2e95fd052af2a21638f4a1f64cf3b0e9f9d..713d88cd7ebd7dc591307844648500a20e574a32 100644
+--- a/src/pipeline/RemeshPipeline.cpp
++++ b/src/pipeline/RemeshPipeline.cpp
+@@ -8552,6 +8552,33 @@
+             VerificationFailureCode::SourceIncidenceMismatch,
+             "a5:wedge-face-uniqueness", id.cell(), id);
+         break;
++      }
++    }
++  }
++  if (!report.findings.empty()) {
++    finalize_verification_report(report);
++    return report;
++  }
++
++  // Bind each occurrence's source entity to its actual A4 canonical corner.
++  // Earlier identity/domain partitions authenticate the A5 lookup keys; A4
++  // alone supplies the expected support. This does not bind point coordinates
++  // or infer either directed-side anchor or the ordered corner fan.
++  for (const auto &actualCell : phaseFront.cells()) {
++    const auto *publishedCell = cellById.at(actualCell.id);
++    for (std::size_t corner = 0; corner < 4U; ++corner) {
++      const auto id = publishedCell->cornerOccurrences[corner];
++      const auto *occurrence = occurrenceById.at(id);
++      const auto &actualCorner = actualCell.corners[corner];
++      geometry::SurfacePoint point;
++      point.face = actualCorner.face;
++      point.barycentric = actualCorner.barycentric.transpose();
++      const auto expected = supportResolver.resolve(point);
++      if (!expected.valid() ||
++          expected.identity.value() != occurrence->support) {
++        add(VerificationStage::A5,
++            VerificationFailureCode::SourceSupportIncidenceMismatch,
++            "a5:a4-corner-support", actualCell.id, id);
+       }
+     }
+   }
+diff --git a/tests/SurfaceCellTransitionQuotientTests.cpp b/tests/SurfaceCellTransitionQuotientTests.cpp
+index fbe3ba85136484615ba87e386130f546d96530d6..2d172c2416dffe3bf7bc6e917c637e8535cf442e 100644
+--- a/tests/SurfaceCellTransitionQuotientTests.cpp
++++ b/tests/SurfaceCellTransitionQuotientTests.cpp
+@@ -14361,3 +14361,349 @@
+ }
+ 
+ } // namespace
++
++namespace {
++
++BF1Failure bf2b1_corner_support_failure(const BF1Occurrence occurrence) {
++  return bf1_finding("a5:a4-corner-support", occurrence.cell(), occurrence,
++                     BF1Stage::A5, BF1Code::SourceSupportIncidenceMismatch);
++}
++
++template <typename Cells>
++auto bf2b1_cell_by_id(Cells &cells, const BF1Cell id) {
++  return std::find_if(cells.begin(), cells.end(),
++                      [&](const auto &cell) { return cell.id == id; });
++}
++
++// A genuine baseline supplies both the typed support and its original trace.
++// The modified checked-factory A4 is diagnostic input, never a claim that the
++// A4/A5 producers accept this altered geometric cell.
++void bf2b1_copy_foreign_support_corner(PhaseFrontDraft &draft,
++                                      const M6CP2VerificationFixture &records,
++                                      const BF1Occurrence victimId) {
++  const auto &original = records.fixture->network.phaseFront.product();
++  const auto victim = std::find_if(records.a5.occurrences.begin(),
++      records.a5.occurrences.end(),
++      [&](const auto &occurrence) { return occurrence.id == victimId; });
++  ASSERT_NE(victim, records.a5.occurrences.end());
++  const auto donor = std::find_if(records.a5.occurrences.begin(),
++      records.a5.occurrences.end(), [&](const auto &occurrence) {
++        return occurrence.topologyRegion == victim->topologyRegion &&
++               occurrence.support != victim->support;
++      });
++  ASSERT_NE(donor, records.a5.occurrences.end());
++  const auto donorCell = bf2b1_cell_by_id(original.cells(), donor->id.cell());
++  ASSERT_NE(donorCell, original.cells().end());
++  const auto &donorTrace =
++      donorCell->corners[donor->id.canonical_corner_role()];
++  ASSERT_EQ(donorTrace.face, donor->point.face);
++  ASSERT_TRUE((donorTrace.barycentric.transpose().array() ==
++               donor->point.barycentric.array()).all());
++  const auto target = bf2b1_cell_by_id(draft.cells, victimId.cell());
++  ASSERT_NE(target, draft.cells.end());
++  auto &corner = target->corners[victimId.canonical_corner_role()];
++  ASSERT_EQ(corner.face, victim->point.face);
++  ASSERT_TRUE((corner.barycentric.transpose().array() ==
++               victim->point.barycentric.array()).all());
++  corner = donorTrace;
++}
++
++// Complete finding vectors under both actual-A4 and downstream A5 storage
++// reversal. Rebuilding through the existing checked factory preserves A0/A3
++// inputs, cell IDs/regions, sides and certificates; no producer is an oracle.
++void bf2b1_expect_findings(M6CP2VerificationFixture records,
++                           PhaseFrontDraft draft,
++                           const std::vector<BF1Failure> &expected) {
++  const auto check = [&]() {
++    const auto construction = construct_phase_front_product(draft);
++    const auto *front =
++        std::get_if<directional::geometry::SurfacePhaseFrontProduct>(
++            &construction);
++    ASSERT_NE(front, nullptr);
++    const auto report =
++        directional::pipeline::SurfaceProductVerifier::verify_records(
++            records.fixture->mesh.V, records.fixture->mesh.F, *front,
++            records.a5, records.a6, records.a7);
++    EXPECT_EQ(report.findings, expected);
++  };
++  ASSERT_NO_FATAL_FAILURE(check());
++  std::reverse(draft.cells.begin(), draft.cells.end());
++  std::reverse(records.a5.cells.begin(), records.a5.cells.end());
++  std::reverse(records.a5.occurrences.begin(), records.a5.occurrences.end());
++  std::reverse(records.a5.ownedRelations.begin(), records.a5.ownedRelations.end());
++  ASSERT_NO_FATAL_FAILURE(check());
++}
++
++TEST(M6CP3, VerifierRejectsA4CornerRoleSupportPermutation) {
++  const auto records = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(records).verified());
++  auto draft = phase_front_draft(*records.fixture);
++  ASSERT_FALSE(draft.cells.empty());
++  auto &cell = draft.cells.front();
++  std::array<const directional::pipeline::SurfaceOccurrence *, 4> roles{};
++  for (std::size_t role = 0U; role < roles.size(); ++role) {
++    const auto id = BF1Occurrence::from_cell_corner(cell.id, role);
++    ASSERT_TRUE(id.has_value());
++    const auto found = std::find_if(records.a5.occurrences.begin(),
++        records.a5.occurrences.end(),
++        [&](const auto &occurrence) { return occurrence.id == id.value(); });
++    ASSERT_NE(found, records.a5.occurrences.end());
++    roles[role] = &*found;
++    ASSERT_EQ(cell.corners[role].face, found->point.face);
++    ASSERT_TRUE((cell.corners[role].barycentric.transpose().array() ==
++                 found->point.barycentric.array()).all());
++  }
++  std::vector<BF1Failure> expected;
++  for (std::size_t role = 0U; role < roles.size(); ++role) {
++    if (roles[role]->support != roles[(role + 1U) % roles.size()]->support)
++      expected.push_back(bf2b1_corner_support_failure(roles[role]->id));
++  }
++  ASSERT_GE(expected.size(), 2U);
++  std::sort(expected.begin(), expected.end());
++  // A cell-level support multiset is unchanged. Only the role binding is
++  // wrong, so a set-only check or a check of one representative cannot pass.
++  std::rotate(cell.corners.begin(), std::next(cell.corners.begin()),
++               cell.corners.end());
++  bf2b1_expect_findings(records, draft, expected);
++}
++
++TEST(M6CP3, VerifierRejectsInvalidActualA4CornerSupport) {
++  const auto records = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(records).verified());
++  ASSERT_FALSE(records.a5.occurrences.empty());
++  const auto victim = records.a5.occurrences.front().id;
++  const std::array<const char *, 5> cases{
++      "negative-face", "out-of-range-face", "nonfinite-barycentric",
++      "zero-barycentric-sum", "out-of-range-barycentric"};
++  for (std::size_t test = 0U; test < cases.size(); ++test) {
++    SCOPED_TRACE(cases[test]);
++    auto draft = phase_front_draft(*records.fixture);
++    const auto cell = bf2b1_cell_by_id(draft.cells, victim.cell());
++    ASSERT_NE(cell, draft.cells.end());
++    auto &corner = cell->corners[victim.canonical_corner_role()];
++    if (test == 0U) corner.face = -1;
++    else if (test == 1U) corner.face = records.fixture->mesh.F.rows();
++    else if (test == 2U)
++      corner.barycentric(0) = std::numeric_limits<double>::quiet_NaN();
++    else if (test == 3U) corner.barycentric.setZero();
++    else corner.barycentric << -0.25, 0.5, 0.75;
++    // The checked A4 factory currently admits these cell payloads. The helper
++    // asserts that premise instead of skipping an unreachable negative.
++    bf2b1_expect_findings(records, draft,
++                          {bf2b1_corner_support_failure(victim)});
++  }
++}
++
++TEST(M6CP3, VerifierReportsAllActualA4CornerSupportMismatches) {
++  const auto permutedFixture = make_square_fixture_with_reversed_source_face_rows();
++  const auto original = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(original).verified());
++  ASSERT_GT(original.a5.cells.size(), 1U);
++  ASSERT_FALSE(original.a5.occurrences.empty());
++  const auto first = original.a5.occurrences.front().id;
++  const auto last = original.a5.occurrences.back().id;
++  ASSERT_NE(first.cell(), last.cell());
++  std::vector<BF1Failure> expected{
++      bf2b1_corner_support_failure(first), bf2b1_corner_support_failure(last)};
++  std::sort(expected.begin(), expected.end());
++  const std::array<const PhaseFrontFixture *, 2> fixtures{
++      &square_fixture(), &permutedFixture};
++  for (const auto *fixture : fixtures) {
++    const auto records = make_m6cp2_verification_fixture(*fixture);
++    ASSERT_TRUE(verify_m6cp2_records(records).verified());
++    auto draft = phase_front_draft(*fixture);
++    ASSERT_NO_FATAL_FAILURE(
++        bf2b1_copy_foreign_support_corner(draft, records, first));
++    ASSERT_NO_FATAL_FAILURE(
++        bf2b1_copy_foreign_support_corner(draft, records, last));
++    bf2b1_expect_findings(records, draft, expected);
++  }
++}
++
++TEST(M6CP3, VerifierPreservesGenuineAndReexpressedA4CornerSupports) {
++  const auto reversed = make_square_fixture_with_reversed_source_face_rows();
++  const auto reversedSplit =
++      make_split_isolation_fixture_with_reversed_source_face_rows();
++  const std::array<const PhaseFrontFixture *, 5> fixtures{
++      &square_fixture(), &reversed, &split_isolation_fixture(),
++      &reversedSplit, &hard_rail_fixture()};
++  using Kind = directional::authority::SourceSupportKind;
++  using Signature = std::map<BF1Occurrence, directional::authority::SourceSupport>;
++  std::array<Signature, 4> signatures;
++  std::set<Kind> observedKinds;
++  for (std::size_t run = 0U; run < fixtures.size(); ++run) {
++    const auto records = make_m6cp2_verification_fixture(*fixtures[run]);
++    ASSERT_TRUE(verify_m6cp2_records(records).verified());
++    for (const auto &occurrence : records.a5.occurrences) {
++      observedKinds.insert(directional::authority::support_kind(occurrence.support));
++      if (run < signatures.size())
++        ASSERT_TRUE(signatures[run].emplace(occurrence.id, occurrence.support).second);
++    }
++    bf2b1_expect_findings(records, phase_front_draft(*fixtures[run]), {});
++  }
++  EXPECT_EQ(observedKinds, (std::set<Kind>{
++      Kind::Vertex, Kind::Edge, Kind::FaceInterior}));
++  EXPECT_EQ(signatures[0], signatures[1]);
++  EXPECT_EQ(signatures[2], signatures[3]);
++
++  // These are support-boundary metamorphic controls, not regenerated A4/A5
++  // producer acceptance: re-express the same source point through its other
++  // incident source face, while leaving the genuine downstream records fixed.
++  // Typed vertex/edge support must survive; a point-face equality rule would
++  // reject it. No same-edge/face coordinate displacement is accepted here.
++  const std::array<const PhaseFrontFixture *, 2> reexpress{
++      &square_fixture(), &split_isolation_fixture()};
++  for (const auto *fixture : reexpress) {
++    const auto records = make_m6cp2_verification_fixture(*fixture);
++    ASSERT_TRUE(verify_m6cp2_records(records).verified());
++    for (const Kind kind : {Kind::Vertex, Kind::Edge}) {
++      auto draft = phase_front_draft(*fixture);
++      bool changed = false;
++      for (const auto &occurrence : records.a5.occurrences) {
++        if (directional::authority::support_kind(occurrence.support) != kind)
++          continue;
++        const auto cell = bf2b1_cell_by_id(draft.cells, occurrence.id.cell());
++        ASSERT_NE(cell, draft.cells.end());
++        auto &corner = cell->corners[occurrence.id.canonical_corner_role()];
++        ASSERT_EQ(corner.face, occurrence.point.face);
++        for (int row = 0; row < fixture->mesh.F.rows() && !changed; ++row) {
++          if (row == corner.face) continue;
++          Eigen::RowVector3d weights = Eigen::RowVector3d::Zero();
++          bool samePoint = true;
++          for (int old = 0; old < 3; ++old) {
++            if (corner.barycentric(old) == 0.0) continue;
++            const int vertex = fixture->mesh.F(corner.face, old);
++            int target = -1;
++            for (int next = 0; next < 3; ++next)
++              if (fixture->mesh.F(row, next) == vertex) target = next;
++            if (target < 0) { samePoint = false; break; }
++            weights(target) = corner.barycentric(old);
++          }
++          if (!samePoint) continue;
++          const int before = corner.face;
++          corner.face = row;
++          corner.barycentric = weights;
++          ASSERT_NE(corner.face, before);
++          changed = true;
++        }
++        if (changed) break;
++      }
++      ASSERT_TRUE(changed);
++      bf2b1_expect_findings(records, draft, {});
++    }
++  }
++}
++
++TEST(M6CP3, VerifierPreservesEarlierPartitionsBeforeA4CornerSupport) {
++  const auto baseline = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(baseline).verified());
++  ASSERT_GE(baseline.a5.occurrences.size(), 3U);
++  const auto cornerVictim = baseline.a5.occurrences.front().id;
++  auto badCorner = phase_front_draft(*baseline.fixture);
++  ASSERT_NO_FATAL_FAILURE(
++      bf2b1_copy_foreign_support_corner(badCorner, baseline, cornerVictim));
++  ASSERT_NO_FATAL_FAILURE(bf2b1_expect_findings(baseline, badCorner,
++      {bf2b1_corner_support_failure(cornerVictim)}));
++
++  const std::array<const char *, 6> cases{
++      "identity", "complete-source-incidence", "chart-component",
++      "omitted-actual-cell-domain", "duplicate-face", "all-duplicate-faces"};
++  for (std::size_t test = 0U; test < cases.size(); ++test) {
++    SCOPED_TRACE(cases[test]);
++    auto records = baseline;
++    auto &last = records.a5.occurrences.back();
++    ASSERT_NE(last.id, cornerVictim);
++    std::vector<BF1Failure> expected;
++    if (test == 0U) {
++      expected.push_back(bf1_finding("a5:duplicate-occurrence", {}, last.id));
++      const auto repeated = last;
++      records.a5.occurrences.push_back(repeated);
++    } else if (test == 1U) {
++      const auto donor = std::find_if(records.a5.occurrences.begin(),
++          records.a5.occurrences.end(), [&](const auto &occurrence) {
++            return occurrence.support != last.support;
++          });
++      ASSERT_NE(donor, records.a5.occurrences.end());
++      last.support = donor->support;
++      expected.push_back(bf1_finding("a5:support-resolver", last.id.cell(),
++          last.id, BF1Stage::A5, BF1Code::SourceSupportIncidenceMismatch));
++      auto &sheet = records.a5.occurrences[1];
++      ASSERT_NE(sheet.id, cornerVictim);
++      ASSERT_NE(sheet.id, last.id);
++      const auto wrong = test_isolation_sheet_id(1);
++      ASSERT_NE(sheet.cornerWedgeBindings.front().sheet, wrong);
++      sheet.cornerWedgeBindings.front().sheet = wrong;
++      auto finding = m6cp3_wedge_region_owner_failure(sheet.id);
++      finding.locus.site = "a5:wedge-bindings";
++      expected.push_back(finding);
++    } else if (test == 2U) {
++      ASSERT_TRUE(last.chartComponent.valid);
++      last.chartComponent.valid = false;
++      expected.push_back(m6cp3_wedge_chart_component_failure(last.id));
++    } else if (test == 3U) {
++      records.a5.cells.clear();
++      records.a5.occurrences.clear();
++      for (const auto &cell : badCorner.cells)
++        expected.push_back(bf1_finding("a5:a4-omitted-cell", cell.id));
++    } else {
++      ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(last));
++      expected.push_back(bf2_wedge_face_failure(last.id));
++      if (test == 5U) {
++        auto &second = records.a5.occurrences[1];
++        ASSERT_NE(second.id, cornerVictim);
++        ASSERT_NE(second.id, last.id);
++        ASSERT_NO_FATAL_FAILURE(bf2_repeat_first_binding(second));
++        expected.push_back(bf2_wedge_face_failure(second.id));
++      }
++    }
++    std::sort(expected.begin(), expected.end());
++    bf2b1_expect_findings(records, badCorner, expected);
++  }
++
++  // A0 source binding owns refusal before the new corner-support partition.
++  const auto construction = construct_phase_front_product(badCorner);
++  const auto *front =
++      std::get_if<directional::geometry::SurfacePhaseFrontProduct>(&construction);
++  ASSERT_NE(front, nullptr);
++  auto invalidFaces = baseline.fixture->mesh.F;
++  invalidFaces(0, 0) = invalidFaces(0, 1);
++  EXPECT_EQ(directional::pipeline::SurfaceProductVerifier::verify_records(
++      baseline.fixture->mesh.V, invalidFaces, *front, baseline.a5,
++      baseline.a6, baseline.a7).findings,
++      (std::vector<BF1Failure>{bf1_finding("a0:source-faces", {}, {},
++          BF1Stage::A0, BF1Code::SourceIncidenceMismatch)}));
++
++  // Diagnostic source authority is still authenticated against the actual A4.
++  const auto split = make_m6cp2_verification_fixture(split_isolation_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(split).verified());
++  EXPECT_EQ(directional::pipeline::SurfaceProductVerifier::
++      verify_records_with_diagnostic_authority(
++          split.fixture->mesh.V, split.fixture->mesh.F, *front,
++          split.fixture->network.phaseFront.product().sourceTopologyRegions(),
++          split.fixture->network.phaseFront.product().hardFeatureEdges(),
++          split.a5, split.a6, split.a7).findings,
++      (std::vector<BF1Failure>{bf1_finding("a0:a4-source-authority", {}, {},
++          BF1Stage::A0, BF1Code::SourceIncidenceMismatch)}));
++
++  const auto hard = make_m6cp2_verification_fixture(hard_rail_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(hard).verified());
++  auto hardDraft = phase_front_draft(*hard.fixture);
++  ASSERT_NO_FATAL_FAILURE(bf2b1_copy_foreign_support_corner(
++      hardDraft, hard, hard.a5.occurrences.front().id));
++  auto selected = hard;
++  const auto relation = std::find_if(selected.a5.ownedRelations.begin(),
++      selected.a5.ownedRelations.end(), [](const auto &value) {
++        return value.evidence.canonicalSelectedStep.has_value() &&
++               value.evidence.canonicalRelationValue.has_value();
++      });
++  ASSERT_NE(relation, selected.a5.ownedRelations.end());
++  relation->evidence.canonicalRelationValue->shift.x += 1;
++  BF1Failure selectedFailure;
++  selectedFailure.code = BF1Code::CertificatePayloadMismatch;
++  selectedFailure.locus.stage = BF1Stage::A5;
++  selectedFailure.locus.relation = relation->id;
++  selectedFailure.locus.site = "a5:selected-step-value";
++  bf2b1_expect_findings(selected, hardDraft, {selectedFailure});
++}
++
++} // namespace

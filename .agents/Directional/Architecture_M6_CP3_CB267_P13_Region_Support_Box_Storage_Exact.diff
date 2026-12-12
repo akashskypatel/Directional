@@ -1,0 +1,108 @@
+diff --git a/src/geometry/RegionQuadSupport.cpp b/src/geometry/RegionQuadSupport.cpp
+index 6a4fee34f9a07462b2e884c8fd91918938fe0848..a5d2db902b194007f1dc30f1f066b4d844544e5f 100644
+--- a/src/geometry/RegionQuadSupport.cpp
++++ b/src/geometry/RegionQuadSupport.cpp
+@@ -204,12 +204,13 @@ RegionQuadSupportResult locate_region_quad_vertices(
+     if (offset != sides.sides[k].count) return refused(Reason::ScheduleInconsistent, region);
+   }
+ 
+-  // Each triangle's image area, its closed axis-aligned image box and its
+-  // corners in its source face.
++  // Each triangle's image area, its corners in its source face, and its closed
++  // axis-aligned image box as the vertices whose map positions bound it, so the
++  // box holds no exact number of its own.
+   struct MappedTriangle {
+     ENumber area;
+     std::array<Barycentric, 3> corners;
+-    ENumber minX, maxX, minY, maxY;
++    std::size_t minX, maxX, minY, maxY;
+   };
+   std::vector<MappedTriangle> mapped;
+   mapped.reserve(triangulation.triangles.size());
+@@ -222,17 +223,17 @@ RegionQuadSupportResult locate_region_quad_vertices(
+     MappedTriangle entry{orientation(map.positions[v[0]], map.positions[v[1]],
+                                      map.positions[v[2]]),
+                          {},
+-                         map.positions[v[0]].x,
+-                         map.positions[v[0]].x,
+-                         map.positions[v[0]].y,
+-                         map.positions[v[0]].y};
++                         v[0],
++                         v[0],
++                         v[0],
++                         v[0]};
+     if (!(entry.area > zero)) return refused(Reason::InputMismatch, region);
+     for (std::size_t k = 1U; k < 3U; ++k) {
+       const FourSidedDiscPoint &corner = map.positions[v[k]];
+-      if (corner.x < entry.minX) entry.minX = corner.x;
+-      if (entry.maxX < corner.x) entry.maxX = corner.x;
+-      if (corner.y < entry.minY) entry.minY = corner.y;
+-      if (entry.maxY < corner.y) entry.maxY = corner.y;
++      if (corner.x < map.positions[entry.minX].x) entry.minX = v[k];
++      if (map.positions[entry.maxX].x < corner.x) entry.maxX = v[k];
++      if (corner.y < map.positions[entry.minY].y) entry.minY = v[k];
++      if (map.positions[entry.maxY].y < corner.y) entry.maxY = v[k];
+     }
+     for (std::size_t k = 0U; k < 3U; ++k) {
+       const auto barycentric = face_barycentric(triangle.face, triangulation.vertices[v[k]]);
+@@ -254,7 +255,8 @@ RegionQuadSupportResult locate_region_quad_vertices(
+       // A strictly positive image holds only points of its closed box: a point
+       // outside it has a negative weight, so the pair is discarded either way.
+       const MappedTriangle &image = mapped[t];
+-      if (p.x < image.minX || image.maxX < p.x || p.y < image.minY || image.maxY < p.y) {
++      if (p.x < map.positions[image.minX].x || map.positions[image.maxX].x < p.x ||
++          p.y < map.positions[image.minY].y || map.positions[image.maxY].y < p.y) {
+         continue;
+       }
+       const auto &v = triangulation.triangles[t].vertices;
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 2a1f424cbf3329838b8dab68e07ea6b240a3c83f..ec62411a58d9b830931b3390833d79357bf99c78 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -4700,6 +4700,46 @@ std::array<std::size_t, 4> side_counts_of(const directional::geometry::RegionCor
+ 
+ // The disc demand is the construction's exact size, for the sphere's regions
+ // and for both families elsewhere.
++// The support of the first sphere region holds, at once, three barycentric
++// coordinates per source point and, per triangle image, its area and its
++// three corners' three source weights; its image box refers to map positions
++// and holds no exact number. The support demand is that count, a budget of
++// exactly that many exact numbers locates the region, and one fewer is
++// refused before location.
++TEST(QuadAssemblyResourceAdmission, SupportDemandIsTheExactNumbersTheSupportHolds) {
++  const auto location = first_region_location();
++  ASSERT_TRUE(location.has_value());
++  const auto &schedule = location->inputs.schedules.front();
++  const auto &triangulation = location->inputs.triangulations.front();
++  const std::size_t sourcePoints = location->embedded.disc.vertexCount;
++  const std::size_t images = triangulation.triangles.size();
++  const std::size_t held = 3U * sourcePoints + (1U + 3U * 3U) * images;
++  EXPECT_EQ(5096U, held);
++  const auto demand = std::get<QuadAssemblyResources>(
++      directional::geometry::region_quad_support_resources(
++          sourcePoints, location->embedded.disc.quads.size(), images));
++  EXPECT_EQ(held, demand.exactNumbers);
++
++  const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
++  const auto locate = [&](const QuadAssemblyResources &budget) {
++    return directional::geometry::locate_region_quad_vertices(
++        *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, schedule,
++        location->inputs.sides.front(), triangulation, location->map, location->embedded,
++        directional::geometry::kRegionQuadSupportWorkLimit, budget);
++  };
++  QuadAssemblyResources exact = demand;
++  exact.exactNumbers = held;
++  const auto at = locate(exact);
++  ASSERT_TRUE(std::holds_alternative<RegionQuadSupport>(at)) << quad_support_failure_text(at);
++  EXPECT_TRUE(at == locate_first_region(*location, schedule, triangulation));
++  QuadAssemblyResources fewer = exact;
++  --fewer.exactNumbers;
++  const auto below = locate(fewer);
++  const auto *failure = std::get_if<QuadVertexSupportFailure>(&below);
++  ASSERT_NE(nullptr, failure);
++  EXPECT_EQ(QuadVertexSupportFailureReason::ResourceBudgetExceeded, failure->reason);
++}
++
+ TEST(QuadAssemblyResourceAdmission, DiscDemandIsTheConstructionsExactSize) {
+   const auto inputs = sphere_region_inputs();
+   ASSERT_TRUE(inputs.has_value());

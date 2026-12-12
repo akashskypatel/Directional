@@ -1,0 +1,176 @@
+{
+  "runtime_executed_by_review": false,
+  "archives": {
+    "16366288835": {
+      "bytes": 42542955,
+      "sha256": "49aed08b7d2a649b4a87c0083f06f9b320589b6a13c51e2f94d0601646fd4bb9",
+      "members": 26,
+      "crc": true,
+      "checksums": 25,
+      "manifest_sha256": "a67a8a60fc10f58074d4367e1d5fbc1abaa6418f5acbae6b507b466ce92ea436"
+    },
+    "16371350957": {
+      "bytes": 844695,
+      "sha256": "bc01bc053c08830e8024dc523950c094120405bf7f9098e5d7b50140615472a4",
+      "members": 385,
+      "crc": true,
+      "checksums": 384,
+      "manifest_sha256": "e262b84ee2e1bd7a726c51763a03670cb53d6c6e27608de2c6d25213b0c08060"
+    },
+    "16354933901": {
+      "bytes": 834131,
+      "sha256": "fe1afa0f4675dfe3f9189d3380d98530c8ddaf493ef38b99c112323094146379",
+      "members": 370,
+      "crc": true,
+      "checksums": 369,
+      "manifest_sha256": "b7310cabe27910af46ff7462952ed0c69e8b15c861bffac3a40db0e54e4ad89e"
+    },
+    "16370882599": {
+      "bytes": 19411,
+      "sha256": "2f67bb6e6a13e24eb5aab8319eece17bbbd3a6415045fdefe00c58b9157205b1",
+      "members": 1,
+      "crc": true
+    },
+    "16370832690": {
+      "bytes": 576,
+      "sha256": "7f6a6b80f941103e44b5a79a43502084c19ef452fce671448edd23ff7cdc0f34",
+      "members": 1,
+      "crc": true
+    }
+  },
+  "checks": [
+    "complete unique internal checksum coverage",
+    "exact selector and prefix",
+    "127 raw/resource/filter results",
+    "122 actual predecessor normalized bytes",
+    "all inherited predictions and prior partitions",
+    "harness row and FINAL match",
+    "immutable source/package/prior/view inventory byte match",
+    "all source Git blobs match",
+    "exact two-file semantic delta",
+    "existing test prefix preserved",
+    "all 127 selected static TestBody symbols",
+    "GMP dynamic dependency all three",
+    "GMP enabled and backend recorded",
+    "compile exit zero"
+  ],
+  "selector": {
+    "rows": 127,
+    "bytes": 27614,
+    "sha256": "776e7380071859882aa66065a0992f60730cc6c582283db0806283e10eeb55cd",
+    "prefix_bytes": 26656,
+    "prefix_sha256": "e7827c35e513d29f8705448e7bbee1de836a01e3421bb6ccf8bbb4d6f0af537e",
+    "binary_counts": {
+      "directional_compiled_api_tests": 66,
+      "directional_surface_cell_producer_tests": 51,
+      "directional_surface_cell_completion_tests": 10
+    }
+  },
+  "runtime": {
+    "passed": 127,
+    "actual_prior_normalized_equal": 122,
+    "actual_prior_raw_equal": 57,
+    "ordered_prior_normalized_sha256": "8874b7456e2deb88570021dda8084c0adc842548f50830890596119a1c375059",
+    "ordered_current_normalized_sha256": "26e00d8f4ba712e1d4986153a5c599498ed324aebbfa3c0b6a38ab87b4f430e4",
+    "wall_seconds": 700.52,
+    "peak_rss_kib": 106840,
+    "appended": [
+      {
+        "row": "123",
+        "identity": "defn-a5-wedge-uniqueness:m6cp3.verifierrejectsrepeatedgenuinewedgeface",
+        "test": "M6CP3.VerifierRejectsRepeatedGenuineWedgeFace",
+        "binary": "directional_surface_cell_producer_tests",
+        "raw_sha256": "cd912bcc1cb3035a8b3130010524700055d5c208fa29ed233241d6062d42ee50",
+        "normalized_sha256": "328ba0d459bc31c285608483464fac7031feb5510cda4307ca93e8262c641e40"
+      },
+      {
+        "row": "124",
+        "identity": "defn-a5-wedge-uniqueness:m6cp3.verifierreportsallrepeatedwedgefaces",
+        "test": "M6CP3.VerifierReportsAllRepeatedWedgeFaces",
+        "binary": "directional_surface_cell_producer_tests",
+        "raw_sha256": "39c8558d6e575fed012a9523d4b6f26a9b15bbbe33343ac29413139b9d7871ab",
+        "normalized_sha256": "ad51e1d37980797198aefbe50894a8a22b30e14a37256e957205fa0c295c648c"
+      },
+      {
+        "row": "125",
+        "identity": "defn-a5-wedge-uniqueness:m6cp3.verifierpreservesdistinctwedgefacesundersourcefacepermutation",
+        "test": "M6CP3.VerifierPreservesDistinctWedgeFacesUnderSourceFacePermutation",
+        "binary": "directional_surface_cell_producer_tests",
+        "raw_sha256": "d8f2cfa2c5ae80d56bf174557131fc359d61dc767123a6380b2d3a1b231a7cd7",
+        "normalized_sha256": "463275a01a1724e86e6c099c9a72363203463718f30a0b46c0a669b67a6361ed"
+      },
+      {
+        "row": "126",
+        "identity": "defn-a5-wedge-uniqueness:m6cp3.verifierpreservespriorpartitionsbeforewedgeuniqueness",
+        "test": "M6CP3.VerifierPreservesPriorPartitionsBeforeWedgeUniqueness",
+        "binary": "directional_surface_cell_producer_tests",
+        "raw_sha256": "dea69fd6ca503e3aa65bb970cc4969d9e468790ec66c71e40a0d32c69e5a4554",
+        "normalized_sha256": "782990dd06f38ef69f872ffa80a0e75420337e88bb7f8925268d31ccd429e19b"
+      },
+      {
+        "row": "127",
+        "identity": "defn-a5-wedge-uniqueness:m6cp3.verifierpreservesa4partitionsbeforewedgeuniqueness",
+        "test": "M6CP3.VerifierPreservesA4PartitionsBeforeWedgeUniqueness",
+        "binary": "directional_surface_cell_producer_tests",
+        "raw_sha256": "a5c7736443f07073f8b27fc85fd6cc772d99f803b9e7cf408b819853b206edf2",
+        "normalized_sha256": "91a833e9b235fb18b177b7b933506144f2783a5752f80280a2fb5d9be5677a1b"
+      }
+    ]
+  },
+  "inventory": {
+    "source_records": 1736,
+    "package_records": 26,
+    "prior_records": 370,
+    "execution_view_records": 33,
+    "single_file_records": 22,
+    "current_sha256": "4a085103f45ebfd2324a6542434baf6eb9a704f1185aafb977df8ed58dde0a68",
+    "prior_sha256": "39a0ccc74cdee4e358b911585770f5aed8302d903c1fafc866a6d4541125e0e4",
+    "source_tar_sha256": "aa89be189af144af12dd0df2d9fdd1b40830312fde362223584e27536d27d6f0",
+    "zip_mode_limit": "ZIP archives lack mode metadata for some members; no complete independent ZIP-mode claim",
+    "git_blobs_verified": 1736
+  },
+  "source_delta": [
+    "18\t0\tsrc/pipeline/RemeshPipeline.cpp",
+    "447\t0\ttests/SurfaceCellTransitionQuotientTests.cpp"
+  ],
+  "patch": {
+    "bytes": 25241,
+    "sha256": "b70ecf72d981af65e45893c1ff0638b5f2dabe6b50e6d9ca002765b42f949b29",
+    "forward_reverse_replay": true
+  },
+  "static_binary": {
+    "selected_bodies": 127,
+    "dynamic_needed": {
+      "directional_compiled_api_tests": [
+        "libgmpxx.so.4",
+        "libgmp.so.10",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "directional_surface_cell_completion_tests": [
+        "libgmp.so.10",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "directional_surface_cell_producer_tests": [
+        "libgmpxx.so.4",
+        "libgmp.so.10",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ]
+    },
+    "actual_target_gmpxx_link_commands_found": {
+      "directional_compiled_api_tests": 0,
+      "directional_surface_cell_completion_tests": 0,
+      "directional_surface_cell_producer_tests": 0
+    },
+    "build_exit": 0,
+    "gmp_backend": true
+  }
+}

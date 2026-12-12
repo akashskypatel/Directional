@@ -1,0 +1,185 @@
+{
+  "review_turn": "M6-CP3-TB-REV-248-R1",
+  "reviewed_origin_head": "d91ab8a5e7fc483ca52ef0daa9b1d03fd5c98bb5",
+  "tb248_result_artifact": 16232438478,
+  "tb248_run": 48194652003,
+  "tb247_result_artifact": 16214789945,
+  "tb248": {
+    "zip_sha256": "53c08e34adcfb753e96ace72c7d5bc4c43897142ccccbe8befa4bcb818d6aa2d",
+    "internal_hashes_verified": 262,
+    "coverage_complete": true
+  },
+  "tb247": {
+    "zip_sha256": "31dcb49469d846241e114db1eff58b0cf5e4d7f537eeba5ae99a98b98463cb1f",
+    "internal_hashes_verified": 250,
+    "coverage_complete": true
+  },
+  "selector": {
+    "sha256": "2da2de6a8d6c7c408b5662a4781af2e4413b63c5aaaabe98881fd31c7fadb521",
+    "rows": 86,
+    "prefix_bytes": 18788,
+    "prefix_rows": 82,
+    "prefix_sha256": "c7268330e5cc112137a9fa09e149ec8d4d5a791b163302530051a403b72356e0",
+    "prefix_exact": true
+  },
+  "runtime": {
+    "unique_rows": 86,
+    "unique_identities": 86,
+    "unique_tests": 86,
+    "raw_run_ok_pass_verified": 86,
+    "resource_exit_zero": 86,
+    "inherited_normalized_matches": 82,
+    "binary_counts": {
+      "directional_compiled_api_tests": 66,
+      "directional_surface_cell_producer_tests": 10,
+      "directional_surface_cell_completion_tests": 10
+    },
+    "row83_raw_sha256": "169e9f6bac0de289972f9309872e327f7ba3112ced3f678727ef62fa11addcc1",
+    "row82_normalized_sha256": "bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5"
+  },
+  "inventory": {
+    "pre_post_byte_equal": true,
+    "source_file_count": 1690,
+    "current_code_files_equal_to_source_inventory": 443,
+    "errors": []
+  },
+  "boundary": {
+    "activation": false,
+    "artifact": 16231586273,
+    "attempted": 86,
+    "benchmark": false,
+    "compile": false,
+    "complete_slice": true,
+    "configure": false,
+    "continue_after_runtime_failure": true,
+    "discovery": false,
+    "errors": [],
+    "executed": 86,
+    "full_gate_executed": false,
+    "normalized_equal": 82,
+    "outcome": "PASS",
+    "passed": 86,
+    "planned": 86,
+    "postflight": true,
+    "preflight": true,
+    "prior_result_artifact": 16214789945,
+    "registration": false,
+    "relink": false,
+    "repair": false,
+    "row_failure_count": 0,
+    "runtimeExecution": true,
+    "runtime_cutoff": null,
+    "scope": "frozen-focused-86-only",
+    "semanticPromotion": false,
+    "source": "06bc06147d36d254230d49d46f10453193b48210",
+    "turn": "M6-CP3-TB-EXEC-248",
+    "unexecuted": [],
+    "valid_execution": true
+  },
+  "limitations": [
+    "No product/test executable was run in this re-review.",
+    "No CB289 package download or independent rebuild; current code hashes are compared with result artifact recorded source inventory.",
+    "Raw row83 is a Google Test PASS receipt. Exact mismatch, one check and no-products assertions are established by matching source test inspection, not separately printed output.",
+    "No runtime null-authority or simultaneous malformed+foreign witness; source guard-order proof only.",
+    "No mutation execution, source-grid eligibility, PhaseFront identities, multi-sheet discrimination, production/full-gate acceptance inferred."
+  ],
+  "review_static_closeout": {
+    "product_test_preimages_unchanged": 2,
+    "source_build_fixture_selectors_unchanged": true,
+    "unapplied_patch_applicable": true,
+    "frozen_selector_sha256": "0e7936be3e42056f14cc29d8a11e4957043ff1b33dd44ffdbaabff05dadf69e6",
+    "identical_current_next_turn_and_sequence": true,
+    "direct_remote_baseline_protected_headings_preserved": 5,
+    "remote_ancestor_comparison": {
+      "status": "ahead",
+      "ahead_by": 11151,
+      "behind_by": 0,
+      "merge_base": "8b7299b43764a6ba3444e5bc774a2f1b65e99731"
+    },
+    "verbatim_fold_sha256": "fb955cd66b3b18555c0842d94020674cd347bd31855eed9fe1341b800014e895",
+    "historical_orientation_exact_preservation_bytes": 5194,
+    "new_document_relative_link_targets_present": 11,
+    "fold_live_links_repaired": true,
+    "orientation_bytes": 23511,
+    "boundary_helper": {
+      "pass": 44,
+      "fail": 4,
+      "cause": "historical baseline absent from shallow local graph; direct remote ancestor and five protected heading checks supplement, do not convert helper exit1 to PASS"
+    },
+    "document_drift": {
+      "findings": [
+        {
+          "severity": "warning",
+          "code": "DOCUMENT_BLOAT",
+          "path": ".agents/Directional/Future_Chat_Session_Handoff.md",
+          "line": null,
+          "message": "25739 bytes exceeds 16000-byte orientation budget; examine for copied history."
+        },
+        {
+          "severity": "warning",
+          "code": "PROTECTED_CHANGE",
+          "path": ".agents/Directional/Future_Chat_Session_Handoff.md",
+          "line": null,
+          "message": "A protected document changed; obtain evidence of explicit user authorization (not inferred by this tool)."
+        },
+        {
+          "severity": "warning",
+          "code": "PROTECTED_CHANGE",
+          "path": ".agents/Directional/ORIENTATION.md",
+          "line": null,
+          "message": "A protected document changed; obtain evidence of explicit user authorization (not inferred by this tool)."
+        },
+        {
+          "severity": "warning",
+          "code": "DOCUMENT_BLOAT",
+          "path": ".agents/Directional/ROADMAP.md",
+          "line": null,
+          "message": "16876 bytes exceeds 16000-byte orientation budget; examine for copied history."
+        }
+      ],
+      "error_count": 0,
+      "warning_count": 4
+    },
+    "staged_whitespace_check": {
+      "all_files_exit": 2,
+      "only_diagnostic": ".agents/Directional/Architecture_M6_CP3_CB290_P13_A5_Wedge_Region_Owner_Verification_Exact.diff:37: trailing whitespace.\n+ \n",
+      "classification": "Required single-space empty context line in the frozen valid unified diff; retained exact bytes.",
+      "other_documents_pass": true,
+      "git_apply_check_pass": true
+    }
+  },
+  "durable_baseline_sources": {
+    "baseline": "8b7299b43764a6ba3444e5bc774a2f1b65e99731",
+    "compared_head": "bcc6630",
+    "remote_compare": {
+      "status": "ahead",
+      "ahead_by": 11151,
+      "behind_by": 0,
+      "merge_base": "8b7299b43764a6ba3444e5bc774a2f1b65e99731"
+    },
+    "files": [
+      {
+        "path": ".agents/Directional/Future_Chat_Session_Handoff.md",
+        "baseline_git_blob": "ad73c549ab9764e9391025bca4cab0cdcd5010fc",
+        "protected_headings": [
+          "## Purpose \u2014 DURABLE, DO NOT DELETE",
+          "## Policies - Read first at start of every turn - DURABLE, DO NOT DELETE",
+          "## Context Load Plan - DURABLE, DO NOT DELETE",
+          "## Resume-critical lessons \u2014 DURABLE, DO NOT DELETE"
+        ]
+      },
+      {
+        "path": ".agents/Directional/ORIENTATION.md",
+        "baseline_git_blob": "36c0683642ec035da3b4f1f2543fcea083b01b5a",
+        "protected_headings": [
+          "### DURABLE \u2014 DO NOT DELETE, AND UPDATE AT EVERY REVIEW TURN"
+        ]
+      },
+      {
+        "path": ".agents/Directional/Regression_Root_Cause_Tracker.md",
+        "baseline_git_blob": "afa8d7dc1b47f92b3a0340bfab5e46fcf1285b85",
+        "protected_headings": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,1220 @@
+{
+  "pin": "07ceb5695e6e805e33e50ee5700c614da8065b49",
+  "patch": {
+    "bytes": 39160,
+    "sha256": "bcf91bf1a0ea1e4ee92af1c0defedb294ee8ec1dfef0c4a744a7f440e7822463",
+    "git_blob": "a9ec21a305c12dfdbf9754c66e0ada66071fcd02"
+  },
+  "selector": {
+    "bytes": 26656,
+    "sha256": "e7827c35e513d29f8705448e7bbee1de836a01e3421bb6ccf8bbb4d6f0af537e",
+    "git_blob": "dad0c74218d2f1d9235b4d21d0098f8979bcc18a"
+  },
+  "prior_selector_path": ".agents/Directional/gates/Architecture_M6_CP3_CB292_TB251_A5_Chart_Component_Verification_Slice_Case_Manifest.tsv",
+  "prior_selector": {
+    "bytes": 25827,
+    "sha256": "3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c",
+    "git_blob": "617bc3fb64eaaa27763c5ccc8465352d58ee1c5e"
+  },
+  "preimages": {
+    "include/directional/pipeline/RemeshPipeline.h": {
+      "bytes": 87803,
+      "sha256": "82f138aa64f9d13d2d60c9a4d9bcbe7905aa1328550e87361ccf5903ed83d300",
+      "git_blob": "ae207321e45ffb32ed346c0fac3a29bc690285fb",
+      "head_identical": true
+    },
+    "src/pipeline/RemeshPipeline.cpp": {
+      "bytes": 937965,
+      "sha256": "01d0fb59bbc809fb00fa096748641c2a9d9aa901f9d71e5eab58a169677304e2",
+      "git_blob": "141e748c32155c808df033a9a620c1e5d5765fdb",
+      "head_identical": true
+    },
+    "tests/SurfaceCellTransitionQuotientTests.cpp": {
+      "bytes": 642203,
+      "sha256": "9f8339638e3ad9492aa2e03f4d6397afb446bee630bd1ada1cd4db8984b5f521",
+      "git_blob": "2923c2774c1568c88140df6941c0d9094e2f5911",
+      "head_identical": true
+    }
+  },
+  "postimages": {
+    "include/directional/pipeline/RemeshPipeline.h": {
+      "bytes": 88334,
+      "sha256": "e8c30923c2ca8871914c36918e127626a4fde5a2296114fccdcb586549cdaa73",
+      "git_blob": "ef5bf099ae77d15cd9237454ce63e926910ec8c0"
+    },
+    "src/pipeline/RemeshPipeline.cpp": {
+      "bytes": 941657,
+      "sha256": "47ac8c88ea7a6bd0f957e22d90c09214224eac156405a97d6148a36a17cc35c7",
+      "git_blob": "2838a37efe31430550e30abda348b6594f8303f9"
+    },
+    "tests/SurfaceCellTransitionQuotientTests.cpp": {
+      "bytes": 664992,
+      "sha256": "9a5ffe9c443958637ab300acfc7b79938e542eacd1cecfe168bd1374fd692cf1",
+      "git_blob": "cba653d25145928b672dcf7bb76de399209fff4b"
+    }
+  },
+  "numstat": "14\t4\tinclude/directional/pipeline/RemeshPipeline.h\n93\t8\tsrc/pipeline/RemeshPipeline.cpp\n468\t15\ttests/SurfaceCellTransitionQuotientTests.cpp\n",
+  "roundtrip_exact": true,
+  "prefix": {
+    "bytes": 25827,
+    "sha256": "3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c",
+    "git_blob": "617bc3fb64eaaa27763c5ccc8465352d58ee1c5e"
+  },
+  "prefix_exact_prior": true,
+  "selector_header": [
+    "row",
+    "kind",
+    "identity",
+    "test",
+    "binary",
+    "expect",
+    "asserted_site"
+  ],
+  "selector_rows": 122,
+  "selector_column_counts": {
+    "kind": {
+      "GUARD": 122
+    },
+    "binary": {
+      "directional_compiled_api_tests": 66,
+      "directional_surface_cell_producer_tests": 46,
+      "directional_surface_cell_completion_tests": 10
+    },
+    "expect": {
+      "PASS": 122
+    },
+    "asserted_site": {
+      "-": 122
+    }
+  },
+  "new_rows": [
+    {
+      "row": "118",
+      "kind": "GUARD",
+      "identity": "defn-a5-a4-cell-owner:m6cp3.verifierrejectsauthentica4foreignregiontuple",
+      "test": "M6CP3.VerifierRejectsAuthenticA4ForeignRegionTuple",
+      "binary": "directional_surface_cell_producer_tests",
+      "expect": "PASS",
+      "asserted_site": "-"
+    },
+    {
+      "row": "119",
+      "kind": "GUARD",
+      "identity": "defn-a5-a4-cell-owner:m6cp3.verifierrejectsforeigna4cellid",
+      "test": "M6CP3.VerifierRejectsForeignA4CellId",
+      "binary": "directional_surface_cell_producer_tests",
+      "expect": "PASS",
+      "asserted_site": "-"
+    },
+    {
+      "row": "120",
+      "kind": "GUARD",
+      "identity": "defn-a5-a4-cell-owner:m6cp3.verifierrejectswholea4componentomission",
+      "test": "M6CP3.VerifierRejectsWholeA4ComponentOmission",
+      "binary": "directional_surface_cell_producer_tests",
+      "expect": "PASS",
+      "asserted_site": "-"
+    },
+    {
+      "row": "121",
+      "kind": "GUARD",
+      "identity": "defn-a5-a4-cell-owner:m6cp3.verifierrejectsemptya5celldomain",
+      "test": "M6CP3.VerifierRejectsEmptyA5CellDomain",
+      "binary": "directional_surface_cell_producer_tests",
+      "expect": "PASS",
+      "asserted_site": "-"
+    },
+    {
+      "row": "122",
+      "kind": "GUARD",
+      "identity": "defn-a5-a4-cell-owner:m6cp3.verifierrejectssplita4sourceauthority",
+      "test": "M6CP3.VerifierRejectsSplitA4SourceAuthority",
+      "binary": "directional_surface_cell_producer_tests",
+      "expect": "PASS",
+      "asserted_site": "-"
+    }
+  ],
+  "original_artifacts": {
+    "16334468548": {
+      "bytes": 42329388,
+      "sha256": "c96987227856ffed4ce99ad62184b71470a21152b4583ff15577f47a05df89d1",
+      "entries": 26,
+      "checksums_verified": 25,
+      "manifest_sha256": "8341496bd307bdef011a3c6aef7cf1ef4f92360c12dde8b039d5e90a97b2a24c"
+    },
+    "16343474438": {
+      "bytes": 823970,
+      "sha256": "d810d2ef54f2df6d19931ee1a90208a2e87e77d63a0a1b71971012405ca91c2f",
+      "entries": 356,
+      "checksums_verified": 355,
+      "manifest_sha256": "4bbc32b395d4c24176c14c8e03781f844f993c807b815022c2d58fbb3ac3dba1"
+    },
+    "16342773461": {
+      "bytes": 18217,
+      "sha256": "84b493c42af7e4d12572ccc80f1f396288ac90f737d3ce9079cd98f50d016f17",
+      "entries": 1
+    }
+  },
+  "immutable_inventories": {
+    "json_equal": true,
+    "byte_equal": true,
+    "root_counts": {
+      "execution-view": 33,
+      "executor/.github": 10,
+      "executor/benchmark-results": 2,
+      "executor/benchmarks": 30,
+      "executor/cmake": 12,
+      "executor/include": 156,
+      "executor/python": 4,
+      "executor/src": 175,
+      "executor/tests": 69,
+      "executor/tutorial": 59,
+      "package": 26,
+      "prior250": 340,
+      "source": 1716
+    },
+    "file_count": 20
+  },
+  "source_archive": {
+    "sha256": "d0b56b40ef145af36b421ed782a997de7b3eee793a17533287aa1dee79f531b1",
+    "bytes": 12094882,
+    "comment": "07ceb5695e6e805e33e50ee5700c614da8065b49",
+    "regular_files": 1716,
+    "all_git_blob_and_executable_bit_matches": true,
+    "all_preflight_hash_size_and_umask022_mode_matches": true
+  },
+  "package_inventory_exact": true,
+  "tb251_rederived": {
+    "rows": 117,
+    "raw_hash_matches": 117,
+    "normalized_hash_matches": 117,
+    "single_expected_test_passes": 117,
+    "prior_prediction_matches": 113,
+    "new_unpredicted_rows": 4,
+    "rows_for_next_expected_logs": [
+      {
+        "row": "1",
+        "identity": "defn-chain-chart-set:regionquadmeshchain.spherechainvertexchartsetspasstheownercheck",
+        "test": "RegionQuadMeshChain.SphereChainVertexChartSetsPassTheOwnerCheck",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "8291b0a06aa825c3abe94323a9188193b7211c65e8a737ec85cb06eac1142a2f",
+        "normalized_sha256": "4ca8b5312f8a7a477f18034d330026e34746be0415f4512caeae8151618fcc8e"
+      },
+      {
+        "row": "2",
+        "identity": "defn-chain-chart-set:regionquadmeshchain.spherechainvertexchartsetwithanonincidentchartisrefused",
+        "test": "RegionQuadMeshChain.SphereChainVertexChartSetWithANonIncidentChartIsRefused",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "9bc5e0f0251916527f93c0e4ad2f38a66f2933a9d88ddf725630274057b1643a",
+        "normalized_sha256": "774895c2b0e292de1a3dfd631f032119df844c809d5bad8e613d8b521c9af6c1"
+      },
+      {
+        "row": "3",
+        "identity": "defn-chart-authority-cost-census:regionquadmeshchain.spherechainchartauthoritypassvisitseveryvertexrecordperquad",
+        "test": "RegionQuadMeshChain.SphereChainChartAuthorityPassVisitsEveryVertexRecordPerQuad",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "14011f96e29994733bea25764c1f5d5255960a7e119dbd232a990768131b72af",
+        "normalized_sha256": "1a4b602432a5ff0fd23923ca25ffdc6c91a1ffb8c26284e585930b91bed23e65"
+      },
+      {
+        "row": "4",
+        "identity": "defn-chart-authority-cost-census:regionquadmeshchain.spherechainownercheckbuildsonechartgraphpervertex",
+        "test": "RegionQuadMeshChain.SphereChainOwnerCheckBuildsOneChartGraphPerVertex",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "75cbe64223b976d866899f36056135aec536bd27b322dd784f52f5e1e77c93e4",
+        "normalized_sha256": "f48ea13f56d7a08c9593785cf147c6c829e054835c5c3bfc585b23c3d527323e"
+      },
+      {
+        "row": "5",
+        "identity": "defn-authority-set-preparation:regionquadmeshchain.spherechainpreparedchartauthorityresolveseveryquadasthepercallpass",
+        "test": "RegionQuadMeshChain.SphereChainPreparedChartAuthorityResolvesEveryQuadAsThePerCallPass",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "a0e55e9c50584fc42e8dc8e07d9db3baa3054fbda0688acdda1578be9767e642",
+        "normalized_sha256": "ecca27ff3e13df4c9541e62b9e13e4bb4eb48fb0054e0b23bf234cd8181ca42a"
+      },
+      {
+        "row": "6",
+        "identity": "defn-authority-set-preparation:regionquadmeshchain.spherechainpreparedchartauthorityrefusesasthepercallpass",
+        "test": "RegionQuadMeshChain.SphereChainPreparedChartAuthorityRefusesAsThePerCallPass",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "989a3c6a0590dad0090acc4fbabd6a098595822cfb42395d9ac32d0163317a23",
+        "normalized_sha256": "0fb8b1ade6b55a4515e1519e990635f71e4076c502039c22e7e06f07fce246f2"
+      },
+      {
+        "row": "7",
+        "identity": "defn-chart-authority-tally-scope:regionquadmeshchain.chartauthoritytalliesareinactiveoutsidescopedoptin",
+        "test": "RegionQuadMeshChain.ChartAuthorityTalliesAreInactiveOutsideScopedOptIn",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "f45d338671fa0427502cf56f54cf224184bd142939bef293804160bc7a1120ad",
+        "normalized_sha256": "d8790bbc4085b6847f1598353ee7b08549d6d3d1e5e5cb449d0631a12345742a"
+      },
+      {
+        "row": "8",
+        "identity": "defn-validator-chart-authority-once-per-call:regionquadmeshchain.spherechainvalidatorpreparesauthorityoncewithscopedtally",
+        "test": "RegionQuadMeshChain.SphereChainValidatorPreparesAuthorityOnceWithScopedTally",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "aa4b7abc06c0abefb81f2c0495f0ab0fee7c78be002843299dd541767c066a3a",
+        "normalized_sha256": "a373cf85ed505cf931fb4c50ba99ba85063a96e18c47c3e1f9408cf8ae854500"
+      },
+      {
+        "row": "9",
+        "identity": "defn-shared-chart-graph-owner:regionquadmeshchain.spherechainownercheckwithasharedchartgraphmatchesthepercallcheck",
+        "test": "RegionQuadMeshChain.SphereChainOwnerCheckWithASharedChartGraphMatchesThePerCallCheck",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "379f5b280942bd39655f3363c0d896676ed65785a959c062f32d822938ec37d2",
+        "normalized_sha256": "4375977e6f9e4662b015a56a050a00d6ac0673144bc11357ae5befc711e1446b"
+      },
+      {
+        "row": "10",
+        "identity": "defn-shared-chart-graph-owner:regionquadmeshchain.spherechainsharedchartgraphownercheckrefusesanonincidentchart",
+        "test": "RegionQuadMeshChain.SphereChainSharedChartGraphOwnerCheckRefusesANonIncidentChart",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "039d64b9c8619bb7167bb2499d858c41d8571b305606f181990522687ea4ae98",
+        "normalized_sha256": "8ec3f37921f831d06a375e50f28b1ef473549eb96f7b735602f73537f0ea8333"
+      },
+      {
+        "row": "11",
+        "identity": "defn-shared-chart-graph-owner:regionquadmeshchain.spherechainownercheckignoresawrongbindingchartgraph",
+        "test": "RegionQuadMeshChain.SphereChainOwnerCheckIgnoresAWrongBindingChartGraph",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "04ab2af2f07d4124656466b190faa0110a26ef36aefc73ea679774d257ad385b",
+        "normalized_sha256": "b8d37865613f5247bfefb425d1b586a6303842f52c3ce2ef7620ea47bbfaec1f"
+      },
+      {
+        "row": "12",
+        "identity": "defn-chain-lineage-gate-witness:assembledquadmeshprovenance.spherechainmeshfailsthecompletedoutputlineagegate",
+        "test": "AssembledQuadMeshProvenance.SphereChainMeshFailsTheCompletedOutputLineageGate",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "7fd5112dbfffba48813d0154c826761ef1f8139e29bd3917ad9f128a3accfed3",
+        "normalized_sha256": "3795e61b907c2d9c3c66dfd8570bcfe5407c52f143cd784f5e52b69fa728664d"
+      },
+      {
+        "row": "13",
+        "identity": "defn-chain-lineage-gate-witness:assembledquadmeshprovenance.spherechainlineagegatereadsvertexthenquadlineage",
+        "test": "AssembledQuadMeshProvenance.SphereChainLineageGateReadsVertexThenQuadLineage",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "7399258cc80b50693fef6c2f7fc4884bfc68a2de2e295a0508036aa360bb4987",
+        "normalized_sha256": "76ac26e1cfee6042e5acf1f430c75470a37a0d89ebb7772b307b9332e0e44905"
+      },
+      {
+        "row": "14",
+        "identity": "defn-chain-vertex-lineage-producer:assembledquadmeshprovenance.spherechainproductmeshcarriesreferencevertexlineage",
+        "test": "AssembledQuadMeshProvenance.SphereChainProductMeshCarriesReferenceVertexLineage",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "9cef6cb5da1cbe1991704f4a4d3eb5ecae5394a7e99cae69fc6033cabd030d18",
+        "normalized_sha256": "845ce34d4ba2845f6ee01d7c663e3470ce7ee8e3410ef2c616d497687edaa4d6"
+      },
+      {
+        "row": "15",
+        "identity": "defn-quad-lineage-schema:assembledquadmeshprovenance.completiondigestoffacelineagewithoutregionisunchanged",
+        "test": "AssembledQuadMeshProvenance.CompletionDigestOfFaceLineageWithoutRegionIsUnchanged",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "f54f9e776c4a37b2fb3c443d9ece1f1eb67c9b6ead71ff6cb7f67837c3c25286",
+        "normalized_sha256": "a898c690b035b884c9da7b3f1b153c3341491127f33c70781c886fcf78bdd9ca"
+      },
+      {
+        "row": "16",
+        "identity": "defn-quad-lineage-schema:assembledquadmeshprovenance.completiondigestseparatesfacelineageregions",
+        "test": "AssembledQuadMeshProvenance.CompletionDigestSeparatesFaceLineageRegions",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "b2c4795fffd360b619a6d55996d8e83eae2359ec8fc4c23c2d91ad351c3cda31",
+        "normalized_sha256": "07271d06b24d09062ab9471e8482173f82e3400b0811de64e6d34cacd3bd9213"
+      },
+      {
+        "row": "17",
+        "identity": "defn-quad-lineage-schema:assembledquadmeshprovenance.certifiedregionassemblybackendisappendedwithitsname",
+        "test": "AssembledQuadMeshProvenance.CertifiedRegionAssemblyBackendIsAppendedWithItsName",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "93f8ad82fdda14f1f07e12c262298550e2fd6f4041babef9849bb4da60a30ae3",
+        "normalized_sha256": "9ac97f1db143bfa0d5be8b648c5d303ed3ba2865c31d73d493ce3370df193def"
+      },
+      {
+        "row": "18",
+        "identity": "defn-quad-lineage-schema:surfacecelltransitionquotient.semanticdigestdetectsfacelineageregion",
+        "test": "SurfaceCellTransitionQuotient.SemanticDigestDetectsFaceLineageRegion",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "8dabe377802e286ca5b53cae781fbdcc0020f3703f601210e66eb6a6c1df1411",
+        "normalized_sha256": "12b109ab377fb4915edd2393b6cb5bc19b8bad09adb2f3142629ab92e9966722"
+      },
+      {
+        "row": "19",
+        "identity": "defn-quad-lineage-gate-invariants:assembledquadmeshprovenance.lineagegatesacceptrowalignedregionquadrecords",
+        "test": "AssembledQuadMeshProvenance.LineageGatesAcceptRowAlignedRegionQuadRecords",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "76688fc367e74f554be48ea677c1e3d8e5a9bdff04a7a1c0d48a55b10dc50471",
+        "normalized_sha256": "3cd5d68f1ea24760f1881fe011bfa9cf045fcfa64472b341bef644c0769da862"
+      },
+      {
+        "row": "20",
+        "identity": "defn-quad-lineage-gate-invariants:assembledquadmeshprovenance.lineagegatesrejectapermutedoutputquad",
+        "test": "AssembledQuadMeshProvenance.LineageGatesRejectAPermutedOutputQuad",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "7167b395db6e7fcdb3885ffa44daa63bf187e77ae122bf4879ea54c677c46599",
+        "normalized_sha256": "53e2f04321bef5a338ec159b27cd7cd025485e1f02e269fb4723d4e6dc0990fb"
+      },
+      {
+        "row": "21",
+        "identity": "defn-quad-lineage-gate-invariants:assembledquadmeshprovenance.lineagegatesrejectaduplicateregionquad",
+        "test": "AssembledQuadMeshProvenance.LineageGatesRejectADuplicateRegionQuad",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "02d064b6d5b8cfac33c8b8cf5b36c3ffec65b4ca96b319f1d981a3fd8b6bbb38",
+        "normalized_sha256": "498ce348423be33c20e5fa0be33f2368c4c60889552b5784a795c0878f60fe5a"
+      },
+      {
+        "row": "22",
+        "identity": "defn-quad-lineage-gate-invariants:assembledquadmeshprovenance.lineagegatesrejectregionassemblywithoutaregion",
+        "test": "AssembledQuadMeshProvenance.LineageGatesRejectRegionAssemblyWithoutARegion",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "874fd95863d378176b64dd8a9bf59fbeff99f95bfd89340856b9050752afa8ea",
+        "normalized_sha256": "9a52bb67fa8afaf57e07016a67786f02965b8dee67b09f3f8a8d76aed0cd0ee0"
+      },
+      {
+        "row": "23",
+        "identity": "defn-quad-lineage-gate-invariants:assembledquadmeshprovenance.lineagegatesrejectaregiononanotherbackend",
+        "test": "AssembledQuadMeshProvenance.LineageGatesRejectARegionOnAnotherBackend",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "d8f94c9605051b0c6a9b3a3789c4730e2cf2398d21fa0af3632f67e80632a662",
+        "normalized_sha256": "db6535a857d2d2dc2e435ca16e38086c00c7317e0e23fc75ad01c85f95c55120"
+      },
+      {
+        "row": "24",
+        "identity": "defn-quad-lineage-gate-invariants:purequadcompletionphase18.p18rejectspairedsourcetriangleboundaryprooffixture",
+        "test": "PureQuadCompletionPhase18.P18RejectsPairedSourceTriangleBoundaryProofFixture",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "f54bc90412f0cc85c757d05d4ee87af5c5feecece3723417a68ccbe17e230bf3",
+        "normalized_sha256": "0cb07754cca0dc008f6b2e5837295ec457ecc03d01bff22ab62dcce5e6fb5170"
+      },
+      {
+        "row": "25",
+        "identity": "defn-quad-lineage-gate-invariants:purequadcompletionphase18.p18pairedboundarydetectionisdiagnosticunlessexplicitlyrejected",
+        "test": "PureQuadCompletionPhase18.P18PairedBoundaryDetectionIsDiagnosticUnlessExplicitlyRejected",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "a30877b736757e59606a85cf0753e557139a03e43bfc00ce48b77ca7a037a1fe",
+        "normalized_sha256": "f6682b389bd6d4ba030fa1aea83e5a4c5a171e6f2a1f9bfd597b70f65ac65ac9"
+      },
+      {
+        "row": "26",
+        "identity": "defn-quad-lineage-gate-invariants:purequadcompletionphase18.p18failsclosedwhenquadlineageismissing",
+        "test": "PureQuadCompletionPhase18.P18FailsClosedWhenQuadLineageIsMissing",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "77030e2cc3068ab476755d1dc57dfaf67c44f32d69a9c45555d1df5f88e5d74a",
+        "normalized_sha256": "ff71b00882caea7a91a9e0977195d048eaa41a052667e99b7f3bfec655e8c5ce"
+      },
+      {
+        "row": "27",
+        "identity": "defn-quad-lineage-gate-invariants:surfacecellsphase10.exactcommittedplaneusesauthoritativeproductionproducerboundary",
+        "test": "SurfaceCellsPhase10.ExactCommittedPlaneUsesAuthoritativeProductionProducerBoundary",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "5167299813e990176c369ba0f15547b5af8d448cfb856b12300461b5393bb5cb",
+        "normalized_sha256": "cf1c7f5641da7a378411d483d9a736cd18d175e0c065dee099045e793264bf2b"
+      },
+      {
+        "row": "28",
+        "identity": "defn-quad-lineage-gate-invariants:surfacecellauthoritycontractcutover.disconnectedaggregationpublishesglobalownerandrebuildsidentitycaches",
+        "test": "SurfaceCellAuthorityContractCutover.DisconnectedAggregationPublishesGlobalOwnerAndRebuildsIdentityCaches",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "2510d33d518b872de7e752641eff3e85b92dd35a0fa11643831e1ccffe9d4dcd",
+        "normalized_sha256": "3697a6b813c8b1dd14e22498fd3266d646f757f0a73e0d782896a3f30e516736"
+      },
+      {
+        "row": "29",
+        "identity": "defn-chain-quad-lineage-writer:assembledmeshquadlineage.writeseachrowitsregionlocalquad",
+        "test": "AssembledMeshQuadLineage.WritesEachRowItsRegionLocalQuad",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "868a8782485b01ea758f49553784e32a7a48089b5ae8bce753c0e8f3ad99eaa7",
+        "normalized_sha256": "9144767f552868749cf16e5561ba73dc54463454838901f6a61d54666538ff1d"
+      },
+      {
+        "row": "30",
+        "identity": "defn-chain-quad-lineage-writer:assembledmeshquadlineage.refusessupportsinanotherregionorder",
+        "test": "AssembledMeshQuadLineage.RefusesSupportsInAnotherRegionOrder",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "efc5b9d352c102a7442bc7bb832b99a2349d065f24ebd95ce33c62849bf7010d",
+        "normalized_sha256": "0027ebd54a45f28ebf712cd776a5275d5348599692186bf9ba9bd801f1958818"
+      },
+      {
+        "row": "31",
+        "identity": "defn-chain-quad-lineage-writer:assembledmeshquadlineage.refusesarotatedquadwithoutpartialrecords",
+        "test": "AssembledMeshQuadLineage.RefusesARotatedQuadWithoutPartialRecords",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "08b4084758a2bb760eddd97bd9e3121e4ec6284b1f697ffd96d33e067a9c133e",
+        "normalized_sha256": "6953b08799fc69c5dcdb48528ab797b16148eff4955e850f07c95e9d3172d504"
+      },
+      {
+        "row": "32",
+        "identity": "defn-chain-quad-lineage-writer:assembledmeshquadlineage.refusesaregionnamedbytwosupports",
+        "test": "AssembledMeshQuadLineage.RefusesARegionNamedByTwoSupports",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "475fa8de70d729b8df6069ab73ab43898e761655d69ce95bc27931d6650bc9fc",
+        "normalized_sha256": "bff2b4315d26e33ae35724ccd9a56b2b419e1011fd1edb15ffd57f5dc0c971bf"
+      },
+      {
+        "row": "33",
+        "identity": "defn-chain-quad-lineage-writer:assembledmeshquadlineage.refusesaregionthecomplexdoesnotname",
+        "test": "AssembledMeshQuadLineage.RefusesARegionTheComplexDoesNotName",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "b9c464d0e0899509caf7fa6275451fab0eb7b6d11b1342df6c62ba2c5034941d",
+        "normalized_sha256": "693c8687d7d923efc836789d64e850546c234ff3827e091bb053c13b56ebae1b"
+      },
+      {
+        "row": "34",
+        "identity": "defn-chain-quad-lineage-writer:assembledmeshquadlineage.refusessupportsthatdonotholdeverymeshquad",
+        "test": "AssembledMeshQuadLineage.RefusesSupportsThatDoNotHoldEveryMeshQuad",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "e62ac69639ba1f3db645def8456c0b35e19da2c52f645d3e741d01ba68c18b9f",
+        "normalized_sha256": "14221813ccdc186d316d3fb2263c96b12065701526e58e49fc6300ac2bbc3654"
+      },
+      {
+        "row": "35",
+        "identity": "defn-chain-quad-lineage-writer:assembledmeshquadlineage.facelineageregionistheplanindexbothways",
+        "test": "AssembledMeshQuadLineage.FaceLineageRegionIsThePlanIndexBothWays",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "7a502bf622856495f7397fef531956599c26ecae0e37778478f1d3415eca8645",
+        "normalized_sha256": "ec6e8dd2d212121b5f61924f5c131d4b0f7221b6eee266dec69ae87aed25aa60"
+      },
+      {
+        "row": "36",
+        "identity": "defn-chain-quad-lineage-writer:regionquadmeshchain.spherechainequalsthestagebystagecomposition",
+        "test": "RegionQuadMeshChain.SphereChainEqualsTheStageByStageComposition",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "a74f1739731a43f17c2c9d5ddbc4da4b7851a36f2bf56c9711d431254f5da2e4",
+        "normalized_sha256": "2bd9490a280c8be8fd7360bca7b12f6b261ed33e4ec7ae50e2dff0d511d9fa6d"
+      },
+      {
+        "row": "37",
+        "identity": "defn-chain-quad-lineage-writer:regionquadmeshchain.spherechaincompletesattheexactfourstagebudget",
+        "test": "RegionQuadMeshChain.SphereChainCompletesAtTheExactFourStageBudget",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "04b94fe463dbfa935eb167a2a9c61aadea2b94c3548fff187798436424a64e22",
+        "normalized_sha256": "3d05f53f3d680f9cb54432f8257ada9bfe9445ac69a7b8c79d33807d1937d232"
+      },
+      {
+        "row": "38",
+        "identity": "defn-chain-quad-lineage-writer:assembledquadmeshprovenance.spherechainverticescarrytheirexactsourcepoints",
+        "test": "AssembledQuadMeshProvenance.SphereChainVerticesCarryTheirExactSourcePoints",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "d6331798f8acd4de37b785528735382e9af2ffc92f6f4968b25938663d7a8b9c",
+        "normalized_sha256": "01a4823ff59626078f7352c7038aefcf08c1eceddd57da6520415e13cec71262"
+      },
+      {
+        "row": "39",
+        "identity": "defn-chain-quad-lineage-writer:assembledquadmeshprovenance.spherechainlineagepassestheownershipvalidator",
+        "test": "AssembledQuadMeshProvenance.SphereChainLineagePassesTheOwnershipValidator",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "cf4ccbf27d9ef6707089df469ee96d2de3fb0e2f019631960dfc15ed18bda9e5",
+        "normalized_sha256": "014c71c2b0e2f8f22c057a888e7a72dce2e384bef6e9c228f83dfbdc24159f8e"
+      },
+      {
+        "row": "40",
+        "identity": "defn-chain-quad-lineage-writer:regionquadmeshchain.spherechainrefusesatmeshwhentheseparationlimitisshort",
+        "test": "RegionQuadMeshChain.SphereChainRefusesAtMeshWhenTheSeparationLimitIsShort",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "83eae6854c2481ad388e211803c9494682da9bb45c0b53a9d305e203b40506d0",
+        "normalized_sha256": "3f22dfb95810fe0009dc68f021197908fec8a6883d2d2dc7e41a23c127971e53"
+      },
+      {
+        "row": "41",
+        "identity": "defn-chain-vertex-typed-authority:assembledquadmeshprovenance.spherechainvertexlineagecarriesthevalidatedchartsets",
+        "test": "AssembledQuadMeshProvenance.SphereChainVertexLineageCarriesTheValidatedChartSets",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "1c7e3f3a997bbbb8b9dacdf20296136d8ce3f3aa2712eacc7a9c87b873aa17b4",
+        "normalized_sha256": "ff124dc576991be55f57f841fe3aa3a4ef4b0ad5dd8dc2205e3d3ba79dd6ca8d"
+      },
+      {
+        "row": "42",
+        "identity": "defn-chain-vertex-typed-authority:assembledquadmeshprovenance.spherechaintypedauthoritykeepsquadrecordsandvertexreference",
+        "test": "AssembledQuadMeshProvenance.SphereChainTypedAuthorityKeepsQuadRecordsAndVertexReference",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "1e758858dbc332f7b2677aad2ddea58ae45c84cb107359cf98a3d211926ae004",
+        "normalized_sha256": "77a977e477c7f0a19d43f4e939866e5e1ab96f55c900862198736499ee91f6c2"
+      },
+      {
+        "row": "43",
+        "identity": "defn-chain-vertex-typed-authority:assembledquadmeshprovenance.refuseslineagewithoutapublishedsourcechart",
+        "test": "AssembledQuadMeshProvenance.RefusesLineageWithoutAPublishedSourceChart",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "a5211abdecd67e0600e7850e0d40ef31bac9595df9a2cd55a1fe54d06aef3e3c",
+        "normalized_sha256": "d04ff45f823f08f4aec3c053d02fef42c57bf4f00f51270e85fd27f8e5768e71"
+      },
+      {
+        "row": "44",
+        "identity": "defn-chain-vertex-typed-authority:assembledquadmeshprovenance.refusesambiguoussheetauthoritywithoutapartialwrite",
+        "test": "AssembledQuadMeshProvenance.RefusesAmbiguousSheetAuthorityWithoutAPartialWrite",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "ce9d5ee956cd19055174bbfa3d031be1686be84561e31414f1333de43b6bb105",
+        "normalized_sha256": "47755a2f41f960d5c28718646d7c0f9a790544ade4d72afd561ce3c4781a2016"
+      },
+      {
+        "row": "45",
+        "identity": "defn-chain-vertex-typed-authority:assembledquadmeshprovenance.facepointweightsfollowthefacerownotthesortedkey",
+        "test": "AssembledQuadMeshProvenance.FacePointWeightsFollowTheFaceRowNotTheSortedKey",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "90e16c40ee77bc05ab3c8cb740f48ea8e31eafedcf171871ac24316c7c09365e",
+        "normalized_sha256": "6430b195801e89da9c8dbd14e7d16b49ad14f9d5258241863318d45e375d56ad"
+      },
+      {
+        "row": "46",
+        "identity": "defn-chain-vertex-typed-authority:assembledquadmeshprovenance.refusesoutofscopeinputsatthefirstoffendingvertex",
+        "test": "AssembledQuadMeshProvenance.RefusesOutOfScopeInputsAtTheFirstOffendingVertex",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "cc4647078763811317c4efe77fc97961e5c598300eb562d563d354bcbeef4ed9",
+        "normalized_sha256": "27d51316341cd5fad113ec5ebadef4eeb38fbe36072266f7966b128e70148f2b"
+      },
+      {
+        "row": "47",
+        "identity": "defn-shared-quad-cycle-encoding:purequadcycleencoding.forwardcanonicalcyclehashistheliteralfnvofthesmallestrotation",
+        "test": "PureQuadCycleEncoding.ForwardCanonicalCycleHashIsTheLiteralFnvOfTheSmallestRotation",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "b6dfc948013b53d4ac9ceaf2241dac86e85f7cc3d0efa58d2cf1b4e46ef0b3d5",
+        "normalized_sha256": "c816a5c4753a66d87839a1ba0d3a08e77bdb345fe5d16dabd868b1831cac2c8f"
+      },
+      {
+        "row": "48",
+        "identity": "defn-shared-quad-cycle-encoding:purequadcycleencoding.forwardcanonicalcyclehashisrotationinvariant",
+        "test": "PureQuadCycleEncoding.ForwardCanonicalCycleHashIsRotationInvariant",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "5a7e6254a2e816afe92b7a0b0eb0e6cf4725d632fb38db650f5ff4f9eb2ab142",
+        "normalized_sha256": "c24aedf4988d4582482f7aebde816871065502fb9d6e878c0f3e41a8b9337a06"
+      },
+      {
+        "row": "49",
+        "identity": "defn-shared-quad-cycle-encoding:purequadcycleencoding.forwardcanonicalcyclehashseparatesanasymmetricreversal",
+        "test": "PureQuadCycleEncoding.ForwardCanonicalCycleHashSeparatesAnAsymmetricReversal",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "8f0d7abc1772f0d235967781c85a3e835cab3005042c9a44ab588ee4998b2bdf",
+        "normalized_sha256": "8a9625dfc2ca697c4962391e8fb46d6669686fdbc898f4ff57f7f2480b46baeb"
+      },
+      {
+        "row": "50",
+        "identity": "defn-shared-quad-cycle-encoding:surfacecellauthoritycontractcutover.disconnectedaggregationstoresforwardcanonicalcyclehashes",
+        "test": "SurfaceCellAuthorityContractCutover.DisconnectedAggregationStoresForwardCanonicalCycleHashes",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "51586d1ae1cc49fd482fc8c06ad2ae1970be2cc2378f07364b08af6e67024c93",
+        "normalized_sha256": "0f39aaa701e790b0ab7ef539e50c549e49fb10f28d4ef08b42d4b7e9e3072b55"
+      },
+      {
+        "row": "51",
+        "identity": "defn-chain-vertex-identity:globaltopologyplanroworder.regionidsfollowtheirsourcefacesunderarowshuffle",
+        "test": "GlobalTopologyPlanRowOrder.RegionIdsFollowTheirSourceFacesUnderARowShuffle",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "c8d57b0176fa2a67f152b48bee80bd4c16883da776040db53e842b529436a846",
+        "normalized_sha256": "eb214edf8f96e315a04b8a8277acd71cd93ee41a9cc09b6c8263acf978de6280"
+      },
+      {
+        "row": "52",
+        "identity": "defn-chain-vertex-identity:regionquadmeshchain.disclocalverticeskeeptheirsourcepointsunderarowshuffle",
+        "test": "RegionQuadMeshChain.DiscLocalVerticesKeepTheirSourcePointsUnderARowShuffle",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "9b79e74a185bddeed86b14f08f898604f4b74b70ed0672364d33224a845b926c",
+        "normalized_sha256": "4d88551fbd2952eb70006966d30c7aa2ecc36da9c8236945e8b634ce806d7882"
+      },
+      {
+        "row": "53",
+        "identity": "defn-chain-vertex-identity:assembledquadmeshprovenance.chainvertexidentitiessurviveasourcefacerowshuffle",
+        "test": "AssembledQuadMeshProvenance.ChainVertexIdentitiesSurviveASourceFaceRowShuffle",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "1e50538c3d85eaba9cd2ee3a6c2878631576e8bffe4f12fc2c2017318ecad5b9",
+        "normalized_sha256": "35d8cd9057c4fd75c66aa8e3797459a7a24b03910e8ba3addd2f48638ed7749b"
+      },
+      {
+        "row": "54",
+        "identity": "defn-chain-vertex-identity:assembledquadmeshprovenance.spherechainverticescarryvaliddistinctminimumoriginidentities",
+        "test": "AssembledQuadMeshProvenance.SphereChainVerticesCarryValidDistinctMinimumOriginIdentities",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "5f3bc1840e0101aa6019b23fdbbf4760e992d0aa0a342c2b672edb3e37994c58",
+        "normalized_sha256": "d05341f01420cff15793c19868e42884a838304b99a7e55a3e95ace76428c103"
+      },
+      {
+        "row": "55",
+        "identity": "defn-chain-vertex-identity:assembledquadmeshprovenance.chainvertexidentitiesignoreoriginorder",
+        "test": "AssembledQuadMeshProvenance.ChainVertexIdentitiesIgnoreOriginOrder",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "b4766e2d9e71134c545f81c4b64ec3532253161e9a8476d0e806c1c2c1ee5908",
+        "normalized_sha256": "109c8f98b5ab96b941ce44c7651adf3fa0ac6a4e76d026c1e49cc8ec75e0ee54"
+      },
+      {
+        "row": "56",
+        "identity": "defn-chain-vertex-identity:assembledquadmeshprovenance.chainvertexidentitiesfollowtheirvertexunderanoutputrowshuffle",
+        "test": "AssembledQuadMeshProvenance.ChainVertexIdentitiesFollowTheirVertexUnderAnOutputRowShuffle",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "bdd38ff738328b3a88c9ffc8020900ed8a862166a69150a9c3c1185dcccd1dc2",
+        "normalized_sha256": "2324a935f63e15c684e578d8ba095e21149c1c2a38724cd673f9eb598234b1af"
+      },
+      {
+        "row": "57",
+        "identity": "defn-chain-vertex-identity:assembledquadmeshprovenance.firstoriginrowandsourcepatchkeysfailwheretheminimumoriginholds",
+        "test": "AssembledQuadMeshProvenance.FirstOriginRowAndSourcePatchKeysFailWhereTheMinimumOriginHolds",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "eabb04e60e0e49ce4a40c272ea8f2cf624e8297773bd4808fb1d54bd9702888b",
+        "normalized_sha256": "8ae626a2da123e6a16b36a2d6aa9c3d73853a00f38ee1abdc202bb68861f05a2"
+      },
+      {
+        "row": "58",
+        "identity": "defn-chain-vertex-identity:assembledquadmeshprovenance.refusesavertexwithoutanoriginasanuncertifiedidentity",
+        "test": "AssembledQuadMeshProvenance.RefusesAVertexWithoutAnOriginAsAnUncertifiedIdentity",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "e306079299d0a734fd758b83675f2a0a237e80008df8709a23d3e134ca23945e",
+        "normalized_sha256": "66e77c6d7efdf5dcb85f9668759b20546f9a1c6590a877e4df4a6bf63c2e51ad"
+      },
+      {
+        "row": "59",
+        "identity": "defn-chain-face-cycle-hash:assembledmeshfacecyclehashes.spherechainfacehashesequalanindependentforwardfold",
+        "test": "AssembledMeshFaceCycleHashes.SphereChainFaceHashesEqualAnIndependentForwardFold",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "75846b1a5c826b27440ef95aed070949cbaedca5b1ce92f0616e153469651bf6",
+        "normalized_sha256": "d80c34c3fe208fc4f76ebc6b0dd79472057c4e40510e5d3c2388b211e53a71cb"
+      },
+      {
+        "row": "60",
+        "identity": "defn-chain-face-cycle-hash:assembledmeshfacecyclehashes.spherechainstitchandauthoritativehashesdifferwherecyclesdiffer",
+        "test": "AssembledMeshFaceCycleHashes.SphereChainStitchAndAuthoritativeHashesDifferWhereCyclesDiffer",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "a3ce39dba0b113c04da7df6154431856d0bf94d0880a6f6424647ea89c88d661",
+        "normalized_sha256": "21a49856f52ddcabc6e596650c99738b76207fa71fb666e5b88bdb785bb7475e"
+      },
+      {
+        "row": "61",
+        "identity": "defn-chain-face-cycle-hash:assembledmeshfacecyclehashes.discriminatesawrongstoredhasharotationandareversal",
+        "test": "AssembledMeshFaceCycleHashes.DiscriminatesAWrongStoredHashARotationAndAReversal",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "1cb0bb1e27fda377149dbb966470cb8068014e21df9959299d10984a2e18a974",
+        "normalized_sha256": "cd61da02119f017bc02bfcb2e7cb50e17fe2b3a96a8d74ecbd3014df86c09693"
+      },
+      {
+        "row": "62",
+        "identity": "defn-chain-face-cycle-hash:assembledmeshfacecyclehashes.refusesaquadwithaninvalidcorneridentity",
+        "test": "AssembledMeshFaceCycleHashes.RefusesAQuadWithAnInvalidCornerIdentity",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "b1e8ce5f860900f1a45a7c3b61dd61fc57f986318fe651591b1ee5f46296e159",
+        "normalized_sha256": "b06c1b48c7ada29a7ebc5b32cd1e432cabd9f767e31e3b727bbbfbdacd12acd2"
+      },
+      {
+        "row": "63",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.spherechainoutputpassesbothlineagegates",
+        "test": "CertifiedLineageGates.SphereChainOutputPassesBothLineageGates",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "6091caa13cc02769be670e0f58d0edf5e1f1d838405f79e9fc9a26605046b0d1",
+        "normalized_sha256": "48989c9ce32484d8ebe73ad858ace61b32b95751403efc1ba27dc8e1c9b83be7"
+      },
+      {
+        "row": "64",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.rejectaninvalidstitchorauthoritativeidentityonspherechainoutput",
+        "test": "CertifiedLineageGates.RejectAnInvalidStitchOrAuthoritativeIdentityOnSphereChainOutput",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "46a39058ea6a110a96a64262e070745151ef18ba87c7bc10fc38af95021f7e18",
+        "normalized_sha256": "82793bef3b1ee7d92b7f49e49f7f8ba3150792ebc8a133db93e771ab9686fb84"
+      },
+      {
+        "row": "65",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.rejectanunsetcyclehashonspherechainoutput",
+        "test": "CertifiedLineageGates.RejectAnUnsetCycleHashOnSphereChainOutput",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "90572c90e82b77af5b6e16065543078bc0c1625b3c98f18a1658023f00a6730c",
+        "normalized_sha256": "3b377039214281250548117682b9a8d4bce14bcb13869e56ee8c68bf9ace5af9"
+      },
+      {
+        "row": "66",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.rejectamismatchedcyclehashonspherechainoutput",
+        "test": "CertifiedLineageGates.RejectAMismatchedCycleHashOnSphereChainOutput",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "9f3cac84b3cc9f09fe2c154775ab437b89f68ea66e31f6760434f41abd4715e6",
+        "normalized_sha256": "5645baa027f91ea3e5e792ea74f295aaf3079fe3bb5a8d9b32772c603f56c2d7"
+      },
+      {
+        "row": "67",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.rejectanunresolvedcorneronspherechainoutput",
+        "test": "CertifiedLineageGates.RejectAnUnresolvedCornerOnSphereChainOutput",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "7e101693bab797a3bde0368f9de51ba1a0e5bb0ae0d6259fd9c61d60a0e6ce2c",
+        "normalized_sha256": "2bc17d81c9d2aa771e1490bd041f0e0bbeae87cad5cd106d7f9c03a730bd7a29"
+      },
+      {
+        "row": "68",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.existingchecksprecedethecertifiedchecks",
+        "test": "CertifiedLineageGates.ExistingChecksPrecedeTheCertifiedChecks",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "2c4e1bf8d220ff38b1e7cbf98b35176cee297dbfe19cb23a4d40f2ba6d090180",
+        "normalized_sha256": "b30915f24d97d0df564c798ba791b01d9aae0fa77f86b2fa2e7310ca69ef562c"
+      },
+      {
+        "row": "69",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.certifiedchecksreportintheirdefinedorder",
+        "test": "CertifiedLineageGates.CertifiedChecksReportInTheirDefinedOrder",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "7dcd0390c8c8797179417635397847e9f077561f00136ab3c17c2c798a0bdcb4",
+        "normalized_sha256": "1ddea34726ae2627460d50bc5702fd3416fa00a2a984e99e9231c3512588c52b"
+      },
+      {
+        "row": "70",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.recordcheckskeeptheirorderunderconflictingfields",
+        "test": "CertifiedLineageGates.RecordChecksKeepTheirOrderUnderConflictingFields",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "eca808452b0edebf43eb4bc26906073c5597b1705c086493607089aa8a5fa199",
+        "normalized_sha256": "d18bd43b51364b1113a8b5a7e8afd2a46a9b2a4c6a353601abf65997ac2f66d2"
+      },
+      {
+        "row": "71",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.rejectregionminustwounderbothbranches",
+        "test": "CertifiedLineageGates.RejectRegionMinusTwoUnderBothBranches",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "e37840f05acb53750f1a74c29b44b90bc348bce992dd005640b5845fc80b4f34",
+        "normalized_sha256": "4825b7b86860251c48074feccd2bf4480ff297ea081f17185a3e7fd2f80a7986"
+      },
+      {
+        "row": "72",
+        "identity": "defn-certified-lineage-hash-gate:certifiedlineagegates.otherbackendsskipthecertifiedchecks",
+        "test": "CertifiedLineageGates.OtherBackendsSkipTheCertifiedChecks",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "b984e12a5aa58a3300153d99fdd38c7dad652e579358892a00e58b57ef226c12",
+        "normalized_sha256": "e4917e7bd1a8c037e53fc86695b8d35abf1b8c5b35e320fc9e57d6bb5efe6807"
+      },
+      {
+        "row": "73",
+        "identity": "defn-patch-cycle-hash-validity:patchcyclehashes.ownershipstoresstitchfoldandleavesauthorityunset",
+        "test": "PatchCycleHashes.OwnershipStoresStitchFoldAndLeavesAuthorityUnset",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "789242d1555dc5372b1433038854d247f1b077b2e6a87c409323dded29157a2d",
+        "normalized_sha256": "57dab18367300790dff005cafa82a7efa2799f4185efb9d5b560c9f1f458c777"
+      },
+      {
+        "row": "74",
+        "identity": "defn-patch-cycle-hash-validity:patchcyclehashes.completedcylinderpatchesstorestitchfoldandunsetauthority",
+        "test": "PatchCycleHashes.CompletedCylinderPatchesStoreStitchFoldAndUnsetAuthority",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "b33c95687712049bccfe87347e605e06059a910bce8ba36098898d836e3d610d",
+        "normalized_sha256": "16c340d5608bf957e61b6641802cf6b145af5796c6675859623978a1f4097e0c"
+      },
+      {
+        "row": "75",
+        "identity": "defn-patch-cycle-hash-validity:patchcyclehashes.topologyonlycompletionleavesbothcyclehashesunset",
+        "test": "PatchCycleHashes.TopologyOnlyCompletionLeavesBothCycleHashesUnset",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "c25bf02c1e190f0c59a1224a26f80aa4efdc565536e2e5b318c91aa80d1907aa",
+        "normalized_sha256": "824b5e85d05fd98e3d65fbf4d7b2bba725c065d349baba5f6cd081f3377e4532"
+      },
+      {
+        "row": "76",
+        "identity": "defn-patch-cycle-hash-validity:patchcyclehashes.stitchstoresforwardfoldsofstitchandauthoritativecorners",
+        "test": "PatchCycleHashes.StitchStoresForwardFoldsOfStitchAndAuthoritativeCorners",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "5d7d023aa3ce29ddad9ad933c704aa6045762dc9187e8380967ad795b35d5d5d",
+        "normalized_sha256": "8b9b52f7186c9494ce83d4b1066c89c4666bf294f34edc2f95bffbb1d8cef016"
+      },
+      {
+        "row": "77",
+        "identity": "defn-patch-cycle-hash-validity:purequadcompletionphase18.exactboundaryidentitywithouttypedlineageisnotpublished",
+        "test": "PureQuadCompletionPhase18.ExactBoundaryIdentityWithoutTypedLineageIsNotPublished",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "8801bf83d34ec2794a332e8f263b09ffbab7f3ed44f1789092af19901b041c2b",
+        "normalized_sha256": "4fb004eee53c704665c99b49106228b35ad19f82ea9c7186fd79a7654f8524ef"
+      },
+      {
+        "row": "78",
+        "identity": "defn-patch-cycle-hash-validity:purequadcompletionphase18.unownedregioncertificatepublishesnothing",
+        "test": "PureQuadCompletionPhase18.UnownedRegionCertificatePublishesNothing",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "dd228caf8aeff5962b6f0f1c3cdcc85f1daaa578c710f05622612210e57f6015",
+        "normalized_sha256": "c97883582e42a52461559684e36fa044611cbfe036a768020dec3c49b139f669"
+      },
+      {
+        "row": "79",
+        "identity": "defn-patch-cycle-hash-validity:purequadcompletionphase18.underqualifiedauthoritativeidentityfailsclosed",
+        "test": "PureQuadCompletionPhase18.UnderQualifiedAuthoritativeIdentityFailsClosed",
+        "binary": "directional_surface_cell_completion_tests",
+        "log_sha256": "2ba176d50f6d0d79ec21397dcbda30755508d275b1cebc0b4e1a3278f6e66232",
+        "normalized_sha256": "23c5c48a9b4d5d376d8b04ae5de33d823f7a3b97c60f1b2c4dfc4b9d3de52f04"
+      },
+      {
+        "row": "80",
+        "identity": "defn-chain-hard-feature-decline:regionquadmeshchainhardfeatures.boundaryrailsquareisdeclinedatcornersides",
+        "test": "RegionQuadMeshChainHardFeatures.BoundaryRailSquareIsDeclinedAtCornerSides",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "f446eb18fb6115e305a83f1b8ac77d94ea342baf38bf966fec02729a39fd37f9",
+        "normalized_sha256": "3bf0f591a67841bbb48888aa27302779bf76c7979cc298e9cbcf75683b972081"
+      },
+      {
+        "row": "81",
+        "identity": "defn-chain-hard-feature-decline:regionquadmeshchain.spherechaininputhasnomandatoryedgeandcompletes",
+        "test": "RegionQuadMeshChain.SphereChainInputHasNoMandatoryEdgeAndCompletes",
+        "binary": "directional_compiled_api_tests",
+        "log_sha256": "3adf575ce8d83f1d0015d303a796cd62a7810553d51e9e43f38c56816a8218ea",
+        "normalized_sha256": "c7e6c0265f11efe30ee1db0c43b6db0e58e496c2ffd7dff764cff1765c62fc99"
+      },
+      {
+        "row": "82",
+        "identity": "defn-chain-isolation-sheet-reachability:regionquadmeshchainisolationsheets.torusmultisheetregionisdeclinedbeforeanysheetisread",
+        "test": "RegionQuadMeshChainIsolationSheets.TorusMultiSheetRegionIsDeclinedBeforeAnySheetIsRead",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "d3b6636b3fa4abae229e062bd3df6946266970df2ecf5eb35e7bfe57dea54a96",
+        "normalized_sha256": "bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5"
+      },
+      {
+        "row": "83",
+        "identity": "defn-source-grid-authority-binding:milestonegp26.sourcegridrecoveryrejectsforeignrowboundauthority",
+        "test": "MilestoneGP26.SourceGridRecoveryRejectsForeignRowBoundAuthority",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "169e9f6bac0de289972f9309872e327f7ba3112ced3f678727ef62fa11addcc1",
+        "normalized_sha256": "67965821161cd3d2fdcd7595a9b2432337d1692a26b3094650d427142fee04ea"
+      },
+      {
+        "row": "84",
+        "identity": "defn-source-grid-authority-binding:milestonegp26.recoverypreservescomponentandsheetprovenance",
+        "test": "MilestoneGP26.RecoveryPreservesComponentAndSheetProvenance",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "9b7ec5d66d15286ce314f91033707705dc21927923691d1b37f8938acd825f2d",
+        "normalized_sha256": "6be3fad44ea9e4d33fbf0cf1a78cb8b414a1f3bb5e712c8ff83722d7eba939b5"
+      },
+      {
+        "row": "85",
+        "identity": "defn-source-grid-authority-binding:milestonegp26.sourcecellrecoveryfailsclosedforincompletefield",
+        "test": "MilestoneGP26.SourceCellRecoveryFailsClosedForIncompleteField",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "f7e3f5281c29656f6540389ad99137377782589371121b62d3c2b0177caf6287",
+        "normalized_sha256": "fbcfa6c21ccca43c2ccc1c50e0939ea5b15a80b480f7899c009bb7055540641b"
+      },
+      {
+        "row": "86",
+        "identity": "defn-source-grid-authority-binding:milestonegp26.uniquefieldalignedrecoveryacceptseveryprescribedfieldfixture",
+        "test": "MilestoneGP26.UniqueFieldAlignedRecoveryAcceptsEveryPrescribedFieldFixture",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "2ace6798efc3a26cf135f7c793b0c271b6d6fbf9f295165b9fff5f5bd3eae5a8",
+        "normalized_sha256": "1534e1f269586d53f685ffe407fea591f9226958410399ae3724ab86e54253fa"
+      },
+      {
+        "row": "87",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.verificationreportusessemanticfindingorderandispermutationinvariant",
+        "test": "M6CP2.VerificationReportUsesSemanticFindingOrderAndIsPermutationInvariant",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "1fa81f6a40a0273ea1f078e70889b06e7ee7b7a3829edcddd00e9fbb3ccded04",
+        "normalized_sha256": "934a026c35eb2ffa3f792c44e638bbc93e4f2b9264b86c446a4b2ddbdbd0a8ff"
+      },
+      {
+        "row": "88",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.verifierrecomputesa0anda5elementaryincidenceindependently",
+        "test": "M6CP2.VerifierRecomputesA0AndA5ElementaryIncidenceIndependently",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "020f152a82a4a151d760e2fbec6e7d4cdc40abf25af3868ed714a15201a4a1ec",
+        "normalized_sha256": "4bfe795a67b36bd09a4acf077217ae1311a7a187539a838533bf9375acdf60e6"
+      },
+      {
+        "row": "89",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.verifierrecomputesa6topologyandmembershipindependently",
+        "test": "M6CP2.VerifierRecomputesA6TopologyAndMembershipIndependently",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "35486ff7a93fbc5d935b2bceed207f09a59f92573cb694258edd001b01d14991",
+        "normalized_sha256": "c36df1ca61148b44019ad3496f8e2e8785a570c17d223905640dec6a38f17a9f"
+      },
+      {
+        "row": "90",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.verifierrecomputesa7supportandcertificatepayloadsindependently",
+        "test": "M6CP2.VerifierRecomputesA7SupportAndCertificatePayloadsIndependently",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "fcd7e183460aa382b6f2fba5aa611781840fda40b876fd0943aad9f96409aa38",
+        "normalized_sha256": "9567299007231382bcbfc74298060281ac0ec48b8686791f4efbf34320834978"
+      },
+      {
+        "row": "91",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.verifierrejectseveryforbiddenrepairclasswithoutmutation",
+        "test": "M6CP2.VerifierRejectsEveryForbiddenRepairClassWithoutMutation",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "8f120143bc9dfeb65bc735447ff2b3240e8fc32cfb684daffb105c0fbf363d0f",
+        "normalized_sha256": "ff83e9544aef909a3602eaf7f8e5f0a931083129ea0da5ca03ecf9ae65d2b7d4"
+      },
+      {
+        "row": "92",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.certificatechainrequiresexacta5a6a7payloadbinding",
+        "test": "M6CP2.CertificateChainRequiresExactA5A6A7PayloadBinding",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "6283d5658497cdb66f432bea5860b1df3172b1f6e86efe3e07865b30839c0042",
+        "normalized_sha256": "94ceaa744ddb009150f5f5832ffa4678b4d79e0f940810bcc73cc96419293771"
+      },
+      {
+        "row": "93",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.weldpinchedrecordviewfailsindependentmanifoldness",
+        "test": "M6CP2.WeldPinchedRecordViewFailsIndependentManifoldness",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "87ccc8ba9696c3ef33f0cb12ea9a4e14c582397efb8fd77310423f0823b54fce",
+        "normalized_sha256": "139048244f81be0c212a5cb4493a89c1f2146fff70fbdd847c03b25add5ba96c"
+      },
+      {
+        "row": "94",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.pipelinerunsverifieraftera7beforeadapterprojection",
+        "test": "M6CP2.PipelineRunsVerifierAfterA7BeforeAdapterProjection",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "2de5b61347a053a702256bfb37e327c0145e78bff2b6c4f4aeb1263b51e738a9",
+        "normalized_sha256": "607f05548a0a26c928d7b6e4c64673634a85d21842a66f59cd3cacf69b245cb8"
+      },
+      {
+        "row": "95",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.authoritativeoptimizerprojectionstaysonrepresentativescope",
+        "test": "M6CP2.AuthoritativeOptimizerProjectionStaysOnRepresentativeScope",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "f29f6109e2111397b0dff3d9314e58945e1506d278ae54b7ca052c9749ee5e91",
+        "normalized_sha256": "87674046dddea04a884f00d070bab3575c7d959e058e004b29fede922c875a94"
+      },
+      {
+        "row": "96",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.a7wedgetransitionwrongregionrejects",
+        "test": "M6CP2.A7WedgeTransitionWrongRegionRejects",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "1f69d6d6b69a5ff3fb6f8279dc4dc8e49c27149fc033bb5bed74247f86e5bcdb",
+        "normalized_sha256": "3d63684287325c03618aa3dd12ddb06c58be690bdf86094991a1d893485b3a31"
+      },
+      {
+        "row": "97",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.a7wedgetransitiontouchwithoutconnectivityrejects",
+        "test": "M6CP2.A7WedgeTransitionTouchWithoutConnectivityRejects",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "176805d451e66a30a453fb35569ba0dcbe764a43cb89471e319110330a4db360",
+        "normalized_sha256": "0704319a52d222009e3a72eb66e848d90b6c0ae23a5b459b59ab35004d005b4f"
+      },
+      {
+        "row": "98",
+        "identity": "defn-a5-wedge-region-owner:m6cp2.a7threesheetpartialconnectivityrejects",
+        "test": "M6CP2.A7ThreeSheetPartialConnectivityRejects",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "78d01eb687c051f4a46bcd1447bcbf705bd8f03aa3b9277e1381b79725a10aed",
+        "normalized_sha256": "c2bc2c4c26c7fb04ee2642b31a662127be36d3254f77a3bcb6eae649f44864ec"
+      },
+      {
+        "row": "99",
+        "identity": "defn-a5-wedge-region-owner:m6cp1.sourcefacerowpermutationpreservesoccurrenceidentity",
+        "test": "M6CP1.SourceFaceRowPermutationPreservesOccurrenceIdentity",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "a3135725fe936628ac750bd1807043180763d474ebeb6a7f98213a97f28a76da",
+        "normalized_sha256": "0b454c63abd940a92a52f0748757c9c77acebb5b69e02d1e16cb68953e4580a2"
+      },
+      {
+        "row": "100",
+        "identity": "defn-a5-wedge-region-owner:m6cp1.seamendpointoccurrencespublishcompletecornerwedgesheetauthority",
+        "test": "M6CP1.SeamEndpointOccurrencesPublishCompleteCornerWedgeSheetAuthority",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "afc9d20fa4638cd20937474cc96ca5ca00ac89d798348f3f63b39d06bb942c9f",
+        "normalized_sha256": "e140c6669d7b52d4e021c75715245878db3d972307f0ec58a8e775680c185d52"
+      },
+      {
+        "row": "101",
+        "identity": "defn-a5-wedge-region-owner:m6cp3.verifierrejectsoccurrenceregionownermismatch",
+        "test": "M6CP3.VerifierRejectsOccurrenceRegionOwnerMismatch",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "da991d0b2ceb18709919a648f50581851da5be7e03e2914d97c93629cee20b77",
+        "normalized_sha256": "980ead464e756ef8a93d0e832effc5f9fb66f8cde079d4121c7c6b39a4d22577"
+      },
+      {
+        "row": "102",
+        "identity": "defn-a5-wedge-region-owner:m6cp3.verifierrejectsoutofrangeoccurrenceregionowner",
+        "test": "M6CP3.VerifierRejectsOutOfRangeOccurrenceRegionOwner",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "2a9464b6d85b33935c8006aeb28239d134901e5cf835fa6ab3292ff437980874",
+        "normalized_sha256": "03d73c8a40faaeb18de935519a8b13e0f6aba52c5a492660691a23400ed39532"
+      },
+      {
+        "row": "103",
+        "identity": "defn-a5-wedge-region-owner:m6cp3.verifierrejectsemptycornerwedgeauthority",
+        "test": "M6CP3.VerifierRejectsEmptyCornerWedgeAuthority",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "e3f573b127501840ddd559397b77313223eda643b9e32514403c8a9571719697",
+        "normalized_sha256": "394a5edc560f20706fedb6518bc8a39c176744a9256ad81ee0281434d2da7513"
+      },
+      {
+        "row": "104",
+        "identity": "defn-a5-wedge-region-owner:m6cp3.verifierpreservesregionbindingundersourcefacepermutation",
+        "test": "M6CP3.VerifierPreservesRegionBindingUnderSourceFacePermutation",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "695f9d99be090c9b4069355f51901e67b6f7381071cb245a05ead82a025f8cec",
+        "normalized_sha256": "ae44f41524d548e2ad367aa50ec61305cc8489323f7ae09860342592092edc85"
+      },
+      {
+        "row": "105",
+        "identity": "defn-a5-wedge-region-owner:m6cp3.verifierrejectsforeignregionaftervalidwedgebinding",
+        "test": "M6CP3.VerifierRejectsForeignRegionAfterValidWedgeBinding",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "fc049baffd010fbd078dbecdfce08392d97df96dba2fa70f26e3aa149062f8c1",
+        "normalized_sha256": "630ea991b1700741bfb5dc9a915173e0e0f756229d6831b58a16d5a01579c1a8"
+      },
+      {
+        "row": "106",
+        "identity": "defn-a5-chart-binding:m6cp3.a5chartbarriersconsumetypedhardfeatureauthorityacrossrelationkinds",
+        "test": "M6CP3.A5ChartBarriersConsumeTypedHardFeatureAuthorityAcrossRelationKinds",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "c08ca1bf0da2722f47218eeeeb509cbe4c2d279dbc49de5b1700032f6e5e09c7",
+        "normalized_sha256": "414c3e9bc460ecb7e3df4eaec8743d19fed16a4e6e0ed9abf01e67125366f6b3"
+      },
+      {
+        "row": "107",
+        "identity": "defn-a5-chart-binding:m6cp1.nonzeroz4witnesspassesproductioncompletionownership",
+        "test": "M6CP1.NonzeroZ4WitnessPassesProductionCompletionOwnership",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "8f7886b0248c57e145109db7b0d8f40e2d438828ef7acaa4007de16f18aafabf",
+        "normalized_sha256": "c8aa1b91b1c610f24eab7b8c4e7700b66154eba8c6ca8805a712b0c552f5b825"
+      },
+      {
+        "row": "108",
+        "identity": "defn-a5-chart-binding:m6cp1.a5phasefrontsourcefailureskeepdistinctdiagnostics",
+        "test": "M6CP1.A5PhaseFrontSourceFailuresKeepDistinctDiagnostics",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "159b17fe5fe0d4dfc17a2beae9a2f740deb946cd73069bdf78806298aeb67459",
+        "normalized_sha256": "d6c250753562881365ff5015c2438cf230798baf26649c560706b579e0fe9787"
+      },
+      {
+        "row": "109",
+        "identity": "defn-a5-chart-binding:m6cp3.verifierrejectswedgechartidsubstitution",
+        "test": "M6CP3.VerifierRejectsWedgeChartIdSubstitution",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "31f21447a07797f1c96f1fb9950d29e85f837074776026c2b13e670ac0e30857",
+        "normalized_sha256": "0b228fd1cc1bdded867113781c4c59b4bdca28587808a14dd59374e9048c94aa"
+      },
+      {
+        "row": "110",
+        "identity": "defn-a5-chart-binding:m6cp3.verifierrejectswedgechartfacesubstitution",
+        "test": "M6CP3.VerifierRejectsWedgeChartFaceSubstitution",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "0c20edbeb2d4fcbc525b3e931c42c3fda62f3ac21e46e7dc44ac3e5fc8ab55f6",
+        "normalized_sha256": "f96143d7597a82f29ff255c90ccfde91927ecf5cda3f61364d0d715f4b276a85"
+      },
+      {
+        "row": "111",
+        "identity": "defn-a5-chart-binding:m6cp3.verifierrejectslaterwedgechartaftervalidprefix",
+        "test": "M6CP3.VerifierRejectsLaterWedgeChartAfterValidPrefix",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "e73d0a513691890f70021205f80cba22444070c12e8d0d07f3bc224ccd63a77f",
+        "normalized_sha256": "d0542afc86bd13053b344284eb0fbe19cb569051927642e1a24510079b1edb22"
+      },
+      {
+        "row": "112",
+        "identity": "defn-a5-chart-binding:m6cp3.verifierpreserveswedgechartsundersourcefacepermutation",
+        "test": "M6CP3.VerifierPreservesWedgeChartsUnderSourceFacePermutation",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "f915cdd420efea7780e729230e94deaf8a0a2c72b42da3e56ef51a0807b452f5",
+        "normalized_sha256": "8cb34d4431229612984350b2e0748fe8ef60814c5b1cff2effc2c1f0486a2c6a"
+      },
+      {
+        "row": "113",
+        "identity": "defn-a5-chart-binding:m6cp3.verifierusesphasefrontchartbarriersacrosscallroutes",
+        "test": "M6CP3.VerifierUsesPhaseFrontChartBarriersAcrossCallRoutes",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "98689c1c43302bc8d0e01fbbcc9f898c2842d42938c1f79d0d52d1ac6691644a",
+        "normalized_sha256": "7d2b3701e7864e1b834789adb2b5a5925829ce3349bf4809896e13da46d12453"
+      },
+      {
+        "row": "114",
+        "identity": "defn-a5-chart-component:m6cp3.verifierrejectsmalformedwedgechartcomponentidentity",
+        "test": "M6CP3.VerifierRejectsMalformedWedgeChartComponentIdentity",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "c70ce0c453ef2ab5ba2eea057ea16050db11017c2fe42bbe17b523544cae00db",
+        "normalized_sha256": "435caf8fb6316e67ae32dffa5b5625fca85b6c0ac27cae3d45599b1aab64d825"
+      },
+      {
+        "row": "115",
+        "identity": "defn-a5-chart-component:m6cp3.verifierbindswedgecomponenttoindependenthardrailmembership",
+        "test": "M6CP3.VerifierBindsWedgeComponentToIndependentHardRailMembership",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "8c06597d42a2b630110d3514f680f75cde0cbfb065266de6c041b090baf8ba68",
+        "normalized_sha256": "2ab1dbc4a91cc6da52d9bf24ba7867b63e2edbb66ec6634edb8c6c8bdd5ed2ef"
+      },
+      {
+        "row": "116",
+        "identity": "defn-a5-chart-component:m6cp3.verifierpreserveswedgecomponentsundersourcefacepermutation",
+        "test": "M6CP3.VerifierPreservesWedgeComponentsUnderSourceFacePermutation",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "f457f2c2345660015b0985f53ba82d92838ee9df4d415d38ac77201fc526c852",
+        "normalized_sha256": "33a6f0155a85b721813c70c91ca9e00fc1fb4bd99c7ace6f373acf48b19efd4d"
+      },
+      {
+        "row": "117",
+        "identity": "defn-a5-chart-component:m6cp3.verifierpreservespriorfailuresbeforewedgechartcomponent",
+        "test": "M6CP3.VerifierPreservesPriorFailuresBeforeWedgeChartComponent",
+        "binary": "directional_surface_cell_producer_tests",
+        "log_sha256": "54901f075b2afb26e581c33cdcf5a03c05c9c5bc709a963beafc53bd67c87029",
+        "normalized_sha256": "e56f7cc0c6fe30ad8256dabfb645642c239630f486af74afca7a05929004020f"
+      }
+    ]
+  },
+  "row82_receipt": "ISOLATION_SHEET_CHAIN_RECEIPT sheets=3 multiSheetRegions=1 isolationSeams=12 cutWalkArcs=56 stage=corner-sides reason=unsupported-arc-kind region=0 completed=1 outcome=not-applicable",
+  "static_api_checks": {
+    "complete_source_symbol_census_matches_definition": true,
+    "inherited_assertion_expression_spans": 2080,
+    "inherited_assertion_expressions_verbatim": true,
+    "new_test_names": [
+      "M6CP3, VerifierRejectsAuthenticA4ForeignRegionTuple",
+      "M6CP3, VerifierRejectsForeignA4CellId",
+      "M6CP3, VerifierRejectsWholeA4ComponentOmission",
+      "M6CP3, VerifierRejectsEmptyA5CellDomain",
+      "M6CP3, VerifierRejectsSplitA4SourceAuthority"
+    ],
+    "lifetime": "Synchronous const references; actual A4 only used for queries; wrapper retains A5/A6/A7 values as before",
+    "source_authority_equality": "Complete default-equal SurfaceTopologyRegion vector plus exact row topology and row region; all row/member authorities generated through checked construction",
+    "cost": "Additive new equality/index checks linear in authority inventory + features; maps O(C log C + O log C), no new graph construction"
+  },
+  "inherited_tb251_boundary": {
+    "activation": false,
+    "artifact": 16334468548,
+    "attempted": 117,
+    "benchmark": false,
+    "compile": false,
+    "complete_slice": true,
+    "configure": false,
+    "continue_after_runtime_failure": true,
+    "discovery": false,
+    "errors": [],
+    "executed": 117,
+    "full_gate_executed": false,
+    "normalized_equal": 113,
+    "outcome": "PASS",
+    "passed": 117,
+    "planned": 117,
+    "postflight": true,
+    "preflight": true,
+    "prior_result_artifact": 16320565125,
+    "registration": false,
+    "relink": false,
+    "repair": false,
+    "row_failure_count": 0,
+    "runtimeExecution": true,
+    "runtime_cutoff": null,
+    "scope": "frozen-focused-117-only",
+    "semanticPromotion": false,
+    "source": "07ceb5695e6e805e33e50ee5700c614da8065b49",
+    "turn": "M6-CP3-TB-EXEC-251",
+    "unexecuted": [],
+    "valid_execution": true
+  },
+  "review": {
+    "turn": "M6-CP3-DEFN-P13-A5-A4-CELL-OWNER-BINDING-REV",
+    "reviewed_entry": "ba82d39f5",
+    "runtimeExecution": false,
+    "compile": false,
+    "scope": "static definition review and replay of existing artifact bytes; no Directional execution"
+  },
+  "consolidation": {
+    "path": "Architecture_M6_CP3_TB_REV_251_BF1_A4_Cell_Owner_Definition_Assignment_20261209.md",
+    "bytes": 10036,
+    "lines": 65,
+    "sha256": "4326f43afeab0663394b58b2b3252b90eac242b1e66b0475fb514f632841e379",
+    "blob": "6e552af5802111719fedcfc79d2c6d00f32b34a6",
+    "verbatim_preserved": true,
+    "destination": "M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#bf1-definition-review-folded-bf1-assignment-2026-12-10-utc"
+  },
+  "cleanup": {
+    "run_id": 48443087466,
+    "event_sha": "40ea31b622db25966c672b5c9ddb1ddfbe8fffd3",
+    "source_sha": "1c27e1641dbfa72d2d7da7f9e8b6c9d82c800b8f",
+    "result": "success",
+    "result_artifact": 16352702398,
+    "validated_cleanup_paths": 0,
+    "conversation_comments_found": 0,
+    "inline_comments_found": 0,
+    "mailbox_branch": "workflow-mailbox",
+    "runtimeExecution": false
+  },
+  "review_checks": {
+    "authority_ancestry_and_no_semantic_drift": "PASS",
+    "boundary_no_product_test_fixture_build_selector_mutation": "PASS",
+    "document_drift_errors": 0,
+    "document_drift_warnings": 5,
+    "warning_disposition": "Two pre-existing navigation budgets; three user-authorized protected document updates. No policy changes or loss of durable headings.",
+    "identical_next_turn_blocks": 3,
+    "identical_forward_sequence_tables": 2,
+    "forward_sequence_rows": 16
+  }
+}

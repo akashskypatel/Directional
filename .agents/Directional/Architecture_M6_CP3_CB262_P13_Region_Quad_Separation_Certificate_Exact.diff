@@ -1,0 +1,699 @@
+diff --git a/include/directional/geometry/AssembledQuadMeshGeometry.h b/include/directional/geometry/AssembledQuadMeshGeometry.h
+index 6b7c5ae777478ae3caee30b9926e0ffe4f7074ec..7fd8eaed542f0c05aa913ba9107f90149a8f51ab 100644
+--- a/include/directional/geometry/AssembledQuadMeshGeometry.h
++++ b/include/directional/geometry/AssembledQuadMeshGeometry.h
+@@ -13,6 +13,7 @@
+ #include <cstdint>
+ #include <optional>
+ #include <variant>
++#include <vector>
+ 
+ #include <Eigen/Core>
+ #include <directional/authority/ExactSourcePath.h>
+@@ -42,6 +43,63 @@ namespace directional::geometry {
+ [[nodiscard]] std::optional<PureQuadMesh> assembled_quad_mesh(
+     const AssembledQuadComplex &complex, const Eigen::MatrixXd &sourceVertices);
+ 
++/** Why certify_region_quad_separation refused. */
++enum class RegionQuadSeparationFailureReason : std::uint8_t {
++  /** The mesh does not hold the supports' quads: the quad counts differ, the
++   *  position matrix is not one row of three per complex vertex, an emitted
++   *  quad is not its region-local quad (each corner a complex vertex with
++   *  that region and local corner among its origins), a corner position is
++   *  not finite, or a tested quad has three collinear corners. */
++  InputMismatch = 0,
++  /** A region's steps exceeded the work limit. */
++  WorkLimitExceeded = 1,
++  /** Two quads of one region that share no vertex have a point in common. */
++  QuadsIntersect = 2,
++};
++
++[[nodiscard]] const char *region_quad_separation_failure_reason_name(
++    RegionQuadSeparationFailureReason reason) noexcept;
++
++struct RegionQuadSeparationFailure {
++  RegionQuadSeparationFailureReason reason = RegionQuadSeparationFailureReason::InputMismatch;
++  std::optional<authority::NetworkRegionId> region;
++  /** The region-local quad refused, or the first quad of the pair. */
++  std::optional<std::size_t> quad;
++  /** The second quad of the pair being tested. */
++  std::optional<std::size_t> otherQuad;
++
++  bool operator==(const RegionQuadSeparationFailure &) const = default;
++};
++
++/**
++ * Certifies that no two quads of one region in the emitted mesh meet unless
++ * they share a vertex. `mesh` is assembled_quad_mesh's mesh of `complex`;
++ * `supports` are the complex's supports in assembly order, and the complex
++ * lists their quads region by region in that order, each region's in local
++ * order. Every emitted quad is first bound to its local quad through the
++ * complex's vertex origins.
++ *
++ * A quad's point set is the union of the four triangles of its two diagonal
++ * splits (corners 0 1 2, 0 2 3, 0 1 3 and 1 2 3), closed, so whichever split
++ * a reader triangulates is covered and a touch at one point counts. Two
++ * quads that share a mesh vertex id are not tested, as in the mesh
++ * validators; the id is the emitted one, so vertices the assembly identified
++ * at a node or seam count as shared, and equal positions under different ids
++ * do not. Quads of different regions are not tested. Every other pair whose
++ * corner bounding boxes overlap is tested on the emitted doubles, read as the
++ * rationals they represent, with exact orientation signs and no tolerance.
++ *
++ * Per region, against a fresh `workLimit`: one step per quad to bind it, then
++ * one step per pair (first, second), first < second, in local order, before
++ * the pair is tested. Nothing proportional to the mesh is allocated. Nothing
++ * when every region is separated; otherwise the first refusal in support
++ * order, naming the region and its local quads.
++ */
++[[nodiscard]] std::optional<RegionQuadSeparationFailure> certify_region_quad_separation(
++    const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
++    const std::vector<RegionQuadSupport> &supports,
++    std::size_t workLimit = kRegionQuadSupportWorkLimit);
++
+ /** Why assembled_mesh_source_provenance refused. */
+ enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
+   /** The source authority is not bound to the source faces and vertices, or
+diff --git a/src/geometry/AssembledQuadMeshGeometry.cpp b/src/geometry/AssembledQuadMeshGeometry.cpp
+index 9f406eaf168b86a718c96eeeaae0756ec9a99e36..aa5192630b1e57cde8130c52ec7d45a011452590 100644
+--- a/src/geometry/AssembledQuadMeshGeometry.cpp
++++ b/src/geometry/AssembledQuadMeshGeometry.cpp
+@@ -1,6 +1,7 @@
+ #include <directional/geometry/AssembledQuadMeshGeometry.h>
+ 
+ #include <algorithm>
++#include <array>
+ #include <bit>
+ #include <cmath>
+ #include <cstdint>
+@@ -88,6 +89,276 @@ std::optional<PureQuadMesh> assembled_quad_mesh(const AssembledQuadComplex &comp
+   return mesh;
+ }
+ 
++namespace {
++
++using ExactPoint = std::array<mpq_class, 3>;
++using PlanePoint = std::array<mpq_class, 2>;
++using Triangle = std::array<ExactPoint, 3>;
++
++ExactPoint difference(const ExactPoint &a, const ExactPoint &b) {
++  return {mpq_class(a[0] - b[0]), mpq_class(a[1] - b[1]), mpq_class(a[2] - b[2])};
++}
++
++ExactPoint cross(const ExactPoint &a, const ExactPoint &b) {
++  return {mpq_class(a[1] * b[2] - a[2] * b[1]), mpq_class(a[2] * b[0] - a[0] * b[2]),
++          mpq_class(a[0] * b[1] - a[1] * b[0])};
++}
++
++// The sign of the volume of (a, b, c, d): positive when d lies on the side of
++// plane abc that (b - a) x (c - a) points to.
++int orientation(const ExactPoint &a, const ExactPoint &b, const ExactPoint &c,
++                const ExactPoint &d) {
++  const ExactPoint normal = cross(difference(b, a), difference(c, a));
++  const ExactPoint offset = difference(d, a);
++  return sgn(mpq_class(normal[0] * offset[0] + normal[1] * offset[1] + normal[2] * offset[2]));
++}
++
++int orientation(const PlanePoint &a, const PlanePoint &b, const PlanePoint &c) {
++  return sgn(mpq_class((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])));
++}
++
++// The point with coordinate `axis` dropped. On a plane whose normal is not
++// orthogonal to that axis this is an affine bijection, so incidence is kept.
++PlanePoint projected(const ExactPoint &point, const std::size_t axis) {
++  if (axis == 0U) return {point[1], point[2]};
++  if (axis == 1U) return {point[0], point[2]};
++  return {point[0], point[1]};
++}
++
++bool between(const PlanePoint &point, const PlanePoint &a, const PlanePoint &b) {
++  return std::min(a[0], b[0]) <= point[0] && point[0] <= std::max(a[0], b[0]) &&
++         std::min(a[1], b[1]) <= point[1] && point[1] <= std::max(a[1], b[1]);
++}
++
++// Closed segments ab and cd of one plane share a point.
++bool segments_meet(const PlanePoint &a, const PlanePoint &b, const PlanePoint &c,
++                   const PlanePoint &d) {
++  const int abc = orientation(a, b, c);
++  const int abd = orientation(a, b, d);
++  const int cda = orientation(c, d, a);
++  const int cdb = orientation(c, d, b);
++  if (abc * abd < 0 && cda * cdb < 0) return true;
++  return (abc == 0 && between(c, a, b)) || (abd == 0 && between(d, a, b)) ||
++         (cda == 0 && between(a, c, d)) || (cdb == 0 && between(b, c, d));
++}
++
++bool no_opposite_signs(const std::array<int, 3> &signs) {
++  return (signs[0] >= 0 && signs[1] >= 0 && signs[2] >= 0) ||
++         (signs[0] <= 0 && signs[1] <= 0 && signs[2] <= 0);
++}
++
++bool strictly_one_side(const std::array<int, 3> &signs) {
++  return (signs[0] > 0 && signs[1] > 0 && signs[2] > 0) ||
++         (signs[0] < 0 && signs[1] < 0 && signs[2] < 0);
++}
++
++// A triangle with a coordinate its normal does not vanish on.
++struct PlaneTriangle {
++  Triangle corners;
++  std::size_t axis = 0U;
++};
++
++bool inside(const PlanePoint &point, const PlaneTriangle &triangle) {
++  std::array<PlanePoint, 3> corner;
++  for (std::size_t k = 0U; k < 3U; ++k) corner[k] = projected(triangle.corners[k], triangle.axis);
++  return no_opposite_signs({orientation(corner[0], corner[1], point),
++                            orientation(corner[1], corner[2], point),
++                            orientation(corner[2], corner[0], point)});
++}
++
++// Segment pq, lying in the plane of `triangle`, meets the closed triangle.
++bool coplanar_segment_meets(const ExactPoint &p, const ExactPoint &q,
++                            const PlaneTriangle &triangle) {
++  const PlanePoint a = projected(p, triangle.axis);
++  const PlanePoint b = projected(q, triangle.axis);
++  if (inside(a, triangle) || inside(b, triangle)) return true;
++  for (std::size_t k = 0U; k < 3U; ++k) {
++    if (segments_meet(a, b, projected(triangle.corners[k], triangle.axis),
++                      projected(triangle.corners[(k + 1U) % 3U], triangle.axis))) {
++      return true;
++    }
++  }
++  return false;
++}
++
++// Segment pq, whose ends have orientations sp and sq against the plane of
++// `triangle`, meets the closed triangle. When the ends are on opposite closed
++// sides the segment crosses the plane once, inside the triangle exactly when
++// no two of the line's orientations against the triangle's edges oppose.
++bool segment_meets(const ExactPoint &p, const ExactPoint &q, const int sp, const int sq,
++                   const PlaneTriangle &triangle) {
++  if (sp * sq > 0) return false;
++  if (sp == 0 && sq == 0) return coplanar_segment_meets(p, q, triangle);
++  const Triangle &t = triangle.corners;
++  return no_opposite_signs({orientation(p, q, t[0], t[1]), orientation(p, q, t[1], t[2]),
++                            orientation(p, q, t[2], t[0])});
++}
++
++// The closed triangles share a point. When they are not coplanar their
++// intersection lies on the line where the planes meet and is a segment or a
++// point with an end on an edge of one of them, so testing the six edges is
++// complete; coplanar triangles meet when an edge of one meets the other or
++// one lies inside the other.
++bool triangles_meet(const PlaneTriangle &first, const PlaneTriangle &second) {
++  const Triangle &a = first.corners;
++  const Triangle &b = second.corners;
++  std::array<int, 3> sa{};
++  std::array<int, 3> sb{};
++  for (std::size_t k = 0U; k < 3U; ++k) sa[k] = orientation(b[0], b[1], b[2], a[k]);
++  if (strictly_one_side(sa)) return false;
++  for (std::size_t k = 0U; k < 3U; ++k) sb[k] = orientation(a[0], a[1], a[2], b[k]);
++  if (strictly_one_side(sb)) return false;
++  if (sa[0] == 0 && sa[1] == 0 && sa[2] == 0) {
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      if (coplanar_segment_meets(a[k], a[(k + 1U) % 3U], second)) return true;
++    }
++    return inside(projected(b[0], first.axis), first);
++  }
++  for (std::size_t k = 0U; k < 3U; ++k) {
++    const std::size_t next = (k + 1U) % 3U;
++    if (segment_meets(a[k], a[next], sa[k], sa[next], second) ||
++        segment_meets(b[k], b[next], sb[k], sb[next], first)) {
++      return true;
++    }
++  }
++  return false;
++}
++
++// The four triangles of both diagonal splits of an emitted quad; nothing when
++// three of its corners are collinear.
++std::optional<std::array<PlaneTriangle, 4>> split_triangles(const Eigen::MatrixXd &positions,
++                                                            const std::vector<int> &quad) {
++  std::array<ExactPoint, 4> corner;
++  for (std::size_t c = 0U; c < 4U; ++c) {
++    for (Eigen::Index axis = 0; axis < 3; ++axis) {
++      corner[c][static_cast<std::size_t>(axis)] = mpq_class(positions(quad[c], axis));
++    }
++  }
++  constexpr std::array<std::array<std::size_t, 3>, 4> kSplits{
++      {{0U, 1U, 2U}, {0U, 2U, 3U}, {0U, 1U, 3U}, {1U, 2U, 3U}}};
++  std::array<PlaneTriangle, 4> triangles;
++  for (std::size_t t = 0U; t < 4U; ++t) {
++    for (std::size_t k = 0U; k < 3U; ++k) triangles[t].corners[k] = corner[kSplits[t][k]];
++    const Triangle &points = triangles[t].corners;
++    const ExactPoint normal =
++        cross(difference(points[1], points[0]), difference(points[2], points[0]));
++    const auto axis = std::find_if(normal.begin(), normal.end(),
++                                   [](const mpq_class &value) { return sgn(value) != 0; });
++    if (axis == normal.end()) return std::nullopt;
++    triangles[t].axis = static_cast<std::size_t>(std::distance(normal.begin(), axis));
++  }
++  return triangles;
++}
++
++bool shares_vertex(const std::vector<int> &a, const std::vector<int> &b) {
++  return std::any_of(a.begin(), a.end(), [&](const int vertex) {
++    return std::find(b.begin(), b.end(), vertex) != b.end();
++  });
++}
++
++// Comparisons of doubles are exact, so disjoint boxes prove the quads apart.
++bool boxes_disjoint(const Eigen::MatrixXd &positions, const std::vector<int> &a,
++                    const std::vector<int> &b) {
++  for (Eigen::Index axis = 0; axis < 3; ++axis) {
++    const auto extent = [&](const std::vector<int> &quad) {
++      double low = positions(quad[0], axis);
++      double high = low;
++      for (const int vertex : quad) {
++        low = std::min(low, positions(vertex, axis));
++        high = std::max(high, positions(vertex, axis));
++      }
++      return std::pair{low, high};
++    };
++    const auto [lowA, highA] = extent(a);
++    const auto [lowB, highB] = extent(b);
++    if (highA < lowB || highB < lowA) return true;
++  }
++  return false;
++}
++
++} // namespace
++
++const char *region_quad_separation_failure_reason_name(
++    const RegionQuadSeparationFailureReason reason) noexcept {
++  switch (reason) {
++  case RegionQuadSeparationFailureReason::InputMismatch:
++    return "input-mismatch";
++  case RegionQuadSeparationFailureReason::WorkLimitExceeded:
++    return "work-limit-exceeded";
++  case RegionQuadSeparationFailureReason::QuadsIntersect:
++    return "quads-intersect";
++  }
++  return "unknown";
++}
++
++std::optional<RegionQuadSeparationFailure> certify_region_quad_separation(
++    const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
++    const std::vector<RegionQuadSupport> &supports, const std::size_t workLimit) {
++  using Reason = RegionQuadSeparationFailureReason;
++  const auto refused = [](const Reason reason,
++                          const std::optional<authority::NetworkRegionId> region = std::nullopt,
++                          const std::optional<std::size_t> quad = std::nullopt,
++                          const std::optional<std::size_t> otherQuad = std::nullopt) {
++    return RegionQuadSeparationFailure{reason, region, quad, otherQuad};
++  };
++  const Eigen::MatrixXd &positions = mesh.vertexPositions;
++  std::size_t quadCount = 0U;
++  for (const RegionQuadSupport &support : supports) quadCount += support.disc.quads.size();
++  if (positions.cols() != 3 ||
++      positions.rows() != static_cast<Eigen::Index>(complex.vertices.size()) ||
++      mesh.quads.size() != quadCount) {
++    return refused(Reason::InputMismatch);
++  }
++  std::size_t offset = 0U;
++  for (const RegionQuadSupport &support : supports) {
++    const authority::NetworkRegionId region = support.region;
++    const auto &local = support.disc.quads;
++    std::size_t used = 0U;
++    const auto spend = [&] {
++      if (used >= workLimit) return false;
++      ++used;
++      return true;
++    };
++    for (std::size_t q = 0U; q < local.size(); ++q) {
++      if (!spend()) return refused(Reason::WorkLimitExceeded, region, q);
++      const std::vector<int> &emitted = mesh.quads[offset + q];
++      if (emitted.size() != 4U) return refused(Reason::InputMismatch, region, q);
++      for (std::size_t c = 0U; c < 4U; ++c) {
++        const int vertex = emitted[c];
++        if (vertex < 0 || vertex >= positions.rows() || !positions.row(vertex).allFinite()) {
++          return refused(Reason::InputMismatch, region, q);
++        }
++        const auto &origins = complex.vertices[static_cast<std::size_t>(vertex)].origins;
++        if (std::find(origins.begin(), origins.end(), AssembledVertexOrigin{region, local[q][c]}) ==
++            origins.end()) {
++          return refused(Reason::InputMismatch, region, q);
++        }
++      }
++    }
++    for (std::size_t first = 0U; first < local.size(); ++first) {
++      const std::vector<int> &a = mesh.quads[offset + first];
++      for (std::size_t second = first + 1U; second < local.size(); ++second) {
++        if (!spend()) return refused(Reason::WorkLimitExceeded, region, first, second);
++        const std::vector<int> &b = mesh.quads[offset + second];
++        if (shares_vertex(a, b) || boxes_disjoint(positions, a, b)) continue;
++        const auto firstTriangles = split_triangles(positions, a);
++        if (!firstTriangles) return refused(Reason::InputMismatch, region, first);
++        const auto secondTriangles = split_triangles(positions, b);
++        if (!secondTriangles) return refused(Reason::InputMismatch, region, second);
++        for (const PlaneTriangle &x : *firstTriangles) {
++          for (const PlaneTriangle &y : *secondTriangles) {
++            if (triangles_meet(x, y)) {
++              return refused(Reason::QuadsIntersect, region, first, second);
++            }
++          }
++        }
++      }
++    }
++    offset += local.size();
++  }
++  return std::nullopt;
++}
++
+ const char *assembled_mesh_provenance_failure_reason_name(
+     const AssembledMeshProvenanceFailureReason reason) noexcept {
+   switch (reason) {
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index a0e9fae27359b38f3134b0c42224fe6fdf636cce..aa5c760ec078a5e79d36fadf427a285904f2aa6a 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -9160,3 +9160,329 @@ TEST(RegionQuadMeshChain, SphereChainBlockSquareAndLiftedShapeReceipt) {
+ 
+   EXPECT_EQ(static_cast<std::size_t>(quads.rows()), minimumAngle.size());
+ }
++
++namespace {
++
++using directional::geometry::RegionQuadSeparationFailure;
++using directional::geometry::RegionQuadSeparationFailureReason;
++using RegionQuads = std::vector<std::vector<std::array<std::size_t, 4>>>;
++
++// Quads over given points, laid out as the chain hands them to the separation
++// certificate: support r holds regionQuads[r], its local vertex ids are the
++// point indices, every vertex a region uses lists that region and its index
++// among its origins, and the complex and the mesh hold the quads region by
++// region.
++struct SeparationInput {
++  std::vector<RegionQuadSupport> supports;
++  AssembledQuadComplex complex;
++  directional::geometry::PureQuadMesh mesh;
++};
++
++directional::authority::NetworkRegionId region_of(const std::size_t index,
++                                                  const std::size_t count) {
++  return directional::authority::NetworkRegionId::from_index(static_cast<std::int64_t>(index),
++                                                             count)
++      .value();
++}
++
++std::optional<SeparationInput> separation_input(
++    const std::vector<directional::authority::ExactSourcePoint> &points, const Eigen::MatrixXd &V,
++    const RegionQuads &regionQuads) {
++  SeparationInput input;
++  for (const auto &point : points) input.complex.vertices.push_back({point, {}});
++  for (std::size_t r = 0U; r < regionQuads.size(); ++r) {
++    directional::geometry::FourSidedDiscQuadrangulation disc;
++    disc.vertexCount = points.size();
++    disc.quads = regionQuads[r];
++    RegionQuadSupport support{region_of(r, regionQuads.size()), std::move(disc), points};
++    for (const auto &quad : regionQuads[r]) {
++      for (const std::size_t vertex : quad) {
++        auto &origins = input.complex.vertices[vertex].origins;
++        const directional::geometry::AssembledVertexOrigin origin{support.region, vertex};
++        if (std::find(origins.begin(), origins.end(), origin) == origins.end()) {
++          origins.push_back(origin);
++        }
++      }
++      input.complex.quads.push_back(quad);
++    }
++    input.supports.push_back(std::move(support));
++  }
++  auto mesh = directional::geometry::assembled_quad_mesh(input.complex, V);
++  if (!mesh) return std::nullopt;
++  input.mesh = std::move(*mesh);
++  return input;
++}
++
++// Source vertices at the given coordinates, each quad corner a vertex point.
++struct VertexQuads {
++  Eigen::MatrixXd V;
++  SeparationInput input;
++};
++
++std::optional<VertexQuads> vertex_quads(const std::vector<std::array<double, 3>> &coordinates,
++                                        const RegionQuads &regionQuads) {
++  VertexQuads built;
++  built.V.resize(static_cast<Eigen::Index>(coordinates.size()), 3);
++  std::vector<directional::authority::ExactSourcePoint> points;
++  for (std::size_t v = 0U; v < coordinates.size(); ++v) {
++    for (Eigen::Index axis = 0; axis < 3; ++axis) {
++      built.V(static_cast<Eigen::Index>(v), axis) =
++          coordinates[v][static_cast<std::size_t>(axis)];
++    }
++    points.push_back(source_vertex(v, coordinates.size()));
++  }
++  auto input = separation_input(points, built.V, regionQuads);
++  if (!input) return std::nullopt;
++  built.input = std::move(*input);
++  return built;
++}
++
++std::optional<RegionQuadSeparationFailure> separation_of(
++    const SeparationInput &input,
++    const std::size_t workLimit = directional::geometry::kRegionQuadSupportWorkLimit) {
++  return directional::geometry::certify_region_quad_separation(input.mesh, input.complex,
++                                                               input.supports, workLimit);
++}
++
++RegionQuadSeparationFailure separation_refusal(
++    const RegionQuadSeparationFailureReason reason, const std::size_t region,
++    const std::size_t regionCount, const std::optional<std::size_t> quad,
++    const std::optional<std::size_t> otherQuad = std::nullopt) {
++  return {reason, region_of(region, regionCount), quad, otherQuad};
++}
++
++std::string separation_text(const std::optional<RegionQuadSeparationFailure> &failure) {
++  if (!failure) return "separated";
++  const auto index = [](const std::optional<std::size_t> &value) {
++    return value ? std::to_string(*value) : std::string("-");
++  };
++  return std::string(directional::geometry::region_quad_separation_failure_reason_name(
++             failure->reason)) +
++         " region=" + (failure->region ? std::to_string(failure->region->index()) : "-") +
++         " quad=" + index(failure->quad) + " other=" + index(failure->otherQuad);
++}
++
++// Two quads of one region, corners 0-3 and 4-7 of `coordinates`.
++std::optional<RegionQuadSeparationFailure> pair_separation(
++    const std::vector<std::array<double, 3>> &coordinates) {
++  const auto built = vertex_quads(coordinates, {{{0U, 1U, 2U, 3U}, {4U, 5U, 6U, 7U}}});
++  if (!built) return RegionQuadSeparationFailure{};
++  return separation_of(built->input);
++}
++
++} // namespace
++
++// An eight-quad strip whose rungs turn more than once around the origin, on a
++// flat source triangle with integer corners and every vertex a face point with
++// rational weights, so the emitted positions are the integers below. Every
++// quad is strictly convex and counter-clockwise about the source normal, so
++// the lifted-quad certificate passes; quad 7 overlaps quad 0, with which it
++// shares no vertex. The separation certificate refuses exactly that pair:
++// (0, 7) is the only meeting pair of the strip (derived with an exact model
++// and checked with an independent separating-axis test). Fails if the
++// certificate trusts the lift, reads local adjacency instead of positions, or
++// names another pair.
++TEST(RegionQuadSeparation, RefusesTheOverlapOfAnImmersedStripThatPassesTheLift) {
++  namespace a = directional::authority;
++  Eigen::MatrixXd V(3, 3);
++  V << -32.0, -32.0, 0.0, 64.0, -32.0, 0.0, -32.0, 64.0, 0.0;
++  Eigen::MatrixXi F(1, 3);
++  F << 0, 1, 2;
++  const auto regions = labelled_regions(F, {0}, {0});
++  ASSERT_TRUE(regions.has_value());
++  const auto key = a::SourceFaceTopologyKey::make(
++                       {source_vertex(0, 3), source_vertex(1, 3), source_vertex(2, 3)})
++                       .value();
++  // Rung k joins outer vertex k (point k) to inner vertex k (point 9 + k).
++  const std::array<std::array<std::int64_t, 2>, 9> outer{
++      {{6, 0}, {5, 5}, {0, 7}, {-5, 5}, {-7, 0}, {-5, -5}, {0, -8}, {6, -6}, {8, 2}}};
++  const std::array<std::array<std::int64_t, 2>, 9> inner{
++      {{2, 0}, {2, 2}, {0, 3}, {-2, 2}, {-3, 0}, {-2, -2}, {0, -3}, {3, -3}, {4, 1}}};
++  std::vector<a::ExactSourcePoint> points;
++  std::vector<std::array<std::int64_t, 2>> placed;
++  for (const auto *ring : {&outer, &inner}) {
++    for (const auto &[x, y] : *ring) {
++      points.push_back(a::ExactSourceFacePoint{
++          key, {exact_ratio(32 - x - y, 96), exact_ratio(x + 32, 96), exact_ratio(y + 32, 96)}});
++      placed.push_back({x, y});
++    }
++  }
++  std::vector<std::array<std::size_t, 4>> quads;
++  for (std::size_t k = 0U; k < 8U; ++k) quads.push_back({k, k + 1U, k + 10U, k + 9U});
++  const auto input = separation_input(points, V, {quads});
++  ASSERT_TRUE(input.has_value());
++  for (std::size_t v = 0U; v < placed.size(); ++v) {
++    const Eigen::RowVector3d expected(static_cast<double>(placed[v][0]),
++                                      static_cast<double>(placed[v][1]), 0.0);
++    ASSERT_TRUE(input->mesh.vertexPositions.row(static_cast<Eigen::Index>(v)) == expected) << v;
++  }
++  const auto lift = directional::geometry::certify_region_quad_lift(input->supports[0], V, F,
++                                                                    *regions);
++  ASSERT_FALSE(lift.has_value()) << "every strip quad is strictly convex about the source normal";
++
++  const auto failure = separation_of(*input);
++  EXPECT_TRUE(failure == separation_refusal(RegionQuadSeparationFailureReason::QuadsIntersect, 0U,
++                                            1U, 0U, 7U))
++      << separation_text(failure);
++}
++
++// Contact is closed and exact on the emitted doubles, and covers both
++// diagonal splits. Against the square z = 0, [0, 2]^2, a quad sloping down
++// across its edge x = 2 with overlapping corner boxes is apart at height
++// 2^-30, touches the edge at 0 and crosses it at -2^-30; a quad standing on
++// the square at one corner touches it at one point; a coplanar square on the
++// edge x = 2 under other vertex ids meets it along that edge; a crossing quad
++// meets it. A saddle quad meets a small upright quad only through its
++// triangles (0, 1, 3) and (1, 2, 3), so a reader splitting it along 0-2 alone
++// would miss the contact; it is refused, and so is the saddle with its corners
++// rotated by one. Fails on a tolerance, an open contact rule, a box-only
++// test, or one split.
++TEST(RegionQuadSeparation, RefusesClosedContactUnderEitherSplitAndNotAGap) {
++  using Reason = RegionQuadSeparationFailureReason;
++  const auto intersect = separation_refusal(Reason::QuadsIntersect, 0U, 1U, 0U, 1U);
++  const std::vector<std::array<double, 3>> square{{0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}};
++  const auto with_square = [&](const std::vector<std::array<double, 3>> &other) {
++    auto coordinates = square;
++    coordinates.insert(coordinates.end(), other.begin(), other.end());
++    return pair_separation(coordinates);
++  };
++  const auto sloping = [&](const double height) {
++    return with_square({{1.5, 0.5, 0.5 + height},
++                        {3.0, 0.5, -1.0 + height},
++                        {3.0, 1.5, -1.0 + height},
++                        {1.5, 1.5, 0.5 + height}});
++  };
++  const double gap = std::ldexp(1.0, -30);
++  EXPECT_FALSE(sloping(gap).has_value()) << separation_text(sloping(gap));
++  EXPECT_TRUE(sloping(0.0) == intersect) << separation_text(sloping(0.0));
++  EXPECT_TRUE(sloping(-gap) == intersect) << separation_text(sloping(-gap));
++
++  const auto standing = with_square({{1, 1, 0}, {1, 1.5, 1}, {1, 1, 2}, {1, 0.5, 1}});
++  EXPECT_TRUE(standing == intersect) << separation_text(standing);
++  const auto beside = with_square({{2, 0, 0}, {4, 0, 0}, {4, 2, 0}, {2, 2, 0}});
++  EXPECT_TRUE(beside == intersect) << separation_text(beside);
++  const auto crossing = with_square({{1, 0.5, -1}, {1, 1.5, -1}, {1, 1.5, 1}, {1, 0.5, 1}});
++  EXPECT_TRUE(crossing == intersect) << separation_text(crossing);
++
++  const std::vector<std::array<double, 3>> saddle{{0, 0, 0}, {2, 0, 1}, {2, 2, 0}, {0, 2, 1}};
++  const std::vector<std::array<double, 3>> upright{
++      {1, 0.875, 0.5}, {1, 1.125, 0.5}, {1, 1.125, 2}, {1, 0.875, 2}};
++  for (std::size_t rotation = 0U; rotation < 2U; ++rotation) {
++    std::vector<std::array<double, 3>> coordinates;
++    for (std::size_t c = 0U; c < 4U; ++c) coordinates.push_back(saddle[(c + rotation) % 4U]);
++    coordinates.insert(coordinates.end(), upright.begin(), upright.end());
++    const auto failure = pair_separation(coordinates);
++    EXPECT_TRUE(failure == intersect) << rotation << ' ' << separation_text(failure);
++  }
++}
++
++// Only quads of one region that share no mesh vertex id are tested. A kite
++// that crosses the square through its corner is not tested when the corner
++// is one vertex of both, and is refused when the same position is a second
++// vertex; a crossing pair is not tested when its quads are in different
++// regions, and is refused in one region. Fails if shared positions stand in
++// for shared ids, if vertex-sharing quads are tested, or if regions are
++// mixed.
++TEST(RegionQuadSeparation, TestsOnlyQuadsOfOneRegionThatShareNoVertex) {
++  using Reason = RegionQuadSeparationFailureReason;
++  const std::vector<std::array<double, 3>> coordinates{
++      {0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}, {0, 0, 0}, {1.5, 1.5, -1}, {3, 3, 0},
++      {1.5, 1.5, 1}};
++  const auto shared = vertex_quads(coordinates, {{{0U, 1U, 2U, 3U}, {0U, 5U, 6U, 7U}}});
++  ASSERT_TRUE(shared.has_value());
++  EXPECT_FALSE(separation_of(shared->input).has_value())
++      << separation_text(separation_of(shared->input));
++  const auto apart = vertex_quads(coordinates, {{{0U, 1U, 2U, 3U}, {4U, 5U, 6U, 7U}}});
++  ASSERT_TRUE(apart.has_value());
++  EXPECT_TRUE(separation_of(apart->input) ==
++              separation_refusal(Reason::QuadsIntersect, 0U, 1U, 0U, 1U))
++      << separation_text(separation_of(apart->input));
++
++  const std::vector<std::array<double, 3>> crossing{
++      {0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}, {1, 0.5, -1}, {1, 1.5, -1}, {1, 1.5, 1},
++      {1, 0.5, 1}};
++  const auto regions = vertex_quads(crossing, {{{0U, 1U, 2U, 3U}}, {{4U, 5U, 6U, 7U}}});
++  ASSERT_TRUE(regions.has_value());
++  EXPECT_FALSE(separation_of(regions->input).has_value())
++      << separation_text(separation_of(regions->input));
++  const auto one = vertex_quads(crossing, {{{0U, 1U, 2U, 3U}, {4U, 5U, 6U, 7U}}});
++  ASSERT_TRUE(one.has_value());
++  EXPECT_TRUE(separation_of(one->input) ==
++              separation_refusal(Reason::QuadsIntersect, 0U, 1U, 0U, 1U))
++      << separation_text(separation_of(one->input));
++}
++
++// Each region is charged, against a fresh limit, one step per quad and then
++// one per pair in order (0, 1), (0, 2), (1, 2) before it is tested. Three
++// separated squares cost 3 + 3 = 6: limit 6 passes; limit 5 stops at pair
++// (1, 2), limit 3 at pair (0, 1) and limit 2 at binding quad 2. Two such
++// regions pass at limit 6 each. Fails if a step is skipped or added, if the
++// budget is shared across regions, or if a refusal names another place.
++TEST(RegionQuadSeparation, ChargesEachRegionOneStepPerQuadAndPerPair) {
++  using Reason = RegionQuadSeparationFailureReason;
++  std::vector<std::array<double, 3>> coordinates;
++  for (const double x : {0.0, 3.0, 6.0}) {
++    for (const auto &[dx, dy] : {std::pair{0.0, 0.0}, {1.0, 0.0}, {1.0, 1.0}, {0.0, 1.0}}) {
++      coordinates.push_back({x + dx, dy, 0.0});
++    }
++  }
++  const std::vector<std::array<std::size_t, 4>> squares{
++      {0U, 1U, 2U, 3U}, {4U, 5U, 6U, 7U}, {8U, 9U, 10U, 11U}};
++  const auto one = vertex_quads(coordinates, {squares});
++  ASSERT_TRUE(one.has_value());
++  EXPECT_FALSE(separation_of(one->input, 6U).has_value())
++      << separation_text(separation_of(one->input, 6U));
++  EXPECT_TRUE(separation_of(one->input, 5U) ==
++              separation_refusal(Reason::WorkLimitExceeded, 0U, 1U, 1U, 2U))
++      << separation_text(separation_of(one->input, 5U));
++  EXPECT_TRUE(separation_of(one->input, 3U) ==
++              separation_refusal(Reason::WorkLimitExceeded, 0U, 1U, 0U, 1U))
++      << separation_text(separation_of(one->input, 3U));
++  EXPECT_TRUE(separation_of(one->input, 2U) ==
++              separation_refusal(Reason::WorkLimitExceeded, 0U, 1U, 2U))
++      << separation_text(separation_of(one->input, 2U));
++  const auto two = vertex_quads(coordinates, {squares, squares});
++  ASSERT_TRUE(two.has_value());
++  EXPECT_FALSE(separation_of(two->input, 6U).has_value())
++      << separation_text(separation_of(two->input, 6U));
++}
++
++// The mesh must hold the supports' quads: a missing quad, a corner that is not
++// its local quad's vertex, and a non-finite corner position are input
++// mismatches, as is a tested quad with three collinear corners, whose split
++// triangles have no plane. Fails if any of these is certified or refused for
++// another reason or at another quad.
++TEST(RegionQuadSeparation, RefusesAMeshThatDoesNotHoldTheSupportsQuads) {
++  using Reason = RegionQuadSeparationFailureReason;
++  const std::vector<std::array<double, 3>> coordinates{
++      {0, 0, 0}, {2, 0, 0}, {2, 2, 0}, {0, 2, 0}, {1, 0.5, -1}, {1, 1.5, -1}, {1, 1.5, 1},
++      {1, 0.5, 1}};
++  const auto built = vertex_quads(coordinates, {{{0U, 1U, 2U, 3U}, {4U, 5U, 6U, 7U}}});
++  ASSERT_TRUE(built.has_value());
++  ASSERT_TRUE(separation_of(built->input) ==
++              separation_refusal(Reason::QuadsIntersect, 0U, 1U, 0U, 1U));
++
++  auto missing = built->input;
++  missing.mesh.quads.pop_back();
++  const RegionQuadSeparationFailure unplaced{Reason::InputMismatch, std::nullopt, std::nullopt,
++                                             std::nullopt};
++  EXPECT_TRUE(separation_of(missing) == unplaced)
++      << separation_text(separation_of(missing));
++  auto unbound = built->input;
++  unbound.mesh.quads[1][2] = 0;
++  EXPECT_TRUE(separation_of(unbound) == separation_refusal(Reason::InputMismatch, 0U, 1U, 1U))
++      << separation_text(separation_of(unbound));
++  auto infinite = built->input;
++  infinite.mesh.vertexPositions(5, 1) = std::numeric_limits<double>::infinity();
++  EXPECT_TRUE(separation_of(infinite) == separation_refusal(Reason::InputMismatch, 0U, 1U, 1U))
++      << separation_text(separation_of(infinite));
++
++  const auto collinear = vertex_quads(
++      {{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {1, 1, 0}, {0.5, 0.25, -1}, {1.5, 0.25, -1},
++       {1.5, 0.25, 1}, {0.5, 0.25, 1}},
++      {{{0U, 1U, 2U, 3U}, {4U, 5U, 6U, 7U}}});
++  ASSERT_TRUE(collinear.has_value());
++  EXPECT_TRUE(separation_of(collinear->input) ==
++              separation_refusal(Reason::InputMismatch, 0U, 1U, 0U))
++      << separation_text(separation_of(collinear->input));
++}

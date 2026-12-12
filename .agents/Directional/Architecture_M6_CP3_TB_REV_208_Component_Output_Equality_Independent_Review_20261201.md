@@ -1,0 +1,91 @@
+# M6-CP3-TB-REV-208 — independent component output equality review (2026-12-01 UTC)
+
+## Situation
+
+TB208 ran 1093/1093 passing tests. The frozen CE4 inherited-output gate is RED. The four unequal records contain the same recorded values and the same ordered remainder after a source-guided forensic reconstruction. That reconstruction is not an allowed gate normalization. No promotion or new stable regression event. Last accepted gate remains TB-REV-207 (1091/1091); CP2 491/491; stable events/categories/recurrences 67/17/50; produced-witness debt 1; deferred 81. UU3 remains open.
+
+## Background — independently checked authority
+
+[CE1–CE4 definition](Architecture_M6_CP3_DEFN_P13_Component_Output_Equality_20261201.md), [exact manifest](gates/Architecture_M6_CP3_CB245_CB246_CB247_TB208_Component_Output_Equality_Exact_Manifest.md), [execution](Architecture_M6_CP3_TB208_Component_Output_Equality_Execution_Report_20261201.md), [accepted TB207](Architecture_M6_CP3_TB_REV_207_Fill_Capacity_Component_Order_Independent_Review_20261201.md).
+
+| Item | Observed evidence |
+|---|---|
+| Candidate | 15460192167, source `4a7fb228f9dad35fb8664744a540c802a561a9c0`, ZIP SHA-256 `1d5eb089dc8311c9f53e03a0027997451e9a54fbd24751b8c383c67dd7254234`; 28/28 checks, compile-only, GMP/GMPXX links, five empty status files. |
+| Candidate runtime result | 15462494323, run 46595867886, job 142464954743, event `434825869a746164be1bf9dfcd23e2b7eeb04fa9`, ZIP `ac814d5e1b29acccf71afb298bc2610614aa518275f2b649a0781d60a215ce5c`; 2194/2194 checks. Runtime succeeded; compile/drive/noop skipped. |
+| Baseline | 15443438599, ZIP `1362ef7648d7ea2b41f3979fb6bfc7214f2e40b4d1d351a612707b66e41132c0`; 2190/2190 checks. |
+| Harness | Log 15462449353, ZIP `0dc1d848bf250a7e54f087feced162cacb933231e7f879bfe1cc54ce206ae58e`; harness file SHA-256 `423f385b73c3825ce9fe18fbd5ca395287620475deb621389f0efbaa601e572c` matches executor record. |
+| Review snapshot | source `1f38a48a1aca7694416fd1ef0b0a411ca0471546`, run 46604974167, artifact 15465717065, ZIP `f58605af5dfda15347cc228cfe77523ff582ce50535e13d2bb7bcc7e11ca2598`; 6064/6064 checks; 439 files in src/include/tests/benchmarks/cmake and root CMakeLists.txt byte-identical to packaged candidate. |
+| Selector | TB208 `c7a93fe19739dacf0b5cc84bbfc4aab2848458fc1e00f2c844f7e3da5a085470`; header + first 1091 rows byte-identical to TB207 `6424dae4d073979dee9b455f0a1c59e3e63b1362425d3eef55c32c2f5f89312b`. 1093 unique row identities and binary/test pairs, 1174 total members including 81 deferred. |
+
+All 1093 ledger rows match the selector and ordered CASE records, raw-log hashes, exact single-test selection, RUN/OK/one PASS, exit zero, no skip, resource command and exit. All 1091 inherited non-log-hash ledger fields match. Boundary: planned/executed/passed 1093, all failure/control counters zero, postflight true; compile/configure/relink/benchmark false. No project binary executed or built in this review.
+
+## Assessment
+
+### CE4 — independently reproduce the RED and localize the difference
+
+Using the complete field sequence in `GlobalTopologyPlan.cpp:1867–1903`, removed 3782 complete `region_support_projection` records from baseline only. No fragment tokens remain in the baseline and none occurs in the candidate. Normalize elapsed time only in GoogleTest result/framing lines (N1); CRLF to LF only (N2). Result: 586 exact, 501 N1, zero N2-only, four unequal. Preserve the RED under the original rule. No multiset or sorting waiver.
+
+Independent forensic check: compare the ordered record groups below and all remaining lines in original order after N1/N2 and the permitted baseline removal. Do not use the reconstruction as a gate comparator. Each record and remainder is byte-identical across sides, not just equal in aggregate length or byte counts. Line numbers below are 1-based after baseline removal.
+
+| Row | Source-owned record reconstruction | Equal record bytes |
+|---|---|---:|
+| 645 | Baseline line 373; candidate split line 342 at `FieldTransportAtlas.partition`, join the prefix to line 373 without an inserted newline. Preserve the diagnostic suffix at line 342. | 2948 |
+| 669 | Four `m4CpScaleS1;` records; baseline 38/149/594/1079; candidate 1076–1079. Compare those four in order, then all other lines in order. | 146 / 1634 / 1358 / 2370 |
+| 686 | Both sides: split line 39 at `FieldTransportAtlas.partition`, join its prefix to line 373; preserve diagnostic suffix. | 9267 |
+| 1006 | Ten `SlideEntryActivationReach recipe=` records in order; baseline 825/936/1381/1502/2258–2262/2383; candidate 2374–2383. Other records retain their order. | 3401 total |
+
+Root cause of the observed inequality: the driver merges standard error into standard output (`tools/m6_cp3_local_gate_driver.py:137–144`). `FieldAlignedCurveNetworkTests.cpp` writes the named witness records to `std::cout` (actual graph oracle :15335–15365; scale census :17035/:17138; slide receipt :24111); `FieldTransportAtlas.cpp:643` and tracing diagnostics write to `std::clog`. The exact reconstruction is consistent with independently buffered streams being joined at different positions. It establishes equality of the reconstructed recorded values, not an assertion about all unprinted product state, and does not establish the precise scheduling event or buffer flush cause. Classify these four rows as a non-stable evidence-capture defect, not a demonstrated change in product data. No accepted-green loss. The previous ungated fragment write (XX1) is separate and no longer observed. Timing observations are uncontrolled runner evidence, not a product speedup.
+
+### CE1 — default diagnostic gate (XX1)
+
+Source: `GlobalTopologyPlan.cpp:2539/2589`, support values computed before the conditional emission :2225–2245; emitter :1867–1903 formats and writes only. The candidate passes `diagnostics != nullptr`, not literal true. Row 1092 clears/restores the switch, checks its captured marker, asserts two component plans and checks absence of the token (`SurfaceCellsPhase10Tests.cpp:12027`). Earlier row 1084 proves nonempty region counts on the pinned feature pair (1 and 2). The old ungated path would emit records; this is a static counterfactual, not a new executed mutation. The candidate has no token in 1093 raw logs. Accept default-off evidence on this fixture; the test does not establish enabled-mode coverage or eliminate all diagnostic interleaving.
+
+### CE2 — produced serial/parallel witness (XX2)
+
+Row 1093 uses the final-validation counterfactual, hard feature on component 0, Fail policy and source-grid recovery off (`SurfaceCellsPhase10Tests.cpp:12080–12117`). It runs one versus two component workers, not two identical settings. `RemeshPipeline.cpp:17542–17548,17749–17777,19463–19472` routes to sequential versus asynchronous component processing. Both outcomes must be produced and both reach final validation. The comparison checks all direct RemeshProduct matrix fields (floating matrices by bit pattern), provenance, vertex and quad lineage, final validation flags/topology/issues and captured final authority fields. The passing signed-zero and lineage mutations prove sensitivity to those two fields; self-equality and nonempty vertex/lineage assertions also ran. No matched-rejection shortcut remains in row 1093. Row 1091 is unchanged and remains weaker.
+
+Limits: per-component stage products are not exposed by this entry; `SourceTopologyRegions` through `sourceAuthority` is not captured; nested defaulted equality can equate signed zero. The test does not prove all nested fields bitwise, every fixture, every thread schedule or production geometry. These are explicit coverage limits in CE2, not grounds to modify the test retrospectively. Carry full stage/source authority evidence if required for UU3; do not label the test a universal determinism proof.
+
+### CE3 — six capacity slack assertions (XX3)
+
+Row 1087 `SurfaceCellTracingDisplayTests.cpp:4886–4901` uses actual > 0, actual <= max/10, demand <= 10*actual for each of six ratios, in addition to the existing lower bounds. Independently read the two admission records: 6207/984, 192/192, 14995/3346, 12010/3316, 8858/1336, 12547/2742. All six pass (largest 6.63024). The receipt and all eight region records are unchanged. This discharges the missing assertion on the pinned sphere only; not a byte-memory guarantee or a general admission proof.
+
+### Ten receipt groups
+
+Extracted by source record prefix in both raw logs, joined with LF without a terminal LF, compared bytes and re-hashed. All ten hashes match the execution report. Rows/counts: 1045/8, 1050/8, 1056/1, 1067/1, 1072/1, 1083/10, 1084/2, 1085/20, 1086/3, 1087/10. Preserve the sphere quality findings (OO4/RR3: two quad hits, six inter-face pair hits, one opposed normal, regions 1 and 7).
+
+## Recommendation — exactly one next definition after formal review closeout
+
+`M6-CP3-DEFN-P13-STREAM-OUTPUT-EVIDENCE` (runtime-free, tier-neutral). Define prospective evidence capture that separates stdout from stderr at the process boundary, retains both immutable streams and per-stream order, and compares them independently under N1/N2 only, with the exact predeclared baseline fragment-record removal and zero candidate fragment tokens. Do not edit the historical CE4 criterion or change TB208 RED. Freeze the harness-only correction and subsequent immutable-artifact execution plan using both exact packages (TB207 15439687740 and TB208 15460192167), subject to their availability/hash verification. Preserve the exact 1091-row inherited prefix, 1093 candidate rows, 81 deferred, ten exact receipts, one process per row, and all prior boundary checks. State how the old merged baseline and new capture relate; they cannot serve as interchangeable comparators. A new accepted gate requires independent raw evidence, not relabeling TB208. Capture exit code, stream hashes, exact filter, coverage and resource log without losing bytes; do not reorder lines within either stream or ignore unrelated diagnostic text. Falsifiers: changed, missing, duplicated or reordered same-stream bytes must be rejected; missing/merged/misattributed stream, incomplete baseline record removal, any candidate fragment token, or selector/receipt/ledger mismatch is STOP. Freeze independent negative controls before any implementation. If per-stream inequality remains, classify the exact record and stop; no further normalization. If a package is unavailable, stop and define new immutable authority before execution. Retain CE2 coverage limits and decide separately whether more stage equality evidence is needed before closing UU3; do not mix product changes into the capture experiment.
+
+XX1 pinned default-off and XX2 non-vacuous published-product test and XX3 slack assertion evidenced, not gate-accepted. XX4/XX5, SA3/AC2/UU1/HH2 combined admission including preflight scratch and 27-row timing remain with 65D (option-off first; no flip until UU3 disposition). WW2 positive-weight phi and owner Certified-vs-D1 remain open, not decided. OO3 pinned topology accepted; OO4/RR3, O50, O53/HH1, GG3, Vase, O41/switch, B1 held, B2 unmeasured, J6 unexercised, O52 quality and D7 optional independent oracle carry unchanged. O51 and TB199-KK2 pinned dispositions, PP1/RR2/RR1, NN3a/NN4a and SS1 unchanged on prior scopes. No production, V5/CP3/497/D0/H4 promotion. No product/test/selector/fixture/workflow changes in this review. Do not start the next definition in this turn.
+
+## Publication and audit evidence
+
+- The first documentation transport run `46606820545` failed before apply (the agent omitted the combined `intended_paths` header). Corrected header only; identical diff-body SHA-256 `027b96badd141f31648ff8ddc750af818673c95492347cf5ea990f194f5cffd6`. Retry `46607267066`, result `15465852899` ZIP `a36e016f2572c2dbcca7d2c5a1f64ad109609c85b9447c2f4260899ea361ad4d`, PASS; commit `668e1c962433a8afe2a56a01ae5fbc044bce2c5c` verified against the dispatch event: exactly nine intended documentation paths. Both consumed Drive files were retired by successful owner-side connector deletions on resume. File Library recovery copies remain.
+- Cleanup run `46609345805`, job `142510417064`, result `15466524905` ZIP `170876847f623ea23ad35c9d10d96329d4a9c0df073ecb95c7e32815de61a03c`; event `43c443d26db8d58de5cd76651c1403b9ef1f87f7`, commit `f52144416d696d6a6932f37d27086383780c07aa`. Receipt and branch compare verify removal of the snapshot marker and consumed manifest, zero PR conversation/inline review comments deleted, runtimeExecution=false. Durable request slot, workflow set and mailbox branch preserved.
+- The snapshot has no actual Git ancestry. The unmodified `review_check.py boundary` reports exit 1 on unavailable history predicates; product/fixture/build mutation and selector checks passed (39 numbered selectors). Independent connector comparison confirms that the authorized rewrite commit `8b7299b43764a6ba3444e5bc774a2f1b65e99731` is an ancestor of the resumed branch (`behind_by=0`, merge base equals the rewrite). Exact historical blobs identify four protected handoff headings, one ORIENTATION heading and no tracker headings; all are preserved. No historical full-repository ledger scan is claimed from a snapshot without history. Current-turn `CHANGELOG.md` and `LESSONS.md` non-shrinkage and protected heading preservation were independently checked; pre-turn line counts 8195/884 and rewrite-baseline line counts 2134/325. No old ledger text removed; prior changelog links were relocated to the exact retained records. The current-turn comparison and drift audit do not constitute proof that every earlier commit preserved the ledgers.
+- Review operation note: initial handoff/policy reads preceded snapshot-mode selection in the first attempt; subsequent inspection reused the verified snapshot. Local synthetic Git commits are patch-preparation state only, not real repository history. Initial local staging of the already-removed marker failed; corrected by excluding the absent marker, and the resulting STATUS and dispatcher blobs matched the connector. The initial closeout scratch index omitted five archival paths; recovered their preimages from the verified snapshot archive, added them to the local synthetic baseline, and verified the final diff contains all 13 intended paths. Cumulative call ledger for the original attempt is incomplete. No semantic effect or new gate credit.
+
+## Review closeout
+
+| Duty | Answer |
+|---|---|
+| Accepted selector prefix re-hashed | TB208 `c7a93fe19739dacf0b5cc84bbfc4aab2848458fc1e00f2c844f7e3da5a085470`; 1091-row prefix `6424dae4d073979dee9b455f0a1c59e3e63b1362425d3eef55c32c2f5f89312b` identical. |
+| Decisive claims independently re-derived | 1093 unique passing rows, membership 1174, package/source hashes, 586 exact / 501 N1 / 4 unequal, ordered four-row reconstruction, ten exact receipts, six capacity ratios. CE4 RED retained. |
+| Non-vacuity checked | CE1 default-off marker and two plans, CE2 both produced and final validation required plus signed-zero/lineage sensitivity, CE3 nonzero counts and six asserted bounds. Scope limits above. |
+| Prior obligations discharged/carried | XX1–XX3 pinned evidence only, UU3 full equality and stage/source authority still open; XX4/XX5, AC2/SA3/UU1/HH2 and WW2 carried; other IDs and dispositions in Recommendation. |
+| Stable accounting | 67/17/50, debt1/deferred81; CP2 491/491; TB-REV-207 accepted 1091/1091, no new stable event or promotion. |
+| New candidates/obligations recorded | Non-stable capture-order defect in UU3; tracker records cause, falsifier, owner and prohibition on retrospective normalization. |
+| ORIENTATION currency line | TB-REV-208, 2026-12-01 UTC. |
+| ORIENTATION §3 / §4 / §7 / §8 | Current accepted gate and counts retained in §3; §4 witness and §8 recurring-pattern references updated in the authorized companion; §7 replaces the completed review prerequisite with the next definition. No checkpoint transition. |
+| CHANGELOG | One TB-REV-208 entry amended; existing history preserved; moved links resolve to archived originals. |
+| ROADMAP | Current gate and successor updated; no checkpoint transition. |
+| Selector manifest | Appended independent RED disposition and marked planned entry historical; all selector bytes unchanged. |
+| LESSONS | Existing TB131/TB143 prospective-normalization lesson applies; no new general pattern. |
+| Consolidation under CLEAN_UP_POLICY | CB-243/245/246 compile intermediates folded verbatim with original hashes, line counts, verdicts, exact provenance and live-link repairs into [D3](M6_Consolidated_Record_Vol_D3_CP3_P13_from_20261109.md#tb-rev-208-folded-cb243); [index](M6_Consolidated_Record.md#tb-rev-208-folded-document-index-2026-12-01-utc) also indexes the already-folded CB-242. Compare from prior review snapshot identified no other retired historical document. Current and accepted runtime/package authority, definitions, exact manifests/diffs and selectors retained. |
+| Successor frozen | `M6-CP3-DEFN-P13-STREAM-OUTPUT-EVIDENCE`; scope and falsifiers above. Not started in this review. |
+| Turn boundary held | Runtime-free; documentation and control-plane only; no product/test/fixture/selector/benchmark/build/harness/workflow source mutation. |
+| review_check.py boundary | Unmodified checker exit 1: snapshot lacks real history. Code/selector checks PASS; independent exact connector ancestry and historical heading verification above. Local drift audit: 0 errors / 0 warnings; against the exact local preimage: 0 errors / 3 protected-document warnings (handoff, ORIENTATION, ROADMAP), each an authorized in-place current-state update under REVIEW_TURN_POLICY §3 and Durable_Handoff_Policy; no protected section removed. Patch apply and whitespace checks required before publication. |
+| `STATUS` lifecycle maintained | Original start 2026-12-01T08:12:23Z, resume 2026-12-01T08:38:33Z. Final direct beacon follows verification of final documentation publication. |
+| Pushed to origin, branch in sync | Initial nine-file patch applied and verified; final documentation publication verified by patch workflow receipt and exact remote head before final STATUS. Snapshot-only session has no authenticated local origin checkout; no `git status -sb` origin-sync claim. |

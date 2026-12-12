@@ -1,0 +1,337 @@
+--- a/src/pipeline/RemeshPipeline.cpp
++++ b/src/pipeline/RemeshPipeline.cpp
+@@ -8401,6 +8401,33 @@
+       add(VerificationStage::A5,
+           VerificationFailureCode::SourceIncidenceMismatch,
+           "a5:wedge-chart-owner", id.cell(), id);
++    }
++  }
++  if (!report.findings.empty()) {
++    finalize_verification_report(report);
++    return report;
++  }
++
++  // A5 chart-component identity partition. Preserve the complete earlier
++  // source-incidence failure partition before checking component identities.
++  for (const auto &[id, occurrence] : occurrenceById) {
++    // The ordinal is local to this graph; the complete typed identity remains
++    // the occurrence's semantic authority and is compared without repair.
++    const int expectedComponent = chartTransitions.chart_component(
++        occurrence->cornerWedgeBindings.front().chart);
++    const auto &expectedIdentity =
++        chartTransitions.chart_component_identity(expectedComponent);
++    if (expectedComponent < 0 || !expectedIdentity.valid ||
++        expectedIdentity != occurrence->chartComponent ||
++        std::any_of(occurrence->cornerWedgeBindings.begin(),
++                    occurrence->cornerWedgeBindings.end(),
++                    [&](const CornerWedgeFaceBinding &binding) {
++                      return chartTransitions.chart_component(binding.chart) !=
++                             expectedComponent;
++                    })) {
++      add(VerificationStage::A5,
++          VerificationFailureCode::SourceIncidenceMismatch,
++          "a5:wedge-chart-component", id.cell(), id);
+     }
+   }
+   if (!report.findings.empty()) {
+--- a/tests/SurfaceCellTransitionQuotientTests.cpp
++++ b/tests/SurfaceCellTransitionQuotientTests.cpp
+@@ -13166,3 +13166,298 @@
+ }
+ 
+ } // namespace
++
++namespace {
++
++directional::pipeline::VerificationFailure m6cp3_wedge_chart_component_failure(
++    const directional::authority::OccurrenceId occurrence) {
++  auto expected = m6cp3_wedge_chart_owner_failure(occurrence);
++  expected.locus.site = "a5:wedge-chart-component";
++  return expected;
++}
++
++TEST(M6CP3, VerifierRejectsMalformedWedgeChartComponentIdentity) {
++  const auto baseline = make_m6cp2_verification_fixture(square_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(baseline).verified());
++  ASSERT_FALSE(baseline.a5.occurrences.empty());
++  const auto &victim = baseline.a5.occurrences.front();
++  const auto original = victim.chartComponent;
++  ASSERT_TRUE(original.valid);
++  ASSERT_EQ(original.members.size(), 2U);
++  ASSERT_TRUE(std::is_sorted(original.members.begin(), original.members.end()));
++  ASSERT_NE(original.members.front(), original.members.back());
++  const auto wrongComponent = directional::authority::SourceComponentId::from_index(1, 2U);
++  const auto wrongSheet = directional::authority::IsolationSheetId::from_index(1, 2U);
++  const auto v1 = directional::authority::SourceVertexId::from_index(1, 4U);
++  const auto v2 = directional::authority::SourceVertexId::from_index(2, 4U);
++  const auto v3 = directional::authority::SourceVertexId::from_index(3, 4U);
++  ASSERT_TRUE(wrongComponent.has_value());
++  ASSERT_TRUE(wrongSheet.has_value());
++  ASSERT_TRUE(v1.has_value());
++  ASSERT_TRUE(v2.has_value());
++  ASSERT_TRUE(v3.has_value());
++  const auto absentFace = directional::authority::SourceFaceTopologyKey::make(
++      {v1.value(), v2.value(), v3.value()});
++  ASSERT_TRUE(absentFace.has_value());
++  const auto &source = baseline.fixture->network.phaseFront.product().sourceTopologyRegions();
++  ASSERT_FALSE(source.row_for_topology(absentFace.value()).has_value());
++  for (const auto &member : original.members) {
++    ASSERT_NE(member.component, wrongComponent.value());
++    ASSERT_NE(member.sheet, wrongSheet.value());
++  }
++
++  std::vector<directional::geometry::SourceChartComponentIdentity> mutations(8U, original);
++  const std::array<const char *, 8> names{
++      "invalid-flag", "empty", "omitted-member", "duplicate-member",
++      "reordered-members", "wrong-source-component", "wrong-sheet", "wrong-face"};
++  mutations[0].valid = false;
++  mutations[1].members.clear();
++  mutations[2].members.pop_back();
++  mutations[3].members.push_back(original.members.back());
++  std::reverse(mutations[4].members.begin(), mutations[4].members.end());
++  mutations[5].members.back().component = wrongComponent.value();
++  mutations[6].members.back().sheet = wrongSheet.value();
++  mutations[7].members.back().face = absentFace.value();
++  const auto expected = m6cp3_wedge_chart_component_failure(victim.id);
++  for (std::size_t i = 0; i < mutations.size(); ++i) {
++    SCOPED_TRACE(names[i]);
++    ASSERT_NE(mutations[i], original);
++    if (i >= 5U) {
++      ASSERT_EQ(mutations[i].members.size(), original.members.size());
++      ASSERT_EQ(mutations[i].members.front(), original.members.front());
++      ASSERT_TRUE(std::is_sorted(mutations[i].members.begin(), mutations[i].members.end()));
++      ASSERT_NE(mutations[i].members.front(), mutations[i].members.back());
++    }
++    // Only the component identity changes; binding, support, owner, A6 and A7
++    // stay those of the verified real producer baseline.
++    auto records = baseline;
++    records.a5.occurrences.front().chartComponent = mutations[i];
++    const auto rejected = verify_m6cp2_records(records);
++    ASSERT_EQ(rejected.findings.size(), 1U);
++    EXPECT_EQ(rejected.findings.front(), expected);
++    std::reverse(records.a5.occurrences.begin(), records.a5.occurrences.end());
++    EXPECT_EQ(verify_m6cp2_records(records).findings, rejected.findings);
++  }
++}
++
++TEST(M6CP3, VerifierBindsWedgeComponentToIndependentHardRailMembership) {
++  const auto &fixture = hard_rail_fixture();
++  const auto &front = fixture.network.phaseFront.product();
++  const auto &source = front.sourceTopologyRegions();
++  const std::set<directional::authority::SourceEdgeTopologyKey> expectedHard{
++      test_source_edge_topology(1, 4, 9U), test_source_edge_topology(4, 7, 9U)};
++  ASSERT_EQ(front.hardFeatureEdges(), expectedHard);
++  ASSERT_EQ(fixture.mesh.F.rows(), 8);
++  ASSERT_EQ(source.face_count(), 8U);
++  const auto baseline = make_m6cp2_verification_fixture(fixture);
++  ASSERT_TRUE(verify_m6cp2_records(baseline).verified());
++  ASSERT_FALSE(baseline.a5.occurrences.empty());
++
++  // Literal source topology and the actual two midline barriers define these
++  // complete components independently of graph queries and A5 member labels.
++  const std::array<std::set<std::array<int, 3>>, 2> faceTriples{
++      std::set<std::array<int, 3>>{
++          {{0, 1, 4}}, {{0, 3, 4}}, {{3, 4, 7}}, {{3, 6, 7}}},
++      std::set<std::array<int, 3>>{
++          {{1, 2, 5}}, {{1, 4, 5}}, {{4, 5, 8}}, {{4, 7, 8}}}};
++  std::array<directional::geometry::SourceChartComponentIdentity, 2> expectedComponents;
++  std::map<directional::authority::SourceFaceTopologyKey, std::size_t> componentByFace;
++  for (int face = 0; face < fixture.mesh.F.rows(); ++face) {
++    std::array<int, 3> vertices{{fixture.mesh.F(face, 0), fixture.mesh.F(face, 1),
++                                fixture.mesh.F(face, 2)}};
++    std::sort(vertices.begin(), vertices.end());
++    const bool left = faceTriples[0].contains(vertices);
++    const bool right = faceTriples[1].contains(vertices);
++    ASSERT_NE(left, right);
++    const std::size_t component = left ? 0U : 1U;
++    const auto row = directional::authority::SourceFaceId::from_index(face, source.face_count());
++    ASSERT_TRUE(row.has_value());
++    const auto topology = source.topology_for_row(row.value());
++    expectedComponents[component].members.push_back({source.component_for_row(row.value()),
++        source.sheet_for_row(row.value()), topology});
++    ASSERT_TRUE(componentByFace.emplace(topology, component).second);
++  }
++  for (auto &component : expectedComponents) {
++    ASSERT_EQ(component.members.size(), 4U);
++    std::sort(component.members.begin(), component.members.end());
++    ASSERT_EQ(std::adjacent_find(component.members.begin(), component.members.end()),
++              component.members.end());
++    component.valid = true;
++  }
++  ASSERT_NE(expectedComponents[0], expectedComponents[1]);
++  const auto sourceComponent = expectedComponents[0].members.front().component;
++  for (const auto &component : expectedComponents)
++    for (const auto &member : component.members) ASSERT_EQ(member.component, sourceComponent);
++  std::array<bool, 2> consumed{false, false};
++  for (const auto &occurrence : baseline.a5.occurrences) {
++    ASSERT_FALSE(occurrence.cornerWedgeBindings.empty());
++    const auto first = componentByFace.find(occurrence.cornerWedgeBindings.front().face);
++    ASSERT_NE(first, componentByFace.end());
++    consumed[first->second] = true;
++    for (const auto &binding : occurrence.cornerWedgeBindings) {
++      const auto owner = componentByFace.find(binding.face);
++      ASSERT_NE(owner, componentByFace.end());
++      ASSERT_EQ(owner->second, first->second);
++      EXPECT_EQ(occurrence.chartComponent, expectedComponents[owner->second]);
++    }
++  }
++  ASSERT_TRUE(consumed[0]);
++  ASSERT_TRUE(consumed[1]);
++
++  auto records = baseline;
++  auto &victim = records.a5.occurrences.front();
++  const auto owner = componentByFace.find(victim.cornerWedgeBindings.front().face);
++  ASSERT_NE(owner, componentByFace.end());
++  const auto &foreign = expectedComponents[1U - owner->second];
++  ASSERT_TRUE(foreign.valid);
++  ASSERT_EQ(foreign.members.size(), victim.chartComponent.members.size());
++  ASSERT_NE(foreign, victim.chartComponent);
++  const auto expected = m6cp3_wedge_chart_component_failure(victim.id);
++  // The complete other component is authentic, equally large and in the same
++  // A0 source component. All individual wedge bindings remain unchanged.
++  victim.chartComponent = foreign;
++  const auto rejected = verify_m6cp2_records(records);
++  ASSERT_EQ(rejected.findings.size(), 1U);
++  EXPECT_EQ(rejected.findings.front(), expected);
++}
++
++TEST(M6CP3, VerifierPreservesWedgeComponentsUnderSourceFacePermutation) {
++  const auto &square = square_fixture();
++  const auto permutedFixture = make_square_fixture_with_reversed_source_face_rows();
++  const auto &split = split_isolation_fixture();
++  ASSERT_EQ(square.mesh.F.rows(), 2);
++  ASSERT_EQ(permutedFixture.mesh.F.rows(), 2);
++  ASSERT_TRUE((square.mesh.V.array() == permutedFixture.mesh.V.array()).all());
++  ASSERT_TRUE((square.mesh.F.array() == split.mesh.F.array()).all());
++  for (int row = 0; row < 2; ++row) {
++    ASSERT_TRUE((permutedFixture.mesh.F.row(row).array() ==
++                 square.mesh.F.row(1 - row).array()).all());
++    ASSERT_FALSE((permutedFixture.mesh.F.row(row).array() ==
++                  square.mesh.F.row(row).array()).all());
++  }
++  using Entry = std::tuple<directional::authority::SourceSupport,
++      directional::authority::TopologyRegionId,
++      directional::geometry::SourceChartComponentIdentity>;
++  std::array<std::vector<Entry>, 2> signatures;
++  const std::array<const PhaseFrontFixture *, 3> fixtures{&square, &permutedFixture, &split};
++  for (std::size_t run = 0; run < fixtures.size(); ++run) {
++    const auto &fixture = *fixtures[run];
++    const auto &front = fixture.network.phaseFront.product();
++    const auto &source = front.sourceTopologyRegions();
++    ASSERT_TRUE(front.hardFeatureEdges().empty());
++    ASSERT_EQ(source.face_count(), 2U);
++    // The two adjacent square faces form one component even when an isolation
++    // seam gives them distinct sheets. Use all typed source rows, not A5 labels.
++    directional::geometry::SourceChartComponentIdentity expected;
++    for (int face = 0; face < 2; ++face) {
++      const auto row = directional::authority::SourceFaceId::from_index(face, 2U);
++      ASSERT_TRUE(row.has_value());
++      expected.members.push_back({source.component_for_row(row.value()),
++          source.sheet_for_row(row.value()), source.topology_for_row(row.value())});
++    }
++    ASSERT_EQ(expected.members[0].component, expected.members[1].component);
++    std::sort(expected.members.begin(), expected.members.end());
++    ASSERT_NE(expected.members[0], expected.members[1]);
++    if (run == 2U) ASSERT_NE(expected.members[0].sheet, expected.members[1].sheet);
++    expected.valid = true;
++    const auto records = make_m6cp2_verification_fixture(fixture);
++    ASSERT_TRUE(verify_m6cp2_records(records).verified());
++    ASSERT_FALSE(records.a5.occurrences.empty());
++    bool multiFaceWedge = false;
++    bool multiSheetWedge = false;
++    for (const auto &occurrence : records.a5.occurrences) {
++      ASSERT_FALSE(occurrence.cornerWedgeBindings.empty());
++      EXPECT_EQ(occurrence.chartComponent, expected);
++      multiFaceWedge = multiFaceWedge || occurrence.cornerWedgeBindings.size() > 1U;
++      multiSheetWedge = multiSheetWedge || occurrence.cornerWedgeSheets.size() > 1U;
++      if (run < signatures.size())
++        signatures[run].emplace_back(occurrence.support, occurrence.topologyRegion,
++                                     occurrence.chartComponent);
++    }
++    EXPECT_TRUE(multiFaceWedge);
++    if (run == 2U) EXPECT_TRUE(multiSheetWedge);
++    if (run < signatures.size()) std::sort(signatures[run].begin(), signatures[run].end());
++  }
++  EXPECT_EQ(signatures[0], signatures[1]);
++}
++
++TEST(M6CP3, VerifierPreservesPriorFailuresBeforeWedgeChartComponent) {
++  const auto square = make_m6cp2_verification_fixture(square_fixture());
++  const auto split = make_m6cp2_verification_fixture(split_isolation_fixture());
++  ASSERT_TRUE(verify_m6cp2_records(square).verified());
++  ASSERT_TRUE(verify_m6cp2_records(split).verified());
++  ASSERT_FALSE(square.a5.occurrences.empty());
++  ASSERT_FALSE(square.a5.occurrences.front().cornerWedgeBindings.empty());
++  const auto differentSupport = std::find_if(square.a5.occurrences.begin(),
++      square.a5.occurrences.end(), [&](const auto &occurrence) {
++        return occurrence.support != square.a5.occurrences.front().support;
++      });
++  ASSERT_NE(differentSupport, square.a5.occurrences.end());
++  const auto seamOccurrence = std::find_if(split.a5.occurrences.begin(),
++      split.a5.occurrences.end(), [](const auto &occurrence) {
++        return occurrence.cornerWedgeBindings.size() >= 2U &&
++               occurrence.cornerWedgeSheets.size() >= 2U &&
++               !occurrence.cornerWedgeIsolation.empty();
++      });
++  ASSERT_NE(seamOccurrence, split.a5.occurrences.end());
++  const auto seamIndex = static_cast<std::size_t>(
++      std::distance(split.a5.occurrences.begin(), seamOccurrence));
++  ASSERT_NE(seamOccurrence->cornerWedgeIsolation.front().fromSheet,
++            seamOccurrence->cornerWedgeIsolation.front().toSheet);
++  const auto absentChart = directional::authority::FieldChartId::from_index(1, 2U);
++  ASSERT_TRUE(absentChart.has_value());
++  for (const auto &binding : seamOccurrence->cornerWedgeBindings)
++    ASSERT_NE(binding.chart.chart, absentChart.value());
++  const std::array<const char *, 6> names{
++      "support", "sheet", "region", "isolation", "later-chart",
++      "other-occurrence-chart"};
++  for (std::size_t test = 0; test < names.size(); ++test) {
++    SCOPED_TRACE(names[test]);
++    auto records = test < 3U ? square : split;
++    auto &victim = records.a5.occurrences[test < 3U ? 0U : seamIndex];
++    ASSERT_TRUE(victim.chartComponent.valid);
++    if (test == 5U) {
++      const auto other = std::find_if(records.a5.occurrences.begin(),
++          records.a5.occurrences.end(), [&](const auto &occurrence) {
++            return occurrence.id != victim.id;
++          });
++      ASSERT_NE(other, records.a5.occurrences.end());
++      ASSERT_TRUE(other->chartComponent.valid);
++      other->chartComponent.valid = false;
++    } else {
++      victim.chartComponent.valid = false;
++    }
++    auto expected = m6cp3_wedge_chart_component_failure(victim.id);
++    if (test == 0U) {
++      victim.support = differentSupport->support;
++      expected.code = directional::pipeline::VerificationFailureCode::SourceSupportIncidenceMismatch;
++      expected.locus.site = "a5:support-resolver";
++    } else if (test == 1U) {
++      const auto wrongSheet = test_isolation_sheet_id(1);
++      ASSERT_NE(victim.cornerWedgeBindings.front().sheet, wrongSheet);
++      victim.cornerWedgeBindings.front().sheet = wrongSheet;
++      expected.locus.site = "a5:wedge-bindings";
++    } else if (test == 2U) {
++      const auto &source = records.fixture->network.phaseFront.product().sourceTopologyRegions();
++      victim.topologyRegion = test_topology_region_id(static_cast<int>(source.regions().size()));
++      ASSERT_GE(victim.topologyRegion.index(), source.regions().size());
++      expected.locus.site = "a5:wedge-region-owner";
++    } else if (test == 3U) {
++      victim.cornerWedgeIsolation.front().fromSheet = victim.cornerWedgeIsolation.front().toSheet;
++      expected.locus.site = "a5:wedge-isolation";
++    } else {
++      const auto originalBindings = victim.cornerWedgeBindings;
++      victim.cornerWedgeBindings.back().chart.chart = absentChart.value();
++      ASSERT_TRUE(std::equal(originalBindings.begin(), std::prev(originalBindings.end()),
++                             victim.cornerWedgeBindings.begin()));
++      expected.locus.site = "a5:wedge-chart-owner";
++    }
++    // The complete pre-existing source-incidence partition owns refusal before
++    // the component partition, including faults on distinct occurrences.
++    const auto rejected = verify_m6cp2_records(records);
++    ASSERT_EQ(rejected.findings.size(), 1U);
++    EXPECT_EQ(rejected.findings.front(), expected);
++  }
++}
++
++} // namespace

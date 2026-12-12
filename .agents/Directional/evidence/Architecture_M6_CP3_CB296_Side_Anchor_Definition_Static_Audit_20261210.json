@@ -1,0 +1,106 @@
+{
+  "runtime": false,
+  "compile": false,
+  "scratch": "/workspace/scratch/f778d1cc5249/independent-cb296-565wlb55",
+  "patch": {
+    "bytes": 26514,
+    "sha256": "699cc638f5b691918ee33b2017ca98f5f78911b656696cb007e611b9829b68e0"
+  },
+  "files": [
+    {
+      "path": "src/pipeline/RemeshPipeline.cpp",
+      "preimage": {
+        "bytes": 943540,
+        "sha256": "28ccf54323212bf05a534f92dacd48231d778bd16e5e55839c7c8d3096bdf3ea",
+        "git_blob": "713d88cd7ebd7dc591307844648500a20e574a32"
+      },
+      "postimage": {
+        "bytes": 951406,
+        "sha256": "aaaa4c40b1802211450d9b9227902346ace33b2494cf3b67edfe129c134364ff",
+        "git_blob": "c2a300eb570b588fb65b589e7c23f3d517bcc29c"
+      },
+      "added_lines": 145
+    },
+    {
+      "path": "tests/SurfaceCellTransitionQuotientTests.cpp",
+      "preimage": {
+        "bytes": 705176,
+        "sha256": "c540b4b2964f105a27ca2fb799c28b45503968e3db705407733eda4d484c4649",
+        "git_blob": "2d172c2416dffe3bf7bc6e917c637e8535cf442e"
+      },
+      "postimage": {
+        "bytes": 722697,
+        "sha256": "bf1b0a119cd843042013232d5fee7e771d10672a607a35753cba2661f768d9d9",
+        "git_blob": "af5c24f41e74d81994dfa9fe989d0b7f2f8584d5"
+      },
+      "added_lines": 365
+    }
+  ],
+  "preserved_test_prefix_bytes": 705176,
+  "appended_tests": [
+    "VerifierRejectsMissingAndZeroOnlyA4SidePaths",
+    "VerifierRejectsInvalidA4SideAnchorInputs",
+    "VerifierBindsIncomingAndOutgoingWedgeAnchors",
+    "VerifierBindsPublishedSideEndpointAnchors",
+    "VerifierUsesActualA4SidePathAndSourceWinding",
+    "VerifierPreservesGenuineSideAnchorsAndZeroSegments",
+    "VerifierPreservesSideAnchorBinary64ZeroPredicate",
+    "VerifierPreservesEarlierPartitionsBeforeSideAnchors"
+  ],
+  "forward_reverse_replay": "PASS",
+  "live_source_unchanged": true,
+  "selector_inheritance_harness": {
+    "prospective_rows": 140,
+    "binary_distribution": {
+      "directional_compiled_api_tests": 66,
+      "directional_surface_cell_producer_tests": 64,
+      "directional_surface_cell_completion_tests": 10
+    },
+    "selector_bytes": 30043,
+    "selector_sha256": "ca965ed83123e5b28c6f279ef60751342d6e598c380d8dc85a6c38cc8c6f1771",
+    "exact_inherited_prefix_bytes": 28591,
+    "exact_inherited_prefix_sha256": "bced8c0353610395489b767e12aab80e40f0810786c489bb78053f86959ef370",
+    "inheritance_bytes": 62713,
+    "inheritance_sha256": "287f4893cf1a3a990b3e7fbc5a52f96aa24a994fa617607ff890d30648f249d5",
+    "actual_raw_log_cases_verified": 132,
+    "actual_old_predicted_rows": 127,
+    "actual_old_unpredicted_rows": 5,
+    "ordered_normalized_sha256": "6b104393fa1f05fbdac59a0872f24184686607a7b85ea09129951261f1cbe9a5",
+    "prior_result_checksums": 399,
+    "expected_future_result_checksums": 420,
+    "predecessor_harness_bytes": 33950,
+    "predecessor_harness_sha256": "41bf333e5d6474bee6708ffd4d0cc7f21a93a36fac7be31b58d108a85be39a51",
+    "predecessor_harness_shell_python_syntax": "PASS",
+    "predecessor_harness_functions": [
+      "require",
+      "digest",
+      "file_digest",
+      "verify_hash",
+      "file_record",
+      "inventory",
+      "snapshot",
+      "write_json",
+      "safe_checkpoint",
+      "normalized",
+      "single_test",
+      "manifest_entries",
+      "fetch_artifact",
+      "read_cases",
+      "preflight",
+      "classify_test_result",
+      "parse_resources",
+      "validate_resource_exit",
+      "execute_case"
+    ],
+    "future_harness_status": "Correctly deferred to CB296 for binding actual built source/package/executor; no guessed authority"
+  },
+  "manifest": {
+    "bytes": 16275,
+    "sha256": "3e1c2495f9bad1f3d9c9d096c7c7a1586a681979b0c34da6a2f193fe39f3a5a3",
+    "sha256_values_independently_matched": 19,
+    "all_current_file_blobs_matched": true,
+    "generation_count_adaptation": "127 previous predictions /132 previous total and new predictions /140 new total /420 expected non-self checksums",
+    "live_semantic_files_unchanged": true,
+    "result": "PASS"
+  }
+}

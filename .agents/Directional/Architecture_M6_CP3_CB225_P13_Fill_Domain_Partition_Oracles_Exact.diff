@@ -1,0 +1,677 @@
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 4e9a319db..e69f56930 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -1483,3 +1483,672 @@ TEST(RegionFillFragments, RepeatedBuildsGiveEqualFragments) {
+   EXPECT_TRUE(build_fill_fragments(prescribed_sphere_run()) == sphere_fill_fragments());
+   EXPECT_TRUE(build_fill_fragments(genus_two_run()) == genus_fill_fragments());
+ }
++
++namespace {
++
++using Barycentric = std::array<ExactRational, 3>;
++using BarycentricSegment = std::pair<Barycentric, Barycentric>;
++
++enum class FacePartitionDefect {
++  InteriorIncidence,
++  OuterCoverage,
++  ProperCrossing,
++};
++
++const char *face_partition_defect_name(const FacePartitionDefect defect) {
++  switch (defect) {
++  case FacePartitionDefect::InteriorIncidence:
++    return "interior-incidence";
++  case FacePartitionDefect::OuterCoverage:
++    return "outer-coverage";
++  case FacePartitionDefect::ProperCrossing:
++    return "proper-crossing";
++  }
++  return "unknown";
++}
++
++// The fraction s of `r` strictly inside the segment p -> q, if it lies there.
++std::optional<ExactRational> strictly_inside(const Barycentric &p, const Barycentric &q,
++                                             const Barycentric &r) {
++  const auto zero = ExactRational::from_integer(0);
++  const auto one = ExactRational::from_integer(1);
++  if (r == p || r == q) return std::nullopt;
++  std::optional<ExactRational> s;
++  for (std::size_t k = 0U; k < 3U; ++k) {
++    if (q[k] != p[k]) {
++      s = (r[k] - p[k]) / (q[k] - p[k]);
++      break;
++    }
++  }
++  if (!s || !(*s > zero) || !(*s < one)) return std::nullopt;
++  for (std::size_t k = 0U; k < 3U; ++k) {
++    if (r[k] != p[k] + *s * (q[k] - p[k])) return std::nullopt;
++  }
++  return s;
++}
++
++// Exact partition check of one source face by the rings of all its
++// fragments (barycentric in the face's source orientation). Every ring edge
++// is split at every ring vertex on it; each resulting interior segment must
++// be used exactly once in each direction, the face's three edges must be
++// covered exactly once in the face's orientation, and no two segments may
++// cross properly.
++std::optional<FacePartitionDefect> face_partition_defect(
++    const std::vector<std::vector<Barycentric>> &rings) {
++  const auto zero = ExactRational::from_integer(0);
++  const auto one = ExactRational::from_integer(1);
++  std::set<Barycentric> vertices;
++  for (const auto &ring : rings) vertices.insert(ring.begin(), ring.end());
++  std::map<BarycentricSegment, std::size_t> directed;
++  std::vector<BarycentricSegment> segments;
++  for (const auto &ring : rings) {
++    for (std::size_t k = 0U; k < ring.size(); ++k) {
++      const Barycentric &p = ring[k];
++      const Barycentric &q = ring[(k + 1U) % ring.size()];
++      std::vector<std::pair<ExactRational, Barycentric>> cuts{{zero, p}, {one, q}};
++      for (const auto &r : vertices) {
++        if (const auto s = strictly_inside(p, q, r)) cuts.push_back({*s, r});
++      }
++      std::sort(cuts.begin(), cuts.end());
++      for (std::size_t i = 0U; i + 1U < cuts.size(); ++i) {
++        const BarycentricSegment segment{cuts[i].second, cuts[i + 1U].second};
++        ++directed[segment];
++        segments.push_back(segment);
++      }
++    }
++  }
++  // The face edge a segment lies on: the corner coordinate opposite it is
++  // zero at both ends.
++  const auto outer_edge = [&](const BarycentricSegment &segment) -> std::optional<std::size_t> {
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      if (segment.first[k] == zero && segment.second[k] == zero) return k;
++    }
++    return std::nullopt;
++  };
++  for (const auto &[segment, count] : directed) {
++    if (outer_edge(segment)) continue;
++    const auto reverse = directed.find({segment.second, segment.first});
++    if (count != 1U || reverse == directed.end() || reverse->second != 1U) {
++      return FacePartitionDefect::InteriorIncidence;
++    }
++  }
++  // The edge opposite corner k runs from corner k + 1 to corner k + 2, along
++  // which the coordinate of corner k + 2 grows from 0 to 1.
++  for (std::size_t k = 0U; k < 3U; ++k) {
++    const std::size_t to = (k + 2U) % 3U;
++    std::vector<std::pair<ExactRational, ExactRational>> covered;
++    for (const auto &[segment, count] : directed) {
++      if (outer_edge(segment) != std::optional<std::size_t>{k}) continue;
++      if (!(segment.first[to] < segment.second[to])) return FacePartitionDefect::OuterCoverage;
++      for (std::size_t copy = 0U; copy < count; ++copy) {
++        covered.push_back({segment.first[to], segment.second[to]});
++      }
++    }
++    std::sort(covered.begin(), covered.end());
++    ExactRational at = zero;
++    for (const auto &[low, high] : covered) {
++      if (low != at) return FacePartitionDefect::OuterCoverage;
++      at = high;
++    }
++    if (at != one) return FacePartitionDefect::OuterCoverage;
++  }
++  const auto sign = [&](const ExactRational &value) { return value < zero ? -1 : value > zero ? 1 : 0; };
++  for (std::size_t i = 0U; i < segments.size(); ++i) {
++    for (std::size_t j = i + 1U; j < segments.size(); ++j) {
++      const auto &[a, b] = segments[i];
++      const auto &[c, d] = segments[j];
++      if (a == c || a == d || b == c || b == d) continue;
++      if (sign(turn(a, b, c)) * sign(turn(a, b, d)) < 0 &&
++          sign(turn(c, d, a)) * sign(turn(c, d, b)) < 0) {
++        return FacePartitionDefect::ProperCrossing;
++      }
++    }
++  }
++  return std::nullopt;
++}
++
++void expect_fragments_partition_every_face(const FixtureRun &run,
++                                           const std::vector<RegionFillDomain> &domains) {
++  std::map<FaceCorners, std::array<int, 3>> rowByCorners;
++  for (Eigen::Index row = 0; row < run.mesh.F.rows(); ++row) {
++    const std::array<int, 3> corners{run.mesh.F(row, 0), run.mesh.F(row, 1),
++                                     run.mesh.F(row, 2)};
++    rowByCorners.emplace(sorted_corners(corners), corners);
++  }
++  std::map<FaceCorners, std::vector<std::vector<Barycentric>>> ringsByFace;
++  for (const auto &[key, corners] : rowByCorners) {
++    (void)corners;
++    ringsByFace[key];
++  }
++  for (const auto &domain : domains) {
++    for (const auto &fragment : domain.fragments) {
++      const auto key = key_corners(fragment.face);
++      const auto row = rowByCorners.find(key);
++      ASSERT_NE(rowByCorners.end(), row);
++      std::vector<Barycentric> ring;
++      for (const auto &vertex : fragment.ring) {
++        const auto barycentric = row_barycentric(row->second, vertex.point);
++        ASSERT_TRUE(barycentric.has_value());
++        ring.push_back(*barycentric);
++      }
++      ringsByFace[key].push_back(std::move(ring));
++    }
++  }
++  for (const auto &[key, rings] : ringsByFace) {
++    const auto defect = face_partition_defect(rings);
++    EXPECT_FALSE(defect.has_value())
++        << "face " << key[0] << ',' << key[1] << ',' << key[2] << ": "
++        << (defect ? face_partition_defect_name(*defect) : "");
++  }
++}
++
++// The face-barycentric point a face-piece breakpoint must be: the piece's
++// first end plus the scheduled fraction numerator/denominator of the way to
++// its second end, computed here from the schedule alone.
++bool face_piece_point_follows_schedule(
++    const directional::geometry::ConformitySupportPiece &piece,
++    const directional::geometry::ConformityBreakpointLocation &location,
++    const ExactSourcePoint &point) {
++  const auto fraction =
++      ExactRational::from_exact_fraction(location.localNumerator, location.localDenominator);
++  const auto first = carrier_coordinates(piece, piece.first);
++  const auto second = carrier_coordinates(piece, piece.second);
++  const auto at = carrier_coordinates(piece, point);
++  if (!fraction || !first || !second || !at || at->size() != 3U) return false;
++  for (std::size_t k = 0U; k < 3U; ++k) {
++    if ((*at)[k] != (*first)[k] + *fraction * ((*second)[k] - (*first)[k])) return false;
++  }
++  return true;
++}
++
++using OccurrenceCounts = std::map<DirectedFacePiece, std::size_t>;
++
++enum class OccurrenceMismatchKind {
++  /** Planned but never observed. */
++  Missing,
++  /** Observed but not planned. */
++  Unplanned,
++  /** Planned and observed, a different number of times. */
++  Multiplicity,
++};
++
++const char *occurrence_mismatch_kind_name(const OccurrenceMismatchKind kind) {
++  switch (kind) {
++  case OccurrenceMismatchKind::Missing:
++    return "missing";
++  case OccurrenceMismatchKind::Unplanned:
++    return "unplanned";
++  case OccurrenceMismatchKind::Multiplicity:
++    return "multiplicity";
++  }
++  return "unknown";
++}
++
++// The first directed occurrence, in key order, whose planned and observed
++// counts differ.
++struct OccurrenceMismatch {
++  OccurrenceMismatchKind kind = OccurrenceMismatchKind::Missing;
++  DirectedFacePiece occurrence;
++  std::size_t planned = 0U;
++  std::size_t observed = 0U;
++};
++
++std::optional<OccurrenceMismatch> occurrence_mismatch(const OccurrenceCounts &planned,
++                                                      const OccurrenceCounts &observed) {
++  std::set<DirectedFacePiece> keys;
++  for (const auto &[occurrence, count] : planned) {
++    (void)count;
++    keys.insert(occurrence);
++  }
++  for (const auto &[occurrence, count] : observed) {
++    (void)count;
++    keys.insert(occurrence);
++  }
++  for (const auto &key : keys) {
++    const auto plannedAt = planned.find(key);
++    const auto observedAt = observed.find(key);
++    const std::size_t wanted = plannedAt == planned.end() ? 0U : plannedAt->second;
++    const std::size_t seen = observedAt == observed.end() ? 0U : observedAt->second;
++    if (wanted == seen) continue;
++    const auto kind = seen == 0U     ? OccurrenceMismatchKind::Missing
++                      : wanted == 0U ? OccurrenceMismatchKind::Unplanned
++                                     : OccurrenceMismatchKind::Multiplicity;
++    return OccurrenceMismatch{kind, key, wanted, seen};
++  }
++  return std::nullopt;
++}
++
++std::string occurrence_mismatch_text(const std::optional<OccurrenceMismatch> &mismatch) {
++  if (!mismatch) return "";
++  return std::string(occurrence_mismatch_kind_name(mismatch->kind)) +
++         " planned=" + std::to_string(mismatch->planned) +
++         " observed=" + std::to_string(mismatch->observed);
++}
++
++// Source faces keyed by their corners, and the face whose source orientation
++// runs each directed mesh edge.
++struct FaceOrientation {
++  std::map<FaceCorners, directional::authority::SourceFaceTopologyKey> faceByCorners;
++  std::map<std::pair<int, int>, FaceCorners> faceByDirectedEdge;
++};
++
++FaceOrientation face_orientation_of(const FixtureRun &run,
++                                    const std::vector<RegionFillDomain> &domains) {
++  FaceOrientation orientation;
++  for (const auto &domain : domains) {
++    for (const auto &fragment : domain.fragments) {
++      orientation.faceByCorners.emplace(key_corners(fragment.face), fragment.face);
++    }
++  }
++  for (Eigen::Index row = 0; row < run.mesh.F.rows(); ++row) {
++    const std::array<int, 3> corners{run.mesh.F(row, 0), run.mesh.F(row, 1),
++                                     run.mesh.F(row, 2)};
++    for (std::size_t k = 0U; k < 3U; ++k) {
++      orientation.faceByDirectedEdge.emplace(
++          std::pair<int, int>{corners[k], corners[(k + 1U) % 3U]}, sorted_corners(corners));
++    }
++  }
++  return orientation;
++}
++
++// The walk's occurrences: each face piece in its face, and each edge piece
++// in the face its direction keeps on the left, both in walk direction.
++std::variant<OccurrenceCounts, std::string> planned_occurrences(
++    const directional::geometry::GlobalTopologyPlan &plan,
++    const directional::geometry::GlobalTopologyRegion &region,
++    const FaceOrientation &orientation) {
++  OccurrenceCounts counts;
++  for (const auto &oriented : region.boundary) {
++    const auto *arc = plan.find_arc(oriented.arc);
++    if (arc == nullptr) return std::string("walk arc missing");
++    for (const auto &piece : directional::authority::exact_source_path_for_orientation(
++             arc->sourcePath, oriented.orientation)) {
++      if (const auto *face =
++              std::get_if<directional::authority::SourceFaceInteriorSupport>(&piece.carrier)) {
++        ++counts[{face->face, piece.first, piece.second}];
++        continue;
++      }
++      const auto *edge = std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier);
++      if (edge == nullptr) return std::string("walk piece on a vertex carrier");
++      const auto first = parameter_on(edge->edge, piece.first);
++      const auto second = parameter_on(edge->edge, piece.second);
++      if (!first || !second || *first == *second) return std::string("edge piece off its edge");
++      const int low = static_cast<int>(edge->edge.first().index());
++      const int high = static_cast<int>(edge->edge.second().index());
++      const auto directedEdge = *first < *second ? std::pair{low, high} : std::pair{high, low};
++      const auto leftFace = orientation.faceByDirectedEdge.find(directedEdge);
++      if (leftFace == orientation.faceByDirectedEdge.end()) return std::string("no left face");
++      const auto face = orientation.faceByCorners.find(leftFace->second);
++      if (face == orientation.faceByCorners.end()) return std::string("left face has no fragment");
++      ++counts[{face->second, piece.first, piece.second}];
++    }
++  }
++  return counts;
++}
++
++// The rings' occurrences: a ring edge that is an arc's face piece counts once;
++// ring edges on a mesh edge are attributed to the one arc edge piece whose
++// interval holds them, and count once per piece they tile exactly in one
++// direction. A ring edge held by two edge pieces cannot be attributed.
++std::variant<OccurrenceCounts, std::string> observed_occurrences(
++    const directional::geometry::GlobalTopologyPlan &plan, const RegionFillDomain &domain) {
++  struct EdgePiece {
++    directional::authority::SourceEdgeTopologyKey edge;
++    ExactRational low;
++    ExactRational high;
++    ExactSourcePoint lowPoint;
++    ExactSourcePoint highPoint;
++  };
++  std::set<DirectedFacePiece> facePieces;
++  std::vector<EdgePiece> edgePieces;
++  for (const auto &arc : plan.arcs()) {
++    for (const auto &piece : arc.sourcePath) {
++      if (const auto *face =
++              std::get_if<directional::authority::SourceFaceInteriorSupport>(&piece.carrier)) {
++        facePieces.insert({face->face, piece.first, piece.second});
++        facePieces.insert({face->face, piece.second, piece.first});
++      } else if (const auto *edge =
++                     std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier)) {
++        const auto first = parameter_on(edge->edge, piece.first);
++        const auto second = parameter_on(edge->edge, piece.second);
++        if (!first || !second) return std::string("edge piece off its edge");
++        if (*first < *second) {
++          edgePieces.push_back({edge->edge, *first, *second, piece.first, piece.second});
++        } else {
++          edgePieces.push_back({edge->edge, *second, *first, piece.second, piece.first});
++        }
++      }
++    }
++  }
++  OccurrenceCounts counts;
++  // (face, edge piece, rising) -> covered intervals.
++  std::map<std::tuple<directional::authority::SourceFaceTopologyKey, std::size_t, bool>,
++           std::vector<std::pair<ExactRational, ExactRational>>>
++      covered;
++  for (const auto &fragment : domain.fragments) {
++    const auto &ring = fragment.ring;
++    for (std::size_t k = 0U; k < ring.size(); ++k) {
++      const auto &u = ring[k].point;
++      const auto &v = ring[(k + 1U) % ring.size()].point;
++      if (facePieces.count({fragment.face, u, v}) != 0U) {
++        ++counts[{fragment.face, u, v}];
++        continue;
++      }
++      std::optional<std::size_t> holder;
++      bool rising = false;
++      std::pair<ExactRational, ExactRational> interval;
++      for (std::size_t p = 0U; p < edgePieces.size(); ++p) {
++        const auto &piece = edgePieces[p];
++        const auto pu = parameter_on(piece.edge, u);
++        const auto pv = parameter_on(piece.edge, v);
++        if (!pu || !pv) continue;
++        const auto &low = std::min(*pu, *pv);
++        const auto &high = std::max(*pu, *pv);
++        if (!(piece.low <= low && high <= piece.high)) continue;
++        if (holder) return std::string("ring edge held by two edge pieces");
++        holder = p;
++        rising = *pu < *pv;
++        interval = {low, high};
++      }
++      if (holder) covered[{fragment.face, *holder, rising}].push_back(interval);
++    }
++  }
++  for (auto &[key, intervals] : covered) {
++    const auto &[face, index, rising] = key;
++    const auto &piece = edgePieces[index];
++    std::sort(intervals.begin(), intervals.end());
++    ExactRational at = piece.low;
++    for (const auto &[low, high] : intervals) {
++      if (low != at) return std::string("edge piece not tiled by ring edges");
++      at = high;
++    }
++    if (at != piece.high) return std::string("edge piece not tiled by ring edges");
++    if (rising) {
++      ++counts[{face, piece.lowPoint, piece.highPoint}];
++    } else {
++      ++counts[{face, piece.highPoint, piece.lowPoint}];
++    }
++  }
++  return counts;
++}
++
++void expect_ring_occurrences_match_walks(const FixtureRun &run,
++                                         const std::vector<RegionFillDomain> &domains) {
++  const auto &plan = run.result.surfaceCellContext.productSnapshots.globalTopologyPlan;
++  ASSERT_TRUE(plan.has_value());
++  ASSERT_EQ(plan->regions().size(), domains.size());
++  const auto orientation = face_orientation_of(run, domains);
++  std::size_t edgeOccurrences = 0U;
++  for (std::size_t r = 0U; r < domains.size(); ++r) {
++    SCOPED_TRACE(::testing::Message() << "region=" << domains[r].region.index());
++    const auto planned = planned_occurrences(*plan, plan->regions()[r], orientation);
++    const auto observed = observed_occurrences(*plan, domains[r]);
++    ASSERT_TRUE(std::holds_alternative<OccurrenceCounts>(planned))
++        << std::get<std::string>(planned);
++    ASSERT_TRUE(std::holds_alternative<OccurrenceCounts>(observed))
++        << std::get<std::string>(observed);
++    const auto mismatch = occurrence_mismatch(std::get<OccurrenceCounts>(planned),
++                                              std::get<OccurrenceCounts>(observed));
++    EXPECT_FALSE(mismatch.has_value()) << occurrence_mismatch_text(mismatch);
++    for (const auto &oriented : plan->regions()[r].boundary) {
++      const auto *arc = plan->find_arc(oriented.arc);
++      ASSERT_NE(nullptr, arc);
++      for (const auto &piece : arc->sourcePath) {
++        edgeOccurrences +=
++            std::holds_alternative<directional::authority::SourceEdgeSupport>(piece.carrier)
++                ? 1U
++                : 0U;
++      }
++    }
++  }
++  std::cout << "RegionFillOccurrences regions=" << domains.size()
++            << " walkEdgePieces=" << edgeOccurrences << '\n';
++}
++
++const std::vector<RegionFillDomain> &built_domains(const RegionFillFragmentsResult &result) {
++  return std::get<std::vector<RegionFillDomain>>(result);
++}
++
++} // namespace
++
++// KK1: the fragments of all regions partition every source face exactly.
++TEST(RegionFillFragments, FragmentsPartitionEverySourceFaceByExactSegmentIncidence) {
++  const std::array<std::pair<const FixtureRun *, const RegionFillFragmentsResult *>, 2>
++      fixtures{{{&prescribed_sphere_run(), &sphere_fill_fragments()},
++                {&genus_two_run(), &genus_fill_fragments()}}};
++  for (const auto &[run, result] : fixtures) {
++    ASSERT_TRUE(std::holds_alternative<std::vector<RegionFillDomain>>(*result))
++        << fill_failure_text(*result);
++    expect_fragments_partition_every_face(*run, built_domains(*result));
++  }
++}
++
++// Two copies of a half-face ring have the face's total area and are each
++// simple and counter-clockwise, yet leave half the face uncovered.
++TEST(RegionFillFragments, FacePartitionOracleRejectsTwoCopiesOfAHalfFace) {
++  const auto zero = ExactRational::from_integer(0);
++  const auto one = ExactRational::from_integer(1);
++  const auto half = *ExactRational::from_exact_fraction(EInt(1), EInt(2));
++  const std::vector<Barycentric> halfFace{{one, zero, zero}, {zero, one, zero}, {half, zero, half}};
++  ExactRational twiceArea = zero;
++  for (std::size_t k = 0U; k < halfFace.size(); ++k) {
++    const auto &a = halfFace[k];
++    const auto &b = halfFace[(k + 1U) % halfFace.size()];
++    twiceArea = twiceArea + a[1] * b[2] - a[2] * b[1];
++  }
++  EXPECT_TRUE(twiceArea + twiceArea == one) << "the copies must have the face's area";
++  // The checks of FragmentsTileEverySourceFaceExactlyOnce all pass on each
++  // copy: counter-clockwise, no repeated point, no meeting non-adjacent ring
++  // edges; and the two copies' areas add up to the face's.
++  EXPECT_TRUE(twiceArea > zero) << "ring is not counter-clockwise";
++  EXPECT_EQ(halfFace.size(), std::set<Barycentric>(halfFace.begin(), halfFace.end()).size());
++  for (std::size_t i = 0U; i < halfFace.size(); ++i) {
++    for (std::size_t j = i + 2U; j < halfFace.size(); ++j) {
++      if (i == 0U && j + 1U == halfFace.size()) continue;
++      EXPECT_FALSE(closed_segments_meet(halfFace[i], halfFace[(i + 1U) % halfFace.size()],
++                                        halfFace[j], halfFace[(j + 1U) % halfFace.size()]));
++    }
++  }
++  const auto defect = face_partition_defect({halfFace, halfFace});
++  ASSERT_TRUE(defect.has_value());
++  EXPECT_EQ(FacePartitionDefect::InteriorIncidence, *defect)
++      << face_partition_defect_name(*defect);
++  EXPECT_FALSE(face_partition_defect({{{one, zero, zero}, {zero, one, zero}, {zero, zero, one}}})
++                   .has_value());
++}
++
++// KK2: every face-piece breakpoint is its scheduled fraction of its piece.
++TEST(BreakpointSourcePoint, EveryFacePieceBreakpointIsItsScheduledFraction) {
++  const auto half = *ExactRational::from_exact_fraction(EInt(1), EInt(2));
++  for (const FixtureRun *run : {&prescribed_sphere_run(), &genus_two_run()}) {
++    const auto &baseline = run->result.surfaceCellContext.productSnapshots.globalConformityBaseline;
++    ASSERT_TRUE(baseline.has_value());
++    std::size_t checked = 0U, interiorNotMidpoint = 0U;
++    for (const auto &entry : baseline->schedule()) {
++      const std::size_t count = std::stoull(entry.count.to_string());
++      for (std::size_t j = 0U; j <= count; ++j) {
++        const EInt ordinal(static_cast<long long>(j));
++        const auto location = baseline->breakpoint_location(entry.span, ordinal);
++        ASSERT_TRUE(location.has_value());
++        ASSERT_LT(location->supportPieceIndex, entry.supportPieces.size());
++        const auto &piece = entry.supportPieces[location->supportPieceIndex];
++        if (!std::holds_alternative<directional::authority::SourceFaceInteriorSupport>(
++                piece.carrier)) {
++          continue;
++        }
++        const auto result =
++            directional::geometry::breakpoint_source_point(*baseline, entry.span, ordinal);
++        ASSERT_TRUE(std::holds_alternative<ExactSourcePoint>(result));
++        EXPECT_TRUE(face_piece_point_follows_schedule(piece, *location,
++                                                      std::get<ExactSourcePoint>(result)))
++            << "span=" << entry.span.network_arc().index() << " ordinal=" << j;
++        ++checked;
++        const auto fraction = ExactRational::from_exact_fraction(location->localNumerator,
++                                                                 location->localDenominator);
++        ASSERT_TRUE(fraction.has_value());
++        if (*fraction > ExactRational::from_integer(0) &&
++            *fraction < ExactRational::from_integer(1) && *fraction != half) {
++          ++interiorNotMidpoint;
++        }
++      }
++    }
++    EXPECT_GT(checked, 0U);
++    EXPECT_GT(interiorNotMidpoint, 0U);
++  }
++}
++
++// t -> 3t^2 - 2t^3 keeps both ends, the midpoint, order and reversal, but it
++// is not the scheduled fraction. Applied to every breakpoint of one sphere
++// span, it passes each check of
++// EverySphereAndGenusSpanBreakpointLiesInOrderOnItsSupport (ends, on its
++// piece, strict order, reversal), and only the scheduled-fraction check
++// rejects it.
++TEST(BreakpointSourcePoint, ScheduledFractionOracleRejectsASymmetricWarp) {
++  namespace baseline_detail = directional::geometry::global_conformity_baseline_detail;
++  const auto zero = ExactRational::from_integer(0);
++  const auto one = ExactRational::from_integer(1);
++  const auto half = *ExactRational::from_exact_fraction(EInt(1), EInt(2));
++  const auto &run = prescribed_sphere_run();
++  const auto &baseline = run.result.surfaceCellContext.productSnapshots.globalConformityBaseline;
++  ASSERT_TRUE(baseline.has_value());
++  ASSERT_TRUE(run.result.surfaceCellContext.hasMetricField);
++  const auto &targetSize = run.result.surfaceCellContext.metricField.targetSize;
++  const auto local_fraction = [](const directional::geometry::ConformityBreakpointLocation &l) {
++    return ExactRational::from_exact_fraction(l.localNumerator, l.localDenominator);
++  };
++  const auto is_face = [](const directional::geometry::ConformitySupportPiece &piece) {
++    return std::holds_alternative<directional::authority::SourceFaceInteriorSupport>(
++        piece.carrier);
++  };
++  // The breakpoint at fraction 3t^2 - 2t^3 of its piece instead of t.
++  const auto warped_point = [&](const directional::geometry::ConformitySupportPiece &piece,
++                                const directional::geometry::ConformityBreakpointLocation &l)
++      -> std::optional<ExactSourcePoint> {
++    const auto t = local_fraction(l);
++    const auto first = carrier_coordinates(piece, piece.first);
++    const auto second = carrier_coordinates(piece, piece.second);
++    if (!t || !first || !second) return std::nullopt;
++    const auto w = ExactRational::from_integer(3) * *t * *t -
++                   ExactRational::from_integer(2) * *t * *t * *t;
++    if (const auto *face =
++            std::get_if<directional::authority::SourceFaceInteriorSupport>(&piece.carrier)) {
++      std::array<ExactRational, 3> barycentric{zero, zero, zero};
++      for (std::size_t k = 0U; k < 3U; ++k) {
++        barycentric[k] = (*first)[k] + w * ((*second)[k] - (*first)[k]);
++      }
++      return directional::authority::canonical_exact_source_face_point(face->face, barycentric);
++    }
++    const auto *edge = std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier);
++    if (edge == nullptr) return std::nullopt;
++    return directional::authority::canonical_exact_source_edge_point(
++        edge->edge, first->front() + w * (second->front() - first->front()));
++  };
++  for (const auto &entry : baseline->schedule()) {
++    const auto &support = entry.supportPieces;
++    const std::size_t count = std::stoull(entry.count.to_string());
++    bool hasWitness = false;
++    for (std::size_t j = 1U; j < count && !hasWitness; ++j) {
++      const auto location = baseline->breakpoint_location(entry.span, EInt(static_cast<long long>(j)));
++      ASSERT_TRUE(location.has_value());
++      const auto t = local_fraction(*location);
++      hasWitness = is_face(support[location->supportPieceIndex]) && t && *t > zero &&
++                   *t < one && *t != half;
++    }
++    if (!hasWitness) continue;
++    SCOPED_TRACE(::testing::Message() << "span=" << entry.span.network_arc().index());
++    const auto reversedSupport = directional::authority::reverse_exact_source_path(support);
++    const auto reversedRuns = baseline_detail::derive_partition_stable_metric_runs(
++        {entry.span, reversedSupport}, run.mesh.V, targetSize);
++    ASSERT_TRUE(reversedRuns.has_value());
++    std::size_t rejected = 0U;
++    std::optional<std::pair<std::size_t, ExactRational>> previous;
++    for (std::size_t j = 0U; j <= count; ++j) {
++      SCOPED_TRACE(::testing::Message() << "ordinal=" << j);
++      const EInt ordinal(static_cast<long long>(j));
++      const auto location = baseline->breakpoint_location(entry.span, ordinal);
++      ASSERT_TRUE(location.has_value());
++      const auto &piece = support[location->supportPieceIndex];
++      const auto warped = warped_point(piece, *location);
++      ASSERT_TRUE(warped.has_value());
++      // The old checks: ends, on its piece, strict order, reversal.
++      if (j == 0U) EXPECT_TRUE(*warped == support.front().first);
++      if (j == count) EXPECT_TRUE(*warped == support.back().second);
++      EXPECT_TRUE(directional::authority::exact_source_support_contains_point(piece.carrier,
++                                                                              *warped));
++      const auto fraction = fraction_along_piece(piece, *warped);
++      ASSERT_TRUE(fraction.has_value());
++      std::pair<std::size_t, ExactRational> key{location->supportPieceIndex, *fraction};
++      if (key.second == one && key.first + 1U < support.size()) key = {key.first + 1U, zero};
++      if (previous) EXPECT_TRUE(*previous < key);
++      previous = key;
++      const auto reversedLocation = baseline_detail::derive_metric_breakpoint_location(
++          entry.span, reversedSupport.size(), *reversedRuns, entry.count,
++          EInt(static_cast<long long>(count - j)));
++      ASSERT_TRUE(reversedLocation.has_value());
++      const auto reversed =
++          warped_point(reversedSupport[reversedLocation->supportPieceIndex], *reversedLocation);
++      ASSERT_TRUE(reversed.has_value());
++      EXPECT_TRUE(*reversed == *warped);
++      // The scheduled-fraction check: it accepts the product's point and
++      // rejects the warped one exactly where the warp moves it.
++      if (!is_face(piece)) continue;
++      const auto actual =
++          directional::geometry::breakpoint_source_point(*baseline, entry.span, ordinal);
++      ASSERT_TRUE(std::holds_alternative<ExactSourcePoint>(actual));
++      EXPECT_TRUE(face_piece_point_follows_schedule(piece, *location,
++                                                    std::get<ExactSourcePoint>(actual)));
++      const auto t = local_fraction(*location);
++      ASSERT_TRUE(t.has_value());
++      const bool moved = *t > zero && *t < one && *t != half;
++      EXPECT_EQ(!moved, face_piece_point_follows_schedule(piece, *location, *warped));
++      rejected += moved ? 1U : 0U;
++    }
++    EXPECT_GT(rejected, 0U);
++    return;
++  }
++  FAIL() << "no sphere span with an interior non-midpoint face-piece breakpoint";
++}
++
++// KK3: each region's ring edges, counted and directed, are exactly the
++// walk's face and edge pieces (slides, rails, cuts).
++TEST(RegionFillFragments, RingOccurrencesMatchTheWalkWithMultiplicityIncludingEdgePieces) {
++  const std::array<std::pair<const FixtureRun *, const RegionFillFragmentsResult *>, 2>
++      fixtures{{{&prescribed_sphere_run(), &sphere_fill_fragments()},
++                {&genus_two_run(), &genus_fill_fragments()}}};
++  for (const auto &[run, result] : fixtures) {
++    ASSERT_TRUE(std::holds_alternative<std::vector<RegionFillDomain>>(*result))
++        << fill_failure_text(*result);
++    expect_ring_occurrences_match_walks(*run, built_domains(*result));
++  }
++}
++
++TEST(RegionFillFragments, OccurrenceOracleRejectsADuplicatedOccurrence) {
++  const auto &run = prescribed_sphere_run();
++  ASSERT_TRUE(std::holds_alternative<std::vector<RegionFillDomain>>(sphere_fill_fragments()));
++  const auto &domains = built_domains(sphere_fill_fragments());
++  const auto &plan = run.result.surfaceCellContext.productSnapshots.globalTopologyPlan;
++  ASSERT_TRUE(plan.has_value());
++  ASSERT_FALSE(domains.empty());
++  const auto planned =
++      planned_occurrences(*plan, plan->regions().front(), face_orientation_of(run, domains));
++  const auto observed = observed_occurrences(*plan, domains.front());
++  ASSERT_TRUE(std::holds_alternative<OccurrenceCounts>(planned));
++  ASSERT_TRUE(std::holds_alternative<OccurrenceCounts>(observed));
++  auto duplicated = std::get<OccurrenceCounts>(observed);
++  ASSERT_FALSE(duplicated.empty());
++  const DirectedFacePiece duplicate = duplicated.begin()->first;
++  const std::size_t once = duplicated.begin()->second;
++  ++duplicated.begin()->second;
++  // The oracle names the duplicated occurrence and its two counts.
++  const auto mismatch = occurrence_mismatch(std::get<OccurrenceCounts>(planned), duplicated);
++  ASSERT_TRUE(mismatch.has_value());
++  EXPECT_EQ(OccurrenceMismatchKind::Multiplicity, mismatch->kind)
++      << occurrence_mismatch_text(mismatch);
++  EXPECT_TRUE(mismatch->occurrence == duplicate);
++  EXPECT_EQ(once, mismatch->planned);
++  EXPECT_EQ(once + 1U, mismatch->observed);
++  EXPECT_FALSE(occurrence_mismatch(std::get<OccurrenceCounts>(planned),
++                                   std::get<OccurrenceCounts>(observed))
++                   .has_value());
++  EXPECT_TRUE(occurrence_mismatch(std::get<OccurrenceCounts>(planned), duplicated).has_value());
++}

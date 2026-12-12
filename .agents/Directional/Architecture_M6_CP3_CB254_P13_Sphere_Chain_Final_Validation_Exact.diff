@@ -1,0 +1,289 @@
+diff --git a/tests/SurfaceCellTracingDisplayTests.cpp b/tests/SurfaceCellTracingDisplayTests.cpp
+index 0ba690c88..d5b972882 100644
+--- a/tests/SurfaceCellTracingDisplayTests.cpp
++++ b/tests/SurfaceCellTracingDisplayTests.cpp
+@@ -6755,3 +6755,284 @@ TEST(AssembledQuadMeshProvenance, RefusesOutOfScopeInputsAtTheFirstOffendingVert
+             refusal(g::assembled_mesh_source_provenance(shared->mesh, shared->complex, square,
+                                                         oneFace, *oneSheet)));
+ }
++
++namespace {
++
++// The final source-authority validator's inputs for the sphere chain mesh,
++// each produced by the function the pipeline uses for it, before the
++// optimizer (as the phase-front closure-to-validator test does). The
++// constraints are built as the per-component capture builds them
++// (RemeshPipeline.cpp:17587-17611).
++struct SphereChainFinalValidationInputs {
++  directional::geometry::PureQuadMesh mesh;
++  directional::geometry::SurfaceOptimizationConstraints constraints;
++  Eigen::MatrixXi quads;
++};
++
++// Fills `inputs`; returns the first failed premise or step, or "" when all
++// inputs were built.
++std::string build_sphere_chain_final_validation_inputs(
++    SphereChainFinalValidationInputs &inputs) {
++  namespace g = directional::geometry;
++  namespace p = directional::pipeline;
++  const auto *chain = sphere_chain_products();
++  if (chain == nullptr) return "the sphere chain did not complete";
++  const auto &run = prescribed_sphere_run();
++  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
++  if (!snapshots.sourceTopologyRegions.has_value()) {
++    return "the sphere run kept no source topology regions";
++  }
++  if (!snapshots.hasAuthoritativeRails) {
++    return "premise failed: the sphere run kept its authoritative rails";
++  }
++  const auto &rails = snapshots.authoritativeRails;
++  for (const g::SurfaceCellRail &rail : rails) {
++    if (rail.kind == g::SurfaceCellRailKind::HardFeature) {
++      return "premise failed: the sphere run has no hard-feature rail";
++    }
++    if (rail.kind == g::SurfaceCellRailKind::Boundary) {
++      return "premise failed: the sphere run has no boundary rail";
++    }
++  }
++  const auto &regions = *snapshots.sourceTopologyRegions;
++  g::SurfaceOptimizationConstraints &constraints = inputs.constraints;
++  constraints.sourceVertices = run.mesh.V;
++  constraints.sourceFaces = run.mesh.F;
++  constraints.sourceAuthority = &regions;
++  // As the pipeline derives the hard-feature edges it hands the ownership
++  // closure and the capture (RemeshPipeline.cpp:12616, :17592).
++  constraints.sourceHardFeatureEdges = p::hard_feature_edge_keys_from_rails(
++      rails, static_cast<std::size_t>(run.mesh.V.rows()));
++  auto converted = g::assembled_mesh_source_provenance(chain->mesh, chain->complex, run.mesh.V,
++                                                       run.mesh.F, regions);
++  auto *mesh = std::get_if<g::PureQuadMesh>(&converted);
++  if (mesh == nullptr) return "source provenance refused: " + provenance_refusal(converted);
++  inputs.mesh = std::move(*mesh);
++  if (!inputs.mesh.boundaryLoops.empty()) {
++    return "premise failed: the chain mesh has no boundary loops";
++  }
++  std::string ownershipFailure;
++  if (!g::pure_quad_detail::validate_materialized_completion_domain_ownership(
++          inputs.mesh, run.mesh.F, &regions, &constraints.sourceHardFeatureEdges,
++          ownershipFailure)) {
++    return "ownership closure refused: " + ownershipFailure;
++  }
++  for (const g::PureQuadVertexLineage &lineage : inputs.mesh.vertexLineage) {
++    if (lineage.quotientClass.has_value()) {
++      return "premise failed: no chain lineage carries a quotient class";
++    }
++  }
++  const auto vertexCount = static_cast<std::size_t>(inputs.mesh.vertexPositions.rows());
++  if (inputs.mesh.vertexProvenance.size() != vertexCount ||
++      inputs.mesh.vertexLineage.size() != vertexCount) {
++    return "premise failed: one provenance point and one lineage record per vertex";
++  }
++  constraints.vertexProvenance = inputs.mesh.vertexProvenance;
++  // The pipeline's own per-quad source faces: -1 for every quad, so each
++  // quad's chart comes from its vertex provenance (RemeshPipeline.cpp:17596,
++  // kept by the merge at :18488-18491).
++  constraints.outputQuadSourceFaces.assign(inputs.mesh.quads.size(), -1);
++  // As the per-component capture projects chart authority and fills rail and
++  // boundary authority (RemeshPipeline.cpp:17598, :17603); without a quotient
++  // class the lineage rail projection there (:17606) does not run.
++  if (!p::project_surface_cell_vertex_chart_authority(
++          inputs.mesh.vertexLineage, static_cast<int>(inputs.mesh.vertexPositions.rows()),
++          rails.size(), constraints.vertexChartAuthority)) {
++    return "chart authority projection refused";
++  }
++  p::fill_surface_cell_rail_constraints(rails, inputs.mesh.vertexPositions,
++                                        inputs.mesh.vertexProvenance, constraints);
++  // The capture keeps the authority only when the source authority is
++  // complete (RemeshPipeline.cpp:17639-17640), and the final validation runs
++  // only with one chart record per vertex, one source face per quad and the
++  // feature-rail authority provided (:19235-19243).
++  if (!g::source_optimization_has_complete_authority(constraints)) {
++    return "premise failed: the constraints carry complete source authority";
++  }
++  if (constraints.vertexChartAuthority.size() != vertexCount ||
++      constraints.outputQuadSourceFaces.size() != inputs.mesh.quads.size() ||
++      !constraints.featureRailAuthorityProvided) {
++    return "premise failed: the final validation authority is complete";
++  }
++  inputs.quads.resize(static_cast<Eigen::Index>(inputs.mesh.quads.size()), 4);
++  for (std::size_t q = 0U; q < inputs.mesh.quads.size(); ++q) {
++    if (inputs.mesh.quads[q].size() != 4U) return "a chain face is not a quad";
++    for (std::size_t c = 0U; c < 4U; ++c) {
++      inputs.quads(static_cast<Eigen::Index>(q), static_cast<Eigen::Index>(c)) =
++          inputs.mesh.quads[q][c];
++    }
++  }
++  return {};
++}
++
++// The options the pipeline's final validation sets (RemeshPipeline.cpp:19270-19291),
++// filled from `inputs`, with every requirement on.
++directional::validation::SourceAuthoritativeMeshValidatorOptions
++sphere_chain_final_validation_options(const SphereChainFinalValidationInputs &inputs) {
++  const auto &run = prescribed_sphere_run();
++  directional::validation::SourceAuthoritativeMeshValidatorOptions options;
++  options.sourceVertices = &run.mesh.V;
++  options.sourceFaces = &run.mesh.F;
++  options.sourceAuthority = &*run.result.surfaceCellContext.productSnapshots.sourceTopologyRegions;
++  options.vertexProvenance = &inputs.mesh.vertexProvenance;
++  options.vertexChartAuthority = &inputs.constraints.vertexChartAuthority;
++  options.outputQuadSourceFaces = &inputs.constraints.outputQuadSourceFaces;
++  options.sourceHardFeatureEdges = inputs.constraints.sourceHardFeatureEdges;
++  options.authoritativeBoundaryEdges = inputs.constraints.authoritativeBoundaryEdges;
++  options.authoritativeBoundaryLoops = inputs.constraints.authoritativeBoundaryLoops;
++  options.authoritativeFeatureRails = inputs.constraints.authoritativeFeatureRails;
++  options.expectedFeatureRailCount = inputs.constraints.requiredFeatureRailCount;
++  options.requireBoundaryAuthority = true;
++  options.requireFeatureRailAuthority = true;
++  options.requireLocalSheetCompatibility = true;
++  return options;
++}
++
++std::string validation_issue_names(
++    const directional::validation::SourceAuthoritativeMeshValidationResult &result) {
++  std::string names;
++  std::size_t listed = 0U;
++  for (const auto &issue : result.issues) {
++    if (++listed > 20U) {
++      names += "...";
++      break;
++    }
++    names += std::string(directional::validation::mesh_validation_failure_name(issue.code)) +
++             "(vertex " + std::to_string(issue.vertex) + ", face " + std::to_string(issue.face) +
++             ") ";
++  }
++  return names;
++}
++
++bool has_validation_issue(
++    const directional::validation::SourceAuthoritativeMeshValidationResult &result,
++    const directional::validation::MeshValidationFailureCode code, const int vertex,
++    const int face) {
++  return std::any_of(result.issues.begin(), result.issues.end(), [&](const auto &issue) {
++    return issue.code == code && issue.vertex == vertex && issue.face == face;
++  });
++}
++
++} // namespace
++
++// Hypothesis: the sphere chain's mesh, with source provenance, the ownership
++// closure's charts projected as the pipeline projects them, the pipeline's
++// rail and boundary authority and its all -1 per-quad source faces, passes the
++// final source-authority validator with every requirement on. Premises (a
++// kept rail list with no hard-feature or boundary rail, no quotient class,
++// no mesh boundary loops, complete source authority in the constraints and
++// complete final validation authority, a closed source) fail with a named
++// message. A RED
++// past the premises falsifies the hypothesis; it is not weakened. Scope: the
++// materialized mesh before the optimizer.
++TEST(AssembledQuadMeshProvenance, SphereChainMeshPassesTheFinalSourceAuthorityValidator) {
++  SphereChainFinalValidationInputs inputs;
++  const std::string premise = build_sphere_chain_final_validation_inputs(inputs);
++  ASSERT_TRUE(premise.empty()) << premise;
++  ASSERT_GT(inputs.quads.rows(), 0);
++  const auto result = directional::validation::validate_source_authoritative_surface_mesh(
++      inputs.mesh.vertexPositions, inputs.quads, sphere_chain_final_validation_options(inputs));
++  ASSERT_TRUE(result.sourceAuthorityUsed) << validation_issue_names(result);
++  ASSERT_EQ(0, result.sourceTopology.boundaryLoopCount)
++      << "premise failed: the source sphere is closed";
++  EXPECT_TRUE(result.strictValidationUsed);
++  EXPECT_TRUE(result.provenanceValidationUsed);
++  EXPECT_TRUE(result.featureRailAuthorityUsed);
++  EXPECT_EQ(static_cast<int>(inputs.quads.rows()), result.outputTopology.faces);
++  EXPECT_TRUE(result.accepted) << validation_issue_names(result);
++  EXPECT_TRUE(result.issues.empty()) << validation_issue_names(result);
++  EXPECT_TRUE(result.provenanceCoverageComplete);
++  EXPECT_TRUE(result.localSheetCompatibilityPassed);
++  EXPECT_TRUE(result.orderedBoundaryCyclesPassed);
++  EXPECT_TRUE(result.featureRailsPassed);
++}
++
++// The same validator inputs, each broken once, are refused with the issue
++// the validator's own checks name, whether or not the unbroken inputs pass:
++// - vertex 0's provenance moved to a source face whose reconstruction of its
++//   weights lies 1e-3 of the source diagonal away (32e-9 of it is the
++//   tolerance): SourcePositionMismatch at vertex 0;
++// - chart authority one entry short: LocalSheetMismatch with no vertex or face;
++// - one more expected feature rail than given: MissingFeatureRail;
++// - quad 0's corners declared a boundary loop although its four edges are
++//   interior: ChangedBoundaryLoop, whatever the source boundary count.
++TEST(AssembledQuadMeshProvenance, FinalSourceAuthorityValidatorRejectsBrokenAuthority) {
++  namespace v = directional::validation;
++  using Code = v::MeshValidationFailureCode;
++  SphereChainFinalValidationInputs inputs;
++  const std::string premise = build_sphere_chain_final_validation_inputs(inputs);
++  ASSERT_TRUE(premise.empty()) << premise;
++  ASSERT_GT(inputs.quads.rows(), 0);
++  ASSERT_GE(inputs.constraints.vertexChartAuthority.size(), 1U);
++  const auto &run = prescribed_sphere_run();
++  const auto validate = [&](const v::SourceAuthoritativeMeshValidatorOptions &options) {
++    return v::validate_source_authoritative_surface_mesh(inputs.mesh.vertexPositions,
++                                                         inputs.quads, options);
++  };
++
++  // Vertex 0 moved to a far source face.
++  const Eigen::MatrixXd &V = run.mesh.V;
++  const Eigen::MatrixXi &F = run.mesh.F;
++  const double diagonal = (V.colwise().maxCoeff() - V.colwise().minCoeff()).norm();
++  ASSERT_GT(diagonal, 0.0);
++  const Eigen::Vector3d position = inputs.mesh.vertexPositions.row(0).transpose();
++  const Eigen::Vector3d weights = inputs.mesh.vertexProvenance[0].barycentric;
++  int farFace = -1;
++  for (int face = 0; face < F.rows() && farFace < 0; ++face) {
++    const Eigen::Vector3d reconstructed = weights(0) * V.row(F(face, 0)).transpose() +
++                                          weights(1) * V.row(F(face, 1)).transpose() +
++                                          weights(2) * V.row(F(face, 2)).transpose();
++    if ((position - reconstructed).norm() > 1.0e-3 * diagonal) farFace = face;
++  }
++  ASSERT_GE(farFace, 0);
++  auto movedProvenance = inputs.mesh.vertexProvenance;
++  movedProvenance[0].face = farFace;
++  auto movedOptions = sphere_chain_final_validation_options(inputs);
++  movedOptions.vertexProvenance = &movedProvenance;
++  const auto moved = validate(movedOptions);
++  EXPECT_FALSE(moved.accepted);
++  EXPECT_TRUE(has_validation_issue(moved, Code::SourcePositionMismatch, 0, -1))
++      << validation_issue_names(moved);
++
++  // Chart authority one entry short.
++  auto shortCharts = inputs.constraints.vertexChartAuthority;
++  shortCharts.pop_back();
++  auto shortOptions = sphere_chain_final_validation_options(inputs);
++  shortOptions.vertexChartAuthority = &shortCharts;
++  const auto shortened = validate(shortOptions);
++  EXPECT_TRUE(shortened.sourceAuthorityUsed);
++  EXPECT_FALSE(shortened.accepted);
++  EXPECT_FALSE(shortened.localSheetCompatibilityPassed);
++  EXPECT_TRUE(has_validation_issue(shortened, Code::LocalSheetMismatch, -1, -1))
++      << validation_issue_names(shortened);
++
++  // One more expected feature rail than given.
++  auto railOptions = sphere_chain_final_validation_options(inputs);
++  railOptions.expectedFeatureRailCount = railOptions.authoritativeFeatureRails.size() + 1U;
++  const auto missingRail = validate(railOptions);
++  EXPECT_FALSE(missingRail.accepted);
++  EXPECT_FALSE(missingRail.featureRailsPassed);
++  EXPECT_TRUE(has_validation_issue(missingRail, Code::MissingFeatureRail, -1, -1))
++      << validation_issue_names(missingRail);
++
++  // Quad 0's corners declared a boundary loop; its edges are interior.
++  std::map<std::pair<int, int>, int> edgeQuads;
++  for (Eigen::Index q = 0; q < inputs.quads.rows(); ++q) {
++    for (Eigen::Index c = 0; c < 4; ++c) {
++      ++edgeQuads[std::minmax(inputs.quads(q, c), inputs.quads(q, (c + 1) % 4))];
++    }
++  }
++  std::vector<int> forgedLoop;
++  for (Eigen::Index c = 0; c < 4; ++c) {
++    forgedLoop.push_back(inputs.quads(0, c));
++    ASSERT_EQ(2, (edgeQuads[std::minmax(inputs.quads(0, c), inputs.quads(0, (c + 1) % 4))]))
++        << "premise failed: quad 0's edges are interior";
++  }
++  auto loopOptions = sphere_chain_final_validation_options(inputs);
++  loopOptions.authoritativeBoundaryLoops.push_back(forgedLoop);
++  const auto forged = validate(loopOptions);
++  EXPECT_FALSE(forged.accepted);
++  EXPECT_FALSE(forged.orderedBoundaryCyclesPassed);
++  EXPECT_TRUE(has_validation_issue(forged, Code::ChangedBoundaryLoop, -1, -1))
++      << validation_issue_names(forged);
++}

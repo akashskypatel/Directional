@@ -1,0 +1,3 @@
+row	kind	identity	test	binary	expect	asserted_site
+1	GUARD	defn-chain-chart-set:regionquadmeshchain.spherechainvertexchartsetspasstheownercheck	RegionQuadMeshChain.SphereChainVertexChartSetsPassTheOwnerCheck	directional_compiled_api_tests	PASS	-
+2	GUARD	defn-chain-chart-set:regionquadmeshchain.spherechainvertexchartsetwithanonincidentchartisrefused	RegionQuadMeshChain.SphereChainVertexChartSetWithANonIncidentChartIsRefused	directional_compiled_api_tests	PASS	-

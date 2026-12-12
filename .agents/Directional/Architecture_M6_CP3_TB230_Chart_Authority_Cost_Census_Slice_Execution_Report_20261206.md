@@ -1,0 +1,38 @@
+# TB230 — Chart authority cost census slice execution record
+
+## Situation
+M6-CP3-TB-EXEC-230. Recorded entry `2026-12-06T04:11:30Z`, STATUS commit `93f6d8c0d278ffcd9be54ccdf4e64f811cfe3f69`, blob `1f444189bec88c0d56dd6bdc3142ceb8c18b3cfa`. Previous repository beacon was CB-271 COMPLETE with TB-EXEC-230 as successor, despite the request to resume TB230. No earlier TB230 start was present in that beacon. No successor work.
+
+## Background
+- Repository `akashskypatel/Directional`, branch `agent/surface_cell_quad/p5-recover-bridge-healing`, PR #8 open/draft/unmerged; initial head `fc719b240a5b6de9ea9bc0eda549f093df7d97a0`.
+- Source snapshot commit `a84d167c52e59cc1e7b12c6fa82122bf56aae3d6`, run 47607018643, job 145947902410, artifact 15969543357, ZIP SHA-256 `2ab24c0a90972bd5927fc87f388c84e18bf2e9bdeef29a31a02aa6c714a2f775`, source archive `53714756b4a3b2eed0faab96a615ab699f15d97a3db32d1e268fb917cb4898e5`, 6244/6244 checksum matches.
+- CB271 candidate 15968977621, semantic source `33801598dea09b09822c2f49ffa7821fa4a2f84a`, ZIP `2cbe49998c8cd1751d39eb72de47905dae78fefe6bb84e1ceaba255788dd5d0e`, package manifest `ae7c7118cf3539d446fdf2fc7e7e37d291cab6b35fddde226d6dbe9d2f3b27e8`, 23/23 exact inventory/checksum matches, source archive `16b202e6d77662293a6d49e886260d2621b43a0ea8013673288a3b40b670e3d4`. One executable mode 755, two libraries, GMP/GMPXX, five empty source-status files and compile-only boundary. All 443 relevant source/test/fixture/build files match the snapshot; all four frozen postblobs match.
+- Frozen exact manifest `fdb7de46b09cc90352f597b47174a559638e2ce131f2ae4b2ca8bb17b307ffdc`, TSV `43be25771de725643100e564c59decd2b1f10ec36487d4bad3b34535a93d69b8`, definition `d886ace5206fb45e475db3e2744566efa67ed72797df256c46583c578b7fb89f`, diff `2f744707c0a40b610cf1f4dfa2910ba94d6a18db0b58f0f0658cc16e6c356b42`, build record `06367c0d3f0b20f0285c863687c177747facbe46bf1a87147da35ef9f70db560`. Comparator TB229 result 15963562544 ZIP `fd29345ead1ec41bd0bd9f1bf85fa5093398568450b484b96a075ab1b19c9789`, 9/9 checksum matches; two independently accepted tests. All four predicted normalized hashes reproduced locally from the 346-line template (only CRLF and GoogleTest elapsed times normalized). No re-pin.
+- Harness `.agents/Directional/tools/chart_authority_cost_census_artifact_harness.sh`, SHA-256 `603fbac91a4430b8091f6016131e6ade0651a109ae3ecc96ef484e893276000d`, Git blob `0702b8bb4def12b79790b804ebbe457f584cbf5b`, executor `bd0f8ccbc7c1df9ac02c127a6a54bcc0cdc42916`. One orchestration file; Bash/Python syntax, patch applicability and whitespace checks pass. Patch `c066a079b7f475c5f8008422394727b5027d0c7345221ca6a57e6c1207e7cd81`, diff body `118b0fc6a2e99f585ae9359e60d526a7c43b1e6efede0152f98fb881635fd017`, Library `libfile_7f7887cc79908191937f01c3f240fdd4`. Apply event `bcb41891d8db9e44516db994770cfb07c3c4eace`, run 47607611299, job 145949836359; result 15969881959 ZIP `1289829b7aa34bc21defca4decff9616d07f316ceedffa2e6fe54bb83f6cad62`, log 15969837824 ZIP `6196a66c8151a3a0606b93aaee2422ea11396cd463030bcc47bb286d57f1b4fd`. Both outer hashes match. Remote blob matches local. Drive ID `1cc8JVpal3G-A77E5V5dwyxcW3VILduRG` retired by owner after apply.
+- Cleanup event `ff03110f15827ec64b521df9b4edd5e5e17ea666`, run 47607732421, job 145950126564, cleanup commit `5dcec109e4aa33a8568f6d9c006cfdf50654562f`, result 15969857396 ZIP `bea702c2af5fbc04d163a8dca4fc129a156d1662c9aa81d1f27abf4849ce17dc` verified. Only temporary snapshot marker removed; no PR conversation or inline review comments deleted. Durable workflows and dispatcher retained.
+
+## Assessment
+Runtime dispatch event `a609fdf5225612189124b2a33a215434f3d7bcc2`, request blob `0387a70fb694f0362fee5c4a512ee188d8667858`, run [47607718582](https://github.com/akashskypatel/Directional/actions/runs/47607718582), job 145950137923, mailbox `m6-cp3-tb230-runtime`. Both workflow schema checks, request parse, executor checkout and harness contract passed. Compile, patch apply and noop jobs skipped. No local runtime or rebuild.
+
+
+Result: **4/4 PASS, 2/2 inertness matches, 2/2 template matches**. Immutable preflight=True; postflight=True; 15/15 exact result inventory/checksum matches; executed 4, unexecuted [].
+- result: artifact `15969494940`, ZIP SHA-256 `7d5de5bfabfff0232f5dcca1162823c083770f680f1a519c3d2b8a847807da5a`.
+- harness log: artifact `15970190975`, ZIP SHA-256 `1f74bdce5ccefaad4d1951bdb8c458379108364d7a7c1db0525e7c0072954bb5`.
+- wrapper log: artifact `15969996664`, ZIP SHA-256 `0dfa0a5f9b7d42feb3b2b7c0f036f3441ea050fcadd8d9df413ab568303416c2`.
+
+| Row | Frozen test | Raw SHA-256 | Normalized SHA-256 | Wall s | Peak RSS KiB | Verdict / predicted equality |
+|---|---|---|---|---:|---:|---|
+| 1 | `RegionQuadMeshChain.SphereChainVertexChartSetsPassTheOwnerCheck` | `08b05ab000d874d00f56c3879a6cfa13599d8057a1f8c7d89e09d29695116c22` | `4ca8b5312f8a7a477f18034d330026e34746be0415f4512caeae8151618fcc8e` | 20.36 | 33228 | PASS / True |
+| 2 | `RegionQuadMeshChain.SphereChainVertexChartSetWithANonIncidentChartIsRefused` | `79db5339baea5cdcbecea33ff2c9373411b14c5b90ea6c0c1df6da2305e81445` | `774895c2b0e292de1a3dfd631f032119df844c809d5bad8e613d8b521c9af6c1` | 17.6 | 34108 | PASS / True |
+| 3 | `RegionQuadMeshChain.SphereChainChartAuthorityPassVisitsEveryVertexRecordPerQuad` | `fc0589b4c1e9e5b97c23649110560754125dd9ff677f2da19ba20c184b098a37` | `1a4b602432a5ff0fd23923ca25ffdc6c91a1ffb8c26284e585930b91bed23e65` | 67.26 | 44068 | PASS / True |
+| 4 | `RegionQuadMeshChain.SphereChainOwnerCheckBuildsOneChartGraphPerVertex` | `6f59bc17ba8b93dc5ec24a7dd36984563bb0e6fc9dbd5d510f7edf375c0913f8` | `f48ea13f56d7a08c9593785cf147c6c829e054835c5c3bfc585b23c3d527323e` | 20.04 | 42460 | PASS / True |
+
+Rows 1–2 match the independently accepted TB229 normalized logs. Row 3 passes the frozen assertions: authority on/off passes 5974/0, record visits 35,700,624/0, resolved quads 5974/5974. Row 4 passes the assertions: 5976 accepted vertices, owner builds 5976 versus one shared build, face rows 1,147,392 versus 192, distinct edge visits 1,721,088 versus 288; shared graph answers more than zero chart queries. These are the counts asserted by the pinned tests, not new printed receipts. Counts alone do not establish timing attribution, production behavior, or equivalence of the shared query to all owner checks. Independent Review must assess the scope and non-vacuity. No new regression candidate or accepted-green loss observed on this slice.
+
+Membership 1215, projected 1243 (not registered); TB220 strict 1127/1127; TB221 prospective only; CP2 491/491; stable 67/17/50, debt1/deferred81; TB213 RED retained; production `accepted=false`; route B open.
+No configure, compile, relink, repair, product/test/fixture/selector edit or benchmark/full gate. No checkpoint or production promotion.
+
+Procedural gaps: initial direct handoff/policy reads preceded snapshot mode choice; switched to verified snapshot. Full mandatory start-checklist/lesson coverage and cumulative tool-call ledger are not fully attested. Separate turn-based skill not available through the checked source. Timer began after initial authority lookup; conservative session deadline applied. Cleanup manifest was written after snapshot trigger. A syntax error in a local evidence-verification script was corrected before checking evidence; no repository or test mutation resulted.
+
+## Recommendation
+After formal COMPLETE, next `M6-CP3-TB-REV-230` only: independently verify exact artifact, logs, count assertions and their controls against the frozen definition, including CA-1/CA-2. Review the hot-path atomic tally and shared-graph control scope. No runtime or promotion. Do not begin the successor during this execution turn.

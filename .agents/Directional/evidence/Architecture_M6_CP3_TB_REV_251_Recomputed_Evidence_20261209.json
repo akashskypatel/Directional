@@ -1,0 +1,63 @@
+{
+  "turn": "M6-CP3-TB-REV-251",
+  "source": "07ceb5695e6e805e33e50ee5700c614da8065b49",
+  "artifacts": {
+    "TB251": {
+      "id": 16343474438,
+      "bytes": 823970,
+      "sha256": "d810d2ef54f2df6d19931ee1a90208a2e87e77d63a0a1b71971012405ca91c2f",
+      "verified_checksums": 355
+    },
+    "TB250": {
+      "id": 16320565125,
+      "bytes": 811901,
+      "sha256": "48a0ff6ddb6e5c296841ca58767de22fd6563786a90f5e8279dac6b7fc94b7ba",
+      "verified_checksums": 339
+    },
+    "CB292": {
+      "id": 16334468548,
+      "bytes": 42329388,
+      "sha256": "c96987227856ffed4ce99ad62184b71470a21152b4583ff15577f47a05df89d1",
+      "verified_checksums": 25
+    }
+  },
+  "passes": 117,
+  "inherited_actual_normalized_matches": 113,
+  "inherited_raw_equal": 42,
+  "unpredicted_passes": 4,
+  "distribution": {
+    "api": 66,
+    "completion": 10,
+    "producer": 41
+  },
+  "selector": {
+    "bytes": 25827,
+    "sha256": "3cf7975ba80799b409aa4bf2e79fcf821871f0b2516c648a541bea126ab5b24c",
+    "prefix_bytes": 25003,
+    "prefix_sha256": "f0f0d8992d5c8da04fcaa2d606dde1daccbd1ad371ecdcbdc28c1d667d19d41f"
+  },
+  "inventory": {
+    "source_regular": 1716,
+    "package_entries": 26,
+    "prior_entries": 340,
+    "execution_view_entries": 33,
+    "executor_semantic_paths": 530,
+    "executor_authority_files": 4,
+    "pre_post_equal": true
+  },
+  "patch": {
+    "sha256": "3b05d2facafae0226094c711b40986c7963d74e2d51f46f8a1c7da6ea92a835b",
+    "source_pre": "aa674874a98ab92a6a6e872510b51037c640eb21",
+    "source_post": "141e748c32155c808df033a9a620c1e5d5765fdb",
+    "test_pre": "3aaf4a6eed269acd372e1012db324aa306200ee8",
+    "test_post": "2923c2774c1568c88140df6941c0d9094e2f5911",
+    "test_prefix_bytes": 626708,
+    "delta": [
+      "src/pipeline/RemeshPipeline.cpp",
+      "tests/SurfaceCellTransitionQuotientTests.cpp"
+    ]
+  },
+  "acceptance": "BE-2b scoped only",
+  "mixed_component_later_binding_runtime_witness": false,
+  "stable_accounting": "67/17/50; debt1/deferred81; membership1215; production accepted=false"
+}
