@@ -8804,6 +8804,40 @@ VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_author
     return report;
   }
 
+  for (const auto &[id, occurrence] : occurrenceById) {
+    const auto &bindings = occurrence->cornerWedgeBindings;
+    const auto &seams =
+        actualAuthority.region(occurrence->topologyRegion).isolation_seams();
+    std::size_t expectedCount = 0U;
+    bool valid = true;
+    for (std::size_t index = bindings.size(); index > 1U; --index) {
+      const auto &from = bindings[index - 1U];
+      const auto &to = bindings[index - 2U];
+      std::vector<authority::SourceVertexId> shared;
+      for (const auto vertex : from.face.vertices()) {
+        if (std::find(to.face.vertices().begin(), to.face.vertices().end(), vertex) !=
+            to.face.vertices().end()) shared.push_back(vertex);
+      }
+      if (shared.size() != 2U) { valid = false; break; }
+      const auto crossing = authority::SourceEdgeTopologyKey::make(shared[0], shared[1]);
+      if (!crossing.has_value()) { valid = false; break; }
+      if (!std::binary_search(seams.begin(), seams.end(), crossing.value())) continue;
+      const geometry::CornerWedgeIsolationTransition expected{
+          occurrence->topologyRegion, crossing.value(), from.sheet, to.sheet};
+      if (expectedCount >= occurrence->cornerWedgeIsolation.size() ||
+          occurrence->cornerWedgeIsolation[expectedCount] != expected) valid = false;
+      ++expectedCount;
+    }
+    if (!valid || expectedCount != occurrence->cornerWedgeIsolation.size()) {
+      add(VerificationStage::A5, VerificationFailureCode::SourceIncidenceMismatch,
+          "a5:wedge-seam-inventory", id.cell(), id);
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+
   // A6 identity/indexing and exact-ledger partition.
   std::map<SurfaceOccurrenceRelationId, const SurfaceOccurrenceRelation *> relationById;
   for (const auto &relation : occurrences.ownedRelations) {
