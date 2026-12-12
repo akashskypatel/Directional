@@ -1,12 +1,14 @@
 **Standing rule (owner delegation, user 2026-12-07):** Owner delegation (user, 2026-12-07): at any decision point choose the design-conforming, production-quality option, record rationale and rejected options, continue; protected files and test strength unchanged.
 
-**Current review and definition (2026-12-11, Pacific):** M6-CP3-TB-REV-255-R1 retains [REV255](.agents/Directional/Architecture_M6_CP3_TB_REV_255_A5_Side_Anchor_Verification_Independent_Review_20261210.md) on endpoint scope only. Original evidence gives 140/140 PASS, 132/132 prior output matches, and 844/844 required checksums. No TB256 result exists at the reviewed head. R1 also retains the completed ordered-fan definition and its exact +72/+425 patch. CB-297 is next. The separate TB256 slice has 147 cases. New fixture production, build and runtime remain unproved. Corner seams, BH-1a/b, BG-1a/b/c, BE-3/4/5 and all retained owners remain open. The prior REV252 recheck still retains BF-1 on its original scope.
+**Current review and definition (2026-12-11, Pacific):** M6-CP3-TB-REV-255-R1 retains [REV255](.agents/Directional/Architecture_M6_CP3_TB_REV_255_A5_Side_Anchor_Verification_Independent_Review_20261210.md) on endpoint scope only. Original evidence gives 140/140 PASS, 132/132 prior output matches, and 844/844 required checksums. No TB256 result exists at the reviewed head. R1 also retains the completed ordered-fan definition and its exact +72/+425 patch. CB297 compiled the exact patch. TB256 is next with 147 cases; new fixture production and runtime remain unproved. Corner seams, BH-1a/b, BG-1a/b/c, BE-3/4/5 and all retained owners remain open. The prior REV252 recheck still retains BF-1 on its original scope.
 
-**Latest build (2026-12-10 UTC):** [CB296](.agents/Directional/Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md) **COMPLETE**; source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811, executor efabbe65dbdc558796ff74169ffdfe80fccb8767; exact +145/+365, 25/25 package and399/399 predecessor checksums,140 static unique bodies,132 actual TB254 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-255 and scoped REV255 complete; ordered-fan definition complete; CB297 next; no production acceptance.
+**Latest build (2026-12-12 UTC):** [CB297](CHANGELOG.md#2026-12-12-utc--cb297-ordered-corner-fan-compile-and-package) **COMPLETE**; source f99b326cbbcae68433d5aea45e8d5ff971dc7b62, package 16592562496, run 48919335743; executor 642a0660ec12b07d0c5421a16ea58d0176f7cbbe; exact +72/+425, 25/25 package and 420/420 predecessor checksums, 147 unique static test bodies and 140 actual TB255 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-256 only next; production accepted=false.
+
+**Prior build (2026-12-10 UTC):** [CB296](.agents/Directional/Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md) **COMPLETE**; source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811, executor efabbe65dbdc558796ff74169ffdfe80fccb8767; exact +145/+365, 25/25 package and399/399 predecessor checksums,140 static unique bodies,132 actual TB254 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-255 and scoped REV255 complete; ordered-fan definition complete; CB297 subsequently compiled; no production acceptance.
 
 **Latest execution (2026-12-10 UTC):** [TB255](.agents/Directional/Architecture_M6_CP3_TB255_A5_Side_Anchor_Verification_Execution_Report_20261210.md) **COMPLETE**; source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48642784062/result16454817956/log16454388479. 140/140 exact PASS,132 actual TB254 normalized matches (46 raw),eight new unpredicted PASS,420/399/25 checksums (844),equal immutable 1757-file source inventories,zero RED. REV255 accepts actual A4 endpoint anchors only; full fan/seams, side payload and actual source geometry remain separate. Membership1215;CP2 491/491;TB220 strict1127/1127;TB221 prospective;stable67/17/50;debt1/deferred81;TB213 RED;route B open;production accepted=false.
 
-**Prior build (2026-12-10 UTC):** [CB295](.agents/Directional/Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md) **COMPLETE**; exact +27/+346 two-path patch; source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969/run 48609143085; 25/25 package and 384/384 predecessor checksums, 132 static bodies and all127 actual TB253 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-254 and scoped TB-REV-254 complete; side-anchor definition and CB296 complete; TB255 and scoped REV255 complete; ordered-fan definition complete; CB297 next; no production acceptance.
+**Prior build (2026-12-10 UTC):** [CB295](.agents/Directional/Architecture_M6_CP3_CB295_P13_A5_A4_Corner_Support_Binding_Build_Report_20261210.md) **COMPLETE**; exact +27/+346 two-path patch; source 86bf042a463bf03cdcb504885002d5a6a19eaf98, package 16434282969/run 48609143085; 25/25 package and 384/384 predecessor checksums, 132 static bodies and all127 actual TB253 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-254 and scoped TB-REV-254 complete; side-anchor definition and CB296 complete; TB255 and scoped REV255 complete; ordered-fan definition and CB297 complete; TB256 next; no production acceptance.
 
 **Prior build (2026-12-10 UTC):** [CB294](.agents/Directional/Architecture_M6_CP3_CB294_P13_A5_Wedge_Uniqueness_Build_Report_20261210.md) complete on compile/package scope, exact source 7a646b59a8535d291a41be10082ccbb7683916bd, package 16366288835/run 48472100917, 127 static bodies and all 122 actual TB252 predictions verified; no runtime. TB253 execution and scoped REV253 acceptance complete.
 
@@ -399,42 +401,33 @@
 ## Current next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-297-P13-A5-ORDERED-FAN-VERIFICATION
+NEXT_TURN: M6-CP3-TB-EXEC-256
 Owner: Implementation Agent.
-Type: Code + Build only.
-Definition: M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION is complete.
-Review: M6-CP3-TB-REV-255-R1 retains the exact definition.
-Check both source preimages against the linked bundle.
-Apply only ordered_corner_fan.patch.
-Patch SHA256: 4a494105f06ebb15a38f56f84e508fe49a4718faaadafc81cc2da5f37896761c
-The patch adds 72 verifier lines and 425 test lines in two files.
-Check both postimages and the unchanged old test prefix.
-Build and package these targets with GMP/GMPXX and PRE_TEST:
-  directional_compiled_api_tests
-  directional_surface_cell_completion_tests
-  directional_surface_cell_producer_tests
-Do not run a Directional executable or test discovery in this turn.
-Prepare TB256 input with the unchanged accepted harness rules.
-Preserve all 140 original TB255 rows and normalized outputs.
-TB256 must run 147 cases: 140 inherited cases and seven new tests.
-Stop for a source mismatch, build failure, failed fixture premise, or required semantic change.
-Return semantic changes to Review. Do not weaken a test or search for a passing replacement fixture.
-If a long CI job remains active, record its run and the remaining work, then end the turn.
-Sequence: CB-297 -> M6-CP3-TB-EXEC-256 -> M6-CP3-TB-REV-256.
-Define corner-wedge seam verification only after that review.
+Type: Test + Benchmark only.
+Authority: completed CB297 and retained REV255-R1 ordered-fan definition.
+Source: f99b326cbbcae68433d5aea45e8d5ff971dc7b62
+Package: 16592562496; compile run 48919335743.
+Executor: 642a0660ec12b07d0c5421a16ea58d0176f7cbbe
+Harness: .agents/Directional/tools/a5_ordered_corner_fan_artifact_harness.sh
+Harness SHA256: ad128d2bde33fb10113ddd09fc19f34289487e82190947f5c027a7ca7508d71b
+Use the durable dispatcher with environment {}. No rebuild, relink, repair, discovery, or source/test/fixture change.
+Require 147 fresh exact test processes, 140 original TB255 normalized matches and seven new results.
+Require equal immutable inventories and 442 complete non-self file checksums on PASS.
+Retain all RED or invalid evidence. A failed fixture premise or semantic failure returns to Review. No retry to obtain green status, replacement fixture, or weaker assertion.
+Next: M6-CP3-TB-REV-256. Define corner-wedge seam verification only after that review.
 Production accepted=false.
 ```
 
-[Exact definition bundle](https://chatgpt.com/library?file_id=libfile_1be205d551208191bae388ad0c8aff92&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 50,447 bytes; ZIP SHA256 `f7aa8be911dbef70bd9849e8517dad309ab5524c213364af1a84c8115c28889c`. It contains the complete definition, exact patch, preimage/postimage hashes, 147-row selector and all 140 original TB255 log hashes. The selector is 31,232 bytes, SHA256 `457f7fa62d74e56265aa4400e1fb6dea34039b7e3e79c33cd634193491a26f74`; its first 30,043 bytes equal the original TB255 selector. Keep the bundle outside the tracked repository.
+[Exact definition bundle](https://chatgpt.com/library?file_id=libfile_4c336a78f494819197062714a8598bea&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 50,447 bytes; ZIP SHA256 `f7aa8be911dbef70bd9849e8517dad309ab5524c213364af1a84c8115c28889c`. It contains the complete definition, exact patch, preimage/postimage hashes, 147-row selector and all 140 original TB255 log hashes. The selector is 31,232 bytes, SHA256 `457f7fa62d74e56265aa4400e1fb6dea34039b7e3e79c33cd634193491a26f74`; its first 30,043 bytes equal the original TB255 selector. Keep the bundle outside the tracked repository.
 
 The new partition checks each submitted adjacent face pair against source winding after actual A4 endpoint authentication. Seven prospective tests cover genuine larger fans, interior omission, interior reversal, disconnected submitted subchains, the opposite arc on a closed fan, complete findings and earlier refusal priority. The closed-fan negative preserves ordinary adjacency and both anchors, so it detects an undirected-only check. Both source meshes use real producers; their new executions remain unproved. The direct fixtures do not prove A3 consumption. Point geometry and exact seam inventory remain separate. No code patch, compile or runtime was applied by this definition.
 
 
 R1 checked 1,957 possible face sequences for each proposed eight-face fan. Only the required directed route passed in each fan. The closed-fan negative keeps both endpoint anchors and undirected adjacency. It fails the directed condition. This supports the test definition but does not establish a producer or runtime result. Equal endpoint faces keep the existing singleton rule. Full source-star manifoldness and actual point/path geometry remain unproved.
 
-## Active bounded turn sequence — ordered-fan Code + Build next
+## Active bounded turn sequence — ordered-fan Test + Benchmark next
 
-Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-R1) and BF-2b-2 (CB296/TB255/REV255) retain only their frozen scopes. The REV252 recheck retains BF-1. REV255-R1 retains the completed ordered-fan definition. Its code, build and runtime remain unproved. Rows 9 onward still need separate definitions and implementation cycles.
+Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-R1) and BF-2b-2 (CB296/TB255/REV255) retain only their frozen scopes. The REV252 recheck retains BF-1. REV255-R1 retains the completed ordered-fan definition. CB297 compiled the exact patch; runtime remains unproved. Rows 9 onward still need separate definitions and implementation cycles.
 
 | Order | Separate bounded turn / deliverable | Evidence required before advancing |
 |---|---|---|
@@ -445,9 +438,9 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-
 | 5 | COMPLETE: CB296 | Exact +145/+365 patch, immutable GMP/PRE_TEST package;140 static bodies,132 original predictions. |
 | 6 | COMPLETE: M6-CP3-TB-EXEC-255 | 140/140 PASS;132 actual normalized matches; eight new PASS;844 checksums. |
 | 7 | COMPLETE: M6-CP3-TB-REV-255 and M6-CP3-TB-REV-255-R1 | Endpoint scope retained. All 140 tests passed. All 132 original outputs and 844 required checksums match. |
-| 8 | COMPLETE: M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION | R1 retains the exact +72/+425 patch and seven tests. The 147-case slice keeps all 140 original predictions. Build and runtime remain unproved. |
-| 8a | **NEXT: M6-CP3-CB-297-P13-A5-ORDERED-FAN-VERIFICATION** | Apply exact patch; compile and package three GMP/GMPXX/PRE_TEST targets; no project runtime. |
-| 8b | M6-CP3-TB-EXEC-256 | Run the immutable 147-case slice; require 140 original normalized matches and seven complete new test results. |
+| 8 | COMPLETE: M6-CP3-DEFN-P13-A5-ORDERED-FAN-VERIFICATION | R1 retains the exact +72/+425 patch and seven tests. The 147-case slice keeps all 140 original predictions. |
+| 8a | COMPLETE: M6-CP3-CB-297-P13-A5-ORDERED-FAN-VERIFICATION | Exact patch; GMP/PRE_TEST package 16592562496; 147 static bodies; 140 inherited predictions; no runtime. |
+| 8b | **NEXT: M6-CP3-TB-EXEC-256** | Run the immutable 147-case slice; require 140 original normalized matches and seven complete new test results. |
 | 8c | M6-CP3-TB-REV-256 | Independently check the complete directed fan, fixed-anchor negatives, opposite closed-fan arc and earlier refusal priority. |
 | 9 | M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY → own CB/TB/REV | RA-8 reversed direction; exact crossed corner seams; missing/extra/duplicate/reversed/foreign negatives and multi-sheet positives. |
 | 10 | M6-CP3-DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION → own CB/TB/REV (BH-1a) | Actual A4 segment/span coverage, support and carriers; genuine source-boundary/hard-rail controls. |
@@ -465,7 +458,7 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-
 | 22 | M6-CP3-DEFN-P13-ISOLATION-SHEET-REACHABLE-INPUT → own CB/TB/REV | Real multi-sheet reachability; inspect genus-zero/no-hard-feature cases independently of HF-2. |
 | 23 | ISO-2 producer, occurrence/quotient consumer and verifier — separate cycles | Actual A0 seam inventory/consumption; omission/duplication/owner/cross-sheet negatives; labels/reciprocity alone insufficient. |
 
-Only row 8a is immediate. A failed new premise returns to Review. BF-2b-2 is accepted on its frozen scope. Entity support and endpoint anchors do not prove point equality, full fan or complete side payload. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch; route B/QR5, D11, resources/precision, integration and quality owners remain open.
+Only row 8b is immediate. A failed new premise returns to Review. BF-2b-2 is accepted on its frozen scope. Entity support and endpoint anchors do not prove point equality, full fan or complete side payload. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch; route B/QR5, D11, resources/precision, integration and quality owners remain open.
 
 TB-EXEC-243 execution: [report](.agents/Directional/Architecture_M6_CP3_TB243_Chain_Face_Cycle_Hash_Execution_Report_20261208.md); 62/62 PASS, 62/62 normalized log matches (58 carried and four new). Preflight/postflight PASS; result `16158925072`. S3a-2b-ii execution accepted by TB-REV-243. No new observed semantic regression in the frozen scope. Membership 1215; projected compiled API 1287, not registered. Stable 67/17/50; debt1/deferred81; CP2 491/491; TB220 strict 1127/1127; TB221 prospective only; TB213 RED retained; production `accepted=false`; route B open. No full gate, registration, promotion or production acceptance.
 
