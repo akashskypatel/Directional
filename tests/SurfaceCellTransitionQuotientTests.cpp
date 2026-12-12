@@ -15072,3 +15072,428 @@ TEST(M6CP3, VerifierPreservesEarlierPartitionsBeforeSideAnchors) {
 }
 
 } // namespace
+
+namespace {
+
+enum class CornerFanDomain { BoundaryVertex, InteriorVertex };
+
+PhaseFrontFixture make_ordered_corner_fan_fixture(
+    const CornerFanDomain domain, const bool reverseSourceFaceRows = false,
+    const bool twoComponents = false) {
+  const std::vector<Eigen::Vector2d> points =
+      domain == CornerFanDomain::BoundaryVertex
+          ? std::vector<Eigen::Vector2d>{
+                {0.0, 0.0}, {1.0, 0.0}, {1.0, 0.25}, {1.0, 0.5},
+                {1.0, 0.75}, {1.0, 1.0}, {0.75, 1.0}, {0.5, 1.0},
+                {0.25, 1.0}, {0.0, 1.0}}
+          : std::vector<Eigen::Vector2d>{
+                {0.5, 0.5}, {0.0, 0.0}, {0.5, 0.0}, {1.0, 0.0},
+                {1.0, 0.5}, {1.0, 1.0}, {0.5, 1.0}, {0.0, 1.0},
+                {0.0, 0.5}};
+  const int copies = twoComponents ? 2 : 1;
+  const int vertexCount = static_cast<int>(points.size());
+  Eigen::MatrixXd vertices(copies * vertexCount, 3);
+  Eigen::MatrixXi faces(copies * 8, 3);
+  PhaseFrontFixture fixture;
+  for (int copy = 0; copy < copies; ++copy) {
+    const int offset = copy * vertexCount;
+    for (int vertex = 0; vertex < vertexCount; ++vertex)
+      vertices.row(offset + vertex) << points[vertex].x() + 2.0 * copy,
+          points[vertex].y(), 0.0;
+    for (int face = 0; face < 8; ++face) {
+      const int next = domain == CornerFanDomain::InteriorVertex && face == 7
+                           ? 1 : face + 2;
+      faces.row(copy * 8 + face) << offset, offset + face + 1, offset + next;
+      fixture.components.push_back(copy);
+      fixture.sheets.push_back(copy);
+    }
+  }
+  if (reverseSourceFaceRows) {
+    const Eigen::MatrixXi original = faces;
+    for (int row = 0; row < faces.rows(); ++row)
+      faces.row(row) = original.row(faces.rows() - 1 - row);
+    std::reverse(fixture.components.begin(), fixture.components.end());
+    std::reverse(fixture.sheets.begin(), fixture.sheets.end());
+  }
+  fixture.mesh.set_mesh(vertices, faces);
+  const auto field = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      fixture.mesh, constant_xy_field(faces.rows()));
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.defaultTargetSize = 0.5;
+  options.sourceFaceComponents = fixture.components;
+  options.sourceFaceSheets = fixture.sheets;
+  bind_phase_front_fixture_atlas(fixture, field, options);
+  fixture.network = directional::geometry::build_surface_cell_network(
+      fixture.mesh.V, fixture.mesh.F, field,
+      Eigen::VectorXd::Constant(vertices.rows(), 0.5), options);
+  require_produced(fixture, "ordered corner fan");
+  return fixture;
+}
+
+directional::authority::SourceFaceTopologyKey corner_fan_face(
+    const int first, const int second, const int third, const std::size_t extent) {
+  using directional::authority::SourceVertexId;
+  return directional::authority::SourceFaceTopologyKey::make({
+      SourceVertexId::from_index(first, extent).value(),
+      SourceVertexId::from_index(second, extent).value(),
+      SourceVertexId::from_index(third, extent).value()}).value();
+}
+
+template <typename Records>
+auto boundary_corner_fan(Records &records, const std::size_t vertex) {
+  return std::find_if(records.a5.occurrences.begin(), records.a5.occurrences.end(),
+      [&](const auto &occurrence) {
+        const auto *support =
+            std::get_if<directional::authority::SourceVertexSupport>(
+                &occurrence.support);
+        return support != nullptr && support->vertex.index() == vertex;
+      });
+}
+
+void expect_complete_boundary_corner_fan(
+    const M6CP2VerificationFixture &records, const int vertex) {
+  const auto found = boundary_corner_fan(records, vertex);
+  ASSERT_NE(found, records.a5.occurrences.end());
+  ASSERT_EQ(found->cornerWedgeBindings.size(), 8U);
+  const auto &front = records.fixture->network.phaseFront.product();
+  const auto owner = std::find_if(front.cells().begin(), front.cells().end(),
+      [&](const auto &cell) { return cell.id == found->id.cell(); });
+  ASSERT_NE(owner, front.cells().end());
+  ASSERT_TRUE(owner->orientationValidated);
+  ASSERT_EQ(owner->sourceTopologyRegion, found->topologyRegion);
+  const auto role = found->id.canonical_corner_role();
+  const auto &corner = owner->corners[role];
+  bool exactVertex = false;
+  for (int local = 0; local < 3; ++local)
+    exactVertex = exactVertex ||
+        (records.fixture->mesh.F(corner.face, local) == vertex &&
+         corner.barycentric(local) == 1.0);
+  ASSERT_TRUE(exactVertex);
+  const auto extent = static_cast<std::size_t>(records.fixture->mesh.V.rows());
+  for (int index = 0; index < 8; ++index)
+    EXPECT_EQ(found->cornerWedgeBindings[index].face,
+              corner_fan_face(vertex, vertex + index + 1,
+                              vertex + index + 2, extent));
+  const auto cell = std::find_if(records.a5.cells.begin(), records.a5.cells.end(),
+      [&](const auto &item) { return item.id == found->id.cell(); });
+  ASSERT_NE(cell, records.a5.cells.end());
+  ASSERT_FALSE(cell->directedSideAuthority[role].spans.empty());
+  ASSERT_FALSE(cell->directedSideAuthority[(role + 3U) % 4U].spans.empty());
+  EXPECT_EQ(cell->directedSideAuthority[role].spans.front().interiorBinding,
+            found->cornerWedgeBindings.front());
+  EXPECT_EQ(cell->directedSideAuthority[(role + 3U) % 4U].spans.back().interiorBinding,
+            found->cornerWedgeBindings.back());
+  ASSERT_EQ(found->cornerWedgeSheets.size(), 1U);
+  ASSERT_TRUE(found->cornerWedgeIsolation.empty());
+}
+
+directional::pipeline::VerificationFailure ordered_corner_fan_failure(
+    const directional::authority::OccurrenceId id) {
+  directional::pipeline::VerificationFailure failure;
+  failure.code = directional::pipeline::VerificationFailureCode::SourceIncidenceMismatch;
+  failure.locus.stage = directional::pipeline::VerificationStage::A5;
+  failure.locus.cell = id.cell();
+  failure.locus.occurrence = id;
+  failure.locus.site = "a5:ordered-corner-fan";
+  return failure;
+}
+
+void expect_unchanged_corner_fan_anchors(
+    const directional::pipeline::SurfaceOccurrence &original,
+    const directional::pipeline::SurfaceOccurrence &changed) {
+  ASSERT_FALSE(changed.cornerWedgeBindings.empty());
+  EXPECT_EQ(changed.cornerWedgeBindings.front(), original.cornerWedgeBindings.front());
+  EXPECT_EQ(changed.cornerWedgeBindings.back(), original.cornerWedgeBindings.back());
+  EXPECT_EQ(changed.support, original.support);
+  EXPECT_EQ(changed.topologyRegion, original.topologyRegion);
+  EXPECT_EQ(changed.chartComponent, original.chartComponent);
+  EXPECT_EQ(changed.cornerWedgeSheets, original.cornerWedgeSheets);
+  EXPECT_EQ(changed.cornerWedgeIsolation, original.cornerWedgeIsolation);
+  std::set<directional::authority::SourceFaceTopologyKey> uniqueFaces;
+  for (const auto &binding : changed.cornerWedgeBindings)
+    ASSERT_TRUE(uniqueFaces.insert(binding.face).second);
+}
+
+TEST(SurfaceProductVerifier, PreservesCompleteOrderedCornerFans) {
+  using Signature = std::map<directional::authority::OccurrenceId,
+      std::vector<directional::pipeline::CornerWedgeFaceBinding>>;
+  for (const bool twoComponents : {false, true}) {
+    Signature baseline;
+    for (const bool reversed : {false, true}) {
+      const auto fixture = make_ordered_corner_fan_fixture(
+          CornerFanDomain::BoundaryVertex, reversed, twoComponents);
+      const auto records = make_m6cp2_verification_fixture(fixture);
+      ASSERT_TRUE(verify_m6cp2_records(records).verified());
+      ASSERT_EQ(fixture.network.phaseFront.product().cells().size(),
+                twoComponents ? 8U : 4U);
+      ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(records, 0));
+      if (twoComponents)
+        ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(records, 10));
+      Signature actual;
+      for (const auto &occurrence : records.a5.occurrences)
+        ASSERT_TRUE(actual.emplace(occurrence.id, occurrence.cornerWedgeBindings).second);
+      if (reversed) EXPECT_EQ(actual, baseline);
+      else baseline = actual;
+      bf2b1_expect_findings(records, phase_front_draft(fixture), {});
+    }
+  }
+  bool hasVertex = false;
+  bool hasEdge = false;
+  bool hasFace = false;
+  for (const auto *fixture : {&square_fixture(), &split_isolation_fixture(),
+                              &hard_rail_fixture()}) {
+    const auto records = make_m6cp2_verification_fixture(*fixture);
+    ASSERT_TRUE(verify_m6cp2_records(records).verified());
+    for (const auto &occurrence : records.a5.occurrences) {
+      hasVertex = hasVertex || std::holds_alternative<
+          directional::authority::SourceVertexSupport>(occurrence.support);
+      hasEdge = hasEdge || std::holds_alternative<
+          directional::authority::SourceEdgeSupport>(occurrence.support);
+      hasFace = hasFace || std::holds_alternative<
+          directional::authority::SourceFaceInteriorSupport>(occurrence.support);
+    }
+    bf2b1_expect_findings(records, phase_front_draft(*fixture), {});
+  }
+  EXPECT_TRUE(hasVertex);
+  EXPECT_TRUE(hasEdge);
+  EXPECT_TRUE(hasFace);
+}
+
+TEST(SurfaceProductVerifier, RejectsOmittedInteriorCornerFanFace) {
+  for (const bool reversed : {false, true}) {
+    const auto fixture = make_ordered_corner_fan_fixture(
+        CornerFanDomain::BoundaryVertex, reversed);
+    auto records = make_m6cp2_verification_fixture(fixture);
+    ASSERT_TRUE(verify_m6cp2_records(records).verified());
+    ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(records, 0));
+    auto victim = boundary_corner_fan(records, 0);
+    ASSERT_NE(victim, records.a5.occurrences.end());
+    const auto original = *victim;
+    victim->cornerWedgeBindings.erase(victim->cornerWedgeBindings.begin() + 3);
+    ASSERT_EQ(victim->cornerWedgeBindings.size(), 7U);
+    ASSERT_NO_FATAL_FAILURE(expect_unchanged_corner_fan_anchors(original, *victim));
+    bf2b1_expect_findings(records, phase_front_draft(fixture),
+        {ordered_corner_fan_failure(victim->id)});
+  }
+}
+
+TEST(SurfaceProductVerifier, RejectsInteriorCornerFanReversal) {
+  for (const bool reversed : {false, true}) {
+    const auto fixture = make_ordered_corner_fan_fixture(
+        CornerFanDomain::BoundaryVertex, reversed);
+    auto records = make_m6cp2_verification_fixture(fixture);
+    ASSERT_TRUE(verify_m6cp2_records(records).verified());
+    ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(records, 0));
+    auto victim = boundary_corner_fan(records, 0);
+    ASSERT_NE(victim, records.a5.occurrences.end());
+    const auto original = *victim;
+    std::reverse(victim->cornerWedgeBindings.begin() + 1,
+                 victim->cornerWedgeBindings.end() - 1);
+    ASSERT_EQ(victim->cornerWedgeBindings.size(), 8U);
+    ASSERT_NE(victim->cornerWedgeBindings, original.cornerWedgeBindings);
+    ASSERT_NO_FATAL_FAILURE(expect_unchanged_corner_fan_anchors(original, *victim));
+    bf2b1_expect_findings(records, phase_front_draft(fixture),
+        {ordered_corner_fan_failure(victim->id)});
+  }
+}
+
+TEST(SurfaceProductVerifier, RejectsDisconnectedCornerFanSubchains) {
+  for (const bool reversed : {false, true}) {
+    const auto fixture = make_ordered_corner_fan_fixture(
+        CornerFanDomain::BoundaryVertex, reversed);
+    auto records = make_m6cp2_verification_fixture(fixture);
+    ASSERT_TRUE(verify_m6cp2_records(records).verified());
+    ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(records, 0));
+    auto victim = boundary_corner_fan(records, 0);
+    ASSERT_NE(victim, records.a5.occurrences.end());
+    const auto original = *victim;
+    victim->cornerWedgeBindings = {original.cornerWedgeBindings[0],
+        original.cornerWedgeBindings[1], original.cornerWedgeBindings[6],
+        original.cornerWedgeBindings[7]};
+    ASSERT_NO_FATAL_FAILURE(expect_unchanged_corner_fan_anchors(original, *victim));
+    const auto &left = victim->cornerWedgeBindings[1].face.vertices();
+    const auto &right = victim->cornerWedgeBindings[2].face.vertices();
+    std::size_t commonVertices = 0U;
+    for (const auto vertex : left)
+      commonVertices += std::find(right.begin(), right.end(), vertex) != right.end();
+    ASSERT_EQ(commonVertices, 1U);
+    bf2b1_expect_findings(records, phase_front_draft(fixture),
+        {ordered_corner_fan_failure(victim->id)});
+  }
+}
+
+TEST(SurfaceProductVerifier, RejectsOppositeWindingCornerFanArc) {
+  for (const bool reversed : {false, true}) {
+    const auto fixture = make_ordered_corner_fan_fixture(
+        CornerFanDomain::InteriorVertex, reversed);
+    auto records = make_m6cp2_verification_fixture(fixture);
+    ASSERT_TRUE(verify_m6cp2_records(records).verified());
+    ASSERT_EQ(fixture.network.phaseFront.product().cells().size(), 4U);
+    const auto first = corner_fan_face(0, 8, 1, 9U);
+    const auto last = corner_fan_face(0, 1, 2, 9U);
+    auto victim = std::find_if(records.a5.occurrences.begin(),
+        records.a5.occurrences.end(), [&](const auto &occurrence) {
+          const auto *support =
+              std::get_if<directional::authority::SourceVertexSupport>(
+                  &occurrence.support);
+          return support != nullptr && support->vertex.index() == 0U &&
+                 occurrence.cornerWedgeBindings.size() == 2U &&
+                 occurrence.cornerWedgeBindings.front().face == first &&
+                 occurrence.cornerWedgeBindings.back().face == last;
+        });
+    ASSERT_NE(victim, records.a5.occurrences.end());
+    const auto original = *victim;
+    std::map<directional::authority::SourceFaceTopologyKey,
+             directional::pipeline::CornerWedgeFaceBinding> genuine;
+    std::size_t centerOccurrences = 0U;
+    for (const auto &occurrence : records.a5.occurrences) {
+      const auto *support =
+          std::get_if<directional::authority::SourceVertexSupport>(&occurrence.support);
+      if (support == nullptr || support->vertex.index() != 0U) continue;
+      ++centerOccurrences;
+      ASSERT_EQ(occurrence.cornerWedgeBindings.size(), 2U);
+      for (const auto &binding : occurrence.cornerWedgeBindings) {
+        const auto found = genuine.emplace(binding.face, binding).first;
+        EXPECT_EQ(found->second, binding);
+      }
+    }
+    ASSERT_EQ(centerOccurrences, 4U);
+    ASSERT_EQ(genuine.size(), 8U);
+    victim->cornerWedgeBindings.clear();
+    for (int face = 8; face >= 1; --face) {
+      const auto key = corner_fan_face(0, face, face == 8 ? 1 : face + 1, 9U);
+      ASSERT_TRUE(genuine.contains(key));
+      victim->cornerWedgeBindings.push_back(genuine.at(key));
+    }
+    ASSERT_EQ(victim->cornerWedgeBindings.size(), 8U);
+    ASSERT_NO_FATAL_FAILURE(expect_unchanged_corner_fan_anchors(original, *victim));
+    for (std::size_t index = 1U; index < victim->cornerWedgeBindings.size(); ++index) {
+      const auto &left = victim->cornerWedgeBindings[index - 1U].face.vertices();
+      const auto &right = victim->cornerWedgeBindings[index].face.vertices();
+      std::size_t commonVertices = 0U;
+      for (const auto vertex : left)
+        commonVertices += std::find(right.begin(), right.end(), vertex) != right.end();
+      ASSERT_EQ(commonVertices, 2U);
+    }
+    bf2b1_expect_findings(records, phase_front_draft(fixture),
+        {ordered_corner_fan_failure(victim->id)});
+  }
+}
+
+TEST(SurfaceProductVerifier, ReportsEveryInvalidCornerFan) {
+  for (const bool reversed : {false, true}) {
+    const auto fixture = make_ordered_corner_fan_fixture(
+        CornerFanDomain::BoundaryVertex, reversed, true);
+    auto records = make_m6cp2_verification_fixture(fixture);
+    ASSERT_TRUE(verify_m6cp2_records(records).verified());
+    std::vector<directional::pipeline::VerificationFailure> expected;
+    for (const int vertex : {0, 10}) {
+      ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(records, vertex));
+      auto victim = boundary_corner_fan(records, vertex);
+      ASSERT_NE(victim, records.a5.occurrences.end());
+      const auto original = *victim;
+      victim->cornerWedgeBindings.erase(victim->cornerWedgeBindings.begin() + 3);
+      ASSERT_NO_FATAL_FAILURE(expect_unchanged_corner_fan_anchors(original, *victim));
+      expected.push_back(ordered_corner_fan_failure(victim->id));
+    }
+    ASSERT_EQ(expected.size(), 2U);
+    std::sort(expected.begin(), expected.end());
+    bf2b1_expect_findings(records, phase_front_draft(fixture), expected);
+  }
+}
+
+TEST(SurfaceProductVerifier, PreservesEarlierPartitionsBeforeCornerFan) {
+  const auto fixture = make_ordered_corner_fan_fixture(CornerFanDomain::BoundaryVertex);
+  const auto baseline = make_m6cp2_verification_fixture(fixture);
+  ASSERT_TRUE(verify_m6cp2_records(baseline).verified());
+  ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(baseline, 0));
+  const std::array<const char *, 7> cases{
+      "identity", "source-incidence", "chart-component", "actual-cell-domain",
+      "face-uniqueness", "actual-corner-support", "side-anchors"};
+  for (std::size_t test = 0U; test < cases.size(); ++test) {
+    SCOPED_TRACE(cases[test]);
+    auto records = baseline;
+    auto draft = phase_front_draft(fixture);
+    auto victim = boundary_corner_fan(records, 0);
+    ASSERT_NE(victim, records.a5.occurrences.end());
+    const auto victimId = victim->id;
+    victim->cornerWedgeBindings.erase(victim->cornerWedgeBindings.begin() + 3);
+    ASSERT_NO_FATAL_FAILURE(bf2b1_expect_findings(records, draft,
+        {ordered_corner_fan_failure(victimId)}));
+    auto &other = records.a5.occurrences.back();
+    ASSERT_NE(other.id.cell(), victimId.cell());
+    std::vector<directional::pipeline::VerificationFailure> expected;
+    auto earlier = ordered_corner_fan_failure(other.id);
+    if (test == 0U) {
+      earlier.code = directional::pipeline::VerificationFailureCode::OccurrenceOwnershipMismatch;
+      earlier.locus.cell.reset();
+      earlier.locus.site = "a5:duplicate-occurrence";
+      const auto duplicate = other;
+      records.a5.occurrences.push_back(duplicate);
+    } else if (test == 1U) {
+      ASSERT_NE(other.support, victim->support);
+      other.support = victim->support;
+      earlier.code = directional::pipeline::VerificationFailureCode::SourceSupportIncidenceMismatch;
+      earlier.locus.site = "a5:support-resolver";
+    } else if (test == 2U) {
+      ASSERT_TRUE(other.chartComponent.valid);
+      other.chartComponent.valid = false;
+      earlier.locus.site = "a5:wedge-chart-component";
+    } else if (test == 3U) {
+      const auto omitted = other.id.cell();
+      std::erase_if(records.a5.cells, [&](const auto &cell) { return cell.id == omitted; });
+      std::erase_if(records.a5.occurrences,
+          [&](const auto &occurrence) { return occurrence.id.cell() == omitted; });
+      earlier.code = directional::pipeline::VerificationFailureCode::OccurrenceOwnershipMismatch;
+      earlier.locus.occurrence.reset();
+      earlier.locus.site = "a5:a4-omitted-cell";
+    } else if (test == 4U) {
+      const auto repeated = other.cornerWedgeBindings.front();
+      other.cornerWedgeBindings.push_back(repeated);
+      earlier.locus.site = "a5:wedge-face-uniqueness";
+    } else if (test == 5U) {
+      ASSERT_NE(other.support, victim->support);
+      const auto found = std::find_if(draft.cells.begin(), draft.cells.end(),
+          [&](const auto &cell) { return cell.id == other.id.cell(); });
+      ASSERT_NE(found, draft.cells.end());
+      auto &corner = found->corners[other.id.canonical_corner_role()];
+      corner.face = victim->point.face;
+      corner.barycentric = victim->point.barycentric.transpose();
+      earlier.code = directional::pipeline::VerificationFailureCode::SourceSupportIncidenceMismatch;
+      earlier.locus.site = "a5:a4-corner-support";
+    } else {
+      const auto found = std::find_if(draft.cells.begin(), draft.cells.end(),
+          [&](const auto &cell) { return cell.id == victimId.cell(); });
+      ASSERT_NE(found, draft.cells.end());
+      const std::size_t side = victimId.canonical_corner_role();
+      found->boundaryPaths[side].clear();
+      earlier = ordered_corner_fan_failure(victimId);
+      earlier.locus.site = "a5:a4-outgoing-anchor";
+      auto incoming = ordered_corner_fan_failure(
+          directional::authority::OccurrenceId::from_cell_corner(
+              victimId.cell(), (side + 1U) % 4U).value());
+      incoming.locus.site = "a5:a4-incoming-anchor";
+      expected.push_back(incoming);
+    }
+    expected.push_back(earlier);
+    std::sort(expected.begin(), expected.end());
+    bf2b1_expect_findings(records, draft, expected);
+  }
+  auto records = baseline;
+  auto victim = boundary_corner_fan(records, 0);
+  ASSERT_NE(victim, records.a5.occurrences.end());
+  victim->cornerWedgeBindings.erase(victim->cornerWedgeBindings.begin() + 3);
+  auto invalidFaces = fixture.mesh.F;
+  invalidFaces(0, 0) = invalidFaces(0, 1);
+  auto expected = ordered_corner_fan_failure(victim->id);
+  expected.locus.stage = directional::pipeline::VerificationStage::A0;
+  expected.locus.cell.reset();
+  expected.locus.occurrence.reset();
+  expected.locus.site = "a0:source-faces";
+  EXPECT_EQ(directional::pipeline::SurfaceProductVerifier::verify_records(
+      fixture.mesh.V, invalidFaces, fixture.network.phaseFront.product(),
+      records.a5, records.a6, records.a7).findings,
+      (std::vector<directional::pipeline::VerificationFailure>{expected}));
+}
+
+}

@@ -8732,6 +8732,78 @@ VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_author
     return report;
   }
 
+  for (const auto &[id, occurrence] : occurrenceById) {
+    const auto &bindings = occurrence->cornerWedgeBindings;
+    bool valid = false;
+    if (const auto *face = std::get_if<authority::SourceFaceInteriorSupport>(
+            &occurrence->support)) {
+      valid = bindings.size() == 1U && bindings.front().face == face->face;
+    } else if (const auto *edge = std::get_if<authority::SourceEdgeSupport>(
+                   &occurrence->support)) {
+      const auto incident = facesByEdge.find(edge->edge);
+      valid = incident != facesByEdge.end() && !incident->second.empty() &&
+              incident->second.size() <= 2U && bindings.size() <= 2U;
+      if (valid && bindings.size() == 2U) {
+        valid = !hardFeatureEdges.contains(edge->edge) &&
+                incident->second.size() == 2U &&
+                std::find(incident->second.begin(), incident->second.end(),
+                          bindings[0].face) != incident->second.end() &&
+                std::find(incident->second.begin(), incident->second.end(),
+                          bindings[1].face) != incident->second.end();
+      }
+    } else if (const auto *vertex = std::get_if<authority::SourceVertexSupport>(
+                   &occurrence->support)) {
+      valid = true;
+      for (std::size_t index = 1U; valid && index < bindings.size(); ++index) {
+        const auto &first = bindings[index - 1U].face;
+        const auto &second = bindings[index].face;
+        const auto firstRow = actualAuthority.row_for_topology(first);
+        const auto secondRow = actualAuthority.row_for_topology(second);
+        if (!firstRow.has_value() || !secondRow.has_value()) {
+          valid = false;
+          break;
+        }
+        int corner = -1;
+        for (int local = 0; local < 3; ++local) {
+          if (sourceFaces(firstRow->index(), local) ==
+              static_cast<int>(vertex->vertex.index())) corner = local;
+        }
+        if (corner < 0) { valid = false; break; }
+        const int previousVertex =
+            sourceFaces(firstRow->index(), (corner + 2) % 3);
+        const auto crossing = authority::SourceEdgeTopologyKey::from_indices(
+            previousVertex, static_cast<int>(vertex->vertex.index()),
+            static_cast<std::size_t>(sourceVertices.rows()));
+        if (!crossing.has_value() || hardFeatureEdges.contains(crossing.value())) {
+          valid = false;
+          break;
+        }
+        const auto incident = facesByEdge.find(crossing.value());
+        valid = incident != facesByEdge.end() && incident->second.size() == 2U &&
+                std::find(incident->second.begin(), incident->second.end(), first) !=
+                    incident->second.end() &&
+                std::find(incident->second.begin(), incident->second.end(), second) !=
+                    incident->second.end();
+        bool oppositeWinding = false;
+        for (int local = 0; local < 3; ++local) {
+          oppositeWinding = oppositeWinding ||
+              (sourceFaces(secondRow->index(), local) ==
+                   static_cast<int>(vertex->vertex.index()) &&
+               sourceFaces(secondRow->index(), (local + 1) % 3) == previousVertex);
+        }
+        valid = valid && oppositeWinding;
+      }
+    }
+    if (!valid) {
+      add(VerificationStage::A5, VerificationFailureCode::SourceIncidenceMismatch,
+          "a5:ordered-corner-fan", id.cell(), id);
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+
   // A6 identity/indexing and exact-ledger partition.
   std::map<SurfaceOccurrenceRelationId, const SurfaceOccurrenceRelation *> relationById;
   for (const auto &relation : occurrences.ownedRelations) {
