@@ -1,3 +1,15 @@
+## 2026-12-11 (Pacific) — TB-REV-256-R1 and corner-wedge seam definition
+
+TB-REV-256-R1 retains BF-2b-3 on the exact CB-297/TB-256 scope. Original evidence again establishes 147/147 PASS, 140 original TB255 normalized matches (53 raw), 887 primary checksums and equal immutable inventories. The directed fan check remains sound under its authenticated source, support, unique-face and endpoint conditions. Full source-star manifoldness and point/path geometry remain outside that scope.
+
+The successor `M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY` is complete. The proposed two-file patch adds 34 verifier lines and nine functional tests. Two fixture-helper lines change. Their default behavior and every existing test body remain unchanged. The prospective 156-row selector preserves the exact 147-row predecessor prefix and all actual output expectations. No registered selector changes.
+
+The new contract compares reverse adjacent authenticated face pairs with the actual A4 region seam inventory. It requires exact incoming-to-outgoing records and count. Each invalid occurrence receives one `A5/SourceIncidenceMismatch/a5:wedge-seam-inventory` finding. The verifier collects every finding and returns before A6. Earlier refusal partitions remain intact. The tests cover missing, extra, duplicate, reversed, reordered and foreign seams, complete findings, source/storage permutations and earlier failure priority.
+
+The patch is unapplied, uncompiled and unexecuted. New four-sheet fixtures have static topology checks; real producer admission remains a required runtime premise. A failed producer premise or an earlier refusal in a seam-only negative stops the test turn. It does not permit fixture changes or weaker assertions.
+
+Next: `M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY` → `M6-CP3-TB-EXEC-257` → `M6-CP3-TB-REV-257`. BH-1a/b, BG-1a/b/c, BE-3/4/5, HF-2/ISO-2 and all retained owners remain separate in the [active sequence](TODO.md#active-bounded-turn-sequence--wedge-seam-build-next). RA-8 remains open. No new pattern, obligation, stable event, checkpoint closure or production acceptance. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-12 UTC — TB-REV-256: ordered corner fan accepted (scoped)
 
 **Decision:** Accept BF-2b-3 only on the exact CB297/TB256 scope. Retain BF-1, BF-2a, BF-2b-1, BF-2b-2, BE-1/2a/2b, BD-1 and ISO-1 on their previously reviewed scopes. No checkpoint closure, registered selector, production promotion or new stable event.

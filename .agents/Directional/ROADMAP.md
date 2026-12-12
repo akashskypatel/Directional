@@ -2,7 +2,7 @@
 
 >This rewrite was expressly requested on 2026-10-16.
 
-**Updated:** 2026-12-10 · **Track:** experimental direct surface-cell quadrangulation (Pipeline B) · **Target:** certified, production-ready output.
+**Updated:** 2026-12-11 Pacific · **Track:** experimental direct surface-cell quadrangulation (Pipeline B) · **Target:** certified, production-ready output.
 
 This roadmap answers **what is done, what comes next, and what each milestone delivers**. It is not a turn log, task queue, test ledger, definition spec or handoff. The product and acceptance contract is [DESIGN.md](DESIGN.md) (especially §§2 and 14); status, detailed plans, unresolved findings, and exact next-turn authorization live in [ORIENTATION.md](ORIENTATION.md), [Future_Chat_Session_Handoff.md](Future_Chat_Session_Handoff.md), [TODO.md](../../TODO.md), and [Regression_Root_Cause_Tracker.md](Regression_Root_Cause_Tracker.md).
 
@@ -47,7 +47,7 @@ Each completed milestone's [closure record](M3_Closure_Record.md) retains detail
 | **M6-CP2** | Independent `SurfaceProductVerifier`: recompute permitted invariants; reject malformed authority without repair. | **Closed** · [closure](M6_CP2_Closure_Record.md) |
 | **M6-CP3** | End-to-end direct-production and invariant re-proof, including the remaining closed-complex candidate-extraction witness and discriminating tamper. | **Active / blocked on evidence; not accepted** |
 
-**Current verification completeness (TB-REV-256):** actual A4 canonical-corner entity, side-endpoint binding and the directed corner fan are accepted only on their focused scopes. [REV256](../../CHANGELOG.md#2026-12-12-utc--tb-rev-256-ordered-corner-fan-accepted-scoped): CB297/TB256, 147/147 PASS, 140 actual inherited matches, 887 primary checksums. Next define exact RA-8 corner-wedge seam inventory; complete side payload, source values and actual point/path geometry retain independent owners before identity/publication claims. No checkpoint moved.
+**Current verification completeness (TB-REV-256-R1):** actual A4 canonical-corner entity, side-endpoint binding and the directed corner fan retain their accepted scopes. [Recheck](../../CHANGELOG.md#2026-12-11-pacific--tb-rev-256-r1-and-corner-wedge-seam-definition) retains CB297/TB256 evidence: 147/147 PASS, 140 inherited matches and 887 primary checksums. The exact RA-8 corner-wedge seam definition is complete. Its implementation, execution and review remain CB-298 → TB-EXEC-257 → TB-REV-257. Complete side payload, source values and actual point/path geometry retain separate owners before identity/publication claims. No checkpoint moved; production accepted=false.
 
 **Historical CP3 boundary (2026-11-03):** superseded by later CP3 records; the detail is folded into the [M6 consolidated record](M6_Consolidated_Record.md).
 

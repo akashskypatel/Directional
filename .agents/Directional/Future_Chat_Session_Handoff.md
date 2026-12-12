@@ -31,34 +31,51 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | [REV256](../../CHANGELOG.md#2026-12-12-utc--tb-rev-256-ordered-corner-fan-accepted-scoped), 2026-12-12 UTC, accepts BF-2b-3 only: 147/147 exact PASS, 140 original TB255 normalized matches (53 raw), seven genuine new cases, 887/887 primary non-self checksums. BF-1 and BF-2a/b-1/b-2 retain their earlier scopes; REV255-R1 retains endpoint authority only. |
-| Immediate boundary | Next is the separate RA-8 corner-wedge seam inventory definition. Ordered fan completeness under the authenticated support/anchors and unique source winding is accepted; exact directed seams, complete side payload, point/path geometry and publication remain open. |
+| Currency | [REV256-R1](../../CHANGELOG.md#2026-12-11-pacific--tb-rev-256-r1-and-corner-wedge-seam-definition), 2026-12-11 Pacific, retains BF-2b-3 only: 147/147 exact PASS, 140 original TB255 normalized matches (53 raw), seven genuine new cases, 887/887 primary checksums. Seam definition complete. BF-1 and BF-2a/b-1/b-2 retain their scopes; REV255-R1 retains endpoint authority only. |
+| Immediate boundary | Next is CB-298 for RA-8 corner-wedge seam inventory, then TB-EXEC-257 and TB-REV-257. Ordered fan acceptance remains scoped. Exact seams, complete side payload, point/path geometry and publication remain open. |
 | Immutable execution | [TB256](../../CHANGELOG.md#2026-12-12-utc--tb256-ordered-corner-fan-execution): source f99b326cbbcae68433d5aea45e8d5ff971dc7b62/package16592562496/compile48919335743; executor 642a0660ec12b07d0c5421a16ea58d0176f7cbbe; run48925412225/result16595983973/log16595819714. [TB255](Architecture_M6_CP3_TB255_A5_Side_Anchor_Verification_Execution_Report_20261210.md): run48642784062/result16454817956/log16454388479; [CB296](Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md): source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811; executor efabbe65dbdc558796ff74169ffdfe80fccb8767. CB295 source 86bf042a463bf03cdcb504885002d5a6a19eaf98/package16434282969/run48609143085; TB254 run48622658290/result16445198323/log16444832415; original TB253 result16371350957. Exact executor and earlier authority in owning reports/context-load plan. |
-| Open authority | RA-8 exact corner-wedge seam inventory (next); BH-1 full side payload; BG-1a V extent/values, BG-1b actual corner point, BG-1c path geometry; BE-3/4/5. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
+| Open authority | RA-8 seam inventory (definition complete; CB-298 next); BH-1 full side payload; BG-1a V extent/values, BG-1b actual corner point, BG-1c path geometry; BE-3/4/5. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
 | Preserved state | BF-1/BE-1/BE-2a/BE-2b/BD-1/BF-2a/BF-2b-1/BF-2b-2/BF-2b-3 scoped; ISO-1 early refusal. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. All R1 named obligations and context-load owners carried. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY
-Owner: Definition Agent.
-Type: Definition only.
-Authority: TB-REV-256 scoped acceptance of BF-2b-3; RA-8; frozen M6 §§6.1–6.2.
-Pin: source f99b326cbbcae68433d5aea45e8d5ff971dc7b62; package 16592562496; TB256 run 48925412225/result 16595983973.
-Define independent exact corner-wedge seam inventory from actual A0/A4 and the authenticated ordered fan. Wedge order is outgoing to incoming; recorded transition orientation is incoming to outgoing. Do not reconstruct or repair the fan or infer a seam from labels or reciprocity.
-Freeze missing, extra, duplicate, reversed and foreign seam negatives with all earlier partitions valid; genuine multi-sheet positive controls, complete findings and source-row/storage invariance. Require actual producer premises and exact earlier-refusal priority. Preserve every one of the 147 accepted prospective filters and actual outputs.
-Stop and return to Review if genuine multi-sheet or directed-seam premises cannot be established, a negative reaches only an earlier refusal, or authority is ambiguous. No fallback, test weakening, code/build or runtime in this definition.
-Keep BH-1a/b, BG-1a/b/c, BE-3/4/5, HF-2/ISO-2 and all carried owners separate. No registration or promotion.
+NEXT_TURN: M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY
+Owner: Implementation Agent.
+Type: Code + Build only.
+Authority: completed M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY; TB-REV-256-R1; RA-8; frozen M6 §6.2.
+Pin: product source f99b326cbbcae68433d5aea45e8d5ff971dc7b62; TB256 run 48925412225/result 16595983973.
+Verify the bundle and both source preimages. Apply its exact two-file patch: 34 verifier lines and nine tests, with two fixture-helper lines changed. Verify both postimages.
+After the complete ordered-fan partition, compare reverse adjacent authenticated bindings with actual A4 region seams. Require exact directed records and count at a5:wedge-seam-inventory. Preserve all earlier complete partitions.
+Preserve all 147 accepted filters and actual output expectations. Use the frozen 156-row selector. Compile and package the three targets with GMP/GMPXX and PRE_TEST. Run no tests in CB. End the turn after dispatch if compile will take a long time.
+Stop on changed preimages or any required change outside the frozen scope. New producer premises remain unproved until TB; a failed premise or earlier refusal in a seam-only negative returns to Review, without fixture or assertion changes.
+Then: M6-CP3-TB-EXEC-257; M6-CP3-TB-REV-257. Keep BH-1a/b, BG-1a/b/c, BE-3/4/5 and HF-2/ISO-2 separate. No registration or promotion.
 Production accepted=false.
 ```
 
-[Exact definition bundle](https://chatgpt.com/library?file_id=libfile_4c336a78f494819197062714a8598bea&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970). ZIP SHA256 `f7aa8be911dbef70bd9849e8517dad309ab5524c213364af1a84c8115c28889c`. The bundle owns code, tests, hashes and stop rules. Keep it outside Git. CB297 compiled the exact patch. TB256 executed the frozen tests. REV256 independently accepts the ordered fan on this exact scope.
+[Exact seam definition bundle](https://chatgpt.com/library?file_id=libfile_1b89d453c290819180dddc9ac9bf2423&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 44,424 bytes; ZIP SHA256 `3ef6042ef1429bbc857a3d534731b44ae916acecdda8ec5d0551c4259f62ece5`. It owns the exact patch, tests, preimages/postimages, 156-row selector, all 147 original TB256 log hashes, static checks and stop rules. Keep it outside Git. The four-sheet fixtures are not compiled or executed. RA-8 remains open until its own tests and review pass.
 
 ## Turn Sequence
 
-Rows 1–8c are complete on their frozen scopes. Row 9 is the sole next definition; rows 10–23 remain distinct and ordered in [TODO.md — Active bounded turn sequence](../../TODO.md#active-bounded-turn-sequence--wedge-seam-definition-next). The complete sequence and its stop rules remain there, not duplicated here. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch; route B/QR5, D11, resources/precision, integration and quality owners remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites.
+Rows 1–9 are complete on their defined scopes. Only row 9a is immediate. Each later implementation keeps its own build, test and review.
+
+| Order | Turn or separate scope |
+|---|---|
+| 9 | COMPLETE: M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY |
+| 9a | NEXT: M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY |
+| 9b | M6-CP3-TB-EXEC-257: 156 exact tests; 147 actual predecessor outputs |
+| 9c | M6-CP3-TB-REV-257: independent seam inventory decision |
+| 10–11 | BH-1a side spans/carriers; then BH-1b directed side inventory |
+| 12–14 | BG-1a source values; BG-1b actual corner point; BG-1c side-path geometry |
+| 15–17 | BE-3a lineage; BE-3b A6 authority; then A7 equivalence projection |
+| 18–20 | BE-4 vertex identity; quad cycles; then BE-5/BD-4 producer eligibility |
+| 21–23 | HF-2/CA-6b; reachable ISO input; separate ISO-2 producer/consumer/verifier cycles |
+
+The [full turn IDs and exit conditions](../../TODO.md#active-bounded-turn-sequence--wedge-seam-build-next) remain in TODO. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources/precision, integration and quality owners remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
+
+`ordered_fan_definition`: [retained bundle](https://chatgpt.com/library?file_id=libfile_4c336a78f494819197062714a8598bea&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970), ZIP SHA256 `f7aa8be911dbef70bd9849e8517dad309ab5524c213364af1a84c8115c28889c`. CB297 compiled its exact +72/+425 patch; TB256 ran its 147 tests. REV256-R1 retains that acceptance.
 
 `tb256_execution`: [execution receipt](../../CHANGELOG.md#2026-12-12-utc--tb256-ordered-corner-fan-execution). 147/147 exact PASS; 140 original TB255 normalized matches (53 raw); seven new PASS; 442/420 complete checksums; equal 2,781-file inventories, including 1,761 source files. No RED or promotion. [REV256](../../CHANGELOG.md#2026-12-12-utc--tb-rev-256-ordered-corner-fan-accepted-scoped) accepts BF-2b-3 on frozen scope only.
 
