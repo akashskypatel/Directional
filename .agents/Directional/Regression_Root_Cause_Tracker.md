@@ -1,3 +1,14 @@
+## 2026-12-13 UTC — TB259: bounded-disk side-route witness (non-stable candidate)
+
+[Execution](../../CHANGELOG.md#2026-12-13-utc--tb259-bounded-disk-side-route-witness-execution) on CB300 source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`, package 16701037265, run 49177152447, result 16702838529. All 170 exact cases ran; 168 PASS and two semantic RED. All 168 original TB258 normalized outputs match (68 raw). No accepted-green loss. The two new tests have no prior PASS prediction and remain unregistered.
+
+| Candidate | Observed evidence | Cause and ownership |
+|---|---|---|
+| BI-1 / P1; row 169 | `SurfaceCellChartSideRoutes.BoundedDiskPublishesDirectedSeamEntryRoutes`: four missing receiving routes (size 0 instead of 1), line 12714. Both directed sides and both face-row orders reach the assertion after the fatal A4/source/geometry/certificate premises. | `src/geometry/SurfaceCellTracing.cpp:15817–15935`, `bounded_disk_chart_segment`, publishes source-attached intervals but does not assign their entry route. The bounded source-route writer owns the missing authority. |
+| BI-1 / P1; row 170 | `SurfaceCellChartSideRoutes.BoundedDiskPublishesDirectedSideSeamInventory`: eight empty receiving-span/aggregate event vectors at lines 12787 and 12789. Both row orders and directions reach A5 with two spans and the expected typed face and sheet bindings. | `src/pipeline/RemeshPipeline.cpp:4329–4333` consumes `segment.entryRoute.oriented_steps()`; an empty route supplies no event. This is a downstream manifestation of the candidate upstream omission, not evidence of an independent BH-1b verifier defect. Do not infer or repair the missing route in A5. |
+
+Both rows exit 1 with one selected test and no signal or orchestration error. The candidate classification is subject to REV259. The source writer, periodic routes, BI-2 reversal, clipped endpoints, and BH-1b verification retain separate owners and acceptance criteria. These two new requirement failures are not losses of a previously accepted result; no new stable event, category, recurrence, or debt is assigned. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. No rerun or product correction in TB259.
+
 ## 2026-12-13 Pacific — TB-REV-258: side spans accepted; source route witness next
 
 [Review](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-258-side-span-carrier-accepted-scoped) accepts BH-1a on source `0a8c0f83e09cb092432d9c610674c6dd621b1653`, CB299 package16648234787, and TB258 result16650179313 only. Independently checked: 168 exact PASS, 156 actual predecessor normalized matches (57 raw), twelve new PASS, 992 primary checksums, 2,830 immutable records, and all 1,763 source files. Genuine producer premises, maximal span sequence, complete per-side findings, and earlier refusal priority pass review.
