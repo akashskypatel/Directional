@@ -1,8 +1,10 @@
 ---TURN_STATUS---
 Turn: M6-CP3-CB-300-P13-BOUNDED-DISK-SIDE-ROUTE-WITNESS
-Status: IN_PROGRESS
+Status: BLOCKED
 Successor: M6-CP3-TB-EXEC-259
 Started at: 2026-12-13T22:28:26Z
 Resumed at: 
 Ended at: 
+Blocker Type: REVIEW_BLOCKER
+Blocker Details: Frozen definition ZIP is not accessible; provide the exact 66673-byte archive with SHA256 7bbef5cd25471da5dbae63e4fb35ae54154ccde02557fceb715758879e8e44ff to verify source images, selector, inherited predictions and runtime harness before implementation.
 ---END_TURN_STATUS---
