@@ -8838,6 +8838,73 @@ VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_author
     return report;
   }
 
+  const auto side_span_matches = [&](const geometry::SurfaceTraceSegment &segment,
+                                      const authority::TopologyRegionId region,
+                                      const SurfaceOccurrenceSideSpan &span) {
+    const auto start = anchor_point(segment.face, segment.startBarycentric);
+    const auto end = anchor_point(segment.face, segment.endBarycentric);
+    const Eigen::RowVector3d midpointWeights =
+        0.5 * (segment.startBarycentric + segment.endBarycentric);
+    if (!start.has_value() || !end.has_value() || !midpointWeights.allFinite() ||
+        std::abs(midpointWeights.sum() - 1.0) > 1.0e-8 ||
+        midpointWeights.minCoeff() < -1.0e-8) return false;
+    geometry::SurfacePoint midpoint;
+    midpoint.face = segment.face;
+    midpoint.barycentric = midpointWeights.transpose();
+    const auto startSupport = supportResolver.resolve(start.value());
+    const auto endSupport = supportResolver.resolve(end.value());
+    const auto midpointSupport = supportResolver.resolve(midpoint);
+    if (!startSupport.valid() || !endSupport.valid() ||
+        !midpointSupport.valid() || midpointSupport.identity.value() != span.support)
+      return false;
+    std::optional<authority::SourceEdgeTopologyKey> carrier;
+    if (const auto *edge = std::get_if<authority::SourceEdgeSupport>(
+            &midpointSupport.identity.value());
+        edge != nullptr &&
+        verification_support_incident_to_edge(startSupport.identity.value(), edge->edge) &&
+        verification_support_incident_to_edge(endSupport.identity.value(), edge->edge)) {
+      carrier = edge->edge;
+    }
+    return span.collinearEdge == carrier &&
+           anchor_matches(segment, region, span.interiorBinding);
+  };
+  for (const auto &actualCell : phaseFront.cells()) {
+    const auto *publishedCell = cellById.at(actualCell.id);
+    for (std::size_t side = 0U; side < 4U; ++side) {
+      const auto &spans = publishedCell->directedSideAuthority[side].spans;
+      std::size_t spanIndex = 0U;
+      bool consumed = false;
+      bool valid = !spans.empty();
+      for (const auto &segment : actualCell.boundaryPaths[side]) {
+        if (!valid) break;
+        const auto start = anchor_point(segment.face, segment.startBarycentric);
+        const auto end = anchor_point(segment.face, segment.endBarycentric);
+        if (!start.has_value() || !end.has_value()) { valid = false; break; }
+        if ((end->position - start->position).squaredNorm() == 0.0) continue;
+        if (!side_span_matches(segment, actualCell.sourceTopologyRegion,
+                               spans[spanIndex])) {
+          if (!consumed || ++spanIndex >= spans.size() ||
+              !side_span_matches(segment, actualCell.sourceTopologyRegion,
+                                 spans[spanIndex])) {
+            valid = false;
+            break;
+          }
+        }
+        consumed = true;
+      }
+      if (!valid || !consumed || spanIndex + 1U != spans.size()) {
+        add(VerificationStage::A5,
+            VerificationFailureCode::SourceSupportIncidenceMismatch,
+            "a5:side-span-carrier", actualCell.id,
+            publishedCell->cornerOccurrences[side]);
+      }
+    }
+  }
+  if (!report.findings.empty()) {
+    finalize_verification_report(report);
+    return report;
+  }
+
   // A6 identity/indexing and exact-ledger partition.
   std::map<SurfaceOccurrenceRelationId, const SurfaceOccurrenceRelation *> relationById;
   for (const auto &relation : occurrences.ownedRelations) {
