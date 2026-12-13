@@ -1,3 +1,27 @@
+## 2026-12-13 UTC — CB300: bounded-disk side-route witness compile and package
+
+Completed `M6-CP3-CB-300-P13-BOUNDED-DISK-SIDE-ROUTE-WITNESS` on the exact REV258-R1 definition. The 66,673-byte definition ZIP has SHA256 `7bbef5cd25471da5dbae63e4fb35ae54154ccde02557fceb715758879e8e44ff`; all 18 internal checksums pass. The [exact patch](https://github.com/akashskypatel/Directional/blob/6c6a19e8ef50ac41aa3e6f661ed298708d881d3a/.agents/Directional/turn-payloads/bounded-disk-side-route-witness.patch) has 13,646 bytes, SHA256 `42210b04e1257faf5a96b87912e3f0833efab842dfc2e5c8ce490fb2e401069e`. Applied only +239/-0 to `tests/SurfaceCellsPhase10Tests.cpp`. Reverse application gives the exact 599,421-byte preimage, SHA256 `0aee0b7a67ee6a18397dfad4578baaff16e6b43abd3f5112591beb4d0921d109`, Git blob `e3ad8c72b221fc9f119291818cfffa78b66ae9ad`. The 612,659-byte postimage has SHA256 `fd9d5f75816624477c120a991e5356e3a09896950afc4b5f640fb869709305c8`, Git blob `6b2fed8d88c32cf839df2a0f44e5256dcb11d8bf`. Every old test byte remains. All 530 semantic files match the CB299 inventory except this one test file.
+
+**Immutable build and seven harness bindings.** [Run 49173116079](https://github.com/akashskypatel/Directional/actions/runs/49173116079), attempt 1, compile job 151268448259; dispatch `f3eb8310e5df065986b9094ac8bfc434edf6fc58`. [Package 16701037265](https://github.com/akashskypatel/Directional/actions/runs/49173116079/artifacts/16701037265), [compile log 16700494697](https://github.com/akashskypatel/Directional/actions/runs/49173116079/artifacts/16700494697). The original package, compile log and predecessor ZIP sizes/digests agree with the pins. All 25 package manifest entries and all 500 original TB258 result manifest entries pass. The source archive comment and metadata agree; reconstruction of the 1,765 files and three gitlinks, with exact Git modes, gives Git tree `d815f877292b5f436cdc949f1c33e561a5884265`.
+
+| Field | Exact value |
+|---|---|
+| Compiled source | `5fd3402d426bc4ab772699f6b4a38a18cbe44977` |
+| Package artifact ID | `16701037265` |
+| Compile run ID | `49173116079` |
+| Package ZIP bytes | `43083681` |
+| Package ZIP SHA256 | `ba440104b60fe4c6596e82ce5666a29fa02492663851c3c5051dfc562e00d64e` |
+| Package SHA256SUMS SHA256 | `5d97911f455a880b14097b4990c83cbd6cab994ea09ee0a2f2869a8b8b88ead4` |
+| Source archive SHA256 | `e0948d33a0308b10286cbaa8845a56b0876740e7e67575744fbe6503e53a46be` |
+
+Compile log ZIP: 4,250 bytes, SHA256 `2e8bd2e7df43dc55d8a63de8575e4374e6e0857026f24061f27c2f6755d5d6b7`. Both compile exits are zero, all five source-status files are empty, nine dependency revisions are recorded, and configure/link evidence proves GMP/GMPXX and PRE_TEST. The three requested binaries are mode 100755. Static ELF and symbol inspection proves the required GMP dependencies and one test body per selected identity: 66 API, 10 completion, 94 producer. Binary SHA256 values in that order: `f9e0f8a999da0c6238ed980fe63740ff8c6604575b4b6a73701376bf9f1853b2`, `45ebe0e91bd1d607359ec15db4c4a353e82db3ddbb5a3651cc05ee116f853d80`, `b0756f689f8205e01917a08714ab0e485ecd00e9be10202cfae5e78db5586b3a`. No generated Directional program, test, discovery or benchmark ran.
+
+**Frozen execution authority.** Selector 35,505 bytes, SHA256 `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6`; all 35,039 original TB258 selector bytes are its prefix. Recomputed the exact raw and normalized hashes of all 168 original TB258 PASS logs, including the row 82 receipt and all 156 stored predecessor predictions. Ordered digest `4330d523de06ba709ea1e3afaa992eb029c0e6ffc225c750ec43bc8caf577190`. The original TB258 result has 500 complete manifest entries and 2,830 equal immutable file records. All six frozen authority files and selector reconstruction match. The two new rows have no predictions.
+
+[Bound harness](.agents/Directional/tools/bounded_disk_side_route_witness_artifact_harness.sh), executor `e02838a933031742a541c505b54e4388076f1f46`, mode 100755, 41,979 bytes, Git blob `670144d72b52623085ab9635042ef8fdd9ac2512`, SHA256 `82738a3c0f4fc83bddb0c6a28def87028b8bc57a0cd56878414e42791549bfda`. Exactly seven quoted tokens were replaced with typed literals. Shell and embedded Python syntax checks pass. The harness and Directional binaries remain unexecuted in CB300. The compiled source and executor have the same semantic files; the executor adds only the harness and lifecycle/control-plane state.
+
+Sole next turn: `M6-CP3-TB-EXEC-259`, then `M6-CP3-TB-REV-259`. Execute all 170 cases, retain all outcomes and 168 inherited comparisons, and require 516 result manifest entries for valid execution. The predicted omission is not yet established by runtime. An earlier premise refusal is not evidence of the omission. No registration, promotion or product correction. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-13 Pacific — TB-REV-258: side-span carrier accepted (scoped)
 
 Completed `M6-CP3-TB-REV-258` and `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTE-WITNESS`. **BH-1a is accepted only on CB299/TB258.** The implementation checks the complete maximal typed span/support/carrier sequence against actual A4 paths and A0. It reports every invalid side and preserves earlier refusal priority. Geometry within one typed run, directed side events, source-coordinate binding, point equality, and production acceptance remain open.

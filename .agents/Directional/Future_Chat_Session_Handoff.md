@@ -32,8 +32,8 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Exact value / evidence owner |
 |---|---|
 | Currency | REV258-R1, 2026-12-13 Pacific: retain BH-1a on CB299/TB258 only. The original archives again establish 168 exact PASS records, 156 actual predecessor normalized matches (57 raw), 992 primary checksums, and 2,830 equal immutable records. All 1,763 source files and modes match compiled source. No Directional runtime ran in R1. |
-| Immediate boundary | R1 retains the exact bounded-disk witness definition and patch. CB300 adds two tests only. Static geometry and source checks support the intended crossing. Actual A4/A5 admission remains unproved until TB259. |
-| Immutable build | [CB299](../../CHANGELOG.md#2026-12-13-utc--cb299-side-span-carrier-verification-compile-and-package); source `0a8c0f83e09cb092432d9c610674c6dd621b1653`, package16648234787/run49049075773. |
+| Immediate boundary | CB300 compiled the exact two-test patch and bound only seven harness values. All 170 static bodies and 168 original TB258 predictions match. Actual A4/A5 admission remains unproved until TB259. |
+| Immutable build | [CB300](../../CHANGELOG.md#2026-12-13-utc--cb300-bounded-disk-side-route-witness-compile-and-package); source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`, package16701037265/run49173116079; executor `e02838a933031742a541c505b54e4388076f1f46`; 25 package checksums, 170 static bodies, no runtime. |
 | Immutable execution | [TB258](../../CHANGELOG.md#2026-12-13-utc--tb258-side-span-carrier-verification-execution): run49053839141/result16650179313/log16650189440. [REV258](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-258-side-span-carrier-accepted-scoped) accepts only the maximal typed span/support/carrier check. |
 | Open authority | BI-1 chart-side routes; BH-1b directed side inventory; BI-2 path reversal and its mixed incoming/outgoing matching conventions; clipped endpoint metadata. A produced reversal failure remains unproved. BG-1a source extent/values, BG-1b actual corner point, BG-1c path geometry, and BE-3/4/5 remain separate. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. |
 | Preserved state | BD-1/BE-1/BE-2a/BE-2b/BF-1/BF-2a/BF-2b-1/b-2/b-3/RA-8/BH-1a retain scoped acceptance. Mixed-component later-binding runtime witness remains unproved. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. |
@@ -43,24 +43,27 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-300-P13-BOUNDED-DISK-SIDE-ROUTE-WITNESS
+NEXT_TURN: M6-CP3-TB-EXEC-259
 Owner: Implementation Agent.
-Type: Code + Build only.
-Authority: REV258-R1 retains the exact bounded-disk witness bundle and repository patch linked below.
-Apply only .agents/Directional/turn-payloads/bounded-disk-side-route-witness.patch.
-Check SHA256 42210b04e1257faf5a96b87912e3f0833efab842dfc2e5c8ce490fb2e401069e and both source images.
-Scope: add two requirement tests in tests/SurfaceCellsPhase10Tests.cpp; +239/-0; preserve every old test byte and all 168 inherited cases.
-Build and package the three existing targets with GMP/GMPXX and PRE_TEST. Do not execute a Directional program during CB300.
-Bind only the seven documented compile-package values in the frozen runtime harness. Record exact source, package, executor, and harness evidence.
-Stop on a source, patch, build, or evidence mismatch. Keep the assertions and inherited outputs unchanged.
-Next: M6-CP3-TB-EXEC-259 runs all 170 cases and retains every PASS and RED; then M6-CP3-TB-REV-259 decides the actual result.
-The source predicts missing route and event records after valid premises. An early refusal does not prove that defect. Product corrections require separate turns.
-No registration or promotion. BH-1b and all carried owners remain open; production accepted=false.
+Type: Test + Benchmark; artifact-only.
+Authority: completed CB300; REV258-R1 exact bounded-disk witness definition.
+Source: 5fd3402d426bc4ab772699f6b4a38a18cbe44977
+Package: 16701037265; compile run 49173116079.
+Executor: e02838a933031742a541c505b54e4388076f1f46
+Harness: .agents/Directional/tools/bounded_disk_side_route_witness_artifact_harness.sh
+Harness SHA256: 82738a3c0f4fc83bddb0c6a28def87028b8bc57a0cd56878414e42791549bfda
+Dispatch test_benchmark only, environment {}, artifact_prefix m6-cp3-tb-259.
+Execute all 170 exact filters; retain every PASS and RED and all 168 inherited comparisons.
+No compile, configure, relink, repair, discovery, registration, promotion or cutoff.
+Require all 516 result-manifest entries for any complete valid execution.
+The source predicts missing route and event records after valid premises. An early refusal does not prove that defect.
+Next: M6-CP3-TB-REV-259 decides actual premises and route/event results; product corrections require separate turns.
+Production accepted=false.
 ```
 
 [Exact bounded-disk witness definition bundle](https://chatgpt.com/library?file_id=libfile_a06d5452691c8191826b40dd81af1887&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 66,673 bytes; ZIP SHA256 `7bbef5cd25471da5dbae63e4fb35ae54154ccde02557fceb715758879e8e44ff`. Its 18 non-self checksum entries freeze the technical contract, source images, 170-row selector, all 168 actual TB258 output records, and the seven-binding runtime template.
 
-[Temporary repository patch](https://github.com/akashskypatel/Directional/blob/6c6a19e8ef50ac41aa3e6f661ed298708d881d3a/.agents/Directional/turn-payloads/bounded-disk-side-route-witness.patch): `.agents/Directional/turn-payloads/bounded-disk-side-route-witness.patch`, commit `6c6a19e8ef50ac41aa3e6f661ed298708d881d3a`; 13,646 bytes; SHA256 `42210b04e1257faf5a96b87912e3f0833efab842dfc2e5c8ce490fb2e401069e`. The patch is uploaded but not applied to the test source. Keep it until the implementation agent consumes it.
+[Temporary repository patch](https://github.com/akashskypatel/Directional/blob/6c6a19e8ef50ac41aa3e6f661ed298708d881d3a/.agents/Directional/turn-payloads/bounded-disk-side-route-witness.patch): `.agents/Directional/turn-payloads/bounded-disk-side-route-witness.patch`, commit `6c6a19e8ef50ac41aa3e6f661ed298708d881d3a`; 13,646 bytes; SHA256 `42210b04e1257faf5a96b87912e3f0833efab842dfc2e5c8ce490fb2e401069e`. CB300 applied the exact patch. The immutable commit retains the consumed patch for review.
 
 The new tests require correct A4 entry routes and A5 directed side events. The current source predicts semantic RED. Neither new case has a prior output prediction. Fatal source, geometry, and producer premises must pass before a missing record proves BI-1. TB259 preserves all outcomes and all 168 inherited output comparisons. The selector has 170 rows and 35,505 bytes; SHA256 `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6`.
 
@@ -74,7 +77,7 @@ The [consumed BH-1a definition bundle](https://chatgpt.com/library?file_id=libfi
 
 ## Turn Sequence
 
-Rows through 10c are complete on their defined scopes. Row 11 completes the successor definition. Only row 11a is immediate. Each later product change keeps its own definition, build, execution, and review.
+Rows through 11a are complete on their defined scopes. Only row 11b is immediate. Each later product change keeps its own definition, build, execution, and review.
 
 | Order | Turn or separate scope |
 |---|---|
@@ -87,8 +90,8 @@ Rows through 10c are complete on their defined scopes. Row 11 completes the succ
 | 10b | COMPLETE: M6-CP3-TB-EXEC-258; 168/168 PASS; 156 actual normalized matches |
 | 10c | COMPLETE: M6-CP3-TB-REV-258 and R1; BH-1a scoped acceptance retained |
 | 11 | COMPLETE: M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTE-WITNESS; exact freeze retained by R1 |
-| 11a | NEXT: M6-CP3-CB-300-P13-BOUNDED-DISK-SIDE-ROUTE-WITNESS; two tests, compile and package only |
-| 11b | M6-CP3-TB-EXEC-259; all 170 cases, every outcome, all 168 inherited comparisons |
+| 11a | COMPLETE: M6-CP3-CB-300-P13-BOUNDED-DISK-SIDE-ROUTE-WITNESS; two tests, compile and package only |
+| 11b | NEXT: M6-CP3-TB-EXEC-259; all 170 cases, every outcome, all 168 inherited comparisons |
 | 11c | M6-CP3-TB-REV-259; decide actual premises and route/event failures |
 | 11d | Bounded-disk route publication; separate DEFN/CB/TB/REV after witness review. Cover every admitted crossing and audit later path transforms before acceptance. |
 | 11e | Periodic-chart route publication; separate contract, witness, and cycle |
