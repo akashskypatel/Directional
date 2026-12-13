@@ -1,3 +1,25 @@
+## 2026-12-13 UTC — CB299: side-span carrier verification compile and package
+
+Completed `M6-CP3-CB-299-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION` on compile/package scope only. The 79,100-byte definition ZIP SHA256 `441f8c66381f620dc902cabb7a40ba7691c8a2bc4ba360aab2d8fbc67fe1a7a1` and all 29 manifest entries match. The exact 37,299-byte patch SHA256 `a73268d2da6956b0a027446135cbddfd09f526d17f37fb54f99f99392adbb974` adds 67 product and 623 test lines with no deletions. Both source preimages at `ff2c3471793a3c6f78535dd327ffae9e1457ffa7` and the current branch matched; forward/reverse replay and both archived postimages match. Product SHA256 `906d3035486b8ea2a4ca9ea3d2a4155795b5cd892ce49a32ac7a2e7719e58620`; test SHA256 `b4b4e828d50d23198c0e396c76f668abf950231670df7ecd08d51a70a0d6cb9a`. All original test bodies remain unchanged. Archived source contains 1,763 files; 530 semantic files have exact predecessor coverage and differ only at the two authorized paths. Six frozen harness authority files match.
+
+**Immutable build and seven harness bindings.** [Run 49049075773](https://github.com/akashskypatel/Directional/actions/runs/49049075773), attempt 1, compile job 150873645469, dispatch `33e3d6dc57581498503fed8e9b6ce85824e3d836`; mailbox and compile succeeded. The seven frozen replacements are:
+
+| Binding | Value |
+|---|---|
+| Compiled source | `0a8c0f83e09cb092432d9c610674c6dd621b1653` |
+| Package artifact | `16648234787` |
+| Compile run | `49049075773` |
+| Original package ZIP size | 43,033,474 bytes |
+| Package ZIP SHA256 | `a7fa5bf31a3a4b0eed47cf410a97c7e04e5a236077fccd28d725016a9e293107` |
+| Package SHA256SUMS SHA256 | `f1a74c2b7acbca5931411089f838fcebb4ec712063673ab638f64c8d582ba508` |
+| Source archive SHA256 | `bcaed7c6139d0d36e259cf00a76d5a7d9433872be2a92829d891294ea01cb1c8` |
+
+[Package](https://github.com/akashskypatel/Directional/actions/runs/49049075773/artifacts/16648234787) and log 16649090604 (4,238 bytes, SHA256 `a8a53d25fec1d3d49dbd18601b7076a5460c6bdd3dde33415797fe93b70ff2e5`) ZIP digests match GitHub metadata. All 25 package and 467 original TB257 result checksums pass. Source archive comment and source-commit receipt match, five source status files are empty, preflight and build exits are zero. The three specified targets compiled/linked with GMP/GMPXX and PRE_TEST; the completion binary needs libgmp, API/producer need libgmp and libgmpxx. All 168 selected test bodies occur exactly once in the specified binaries (66 API, 10 completion, 92 producer); ELF inspection and ZIP executable modes match. No generated program ran. `runtimeExecution=false`.
+
+**Execution authority.** Executor `6c78fe28394f2f42a4c9e2ac42c4b573a6615551`; [bound harness](.agents/Directional/tools/a5_side_span_carrier_artifact_harness.sh) mode `100755`, 42,094 bytes, SHA256 `c5646369ce235457e6cdd0e12d1d47eaa0d4b2bbbf95106954aa8b105d207b63`, blob `109b8d8c5d7287589f6e577efcf3a4f3f3f8c665`. The only byte changes to the frozen 41,996-byte template are its seven permitted literal substitutions. Shell syntax and embedded Python syntax pass. Executor differs from compiled source only in agent control and STATUS files. The 35,039-byte selector reconstructs exactly (SHA256 `76c71f22a0c68ea0bcf6e4d8bdc1c17192ea748999fb151f41780ca8acb1167f`), including the 32,765-byte TB257 prefix. All 156 actual TB257 PASS logs, raw and normalized hashes, including row 82, match the frozen prediction records. The ordered normalized digest is `a7ecfdc013b25f0b07657d1f66fc8a0e1abc02d68f55409444195fde18ac8a41`. The 12 new cases have no runtime result or prediction. No test assertion, inherited output or registered selector changed.
+
+Sole next turn: `M6-CP3-TB-EXEC-258`. Use the immutable package and exact bound harness; require all 168 exact rows and 156 actual predecessor normalized matches, then independent `M6-CP3-TB-REV-258` for BH-1a only. The new genuine producer/path premises and BH-1a acceptance remain unproved. BH-1b, BG-1a/b/c, BE-3/4/5, HF-2 and ISO-2 remain separate. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. No registration or promotion.
+
 ## 2026-12-13 UTC — TB-REV-257: corner-wedge seam inventory accepted (scoped)
 
 **Decision:** accept RA-8 for the exact directed corner-wedge seam inventory on CB-298/TB-EXEC-257 only. This does not accept full A5 side payload, geometry, A3 consumption, source-grid eligibility or production. No code, fixture, test, selector, build or runtime change in this review.
