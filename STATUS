@@ -1,10 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-TB-REV-258
-Status: BLOCKED
+Status: IN_PROGRESS
 Successor: UNKNOWN
 Started at: 2026-12-13T21:46:59Z
-Resumed at: 
+Resumed at: 2026-12-13T22:04:07Z
 Ended at: 
-Blocker Type: REVIEW_BLOCKER
-Blocker Details: Required frozen BH-1a definition ZIP cannot be materialized; attach the original 79100-byte ZIP to verify its manifest and frozen harness template.
 ---END_TURN_STATUS---
