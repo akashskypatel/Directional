@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-TB-EXEC-259
-Status: COMPLETE
-Successor: M6-CP3-TB-REV-259
-Started at: 2026-12-13T23:10:00Z
-Resumed at: 2026-12-13T23:42:06Z
-Ended at: 2026-12-13T23:45:50Z
+Turn: M6-CP3-TB-REV-259
+Status: IN_PROGRESS
+Successor: UNKNOWN
+Started at: 2026-12-13T23:49:08Z
+Resumed at: 
+Ended at: 
 ---END_TURN_STATUS---
