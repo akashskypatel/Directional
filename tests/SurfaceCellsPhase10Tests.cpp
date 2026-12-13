@@ -12554,3 +12554,242 @@ TEST(SurfaceCellAuthorityContractCutover,
         << "a lineage change must compare unequal";
   }
 }
+
+namespace {
+
+CurvedDiskFixture make_bounded_disk_seam_route_fixture(const bool reversedRows) {
+  auto fixture = make_curved_disk_fixture(reversedRows);
+  fixture.targetSize.setConstant(1.0 / 3.0);
+  const std::set<std::array<int, 3>> rightFaces{
+      {1, 2, 5}, {1, 4, 5}, {4, 5, 8}, {4, 7, 8}};
+  for (int row = 0; row < fixture.faces.rows(); ++row) {
+    std::array<int, 3> key{fixture.faces(row, 0), fixture.faces(row, 1),
+                           fixture.faces(row, 2)};
+    std::sort(key.begin(), key.end());
+    fixture.options.sourceFaceSheets[static_cast<std::size_t>(row)] =
+        rightFaces.contains(key) ? 1 : 0;
+  }
+  bind_curved_disk_atlas(fixture);
+  return fixture;
+}
+
+directional::authority::SourceFaceTopologyKey bounded_seam_face(
+    const int first, const int second, const int third) {
+  using directional::authority::SourceVertexId;
+  return directional::authority::SourceFaceTopologyKey::make({
+      SourceVertexId::from_index(first, 9U).value(),
+      SourceVertexId::from_index(second, 9U).value(),
+      SourceVertexId::from_index(third, 9U).value()}).value();
+}
+
+std::vector<const directional::geometry::SurfaceFrontEdge *> bounded_seam_sides(
+    const directional::geometry::SurfacePhaseFrontProduct &front) {
+  using directional::authority::LatticeTranslation;
+  std::vector<const directional::geometry::SurfaceFrontEdge *> sides;
+  for (const auto &edge : front.edges()) {
+    const auto from = edge.fromLattice.latticeCoordinate;
+    const auto to = edge.toLattice.latticeCoordinate;
+    if ((from == LatticeTranslation{1, 1} && to == LatticeTranslation{2, 1}) ||
+        (from == LatticeTranslation{2, 1} && to == LatticeTranslation{1, 1}))
+      sides.push_back(&edge);
+  }
+  return sides;
+}
+
+void expect_bounded_disk_seam_source(
+    const CurvedDiskFixture &fixture,
+    const directional::geometry::SurfacePhaseFrontProduct &front,
+    const directional::geometry::SurfaceFrontEdge &edge) {
+  ASSERT_EQ(front.gridU(), 3);
+  ASSERT_EQ(front.gridV(), 3);
+  ASSERT_EQ(front.boundedDiskBoundaryPhases().size(), 1U);
+  ASSERT_TRUE(front.boundedDiskBoundaryPhases().front().chartConstructed);
+  ASSERT_TRUE(front.boundedDiskBoundaryPhases().front().rectangular);
+  ASSERT_EQ(front.sourceTopologyRegions().regions().size(), 1U);
+  const auto region = directional::authority::TopologyRegionId::from_index(0, 1U).value();
+  const auto seam = test_source_edge_topology(1, 4);
+  ASSERT_EQ(front.sourceTopologyRegions().region(region).isolation_seams(),
+      (std::vector<directional::authority::SourceEdgeTopologyKey>{
+          seam, test_source_edge_topology(4, 7)}));
+  ASSERT_FALSE(front.hardFeatureEdges().contains(seam));
+  ASSERT_EQ(edge.sourceTopologyRegion, region);
+  ASSERT_EQ(edge.boundaryKind,
+            directional::geometry::SurfaceFrontBoundaryKind::OrdinaryInterior);
+  ASSERT_GE(edge.filledSide, 0);
+  ASSERT_LT(edge.filledSide, 4);
+  ASSERT_GE(edge.oppositeEdge, 0);
+  ASSERT_LT(static_cast<std::size_t>(edge.oppositeEdge), front.edges().size());
+  const auto &opposite = front.edges()[static_cast<std::size_t>(edge.oppositeEdge)];
+  ASSERT_EQ(opposite.fromLattice.latticeCoordinate, edge.toLattice.latticeCoordinate);
+  ASSERT_EQ(opposite.toLattice.latticeCoordinate, edge.fromLattice.latticeCoordinate);
+  const auto cell = std::find_if(front.cells().begin(), front.cells().end(),
+      [&](const auto &value) { return value.id == edge.filledCell; });
+  ASSERT_NE(cell, front.cells().end());
+  ASSERT_TRUE(cell->orientationValidated);
+  const auto &path = cell->boundaryPaths[static_cast<std::size_t>(edge.filledSide)];
+  ASSERT_EQ(path.size(), 2U);
+  const bool forward = edge.fromLattice.latticeCoordinate.x == 1;
+  const auto left = bounded_seam_face(0, 1, 4);
+  const auto right = bounded_seam_face(1, 5, 4);
+  for (std::size_t index = 0U; index < path.size(); ++index) {
+    const bool leftSegment = forward ? index == 0U : index == 1U;
+    const auto face = leftSegment ? left : right;
+    const auto row = front.sourceTopologyRegions().row_for_topology(face);
+    ASSERT_TRUE(row.has_value());
+    ASSERT_EQ(path[index].face, static_cast<int>(row->index()));
+    ASSERT_EQ(front.sourceTopologyRegions().region_for_row(row.value()), region);
+    ASSERT_EQ(front.sourceTopologyRegions().sheet_for_row(row.value()),
+              test_isolation_sheet_id(leftSegment ? 0 : 1));
+    const Eigen::RowVector3d midpoint =
+        0.5 * (path[index].startBarycentric + path[index].endBarycentric);
+    ASSERT_GT(midpoint.minCoeff(), 1.0e-8);
+    const Eigen::RowVector3d expectedMidpoint = leftSegment
+        ? Eigen::RowVector3d(1.0 / 6.0, 1.0 / 6.0, 2.0 / 3.0)
+        : Eigen::RowVector3d(1.0 / 3.0, 1.0 / 6.0, 0.5);
+    for (int coordinate = 0; coordinate < 3; ++coordinate)
+      ASSERT_NEAR(midpoint(coordinate), expectedMidpoint(coordinate), 1.0e-8);
+    for (const bool atStart : {true, false}) {
+      const auto &weights = atStart ? path[index].startBarycentric
+                                    : path[index].endBarycentric;
+      ASSERT_TRUE(weights.allFinite());
+      ASSERT_NEAR(weights.sum(), 1.0, 1.0e-12);
+      ASSERT_GE(weights.minCoeff(), -1.0e-12);
+      const Eigen::RowVector3d position =
+          weights(0) * fixture.vertices.row(fixture.faces(path[index].face, 0)) +
+          weights(1) * fixture.vertices.row(fixture.faces(path[index].face, 1)) +
+          weights(2) * fixture.vertices.row(fixture.faces(path[index].face, 2));
+      const double low = leftSegment ? 1.0 / 3.0 : 0.5;
+      const double high = leftSegment ? 0.5 : 2.0 / 3.0;
+      ASSERT_NEAR(position.x(), forward == atStart ? low : high, 1.0e-8);
+      ASSERT_NEAR(position.y(), 1.0 / 3.0, 1.0e-8);
+      if (leftSegment ? forward != atStart : forward == atStart)
+        ASSERT_NEAR(position.z(), 11.0 / 75.0, 1.0e-8);
+    }
+  }
+  const auto certificate = std::find_if(front.isolationSeamTransportCertificates().begin(),
+      front.isolationSeamTransportCertificates().end(), [&](const auto &value) {
+        return value.region() == region && value.seam() == seam;
+      });
+  ASSERT_NE(certificate, front.isolationSeamTransportCertificates().end());
+  ASSERT_EQ(certificate->firstFace(), left);
+  ASSERT_EQ(certificate->secondFace(), right);
+  ASSERT_EQ(certificate->firstSheet(), test_isolation_sheet_id(0));
+  ASSERT_EQ(certificate->secondSheet(), test_isolation_sheet_id(1));
+  ASSERT_EQ(certificate->transition().index(), 1U);
+  ASSERT_NE(fixture.atlas, nullptr);
+  const auto leftRow = front.sourceTopologyRegions().row_for_topology(left);
+  const auto rightRow = front.sourceTopologyRegions().row_for_topology(right);
+  ASSERT_TRUE(leftRow.has_value());
+  ASSERT_TRUE(rightRow.has_value());
+  const auto forwardTransport = fixture.atlas->transport(seam, leftRow.value(), rightRow.value());
+  const auto reverseTransport = fixture.atlas->transport(seam, rightRow.value(), leftRow.value());
+  ASSERT_TRUE(forwardTransport.has_value());
+  ASSERT_TRUE(reverseTransport.has_value());
+  ASSERT_EQ(certificate->forward(), forwardTransport->transport);
+  ASSERT_EQ(certificate->reverse(), reverseTransport->transport);
+}
+
+TEST(SurfaceCellChartSideRoutes, BoundedDiskPublishesDirectedSeamEntryRoutes) {
+  for (const bool reversedRows : {false, true}) {
+    SCOPED_TRACE(reversedRows);
+    const auto fixture = make_bounded_disk_seam_route_fixture(reversedRows);
+    const auto network = directional::geometry::build_surface_cell_network(
+        fixture.vertices, fixture.faces, fixture.faceAxisX, fixture.faceAxisY,
+        fixture.targetSize, fixture.options);
+    ASSERT_EQ(network.phaseFront.disposition(),
+              directional::geometry::SurfaceCellProducerDisposition::Produced)
+        << curved_disk_factory_rejection_detail(network.phaseFront);
+    const auto &front = network.phaseFront.product();
+    const auto sides = bounded_seam_sides(front);
+    ASSERT_EQ(sides.size(), 2U);
+    ASSERT_NE(sides[0]->fromLattice.latticeCoordinate, sides[1]->fromLattice.latticeCoordinate);
+    for (const auto *edge : sides) {
+      ASSERT_NO_FATAL_FAILURE(expect_bounded_disk_seam_source(fixture, front, *edge));
+      const auto cell = std::find_if(front.cells().begin(), front.cells().end(),
+          [&](const auto &value) { return value.id == edge->filledCell; });
+      ASSERT_NE(cell, front.cells().end());
+      const auto &path = cell->boundaryPaths[static_cast<std::size_t>(edge->filledSide)];
+      EXPECT_TRUE(path.front().entryRoute.empty());
+      const auto steps = path.back().entryRoute.oriented_steps();
+      EXPECT_EQ(steps.size(), 1U) << "The receiving interval must own the seam crossing.";
+      if (steps.size() != 1U) continue;
+      const auto &step = steps.front();
+      EXPECT_EQ(step.kind(), directional::authority::TransitionStepKind::Interior);
+      EXPECT_EQ(step.topology(), test_source_edge_topology(1, 4));
+      ASSERT_TRUE(step.interior().has_value());
+      EXPECT_EQ(step.interior()->index(), 1U);
+      const auto from = directional::authority::SourceFaceId::from_index(
+          path.front().face, static_cast<std::size_t>(fixture.faces.rows()));
+      const auto to = directional::authority::SourceFaceId::from_index(
+          path.back().face, static_cast<std::size_t>(fixture.faces.rows()));
+      ASSERT_TRUE(from.has_value());
+      ASSERT_TRUE(to.has_value());
+      const auto transport = fixture.atlas->transport(
+          test_source_edge_topology(1, 4), from.value(), to.value());
+      ASSERT_TRUE(transport.has_value());
+      const directional::authority::GridAutomorphism expected{transport->transport, {0, 0}};
+      EXPECT_EQ(step.transport(), expected);
+      EXPECT_EQ(path.back().matching, static_cast<int>(expected.rotation.value()));
+      EXPECT_EQ(path.back().matchingEffort, std::abs(transport->effort));
+    }
+  }
+}
+
+TEST(SurfaceCellChartSideRoutes, BoundedDiskPublishesDirectedSideSeamInventory) {
+  for (const bool reversedRows : {false, true}) {
+    SCOPED_TRACE(reversedRows);
+    const auto fixture = make_bounded_disk_seam_route_fixture(reversedRows);
+    const auto network = directional::geometry::build_surface_cell_network(
+        fixture.vertices, fixture.faces, fixture.faceAxisX, fixture.faceAxisY,
+        fixture.targetSize, fixture.options);
+    ASSERT_EQ(network.phaseFront.disposition(),
+              directional::geometry::SurfaceCellProducerDisposition::Produced)
+        << curved_disk_factory_rejection_detail(network.phaseFront);
+    const auto &front = network.phaseFront.product();
+    const auto sides = bounded_seam_sides(front);
+    ASSERT_EQ(sides.size(), 2U);
+    ASSERT_NE(sides[0]->fromLattice.latticeCoordinate, sides[1]->fromLattice.latticeCoordinate);
+    for (const auto *edge : sides)
+      ASSERT_NO_FATAL_FAILURE(expect_bounded_disk_seam_source(fixture, front, *edge));
+    const auto construction = directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
+        fixture.vertices, fixture.faces, front);
+    const auto *published = std::get_if<directional::pipeline::SurfaceOccurrenceComplex>(&construction);
+    const auto *error = std::get_if<directional::pipeline::SurfaceOccurrenceComplexError>(&construction);
+    ASSERT_NE(published, nullptr)
+        << "The source fixture must reach A5: "
+        << (error == nullptr ? "unknown" : directional::pipeline::surface_occurrence_complex_error_name(error->code))
+        << ':' << (error == nullptr ? "" : error->isolationSite);
+    for (const auto *edge : sides) {
+      const auto cell = std::find_if(published->cells().begin(), published->cells().end(),
+          [&](const auto &value) { return value.id == edge->filledCell; });
+      ASSERT_NE(cell, published->cells().end());
+      const auto &side = cell->directedSideAuthority[static_cast<std::size_t>(edge->filledSide)];
+      ASSERT_EQ(side.spans.size(), 2U);
+      const bool forward = edge->fromLattice.latticeCoordinate.x == 1;
+      for (std::size_t index = 0U; index < side.spans.size(); ++index) {
+        const bool left = forward ? index == 0U : index == 1U;
+        const auto expectedFace = left ? bounded_seam_face(0, 1, 4)
+                                      : bounded_seam_face(1, 5, 4);
+        const auto *support = std::get_if<directional::authority::SourceFaceInteriorSupport>(
+            &side.spans[index].support);
+        ASSERT_NE(support, nullptr);
+        ASSERT_EQ(support->face, expectedFace);
+        ASSERT_EQ(side.spans[index].interiorBinding.face, expectedFace);
+        ASSERT_EQ(side.spans[index].interiorBinding.sheet,
+                  test_isolation_sheet_id(left ? 0 : 1));
+        ASSERT_FALSE(side.spans[index].collinearEdge.has_value());
+      }
+      const directional::geometry::CornerWedgeIsolationTransition expected{
+          directional::authority::TopologyRegionId::from_index(0, 1U).value(), test_source_edge_topology(1, 4),
+          test_isolation_sheet_id(forward ? 0 : 1),
+          test_isolation_sheet_id(forward ? 1 : 0)};
+      EXPECT_TRUE(side.spans.front().isolationTransitions.empty());
+      EXPECT_EQ(side.spans.back().isolationTransitions,
+          (std::vector<directional::geometry::CornerWedgeIsolationTransition>{expected}));
+      EXPECT_EQ(side.isolationEvidence,
+          (std::vector<directional::geometry::CornerWedgeIsolationTransition>{expected}));
+    }
+  }
+}
+
+}
