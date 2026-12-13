@@ -31,34 +31,32 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | REV257-R1, 2026-12-12 Pacific: RA-8 retained on CB298/TB257 only. Rechecked 156/156 PASS, 147 actual predecessor normalized matches (75 raw), nine new cases and 934 primary checksums. CB299 compiled/packaged; BH-1a runtime and acceptance pending. |
-| Immediate boundary | TB258 tests the complete maximal typed side-span sequence and support/carrier check against actual A4/A0. BH-1a remains open until TB258/REV258. Raw segment multiplicity and geometry within one key run remain BG-1c. |
+| Currency | REV257-R1, 2026-12-12 Pacific: RA-8 retained on CB298/TB257 only. Rechecked 156/156 PASS, 147 actual predecessor normalized matches (75 raw), nine new cases and 934 primary checksums. TB258: 168/168 PASS, 156 actual inherited matches (57 raw); BH-1a Review pending. |
+| Immediate boundary | REV258 reviews the complete maximal typed side-span sequence and support/carrier check against actual A4/A0. BH-1a remains open. Raw segment multiplicity and geometry within one key run remain BG-1c. |
 | Immutable build | [CB299](../../CHANGELOG.md#2026-12-13-utc--cb299-side-span-carrier-verification-compile-and-package); exact source/package/executor and seven bindings in receipt. |
-| Immutable execution | CB298 source aa33aa72e18a42dfe454e16761258d0260d46ab3/package16599903142/run48935234113. TB257 executor 1f4f2e782c9df9e45e1820c4ae4a89dd1a567b7e; run48998158737/result16627531308/log16627436000. [Original review](../../CHANGELOG.md#2026-12-13-utc--tb-rev-257-corner-wedge-seam-inventory-accepted-scoped). Earlier exact authority remains in the context-load owners below. |
-| Open authority | BH-1a execution/review; BH-1b directed side transitions; BG-1a V extent/values, BG-1b actual corner point, BG-1c path geometry; BE-3/4/5. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
+| Immutable execution | [TB258](../../CHANGELOG.md#2026-12-13-utc--tb258-side-span-carrier-verification-execution): run49053839141/result16650179313/log16650189440; 168/168 PASS, 156 actual matches, 992 primary checksums. TB257 predecessor run48998158737/result16627531308; [original review](../../CHANGELOG.md#2026-12-13-utc--tb-rev-257-corner-wedge-seam-inventory-accepted-scoped). |
+| Open authority | BH-1a Review; BH-1b directed side transitions; BG-1a V extent/values, BG-1b actual corner point, BG-1c path geometry; BE-3/4/5. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
 | Preserved state | BF-1/BE-1/BE-2a/BE-2b/BD-1/BF-2a/BF-2b-1/BF-2b-2/BF-2b-3/RA-8 scoped; ISO-1 early refusal. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. All R1 named obligations and context-load owners carried. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-258
-Owner: Test Agent.
-Type: Artifact-only Test + Benchmark; exact 168-row slice only.
-Authority: completed CB299; REV257-R1; frozen definition bundle and CB299 receipt in CHANGELOG.md.
-Compiled source: 0a8c0f83e09cb092432d9c610674c6dd621b1653; package 16648234787/run 49049075773.
-Executor: 6c78fe28394f2f42a4c9e2ac42c4b573a6615551; harness .agents/Directional/tools/a5_side_span_carrier_artifact_harness.sh; SHA256 c5646369ce235457e6cdd0e12d1d47eaa0d4b2bbbf95106954aa8b105d207b63.
-Dispatch test_benchmark with the exact executor/source/harness path/hash, turn ID above and prefix m6-cp3-tb-258. Use --execute only; one filter per fresh process/directory. Verify package and TB257 result 16627531308. Extract with ordinary unzip/tar; preserve/check modes; no repair.
-Run 168 rows; preserve 156 actual TB257 normalized outputs (including row 82). Retain raw logs/resources, 500-entry non-self manifest and equal immutable inventories. Twelve new cases lack predictions. No rebuild, configure, relink, discovery, benchmark, mutation, registration, promotion or cutoff. Stop on mismatch; no assertion or prediction changes.
-Next: M6-CP3-TB-REV-258 adjudicates BH-1a only. BH-1b, BG-1a/b/c, BE-3/4/5 and all retained owners remain separate. Production accepted=false.
+NEXT_TURN: M6-CP3-TB-REV-258
+Owner: Review Agent.
+Type: Independent Review only; no Directional build or runtime.
+Authority: frozen BH-1a definition bundle, REV257-R1, CB299 and TB258 receipts in CHANGELOG.md.
+Reopen package 16648234787/run 49049075773 and result 16650179313/run 49053839141, original TB257 result 16627531308, exact source/executor and logs in receipts. Re-derive 168 exact passes, 156 actual inherited matches, manifest and immutable inventories, source/patch and compiled symbols.
+Check genuine producer premises, old-predicate discrimination, complete per-side findings, earlier refusal priority, and permutation/subdivision controls. Decide BH-1a only. Stop on any unsupported premise, weakened assertion, semantic drift or evidence mismatch; retain findings and define a bounded correction if necessary.
+If retained, BH-1b directed side inventory is the next separate definition. BG-1a/b/c, BE-3/4/5 and all carried owners remain open. No registration or promotion; production accepted=false.
 ```
 
 [Exact side-span/carrier definition bundle](https://chatgpt.com/library?file_id=libfile_d822dec6f74081919c5840b4e1819ac0&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 79,100 bytes; ZIP SHA256 `441f8c66381f620dc902cabb7a40ba7691c8a2bc4ba360aab2d8fbc67fe1a7a1`. It holds the exact patch, source hashes, 168-row selector, all 156 actual TB257 output hashes, bound-harness rules, functional premises and stop rules. Keep the package outside Git.
 
-The [CB299 receipt](../../CHANGELOG.md#2026-12-13-utc--cb299-side-span-carrier-verification-compile-and-package) retains the selector and predecessor hashes, all seven bindings, and compiled-body evidence. The twelve new tests and four-face path premises are unexecuted.
+The [CB299 receipt](../../CHANGELOG.md#2026-12-13-utc--cb299-side-span-carrier-verification-compile-and-package) retains the selector and predecessor hashes, all seven bindings, and compiled-body evidence. TB258 passed all twelve new tests; independent premise and assertion adjudication remains pending.
 
 ## Turn Sequence
 
-Rows through 10a are complete on their defined scopes. Only row 10b is immediate. Each later implementation keeps its own build, test and review.
+Rows through 10b are complete on their defined scopes. Only row 10c is immediate. Each later implementation keeps its own build, test and review.
 
 | Order | Turn or separate scope |
 |---|---|
@@ -68,8 +66,8 @@ Rows through 10a are complete on their defined scopes. Only row 10b is immediate
 | 9c | COMPLETE: M6-CP3-TB-REV-257 and R1: RA-8 scoped retained |
 | 10 | COMPLETE: M6-CP3-DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION; exact patch and execution contract |
 | 10a | COMPLETE: M6-CP3-CB-299-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION; compile/package only |
-| 10b | NEXT: M6-CP3-TB-EXEC-258; exact 168 rows and 156 actual predecessor outputs |
-| 10c | M6-CP3-TB-REV-258; independent BH-1a decision only |
+| 10b | COMPLETE: M6-CP3-TB-EXEC-258; 168/168 PASS; 156 actual normalized matches |
+| 10c | NEXT: M6-CP3-TB-REV-258; independent BH-1a decision only |
 | 11 | BH-1b directed side inventory; separate DEFN/CB/TB/REV |
 | 12–14 | BG-1a source values; BG-1b actual corner point; BG-1c side-path geometry |
 | 15–17 | BE-3a lineage; BE-3b A6 authority; then A7 equivalence projection |

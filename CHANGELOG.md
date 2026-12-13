@@ -1,3 +1,28 @@
+## 2026-12-13 UTC — TB258: side-span carrier verification execution
+
+Completed M6-CP3-TB-EXEC-258 on the exact [CB299](#2026-12-13-utc--cb299-side-span-carrier-verification-compile-and-package) package. [Run 49053839141](https://github.com/akashskypatel/Directional/actions/runs/49053839141), attempt 1, runtime job 150889120295; dispatch `c2989ee0c387034f81967144cd5dc368e905c483`. Source `0a8c0f83e09cb092432d9c610674c6dd621b1653`, package 16648234787/run 49049075773; executor `6c78fe28394f2f42a4c9e2ac42c4b573a6615551`, harness SHA256 `c5646369ce235457e6cdd0e12d1d47eaa0d4b2bbbf95106954aa8b105d207b63`. Predecessor TB257 result 16627531308/run 48998158737. [Result 16650179313](https://github.com/akashskypatel/Directional/actions/runs/49053839141/artifacts/16650179313), log 16650189440, wrapper 16651685004. Result ZIP 920,774 bytes, SHA256 `93d5f7d3a6911de5f727e9326181bd58380eb13103687a58befb3a419987f8eb`; manifest SHA256 `2f9e898cbdbe2711056f1f372fec083e24d562ee2e8458739f58e544eb1c843b`. Execution log ZIP 24,371 bytes SHA256 `75419bbe2b17c605c456a71dbfee0a9a36026e7aa60ea0d78bfeccd50eb322b1`; wrapper ZIP 579 bytes SHA256 `815162b4dee4ffb2438291b7f5a376e1be7868f4679e5765f1f504c8bee99acd`. All five downloaded ZIP digests match the immutable pins or GitHub metadata.
+
+**Runtime verdict: 168/168 PASS** (66 API, 10 completion, 92 producer). All 168 exact filters ran once, in separate processes and fresh working directories under the frozen harness. All raw logs contain one matching RUN, OK and PASS summary, with zero process/resource exits, skips, signals, RED or incomplete rows. All 156 original TB257 normalized output bytes match (57 raw byte-identical); all twelve new tests pass without prior predictions. Re-derived ordered predecessor digest `a7ecfdc013b25f0b07657d1f66fc8a0e1abc02d68f55409444195fde18ac8a41`. Row 82 retains the exact isolation-sheet refusal receipt and normalized SHA256 `bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5`. Result ledger, raw results, resource records and wrapper/harness logs agree. Summed per-process elapsed time 911.52 s; peak RSS 106,712 KiB (row 5). These observations are not a performance comparison.
+
+**Immutable evidence.** Complete non-self checksum coverage: 500 TB258, 467 TB257 and 25 CB299 (992 primary); 29 definition bundle checksums also pass (1,021 total). Equal pre/postflight inventories: 2,830 records, including 1,763 archived source files; prior TB257 2,804 records/1,762 source files. Rechecked archive source commit, source file sizes/hashes, package and prior-result inventories, execution view binaries and fixtures, executor semantic directories and both frozen postimages. The 530 semantic files have the exact two-path delta. All three execution binary bytes and modes match the immutable package. Selector: 35,039 bytes SHA256 `76c71f22a0c68ea0bcf6e4d8bdc1c17192ea748999fb151f41780ca8acb1167f`; exact 32,765-byte TB257 prefix.
+
+| New row | Functional test | Result |
+|---:|---|---|
+| 157 | PreservesCompleteSideSpanCarriers | PASS |
+| 158 | RejectsIncorrectSourceSideCarriers | PASS |
+| 159 | RejectsSideSpanSupportSubstitution | PASS |
+| 160 | RejectsMissingInteriorSideSpan | PASS |
+| 161 | RejectsDuplicateInteriorSideSpan | PASS |
+| 162 | RejectsSubstitutedInteriorSideSpan | PASS |
+| 163 | RejectsInteriorSideSpanBinding | PASS |
+| 164 | RejectsInteriorSideSpanCarrier | PASS |
+| 165 | RejectsChangedInteriorA4Segment | PASS |
+| 166 | PreservesSideSpanSubdivision | PASS |
+| 167 | ReportsEverySideSpanCarrierMismatch | PASS |
+| 168 | PreservesEarlierPartitionsBeforeSideSpanCarriers | PASS |
+
+No configure, compile, relink, repair, discovery, benchmark, full gate, cutoff, registration, activation or promotion. No observed RED, regression candidate or stable event. BH-1a remains open pending independent TB-REV-258 adjudication of genuine producer premises, complete findings, earlier refusal priority and non-vacuity. BH-1b, BG-1a/b/c, BE-3/4/5, HF-2/ISO-2 and all carried owners retain separate scope. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. Sole next turn: M6-CP3-TB-REV-258.
+
 ## 2026-12-13 UTC — CB299: side-span carrier verification compile and package
 
 Completed `M6-CP3-CB-299-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION` on compile/package scope only. The 79,100-byte definition ZIP SHA256 `441f8c66381f620dc902cabb7a40ba7691c8a2bc4ba360aab2d8fbc67fe1a7a1` and all 29 manifest entries match. The exact 37,299-byte patch SHA256 `a73268d2da6956b0a027446135cbddfd09f526d17f37fb54f99f99392adbb974` adds 67 product and 623 test lines with no deletions. Both source preimages at `ff2c3471793a3c6f78535dd327ffae9e1457ffa7` and the current branch matched; forward/reverse replay and both archived postimages match. Product SHA256 `906d3035486b8ea2a4ca9ea3d2a4155795b5cd892ce49a32ac7a2e7719e58620`; test SHA256 `b4b4e828d50d23198c0e396c76f668abf950231670df7ecd08d51a70a0d6cb9a`. All original test bodies remain unchanged. Archived source contains 1,763 files; 530 semantic files have exact predecessor coverage and differ only at the two authorized paths. Six frozen harness authority files match.
