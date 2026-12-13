@@ -31,38 +31,37 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Exact value / evidence owner |
 |---|---|
-| Currency | [REV256-R1](../../CHANGELOG.md#2026-12-11-pacific--tb-rev-256-r1-and-corner-wedge-seam-definition), 2026-12-11 Pacific, retains BF-2b-3 only: 147/147 exact PASS, 140 original TB255 normalized matches (53 raw), seven genuine new cases, 887/887 primary checksums. Seam definition complete. BF-1 and BF-2a/b-1/b-2 retain their scopes; REV255-R1 retains endpoint authority only. |
-| Immediate boundary | [TB257](../../CHANGELOG.md#2026-12-12-utc--tb257-corner-wedge-seam-inventory-execution) passed 156/156 on the CB298 package. Next: TB-REV-257 decides RA-8. Ordered fan acceptance remains scoped. Exact seams, complete side payload, point/path geometry and publication remain open. |
+| Currency | [TB-REV-257](../../CHANGELOG.md#2026-12-13-utc--tb-rev-257-corner-wedge-seam-inventory-accepted-scoped), 2026-12-13 UTC: RA-8 scoped accepted, 156/156 PASS, 147 actual predecessor normalized matches (75 raw), nine genuine new cases, 934 primary checksums. [REV256-R1](../../CHANGELOG.md#2026-12-11-pacific--tb-rev-256-r1-and-corner-wedge-seam-definition) retains BF-2b-3 only; BF-1 and BF-2a/b-1/b-2 retain their scopes. |
+| Immediate boundary | RA-8 exact directed corner-wedge inventory accepted only on CB298/TB257. Next: BH-1a side-span/carrier DEFN. Complete side payload, point/path geometry, A3 consumption and publication remain open. |
 | Immutable execution | [TB257](../../CHANGELOG.md#2026-12-12-utc--tb257-corner-wedge-seam-inventory-execution): run48998158737/result16627531308/log16627436000; 156/156 PASS, 147 normalized matches (75 raw), 934 primary checksums. [TB256](../../CHANGELOG.md#2026-12-12-utc--tb256-ordered-corner-fan-execution): source f99b326cbbcae68433d5aea45e8d5ff971dc7b62/package16592562496/compile48919335743; executor 642a0660ec12b07d0c5421a16ea58d0176f7cbbe; run48925412225/result16595983973/log16595819714. [TB255](Architecture_M6_CP3_TB255_A5_Side_Anchor_Verification_Execution_Report_20261210.md): run48642784062/result16454817956/log16454388479; [CB296](Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md): source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811; executor efabbe65dbdc558796ff74169ffdfe80fccb8767. CB295 source 86bf042a463bf03cdcb504885002d5a6a19eaf98/package16434282969/run48609143085; TB254 run48622658290/result16445198323/log16444832415; original TB253 result16371350957. Exact executor and earlier authority in owning reports/context-load plan. |
-| Open authority | RA-8 seam inventory (TB257 PASS; independent review next); BH-1 full side payload; BG-1a V extent/values, BG-1b actual corner point, BG-1c path geometry; BE-3/4/5. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
-| Preserved state | BF-1/BE-1/BE-2a/BE-2b/BD-1/BF-2a/BF-2b-1/BF-2b-2/BF-2b-3 scoped; ISO-1 early refusal. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. All R1 named obligations and context-load owners carried. |
+| Open authority | BH-1a side-span/carrier verification next; BH-1b directed side transitions; BG-1a V extent/values, BG-1b actual corner point, BG-1c path geometry; BE-3/4/5. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. Mixed-component later-binding runtime witness unproved. |
+| Preserved state | BF-1/BE-1/BE-2a/BE-2b/BD-1/BF-2a/BF-2b-1/BF-2b-2/BF-2b-3/RA-8 scoped; ISO-1 early refusal. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. All R1 named obligations and context-load owners carried. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-257
+NEXT_TURN: M6-CP3-DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION
 Owner: Review Agent.
-Type: Independent Review only; no runtime, compile or semantic mutation.
-Authority: completed CB-298/TB-EXEC-257; M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY; TB-REV-256-R1; RA-8; frozen M6 §6.2.
-Source: aa33aa72e18a42dfe454e16761258d0260d46ab3; package 16599903142/run 48935234113; executor 1f4f2e782c9df9e45e1820c4ae4a89dd1a567b7e.
-Execution: run 48998158737/result 16627531308/log 16627436000; prior TB256 result 16595983973. Reopen original package, result, predecessor, frozen bundle and source. Independently verify exact patch and selector, 156 PASS, 147 normalized matches (75 raw), nine new tests, genuine producer premises, complete directed seam findings, earlier partitions, row 82 and immutable inventories.
-Decide RA-8 corner seam scope only; no registration or promotion. If accepted, define BH-1a separately; if not, issue bounded corrective Review + Plan. Keep BH-1b, BG-1a/b/c, BE-3/4/5 and HF-2/ISO-2 separate.
-Production accepted=false.
+Type: DEFN only; no runtime, build or live product/test/selector mutation.
+Authority: completed TB-REV-257 (RA-8 scoped), frozen M6 §§3.2/6.2/6.3, BH-1a tracker, source aa33aa72e18a42dfe454e16761258d0260d46ab3, package 16599903142, TB257 result 16627531308.
+Define independent verification of the complete A5 side-span/segment coverage and typed support/carriers against actual A4 and A0, after earlier partitions. Use genuine source-boundary and hard-rail positives. Falsifiers: clear genuine boundary collinearEdge with fixed endpoints/A4/A6/A7; omit, duplicate or substitute an interior segment/span or its support/carrier while anchors remain valid. Require exact complete findings and permutation controls.
+Freeze only a bounded exact patch, functional tests, exact 156-row predecessor prefix and all actual TB257 log predictions. Stop if a genuine baseline, discriminator, independent authority or earlier-partition isolation cannot be proved. Leave BH-1b directed side transitions, BG-1a/b/c geometry, BE-3/4/5 and HF-2/ISO-2 separate. No repair, producer replay, registration or promotion. Production accepted=false.
 ```
 
-[Exact seam definition bundle](https://chatgpt.com/library?file_id=libfile_1fcf3c6a373081918cc805b5b86df602&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 44,424 bytes; ZIP SHA256 `3ef6042ef1429bbc857a3d534731b44ae916acecdda8ec5d0551c4259f62ece5`. It owns the exact patch, tests, preimages/postimages, 156-row selector, all 147 original TB256 log hashes, static checks and stop rules. Keep it outside Git. TB257 passed all nine new tests. RA-8 remains open until independent review.
+[Exact seam definition bundle](https://chatgpt.com/library?file_id=libfile_1fcf3c6a373081918cc805b5b86df602&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 44,424 bytes; ZIP SHA256 `3ef6042ef1429bbc857a3d534731b44ae916acecdda8ec5d0551c4259f62ece5`. It owns the exact patch, tests, preimages/postimages, 156-row selector, all 147 original TB256 log hashes, static checks and stop rules. Keep it outside Git. TB-REV-257 accepts RA-8 on the frozen CB298/TB257 corner-wedge inventory scope only.
 
 ## Turn Sequence
 
-Rows 1–9b are complete on their defined scopes. Only row 9c is immediate. Each later implementation keeps its own build, test and review.
+Rows 1–9c are complete on their defined scopes. Only row 10 is immediate. Each later implementation keeps its own build, test and review.
 
 | Order | Turn or separate scope |
 |---|---|
 | 9 | COMPLETE: M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY |
 | 9a | COMPLETE: M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY |
 | 9b | COMPLETE: M6-CP3-TB-EXEC-257: 156/156 PASS; 147 actual normalized matches |
-| 9c | NEXT: M6-CP3-TB-REV-257: independent seam inventory decision |
-| 10–11 | BH-1a side spans/carriers; then BH-1b directed side inventory |
+| 9c | COMPLETE: M6-CP3-TB-REV-257: RA-8 scoped accepted |
+| 10 | NEXT: M6-CP3-DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION (BH-1a) |
+| 11 | BH-1b directed side inventory |
 | 12–14 | BG-1a source values; BG-1b actual corner point; BG-1c side-path geometry |
 | 15–17 | BE-3a lineage; BE-3b A6 authority; then A7 equivalence projection |
 | 18–20 | BE-4 vertex identity; quad cycles; then BE-5/BD-4 producer eligibility |
