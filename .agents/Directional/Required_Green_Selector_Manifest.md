@@ -7,6 +7,12 @@ This file is **derived and additive**. It changes no selector byte and grants no
 a selector file, **the selector file wins** — recompute with
 `.agents/Directional/tools/selector_probe.py hash <n>`.
 
+## Current external focused slice
+
+[REV258](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-258-side-span-carrier-accepted-scoped) accepts the 168-row CB299/TB258 slice only for BH-1a. The selector has 35,039 bytes and SHA256 `76c71f22a0c68ea0bcf6e4d8bdc1c17192ea748999fb151f41780ca8acb1167f`. All 156 actual predecessor normalized outputs match; all twelve new tests pass.
+
+The [bounded-disk witness definition](https://chatgpt.com/library?file_id=libfile_a06d5452691c8191826b40dd81af1887&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970) freezes a prospective 170-row slice. It has 35,505 bytes and SHA256 `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6`. Its first 35,039 bytes equal the complete 168-row selector. All 168 actual TB258 output records are retained. The two new cases have no output predictions. Their selector result `PASS` states required behavior, not a forecast; source inspection predicts semantic RED. CB300/TB259/REV259 must decide actual outcomes. These external focused slices do not register new members or alter any selector below. Membership remains 1,215.
+
 ## Why every one of these files is retained
 
 The prefix chain is the project's core safety invariant: every turn re-proves that accepted selector **365** is an

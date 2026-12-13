@@ -2,7 +2,7 @@
 
 >This rewrite was expressly requested on 2026-10-16.
 
-**Updated:** 2026-12-11 Pacific · **Track:** experimental direct surface-cell quadrangulation (Pipeline B) · **Target:** certified, production-ready output.
+**Updated:** 2026-12-13 Pacific · **Track:** experimental direct surface-cell quadrangulation (Pipeline B) · **Target:** certified, production-ready output.
 
 This roadmap answers **what is done, what comes next, and what each milestone delivers**. It is not a turn log, task queue, test ledger, definition spec or handoff. The product and acceptance contract is [DESIGN.md](DESIGN.md) (especially §§2 and 14); status, detailed plans, unresolved findings, and exact next-turn authorization live in [ORIENTATION.md](ORIENTATION.md), [Future_Chat_Session_Handoff.md](Future_Chat_Session_Handoff.md), [TODO.md](../../TODO.md), and [Regression_Root_Cause_Tracker.md](Regression_Root_Cause_Tracker.md).
 
@@ -47,7 +47,7 @@ Each completed milestone's [closure record](M3_Closure_Record.md) retains detail
 | **M6-CP2** | Independent `SurfaceProductVerifier`: recompute permitted invariants; reject malformed authority without repair. | **Closed** · [closure](M6_CP2_Closure_Record.md) |
 | **M6-CP3** | End-to-end direct-production and invariant re-proof, including the remaining closed-complex candidate-extraction witness and discriminating tamper. | **Active / blocked on evidence; not accepted** |
 
-**Current verification completeness (TB-REV-257):** A4 canonical-corner entity, side-endpoint binding, directed corner fan and exact directed corner-wedge seam inventory retain their respective accepted scopes. [Review](../../CHANGELOG.md#2026-12-13-utc--tb-rev-257-corner-wedge-seam-inventory-accepted-scoped) accepts RA-8 on CB298/TB257 only: 156/156 PASS, 147 inherited matches and 934 primary checksums. Complete side-span/carrier verification (BH-1a) is next. Directed side inventory, source values and actual point/path geometry retain separate owners before identity/publication claims. No checkpoint moved; production accepted=false.
+**Current verification completeness (TB-REV-258):** A4 corner support, side anchors, the directed corner fan, and corner-wedge seam inventory retain their accepted scopes. [Review](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-258-side-span-carrier-accepted-scoped) accepts maximal typed side spans and carriers on CB299/TB258 only. Complete side-event verification first needs complete upstream route authority. The next bounded witness checks actual chart-side route and event publication. Periodic routes, path operations, source values, point/path geometry, and identity publication remain separate. No checkpoint moved; production accepted=false.
 
 **Historical CP3 boundary (2026-11-03):** superseded by later CP3 records; the detail is folded into the [M6 consolidated record](M6_Consolidated_Record.md).
 

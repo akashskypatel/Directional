@@ -5113,6 +5113,10 @@ Emit one `A5/SourceSupportIncidenceMismatch/a5:side-span-carrier` finding for ea
 
 This contract checks the complete maximal typed run sequence against actual A4. It does not prove raw segment multiplicity, source-coordinate authority, point equality, path continuity, or geometric path coverage. BG-1a retains source-coordinate authority; BG-1b retains actual corner-point equality; BG-1c retains path geometry. BH-1b retains per-span isolation transitions and aggregate directed-side isolation evidence. The full geometric and source-attachment requirements remain in force.
 
+**Directed side source completeness:** a geometric chart path must retain each required directed source transition. A global seam certificate set does not prove that each side consumed the seams it crossed. For a path split into source intervals, an entry route belongs to the receiving interval. The first interval has no preceding interval inside that path. Path reversal and clipping must preserve this ownership under their defined boundary rules. The expected transition inventory cannot come only from unchecked or incomplete copies of the same route data.
+
+Uniform, bounded-disk, and periodic chart producers retain the same full-side obligation. Their construction methods can differ. Independent verification must check source completeness as well as equality of downstream records. This rule does not authorize a consumer to invent or repair a missing route. The source producer owns the route; the verifier reports a failure. Geometry, transport, and periodic holonomy retain their own contracts.
+
 ### 6.3 What the verifier may never do
 
 The verifier may never:
