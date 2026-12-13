@@ -52,7 +52,9 @@ Package: 16701037265; compile run 49173116079.
 Executor: e02838a933031742a541c505b54e4388076f1f46
 Harness: .agents/Directional/tools/bounded_disk_side_route_witness_artifact_harness.sh
 Harness SHA256: 82738a3c0f4fc83bddb0c6a28def87028b8bc57a0cd56878414e42791549bfda
-Dispatch test_benchmark only, environment {}, artifact_prefix m6-cp3-tb-259.
+Dispatched test_benchmark once, environment {}, artifact_prefix m6-cp3-tb-259.
+Dispatch commit: 92bf05ac4a88f27d948538423c67789154395fd9; request SHA256: fd639925a95f2ecc18b9f4fcafb321d46fd1a5868fd9fb5da5ee978c87e65a5f.
+Resume by retrieving the exact dispatch run or matching m6-cp3-tb-259 mailbox record on workflow-mailbox. Run ID and results are not yet available. Do not redispatch.
 Execute all 170 exact filters; retain every PASS and RED and all 168 inherited comparisons.
 No compile, configure, relink, repair, discovery, registration, promotion or cutoff.
 Require all 516 result-manifest entries for any complete valid execution.
