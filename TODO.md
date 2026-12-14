@@ -434,7 +434,7 @@ Use the durable dispatcher test_benchmark operation, request/mailbox/artifact pr
 Verify the immutable package and original TB261 evidence; extract without changing archived executable modes or bytes.
 Run all 177 frozen cases once in separate processes without a runtime cutoff. Continue after valid runtime failures. Preserve all 175 prior PASS outputs under the frozen timing normalization. Both new requirements remain PASS; a predicted RED is a failed requirement. Report the actual stage of any refusal or assertion failure.
 Retain full raw, resource, baseline prediction, dependency, ledger and pre/post inventory evidence; verify 537 result manifest records and equal immutable inventories. No registration, activation or promotion.
-Dispatch once, then end the turn with a resumable handoff if CI will take a long time.
+Dispatch submitted once at commit dc81eee821bf61d5f9d73fe6f28551f649c87cca. Resume the existing run via that commit or the workflow mailbox; do not dispatch again. See the current handoff for the request digest and verification steps.
 Successor: M6-CP3-TB-REV-262 for every valid result; any orchestration failure must follow the cadence policy without semantic credit.
 Periodic admission and RED remain unmeasured. Production accepted=false.
 ```
