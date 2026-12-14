@@ -1,8 +1,8 @@
 ---TURN_STATUS---
 Turn: M6-CP3-TB-REV-259
-Status: IN_PROGRESS
-Successor: UNKNOWN
+Status: COMPLETE
+Successor: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS
 Started at: 2026-12-13T23:49:08Z
 Resumed at: 
-Ended at: 
+Ended at: 2026-12-14T00:13:28Z
 ---END_TURN_STATUS---
