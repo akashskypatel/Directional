@@ -55,7 +55,7 @@ No source, test, fixture, selector, registration, activation or checkpoint chang
 Then M6-CP3-TB-REV-263: review the measured branch scope and define the separate corner correction.
 ```
 
-The [definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-publication) and [CB304 receipt](../../CHANGELOG.md#2026-12-14-utc--cb304-periodic-side-branch-binding-compile-and-package) hold the frozen hashes, package, executor and stop conditions. CB304 compiled and packaged the exact side-branch change. All 179 static bodies, 25 package and 537 predecessor checksums, 177 actual TB262 baseline records, three executable modes and seven harness substitutions match. No Directional test has run on CB304. All requirements remain PASS. The two retained RED outputs keep TB263 `REVIEW_REQUIRED` even if the branch scope passes.
+The definition and CB304 receipt above retain the exact checks. All requirements remain PASS. No Directional test has run on CB304.
 
 ## Turn Sequence
 
