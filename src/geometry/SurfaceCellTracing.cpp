@@ -15509,6 +15509,7 @@ struct PeriodicChartTriangle {
   authority::SourceFaceId sourceFace;
   std::array<Eigen::Vector2d, 3> uv;
   std::array<int, 3> vertices{{-1, -1, -1}};
+  int sourceWinding = 0;
 };
 
 std::array<int, 3> canonical_face_vertices(const Eigen::MatrixXi &faces,
@@ -15695,9 +15696,7 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
     const int sourceFaceCount,
     const Eigen::Vector2d &start, const Eigen::Vector2d &end,
     const int family, const int sign,
-    const std::map<authority::SourceEdgeTopologyKey, int> &matchingIndices,
-    const EdgeTransitionLookup &transitionLookup,
-    const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions) {
+    const std::vector<int> &axialFaceBranches) {
   struct Interval {
     double lo = 0.0;
     double hi = 0.0;
@@ -15784,13 +15783,21 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
     }
     const auto selectedFaceRow =
         source_face_row(selected->sourceFace, sourceFaceCount);
-    if (!selectedFaceRow.has_value()) return {};
+    if (!selectedFaceRow.has_value() ||
+        static_cast<std::size_t>(*selectedFaceRow) >= axialFaceBranches.size() ||
+        axialFaceBranches[static_cast<std::size_t>(*selectedFaceRow)] < 0 ||
+        axialFaceBranches[static_cast<std::size_t>(*selectedFaceRow)] > 3 ||
+        (selected->sourceWinding != -1 && selected->sourceWinding != 1)) {
+      return {};
+    }
     SurfaceTraceSegment segment;
     segment.face = *selectedFaceRow;
     segment.startBarycentric = bary0;
     segment.endBarycentric = bary1;
-    segment.family = family;
-    segment.sign = sign;
+    const int localBranch =
+        axialFaceBranches[static_cast<std::size_t>(*selectedFaceRow)] +
+        selected->sourceWinding * (branch_from_family_sign(family, sign) - 1);
+    family_sign_from_branch(localBranch, segment.family, segment.sign);
     const auto canonicalChart = sourceCharts.chart(segment.face);
     if (!canonicalChart.has_value()) {
       return {};
@@ -15805,12 +15812,6 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
   if (path.empty()) {
     return {};
   }
-  // Each chart segment is source-attached. Cross-face transition provenance
-  // is authoritative in the periodic holonomy route; individual side paths
-  // remain geometric subdivisions of that same cut-open chart.
-  (void)matchingIndices;
-  (void)transitionLookup;
-  (void)edgeTransitions;
   return path;
 }
 
@@ -16923,11 +16924,13 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
     PeriodicChartTriangle triangle(faceId);
     triangle.vertices = canonical_face_vertices(faces, face);
     std::array<int, 3> columns{};
+    std::array<int, 3> layers{};
     for (int corner = 0; corner < 3; ++corner) {
       const int vertex = faces(face, corner);
       const auto found = vertexChartIndex.find(vertex);
       if (found == vertexChartIndex.end()) return result;
       columns[static_cast<std::size_t>(corner)] = found->second.first;
+      layers[static_cast<std::size_t>(corner)] = found->second.second;
       triangle.uv[static_cast<std::size_t>(corner)] = {
           s[static_cast<std::size_t>(found->second.first)],
           t[static_cast<std::size_t>(found->second.second)]};
@@ -16937,10 +16940,28 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
     if (minColumn == 0 && maxColumn == ringSize - 1) {
       for (int corner = 0; corner < 3; ++corner) {
         if (columns[static_cast<std::size_t>(corner)] == 0) {
+          columns[static_cast<std::size_t>(corner)] = ringSize;
           triangle.uv[static_cast<std::size_t>(corner)].x() = period;
         }
       }
     }
+    const std::int64_t firstU =
+        static_cast<std::int64_t>(columns[1]) - columns[0];
+    const std::int64_t firstV =
+        static_cast<std::int64_t>(layers[1]) - layers[0];
+    const std::int64_t secondU =
+        static_cast<std::int64_t>(columns[2]) - columns[0];
+    const std::int64_t secondV =
+        static_cast<std::int64_t>(layers[2]) - layers[0];
+    const std::int64_t winding = firstU * secondV - firstV * secondU;
+    if (winding == 0) {
+      result.disposition = SurfaceCellProducerDisposition::Rejected;
+      set_phase_front_failure(result.failure,
+                              SurfacePhaseFrontFailureReason::InvalidPeriodicChart,
+                              -1, -1, face);
+      return result;
+    }
+    triangle.sourceWinding = winding > 0 ? 1 : -1;
     chartTriangles.push_back(std::move(triangle));
   }
   std::sort(chartTriangles.begin(), chartTriangles.end(),
@@ -17299,8 +17320,7 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
             chartTriangles, canonicalSourceCharts, faces.rows(),
             uv[static_cast<std::size_t>(side)],
             uv[static_cast<std::size_t>((side + 1) % 4)], family, sign,
-            matchingIndices, transitionLookup,
-            hasTransitions ? edgeTransitions : nullptr);
+            result.faceBranchRotation);
         if (cell.boundaryPaths[static_cast<std::size_t>(side)].empty()) {
           set_phase_front_failure(result.failure,
                                   SurfacePhaseFrontFailureReason::InvalidPeriodicChart,
