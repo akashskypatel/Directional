@@ -1,3 +1,15 @@
+## 2026-12-14 UTC — TB263: periodic side branch execution, review pending
+
+[Execution](../../CHANGELOG.md#2026-12-14-utc--tb263-periodic-side-branch-execution): CB304 source `399628cae1df787366085f99e317dd65390d9cd0`, package 16805025921, run 49388812328, result 16809306343, log 16809841115. All 179 tests run; 177 PASS, two unchanged RED. All 177 actual TB262 normalized outputs, verdicts and exits match (52 raw); both original failed logs retained. All 1,107 manifest entries and 2,922 equal inventory records verified. No orchestration error or earlier PASS loss.
+
+| Finding | Evidence and cause | Disposition |
+|---|---|---|
+| BI-1 periodic scope / row 176 | Four failures at SurfaceCellsPhase10Tests.cpp:13616, zero receiving steps instead of one. The A4 periodic route writer still does not publish a local receiving route. Exact normalized TB262 output. | Existing non-stable finding, not a new regression. Local route definition and separate CB/TB/REV remain necessary; the absent step fields remain unproved. |
+| BI-1 downstream effect / row 177 | Eight failures at 13655 and 13657, empty receiving-span and aggregate event vectors. A5 consumes the absent A4 route. Exact normalized TB262 output. | Same upstream cause; not a separate BH-1b verifier failure. Retain both PASS requirements. |
+| BJ-1 / P1 | New rows 178 and 179 PASS, physical branch and face-gauge tests. | Candidate correction measured; independent REV263 must verify scope and assertions before acceptance. No stable regression accounting change. |
+
+BJ-2 corner branch, periodic carriers, local routes, BH-1b and multiple-event order remain open, as do BI-2, clipping, general admission and cut/fan refusal. No new stable event, category, recurrence or debt because both observed failures are unchanged and no earlier PASS is lost. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. Next: `M6-CP3-TB-REV-263` only.
+
 ## 2026-12-14 Pacific — TB-REV-262: periodic omission confirmed; branch binding defined
 
 [REV262](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-262-periodic-route-omission-confirmed) confirms valid failure evidence from CB303 source `f45a421077d8d7f7737b5f2cef43b07eedc0850e`, package 16789233092 and TB262 result 16793986595. All 177 cases ran. All 175 earlier PASS verdicts, exits and normalized outputs match; 51 raw logs match. The two new requirements reach their target assertions and remain RED. All 1,094 primary manifest entries and 2,913 equal immutable records pass independent checks. No periodic product requirement is accepted.
