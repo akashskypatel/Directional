@@ -31,54 +31,51 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Evidence and decision |
 |---|---|
-| Review | [REV260](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-260-bounded-side-carriers-accepted-on-tested-scope), 2026-12-13 Pacific, is complete. Carrier representation accepted on tested scope. TB260R: 170 PASS, two route RED; all 170 TB259 normalized outputs match. |
-| Source and execution | Source `bf2be7cd4e6e80040187be9b6ccff234c027bc14`; package 16705730705/run 49183989652. Executor `85969426887ca659342bd7c1dad1c38253d84a8d`; TB260R run 49202580291/result 16713223352/log 16714115738. 1,063 primary checksums; 2,887 equal immutable records. Invalid TB260 retained. |
-| Findings | BI-1 A4 routes and downstream A5 events remain RED. BH-1b and BI-2 remain static gaps. Cut refusal has no runtime negative. |
-| Successor | [Route DEFN](Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-routes) complete. CB302 complete; exact patch, three-target package and bound executor verified. TB-EXEC-261 next; 175 required PASS. |
+| Review | [REV260](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-260-bounded-side-carriers-accepted-on-tested-scope) accepted the carrier representation on tested scope. TB260R: 170 PASS, two route RED. All 170 TB259 normalized outputs match. Invalid TB260 remains retained. |
+| Source and execution | CB302 source `823d3d03a12c8b62103f30d4c90f96f1ffe511fe`; package 16727505885/run 49235705376; executor `37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9`. [TB261](../../CHANGELOG.md#2026-12-14-utc--tb261-bounded-disk-side-route-execution) complete: run 49332687757/result 16781946701/log 16782411626; 175 PASS, 170 normalized matches (73 raw), two repaired witnesses, three new PASS; 1,079 checksums, 2,899 equal inventory records. |
+| Findings | Both bounded BI-1 witnesses pass; independent acceptance pending. BH-1b and BI-2 remain static gaps. Cut and invalid-fan refusal have no runtime negative in this scope. |
+| Successor | M6-CP3-TB-REV-261 only. Independently adjudicate bounded routes, A1 metadata, A5 events, fixture admission and inherited behavior. |
 | Retained scope | BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a retain prior scoped acceptance. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-261
-Owner: Implementation Agent.
-Type: Artifact-only Test + Benchmark.
+NEXT_TURN: M6-CP3-TB-REV-261
+Owner: Review Agent.
+Type: Independent evidence and code review. No compile or Directional runtime.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-routes
 Source: 823d3d03a12c8b62103f30d4c90f96f1ffe511fe
 Package: artifact 16727505885, run 49235705376.
 Executor: 37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9
-Harness: .agents/Directional/tools/bounded_disk_side_route_artifact_harness.sh
-Harness SHA256: b7e8c2160621b61434a8564784de115722d49f62a529264e0f41457d2898e28e
-Use ordinary unzip/tar to preserve archived executable modes; do not repair modes or package contents. Verify exact package, source, executor, selector and predecessor authority before execution. Run all 175 frozen rows once, one identity per fresh process; continue after valid runtime failures. Require 175 PASS, 170 unchanged normalized PASS outputs, rows 169-170 repaired to the frozen PASS predictions, and three new PASS. Retain original RED logs, complete raw logs, resources, manifest and equal pre/post immutable inventories.
-No configure, compile, relink, repair, discovery, benchmark, registration, activation, full gate or promotion. Stop on evidence mismatch. Valid execution routes to independent M6-CP3-TB-REV-261; invalid orchestration routes to a defined CB correction. Production accepted=false.
+TB261: run 49332687757, result 16781946701, log 16782411626.
+Predecessor: TB260R run 49202580291, result 16713223352.
+Execution receipt: CHANGELOG.md#2026-12-14-utc--tb261-bounded-disk-side-route-execution
+Verify original artifacts, exact patch, selector and test bodies independently. Decide bounded A4 directed routes, receiving interval metadata, A1 transport and absolute effort, A5 events, admission and inherited behavior. Confirm 175 PASS, 170 unchanged normalized outputs, both repaired witnesses, three new PASS and immutable evidence. Inspect actual test reachability and negative coverage.
+No registration, activation, full gate or promotion. Stop on evidence mismatch. Periodic routes, reversal, clipped endpoints and BH-1b remain separate. Review must decide bounded scope and authorize successor. Production accepted=false.
 ```
 
-TB-EXEC-261 is in progress. The durable dispatcher request `m6-cp3-tb-261` is committed at `7543e41445e59dc724eedfb055320480dd32def2` (request SHA-256 `8cdb0b931f264fd042ec67ae860ed641d5f25c3f41a81c057b7930f2477d77a6`). Resume by reading `.workflow-mailbox/m6-cp3-tb-261/latest.json` on `workflow-mailbox` and matching the event and semantic source SHAs. The run ID was not yet visible at dispatch closeout. Do not submit a duplicate request. Runtime results and immutable-byte verification are pending.
-
-CB302 is complete. See the [build record](../../CHANGELOG.md#2026-12-14-utc--cb302-bounded-disk-side-routes-compile-and-package) for exact package evidence and static checks. No runtime.
-
-The [repository patch](turn-payloads/bounded-disk-side-routes/bounded-disk-side-routes.patch), exact images, selector and baseline records remain frozen. The source archive retains the unbound harness; the executor binds only seven fields. A4 owns routes; A1 owns transport; A5 consumes the result. New tests distinguish the directed vertex fan and absolute effort. Admission and new runtime results remain unproved.
+[Build record](../../CHANGELOG.md#2026-12-14-utc--cb302-bounded-disk-side-routes-compile-and-package); [execution record](../../CHANGELOG.md#2026-12-14-utc--tb261-bounded-disk-side-route-execution). The [repository patch](turn-payloads/bounded-disk-side-routes/bounded-disk-side-routes.patch), exact images, selector and baseline records remain frozen. The source archive retains the unbound harness; the executor binds only seven fields. A4 owns routes; A1 owns transport; A5 consumes the result. The independent review must decide exact coverage.
 
 ## Turn Sequence
 
 | Order | Turn and exit condition |
 |---|---|
 | 9–10c | COMPLETE: CB298/TB-EXEC-257/TB-REV-257 and CB299/TB-EXEC-258/TB-REV-258. RA-8 and BH-1a remain scoped. |
-| 11–11c | COMPLETE: route witness DEFN, CB300, TB-EXEC-259 and TB-REV-259. Both route requirements remain RED. |
+| 11–11c | COMPLETE: route witness DEFN, CB300, TB-EXEC-259 and TB-REV-259. Both route requirements were RED at TB-REV-259. |
 | 11d–11f-b | COMPLETE: carrier DEFN, CB301, invalid TB260, CB301R correction and TB260R. 170 PASS, two RED; 170 inherited matches. |
 | 11g | COMPLETE: M6-CP3-TB-REV-260; carrier representation accepted on tested scope. |
 | 11h | COMPLETE: M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTES; exact patch, three tests, 175 rows and 172 actual baseline records. |
 | 11h-a | COMPLETE: M6-CP3-CB-302-P13-BOUNDED-DISK-SIDE-ROUTES; exact patch, GMP/PRE_TEST package, static symbols and seven harness bindings; no runtime. |
-| 11h-b | NEXT: M6-CP3-TB-EXEC-261; 175 PASS, 170 unchanged outputs, both repairs and three new PASS results. |
-| 11h-c | M6-CP3-TB-REV-261; independent route, A1 metadata, A5 event and inherited-output decision. |
+| 11h-b | COMPLETE: M6-CP3-TB-EXEC-261; 175 PASS, 170 unchanged outputs, both repairs and three new PASS results. |
+| 11h-c | NEXT: M6-CP3-TB-REV-261; independent route, A1 metadata, A5 event and inherited-output decision. |
 | 11i | M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES → separate CB/TB/REV. |
 | 11j | M6-CP3-DEFN-P13-TRACE-PATH-REVERSAL → separate CB/TB/REV; define each field first. |
 | 11k | M6-CP3-DEFN-P13-CLIPPED-PATH-ENTRY-METADATA → separate CB/TB/REV; both trimmed endpoints. |
 | 11l | M6-CP3-DEFN-P13-A5-SIDE-TRANSITION-INVENTORY → separate CB/TB/REV; BH-1b complete inventory. |
 | 12–23 | BG-1a/b/c; BE-3a/b and A7 equivalence projection; vertex identity and quad cycles; BE-5/BD-4; HF-2/CA-6b; reachable ISO input; separate ISO-2 producer, consumer and verifier cycles. |
 
-[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains later IDs and exit conditions. Only TB-EXEC-261 is immediate. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources/precision, integration and quality owners remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. The bounded writer publishes after orientation; shared reversal and point equality remain separate.
+[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains later IDs and exit conditions. Only TB-REV-261 is immediate. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources/precision, integration and quality owners remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites. The bounded writer publishes after orientation; shared reversal and point equality remain separate.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
