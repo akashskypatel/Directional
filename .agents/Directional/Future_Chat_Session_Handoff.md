@@ -34,7 +34,7 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Review | [REV260](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-260-bounded-side-carriers-accepted-on-tested-scope), 2026-12-13 Pacific, is complete. Carrier representation accepted on tested scope. TB260R: 170 PASS, two route RED; all 170 TB259 normalized outputs match. |
 | Source and execution | Source `bf2be7cd4e6e80040187be9b6ccff234c027bc14`; package 16705730705/run 49183989652. Executor `85969426887ca659342bd7c1dad1c38253d84a8d`; TB260R run 49202580291/result 16713223352/log 16714115738. 1,063 primary checksums; 2,887 equal immutable records. Invalid TB260 retained. |
 | Findings | BI-1 A4 routes and downstream A5 events remain RED. BH-1b and BI-2 remain static gaps. Cut refusal has no runtime negative. |
-| Successor | [Route DEFN](Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-routes) complete. Exact patch and three tests unapplied. CB302 next; 175 required PASS. |
+| Successor | [Route DEFN](Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-routes) complete. Exact patch and three tests applied. CB302 compile/package pending; 175 required PASS. |
 | Retained scope | BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a retain prior scoped acceptance. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false. |
 
@@ -47,11 +47,13 @@ Type: Code + Build only; runtimeExecution=false.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-routes
 Patch: .agents/Directional/turn-payloads/bounded-disk-side-routes/bounded-disk-side-routes.patch
 Base semantic source: bf2be7cd4e6e80040187be9b6ccff234c027bc14.
-Apply the exact two-file patch. Publish bounded A4 receiving routes after final orientation and carrier binding. Check ordinary edges, directed vertex fans, A1 transport and absolute effort, and A5 event consumption with the three appended tests. Preserve all inherited test bodies.
+Exact two-file patch applied and verified. Resume the existing compile request; do not apply the patch again. The three appended tests retain every inherited test body.
 Build only directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST. Package immutable source and binaries. Bind only the seven compile/package fields in .agents/Directional/tools/bounded_disk_side_route_artifact_harness.sh. Use static symbol checks; run no Directional executable or test discovery.
 Then M6-CP3-TB-EXEC-261 runs all 175 frozen rows: 175 PASS required, 170 unchanged PASS output matches, rows 169-170 repaired, three new PASS. Then independent M6-CP3-TB-REV-261.
 Stop on a source, patch, build or evidence mismatch. Preserve the original RED evidence. Production accepted=false.
 ```
+
+CB302 is in progress. Exact two-file patch applied at source `823d3d03a12c8b62103f30d4c90f96f1ffe511fe`; both frozen SHA256 postimages and Git blobs match; forward and reverse replay passed; all inherited test bodies are unchanged. Verified 522/522 TB260R checksums and reconstructed all 172 actual baseline records byte-for-byte (including row 82 and both original RED logs/repair templates). Compile request `m6-cp3-cb-302` committed at `dd20f2d2fd1aeece7a4689c2e98604ead323920a`; source is pinned, three required targets only. Resume by reading `.workflow-mailbox/m6-cp3-cb-302/latest.json` on ref `workflow-mailbox`, match event/source SHAs, verify jobs/logs and immutable package, static symbols for all 175 rows, GMP/GMPXX/PRE_TEST, then bind only seven fields of the unbound harness and record final compile evidence. Do not dispatch again or begin TB-EXEC-261 until CB302 is complete. No Directional runtime or discovery ran; production accepted=false.
 
 The [repository patch](turn-payloads/bounded-disk-side-routes/bounded-disk-side-routes.patch), exact images, selector, baseline records and unbound harness are frozen in the definition. A4 owns routes; A1 owns transport; A5 consumes the result. New tests distinguish the directed vertex fan and absolute effort. Admission and new runtime results remain unproved.
 
@@ -64,7 +66,7 @@ The [repository patch](turn-payloads/bounded-disk-side-routes/bounded-disk-side-
 | 11d–11f-b | COMPLETE: carrier DEFN, CB301, invalid TB260, CB301R correction and TB260R. 170 PASS, two RED; 170 inherited matches. |
 | 11g | COMPLETE: M6-CP3-TB-REV-260; carrier representation accepted on tested scope. |
 | 11h | COMPLETE: M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTES; exact patch, three tests, 175 rows and 172 actual baseline records. |
-| 11h-a | NEXT: M6-CP3-CB-302-P13-BOUNDED-DISK-SIDE-ROUTES; exact patch and three-target GMP/PRE_TEST package; no runtime. |
+| 11h-a | IN PROGRESS: M6-CP3-CB-302-P13-BOUNDED-DISK-SIDE-ROUTES; exact patch applied, three-target GMP/PRE_TEST compile dispatched; package and static verification pending; no runtime. |
 | 11h-b | M6-CP3-TB-EXEC-261; 175 PASS, 170 unchanged outputs, both repairs and three new PASS results. |
 | 11h-c | M6-CP3-TB-REV-261; independent route, A1 metadata, A5 event and inherited-output decision. |
 | 11i | M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES → separate CB/TB/REV. |
