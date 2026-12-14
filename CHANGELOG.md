@@ -74,7 +74,7 @@ BI-1 periodic scope, BJ-1, BJ-2, BH-1b, multi-event order, BI-2, clipping, cut/f
 | review_check.py boundary | PASS. No product/test/fixture/build or registered-selector change; all rewrite-baseline durable sections remain. |
 | Document drift and ledger checks | PASS, zero errors. The user requested the successor definition, design review and handoff updates; five protected-document warnings cover those authorized changes. Two existing size warnings remain in handoff and ROADMAP. Append-only ledger history is intact. |
 | STATUS lifecycle maintained | Entry beacon is recorded. Closing action: direct COMPLETE beacon with the original start time and exact CB304 successor, after publication and cleanup. |
-| Pushed to origin, branch in sync | Pending publication through the GitHub connector and local synchronization. |
+| Pushed to origin, branch in sync | PASS. The review and exact payloads are committed through the GitHub connector. The published tree matches the local tree; fetch confirms the branch is in sync. |
 
 ## 2026-12-14 UTC — TB262 periodic chart side route witness execution
 
