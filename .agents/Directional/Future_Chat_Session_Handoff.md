@@ -55,7 +55,7 @@ No source, test, fixture, selector, registration, activation or checkpoint chang
 Then M6-CP3-TB-REV-263: review the measured branch scope and define the separate corner correction.
 ```
 
-The definition and CB304 receipt above retain the exact checks. All requirements remain PASS. No Directional test has run on CB304.
+The definition and CB304 receipt above retain the exact checks. All requirements remain PASS. TB263 was dispatched at `d3c618c5fda7c3ade4dabc7d48a50fe3d6eeea7a` (request SHA256 `46c30d712fb0787c79f7ef7663e4169d625e3babaee82f7eafa1dda0910ee16f`). Resume by reading `.workflow-mailbox/m6-cp3-tb-263/latest.json` on ref `workflow-mailbox`; match the dispatch and source SHA, then verify the terminal job and immutable result/log artifacts. Do not dispatch again while the first attempt is pending. Runtime results are unverified.
 
 ## Turn Sequence
 
