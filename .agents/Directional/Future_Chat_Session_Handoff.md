@@ -54,6 +54,8 @@ Use ordinary unzip/tar to preserve archived executable modes; do not repair mode
 No configure, compile, relink, repair, discovery, benchmark, registration, activation, full gate or promotion. Stop on evidence mismatch. Valid execution routes to independent M6-CP3-TB-REV-261; invalid orchestration routes to a defined CB correction. Production accepted=false.
 ```
 
+TB-EXEC-261 is in progress. The durable dispatcher request `m6-cp3-tb-261` is committed at `7543e41445e59dc724eedfb055320480dd32def2` (request SHA-256 `8cdb0b931f264fd042ec67ae860ed641d5f25c3f41a81c057b7930f2477d77a6`). Resume by reading `.workflow-mailbox/m6-cp3-tb-261/latest.json` on `workflow-mailbox` and matching the event and semantic source SHAs. The run ID was not yet visible at dispatch closeout. Do not submit a duplicate request. Runtime results and immutable-byte verification are pending.
+
 CB302 is complete. See the [build record](../../CHANGELOG.md#2026-12-14-utc--cb302-bounded-disk-side-routes-compile-and-package) for exact package evidence and static checks. No runtime.
 
 The [repository patch](turn-payloads/bounded-disk-side-routes/bounded-disk-side-routes.patch), exact images, selector and baseline records remain frozen. The source archive retains the unbound harness; the executor binds only seven fields. A4 owns routes; A1 owns transport; A5 consumes the result. New tests distinguish the directed vertex fan and absolute effort. Admission and new runtime results remain unproved.
