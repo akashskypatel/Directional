@@ -32,36 +32,39 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Evidence and decision |
 |---|---|
 | Review | [REV261](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-261-bounded-side-routes-accepted-on-tested-scope) accepts bounded routes on CB302/TB261 scope. All 175 PASS; 170 unchanged outputs; both route repairs; three new PASS. No promotion. |
-| Source and execution | Source 823d3d03a12c8b62103f30d4c90f96f1ffe511fe; package 16727505885/run 49235705376; executor 37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9. TB261 run 49332687757/result 16781946701/log 16782411626. All 1,079 checksums and 2,899 immutable records verified. |
-| Findings | Bounded BI-1 repaired. Periodic route omission is static. BH-1b, multi-event order, BI-2, clipping, cut/fan refusal and general admission remain open. |
-| Successor | [CB303](../../CHANGELOG.md#2026-12-14-utc--cb303-periodic-chart-side-route-witness-compile-and-package) complete; TB-EXEC-262 → TB-REV-262. The 177-row slice preserves all 175 actual TB261 outputs. |
+| Source and execution | Latest valid [TB262](../../CHANGELOG.md#2026-12-14-utc--tb262-periodic-chart-side-route-witness-execution): source f45a421077d8d7f7737b5f2cef43b07eedc0850e; package 16789233092/run 49348588720; executor d528145b3c645d4fa0b6d8f8d0ca45e5b6919269; run 49355525859/result 16793986595/log 16794211314. 175 PASS, two semantic RED, all 175 actual TB261 outputs match; 1,094 checksums and 2,913 immutable records verified. TB261 remains the prior reviewed scope: source 823d3d03a12c8b62103f30d4c90f96f1ffe511fe; package 16727505885/run 49235705376; executor 37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9; TB261 run 49332687757/result 16781946701/log 16782411626. All 1,079 checksums and 2,899 immutable records verified. |
+| Findings | Bounded BI-1 repaired. TB262 reaches periodic A4 and A5 and observes four empty receiving routes and eight empty event vectors in rows 176 and 177. Same non-stable candidate; independent review pending. BH-1b, multi-event order, BI-2, clipping, cut/fan refusal and general admission remain open. |
+| Successor | CB303 and TB-EXEC-262 complete. TB-REV-262 is the sole next turn; periodic publication DEFN follows its review. |
 | Retained scope | BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a retain prior scoped acceptance. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-262
-Owner: Implementation Agent.
-Type: Artifact-only Test + Benchmark; no rebuild, repair, discovery, or source/test/fixture changes.
+NEXT_TURN: M6-CP3-TB-REV-262
+Owner: Review Agent.
+Type: Independent Test + Benchmark Review; no compile, Directional runtime, source/test/fixture mutation, repair or acceptance promotion.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness
+Execution: CHANGELOG.md#2026-12-14-utc--tb262-periodic-chart-side-route-witness-execution
 Compiled source: f45a421077d8d7f7737b5f2cef43b07eedc0850e
 Package: 16789233092; compile run 49348588720.
 Executor: d528145b3c645d4fa0b6d8f8d0ca45e5b6919269
 Harness: .agents/Directional/tools/periodic_chart_side_route_witness_artifact_harness.sh
 Harness SHA256: b574fa6f4343f5c805f3ae5da4453b65b99c15c7d722234423f4eda3e69d21a7
-Use the durable dispatcher test_benchmark operation, request/mailbox/artifact prefix m6-cp3-tb-262, environment {}, retention_days 7.
-Verify the immutable package and original TB261 evidence; extract without changing archived executable modes or bytes.
-Run all 177 frozen cases once in separate processes without a runtime cutoff. Continue after valid runtime failures. Preserve all 175 prior PASS outputs under the frozen timing normalization. Both new requirements remain PASS; a predicted RED is a failed requirement. Report the actual stage of any refusal or assertion failure.
-Retain full raw, resource, baseline prediction, dependency, ledger and pre/post inventory evidence; verify 537 result manifest records and equal immutable inventories. No registration, activation or promotion.
-Dispatch submitted once: commit dc81eee821bf61d5f9d73fe6f28551f649c87cca; request SHA256 d76c203d7e29c3fc846563ea5fd5aa358c59d1254a687f300f82c1fa3e221354. Both input artifact IDs, sizes and published digests match the pinned harness. On resumption, find the exact push run by dispatch commit or mailbox; the first run lookup returned no records. Do not dispatch again. Verify terminal jobs, download result and log, and independently check every required record before completing this turn. Runtime results remain unmeasured in this session.
-Successor: M6-CP3-TB-REV-262 for every valid result; any orchestration failure must follow the cadence policy without semantic credit.
-Periodic admission and RED remain unmeasured. Production accepted=false.
+Dispatch: dc81eee821bf61d5f9d73fe6f28551f649c87cca; request SHA256 d76c203d7e29c3fc846563ea5fd5aa358c59d1254a687f300f82c1fa3e221354.
+TB262 run: 49355525859; result 16793986595; log 16794211314. Original TB261 result 16781946701.
+Valid execution: 177/177, 175 PASS, two RED. All 175 actual TB261 normalized outputs match (51 raw).
+Reopen original evidence and independently verify all 1,094 manifest entries, all 177 selected cases, all 175 predecessor records, and equal pre/post immutable inventories (2,913 records).
+Check actual A4/A5 admission and source premises. Row 176 has four zero-step failures at line 13616; absent-step field checks are not reached. Row 177 has eight empty receiving-span/aggregate event-vector failures at 13655/13657. Both directions and both source-row orders reached the assertions.
+Decide the periodic BI-1 source ownership; distinguish the downstream A5 effect from the separate BH-1b verifier obligation. Review no broader claim than measured. Local A1 transport is identity; periodic non-identity transport and nonzero effort remain unproved.
+Preserve both required PASS verdicts, all prior outputs, immutable source/fixture authority, and existing stable accounting. No registration, activation or promotion.
+Successor: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION after review; freeze the separate publication correction before CB.
+Production accepted=false.
 ```
 
-The [repository patch](turn-payloads/periodic-chart-side-route-witness/periodic-chart-side-route-witness.patch), selector and baseline are the implementation handoff. The [frozen definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness) owns hashes and predicates. A4 owns routes; A1 owns transport; A5 consumes them. Whole-chart holonomy does not replace a side route. The new tests have no measured output or admission result.
+The [repository patch](turn-payloads/periodic-chart-side-route-witness/periodic-chart-side-route-witness.patch), selector and baseline are the implementation handoff. The [frozen definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness) owns hashes and predicates. A4 owns routes; A1 owns transport; A5 consumes them. Whole-chart holonomy does not replace a side route. Both new tests have measured RED results; review owns their independent adjudication.
 
-**CB303 compile authority:** [Completed build](../../CHANGELOG.md#2026-12-14-utc--cb303-periodic-chart-side-route-witness-compile-and-package): exact test-only source `f45a421077d8d7f7737b5f2cef43b07eedc0850e`, package 16789233092, run 49348588720, executor `d528145b3c645d4fa0b6d8f8d0ca45e5b6919269`. All 25 package and 532 original TB261 checksums, all 175 actual predecessor records, all 177 unique compiled bodies and seven bound fields verified. GMP/GMPXX/PRE_TEST; no runtime. Use the pinned executor, not the branch head. Periodic admission and RED remain unmeasured.
+**CB303 compile authority:** [Completed build](../../CHANGELOG.md#2026-12-14-utc--cb303-periodic-chart-side-route-witness-compile-and-package): exact test-only source `f45a421077d8d7f7737b5f2cef43b07eedc0850e`, package 16789233092, run 49348588720, executor `d528145b3c645d4fa0b6d8f8d0ca45e5b6919269`. All 25 package and 532 original TB261 checksums, all 175 actual predecessor records, all 177 unique compiled bodies and seven bound fields verified. GMP/GMPXX/PRE_TEST; no runtime. Use the pinned executor, not the branch head. [TB262](../../CHANGELOG.md#2026-12-14-utc--tb262-periodic-chart-side-route-witness-execution) is complete on execution scope; no periodic repair is accepted.
 
 ## Turn Sequence
 
@@ -74,15 +77,15 @@ The [repository patch](turn-payloads/periodic-chart-side-route-witness/periodic-
 | 11h-c | COMPLETE: M6-CP3-TB-REV-261; bounded routes, A1 metadata and A5 events accepted on tested scope. |
 | 11i | COMPLETE: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES; first freeze is the exact test-only witness. |
 | 11i-a | COMPLETE: M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS; exact patch, immutable GMP package and bound executor verified. No runtime. |
-| 11i-b | NEXT: M6-CP3-TB-EXEC-262; all 177 rows, 175 unchanged outputs, full new PASS/RED evidence. No repair. |
-| 11i-c | M6-CP3-TB-REV-262; decide actual periodic admission, route/event omissions and inherited behavior. |
+| 11i-b | COMPLETE: M6-CP3-TB-EXEC-262; all 177 ran, 175 unchanged PASS outputs, two semantic RED, complete immutable evidence. No repair. |
+| 11i-c | NEXT: M6-CP3-TB-REV-262; decide actual periodic admission, route/event omissions and inherited behavior. |
 | 11i-d | M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION → separate CB/TB/REV after witness review. |
 | 11j | M6-CP3-DEFN-P13-TRACE-PATH-REVERSAL → separate CB/TB/REV; define each field first. |
 | 11k | M6-CP3-DEFN-P13-CLIPPED-PATH-ENTRY-METADATA → separate CB/TB/REV; both trimmed endpoints. |
 | 11l | M6-CP3-DEFN-P13-A5-SIDE-TRANSITION-INVENTORY → separate CB/TB/REV; BH-1b and multi-event order. |
 | 12–23 | BG-1a/b/c; BE-3a/b and A7 projection; vertex identity and quad cycles; BE-5/BD-4; HF-2/CA-6b; reachable ISO input; separate ISO-2 producer, consumer and verifier cycles. |
 
-[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains later IDs and exit conditions. Only TB-EXEC-262 is immediate. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources/precision, integration and quality owners remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices. Bounded publication after orientation does not prove shared reversal or point equality.
+[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains later IDs and exit conditions. Only TB-REV-262 is immediate. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources/precision, integration and quality owners remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices. Bounded publication after orientation does not prove shared reversal or point equality.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
