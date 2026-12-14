@@ -7,11 +7,13 @@ This file is **derived and additive**. It changes no selector byte and grants no
 a selector file, **the selector file wins** — recompute with
 `.agents/Directional/tools/selector_probe.py hash <n>`.
 
-## Current external focused slice
+## Current focused slice
 
 [REV258](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-258-side-span-carrier-accepted-scoped) accepts the 168-row CB299/TB258 slice only for BH-1a. The selector has 35,039 bytes and SHA256 `76c71f22a0c68ea0bcf6e4d8bdc1c17192ea748999fb151f41780ca8acb1167f`. All 156 actual predecessor normalized outputs match; all twelve new tests pass.
 
-The [bounded-disk witness definition](https://chatgpt.com/library?file_id=libfile_a06d5452691c8191826b40dd81af1887&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970) freezes a prospective 170-row slice. It has 35,505 bytes and SHA256 `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6`. Its first 35,039 bytes equal the complete 168-row selector. All 168 actual TB258 output records are retained. The two new cases have no output predictions. Their selector result `PASS` states required behavior, not a forecast; source inspection predicts semantic RED. CB300/TB259/REV259 must decide actual outcomes. These external focused slices do not register new members or alter any selector below. Membership remains 1,215.
+[TB259](../../CHANGELOG.md#2026-12-13-utc--tb259-bounded-disk-side-route-witness-execution) executed all 170 rows. [REV259](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-259-bounded-side-route-omission-confirmed) independently confirms 168 PASS and two semantic RED results, with all 168 original TB258 normalized outputs equal. The selector has 35,505 bytes and SHA256 `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6`. Its first 35,039 bytes equal the complete 168-row selector. The two new tests prove the bounded route omission and its downstream event effect. They remain unregistered requirements.
+
+The complete [side-carrier definition](Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers) freezes the [prospective 172-row selector](turn-payloads/bounded-disk-side-carriers/bounded_disk_side_carrier_selector.tsv). It has 35,949 bytes and SHA256 `656f0489376a53a72ae49f5b62294db2572c32156850762cba625a23770c4ad7`. Its first 35,505 bytes equal the entire TB259 selector. All 172 requirements remain `PASS`. The [170 inherited result records](turn-payloads/bounded-disk-side-carriers/bounded_disk_side_carrier_inherited_results.json) retain 168 actual PASS and two known RED results; expected RED does not satisfy a requirement. The two new carrier tests have no prior output prediction. CB301 → TB260 → REV260 must check the new representation. Any inherited change requires review. These focused slices change no registered selector bytes. Membership remains 1,215.
 
 ## Why every one of these files is retained
 

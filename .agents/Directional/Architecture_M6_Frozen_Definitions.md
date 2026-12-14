@@ -1,3 +1,105 @@
+## Bounded disk directed side carriers
+
+Definition metadata: `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-CARRIERS`, completed with `M6-CP3-TB-REV-259` on 2026-12-13 Pacific. Implementation owner: `M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS`. The exact patch below is unapplied at definition freeze. No new product or test has compiled or run.
+
+### Contract and scope
+
+A bounded-disk side interval that lies on a source edge uses the source face on the interior side of the final directed cell boundary. This is a stronger A4 representation rule. The earlier BF-2b-2 contract permits either incident representation face and independently authenticates the interior face. That earlier behavior is not a defect. This change gives a later source-vertex route writer exact interior endpoint carriers. It does not complete route publication or weaken the independent A5 check.
+
+Apply this rule after the bounded cell's final cycle orientation and region check, before immutable A4 publication. Use the existing source incidence, active regional faces, face gauges, chart graph, and chart corner occurrences. No new graph or coordinate projection is required.
+
+1. An edge-collinear interval has exactly one barycentric coordinate that is literal zero at both endpoints. No common zero means no change. More than one common zero is invalid for this retained interval. Validate the source face, finite weights, family, sign and existing face gauge before use.
+2. The common zero identifies the opposite source edge. Read the weight of that edge's second typed source vertex at each endpoint. Equal weights are invalid. An increase directs the side from the first source vertex to the second; a decrease gives the reverse direction.
+3. Select the unique active incident face in the actual A4 region whose source winding follows that direction. Missing or ambiguous selection is invalid. Source-row order is never a tie rule.
+4. Validate the selected face gauge and exact source chart. If the selected face already represents the interval, preserve every field without assignment.
+5. Before a change of face, require equal existing chart occurrence IDs for each shared source-edge endpoint. Require valid bounds and nonnegative occurrence IDs. Source vertex equality alone does not permit movement to the other chart copy of a cut edge.
+6. Copy each endpoint weight by source vertex identity into the selected face. The opposite weight is zero. Do not renormalize weights, reconstruct a new point, snap a parameter, or invert coordinates again.
+7. Rebind the local branch as `(old local branch - old face gauge + selected face gauge) mod 4`. Derive family and sign with the existing branch conversion. Set `sourceChart` from the selected face's existing chart authority.
+8. Change only the representation face, the coordinate slots of the same source-vertex weights, local family/sign, and source chart. Preserve path order, endpoint points, corners, lattice state, source authority, and every other segment field. Intervals that are not edge-collinear remain unchanged.
+9. If binding fails, return the existing `InvalidBoundedDiskChart` reason with the cell and side. Do not choose another region, use a geometric tolerance, repair a route, or fall back to the old representation.
+
+This rule agrees with A5's existing source-winding choice. A5 must still derive its own interior binding. Its collinear seam events must remain exact. This definition adds no entry route, transition edge, matching, effort, A5 verifier partition, periodic rule, or shared reversal transform.
+
+The cut-occurrence guard states a local identity constraint. It is not evidence of a new observed wrong-cut output. In the current accepted-cut path, positive chart triangles, reciprocal grid-side direction, connected grid cells, and accepted boundary direction checks already prevent a produced grid with reversed chart cycles. The new guard prevents a transient cross-copy rebind before those later checks. These tests do not prove a general curved-cell orientation rule or every invalid-input diagnostic order.
+
+### Independent functional falsifiers
+
+Append only these two tests to `tests/SurfaceCellsPhase10Tests.cpp`, in `directional_surface_cell_producer_tests`:
+
+| Test | Required evidence |
+|---|---|
+| `SurfaceCellChartSideCarriers.BoundedDiskUsesCellInteriorFaces` | All 16 directed sides of the existing curved 2×2 disk have the literal source carrier, exact endpoint weights, family/sign and source chart. Both source-row orders and both sheet modes must reach A4 and A5. A5 must retain each exact support, interior binding and directed collinear seam inventory. |
+| `SurfaceCellChartSideCarriers.BoundedDiskPreservesPartialEdgeWeightsAndBranch` | The 4×4 disk retains exact half-edge endpoint weights in both directions and row orders. Relabel one source face, rebuild A1, and require rotations 1 and 3 before checking the new carrier's local branch. A4 and A5 must both be produced. |
+
+The first test uses the existing source triangles with vertices on the 3×3 disk grid. The cell-carrier table is literal. Each face below is its sorted typed source-face key. Within a cell, sides are bottom, right, top, then left.
+
+| Cell lattice origin | Bottom carrier | Right carrier | Top carrier | Left carrier |
+|---|---|---|---|---|
+| `(0,0)` | `{0,1,4}` | `{0,1,4}` | `{0,3,4}` | `{0,3,4}` |
+| `(1,0)` | `{1,2,5}` | `{1,2,5}` | `{1,4,5}` | `{1,4,5}` |
+| `(0,1)` | `{3,4,7}` | `{3,4,7}` | `{3,6,7}` | `{3,6,7}` |
+| `(1,1)` | `{4,5,8}` | `{4,5,8}` | `{4,7,8}` | `{4,7,8}` |
+
+Four directed intervals change their current representation: `4→1`, `3→4`, `4→5`, and `7→4`. Twelve are unchanged controls. With split sheets, the right four source faces have sheet 1 and the left four have sheet 0. Each directed side on edge `(1,4)` or `(4,7)` requires one collinear event from its interior sheet to the opposite sheet. Every other side requires an empty event vector. Both the span vector and side aggregate must equal this independent expected inventory.
+
+The second test uses source edge `(3,4)`. Its forward lattice side is `(1,2)→(2,2)`. Source points are `(1/4,1/2,11/100)→(1/2,1/2,11/50)`. On oriented face `(3,4,7)`, exact endpoint weights are `(1/2,1/2,0)` and `(0,1,0)`. Relabel that face with `X'=-Y` and `Y'=X`. Require A1 transport 1 into the face and inverse transport 3 out. The forward local branch must be family 1, sign +1. The reverse control uses face `{0,3,4}`, family 0, sign −1, with reversed half-edge weights. Expected face and weights come from the source table; expected transport comes from A1. No expected result is copied from A5.
+
+Deleting the carrier change fails four table entries. Copying weights by corner index instead of source vertex fails the half-edge check. Keeping the old local branch fails the forced non-identity transport case. Wrong sheet direction fails the exact collinear inventory. These are static falsifiers. Producer admission, A1 premises, the two new runtime results, and all inherited behavior remain unproved until execution. The new tests do not assert empty entry routes as desired behavior.
+
+### Exact repository payload
+
+Base semantic source: `5fd3402d426bc4ab772699f6b4a38a18cbe44977`. The patch has only two paths: 123 added product lines and 230 added test lines, with no deletions. It adds no code comments. Forward application and reverse application must reproduce the exact images below. No inherited test body changes.
+
+| Source path | Before bytes / SHA256 | After bytes / SHA256 | After Git blob |
+|---|---|---|---|
+| `src/geometry/SurfaceCellTracing.cpp` | 1,059,038 / `34719fab75267c2617b9fc2365e74e5e246c4249e34c0686c7c4dc20c4a6411b` | 1,064,494 / `d4e7594e97bb33dd80a0af00c5eb0c71c052aa908a52320e79d8ddd7a742d2c0` | `bb6d06276919442e5f05a5c9c54042fb62ba81b4` |
+| `tests/SurfaceCellsPhase10Tests.cpp` | 612,659 / `fd9d5f75816624477c120a991e5356e3a09896950afc4b5f640fb869709305c8` | 624,270 / `df06417ba48a7891cd67974ff078c62768a319f5d5e92b78cf86d8d41e8d5389` | `f5c63424b2febc5b58c8f4fc3713288b78cc18ea` |
+
+The patch, selector and inherited result data are committed under `turn-payloads/bounded-disk-side-carriers/`. The unbound harness is committed under `tools/`. These paths are relative to this document. Use these repository bytes.
+
+| File | Bytes | SHA256 |
+|---|---:|---|
+| [bounded-disk-side-carriers.patch](turn-payloads/bounded-disk-side-carriers/bounded-disk-side-carriers.patch) | 18,080 | `b0468e7293cb6bd08bbd28792956b0c3cd1f9f10b48c3fae41e234d59eab0dd3` |
+| [bounded_disk_side_carrier_artifact_harness.sh](tools/bounded_disk_side_carrier_artifact_harness.sh) | 45,575 | `3d2b4c3f5ef65892bb9ba1038502d686a6889d4f191af7af6bf55cae6d46fd04` |
+| [bounded_disk_side_carrier_inherited_results.json](turn-payloads/bounded-disk-side-carriers/bounded_disk_side_carrier_inherited_results.json) | 107,024 | `791066a884b39a4659419c3c3cae027ef7aa37e73d42bc628128ff12c78cc452` |
+| [bounded_disk_side_carrier_selector.tsv](turn-payloads/bounded-disk-side-carriers/bounded_disk_side_carrier_selector.tsv) | 35,949 | `656f0489376a53a72ae49f5b62294db2572c32156850762cba625a23770c4ad7` |
+
+The prospective selector has 172 rows: 66 API, 10 completion, and 96 producer tests. Its first 35,505 bytes equal the full 170-row TB259 selector, SHA256 `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6`. The 168-row accepted prefix remains SHA256 `76c71f22a0c68ea0bcf6e4d8bdc1c17192ea748999fb151f41780ca8acb1167f`.
+
+All 172 rows still require `PASS`. Inherited observations are different: rows 1–168 passed; rows 169–170 were semantic RED with exit 1. Preserve all 170 actual results and their normalized output bytes. The two new tests have no prior prediction. A matching result for this carrier scope is 170 PASS and the two unchanged known RED results. It is never a green gate. The harness must retain `REVIEW_REQUIRED` and exit 1. An unexpected route PASS is changed evidence and does not meet the frozen inheritance check.
+
+The successor normalizer removes only numeric durations from exact failed-test summary lines in addition to the existing timing rules. It preserves assertion text, assertion and trace locations, event text, order and counts. It first authenticates each original TB259 raw and legacy-normalized hash. The inherited result file retains both normalizers' hashes. The ordered successor prediction digest is `23cb88cac8fa91ecedb81672d7a97ef5586635c6717cfcb3e75433e8e69660dc`. No line-number normalization is permitted. New test insertion starts after every old assertion.
+
+Compile only `directional_compiled_api_tests`, `directional_surface_cell_completion_tests`, and `directional_surface_cell_producer_tests` with GMP/GMPXX and `PRE_TEST`. Do not execute a Directional program in the Code + Build turn. The package must retain source and build authority under the existing build policy. Replace exactly these seven literals in the frozen harness template after the immutable package exists:
+
+```text
+@CB_SOURCE_SHA@
+@CB_PACKAGE_ARTIFACT_ID@
+@CB_COMPILE_RUN_ID@
+@CB_PACKAGE_ZIP_BYTES@
+@CB_PACKAGE_ZIP_SHA256@
+@CB_PACKAGE_MANIFEST_SHA256@
+@CB_SOURCE_ARCHIVE_SHA256@
+```
+
+Bind artifact ID, compile run ID and package byte count as integer literals. Bind the source SHA and the three SHA256 values as quoted string literals. Confirm each of the 172 selected test bodies is present exactly once in its assigned binary by static inspection. Do not run test discovery.
+
+The committed unbound script is `.agents/Directional/tools/bounded_disk_side_carrier_artifact_harness.sh`, mode `100755`. After the immutable package exists, change only the seven literals in that file. The compiled source archive retains its unbound version. Keep the selector and inherited result file unchanged. Retain the repository payload through TB-REV-260. At execution, the bound script reads the unbound script from the separate source archive, applies exactly seven substitutions, and compares the result with its own executor bytes. It also verifies the exact two-file semantic delta and both postimage blobs.
+
+`M6-CP3-TB-EXEC-260` runs all 172 cases once from that package, with all outputs retained. A complete result has 522 non-self manifest entries: 172 raw logs, 172 resource records, 170 inherited predictions, three dependency records, and five result/inventory records. `scope_expectations_met` requires both new tests to pass, all 170 inherited comparisons to match, exactly two matching known RED results, and a complete immutable execution. A semantic failure must not stop later case execution or become a passing requirement.
+
+Stop before build on a source, patch, or scope mismatch. Stop promotion on a failed premise, new failure, lost prior PASS, changed inherited output, missing test body, invalid package, abnormal result, incomplete execution, or immutable-input change. Do not edit an assertion, repair routes in this step, or change a prediction to obtain a passing scope. Long CI runs must be recorded and left for the next turn.
+
+### Separate successors
+
+The next turn is `M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS`, then `M6-CP3-TB-EXEC-260`, then independent `M6-CP3-TB-REV-260`. Review must decide the carrier scope before the later bounded route definition. A5 source-winding verification remains independent throughout.
+
+The later bounded route definition must cover ordinary crossings, isolation seam crossings, and source-vertex fans. The existing 3×3 witness already needs the boundary fan `(0,1,4)→(1,5,4)→(1,2,5)` at source vertex 1. An adjacent-edge-only repair is incomplete. Classify the shared endpoint before route selection; source-vertex support takes priority even if the two endpoint faces also share an edge. Use directed source winding within the actual region and chart cut constraints. Reject repeats or ambiguity. Publish bounded route metadata after final orientation. A5 must consume complete A4 authority, never invent it.
+
+Periodic routes, BI-2 shared reversal, clipped endpoint metadata, and BH-1b independent side-transition verification keep separate definitions and CB/TB/REV cycles. BI-1 remains open after the carrier step. BG-1 source values and point/path geometry, BE-3/4/5, full source-star manifoldness, A3 consumption, HF-2/ISO-2 and production admission remain outside this scope. Membership, registered selectors, stable counts and production acceptance do not change.
+
+---
+
 ## RA-201 — P13-k optimizer source-query cost: one binding check per stage, lent structures; exact CB80–CB83, TB74–TB76; next failure P13-l (2026-11-03)
 
 - [RA-201](M6_Consolidated_Record_Vol_D1_CP3_P13_to_20261103.md#architecture_m6_cp3_defn_p13_optimizer_source_query_cost_probe_adjudication_20261103md "moved: Architecture_M6_CP3_DEFN_P13_Optimizer_Source_Query_Cost_Probe_Adjudication_20261103.md") closes `M6-CP3-DEFN-P13-OPTIMIZER-SOURCE-QUERY-COST` and supersedes, as open work, the [static preflight](M6_Consolidated_Record_Vol_D1_CP3_P13_to_20261103.md#architecture_m6_cp3_defn_p13_optimizer_source_query_cost_static_preflight_20261103md "moved: Architecture_M6_CP3_DEFN_P13_Optimizer_Source_Query_Cost_Static_Preflight_20261103.md"). The preflight's requirements stand and are met.

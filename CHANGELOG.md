@@ -1,3 +1,101 @@
+## 2026-12-13 Pacific — TB-REV-259: bounded side route omission confirmed
+
+Completed `M6-CP3-TB-REV-259` and `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-CARRIERS`. **TB259 is a valid complete focused execution with 168 PASS and two semantic RED. BI-1 is confirmed.** The bounded A4 writer omits required receiving entry routes. Missing A5 side events are a downstream effect of the same omission. This review does not accept route publication or production.
+
+The exact [carrier contract](.agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers) is complete. Its [two-file patch](.agents/Directional/turn-payloads/bounded-disk-side-carriers/bounded-disk-side-carriers.patch) is committed and unapplied. The next turn is `M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS`, then `M6-CP3-TB-EXEC-260` and `M6-CP3-TB-REV-260`. The carrier step prepares exact source-vertex route endpoints. It does not repair BI-1. No Directional build, program, test, discovery, benchmark, or CI job ran during this review or definition.
+
+### Primary evidence and independent decision
+
+Reviewed semantic source: [`5fd3402d426bc4ab772699f6b4a38a18cbe44977`](https://github.com/akashskypatel/Directional/tree/5fd3402d426bc4ab772699f6b4a38a18cbe44977). Review entry `dc5ec3cf` has no semantic source drift. CB300 [run 49173116079](https://github.com/akashskypatel/Directional/actions/runs/49173116079) compiled the exact +239/-0 witness patch. TB259 [run 49177152447](https://github.com/akashskypatel/Directional/actions/runs/49177152447) used executor `e02838a933031742a541c505b54e4388076f1f46`. The original archives, compile log, harness log and immutable mailbox agree.
+
+| Original archive | Bytes | SHA256 | Complete non-self checksums |
+|---|---:|---|---:|
+| [CB300 package 16701037265](https://github.com/akashskypatel/Directional/actions/runs/49173116079/artifacts/16701037265) | 43,083,681 | `ba440104b60fe4c6596e82ce5666a29fa02492663851c3c5051dfc562e00d64e` | 25 |
+| [TB259 result 16702838529](https://github.com/akashskypatel/Directional/actions/runs/49177152447/artifacts/16702838529) | 932,164 | `ab934b68ea49e0606e4b11d157241f0d2b3563e2b104f7339284a3884ecd7a10` | 516 |
+| [TB258 predecessor 16650179313](https://github.com/akashskypatel/Directional/actions/runs/49053839141/artifacts/16650179313) | 920,774 | `93d5f7d3a6911de5f727e9326181bd58380eb13103687a58befb3a419987f8eb` | 500 |
+| [TB259 harness log 16702743690](https://github.com/akashskypatel/Directional/actions/runs/49177152447/artifacts/16702743690) | 24,722 | `37cdc9ea476f6b046a8f324a5732b22f1f8e1b367aaa8a7f586985669a526bd7` | Log archive |
+| [CB300 compile log 16700494697](https://github.com/akashskypatel/Directional/actions/runs/49173116079/artifacts/16700494697) | 4,250 | `2e8bd2e7df43dc55d8a63de8575e4374e6e0857026f24061f27c2f6755d5d6b7` | Log archive |
+
+All 1,041 primary checksum entries pass with exact archive coverage. Manifest hashes are `5d97911f455a880b14097b4990c83cbd6cab994ea09ee0a2f2869a8b8b88ead4` (package), `6443c97e0880f87ce43020f0c02bd6ae15b40577dbe4d6686ba5ce0d52849e86` (TB259), and `2f9e898cbdbe2711056f1f372fec083e24d562ee2e8458739f58e544eb1c843b` (TB258). The source archive SHA256 is `e0948d33a0308b10286cbaa8845a56b0876740e7e67575744fbe6503e53a46be`. All 1,765 source files, modes, and three gitlinks reconstruct source tree `d815f877292b5f436cdc949f1c33e561a5884265`. All 2,865 pre/post immutable inventory records agree. The 530 semantic files differ from CB299 only at the witness test file.
+
+The original 13,646-byte patch at [commit 6c6a19e8](https://github.com/akashskypatel/Directional/blob/6c6a19e8ef50ac41aa3e6f661ed298708d881d3a/.agents/Directional/turn-payloads/bounded-disk-side-route-witness.patch) has SHA256 `42210b04e1257faf5a96b87912e3f0833efab842dfc2e5c8ce490fb2e401069e`. Forward and reverse replay match its 599,421-byte preimage and 612,659-byte postimage. The compiled test SHA256 is `fd9d5f75816624477c120a991e5356e3a09896950afc4b5f640fb869709305c8`. Static binary inspection finds exactly one body for each selected identity: 66 API, 10 completion and 94 producer tests. GMP/GMPXX linkage and `PRE_TEST` match the build evidence. None of those binaries ran in this review.
+
+The 170-row selector has 35,505 bytes and SHA256 `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6`. Its exact 35,039-byte prefix has SHA256 `76c71f22a0c68ea0bcf6e4d8bdc1c17192ea748999fb151f41780ca8acb1167f`. Recomputed all 168 inherited predictions from the original TB258 raw logs. Every normalized output matches TB259; 68 raw logs also match byte for byte. All 170 selected tests ran once. Each log contains the expected single test identity. The 168 PASS cases have zero process and resource exit codes. Both new RED cases exit 1 without a signal. No case is abnormal or unexecuted. Summed per-case elapsed time is 843.4 seconds; maximum RSS is 106,920 KiB. These observations are not a performance comparison.
+
+### Findings
+
+| Finding | Evidence at the reviewed source | Effect and owner |
+|---|---|---|
+| **BI-1 / P1, confirmed** | `bounded_disk_chart_segment` at `src/geometry/SurfaceCellTracing.cpp:15817–15934` writes face, weights, family/sign and chart, but no entry route. The receiving-interval contract is explicit at `include/directional/geometry/SurfaceCellTracing.h:1566–1569`. TB259 row 169 reaches the missing-step assertion four times. | A real directed source crossing loses its route. The bounded A4 producer owns the correction. Carrier normalization is the next bounded step; complete route publication follows in its own cycle. Periodic omission remains a separate static scope. |
+| **BH-1b / P1, carried static gap** | A5 consumes present route steps at `src/pipeline/RemeshPipeline.cpp:4331–4386` and publishes events at `4433–4458`. Its present-step validation at `3610–3642` accepts an empty route without proving completeness. The record verifier's span partition at `8860–8907` checks support, binding and carrier, then advances without reading side transition vectors. | Row 170's empty events follow from BI-1; they do not prove a separate A5 event-writer failure. Independent per-span and aggregate verification still needs complete source authority. Equality with an incomplete A4 list cannot close this gap. |
+| **BI-2 / P2, carried static helper gap** | `reversed_trace_segment` at `src/geometry/SurfaceCellTracing.cpp:12225–12234` inverts an interval's own entry route. `reverse_trace_path` at `12371–12378` reverses intervals without moving that route to the new receiving interval. | A nonempty incoming route would belong to the wrong interval. A produced failing caller remains unproved. The separate reversal definition must first settle route, edge, matching and effort meanings. |
+
+Row 169 is `SurfaceCellChartSideRoutes.BoundedDiskPublishesDirectedSeamEntryRoutes`. Four failures at test line 12714 report zero steps where one is required. Raw SHA256: `9b8759ef4788c229a181895256839ccc69edf613c13b3123ba68cfbb91a967e0`.
+
+Row 170 is `SurfaceCellChartSideRoutes.BoundedDiskPublishesDirectedSideSeamInventory`. Four failures at line 12787 and four at line 12789 report empty receiving-span and aggregate vectors. Raw SHA256: `56858fbf81a98d090719c2ff9e6612223b285e9697d3017b7d66fc82c46f182d`.
+
+Both row orders and both side directions reach the required A4/A5 premises. No fatal premise failure occurs. Row 169 skips later content assertions after each missing-step failure, so the execution does not prove transport, edge, matching or effort correctness. The direct witness supplies no A2b/A3 global plan, no required non-identity transport, and no reached cycle reversal. It cannot close those scopes, periodic routes, clipping or BH-1b refusal coverage.
+
+Independent source geometry supports the witness: V9/E16/F8 gives Euler characteristic 1. The directed side crosses strict face interiors at `(1/3,1/3,11/75) → (1/2,1/3,11/75) → (2/3,1/3,11/150)`. The two interval midpoints have positive barycentric weights `(1/6,1/6,2/3)` and `(1/3,1/6,1/2)`. The seam is edge `(1,4)`, transition index 1 in either row order. Thus, collinear seam handling cannot explain away these failures. The required records come from actual source incidence and supplied A1, not another A5 list.
+
+### Design decision and completed successor definition
+
+The immediate successor makes bounded edge-collinear representation explicit before route construction. The current writer selects a representation triangle by lexicographic source key. That choice is permitted by BF-2b-2; A5 already finds the directed interior face independently. **This review does not reclassify that permitted behavior as an existing defect.** The stronger A4 rule selects the directed cell-interior face after final cycle orientation, copies weights by source vertex, and rebinds the local field branch and chart.
+
+This change is needed by the selected route design. A route through a source vertex needs exact faces at both ends of its directed interior fan. Keeping an arbitrary opposite representation would require extra endpoint carrier crossings. Normalizing the carrier first gives a smaller route contract and its own functional evidence. A5 retains its independent winding check. No consumer fabricates missing A4 data.
+
+An adjacent-edge-only route repair was rejected as incomplete. The existing 3×3 disk already crosses source vertex 1 on the bottom middle side. Its directed fan is `(0,1,4) → (1,5,4) → (1,2,5)`, across edges `(1,4)` and `(1,5)`. The later writer must classify endpoint support first and handle a source vertex even when endpoint faces share an edge. It must use source winding, actual region and cut constraints, with no row-order or shortest-path choice.
+
+New bounded metadata will be written after the final cycle orientation at `SurfaceCellTracing.cpp:19893–19896`. This placement avoids a new dependence on BI-2. It does not fix BI-2. Raw tracing stores outgoing matching/effort at `13058–13059` and `13147–13148`; planar chart reconstruction stores incoming matching and summed absolute effort at `14444–14448`. A shared transform cannot shift all fields under one assumed convention. The existing uniform route writer is inside `segment_on_source`, and its vertex-fan helper uses a planar normal. Blind reuse on a curved chart is not justified.
+
+The carrier helper keeps both source-edge endpoint occurrence IDs when it changes face. This prevents a transient change to another copy of a cut edge. A preliminary static cut concern was narrowed by later analysis: reciprocal grid-side direction forces equal reversal parity across the connected grid, and the accepted boundary cases reject an all-reversed grid. No produced wrong-cut counterexample was established. The local guard expresses chart identity; it is not a new observed failure. Its invalid-input refusal path remains unexecuted. Selected hard-rail rectangle and torus controls do reach the bounded producer and remain in the inherited slice.
+
+The exact patch is 18,080 bytes, SHA256 `b0468e7293cb6bd08bbd28792956b0c3cd1f9f10b48c3fae41e234d59eab0dd3`. It adds 123 product lines and 230 test lines, with no deletions or comments. The two appended tests check all 16 whole-edge carriers, exact partial-edge weights, a forced A1 transport of 1 with inverse 3, both source-row orders, and exact A5 collinear seam events in a two-sheet variant. The frozen contract contains all source image hashes and independent literal expectations. Forward/reverse patch replay, preservation of inherited test bytes, source-winding tables, rational weights, shell syntax and embedded Python syntax pass. These checks do not establish compile or runtime success.
+
+The prospective selector has 172 rows and SHA256 `656f0489376a53a72ae49f5b62294db2572c32156850762cba625a23770c4ad7`. Its exact 170-row prefix and all 170 actual output observations are frozen. All requirements still say PASS. A carrier-scope match requires 170 PASS and the same two known RED results. The harness reports `REVIEW_REQUIRED` and exit 1. It does not turn either missing route requirement green. Only numeric elapsed time on exact failed-test summary lines is additionally normalized; failure content and source locations remain exact. An unexpected route PASS is changed evidence and requires review.
+
+The patch, selector, inherited result data and unbound harness are committed in the repository. No separate archive or external implementation deliverable is required. CB-301 applies only the exact product/test patch and compiles the three GMP/GMPXX `PRE_TEST` targets. It binds only seven package fields in the harness. TB-EXEC-260 retains all 172 outcomes and 170 inherited comparisons. TB-REV-260 then decides the scope. The exact `NEXT_TURN` and full sequence are in [handoff](.agents/Directional/Future_Chat_Session_Handoff.md#mandatory-next-turn) and [TODO](TODO.md#current-next-turn).
+
+### Retained obligations and state
+
+| Obligation | Disposition and separate owner |
+|---|---|
+| BD-1; BE-1; BE-2a/b; BF-1; BF-2a/b-1/b-2/b-3; RA-8; BH-1a | Prior scoped acceptance retained. None proves full point/path geometry, complete side routes or production. |
+| BI-1 | Confirmed and open. Carrier cycle, then bounded route publication; periodic route publication has its own cycle. |
+| BH-1b | Open. Independent exact per-span and aggregate transition inventory after complete source authority. |
+| BI-2; clipped endpoint metadata | Open. Separate transform contracts, non-identity transport, and reached caller evidence. |
+| BG-1a/b/c | Open. Actual V extent/values/arithmetic; actual A4/A5 corner-point equality; side-path geometry and continuity. |
+| BE-3a/b; A7 equivalence projection | Open. Lineage member unions; actual A6 equivalence authority; separate A7 projection. |
+| BE-4; BE-5/BD-4 | Open. Semantic vertex and quad publication; source-grid eligibility and actual A3 consumption. |
+| HF-2/CA-6b; ISO-2 | Open. Interior-rail authority, real reachable multi-sheet input, and separate producer/consumer/verifier coverage. |
+| Other retained owners | Mixed-component later-binding runtime witness, full source-star manifoldness, Certified-vs-D1, 65D, YY5, O53/HH1, GG3, Vase, O50, O41/switch, route B/QR5, D11, resources/precision, integration, quality and M7 keep their existing owners and falsifiers. |
+
+Neither new route test had prior accepted PASS evidence. There is no accepted-green loss. Stable accounting stays **67 events / 17 categories / 50 recurrences**; debt 1/deferred 81. Membership remains 1,215. CP2 remains 491/491. TB220 strict 1,127/1,127 remains the last strict accepted gate; TB221 is prospective, TB213 remains RED, route B remains open, and production `accepted=false`.
+
+### Review closeout
+
+| Duty | Answer |
+|---|---|
+| Accepted selector prefix re-hashed | TB259 `009477c7…` preserves the exact 168-row `76c71f22…` prefix. The prospective 172-row `656f0489…` preserves all 170 TB259 rows. Full hashes are above and in the frozen contract. |
+| Decisive claims independently re-derived | Original archive and source hashes, all 1,041 manifest entries, 170 actual outcomes, 168 predecessor comparisons, source omission, witness geometry, route ownership, and proposed carrier behavior. |
+| Non-vacuity checked | Both route tests reach their producer premises. The empty-step guard leaves later route fields unproved. New literal face, weight, branch and seam tests have separate functional falsifiers. |
+| Prior obligations discharged/carried | No broad new acceptance. Prior scoped acceptances and each open owner are retained in the table above and the tracker. |
+| Stable accounting | 67/17/50; debt 1/deferred 81; accepted prefixes unchanged. No prior PASS was lost. |
+| New candidates/obligations recorded | BI-1 is confirmed. BH-1b and BI-2 remain separate. Carrier representation is a design choice, not an added defect. Tracker updated. |
+| ORIENTATION currency line | TB-REV-259, 2026-12-13 Pacific. |
+| ORIENTATION §3 / §4 / §7 / §8 | Current authority and next step updated. Witness and defect-pattern reference updated. Stale pending decisions replaced; retained scopes preserved. |
+| CHANGELOG | This single review/definition entry records the outcome and exact committed successor. |
+| ROADMAP | Current authority, open route failure and bounded carrier sequence updated. No checkpoint closure. |
+| Selector manifest | Current focused scope updated through TB259/REV259 and prospective 172-row carrier slice. Registered selector bytes unchanged. |
+| LESSONS | Existing witness non-vacuity and independent-oracle rules apply. No new general lesson added. |
+| Consolidation under CLEAN_UP_POLICY | Current handoff and TODO replaced in place. Existing CHANGELOG already holds CB300/TB259/REV258 records; no redundant report was created or retired. All durable handoff sections remain. |
+| Successor frozen | Exactly one immediate CB turn: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS. Frozen contract contains patch, tests, predictions, falsifiers and stop rules. |
+| Turn boundary held | Runtime-free. No live product, test, fixture, build or registered selector byte changed. Proposed changes exist only in the committed patch. |
+| review_check.py boundary | PASS; source authority and all boundary checks pass. |
+| Documentation drift audit | PASS with zero errors. Two size warnings remain for handoff and ROADMAP. Handoff was reduced from 36,462 to 31,903 bytes while keeping all durable sections; ORIENTATION is below 24,000 bytes. No policy file changed. |
+| `STATUS` lifecycle maintained | REV259 entry recorded. Final direct beacon write: COMPLETE, successor CB-301, preserved start time and exact end time. The beacon carries no product evidence. |
+| Pushed to origin, branch in sync | Commit and push only the requested working ref. After the final beacon write, fetch and verify the local head equals the remote branch and the worktree is clean. |
+
 ## 2026-12-13 UTC — TB259: bounded-disk side-route witness execution
 
 Completed `M6-CP3-TB-EXEC-259` on the immutable CB300 package. The valid focused execution is RED: 168 PASS, two new semantic RED, zero abnormal or unexecuted cases. All 168 actual TB258 normalized outputs match (68 raw byte matches). No previously accepted identity lost a PASS. Both new rows are unregistered and have no prior prediction. The independent verdict belongs to REV259.

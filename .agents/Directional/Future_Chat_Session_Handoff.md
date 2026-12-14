@@ -29,91 +29,62 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 ## Current immutable authority — replace in place
 
-| Field | Exact value / evidence owner |
+| Field | Evidence and decision |
 |---|---|
-| Currency | REV258-R1, 2026-12-13 Pacific: retain BH-1a on CB299/TB258 only. The original archives again establish 168 exact PASS records, 156 actual predecessor normalized matches (57 raw), 992 primary checksums, and 2,830 equal immutable records. All 1,763 source files and modes match compiled source. No Directional runtime ran in R1. |
-| Immediate boundary | CB300 compiled the exact two-test patch. TB259 executed all 170 cases, reached the required A4/A5 premises, and reported two new missing-record RED results. All 168 actual TB258 normalized outputs match (68 raw). Independent adjudication is pending. |
-| Immutable build | [CB300](../../CHANGELOG.md#2026-12-13-utc--cb300-bounded-disk-side-route-witness-compile-and-package); source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`, package16701037265/run49173116079; executor `e02838a933031742a541c505b54e4388076f1f46`; 25 package checksums, 170 static bodies, no runtime. |
-| Immutable execution | [TB259](../../CHANGELOG.md#2026-12-13-utc--tb259-bounded-disk-side-route-witness-execution): run49177152447/result16702838529/log16702743690; 168 PASS, 2 semantic RED; 516/500/25 complete checksums, 2865 identical immutable records. TB258 result16650179313 remains the predecessor. [REV258](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-258-side-span-carrier-accepted-scoped) retains only the scoped maximal typed span/support/carrier acceptance. |
-| Open authority | BI-1 chart-side routes; BH-1b directed side inventory; BI-2 path reversal and its mixed incoming/outgoing matching conventions; clipped endpoint metadata. A produced reversal failure remains unproved. BG-1a source extent/values, BG-1b actual corner point, BG-1c path geometry, and BE-3/4/5 remain separate. Wrapper retains A5/A6/A7, not A0/A3; rows are not identity. |
-| Preserved state | BD-1/BE-1/BE-2a/BE-2b/BF-1/BF-2a/BF-2b-1/b-2/b-3/RA-8/BH-1a retain scoped acceptance. Mixed-component later-binding runtime witness remains unproved. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false. |
-
-[REV258-R1 review](https://chatgpt.com/library?file_id=libfile_5f077d8d4930819192ce0e74e1895533&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): complete source findings, independent evidence, and retained successor definition.
+| Review | [REV259](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-259-bounded-side-route-omission-confirmed), 2026-12-13 Pacific, is complete. TB259 is a valid complete execution: 168 PASS and two semantic RED. All 168 predecessor normalized outputs match; 1,041 primary checksums and 2,865 immutable records pass. |
+| Source | CB300 source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`; package 16701037265; compile run 49173116079. TB259 run 49177152447; result 16702838529; log 16702743690; executor `e02838a933031742a541c505b54e4388076f1f46`. |
+| Findings | BI-1 is confirmed: bounded chart paths omit receiving entry routes. Missing A5 side events follow from that omission. BH-1b verifier coverage and BI-2 reversal remain separate static gaps. A produced BI-2 failure remains unproved. |
+| Successor | The [carrier definition](Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers) is complete. Its patch is committed and unapplied. CB-301 is next; no new test has compiled or run. |
+| Retained scope | BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a retain their prior scoped acceptance. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. |
+| State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-259
-Owner: Review Agent.
-Type: Independent Review; no Directional runtime or compile.
-Authority: completed CB300 and TB259; REV258-R1 exact bounded-disk witness definition.
-Source: 5fd3402d426bc4ab772699f6b4a38a18cbe44977
-Package: 16701037265; compile run 49173116079.
-Executor: e02838a933031742a541c505b54e4388076f1f46
-Harness: .agents/Directional/tools/bounded_disk_side_route_witness_artifact_harness.sh
-Harness SHA256: 82738a3c0f4fc83bddb0c6a28def87028b8bc57a0cd56878414e42791549bfda
-Execution run: 49177152447; result 16702838529; harness log 16702743690; predecessor result 16650179313.
-Result: valid complete focused execution, 168 PASS, 2 semantic RED; 168 inherited normalized matches (68 raw); 516 result manifest entries.
-Independently re-open original artifacts, verify the exact freeze, fatal A4/A5 premises, row 169 missing receiving entry routes, and row 170 missing directed side events. Distinguish the upstream BI-1 candidate from BH-1b verifier coverage. Preserve all scoped prior acceptances and the stable ledger.
-No rerun, product correction, registration or promotion. Decide the separate source-route definition successor only after the review.
+NEXT_TURN: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS
+Owner: Implementation Agent.
+Type: Code + Build only. Do not run Directional programs or tests.
+Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers
+Base semantic source: 5fd3402d426bc4ab772699f6b4a38a18cbe44977
+Patch: .agents/Directional/turn-payloads/bounded-disk-side-carriers/bounded-disk-side-carriers.patch
+Patch SHA256: b0468e7293cb6bd08bbd28792956b0c3cd1f9f10b48c3fae41e234d59eab0dd3
+Apply the exact patch. Bind bounded edge-collinear intervals to the directed cell-interior face after final cell orientation. Preserve endpoint weights by source vertex. Rebind the local field branch and source chart. Add only the two frozen carrier tests. Keep all old test bodies and all other semantic files unchanged.
+Compile/package directional_compiled_api_tests, directional_surface_cell_completion_tests, and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST.
+After the immutable package exists, bind only the seven package fields in the committed unbound script .agents/Directional/tools/bounded_disk_side_carrier_artifact_harness.sh. The compiled source archive retains the unbound version.
+The 172-row selector retains the exact 170-row TB259 prefix. Preserve all 168 PASS outputs and both known route RED outputs. The two new tests are unmeasured.
+Stop on a source, patch, compile, package, or scope mismatch. Do not weaken assertions or repair routes in this turn. If CI will take a long time, record the run and end the turn.
+Successors: M6-CP3-TB-EXEC-260, then M6-CP3-TB-REV-260. Define route publication in a later turn.
 Production accepted=false.
 ```
 
-[Exact bounded-disk witness definition bundle](https://chatgpt.com/library?file_id=libfile_a06d5452691c8191826b40dd81af1887&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970): 66,673 bytes; ZIP SHA256 `7bbef5cd25471da5dbae63e4fb35ae54154ccde02557fceb715758879e8e44ff`. Its 18 non-self checksum entries freeze the technical contract, source images, 170-row selector, all 168 actual TB258 output records, and the seven-binding runtime template.
-
-[Temporary repository patch](https://github.com/akashskypatel/Directional/blob/6c6a19e8ef50ac41aa3e6f661ed298708d881d3a/.agents/Directional/turn-payloads/bounded-disk-side-route-witness.patch): `.agents/Directional/turn-payloads/bounded-disk-side-route-witness.patch`, commit `6c6a19e8ef50ac41aa3e6f661ed298708d881d3a`; 13,646 bytes; SHA256 `42210b04e1257faf5a96b87912e3f0833efab842dfc2e5c8ce490fb2e401069e`. CB300 applied the exact patch. The immutable commit retains the consumed patch for review.
-
-TB259 completed with 168 PASS and two semantic RED after the fatal A4/A5 premises; all 168 actual TB258 normalized results match (68 raw). Neither new case has a prior output prediction. REV259 must independently adjudicate the missing entry routes and side events. The selector has 170 rows and 35,505 bytes; SHA256 `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6`.
-
-**R1 definition decision.** Keep the exact two-test patch. Independent rational geometry gives source V9/E16/F8, Euler characteristic 1, two strict face-interior intervals, and seam point `(1/2, 1/3, 11/75)`. The source seam `(1,4)` has transition index 1 in both row orders. The intended nine cell orientations need no cycle reversal under the static lift. These calculations support the witness. TB259 reached the required producer premises; independent review of the runtime evidence is pending.
-
-The direct fixture supplies no A2b/A3 global plan. The two directions test route and sheet-event direction, but they do not require a non-identity rotation. CB300 therefore cannot close global conformity integration, general inverse transport, path reversal, periodic routes, or BH-1b verification.
-
-**BI-2 definition correction.** Chart reconstruction writes incoming `matching` and accumulated absolute effort on the receiving interval. Raw tracing writes outgoing matching and effort on the departing interval. The later reversal definition must first settle each field's meaning across its writers and readers. Do not shift all metadata under one assumed incoming convention. A produced failure remains unproved. Bounded construction can call cycle reversal after it writes paths; before broad route acceptance, check that caller and put a separate reversal correction first if the reached path requires it. Clipping must define both trimmed endpoints.
-
-The [consumed BH-1a definition bundle](https://chatgpt.com/library?file_id=libfile_d822dec6f74081919c5840b4e1819ac0&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970) remains the CB299/TB258 authority. It has 79,100 bytes and ZIP SHA256 `441f8c66381f620dc902cabb7a40ba7691c8a2bc4ba360aab2d8fbc67fe1a7a1`. REV258 verified its exact +67/+623 patch, genuine producer premises, complete findings, and refusal priority. Geometry within one typed run remains BG-1c.
+The new carrier rule is a design choice. The earlier A5 contract permits either representation face on a source edge and independently finds the cell-interior face. The stronger bounded A4 representation prepares exact source-vertex routes. It does not repair BI-1 or change A5 verification. The new tests require all 16 full-edge carriers, exact half-edge weights, a non-identity local branch change, both row orders, and split-sheet collinear events.
 
 ## Turn Sequence
 
-Rows through 11b are complete on their defined scopes. Only row 11c is immediate. Each later product change keeps its own definition, build, execution, and review.
-
-| Order | Turn or separate scope |
+| Order | Turn and exit condition |
 |---|---|
-| 9 | COMPLETE: M6-CP3-DEFN-P13-A5-WEDGE-SEAM-INVENTORY |
-| 9a | COMPLETE: M6-CP3-CB-298-P13-A5-WEDGE-SEAM-INVENTORY |
-| 9b | COMPLETE: M6-CP3-TB-EXEC-257; 156/156 PASS; 147 actual normalized matches |
-| 9c | COMPLETE: M6-CP3-TB-REV-257 and R1; RA-8 scoped retained |
-| 10 | COMPLETE: M6-CP3-DEFN-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION |
-| 10a | COMPLETE: M6-CP3-CB-299-P13-A5-SIDE-SPAN-CARRIER-VERIFICATION |
-| 10b | COMPLETE: M6-CP3-TB-EXEC-258; 168/168 PASS; 156 actual normalized matches |
-| 10c | COMPLETE: M6-CP3-TB-REV-258 and R1; BH-1a scoped acceptance retained |
-| 11 | COMPLETE: M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTE-WITNESS; exact freeze retained by R1 |
-| 11a | COMPLETE: M6-CP3-CB-300-P13-BOUNDED-DISK-SIDE-ROUTE-WITNESS; two tests, compile and package only |
-| 11b | COMPLETE: M6-CP3-TB-EXEC-259; 168 PASS, 2 semantic RED; 168 inherited normalized matches |
-| 11c | NEXT: M6-CP3-TB-REV-259; decide actual premises and route/event failures |
-| 11d | Bounded-disk route publication; separate DEFN/CB/TB/REV after witness review. Cover every admitted crossing and audit later path transforms before acceptance. |
-| 11e | Periodic-chart route publication; separate contract, witness, and cycle |
-| 11f | Trace-path reversal; first settle incoming/outgoing metadata ownership, then correct it in a separate cycle with non-identity transport and reached caller evidence. |
-| 11g | Clipped-path endpoint metadata; separate start/end contract and cycle. Preserve valid internal entries. |
-| 11h | BH-1b directed side inventory; independent check after complete source authority |
-| 12–14 | BG-1a source values; BG-1b actual corner point; BG-1c side-path geometry |
-| 15–17 | BE-3a lineage; BE-3b A6 authority; then A7 equivalence projection |
-| 18–20 | BE-4 vertex identity; quad cycles; then BE-5/BD-4 producer eligibility |
-| 21–23 | HF-2/CA-6b; reachable ISO input; separate ISO-2 producer/consumer/verifier cycles |
+| 9–10c | COMPLETE: wedge-seam inventory through CB-298/TB-EXEC-257/TB-REV-257; side-span carrier verification through CB-299/TB-EXEC-258/TB-REV-258. RA-8 and BH-1a retain only their frozen scopes. |
+| 11–11c | COMPLETE: route witness definition, CB-300, TB-EXEC-259 and TB-REV-259. The two route requirements remain RED. |
+| 11d | COMPLETE: M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-CARRIERS. |
+| 11e | NEXT: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS; exact patch and three-target package only. |
+| 11f | M6-CP3-TB-EXEC-260; execute all 172 cases and retain every output. |
+| 11g | M6-CP3-TB-REV-260; decide the two new tests and all 170 inherited comparisons. Expected scope: 170 PASS and two known RED, never a green gate. |
+| 11h–11l | Separate definitions and CB/TB/REV cycles: bounded route publication; periodic routes; path reversal; clipped endpoint metadata; BH-1b side-transition inventory. |
+| 12–23 | BG-1a/b/c; BE-3a/b and A7 equivalence projection; vertex identity and quad cycles; BE-5/BD-4; HF-2/CA-6b; reachable ISO input; separate ISO-2 producer, consumer and verifier cycles. |
 
-The [full turn IDs and exit conditions](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) remain in TODO. Do not accept A5 event equality with incomplete upstream routes. The later source corrections remain separate; their dependency order follows reached callers. A bounded route writer must cover ordinary crossings and admitted source-vertex routes, not only isolation seams. A5 must consume the route and must not invent omitted A4 authority. The reversal defect is not a proved prerequisite for this witness, but it can constrain later writer acceptance. Preserve Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources/precision, integration and quality owners remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites.
+[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains each turn ID and exit condition. Bounded routes must cover ordinary crossings, seam crossings and source-vertex fans. Publish their metadata after final orientation. A5 must consume complete A4 routes. Its verifier must not compare two incomplete copies. Reversal must first settle mixed incoming/outgoing matching and effort meanings. Clipping needs both endpoint rules. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources/precision, integration and quality owners remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices, not proved prerequisites.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
-`wedge_seam_definition`: [retained bundle](https://chatgpt.com/library?file_id=libfile_1fcf3c6a373081918cc805b5b86df602&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970), ZIP SHA256 `3ef6042ef1429bbc857a3d534731b44ae916acecdda8ec5d0551c4259f62ece5`. CB298/TB257 executed its 156-row scope. REV257-R1 retains RA-8 only.
+`wedge_seam_definition`: [contract](Architecture_M6_Frozen_Definitions.md#62-what-the-verifier-may-recompute), [review](../../CHANGELOG.md#2026-12-13-utc--tb-rev-257-corner-wedge-seam-inventory-accepted-scoped). CB-298/TB-EXEC-257 executed 156 cases. REV257-R1 retains RA-8 only.
 
-`ordered_fan_definition`: [retained bundle](https://chatgpt.com/library?file_id=libfile_4c336a78f494819197062714a8598bea&account_id=f92157f4-2cd5-4d33-b375-9e7caea2e970), ZIP SHA256 `f7aa8be911dbef70bd9849e8517dad309ab5524c213364af1a84c8115c28889c`. CB297 compiled its exact +72/+425 patch; TB256 ran its 147 tests. REV256-R1 retains that acceptance.
+`ordered_fan_definition`: [contract](Architecture_M6_Frozen_Definitions.md#62-what-the-verifier-may-recompute). CB-297 compiled the exact +72/+425 patch. TB-EXEC-256 passed 147 cases. REV256-R1 retains the ordered-fan scope. The committed source and CHANGELOG retain that authority.
 
 `tb256_execution`: [execution receipt](../../CHANGELOG.md#2026-12-12-utc--tb256-ordered-corner-fan-execution). 147/147 exact PASS; 140 original TB255 normalized matches (53 raw); seven new PASS; 442/420 complete checksums; equal 2,781-file inventories, including 1,761 source files. No RED or promotion. [REV256](../../CHANGELOG.md#2026-12-12-utc--tb-rev-256-ordered-corner-fan-accepted-scoped) accepts BF-2b-3 on frozen scope only.
 
 `cb297_build`: [package and harness receipt](../../CHANGELOG.md#2026-12-12-utc--cb297-ordered-corner-fan-compile-and-package).
 
-`tb255_r1_review`: Rechecked on 2026-12-11 (Pacific) at `f78d00444d915a18bce6fc0ce9f77a3dbba1e95a`. Original CB-296/TB255 and CB-295/TB254 archives confirm endpoint acceptance only. At the R1 review pin, product and test source matched CB296. Exact patch replay and reversal match both proposed postimages and current preimages. An independent topology check examined 1,957 possible face sequences per fan. Only the required directed route passed in each fan. The wrong closed-fan route passes undirected adjacency and fails directed winding. These are static checks. No Directional executable ran. At that review the eight-face source fixtures still needed TB256 execution; TB256 has since passed. Source geometry, full source-star manifoldness, side payload and seam direction remain outside this fan slice. The same bundle is preserved outside Git; CB297 has since compiled the exact patch.
+`tb255_r1_review`: Rechecked on 2026-12-11 (Pacific) at `f78d00444d915a18bce6fc0ce9f77a3dbba1e95a`. Original CB-296/TB255 and CB-295/TB254 archives confirm endpoint acceptance only. At the R1 review pin, product and test source matched CB296. Exact patch replay and reversal match both proposed postimages and current preimages. An independent topology check examined 1,957 possible face sequences per fan. Only the required directed route passed in each fan. The wrong closed-fan route passes undirected adjacency and fails directed winding. These are static checks. No Directional executable ran. At that review the eight-face source fixtures still needed TB256 execution; TB256 has since passed. Source geometry, full source-star manifoldness, side payload and seam direction remain outside this fan slice. CB-297 compiled the exact patch. The committed source and CHANGELOG retain the result.
 
 `tb255_execution`: [execution report](Architecture_M6_CP3_TB255_A5_Side_Anchor_Verification_Execution_Report_20261210.md);140/140 exact PASS,132 original TB254 normalized matches (46 raw),420/399/25 checksums, equal 1757-file source inventories, zero RED. [REV255](Architecture_M6_CP3_TB_REV_255_A5_Side_Anchor_Verification_Independent_Review_20261210.md) accepts only BF-2b-2.
 
