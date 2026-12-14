@@ -92,6 +92,7 @@ Neither new route test had prior accepted PASS evidence. There is no accepted-gr
 | Successor frozen | Exactly one immediate CB turn: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS. Frozen contract contains patch, tests, predictions, falsifiers and stop rules. |
 | Turn boundary held | Runtime-free. No live product, test, fixture, build or registered selector byte changed. Proposed changes exist only in the committed patch. |
 | review_check.py boundary | PASS; source authority and all boundary checks pass. |
+| Historical append-only ledger audit | UNRESOLVED. The original full-history scan was stopped without a result. An equivalent batch scan reached its 58-second deadline. Neither attempt established PASS or FAIL. All scan processes stopped. Source authority and review boundary checks passed independently. |
 | Documentation drift audit | PASS with zero errors. Two size warnings remain for handoff and ROADMAP. Handoff was reduced from 36,462 to 31,903 bytes while keeping all durable sections; ORIENTATION is below 24,000 bytes. No policy file changed. |
 | `STATUS` lifecycle maintained | REV259 entry recorded. Final direct beacon write: COMPLETE, successor CB-301, preserved start time and exact end time. The beacon carries no product evidence. |
 | Pushed to origin, branch in sync | Commit and push only the requested working ref. After the final beacon write, fetch and verify the local head equals the remote branch and the worktree is clean. |
