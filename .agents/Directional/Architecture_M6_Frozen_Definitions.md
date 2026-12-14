@@ -1,6 +1,123 @@
+## Periodic corner branch binding
+
+Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-CORNER-BRANCH-BINDING`. Completed with `M6-CP3-TB-REV-263` on 2026-12-14 Pacific. The immediate implementation owner is **`M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING`**. This definition permits only the four-file patch below. The patch is unapplied. Its three new tests have not compiled or run.
+
+### Problem, evidence and ownership
+
+[REV263](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-263-periodic-side-branches-accepted-on-tested-scope) accepts BJ-1 only on the CB304/TB263 side-branch scope. The 179-case run has 177 PASS and two unchanged route RED results. All 177 TB262 verdicts, exits and normalized outputs match. Neither new side test reads the corner branch or requires A5 admission. Thus this evidence does not discharge BJ-2.
+
+`LocalLatticeState::branchRotation` identifies the selected source face's local branch for domain `+U`. The periodic writer leaves it at zero. The original cylinder needs zero, but its reflected form needs two. A face gauge can change that label again. A4 and A5 also compare local branch numbers directly when they check periodic pairs without exact A3 endpoint states. Those endpoints can use different source-face gauges. The writer and these two consumers must change together.
+
+A4 owns corner publication and validates the source-face gauge vector against A1 transport. A5 consumes the checked product. The periodic action owns the regional lattice coordinate relation. A face gauge changes a local branch label; it does not move a lattice point. Exact A3 endpoint states retain their separate relation-frame authority. This correction does not add a second transport graph or a new corner type.
+
+### Required contract and smallest correction
+
+Let `a` be the existing axial `+V` branch of the selected source face. Let `o` be the existing periodic triangle's source winding, either -1 or +1. Publish:
+
+```text
+local +U branch = (a - o) modulo 4
+```
+
+Use the triangle already selected by `point_on_periodic_chart`. Return its pointer instead of a Boolean. Preserve the source-topology tie-break, barycentric calculation, canonicalization and failure conditions. The triangle vector is complete and stable during lookup. The bounded-disk caller still uses the result only as a Boolean condition. Check the selected face, axial branch and winding before use. Calculate one branch per lattice node, then copy it into each cell corner. Do not add a second triangle search for each corner.
+
+For a periodic relation without exact A3 endpoint states, let `b_i` be the corner branch and `g_i` the existing `sourceFaceBranchRotations` value for that endpoint's selected face. Convert each branch to the common producer frame, then compare:
+
+```text
+c_1 = (b_1 - g_1) modulo 4
+c_2 = (b_2 - g_2) modulo 4
+c_2 = (action.rotation + c_1) modulo 4
+second.latticeCoordinate = action.apply(first.latticeCoordinate)
+second.scaleLevel = first.scaleLevel
+```
+
+The shared `periodic_lattice_action_matches` function implements these checks. Reject an invalid face index, absent face gauge, or branch/gauge outside zero through three. Do not normalize an invalid input into acceptance. A4 and A5 use this helper for both endpoint pairs when they choose the forward or inverse action. Preserve the existing action-selection and ambiguity rules. Leave the exact A3 path, its endpoint-state construction and its coordinate/scale rules unchanged.
+
+A writer-only patch would make a valid face gauge fail the old A4 comparison. Changing A4 alone would leave the same error in A5. A comparison that ignores branch values would accept an incorrect corner state. Copying the axial branch would confuse `+V` with `+U`. Moving a point to avoid a gauge difference would violate the geometry contract. The frozen patch corrects the shared frame error while preserving coordinate and scale checks.
+
+### Independent functional requirements
+
+Append these three tests to `tests/SurfaceCellsPhase10Tests.cpp`, in `directional_surface_cell_producer_tests`. Preserve every inherited test body and assertion.
+
+| Test in `SurfaceCellChartSideRoutes` | Required evidence |
+|---|---|
+| `PeriodicChartPublishesCornerSourceBranches` | Admit A4 and A5 for the original and reflected cylinder, each in both source-row orders. Require a 16 by 7 grid, 112 cells, 448 front edges, one action with shift `(16,0)`, and the 32-step generator. Check all 448 A4 corner branches and all 448 A5 occurrence branches per variant against a physical source-field oracle. Check all 14 periodic endpoint relations. |
+| `PeriodicChartCornerBranchesRespectFaceGauge` | Repeat after a pure quarter-turn relabel on one source face. Prove the raw physical field is unchanged and the two selected A1 rotations are 1 and 3. Compare the exact corner faces, source charts, barycentric coordinates, phase, lattice coordinates, scale, grid counts, action and generator topology with an ungauged control. Require gauge-face corners and at least one periodic relation with unequal raw local branch labels. |
+| `PeriodicChartRejectsIncorrectCornerBranch` | First reconstruct the unchanged checked product successfully. Select one periodic cut node and change every cell and edge copy at that lattice coordinate. Keep source, atlas and gauges unchanged. Require `NonReciprocalPeriodicRelation` for a branch changed by one quarter turn and for an out-of-range branch increased by four. |
+
+The physical oracle uses the fixture's ring edges and raw field axes. Each face must have one ring edge. Orient that edge in increasing chart-column order and compare its physical direction with all four raw axes. Require a unique forward match: normalized projection above `1-1e-12` and a gap above 0.5. The oracle does not call the producer's winding formula. Original and reflected numbering must give local `+U` labels zero and two before the gauge change.
+
+Each A5 relation must retain zero rotation and coordinate translation `(16,0)` or `(-16,0)`, as derived from its independently checked endpoint coordinates. Require exactly 14 relations. The gauge test requires unequal local branch numbers across at least one such relation. It therefore detects a consumer that still compares raw labels.
+
+Independent static source-topology calculations locate the original gauge face at lattice node `(0,1)`, used by two cell corners. In the reflected fixture it owns `(16,0)` and `(16,1)`, used by three cell corners. Source-row reversal changes that face from row 1 to row 126. These calculations support reachability; TB264 must establish actual A4 and A5 admission.
+
+The refusal test changes all copies of one node. A cell-to-edge copy mismatch cannot supply its required failure. The unchanged reconstruction must pass first. Removing the branch equation must make the within-range mutation test fail. Reducing an invalid label modulo four without checking its range must make the out-of-range test fail. The factory remains a relational checker; this scope does not claim that it independently proves every absolute physical branch.
+
+The 179 inherited test bodies were inspected for corner constants, semantic hashes and printed outputs. The only direct selected `branchRotation` assertion compares copied A5 records on the square fixture. Selected hash tests use other products or cylinder completion without PhaseFront. The original cylinder in rows 176 and 177 retains `+U=0`. No inherited assertion or normalization change is justified. Runtime must confirm all 179 outcomes.
+
+### Exact repository payload
+
+Semantic base: `399628cae1df787366085f99e317dd65390d9cd0`. The patch changes four files, with 406 insertions and 63 deletions. It adds no code comments. The test patch adds 298 net lines before the final namespace close (+299/-1); all 668,138 inherited prefix bytes remain exact, SHA256 `68eed4d92587cc2015fc36b1e12cef9529d8f177893a9ac07923ad1e4031f526`. Forward and reverse replay match all complete images. Live product, test, fixture, build and workflow files remain unchanged in this Review/DEFN.
+
+| Image | Bytes | SHA256 | Git blob |
+|---|---:|---|---|
+| `include/directional/geometry/SurfaceCellTracing.h` before | 136,345 | `16992cc75b2182e8ff7e70d815bb75960d93ecfdb78f8deccfdc3dac9684048e` | `f0570c0427f481050394e507e7bdaa7196f1a61e` |
+| `include/directional/geometry/SurfaceCellTracing.h` after | 136,605 | `c3d3d98f1affff094567dba1516eb8c3b9a2dd42ac97264fe81acae48dae4664` | `de45a98607e0386590e876ab694e5eda13bbd898` |
+| `src/geometry/SurfaceCellTracing.cpp` before | 1,072,813 | `98f76ca88877cdc697e3cd298738d74ed12bff74a1dfecfba1f8d4bbe0bda9ce` | `007383ed4860695cea6781e2d5e3bffd15bbf44a` |
+| `src/geometry/SurfaceCellTracing.cpp` after | 1,075,069 | `bb3f520a27dafa11b3ab2c53470861afd8e31b7c98f9280d872d64659e6e2f21` | `8888b916f93e4c8c3809dda7891be7e4a491fac4` |
+| `src/pipeline/RemeshPipeline.cpp` before | 959,830 | `906d3035486b8ea2a4ca9ea3d2a4155795b5cd892ce49a32ac7a2e7719e58620` | `f5eca3b0d5ca02a5dcaaa8e4738462c669ad7771` |
+| `src/pipeline/RemeshPipeline.cpp` after | 959,857 | `d0b8ebc7cc2b4b31a9536c385131356181a060e567a7b8f8fa0f84329cdf19be` | `92338383c8f5da4128b370098f9804b21d700342` |
+| `tests/SurfaceCellsPhase10Tests.cpp` before | 668,140 | `36f4b86d14f66fc2b7aac944fc8f8ace8082996ef9ea9def296b791fc55254fe` | `9c6fae865f852e9b0518c6df82a0ff801f265e08` |
+| `tests/SurfaceCellsPhase10Tests.cpp` after | 683,830 | `8c22839ca6d83309e20b51b0728200e05c0873cd1f97e9fc6a95f5880dabc29a` | `be202566905605cda88d48e360c26fcdfee19275` |
+
+| Repository file | Bytes | SHA256 |
+|---|---:|---|
+| [periodic-chart-corner-branch.patch](turn-payloads/periodic-chart-corner-branch/periodic-chart-corner-branch.patch) | 29,780 | `33ebe46f7a3d7a2b28a96c08f2b7b664ac1685d8e3c9e0053df4df4e279e55c1` |
+| [periodic_chart_corner_branch_selector.tsv](turn-payloads/periodic-chart-corner-branch/periodic_chart_corner_branch_selector.tsv) | 38,206 | `532cc40104dfa1e5ef554f553e279bf54c1e06238fb4b81c7de5ae1e95e46462` |
+| [periodic_chart_corner_branch_inherited_results.json](turn-payloads/periodic-chart-corner-branch/periodic_chart_corner_branch_inherited_results.json) | 112,879 | `e3188b2570300fc0f75f42b4fab74e9ed9b1ea6bce790f18d7845856e4e4177d` |
+| [periodic_chart_corner_branch_artifact_harness.sh](tools/periodic_chart_corner_branch_artifact_harness.sh) | 41,908 | `ce676a06dac5b8e8d69746a3abd0dd77229d5c0e69a0cbab98aa57687e1743c3` |
+
+These committed files are the implementation handoff. The harness mode is 100755. Retain them through REV264. The prospective selector has 182 rows: 66 API, 10 completion and 106 producer. Its first 37,528 bytes are the complete TB263 selector, SHA256 `87aac80473abb671afd05bcf0e0d1744471230235d73e633e657e84f86ffb165`. No registered selector or membership changes.
+
+The baseline contains all 179 actual TB263 raw and normalized hashes, verdicts and exits: 177 PASS and two RED. Authority: source `399628cae1df787366085f99e317dd65390d9cd0`, run 49388812328, result artifact 16809306343. The original result ZIP is 954,977 bytes, SHA256 `ff46080466812030bc6231a68f117080da56721f91347d938dccd21b2a2af66b`. Its manifest has 545 entries, SHA256 `0ea64c74c3204f7fa3dbfa526cc478df237d2018ca8e143705c743f7aa74f8b1`. The ordered normalized digest is `a4713e1ff2a9a28581f159d9039acf93202291f018893534ec20c2a69bc01c78`. Row 82 uses its actual TB263 raw hash `d3b6636b3fa4abae229e062bd3df6946266970df2ecf5eb35e7bfe57dea54a96`.
+
+The harness authenticates TB263's actual boundary: 179 executed, 177 PASS, 177 exact predecessor comparisons, two known RED results, and `scope_expectations_met=true`. Prior rows 1–177, including the two RED rows, have `TB262-raw-log` predictions. Prior rows 178–179 have no prediction. The next comparison uses all 179 actual results. No fabricated prediction or output normalization is added.
+
+### Separate build, execution and review turns
+
+The source archive must retain the unbound harness. After packaging, CB305 may replace exactly these seven quoted tokens. The executor must reconstruct its bytes from the archived template and check equality.
+
+| Token | Bound value |
+|---|---|
+| `@CB_SOURCE_SHA@` | Compiled source SHA, string |
+| `@CB_PACKAGE_ARTIFACT_ID@` | Package artifact ID, integer |
+| `@CB_COMPILE_RUN_ID@` | Compile run ID, integer |
+| `@CB_PACKAGE_ZIP_BYTES@` | Original ZIP size, integer |
+| `@CB_PACKAGE_ZIP_SHA256@` | Original ZIP SHA256, string |
+| `@CB_PACKAGE_MANIFEST_SHA256@` | Package manifest SHA256, string |
+| `@CB_SOURCE_ARCHIVE_SHA256@` | Source archive SHA256, string |
+
+1. **M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING:** Check the semantic base, exact before images and all payload hashes. Apply only the four-file patch and verify each after image. Compile `directional_compiled_api_tests`, `directional_surface_cell_completion_tests` and `directional_surface_cell_producer_tests` with GMP/GMPXX and `PRE_TEST`. Publish one immutable package, preserve executable modes and bind the seven fields. Static symbols must identify each of the 182 selected test bodies once in its assigned binary. No Directional executable or test discovery may run. If CI will take a long time, dispatch it and end the turn with a resumable handoff.
+2. **M6-CP3-TB-EXEC-264:** Use the immutable package and pinned executor. Run all 182 cases once in fresh processes. No runtime cutoff, rebuild or repair. Preserve all 179 actual TB263 verdicts, exits and outputs under the existing CRLF and numeric-duration normalization only. Require the three new tests to PASS. Keep the prior failed logs separately. The complete result has 553 non-self manifest entries: 182 raw logs, 182 resource records, 179 prior-output predictions, two prior failed logs, three dependency records and five result/inventory files. Preflight and postflight immutable inventories must be equal.
+3. **M6-CP3-TB-REV-264:** Reopen the primary evidence and review the implementation. Establish reflected and gauged A4/A5 admission, physical corner labels, all 14 periodic relations, unchanged geometry, reached branch refusals and all 179 retained results. Decide only BJ-2 on the measured scope. Then complete the separate periodic side-carrier definition.
+
+All 182 requirements remain PASS requirements. The narrow expected result is 180 PASS and the two unchanged route RED results. A matching RED is still a failed requirement. `scope_expectations_met` can be true while `all_selected_tests_passed` is false. The harness returns `REVIEW_REQUIRED`, exit 1, for a valid completed run. An inherited result change, including an unexpected PASS, requires review. No new observed-output baseline may be invented.
+
+Stop on a source, patch, image, package, binding, selector or evidence mismatch. Keep runtime failure evidence and route it to review. Do not weaken assertions, change fixtures, expand normalization, repair routes, register tests, activate selectors or promote a checkpoint under this definition.
+
+### Remaining separate scopes
+
+| Order | Scope | Required boundary |
+|---|---|---|
+| Next after this cycle | Periodic side carriers | Separate DEFN/CB/TB/REV for cell-interior carriers and exact cut occurrences. |
+| Then | Periodic local side routes | Separate DEFN/CB/TB/REV after final side orientation and carrier binding. A4 writes routes; A1 supplies transport and absolute effort. Include reached non-identity transport, nonzero effort, fans and cut/barrier refusal. |
+| Then | Shared trace reversal; clipped entry metadata | Separate cycles. Define every reversed field and both trimmed endpoints. |
+| Then | Independent A5 side-event inventory | Separate cycle for BH-1b. Derive complete span and aggregate events, including multiple distinct events and their order. |
+
+BI-1, BH-1b, BI-2, clipped endpoints, general periodic admission and independent A8 branch verification remain open. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 retain their separate sequence. Earlier scoped acceptances remain unchanged. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false.
+
 ## Periodic chart side route publication
 
-Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION`. Completed with `M6-CP3-TB-REV-262` on 2026-12-14 Pacific. The immediate implementation owner is **`M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING`**. This definition permits only the side-branch patch below. It does not permit a combined branch, corner, carrier and route repair. The patch is unapplied. No new test has compiled or run.
+Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION`. Completed with `M6-CP3-TB-REV-262` on 2026-12-14 Pacific. The immediate implementation owner is **`M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING`**. This definition permits only the side-branch patch below. At the freeze it was unapplied and unexecuted. CB304 and TB263 have since completed. [REV263](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-263-periodic-side-branches-accepted-on-tested-scope) accepts only the tested side-branch scope. The [corner definition](#periodic-corner-branch-binding) now owns the next change. The remaining text records the original freeze; it does not permit a combined branch, corner, carrier and route repair.
 
 ### Problem, evidence and ownership
 

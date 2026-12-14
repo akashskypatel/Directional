@@ -19,7 +19,7 @@ The [bounded route definition](Architecture_M6_Frozen_Definitions.md#bounded-dis
 
 The [periodic witness definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness) produced the [177-row selector](turn-payloads/periodic-chart-side-route-witness/periodic_chart_side_route_witness_selector.tsv): 37,078 bytes, SHA256 `16171af587d60b46a555999c4e2ac6012582858acaaf705716a01d7fbfacff39`. Its first 36,600 bytes equal the entire TB261 selector. The [175 baseline records](turn-payloads/periodic-chart-side-route-witness/periodic_chart_side_route_witness_inherited_results.json) come from actual TB261 logs. TB262 ran all 177 cases: 175 unchanged PASS outputs and two new semantic RED results. [REV262](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-262-periodic-route-omission-confirmed) confirms that both new tests reach their required A4/A5 assertions. These are valid failures with the same upstream BI-1 cause. Both required verdicts remain PASS. No periodic product requirement is accepted.
 
-The completed [publication definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-publication) freezes the [179-row prospective selector](turn-payloads/periodic-chart-side-branch/periodic_chart_side_branch_selector.tsv) for CB304. It has 37,528 bytes and SHA256 `87aac80473abb671afd05bcf0e0d1744471230235d73e633e657e84f86ffb165`. Its first 37,078 bytes equal the complete 177-row selector. The distribution is 66 API, 10 completion and 103 producer tests. All 179 requirements remain PASS.
+The completed [publication definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-publication) freezes the [179-row executed selector](turn-payloads/periodic-chart-side-branch/periodic_chart_side_branch_selector.tsv) for CB304. It has 37,528 bytes and SHA256 `87aac80473abb671afd05bcf0e0d1744471230235d73e633e657e84f86ffb165`. Its first 37,078 bytes equal the complete 177-row selector. The distribution is 66 API, 10 completion and 103 producer tests. All 179 requirements remain PASS.
 
 | Row | Appended requirement |
 |---|---|
@@ -28,7 +28,17 @@ The completed [publication definition](Architecture_M6_Frozen_Definitions.md#per
 
 The [177 inherited records](turn-payloads/periodic-chart-side-branch/periodic_chart_side_branch_inherited_results.json) come from actual TB262 result 16793986595. The file has 111,595 bytes and SHA256 `1159f7c925d8eaba09db1ae5c9f369a6690c91c321d7805f6bf702b04d20e669`. Its ordered normalized digest is `cc8fd7e074fe8219949b04d34b441713dcce9b3c27d582b7ce24ae56f8094174`. The [execution harness](tools/periodic_chart_side_branch_artifact_harness.sh) requires all 175 old PASS results and both old RED results to remain exact after the existing timing normalization. It retains the original RED raw logs. The two new branch tests require PASS and have no invented observed baseline. A valid execution with retained failures remains `REVIEW_REQUIRED`, exit 1; it is not a full PASS.
 
-CB304 is complete on compile/package scope. Next: `M6-CP3-TB-EXEC-263` → `M6-CP3-TB-REV-263`. Corner branch binding, side carriers and local side routes each require a later definition and a separate CB/TB/REV cycle. The new tests compiled but have not run. This selector remains prospective and unregistered. No registered selector bytes, membership or checkpoint changes; membership remains 1,215.
+CB304, TB263 and [REV263](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-263-periodic-side-branches-accepted-on-tested-scope) are complete. All 179 cases ran: 177 PASS and two unchanged route RED. All 177 prior normalized outputs, verdicts and exits match. Both new tests pass; side-branch acceptance is limited to their scope. The selector remains unregistered.
+
+The [corner definition](Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding) freezes the [182-row selector](turn-payloads/periodic-chart-corner-branch/periodic_chart_corner_branch_selector.tsv): 38,206 bytes, SHA256 `532cc40104dfa1e5ef554f553e279bf54c1e06238fb4b81c7de5ae1e95e46462`. Its first 37,528 bytes are the full 179-row predecessor. It has 66 API, 10 completion and 106 producer cases. All requirements remain PASS.
+
+| Row | New required test in SurfaceCellChartSideRoutes |
+|---|---|
+| 180 | `PeriodicChartPublishesCornerSourceBranches` |
+| 181 | `PeriodicChartCornerBranchesRespectFaceGauge` |
+| 182 | `PeriodicChartRejectsIncorrectCornerBranch` |
+
+The [179 actual TB263 records](turn-payloads/periodic-chart-corner-branch/periodic_chart_corner_branch_inherited_results.json) have 112,879 bytes and SHA256 `e3188b2570300fc0f75f42b4fab74e9ed9b1ea6bce790f18d7845856e4e4177d`. The ordered normalized digest is `a4713e1ff2a9a28581f159d9039acf93202291f018893534ec20c2a69bc01c78`. Preserve all 179 outcomes, including both known RED rows. The three new tests have no observed baseline. The [harness](tools/periodic_chart_corner_branch_artifact_harness.sh) retains 553 result records and returns `REVIEW_REQUIRED` while any requirement fails. CB-305 → TB-EXEC-264 → TB-REV-264 are separate turns. No compile/runtime has occurred for this slice. No registered selector bytes, membership or checkpoint changes; membership remains 1,215.
 
 ## Why every one of these files is retained
 

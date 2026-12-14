@@ -363,6 +363,8 @@ The chart branch `b_chart` is `0`, `1`, `2` or `3` for `+U`, `+V`, `-U` or `-V`.
 
 The corner `LocalLatticeState::branchRotation` must record the local `+U` branch at the corner's selected source face. Side interval labels and corner lattice labels must each satisfy their source-frame contract.
 
+For a periodic pair without exact A3 endpoint states, compare corner branches in the common producer frame. Let `b_i` be the local corner branch and `g_i` be the checked `sourceFaceBranchRotations` value for that endpoint's selected source face. Set `c_i = (b_i - g_i) mod 4`. A periodic action with rotation `r` must satisfy `c_2 = (r + c_1) mod 4`, map the first lattice coordinate to the second, and preserve the scale level. Check both endpoint pairs. Reject a missing face, missing gauge, or branch or gauge outside zero through three. A4 validation and A5 consumption use this same rule. A face gauge changes branch labels; it does not rotate or translate the regional lattice coordinates. Exact A3 endpoint states retain their separate published relation-frame authority.
+
 A4 must publish each directed side's local source route. A certificate for the whole chart generator does not replace this route. For an ordinary source-edge crossing away from the cut, the receiving interval owns the crossed edge and its interior transition ID. A1 supplies the directed transport; its local lattice shift is zero. The chart generator and cut relation keep their separate authority. A5 consumes the local route to publish sheet events. A8 independently verifies the resulting inventory.
 
 ### 6.5 Closed producer outcomes
