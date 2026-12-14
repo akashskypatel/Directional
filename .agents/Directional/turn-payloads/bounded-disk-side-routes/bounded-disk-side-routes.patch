@@ -1,0 +1,565 @@
+diff --git a/src/geometry/SurfaceCellTracing.cpp b/src/geometry/SurfaceCellTracing.cpp
+--- a/src/geometry/SurfaceCellTracing.cpp
++++ b/src/geometry/SurfaceCellTracing.cpp
+@@ -17599,11 +17599,11 @@
+       surface_cell_tracing_detail::tracing_has_singularities(options) ||
+       activeFaces.empty()) {
+     return result;
+   }
+   SourceChartTransitionGraph canonicalSourceCharts(
+-      &faces, &sourceAuthority, options.hardFeatureEdges);
++      &faces, &sourceAuthority, options.hardFeatureEdges, 0.0);
+   if (!canonicalSourceCharts.available()) {
+     result.disposition = SurfaceCellProducerDisposition::Rejected;
+     set_phase_front_failure(
+         result.failure, SurfacePhaseFrontFailureReason::MissingFaceState);
+     return result;
+@@ -19905,10 +19905,164 @@
+             std::make_tuple(region.id().index(), u, v), evidence.str());
+       }
+     }
+   }
+ 
++  const auto publish_side_routes = [&](std::vector<SurfaceTraceSegment> &path) {
++    if (path.empty()) return false;
++    for (SurfaceTraceSegment &segment : path) {
++      const auto row = source_face_id(segment.face, faces.rows());
++      const auto chart = canonicalSourceCharts.chart(segment.face);
++      if (!row || activeFaceSet.count(*row) == 0U ||
++          sourceAuthority.region_for_row(*row) != region.id() || !chart ||
++          !segment.sourceChart || *segment.sourceChart != chart->chart ||
++          (segment.family != 0 && segment.family != 1) ||
++          (segment.sign != -1 && segment.sign != 1)) {
++        return false;
++      }
++      segment.entryEdge = -1;
++      segment.exitEdge = -1;
++      segment.matching = 0;
++      segment.matchingEffort = 0.0;
++      segment.entryRoute = {};
++    }
++    for (std::size_t index = 1U; index < path.size(); ++index) {
++      SurfaceTraceSegment &previous = path[index - 1U];
++      SurfaceTraceSegment &current = path[index];
++      SurfacePoint previousPoint;
++      previousPoint.face = previous.face;
++      previousPoint.barycentric = previous.endBarycentric.transpose();
++      SurfacePoint currentPoint;
++      currentPoint.face = current.face;
++      currentPoint.barycentric = current.startBarycentric.transpose();
++      const auto previousSupport = canonicalSourceCharts.resolve_entity(previousPoint);
++      const auto currentSupport = canonicalSourceCharts.resolve_entity(currentPoint);
++      if (!previousSupport || !currentSupport ||
++          previousSupport->support != currentSupport->support) {
++        return false;
++      }
++      if (previous.face == current.face) {
++        if (previous.family != current.family || previous.sign != current.sign)
++          return false;
++        continue;
++      }
++      if (options.fieldTransportAtlas == nullptr) return false;
++      const auto *vertexSupport = std::get_if<authority::SourceVertexSupport>(
++          &previousSupport->support);
++      const auto *edgeSupport = std::get_if<authority::SourceEdgeSupport>(
++          &previousSupport->support);
++      if (vertexSupport == nullptr && edgeSupport == nullptr) return false;
++      int transitFace = previous.face;
++      int firstExitEdge = -1;
++      int lastEntryEdge = -1;
++      double totalEffort = 0.0;
++      std::set<int> visitedFaces{transitFace};
++      std::set<authority::SourceEdgeTopologyKey> visitedEdges;
++      std::vector<authority::TransitionStep> steps;
++      while (transitFace != current.face) {
++        std::optional<authority::SourceEdgeTopologyKey> crossing;
++        if (vertexSupport != nullptr) {
++          int vertexCorner = -1;
++          for (int corner = 0; corner < 3; ++corner) {
++            if (faces(transitFace, corner) ==
++                static_cast<int>(vertexSupport->vertex.index())) {
++              if (vertexCorner >= 0) return false;
++              vertexCorner = corner;
++            }
++          }
++          if (vertexCorner < 0) return false;
++          crossing = local_edge_key(faces, transitFace, (vertexCorner + 2) % 3);
++        } else {
++          crossing = edgeSupport->edge;
++        }
++        if (!visitedEdges.insert(*crossing).second ||
++            acceptedCutEdges.count(*crossing) != 0U ||
++            options.hardFeatureEdges.count(*crossing) != 0U ||
++            (options.reliefBarriersEmbedded &&
++             options.reliefBarrierEdges.count(*crossing) != 0U)) {
++          return false;
++        }
++        const auto incidence = incident.find(*crossing);
++        if (incidence == incident.end() || incidence->second[0] < 0 ||
++            incidence->second[1] < 0) {
++          return false;
++        }
++        const int nextFace = incidence->second[0] == transitFace
++                                 ? incidence->second[1]
++                                 : incidence->second[1] == transitFace
++                                       ? incidence->second[0]
++                                       : -1;
++        const auto fromRow = source_face_id(transitFace, faces.rows());
++        const auto toRow = source_face_id(nextFace, faces.rows());
++        if (!fromRow || !toRow || activeFaceSet.count(*toRow) == 0U ||
++            sourceAuthority.region_for_row(*toRow) != region.id() ||
++            !visitedFaces.insert(nextFace).second ||
++            (edgeSupport != nullptr && nextFace != current.face)) {
++          return false;
++        }
++        const int fromEdge = local_edge_for_key(faces, transitFace, *crossing);
++        const int toEdge = local_edge_for_key(faces, nextFace, *crossing);
++        if (fromEdge < 0 || toEdge < 0) return false;
++        for (int offset = 1; offset <= 2; ++offset) {
++          const int fromCorner = (fromEdge + offset) % 3;
++          const int toCorner = (toEdge + 3 - offset) % 3;
++          if (faces(transitFace, fromCorner) != faces(nextFace, toCorner))
++            return false;
++          const std::size_t fromSlot = static_cast<std::size_t>(transitFace) * 3U +
++                                       static_cast<std::size_t>(fromCorner);
++          const std::size_t toSlot = static_cast<std::size_t>(nextFace) * 3U +
++                                     static_cast<std::size_t>(toCorner);
++          if (fromSlot >= faceCornerOccurrence.size() ||
++              toSlot >= faceCornerOccurrence.size() ||
++              faceCornerOccurrence[fromSlot] < 0 ||
++              faceCornerOccurrence[fromSlot] != faceCornerOccurrence[toSlot]) {
++            return false;
++          }
++        }
++        int sourceEdge = -1;
++        if (!source_edge_provenance(
++                *crossing, sourceEdgeFaces, sourceMatchingIndices,
++                transitionLookup, nullptr, sourceEdge)) {
++          return false;
++        }
++        const auto transition = authority::InteriorTransitionId::from_index(
++            sourceEdge, sourceMatchingIndices.size());
++        const auto directed = options.fieldTransportAtlas->transport(
++            *crossing, *fromRow, *toRow);
++        if (!transition || !directed || !std::isfinite(directed->effort))
++          return false;
++        const auto step = authority::TransitionStep::interior(
++            *crossing, transition.value(),
++            authority::GridAutomorphism{directed->transport, {0, 0}},
++            authority::Orientation::Forward);
++        if (!step) return false;
++        steps.push_back(step.value());
++        totalEffort += std::abs(directed->effort);
++        if (!std::isfinite(totalEffort)) return false;
++        if (firstExitEdge < 0) firstExitEdge = fromEdge;
++        lastEntryEdge = toEdge;
++        transitFace = nextFace;
++      }
++      const auto route = authority::CanonicalRoute::from_observed_steps(
++          std::move(steps));
++      const int matching =
++          static_cast<int>(route.composed_transport().rotation.value());
++      if (route.empty() || firstExitEdge < 0 || lastEntryEdge < 0 ||
++          normalized_branch(branch_from_family_sign(previous.family, previous.sign) +
++                            matching) !=
++              branch_from_family_sign(current.family, current.sign)) {
++        return false;
++      }
++      previous.exitEdge = firstExitEdge;
++      current.entryEdge = lastEntryEdge;
++      current.matching = matching;
++      current.matchingEffort = totalEffort;
++      current.entryRoute = route;
++    }
++    return true;
++  };
++
+   struct EdgeOwner {
+     int edge = -1;
+   };
+   std::map<std::pair<int, int>, EdgeOwner> openEdges;
+   for (int v = 0; v < result.gridV; ++v) {
+@@ -20016,11 +20170,12 @@
+       }
+       for (int side = 0; side < 4; ++side) {
+         if (!bind_bounded_disk_side_carriers(
+                 faces, sourceAuthority, canonicalSourceCharts, region.id(),
+                 activeFaceSet, incident, faceBranchRotation, faceCornerOccurrence,
+-                cell.boundaryPaths[static_cast<std::size_t>(side)])) {
++                cell.boundaryPaths[static_cast<std::size_t>(side)]) ||
++            !publish_side_routes(cell.boundaryPaths[static_cast<std::size_t>(side)])) {
+           set_phase_front_failure(
+               result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
+               static_cast<int>(cell.id.index()), side);
+           return result;
+         }
+diff --git a/tests/SurfaceCellsPhase10Tests.cpp b/tests/SurfaceCellsPhase10Tests.cpp
+--- a/tests/SurfaceCellsPhase10Tests.cpp
++++ b/tests/SurfaceCellsPhase10Tests.cpp
+@@ -13022,4 +13022,365 @@
+   }
+ }
+ 
+-}
++namespace {
++
++void rotate_bounded_route_face(CurvedDiskFixture &fixture,
++                               const std::array<int, 3> &faceKey) {
++  int selected = -1;
++  for (int row = 0; row < fixture.faces.rows(); ++row) {
++    std::array<int, 3> key{fixture.faces(row, 0), fixture.faces(row, 1),
++                           fixture.faces(row, 2)};
++    std::sort(key.begin(), key.end());
++    if (key != faceKey) continue;
++    ASSERT_EQ(selected, -1);
++    selected = row;
++  }
++  ASSERT_GE(selected, 0);
++  const Eigen::RowVector3d oldX = fixture.faceAxisX.row(selected);
++  const Eigen::RowVector3d oldY = fixture.faceAxisY.row(selected);
++  const double cosine = std::cos(0.2);
++  const double sine = std::sin(0.2);
++  fixture.faceAxisX.row(selected) = sine * oldX - cosine * oldY;
++  fixture.faceAxisY.row(selected) = cosine * oldX + sine * oldY;
++}
++
++CurvedDiskFixture make_closed_vertex_route_fixture(const bool reversedRows) {
++  CurvedDiskFixture fixture;
++  fixture.vertices.resize(5, 3);
++  fixture.vertices << 0.0, 0.0, 0.0,
++                      1.0, 0.0, 0.0,
++                      1.0, 1.5, 0.0,
++                      0.0, 1.5, 0.0,
++                      2.0 / 3.0, 0.5, 0.22;
++  fixture.faces.resize(4, 3);
++  fixture.faces << 0, 1, 4,
++                   1, 2, 4,
++                   2, 0, 4,
++                   0, 2, 3;
++  if (reversedRows)
++    fixture.faces = fixture.faces.colwise().reverse().eval();
++  fixture.faceAxisX.resize(fixture.faces.rows(), 3);
++  fixture.faceAxisY.resize(fixture.faces.rows(), 3);
++  for (int row = 0; row < fixture.faces.rows(); ++row) {
++    const Eigen::RowVector3d a = fixture.vertices.row(fixture.faces(row, 0));
++    const Eigen::RowVector3d b = fixture.vertices.row(fixture.faces(row, 1));
++    const Eigen::RowVector3d c = fixture.vertices.row(fixture.faces(row, 2));
++    Eigen::RowVector3d normal = (b - a).cross(c - a);
++    normal.normalize();
++    Eigen::RowVector3d x(1.0, 0.0, 0.0);
++    x -= x.dot(normal) * normal;
++    x.normalize();
++    fixture.faceAxisX.row(row) = x;
++    fixture.faceAxisY.row(row) = normal.cross(x).normalized();
++  }
++  fixture.targetSize = Eigen::VectorXd::Constant(fixture.vertices.rows(), 0.5);
++  fixture.options.sourceFaceComponents.assign(4U, 0);
++  fixture.options.sourceFaceSheets.assign(4U, 0);
++  directional::geometry::AdaptiveFeatureMap features;
++  directional::geometry::AdaptiveFeatureCurve boundary;
++  boundary.id = 0;
++  boundary.component = 0;
++  boundary.closed = true;
++  boundary.vertices = {0, 1, 2, 3, 0};
++  for (std::size_t index = 0U; index + 1U < boundary.vertices.size(); ++index) {
++    const int a = boundary.vertices[index];
++    const int b = boundary.vertices[index + 1U];
++    fixture.options.hardFeatureEdges.insert(test_source_edge_topology(a, b));
++    directional::geometry::AdaptiveFeatureEdge edge;
++    edge.vertices = {a, b};
++    edge.edgeClass = directional::geometry::AdaptiveFeatureClass::Hard;
++    edge.component = 0;
++    edge.curve = boundary.id;
++    for (int row = 0; row < fixture.faces.rows(); ++row) {
++      bool hasA = false;
++      bool hasB = false;
++      for (int corner = 0; corner < 3; ++corner) {
++        hasA = hasA || fixture.faces(row, corner) == a;
++        hasB = hasB || fixture.faces(row, corner) == b;
++      }
++      if (hasA && hasB) edge.incidentFaces.push_back(row);
++    }
++    if (edge.incidentFaces.size() != 1U)
++      throw std::runtime_error("The route fixture boundary must have one source face.");
++    boundary.edges.push_back(static_cast<int>(features.edges.size()));
++    features.edges.push_back(std::move(edge));
++  }
++  features.curves.push_back(std::move(boundary));
++  directional::TriMesh mesh;
++  mesh.set_mesh(fixture.vertices, fixture.faces);
++  const auto built = directional::pipeline::build_authoritative_surface_cell_rails(
++      mesh, features);
++  if (!built.is_produced() || built.product().rails.size() != 1U ||
++      !built.product().rails.front().closed)
++    throw std::runtime_error("The route fixture boundary rail must be produced.");
++  fixture.options.authoritativeRails = built.product().rails;
++  const auto provenance = directional::pipeline::hard_rail_source_provenance_from_rails(
++      fixture.options.authoritativeRails,
++      static_cast<std::size_t>(fixture.vertices.rows()));
++  if (!provenance || provenance->closedChains.empty() ||
++      directional::pipeline::hard_feature_edge_keys_from_rails(
++          fixture.options.authoritativeRails,
++          static_cast<std::size_t>(fixture.vertices.rows())) !=
++          fixture.options.hardFeatureEdges)
++    throw std::runtime_error("The route fixture must retain its source boundary.");
++  fixture.options.hardRailTerminalContacts = provenance->terminalContacts;
++  fixture.options.hardRailClosedChains = provenance->closedChains;
++  fixture.options.hardRailOpenChains = provenance->openChains;
++  bind_curved_disk_atlas(fixture);
++  return fixture;
++}
++
++void expect_bounded_side_route(
++    const CurvedDiskFixture &fixture,
++    const directional::geometry::SurfacePhaseFrontProduct &front,
++    const directional::pipeline::SurfaceOccurrenceComplex &published,
++    const directional::authority::LatticeTranslation from,
++    const directional::authority::LatticeTranslation to,
++    const std::vector<std::array<int, 3>> &faceKeys,
++    const std::vector<int> &rotations,
++    const int sourceVertex, const bool requireNonzeroEfforts,
++    const std::vector<directional::geometry::CornerWedgeIsolationTransition> &events) {
++  ASSERT_GE(faceKeys.size(), 2U);
++  ASSERT_EQ(rotations.size() + 1U, faceKeys.size());
++  ASSERT_NE(fixture.atlas, nullptr);
++  const auto matches = [&](const auto &edge) {
++    return edge.fromLattice.latticeCoordinate == from &&
++           edge.toLattice.latticeCoordinate == to;
++  };
++  ASSERT_EQ(std::count_if(front.edges().begin(), front.edges().end(), matches), 1);
++  const auto edge = std::find_if(front.edges().begin(), front.edges().end(), matches);
++  ASSERT_NE(edge, front.edges().end());
++  ASSERT_GE(edge->filledSide, 0);
++  ASSERT_LT(edge->filledSide, 4);
++  const auto cell = std::find_if(front.cells().begin(), front.cells().end(),
++      [&](const auto &value) { return value.id == edge->filledCell; });
++  ASSERT_NE(cell, front.cells().end());
++  ASSERT_TRUE(cell->orientationValidated);
++  const auto &path = cell->boundaryPaths[static_cast<std::size_t>(edge->filledSide)];
++  ASSERT_EQ(path.size(), 2U);
++  std::vector<int> rows;
++  for (const auto &expected : faceKeys) {
++    int selected = -1;
++    for (int row = 0; row < fixture.faces.rows(); ++row) {
++      std::array<int, 3> key{fixture.faces(row, 0), fixture.faces(row, 1),
++                             fixture.faces(row, 2)};
++      std::sort(key.begin(), key.end());
++      if (key != expected) continue;
++      ASSERT_EQ(selected, -1);
++      selected = row;
++    }
++    ASSERT_GE(selected, 0);
++    rows.push_back(selected);
++  }
++  ASSERT_EQ(path.front().face, rows.front());
++  ASSERT_EQ(path.back().face, rows.back());
++  if (sourceVertex >= 0) {
++    for (int corner = 0; corner < 3; ++corner) {
++      EXPECT_EQ(path.front().endBarycentric[corner],
++          fixture.faces(rows.front(), corner) == sourceVertex ? 1.0 : 0.0);
++      EXPECT_EQ(path.back().startBarycentric[corner],
++          fixture.faces(rows.back(), corner) == sourceVertex ? 1.0 : 0.0);
++    }
++  } else {
++    ASSERT_EQ(faceKeys.size(), 2U);
++    for (int corner = 0; corner < 3; ++corner) {
++      const int firstVertex = fixture.faces(rows.front(), corner);
++      const bool firstShared = std::find(faceKeys.back().begin(), faceKeys.back().end(),
++          firstVertex) != faceKeys.back().end();
++      if (firstShared) {
++        ASSERT_GT(path.front().endBarycentric[corner], 0.0);
++      } else {
++        ASSERT_EQ(path.front().endBarycentric[corner], 0.0);
++      }
++      const int lastVertex = fixture.faces(rows.back(), corner);
++      const bool lastShared = std::find(faceKeys.front().begin(), faceKeys.front().end(),
++          lastVertex) != faceKeys.front().end();
++      if (lastShared) {
++        ASSERT_GT(path.back().startBarycentric[corner], 0.0);
++      } else {
++        ASSERT_EQ(path.back().startBarycentric[corner], 0.0);
++      }
++    }
++  }
++  EXPECT_TRUE(path.front().entryRoute.empty());
++  EXPECT_EQ(path.front().entryEdge, -1);
++  EXPECT_EQ(path.front().matching, 0);
++  EXPECT_EQ(path.front().matchingEffort, 0.0);
++  EXPECT_EQ(path.back().exitEdge, -1);
++  const auto steps = path.back().entryRoute.oriented_steps();
++  ASSERT_EQ(steps.size(), rotations.size());
++  directional::TriMesh mesh;
++  mesh.set_mesh(fixture.vertices, fixture.faces);
++  const auto interiorEdges = interior_source_edges(mesh);
++  int expectedMatching = 0;
++  double expectedEffort = 0.0;
++  double signedEffort = 0.0;
++  int expectedExit = -1;
++  int expectedEntry = -1;
++  for (std::size_t index = 0U; index < steps.size(); ++index) {
++    std::vector<int> shared;
++    for (const int vertex : faceKeys[index]) {
++      if (std::find(faceKeys[index + 1U].begin(), faceKeys[index + 1U].end(),
++                    vertex) != faceKeys[index + 1U].end())
++        shared.push_back(vertex);
++    }
++    ASSERT_EQ(shared.size(), 2U);
++    const auto crossing = test_source_edge_topology(shared[0], shared[1]);
++    const auto identity = interiorEdges.find(crossing);
++    ASSERT_NE(identity, interiorEdges.end());
++    EXPECT_EQ(steps[index].kind(), directional::authority::TransitionStepKind::Interior);
++    EXPECT_EQ(steps[index].topology(), crossing);
++    ASSERT_TRUE(steps[index].interior().has_value());
++    EXPECT_EQ(steps[index].interior()->index(),
++              static_cast<std::size_t>(std::distance(interiorEdges.begin(), identity)));
++    const auto previous = directional::authority::SourceFaceId::from_index(
++        rows[index], static_cast<std::size_t>(fixture.faces.rows()));
++    const auto current = directional::authority::SourceFaceId::from_index(
++        rows[index + 1U], static_cast<std::size_t>(fixture.faces.rows()));
++    ASSERT_TRUE(previous.has_value());
++    ASSERT_TRUE(current.has_value());
++    const auto transport = fixture.atlas->transport(crossing, previous.value(), current.value());
++    ASSERT_TRUE(transport.has_value());
++    ASSERT_EQ(transport->transport.value(), static_cast<unsigned>(rotations[index]));
++    ASSERT_TRUE(std::isfinite(transport->effort));
++    if (requireNonzeroEfforts) ASSERT_GT(std::abs(transport->effort), 0.0);
++    const directional::authority::GridAutomorphism expected{transport->transport, {0, 0}};
++    EXPECT_EQ(steps[index].transport(), expected);
++    EXPECT_EQ(steps[index].orientation(), directional::authority::Orientation::Forward);
++    expectedMatching = (expectedMatching + rotations[index]) % 4;
++    expectedEffort += std::abs(transport->effort);
++    signedEffort += transport->effort;
++    for (int corner = 0; corner < 3; ++corner) {
++      if (index == 0U && fixture.faces(rows[index], corner) != shared[0] &&
++          fixture.faces(rows[index], corner) != shared[1]) expectedExit = corner;
++      if (index + 1U == steps.size() &&
++          fixture.faces(rows[index + 1U], corner) != shared[0] &&
++          fixture.faces(rows[index + 1U], corner) != shared[1]) expectedEntry = corner;
++    }
++  }
++  ASSERT_GE(expectedExit, 0);
++  ASSERT_GE(expectedEntry, 0);
++  if (requireNonzeroEfforts && steps.size() > 1U)
++    ASSERT_GT(expectedEffort, std::abs(signedEffort));
++  EXPECT_EQ(path.front().exitEdge, expectedExit);
++  EXPECT_EQ(path.back().entryEdge, expectedEntry);
++  EXPECT_EQ(path.back().matching, expectedMatching);
++  EXPECT_EQ(path.back().matchingEffort, expectedEffort);
++  EXPECT_EQ(path.back().entryRoute.composed_transport().rotation.value(),
++            static_cast<unsigned>(expectedMatching));
++  const int previousBranch = path.front().family + (path.front().sign < 0 ? 2 : 0);
++  const int currentBranch = path.back().family + (path.back().sign < 0 ? 2 : 0);
++  EXPECT_EQ((previousBranch + expectedMatching) % 4, currentBranch);
++  const auto publishedCell = std::find_if(published.cells().begin(), published.cells().end(),
++      [&](const auto &value) { return value.id == cell->id; });
++  ASSERT_NE(publishedCell, published.cells().end());
++  const auto &side = publishedCell->directedSideAuthority[
++      static_cast<std::size_t>(edge->filledSide)];
++  ASSERT_EQ(side.spans.size(), 2U);
++  const auto sourceFaceKey = [&](const std::array<int, 3> &key) {
++    const auto extent = static_cast<std::size_t>(fixture.vertices.rows());
++    using directional::authority::SourceVertexId;
++    return directional::authority::SourceFaceTopologyKey::make({
++        SourceVertexId::from_index(key[0], extent).value(),
++        SourceVertexId::from_index(key[1], extent).value(),
++        SourceVertexId::from_index(key[2], extent).value()}).value();
++  };
++  EXPECT_EQ(side.spans.front().interiorBinding.face, sourceFaceKey(faceKeys.front()));
++  EXPECT_EQ(side.spans.back().interiorBinding.face, sourceFaceKey(faceKeys.back()));
++  EXPECT_TRUE(side.spans.front().isolationTransitions.empty());
++  EXPECT_EQ(side.spans.back().isolationTransitions, events);
++  EXPECT_EQ(side.isolationEvidence, events);
++}
++
++}
++
++TEST(SurfaceCellChartSideRoutes, BoundedDiskPublishesOrdinaryEntryMetadata) {
++  for (const bool reversedRows : {false, true}) {
++    SCOPED_TRACE(reversedRows);
++    auto fixture = make_curved_disk_fixture(reversedRows);
++    fixture.targetSize.setConstant(1.0 / 3.0);
++    ASSERT_NO_FATAL_FAILURE(rotate_bounded_route_face(fixture, {1, 4, 5}));
++    bind_curved_disk_atlas(fixture);
++    const auto network = directional::geometry::build_surface_cell_network(
++        fixture.vertices, fixture.faces, fixture.faceAxisX, fixture.faceAxisY,
++        fixture.targetSize, fixture.options);
++    ASSERT_TRUE(network.phaseFront.is_produced())
++        << curved_disk_factory_rejection_detail(network.phaseFront);
++    const auto &front = network.phaseFront.product();
++    ASSERT_EQ(front.gridU(), 3);
++    ASSERT_EQ(front.gridV(), 3);
++    ASSERT_EQ(front.sourceTopologyRegions().regions().size(), 1U);
++    const auto construction = directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
++        fixture.vertices, fixture.faces, front);
++    const auto *published = std::get_if<directional::pipeline::SurfaceOccurrenceComplex>(
++        &construction);
++    ASSERT_NE(published, nullptr);
++    ASSERT_NO_FATAL_FAILURE(expect_bounded_side_route(fixture, front, *published,
++        {1, 1}, {2, 1}, {{0, 1, 4}, {1, 4, 5}}, {1}, -1, true, {}));
++    ASSERT_NO_FATAL_FAILURE(expect_bounded_side_route(fixture, front, *published,
++        {2, 1}, {1, 1}, {{1, 4, 5}, {0, 1, 4}}, {3}, -1, true, {}));
++  }
++}
++
++TEST(SurfaceCellChartSideRoutes, BoundedDiskPublishesBoundaryVertexFanRoutes) {
++  for (const bool reversedRows : {false, true}) {
++    SCOPED_TRACE(reversedRows);
++    auto fixture = make_bounded_disk_seam_route_fixture(reversedRows);
++    ASSERT_NO_FATAL_FAILURE(rotate_bounded_route_face(fixture, {1, 4, 5}));
++    ASSERT_NO_FATAL_FAILURE(rotate_bounded_route_face(fixture, {3, 4, 7}));
++    bind_curved_disk_atlas(fixture);
++    const auto network = directional::geometry::build_surface_cell_network(
++        fixture.vertices, fixture.faces, fixture.faceAxisX, fixture.faceAxisY,
++        fixture.targetSize, fixture.options);
++    ASSERT_TRUE(network.phaseFront.is_produced())
++        << curved_disk_factory_rejection_detail(network.phaseFront);
++    const auto &front = network.phaseFront.product();
++    ASSERT_EQ(front.gridU(), 3);
++    ASSERT_EQ(front.gridV(), 3);
++    ASSERT_EQ(front.sourceTopologyRegions().regions().size(), 1U);
++    const auto construction = directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
++        fixture.vertices, fixture.faces, front);
++    const auto *published = std::get_if<directional::pipeline::SurfaceOccurrenceComplex>(
++        &construction);
++    ASSERT_NE(published, nullptr);
++    const auto region = directional::authority::TopologyRegionId::from_index(0, 1U).value();
++    ASSERT_NO_FATAL_FAILURE(expect_bounded_side_route(fixture, front, *published,
++        {1, 0}, {2, 0}, {{0, 1, 4}, {1, 4, 5}, {1, 2, 5}}, {1, 3}, 1, true,
++        {{region, test_source_edge_topology(1, 4),
++          test_isolation_sheet_id(0), test_isolation_sheet_id(1)}}));
++    ASSERT_NO_FATAL_FAILURE(expect_bounded_side_route(fixture, front, *published,
++        {2, 3}, {1, 3}, {{4, 7, 8}, {3, 4, 7}, {3, 6, 7}}, {1, 3}, 7, true,
++        {{region, test_source_edge_topology(4, 7),
++          test_isolation_sheet_id(1), test_isolation_sheet_id(0)}}));
++  }
++}
++
++TEST(SurfaceCellChartSideRoutes, BoundedDiskUsesCellInteriorVertexFan) {
++  for (const bool reversedRows : {false, true}) {
++    SCOPED_TRACE(reversedRows);
++    const auto fixture = make_closed_vertex_route_fixture(reversedRows);
++    const auto network = directional::geometry::build_surface_cell_network(
++        fixture.vertices, fixture.faces, fixture.faceAxisX, fixture.faceAxisY,
++        fixture.targetSize, fixture.options);
++    ASSERT_TRUE(network.phaseFront.is_produced())
++        << curved_disk_factory_rejection_detail(network.phaseFront);
++    const auto &front = network.phaseFront.product();
++    ASSERT_EQ(front.gridU(), 2);
++    ASSERT_EQ(front.gridV(), 3);
++    ASSERT_EQ(front.sourceTopologyRegions().regions().size(), 1U);
++    ASSERT_EQ(front.boundedDiskBoundaryPhases().size(), 1U);
++    ASSERT_TRUE(front.boundedDiskBoundaryPhases().front().chartConstructed);
++    ASSERT_TRUE(front.boundedDiskBoundaryPhases().front().rectangular);
++    const auto construction = directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
++        fixture.vertices, fixture.faces, front);
++    const auto *published = std::get_if<directional::pipeline::SurfaceOccurrenceComplex>(
++        &construction);
++    ASSERT_NE(published, nullptr);
++    ASSERT_NO_FATAL_FAILURE(expect_bounded_side_route(fixture, front, *published,
++        {1, 1}, {2, 1}, {{0, 2, 4}, {1, 2, 4}}, {0}, 4, false, {}));
++    ASSERT_NO_FATAL_FAILURE(expect_bounded_side_route(fixture, front, *published,
++        {2, 1}, {1, 1}, {{1, 2, 4}, {0, 1, 4}, {0, 2, 4}}, {0, 0}, 4, false, {}));
++  }
++}
++
++}

@@ -1,3 +1,58 @@
+## 2026-12-13 Pacific — TB-REV-260: bounded side carriers accepted on tested scope
+
+Completed `M6-CP3-TB-REV-260` and the successor `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTES`. **Accept the bounded side-carrier representation on the frozen CB301/TB260R scope. The complete 172-case result remains semantic RED: 170 PASS and two unchanged route failures. BI-1 is still open.** No Directional program was built or run in this Review or DEFN.
+
+### Code and architecture findings
+
+| Finding | Decision and evidence | Next owner |
+|---|---|---|
+| Bounded side carriers | No new defect found in the defined change. Accept the literal interior face, exact copied edge weights, local branch and source chart on the executed fixtures. This is a stronger representation rule; the former incident face was permitted by BF-2b-2. | Retain the [carrier contract](.agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers). |
+| BI-1 / P1, confirmed | `bounded_disk_chart_segment` at `src/geometry/SurfaceCellTracing.cpp:15929` still leaves entry routes empty. TB260R row 169 has four size failures at test line12714. The guard then skips route kind, ID, transport, matching and effort assertions. Those fields have no passing evidence from row 169. | Bounded A4 route writer; exact successor definition and patch below. |
+| BI-1 / P1, downstream effect | Row 170 has four empty receiving-span event lists at line12787 and four empty side aggregates at line12789. Both directions and source-row orders reach A4/A5 with the expected face and sheet bindings. A5 at `src/pipeline/RemeshPipeline.cpp:4331` consumes the absent A4 routes. The two failing tests share one cause. | Correct A4. Do not add an A5 route recovery writer. |
+| BH-1b / P1, static | The verifier's accepted span partition checks typed carriers, but does not independently check the complete per-span and aggregate side-transition vectors. Correct A4 and A5 publication alone will not discharge this gap. | Separate `DEFN-P13-A5-SIDE-TRANSITION-INVENTORY` cycle. |
+| BI-2 / P2, static | Shared reversal inverts each interval's incoming route without moving it to the new receiving interval. Raw tracing and chart reconstruction also use different incoming/outgoing matching and effort meanings. No produced failing caller is established. | Separate `DEFN-P13-TRACE-PATH-REVERSAL`, after it defines each field's meaning. |
+
+The review followed the bounded producer from segment construction through final orientation, carrier binding and immutable A4 publication, then A5 route consumption and the A8 span checks. A4 remains the sole route writer. A1 remains the transport owner. A5 retains its independent source-winding interior binding. A8 must later verify complete side events independently. This keeps the correction aligned with Pipeline B and its checked stage boundaries.
+
+### Carrier acceptance and limits
+
+The helper at `SurfaceCellTracing.cpp:15817` identifies an edge-collinear interval by its literal common zero slot. It selects the unique active incident face whose source winding follows the final directed side. The call at line20016 occurs after cell orientation and the region check. When the face changes, the helper checks both chart endpoint occurrence IDs, copies weights by source vertex identity, then changes the branch by `(old branch - old gauge + new gauge) mod 4`. It does not use source-row order or position to choose identity.
+
+Independent source geometry confirms all 16 literal directed carrier entries. Exactly four directions change representation: `4→1`, `3→4`, `4→5` and `7→4`. The other twelve are unchanged controls. The first new test checks 64 full-side instances across both row orders and both sheet modes. The second checks four half-edge instances across both directions and row orders. Exact half-edge weights, A1 rotations 1/3, the changed local branch, source charts and A5 collinear event direction are observed. A separate static algebra check covers all 64 combinations of global branch, old gauge and selected gauge.
+
+The cut-occurrence refusal is supported by source inspection only. These two tests have no runtime negative that reaches that guard. Their non-identity branch evidence is not non-identity entry-route evidence. They do not establish general curved orientation, source-point equality, full source-star manifoldness, complete A2b/A3 admission, periodic routes or production acceptance.
+
+### Independent evidence audit
+
+| Authority | Independently checked value |
+|---|---|
+| Semantic source / tree | `bf2be7cd4e6e80040187be9b6ccff234c027bc14` / `64466adbfc830d5260e79629b4da07aa90069ce3` |
+| CB301 package / run | [16705730705](https://github.com/akashskypatel/Directional/actions/runs/49183989652/artifacts/16705730705) / [49183989652](https://github.com/akashskypatel/Directional/actions/runs/49183989652); ZIP SHA256 `afd2ab601a03ac5a00108843ed3b59f52fb6a3114ae622fc94cea936be092e7d` |
+| Original TB259 result | [16702838529](https://github.com/akashskypatel/Directional/actions/runs/49177152447/artifacts/16702838529); ZIP SHA256 `ab934b68ea49e0606e4b11d157241f0d2b3563e2b104f7339284a3884ecd7a10` |
+| Corrected executor | `85969426887ca659342bd7c1dad1c38253d84a8d`; harness SHA256 `42ea11d47e09439d27c63275eaad32d861d7984a1e1b7cac439eb3c96b50bb98` |
+| TB260R run / result / log | [49202580291](https://github.com/akashskypatel/Directional/actions/runs/49202580291) / [16713223352](https://github.com/akashskypatel/Directional/actions/runs/49202580291/artifacts/16713223352) / 16714115738; result ZIP SHA256 `68a0d62490b0fb93379ae56b52207eb7656fc35e6fe24268d4b33402f8fa19c6` |
+| Invalid TB260 evidence retained | Run49193194278/result 16708549503/log 16709137188; zero executed; no semantic credit |
+| Complete checksums | 25 package + 516 predecessor + 522 current = 1,063 primary records. All 89 invalid-attempt records also match; 1,152 total. |
+| Immutable records | 2,887 equal pre/post records; inventory SHA256 `6fb6fd93c119def4000c44f1a7032b572952209ee03aa1a290738d387e8f2eea` |
+| Source and selection | All 1,769 current archived source files match the source inventory and Git; all 1,765 predecessor files match Git. Exactly two semantic paths changed. Static symbols confirm 172 unique selected bodies: 66 API, 10 completion, 96 producer. |
+| Results and continuity | All 172 exact identities, raw logs, resource exits and summaries checked. 170 PASS, two RED, no abnormal or omitted case. All 170 original TB259 verdicts and normalized outputs match; 91 raw matches. All 170 stored predictions equal normalization of the original raw logs. |
+
+The ordered 170-row inherited normalized digest is `23cb88cac8fa91ecedb81672d7a97ef5586635c6717cfcb3e75433e8e69660dc`. The exact two-path CB301 patch, its source images and unchanged inherited test bodies match. The seven archived package bindings reconstruct the original executor; the documented CB301R correction then reconstructs the corrected executor exactly. It changes no product or assertion. The invalid attempt contains no raw test/resource files and only 81 prepared predictions. Equal partial snapshots do not turn that attempt into runtime evidence.
+
+The two carrier tests passed. All 168 older PASS cases remain PASS, and both older route failures remain RED. Thus the complete run is valid evidence for this limited carrier decision, but it is not a green gate. The observed per-case wall total is 843.93 seconds and maximum RSS is 106,812 KiB. These are retained execution observations, not a controlled performance result.
+
+### Successor definition completed
+
+The [bounded route definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-routes) freezes one exact two-file correction and three appended tests. The [unapplied repository patch](.agents/Directional/turn-payloads/bounded-disk-side-routes/bounded-disk-side-routes.patch) is 27,586 bytes, SHA256 `f98a8eb384dadfdc04385b3858d3961f5d45a0d6780ce8d76518af226d1b0d03`. Product delta is +157/-2; test delta is +362/-1, with 361 lines appended and every inherited test body unchanged. Static forward/reverse replay reproduces both exact images. The patch adds no code comments.
+
+The writer classifies typed support first, chooses a source-winding vertex fan even when the endpoint faces share an edge, checks active region and chart occurrence identity, reads directed transport from A1, and stores complete incoming route metadata on the receiving interval. It runs after final orientation and carrier binding. Tests use ordinary crossings, two-step boundary fans and a closed three-face source star. They require nonzero effort and a discriminating absolute-sum case. Reciprocal cell sides at a vertex can use complementary fans; a copied inverse route is not a sufficient oracle.
+
+The exact [175-row selector](.agents/Directional/turn-payloads/bounded-disk-side-routes/bounded_disk_side_route_selector.tsv) preserves the entire 172-row prefix. The [inherited data](.agents/Directional/turn-payloads/bounded-disk-side-routes/bounded_disk_side_route_inherited_results.json) authenticates all 172 actual TB260R records. The [unbound harness](.agents/Directional/tools/bounded_disk_side_route_artifact_harness.sh) requires all 175 PASS, exact normalized continuity for all 170 former PASS outputs, and RED-to-PASS repairs for rows 169–170. The two PASS templates are explicit predictions. Original RED logs remain separate evidence. New fixture admission and all new results remain unproved until execution.
+
+Sequence: `M6-CP3-TB-REV-260` COMPLETE → `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTES` COMPLETE → **`M6-CP3-CB-302-P13-BOUNDED-DISK-SIDE-ROUTES` NEXT** → `M6-CP3-TB-EXEC-261` → `M6-CP3-TB-REV-261`. The implementation turn applies and compiles the exact patch only. Periodic routes, reversal, clipping and BH-1b keep separate cycles in [TODO](TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) and the [handoff](.agents/Directional/Future_Chat_Session_Handoff.md#turn-sequence).
+
+Prior BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a acceptance remains limited to its frozen scope. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b, ISO-2, route B/QR5, integration and quality owners remain open. No new stable event, category, recurrence or debt. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; production accepted=false. This review and definition add no registration or checkpoint promotion.
+
 ## 2026-12-14 UTC — TB260R: bounded-disk side-carrier execution
 
 Completed `M6-CP3-TB-EXEC-260R` on the unchanged CB301 package with the CB301R harness correction. Valid, complete focused execution: 170 PASS, two unchanged semantic RED, zero abnormal or unexecuted cases. Both new carrier tests pass. All 170 inherited verdicts and normalized outputs match actual TB259 (91 raw byte matches, 79 timing-only normalized matches). No accepted-green loss; the two RED requirements remain RED and unregistered. The independent scoped verdict belongs to REV260.

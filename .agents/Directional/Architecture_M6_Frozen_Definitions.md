@@ -1,4 +1,108 @@
+## Bounded disk directed side routes
+
+Definition metadata: `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTES`, completed with `M6-CP3-TB-REV-260` on 2026-12-13 Pacific. Implementation owner: `M6-CP3-CB-302-P13-BOUNDED-DISK-SIDE-ROUTES`. The patch is unapplied at this freeze. No new product or test has compiled or run.
+
+### Problem, owner and scope
+
+BI-1 is a confirmed A4 omission. `bounded_disk_chart_segment` constructs source-attached intervals but leaves their receiving entry routes empty. A5 consumes those routes. It cannot publish the omitted seam events. A5 must not reconstruct or repair this missing A4 authority.
+
+REV260 accepts the preceding bounded side-carrier change only on its tested scope. The stronger carrier representation gives the route writer the cell-interior endpoint faces for edge-collinear intervals. The route writer belongs in the same bounded producer, after final cell orientation and carrier binding, before immutable A4 publication. This is one producer correction. It requires no new public type, graph, dependency, downstream writer or general module move.
+
+The existing uniform writer is not a correct substitute. It tries a shared edge before it classifies vertex support and uses geometric side tests to select a fan. At a source vertex, adjacent endpoint faces can require the other directed fan. Source winding, region membership and chart occurrence identity must select the route. Shortest paths, source-row order, and a geometric normal are not route authority.
+
+### Required contract
+
+1. Validate each retained interval's source face, active region, exact source chart, family and sign. Reset its route metadata before this bounded writer assigns it. A failed attachment rejects the candidate with the existing `InvalidBoundedDiskChart` reason and the cell and side.
+2. Classify the previous end and receiving start with the shared source-support kernel and zero barycentric tolerance. Require equal typed support. The classifier retains its existing `1e-12` sum validity bound; it does not require a binary64 sum to equal one exactly. It operates on local copies and does not change the stored points or weights.
+3. Equal support is an entity check. It does not prove equal edge parameters or geometric point equality. The existing bounded chart construction canonicalizes boundary slots. This patch adds no new rounding, snapping, point repair or tolerance. BG-1c still owns path geometry.
+4. A same-face join has no transition. Its family and sign must agree. A different-face join needs the A1 atlas and source edge or source vertex support.
+5. For source edge support, cross that exact edge once into the receiving face. For source vertex support, use the directed source fan even if the endpoint faces share an edge. In each face, cross the radial edge from the pivot vertex to the next vertex in that face's winding. Stop at the receiving face.
+6. Each step must have two incident faces and stay in the active A4 region. Reject a repeated face or edge, a source boundary, an accepted cut, a hard feature, or an embedded relief barrier. Require opposite source winding on the shared edge. Require equal valid existing chart occurrence IDs at both source-edge vertices. Do not cross to another copy of a cut edge.
+7. Use the existing global source-edge index map for `InteriorTransitionId`. Read the directed quarter turn and finite effort from `FieldTransportAtlas::transport`. Do not derive them from geometry or legacy matching arrays. Each observed step has the exact source topology, interior ID, A1 rotation, zero lattice shift and forward orientation.
+8. Build the `CanonicalRoute` from the complete observed steps. Its composed rotation must map the previous interval's family/sign to the receiving interval's family/sign. Sum the absolute directed A1 efforts and require a finite result.
+9. Store the first crossed local edge in the previous interval's `exitEdge`. Store the last crossed local edge, complete route, composed rotation and absolute-effort sum in the receiving interval's `entryEdge`, `entryRoute`, `matching` and `matchingEffort`.
+10. The first interval keeps `entryEdge=-1`, an empty entry route, matching zero and effort zero. The last interval keeps `exitEdge=-1`. A failed walk must not publish a partial route or select a shorter alternative.
+
+The walk visits each active face at most once per join. It uses the producer's existing incidence, source authority, chart occurrences and A1 atlas. It does not add another source graph. The only change to the existing bounded chart-graph constructor sets its support tolerance to zero. The earlier `available()` and `chart()` calls do not depend on that tolerance.
+
+A null A1 atlas cannot produce a valid bounded product under the existing mandatory factory check. This writer checks the atlas when a crossing needs transport. A cross-face candidate with no atlas can fail earlier with `InvalidBoundedDiskChart`. This definition makes no general invalid-input diagnostic-order claim.
+
+### Independent functional tests
+
+Append these three tests to `tests/SurfaceCellsPhase10Tests.cpp`, in `directional_surface_cell_producer_tests`. Keep every inherited test body unchanged. All three new tests require actual A4 and A5 production in both source-row orders.
+
+| Test | Input and independent result |
+|---|---|
+| `SurfaceCellChartSideRoutes.BoundedDiskPublishesOrdinaryEntryMetadata` | Existing curved 3×3 disk; both directions across source edge `(1,4)`. Require literal zero in the opposite endpoint slot, positive weights at both edge vertices, exact step kind/topology/ID/transport/orientation, local entry/exit edges, receiving ownership, first/last defaults, and empty A5 seam inventory. |
+| `SurfaceCellChartSideRoutes.BoundedDiskPublishesBoundaryVertexFanRoutes` | Existing split-sheet 3×3 disk. Bottom and top boundary sides cross source vertices 1 and 7. Each must publish the literal two-step fan and exact directed A5 receiving-span and aggregate seam events. |
+| `SurfaceCellChartSideRoutes.BoundedDiskUsesCellInteriorVertexFan` | New five-vertex curved rectangular disk, grid 2×3. A source vertex lies inside a cell side. The forward side requires one step. The reverse side requires two steps although its endpoint faces share an edge. |
+
+The first two tests combine a quarter-turn field relabel with a physical rotation of `0.2` radians on selected nonboundary faces, then rebuild A1. They require rotations 1 and 3 and nonzero effort before they compare published values. Each boundary fan also requires `sum(abs(effort)) > abs(sum(effort))`. Independent static edge-relative angle calculations predict efforts about `+0.8` and `-1.12583628`. These estimates are not runtime results or hard-coded expected output. The tests read A1 as the transport owner and use a literal source-face sequence as the route oracle.
+
+| Side | Literal oriented source-face route | Crossed edges | Required A5 event |
+|---|---|---|---|
+| Existing disk bottom, `(1,0)→(2,0)` | `(0,1,4) → (1,5,4) → (1,2,5)` | `(1,4)`, `(1,5)` | Edge `(1,4)`, sheet 0→1 |
+| Existing disk top, `(2,3)→(1,3)` | `(4,8,7) → (3,4,7) → (3,7,6)` | `(4,7)`, `(3,7)` | Edge `(4,7)`, sheet 1→0 |
+| New disk forward, `(1,1)→(2,1)` | `(2,0,4) → (1,2,4)` | `(2,4)` | Empty |
+| New disk reverse, `(2,1)→(1,1)` | `(1,2,4) → (0,1,4) → (2,0,4)` | `(1,4)`, `(0,4)` | Empty |
+
+The new disk has vertices `(0,0,0)`, `(1,0,0)`, `(1,1.5,0)`, `(0,1.5,0)` and `(2/3,0.5,0.22)`. Its source faces are `(0,1,4)`, `(1,2,4)`, `(2,0,4)` and `(0,2,3)`. Its target size is `0.5`. The uniform harmonic chart places vertex 4 at `(2/3,0.5)`. This gives a real interior-vertex route premise; execution must still prove admission and the exact endpoint weights. Expected typed faces use the actual source vertex extent.
+
+Static falsifiers: no writer fails the route and metadata checks; an adjacent-edge-first writer fails the reverse closed-star case; an always-longer-fan writer fails the forward control; wrong winding or a missing intermediate face fails the literal topology sequence; identity-only transport fails rotations 1/3; zero or signed-sum effort fails the nonzero absolute-sum checks; wrong receiving ownership fails first/last and local-edge metadata; missing A5 consumption fails the exact event vectors. These are not executed mutation results.
+
+The new positive tests do not establish every cut refusal, invalid fan refusal, diagnostic order, complete source-star manifoldness, or general A2b/A3 admission. Those limits must remain explicit. Do not introduce a negative fixture that is rejected before its intended guard and call that guard covered.
+
+### Exact repository payload
+
+Base semantic source: `bf2be7cd4e6e80040187be9b6ccff234c027bc14`. The unapplied patch changes only two paths: product `+157/-2`; tests `+362/-1`, which append 361 lines before the final namespace close. It adds three tests and no code comments. Exact forward and reverse replay passed in scratch. All old test bodies remain byte-identical. Shell and embedded Python syntax checks passed. No Directional executable ran.
+
+| Source path | Before bytes / SHA256 | After bytes / SHA256 | After Git blob |
+|---|---|---|---|
+| `src/geometry/SurfaceCellTracing.cpp` | 1,064,494 / `d4e7594e97bb33dd80a0af00c5eb0c71c052aa908a52320e79d8ddd7a742d2c0` | 1,071,826 / `a3311c7c199f8197497841aa57b2c5aac07483577a7cc53dfd008d70ebe294d4` | `d2386c0bf3ddcdd7d31084308dcc10eb0a1b2418` |
+| `tests/SurfaceCellsPhase10Tests.cpp` | 624,270 / `df06417ba48a7891cd67974ff078c62768a319f5d5e92b78cf86d8d41e8d5389` | 642,139 / `74df65da9b809f9d590787b9763a06fed3c60646a1010cbec42895cd48feac34` | `b6c363728b7dfc982df53090ebff56db373a7bee` |
+
+The following repository files are the implementation handoff. Preserve them through TB-REV-261. No external patch or archive is required.
+
+| File | Bytes | SHA256 |
+|---|---:|---|
+| [bounded-disk-side-routes.patch](turn-payloads/bounded-disk-side-routes/bounded-disk-side-routes.patch) | 27,586 | `f98a8eb384dadfdc04385b3858d3961f5d45a0d6780ce8d76518af226d1b0d03` |
+| [bounded_disk_side_route_artifact_harness.sh](tools/bounded_disk_side_route_artifact_harness.sh) | 43,114 | `231a8e25207455c5bfd878230dbc0bba855523a3b8f07bf71a64cd05200174c2` |
+| [bounded_disk_side_route_selector.tsv](turn-payloads/bounded-disk-side-routes/bounded_disk_side_route_selector.tsv) | 36,600 | `3b7e1f0afe43e22ccc42d5e3938c287f24513d308589181d8e23c2a924ce4c30` |
+| [bounded_disk_side_route_inherited_results.json](turn-payloads/bounded-disk-side-routes/bounded_disk_side_route_inherited_results.json) | 108,518 | `c5854604da14a2968cf4478fe783709a01ac7f586af45d2723edac01003bcb42` |
+
+The prospective selector has 175 rows: 66 API, 10 completion and 99 producer tests. Its first 35,949 bytes are the complete unchanged 172-row TB260R selector, SHA256 `656f0489376a53a72ae49f5b62294db2572c32156850762cba625a23770c4ad7`. It changes no registered selector or membership.
+
+The inherited data authenticates all 172 actual TB260R raw and normalized results from result artifact 16713223352, run 49202580291, source `bf2be7cd4e6e80040187be9b6ccff234c027bc14`. ZIP size 938,695 bytes; SHA256 `68a0d62490b0fb93379ae56b52207eb7656fc35e6fe24268d4b33402f8fa19c6`; manifest SHA256 `7a1eeae6a91ab51441da200c4119c6806b79533045c6ca5e60ba5f8a2e3aefc9`; 522 non-self records. The ordered 172-row normalized digest is `42d10ef21bf396351fb57d4c4a87d94bba3abe37ca579bd5ef7fcf4a00639a13`.
+
+Keep the 170 original PASS outputs exact after the unchanged timing normalization: rows 1–168 and 171–172. Rows 169–170 are authorized repairs from RED to required PASS. Preserve their original raw RED logs separately. Their expected single-test PASS templates are predictions, not observed results: row 169 normalized SHA256 `296dc03d2255acdd10e4990f923eae1cfc1a66444329a6631179838aa873b6b3`; row 170 `5c499a69a990e84241633542b2400de0b631076491ccf0d0652af0b3ac732aa0`. The three new rows have no fabricated baseline. They must PASS.
+
+The unbound harness is mode `100755`. The compile turn may bind exactly these seven fields after it has an immutable package:
+
+| Literal | Bound type and authority |
+|---|---|
+| `@CB_SOURCE_SHA@` | String; compiled semantic source commit |
+| `@CB_PACKAGE_ARTIFACT_ID@` | Integer; immutable package artifact |
+| `@CB_COMPILE_RUN_ID@` | Integer; compile run |
+| `@CB_PACKAGE_ZIP_BYTES@` | Integer; original package ZIP size |
+| `@CB_PACKAGE_ZIP_SHA256@` | String; original ZIP SHA256 |
+| `@CB_PACKAGE_MANIFEST_SHA256@` | String; package manifest SHA256 |
+| `@CB_SOURCE_ARCHIVE_SHA256@` | String; archived source SHA256 |
+
+The source archive retains this unbound template. At execution, the harness must reconstruct its own executor bytes from that archived template with exactly seven substitutions. The combined patch hash and both postimage blobs are already bound. Do not edit them. Row 82 uses the actual TB260R raw hash `27a69981abf24b6e9dd486f3f80c289a32277152476463b7a77a9033d24de287` and the unchanged receipt and normalized hash.
+
+### Separate turns and stop conditions
+
+1. **CB302:** Apply the exact patch; check both postimages, the two-file semantic delta, selector and all predecessor records. Compile only `directional_compiled_api_tests`, `directional_surface_cell_completion_tests` and `directional_surface_cell_producer_tests` with GMP/GMPXX and `PRE_TEST`. Publish the immutable source/binary package and bind the seven fields. Static symbols must establish exactly one selected test body per binary. Do not run a Directional executable or test discovery. If CI will take a long time, dispatch it and end the turn with a resumable handoff.
+2. **TB-EXEC-261:** Execute all 175 rows once in fresh processes on the immutable package, including all rows after a failure. Retain full logs, resources, exact source/package/executor identities and equal pre/post inventories. No rebuild or repair. Require 175 PASS, all 170 unchanged-output matches, both repaired requirements, and all three new tests. The complete result has 532 non-self manifest entries: 175 raw, 175 resource, 170 unchanged predictions, two repair templates, two original RED logs, three dependency files and five result/inventory files. A valid failure remains `REVIEW_REQUIRED`, exit 1.
+3. **TB-REV-261:** Independently adjudicate the route contract, reaching premises, literal fans, non-identity transport, nonzero absolute effort, A5 events and all inherited behavior. Passing tests do not grant automatic acceptance.
+
+Stop on a source, patch, build or evidence mismatch. Do not adjust assertions or output predictions to an incorrect implementation. Any new admitted-case rejection or changed former PASS output needs review. Periodic routes, BI-2 shared reversal, clipped endpoint metadata, BH-1b independent side-transition verification and BG-1 geometry keep separate DEFN/CB/TB/REV cycles. The bounded writer publishes after orientation and therefore does not depend on the unresolved shared reversal transform.
+
+Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B and QR5 open; production accepted=false. This definition grants no registration or checkpoint promotion.
+
 ## Bounded disk directed side carriers
+
+Disposition update: REV260 accepts this representation on the CB301/TB260R tested scope. The original freeze below is retained. The route definition above is the current successor.
 
 Definition metadata: `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-CARRIERS`, completed with `M6-CP3-TB-REV-259` on 2026-12-13 Pacific. Implementation owner: `M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS`. The exact patch below is unapplied at definition freeze. No new product or test has compiled or run.
 

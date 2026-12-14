@@ -346,6 +346,14 @@ struct CanonicalRoute {
 ```
  
 Topology and the optional compact transition ID are one value object, never parallel vectors. A genuine one-face source boundary has topology and no interior transition. A two-face transport requires both. Route construction validates positional correspondence once.
+
+#### Directed bounded-disk side paths
+
+For a bounded disk, A4 must publish side routes after final cell orientation and selection of the cell-interior carrier faces. A transition into an interval belongs to that receiving interval. Its `entryRoute` contains all crossed source edges in order. Its `entryEdge` is the last crossed edge in its face; the preceding interval's `exitEdge` is the local index of the first crossed edge in the preceding interval's face. The receiving `matching` is the composed A1 quarter turn. Its `matchingEffort` is the sum of the absolute directed A1 efforts. The first interval has empty entry metadata; the last interval has no exit edge.
+
+Classify the shared endpoint with the source-support kernel before route selection. An edge-supported join crosses its exact source edge. A vertex-supported join follows source winding around the cell interior, including when its endpoint faces share an edge. Each step crosses the radial edge from the pivot vertex to the next vertex in the current face's source winding. The route stays in its active region and chart occurrences. It cannot cross an accepted cut, hard feature, source boundary or embedded relief barrier, or repeat a face or edge. A1 supplies transport; topology supplies the route. A failed attachment rejects the candidate.
+
+Opposite directed cell sides can use different parts of a source-vertex fan. Their routes need not be reversals of one another. A5 consumes the complete A4 route and retains its own interior-binding checks. A8 must independently check the published side-transition inventory. Equal typed support does not establish equal source points or path geometry. These requirements do not define the separate legacy raw-trace matching fields or their reversal transform.
  
 ### 6.5 Closed producer outcomes
  
