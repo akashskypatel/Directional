@@ -12792,4 +12792,234 @@ TEST(SurfaceCellChartSideRoutes, BoundedDiskPublishesDirectedSideSeamInventory) 
   }
 }
 
+namespace {
+
+struct BoundedCarrierExpectation {
+  directional::authority::LatticeTranslation from;
+  directional::authority::LatticeTranslation to;
+  std::array<int, 3> face;
+  int firstVertex;
+  int secondVertex;
+  double startSecondWeight;
+  double endSecondWeight;
+  int family;
+  int sign;
+};
+
+void expect_bounded_cell_interior_carrier(
+    const CurvedDiskFixture &fixture,
+    const directional::geometry::SurfacePhaseFrontProduct &front,
+    const directional::geometry::SourceChartTransitionGraph &charts,
+    const directional::pipeline::SurfaceOccurrenceComplex &published,
+    const BoundedCarrierExpectation &expected, const bool splitSheets) {
+  const auto matches = [&](const auto &edge) {
+    return edge.fromLattice.latticeCoordinate == expected.from &&
+           edge.toLattice.latticeCoordinate == expected.to;
+  };
+  ASSERT_EQ(std::count_if(front.edges().begin(), front.edges().end(), matches), 1);
+  const auto edge = std::find_if(front.edges().begin(), front.edges().end(), matches);
+  ASSERT_NE(edge, front.edges().end());
+  ASSERT_GE(edge->filledSide, 0);
+  ASSERT_LT(edge->filledSide, 4);
+  const auto cell = std::find_if(front.cells().begin(), front.cells().end(),
+      [&](const auto &value) { return value.id == edge->filledCell; });
+  ASSERT_NE(cell, front.cells().end());
+  ASSERT_TRUE(cell->orientationValidated);
+  const auto &path = cell->boundaryPaths[static_cast<std::size_t>(edge->filledSide)];
+  ASSERT_EQ(path.size(), 1U);
+  const auto face = bounded_seam_face(expected.face[0], expected.face[1],
+                                      expected.face[2]);
+  const auto row = front.sourceTopologyRegions().row_for_topology(face);
+  ASSERT_TRUE(row.has_value());
+  const auto &segment = path.front();
+  ASSERT_EQ(segment.face, static_cast<int>(row->index()));
+  ASSERT_TRUE(segment.sourceChart.has_value());
+  const auto chart = charts.chart(segment.face);
+  ASSERT_TRUE(chart.has_value());
+  EXPECT_EQ(segment.sourceChart.value(), chart->chart);
+  EXPECT_EQ(segment.family, expected.family);
+  EXPECT_EQ(segment.sign, expected.sign);
+
+  for (const bool atStart : {true, false}) {
+    const double parameter = atStart ? expected.startSecondWeight
+                                     : expected.endSecondWeight;
+    const auto &weights = atStart ? segment.startBarycentric
+                                  : segment.endBarycentric;
+    Eigen::RowVector3d position = Eigen::RowVector3d::Zero();
+    for (int corner = 0; corner < 3; ++corner) {
+      const int vertex = fixture.faces(segment.face, corner);
+      const double weight = vertex == expected.firstVertex ? 1.0 - parameter
+                          : vertex == expected.secondVertex ? parameter : 0.0;
+      EXPECT_EQ(weights(corner), weight);
+      position += weights(corner) * fixture.vertices.row(vertex);
+    }
+    const Eigen::RowVector3d expectedPosition =
+        (1.0 - parameter) * fixture.vertices.row(expected.firstVertex) +
+        parameter * fixture.vertices.row(expected.secondVertex);
+    for (int coordinate = 0; coordinate < 3; ++coordinate)
+      EXPECT_EQ(position(coordinate), expectedPosition(coordinate));
+  }
+
+  const auto publishedCell = std::find_if(published.cells().begin(),
+      published.cells().end(),
+      [&](const auto &value) { return value.id == cell->id; });
+  ASSERT_NE(publishedCell, published.cells().end());
+  const auto &side = publishedCell->directedSideAuthority[
+      static_cast<std::size_t>(edge->filledSide)];
+  ASSERT_EQ(side.spans.size(), 1U);
+  const auto &span = side.spans.front();
+  const auto carrier = test_source_edge_topology(expected.firstVertex,
+                                                 expected.secondVertex);
+  const auto *support = std::get_if<directional::authority::SourceEdgeSupport>(
+      &span.support);
+  ASSERT_NE(support, nullptr);
+  EXPECT_EQ(support->edge, carrier);
+  ASSERT_TRUE(span.collinearEdge.has_value());
+  EXPECT_EQ(span.collinearEdge.value(), carrier);
+  EXPECT_EQ(span.interiorBinding.face, face);
+  const bool right = expected.face == std::array<int, 3>{1, 2, 5} ||
+                     expected.face == std::array<int, 3>{1, 4, 5} ||
+                     expected.face == std::array<int, 3>{4, 5, 8} ||
+                     expected.face == std::array<int, 3>{4, 7, 8};
+  const int sheet = splitSheets && right ? 1 : 0;
+  EXPECT_EQ(span.interiorBinding.sheet, test_isolation_sheet_id(sheet));
+  EXPECT_EQ(span.interiorBinding.chart, chart.value());
+  std::vector<directional::geometry::CornerWedgeIsolationTransition> transitions;
+  if (splitSheets && (carrier == test_source_edge_topology(1, 4) ||
+                      carrier == test_source_edge_topology(4, 7))) {
+    transitions.push_back({
+        directional::authority::TopologyRegionId::from_index(0, 1U).value(),
+        carrier, test_isolation_sheet_id(sheet), test_isolation_sheet_id(1 - sheet)});
+  }
+  EXPECT_EQ(span.isolationTransitions, transitions);
+  EXPECT_EQ(side.isolationEvidence, transitions);
+}
+
+}
+
+TEST(SurfaceCellChartSideCarriers, BoundedDiskUsesCellInteriorFaces) {
+  const std::array<BoundedCarrierExpectation, 16> expected{{
+      {{0, 0}, {1, 0}, {0, 1, 4}, 0, 1, 0.0, 1.0, 0, 1},
+      {{1, 0}, {1, 1}, {0, 1, 4}, 1, 4, 0.0, 1.0, 1, 1},
+      {{1, 1}, {0, 1}, {0, 3, 4}, 3, 4, 1.0, 0.0, 0, -1},
+      {{0, 1}, {0, 0}, {0, 3, 4}, 0, 3, 1.0, 0.0, 1, -1},
+      {{1, 0}, {2, 0}, {1, 2, 5}, 1, 2, 0.0, 1.0, 0, 1},
+      {{2, 0}, {2, 1}, {1, 2, 5}, 2, 5, 0.0, 1.0, 1, 1},
+      {{2, 1}, {1, 1}, {1, 4, 5}, 4, 5, 1.0, 0.0, 0, -1},
+      {{1, 1}, {1, 0}, {1, 4, 5}, 1, 4, 1.0, 0.0, 1, -1},
+      {{0, 1}, {1, 1}, {3, 4, 7}, 3, 4, 0.0, 1.0, 0, 1},
+      {{1, 1}, {1, 2}, {3, 4, 7}, 4, 7, 0.0, 1.0, 1, 1},
+      {{1, 2}, {0, 2}, {3, 6, 7}, 6, 7, 1.0, 0.0, 0, -1},
+      {{0, 2}, {0, 1}, {3, 6, 7}, 3, 6, 1.0, 0.0, 1, -1},
+      {{1, 1}, {2, 1}, {4, 5, 8}, 4, 5, 0.0, 1.0, 0, 1},
+      {{2, 1}, {2, 2}, {4, 5, 8}, 5, 8, 0.0, 1.0, 1, 1},
+      {{2, 2}, {1, 2}, {4, 7, 8}, 7, 8, 1.0, 0.0, 0, -1},
+      {{1, 2}, {1, 1}, {4, 7, 8}, 4, 7, 1.0, 0.0, 1, -1}}};
+  for (const bool reversedRows : {false, true}) {
+    SCOPED_TRACE(reversedRows);
+    for (const bool splitSheets : {false, true}) {
+      SCOPED_TRACE(splitSheets);
+      auto fixture = splitSheets ? make_bounded_disk_seam_route_fixture(reversedRows)
+                                 : make_curved_disk_fixture(reversedRows);
+      fixture.targetSize.setConstant(0.5);
+      const auto network = directional::geometry::build_surface_cell_network(
+          fixture.vertices, fixture.faces, fixture.faceAxisX, fixture.faceAxisY,
+          fixture.targetSize, fixture.options);
+      ASSERT_TRUE(network.phaseFront.is_produced())
+          << curved_disk_factory_rejection_detail(network.phaseFront);
+      const auto &front = network.phaseFront.product();
+      ASSERT_EQ(front.gridU(), 2);
+      ASSERT_EQ(front.gridV(), 2);
+      ASSERT_EQ(front.sourceTopologyRegions().regions().size(), 1U);
+      ASSERT_EQ(front.cells().size(), 4U);
+      ASSERT_EQ(front.edges().size(), expected.size());
+      ASSERT_EQ(front.boundedDiskBoundaryPhases().size(), 1U);
+      ASSERT_TRUE(front.boundedDiskBoundaryPhases().front().chartConstructed);
+      ASSERT_TRUE(front.boundedDiskBoundaryPhases().front().rectangular);
+      const directional::geometry::SourceChartTransitionGraph charts(
+          fixture.faces, front.sourceTopologyRegions(), front.hardFeatureEdges());
+      ASSERT_TRUE(charts.available());
+      const auto construction = directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
+          fixture.vertices, fixture.faces, front);
+      const auto *published = std::get_if<directional::pipeline::SurfaceOccurrenceComplex>(
+          &construction);
+      ASSERT_NE(published, nullptr);
+      ASSERT_EQ(published->cells().size(), 4U);
+      for (std::size_t index = 0U; index < expected.size(); ++index) {
+        SCOPED_TRACE(index);
+        ASSERT_NO_FATAL_FAILURE(expect_bounded_cell_interior_carrier(
+            fixture, front, charts, *published, expected[index], splitSheets));
+      }
+    }
+  }
+}
+
+TEST(SurfaceCellChartSideCarriers, BoundedDiskPreservesPartialEdgeWeightsAndBranch) {
+  for (const bool reversedRows : {false, true}) {
+    SCOPED_TRACE(reversedRows);
+    auto fixture = make_curved_disk_fixture(reversedRows);
+    fixture.targetSize.setConstant(0.25);
+    const auto northFace = bounded_seam_face(3, 4, 7);
+    const auto southFace = bounded_seam_face(0, 3, 4);
+    int relabeledRow = -1;
+    for (int row = 0; row < fixture.faces.rows(); ++row) {
+      const auto face = bounded_seam_face(fixture.faces(row, 0),
+          fixture.faces(row, 1), fixture.faces(row, 2));
+      if (face != northFace) continue;
+      ASSERT_EQ(relabeledRow, -1);
+      relabeledRow = row;
+      const Eigen::RowVector3d oldX = fixture.faceAxisX.row(row);
+      const Eigen::RowVector3d oldY = fixture.faceAxisY.row(row);
+      fixture.faceAxisX.row(row) = -oldY;
+      fixture.faceAxisY.row(row) = oldX;
+    }
+    ASSERT_GE(relabeledRow, 0);
+    bind_curved_disk_atlas(fixture);
+    const auto network = directional::geometry::build_surface_cell_network(
+        fixture.vertices, fixture.faces, fixture.faceAxisX, fixture.faceAxisY,
+        fixture.targetSize, fixture.options);
+    ASSERT_TRUE(network.phaseFront.is_produced())
+        << curved_disk_factory_rejection_detail(network.phaseFront);
+    const auto &front = network.phaseFront.product();
+    ASSERT_EQ(front.gridU(), 4);
+    ASSERT_EQ(front.gridV(), 4);
+    ASSERT_EQ(front.sourceTopologyRegions().regions().size(), 1U);
+    ASSERT_EQ(front.boundedDiskBoundaryPhases().size(), 1U);
+    ASSERT_TRUE(front.boundedDiskBoundaryPhases().front().chartConstructed);
+    ASSERT_TRUE(front.boundedDiskBoundaryPhases().front().rectangular);
+    const auto northRow = front.sourceTopologyRegions().row_for_topology(northFace);
+    const auto southRow = front.sourceTopologyRegions().row_for_topology(southFace);
+    ASSERT_TRUE(northRow.has_value());
+    ASSERT_TRUE(southRow.has_value());
+    ASSERT_EQ(static_cast<int>(northRow->index()), relabeledRow);
+    ASSERT_NE(fixture.atlas, nullptr);
+    const auto carrier = test_source_edge_topology(3, 4);
+    const auto toNorth = fixture.atlas->transport(carrier, southRow.value(), northRow.value());
+    const auto toSouth = fixture.atlas->transport(carrier, northRow.value(), southRow.value());
+    ASSERT_TRUE(toNorth.has_value());
+    ASSERT_TRUE(toSouth.has_value());
+    ASSERT_EQ(toNorth->transport.value(), 1U);
+    ASSERT_EQ(toSouth->transport.value(), 3U);
+    ASSERT_EQ(toSouth->transport, toNorth->transport.inverse());
+    const directional::geometry::SourceChartTransitionGraph charts(
+        fixture.faces, front.sourceTopologyRegions(), front.hardFeatureEdges());
+    ASSERT_TRUE(charts.available());
+    const auto construction = directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
+        fixture.vertices, fixture.faces, front);
+    const auto *published = std::get_if<directional::pipeline::SurfaceOccurrenceComplex>(
+        &construction);
+    ASSERT_NE(published, nullptr);
+    const int northBranch = static_cast<int>(toNorth->transport.value());
+    const std::array<BoundedCarrierExpectation, 2> expected{{
+        {{1, 2}, {2, 2}, {3, 4, 7}, 3, 4, 0.5, 1.0,
+         northBranch % 2, northBranch < 2 ? 1 : -1},
+        {{2, 2}, {1, 2}, {0, 3, 4}, 3, 4, 1.0, 0.5, 0, -1}}};
+    for (std::size_t index = 0U; index < expected.size(); ++index) {
+      SCOPED_TRACE(index);
+      ASSERT_NO_FATAL_FAILURE(expect_bounded_cell_interior_carrier(
+          fixture, front, charts, *published, expected[index], false));
+    }
+  }
+}
+
 }

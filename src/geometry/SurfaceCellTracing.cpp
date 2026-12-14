@@ -15814,6 +15814,118 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
   return path;
 }
 
+bool bind_bounded_disk_side_carriers(
+    const Eigen::MatrixXi &faces,
+    const SourceTopologyRegions &sourceAuthority,
+    const SourceChartTransitionGraph &sourceCharts,
+    const authority::TopologyRegionId region,
+    const std::set<authority::SourceFaceId> &activeFaces,
+    const std::map<authority::SourceEdgeTopologyKey, std::array<int, 2>> &incident,
+    const std::vector<int> &faceBranchRotation,
+    const std::vector<int> &faceCornerOccurrence,
+    std::vector<SurfaceTraceSegment> &path) {
+  for (SurfaceTraceSegment &segment : path) {
+    int oppositeCorner = -1;
+    for (int corner = 0; corner < 3; ++corner) {
+      if (segment.startBarycentric[corner] == 0.0 &&
+          segment.endBarycentric[corner] == 0.0) {
+        if (oppositeCorner >= 0) return false;
+        oppositeCorner = corner;
+      }
+    }
+    if (oppositeCorner < 0) continue;
+    if (segment.face < 0 || segment.face >= faces.rows() ||
+        segment.face >= static_cast<int>(faceBranchRotation.size()) ||
+        faceBranchRotation[static_cast<std::size_t>(segment.face)] < 0 ||
+        faceBranchRotation[static_cast<std::size_t>(segment.face)] >= 4 ||
+        (segment.family != 0 && segment.family != 1) ||
+        (segment.sign != -1 && segment.sign != 1) ||
+        !segment.startBarycentric.allFinite() ||
+        !segment.endBarycentric.allFinite()) {
+      return false;
+    }
+    const auto edge = local_edge_key(faces, segment.face, oppositeCorner);
+    const auto found = incident.find(edge);
+    if (found == incident.end()) return false;
+    int secondCorner = -1;
+    for (int corner = 0; corner < 3; ++corner) {
+      if (faces(segment.face, corner) ==
+          static_cast<int>(edge.second().index())) {
+        secondCorner = corner;
+      }
+    }
+    if (secondCorner < 0) return false;
+    const double start = segment.startBarycentric[secondCorner];
+    const double end = segment.endBarycentric[secondCorner];
+    if (start == end) return false;
+    const auto from = end > start ? edge.first() : edge.second();
+    const auto to = end > start ? edge.second() : edge.first();
+    int selected = -1;
+    for (const int face : found->second) {
+      const auto faceId = source_face_id(face, faces.rows());
+      if (!faceId || activeFaces.count(*faceId) == 0U ||
+          sourceAuthority.region_for_row(*faceId) != region) {
+        continue;
+      }
+      bool followsWinding = false;
+      for (int corner = 0; corner < 3; ++corner) {
+        followsWinding = followsWinding ||
+            (faces(face, corner) == static_cast<int>(from.index()) &&
+             faces(face, (corner + 1) % 3) == static_cast<int>(to.index()));
+      }
+      if (!followsWinding) continue;
+      if (selected >= 0) return false;
+      selected = face;
+    }
+    if (selected < 0 ||
+        selected >= static_cast<int>(faceBranchRotation.size()) ||
+        faceBranchRotation[static_cast<std::size_t>(selected)] < 0 ||
+        faceBranchRotation[static_cast<std::size_t>(selected)] >= 4) {
+      return false;
+    }
+    const auto chart = sourceCharts.chart(selected);
+    if (!chart) return false;
+    if (selected == segment.face) continue;
+    Eigen::RowVector3d startBarycentric = Eigen::RowVector3d::Zero();
+    Eigen::RowVector3d endBarycentric = Eigen::RowVector3d::Zero();
+    for (int corner = 0; corner < 3; ++corner) {
+      if (corner == oppositeCorner) continue;
+      int reboundCorner = -1;
+      for (int candidate = 0; candidate < 3; ++candidate) {
+        if (faces(selected, candidate) == faces(segment.face, corner)) {
+          reboundCorner = candidate;
+        }
+      }
+      if (reboundCorner < 0) return false;
+      const std::size_t sourceOccurrenceIndex =
+          static_cast<std::size_t>(segment.face) * 3U +
+          static_cast<std::size_t>(corner);
+      const std::size_t targetOccurrenceIndex =
+          static_cast<std::size_t>(selected) * 3U +
+          static_cast<std::size_t>(reboundCorner);
+      if (sourceOccurrenceIndex >= faceCornerOccurrence.size() ||
+          targetOccurrenceIndex >= faceCornerOccurrence.size() ||
+          faceCornerOccurrence[sourceOccurrenceIndex] < 0 ||
+          faceCornerOccurrence[sourceOccurrenceIndex] !=
+              faceCornerOccurrence[targetOccurrenceIndex]) {
+        return false;
+      }
+      startBarycentric[reboundCorner] = segment.startBarycentric[corner];
+      endBarycentric[reboundCorner] = segment.endBarycentric[corner];
+    }
+    const int branch = normalized_branch(
+        branch_from_family_sign(segment.family, segment.sign) -
+        faceBranchRotation[static_cast<std::size_t>(segment.face)] +
+        faceBranchRotation[static_cast<std::size_t>(selected)]);
+    segment.face = selected;
+    segment.startBarycentric = startBarycentric;
+    segment.endBarycentric = endBarycentric;
+    family_sign_from_branch(branch, segment.family, segment.sign);
+    segment.sourceChart = chart->chart;
+  }
+  return true;
+}
+
 std::vector<SurfaceTraceSegment> bounded_disk_chart_segment(
     const std::vector<PeriodicChartTriangle> &triangles,
     const SourceChartTransitionGraph &sourceCharts,
@@ -19901,6 +20013,17 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             result.failure, SurfacePhaseFrontFailureReason::InvalidCellOrientation,
             static_cast<int>(cell.id.index()));
         return result;
+      }
+      for (int side = 0; side < 4; ++side) {
+        if (!bind_bounded_disk_side_carriers(
+                faces, sourceAuthority, canonicalSourceCharts, region.id(),
+                activeFaceSet, incident, faceBranchRotation, faceCornerOccurrence,
+                cell.boundaryPaths[static_cast<std::size_t>(side)])) {
+          set_phase_front_failure(
+              result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
+              static_cast<int>(cell.id.index()), side);
+          return result;
+        }
       }
       cell.orientationValidated = true;
 
