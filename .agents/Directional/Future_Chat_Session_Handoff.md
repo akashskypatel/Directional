@@ -34,7 +34,7 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Review | [REV259](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-259-bounded-side-route-omission-confirmed), 2026-12-13 Pacific, is complete. TB259 is a valid complete execution: 168 PASS and two semantic RED. All 168 predecessor normalized outputs match; 1,041 primary checksums and 2,865 immutable records pass. |
 | Source | CB300 source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`; package 16701037265; compile run 49173116079. TB259 run 49177152447; result 16702838529; log 16702743690; executor `e02838a933031742a541c505b54e4388076f1f46`. |
 | Findings | BI-1 is confirmed: bounded chart paths omit receiving entry routes. Missing A5 side events follow from that omission. BH-1b verifier coverage and BI-2 reversal remain separate static gaps. A produced BI-2 failure remains unproved. |
-| Successor | [CB301R](../../CHANGELOG.md#2026-12-14-utc--cb301r-predecessor-receipt-authority-correction) corrected only the harness. Original invalid TB260 result 16708549503 retained. Offline preflight passes all 172 identities and 170 predictions. Package 16705730705 is unchanged. TB260R is next; no carrier runtime result. |
+| Successor | [CB301R](../../CHANGELOG.md#2026-12-14-utc--cb301r-predecessor-receipt-authority-correction) corrected only the harness. Original invalid TB260 result 16708549503 retained. Offline preflight passes all 172 identities and 170 predictions. Package 16705730705 is unchanged. TB260R is in progress: run 49202580291, dispatch `6f89721d0526e19507de697157eeea33f9272ead`, mailbox `m6-cp3-tb-260r`. Resume the existing run; do not redispatch. Live preflight and all runtime results remain unverified. |
 | Retained scope | BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a retain their prior scoped acceptance. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false. |
 
@@ -64,7 +64,7 @@ The new carrier rule is a design choice. The earlier A5 contract permits either 
 | 11e | COMPLETE: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS; exact patch, three-target package and harness binding; no runtime. |
 | 11f | COMPLETE (invalid attempt): M6-CP3-TB-EXEC-260; zero executed. |
 | 11f-a | COMPLETE: M6-CP3-CB-301R-ROW82-RECEIPT-AUTHORITY; offline preflight passes; no rebuild. |
-| 11f-b | NEXT: M6-CP3-TB-EXEC-260R; unchanged package and 172 exact rows. |
+| 11f-b | IN PROGRESS: M6-CP3-TB-EXEC-260R; run 49202580291; verify all 172 results and inherited comparisons. |
 | 11g | M6-CP3-TB-REV-260; decide the two new tests and all 170 inherited comparisons. Expected scope: 170 PASS and two known RED, never a green gate. |
 | 11h–11l | Separate definitions and CB/TB/REV cycles: bounded route publication; periodic routes; path reversal; clipped endpoint metadata; BH-1b side-transition inventory. |
 | 12–23 | BG-1a/b/c; BE-3a/b and A7 equivalence projection; vertex identity and quad cycles; BE-5/BD-4; HF-2/CA-6b; reachable ISO input; separate ISO-2 producer, consumer and verifier cycles. |
