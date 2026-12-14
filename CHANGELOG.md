@@ -1,3 +1,29 @@
+## 2026-12-14 UTC — CB303 periodic chart side route witness compile and package
+
+Completed `M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS` on the exact test-only scope. No Directional runtime or test discovery occurred. The two new functional requirements remain unmeasured and require PASS.
+
+| Authority | Exact value |
+|---|---|
+| Base semantic source | `823d3d03a12c8b62103f30d4c90f96f1ffe511fe` |
+| Compiled source / tree | [`f45a421077d8d7f7737b5f2cef43b07eedc0850e`](https://github.com/akashskypatel/Directional/commit/f45a421077d8d7f7737b5f2cef43b07eedc0850e) / `359029850272b91d64ae7a3fb24ffddb1c7052d2` |
+| Compile dispatch / request SHA256 | `d4e2fdf39111056c10422ac773c17b8d2b3b0eff` / `c36782f016ea57c99ec5da9c14ca83c10f26b4bb49f3c6cbadde01997db36f46` |
+| Compile run / job | [49348588720](https://github.com/akashskypatel/Directional/actions/runs/49348588720), attempt 1 / 151863811675; success |
+| Immutable package | [16789233092](https://github.com/akashskypatel/Directional/actions/runs/49348588720/artifacts/16789233092), 43,387,988 bytes |
+| Package ZIP SHA256 | `5776ab57ca235fce3a89247f204224a0228b9e4042917a42c9a1bb6d18752173` |
+| Package manifest SHA256 | `8bbaabe290804cc5bd86db979749181960e5415667317205730fd2996bea6975` |
+| Source archive SHA256 | `eded5ed5fc7d581d239e4aa85ae094d59acfb173a2294015f291bd36b983b674` |
+| Compile diagnostic log | [16789540371](https://github.com/akashskypatel/Directional/actions/runs/49348588720/artifacts/16789540371), ZIP SHA256 `7854532f5e16afc4eb4cfed62c14d616eb7d598b370191a1c20ad77ec304887c` |
+| Bound executor | `d528145b3c645d4fa0b6d8f8d0ca45e5b6919269` |
+| Bound harness SHA256 | `b574fa6f4343f5c805f3ae5da4453b65b99c15c7d722234423f4eda3e69d21a7`, 39,209 bytes, mode 100755, blob `f6d6f8514163276a02581727ebdeb5fd97acdb9a` |
+
+The [frozen definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness) and exact patch match the archived preimage and postimage (642,139 and 658,372 bytes). All 642,137 inherited test bytes match. The only semantic source delta among 530 files is tests/SurfaceCellsPhase10Tests.cpp; 1,777 regular source files are archived. The frozen patch contains +287/-1; Git reports the equivalent +286/-0 insertion before the closing namespace. All ten frozen authority hashes match.
+
+The package contains exactly three approved binaries. Compile and preflight exit 0. All five source status files are empty. Release, static libraries, GMP enabled, GMP/GMPXX generated link evidence, PRE_TEST and the fixed workflow-owned cache key are verified. The nine dependency receipts are retained. Static ELF dependencies include libgmp in all three binaries and libgmpxx in the API and producer binaries; the completion binary does not require libgmpxx at runtime. All three executable modes are 100755. Static nm inspection finds each of the 177 selected TestBody symbols once in its assigned binary and absent from the other two (66 API, 10 completion, 101 producer). No test binary ran.
+
+All 25 package and 532 original TB261 manifest checksums and complete manifest coverage pass. The original 175 PASS raw logs, normalized hashes, resource records and exit results reconstruct the exact frozen 110,237-byte baseline; row 82 retains its actual receipt. The 36,600-byte TB261 selector prefix is unchanged. All seven quoted binding tokens in the archived harness were replaced with the exact package values; no other harness change. The published bound blob matches the independently constructed bytes, and executor semantic source is unchanged from the package.
+
+Next: `M6-CP3-TB-EXEC-262`. Run all 177 identities once on this immutable package with the bound executor, preserve all 175 prior PASS outputs, retain complete evidence for both new requirements and continue after a valid failure. No rebuild, repair, registration, activation or promotion. A predicted RED is a failed requirement. `M6-CP3-TB-REV-262` owns the measured admission and route/event decision. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-14 Pacific — TB-REV-261: bounded side routes accepted on tested scope
 
 Completed M6-CP3-TB-REV-261 and successor M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES. **Accept the bounded route change on the CB302/TB261 tested scope. All 175 cases pass. Both bounded BI-1 failures are repaired. Production accepted=false.** No Directional compile or runtime occurred in this Review or DEFN.
