@@ -480,7 +480,7 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-
 | 11h-b | **COMPLETE: M6-CP3-TB-EXEC-261** | All 175 PASS, all 170 unchanged normalized outputs, both repaired route tests, three new PASS results and complete immutable evidence verified. |
 | 11h-c | **COMPLETE: M6-CP3-TB-REV-261** | Bounded routes accepted on tested scope; 175 PASS, 170 unchanged outputs, both repairs, all checksums and immutable records. |
 | 11i | **COMPLETE: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES** | Exact test-only witness first; two tests, 177 rows, 175 actual baseline records, seven-field harness. |
-| 11i-a | **NEXT: M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS** | Apply one exact test-file patch; immutable three-target GMP/GMPXX PRE_TEST package. No runtime. |
+| 11i-a | **IN PROGRESS: M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS** | Exact test-file patch committed and three-target GMP/GMPXX PRE_TEST compile dispatched. Verify immutable package and 177 compiled symbols, then bind the seven frozen harness fields. No runtime. |
 | 11i-b | M6-CP3-TB-EXEC-262 | Run all 177 rows once; preserve all 175 prior outputs; retain complete new PASS/RED results. No repair. |
 | 11i-c | M6-CP3-TB-REV-262 | Check actual periodic A4/A5 admission, source routes, exact events and predecessor continuity. |
 | 11i-d | M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION → own CB/TB/REV | Define the smallest producer repair from measured witness evidence; periodic gauge, carrier and cut rules remain explicit. |
