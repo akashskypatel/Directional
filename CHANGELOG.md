@@ -1,3 +1,27 @@
+## 2026-12-14 UTC — CB304 periodic side branch binding compile and package
+
+Completed `M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING` on the exact side-branch scope. No Directional runtime or test discovery occurred. The branch requirements remain unmeasured and require PASS.
+
+| Authority | Exact value |
+|---|---|
+| Base semantic source | `f45a421077d8d7f7737b5f2cef43b07eedc0850e` |
+| Compiled source / tree | [`399628cae1df787366085f99e317dd65390d9cd0`](https://github.com/akashskypatel/Directional/commit/399628cae1df787366085f99e317dd65390d9cd0) / `9c336312764ffe53244e981de9c0ec34e5307b32` |
+| Compile dispatch / request SHA256 | `53d7ad0e0ace63b21ecf6f9d0c184b44f212dc93` / `91390d915a2a64257f4f9a87ad8f0ce48c6ca3a0d5d39ca31a2cece66246d667` |
+| Compile run / job | [49380925783](https://github.com/akashskypatel/Directional/actions/runs/49380925783), attempt 1 / 151979464087; success |
+| Immutable package | [16805025921](https://github.com/akashskypatel/Directional/actions/runs/49380925783/artifacts/16805025921), 43,451,445 bytes |
+| Package ZIP SHA256 | `76d60ddd16d7080adf4cd55a7358a36d7cc60aa3d00342577793704d243eb2ca` |
+| Package manifest SHA256 | `be711b724939f6e2305e211d03ed147d7a4978c15fa0ed22742dac98a681d1e0` |
+| Source archive SHA256 | `f5176ea2145c2058c4641d5bafe1feb2ccdbb51482675c06109baf761220745d` |
+| Compile diagnostic log | [16805340646](https://github.com/akashskypatel/Directional/actions/runs/49380925783/artifacts/16805340646), ZIP SHA256 `f762335e8ad4b206d31753cfecc15fb82a94708faf0348bc01c28eb7aac37241` |
+| Bound executor | `cb361b5944ec448ded74b7d7f57fec4c24adb8eb` |
+| Bound harness SHA256 | `badf485f480c99a7e94182db2f37945d5ab6da46d34cdcc40a0603fe5b3652c7`, 40,827 bytes, mode 100755, blob `c389df3baeb4763d48e479e60d59bf4147cdec0a` |
+
+The [frozen definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-publication) governs. Forward and reverse replay match all four frozen source images and Git blobs for both postimages. The exact patch is product +34/-14, tests +188/-1 (Git reports the equivalent +187/-0). All 658,370 inherited test-prefix bytes remain exact. The compiled source commit changes only the two authorized files. The source archive identifies the exact commit and contains 1,873 entries and all ten frozen authority hashes.
+
+The three authorized targets compiled with exit 0, GMP/GMPXX linkage, PRE_TEST and the workflow-owned cache key. All five source-status files are empty. All three executable modes are 100755; static ELF dependencies include libgmp in all three and libgmpxx in the API and producer targets. Static nm inspection finds all 179 selected TestBody identities once in their assigned binary (66 API, 10 completion, 103 producer) and none in either other binary. No test executable ran. Package and original TB262 result manifests have complete coverage and match all 25 and 537 checksums. The 177 actual TB262 raw and normalized logs, exits and resource records reconstruct the exact frozen 111,595-byte inheritance JSON (175 PASS, two RED), including the actual row 82 receipt. The 37,078-byte selector prefix is unchanged. The archived template is unbound; the bound executor has exactly seven verified substitutions and no semantic source change. Shell and embedded Python syntax checks pass without executing the harness.
+
+Next: `M6-CP3-TB-EXEC-263`. Run 179 cases once on the immutable package. Preserve all 177 predecessor outputs, including the two prior RED requirements; require both new tests to PASS. Retain 545 manifest entries, both prior RED logs and equal immutable inventories. No rebuild, repair, registration, activation or promotion. A valid execution still requires review and exit 1. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-14 Pacific — TB-REV-262: periodic route omission confirmed
 
 Completed `M6-CP3-TB-REV-262` and successor `M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION`. **TB262 is valid failure evidence. The periodic route requirement is not accepted. All 175 earlier PASS outputs remain unchanged. Production accepted=false.** The review and definition used no Directional compile or runtime.

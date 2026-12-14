@@ -32,7 +32,7 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Evidence and decision |
 |---|---|
 | Review | [REV262](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-262-periodic-route-omission-confirmed) is complete. TB262 is valid negative evidence: 177 ran, 175 unchanged PASS outputs and two reached RED requirements. Periodic routes are not accepted. |
-| Authority | CB303/TB262 source and artifact hashes are in the linked review and execution receipts. Review checks 1,094 manifest entries and 2,913 equal immutable records. |
+| Authority | [CB304](../../CHANGELOG.md#2026-12-14-utc--cb304-periodic-side-branch-binding-compile-and-package) is complete on compile/package scope: source `399628cae1df787366085f99e317dd65390d9cd0`, package 16805025921, run 49380925783, executor `cb361b5944ec448ded74b7d7f57fec4c24adb8eb`. TB262 remains the latest valid runtime (175 PASS and two RED). |
 | Findings | BI-1: A4 omits periodic routes; A5 has the same upstream cause. BJ-1: side labels need source-local branches. BJ-2: periodic corner local +U remains zero. BH-1b complete independent event inventory, multi-event order, BI-2, clipping, cut/fan refusal and general admission remain open. |
 | Retained scope | REV261 bounded routes; BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a remain scoped. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. |
@@ -40,22 +40,22 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING
+NEXT_TURN: M6-CP3-TB-EXEC-263
 Owner: Implementation Agent.
-Type: Apply the exact side-branch patch; compile and package only.
+Type: Immutable artifact-only Test + Benchmark; no build, repair or discovery.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-publication
-Patch: .agents/Directional/turn-payloads/periodic-chart-side-branch/periodic-chart-side-branch.patch
+Source: 399628cae1df787366085f99e317dd65390d9cd0
+Package: 16805025921, compile run 49380925783.
+Executor: cb361b5944ec448ded74b7d7f57fec4c24adb8eb
 Harness: .agents/Directional/tools/periodic_chart_side_branch_artifact_harness.sh
-Apply only the frozen two-file patch. Check exact before/after images, selector and actual TB262 baseline.
-Compile only directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST.
-Publish one immutable package. Verify all 179 static TestBody identities and executable modes. Bind exactly seven harness fields.
-No Directional runtime or discovery in CB304. If CI will take a long time, dispatch it and end with a resumable handoff.
-Then M6-CP3-TB-EXEC-263: all 179 cases once; preserve 175 prior PASS and two prior RED outputs; require both new branch tests to PASS.
-Then M6-CP3-TB-REV-263: review only the measured branch scope and complete the separate corner-branch definition.
-No route, corner, carrier, A5, fixture, registration, activation or checkpoint change in CB304. Production accepted=false.
+Harness SHA256: badf485f480c99a7e94182db2f37945d5ab6da46d34cdcc40a0603fe5b3652c7
+Run all 179 frozen identities once, one fresh process per case, with no runtime cutoff. Verify all 177 actual TB262 outputs, including two RED requirements; require both new branch tests to PASS.
+Retain complete results, both original RED logs, 545 result manifest entries and equal immutable inventories. A valid run still returns REVIEW_REQUIRED, exit 1.
+No source, test, fixture, selector, registration, activation or checkpoint change. Production accepted=false.
+Then M6-CP3-TB-REV-263: review the measured branch scope and define the separate corner correction.
 ```
 
-The [definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-publication) holds exact hashes, selector, baseline, bindings, falsifiers and stop conditions. CB304 is in progress. Exact source commit `399628cae1df787366085f99e317dd65390d9cd0`; compile request event `53d7ad0e0ace63b21ecf6f9d0c184b44f212dc93`, request/mailbox key `m6-cp3-cb-304`. Patch SHA-256, four exact images, forward/reverse replay, 658,370 unchanged test-prefix bytes, 179-row selector (66 API/10 completion/103 producer), and the unbound 100755 harness match the freeze. Original TB262 ZIP 16793986595: 537/537 checksums, 177/177 raw and normalized records (175 PASS, two RED), byte-exact reconstructed inheritance JSON. The source commit changes only the two authorized paths. The compile request is committed; run ID and package are not yet confirmed. Resume CB304 by reading `.workflow-mailbox/m6-cp3-cb-304/latest.json` on `workflow-mailbox` and matching the request event and source SHA; do not apply the patch again or redispatch. After terminal success, verify the immutable package, all 179 static TestBody identities and executable modes, GMP/GMPXX/PRE_TEST, and exactly seven harness substitutions from the archived template. No Directional runtime or discovery. All requirements remain PASS. The two retained RED outputs keep TB263 `REVIEW_REQUIRED` even if the branch scope passes.
+The [definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-publication) and [CB304 receipt](../../CHANGELOG.md#2026-12-14-utc--cb304-periodic-side-branch-binding-compile-and-package) hold the frozen hashes, package, executor and stop conditions. CB304 compiled and packaged the exact side-branch change. All 179 static bodies, 25 package and 537 predecessor checksums, 177 actual TB262 baseline records, three executable modes and seven harness substitutions match. No Directional test has run on CB304. All requirements remain PASS. The two retained RED outputs keep TB263 `REVIEW_REQUIRED` even if the branch scope passes.
 
 ## Turn Sequence
 
@@ -68,8 +68,8 @@ The [definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route
 | 11i–11i-b | COMPLETE: periodic witness DEFN, CB303 and TB262; 175 unchanged PASS outputs and two reached RED requirements. |
 | 11i-c | COMPLETE: M6-CP3-TB-REV-262; periodic omission confirmed, BJ-1/BJ-2 static branch gaps recorded. |
 | 11i-d | COMPLETE: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION; freezes only the branch slice. |
-| 11i-e | NEXT: M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING; exact patch, compile/package only. |
-| 11i-f | M6-CP3-TB-EXEC-263; execute immutable 179-row slice and retain complete evidence. |
+| 11i-e | COMPLETE: M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING; exact patch, immutable GMP package and bound executor. |
+| 11i-f | NEXT: M6-CP3-TB-EXEC-263; execute immutable 179-row slice and retain complete evidence. |
 | 11i-g | M6-CP3-TB-REV-263; decide branch scope, then define the separate corner correction. |
 | 11i-h | M6-CP3-DEFN-P13-PERIODIC-CORNER-BRANCH-BINDING → separate CB/TB/REV; BJ-2 and relation consumers. |
 | 11i-i | M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS → separate CB/TB/REV; cell-interior carriers and exact cut occurrences. |
@@ -79,7 +79,7 @@ The [definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route
 | 11l | M6-CP3-DEFN-P13-A5-SIDE-TRANSITION-INVENTORY → separate CB/TB/REV; BH-1b and multi-event order. |
 | 12–23 | BG-1a/b/c; BE-3a/b and A7 projection; vertex identity and quad cycles; BE-5/BD-4; HF-2/CA-6b; reachable ISO input; separate ISO-2 producer, consumer and verifier cycles. |
 
-[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains later IDs and exit conditions. Only CB304 is immediate. A4 owns local routes; A1 owns transport; A5 consumes them. Whole-chart holonomy cannot replace a local route. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources/precision, integration and quality owners stay open. BG-1 after fan work and HF-2 before ISO reachability remain scheduling choices. Bounded publication after orientation does not prove shared reversal or point equality.
+[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains later IDs and exit conditions. Only TB-EXEC-263 is immediate. A4 owns local routes; A1 owns transport; A5 consumes them. Whole-chart holonomy cannot replace a local route. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources/precision, integration and quality owners stay open. BG-1 after fan work and HF-2 before ISO reachability remain scheduling choices. Bounded publication after orientation does not prove shared reversal or point equality.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

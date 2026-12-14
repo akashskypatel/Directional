@@ -28,7 +28,7 @@ The completed [publication definition](Architecture_M6_Frozen_Definitions.md#per
 
 The [177 inherited records](turn-payloads/periodic-chart-side-branch/periodic_chart_side_branch_inherited_results.json) come from actual TB262 result 16793986595. The file has 111,595 bytes and SHA256 `1159f7c925d8eaba09db1ae5c9f369a6690c91c321d7805f6bf702b04d20e669`. Its ordered normalized digest is `cc8fd7e074fe8219949b04d34b441713dcce9b3c27d582b7ce24ae56f8094174`. The [execution harness](tools/periodic_chart_side_branch_artifact_harness.sh) requires all 175 old PASS results and both old RED results to remain exact after the existing timing normalization. It retains the original RED raw logs. The two new branch tests require PASS and have no invented observed baseline. A valid execution with retained failures remains `REVIEW_REQUIRED`, exit 1; it is not a full PASS.
 
-Next: `M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING` → `M6-CP3-TB-EXEC-263` → `M6-CP3-TB-REV-263`. Corner branch binding, side carriers and local side routes each require a later definition and a separate CB/TB/REV cycle. The new tests have not compiled or run. This selector remains prospective and unregistered. No registered selector bytes, membership or checkpoint changes; membership remains 1,215.
+CB304 is complete on compile/package scope. Next: `M6-CP3-TB-EXEC-263` → `M6-CP3-TB-REV-263`. Corner branch binding, side carriers and local side routes each require a later definition and a separate CB/TB/REV cycle. The new tests compiled but have not run. This selector remains prospective and unregistered. No registered selector bytes, membership or checkpoint changes; membership remains 1,215.
 
 ## Why every one of these files is retained
 
