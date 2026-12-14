@@ -357,7 +357,13 @@ Opposite directed cell sides can use different parts of a source-vertex fan. The
  
 #### Periodic chart side paths
 
-A periodic chart must publish each directed side's local source route. A certificate for the whole chart generator does not replace this route. For an ordinary source-edge crossing away from the cut, the receiving interval owns the crossed edge, its interior transition ID and directed A1 transport. Its local lattice shift is zero. The chart generator and cut relation keep their separate authority. A5 consumes the local route to publish sheet events. A8 independently verifies the resulting inventory. The separate periodic route definition governs the staged witness and publication work.
+A periodic side interval must express its branch in the frame of its selected source face. Let `a` be the source-local branch for the directed axial `+V` direction. Let `o` be the exact winding of the cut-open chart relative to that source face: `+1` for equal winding and `-1` for opposite winding. Compute `o` from the chart corner order and source-face winding. Source row order, an unoriented field score and an approximate normal cannot select this sign.
+
+The chart branch `b_chart` is `0`, `1`, `2` or `3` for `+U`, `+V`, `-U` or `-V`. Its source-local branch is `b_source = (a + o * (b_chart - 1)) mod 4`, with a result from zero through three. Thus the local `+U` branch is `(a - o) mod 4`. Reject a missing axial branch or undefined winding. A face branch relabel must change the local branch indices without changing the side geometry.
+
+The corner `LocalLatticeState::branchRotation` must record the local `+U` branch at the corner's selected source face. Side interval labels and corner lattice labels must each satisfy their source-frame contract.
+
+A4 must publish each directed side's local source route. A certificate for the whole chart generator does not replace this route. For an ordinary source-edge crossing away from the cut, the receiving interval owns the crossed edge and its interior transition ID. A1 supplies the directed transport; its local lattice shift is zero. The chart generator and cut relation keep their separate authority. A5 consumes the local route to publish sheet events. A8 independently verifies the resulting inventory.
 
 ### 6.5 Closed producer outcomes
  

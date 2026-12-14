@@ -1,3 +1,81 @@
+## 2026-12-14 Pacific — TB-REV-262: periodic route omission confirmed
+
+Completed `M6-CP3-TB-REV-262` and successor `M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION`. **TB262 is valid failure evidence. The periodic route requirement is not accepted. All 175 earlier PASS outputs remain unchanged. Production accepted=false.** The review and definition used no Directional compile or runtime.
+
+### Code and architecture decisions
+
+| Finding | Evidence, effect and decision |
+|---|---|
+| BI-1 / P1: periodic local routes are absent | `periodic_chart_segment`, `SurfaceCellTracing.cpp:15692–15815`, creates source intervals but leaves receiving routes empty. Row 176 reaches A4 and fails four route-size checks. Row 177 reaches A5 and fails eight event-vector checks. These are two effects of one upstream omission. A4 must publish the local route; A1 must supply its transport. |
+| BJ-1 / P1: periodic side branch labels use the wrong frame | The same function assigns chart-axis `family` and `sign` directly. The periodic producer already derives source-local axial branches at `SurfaceCellTracing.cpp:16672–16685`. A changed face gauge or reversed chart orientation can therefore give an incorrect interval branch. This is a static finding, not a new observed TB262 failure. Correct this prerequisite before adding route transport checks. |
+| BJ-2 / P2: periodic corner branch authority is absent | `LocalLatticeState::branchRotation` means the local branch for domain +U (`SurfaceCellTracing.h:1617`). Periodic corner construction at `SurfaceCellTracing.cpp:17266–17292` leaves it at zero. A5 reads it in relation checks at `RemeshPipeline.cpp:4781–4784` and `4817–4823`. A reflected cylinder needs a different local +U branch. The runtime effect is unmeasured. Give this contract its own definition and tests after BJ-1. |
+| BH-1b / P1: independent side-event verification remains incomplete | A5 reads `segment.entryRoute` at `RemeshPipeline.cpp:4331–4388`. Its verifier checks side support, carriers and interior binding at `8836–8905`, then advances to A6. It does not independently check the complete directed side-event vectors. Correct publication does not discharge this gap. Keep its separate verifier cycle and a reached multiple-event witness. |
+
+The required repair belongs in A4 under Pipeline B's stage contract. Adding route reconstruction to A5 would create a second writer. Copying the 32-step chart generator into a one-edge side route would certify the wrong path. Calling the bounded route writer before source-local branch and carrier binding can reject valid non-identity transport. These options are rejected.
+
+### Original evidence and reached assertions
+
+Primary authority is unchanged: compiled source `f45a421077d8d7f7737b5f2cef43b07eedc0850e`; [CB303 package 16789233092](https://github.com/akashskypatel/Directional/actions/runs/49348588720/artifacts/16789233092); executor `d528145b3c645d4fa0b6d8f8d0ca45e5b6919269`; [TB262 result 16793986595](https://github.com/akashskypatel/Directional/actions/runs/49355525859/artifacts/16793986595) and [log 16794211314](https://github.com/akashskypatel/Directional/actions/runs/49355525859/artifacts/16794211314). The actual predecessor is [TB261 result 16781946701](https://github.com/akashskypatel/Directional/actions/runs/49332687757/artifacts/16781946701). The execution receipt below retains all ZIP, source and dispatch hashes.
+
+| Independent check | Result |
+|---|---|
+| Complete manifests | 537 TB262 + 532 TB261 + 25 CB303 = 1,094 valid entries. No extra or missing file. |
+| Exact selections | 177 unique tests: 66 API, 10 completion and 101 producer. Each raw log has its selected test. No skip, missing test or signal. |
+| Results | 175 PASS and two semantic RED. Resource exits agree with the raw logs and ledger. The complete harness log agrees with the result. |
+| Earlier behavior | All 175 actual TB261 verdicts, exits and normalized outputs match; 51 raw logs are equal. Normalization changes only CRLF and existing numeric duration fields. |
+| Selector prefix | The 177-row selector hashes to `16171af587d60b46a555999c4e2ac6012582858acaaf705716a01d7fbfacff39`. Its first 36,600 bytes are the complete 175-row selector, hash `3b7e1f0afe43e22ccc42d5e3938c287f24513d308589181d8e23c2a924ce4c30`. |
+| Immutable inputs | All 2,913 before/after records are equal. Both inventory files hash to `e52c1c08c2797963f67a319b4a46314c6026110521d9b2a5a0b70195c1782d93`. All 1,777 archived source files match their Git objects. |
+| Source and package | The only semantic CB303 change is the exact test patch. Forward and reverse patch checks pass. All 642,137 earlier test bytes are unchanged. Current product, test and fixture files match the compiled source. |
+| Build and executor | All 177 selected test bodies occur once in their assigned binaries. All three binaries retain executable mode. GMP/GMPXX build evidence is retained. Seven substitutions reproduce the pinned executor harness. No binary was executed by this review. |
+
+Row 176 fails at `SurfaceCellsPhase10Tests.cpp:13616` once for each direction and source-row order. The four checks see zero route steps where one is required. The code then continues after that recorded failure. Checks of step topology, compact ID, transport, local entry/exit slots, matching and effort at `13619–13628` do not run. They remain unproved.
+
+Row 177 fails four receiving-span checks at `13655` and four aggregate checks at `13657`. Its fatal A4/A5 admission and two-span source-binding checks pass in both directions and row orders. The required event crosses source edge (0,2), from sheet 0 to 1 or from sheet 1 to 0. The absent A4 route supplies no event to the A5 consumer.
+
+The reached witness has a 16 by 7 periodic grid, 112 cells, a checked 32-step generator, four cut edges and 14 cut-side records. The selected side has two source-interior intervals and identity local A1 transport. These observations establish this fixture's admission and omission. They do not prove non-identity side transport, nonzero effort, vertex fans, collinear side carriers, cut refusal, general A2b/A3 admission or complete production behavior.
+
+### Successor definition and bounded sequence
+
+The [publication definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-publication) is complete. It freezes one immediate implementation: **`M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING`**. Its [exact patch](.agents/Directional/turn-payloads/periodic-chart-side-branch/periodic-chart-side-branch.patch) changes only periodic interval branch binding and appends two functional tests. Product changes are +34/-14; test changes are +188/-1. The patch is unapplied. All 658,370 inherited test bytes before the final namespace close remain unchanged.
+
+The producer reads its existing axial branch and the exact integer orientation of the cut-open triangle. The tests derive the expected branch from the interval's physical direction and raw field axes. Original and reflected vertex numbering, both face-row orders, all four chart directions and a pure face-gauge change distinguish the required mapping. Static source-data calculations agree on all 128 faces in each orientation. New test admission, compile and runtime results remain unproved.
+
+The 179-row prospective slice preserves the complete 177-row selector and all actual TB262 records. Rows 176 and 177 still require PASS. Their original RED outputs must stay exact in this branch-only slice. The two appended tests require PASS and have no invented observed output. A valid execution with the two retained failures remains `REVIEW_REQUIRED`, exit 1. No failure is converted to acceptance.
+
+| Order | Separate scope |
+|---|---|
+| Next | CB304 applies the exact branch patch and compiles/packages only; TB-EXEC-263 runs the immutable 179-row slice; TB-REV-263 decides the branch scope. |
+| Then | `DEFN-P13-PERIODIC-CORNER-BRANCH-BINDING` resolves BJ-2 and its A5 relation consumers; separate CB/TB/REV. |
+| Then | `DEFN-P13-PERIODIC-SIDE-CARRIERS` defines cell-interior carriers and exact cut occurrences; separate CB/TB/REV. The former incident-face representation is not declared invalid. |
+| Then | `DEFN-P13-PERIODIC-LOCAL-SIDE-ROUTES` defines source-winding routes after final orientation and carrier binding; separate CB/TB/REV. Require non-identity transport, nonzero absolute effort and actual receiving metadata. |
+| Later | Shared reversal, clipped endpoints and independent side-event inventory retain their own definition/build/test/review cycles. |
+
+BI-1 periodic scope, BJ-1, BJ-2, BH-1b, multi-event order, BI-2, clipping, cut/fan refusal, BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8, BH-1a and bounded routes retain prior scoped acceptance. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 and production acceptance remain open.
+
+### Review closeout
+
+| Duty | Answer |
+|---|---|
+| Accepted selector prefix re-hashed | The complete 175-row prefix and 177-row selector match the hashes above. The 179-row successor keeps all 177 rows. |
+| Decisive claims independently re-derived | Primary archives, complete manifests, raw results, source objects, immutable inventories, local branch frames and reached assertions checked. |
+| Non-vacuity checked | Each RED reaches its intended requirement. Missing step fields remain unproved. New branch tests use physical axes and both chart orientations. |
+| Prior obligations discharged/carried | No periodic product requirement is discharged. BI-1, BH-1b, BI-2 and all named geometry, lineage, rail and isolation obligations retain owners. |
+| Stable accounting | 67 events / 17 categories / 50 recurrences; debt 1/deferred 81. No accepted-green loss or promotion. |
+| New candidates/obligations recorded | BJ-1 side frame and BJ-2 corner frame are static, non-stable findings. Tracker updated with separate owners and falsifiers. |
+| ORIENTATION currency line | TB-REV-262, 2026-12-14 Pacific. |
+| ORIENTATION sections 3 / 4 / 7 / 8 | Scope and priority updated; fixture and defect history updated in the reference file. Earlier warnings are corrected in place. |
+| CHANGELOG | This entry holds the review and completed successor definition. |
+| ROADMAP | Completeness and bounded sequence updated; no checkpoint moved. |
+| Selector manifest | Executed 177-row scope and prospective 179-row slice indexed. Registered selectors unchanged. |
+| LESSONS | Existing evidence scope, frame ownership, independent oracle and bounded-plan lessons apply. No new lesson is needed. |
+| Consolidation under CLEAN_UP_POLICY | Current build, test and review records already live in CHANGELOG. No standalone report is added or retired. Next-turn payload remains required. |
+| Successor frozen | CB304 only. Exact patch, images, selector, actual baseline, harness, falsifiers and stop conditions are in the publication definition. |
+| Turn boundary held | No live product, test, fixture or build change. No Directional compile/runtime. Future source changes exist only in the repository patch. |
+| review_check.py boundary | PASS. No product/test/fixture/build or registered-selector change; all rewrite-baseline durable sections remain. |
+| Document drift and ledger checks | PASS, zero errors. The user requested the successor definition, design review and handoff updates; five protected-document warnings cover those authorized changes. Two existing size warnings remain in handoff and ROADMAP. Append-only ledger history is intact. |
+| STATUS lifecycle maintained | Entry beacon is recorded. Closing action: direct COMPLETE beacon with the original start time and exact CB304 successor, after publication and cleanup. |
+| Pushed to origin, branch in sync | Pending publication through the GitHub connector and local synchronization. |
+
 ## 2026-12-14 UTC — TB262 periodic chart side route witness execution
 
 Completed `M6-CP3-TB-EXEC-262`. Valid artifact-only execution: **175 PASS, two semantic RED, all 177 cases executed.** No orchestration error or unexecuted case. All 175 original TB261 normalized outputs, verdicts and exits match; 51 raw logs are byte-identical. The two new requirements remain PASS requirements, not expected failures.

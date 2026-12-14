@@ -1,6 +1,112 @@
+## Periodic chart side route publication
+
+Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION`. Completed with `M6-CP3-TB-REV-262` on 2026-12-14 Pacific. The immediate implementation owner is **`M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING`**. This definition permits only the side-branch patch below. It does not permit a combined branch, corner, carrier and route repair. The patch is unapplied. No new test has compiled or run.
+
+### Problem, evidence and ownership
+
+[REV262](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-262-periodic-route-omission-confirmed) confirms periodic BI-1 on CB303/TB262. All 177 cases ran. All 175 prior PASS outputs are unchanged. The two new requirements fail after their required admission checks. The route test observes four absent receiving steps. It does not reach the fields of those absent steps. The A5 test observes four absent receiving-span events and four absent aggregate events. Both source-row orders and both side directions reach the failures.
+
+These failures have one upstream cause. `periodic_chart_segment` publishes source intervals without local entry routes. A4 owns those routes. A1 owns directed transport and effort. A5 consumes the route. A8 must independently check the complete event inventory. The 32-step whole-chart generator cannot replace a one-step local crossing. Do not reconstruct the missing route in A5.
+
+The product also has two static branch-frame gaps. BJ-1: side intervals copy chart-axis family/sign without the source face's local branch map. BJ-2: periodic corners leave `LocalLatticeState::branchRotation` at zero, although its contract is the source-local branch for domain `+U`. The reflected cylinder needs `+U=2`. A5 reads that corner value in relation matching. The current runtime evidence does not measure the effect of either gap. Fix BJ-1 first. Give BJ-2 its own definition and test cycle.
+
+### Fundamental parts and smallest correction
+
+A chart direction, a source-local field branch, source support, a cut occurrence and a directed route are separate facts. Establish each before a later writer uses it. The existing producer already computes a source-local directed axial branch for each face. It also has exact integer chart columns and layers. Reuse those facts. Do not add a second field frame, a geometric winding tolerance, a new public type or a second source graph.
+
+Let `b` be the chart branch: 0 for `+U`, 1 for `+V`, 2 for `-U`, and 3 for `-V`. Let `a` be the existing source-local axial branch. Let `o` be the sign of the cut-open triangle determinant in its source-face vertex order. The required source branch is:
+
+```text
+source_branch = a + o * (b - 1) modulo 4
++U = a - o; +V = a; -U = a + o; -V = a + 2
+```
+
+The internal periodic triangle stores `o`. Compute it from integer chart coordinates after the same seam-column unwrap used by its UV coordinates. Promote operands to `int64_t` before multiplication. Reject a zero determinant through the existing invalid-periodic-chart path. The coordinates are nonnegative `int` values; twice `INT_MAX` squared is below `INT64_MAX`. The admitted strip triangles have determinant `+1` or `-1`.
+
+Pass the existing axial face-branch vector to `periodic_chart_segment`. Check the face index, branch range and winding sign. Convert the chart family/sign to its source-local branch with the formula, then use the existing `family_sign_from_branch`. Remove the unused legacy transition parameters and the incorrect comment that treats whole-chart holonomy as local route authority. Do not change interval endpoints, source charts, carriers, entry routes, corner states, cut relations, generator actions or A5.
+
+Constant chart labels are incorrect under reflected chart winding or a face gauge. A direct copy of the bounded route writer is also premature: its branch-transport check needs correct local labels and carrier authority. A separate A5 repair would violate route ownership. These alternatives are rejected for those code and contract reasons.
+
+### Independent functional tests
+
+Append only these two tests to `tests/SurfaceCellsPhase10Tests.cpp` in `directional_surface_cell_producer_tests`. Keep all inherited test bodies and assertions unchanged.
+
+| Test in `SurfaceCellChartSideRoutes` | Required result |
+|---|---|
+| `PeriodicChartPublishesDirectedSourceBranches` | Admit the existing cylinder at target size 0.3. Check a 16 by 7 grid, 112 cells, one identity-rotation action with shift `(16,0)`, and the existing 32-step generator. For every interval, compare the physical endpoint displacement with the four raw-field axes. Require the published family/sign to identify the unique forward axis. Cover original and reflected vertex numbering, both face-row orders and all four chart directions. |
+| `PeriodicChartSideBranchesRespectFaceGauge` | Repeat those checks after a pure quarter-turn branch relabel on one source face. Prove that the physical field is unchanged, the two selected A1 rotations are 1 and 3, and only that face's local label changes by one. Compare with an ungauged control: exact interval faces, source charts, barycentric endpoints, grid/cell/edge counts, action and generator topology must match. Require both horizontal directions and at least one axial direction on the gauge face. |
+
+The oracle uses physical displacement and declared raw-field axes. It does not repeat the producer's axial-branch or winding formula. Require a positive interval length, a best normalized projection above `1-1e-12`, and a best-to-second projection gap above 0.5. Require nonempty direction counts. The gauge face lies at a cut side and has only one axial direction; a requirement for both axial directions there would be an invalid fixture premise.
+
+An unchanged constant-label writer must fail the reflected or gauged cases. A missing winding sign must fail the reflected cases. A wrong sign or branch offset must fail the forward physical-axis comparison. A geometry change must fail the exact ungauged-control checks. Empty production must fail admission and direction counts. These are static falsifiers, not executed mutation results.
+
+Independent source-data arithmetic found 128 positive-winding faces in the original fixture and 128 negative-winding faces in the reflected fixture. Both gauge states agree with the formula in every direction; the minimum normalized projection is `0.9999999999999999`. This calculation does not establish product admission, compilation or runtime behavior. The new tests must establish those facts.
+
+No A5 admission, corner state, local route, nonzero effort, vertex fan, cut refusal, collinear carrier or general periodic admission is accepted by this slice. Reflected and gauged branch values can change semantic hashes that include family/sign. No predecessor output change is permitted on the selected 177 rows. Any such change requires review; do not add hash normalization.
+
+### Exact repository payload
+
+Semantic base: `f45a421077d8d7f7737b5f2cef43b07eedc0850e`. The exact patch changes two files: product `+34/-14`, tests `+188/-1`. The tests append 187 net lines before the final namespace close. All 658,370 inherited prefix bytes remain exact, SHA256 `a89721903dfb570820e8b437d7a05dfd2e7c5a20b855b2d5e6244d9436b62e48`. Forward and reverse patch replay passed outside live source. No code comments are added. Live product, test and fixture files remain unchanged in this Review/DEFN.
+
+| Image | Bytes | SHA256 | Git blob |
+|---|---:|---|---|
+| `src/geometry/SurfaceCellTracing.cpp` before | 1,071,826 | `a3311c7c199f8197497841aa57b2c5aac07483577a7cc53dfd008d70ebe294d4` | `d2386c0bf3ddcdd7d31084308dcc10eb0a1b2418` |
+| Same file after | 1,072,813 | `98f76ca88877cdc697e3cd298738d74ed12bff74a1dfecfba1f8d4bbe0bda9ce` | `007383ed4860695cea6781e2d5e3bffd15bbf44a` |
+| `tests/SurfaceCellsPhase10Tests.cpp` before | 658,372 | `a832ed06634539bd15996cb8aa8f8dc4d1beb66f2917bc78adb741887bac691f` | `75e0255b048df2655459bc8d09467d4549232106` |
+| Same file after | 668,140 | `36f4b86d14f66fc2b7aac944fc8f8ace8082996ef9ea9def296b791fc55254fe` | `9c6fae865f852e9b0518c6df82a0ff801f265e08` |
+
+| Repository file | Bytes | SHA256 |
+|---|---:|---|
+| [periodic-chart-side-branch.patch](turn-payloads/periodic-chart-side-branch/periodic-chart-side-branch.patch) | 15,263 | `16f9ad03dd27973c53829924f94dc8a2b052ede495f459360da8ec2c48daf1fb` |
+| [periodic_chart_side_branch_artifact_harness.sh](tools/periodic_chart_side_branch_artifact_harness.sh) | 40,728 | `4ede5f5c1b87ea859e312b8cb1d43bc22b1ddb32eacc2b8698fa0c691d36c3c5` |
+| [periodic_chart_side_branch_selector.tsv](turn-payloads/periodic-chart-side-branch/periodic_chart_side_branch_selector.tsv) | 37,528 | `87aac80473abb671afd05bcf0e0d1744471230235d73e633e657e84f86ffb165` |
+| [periodic_chart_side_branch_inherited_results.json](turn-payloads/periodic-chart-side-branch/periodic_chart_side_branch_inherited_results.json) | 111,595 | `1159f7c925d8eaba09db1ae5c9f369a6690c91c321d7805f6bf702b04d20e669` |
+
+These repository files are the implementation handoff. Retain them through TB-REV-263. The harness mode is 100755. No external archive is required.
+
+The prospective selector has 179 rows: 66 API, 10 completion and 103 producer. Its first 37,078 bytes are the complete TB262 selector, SHA256 `16171af587d60b46a555999c4e2ac6012582858acaaf705716a01d7fbfacff39`. No registered selector or membership changes.
+
+The baseline holds all 177 actual TB262 raw and normalized hashes, verdicts and exits, including the two failed requirements. Authority: source `f45a421077d8d7f7737b5f2cef43b07eedc0850e`, run 49355525859, result 16793986595. Original ZIP: 948,966 bytes, SHA256 `7bbed5e3db32a1849e357ce66e39e2c9e94d1b6adf5dcd80a56ad10c90ec2975`. Manifest: 537 entries, SHA256 `c003d5c935c2becfcc2d5155bd8387f456154d14d97c509f1beca95b5c2ecbcc`. Ordered normalized digest: `cc8fd7e074fe8219949b04d34b441713dcce9b3c27d582b7ce24ae56f8094174`. Row 82 uses its actual TB262 raw receipt, SHA256 `029414a08fd482e13cd76ae2bd5952d95aa44724e68d802c8ec9f13561e5d13f`. Original failed evidence remains retained.
+
+### Build, execution and review boundaries
+
+The source archive must retain the unbound harness. After packaging, CB304 may replace exactly these seven quoted tokens. The executor must reconstruct its bytes from the archived template and check equality.
+
+| Token | Bound value |
+|---|---|
+| `@CB_SOURCE_SHA@` | Compiled source SHA, string |
+| `@CB_PACKAGE_ARTIFACT_ID@` | Package artifact ID, integer |
+| `@CB_COMPILE_RUN_ID@` | Compile run ID, integer |
+| `@CB_PACKAGE_ZIP_BYTES@` | Original ZIP size, integer |
+| `@CB_PACKAGE_ZIP_SHA256@` | Original ZIP SHA256, string |
+| `@CB_PACKAGE_MANIFEST_SHA256@` | Manifest SHA256, string |
+| `@CB_SOURCE_ARCHIVE_SHA256@` | Source archive SHA256, string |
+
+1. **CB304:** Apply only the exact patch and check both before/after images, selector and baseline. Compile only `directional_compiled_api_tests`, `directional_surface_cell_completion_tests` and `directional_surface_cell_producer_tests` with GMP/GMPXX and `PRE_TEST`. Publish one immutable package, retain executable modes and bind the seven fields. Static symbols must identify each of the 179 selected `TestBody` instances once in its assigned binary. Do not run a Directional executable or test discovery. If CI will take a long time, dispatch it and end the turn with a resumable handoff.
+2. **TB-EXEC-263:** Use the immutable package and pinned executor. Run all 179 cases once in fresh processes, without a runtime cutoff, rebuild or repair. Keep all 177 predecessor results exact under the existing CRLF and numeric-timing normalization only. Require the two appended tests to PASS. Retain the original failed logs separately as `baseline-red/176.log` and `baseline-red/177.log`. The complete result has 545 non-self manifest entries: 179 raw, 179 resource, 177 prior-output predictions, two prior failed logs, three dependency records and five result/inventory files. Retain equal pre/post immutable inventories.
+3. **TB-REV-263:** Reopen primary evidence. Establish new fixture admission, independent physical branch checks, gauge behavior and exact control geometry. Confirm all 177 predecessor outputs. Accept only the measured side-branch scope if justified. Then complete the separate corner-branch definition from that result.
+
+All 179 requirements remain PASS requirements. In this branch-only slice, rows 176 and 177 must retain their actual RED outputs. Those failures are not accepted behavior. `scope_expectations_met` can be true when the 177 predecessor records match and the two new tests pass; `all_selected_tests_passed` must remain false. A valid run still ends with `REVIEW_REQUIRED`, exit 1. A changed inherited RED, including an unexpected PASS, requires review of source and evidence. Do not fabricate a new observed-output baseline.
+
+Stop on a source, patch, package, binding, selector or evidence mismatch. Do not weaken assertions, alter fixture files, expand normalization, repair unrelated code, register tests, activate a selector or promote a checkpoint.
+
+### Separate successor scopes
+
+| Order | Definition or turn | Exit condition |
+|---|---|---|
+| Immediate | `M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING` → `M6-CP3-TB-EXEC-263` → `M6-CP3-TB-REV-263` | Only the frozen side-branch change is implemented, compiled, run and reviewed. |
+| Then | `M6-CP3-DEFN-P13-PERIODIC-CORNER-BRANCH-BINDING` → separate CB/TB/REV | Resolve BJ-2: corner local `+U`, its relation consumers and independent physical/gauge assertions. Current runtime effects remain unmeasured. |
+| Then | `M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS` → separate CB/TB/REV | Bind cell-interior side carriers and exact cut occurrences before route construction. The former incident-face representation is not a defect by itself. |
+| Then | `M6-CP3-DEFN-P13-PERIODIC-LOCAL-SIDE-ROUTES` → separate CB/TB/REV | Publish routes after final side orientation and carrier binding. Reuse correct shared source-winding code. Cover ordinary edges, vertex fans, cut/barrier refusal, A1 transport, absolute effort and receiving/first/last metadata. Require reached non-identity and nonzero-effort evidence. |
+| Later | Existing reversal, clipped-entry and A5 side-inventory definitions, each with separate CB/TB/REV | Preserve BI-2, clipped endpoints and BH-1b ownership. Independently derive complete span and aggregate events, including multiple distinct events and their order. |
+
+Do not start a later implementation under this freeze. BI-1 periodic routes, BJ-1, BJ-2, BH-1b, BI-2, clipping, general cut/fan refusal and A2b/A3 admission remain open. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain separate. Prior scoped acceptances are unchanged.
+
+Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B and QR5 open; production accepted=false.
+
 ## Periodic chart side route witness
 
-Definition metadata: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES. Completed with TB-REV-261 on 2026-12-14 Pacific. The first bounded step is a test-only witness. Implementation owner: M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS. The patch is unapplied. The new tests have not compiled or run.
+Definition metadata: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES. Completed with TB-REV-261 on 2026-12-14 Pacific. The first bounded step was a test-only witness. Implementation owner: M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS. At this freeze, the patch was unapplied and the tests had not compiled or run. CB303 and TB262 are now complete. REV262 confirms the reached periodic route omission and its A5 effect; 175 prior PASS outputs remain exact. The [publication definition](#periodic-chart-side-route-publication) above owns the next bounded change. The original freeze below remains the historical contract.
 
 ### Problem, owner and scope
 
