@@ -17601,7 +17601,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     return result;
   }
   SourceChartTransitionGraph canonicalSourceCharts(
-      &faces, &sourceAuthority, options.hardFeatureEdges);
+      &faces, &sourceAuthority, options.hardFeatureEdges, 0.0);
   if (!canonicalSourceCharts.available()) {
     result.disposition = SurfaceCellProducerDisposition::Rejected;
     set_phase_front_failure(
@@ -19907,6 +19907,160 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     }
   }
 
+  const auto publish_side_routes = [&](std::vector<SurfaceTraceSegment> &path) {
+    if (path.empty()) return false;
+    for (SurfaceTraceSegment &segment : path) {
+      const auto row = source_face_id(segment.face, faces.rows());
+      const auto chart = canonicalSourceCharts.chart(segment.face);
+      if (!row || activeFaceSet.count(*row) == 0U ||
+          sourceAuthority.region_for_row(*row) != region.id() || !chart ||
+          !segment.sourceChart || *segment.sourceChart != chart->chart ||
+          (segment.family != 0 && segment.family != 1) ||
+          (segment.sign != -1 && segment.sign != 1)) {
+        return false;
+      }
+      segment.entryEdge = -1;
+      segment.exitEdge = -1;
+      segment.matching = 0;
+      segment.matchingEffort = 0.0;
+      segment.entryRoute = {};
+    }
+    for (std::size_t index = 1U; index < path.size(); ++index) {
+      SurfaceTraceSegment &previous = path[index - 1U];
+      SurfaceTraceSegment &current = path[index];
+      SurfacePoint previousPoint;
+      previousPoint.face = previous.face;
+      previousPoint.barycentric = previous.endBarycentric.transpose();
+      SurfacePoint currentPoint;
+      currentPoint.face = current.face;
+      currentPoint.barycentric = current.startBarycentric.transpose();
+      const auto previousSupport = canonicalSourceCharts.resolve_entity(previousPoint);
+      const auto currentSupport = canonicalSourceCharts.resolve_entity(currentPoint);
+      if (!previousSupport || !currentSupport ||
+          previousSupport->support != currentSupport->support) {
+        return false;
+      }
+      if (previous.face == current.face) {
+        if (previous.family != current.family || previous.sign != current.sign)
+          return false;
+        continue;
+      }
+      if (options.fieldTransportAtlas == nullptr) return false;
+      const auto *vertexSupport = std::get_if<authority::SourceVertexSupport>(
+          &previousSupport->support);
+      const auto *edgeSupport = std::get_if<authority::SourceEdgeSupport>(
+          &previousSupport->support);
+      if (vertexSupport == nullptr && edgeSupport == nullptr) return false;
+      int transitFace = previous.face;
+      int firstExitEdge = -1;
+      int lastEntryEdge = -1;
+      double totalEffort = 0.0;
+      std::set<int> visitedFaces{transitFace};
+      std::set<authority::SourceEdgeTopologyKey> visitedEdges;
+      std::vector<authority::TransitionStep> steps;
+      while (transitFace != current.face) {
+        std::optional<authority::SourceEdgeTopologyKey> crossing;
+        if (vertexSupport != nullptr) {
+          int vertexCorner = -1;
+          for (int corner = 0; corner < 3; ++corner) {
+            if (faces(transitFace, corner) ==
+                static_cast<int>(vertexSupport->vertex.index())) {
+              if (vertexCorner >= 0) return false;
+              vertexCorner = corner;
+            }
+          }
+          if (vertexCorner < 0) return false;
+          crossing = local_edge_key(faces, transitFace, (vertexCorner + 2) % 3);
+        } else {
+          crossing = edgeSupport->edge;
+        }
+        if (!visitedEdges.insert(*crossing).second ||
+            acceptedCutEdges.count(*crossing) != 0U ||
+            options.hardFeatureEdges.count(*crossing) != 0U ||
+            (options.reliefBarriersEmbedded &&
+             options.reliefBarrierEdges.count(*crossing) != 0U)) {
+          return false;
+        }
+        const auto incidence = incident.find(*crossing);
+        if (incidence == incident.end() || incidence->second[0] < 0 ||
+            incidence->second[1] < 0) {
+          return false;
+        }
+        const int nextFace = incidence->second[0] == transitFace
+                                 ? incidence->second[1]
+                                 : incidence->second[1] == transitFace
+                                       ? incidence->second[0]
+                                       : -1;
+        const auto fromRow = source_face_id(transitFace, faces.rows());
+        const auto toRow = source_face_id(nextFace, faces.rows());
+        if (!fromRow || !toRow || activeFaceSet.count(*toRow) == 0U ||
+            sourceAuthority.region_for_row(*toRow) != region.id() ||
+            !visitedFaces.insert(nextFace).second ||
+            (edgeSupport != nullptr && nextFace != current.face)) {
+          return false;
+        }
+        const int fromEdge = local_edge_for_key(faces, transitFace, *crossing);
+        const int toEdge = local_edge_for_key(faces, nextFace, *crossing);
+        if (fromEdge < 0 || toEdge < 0) return false;
+        for (int offset = 1; offset <= 2; ++offset) {
+          const int fromCorner = (fromEdge + offset) % 3;
+          const int toCorner = (toEdge + 3 - offset) % 3;
+          if (faces(transitFace, fromCorner) != faces(nextFace, toCorner))
+            return false;
+          const std::size_t fromSlot = static_cast<std::size_t>(transitFace) * 3U +
+                                       static_cast<std::size_t>(fromCorner);
+          const std::size_t toSlot = static_cast<std::size_t>(nextFace) * 3U +
+                                     static_cast<std::size_t>(toCorner);
+          if (fromSlot >= faceCornerOccurrence.size() ||
+              toSlot >= faceCornerOccurrence.size() ||
+              faceCornerOccurrence[fromSlot] < 0 ||
+              faceCornerOccurrence[fromSlot] != faceCornerOccurrence[toSlot]) {
+            return false;
+          }
+        }
+        int sourceEdge = -1;
+        if (!source_edge_provenance(
+                *crossing, sourceEdgeFaces, sourceMatchingIndices,
+                transitionLookup, nullptr, sourceEdge)) {
+          return false;
+        }
+        const auto transition = authority::InteriorTransitionId::from_index(
+            sourceEdge, sourceMatchingIndices.size());
+        const auto directed = options.fieldTransportAtlas->transport(
+            *crossing, *fromRow, *toRow);
+        if (!transition || !directed || !std::isfinite(directed->effort))
+          return false;
+        const auto step = authority::TransitionStep::interior(
+            *crossing, transition.value(),
+            authority::GridAutomorphism{directed->transport, {0, 0}},
+            authority::Orientation::Forward);
+        if (!step) return false;
+        steps.push_back(step.value());
+        totalEffort += std::abs(directed->effort);
+        if (!std::isfinite(totalEffort)) return false;
+        if (firstExitEdge < 0) firstExitEdge = fromEdge;
+        lastEntryEdge = toEdge;
+        transitFace = nextFace;
+      }
+      const auto route = authority::CanonicalRoute::from_observed_steps(
+          std::move(steps));
+      const int matching =
+          static_cast<int>(route.composed_transport().rotation.value());
+      if (route.empty() || firstExitEdge < 0 || lastEntryEdge < 0 ||
+          normalized_branch(branch_from_family_sign(previous.family, previous.sign) +
+                            matching) !=
+              branch_from_family_sign(current.family, current.sign)) {
+        return false;
+      }
+      previous.exitEdge = firstExitEdge;
+      current.entryEdge = lastEntryEdge;
+      current.matching = matching;
+      current.matchingEffort = totalEffort;
+      current.entryRoute = route;
+    }
+    return true;
+  };
+
   struct EdgeOwner {
     int edge = -1;
   };
@@ -20018,7 +20172,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         if (!bind_bounded_disk_side_carriers(
                 faces, sourceAuthority, canonicalSourceCharts, region.id(),
                 activeFaceSet, incident, faceBranchRotation, faceCornerOccurrence,
-                cell.boundaryPaths[static_cast<std::size_t>(side)])) {
+                cell.boundaryPaths[static_cast<std::size_t>(side)]) ||
+            !publish_side_routes(cell.boundaryPaths[static_cast<std::size_t>(side)])) {
           set_phase_front_failure(
               result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
               static_cast<int>(cell.id.index()), side);
