@@ -1,3 +1,34 @@
+## 2026-12-14 UTC — TB260R: bounded-disk side-carrier execution
+
+Completed `M6-CP3-TB-EXEC-260R` on the unchanged CB301 package with the CB301R harness correction. Valid, complete focused execution: 170 PASS, two unchanged semantic RED, zero abnormal or unexecuted cases. Both new carrier tests pass. All 170 inherited verdicts and normalized outputs match actual TB259 (91 raw byte matches, 79 timing-only normalized matches). No accepted-green loss; the two RED requirements remain RED and unregistered. The independent scoped verdict belongs to REV260.
+
+| Evidence | Exact value |
+|---|---|
+| Source / corrected executor | `bf2be7cd4e6e80040187be9b6ccff234c027bc14` / `85969426887ca659342bd7c1dad1c38253d84a8d` |
+| Package / compile run | 16705730705 / 49183989652; 43,176,017 bytes, ZIP SHA256 `afd2ab601a03ac5a00108843ed3b59f52fb6a3114ae622fc94cea936be092e7d` |
+| Dispatch / request SHA256 | `6f89721d0526e19507de697157eeea33f9272ead` / `a2bb4cb5f0349ae96a4e7dd1931758b075c64b63fb99eb6ef7ae96e0037a8459` |
+| Execution | [49202580291](https://github.com/akashskypatel/Directional/actions/runs/49202580291), attempt 1, job 151363511166 |
+| Result ZIP | [16713223352](https://github.com/akashskypatel/Directional/actions/runs/49202580291/artifacts/16713223352), 938695 bytes, SHA256 `68a0d62490b0fb93379ae56b52207eb7656fc35e6fe24268d4b33402f8fa19c6` |
+| Result manifest SHA256 | `7a1eeae6a91ab51441da200c4119c6806b79533045c6ca5e60ba5f8a2e3aefc9` |
+| Harness log ZIP | [16714115738](https://github.com/akashskypatel/Directional/actions/runs/49202580291/artifacts/16714115738), 25254 bytes, SHA256 `b833a8322efa2fd7815063ec07a0335fbbfba12231f0d49d2749dae30131874b` |
+| TB259 predecessor result | 16702838529, SHA256 `ab934b68ea49e0606e4b11d157241f0d2b3563e2b104f7339284a3884ecd7a10` |
+| Invalid TB260 retained | 16708549503; 89 checksums pass, no semantic evidence |
+| Selector | 172 rows, SHA256 `656f0489376a53a72ae49f5b62294db2572c32156850762cba625a23770c4ad7`; exact 170-row prefix `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6` |
+| Corrected harness | 47177 bytes, SHA256 `42ea11d47e09439d27c63275eaad32d861d7984a1e1b7cac439eb3c96b50bb98` |
+
+**Evidence verification.** Independently checked all 522 result, 516 predecessor, 25 package and 89 invalid-attempt non-self checksums with exact manifest coverage (1063 primary, 1152 including invalid attempt). Verified all 172 exact test identities, raw hashes, normalized hashes, resource exit status, timing and RSS, with one selected test per process (66 API, 10 completion, 96 producer). Compared every actual TB259 raw log with the frozen prediction and current normalized log, including both REDs; ordered inherited normalized digest `23cb88cac8fa91ecedb81672d7a97ef5586635c6717cfcb3e75433e8e69660dc`. Row82 receipt matches exactly. Its predecessor raw hash `b18f9b93342a302fcf2e5f57f636199d7d0019b962dd71c0caaa395856320838` is distinct from current raw hash `27a69981abf24b6e9dd486f3f80c289a32277152476463b7a77a9033d24de287`; normalized output is unchanged. Preflight and postflight inventories are byte-identical: 2887 file records, SHA256 `6fb6fd93c119def4000c44f1a7032b572952209ee03aa1a290738d387e8f2eea`. All archive contents, source hashes, sizes and extracted modes agree; the source tar group-write bit clears under ordinary runner extraction. Executor authority and execution view agree with the archive. Total per-case wall time 843.93 s (843.90 s for the 170 inherited cases, compared with 843.40 s in TB259); maximum per-case RSS 106812 KiB. Timing observations are not a controlled benchmark. `valid_execution=true`, `complete_slice=true`, `scope_expectations_met=true`, `outcome=REVIEW_REQUIRED`; all-selected-tests-passed=false; expected exit 1 propagated. No compile, configure, relink, repair, discovery, benchmark, full gate, registration, activation, or promotion.
+
+| Row | Observation | Raw log SHA256 |
+|---|---|---|
+| 169 | `SurfaceCellChartSideRoutes.BoundedDiskPublishesDirectedSeamEntryRoutes`: RED, exit 1, four missing receiving-route assertions; normalized output identical to TB259. | `9b3ff2e3d0b546938b4268dac0de905a0965f2c277ca4a52e8e6973a15ea3d86` |
+| 170 | `SurfaceCellChartSideRoutes.BoundedDiskPublishesDirectedSideSeamInventory`: RED, exit 1, eight missing receiving-span/aggregate event assertions; raw output identical to TB259. | `56858fbf81a98d090719c2ff9e6612223b285e9697d3017b7d66fc82c46f182d` |
+| 171 | `SurfaceCellChartSideCarriers.BoundedDiskUsesCellInteriorFaces`: PASS, exit 0, 0.02 s, 15056 KiB. | `23a5cec88b4e6289873e8feb3b650764aa6b5c3cd1a33279990927734289a327` |
+| 172 | `SurfaceCellChartSideCarriers.BoundedDiskPreservesPartialEdgeWeightsAndBranch`: PASS, exit 0, 0.01 s, 15644 KiB. | `ccd543276d584d7dd157d23b420a8847dfb6c41feeb67ffe4f0128067d538d81` |
+
+The known BI-1 failures reproduce without a new failure or prior PASS loss. BH-1b and BI-2 remain separate static gaps. The two carrier PASS results do not decide the frozen contract independently or repair route publication. Cut-occurrence refusal remains static-only. The original invalid attempt retains its own evidence; the corrected execution satisfies its missing prerequisite. See the [regression tracker](.agents/Directional/Regression_Root_Cause_Tracker.md#2026-12-14-utc--tb260r-bounded-disk-side-carrier-execution).
+
+**Next:** `M6-CP3-TB-REV-260` only. Independently decide the carrier rule, exact weights, non-identity branch, A5 seam preservation, all inherited outcomes, and frozen falsifiers. No repair, rerun, registration or promotion. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-14 UTC — CB301R: predecessor receipt authority correction
 
 Completed `M6-CP3-CB-301R-ROW82-RECEIPT-AUTHORITY` under Turn_Cadence.md rule 5, control plane only. The [invalid TB260 attempt](#2026-12-14-utc--tb260-invalid-predecessor-receipt-authority) remains evidence of an orchestration failure, not a semantic result. The CB301 source `bf2be7cd4e6e80040187be9b6ccff234c027bc14`, package 16705730705 (run 49183989652, ZIP SHA256 `afd2ab601a03ac5a00108843ed3b59f52fb6a3114ae622fc94cea936be092e7d`) and both frozen data files remain unchanged.

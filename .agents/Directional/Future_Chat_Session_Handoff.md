@@ -34,22 +34,22 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Review | [REV259](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-259-bounded-side-route-omission-confirmed), 2026-12-13 Pacific, is complete. TB259 is a valid complete execution: 168 PASS and two semantic RED. All 168 predecessor normalized outputs match; 1,041 primary checksums and 2,865 immutable records pass. |
 | Source | CB300 source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`; package 16701037265; compile run 49173116079. TB259 run 49177152447; result 16702838529; log 16702743690; executor `e02838a933031742a541c505b54e4388076f1f46`. |
 | Findings | BI-1 is confirmed: bounded chart paths omit receiving entry routes. Missing A5 side events follow from that omission. BH-1b verifier coverage and BI-2 reversal remain separate static gaps. A produced BI-2 failure remains unproved. |
-| Successor | [CB301R](../../CHANGELOG.md#2026-12-14-utc--cb301r-predecessor-receipt-authority-correction) corrected only the harness. Original invalid TB260 result 16708549503 retained. Offline preflight passes all 172 identities and 170 predictions. Package 16705730705 is unchanged. TB260R is in progress: run 49202580291, dispatch `6f89721d0526e19507de697157eeea33f9272ead`, mailbox `m6-cp3-tb-260r`. Resume the existing run; do not redispatch. Live preflight and all runtime results remain unverified. |
+| Successor | [TB260R](../../CHANGELOG.md#2026-12-14-utc--tb260r-bounded-disk-side-carrier-execution) is complete: run 49202580291/result 16713223352, unchanged CB301 package 16705730705. All 172 cases ran; 170 PASS and two unchanged semantic RED, all 170 inherited normalized matches. 1063 primary checksums and 2887 immutable records pass. Invalid TB260 retained. REV260 must decide the carrier scope; no green gate or promotion. |
 | Retained scope | BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a retain their prior scoped acceptance. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-260R
-Owner: Implementation Agent.
-Type: Artifact-only Test + Benchmark. No build, repair, source or test mutation.
+NEXT_TURN: M6-CP3-TB-REV-260
+Owner: Review Agent.
+Type: Independent Review only. No build, runtime, repair, registration or promotion.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers
 Source bf2be7cd4e6e80040187be9b6ccff234c027bc14; package 16705730705/run 49183989652.
-Executor 85969426887ca659342bd7c1dad1c38253d84a8d.
-Harness .agents/Directional/tools/bounded_disk_side_carrier_artifact_harness.sh; SHA256 42ea11d47e09439d27c63275eaad32d861d7984a1e1b7cac439eb3c96b50bb98.
-Dispatch m6-cp3-tb-260r. Execute all 172 rows once; preserve all 170 actual TB259 predictions, both known RED results, and all evidence. Expect 170 PASS/2 RED, REVIEW_REQUIRED, exit 1; no green gate. Stop promotion on any mismatch. Retain invalid attempt 16708549503. No discovery, registration, activation or promotion.
-Successor: M6-CP3-TB-REV-260 after valid execution. Production accepted=false.
+Executor 85969426887ca659342bd7c1dad1c38253d84a8d; TB260R run 49202580291/result 16713223352/log 16714115738.
+Receipt: CHANGELOG.md#2026-12-14-utc--tb260r-bounded-disk-side-carrier-execution
+Verify original CB301/TB259/TB260R artifacts and the exact CB301R harness correction. Retain invalid TB260 result 16708549503. Independently adjudicate the two new carrier requirements and all 170 inherited comparisons: 170 PASS/2 unchanged RED, REVIEW_REQUIRED, exit 1. Examine both row orders, exact interior face/half-edge weights, non-identity branch transport, split-sheet collinear events, static cut-occurrence refusal and frozen falsifiers. No green gate. Keep BI-1, BH-1b and BI-2 separate; do not claim a route repair.
+Production accepted=false.
 ```
 
 The new carrier rule is a design choice. The earlier A5 contract permits either representation face on a source edge and independently finds the cell-interior face. The stronger bounded A4 representation prepares exact source-vertex routes. It does not repair BI-1 or change A5 verification. The new tests require all 16 full-edge carriers, exact half-edge weights, a non-identity local branch change, both row orders, and split-sheet collinear events.
@@ -64,8 +64,8 @@ The new carrier rule is a design choice. The earlier A5 contract permits either 
 | 11e | COMPLETE: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS; exact patch, three-target package and harness binding; no runtime. |
 | 11f | COMPLETE (invalid attempt): M6-CP3-TB-EXEC-260; zero executed. |
 | 11f-a | COMPLETE: M6-CP3-CB-301R-ROW82-RECEIPT-AUTHORITY; offline preflight passes; no rebuild. |
-| 11f-b | IN PROGRESS: M6-CP3-TB-EXEC-260R; run 49202580291; verify all 172 results and inherited comparisons. |
-| 11g | M6-CP3-TB-REV-260; decide the two new tests and all 170 inherited comparisons. Expected scope: 170 PASS and two known RED, never a green gate. |
+| 11f-b | COMPLETE: M6-CP3-TB-EXEC-260R; 170 PASS/2 unchanged RED; 170 inherited matches. |
+| 11g | NEXT: M6-CP3-TB-REV-260; independently adjudicate the carrier contract and all inherited outcomes. No green gate. |
 | 11h–11l | Separate definitions and CB/TB/REV cycles: bounded route publication; periodic routes; path reversal; clipped endpoint metadata; BH-1b side-transition inventory. |
 | 12–23 | BG-1a/b/c; BE-3a/b and A7 equivalence projection; vertex identity and quad cycles; BE-5/BD-4; HF-2/CA-6b; reachable ISO input; separate ISO-2 producer, consumer and verifier cycles. |
 
