@@ -1,3 +1,21 @@
+## 2026-12-14 Pacific — TB-REV-261: bounded routes accepted on tested scope
+
+[Review](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-261-bounded-side-routes-accepted-on-tested-scope) independently accepts CB302/TB261 bounded route publication. Original evidence confirms 175 PASS, 170 unchanged predecessor outputs, both repaired route requirements, three new PASS, 1,079 checksums and 2,899 equal immutable records. Source: 823d3d03a12c8b62103f30d4c90f96f1ffe511fe; package 16727505885; run 49332687757; result 16781946701. No accepted-green loss or new stable event.
+
+| Obligation | Decision, root cause and next owner |
+|---|---|
+| BI-1 bounded scope | Discharged only on the tested scope. A4 now publishes the receiving route after orientation and carrier binding. Source-winding fans, A1 rotation and absolute effort, local metadata and A5 consumption are reached. Original RED logs remain retained. |
+| BI-1 periodic scope | Static omission remains in periodic_chart_segment. Whole-chart holonomy is not per-side authority. The [completed periodic definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness) freezes test-only CB303 → TB-EXEC-262 → TB-REV-262. Then define one publication repair from actual admission and failure evidence. Do not repair A5 or treat an earlier refusal as confirmation of the target omission. |
+| BH-1b / P1 | Carried to DEFN-P13-A5-SIDE-TRANSITION-INVENTORY. The independent verifier still does not check complete per-span/aggregate side-event vectors. Current route witnesses contain zero or one event. A reached multiple-event route must test exact order as well as omission, duplication, direction, placement and source ownership. |
+| BI-2 / P2 and clipping | Carried to separate TRACE-PATH-REVERSAL and CLIPPED-PATH-ENTRY-METADATA definitions. Incoming route fields need a defined receiving-interval transform. A produced failing reversal remains unproved. The bounded writer overwrites metadata after final orientation and does not discharge these shared transforms. |
+| Cut/fan refusal and admission | No reached negative test in TB261. Keep separate meaningful refusal witnesses; a valid positive does not prove rejection behavior. General source-star manifoldness and A2b/A3 admission remain open. |
+| BG-1a/b/c | Carried: source values/extents, actual corner points and path geometry. Typed support equality does not prove coordinate or point equality. |
+| BE-3/4/5, HF-2/CA-6b, ISO-2 | Carried to the separate lineage/equivalence, identity, eligibility, rail and isolation cycles in TODO. Prior accepted scopes do not discharge these obligations. |
+
+Falsifiers remain functional. The new periodic tests require one actual local route and one exact directed event. They must fail on absence. Both face-row orders and both directions are required. Local transport is identity on this witness; periodic non-identity transport and nonzero effort remain later repair evidence. A changed former PASS output, missing primary evidence, or earlier admission failure stops acceptance. No assertion weakening or fixture special case is permitted.
+
+Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false. BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a retain their prior scoped acceptance.
+
 ## 2026-12-14 UTC — TB261: bounded-disk route witness repairs observed
 
 [Execution](../../CHANGELOG.md#2026-12-14-utc--tb261-bounded-disk-side-route-execution) on CB302 source `823d3d03a12c8b62103f30d4c90f96f1ffe511fe`, package 16727505885, executor `37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9`, run 49332687757/result 16781946701/log 16782411626. Valid artifact-only execution: 175 PASS, zero RED or abnormal, all 170 former PASS normalized outputs unchanged (73 raw), both former RED rows repaired to the frozen PASS predictions, three new PASS. All 1,079 manifest entries and 2,899 equal immutable inventory records check out. No new failure, accepted-green loss, stable event, category, recurrence or debt.

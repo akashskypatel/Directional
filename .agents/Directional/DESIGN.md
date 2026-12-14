@@ -355,6 +355,10 @@ Classify the shared endpoint with the source-support kernel before route selecti
 
 Opposite directed cell sides can use different parts of a source-vertex fan. Their routes need not be reversals of one another. A5 consumes the complete A4 route and retains its own interior-binding checks. A8 must independently check the published side-transition inventory. Equal typed support does not establish equal source points or path geometry. These requirements do not define the separate legacy raw-trace matching fields or their reversal transform.
  
+#### Periodic chart side paths
+
+A periodic chart must publish each directed side's local source route. A certificate for the whole chart generator does not replace this route. For an ordinary source-edge crossing away from the cut, the receiving interval owns the crossed edge, its interior transition ID and directed A1 transport. Its local lattice shift is zero. The chart generator and cut relation keep their separate authority. A5 consumes the local route to publish sheet events. A8 independently verifies the resulting inventory. The separate periodic route definition governs the staged witness and publication work.
+
 ### 6.5 Closed producer outcomes
  
 A producer exposes exactly one state:

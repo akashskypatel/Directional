@@ -1,3 +1,91 @@
+## 2026-12-14 Pacific — TB-REV-261: bounded side routes accepted on tested scope
+
+Completed M6-CP3-TB-REV-261 and successor M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES. **Accept the bounded route change on the CB302/TB261 tested scope. All 175 cases pass. Both bounded BI-1 failures are repaired. Production accepted=false.** No Directional compile or runtime occurred in this Review or DEFN.
+
+### Code and architecture decisions
+
+| Finding | Decision and limit |
+|---|---|
+| Bounded route owner | SurfaceCellTracing.cpp publishes routes after final cell orientation and carrier binding. A4 owns the route. A1 supplies transport and effort. A5 remains a consumer. This follows Pipeline B's single-writer contract. |
+| Vertex route selection | The writer classifies source support before selecting an edge. At a vertex it follows directed source winding, including when endpoint faces share an edge. The closed-star reverse side needs the complementary two-edge fan. An adjacent-edge shortcut or copied inverse is incorrect for that case. |
+| Metadata | The receiving interval owns the route, final entry edge, composed rotation and absolute-effort sum. The previous interval owns the first exit edge. First-entry and last-exit defaults are preserved. Atlas rotation, finite effort and branch consistency are checked. |
+| Refusal behavior | Static checks cover region membership, source winding, chart occurrences, barriers and repeated faces/edges. Rejection does not publish a partial product. Cut and invalid-fan refusal have no reached runtime negative in TB261. General admission and source-star manifoldness remain unproved. |
+| A5 and BH-1b | RemeshPipeline.cpp consumes the route to publish receiving-span and aggregate sheet events. The tests verify exact vectors on their selected cases. Each route has zero or one event. Multi-event order and independent complete inventory verification remain open under BH-1b. |
+| Periodic BI-1 | periodic_chart_segment still publishes empty side routes. Its whole-chart holonomy does not describe each local crossing. This is a static gap; a reached periodic failure remains unmeasured. Freeze a test-only witness before a product repair. |
+| BI-2 and geometry | Shared reversal and clipped endpoint metadata retain separate definitions. Bounded publication after orientation does not prove these transforms. Typed support equality does not establish point or path equality; BG-1a/b/c remain open. |
+
+Static inspection used the compiled source 823d3d03a12c8b62103f30d4c90f96f1ffe511fe. The bounded writer is at SurfaceCellTracing.cpp lines 19910–20061 and is called after orientation at lines 20172–20180. The unchanged A5 consumption is at RemeshPipeline.cpp lines 4331–4388 and 4433–4459. The exact two-file patch matches current source. No inherited test body changed.
+
+The independent source-topology derivation confirms these routes in both face-row orders:
+
+| Case | Oriented face route | Crossed edges |
+|---|---|---|
+| Bottom boundary | (0,1,4) → (1,5,4) → (1,2,5) | (1,4), (1,5) |
+| Top boundary | (4,8,7) → (3,4,7) → (3,7,6) | (4,7), (3,7) |
+| Interior vertex, forward side | (2,0,4) → (1,2,4) | (2,4) |
+| Interior vertex, reverse side | (1,2,4) → (0,1,4) → (2,0,4) | (1,4), (0,4) |
+
+The closed-star endpoints have two undirected paths. Only one follows the required winding in each direction. The tests require literal topology, rotations 1 and 3, nonzero effort, and an absolute effort sum greater than the absolute signed sum. They therefore distinguish the required operation from identity transport or signed-sum substitution. These are source/test arguments, not executed mutation results.
+
+The five route tests contain no skip or early-success branch. Row 169 can continue past an absent route only after an EXPECT failure. Rows 173–175 require actual A4 and A5 production, both source-row orders and both selected directions. All passing logs therefore reach the stated assertions. Positive admission remains limited to these fixtures and entry points.
+
+### Original evidence independently checked
+
+| Authority | Exact identity |
+|---|---|
+| Semantic source | 823d3d03a12c8b62103f30d4c90f96f1ffe511fe; tree 77a12ea0c9bb77f13de6dd6be2148877a29538be |
+| CB302 | [Run 49235705376, package 16727505885](https://github.com/akashskypatel/Directional/actions/runs/49235705376/artifacts/16727505885) |
+| Executor | 37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9 |
+| TB261 | [Run 49332687757, result 16781946701](https://github.com/akashskypatel/Directional/actions/runs/49332687757/artifacts/16781946701); job 151806215869 |
+| TB261 log | [16782411626](https://github.com/akashskypatel/Directional/actions/runs/49332687757/artifacts/16782411626) |
+| Original predecessor | [TB260R run 49202580291, result 16713223352](https://github.com/akashskypatel/Directional/actions/runs/49202580291/artifacts/16713223352) |
+| TB261 selector | 175 rows, 36,600 bytes; SHA256 3b7e1f0afe43e22ccc42d5e3938c287f24513d308589181d8e23c2a924ce4c30 |
+| Exact predecessor prefix | 172 rows, 35,949 bytes; SHA256 656f0489376a53a72ae49f5b62294db2572c32156850762cba625a23770c4ad7 |
+| Ordered normalized results | fe2ffcbd3f6d31636e936a69e3e5c27183dc165ad6291ecd4c0aee89e97101df |
+| Equal immutable inventories | SHA256 8e1f831ac2aef281fe64e4a70ba26246910714fc5daa1e3aeb635a473e514693 |
+
+All five downloaded ZIP sizes and hashes match original authority. Recomputed 1,079 complete manifest entries: 532 TB261, 522 TB260R and 25 package. Each of the 175 raw logs has one selected RUN identity, one matching OK and one PASS receipt. All process/resource exits are zero. No skip, missing test or signal is recorded. The diagnostic log matches the result ledger and final execution boundary.
+
+All 170 former PASS outputs match the original predecessor after the unchanged timing normalization; 73 match as raw bytes. Rows 169 and 170 pass and match their frozen repair predictions. Their original RED logs remain exact. Rows 173–175 pass. All 172 frozen predecessor records were authenticated against actual raw evidence. Row 82 preserves its scoped isolation-refusal receipt.
+
+All 2,899 pre/post inventory records are equal. All 1,773 archived regular source files match the source Git objects and inventory. The only semantic changes from the predecessor are the two frozen product/test paths. Each selected TestBody occurs once: 66 API, 10 completion and 99 producer. All three executables retain mode 100755. GMP/GMPXX and PRE_TEST evidence remains valid. Exactly seven substitutions reconstruct the bound executor from its archived unbound template. No evidence mismatch remains.
+
+### Successor definition and realignment
+
+The [periodic witness definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness) is complete. The [exact repository patch](.agents/Directional/turn-payloads/periodic-chart-side-route-witness/periodic-chart-side-route-witness.patch) changes one test file, +287/-1. It adds two independent requirements with shared source-derived setup. It leaves live source unchanged. Forward/reverse replay and independent static fixture checks pass.
+
+The cylinder witness uses target 0.3 and sheet 1 on face (0,1,2). Static analysis gives a 16 by 7 grid and an ordinary crossing at diagonal (0,2). Each test checks both directions and both face-row orders. The route test requires A4 only. The inventory test separately requires A5. Both preserve fatal admission and source-geometry premises. Local A1 rotation is identity. Periodic non-identity transport, nonzero effort, vertex fans and cut crossings remain later repair evidence.
+
+The 177-row prospective selector preserves the entire 175-row TB261 selector. Its baseline comes from all 175 actual raw results. Rows 176 and 177 have no invented output prediction. Their required result is PASS. The static omission predicts RED only after the intended premises are reached. A failure before those premises remains a reachability result. The exact harness retains all-row execution, immutable artifacts and the seven-field compile binding.
+
+Sequence: **CB303 test-only compile/package → TB-EXEC-262 artifact-only execution → TB-REV-262 independent decision → separate periodic publication DEFN/CB/TB/REV.** Reversal, clipping and BH-1b remain separate cycles. No product implementation, register change or promotion is authorized in CB303. The handoff and TODO contain the same exact next turn and full sequence.
+
+BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8, BH-1a and bounded carriers retain prior scoped acceptance. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b, ISO-2, route B/QR5, resources, precision, integration and production quality remain open. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; production accepted=false.
+
+### Review closeout
+
+| Duty | Answer |
+|---|---|
+| Accepted selector prefix re-hashed | The 175-row selector and its exact 172-row prefix match the full hashes above. The new 177-row selector preserves all 175 predecessor rows. |
+| Decisive claims independently re-derived | Original artifacts, raw logs, resource exits, all 1,079 checksums, 2,899 inventory records, source blobs, literal fan paths and actual test reachability. |
+| Non-vacuity checked | Both former RED tests reach repaired fields. Literal fans, rotations 1/3 and opposite-sign effort distinguish the intended operation. No skipped or early-success test path. |
+| Prior obligations discharged/carried | BI-1 bounded scope discharged. Periodic BI-1, BH-1b, BI-2, clipping, cut/fan refusal, BG-1, BE-3/4/5, HF-2/CA-6b and ISO-2 carried with separate owners. |
+| Stable accounting | 67 events / 17 categories / 50 recurrences; debt 1/deferred 81; CP2 491/491; TB220 strict 1,127/1,127. No accepted-green loss or promotion. |
+| New candidates/obligations recorded | No new stable candidate. BH-1b now explicitly retains the unproved multi-event order case. Tracker updated. |
+| ORIENTATION currency line | TB-REV-261, 2026-12-14 Pacific. |
+| ORIENTATION sections 3 / 4 / 7 / 8 | Current route scope and priority updated; fixture reference updated; existing missing-producer/consumer pattern retained. |
+| CHANGELOG | This review and successor definition added to the existing record. |
+| ROADMAP | Completeness scope updated; no checkpoint moved. |
+| Selector manifest | TB261 scoped acceptance and prospective 177-row witness indexed; registered selectors unchanged. |
+| LESSONS | Existing Evidence, acceptance, and scope; Witnesses, tests, and independent oracles; and Semantic ownership sections apply. No new lesson needed. |
+| Consolidation under CLEAN_UP_POLICY | CB302/TB261 and REV260 records already live in CHANGELOG. No new standalone report needs folding. Retain pinned source, selector and harness authority. |
+| Successor frozen | M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS; exact patch, baseline, selector, harness and falsifiers in the frozen definition. |
+| Turn boundary held | No product/test/fixture/build mutation and no Directional compile/runtime. Future changes exist only as an unapplied repository patch. |
+| review_check.py boundary | PASS. Product, test, fixture and build files are unchanged. Frozen selectors and durable sections are preserved. The new harness passes shell/Python syntax checks, all ten frozen hashes and the exact seven-field binding check. The staged whitespace check reports only the required blank context line in the exact patch; all other files and added source lines pass. |
+| Document drift and ledger checks | Drift audit: zero errors. Five protected-file notices cover the user-authorized review, architecture and successor-definition updates. Two existing size notices remain for handoff and ROADMAP; durable content is preserved. The full ledger scan from 8b7299b43 passes for CHANGELOG and LESSONS. |
+| STATUS lifecycle maintained | Entry published at 2026-12-14T16:57:03Z. Complete beacon follows final documentation and cleanup, with CB303 as successor. |
+| Pushed to origin, branch in sync | PENDING_PUSH |
+
 ## 2026-12-14 UTC — TB261 bounded-disk side-route execution
 
 Completed `M6-CP3-TB-EXEC-261` on the frozen focused 175-row scope. All 175 identities ran once, in separate processes, on the immutable CB302 package. **175 PASS, zero RED or abnormal results.** All 170 previous PASS verdicts and normalized outputs match the actual TB260R logs (73 raw-byte matches). Both original RED rows 169 and 170 pass and match their frozen PASS predictions; their original RED logs remain byte-identical to TB260R. Three new functional tests pass. Independent TB-REV-261 must adjudicate the bounded route contract; no semantic promotion.

@@ -1,3 +1,88 @@
+## Periodic chart side route witness
+
+Definition metadata: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES. Completed with TB-REV-261 on 2026-12-14 Pacific. The first bounded step is a test-only witness. Implementation owner: M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS. The patch is unapplied. The new tests have not compiled or run.
+
+### Problem, owner and scope
+
+REV261 accepts bounded side routes only on CB302/TB261 scope. The periodic function periodic_chart_segment publishes source-attached intervals without entry routes. A5 reads those routes for directed sheet events. The whole-chart holonomy route does not describe each local side crossing and cannot replace its authority.
+
+A4 owns the side route. A1 owns transport. A5 consumes the route. A8 independently checks the event inventory. Do not add reconstruction or repair to A5. DESIGN section 6.4 and the full-side contract remain in force.
+
+The immediate uncertainty is reachability on an actual periodic product. This freeze adds two requirements before any product change. Carrier, branch, route, holonomy, reversal and verifier repairs are separate. A periodic publication definition follows TB-REV-262.
+
+### Fixture and required assertions
+
+Reuse the committed cylinder OBJ and raw field through make_periodic_holonomy_route_fixture. Use target size 0.3. Assign sheet 1 only to face (0,1,2); all other faces keep sheet 0. Rebuild A0 and A1. Repeat with face and field rows reversed through the existing helper. Stored fixture files remain unchanged.
+
+Independent static analysis gives 80 vertices, 208 edges, 128 faces, Euler characteristic 0 and 176 interior edges. The exact isolation seams are (0,2) and (1,2). Edge (0,1) is a source boundary. The periodic cut remains outside the sheet change: (0,3), (3,33), (33,49), (49,65), with compact IDs 1, 11, 86, 134.
+
+Each of the 16 strips has width about 0.390180644. The existing rounding rule gives one subdivision per strip. Height 2 and target 0.3 give seven axial cells. The predicted grid is 16 by 7 with 112 cells. These are static derivations. The tests must establish actual admission and counts.
+
+Select the ordinary side (0,1) to (1,1) and its reverse. Forward intervals use faces (0,2,3), then (0,1,2). They cross diagonal (0,2), whose independent interior ID is 0. The crossing has weights 3/7 and 4/7. Both interval midpoints have three positive weights. Source winding is opposite on the crossed edge.
+
+Before each local requirement, check periodic A4 production, A0 sheet binding, the complete 32-step generator against the existing source oracle, action shift (16,0), four cut edges and 14 cut-side owner records. Also check both selected sides, reciprocal endpoints, cell orientation, two source-attached intervals and exact zero crossing weights. Numerical endpoint checks are fixture premises. They do not define identity or discharge BG-1 geometry.
+
+| Test in SurfaceCellChartSideRoutes | Required result |
+|---|---|
+| PeriodicChartPublishesDirectedSeamEntryRoutes | After A4 admission, require one receiving interior step across (0,2). Check topology, ID, orientation, A1 transport, local exit/entry slots, matching, effort and first/last defaults. This test does not depend on A5. |
+| PeriodicChartPublishesDirectedSideSeamInventory | After A4 and A5 admission, require two exact source-interior spans. Check face/sheet/chart bindings, no collinear carrier, and one exact event in the receiving span and aggregate. Forward is sheet 0 to 1; reverse is 1 to 0. |
+
+Both tests use both source-row orders and both directions. Their binary is directional_surface_cell_producer_tests. No skip or early-success path exists. The route test records a failed EXPECT before it can continue past an absent route. The inventory test has a fatal A5 admission guard. An earlier refusal is a reachability result, not confirmation of the intended missing event.
+
+The selected local A1 rotation is identity. This witness does not prove periodic non-identity transport, nonzero absolute effort, vertex fans, collinear carriers, crossings of the periodic cut, general admission or cut refusal. Shared reversal, clipped endpoints, BG-1 and BH-1b remain separate. One event per route does not prove multi-event order. The later publication definition must supply its own stronger transport evidence.
+
+### Predictions and falsifiers
+
+All requirements remain PASS. The unchanged writer statically predicts an empty receiving route if the A4 premises pass. Empty A5 events are predicted only if A5 admission and span premises pass. No new runtime result is claimed. Do not freeze failure text or change an assertion to accept absence.
+
+The route test must fail for an absent, wrong, duplicated or misbound step. The inventory test must fail for an absent, extra, reversed or misplaced event. Source-row permutation must preserve semantic topology. Substituting the whole generator fails the required single local crossing. Report any earlier failure at its actual stage; an unreached assertion proves nothing.
+
+Preserve all 175 actual TB261 PASS outputs after the existing timing normalization. Rows 176 and 177 have no prior output prediction. Run all rows after a failure. A new RED is still a failed requirement and requires review. No rerun or product repair belongs in TB262.
+
+### Exact repository payload
+
+Semantic base: 823d3d03a12c8b62103f30d4c90f96f1ffe511fe. Only tests/SurfaceCellsPhase10Tests.cpp changes. The exact patch is +287/-1: 286 net appended lines before the final namespace close. It adds two tests and no comments. All 642,137 preceding test bytes remain unchanged. Exact forward and reverse replay passed in scratch. Live product, test and fixture files remain unchanged.
+
+| Test image | Bytes | SHA256 | Git blob |
+|---|---:|---|---|
+| Before | 642,139 | 74df65da9b809f9d590787b9763a06fed3c60646a1010cbec42895cd48feac34 | b6c363728b7dfc982df53090ebff56db373a7bee |
+| After | 658,372 | a832ed06634539bd15996cb8aa8f8dc4d1beb66f2917bc78adb741887bac691f | 75e0255b048df2655459bc8d09467d4549232106 |
+
+| Repository file | Bytes | SHA256 |
+|---|---:|---|
+| [periodic-chart-side-route-witness.patch](turn-payloads/periodic-chart-side-route-witness/periodic-chart-side-route-witness.patch) | 16,824 | 76709136c03cc39ee739831864213a2a634fef4122b98d66d4521fbda3bf9038 |
+| [periodic_chart_side_route_witness_artifact_harness.sh](tools/periodic_chart_side_route_witness_artifact_harness.sh) | 39,110 | fb322909e7c49f25362ae1f8c4c8a781d723163194c8a0ca887037418c69f5e4 |
+| [periodic_chart_side_route_witness_selector.tsv](turn-payloads/periodic-chart-side-route-witness/periodic_chart_side_route_witness_selector.tsv) | 37,078 | 16171af587d60b46a555999c4e2ac6012582858acaaf705716a01d7fbfacff39 |
+| [periodic_chart_side_route_witness_inherited_results.json](turn-payloads/periodic-chart-side-route-witness/periodic_chart_side_route_witness_inherited_results.json) | 110,237 | a76c7a46e203266d2517d58231ac2ae8fed81a8b39c5d362f37486cb3b005efa |
+
+These files are the implementation handoff. Preserve them through TB-REV-262. No external patch or archive is required. The harness has mode 100755.
+
+The 177-row prospective selector contains 66 API, 10 completion and 101 producer cases. Its first 36,600 bytes are the complete TB261 selector, SHA256 3b7e1f0afe43e22ccc42d5e3938c287f24513d308589181d8e23c2a924ce4c30. No registered selector or membership changes.
+
+The baseline has all 175 actual TB261 raw/normalized hashes, verdicts and exits. Authority: source 823d3d03a12c8b62103f30d4c90f96f1ffe511fe, run 49332687757, result 16781946701. ZIP: 944,499 bytes, SHA256 00b944963d76c59c24d71691364577cfdfb04c7821e44caef5335a2cf548cce6. Manifest: 532 records, SHA256 608d42894e14e672b987f42554ed2762b9953e37db36fd025eb754089d778785. Ordered normalized digest: fe2ffcbd3f6d31636e936a69e3e5c27183dc165ad6291ecd4c0aee89e97101df. Row 82 uses actual raw hash d3b6636b3fa4abae229e062bd3df6946266970df2ecf5eb35e7bfe57dea54a96. Original TB260R RED evidence remains retained.
+
+### Bindings, separate turns and stop conditions
+
+The source archive retains the unbound harness. After packaging, CB303 may replace exactly seven quoted tokens. The executor reconstructs its own bytes from the archived template and verifies equality.
+
+| Token | Bound value |
+|---|---|
+| @CB_SOURCE_SHA@ | Compiled source SHA, string |
+| @CB_PACKAGE_ARTIFACT_ID@ | Package artifact ID, integer |
+| @CB_COMPILE_RUN_ID@ | Compile run ID, integer |
+| @CB_PACKAGE_ZIP_BYTES@ | Original ZIP size, integer |
+| @CB_PACKAGE_ZIP_SHA256@ | Original ZIP SHA256, string |
+| @CB_PACKAGE_MANIFEST_SHA256@ | Manifest SHA256, string |
+| @CB_SOURCE_ARCHIVE_SHA256@ | Source archive SHA256, string |
+
+1. **CB303:** Apply the exact patch and check both source images, selector and baseline. Compile only directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST. Publish one immutable package and bind seven fields. Static symbols must identify each of the 177 TestBody instances once. No Directional executable or discovery may run. If CI will take a long time, dispatch it and end the turn with a resumable handoff.
+2. **TB-EXEC-262:** Use the immutable package and pinned executor. Preserve archived executable modes on extraction; do not repair them. Run all 177 cases once in fresh processes, without a runtime cutoff or rebuild. Retain logs, resources and equal pre/post inventories. The complete result has 537 non-self manifest entries: 177 raw, 177 resource, 175 prior-output predictions, three dependency records and five result/inventory files. Any valid failure gives REVIEW_REQUIRED.
+3. **TB-REV-262:** Reopen original evidence. Decide A4 and A5 admission separately. Check the reached route/event assertions, row invariance and all 175 unchanged outputs. Then define one bounded publication change from the measured result. Unexpected new PASS results require a source/evidence explanation before further work.
+
+Stop on source, patch, build or evidence mismatch. Do not weaken assertions, repair product code, change fixtures, register tests or promote a checkpoint. Later periodic publication, BI-2 reversal, clipping, BH-1b, BG-1, BE-3/4/5, HF-2 and ISO-2 remain separate.
+
+Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B and QR5 open; production accepted=false.
+
 ## Bounded disk directed side routes
 
 Definition metadata: `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTES`, completed with `M6-CP3-TB-REV-260` on 2026-12-13 Pacific. Implementation owner: `M6-CP3-CB-302-P13-BOUNDED-DISK-SIDE-ROUTES`. The patch is unapplied at this freeze. No new product or test has compiled or run.
