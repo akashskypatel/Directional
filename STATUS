@@ -1,8 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-CB-301R-ROW82-RECEIPT-AUTHORITY
-Status: COMPLETE
-Successor: M6-CP3-TB-EXEC-260R
-Started at: 2026-12-14T02:02:59Z
+Turn: M6-CP3-TB-EXEC-260R
+Status: IN_PROGRESS
+Successor: M6-CP3-TB-REV-260
+Started at: 2026-12-14T03:02:30Z
 Resumed at: 
-Ended at: 2026-12-14T02:09:10Z
+Ended at: 
 ---END_TURN_STATUS---
