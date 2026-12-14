@@ -31,11 +31,10 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Evidence and decision |
 |---|---|
-| Review | [REV261](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-261-bounded-side-routes-accepted-on-tested-scope) accepts bounded routes on CB302/TB261 scope. All 175 PASS; 170 unchanged outputs; both route repairs; three new PASS. No promotion. |
-| Source and execution | Latest valid [TB262](../../CHANGELOG.md#2026-12-14-utc--tb262-periodic-chart-side-route-witness-execution): source f45a421077d8d7f7737b5f2cef43b07eedc0850e; package 16789233092/run 49348588720; executor d528145b3c645d4fa0b6d8f8d0ca45e5b6919269; run 49355525859/result 16793986595/log 16794211314. 175 PASS, two semantic RED, all 175 actual TB261 outputs match; 1,094 checksums and 2,913 immutable records verified. TB261 remains the prior reviewed scope: source 823d3d03a12c8b62103f30d4c90f96f1ffe511fe; package 16727505885/run 49235705376; executor 37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9; TB261 run 49332687757/result 16781946701/log 16782411626. All 1,079 checksums and 2,899 immutable records verified. |
-| Findings | Bounded BI-1 repaired. TB262 reaches periodic A4 and A5 and observes four empty receiving routes and eight empty event vectors in rows 176 and 177. Same non-stable candidate; independent review pending. BH-1b, multi-event order, BI-2, clipping, cut/fan refusal and general admission remain open. |
-| Successor | CB303 and TB-EXEC-262 complete. TB-REV-262 is the sole next turn; periodic publication DEFN follows its review. |
-| Retained scope | BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a retain prior scoped acceptance. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. |
+| Reviewed scope | [REV261](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-261-bounded-side-routes-accepted-on-tested-scope): bounded routes accepted on CB302/TB261 only; 175 PASS, 170 unchanged, two repairs, three new PASS. |
+| Execution | [TB262](../../CHANGELOG.md#2026-12-14-utc--tb262-periodic-chart-side-route-witness-execution): 177/177 ran, 175 PASS, two semantic RED, all 175 actual TB261 outputs match (51 raw); 1,094 checksums, 2,913 immutable records. [TB261](../../CHANGELOG.md#2026-12-14-utc--tb261-bounded-disk-side-route-execution) remains the reviewed scope (1,079 checksums, 2,899 records). Exact source and artifact authority in receipts. |
+| Findings | Bounded BI-1 repaired; periodic BI-1 rows 176–177 RED, same non-stable candidate. BH-1b, multi-event order, BI-2, clipping, cut/fan refusal and general admission open. |
+| Retained scope | BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a scoped; BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 open. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false. |
 
 ## Mandatory next turn
@@ -43,28 +42,21 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 ```text
 NEXT_TURN: M6-CP3-TB-REV-262
 Owner: Review Agent.
-Type: Independent Test + Benchmark Review; no compile, Directional runtime, source/test/fixture mutation, repair or acceptance promotion.
+Type: Independent Review; no compile, runtime, source/test/fixture changes, repair or promotion.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness
 Execution: CHANGELOG.md#2026-12-14-utc--tb262-periodic-chart-side-route-witness-execution
-Compiled source: f45a421077d8d7f7737b5f2cef43b07eedc0850e
-Package: 16789233092; compile run 49348588720.
-Executor: d528145b3c645d4fa0b6d8f8d0ca45e5b6919269
-Harness: .agents/Directional/tools/periodic_chart_side_route_witness_artifact_harness.sh
-Harness SHA256: b574fa6f4343f5c805f3ae5da4453b65b99c15c7d722234423f4eda3e69d21a7
-Dispatch: dc81eee821bf61d5f9d73fe6f28551f649c87cca; request SHA256 d76c203d7e29c3fc846563ea5fd5aa358c59d1254a687f300f82c1fa3e221354.
-TB262 run: 49355525859; result 16793986595; log 16794211314. Original TB261 result 16781946701.
-Valid execution: 177/177, 175 PASS, two RED. All 175 actual TB261 normalized outputs match (51 raw).
-Reopen original evidence and independently verify all 1,094 manifest entries, all 177 selected cases, all 175 predecessor records, and equal pre/post immutable inventories (2,913 records).
-Check actual A4/A5 admission and source premises. Row 176 has four zero-step failures at line 13616; absent-step field checks are not reached. Row 177 has eight empty receiving-span/aggregate event-vector failures at 13655/13657. Both directions and both source-row orders reached the assertions.
-Decide the periodic BI-1 source ownership; distinguish the downstream A5 effect from the separate BH-1b verifier obligation. Review no broader claim than measured. Local A1 transport is identity; periodic non-identity transport and nonzero effort remain unproved.
-Preserve both required PASS verdicts, all prior outputs, immutable source/fixture authority, and existing stable accounting. No registration, activation or promotion.
-Successor: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION after review; freeze the separate publication correction before CB.
+Source f45a421077d8d7f7737b5f2cef43b07eedc0850e; package 16789233092/run 49348588720; executor d528145b3c645d4fa0b6d8f8d0ca45e5b6919269.
+TB262 run 49355525859; result 16793986595; log 16794211314; TB261 result 16781946701.
+Exact harness path, hash and dispatch authority: frozen definition and build/execution receipts.
+Reopen primary evidence; independently check 1,094 manifest entries, 177 selections, 175 predecessor records and 2,913 equal pre/post records.
+Check A4/A5 admission and premises. Row 176: four zero-step failures (13616); step fields unreached. Row 177: eight empty event-vector failures (13655/13657), span and aggregate. Both directions/row orders reached.
+Decide periodic BI-1 ownership; separate downstream A5 effect and BH-1b. Limit scope to evidence. Identity transport only; non-identity and nonzero effort unproved.
+Both requirements remain PASS. Preserve prior outputs, immutable source/fixtures and accounting. No registration, activation or promotion.
+Successor: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION after review; freeze before CB.
 Production accepted=false.
 ```
 
-The [repository patch](turn-payloads/periodic-chart-side-route-witness/periodic-chart-side-route-witness.patch), selector and baseline are the implementation handoff. The [frozen definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness) owns hashes and predicates. A4 owns routes; A1 owns transport; A5 consumes them. Whole-chart holonomy does not replace a side route. Both new tests have measured RED results; review owns their independent adjudication.
-
-**CB303 compile authority:** [Completed build](../../CHANGELOG.md#2026-12-14-utc--cb303-periodic-chart-side-route-witness-compile-and-package): exact test-only source `f45a421077d8d7f7737b5f2cef43b07eedc0850e`, package 16789233092, run 49348588720, executor `d528145b3c645d4fa0b6d8f8d0ca45e5b6919269`. All 25 package and 532 original TB261 checksums, all 175 actual predecessor records, all 177 unique compiled bodies and seven bound fields verified. GMP/GMPXX/PRE_TEST; no runtime. Use the pinned executor, not the branch head. [TB262](../../CHANGELOG.md#2026-12-14-utc--tb262-periodic-chart-side-route-witness-execution) is complete on execution scope; no periodic repair is accepted.
+[Frozen definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness), [patch](turn-payloads/periodic-chart-side-route-witness/periodic-chart-side-route-witness.patch), selector and baseline remain authoritative. A4 owns routes; A1 owns transport; A5 consumes routes. Whole-chart holonomy cannot replace a side route. [CB303 build receipt](../../CHANGELOG.md#2026-12-14-utc--cb303-periodic-chart-side-route-witness-compile-and-package) retains exact source, package, harness, GMP/GMPXX/PRE_TEST, 177 static bodies, seven bindings, all original hashes and no runtime. Use pinned executor, not branch head.
 
 ## Turn Sequence
 
