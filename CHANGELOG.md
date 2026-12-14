@@ -1,3 +1,29 @@
+## 2026-12-14 UTC — CB301: bounded disk side carriers compile and package
+
+Completed `M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS` on compile/package scope only. The [frozen contract](.agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers) and [patch](.agents/Directional/turn-payloads/bounded-disk-side-carriers/bounded-disk-side-carriers.patch) govern. The exact patch SHA256 is `b0468e7293cb6bd08bbd28792956b0c3cd1f9f10b48c3fae41e234d59eab0dd3`. The two source preimages and postimages, forward/reverse application and both Git blobs match. Only `src/geometry/SurfaceCellTracing.cpp` (+123/-0) and `tests/SurfaceCellsPhase10Tests.cpp` (+230/-0) changed from the CB300 semantic source. All old test bodies remain exact. The change binds bounded edge-collinear intervals to the directed cell-interior face after final orientation, copies weights by source vertex, and rebinds the local field branch and source chart. It does not publish entry routes or change A5 verification.
+
+| Authority | Value |
+|---|---|
+| Base semantic source | `5fd3402d426bc4ab772699f6b4a38a18cbe44977` |
+| Compiled source | `bf2be7cd4e6e80040187be9b6ccff234c027bc14` |
+| Source tree | `64466adbfc830d5260e79629b4da07aa90069ce3` |
+| Dispatch commit | `78028c71eee9cdb980347aa11993863664d6603c` |
+| [Compile run 49183989652](https://github.com/akashskypatel/Directional/actions/runs/49183989652) | Attempt 1; compile job 151303342902, success; TB job skipped |
+| [Package 16705730705](https://github.com/akashskypatel/Directional/actions/runs/49183989652/artifacts/16705730705) | 43,176,017 bytes; ZIP SHA256 `afd2ab601a03ac5a00108843ed3b59f52fb6a3114ae622fc94cea936be092e7d` |
+| Package manifest SHA256 | `94bdac7cac7b93fe696e7d0b07c704120215d25668bf02342dc5a15fc078ffe6` |
+| Source archive SHA256 | `617bafc9a8a55275aa69067d7ce94c502f978a55161db050e50193c662740318` |
+| [Compile log 16704434391](https://github.com/akashskypatel/Directional/actions/runs/49183989652/artifacts/16704434391) | 4,239 bytes; mailbox digest `9c5a9b9213920a8412fba4d7a59ce86e8bfeb8dece582873dd51dd9d6ac082d0` |
+| Bound executor | `946cff6c80e27b7fe7f54f6c1484f1f0580d1add` |
+| [Harness](.agents/Directional/tools/bounded_disk_side_carrier_artifact_harness.sh) SHA256 | `528ad4a9e7c13061d74c776310af4149f2046531f5e4e61f4bb8d969322931d9` (45,674 bytes; mode 100755) |
+
+The immutable mailbox attempt matches the source, dispatch, run and package. The downloaded package ZIP digest and size match; all 25/25 package checksums and all 516/516 actual TB259 result checksums pass with complete non-self coverage. All 1,769 archived regular files and three gitlinks reconstruct the exact source tree. The 530 semantic source files have identical membership and only the two frozen files differ from TB259's source inventory. Five source status receipts are empty; compile and preflight exits are zero. All three required binaries are executable, built with GMP enabled, GMP/GMPXX link evidence and PRE_TEST. Static ELF inspection confirms GMP on all three targets and GMPXX on API and producer; the completion target does not need a direct GMPXX dependency. The fixed reusable cache key is unchanged. Static `nm -C --defined-only` finds exactly one body per selected test in its assigned binary (66 API, 10 completion, 96 producer). No generated Directional binary ran, including test discovery.
+
+The 172-row selector is 35,949 bytes, SHA256 `656f0489376a53a72ae49f5b62294db2572c32156850762cba625a23770c4ad7`. Its 170-row and 168-row prefixes match the frozen hashes. Recomputed 170 raw and legacy-normalized hashes and the successor normalized hashes from the original TB259 result (16702838529, run 49177152447, ZIP `ab934b68ea49e0606e4b11d157241f0d2b3563e2b104f7339284a3884ecd7a10`). Its 2,865 pre/post immutable records agree. All 170 records match the frozen inherited JSON, SHA256 `791066a884b39a4659419c3c3cae027ef7aa37e73d42bc628128ff12c78cc452`; ordered digest `23cb88cac8fa91ecedb81672d7a97ef5586635c6717cfcb3e75433e8e69660dc`. The 168 actual PASS and both actual semantic RED records remain unchanged; rows 171 and 172 are unmeasured. No assertion changes or runtime claims.
+
+The package archive retains the 45,575-byte unbound harness (SHA256 `3d2b4c3f5ef65892bb9ba1038502d686a6889d4f191af7af6bf55cae6d46fd04`). The bound executor differs from the compiled semantic source only in handoff/control records and seven harness literals. Independent substitution from the archived template matches the bound blob `1e8a68ca0d0a30bd4547c506557469ef6c5a99f4`; shell and embedded Python syntax checks pass without execution. No new semantic files changed. The selector and inheritance data remain exact.
+
+Next: `M6-CP3-TB-EXEC-260`, then `M6-CP3-TB-REV-260`. Execute all 172 frozen rows and retain all outputs. For the carrier scope, require two new PASS results and all 170 inherited comparisons (expected 170 PASS and two unchanged known RED; REVIEW_REQUIRED, not a green gate). BI-1 route publication, BH-1b and BI-2 remain open. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-13 Pacific — TB-REV-259: bounded side route omission confirmed
 
 Completed `M6-CP3-TB-REV-259` and `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-CARRIERS`. **TB259 is a valid complete focused execution with 168 PASS and two semantic RED. BI-1 is confirmed.** The bounded A4 writer omits required receiving entry routes. Missing A5 side events are a downstream effect of the same omission. This review does not accept route publication or production.

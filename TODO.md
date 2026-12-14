@@ -1,14 +1,16 @@
 **Standing rule (owner delegation, user 2026-12-07):** Owner delegation (user, 2026-12-07): at any decision point choose the design-conforming, production-quality option, record rationale and rejected options, continue; protected files and test strength unchanged.
 
-**Current review (2026-12-13 Pacific):** [REV259](CHANGELOG.md#2026-12-13-pacific--tb-rev-259-bounded-side-route-omission-confirmed) is complete. The original CB300/TB259/TB258 artifacts confirm 168 PASS, two semantic RED, 168 inherited normalized matches, and 1,041 primary checksums. BI-1 is a confirmed bounded A4 route omission. Missing A5 side events are a downstream effect of the same cause. BH-1b and BI-2 remain separate static gaps. The exact carrier definition is complete; CB-301 is in progress. Prior scoped acceptances and all open owners remain. No registration or promotion.
+**Current review (2026-12-13 Pacific):** [REV259](CHANGELOG.md#2026-12-13-pacific--tb-rev-259-bounded-side-route-omission-confirmed) is complete. The original CB300/TB259/TB258 artifacts confirm 168 PASS, two semantic RED, 168 inherited normalized matches, and 1,041 primary checksums. BI-1 is a confirmed bounded A4 route omission. Missing A5 side events are a downstream effect of the same cause. BH-1b and BI-2 remain separate static gaps. The exact carrier definition is complete; CB-301 is complete; TB-EXEC-260 is next. Prior scoped acceptances and all open owners remain. No registration or promotion.
 
-**Latest build (2026-12-13 UTC):** [CB300](CHANGELOG.md#2026-12-13-utc--cb300-bounded-disk-side-route-witness-compile-and-package) **COMPLETE**; source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`, package 16701037265/run 49173116079, executor `e02838a933031742a541c505b54e4388076f1f46`; +239/-0, 25/25 package and 500/500 predecessor checksums, 170 static bodies, all 168 actual TB258 predictions, GMP/GMPXX/PRE_TEST, no runtime. TB259 and REV259 complete; CB-301 is in progress; production accepted=false.
+**Latest build (2026-12-14 UTC):** [CB301](CHANGELOG.md#2026-12-14-utc--cb301-bounded-disk-side-carriers-compile-and-package) **COMPLETE**; source `bf2be7cd4e6e80040187be9b6ccff234c027bc14`, package 16705730705/run 49183989652, executor `946cff6c80e27b7fe7f54f6c1484f1f0580d1add`; exact +123/+230/-0, 25/25 package and 516/516 predecessor checksums, 172 unique static bodies, all 170 actual TB259 predictions, GMP/GMPXX/PRE_TEST, seven harness bindings, no runtime. TB-EXEC-260 is next; production accepted=false.
+
+**Prior build (2026-12-13 UTC):** [CB300](CHANGELOG.md#2026-12-13-utc--cb300-bounded-disk-side-route-witness-compile-and-package) **COMPLETE**; source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`, package 16701037265/run 49173116079, executor `e02838a933031742a541c505b54e4388076f1f46`; +239/-0, 25/25 package and 500/500 predecessor checksums, 170 static bodies, all 168 actual TB258 predictions, GMP/GMPXX/PRE_TEST, no runtime. TB259 and REV259 complete; CB-301 is complete; TB-EXEC-260 is next; production accepted=false.
 
 **Prior build (2026-12-12 UTC):** [CB298](CHANGELOG.md#2026-12-12-utc--cb298-corner-wedge-seam-inventory-compile-and-package) **COMPLETE**; source aa33aa72e18a42dfe454e16761258d0260d46ab3, package 16599903142, run 48935234113; executor 1f4f2e782c9df9e45e1820c4ae4a89dd1a567b7e; exact +34/+502/-2, 25/25 package and 442/442 predecessor checksums, 156 static test bodies and 147 actual TB256 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-257 passed; TB-REV-257 scoped accepted; production accepted=false.
 
 **Prior build (2026-12-10 UTC):** [CB296](.agents/Directional/Architecture_M6_CP3_CB296_P13_A5_Side_Anchor_Verification_Build_Report_20261210.md) **COMPLETE**; source a7eebf76e7e521243995682e2ded826f46fe86c5/package16453056272/run48638773811, executor efabbe65dbdc558796ff74169ffdfe80fccb8767; exact +145/+365, 25/25 package and399/399 predecessor checksums,140 static unique bodies,132 actual TB254 predictions; GMP/GMPXX/PRE_TEST, no runtime. TB-EXEC-255 and scoped REV255 complete; ordered-fan definition complete; CB297 subsequently compiled; no production acceptance.
 
-**Latest execution (2026-12-13 UTC):** [TB259](CHANGELOG.md#2026-12-13-utc--tb259-bounded-disk-side-route-witness-execution) **COMPLETE**, valid semantic RED; source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`, package16701037265/run49177152447/result16702838529/log16702743690; 168 PASS/2 RED, 168 original normalized matches (68 raw), 516/500/25 checksums, 2865 equal immutable file records including 1765 source files. No accepted-green loss. REV259 confirms BI-1 as a non-stable source defect; CB-301 is in progress. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
+**Latest execution (2026-12-13 UTC):** [TB259](CHANGELOG.md#2026-12-13-utc--tb259-bounded-disk-side-route-witness-execution) **COMPLETE**, valid semantic RED; source `5fd3402d426bc4ab772699f6b4a38a18cbe44977`, package16701037265/run49177152447/result16702838529/log16702743690; 168 PASS/2 RED, 168 original normalized matches (68 raw), 516/500/25 checksums, 2865 equal immutable file records including 1765 source files. No accepted-green loss. REV259 confirms BI-1 as a non-stable source defect; CB-301 is complete; TB-EXEC-260 is next. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
 
 **Prior execution (2026-12-13 UTC):** [TB258](CHANGELOG.md#2026-12-13-utc--tb258-side-span-carrier-verification-execution) **COMPLETE**; source 0a8c0f83e09cb092432d9c610674c6dd621b1653/package16648234787/run49053839141/result16650179313/log16650189440. 168/168 exact PASS, 156 actual TB257 normalized matches (57 raw), twelve new PASS, 500/467/25 primary checksums, equal 2,830-file immutable inventories including 1,763 source files; no RED, registration or promotion. REV258 accepts BH-1a on this frozen scope only. Membership1215; CP2 491/491; TB220 strict1127/1127; TB221 prospective; stable67/17/50; debt1/deferred81; TB213 RED; route B open; production accepted=false.
 
@@ -409,23 +411,20 @@
 ## Current next turn
 
 ```text
-NEXT_TURN: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS
+NEXT_TURN: M6-CP3-TB-EXEC-260
 Owner: Implementation Agent.
-Type: Code + Build only. Do not run Directional programs or tests.
+Type: Artifact-only Test + Benchmark. No rebuild, configure, relink, repair, source mutation, discovery, registration, activation or promotion.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers
-Base semantic source: 5fd3402d426bc4ab772699f6b4a38a18cbe44977
-Patch: .agents/Directional/turn-payloads/bounded-disk-side-carriers/bounded-disk-side-carriers.patch
-Patch SHA256: b0468e7293cb6bd08bbd28792956b0c3cd1f9f10b48c3fae41e234d59eab0dd3
-Apply the exact patch. Bind bounded edge-collinear intervals to the directed cell-interior face after final cell orientation. Preserve endpoint weights by source vertex. Rebind the local field branch and source chart. Add only the two frozen carrier tests. Keep all old test bodies and all other semantic files unchanged.
-Compile/package directional_compiled_api_tests, directional_surface_cell_completion_tests, and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST.
-After the immutable package exists, bind only the seven package fields in the committed unbound script .agents/Directional/tools/bounded_disk_side_carrier_artifact_harness.sh. The compiled source archive retains the unbound version.
-The 172-row selector retains the exact 170-row TB259 prefix. Preserve all 168 PASS outputs and both known route RED outputs. The two new tests are unmeasured.
-Stop on a source, patch, compile, package, or scope mismatch. Do not weaken assertions or repair routes in this turn. If CI will take a long time, record the run and end the turn.
-Successors: M6-CP3-TB-EXEC-260, then M6-CP3-TB-REV-260. Define route publication in a later turn.
-Production accepted=false.
+Semantic source: bf2be7cd4e6e80040187be9b6ccff234c027bc14
+Compile run: 49183989652; package: 16705730705
+Executor: 946cff6c80e27b7fe7f54f6c1484f1f0580d1add
+Harness: .agents/Directional/tools/bounded_disk_side_carrier_artifact_harness.sh
+Harness SHA256: 528ad4a9e7c13061d74c776310af4149f2046531f5e4e61f4bb8d969322931d9
+Dispatch the frozen harness against this exact executor. Extract archives with ordinary unzip/tar, preserving archived modes. Never repair modes or bytes. Execute all 172 exact rows once; retain every raw log, resource record and immutable inventory. Compare all 170 actual TB259 predictions, including the two known RED outputs. Continue after semantic failures. Require both new tests PASS and all 170 inherited comparisons equal for scope expectations; expected 170 PASS/2 RED, REVIEW_REQUIRED and exit 1, never a green gate. A changed inherited result or invalid premise needs review, not repair. No Directional runtime in CB-301.
+Successor: M6-CP3-TB-REV-260. Production accepted=false.
 ```
 
-The [frozen carrier contract](.agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers) contains the exact source images, two test identities, 172-row selector, all 170 actual output predictions, and falsifiers. The [committed patch](.agents/Directional/turn-payloads/bounded-disk-side-carriers/bounded-disk-side-carriers.patch) is unapplied. The prospective tests have no runtime result.
+The [frozen carrier contract](.agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers) contains the exact source images, two test identities, 172-row selector, all 170 actual output predictions, and falsifiers. The [committed patch](.agents/Directional/turn-payloads/bounded-disk-side-carriers/bounded-disk-side-carriers.patch) is applied and compiled. The prospective tests have no runtime result.
 
 REV259 accepts TB259 as valid complete semantic RED. Row 169 has four empty receiving routes. Row 170 has four empty per-span event lists and four empty aggregate lists. Both row orders and directions reach the required A4/A5 premises. All 168 prior PASS outputs match. The same A4 omission explains both new failures; they are not two stable regressions. BH-1b still needs an independent source-complete verifier contract.
 
@@ -467,8 +466,8 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-
 | 11b | COMPLETE: M6-CP3-TB-EXEC-259 | All 170 ran; 168 PASS, 2 semantic RED; 168 inherited normalized matches. |
 | 11c | COMPLETE: M6-CP3-TB-REV-259 | Original evidence confirms BI-1; all 168 inherited PASS results remain. Both route failures stay RED. |
 | 11d | COMPLETE: M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-CARRIERS | Exact two-file patch, two carrier tests, 172 rows, all 170 inherited outputs, and seven-binding harness. No compile/runtime. |
-| 11e | **IN PROGRESS: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS** | Exact patch applied. Resume compile run 49183989652; verify the three-target GMP/GMPXX PRE_TEST package and bind the harness. No runtime. |
-| 11f | M6-CP3-TB-EXEC-260 | Run all 172 cases once on the immutable package. Require complete evidence and all 170 inherited comparisons. Retain both known RED results. |
+| 11e | **COMPLETE: M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS** | Exact patch, three-target GMP/GMPXX PRE_TEST package and seven-field harness binding verified. No runtime. |
+| 11f | **NEXT: M6-CP3-TB-EXEC-260** | Run all 172 cases once on the immutable package. Require complete evidence and all 170 inherited comparisons. Retain both known RED results. |
 | 11g | M6-CP3-TB-REV-260 | Independently decide carrier faces, exact weights, non-identity branch, A5 seam preservation, and inherited behavior. Expected scope is 170 PASS plus two known RED; no green gate. |
 | 11h | M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTES → own CB/TB/REV | Publish complete directed ordinary, seam and source-vertex entry routes after final orientation. Require exact source/A1 metadata and complete A5 events. |
 | 11i | M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES → own CB/TB/REV | Separate periodic route and holonomy contract with a reached producer witness. |
