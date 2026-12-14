@@ -1,3 +1,35 @@
+## 2026-12-14 UTC — TB263 periodic side branch execution
+
+Completed `M6-CP3-TB-EXEC-263` on the frozen 179-case scope. Valid execution; 177 PASS, two unchanged semantic RED. Both new branch tests pass. No independent acceptance yet. Production accepted=false.
+
+| Authority | Exact value |
+|---|---|
+| Semantic source | `399628cae1df787366085f99e317dd65390d9cd0` |
+| CB304 package / compile run | [16805025921](https://github.com/akashskypatel/Directional/actions/runs/49380925783/artifacts/16805025921) / 49380925783 |
+| Executor / harness SHA256 | `cb361b5944ec448ded74b7d7f57fec4c24adb8eb` / `badf485f480c99a7e94182db2f37945d5ab6da46d34cdcc40a0603fe5b3652c7` |
+| Dispatch / request SHA256 | `d3c618c5fda7c3ade4dabc7d48a50fe3d6eeea7a` / `46c30d712fb0787c79f7ef7663e4169d625e3babaee82f7eafa1dda0910ee16f` |
+| Run / attempt / runtime job | [49388812328](https://github.com/akashskypatel/Directional/actions/runs/49388812328) / 1 / 152007349785 |
+| Result | [16809306343](https://github.com/akashskypatel/Directional/actions/runs/49388812328/artifacts/16809306343), 954,977 bytes, ZIP SHA256 `ff46080466812030bc6231a68f117080da56721f91347d938dccd21b2a2af66b` |
+| Diagnostic log | [16809841115](https://github.com/akashskypatel/Directional/actions/runs/49388812328/artifacts/16809841115), 26,165 bytes, ZIP SHA256 `437d796d0ffc30d4bce32de945c4ca87baedc35babd6d684d81eb70794b38a74` |
+| Actual TB262 predecessor | [16793986595](https://github.com/akashskypatel/Directional/actions/runs/49355525859/artifacts/16793986595), ZIP SHA256 `7bbed5e3db32a1849e357ce66e39e2c9e94d1b6adf5dcd80a56ad10c90ec2975` |
+| Result manifest SHA256 | `0ea64c74c3204f7fa3dbfa526cc478df237d2018ca8e143705c743f7aa74f8b1` |
+| Ledger / execution boundary SHA256 | `bb06672f5c71031f523f376e50a3be3afc6e0f233ae93ce29de52c4ba346cae7` / `6c803925b4337680f53ec9883e4b4f572d46de21b03a0734a616a42d55b73a53` |
+| Selector / inherited prefix SHA256 | `87aac80473abb671afd05bcf0e0d1744471230235d73e633e657e84f86ffb165` / `16171af587d60b46a555999c4e2ac6012582858acaaf705716a01d7fbfacff39` |
+| Equal inventory SHA256 | `60b9a841c9841647e6952285f31a2734539be4ef8717573e5f35da50e65312f5` |
+
+Verified the three original result/package ZIPs and diagnostic ZIP. All 545 TB263 + 537 TB262 + 25 CB304 manifest entries match, with exact file coverage. The package source archive hash matches CB304. The archived selector has 179 unique identities and the exact 37,078-byte TB262 prefix. Each selected test runs once in its assigned binary (66 API, 10 completion, 103 producer). All raw logs, process exits and resource receipts match the ledger; no skip or abnormal termination. All 177 actual TB262 normalized outputs, verdicts and exits match, with 52 raw matches. Each prediction equals its actual normalized predecessor. Both original RED logs are byte-identical to TB262. The diagnostic log ledger and final boundary match the result. Preflight and postflight inventories are byte-identical: 2,922 file records, including 1,781 source records. Summed process elapsed time 708.98 s; maximum RSS 106,832 KiB.
+
+| Row | Verdict / exit | Observed evidence |
+|---|---|---|
+| 176 | RED / 1 | Four failures at SurfaceCellsPhase10Tests.cpp:13616; empty A4 receiving routes. Normalized output unchanged. |
+| 177 | RED / 1 | Eight failures at 13655 and 13657; empty A5 receiving-span and aggregate event vectors. Normalized output unchanged. |
+| 178 | PASS / 0 | PeriodicChartPublishesDirectedSourceBranches; 0.18 s, 16,832 KiB; raw SHA256 `cd5962c8dafe38b543f5b907d565aae98e4f5d9fbce9d8c7809555dd510c10f0`; normalized `9608c53fb18981f4aaefcdb2adfaadc9ff6af4b8a151c854fbbbf1959e519e2c`. |
+| 179 | PASS / 0 | PeriodicChartSideBranchesRespectFaceGauge; 0.35 s, 18,252 KiB; raw SHA256 `6a4938d3ddd667118e42204a4f35e9dfaa2180f23db495c72706d55b5f259078`; normalized `2b836805fcc1b0b45ffb22bea9a6a17ab965e6af0b59414eb15e9ffca75759cf`. |
+
+The harness reports valid_execution=true, scope_expectations_met=true, all_selected_tests_passed=false, REVIEW_REQUIRED; expected exit 1. The compile and drive jobs were skipped; result/log upload and mailbox publication succeeded. No configure, compile, relink, repair, discovery, cutoff, registration, activation or semantic promotion. BI-1 periodic scope remains RED with its existing A4 root cause and downstream A5 effect. BJ-1 has two new PASS results pending review; BJ-2 remains unmeasured. No new stable event, category, recurrence, debt or earlier PASS loss. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open.
+
+Next: `M6-CP3-TB-REV-263` only. Reopen original evidence, independently evaluate new test admission, physical branch and gauge checks, unchanged geometry and all inherited results. Then define the separate periodic corner branch correction. No route or checkpoint acceptance follows from this execution alone.
+
 ## 2026-12-14 UTC — CB304 periodic side branch binding compile and package
 
 Completed `M6-CP3-CB-304-P13-PERIODIC-SIDE-BRANCH-BINDING` on the exact side-branch scope. No Directional runtime or test discovery occurred. The branch requirements remain unmeasured and require PASS.
