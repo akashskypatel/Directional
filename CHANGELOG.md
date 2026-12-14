@@ -1,3 +1,32 @@
+## 2026-12-14 UTC — TB260: invalid predecessor receipt authority
+
+Completed `M6-CP3-TB-EXEC-260` **as an invalid orchestration attempt only**. No Directional executable ran. No PASS, semantic RED, regression, registration or production credit can be assigned to TB260. TB259 remains the last valid runtime evidence (168 PASS, two known semantic RED). The two carrier tests remain unmeasured.
+
+| Authority | Evidence |
+|---|---|
+| Semantic source | `bf2be7cd4e6e80040187be9b6ccff234c027bc14` |
+| CB301 package/run | 16705730705 / 49183989652; 43,176,017 bytes, ZIP SHA256 `afd2ab601a03ac5a00108843ed3b59f52fb6a3114ae622fc94cea936be092e7d` |
+| Original executor / harness SHA256 | `946cff6c80e27b7fe7f54f6c1484f1f0580d1add` / `528ad4a9e7c13061d74c776310af4149f2046531f5e4e61f4bb8d969322931d9` |
+| Dispatch | `a17a89d14711f9435504ae6b9c756d277a129a99`; request SHA256 `53d76d879d3f049827105e92ae3d55ce0d5182501ee3eeb25cb879dd24ea699c` |
+| [Run 49193194278](https://github.com/akashskypatel/Directional/actions/runs/49193194278) | Attempt 1, runtime job 151333126165 failed, compile skipped, harness exit 1 |
+| [Invalid result 16708549503](https://github.com/akashskypatel/Directional/actions/runs/49193194278/artifacts/16708549503) | 513,737 bytes; ZIP SHA256 `e9623025ef9a39d4031b0f1647e3fe25c4ce11330f4ddeddea7d0e75732774a6` |
+| Result manifest | 89/89 entries; SHA256 `97d38895d809149d2f9f9c7d257a637891dc71b05465784070fac838be7e36a1` |
+| [Harness log 16709137188](https://github.com/akashskypatel/Directional/actions/runs/49193194278/artifacts/16709137188) | 1,068 bytes; ZIP SHA256 `8bcec6a7cf32d25de12d14d1778c2d077f61616b4da43424aaa8f8702549298e` |
+
+Original ZIP bytes, mailbox metadata and job log agree. All 25 CB301, 516 TB259, 500 TB258 and 89 invalid-result checksums pass with exact archive coverage. The harness log FINAL record equals the result boundary. The partial result has 81 inherited prediction files, each exact, three dependency files, and five result/inventory records. No raw test or resource files and an empty ledger. All 172 rows are unexecuted; `preflight=false`, `postflight=false`, `runtimeExecution=false`, `valid_execution=false`, `scope_expectations_met=false`, `outcome=INVALID_EXECUTION`. The pre/post partial immutable snapshots agree (2,887 file records); their equality does not confer completed preflight or postflight.
+
+### Root cause: stale row82 raw-log authority
+
+The original archived template and bound harness use `ROW82_RAW = "f4c9b19f3b8741b0bf9646309d94242a132606b8927302f2af4aa5e6b1aac89c"` at line 120. The preflight row82 condition at lines 526–528 compares that literal with the authenticated TB259 ledger. The literal belongs to TB258 artifact 16650179313. TB259 artifact 16702838529 contains the actual row82 raw hash `b18f9b93342a302fcf2e5f57f636199d7d0019b962dd71c0caaa395856320838`. The actual log, ledger and frozen inheritance record agree. The two original raw logs differ only in the three numeric durations (156 ms versus 136 ms). Both normalize to `bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5` and contain the same single exact isolation-sheet receipt. No receipt content, test identity, assertion or product result changed.
+
+The actual 170 TB259 raw hashes, legacy and successor normalized hashes, selected identities, verdicts, exit codes, classifications, and PASS prediction bytes all independently match the frozen inheritance data. The ordered normalized digest is `23cb88cac8fa91ecedb81672d7a97ef5586635c6717cfcb3e75433e8e69660dc`. The 172-row selector SHA256 `656f0489376a53a72ae49f5b62294db2572c32156850762cba625a23770c4ad7` and exact 170-row prefix `009477c7fe7aa00103e06b7800fede02e434f68e3fd5a0f590039e57478c22d6` remain unchanged. This is control-plane evidence, not a new runtime result. The prior statement that the preflight passed was incomplete; the full harness check had not passed.
+
+### Authorized correction
+
+Turn_Cadence.md rule 5 routes orchestration failures to a separate CB correction, not semantic review. The generic invalid-result next-action text does not override that rule. Next `M6-CP3-CB-301R-ROW82-RECEIPT-AUTHORITY`, control-plane only. Correct the stale raw hash to the actual TB259 value, update the turn literal for `M6-CP3-TB-EXEC-260R`, and preserve exact archive-to-executor identity with the seven package bindings plus the explicitly authorized correction. Verify the original archived template reconstructs the original bound bytes; prove the exact allowed correction to the new executor and pin its hash. Reject any other mismatch. Keep the original failed attempt, package, all semantic files, selector, both normalization functions, frozen inheritance, receipt validation and other integrity/functional checks unchanged. No rebuild, Directional runtime, assertion adjustment or route repair in the correction CB. Then `M6-CP3-TB-EXEC-260R` executes all 172 once on the same package; `M6-CP3-TB-REV-260` remains conditional on a valid execution. Expected 170 PASS/2 unchanged RED is not a green gate.
+
+BI-1, BH-1b and BI-2 remain open. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-14 UTC — CB301: bounded disk side carriers compile and package
 
 Completed `M6-CP3-CB-301-P13-BOUNDED-DISK-SIDE-CARRIERS` on compile/package scope only. The [frozen contract](.agents/Directional/Architecture_M6_Frozen_Definitions.md#bounded-disk-directed-side-carriers) and [patch](.agents/Directional/turn-payloads/bounded-disk-side-carriers/bounded-disk-side-carriers.patch) govern. The exact patch SHA256 is `b0468e7293cb6bd08bbd28792956b0c3cd1f9f10b48c3fae41e234d59eab0dd3`. The two source preimages and postimages, forward/reverse application and both Git blobs match. Only `src/geometry/SurfaceCellTracing.cpp` (+123/-0) and `tests/SurfaceCellsPhase10Tests.cpp` (+230/-0) changed from the CB300 semantic source. All old test bodies remain exact. The change binds bounded edge-collinear intervals to the directed cell-interior face after final orientation, copies weights by source vertex, and rebinds the local field branch and source chart. It does not publish entry routes or change A5 verification.
