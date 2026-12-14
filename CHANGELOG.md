@@ -85,13 +85,13 @@ BI-1, BJ-2, BH-1b, BI-2, clipping, carriers, cut/fan refusal, general admission,
 | ROADMAP | Current evidence and the corner cycle updated. No checkpoint moved. |
 | Selector manifest | Executed 179-row scope and prospective 182-row slice indexed. Registered selectors unchanged. |
 | LESSONS | Existing [evidence-scope](.agents/Directional/LESSONS.md#evidence-acceptance-and-scope), [oracle](.agents/Directional/LESSONS.md#witnesses-tests-and-independent-oracles) and [frame](.agents/Directional/LESSONS.md#semantic-ownership-identity-and-dataflow) lessons apply. No new lesson is needed. |
-| Consolidation under CLEAN_UP_POLICY | CB304, TB263 and review records live in this existing CHANGELOG. No standalone report was added or retired. Retained payloads are still required authority. |
+| Consolidation under CLEAN_UP_POLICY | CB304, TB263 and review records live in this existing CHANGELOG. No standalone report was added or retired. Retained payloads are still required authority. Temporary analysis files are removed; no review process remains. |
 | Successor frozen | Only M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING is immediate. Exact patch, images, selector, actual baseline, harness, falsifiers and stop rules are in the corner definition. |
 | Turn boundary held | No live product, test, fixture, build, workflow or registered-selector change. No Directional compile/runtime. Future code exists only in the committed patch. |
 | review_check.py boundary | PASS. Product/test/fixture/build and registered-selector bytes are unchanged. All rewrite-baseline durable sections remain. |
 | Document drift and ledger checks | PASS, zero errors. Five protected-document notices cover the user-requested review, design, definition and handoff changes. Two size warnings remain in handoff and ROADMAP. The initial handoff-size error was corrected without deleting durable sections. The full ledger scan from 8b7299b43 passed. |
 | STATUS lifecycle maintained | Entry beacon: REV263 IN_PROGRESS, started 2026-12-14T22:14:38Z, empty resumed/end. Final action is a direct COMPLETE beacon with this start time, current end time and exact CB-305 successor after push and cleanup. |
-| Pushed to origin, branch in sync | Pending publication and final fetch. |
+| Pushed to origin, branch in sync | PASS. Published through GitHub. Fetch confirms that the working branch and local HEAD are equal and that the published tree matches the reviewed tree. The isolated worktree is clean. |
 
 ## 2026-12-14 UTC — TB263 periodic side branch execution
 
