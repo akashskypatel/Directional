@@ -1,3 +1,35 @@
+## 2026-12-14 UTC — TB262 periodic chart side route witness execution
+
+Completed `M6-CP3-TB-EXEC-262`. Valid artifact-only execution: **175 PASS, two semantic RED, all 177 cases executed.** No orchestration error or unexecuted case. All 175 original TB261 normalized outputs, verdicts and exits match; 51 raw logs are byte-identical. The two new requirements remain PASS requirements, not expected failures.
+
+| Authority | Exact value |
+|---|---|
+| Compiled source | `f45a421077d8d7f7737b5f2cef43b07eedc0850e` |
+| CB303 package / compile run | 16789233092 / 49348588720 |
+| Package ZIP / manifest SHA256 | `5776ab57ca235fce3a89247f204224a0228b9e4042917a42c9a1bb6d18752173` / `8bbaabe290804cc5bd86db979749181960e5415667317205730fd2996bea6975` |
+| Executor / harness SHA256 | `d528145b3c645d4fa0b6d8f8d0ca45e5b6919269` / `b574fa6f4343f5c805f3ae5da4453b65b99c15c7d722234423f4eda3e69d21a7` |
+| Dispatch / request SHA256 | `dc81eee821bf61d5f9d73fe6f28551f649c87cca` / `d76c203d7e29c3fc846563ea5fd5aa358c59d1254a687f300f82c1fa3e221354` |
+| Runtime run / job | [49355525859](https://github.com/akashskypatel/Directional/actions/runs/49355525859), attempt 1 / 151888469371 |
+| Result artifact / ZIP SHA256 | [16793986595](https://github.com/akashskypatel/Directional/actions/runs/49355525859/artifacts/16793986595), 948,966 bytes / `7bbed5e3db32a1849e357ce66e39e2c9e94d1b6adf5dcd80a56ad10c90ec2975` |
+| Result manifest SHA256 | `c003d5c935c2becfcc2d5155bd8387f456154d14d97c509f1beca95b5c2ecbcc` |
+| Harness log / ZIP SHA256 | [16794211314](https://github.com/akashskypatel/Directional/actions/runs/49355525859/artifacts/16794211314), 25,887 bytes / `4e580cc67af173f6f94ffdce2edd15ed9eedde1f63b0bceba992e661ee256efe` |
+| Original TB261 result / ZIP SHA256 | 16781946701 / `00b944963d76c59c24d71691364577cfdfb04c7821e44caef5335a2cf548cce6` |
+| Selector SHA256 / predecessor prefix | `16171af587d60b46a555999c4e2ac6012582858acaaf705716a01d7fbfacff39` / `3b7e1f0afe43e22ccc42d5e3938c287f24513d308589181d8e23c2a924ce4c30` |
+| Frozen baseline / ordered normalized SHA256 | `a76c7a46e203266d2517d58231ac2ae8fed81a8b39c5d362f37486cb3b005efa` / `fe2ffcbd3f6d31636e936a69e3e5c27183dc165ad6291ecd4c0aee89e97101df` |
+
+The dispatcher, schema validation, executor validation, evidence upload and mailbox publication succeeded. The runtime job failed only at propagation of the harness result. Preflight and postflight passed; `valid_execution=true`, `complete_slice=true`, `outcome=REVIEW_REQUIRED`. No rebuild, repair, configuration, discovery, runtime cutoff, registration, activation or semantic promotion. The sum of per-case wall times is 918.31 s; maximum RSS is 106,564 KiB. These are execution resource records, not a performance acceptance benchmark.
+
+Independent read-only checks of the four downloaded ZIPs verified their published SHA256 digests; all 25 package, 532 predecessor and 537 result manifest entries (1,094 total) and complete manifest coverage; exact 177-row selector (66 API, 10 completion, 101 producer); all 177 one-test selections, resource exits, wall times, RSS and raw/normalized hashes; all 175 actual original baseline records and prediction bytes. The result ledger matches the harness log and the final boundary. Both immutable inventory files match byte-for-byte; all 2,913 records match the archive bytes and metadata, including 1,777 regular archived source files. The only semantic source delta from CB302 is tests/SurfaceCellsPhase10Tests.cpp. All seven bound harness fields reconstruct the pinned harness hash. All three binary modes are 100755 and GMP runtime dependencies resolve. No additional Directional execution occurred during verification.
+
+| Row | Measured result and scope |
+|---|---|
+| 176: SurfaceCellChartSideRoutes.PeriodicChartPublishesDirectedSeamEntryRoutes | Exit 1; 0.11 s; 16,888 KiB; four failures at SurfaceCellsPhase10Tests.cpp:13616: receiving route size 0, required 1. Both source-row orders and both directions reach the A4 assertion after fatal geometry, periodic generator, cut, source-chart, sheet and A1 premises. Checks of the absent step's fields at 13619–13628 are not reached. Raw SHA256 `2b379408ee9984ec0b2b417f8f67a123a2bfde7e018672548715b0ac836996bd`; normalized `91b62a8d95a0d357ac4368d7e79a892cdfae9b45b3064f4aa8a28c395704bf1e`. |
+| 177: SurfaceCellChartSideRoutes.PeriodicChartPublishesDirectedSideSeamInventory | Exit 1; 0.12 s; 20,852 KiB; eight failures at 13655 and 13657: empty receiving-span and aggregate event vectors instead of one directed event. Both source-row orders and directions reach A5 and its two source-interior spans. Raw SHA256 `fb54c35a8cbe0488fca4233d9641896b17c5c83ee47786b51b00333c93ba5840`; normalized `15e9e64ea20d782538e178e769bddf4bd8cc67ef1f5b8d82a1f4b05823e234bd`. |
+
+Source inspection identifies the periodic BI-1 omission: SurfaceCellTracing.cpp:15692–15815 publishes geometric intervals, assigns source charts, but discards transition inputs and does not publish receiving routes. RemeshPipeline.cpp:4329–4333 consumes the empty route and has no step from which to produce the event. Both observations are non-stable findings on the same unregistered test-only package. No accepted-green loss, new stable event, category, recurrence or debt. Local transport is identity; non-identity periodic transport, nonzero absolute effort, collinear carriers, vertex fans, cut crossing/refusal, shared reversal, clipping and independent complete event-vector verification remain separate obligations.
+
+Next: `M6-CP3-TB-REV-262` only. Reopen the original evidence, decide the reached A4/A5 scope and source ownership independently, then authorize the separate periodic publication definition under the frozen cadence. No repair or assertion change in this execution turn. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-14 UTC — CB303 periodic chart side route witness compile and package
 
 Completed `M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS` on the exact test-only scope. No Directional runtime or test discovery occurred. The two new functional requirements remain unmeasured and require PASS.
