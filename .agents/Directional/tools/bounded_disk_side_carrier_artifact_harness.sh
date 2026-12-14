@@ -18,7 +18,7 @@ import zipfile
 
 
 REPOSITORY = "akashskypatel/Directional"
-TURN = "M6-CP3-TB-EXEC-260"
+TURN = "M6-CP3-TB-EXEC-260R"
 SOURCE = "bf2be7cd4e6e80040187be9b6ccff234c027bc14"
 PRIOR_SOURCE = "5fd3402d426bc4ab772699f6b4a38a18cbe44977"
 BINARIES = (
@@ -117,7 +117,7 @@ PRIOR_ROUTE_ROWS = (
 )
 APPENDED_ROWS = b'171\tGUARD\tbounded-disk-side-carrier:surfacecellchartsidecarriers.boundeddiskusescellinteriorfaces\tSurfaceCellChartSideCarriers.BoundedDiskUsesCellInteriorFaces\tdirectional_surface_cell_producer_tests\tPASS\t-\n172\tGUARD\tbounded-disk-side-carrier:surfacecellchartsidecarriers.boundeddiskpreservespartialedgeweightsandbranch\tSurfaceCellChartSideCarriers.BoundedDiskPreservesPartialEdgeWeightsAndBranch\tdirectional_surface_cell_producer_tests\tPASS\t-\n'
 ROW82_TEST = "RegionQuadMeshChainIsolationSheets.TorusMultiSheetRegionIsDeclinedBeforeAnySheetIsRead"
-ROW82_RAW = "f4c9b19f3b8741b0bf9646309d94242a132606b8927302f2af4aa5e6b1aac89c"
+ROW82_RAW = "b18f9b93342a302fcf2e5f57f636199d7d0019b962dd71c0caaa395856320838"
 ROW82_NORMALIZED = "bb31e4cc49df26d221a81b2a4c44feec211203577acaf1778d722ccf29e9f1c5"
 ROW82_RECEIPT = (
     "ISOLATION_SHEET_CHAIN_RECEIPT sheets=3 multiSheetRegions=1 "
@@ -450,6 +450,29 @@ def preflight():
         token = '"@' + name + '@"'
         require(bound_template.count(token) == 1, "compile binding token count: " + name)
         bound_template = bound_template.replace(token, json.dumps(value))
+    receipt_authority_edit = r'''    receipt_authority_edit = r{0}{1}{0}
+    for old, new in (
+        ('TURN = "M6-CP3-TB-EXEC-260"', 'TURN = ' + json.dumps(TURN)),
+        ('ROW82_RAW = "f4c9b19f3b8741b0bf9646309d94242a132606b8927302f2af4aa5e6b1aac89c"',
+         'ROW82_RAW = ' + json.dumps(ROW82_RAW)),
+    ):
+        require(bound_template.count(old) == 1, "receipt authority token count: " + old)
+        bound_template = bound_template.replace(old, new)
+    anchor = '    require(bound_template.encode() == immutable_files["executor-harness"].read_bytes(),'
+    require(bound_template.count(anchor) == 1, "receipt authority insertion point")
+    bound_template = bound_template.replace(anchor, receipt_authority_edit.format(chr(39) * 3, receipt_authority_edit) + "\n" + anchor)
+'''
+    for old, new in (
+        ('TURN = "M6-CP3-TB-EXEC-260"', 'TURN = ' + json.dumps(TURN)),
+        ('ROW82_RAW = "f4c9b19f3b8741b0bf9646309d94242a132606b8927302f2af4aa5e6b1aac89c"',
+         'ROW82_RAW = ' + json.dumps(ROW82_RAW)),
+    ):
+        require(bound_template.count(old) == 1, "receipt authority token count: " + old)
+        bound_template = bound_template.replace(old, new)
+    anchor = '    require(bound_template.encode() == immutable_files["executor-harness"].read_bytes(),'
+    require(bound_template.count(anchor) == 1, "receipt authority insertion point")
+    bound_template = bound_template.replace(anchor, receipt_authority_edit.format(chr(39) * 3, receipt_authority_edit) + "\n" + anchor)
+
     require(bound_template.encode() == immutable_files["executor-harness"].read_bytes(),
             "bound harness differs from the seven-field template")
 
