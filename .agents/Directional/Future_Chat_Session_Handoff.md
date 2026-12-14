@@ -58,6 +58,8 @@ TB262 runs all 177 cases once. Preserve all 175 prior PASS outputs. Both new req
 
 The [repository patch](turn-payloads/periodic-chart-side-route-witness/periodic-chart-side-route-witness.patch), selector and baseline are the implementation handoff. The [frozen definition](Architecture_M6_Frozen_Definitions.md#periodic-chart-side-route-witness) owns hashes and predicates. A4 owns routes; A1 owns transport; A5 consumes them. Whole-chart holonomy does not replace a side route. The new tests have no measured output or admission result.
 
+**CB303 resume — compile dispatched:** Source [`f45a421077d8d7f7737b5f2cef43b07eedc0850e`](https://github.com/akashskypatel/Directional/commit/f45a421077d8d7f7737b5f2cef43b07eedc0850e); dispatcher event [`d4e2fdf39111056c10422ac773c17b8d2b3b0eff`](https://github.com/akashskypatel/Directional/commit/d4e2fdf39111056c10422ac773c17b8d2b3b0eff), mailbox key `m6-cp3-cb-303`. Exact patch pre/post SHA-256, both Git blobs, all 642,137 inherited bytes, 177 unique selector rows (66 API/10 completion/101 producer), complete 36,600-byte TB261 prefix, frozen harness hash and mode 100755 verified. Actual TB261 artifact 16781946701: ZIP and 532/532 manifest entries verified; all 175 raw, normalized, resource and result records reconstruct the 110,237-byte baseline with its frozen SHA-256; row 82 actual receipt verified. Only tests/SurfaceCellsPhase10Tests.cpp changed in the source commit. Dispatcher selects the three specified GMP/GMPXX PRE_TEST targets; cache key is workflow-owned. No runtime or discovery executed. Do not dispatch again. Resume CB303 by reading `.workflow-mailbox/m6-cp3-cb-303/latest.json` on `workflow-mailbox`; require the recorded event and source above. Verify terminal compile logs and exactly one immutable package, its ZIP/manifest/source archive hashes, source identity, dependency and GMP/PRE_TEST evidence, and all 177 unique compiled TestBody symbols without executing a binary. Bind exactly seven frozen harness fields, preserve mode, verify the bound executor, record build receipt, and close CB303 before TB-EXEC-262. Run ID, package and symbol evidence are not yet verified. Periodic admission and RED remain unmeasured; production accepted=false.
+
 ## Turn Sequence
 
 | Order | Turn and exit condition |
@@ -68,7 +70,7 @@ The [repository patch](turn-payloads/periodic-chart-side-route-witness/periodic-
 | 11h–11h-b | COMPLETE: bounded route DEFN, CB302 and TB261. All 175 PASS; all 170 former PASS outputs unchanged. |
 | 11h-c | COMPLETE: M6-CP3-TB-REV-261; bounded routes, A1 metadata and A5 events accepted on tested scope. |
 | 11i | COMPLETE: M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTES; first freeze is the exact test-only witness. |
-| 11i-a | NEXT: M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS; exact patch and immutable GMP package. No runtime. |
+| 11i-a | IN PROGRESS: M6-CP3-CB-303-P13-PERIODIC-CHART-SIDE-ROUTE-WITNESS; exact patch committed, compile dispatched. Verify immutable GMP package and bind harness. No runtime. |
 | 11i-b | M6-CP3-TB-EXEC-262; all 177 rows, 175 unchanged outputs, full new PASS/RED evidence. No repair. |
 | 11i-c | M6-CP3-TB-REV-262; decide actual periodic admission, route/event omissions and inherited behavior. |
 | 11i-d | M6-CP3-DEFN-P13-PERIODIC-CHART-SIDE-ROUTE-PUBLICATION → separate CB/TB/REV after witness review. |
