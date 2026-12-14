@@ -1,3 +1,28 @@
+## 2026-12-14 UTC — CB302 bounded-disk side routes compile and package
+
+Completed `M6-CP3-CB-302-P13-BOUNDED-DISK-SIDE-ROUTES` on compile and package scope only. Applied the [exact frozen patch](.agents/Directional/turn-payloads/bounded-disk-side-routes/bounded-disk-side-routes.patch) to base semantic source `bf2be7cd4e6e80040187be9b6ccff234c027bc14`. The product delta is +157/-2. The frozen test patch is +362/-1 (361 appended lines); the Git comparison reports +361/-0. Both frozen postimages match. Forward and reverse patch checks pass. Every inherited test body remains unchanged. The A4 producer publishes receiving routes after final orientation and carrier binding. The three new tests check ordinary edge routes, directed vertex fans, A1 transport and absolute effort, and A5 event consumption. Runtime admission and behavior remain unproved.
+
+| Authority | Exact value |
+|---|---|
+| Semantic source / Git tree | `823d3d03a12c8b62103f30d4c90f96f1ffe511fe` / `77a12ea0c9bb77f13de6dd6be2148877a29538be` |
+| Compile dispatch / request SHA256 | `dd20f2d2fd1aeece7a4689c2e98604ead323920a` / `70b64508e2fd4371e8474826a760ebf9a648d0d652549f58566e605fd8218351` |
+| Compile run / job | [49235705376](https://github.com/akashskypatel/Directional/actions/runs/49235705376), attempt 1, job 151470232686, success |
+| Immutable package | [16727505885](https://github.com/akashskypatel/Directional/actions/runs/49235705376/artifacts/16727505885), 43,290,553 bytes; ZIP SHA256 `cacda17c13ddc1e9eaebad9e4845b4534c6171d397c9eb8a0c31915e732968f2` |
+| Package manifest / source archive SHA256 | `a9668a1df7b3bdbe895dc4e171c25102aefeeeda2e7ce346b0c1aa9dc7ee45cd` / `caccab9e74308b275bf8ba910ff8c6878189cc8550168797363854c912daefef` |
+| Compile log ZIP | [16726134076](https://github.com/akashskypatel/Directional/actions/runs/49235705376/artifacts/16726134076), 4,239 bytes; SHA256 `04aeaaada2cef60ca0eaa2ebdc7cfa2c9c82ad47d4741885ded1a8dbb3f0b50c` |
+| Executor / harness blob | `37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9` / `14e91e33b8e9df3b49ebcb0698a3db8c92e8d0bd` |
+| Bound harness SHA256 | `b7e8c2160621b61434a8564784de115722d49f62a529264e0f41457d2898e28e`, 43,213 bytes, mode 100755 |
+| Frozen selector | 175 rows; SHA256 `3b7e1f0afe43e22ccc42d5e3938c287f24513d308589181d8e23c2a924ce4c30`; 172-row prefix unchanged |
+| Predecessor | TB260R result 16713223352/run 49202580291, 522/522 checksums; original 170 PASS and two RED remain unchanged |
+
+**Build and static evidence.** Verified the complete package manifest (25/25), ZIP and log digests, all 1,773 source blobs, 87 trees and three gitlinks by reconstruction of the exact Git tree. All nine dependency records are present. Compared 530 semantic source paths with the TB260R immutable source inventory: exactly the two frozen product/test paths differ. Both compile exit codes are zero; all five source-status records are empty. The reusable workflow configured GMP/GMPXX and PRE_TEST and linked only the three selected test targets. Static ELF dependency inspection confirms GMP in all three binaries and GMPXX in the API and producer binaries; the completion binary has no separate GMPXX runtime dependency, as permitted by the frozen harness. Compiler cache key `directional-ccache-Linux-gcc-13.3.0-release-static-gmp-pretest-v2`; 143 hits, two misses. Static symbols confirm exactly one selected TestBody per identity: 66 API, 10 completion and 99 producer. All packaged executable modes are 0755.
+
+**Predecessor continuity.** Verified 172 original raw logs, normalized hashes, row identities, verdicts, resource records and complete inheritance bytes. The 170 actual TB259-derived predictions and the two new TB260R results match the frozen inheritance. Row 82 raw hash and receipt match the actual TB260R record. The ordered inherited digest is `42d10ef21bf396351fb57d4c4a87d94bba3abe37ca579bd5ef7fcf4a00639a13`. Both original RED logs remain preserved in TB260R. The two repair PASS templates reproduce the frozen hashes; they are predictions, not test results. All other expected outputs remain unchanged.
+
+The archived unbound harness (SHA256 `231a8e25207455c5bfd878230dbc0bba855523a3b8f07bf71a64cd05200174c2`) reconstructs the committed executor harness with exactly seven compile/package substitutions. Shell and Python syntax checks pass. No assertion, selector, prediction, workflow, or runtime predicate changed during binding. No Directional executable or test discovery ran. `runtimeExecution=false`.
+
+**Next:** `M6-CP3-TB-EXEC-261` only. Use the immutable package and pinned executor. Require all 175 PASS, 170 unchanged normalized PASS outputs, both RED-to-PASS repairs and three new PASS results. Preserve all original RED evidence and execute each identity once in a fresh process. Then independent `M6-CP3-TB-REV-261` on valid execution. No registration or promotion. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false.
+
 ## 2026-12-13 Pacific — TB-REV-260: bounded side carriers accepted on tested scope
 
 Completed `M6-CP3-TB-REV-260` and the successor `M6-CP3-DEFN-P13-BOUNDED-DISK-SIDE-ROUTES`. **Accept the bounded side-carrier representation on the frozen CB301/TB260R scope. The complete 172-case result remains semantic RED: 170 PASS and two unchanged route failures. BI-1 is still open.** No Directional program was built or run in this Review or DEFN.
