@@ -1,3 +1,36 @@
+## 2026-12-14 UTC — TB261 bounded-disk side-route execution
+
+Completed `M6-CP3-TB-EXEC-261` on the frozen focused 175-row scope. All 175 identities ran once, in separate processes, on the immutable CB302 package. **175 PASS, zero RED or abnormal results.** All 170 previous PASS verdicts and normalized outputs match the actual TB260R logs (73 raw-byte matches). Both original RED rows 169 and 170 pass and match their frozen PASS predictions; their original RED logs remain byte-identical to TB260R. Three new functional tests pass. Independent TB-REV-261 must adjudicate the bounded route contract; no semantic promotion.
+
+| Authority | Exact value |
+|---|---|
+| Semantic source / executor | `823d3d03a12c8b62103f30d4c90f96f1ffe511fe` / `37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9` |
+| CB302 package / run | [16727505885](https://github.com/akashskypatel/Directional/actions/runs/49235705376/artifacts/16727505885) / 49235705376; ZIP SHA256 `cacda17c13ddc1e9eaebad9e4845b4534c6171d397c9eb8a0c31915e732968f2` |
+| Harness SHA256 | `b7e8c2160621b61434a8564784de115722d49f62a529264e0f41457d2898e28e` |
+| Dispatch commit / request SHA256 | `7543e41445e59dc724eedfb055320480dd32def2` / `8cdb0b931f264fd042ec67ae860ed641d5f25c3f41a81c057b7930f2477d77a6` |
+| Runtime run / job | [49332687757](https://github.com/akashskypatel/Directional/actions/runs/49332687757), attempt 1, job 151806215869, success |
+| Result | [16781946701](https://github.com/akashskypatel/Directional/actions/runs/49332687757/artifacts/16781946701), 944,499 bytes; ZIP SHA256 `00b944963d76c59c24d71691364577cfdfb04c7821e44caef5335a2cf548cce6` |
+| Harness log | [16782411626](https://github.com/akashskypatel/Directional/actions/runs/49332687757/artifacts/16782411626), 25,703 bytes; ZIP SHA256 `b275711cce97cbfa2e28e1de21cceea34e1108a40bb44664c9a25046a5444b96` |
+| Result manifest SHA256 | `608d42894e14e672b987f42554ed2762b9953e37db36fd025eb754089d778785`, 532/532 entries |
+| Predecessor | TB260R run 49202580291/result 16713223352; ZIP SHA256 `68a0d62490b0fb93379ae56b52207eb7656fc35e6fe24268d4b33402f8fa19c6`, 522/522 checksums |
+| Selector / exact predecessor prefix SHA256 | `3b7e1f0afe43e22ccc42d5e3938c287f24513d308589181d8e23c2a924ce4c30` (175 rows, 36,600 bytes) / `656f0489376a53a72ae49f5b62294db2572c32156850762cba625a23770c4ad7` (172 rows, 35,949 bytes) |
+| Ordered result normalized digest | `fe2ffcbd3f6d31636e936a69e3e5c27183dc165ad6291ecd4c0aee89e97101df`; row TAB normalized SHA256 LF |
+| Equal pre/post inventory SHA256 | `8e1f831ac2aef281fe64e4a70ba26246910714fc5daa1e3aeb635a473e514693`; 2,899 records |
+
+| Row | Test (SurfaceCellChartSideRoutes) | Actual result | Normalized SHA256 |
+|---|---|---|---|
+| 169 | BoundedDiskPublishesDirectedSeamEntryRoutes | RED → PASS | `296dc03d2255acdd10e4990f923eae1cfc1a66444329a6631179838aa873b6b3` |
+| 170 | BoundedDiskPublishesDirectedSideSeamInventory | RED → PASS | `5c499a69a990e84241633542b2400de0b631076491ccf0d0652af0b3ac732aa0` |
+| 173 | BoundedDiskPublishesOrdinaryEntryMetadata | PASS | `e07546c65a5ab6537b56567372fec03d26257b7a60698ef386eebd865ed904f6` |
+| 174 | BoundedDiskPublishesBoundaryVertexFanRoutes | PASS | `8a312e4f709e7f19300728a8387dbcbc33ab5ebfc371eeb680ed0c0624ba9cba` |
+| 175 | BoundedDiskUsesCellInteriorVertexFan | PASS | `ece31058755a8b9334fd2273e485b29c5b27272410655974121dd2a40e1066c4` |
+
+**Evidence checks.** Downloaded original result, log, CB302 package and TB260R result. All four ZIP hashes match mailbox/harness authority. Recomputed all 1,079 manifest entries (532+25+522), with exact coverage. All 175 raw logs have exactly the selected RUN and OK identity, one PASS receipt and no failure or skip. All exit codes are zero, all 175 GNU time records agree with the ledger, and no termination signal is recorded. The diagnostic log contains the same 175 ledger records and final execution boundary. Recomputed 170 normalized comparisons directly against actual predecessor bytes, authenticated all 172 frozen baseline raw/normalized hashes, verdicts and exits, and verified both retained RED logs and repair hashes. Row 82 retains its exact isolation refusal receipt. The archived selector matches all 175 ledger identities (66 API, 10 completion, 99 producer); the predecessor prefix is exact.
+
+The pre/post inventories are byte-identical with no errors: 1,773 source files, 26 package records, 523 predecessor records, 33 execution-view records, 517 executor-directory records and 27 separately pinned files. The package and predecessor inventory hashes/sizes independently match their archives; all source archive file hashes/sizes match the recorded inventory. GNU tar's usual 022 extraction mask accounts for archived 0664→0644 (1,747 files) and 0775→0755 (26 files); executable permissions are retained. All three packaged and staged executable records match, with mode 0755. The two semantic source differences relative to TB260R are precisely `src/geometry/SurfaceCellTracing.cpp` and `tests/SurfaceCellsPhase10Tests.cpp`. No package repair, local build or local Directional execution occurred. Sum of recorded per-process wall times 706.11 s; maximum recorded peak RSS 106,996 KiB. These are resource observations, not a performance benchmark.
+
+**Boundary and next action.** `runtimeExecution=true`, `valid_execution=true`, `scope_expectations_met=true`, no configure, compile, relink, repair, discovery, benchmark, registration, activation, full gate or promotion. No new semantic failure or accepted-green loss; no stable event, category, recurrence or debt change. BI-1 bounded witness repairs await TB-REV-261 adjudication; periodic routes, BH-1b, BI-2, clipped endpoints, source geometry, invalid fan/cut refusal and general admission remain separate. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B open; production accepted=false. **Next: M6-CP3-TB-REV-261 only.**
+
 ## 2026-12-14 UTC — CB302 bounded-disk side routes compile and package
 
 Completed `M6-CP3-CB-302-P13-BOUNDED-DISK-SIDE-ROUTES` on compile and package scope only. Applied the [exact frozen patch](.agents/Directional/turn-payloads/bounded-disk-side-routes/bounded-disk-side-routes.patch) to base semantic source `bf2be7cd4e6e80040187be9b6ccff234c027bc14`. The product delta is +157/-2. The frozen test patch is +362/-1 (361 appended lines); the Git comparison reports +361/-0. Both frozen postimages match. Forward and reverse patch checks pass. Every inherited test body remains unchanged. The A4 producer publishes receiving routes after final orientation and carrier binding. The three new tests check ordinary edge routes, directed vertex fans, A1 transport and absolute effort, and A5 event consumption. Runtime admission and behavior remain unproved.
