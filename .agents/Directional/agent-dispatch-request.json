@@ -1,14 +1,13 @@
 {
   "schema_version": 1,
-  "request_id": "m6-cp3-tb-262",
-  "operation": "test_benchmark",
-  "mailbox_key": "m6-cp3-tb-262",
-  "executor_sha": "d528145b3c645d4fa0b6d8f8d0ca45e5b6919269",
-  "semantic_source_sha": "f45a421077d8d7f7737b5f2cef43b07eedc0850e",
-  "turn_id": "M6-CP3-TB-EXEC-262",
-  "harness_path": ".agents/Directional/tools/periodic_chart_side_route_witness_artifact_harness.sh",
-  "harness_sha256": "b574fa6f4343f5c805f3ae5da4453b65b99c15c7d722234423f4eda3e69d21a7",
-  "environment": {},
-  "artifact_prefix": "m6-cp3-tb-262",
-  "retention_days": 7
+  "request_id": "m6-cp3-cb-304",
+  "operation": "compile",
+  "mailbox_key": "m6-cp3-cb-304",
+  "source_sha": "399628cae1df787366085f99e317dd65390d9cd0",
+  "targets": [
+    "directional_compiled_api_tests",
+    "directional_surface_cell_completion_tests",
+    "directional_surface_cell_producer_tests"
+  ],
+  "artifact_prefix": "m6-cp3-cb-304"
 }
