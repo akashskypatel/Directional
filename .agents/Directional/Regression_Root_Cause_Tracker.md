@@ -1,3 +1,16 @@
+## 2026-12-14 UTC — TB261: bounded-disk route witness repairs observed
+
+[Execution](../../CHANGELOG.md#2026-12-14-utc--tb261-bounded-disk-side-route-execution) on CB302 source `823d3d03a12c8b62103f30d4c90f96f1ffe511fe`, package 16727505885, executor `37b2379cc3bb4fbbd8bbfef21e7f27b4227b34c9`, run 49332687757/result 16781946701/log 16782411626. Valid artifact-only execution: 175 PASS, zero RED or abnormal, all 170 former PASS normalized outputs unchanged (73 raw), both former RED rows repaired to the frozen PASS predictions, three new PASS. All 1,079 manifest entries and 2,899 equal immutable inventory records check out. No new failure, accepted-green loss, stable event, category, recurrence or debt.
+
+| Obligation | Observed evidence and disposition |
+|---|---|
+| BI-1 bounded-disk route omission | Rows 169 and 170 pass; both original RED logs are retained. Rows 173–175 also pass: ordinary entry metadata, boundary vertex fans and cell-interior vertex fan. This is positive runtime evidence for the bounded writer and A5 consumer; independent TB-REV-261 must decide the exact scope. Periodic routes retain separate ownership. |
+| BH-1b / P1 | Correct publication does not establish independent verification of complete side-transition vectors; separate definition and cycle remain required. |
+| BI-2 / P2 | Shared reversal field ownership and a produced failing caller remain unproved; separate definition and cycle remain required. |
+| Other carried limits | Cut/invalid-fan refusal, general admission, clipped endpoints, geometric point/path equality, BG-1a/b/c, BE-3/4/5, HF-2/CA-6b, ISO-2, route B/QR5, integration and quality remain open. |
+
+No registration, full gate or promotion. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; production accepted=false. Next: `M6-CP3-TB-REV-261` only.
+
 ## 2026-12-13 Pacific — TB-REV-260: carrier scope accepted; route repair defined
 
 [Review](../../CHANGELOG.md#2026-12-13-pacific--tb-rev-260-bounded-side-carriers-accepted-on-tested-scope) independently accepts the bounded carrier representation on CB301/TB260R only. Source `bf2be7cd4e6e80040187be9b6ccff234c027bc14`, package 16705730705, corrected executor `85969426887ca659342bd7c1dad1c38253d84a8d`, run 49202580291/result 16713223352/log 16714115738. All 172 cases ran:170 PASS and two unchanged semantic RED. All 170 original TB259 verdicts and normalized outputs match;91 raw. All 1,063 primary checksums and 2,887 immutable records pass independent checks. Invalid TB260 remains retained without semantic credit.
