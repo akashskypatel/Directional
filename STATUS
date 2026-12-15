@@ -1,10 +1,8 @@
 ---TURN_STATUS---
-Turn: M6-CP3-TB-EXEC-265
-Status: BLOCKED
-Successor: M6-CP3-TB-REV-265
-Started at: 2026-12-15T02:17:41Z
+Turn: M6-CP3-CB-306R-P13-PERIODIC-SIDE-CARRIERS
+Status: IN_PROGRESS
+Successor: M6-CP3-TB-EXEC-265
+Started at: 2026-12-15T03:04:21Z
 Resumed at: 
 Ended at: 
-Blocker Type: REVIEW_BLOCKER
-Blocker Details: Frozen executor fails the positive-integer package binding guard; authorize a separate binding-only CB correction, retaining package 16834387223, before TB265 dispatch.
 ---END_TURN_STATUS---
