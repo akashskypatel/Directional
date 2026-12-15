@@ -19,15 +19,15 @@ import zipfile
 
 REPOSITORY = "akashskypatel/Directional"
 TURN = "M6-CP3-TB-EXEC-266"
-SOURCE = "@CB_SOURCE_SHA@"
+SOURCE = "5cebdabb5057a926ddbadfd0e02f3762b4cf8a43"
 PRIOR_SOURCE = "a011ac639ab9dc515a0bddcb760e1df9cbdc5d84"
 BINARIES = ('directional_compiled_api_tests', 'directional_surface_cell_completion_tests', 'directional_surface_cell_producer_tests')
 PACKAGE = {
-    "id": "@CB_PACKAGE_ARTIFACT_ID@",
-    "run": "@CB_COMPILE_RUN_ID@",
-    "size": "@CB_PACKAGE_ZIP_BYTES@",
-    "sha256": "@CB_PACKAGE_ZIP_SHA256@",
-    "manifest": "@CB_PACKAGE_MANIFEST_SHA256@",
+    "id": 16911676971,
+    "run": 49604145583,
+    "size": 43732658,
+    "sha256": "06a836e80eab68a2490fd446dd74d015c1b6d54f547307c745a5ecaa55040987",
+    "manifest": "3fee1e1efe8df2763b870c225bab7070c662a7dbe0b4b5600e4ff86331847488",
     "entries": 25
 }
 PRIOR = {
@@ -38,7 +38,7 @@ PRIOR = {
     "manifest": "7943d3d3b191668e8b5204e59fc8bd1a59eff6a307ebb27c4a6b64e6071a787e",
     "entries": 560
 }
-ARCHIVE_SHA256 = "@CB_SOURCE_ARCHIVE_SHA256@"
+ARCHIVE_SHA256 = "ac8268c57d4fa2f07ee8a790cf647997eaf1ce6753dfe6eb3de44cdd17e91ea4"
 PRIOR_SELECTOR_SHA256 = "07f6cd98950ebd6fc0f50832074b66652d2664ff6e5765c8fa10059c8a8407e5"
 SELECTOR_SHA256 = "fb559d9a10b486bba9e8b39e178cf714762e188059b4ca559478014b7b6883ba"
 INHERITANCE_SHA256 = "b2256d7f5e33e5cc30989feb3c2346ccb4b69c0f7cfe0b903824ebc70f69d1a8"
