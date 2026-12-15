@@ -2,7 +2,7 @@
 
 > This file requires EXPLICIT USER AUTHORIZATION to modify or delete. Any modifications or deletions must be reverted during documentation drift audit unless explicitly approved by the user.
 
-> User-authorized 2026-12-08: named-agent operating steps and Google Drive-to-GitHub patch transport are disabled. The remaining agent-neutral requirements and role-based review duties remain in force; see `AGENT_POLICY.md`.
+> User-authorized 2026-12-08: named-agent operating steps and Google Drive-to-GitHub patch transport are disabled. The remaining agent-neutral requirements and role-based review duties remain in force.
 
 ## Status — DURABLE, MANDATORY, DO NOT DELETE
 
@@ -19,7 +19,7 @@ This is repository-wide compile authority for Directional. It applies to **every
 
 ## GitHub Actions implementation
 
-When GitHub Actions is used for compilation, `.github/workflows/agent-compile-reusable.yml` implements the universal GMP requirements. Its compile and evidence checks must continue to:
+When GitHub Actions is used for compilation, the compile job must continue to:
 
 - provision/verify GMP before configure;
 - force `DIRECTIONAL_ENABLE_GMP=ON`;

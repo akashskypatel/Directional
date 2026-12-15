@@ -2,7 +2,7 @@
 
 **Status:** normative testing policy  
 **Scope:** direct source-authoritative surface-cell production and its stage contracts  
-**Status authority:** artifact IDs, run totals, active failures, and next-turn instructions belong in dated reports, `TODO.md`, and the handoff—not this file.
+**Status authority:** artifact IDs, run totals, active failures, and next-turn instructions belong in dated reports and project tracking—not this file.
 
 ## 1. Intended product
 
