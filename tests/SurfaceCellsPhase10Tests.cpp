@@ -14476,4 +14476,339 @@ TEST(SurfaceCellChartSideRoutes, PeriodicChartSideCarriersRespectFaceGauge) {
   ASSERT_NO_FATAL_FAILURE(expect_periodic_cell_interior_side_carriers(true));
 }
 
+int periodic_local_route_vertex(const int vertex, const bool reflected) {
+  if (!reflected) return vertex;
+  for (const auto &ring : periodic_cylinder_vertex_rings()) {
+    const auto found = std::find(ring.begin(), ring.end(), vertex);
+    if (found == ring.end()) continue;
+    const auto column = static_cast<std::size_t>(std::distance(ring.begin(), found));
+    return ring[(ring.size() - column) % ring.size()];
+  }
+  throw std::runtime_error("The periodic route vertex is outside the source rings.");
+}
+
+int periodic_local_route_face_row(
+    const PeriodicHolonomyRouteFixture &fixture,
+    std::array<int, 3> key, const bool reflected) {
+  for (int &vertex : key) vertex = periodic_local_route_vertex(vertex, reflected);
+  std::sort(key.begin(), key.end());
+  int selected = -1;
+  for (int face = 0; face < fixture.mesh.F.rows(); ++face) {
+    std::array<int, 3> actual{fixture.mesh.F(face, 0), fixture.mesh.F(face, 1),
+                              fixture.mesh.F(face, 2)};
+    std::sort(actual.begin(), actual.end());
+    if (actual != key) continue;
+    if (selected >= 0) return -1;
+    selected = face;
+  }
+  return selected;
+}
+
+void expect_periodic_local_side_route(
+    const PeriodicHolonomyRouteFixture &fixture,
+    const directional::authority::FieldTransportAtlas &atlas,
+    const directional::geometry::SurfacePhaseFrontProduct &front,
+    const directional::pipeline::SurfaceOccurrenceComplex &published,
+    const bool reflected,
+    directional::authority::LatticeTranslation from,
+    directional::authority::LatticeTranslation to,
+    const std::vector<std::array<int, 3>> &faceKeys,
+    const std::vector<int> &rotations,
+    const int pivot, const bool requireCancellation) {
+  using directional::authority::GridAutomorphism;
+  using directional::authority::SourceFaceId;
+  if (reflected) {
+    from.x = 16 - from.x;
+    to.x = 16 - to.x;
+  }
+  ASSERT_GE(faceKeys.size(), 2U);
+  ASSERT_EQ(rotations.size() + 1U, faceKeys.size());
+  const auto matches = [&](const auto &edge) {
+    return edge.fromLattice.latticeCoordinate == from &&
+           edge.toLattice.latticeCoordinate == to;
+  };
+  ASSERT_EQ(std::count_if(front.edges().begin(), front.edges().end(), matches), 1);
+  const auto edge = std::find_if(front.edges().begin(), front.edges().end(), matches);
+  ASSERT_NE(edge, front.edges().end());
+  const auto cell = std::find_if(front.cells().begin(), front.cells().end(),
+      [&](const auto &value) { return value.id == edge->filledCell; });
+  ASSERT_NE(cell, front.cells().end());
+  ASSERT_TRUE(cell->orientationValidated);
+  ASSERT_GE(edge->filledSide, 0);
+  ASSERT_LT(edge->filledSide, 4);
+  const auto &path = cell->boundaryPaths[static_cast<std::size_t>(edge->filledSide)];
+  ASSERT_EQ(path.size(), 2U);
+  std::vector<int> rows;
+  for (const auto &key : faceKeys) {
+    const int row = periodic_local_route_face_row(fixture, key, reflected);
+    ASSERT_GE(row, 0);
+    rows.push_back(row);
+  }
+  ASSERT_EQ(path.front().face, rows.front());
+  ASSERT_EQ(path.back().face, rows.back());
+  if (pivot >= 0) {
+    const int vertex = periodic_local_route_vertex(pivot, reflected);
+    for (int corner = 0; corner < 3; ++corner) {
+      ASSERT_EQ(path.front().endBarycentric[corner],
+                fixture.mesh.F(rows.front(), corner) == vertex ? 1.0 : 0.0);
+      ASSERT_EQ(path.back().startBarycentric[corner],
+                fixture.mesh.F(rows.back(), corner) == vertex ? 1.0 : 0.0);
+    }
+  } else {
+    ASSERT_EQ(rows.size(), 2U);
+    for (int corner = 0; corner < 3; ++corner) {
+      const int first = fixture.mesh.F(rows.front(), corner);
+      const int last = fixture.mesh.F(rows.back(), corner);
+      bool firstShared = false;
+      bool lastShared = false;
+      for (int other = 0; other < 3; ++other) {
+        firstShared = firstShared || fixture.mesh.F(rows.back(), other) == first;
+        lastShared = lastShared || fixture.mesh.F(rows.front(), other) == last;
+      }
+      if (firstShared) ASSERT_GT(path.front().endBarycentric[corner], 0.0);
+      else ASSERT_EQ(path.front().endBarycentric[corner], 0.0);
+      if (lastShared) ASSERT_GT(path.back().startBarycentric[corner], 0.0);
+      else ASSERT_EQ(path.back().startBarycentric[corner], 0.0);
+    }
+  }
+  EXPECT_TRUE(path.front().entryRoute.empty());
+  EXPECT_EQ(path.front().entryEdge, -1);
+  EXPECT_EQ(path.front().matching, 0);
+  EXPECT_EQ(path.front().matchingEffort, 0.0);
+  EXPECT_EQ(path.back().exitEdge, -1);
+  const auto steps = path.back().entryRoute.oriented_steps();
+  ASSERT_EQ(steps.size(), rotations.size());
+  const auto interiorEdges = interior_source_edges(fixture.mesh);
+  int totalMatching = 0;
+  double absoluteEffort = 0.0;
+  double signedEffort = 0.0;
+  int expectedExit = -1;
+  int expectedEntry = -1;
+  for (std::size_t index = 0U; index < steps.size(); ++index) {
+    std::vector<int> shared;
+    for (int corner = 0; corner < 3; ++corner) {
+      const int vertex = fixture.mesh.F(rows[index], corner);
+      for (int other = 0; other < 3; ++other)
+        if (fixture.mesh.F(rows[index + 1U], other) == vertex) shared.push_back(vertex);
+    }
+    ASSERT_EQ(shared.size(), 2U);
+    const auto crossing = test_source_edge_topology(shared[0], shared[1]);
+    const auto identity = interiorEdges.find(crossing);
+    ASSERT_NE(identity, interiorEdges.end());
+    const auto source = SourceFaceId::from_index(rows[index], 128U).value();
+    const auto target = SourceFaceId::from_index(rows[index + 1U], 128U).value();
+    const auto transport = atlas.transport(crossing, source, target);
+    ASSERT_TRUE(transport.has_value());
+    ASSERT_EQ(transport->transport.value(), static_cast<unsigned>(rotations[index]));
+    ASSERT_TRUE(std::isfinite(transport->effort));
+    if (rotations[index] != 0) ASSERT_GT(std::abs(transport->effort), 1.0e-6);
+    EXPECT_EQ(steps[index].kind(), directional::authority::TransitionStepKind::Interior);
+    EXPECT_EQ(steps[index].topology(), crossing);
+    EXPECT_EQ(steps[index].orientation(), directional::authority::Orientation::Forward);
+    ASSERT_TRUE(steps[index].interior().has_value());
+    EXPECT_EQ(steps[index].interior()->index(),
+              static_cast<std::size_t>(std::distance(interiorEdges.begin(), identity)));
+    EXPECT_EQ(steps[index].transport(), (GridAutomorphism{transport->transport, {0, 0}}));
+    totalMatching = (totalMatching + rotations[index]) % 4;
+    absoluteEffort += std::abs(transport->effort);
+    signedEffort += transport->effort;
+    for (int corner = 0; corner < 3; ++corner) {
+      if (index == 0U && fixture.mesh.F(rows[index], corner) != shared[0] &&
+          fixture.mesh.F(rows[index], corner) != shared[1]) expectedExit = corner;
+      if (index + 1U == steps.size() &&
+          fixture.mesh.F(rows[index + 1U], corner) != shared[0] &&
+          fixture.mesh.F(rows[index + 1U], corner) != shared[1]) expectedEntry = corner;
+    }
+  }
+  ASSERT_GE(expectedExit, 0);
+  ASSERT_GE(expectedEntry, 0);
+  if (requireCancellation) ASSERT_GT(absoluteEffort, std::abs(signedEffort) + 1.0e-6);
+  EXPECT_EQ(path.front().exitEdge, expectedExit);
+  EXPECT_EQ(path.back().entryEdge, expectedEntry);
+  EXPECT_EQ(path.back().matching, totalMatching);
+  EXPECT_EQ(path.back().matchingEffort, absoluteEffort);
+  EXPECT_EQ(path.back().entryRoute.composed_transport().rotation.value(),
+            static_cast<unsigned>(totalMatching));
+  const int previousBranch = path.front().family + (path.front().sign < 0 ? 2 : 0);
+  const int currentBranch = path.back().family + (path.back().sign < 0 ? 2 : 0);
+  EXPECT_EQ((previousBranch + totalMatching) % 4, currentBranch);
+  const auto occurrenceCell = std::find_if(published.cells().begin(), published.cells().end(),
+      [&](const auto &value) { return value.id == cell->id; });
+  ASSERT_NE(occurrenceCell, published.cells().end());
+  const auto &side = occurrenceCell->directedSideAuthority[
+      static_cast<std::size_t>(edge->filledSide)];
+  ASSERT_EQ(side.spans.size(), 2U);
+  EXPECT_EQ(side.spans.front().interiorBinding.face,
+      front.sourceTopologyRegions().topology_for_row(
+          SourceFaceId::from_index(rows.front(), 128U).value()));
+  EXPECT_EQ(side.spans.back().interiorBinding.face,
+      front.sourceTopologyRegions().topology_for_row(
+          SourceFaceId::from_index(rows.back(), 128U).value()));
+  EXPECT_TRUE(side.spans.front().isolationTransitions.empty());
+  EXPECT_TRUE(side.spans.back().isolationTransitions.empty());
+  EXPECT_TRUE(side.isolationEvidence.empty());
+}
+
+void expect_periodic_local_route_publication(const bool vertexRoutes) {
+  using directional::authority::GridAutomorphism;
+  using directional::pipeline::SurfaceOccurrenceComplex;
+  for (const bool reflected : {false, true}) {
+    for (const bool reversedRows : {false, true}) {
+      SCOPED_TRACE(reflected);
+      SCOPED_TRACE(reversedRows);
+      auto fixture = make_periodic_holonomy_route_fixture();
+      if (reflected) fixture = reflect_periodic_holonomy_route_fixture(fixture);
+      if (reversedRows) fixture = reorder_periodic_holonomy_faces(fixture);
+      ASSERT_EQ(fixture.mesh.V.rows(), 80);
+      ASSERT_EQ(fixture.mesh.F.rows(), 128);
+      ASSERT_EQ(fixture.rawField.rows(), 128);
+      ASSERT_EQ(fixture.rawField.cols(), 12);
+      Eigen::MatrixXd raw = fixture.rawField;
+      for (const std::array<int, 3> key :
+           {std::array<int, 3>{0, 2, 3}, std::array<int, 3>{2, 5, 34}}) {
+        const int row = periodic_local_route_face_row(fixture, key, reflected);
+        ASSERT_GE(row, 0);
+        const Eigen::Matrix<double, 1, 12> previous = raw.row(row);
+        for (int branch = 0; branch < 4; ++branch)
+          raw.block(row, 3 * branch, 1, 3) =
+              std::cos(0.2) * previous.block(0, 3 * ((branch + 3) % 4), 1, 3) +
+              std::sin(0.2) * previous.block(0, 3 * branch, 1, 3);
+      }
+      const auto field = directional::pipeline::finalize_surface_cell_raw_cross_field(
+          fixture.mesh, raw);
+      ASSERT_EQ(field.singularIndices.size(), 0U);
+      directional::geometry::SurfaceCellTracingOptions options;
+      options.sourceFaceComponents.assign(128U, 0);
+      options.sourceFaceSheets.assign(128U, 0);
+      const auto source = directional::geometry::surface_cell_tracing_detail::
+          build_source_topology_regions(fixture.mesh.F, options);
+      ASSERT_TRUE(source.has_value());
+      ASSERT_EQ(source->regions().size(), 1U);
+      const auto atlas = directional::authority::FieldTransportAtlas::make(
+          fixture.mesh, *source, options.hardFeatureEdges, field);
+      ASSERT_TRUE(atlas.has_value())
+          << (atlas.has_value() ? "" : describe_field_atlas_build_error(atlas.error()));
+      options.fieldTransportAtlas = &atlas.value();
+      const auto network = directional::geometry::build_surface_cell_network(
+          fixture.mesh.V, fixture.mesh.F, field,
+          Eigen::VectorXd::Constant(80, 0.3), options);
+      ASSERT_TRUE(network.phaseFront.is_produced())
+          << curved_disk_factory_rejection_detail(network.phaseFront);
+      const auto &front = network.phaseFront.product();
+      ASSERT_EQ(front.gridU(), 16);
+      ASSERT_EQ(front.gridV(), 7);
+      ASSERT_EQ(front.cells().size(), 112U);
+      ASSERT_TRUE(front.boundedDiskBoundaryPhases().empty());
+      ASSERT_EQ(front.periodicHolonomies().size(), 1U);
+      const auto &holonomy = front.periodicHolonomies().front();
+      ASSERT_EQ(holonomy.action(),
+          (GridAutomorphism{directional::authority::QuarterTurn{}, {16, 0}}));
+      ASSERT_EQ(holonomy.route().oriented_steps().size(), 32U);
+      ASSERT_EQ(holonomy.route().composed_transport(), GridAutomorphism::identity());
+      const auto construction = directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
+          fixture.mesh.V, fixture.mesh.F, front);
+      const auto *published = std::get_if<SurfaceOccurrenceComplex>(&construction);
+      ASSERT_NE(published, nullptr);
+      if (!vertexRoutes) {
+        ASSERT_NO_FATAL_FAILURE(expect_periodic_local_side_route(fixture, atlas.value(),
+            front, *published, reflected, {0, 1}, {1, 1},
+            {{0, 2, 3}, {0, 1, 2}}, {3}, -1, false));
+        ASSERT_NO_FATAL_FAILURE(expect_periodic_local_side_route(fixture, atlas.value(),
+            front, *published, reflected, {1, 1}, {0, 1},
+            {{0, 1, 2}, {0, 2, 3}}, {1}, -1, false));
+        continue;
+      }
+      ASSERT_NO_FATAL_FAILURE(expect_periodic_local_side_route(fixture, atlas.value(),
+          front, *published, reflected, {1, 1}, {1, 2},
+          {{0, 1, 2}, {0, 2, 3}, {2, 3, 32}}, {1, 3}, 2, true));
+      ASSERT_NO_FATAL_FAILURE(expect_periodic_local_side_route(fixture, atlas.value(),
+          front, *published, reflected, {1, 2}, {1, 1},
+          {{2, 32, 34}, {2, 5, 34}, {1, 2, 5}}, {1, 3}, 2, true));
+      ASSERT_NO_FATAL_FAILURE(expect_periodic_local_side_route(fixture, atlas.value(),
+          front, *published, reflected, {16, 1}, {16, 2},
+          {{0, 3, 30}, {3, 30, 31}, {3, 31, 33}}, {0, 0}, 3, false));
+      ASSERT_NO_FATAL_FAILURE(expect_periodic_local_side_route(fixture, atlas.value(),
+          front, *published, reflected, {0, 2}, {0, 1},
+          {{3, 32, 33}, {2, 3, 32}, {0, 2, 3}}, {0, 1}, 3, false));
+      std::set<directional::authority::SourceEdgeTopologyKey> cut;
+      const auto rings = periodic_cylinder_vertex_rings();
+      for (std::size_t layer = 0U; layer + 1U < rings.size(); ++layer)
+        cut.insert(test_source_edge_topology(rings[layer][0], rings[layer + 1U][0]));
+      std::size_t localSteps = 0U;
+      for (const auto &cell : front.cells())
+        for (const auto &path : cell.boundaryPaths)
+          for (const auto &segment : path)
+            for (const auto &step : segment.entryRoute.oriented_steps()) {
+              EXPECT_EQ(cut.count(step.topology()), 0U);
+              ++localSteps;
+            }
+      EXPECT_EQ(localSteps, 384U);
+    }
+  }
+}
+
+TEST(SurfaceCellChartSideRoutes, PeriodicChartPublishesLocalTransportAndEffort) {
+  ASSERT_NO_FATAL_FAILURE(expect_periodic_local_route_publication(false));
+}
+
+TEST(SurfaceCellChartSideRoutes, PeriodicChartPublishesCellInteriorVertexRoutes) {
+  ASSERT_NO_FATAL_FAILURE(expect_periodic_local_route_publication(true));
+}
+
+TEST(SurfaceCellChartSideRoutes, PeriodicChartRejectsCrossedEmbeddedBarrier) {
+  for (const bool reflected : {false, true}) {
+    for (const bool reversedRows : {false, true}) {
+      SCOPED_TRACE(reflected);
+      SCOPED_TRACE(reversedRows);
+      auto fixture = make_periodic_holonomy_route_fixture();
+      if (reflected) fixture = reflect_periodic_holonomy_route_fixture(fixture);
+      if (reversedRows) fixture = reorder_periodic_holonomy_faces(fixture);
+      directional::geometry::SurfaceCellTracingOptions options;
+      options.sourceFaceComponents.assign(128U, 0);
+      options.sourceFaceSheets.assign(128U, 0);
+      const auto crossing = reflected ? test_source_edge_topology(1, 3)
+                                     : test_source_edge_topology(0, 2);
+      options.reliefBarrierEdges.insert(crossing);
+      options.reliefBarriersEmbedded = false;
+      const auto source = directional::geometry::surface_cell_tracing_detail::
+          build_source_topology_regions(fixture.mesh.F, options);
+      ASSERT_TRUE(source.has_value());
+      ASSERT_EQ(source->regions().size(), 1U);
+      const auto atlas = directional::authority::FieldTransportAtlas::make(
+          fixture.mesh, *source, options.hardFeatureEdges, fixture.authoritativeField);
+      ASSERT_TRUE(atlas.has_value());
+      options.fieldTransportAtlas = &atlas.value();
+      const auto control = directional::geometry::build_surface_cell_network(
+          fixture.mesh.V, fixture.mesh.F, fixture.authoritativeField,
+          Eigen::VectorXd::Constant(80, 0.3), options);
+      ASSERT_TRUE(control.phaseFront.is_produced())
+          << curved_disk_factory_rejection_detail(control.phaseFront);
+      ASSERT_EQ(control.phaseFront.product().cells().size(), 112U);
+      const auto &firstCell = control.phaseFront.product().cells().front();
+      ASSERT_EQ(firstCell.id.index(), 0U);
+      const int side = reflected ? 1 : 2;
+      const auto &path = firstCell.boundaryPaths[static_cast<std::size_t>(side)];
+      ASSERT_EQ(path.size(), 2U);
+      const auto steps = path.back().entryRoute.oriented_steps();
+      ASSERT_EQ(steps.size(), 1U);
+      ASSERT_EQ(steps.front().topology(), crossing);
+      options.reliefBarriersEmbedded = true;
+      const auto blocked = directional::geometry::build_surface_cell_network(
+          fixture.mesh.V, fixture.mesh.F, fixture.authoritativeField,
+          Eigen::VectorXd::Constant(80, 0.3), options);
+      ASSERT_TRUE(blocked.phaseFront.is_rejected());
+      EXPECT_EQ(blocked.phaseFront.rejection_reason(),
+                directional::geometry::SurfacePhaseFrontFailureReason::InvalidPeriodicChart);
+      const auto *failure = blocked.phaseFront.rejection();
+      ASSERT_NE(failure, nullptr);
+      EXPECT_EQ(failure->cell, 0);
+      EXPECT_EQ(failure->side, side);
+      EXPECT_EQ(blocked.phaseFront.produced_product(), nullptr);
+      EXPECT_TRUE(blocked.seeds.empty());
+      EXPECT_TRUE(blocked.traces.empty());
+      EXPECT_TRUE(blocked.proposals.empty());
+    }
+  }
+}
+
 }
