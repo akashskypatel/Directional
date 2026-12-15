@@ -1,3 +1,15 @@
+## 2026-12-15 UTC — TB265: periodic side carrier execution; Review pending
+
+[Execution](../../CHANGELOG.md#2026-12-15-utc--tb265-periodic-side-carrier-execution): CB306 source `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`, package 16834387223, corrected executor `d238d346e2b26260df4b1871db67fd87320dfbbc`, run 49452901660/result 16839903012/log 16839768491. Valid execution of all 184 cases: 182 PASS and two unchanged RED. All 182 actual TB264 verdicts, exits and normalized outputs match (52 raw). All 1,138 primary manifest entries and 2,946 equal immutable inventory records verify; 1,789 archived source records match. Both prior RED logs are retained. No orchestration error or earlier PASS loss.
+
+| Finding | Evidence and cause | Disposition |
+|---|---|---|
+| BI-1 periodic / row 176 | Four failures at SurfaceCellsPhase10Tests.cpp:13616; zero receiving steps, required one. Exact normalized TB264 output. The periodic A4 route writer still does not publish the required local receiving route. | Existing non-stable finding. The step fields behind the failed size guard remain unproved. |
+| BI-1 downstream / row 177 | Eight failures at 13655 and 13657; empty receiving-span and aggregate event vectors after A5 admission. Exact normalized TB264 output. A5 consumes the absent A4 route. | Same upstream cause, not a new BH-1b verifier defect. Retain both PASS requirements; no A5 route reconstruction. |
+| Periodic carrier prerequisite | Rows 183 and 184 PASS: cell-interior side carrier binding and face-gauge behavior. CB306 reuses the carrier rule after final orientation and preserves exact unwrapped cut occurrences. | Candidate evidence only. TB-REV-265 owns independent adjudication of the measured carrier scope. Valid cut preservation does not prove reached cut-mismatch refusal, local route publication or general admission. |
+
+No new stable event, category, recurrence or debt; neither existing RED changed and no earlier PASS was lost. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. BH-1b, multiple-event order, BI-2, clipping, local routes, general admission, cut/fan refusal, and the other prior obligations retain their owners. Next: `M6-CP3-TB-REV-265`.
+
 ## 2026-12-14 Pacific — TB-REV-264: corner branches accepted on tested scope
 
 [Review](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) reopens CB305/TB264 source and primary evidence. All 182 cases ran: 180 PASS and two unchanged BI-1 RED. All 179 prior verdicts, exits and normalized outputs match; 100 raw logs match. All 1,123 manifest entries, 2,934 immutable records and 1,785 source blobs verify. There is no earlier PASS loss or new stable event.
