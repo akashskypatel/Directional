@@ -1,3 +1,22 @@
+## 2026-12-15 UTC — CB306 periodic side carriers compile and package
+
+Completed `M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS` on the [frozen carrier definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-side-carriers). Applied only the exact two-file patch: product +39/-2, tests +323/-1 in the frozen patch (GitHub reports +322/-0 for the equivalent test diff). The binder runs after final orientation, preserves source points and physical branches, and keeps distinct unwrapped cut occurrences. No local routes, A5 changes, inherited test changes, discovery, Directional runtime, registration or promotion.
+
+| Authority | Exact value |
+|---|---|
+| Semantic base / compiled source | `18318400fc5cb56bfec125c543a4785f467d8902` / `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84` |
+| Compile dispatch / request SHA256 | `277c497ef1c5b5d8fc1e2849226ecf85d36d16c8` / `9d9502aa43f901e51049df67ac6bebb0f25cf74c7668f61f7e09d4685a1cc7f1` |
+| Compile run / attempt / job | [49442817451](https://github.com/akashskypatel/Directional/actions/runs/49442817451) / 1 / 152196527415 |
+| Immutable package | [16834387223](https://github.com/akashskypatel/Directional/actions/runs/49442817451/artifacts/16834387223), 43,636,518 bytes; SHA256 `42bd37cb1ad69d20fe3e3692c6c5cc5db3272496e655f5ce7c748e402f78cdb6` |
+| Package manifest / source archive SHA256 | `dc80831afa6184a3b7e73a87c5befdf929b6806ed5ca3aced5f6f96584b49c7d` / `dff4829e2184c267eb55b01edce218ad5ae6953ba9249ee48f2f5a9de73a9f55` |
+| Compile log artifact | [16834822436](https://github.com/akashskypatel/Directional/actions/runs/49442817451/artifacts/16834822436) |
+| Executor / bound harness SHA256 | `ff4944ed6e161d2bb005970b781bc2964fb8dfb1` / `33819d39f5e983275a1a5037f9fec2ecdc8c2f76303276ac4f3e28202db05ffa` |
+| Actual predecessor result | [16830289752](https://github.com/akashskypatel/Directional/actions/runs/49432712266/artifacts/16830289752) |
+
+Reopened primary bytes: 25 CB306 + 25 CB305 + 553 TB264 checksums (603 total), with exact manifest coverage. Both archived preimages and postimages match all frozen byte counts, hashes and Git blobs; forward and reverse replay match exactly. The semantic archive delta contains only the two frozen files. The inherited 683,828-byte test prefix is unchanged. The TB264 immutable inventories agree; all 1,785 predecessor source hashes match its archive. The 184-row selector (66 API, 10 completion, 108 producer) retains its exact 182-row prefix. Reconstructed all 182 actual raw/normalized records, verdicts and exits from the TB264 artifact, including both RED and actual row 82; all match the frozen JSON. No new result was invented. Static `nm` confirms each of the 184 selected TestBody symbols occurs once in its assigned binary; all three archive executable modes are 100755. CMake evidence confirms GMP/GMPXX and PRE_TEST, zero build/preflight exits, clean source, `runtimeExecution=false`; static ELF dependency inspection confirms GMP for all three binaries and GMPXX for API and producer (completion needs GMP only at runtime). The archived unbound harness is executable; exactly seven quoted bindings reconstruct the committed 41,213-byte harness, blob `92cc31b19bdfeb2a059a9e0a2c7114ca8b0ae495`, mode 100755. Bash and embedded Python syntax checks pass.
+
+Next: `M6-CP3-TB-EXEC-265`, then `M6-CP3-TB-REV-265`. Execute the 184 selected cases from the immutable package; preserve all 182 actual TB264 results, require both new cases to PASS, retain both failed route PASS requirements. No product acceptance follows from compilation. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false.
+
 ## 2026-12-14 Pacific — TB-REV-264: periodic corner branches accepted on tested scope
 
 Completed **`M6-CP3-TB-REV-264`** and successor **`M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS`**. BJ-2 is accepted only for the corner publication and A4/A5 comparison measured by CB305/TB264. All 182 cases executed: 180 PASS and two unchanged periodic route RED results. All 179 actual TB263 verdicts, exits and normalized outputs match. **Periodic local routes remain open. Production accepted=false.** No Directional compile, test discovery or runtime occurred in this Review/DEFN.
