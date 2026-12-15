@@ -32,28 +32,28 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Field | Evidence and decision |
 |---|---|
 | Review | [REV264](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) complete. BJ-2 is accepted only for the tested corner publication and A4/A5 comparison. All 182 cases ran: 180 PASS, two unchanged BI-1 RED; all 179 prior results match. |
-| Source | `18318400fc5cb56bfec125c543a4785f467d8902`; CB305 package 16827739495/run 49428641348; executor `fdcfa53c54f19936f13911fe1614604738f96205`. |
-| Primary evidence | TB264 run 49432712266/result 16830289752/log 16830706116; actual TB263 result 16809306343. All 1,123 checksums, 2,934 immutable records and 1,785 source blobs verified. |
+| Source | `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`; CB306 package 16834387223/run 49442817451; corrected executor `d238d346e2b26260df4b1871db67fd87320dfbbc`. |
+| Primary evidence | [TB265](../../CHANGELOG.md#2026-12-15-utc--tb265-periodic-side-carrier-execution) complete: run 49452901660/result 16839903012/log 16839768491; actual TB264 result 16830289752. 184 executed, 182 PASS, two unchanged BI-1 RED; all 182 prior results match (52 raw), both new carrier tests PASS. All 1,138 checksums, 2,946 equal immutable records and 1,789 source records verify. |
 | Build | [CB306](../../CHANGELOG.md#2026-12-15-utc--cb306-periodic-side-carriers-compile-and-package) and [CB306R](../../CHANGELOG.md#2026-12-15-utc--cb306r-periodic-side-carrier-executor-binding-correction) complete; source `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`, package 16834387223/run 49442817451, corrected executor `d238d346e2b26260df4b1871db67fd87320dfbbc`; 184 unique static bodies verified in CB306; exact typed seven-field reconstruction and executable mode verified in CB306R. No rebuild or runtime in CB306R. |
-| Next scope | TB-EXEC-265 dispatched the corrected frozen executor through request commit `dc20d7df0354e06fed39f132978a505903e89ca2`. Collect the matching mailbox record and verify primary evidence before completing execution. Local routes follow a valid carrier execution and review. |
+| Next scope | TB-REV-265 independently reviews source and primary TB265 evidence. Decide only measured carrier, gauge and cut-occurrence scope. Then define periodic local routes separately. |
 | Open scope | Periodic BI-1; BH-1b; multi-event order; BI-2; clipping; cut/fan refusal; general admission; BG-1a/b/c; BE-3/4/5; HF-2/CA-6b; ISO-2. Earlier scoped acceptances remain valid. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-EXEC-265
-Owner: Implementation Agent.
-Type: Artifact-only Test + Benchmark execution. No rebuild, repair, discovery, registration or promotion.
+NEXT_TURN: M6-CP3-TB-REV-265
+Owner: Review Agent.
+Type: Independent evidence review and separate local-route definition. No rebuild, repair, discovery, Directional runtime, registration or promotion.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-side-carriers
+Execution: CHANGELOG.md#2026-12-15-utc--tb265-periodic-side-carrier-execution
 Compiled source: a011ac639ab9dc515a0bddcb760e1df9cbdc5d84
 Package: 16834387223 (compile run 49442817451).
 Executor: d238d346e2b26260df4b1871db67fd87320dfbbc
-Harness: .agents/Directional/tools/periodic_side_carrier_artifact_harness.sh
 Harness SHA256: 6ea7695ff937ac08ff2c15dee690ef11b7897ad75c050bba085614688bed6177
-CB306R corrected the three numeric bindings only. The 41,207-byte executor matches the archived-source template with typed JSON substitutions; blob c154b21fa5835a00614db5c5b9863f720a50bbaa, mode 100755. Do not use superseded executor ff4944ed6e161d2bb005970b781bc2964fb8dfb1. No TB265 runtime or semantic result exists.
-The frozen artifact execution request is committed at `dc20d7df0354e06fed39f132978a505903e89ca2`; request SHA256 `808a8cd51c7aff7bddc3d1d202cb0e684b0b5fee1c7da9dd790e07dfc2db9c11`. Do not dispatch again. Resume by reading `.workflow-mailbox/m6-cp3-tb-265/latest.json` on ref `workflow-mailbox`; match the event SHA, source SHA and request digest. The run ID and results are not yet verified. Execute all 184 cases, one identity per fresh process. Preserve all 182 actual TB264 results (result 16830289752), including the two retained RED; both new carrier tests must PASS. No runtime cutoff or normalization change. Verify complete result, 560 non-self manifest entries and equal immutable inventories. Retain failure evidence; any inherited change requires Review. Expected valid scope: 182 PASS, two RED, REVIEW_REQUIRED (exit 1), not all selected tests passed.
-Then: M6-CP3-TB-REV-265. Decide only the carrier scope; define local routes separately.
+Run: 49452901660; result 16839903012; diagnostic log 16839768491; actual TB264 result 16830289752.
+Reopen source and primary artifacts. Independently verify all 184 cases, all 182 actual earlier outcomes, both carrier PASS and the two unchanged BI-1 RED. Decide only measured carrier binding, gauge and cut-occurrence scope. Verify reached assertions and test strength. Do not accept local route publication, cut-mismatch refusal, general admission, or downstream event inventory from these results.
+Then: define the separate periodic local-side-route change from source and actual failure evidence. Freeze exact scope, patch, tests, selector and inherited authority before CB. No downstream A5 route reconstruction.
 Production accepted=false.
 ```
 
@@ -71,15 +71,15 @@ The tested corner scope covers original and reflected vertex numbering, each in 
 | 11i-h-c | COMPLETE: TB-REV-264; BJ-2 accepted on tested scope. |
 | 11i-i | COMPLETE: M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS. |
 | 11i-i-a | COMPLETE: M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS and M6-CP3-CB-306R-P13-PERIODIC-SIDE-CARRIERS; immutable package retained, executor types corrected and verified. |
-| 11i-i-b | NEXT: M6-CP3-TB-EXEC-265; use corrected executor. The 184-case gate, 182 prior results and two new PASS requirements are unchanged. |
-| 11i-i-c | M6-CP3-TB-REV-265; decide only carrier scope, then define local routes. |
+| 11i-i-b | COMPLETE: M6-CP3-TB-EXEC-265; all 184 executed, 182 PASS, two unchanged RED, all 182 prior results match. |
+| 11i-i-c | NEXT: M6-CP3-TB-REV-265; decide only carrier scope, then define local routes. |
 | 11i-j | M6-CP3-DEFN-P13-PERIODIC-LOCAL-SIDE-ROUTES; separate CB/TB/REV after carrier review. |
 | 11j | M6-CP3-DEFN-P13-TRACE-PATH-REVERSAL; separate CB/TB/REV after field meanings are fixed. |
 | 11k | M6-CP3-DEFN-P13-CLIPPED-PATH-ENTRY-METADATA; separate CB/TB/REV for both trimmed endpoints. |
 | 11l | M6-CP3-DEFN-P13-A5-SIDE-TRANSITION-INVENTORY; separate CB/TB/REV for BH-1b and multiple-event order. |
 | 12–23 | BG-1a/b/c; BE-3a/b and A7 projection; vertex and quad identity; BE-5/BD-4; HF-2/CA-6b; reachable ISO input; separate ISO-2 producer, consumer and verifier cycles. |
 
-[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains each later ID and exit condition. Only TB-EXEC-265 is immediate. A4 owns local routes, A1 owns transport, and A5 consumes them. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources, precision, integration and quality remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices. Carrier binding does not establish shared route reversal or point/path verification.
+[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains each later ID and exit condition. Only TB-REV-265 is immediate. A4 owns local routes, A1 owns transport, and A5 consumes them. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources, precision, integration and quality remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices. Carrier binding does not establish shared route reversal or point/path verification.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 
