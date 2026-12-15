@@ -13856,4 +13856,302 @@ TEST(SurfaceCellChartSideRoutes, PeriodicChartSideBranchesRespectFaceGauge) {
   ASSERT_NO_FATAL_FAILURE(expect_periodic_side_branch_binding(true));
 }
 
+void expect_periodic_corner_branch_binding(const bool changeGauge,
+                                          const bool checkRefusal) {
+  using directional::authority::GridAutomorphism;
+  using directional::authority::LatticeTranslation;
+  using directional::authority::OccurrenceId;
+  using directional::authority::QuarterTurn;
+  using directional::authority::SourceFaceId;
+  using directional::geometry::SurfaceCellNetwork;
+  using directional::geometry::SurfaceCellTracingOptions;
+  using directional::geometry::SurfaceFrontBoundaryKind;
+  using directional::geometry::SurfacePhaseFrontProduct;
+  using directional::geometry::SurfacePhaseFrontProductError;
+  using directional::geometry::SurfacePhaseFrontProductErrorCode;
+  using directional::pipeline::SurfaceOccurrence;
+  using directional::pipeline::SurfaceOccurrenceComplex;
+  using directional::pipeline::SurfaceOccurrenceComplexError;
+  using directional::pipeline::SurfaceOccurrenceComplexProducer;
+  using directional::pipeline::SurfaceOccurrenceRelationKind;
+
+  for (const bool reflectVertices : {false, true}) {
+    for (const bool reversedRows : {false, true}) {
+      SCOPED_TRACE(reflectVertices);
+      SCOPED_TRACE(reversedRows);
+      auto fixture = make_periodic_holonomy_route_fixture();
+      if (reflectVertices)
+        fixture = reflect_periodic_holonomy_route_fixture(fixture);
+      if (reversedRows) fixture = reorder_periodic_holonomy_faces(fixture);
+      const auto &mesh = fixture.mesh;
+      ASSERT_EQ(mesh.V.rows(), 80);
+      ASSERT_EQ(mesh.F.rows(), 128);
+      ASSERT_EQ(fixture.expectedRoute.size(), 32U);
+      const int gaugeFace = fixture.expectedRoute.front().targetFace;
+      ASSERT_GE(gaugeFace, 0);
+      ASSERT_LT(gaugeFace, mesh.F.rows());
+      const auto field = changeGauge ? balanced_periodic_route_field(fixture)
+                                     : fixture.authoritativeField;
+      ASSERT_EQ(field.singularIndices.size(), 0U);
+      ASSERT_EQ(field.rawField.rows(), mesh.F.rows());
+      ASSERT_EQ(field.rawField.cols(), 12);
+      for (int face = 0; face < mesh.F.rows(); ++face) {
+        for (int branch = 0; branch < 4; ++branch) {
+          const int oldBranch = changeGauge && face == gaugeFace
+                                    ? (branch + 3) % 4 : branch;
+          for (int axis = 0; axis < 3; ++axis) {
+            ASSERT_EQ(field.rawField(face, 3 * branch + axis),
+                      fixture.authoritativeField.rawField(
+                          face, 3 * oldBranch + axis));
+          }
+        }
+      }
+      SurfaceCellTracingOptions options;
+      options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+      options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+      const auto source = directional::geometry::surface_cell_tracing_detail::
+          build_source_topology_regions(mesh.F, options);
+      ASSERT_TRUE(source.has_value());
+      ASSERT_EQ(source->regions().size(), 1U);
+      const auto atlas = directional::authority::FieldTransportAtlas::make(
+          mesh, *source, options.hardFeatureEdges, field);
+      ASSERT_TRUE(atlas.has_value())
+          << (atlas.has_value() ? "" : describe_field_atlas_build_error(atlas.error()));
+      for (std::size_t index = 0U; index < 2U; ++index) {
+        const auto &step = fixture.expectedRoute[index];
+        const auto from = SourceFaceId::from_index(step.sourceFace,
+            static_cast<std::size_t>(mesh.F.rows()));
+        const auto to = SourceFaceId::from_index(step.targetFace,
+            static_cast<std::size_t>(mesh.F.rows()));
+        ASSERT_TRUE(from.has_value());
+        ASSERT_TRUE(to.has_value());
+        const auto transport = atlas.value().transport(
+            step.currentTopology, from.value(), to.value());
+        ASSERT_TRUE(transport.has_value());
+        ASSERT_EQ(transport->transport.value(), changeGauge ? (index == 0U ? 1U : 3U) : 0U);
+      }
+      options.fieldTransportAtlas = &atlas.value();
+      const auto network = directional::geometry::build_surface_cell_network(
+          mesh.V, mesh.F, field, Eigen::VectorXd::Constant(mesh.V.rows(), 0.3), options);
+      ASSERT_TRUE(network.phaseFront.is_produced())
+          << curved_disk_factory_rejection_detail(network.phaseFront);
+      const auto &front = network.phaseFront.product();
+      ASSERT_EQ(front.gridU(), 16);
+      ASSERT_EQ(front.gridV(), 7);
+      ASSERT_EQ(front.cells().size(), 112U);
+      ASSERT_EQ(front.edges().size(), 448U);
+      ASSERT_TRUE(front.boundedDiskBoundaryPhases().empty());
+      ASSERT_EQ(front.periodicHolonomies().size(), 1U);
+      ASSERT_EQ(front.periodicHolonomies().front().action(),
+                (GridAutomorphism{QuarterTurn{}, {16, 0}}));
+      ASSERT_EQ(front.periodicHolonomies().front().route().oriented_steps().size(), 32U);
+      std::optional<SurfaceCellNetwork> control;
+      if (changeGauge) {
+        const auto controlAtlas = directional::authority::FieldTransportAtlas::make(
+            mesh, *source, options.hardFeatureEdges, fixture.authoritativeField);
+        ASSERT_TRUE(controlAtlas.has_value());
+        options.fieldTransportAtlas = &controlAtlas.value();
+        control.emplace(directional::geometry::build_surface_cell_network(
+            mesh.V, mesh.F, fixture.authoritativeField,
+            Eigen::VectorXd::Constant(mesh.V.rows(), 0.3), options));
+        ASSERT_TRUE(control->phaseFront.is_produced())
+            << curved_disk_factory_rejection_detail(control->phaseFront);
+        const auto &baseline = control->phaseFront.product();
+        ASSERT_EQ(baseline.gridU(), front.gridU());
+        ASSERT_EQ(baseline.gridV(), front.gridV());
+        ASSERT_EQ(baseline.cells().size(), front.cells().size());
+        ASSERT_EQ(baseline.edges().size(), front.edges().size());
+        ASSERT_EQ(baseline.periodicHolonomies().size(), 1U);
+        EXPECT_EQ(baseline.periodicHolonomies().front().action(),
+                  front.periodicHolonomies().front().action());
+        EXPECT_EQ(route_topology(baseline.periodicHolonomies().front().route()),
+                  route_topology(front.periodicHolonomies().front().route()));
+      }
+      std::map<int, std::pair<int, int>> ringIndex;
+      const auto rings = periodic_cylinder_vertex_rings();
+      for (std::size_t layer = 0U; layer < rings.size(); ++layer) {
+        ASSERT_EQ(rings[layer].size(), 16U);
+        for (int column = 0; column < 16; ++column)
+          ASSERT_TRUE(ringIndex.emplace(rings[layer][static_cast<std::size_t>(column)],
+              std::make_pair(static_cast<int>(layer), column)).second);
+      }
+      ASSERT_EQ(ringIndex.size(), 80U);
+      std::vector<int> expectedBranches(static_cast<std::size_t>(mesh.F.rows()), -1);
+      for (int face = 0; face < mesh.F.rows(); ++face) {
+        Eigen::RowVector3d direction = Eigen::RowVector3d::Zero();
+        int alongRingEdges = 0;
+        for (int corner = 0; corner < 3; ++corner) {
+          const int first = mesh.F(face, corner);
+          const int second = mesh.F(face, (corner + 1) % 3);
+          const auto a = ringIndex.find(first);
+          const auto b = ringIndex.find(second);
+          ASSERT_NE(a, ringIndex.end());
+          ASSERT_NE(b, ringIndex.end());
+          if (a->second.first != b->second.first) continue;
+          ASSERT_TRUE((a->second.second + 1) % 16 == b->second.second ||
+                      (b->second.second + 1) % 16 == a->second.second);
+          direction = (a->second.second + 1) % 16 == b->second.second
+              ? (mesh.V.row(second) - mesh.V.row(first)).eval()
+              : (mesh.V.row(first) - mesh.V.row(second)).eval();
+          ++alongRingEdges;
+        }
+        ASSERT_EQ(alongRingEdges, 1);
+        ASSERT_TRUE(direction.allFinite());
+        ASSERT_GT(direction.norm(), 0.0);
+        direction.normalize();
+        int expected = -1;
+        double best = -std::numeric_limits<double>::infinity();
+        double second = best;
+        for (int branch = 0; branch < 4; ++branch) {
+          const Eigen::RowVector3d axis = field.rawField.block(face, 3 * branch, 1, 3);
+          ASSERT_TRUE(axis.allFinite());
+          ASSERT_GT(axis.norm(), 0.0);
+          const double projection = direction.dot(axis.normalized());
+          if (projection > best) {
+            second = best;
+            best = projection;
+            expected = branch;
+          } else {
+            second = std::max(second, projection);
+          }
+        }
+        ASSERT_GT(best, 1.0 - 1.0e-12);
+        ASSERT_GT(best - second, 0.5);
+        ASSERT_EQ(expected, ((reflectVertices ? 2 : 0) +
+                             (changeGauge && face == gaugeFace ? 1 : 0)) % 4);
+        expectedBranches[static_cast<std::size_t>(face)] = expected;
+      }
+      std::size_t corners = 0U;
+      std::size_t gaugeCorners = 0U;
+      for (std::size_t cellIndex = 0U; cellIndex < front.cells().size(); ++cellIndex) {
+        const auto &cell = front.cells()[cellIndex];
+        ASSERT_TRUE(cell.orientationValidated);
+        const auto *baseline = control.has_value()
+            ? &control->phaseFront.product().cells()[cellIndex] : nullptr;
+        if (baseline != nullptr) ASSERT_EQ(baseline->id, cell.id);
+        for (std::size_t corner = 0U; corner < 4U; ++corner) {
+          const int face = cell.corners[corner].face;
+          const auto &state = cell.lattice[corner];
+          ASSERT_GE(face, 0);
+          ASSERT_LT(face, mesh.F.rows());
+          ASSERT_GE(state.branchRotation, 0);
+          ASSERT_LT(state.branchRotation, 4);
+          EXPECT_EQ(state.branchRotation, expectedBranches[static_cast<std::size_t>(face)]);
+          ++corners;
+          if (face == gaugeFace) ++gaugeCorners;
+          if (baseline == nullptr) continue;
+          const auto &old = baseline->lattice[corner];
+          EXPECT_EQ(baseline->corners[corner].face, face);
+          EXPECT_EQ(old.sourceChart, state.sourceChart);
+          EXPECT_EQ(old.latticeCoordinate, state.latticeCoordinate);
+          EXPECT_EQ(old.scaleLevel, state.scaleLevel);
+          for (int axis = 0; axis < 2; ++axis) EXPECT_EQ(old.phase[axis], state.phase[axis]);
+          for (int axis = 0; axis < 3; ++axis)
+            EXPECT_EQ(baseline->corners[corner].barycentric[axis],
+                      cell.corners[corner].barycentric[axis]);
+          EXPECT_EQ(state.branchRotation,
+                    (old.branchRotation + (face == gaugeFace ? 1 : 0)) % 4);
+        }
+      }
+      EXPECT_EQ(corners, 448U);
+      EXPECT_GT(gaugeCorners, 0U);
+      const auto construction = SurfaceOccurrenceComplexProducer::produce(mesh.V, mesh.F, front);
+      const auto *published = std::get_if<SurfaceOccurrenceComplex>(&construction);
+      const auto *error = std::get_if<SurfaceOccurrenceComplexError>(&construction);
+      ASSERT_NE(published, nullptr)
+          << "The periodic corner fixture must reach A5: "
+          << (error == nullptr ? "unknown" :
+              directional::pipeline::surface_occurrence_complex_error_name(error->code))
+          << ':' << (error == nullptr ? "" : error->isolationSite);
+      ASSERT_EQ(published->occurrences().size(), 448U);
+      std::map<OccurrenceId, const SurfaceOccurrence *> occurrences;
+      for (const auto &occurrence : published->occurrences()) {
+        ASSERT_TRUE(occurrences.emplace(occurrence.id, &occurrence).second);
+        const auto face = front.sourceTopologyRegions().row_for_topology(
+            occurrence.placement.selectedFace);
+        ASSERT_TRUE(face.has_value());
+        ASSERT_LT(face->index(), expectedBranches.size());
+        EXPECT_EQ(occurrence.placement.lattice.branchRotation,
+                  expectedBranches[static_cast<std::size_t>(face->index())]);
+      }
+      std::size_t periodicRelations = 0U;
+      std::size_t differentLocalBranches = 0U;
+      for (const auto &relation : published->owned_relations()) {
+        if (relation.id.kind != SurfaceOccurrenceRelationKind::Periodic) continue;
+        ++periodicRelations;
+        const auto first = occurrences.find(relation.id.first);
+        const auto second = occurrences.find(relation.id.second);
+        ASSERT_NE(first, occurrences.end());
+        ASSERT_NE(second, occurrences.end());
+        const auto &from = first->second->placement.lattice;
+        const auto &to = second->second->placement.lattice;
+        const auto delta = to.latticeCoordinate - from.latticeCoordinate;
+        ASSERT_TRUE((delta == LatticeTranslation{16, 0} ||
+                     delta == LatticeTranslation{-16, 0}));
+        const GridAutomorphism expected{QuarterTurn{}, delta};
+        ASSERT_TRUE(relation.evidence.canonicalTransport.has_value());
+        ASSERT_TRUE(relation.evidence.canonicalRelationValue.has_value());
+        EXPECT_EQ(*relation.evidence.canonicalTransport, expected);
+        EXPECT_EQ(*relation.evidence.canonicalRelationValue, expected);
+        EXPECT_EQ(from.scaleLevel, to.scaleLevel);
+        if (from.branchRotation != to.branchRotation) ++differentLocalBranches;
+      }
+      EXPECT_EQ(periodicRelations, 14U);
+      if (changeGauge) EXPECT_GT(differentLocalBranches, 0U);
+      if (!checkRefusal) continue;
+      const auto controlProduct = rebuild_checked_region_reference_product(
+          mesh, front, atlas.value(), front.edges(), front.cells());
+      ASSERT_TRUE(std::holds_alternative<SurfacePhaseFrontProduct>(controlProduct));
+      const auto cutEdge = std::find_if(front.edges().begin(), front.edges().end(),
+          [&](const auto &edge) {
+            return edge.boundaryKind == SurfaceFrontBoundaryKind::PeriodicCut &&
+                   (edge.from.face == gaugeFace || edge.to.face == gaugeFace);
+          });
+      ASSERT_NE(cutEdge, front.edges().end());
+      const auto selectedCoordinate = cutEdge->from.face == gaugeFace
+          ? cutEdge->fromLattice.latticeCoordinate : cutEdge->toLattice.latticeCoordinate;
+      for (const bool invalidRange : {false, true}) {
+        SCOPED_TRACE(invalidRange);
+        auto cells = front.cells();
+        auto edges = front.edges();
+        const auto change = [&](auto &state) {
+          if (state.latticeCoordinate != selectedCoordinate) return false;
+          state.branchRotation = invalidRange ? state.branchRotation + 4
+                                             : (state.branchRotation + 1) % 4;
+          return true;
+        };
+        std::size_t changedCorners = 0U;
+        std::size_t changedEndpoints = 0U;
+        for (auto &cell : cells)
+          for (auto &state : cell.lattice)
+            if (change(state)) ++changedCorners;
+        for (auto &edge : edges) {
+          if (change(edge.fromLattice)) ++changedEndpoints;
+          if (change(edge.toLattice)) ++changedEndpoints;
+        }
+        ASSERT_GT(changedCorners, 0U);
+        ASSERT_EQ(changedEndpoints, 2U * changedCorners);
+        const auto rejected = rebuild_checked_region_reference_product(
+            mesh, front, atlas.value(), std::move(edges), std::move(cells));
+        const auto *rejection = std::get_if<SurfacePhaseFrontProductError>(&rejected);
+        ASSERT_NE(rejection, nullptr);
+        EXPECT_EQ(rejection->code,
+                  SurfacePhaseFrontProductErrorCode::NonReciprocalPeriodicRelation);
+      }
+    }
+  }
+}
+
+TEST(SurfaceCellChartSideRoutes, PeriodicChartPublishesCornerSourceBranches) {
+  ASSERT_NO_FATAL_FAILURE(expect_periodic_corner_branch_binding(false, false));
+}
+
+TEST(SurfaceCellChartSideRoutes, PeriodicChartCornerBranchesRespectFaceGauge) {
+  ASSERT_NO_FATAL_FAILURE(expect_periodic_corner_branch_binding(true, false));
+}
+
+TEST(SurfaceCellChartSideRoutes, PeriodicChartRejectsIncorrectCornerBranch) {
+  ASSERT_NO_FATAL_FAILURE(expect_periodic_corner_branch_binding(true, true));
+}
+
 }

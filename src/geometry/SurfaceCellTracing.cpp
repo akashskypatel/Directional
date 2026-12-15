@@ -9733,6 +9733,34 @@ authority::QuarterTurn periodic_relation_rotation(
                  compose(sourceTransport, forwardCutGauge));
 }
 
+bool periodic_lattice_action_matches(
+    const LocalLatticeState &first, const int firstFace,
+    const LocalLatticeState &second, const int secondFace,
+    const authority::GridAutomorphism &action,
+    const std::vector<int> &sourceFaceBranchRotations) {
+  if (firstFace < 0 || secondFace < 0 ||
+      static_cast<std::size_t>(firstFace) >= sourceFaceBranchRotations.size() ||
+      static_cast<std::size_t>(secondFace) >= sourceFaceBranchRotations.size() ||
+      first.branchRotation < 0 || first.branchRotation >= 4 ||
+      second.branchRotation < 0 || second.branchRotation >= 4) {
+    return false;
+  }
+  const int firstGauge =
+      sourceFaceBranchRotations[static_cast<std::size_t>(firstFace)];
+  const int secondGauge =
+      sourceFaceBranchRotations[static_cast<std::size_t>(secondFace)];
+  if (firstGauge < 0 || firstGauge >= 4 || secondGauge < 0 || secondGauge >= 4) {
+    return false;
+  }
+  const auto firstBranch = authority::QuarterTurn::from_integer(
+      first.branchRotation - firstGauge);
+  const auto secondBranch = authority::QuarterTurn::from_integer(
+      second.branchRotation - secondGauge);
+  return action.apply(first.latticeCoordinate) == second.latticeCoordinate &&
+         compose(action.rotation, firstBranch) == secondBranch &&
+         first.scaleLevel == second.scaleLevel;
+}
+
 std::optional<SurfacePeriodicRelationEndpointState>
 make_periodic_relation_endpoint_state(
     const LocalLatticeState &localState,
@@ -10825,15 +10853,6 @@ SurfacePhaseFrontProduct::ConstructionResult SurfacePhaseFrontProduct::make(
     }
   }
 
-  const auto periodic_action_matches = [](
-      const LocalLatticeState &first, const LocalLatticeState &second,
-      const authority::GridAutomorphism &action) {
-    return action.apply(first.latticeCoordinate) == second.latticeCoordinate &&
-           compose(action.rotation, authority::QuarterTurn::from_integer(
-                                        first.branchRotation)) ==
-               authority::QuarterTurn::from_integer(second.branchRotation) &&
-           first.scaleLevel == second.scaleLevel;
-  };
   const auto periodic_relation_action_matches = [](
       const SurfacePeriodicRelationEndpointState &first,
       const SurfacePeriodicRelationEndpointState &second,
@@ -11094,16 +11113,22 @@ SurfacePhaseFrontProduct::ConstructionResult SurfacePhaseFrontProduct::make(
             return error;
           }
           const authority::GridAutomorphism inverseAction = action.inverse();
-          const bool forward = periodic_action_matches(
-                                   edge.fromLattice, opposite.toLattice, action) &&
-                               periodic_action_matches(
-                                   edge.toLattice, opposite.fromLattice, action);
-          const bool inverse = periodic_action_matches(
-                                   edge.fromLattice, opposite.toLattice,
-                                   inverseAction) &&
-                               periodic_action_matches(
-                                   edge.toLattice, opposite.fromLattice,
-                                   inverseAction);
+          const bool forward = periodic_lattice_action_matches(
+                                   edge.fromLattice, edge.from.face,
+                                   opposite.toLattice, opposite.to.face, action,
+                                   sourceFaceBranchRotations) &&
+                               periodic_lattice_action_matches(
+                                   edge.toLattice, edge.to.face,
+                                   opposite.fromLattice, opposite.from.face,
+                                   action, sourceFaceBranchRotations);
+          const bool inverse = periodic_lattice_action_matches(
+                                   edge.fromLattice, edge.from.face,
+                                   opposite.toLattice, opposite.to.face,
+                                   inverseAction, sourceFaceBranchRotations) &&
+                               periodic_lattice_action_matches(
+                                   edge.toLattice, edge.to.face,
+                                   opposite.fromLattice, opposite.from.face,
+                                   inverseAction, sourceFaceBranchRotations);
           if (!forward && !inverse) {
             error.code = SurfacePhaseFrontProductErrorCode::
                 NonReciprocalPeriodicRelation;
@@ -15651,17 +15676,16 @@ bool canonicalize_periodic_chart_barycentric(
   return barycentric.allFinite();
 }
 
-bool point_on_periodic_chart(const std::vector<PeriodicChartTriangle> &triangles,
+const PeriodicChartTriangle *point_on_periodic_chart(const std::vector<PeriodicChartTriangle> &triangles,
                              const Eigen::Vector2d &uv,
                              const int sourceFaceCount,
                              SurfaceTracePoint &point) {
   constexpr double tolerance = kPeriodicChartCoverageTolerance;
-  bool found = false;
+  const PeriodicChartTriangle *selected = nullptr;
   std::array<int, 3> bestKey{
       std::numeric_limits<int>::max(), std::numeric_limits<int>::max(),
       std::numeric_limits<int>::max()};
   Eigen::RowVector3d bestBarycentric = Eigen::RowVector3d::Zero();
-  std::optional<authority::SourceFaceId> bestFace;
   for (const PeriodicChartTriangle &triangle : triangles) {
     Eigen::RowVector3d barycentric;
     if (!chart_barycentric(triangle, uv, barycentric) ||
@@ -15670,24 +15694,23 @@ bool point_on_periodic_chart(const std::vector<PeriodicChartTriangle> &triangles
       continue;
     }
     const std::array<int, 3> key = triangle.vertices;
-    if (!found || key < bestKey) {
-      found = true;
+    if (selected == nullptr || key < bestKey) {
+      selected = &triangle;
       bestKey = key;
       bestBarycentric = barycentric;
-      bestFace = triangle.sourceFace;
     }
   }
-  if (!found) {
-    return false;
+  if (selected == nullptr) {
+    return nullptr;
   }
   if (!canonicalize_periodic_chart_barycentric(bestBarycentric)) {
-    return false;
+    return nullptr;
   }
-  const auto bestFaceRow = source_face_row(*bestFace, sourceFaceCount);
-  if (!bestFaceRow.has_value()) return false;
+  const auto bestFaceRow = source_face_row(selected->sourceFace, sourceFaceCount);
+  if (!bestFaceRow.has_value()) return nullptr;
   point.face = *bestFaceRow;
   point.barycentric = bestBarycentric;
-  return true;
+  return selected;
 }
 
 std::vector<SurfaceTraceSegment> periodic_chart_segment(
@@ -17247,19 +17270,34 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
   const int columns = result.gridU + 1;
   const int rows = result.gridV + 1;
   std::vector<SurfaceTracePoint> points(static_cast<std::size_t>(columns * rows));
+  std::vector<int> pointBranches(points.size(), -1);
   const auto node_index = [columns](int u, int v) { return v * columns + u; };
   for (int v = 0; v < rows; ++v) {
     for (int u = 0; u < columns; ++u) {
       const Eigen::Vector2d uv(
           periodicCoordinates[static_cast<std::size_t>(u)], stepV * v);
-      if (!point_on_periodic_chart(
-              chartTriangles, uv, faces.rows(),
-              points[static_cast<std::size_t>(node_index(u, v))])) {
+      const auto pointIndex = static_cast<std::size_t>(node_index(u, v));
+      const auto *triangle = point_on_periodic_chart(
+          chartTriangles, uv, faces.rows(), points[pointIndex]);
+      if (triangle == nullptr || points[pointIndex].face < 0 ||
+          static_cast<std::size_t>(points[pointIndex].face) >=
+              result.faceBranchRotation.size() ||
+          (triangle->sourceWinding != -1 && triangle->sourceWinding != 1)) {
         set_phase_front_failure(result.failure,
                                 SurfacePhaseFrontFailureReason::InvalidPeriodicChart,
                                 -1, -1, -1, -1, -1);
         return result;
       }
+      const int axialBranch = result.faceBranchRotation[
+          static_cast<std::size_t>(points[pointIndex].face)];
+      if (axialBranch < 0 || axialBranch >= 4) {
+        set_phase_front_failure(result.failure,
+                                SurfacePhaseFrontFailureReason::InvalidPeriodicChart,
+                                -1, -1, points[pointIndex].face);
+        return result;
+      }
+      pointBranches[pointIndex] =
+          normalized_branch(axialBranch - triangle->sourceWinding);
     }
   }
 
@@ -17298,6 +17336,8 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
         state.latticeCoordinate = {
             corner == 1 || corner == 2 ? u + 1 : u,
             corner >= 2 ? v + 1 : v};
+        state.branchRotation =
+            pointBranches[static_cast<std::size_t>(nodeIds[corner])];
         const int canonicalFace =
             cell.corners[static_cast<std::size_t>(corner)].face;
         const auto canonicalChart =

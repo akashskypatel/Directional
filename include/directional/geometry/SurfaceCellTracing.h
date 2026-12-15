@@ -1621,6 +1621,12 @@ struct LocalLatticeState {
   std::optional<authority::FieldChartId> sourceChart;
 };
 
+[[nodiscard]] bool periodic_lattice_action_matches(
+    const LocalLatticeState &first, int firstFace,
+    const LocalLatticeState &second, int secondFace,
+    const authority::GridAutomorphism &action,
+    const std::vector<int> &sourceFaceBranchRotations);
+
 enum class SurfaceFrontEventKind : int {
   CompatibleFrontMerge = 0,
   BoundaryTermination = 1,

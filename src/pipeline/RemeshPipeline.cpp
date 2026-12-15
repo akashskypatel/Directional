@@ -4771,19 +4771,6 @@ SurfaceOccurrenceComplexProducer::produce(
   for (const auto &relation : phaseFront.periodicHolonomies()) {
     periodicRelationById.emplace(relation.id(), &relation);
   }
-  const auto action_matches = [&](const geometry::LocalLatticeState &first,
-                                  const geometry::LocalLatticeState &second,
-                                  const authority::GridAutomorphism &action) {
-    const authority::LatticeTranslation transformed =
-        action.apply(first.latticeCoordinate);
-    const authority::QuarterTurn transformedRotation =
-        compose(action.rotation,
-                authority::QuarterTurn::from_integer(first.branchRotation));
-    return transformed == second.latticeCoordinate &&
-           transformedRotation ==
-               authority::QuarterTurn::from_integer(second.branchRotation) &&
-           first.scaleLevel == second.scaleLevel;
-  };
   const auto coordinate_scale_action_matches =
       [&](const geometry::LocalLatticeState &first,
           const geometry::LocalLatticeState &second,
@@ -5190,15 +5177,23 @@ SurfaceOccurrenceComplexProducer::produce(
           const authority::GridAutomorphism inverseAction =
               storedRelation.action().inverse();
           const bool forward =
-              action_matches(first.fromLattice, second.toLattice,
-                             storedRelation.action()) &&
-              action_matches(first.toLattice, second.fromLattice,
-                             storedRelation.action());
+              geometry::periodic_lattice_action_matches(
+                  first.fromLattice, first.from.face,
+                  second.toLattice, second.to.face, storedRelation.action(),
+                  phaseFront.sourceFaceBranchRotations()) &&
+              geometry::periodic_lattice_action_matches(
+                  first.toLattice, first.to.face,
+                  second.fromLattice, second.from.face, storedRelation.action(),
+                  phaseFront.sourceFaceBranchRotations());
           const bool reverse =
-              action_matches(first.fromLattice, second.toLattice,
-                             inverseAction) &&
-              action_matches(first.toLattice, second.fromLattice,
-                             inverseAction);
+              geometry::periodic_lattice_action_matches(
+                  first.fromLattice, first.from.face,
+                  second.toLattice, second.to.face, inverseAction,
+                  phaseFront.sourceFaceBranchRotations()) &&
+              geometry::periodic_lattice_action_matches(
+                  first.toLattice, first.to.face,
+                  second.fromLattice, second.from.face, inverseAction,
+                  phaseFront.sourceFaceBranchRotations());
           if (forward != reverse) {
             storageTransport = forward ? storedRelation.action() : inverseAction;
             storageRelationValue = storageTransport;
@@ -5207,10 +5202,14 @@ SurfaceOccurrenceComplexProducer::produce(
       }
       if (!storageTransport.has_value() ||
           (!exactA3PeriodicAuthority &&
-           (!action_matches(first.fromLattice, second.toLattice,
-                            *storageTransport) ||
-            !action_matches(first.toLattice, second.fromLattice,
-                            *storageTransport)))) {
+           (!geometry::periodic_lattice_action_matches(
+                first.fromLattice, first.from.face, second.toLattice,
+                second.to.face, *storageTransport,
+                phaseFront.sourceFaceBranchRotations()) ||
+            !geometry::periodic_lattice_action_matches(
+                first.toLattice, first.to.face, second.fromLattice,
+                second.from.face, *storageTransport,
+                phaseFront.sourceFaceBranchRotations())))) {
         error.code = SurfaceOccurrenceComplexErrorCode::PeriodicTransportMismatch;
         return error;
       }
