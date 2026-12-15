@@ -56,6 +56,8 @@ Stop on package, source, selector, executor or evidence mismatch. After executio
 Production accepted=false.
 ```
 
+TB264 dispatch submitted: request commit `9773ef7e9d7276e3fc0a93b70ac93c9611c7e233`, request SHA256 `6be5ae0be9a888fab2a720bac6db736b67917d00f000813b959b0c38345f56bb`, [run 49432712266](https://github.com/akashskypatel/Directional/actions/runs/49432712266) in progress at dispatch observation. Resume by reading `.workflow-mailbox/m6-cp3-tb-264/latest.json` on `workflow-mailbox`; match the request commit, source and run before verifying the result. Do not submit another request. No runtime verdict is established yet.
+
 All 182 requirements remain PASS. The three new tests compiled; runtime remains unverified.
 
 ## Turn Sequence
