@@ -15838,7 +15838,7 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
   return path;
 }
 
-bool bind_bounded_disk_side_carriers(
+bool bind_cell_interior_side_carriers(
     const Eigen::MatrixXi &faces,
     const SourceTopologyRegions &sourceAuthority,
     const SourceChartTransitionGraph &sourceCharts,
@@ -16940,6 +16940,11 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
   }
   std::vector<PeriodicChartTriangle> chartTriangles;
   chartTriangles.reserve(activeFaces.size());
+  const std::set<authority::SourceFaceId> activeFaceSet(activeFaces.begin(),
+                                                     activeFaces.end());
+  std::map<std::pair<int, int>, int> chartOccurrenceIds;
+  std::vector<int> faceCornerOccurrence(
+      static_cast<std::size_t>(faces.rows()) * 3U, -1);
   for (const authority::SourceFaceId faceId : activeFaces) {
     const auto faceRow = source_face_row(faceId, faces.rows());
     if (!faceRow.has_value()) return result;
@@ -16967,6 +16972,26 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
           triangle.uv[static_cast<std::size_t>(corner)].x() = period;
         }
       }
+    }
+    for (int corner = 0; corner < 3; ++corner) {
+      const auto occurrenceKey = std::make_pair(
+          columns[static_cast<std::size_t>(corner)],
+          layers[static_cast<std::size_t>(corner)]);
+      auto occurrence = chartOccurrenceIds.find(occurrenceKey);
+      if (occurrence == chartOccurrenceIds.end()) {
+        if (chartOccurrenceIds.size() >=
+            static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+          result.disposition = SurfaceCellProducerDisposition::Rejected;
+          set_phase_front_failure(
+              result.failure, SurfacePhaseFrontFailureReason::InvalidPeriodicChart,
+              -1, -1, face);
+          return result;
+        }
+        occurrence = chartOccurrenceIds.emplace(
+            occurrenceKey, static_cast<int>(chartOccurrenceIds.size())).first;
+      }
+      faceCornerOccurrence[static_cast<std::size_t>(face) * 3U +
+                           static_cast<std::size_t>(corner)] = occurrence->second;
     }
     const std::int64_t firstU =
         static_cast<std::int64_t>(columns[1]) - columns[0];
@@ -17401,6 +17426,18 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
                                 SurfacePhaseFrontFailureReason::InvalidCellOrientation,
                                 static_cast<int>(cell.id.index()));
         return result;
+      }
+      for (int side = 0; side < 4; ++side) {
+        if (!bind_cell_interior_side_carriers(
+                faces, sourceAuthority, canonicalSourceCharts, region.id(),
+                activeFaceSet, incident, result.faceBranchRotation,
+                faceCornerOccurrence,
+                cell.boundaryPaths[static_cast<std::size_t>(side)])) {
+          set_phase_front_failure(
+              result.failure, SurfacePhaseFrontFailureReason::InvalidPeriodicChart,
+              static_cast<int>(cell.id.index()), side);
+          return result;
+        }
       }
       cell.orientationValidated = true;
 
@@ -20229,7 +20266,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         return result;
       }
       for (int side = 0; side < 4; ++side) {
-        if (!bind_bounded_disk_side_carriers(
+        if (!bind_cell_interior_side_carriers(
                 faces, sourceAuthority, canonicalSourceCharts, region.id(),
                 activeFaceSet, incident, faceBranchRotation, faceCornerOccurrence,
                 cell.boundaryPaths[static_cast<std::size_t>(side)]) ||
