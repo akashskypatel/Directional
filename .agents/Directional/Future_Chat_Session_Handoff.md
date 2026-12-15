@@ -34,8 +34,8 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Review | [REV264](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) complete. BJ-2 is accepted only for the tested corner publication and A4/A5 comparison. All 182 cases ran: 180 PASS, two unchanged BI-1 RED; all 179 prior results match. |
 | Source | `18318400fc5cb56bfec125c543a4785f467d8902`; CB305 package 16827739495/run 49428641348; executor `fdcfa53c54f19936f13911fe1614604738f96205`. |
 | Primary evidence | TB264 run 49432712266/result 16830289752/log 16830706116; actual TB263 result 16809306343. All 1,123 checksums, 2,934 immutable records and 1,785 source blobs verified. |
-| Build | [CB306](../../CHANGELOG.md#2026-12-15-utc--cb306-periodic-side-carriers-compile-and-package) complete; source `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`, package 16834387223/run 49442817451, executor `ff4944ed6e161d2bb005970b781bc2964fb8dfb1`; 184 unique static bodies and seven harness bindings verified. No runtime. |
-| Next scope | TB-EXEC-265 executes the frozen carrier tests; local routes follow in a separate cycle. |
+| Build | [CB306](../../CHANGELOG.md#2026-12-15-utc--cb306-periodic-side-carriers-compile-and-package) complete; source `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`, package 16834387223/run 49442817451, executor `ff4944ed6e161d2bb005970b781bc2964fb8dfb1`; 184 unique static bodies verified. No runtime. **Correction at TB265 preflight:** the executor has incorrect types in three of the seven bindings; do not dispatch it. The compiled package remains unchanged. |
+| Next scope | TB-EXEC-265 is blocked at pre-dispatch validation. A binding-only correction requires separate Code + Build authority; no rebuild is necessary. Local routes follow a valid carrier execution and review. |
 | Open scope | Periodic BI-1; BH-1b; multi-event order; BI-2; clipping; cut/fan refusal; general admission; BG-1a/b/c; BE-3/4/5; HF-2/CA-6b; ISO-2. Earlier scoped acceptances remain valid. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. |
 
@@ -51,7 +51,8 @@ Package: 16834387223 (compile run 49442817451).
 Executor: ff4944ed6e161d2bb005970b781bc2964fb8dfb1
 Harness: .agents/Directional/tools/periodic_side_carrier_artifact_harness.sh
 Harness SHA256: 33819d39f5e983275a1a5037f9fec2ecdc8c2f76303276ac4f3e28202db05ffa
-Dispatch only the frozen artifact execution through the durable dispatcher. Execute all 184 cases, one identity per fresh process. Preserve all 182 actual TB264 results (result 16830289752), including the two retained RED; both new carrier tests must PASS. No runtime cutoff or normalization change. Verify complete result, 560 non-self manifest entries and equal immutable inventories. Retain failure evidence; any inherited change requires Review. Expected valid scope: 182 PASS, two RED, REVIEW_REQUIRED (exit 1), not all selected tests passed.
+STOP: The listed executor is invalid. The seven-field reconstruction from the compiled-source template matches the committed harness only when all substitutions are strings. Lines 26–28 bind package id, run and size as strings; preflight lines 276–281 require positive integers. The correct reconstruction replaces the complete quoted tokens with JSON integers 16834387223, 49442817451 and 43636518. It differs in exactly six quote characters (41,207 versus 41,213 bytes). The four string bindings and the immutable package are unchanged. Do not dispatch the invalid executor, edit the harness in this TB turn, or change the guard. Obtain authority for a separate binding-only CB correction, verify the typed reconstruction, mode and new executor SHA/hash, then resume this frozen TB. No runtime or semantic result exists.
+After that correction, dispatch only the frozen artifact execution through the durable dispatcher. Execute all 184 cases, one identity per fresh process. Preserve all 182 actual TB264 results (result 16830289752), including the two retained RED; both new carrier tests must PASS. No runtime cutoff or normalization change. Verify complete result, 560 non-self manifest entries and equal immutable inventories. Retain failure evidence; any inherited change requires Review. Expected valid scope: 182 PASS, two RED, REVIEW_REQUIRED (exit 1), not all selected tests passed.
 Then: M6-CP3-TB-REV-265. Decide only the carrier scope; define local routes separately.
 Production accepted=false.
 ```
@@ -69,8 +70,8 @@ The tested corner scope covers original and reflected vertex numbering, each in 
 | 11i-h-b | COMPLETE: TB-EXEC-264; 180 PASS, two unchanged RED. |
 | 11i-h-c | COMPLETE: TB-REV-264; BJ-2 accepted on tested scope. |
 | 11i-i | COMPLETE: M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS. |
-| 11i-i-a | COMPLETE: M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS; exact patch and verified immutable package. |
-| 11i-i-b | NEXT: M6-CP3-TB-EXEC-265; 184 cases, all 182 prior results retained, two new PASS requirements. |
+| 11i-i-a | Compile/package complete: M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS; exact patch and immutable package retained. Executor binding verification is corrected above. |
+| 11i-i-b | BLOCKED: M6-CP3-TB-EXEC-265; the executor must have the three numeric bindings corrected under separate CB authority. The 184-case gate, 182 prior results and two new PASS requirements are unchanged. |
 | 11i-i-c | M6-CP3-TB-REV-265; decide only carrier scope, then define local routes. |
 | 11i-j | M6-CP3-DEFN-P13-PERIODIC-LOCAL-SIDE-ROUTES; separate CB/TB/REV after carrier review. |
 | 11j | M6-CP3-DEFN-P13-TRACE-PATH-REVERSAL; separate CB/TB/REV after field meanings are fixed. |
