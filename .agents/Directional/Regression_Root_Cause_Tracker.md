@@ -1,3 +1,15 @@
+## 2026-12-15 UTC — TB264: periodic corner branch execution; independent review pending
+
+[Execution](../../CHANGELOG.md#2026-12-15-utc--tb264-periodic-corner-branch-execution): CB305 source `18318400fc5cb56bfec125c543a4785f467d8902`, package 16827739495, executor `fdcfa53c54f19936f13911fe1614604738f96205`, run 49432712266/result 16830289752/log 16830706116. Valid execution of all 182 cases: 180 PASS and two unchanged RED. All 179 actual TB263 verdicts, exits and normalized outputs match (100 raw). All 1,123 primary manifest entries and 2,934 equal immutable inventory records verified; both prior RED logs retained. No orchestration error or earlier PASS loss.
+
+| Finding | Evidence and cause | Disposition |
+|---|---|---|
+| BI-1 periodic / row 176 | Four failures at SurfaceCellsPhase10Tests.cpp:13616; zero receiving steps, required one. Same normalized output as TB263. The periodic A4 route writer still does not publish the required local receiving route. | Existing non-stable finding; the absent step fields remain unproved. Keep the separate carrier and local-route cycles. |
+| BI-1 downstream / row 177 | Eight failures at 13655 and 13657; empty receiving-span and aggregate event vectors after A5 admission. Same normalized output as TB263. A5 consumes the absent A4 route. | Same upstream cause, not a new BH-1b verifier defect. Retain both PASS requirements; no A5 route reconstruction. |
+| BJ-2 / P2 | Rows 180–182 PASS: physical corner branch publication, face gauge and incorrect-branch refusal. CB305 changes the corner writer and common producer-frame comparison in A4/A5. | Positive runtime evidence only. REV264 must reopen the source, tests and results before deciding acceptance on this scope. |
+
+No new stable event, category, recurrence or debt; neither existing RED changed and no earlier PASS was lost. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. BH-1b, BI-2, clipping, multiple-event order, carriers, local routes, general admission and cut/fan refusal remain separate. Next: `M6-CP3-TB-REV-264`.
+
 ## 2026-12-14 Pacific — TB-REV-263: side branches accepted on tested scope
 
 [Review](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-263-periodic-side-branches-accepted-on-tested-scope) verifies CB304 source `399628cae1df787366085f99e317dd65390d9cd0`, package 16805025921 and TB263 result 16809306343. All 179 cases ran: 177 PASS and two unchanged RED. All 177 TB262 verdicts, exits and normalized outputs match; 52 raw logs match. All 1,107 manifest entries and 2,922 immutable records pass independent checks. BJ-1 is accepted on this tested cylinder scope only.
