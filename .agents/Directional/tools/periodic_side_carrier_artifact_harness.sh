@@ -23,9 +23,9 @@ SOURCE = "a011ac639ab9dc515a0bddcb760e1df9cbdc5d84"
 PRIOR_SOURCE = "18318400fc5cb56bfec125c543a4785f467d8902"
 BINARIES = ('directional_compiled_api_tests', 'directional_surface_cell_completion_tests', 'directional_surface_cell_producer_tests')
 PACKAGE = {
-    "id": "16834387223",
-    "run": "49442817451",
-    "size": "43636518",
+    "id": 16834387223,
+    "run": 49442817451,
+    "size": 43636518,
     "sha256": "42bd37cb1ad69d20fe3e3692c6c5cc5db3272496e655f5ce7c748e402f78cdb6",
     "manifest": "dc80831afa6184a3b7e73a87c5befdf929b6806ed5ca3aced5f6f96584b49c7d",
     "entries": 25
