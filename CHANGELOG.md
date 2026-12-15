@@ -1,3 +1,32 @@
+## 2026-12-15 UTC — TB265 periodic side carrier execution
+
+Completed `M6-CP3-TB-EXEC-265` on the [frozen carrier definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-side-carriers). Valid artifact-only execution: 184/184 executed, 182 PASS and two unchanged semantic RED. All 182 actual TB264 verdicts, exits and normalized outputs match; 52 raw logs match. Both new carrier tests PASS. Carrier acceptance remains with TB-REV-265.
+
+| Authority | Exact value |
+|---|---|
+| Compiled source | `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84` |
+| CB306 compile run / package | [49442817451](https://github.com/akashskypatel/Directional/actions/runs/49442817451) / [16834387223](https://github.com/akashskypatel/Directional/actions/runs/49442817451/artifacts/16834387223) |
+| Corrected executor / harness SHA256 | `d238d346e2b26260df4b1871db67fd87320dfbbc` / `6ea7695ff937ac08ff2c15dee690ef11b7897ad75c050bba085614688bed6177` |
+| Dispatch commit / request SHA256 | `dc20d7df0354e06fed39f132978a505903e89ca2` / `808a8cd51c7aff7bddc3d1d202cb0e684b0b5fee1c7da9dd790e07dfc2db9c11` |
+| Run / attempt / runtime job | [49452901660](https://github.com/akashskypatel/Directional/actions/runs/49452901660) / 1 / 152230678426 |
+| Result | [16839903012](https://github.com/akashskypatel/Directional/actions/runs/49452901660/artifacts/16839903012), 965,707 bytes; SHA256 `240deb4d9a6767ebb02717ae5ce9d12ea6f04ce1eda39a665a86799cba2c7e96` |
+| Result manifest SHA256 | `7943d3d3b191668e8b5204e59fc8bd1a59eff6a307ebb27c4a6b64e6071a787e` |
+| Diagnostic log | [16839768491](https://github.com/akashskypatel/Directional/actions/runs/49452901660/artifacts/16839768491), 26,780 bytes; SHA256 `a297cbebf3fef7f1b73b5a29e65599eabe8e8e6763fb39336352ef33e6b853e8` |
+| TB264 original result | [16830289752](https://github.com/akashskypatel/Directional/actions/runs/49432712266/artifacts/16830289752), 960,731 bytes; SHA256 `d179c01f928b3f94c8b796cde02ded823ed49c1678cd7e56eb39bad92abd358e` |
+
+All four original ZIP hashes match. All 1,138 non-self manifest checksums match with exact coverage (560 TB265, 553 TB264, 25 CB306). The 1,789 archived source-file hashes, sizes and executable bits match the recorded inventory. The 2,946 preflight and postflight immutable records are equal. The archived 38,644-byte selector SHA256 is `07f6cd98950ebd6fc0f50832074b66652d2664ff6e5765c8fa10059c8a8407e5`; its full 38,206-byte TB264 prefix is identical, SHA256 `532cc40104dfa1e5ef554f553e279bf54c1e06238fb4b81c7de5ae1e95e46462`. The 184 identities and binary routes match the single-test logs and ledger (66 API, 10 completion, 108 producer). All 184 resource records agree with the selected binary, filter, exit and peak RSS. All 182 predicted normalized logs match the actual original TB264 logs with only the frozen CRLF and numeric-duration normalization. Both original RED raw logs are retained byte-identically. Ordered inherited normalized SHA256: `8579a5c70701f14cbe49d64ad97529b4f026f4d8a16f4fab7826b5e600859873`. All three archived and execution-view binaries have mode 100755. GMP is available for all three binaries; GMPXX is available for API and producer. No skip, abnormal exit, unexecuted case or orchestration error.
+
+| Row / new test | Verdict / exit | Wall seconds / peak RSS KiB | Raw SHA256 |
+|---|---|---|---|
+| 183 PeriodicChartBindsCellInteriorSideCarriers | PASS / 0 | 0.25 / 19500 | `c560f8485ab49b991fc2822b0d856ebb80a76362a2c9b5ad9756a079ebbc8bb1` |
+| 184 PeriodicChartSideCarriersRespectFaceGauge | PASS / 0 | 0.49 / 20520 | `e7971abefb44e9db18cac4c8828e8f416ee40ae79ae72baf72147c03c45a7e80` |
+
+Total measured process wall time: 990.58 s; maximum per-process RSS 106,904 KiB. These are resource observations, not a new performance acceptance gate.
+
+Row 176 remains RED, exit 1, with four failures at SurfaceCellsPhase10Tests.cpp:13616 (missing receiving steps). Normalized SHA256 `91b62a8d95a0d357ac4368d7e79a892cdfae9b45b3064f4aa8a28c395704bf1e`. Row 177 remains RED, exit 1, with eight failures at 13655 and 13657 (empty receiving-span and aggregate event vectors). Normalized SHA256 `15e9e64ea20d782538e178e769bddf4bd8cc67ef1f5b8d82a1f4b05823e234bd`. Both match TB264. They retain the same upstream BI-1 periodic local-route omission; the new carrier tests do not establish route publication or refusal. All 184 requirements remain PASS requirements. Boundary: `valid_execution=true`, `scope_expectations_met=true`, `all_selected_tests_passed=false`, `REVIEW_REQUIRED`, exit 1. No rebuild, configure, relink, repair, discovery, runtime cutoff, registration, activation, full gate or semantic promotion.
+
+Next: `M6-CP3-TB-REV-265`. Reopen primary evidence, decide only the measured carrier and cut-occurrence scope, then define periodic local routes separately. BI-1, BH-1b, multiple-event order, BI-2, clipping, general admission and cut/fan refusal remain open. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false.
+
 ## 2026-12-15 UTC — CB306R periodic side carrier executor binding correction
 
 Completed `M6-CP3-CB-306R-P13-PERIODIC-SIDE-CARRIERS` with explicit owner authorization. The prior TB265 pre-dispatch stop found three package fields bound as strings. Correct only those three bindings; do not change the harness guard, product, tests, selector, normalization, or immutable package. The old executor remains in Git history and was never dispatched. No runtime or new semantic result exists.
