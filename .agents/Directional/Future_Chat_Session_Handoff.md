@@ -49,16 +49,13 @@ Semantic source: 5cebdabb5057a926ddbadfd0e02f3762b4cf8a43
 Executor: 34be2937234606e2509079e3063f552508ef6abd
 Harness: .agents/Directional/tools/periodic_local_side_route_artifact_harness.sh
 Harness SHA256: 64eb9d51c6772c762047a3820b36897f2d3637915cad84fa48078d22a10b2d4a
-Package: 16911676971 / compile run 49604145583 / 43,732,658 bytes
-Package SHA256: 06a836e80eab68a2490fd446dd74d015c1b6d54f547307c745a5ecaa55040987
-Manifest SHA256: 3fee1e1efe8df2763b870c225bab7070c662a7dbe0b4b5600e4ff86331847488
-Source archive SHA256: ac8268c57d4fa2f07ee8a790cf647997eaf1ce6753dfe6eb3de44cdd17e91ea4
+Package: 16911676971 / run 49604145583. Exact ZIP, manifest and source archive hashes: CB307 receipt above and bound executor.
 Selector: .agents/Directional/turn-payloads/periodic-local-side-routes/periodic_local_side_route_selector.tsv
 Selector SHA256: fb559d9a10b486bba9e8b39e178cf714762e188059b4ca559478014b7b6883ba
 Prior result: 16839903012 / run 49452901660 (TB265).
-Use the durable dispatcher with the pinned executor, empty environment, artifact prefix m6-cp3-tb-266 and mailbox key m6-cp3-tb-266. Extract with unzip/tar to preserve archived modes; do not repair modes.
-Run all 188 selected tests once in fresh processes without a runtime cutoff. Require 188 PASS, 182 unchanged normalized outputs and both exact repair predictions for rows 176 and 177. Preserve original RED logs, all raw/resource records, equal immutable inventories and the 570-entry manifest. Do not rebuild, reconfigure, relink, repair, discover, change normalization, register tests or promote a checkpoint.
-Then: M6-CP3-TB-REV-266. Review decides local-route scope only. Reached cut mismatch and invalid-fan refusals remain separate.
+Dispatch the pinned executor with empty environment and artifact prefix/mailbox key m6-cp3-tb-266. Extract with unzip/tar; preserve modes.
+Run all 188 selections once in fresh processes without a runtime cutoff. Require 188 PASS, 182 unchanged normalized outputs and exact repairs for rows 176/177. Retain RED logs, raw/resource records, equal immutable inventories and 570 manifest entries. No rebuild, reconfigure, relink, repair, discovery, normalization change, registration or promotion.
+Then: M6-CP3-TB-REV-266. Review local routes only; reached cut mismatch and invalid-fan refusals remain separate.
 Production accepted=false.
 ```
 
