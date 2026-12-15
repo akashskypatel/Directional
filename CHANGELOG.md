@@ -1,3 +1,27 @@
+## 2026-12-15 UTC — CB305 periodic corner branch binding compile and package
+
+Completed `M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING` on the exact four-file scope. No Directional runtime or test discovery occurred. BJ-2 remains unaccepted until TB264 and REV264 establish the functional requirements.
+
+| Authority | Exact value |
+|---|---|
+| Base semantic source | `399628cae1df787366085f99e317dd65390d9cd0` |
+| Compiled source / tree | [18318400fc5cb56bfec125c543a4785f467d8902](https://github.com/akashskypatel/Directional/commit/18318400fc5cb56bfec125c543a4785f467d8902) / `0ca26fb7b8afd5d20d6671d2bdd896a908c50c30` |
+| Compile dispatch / request SHA256 | `5c8ea3eee343e4cf16789b47c57c29d75f452967` / `d8114bb68a66a676a195a4f917a31f3b41845bad6dd1db278e3ff3dc5e9d56e3` |
+| Compile run / job | [49428641348](https://github.com/akashskypatel/Directional/actions/runs/49428641348), attempt 1 / 152147933958; success |
+| Immutable package | [16827739495](https://github.com/akashskypatel/Directional/actions/runs/49428641348/artifacts/16827739495), 43,563,013 bytes |
+| Package ZIP SHA256 | `5623d20f4406aeff8d622e9d2bae0e78f9dfd34ff8fed3b5e6e2bad027862594` |
+| Package manifest SHA256 | `9970843ed47968e87a40ae9a38212a9b7acbfb3b884a9d0e16fe4d8e5936cb60` |
+| Source archive SHA256 | `b52994c5ca2ce6f2b4fddd7f87773a9bcca616c35c6357361c35a1784c4e6322` |
+| Compile diagnostic log | [16829256353](https://github.com/akashskypatel/Directional/actions/runs/49428641348/artifacts/16829256353), mailbox-reported ZIP SHA256 `1be8d27bce532fd6f045827f3baf06e7a7dbac16b6dd22efe2766fbcbe78465c` |
+| Bound executor | `fdcfa53c54f19936f13911fe1614604738f96205` |
+| Bound harness SHA256 | `1fed1d5e011ff777b55fb769b847a5c77e166d4092657d9a0fc496ea0557c97b`, 42,007 bytes, Git mode 100755, blob `e29412dbcc173dd243bc9d3a22e6dd69ce155fa3` |
+
+The [frozen definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding) governs. The exact patch has +406/-63 lines; all four before/after images and reverse replay match. All 668,138 inherited test-prefix bytes remain exact. The source archive reconstructs the exact compiled Git tree from 1,785 files and three verified gitlinks. Comparison against the actual TB263 source inventory identifies only the four authorized semantic changes.
+
+The three authorized targets compiled with exit 0 and GMP/GMPXX linkage, PRE_TEST and the workflow-owned cache key. All five source-status files are empty. All three binaries have archived and extracted mode 100755; static ELF dependencies include libgmp in all three and libgmpxx in API and producer. Static nm inspection finds all 182 selected TestBody identities once in their assigned binary (66 API, 10 completion, 106 producer) and none in the other two. No Directional executable ran. Both original ZIPs and all 570 manifest entries (25 package, 545 TB263) match with exact coverage. All 179 actual TB263 raw and normalized logs, exits, verdicts and resource records reconstruct the frozen 112,879-byte baseline JSON (177 PASS, two RED), including the actual row 82 receipt. The 37,528-byte selector prefix is unchanged. The archived template is unbound. Exactly seven substitutions reproduce the bound executor; shell and embedded Python syntax checks pass without executing the harness.
+
+Next: `M6-CP3-TB-EXEC-264`. Run all 182 cases once on the immutable package. Preserve all 179 predecessor results, including the two prior RED requirements; require all three new tests to PASS. Retain 553 non-self manifest entries, prior RED logs and equal immutable inventories. No rebuild, repair, registration, activation or promotion. A valid result with retained RED requires review and exit 1. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false.
+
 ## 2026-12-14 Pacific — TB-REV-263: periodic side branches accepted on tested scope
 
 Completed **`M6-CP3-TB-REV-263`** and successor **`M6-CP3-DEFN-P13-PERIODIC-CORNER-BRANCH-BINDING`**. BJ-1 is accepted only for the side-branch behavior measured by CB304/TB263. All 179 cases executed: 177 PASS and two unchanged route RED results. All 177 actual TB262 verdicts, exits and normalized outputs match. **Periodic routes, corner branch authority and production acceptance remain open. Production accepted=false.** No Directional compile, test discovery or runtime occurred in this Review/DEFN.
