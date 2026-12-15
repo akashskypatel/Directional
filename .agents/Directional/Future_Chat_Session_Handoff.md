@@ -34,7 +34,7 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 | Review | [REV264](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) complete. BJ-2 is accepted only for the tested corner publication and A4/A5 comparison. All 182 cases ran: 180 PASS, two unchanged BI-1 RED; all 179 prior results match. |
 | Source | `18318400fc5cb56bfec125c543a4785f467d8902`; CB305 package 16827739495/run 49428641348; executor `fdcfa53c54f19936f13911fe1614604738f96205`. |
 | Primary evidence | TB264 run 49432712266/result 16830289752/log 16830706116; actual TB263 result 16809306343. All 1,123 checksums, 2,934 immutable records and 1,785 source blobs verified. |
-| Next scope | [Carrier definition](Architecture_M6_Frozen_Definitions.md#periodic-side-carriers) complete. The exact patch and two tests are unapplied, uncompiled and unexecuted. Local routes follow in a separate cycle. |
+| Next scope | [Carrier definition](Architecture_M6_Frozen_Definitions.md#periodic-side-carriers) complete. The exact patch and two tests are committed; the compile run is in progress. No runtime has executed. Local routes follow in a separate cycle. |
 | Open scope | Periodic BI-1; BH-1b; multi-event order; BI-2; clipping; cut/fan refusal; general admission; BG-1a/b/c; BE-3/4/5; HF-2/CA-6b; ISO-2. Earlier scoped acceptances remain valid. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. |
 
@@ -47,7 +47,9 @@ Type: Code + Build only. No Directional runtime or test discovery.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-side-carriers
 Semantic base: 18318400fc5cb56bfec125c543a4785f467d8902
 Patch: .agents/Directional/turn-payloads/periodic-side-carriers/periodic-side-carriers.patch
-Apply only the frozen two-file patch. Bind periodic edge-collinear side intervals to the cell-interior source face after final cell orientation. Reuse the existing carrier rule. Use exact unwrapped column/layer occurrences and keep the two cut copies distinct. Preserve source points and physical branches.
+RESUME CB-306: the exact two-file patch is committed at a011ac639ab9dc515a0bddcb760e1df9cbdc5d84. Dispatch commit: 277c497ef1c5b5d8fc1e2849226ecf85d36d16c8. Compile run: 49442817451; mailbox key m6-cp3-cb-306. Do not reapply the patch or dispatch another compile while this run is pending.
+Verified: all four frozen payload hashes; both preimages and postimages (including exact Git blobs); forward/reverse patch replay; 683,828 unchanged inherited test-prefix bytes; 184 selector rows (66 API, 10 completion, 108 producer), all requiring PASS; exact 182-row prefix and reconstructed actual TB264 baseline from result 16830289752, 553/553 checksums; predecessor package 16827739495, 25/25 checksums, 182 static TestBody identities and three executable modes. The frozen patch records +39/-2 product and +323/-1 test; GitHub's equivalent diff reports +322/-0 test. Both exact postimages match.
+Next action: retrieve the matching terminal compile mailbox record and immutable package for run 49442817451. Verify the package and its source archive, GMP/GMPXX/PRE_TEST and runtimeExecution=false, all 184 selected static TestBody identities, three executable modes and archived harness mode. Bind exactly the seven frozen harness tokens using the verified package data and verify bound bytes against the archived template. Record completion only after every required check passes. Do not run Directional or discover tests.
 Compile the API, completion and producer test targets with GMP/GMPXX and PRE_TEST. Publish one immutable package, verify all 184 selected test bodies and executable modes, and bind only the seven frozen harness fields. If CI will take a long time, dispatch it and end the turn with a resumable handoff.
 Do not add local routes, change A5, change inherited tests, register tests or promote a checkpoint. Stop on any frozen input or image mismatch.
 Then: M6-CP3-TB-EXEC-265 -> M6-CP3-TB-REV-265. TB265 preserves all 182 actual TB264 results and requires the two new carrier tests to PASS. The two retained route failures remain failed PASS requirements.
@@ -67,7 +69,7 @@ The tested corner scope covers original and reflected vertex numbering, each in 
 | 11i-h-b | COMPLETE: TB-EXEC-264; 180 PASS, two unchanged RED. |
 | 11i-h-c | COMPLETE: TB-REV-264; BJ-2 accepted on tested scope. |
 | 11i-i | COMPLETE: M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS. |
-| 11i-i-a | NEXT: M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS; exact two-file patch and immutable package. |
+| 11i-i-a | IN PROGRESS: M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS; exact patch committed; compile run 49442817451; package checks pending. |
 | 11i-i-b | M6-CP3-TB-EXEC-265; 184 cases, all 182 prior results retained, two new PASS requirements. |
 | 11i-i-c | M6-CP3-TB-REV-265; decide only carrier scope, then define local routes. |
 | 11i-j | M6-CP3-DEFN-P13-PERIODIC-LOCAL-SIDE-ROUTES; separate CB/TB/REV after carrier review. |
