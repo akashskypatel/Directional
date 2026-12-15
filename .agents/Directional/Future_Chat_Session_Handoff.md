@@ -4,7 +4,7 @@
 
 This file holds the durable operating policy, the exact next action, current authority and resume-critical information. Architecture belongs in `DESIGN.md`; tasks in `TODO.md`; completed history in `CHANGELOG.md`; lessons in `LESSONS.md`; roadmap in `ROADMAP.md`; exact runtime evidence in retained reports/closure records and the regression tracker. Do not add transcripts, chronological tool history, tool/policy/procedural failures, copied old artifact tables, obsolete selections, or procedure owned by policy/skill files. Concision never authorizes deleting durable information.
 
-The displaced chronological handoff remains in Git history, **not** as instructions to replay.
+Displaced handoff history is not live authority.
 
 User-authorized 2026-12-08: named-agent operating procedures and Google Drive-to-GitHub patch transport are disabled. `.agents/Directional/TOOL_USE_CONSERVATION_POLICY.md` and `.agents/Directional/Patch_Application_Strategy.md` are retired references, not required startup reads. Agent-neutral requirements and role-based duties, including `[Review Agent]`, remain in force under `AGENT_POLICY.md`.
 
@@ -33,7 +33,7 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 |---|---|
 | Review | [REV263](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-263-periodic-side-branches-accepted-on-tested-scope) complete. BJ-1 accepted on CB304/TB263 scope only: 179 executed, 177 PASS, two unchanged route RED. All 177 prior outputs match. |
 | Authority | Source `399628cae1df787366085f99e317dd65390d9cd0`; CB304 package 16805025921/run 49380925783; executor `cb361b5944ec448ded74b7d7f57fec4c24adb8eb`. TB263 run 49388812328/result 16809306343/log 16809841115. Primary bytes, 1,107 checksums and 2,922 immutable records independently verified. |
-| Build | [CB305](../../CHANGELOG.md#2026-12-15-utc--cb305-periodic-corner-branch-binding-compile-and-package) complete. Source `18318400fc5cb56bfec125c543a4785f467d8902`; package 16827739495/run 49428641348; executor `fdcfa53c54f19936f13911fe1614604738f96205`. 182 static bodies and 179 actual TB263 baseline records verified; no runtime. |
+| Build | [CB305](../../CHANGELOG.md#2026-12-15-utc--cb305-periodic-corner-branch-binding-compile-and-package) complete: 182 static bodies and 179 actual TB263 baseline records verified; no runtime. Exact pins below. |
 | Findings | BI-1 routes remain absent. BJ-2 local +U corners and A4/A5 frame comparison are compiled but not accepted; [definition](Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding). BH-1b, multi-event order, BI-2, clipping, cut/fan refusal and general admission remain open. |
 | Retained scope | REV261 bounded routes; BD-1, BE-1, BE-2a/b, BF-1, BF-2a/b-1/b-2/b-3, RA-8 and BH-1a remain scoped. BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. |
@@ -50,13 +50,13 @@ Compile run: 49428641348; immutable package: 16827739495.
 Executor: fdcfa53c54f19936f13911fe1614604738f96205
 Harness: .agents/Directional/tools/periodic_chart_corner_branch_artifact_harness.sh
 Harness SHA256: 1fed1d5e011ff777b55fb769b847a5c77e166d4092657d9a0fc496ea0557c97b
-Use the bound harness through the reusable artifact-only dispatcher. Run all 182 selected tests once in fresh processes, without a runtime cutoff. Preserve all 179 actual TB263 verdicts, exits and normalized outputs; require three new PASS. Both route requirements remain failed until repaired and reviewed. No registration, activation or checkpoint promotion.
+Use the bound harness through the reusable artifact-only dispatcher. Run all 182 selected tests once in fresh processes, without a runtime cutoff. Preserve all 179 actual TB263 verdicts, exits and normalized outputs; require three new PASS. Both route requirements remain RED. No registration, activation or promotion.
 Verify the result's 553 non-self manifest entries, prior RED logs and equal immutable inventories. Expected scope: 180 PASS and two unchanged RED, REVIEW_REQUIRED, exit 1. Any changed inherited result requires review.
 Stop on package, source, selector, executor or evidence mismatch. After execution: M6-CP3-TB-REV-264.
 Production accepted=false.
 ```
 
-The [definition](Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding) owns all exact payloads and stop conditions. The three new tests compiled; runtime remains unverified. All 182 requirements remain PASS; the two known failures are not accepted.
+All 182 requirements remain PASS. The three new tests compiled; runtime remains unverified.
 
 ## Turn Sequence
 
