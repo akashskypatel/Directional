@@ -31,33 +31,30 @@ Owner delegation (user, 2026-12-07): at any decision point choose the design-con
 
 | Field | Evidence and decision |
 |---|---|
-| Review | [REV264](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) complete. BJ-2 is accepted only for the tested corner publication and A4/A5 comparison. All 182 cases ran: 180 PASS, two unchanged BI-1 RED; all 179 prior results match. |
-| Source | `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`; CB306 package 16834387223/run 49442817451; corrected executor `d238d346e2b26260df4b1871db67fd87320dfbbc`. |
-| Primary evidence | [TB265](../../CHANGELOG.md#2026-12-15-utc--tb265-periodic-side-carrier-execution) complete: run 49452901660/result 16839903012/log 16839768491; actual TB264 result 16830289752. 184 executed, 182 PASS, two unchanged BI-1 RED; all 182 prior results match (52 raw), both new carrier tests PASS. All 1,138 checksums, 2,946 equal immutable records and 1,789 source records verify. |
-| Build | [CB306](../../CHANGELOG.md#2026-12-15-utc--cb306-periodic-side-carriers-compile-and-package) and [CB306R](../../CHANGELOG.md#2026-12-15-utc--cb306r-periodic-side-carrier-executor-binding-correction) complete; source `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`, package 16834387223/run 49442817451, corrected executor `d238d346e2b26260df4b1871db67fd87320dfbbc`; 184 unique static bodies verified in CB306; exact typed seven-field reconstruction and executable mode verified in CB306R. No rebuild or runtime in CB306R. |
-| Next scope | TB-REV-265 independently reviews source and primary TB265 evidence. Decide only measured carrier, gauge and cut-occurrence scope. Then define periodic local routes separately. |
-| Open scope | Periodic BI-1; BH-1b; multi-event order; BI-2; clipping; cut/fan refusal; general admission; BG-1a/b/c; BE-3/4/5; HF-2/CA-6b; ISO-2. Earlier scoped acceptances remain valid. |
+| Review | [REV265](../../CHANGELOG.md#2026-12-15-pacific--tb-rev-265-periodic-side-carriers-accepted-on-tested-scope) complete. Periodic carriers are accepted only on the tested geometry, face-gauge and positive cut-copy scope. BJ-1/BJ-2 retain their earlier scopes. |
+| Source and build | `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`; CB306 package 16834387223/run 49442817451; corrected executor `d238d346e2b26260df4b1871db67fd87320dfbbc`. |
+| Primary evidence | [TB265](../../CHANGELOG.md#2026-12-15-utc--tb265-periodic-side-carrier-execution): run 49452901660/result 16839903012/log 16839768491. All 184 ran: 182 PASS, two unchanged BI-1 RED. All 182 prior results match (52 raw). Review checked 1,138 checksums, 2,946 equal immutable records and 1,789 source records. |
+| Next scope | [Local-route DEFN](Architecture_M6_Frozen_Definitions.md#periodic-local-side-routes) complete. Exact unapplied patch, three new tests, existing legacy row 188 and actual TB265 baseline. No new compile/runtime. |
+| Open scope | BI-1; BH-1b; multiple-event order; BI-2; clipping; reached cut/fan refusal; general admission; absolute branch verification; BG-1a/b/c; BE-3/4/5; HF-2/CA-6b; ISO-2. Reflection is vertex relabeling. Nonzero global rotation and final mesh acceptance remain unproved. |
 | State | Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. |
 
 ## Mandatory next turn
 
 ```text
-NEXT_TURN: M6-CP3-TB-REV-265
-Owner: Review Agent.
-Type: Independent evidence review and separate local-route definition. No rebuild, repair, discovery, Directional runtime, registration or promotion.
-Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-side-carriers
-Execution: CHANGELOG.md#2026-12-15-utc--tb265-periodic-side-carrier-execution
-Compiled source: a011ac639ab9dc515a0bddcb760e1df9cbdc5d84
-Package: 16834387223 (compile run 49442817451).
-Executor: d238d346e2b26260df4b1871db67fd87320dfbbc
-Harness SHA256: 6ea7695ff937ac08ff2c15dee690ef11b7897ad75c050bba085614688bed6177
-Run: 49452901660; result 16839903012; diagnostic log 16839768491; actual TB264 result 16830289752.
-Reopen source and primary artifacts. Independently verify all 184 cases, all 182 actual earlier outcomes, both carrier PASS and the two unchanged BI-1 RED. Decide only measured carrier binding, gauge and cut-occurrence scope. Verify reached assertions and test strength. Do not accept local route publication, cut-mismatch refusal, general admission, or downstream event inventory from these results.
-Then: define the separate periodic local-side-route change from source and actual failure evidence. Freeze exact scope, patch, tests, selector and inherited authority before CB. No downstream A5 route reconstruction.
+NEXT_TURN: M6-CP3-CB-307-P13-PERIODIC-LOCAL-SIDE-ROUTES
+Owner: Implementation Agent.
+Type: Code + Build. No Directional runtime or test discovery.
+Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-local-side-routes
+Semantic base: a011ac639ab9dc515a0bddcb760e1df9cbdc5d84
+Patch: .agents/Directional/turn-payloads/periodic-local-side-routes/periodic-local-side-routes.patch
+Patch SHA256: 709ab0da52c3f62fd7c8e95758f3f21452225a63a58e2cdcbbb8e02a62a74ff8
+Apply the exact two-file patch. Reuse the bounded-disk A4 route writer after final periodic orientation and carrier binding. Preserve the missing-atlas failure owner. Add only the three frozen tests; select the existing legacy test as row 188.
+Compile directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST. Verify exact images, all 188 static test bodies and executable modes. Publish one immutable package.
+Bind the seven quoted package tokens with the types in the definition. Require exact reconstruction from the archived template. Keep the three integer bindings as integers.
+Then: M6-CP3-TB-EXEC-266, followed by M6-CP3-TB-REV-266. Require 188 PASS, 182 unchanged normalized outputs and repairs of rows 176 and 177.
+Stop on any patch, source, image, package, binding or evidence mismatch. Do not weaken tests, expand normalization, change A5, register tests or promote a checkpoint. If CI will take a long time, dispatch it and end with a resumable handoff.
 Production accepted=false.
 ```
-
-The tested corner scope covers original and reflected vertex numbering, each in two face-row orders, plus one face gauge. It reaches A5 and all 14 periodic endpoint relations. It does not prove a geometric mirror, nonzero periodic rotation, final mesh acceptance or independent absolute branch validation.
 
 ## Turn Sequence
 
@@ -65,21 +62,20 @@ The tested corner scope covers original and reflected vertex numbering, each in 
 |---|---|
 | 9–11h-c | COMPLETE: corner seams, bounded carriers and bounded routes. REV257, REV258, REV260 and REV261 retain their tested scopes. |
 | 11i–11i-g | COMPLETE: periodic witness and side-branch cycles. REV262 confirms periodic BI-1. REV263 accepts BJ-1 on tested scope. |
-| 11i-h | COMPLETE: periodic corner branch DEFN. |
-| 11i-h-a | COMPLETE: CB-305; exact patch and immutable GMP package. |
-| 11i-h-b | COMPLETE: TB-EXEC-264; 180 PASS, two unchanged RED. |
-| 11i-h-c | COMPLETE: TB-REV-264; BJ-2 accepted on tested scope. |
-| 11i-i | COMPLETE: M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS. |
-| 11i-i-a | COMPLETE: M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS and M6-CP3-CB-306R-P13-PERIODIC-SIDE-CARRIERS; immutable package retained, executor types corrected and verified. |
-| 11i-i-b | COMPLETE: M6-CP3-TB-EXEC-265; all 184 executed, 182 PASS, two unchanged RED, all 182 prior results match. |
-| 11i-i-c | NEXT: M6-CP3-TB-REV-265; decide only carrier scope, then define local routes. |
-| 11i-j | M6-CP3-DEFN-P13-PERIODIC-LOCAL-SIDE-ROUTES; separate CB/TB/REV after carrier review. |
-| 11j | M6-CP3-DEFN-P13-TRACE-PATH-REVERSAL; separate CB/TB/REV after field meanings are fixed. |
-| 11k | M6-CP3-DEFN-P13-CLIPPED-PATH-ENTRY-METADATA; separate CB/TB/REV for both trimmed endpoints. |
-| 11l | M6-CP3-DEFN-P13-A5-SIDE-TRANSITION-INVENTORY; separate CB/TB/REV for BH-1b and multiple-event order. |
+| 11i-h–11i-h-c | COMPLETE: corner DEFN, CB305, TB264 and REV264. BJ-2 accepted on tested scope. |
+| 11i-i–11i-i-b | COMPLETE: carrier DEFN, CB306/CB306R and TB265. All 184 ran: 182 PASS, two unchanged RED; all 182 prior results match. |
+| 11i-i-c | COMPLETE: M6-CP3-TB-REV-265; tested carrier scope accepted; local routes remain RED. |
+| 11i-j | COMPLETE: M6-CP3-DEFN-P13-PERIODIC-LOCAL-SIDE-ROUTES; exact patch and 188-case requirement. |
+| 11i-j-a | NEXT: M6-CP3-CB-307-P13-PERIODIC-LOCAL-SIDE-ROUTES; exact patch, immutable GMP package and typed executor. |
+| 11i-j-b | M6-CP3-TB-EXEC-266; require 188 PASS, 182 unchanged outputs and two route repairs. |
+| 11i-j-c | M6-CP3-TB-REV-266; decide local-route scope from primary evidence. |
+| 11i-k | M6-CP3-DEFN-P13-PERIODIC-SIDE-ROUTE-REFUSALS; own CB/TB/REV for reached cut mismatch and invalid-fan refusal. |
+| 11j | M6-CP3-DEFN-P13-TRACE-PATH-REVERSAL; own CB/TB/REV after field meanings are fixed. |
+| 11k | M6-CP3-DEFN-P13-CLIPPED-PATH-ENTRY-METADATA; own CB/TB/REV for both trimmed endpoints. |
+| 11l | M6-CP3-DEFN-P13-A5-SIDE-TRANSITION-INVENTORY; own CB/TB/REV for BH-1b and multiple-event order. |
 | 12–23 | BG-1a/b/c; BE-3a/b and A7 projection; vertex and quad identity; BE-5/BD-4; HF-2/CA-6b; reachable ISO input; separate ISO-2 producer, consumer and verifier cycles. |
 
-[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains each later ID and exit condition. Only TB-REV-265 is immediate. A4 owns local routes, A1 owns transport, and A5 consumes them. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources, precision, integration and quality remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices. Carrier binding does not establish shared route reversal or point/path verification.
+[TODO](../../TODO.md#active-bounded-turn-sequence--wedge-seam-inventory) retains each later ID and exit condition. Only CB307 is immediate. A4 owns local routes, A1 owns transport, and A5 consumes them. Keep Certified-vs-D1 → 65D → YY5 → O53/HH1 → GG3 → Vase → O50 → O41/switch. Route B/QR5, D11, resources, precision, integration and quality remain open. BG-1 after fan work and HF-2 before ISO reachability are scheduling choices. Positive cut-copy tests do not establish reached cut refusal, shared route reversal or point/path verification.
 
 ## Context Load Plan - DURABLE, DO NOT DELETE
 

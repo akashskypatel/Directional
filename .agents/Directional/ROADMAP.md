@@ -2,7 +2,7 @@
 
 >This rewrite was expressly requested on 2026-10-16.
 
-**Updated:** 2026-12-14 Pacific · **Track:** experimental direct surface-cell quadrangulation (Pipeline B) · **Target:** certified, production-ready output.
+**Updated:** 2026-12-15 Pacific · **Track:** experimental direct surface-cell quadrangulation (Pipeline B) · **Target:** certified, production-ready output.
 
 This roadmap answers **what is done, what comes next, and what each milestone delivers**. It is not a turn log, task queue, test ledger, definition spec or handoff. The product and acceptance contract is [DESIGN.md](DESIGN.md) (especially §§2 and 14); status, detailed plans, unresolved findings, and exact next-turn authorization live in [ORIENTATION.md](ORIENTATION.md), [Future_Chat_Session_Handoff.md](Future_Chat_Session_Handoff.md), [TODO.md](../../TODO.md), and [Regression_Root_Cause_Tracker.md](Regression_Root_Cause_Tracker.md).
 
@@ -47,7 +47,9 @@ Each completed milestone's [closure record](M3_Closure_Record.md) retains detail
 | **M6-CP2** | Independent `SurfaceProductVerifier`: recompute permitted invariants; reject malformed authority without repair. | **Closed** · [closure](M6_CP2_Closure_Record.md) |
 | **M6-CP3** | End-to-end direct-production and invariant re-proof, including the remaining closed-complex candidate-extraction witness and discriminating tamper. | **Active / blocked on evidence; not accepted** |
 
-**Current verification completeness (TB-REV-264):** [Review](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) accepts periodic corners and common-frame A4/A5 comparison only on CB305/TB264 scope. All 182 cases ran: 180 PASS, two unchanged route RED; all 179 earlier results match. Earlier scoped acceptances remain valid. The [carrier definition](Architecture_M6_Frozen_Definitions.md#periodic-side-carriers) precedes a separate local-route cycle. A4 owns routes, A1 owns transport, and A5 consumes them. BH-1b, multiple-event order, reversal, clipping, geometry, cut/fan refusal, general admission and identity publication remain open. No checkpoint moved; production accepted=false.
+**Current verification completeness (TB-REV-265):** [Review](../../CHANGELOG.md#2026-12-15-pacific--tb-rev-265-periodic-side-carriers-accepted-on-tested-scope) accepts periodic carrier binding and gauge conversion only on the CB306/TB265 scope. All 184 cases ran: 182 PASS and two unchanged route RED; all 182 earlier results match. TB-EXEC-265 and TB-REV-265 are complete. [TB-REV-264](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) retains its tested corner and common-frame A4/A5 scope. Earlier scoped acceptances remain valid. Periodic BI-1, BH-1b, multiple-event order, reversal, clipping, geometry, cut/fan refusal, general admission and identity publication remain open. No checkpoint or stable counter changed; production accepted=false.
+
+**Next bounded change:** The completed [periodic local-route definition](Architecture_M6_Frozen_Definitions.md#periodic-local-side-routes) assigns A4 route publication to `M6-CP3-CB-307-P13-PERIODIC-LOCAL-SIDE-ROUTES`, followed by `M6-CP3-TB-EXEC-266` and `M6-CP3-TB-REV-266`. A1 supplies transport; A5 consumes the A4 routes. The [prospective 188-row slice](Required_Green_Selector_Manifest.md#current-focused-slice) preserves the complete 184-row prefix. It requires all 182 prior PASS outputs to remain unchanged and both route RED results to become PASS. Three new tests and one existing legacy test are added to the selection. The new patch and three new tests are uncompiled and unexecuted. This work does not close M6-CP3.
 
 **Historical CP3 boundary (2026-11-03):** superseded by later CP3 records; the detail is folded into the [M6 consolidated record](M6_Consolidated_Record.md).
 

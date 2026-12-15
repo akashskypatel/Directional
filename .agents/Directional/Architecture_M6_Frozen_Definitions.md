@@ -1,6 +1,128 @@
+## Periodic local side routes
+
+Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-LOCAL-SIDE-ROUTES`. Completed with `M6-CP3-TB-REV-265` on 2026-12-15 Pacific. The immediate implementation owner is **`M6-CP3-CB-307-P13-PERIODIC-LOCAL-SIDE-ROUTES`**. This definition permits only the two-file patch below. The patch is unapplied. Its three new tests are uncompiled and unexecuted. The added fourth selection is an existing test.
+
+### Problem and authority
+
+[REV265](../../CHANGELOG.md#2026-12-15-pacific--tb-rev-265-periodic-side-carriers-accepted-on-tested-scope) accepts only the tested periodic carrier scope. CB306 source `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84` has the final side direction, cell-interior carrier, exact endpoint weights, local branch and source chart. It still publishes no local entry routes. TB265 executes 184 cases: 182 PASS and two unchanged BI-1 RED. Row 176 reaches four empty A4 receiving routes. Row 177 reaches A5 admission but has eight empty receiving-span and aggregate event vectors. The downstream failure has the same missing A4 source authority.
+
+The bounded-disk producer already has the required route algorithm. Move that algorithm into one shared helper. A4 owns local route publication. A1 owns directed field transport and effort. A5 consumes the checked route. The whole-chart generator does not identify each side's local crossing and cannot replace it. DESIGN section 6.4 defines the enduring owner and field rules.
+
+### Smallest correct change
+
+Extract the existing bounded-disk `publish_side_routes` lambda into `publish_cell_side_routes`. Preserve its complete body, except for indentation and conversion of the captured `region.id()` to the region argument. Pass the existing source faces, source authority, source charts, region, active faces, incidence, face-corner occurrences, cut edges, options and edge provenance maps. The bounded-disk caller retains its existing behavior.
+
+For the periodic producer, build the blocked-cut set from the exact topology of `periodicHolonomy.cutRoute()`. Do not use the 32-step generator, physical proximity, face row order or a new cut rule. Call the shared route writer on each side after final cell orientation and successful `bind_cell_interior_side_carriers`, before setting `orientationValidated`.
+
+The periodic call requires `options.fieldTransportAtlas != nullptr`. This preserves the established explicit-legacy refusal. `SurfacePhaseFrontProduct::make` rejects a null atlas with `InvalidSourceAuthority / AtlasSourceMismatch / atlas-binding` before route validation. Publication returns `PublishedProductRejected` and does not publish proposals. This condition cannot admit a partial product. Do not add raw-matching transport, skip the factory check or move this failure to `InvalidPeriodicChart`. The bounded-disk call remains unconditional.
+
+The shared writer must preserve these decisions:
+
+1. Check every interval's active source face, owning region, source chart and valid local branch. Reset route, entry, exit, matching and effort fields before construction.
+2. Resolve both sides of each join through the source-chart authority. Require the same exact source support. A same-face join needs the same branch and has no crossing.
+3. For an edge-supported join, cross that exact edge to the receiving face. For a vertex-supported join, follow the source winding on the cell-interior side. The two travel directions can use different fan arcs.
+4. Reject a repeated edge or face, a source boundary, a foreign region or inactive face, a cut edge, a hard feature, or an active embedded relief barrier. Check both exact source vertices and both face-corner occurrence labels at each crossing.
+5. Resolve the compact interior transition from existing edge provenance. Read directed transport and finite effort from A1. Each local step has zero lattice shift and the exact source topology. Reject invalid steps or non-finite accumulated effort.
+6. Put the ordered canonical route, composed quarter turn, last entry edge and sum of absolute A1 efforts on the receiving interval. Put the first exit edge on the preceding interval. Keep the first interval's entry metadata empty and the last interval's exit at -1.
+7. Require branch agreement across the composed transport. Reject a failed route with `InvalidPeriodicChart` and the owning cell and side. Publish no product or fallback output.
+
+The source branch convention, periodic lattice action, global generator, cut authority, A2b/A3 admission and A5 consumer remain unchanged. Do not add a second transport graph or a route repair in A5.
+
+### Independent functional requirements
+
+Append three tests in `tests/SurfaceCellsPhase10Tests.cpp`. Preserve every inherited test body and assertion. Each new test uses original and reflected vertex numbering, each with both face-row orders. Reflection changes vertex IDs; it does not mirror the geometry.
+
+| Row | Test | Required evidence |
+|---:|---|---|
+| 185 | `SurfaceCellChartSideRoutes.PeriodicChartPublishesLocalTransportAndEffort` | Two directions of one ordinary source-edge crossing. Require literal source faces, exact transition identity, rotations 3 and 1, finite nonzero effort, zero local shift, correct receiving metadata and branch continuity. Require A4 and A5 admission. |
+| 186 | `SurfaceCellChartSideRoutes.PeriodicChartPublishesCellInteriorVertexRoutes` | Separate two-step source-face routes for both directions of an ordinary vertical side and both cut copies. Check the exact ordered edges, source faces, rotations, effort and metadata. Require 384 local steps across 448 sides and no step across an exact cut edge. |
+| 187 | `SurfaceCellChartSideRoutes.PeriodicChartRejectsCrossedEmbeddedBarrier` | An inactive embedded-barrier flag admits the fixture and reaches the selected crossing. Activating the flag rejects at the expected cell and side with no product, seeds, traces or proposals. |
+| 188 | `SurfaceCellPeriodicHolonomyRouteTransportAuthorityMigration.LegacyMatchingPathUsesSameTypedAlgebra` | Existing positive atlas control and exact explicit-legacy missing-atlas refusal. Add the selection without changing the test. |
+
+All four selections belong to `directional_surface_cell_producer_tests`. The three new tests retain the 16 by 7 grid, 112 cells, 448 sides, 80 source vertices, 128 source faces, 32-step generator and periodic shift `(16,0)` with zero global rotation.
+
+The positive tests apply a real field rotation of 0.2 radians plus a quarter-turn relabel on the physical faces with vertex sets `{0,2,3}` and `{2,5,34}`. Finalize the field before A1 construction. Do not write matching or effort values into the atlas. Find source faces by their exact vertex sets, so face-row reversal cannot change the oracle.
+
+The source topology gives these literal paths before row permutation:
+
+| Directed side | Source-face route | Directed rotations |
+|---|---|---|
+| Ordinary horizontal, forward | F1 to F0 | 3 |
+| Ordinary horizontal, reverse | F0 to F1 | 1 |
+| Ordinary vertical, upward | F0 to F1 to F32 | 1, 3 |
+| Ordinary vertical, downward | F35 to F34 to F3 | 1, 3 |
+| Cut copy at column 16, upward | F30 to F31 to F62 | 0, 0 |
+| Cut copy at column 0, downward | F33 to F32 to F1 | 0, 1 |
+
+The reflected tests map these source vertex identities and use lattice `x = 16 - x`. They do not reverse the required physical path. An independent physical edge-frame calculation gives approximately -0.8 and +0.8 for the ordinary directed efforts. The two ordinary vertex paths have an absolute effort sum of approximately 1.6 and a signed sum of approximately zero. The tests compare the route effort with the A1 absolute sum and require that sum to exceed the absolute signed sum. Thus a signed-sum implementation cannot satisfy the test.
+
+A rational chart calculation, separate from the source-winding route algorithm, finds 736 intervals, 192 ordinary edge joins and 96 vertex joins per fixture variant. Each vertex join needs two steps, so the total is 384. Both independent source-triangle review and this chart calculation confirm the six paths. These are static predictions. They are not execution results.
+
+The barrier witness uses source edge `(0,2)` in original numbering and `(1,3)` in reflected numbering. Neither is in the cut set. Source-region construction does not split this fixture on the relief edge. The earlier nonplanar applicability and periodic prelude do not reject on the embedded-barrier flag. The inactive-flag control reaches cell 0, side 2, or side 1 after reflection. The active flag must reject at that same route. Runtime must confirm this reachability and failure ownership.
+
+Removing local route publication leaves rows 176 and 177 RED. Reversing transport makes the literal rotations wrong. Omitting a fan step or choosing the other fan arc changes the expected source route. Assigning metadata to the preceding interval fails the receiving assertions. Summing signed efforts fails the cancellation cases. Crossing the selected active barrier fails the paired refusal. An unconditional periodic route call changes the legacy error checked by row 188. These are functional falsifiers, not executed mutation results.
+
+### Exact repository payload
+
+Semantic base: `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`. The patch changes two files: 519 additions and 156 deletions. Product source is +183/-155; test source is +336/-1. The helper move accounts for most product lines. All 701,582 inherited test prefix bytes are exact, SHA256 `ccea6628354ecf78e6cdb7399d66f5dac9b5b770967df32e90908538bbeff5b5`. No code comments are added. Forward and reverse replay match both full images. No live product, test, fixture, build or registered selector file changed in this Review/DEFN.
+
+| Image | Bytes | SHA256 | Git blob |
+|---|---:|---|---|
+| `src/geometry/SurfaceCellTracing.cpp` before | 1,076,918 | `e13b69aaa94641aad76f0cbd9b29ff90c31888c0394a9056d6c1ccc99530c725` | `3bbefb1b72f880d26312405e5b8db78f9c1b8665` |
+| `src/geometry/SurfaceCellTracing.cpp` after | 1,078,181 | `6b0787310d51b02eb0d5e9e7312cc036789dadd5d03981a520789d37fe579028` | `d85dad05119186ff66ffa9ba996e7febe41489f6` |
+| `tests/SurfaceCellsPhase10Tests.cpp` before | 701,584 | `5653303df6e090f16f6ee5cd847390bf95e8192705a2deea84ec68cb0b14aa63` | `8164c335be46cc92ffd5c870b6a001445c5a1645` |
+| `tests/SurfaceCellsPhase10Tests.cpp` after | 718,748 | `8d85df2c646d7f8b3a363daafd11d7083f04c2055772ebfc3ebefe0cdeba1530` | `65c21a940d19c3c20ee9e96d1cd50241cf613cd8` |
+
+| Repository file | Bytes | SHA256 |
+|---|---:|---|
+| [periodic-local-side-routes.patch](turn-payloads/periodic-local-side-routes/periodic-local-side-routes.patch) | 35,748 | `709ab0da52c3f62fd7c8e95758f3f21452225a63a58e2cdcbbb8e02a62a74ff8` |
+| [periodic_local_side_route_selector.tsv](turn-payloads/periodic-local-side-routes/periodic_local_side_route_selector.tsv) | 39,612 | `fb559d9a10b486bba9e8b39e178cf714762e188059b4ca559478014b7b6883ba` |
+| [periodic_local_side_route_inherited_results.json](turn-payloads/periodic-local-side-routes/periodic_local_side_route_inherited_results.json) | 116,264 | `b2256d7f5e33e5cc30989feb3c2346ccb4b69c0f7cfe0b903824ebc70f69d1a8` |
+| [periodic_local_side_route_artifact_harness.sh](tools/periodic_local_side_route_artifact_harness.sh) | 44,321 | `73da036b2c773738cd7450e9a8810dede64862f3f7cc5456c74e0d7306d3df0d` |
+
+The harness has mode 100755. The selector has 188 unique rows: 66 API, 10 completion and 112 producer. Its first 38,644 bytes are the complete TB265 selector, SHA256 `07f6cd98950ebd6fc0f50832074b66652d2664ff6e5765c8fa10059c8a8407e5`. Every row requires PASS. Registered membership remains unchanged.
+
+The baseline contains all 184 actual TB265 raw and normalized hashes, verdicts and exits. Authority: source `a011ac639ab9dc515a0bddcb760e1df9cbdc5d84`, run 49452901660, result 16839903012. The original result ZIP has 965,707 bytes and SHA256 `240deb4d9a6767ebb02717ae5ce9d12ea6f04ce1eda39a665a86799cba2c7e96`. Its 560-entry manifest has SHA256 `7943d3d3b191668e8b5204e59fc8bd1a59eff6a307ebb27c4a6b64e6071a787e`. The ordered actual normalized digest is `c0c038c6c462eba98fe52358313b8d607d996cda8f6f1b44cb7df8c8a7de48cd`. Row 82 uses its actual TB265 raw hash `939fb97bc3393b2b2ca560c0208a5deab9756044215f2004c2042a6a40e73fa5`.
+
+The harness authenticates all 184 actual results: 182 PASS, two unchanged RED, 182 predecessor matches and `REVIEW_REQUIRED`. It preserves the normalized outputs of the 182 PASS rows. Rows 176 and 177 must change from their actual RED evidence to explicit PASS templates. Their predicted normalized hashes are `27ffef2d2a5c3f0e2e7b21c8a177ed64ec9e835e290a0e1f0c21cc84588f8d28` and `0be3f169d3153eb1d02d3ff938a2c62826f160831e1f9595c340508608db8e47`. These are predictions, not observed PASS results. Retain the actual RED logs. Do not invent prior-output predictions for rows 185 through 188. Preserve the existing CRLF and numeric-duration normalization exactly.
+
+### Separate build, execution and review turns
+
+| Order | Turn | Exit condition |
+|---|---|---|
+| 1 | `M6-CP3-CB-307-P13-PERIODIC-LOCAL-SIDE-ROUTES` | Apply the exact patch. Compile three GMP/GMPXX targets with `PRE_TEST`. Verify the two images, all 188 static test bodies, executable modes and seven typed harness bindings. Publish one immutable package. No Directional runtime or test discovery. |
+| 2 | `M6-CP3-TB-EXEC-266` | Execute all 188 cases in fresh processes from that package. Require all PASS, 182 unchanged normalized outputs and both route repairs. Preserve complete immutable evidence. No rebuild, repair or runtime cutoff. |
+| 3 | `M6-CP3-TB-REV-266` | Reopen source and primary artifacts. Check reached edge, fan, transport, effort, barrier and legacy assertions. Decide only this local-route scope and define the next narrow refusal slice. |
+
+Compile `directional_compiled_api_tests`, `directional_surface_cell_completion_tests` and `directional_surface_cell_producer_tests`. Keep the unbound harness in the source archive. After packaging, replace exactly the seven quoted tokens below. Reconstruct the executor from the archived template and require exact equality.
+
+| Token | Value | Required type |
+|---|---|---|
+| `@CB_SOURCE_SHA@` | Compiled source SHA | String |
+| `@CB_PACKAGE_ARTIFACT_ID@` | Package artifact ID | Integer |
+| `@CB_COMPILE_RUN_ID@` | Compile run ID | Integer |
+| `@CB_PACKAGE_ZIP_BYTES@` | Original ZIP size | Integer |
+| `@CB_PACKAGE_ZIP_SHA256@` | Original ZIP SHA256 | String |
+| `@CB_PACKAGE_MANIFEST_SHA256@` | Package manifest SHA256 | String |
+| `@CB_SOURCE_ARCHIVE_SHA256@` | Source archive SHA256 | String |
+
+Replace each complete quoted token with a value of the stated type. Retaining quotes around the three integer values is incorrect. The patch hash and two postimage blobs are already bound and cannot change in CB.
+
+The complete result has 570 non-self manifest entries: 188 raw logs, 188 resource records, 182 unchanged-output predictions, two repair predictions, two actual prior RED logs, three dependency records and five result/inventory files. The before and after immutable inventories must be equal. Success requires 188 PASS, all 182 unchanged comparisons and both repair predictions.
+
+Stop on a source, patch, image, package, binding, selector, inherited-output or required-behavior mismatch. Preserve the evidence. Do not weaken assertions, expand normalization, change fixtures, rebuild in TB, register tests or promote a checkpoint. If CI will take a long time, dispatch it and end the turn with a resumable handoff.
+
+### Remaining separate obligations
+
+After REV266, `M6-CP3-DEFN-P13-PERIODIC-SIDE-ROUTE-REFUSALS` owns a separate narrow CB/TB/REV cycle. It must define reached cut-occurrence mismatch and invalid-fan refusals with admitted controls. The current patch retains those guards. Its positive cut paths and active ordinary barrier do not prove those negative cases. Do not remove this obligation when the local-route slice passes.
+
+Shared trace reversal, both clipped endpoints and independent A5 span/aggregate event inventory retain separate cycles. BH-1b and multiple distinct event order remain open even if rows 176 and 177 pass. General periodic admission and nonzero global holonomy rotation are outside this fixture.
+
+Earlier scoped acceptances remain valid. BI-1 remains RED until TB266 and REV266 provide the required evidence. BI-2, independent absolute-branch verification, BG-1a/b/c, BE-3/4/5, HF-2/CA-6b, ISO-2, integration and quality remain open. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false.
+
 ## Periodic side carriers
 
-Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS`. Completed with `M6-CP3-TB-REV-264` on 2026-12-14 Pacific. The immediate implementation owner is **`M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS`**. This definition permits only the two-file patch below. The patch is unapplied. Its two tests are uncompiled and unexecuted.
+Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS`. Completed with `M6-CP3-TB-REV-264` on 2026-12-14 Pacific. The implementation owner was **`M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS`**. This definition permitted only the two-file patch below. At the freeze it was unapplied. CB306 and TB265 have since completed. [REV265](../../CHANGELOG.md#2026-12-15-pacific--tb-rev-265-periodic-side-carriers-accepted-on-tested-scope) accepts only the tested carrier scope. The periodic local-side-route definition now owns the next change. The remaining text records the original freeze.
 
 ### Problem and authority
 
