@@ -152,7 +152,7 @@ enum class FieldAlignedCurveNetworkErrorCode : int {
   BranchGrazingSlideDirectionAmbiguous = 28,
   // A trace re-entered a position-free (face, branch, incoming carrier) state
   // more times than a terminating trace ever needs. Until crash-on-contact
-  // (DESIGN.md 4.6) is produced by A2a, this is the sound combinatorial
+  // (docs/DESIGN.md, motorcycle-graph decomposition) is produced by A2a, this is the sound combinatorial
   // stand-in for it: it is exact, position-free, and never a tolerance.
   TraceCombinatorialRecurrenceExceeded = 29,
   // An exact continuation value grew past the deterministic magnitude policy.
@@ -1239,7 +1239,7 @@ publish_field_aligned_trace_traversal_state(
  *
  * Exceeding it is a typed rejection, never a fallback to inexact arithmetic: the
  * producer declines to answer rather than answering approximately, so no
- * topological outcome is ever decided by a magnitude. Since DESIGN.md
+ * topological outcome is ever decided by a magnitude. Since docs/DESIGN.md
  * Amendment 24 an entry published by A2a is at most 53 bits wide, so the policy
  * binds only on an entry constructed outside A2a.
  */
@@ -1250,7 +1250,7 @@ inline constexpr std::size_t kFieldExactContinuationMagnitudeBits = 4096U;
  *
  * An exact exit composed face after face widens by the width of each face's
  * direction (RA-188: about 200 bits per face on the vase), so a long trace
- * outgrows any fixed magnitude policy. DESIGN.md Amendment 24 publishes each
+ * outgrows any fixed magnitude policy. docs/DESIGN.md Amendment 24 publishes each
  * interior edge exit as n / 2^52 instead, which bounds the next entry at 53
  * bits however many faces the trace has crossed.
  */

@@ -12,7 +12,7 @@ Given a supported source triangle mesh, a degree-four tangent directional field,
 - D1 `QualityRelaxed`: complete structurally valid pure-quad output with every missed calibrated quality gate named and measured;
 - D2 `LocallyDegraded`: complete structurally valid pure-quad output with every region built by the one declared degraded producer identified;
 - D3 `Partial`: a structurally valid pure-quad subset with every omitted region and typed cause identified;
-- D4 `DiagnosticOnly`: no mesh, reserved for the closed catastrophic set in `DESIGN.md`.
+- D4 `DiagnosticOnly`: no mesh, reserved for the closed catastrophic set in `docs/DESIGN.md`.
 
 Strict direct fixture acceptance requires D0. D1-D3 are usable, truthfully labeled product outcomes and have their own tests, but never close a strict gate or become certified baselines. D4 conditions and non-catastrophic degradation triggers must not be conflated.
 
@@ -379,6 +379,4 @@ Stop and revise the plan if:
 
 ## 15. Authority
 
-The detailed audit, finding register `TA-01` through `TA-12`, scientific grounding, and staged `T0`–`T6` redesign are in:
-
-`../.agents/Directional/Surface_Cell_Test_Suite_Independent_Audit_And_Redesign_Plan.md`.
+The test architecture, oracle principles and current test status are in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md#testing-architecture).

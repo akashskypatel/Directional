@@ -7,6 +7,10 @@ This fork now supports two build workflows:
 - pure CMake for native C++ consumers
 - Python packaging builds via `setup.py` and `pip`
 
+## Design documentation
+
+Requirements for the surface-cell remeshing capability are in [docs/DESIGN.md](docs/DESIGN.md). Its current implementation, stage chain and known gaps are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Build outputs
 
 The top-level project can build:

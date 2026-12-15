@@ -17296,7 +17296,7 @@ TEST(ResolvedBranchCorrection,
 // GrazingTransitSelectsSameEndpointFromEitherFace. This identity additionally
 // requires a *published sphere network*, which A2a cannot produce while some of
 // the witness's separatrices circulate: terminating a circulating trace is
-// crash-on-contact (DESIGN.md 4.6), owned by CP4c-1 measures C4/C5. It reports
+// crash-on-contact (docs/DESIGN.md, motorcycle-graph decomposition), owned by CP4c-1 measures C4/C5. It reports
 // the typed outcome rather than asserting a build that this checkpoint cannot
 // deliver, and is excluded from the required-green selector until C4/C5 land.
 TEST(ResolvedBranchCorrection,

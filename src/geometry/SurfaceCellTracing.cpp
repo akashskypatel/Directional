@@ -6503,7 +6503,7 @@ FieldAlignedCurveNetworkBuildResult FieldAlignedCurveNetwork::make(
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
     const std::vector<SurfaceCellRail> &authoritativeRails) {
-  // A2a is a closed producer (DESIGN.md 6.5): every outcome is a typed value.
+  // A2a is a closed producer (docs/DESIGN.md, certificates and producer outcomes): every outcome is a typed value.
   // The exact-rational backend signals its own runaway guards by throwing, and
   // an exception escaping here would leave the producer with no outcome at all.
   // The magnitude and recurrence guards are the primary policy and are expected
