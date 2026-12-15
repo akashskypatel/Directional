@@ -46,17 +46,21 @@ Type: Code + Build only. No Directional runtime or test discovery.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding
 Semantic base: 399628cae1df787366085f99e317dd65390d9cd0
 Patch: .agents/Directional/turn-payloads/periodic-chart-corner-branch/periodic-chart-corner-branch.patch
-Apply the exact four-file patch. Publish local +U corner branches. Compare periodic endpoints in one producer frame in A4 and A5.
-Compile directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST.
-Publish one immutable package. Check all 182 selected test bodies and bind the seven frozen harness fields.
-The 182-row slice keeps all 179 actual TB263 results, including both failed route requirements, and adds three required PASS tests.
-If CI will take a long time, dispatch it and end the turn with a resumable handoff.
+Resume CB-305. Do not apply the patch or dispatch the compile again.
+Compiled-source pin: 18318400fc5cb56bfec125c543a4785f467d8902
+Dispatch commit: 5c8ea3eee343e4cf16789b47c57c29d75f452967
+Run: 49428641348; mailbox key: m6-cp3-cb-305 (ref workflow-mailbox).
+Exact four-file patch committed. Four payload hashes, all before/after images, reverse replay, the inherited test prefix, the 182-row selector and 179 frozen baseline identities match. The unbound harness has mode 100755.
+The compile request is in progress for directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST.
+Obtain the terminal mailbox record. Verify the immutable package, ZIP and manifest checksums, exact source archive, GMP/GMPXX/PRE_TEST, no runtime execution, all 182 static TestBody symbols and all three executable modes. Reopen actual TB263 result 16809306343 and verify its 545 manifest entries and all 179 baseline records, including both RED rows.
+Bind exactly the seven frozen harness fields after package verification. Record the executor pin, package and build receipt; complete CB-305 only after all checks pass.
+The 182-row slice retains all 179 actual TB263 results, including both failed route requirements, and adds three required PASS tests.
 Stop on a source, patch, package or binding mismatch. No route repair, registration, activation or checkpoint promotion.
 After CB-305: M6-CP3-TB-EXEC-264, then M6-CP3-TB-REV-264.
 Production accepted=false.
 ```
 
-The [definition](Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding) owns all exact payloads and stop conditions. The three new tests are uncompiled and unexecuted. All 182 requirements remain PASS; the two known failures are not accepted.
+The [definition](Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding) owns all exact payloads and stop conditions. The three new tests are in the submitted compile source; compilation and runtime remain unverified. All 182 requirements remain PASS; the two known failures are not accepted.
 
 ## Turn Sequence
 
@@ -72,7 +76,7 @@ The [definition](Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-bi
 | 11i-f | COMPLETE: M6-CP3-TB-EXEC-263; 179 executed, 177 PASS, two unchanged RED. |
 | 11i-g | COMPLETE: M6-CP3-TB-REV-263; scoped BJ-1 acceptance, 177 prior outputs retained. |
 | 11i-h | COMPLETE: M6-CP3-DEFN-P13-PERIODIC-CORNER-BRANCH-BINDING; corner and consumer contract. |
-| 11i-h-a | NEXT: M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING; exact four-file patch and immutable GMP package, no runtime. |
+| 11i-h-a | IN_PROGRESS: M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING; exact source committed, compile dispatched; package verification and harness binding pending. |
 | 11i-h-b | M6-CP3-TB-EXEC-264; run 182 cases, preserve 179 results, require three new PASS. |
 | 11i-h-c | M6-CP3-TB-REV-264; decide corner/A5 scope, then define carriers. |
 | 11i-i | M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS → separate CB/TB/REV; cell-interior carriers and exact cut occurrences. |
