@@ -1,6 +1,6 @@
 **Standing rule (owner delegation, user 2026-12-07):** Owner delegation (user, 2026-12-07): at any decision point choose the design-conforming, production-quality option, record rationale and rejected options, continue; protected files and test strength unchanged.
 
-**Current review (2026-12-14 Pacific):** [REV263](CHANGELOG.md#2026-12-14-pacific--tb-rev-263-periodic-side-branches-accepted-on-tested-scope) and the [corner definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding) are complete. BJ-1 is accepted only on the CB304/TB263 side-branch scope. All 179 cases ran: 177 PASS and two unchanged route RED; all 177 prior outputs match. BJ-2 requires local +U corner publication and a shared producer-frame comparison in A4/A5. The exact four-file patch and three new tests are frozen for CB-305. Carriers, local routes, reversal, clipping and independent event verification each retain separate cycles. No registration, checkpoint or production promotion.
+**Current review (2026-12-14 Pacific):** [REV263](CHANGELOG.md#2026-12-14-pacific--tb-rev-263-periodic-side-branches-accepted-on-tested-scope) and the [corner definition](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding) are complete. BJ-1 is accepted only on the CB304/TB263 side-branch scope. All 179 cases ran: 177 PASS and two unchanged route RED; all 177 prior outputs match. BJ-2 requires local +U corner publication and a shared producer-frame comparison in A4/A5. CB-305 has committed the exact four-file patch and dispatched the compile; the package and executor remain unverified. Carriers, local routes, reversal, clipping and independent event verification each retain separate cycles. No registration, checkpoint or production promotion.
 
 **Prior execution (2026-12-14 UTC):** [TB261](CHANGELOG.md#2026-12-14-utc--tb261-bounded-disk-side-route-execution) **COMPLETE**; run 49332687757/result 16781946701/log 16782411626. All 175 PASS; 170 unchanged normalized outputs (73 raw), two repaired witnesses and three new PASS; 1,079 manifest entries and 2,899 equal immutable inventory records verified. REV261 accepts only the tested bounded route scope; no registration or promotion.
 
@@ -433,11 +433,15 @@ Type: Code + Build only. No Directional runtime or test discovery.
 Definition: .agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding
 Semantic base: 399628cae1df787366085f99e317dd65390d9cd0
 Patch: .agents/Directional/turn-payloads/periodic-chart-corner-branch/periodic-chart-corner-branch.patch
-Apply the exact four-file patch. Publish local +U corner branches. Compare periodic endpoints in one producer frame in A4 and A5.
-Compile directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST.
-Publish one immutable package. Check all 182 selected test bodies and bind the seven frozen harness fields.
-The 182-row slice keeps all 179 actual TB263 results, including both failed route requirements, and adds three required PASS tests.
-If CI will take a long time, dispatch it and end the turn with a resumable handoff.
+Resume CB-305. Do not apply the patch or dispatch the compile again.
+Compiled-source pin: 18318400fc5cb56bfec125c543a4785f467d8902
+Dispatch commit: 5c8ea3eee343e4cf16789b47c57c29d75f452967
+Run: 49428641348; mailbox key: m6-cp3-cb-305 (ref workflow-mailbox).
+Exact four-file patch committed. Four payload hashes, all before/after images, reverse replay, the inherited test prefix, the 182-row selector and 179 frozen baseline identities match. The unbound harness has mode 100755.
+The compile request is in progress for directional_compiled_api_tests, directional_surface_cell_completion_tests and directional_surface_cell_producer_tests with GMP/GMPXX and PRE_TEST.
+Obtain the terminal mailbox record. Verify the immutable package, ZIP and manifest checksums, exact source archive, GMP/GMPXX/PRE_TEST, no runtime execution, all 182 static TestBody symbols and all three executable modes. Reopen actual TB263 result 16809306343 and verify its 545 manifest entries and all 179 baseline records, including both RED rows.
+Bind exactly the seven frozen harness fields after package verification. Record the executor pin, package and build receipt; complete CB-305 only after all checks pass.
+The 182-row slice retains all 179 actual TB263 results, including both failed route requirements, and adds three required PASS tests.
 Stop on a source, patch, package or binding mismatch. No route repair, registration, activation or checkpoint promotion.
 After CB-305: M6-CP3-TB-EXEC-264, then M6-CP3-TB-REV-264.
 Production accepted=false.
@@ -495,7 +499,7 @@ Completed: BF-1 (CB293/TB252), BF-2a (CB294/TB253), BF-2b-1 (CB295/TB254/REV254-
 | 11i-f | **COMPLETE: M6-CP3-TB-EXEC-263** | 179 executed; 177 PASS, two unchanged RED, all 177 prior outputs match, both new tests PASS. Valid execution, review required. |
 | 11i-g | **COMPLETE: M6-CP3-TB-REV-263** | BJ-1 accepted on CB304/TB263 scope; 177 inherited outputs unchanged; both route failures retained. |
 | 11i-h | **COMPLETE: M6-CP3-DEFN-P13-PERIODIC-CORNER-BRANCH-BINDING** | Exact four-file patch; three independent tests; 182 rows; 179 actual TB263 results and seven-field harness. No compile/runtime. |
-| 11i-h-a | **NEXT: M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING** | Apply exact patch and publish immutable GMP/GMPXX PRE_TEST package. No Directional runtime. |
+| 11i-h-a | **IN_PROGRESS: M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING** | Exact patch committed; compile dispatched. Verify immutable GMP/GMPXX PRE_TEST package and bind the harness. No Directional runtime. |
 | 11i-h-b | M6-CP3-TB-EXEC-264 | Execute all 182 cases; keep all 179 predecessor results, including two RED; require three new PASS. |
 | 11i-h-c | M6-CP3-TB-REV-264 | Review physical corner authority, gauge behavior, reached A5 relations and branch refusal. Define the separate carrier cycle. |
 | 11i-i | M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS → own CB/TB/REV | Cell-interior side carriers and exact cut occurrences before route construction. The former incident-face representation is not a defect by itself. |
