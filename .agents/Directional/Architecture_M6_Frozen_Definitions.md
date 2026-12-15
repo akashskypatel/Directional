@@ -1,12 +1,121 @@
+## Periodic side carriers
+
+Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-SIDE-CARRIERS`. Completed with `M6-CP3-TB-REV-264` on 2026-12-14 Pacific. The immediate implementation owner is **`M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS`**. This definition permits only the two-file patch below. The patch is unapplied. Its two tests are uncompiled and unexecuted.
+
+### Problem and authority
+
+[REV264](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) accepts BJ-2 only on CB305/TB264 corner publication and common-frame A4/A5 comparison. The 182-case result has 180 PASS and two unchanged periodic route RED results. All 179 prior results match. The current source is `18318400fc5cb56bfec125c543a4785f467d8902`.
+
+The periodic segment writer selects an incident face by its source-topology key. For an interval along a source edge, this face can lie outside the owning cell. That representation was permitted before local route publication. It is not a new measured public-contract failure. A4 must now select the cell-interior carrier before it can publish the later local route. A5 already derives an interior binding from the final side direction. It must not repair an A4 route.
+
+The source contains `bind_bounded_disk_side_carriers`. Its existing rule already selects the cell-interior face, transfers source weights, converts the branch to the selected face gauge and checks cut-open occurrence equality. Reuse that rule. Do not add another geometric selection rule, transport graph or tolerance for occurrence identity. DESIGN section 6.4 states the enduring contract.
+
+### Smallest correct change
+
+Rename the helper to `bind_cell_interior_side_carriers`. Keep its complete body unchanged. The bounded-disk caller changes only the function name.
+
+For the periodic caller, allocate one face-corner occurrence vector. Build its equality classes from each triangle's existing integer `(column, layer)` pair after seam unwrapping. Column zero and column `ringSize` are distinct. Assign internal integer handles through a map and reject before the handle count reaches the `int` limit. These handles are local equality labels, not public identities. Their allocation order cannot select a source face or change a published identity.
+
+The pair is sufficient because the shared binder first finds the same exact source vertex in the two faces. It then checks equality of that vertex's cut-open occurrences. Equal physical position or source vertex identity alone cannot authorize the transfer across the cut.
+
+Call the shared binder on each periodic side after `reverse_phase_front_cell_cycle` and the final orientation/region checks, before setting `orientationValidated`. Use the existing active-face set, source-region authority, source-chart graph, source-edge incidence, axial branch gauges and new occurrence vector.
+
+For each edge-collinear interval, the binder must:
+
+1. Select the unique active source face whose winding follows the directed interval and whose region is the owning region.
+2. Preserve the two endpoint weights by matching exact source vertices.
+3. Require both endpoint occurrences to match before changing the face.
+4. Set the source chart to that of the selected face.
+5. Convert the local branch by `old branch - old face gauge + selected face gauge`, modulo four, after existing range checks.
+
+The existing builder sets `Rejected` before this call and retains it until final success. A binder failure keeps `InvalidPeriodicChart` with the cell and side. No extra disposition assignment or fallback is needed. Intervals inside a source face remain unchanged. Do not add entry routes, alter route metadata, change A5, change corner lookup, or replace the periodic generator/cut authority.
+
+### Independent functional requirements
+
+Append these tests to `tests/SurfaceCellsPhase10Tests.cpp`, in the producer test binary. Preserve every inherited assertion and test body.
+
+| Test in `SurfaceCellChartSideRoutes` | Required behavior |
+|---|---|
+| `PeriodicChartBindsCellInteriorSideCarriers` | Require A4 and A5 admission for original and reflected vertex numbering, each in both face-row orders. Check each side's complete ordered source geometry, the cell-interior face, A5 support/face/chart/sheet binding, physical raw-field branch, and distinct faces for both cut copies. |
+| `PeriodicChartSideCarriersRespectFaceGauge` | Repeat with a quarter-turn relabel on an interior face that the old face-key rule would not select. Require A1 rotations 1 and 3. Require actual intervals on that new carrier. Compare their face, chart and endpoint weights exactly with the ungauged control. Check the physical branch independently. |
+
+The carrier oracle uses the committed source rings and the cell's interior half-plane in the cut-open chart. It does not call the binder or repeat its source-winding predicate. It derives a 3-D point from the source ring geometry and compares each endpoint. It checks complete ordered coverage from parameter zero to one. The branch oracle compares physical interval direction with all four raw field axes and requires a unique forward match.
+
+The chart uses 16 columns and seven cell rows over four source layers. The tests require 112 cells and 448 sides. Per fixture variant, 32 directed vertical side columns cross ten source intervals each, and the two rims contribute 32 intervals. Thus there are 352 collinear intervals. The two cut copies have 14 sides and 20 intervals over four distinct source-edge carriers. Both sides of each cut carrier must keep different source faces. The positive cut checks do not establish a reached occurrence-mismatch refusal.
+
+Independent rational source-data calculations examine the original and reflected numberings. Each has 736 total intervals. The current key rule chooses the outside face for 150 intervals; the proposed binder changes exactly those intervals. All transfers preserve both exact endpoint occurrences. Source-row reversal changes row handles without changing this topology.
+
+The gauge carrier is the ordinary axial edge `(2,32)`. Its larger face key is `(2,32,34)` in the original numbering and `(2,32,33)` in the reflected numbering. Those faces are rows 35 and 63; row reversal maps them to 92 and 64. Each is reached by three intervals that need a face transfer. A gauge on the old cut face would not establish branch conversion during a rebind, so this definition uses the interior carrier.
+
+Removing the binder leaves the half-plane and A5 face assertions wrong. Calling it before orientation makes the reflected-numbering case wrong. Copying only the face leaves endpoint or branch assertions wrong. Omitting gauge conversion makes the reached raw-field branch wrong. Transferring across the cut changes the unwrapped chart endpoint. These are source-derived falsifiers, not executed mutation results.
+
+The new tests do not require absent routes or empty event vectors. The two prior route tests retain their PASS requirements and actual RED evidence. Existing source-interior crossing witnesses do not change carrier, so no inherited assertion or output change is authorized. Runtime must confirm all 182 prior results.
+
+### Exact repository payload
+
+Semantic base: `18318400fc5cb56bfec125c543a4785f467d8902`. The patch changes two files: 362 additions and three deletions. The product change is +39/-2. The test change is +323/-1, or 322 net lines. It adds no code comments. All 683,828 inherited test prefix bytes are exact, SHA256 `e284f299e21e0ab2aad8faec3fa5cffbfdfce56bdd32f25df76332b6f949bab1`. Forward and reverse replay match both full images. No live product, test, fixture, build or registered selector file changed in this Review/DEFN.
+
+| Image | Bytes | SHA256 | Git blob |
+|---|---:|---|---|
+| `src/geometry/SurfaceCellTracing.cpp` before | 1,075,069 | `bb3f520a27dafa11b3ab2c53470861afd8e31b7c98f9280d872d64659e6e2f21` | `8888b916f93e4c8c3809dda7891be7e4a491fac4` |
+| `src/geometry/SurfaceCellTracing.cpp` after | 1,076,918 | `e13b69aaa94641aad76f0cbd9b29ff90c31888c0394a9056d6c1ccc99530c725` | `3bbefb1b72f880d26312405e5b8db78f9c1b8665` |
+| `tests/SurfaceCellsPhase10Tests.cpp` before | 683,830 | `8c22839ca6d83309e20b51b0728200e05c0873cd1f97e9fc6a95f5880dabc29a` | `be202566905605cda88d48e360c26fcdfee19275` |
+| `tests/SurfaceCellsPhase10Tests.cpp` after | 701,584 | `5653303df6e090f16f6ee5cd847390bf95e8192705a2deea84ec68cb0b14aa63` | `8164c335be46cc92ffd5c870b6a001445c5a1645` |
+
+| Repository file | Bytes | SHA256 |
+|---|---:|---|
+| [periodic-side-carriers.patch](turn-payloads/periodic-side-carriers/periodic-side-carriers.patch) | 21,888 | `135c916832c085bc1ebc67b2ec40afe28184455cb204f2902ac9d620c2927937` |
+| [periodic_side_carrier_selector.tsv](turn-payloads/periodic-side-carriers/periodic_side_carrier_selector.tsv) | 38,644 | `07f6cd98950ebd6fc0f50832074b66652d2664ff6e5765c8fa10059c8a8407e5` |
+| [periodic_side_carrier_inherited_results.json](turn-payloads/periodic-side-carriers/periodic_side_carrier_inherited_results.json) | 114,808 | `526a0a5ed6b5b4ee2ae358fb3dbb5fcafa617ba9030a9b8bb9f75a4b81335a61` |
+| [periodic_side_carrier_artifact_harness.sh](tools/periodic_side_carrier_artifact_harness.sh) | 41,108 | `54ed7b95e5a17a5c59a3b8a74c32af85b48ff787c02be208481df8b4d1164cc2` |
+
+The harness has mode 100755. The new selector has 184 rows: 66 API, 10 completion and 108 producer. Its first 38,206 bytes are the complete TB264 selector, SHA256 `532cc40104dfa1e5ef554f553e279bf54c1e06238fb4b81c7de5ae1e95e46462`. All rows require PASS. No registered selector or membership changes.
+
+The baseline contains all 182 actual TB264 raw and normalized hashes, verdicts and exits. Authority: source `18318400fc5cb56bfec125c543a4785f467d8902`, run 49432712266, result 16830289752. The original ZIP has 960,731 bytes and SHA256 `d179c01f928b3f94c8b796cde02ded823ed49c1678cd7e56eb39bad92abd358e`. Its 553-entry manifest has SHA256 `a9c0b7abc31cb2ac584e3cb375d369c995a854599b192bb44961382d0f14114b`. The ordered normalized digest is `8579a5c70701f14cbe49d64ad97529b4f026f4d8a16f4fab7826b5e600859873`. Row 82 uses its actual raw hash `d3b6636b3fa4abae229e062bd3df6946266970df2ecf5eb35e7bfe57dea54a96`.
+
+The harness authenticates the actual TB264 boundary: 182 executed, 180 PASS, 179 predecessor comparisons, two unchanged RED and `scope_expectations_met=true`. Rows 1–179 have TB263 predictions; rows 180–182 have none. TB265 compares all 182 actual results. It uses only the existing CRLF and numeric-duration normalization. No observed output is invented for rows 183 and 184.
+
+### Separate build, execution and review turns
+
+| Order | Turn | Exit condition |
+|---|---|---|
+| 1 | `M6-CP3-CB-306-P13-PERIODIC-SIDE-CARRIERS` | Apply the exact patch. Compile the three selected targets with GMP/GMPXX and `PRE_TEST`. Publish one immutable package. Verify all 184 static test bodies, executable modes and seven harness bindings. No Directional runtime. |
+| 2 | `M6-CP3-TB-EXEC-265` | Run all 184 cases in fresh processes from that package. Preserve all 182 actual TB264 outcomes, including both route RED. Require both new tests to PASS. No rebuild, repair or runtime cutoff. |
+| 3 | `M6-CP3-TB-REV-265` | Reopen source and primary artifacts. Check reached carrier, gauge, source geometry and cut-copy assertions. Decide carrier scope only. Then complete the separate local-route definition. |
+
+The three compile targets are `directional_compiled_api_tests`, `directional_surface_cell_completion_tests` and `directional_surface_cell_producer_tests`. The source archive must contain the unbound harness. After packaging, replace exactly the seven quoted tokens below. Reconstruct the bound harness from that archived template and require exact equality.
+
+| Token | Value from the new package |
+|---|---|
+| `@CB_SOURCE_SHA@` | Compiled source SHA |
+| `@CB_PACKAGE_ARTIFACT_ID@` | Package artifact ID |
+| `@CB_COMPILE_RUN_ID@` | Compile run ID |
+| `@CB_PACKAGE_ZIP_BYTES@` | Original ZIP size |
+| `@CB_PACKAGE_ZIP_SHA256@` | Original ZIP SHA256 |
+| `@CB_PACKAGE_MANIFEST_SHA256@` | Package manifest SHA256 |
+| `@CB_SOURCE_ARCHIVE_SHA256@` | Source archive SHA256 |
+
+The narrow expected result is 182 PASS and two unchanged RED out of 184 executions. A retained RED remains a failed requirement. `scope_expectations_met` can be true while `all_selected_tests_passed` is false. A valid result returns `REVIEW_REQUIRED`, exit 1.
+
+The complete result has 560 non-self manifest entries: 184 raw logs, 184 resource records, 182 prior-output predictions, two prior failed logs, three dependency records and five result/inventory files. Before and after immutable inventories must be equal. An inherited result change, including an unexpected PASS, requires review.
+
+Stop on a source, patch, image, package, binding, selector or evidence mismatch. Preserve the failure evidence. Do not weaken assertions, expand normalization, change fixtures, add routes, register tests, activate a selector or promote a checkpoint. If CI will take a long time, dispatch it and end the turn with a resumable handoff.
+
+### Remaining separate obligations
+
+Periodic local routes remain with their separate DEFN/CB/TB/REV after carrier review. That cycle must use A1 transport and absolute effort and establish receiving metadata, ordinary crossings, vertex fans and cut/barrier refusal on reached cases. Shared reversal, both clipped endpoints and independent A5 span/aggregate inventory each retain their own cycles. Multiple distinct event order remains open. The carrier mismatch guard has static review but no reached negative runtime witness.
+
+BJ-1 and BJ-2 retain only their tested scopes. BI-1, BH-1b, BI-2, general periodic admission, independent absolute-branch verification, BG-1a/b/c, BE-3/4/5, HF-2/CA-6b and ISO-2 remain open. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false.
+
 ## Periodic corner branch binding
 
-Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-CORNER-BRANCH-BINDING`. Completed with `M6-CP3-TB-REV-263` on 2026-12-14 Pacific. The immediate implementation owner is **`M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING`**. This definition permits only the four-file patch below. The patch is unapplied. Its three new tests have not compiled or run.
+Definition metadata: `M6-CP3-DEFN-P13-PERIODIC-CORNER-BRANCH-BINDING`. Completed with `M6-CP3-TB-REV-263` on 2026-12-14 Pacific. The immediate implementation owner is **`M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING`**. This definition permitted only the four-file patch below. At the freeze it was unapplied. CB305 and TB264 have since completed. [REV264](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) accepts only the tested corner and A4/A5 scope. The periodic side-carrier definition now owns the next change. The remaining text records the original freeze.
 
 ### Problem, evidence and ownership
 
 [REV263](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-263-periodic-side-branches-accepted-on-tested-scope) accepts BJ-1 only on the CB304/TB263 side-branch scope. The 179-case run has 177 PASS and two unchanged route RED results. All 177 TB262 verdicts, exits and normalized outputs match. Neither new side test reads the corner branch or requires A5 admission. Thus this evidence does not discharge BJ-2.
 
-`LocalLatticeState::branchRotation` identifies the selected source face's local branch for domain `+U`. The periodic writer leaves it at zero. The original cylinder needs zero, but its reflected form needs two. A face gauge can change that label again. A4 and A5 also compare local branch numbers directly when they check periodic pairs without exact A3 endpoint states. Those endpoints can use different source-face gauges. The writer and these two consumers must change together.
+`LocalLatticeState::branchRotation` identifies the selected source face's local branch for domain `+U`. The periodic writer leaves it at zero. Original vertex numbering needs zero; reflected vertex numbering needs two. The physical mesh is unchanged. A face gauge can change that label again. A4 and A5 also compare local branch numbers directly when they check periodic pairs without exact A3 endpoint states. Those endpoints can use different source-face gauges. The writer and these two consumers must change together.
 
 A4 owns corner publication and validates the source-face gauge vector against A1 transport. A5 consumes the checked product. The periodic action owns the regional lattice coordinate relation. A face gauge changes a local branch label; it does not move a lattice point. Exact A3 endpoint states retain their separate relation-frame authority. This correction does not add a second transport graph or a new corner type.
 

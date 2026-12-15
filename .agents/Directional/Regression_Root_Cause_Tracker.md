@@ -1,4 +1,19 @@
-## 2026-12-15 UTC — TB264: periodic corner branch execution; independent review pending
+## 2026-12-14 Pacific — TB-REV-264: corner branches accepted on tested scope
+
+[Review](../../CHANGELOG.md#2026-12-14-pacific--tb-rev-264-periodic-corner-branches-accepted-on-tested-scope) reopens CB305/TB264 source and primary evidence. All 182 cases ran: 180 PASS and two unchanged BI-1 RED. All 179 prior verdicts, exits and normalized outputs match; 100 raw logs match. All 1,123 manifest entries, 2,934 immutable records and 1,785 source blobs verify. There is no earlier PASS loss or new stable event.
+
+| Finding | Decision, owner and falsifier |
+|---|---|
+| BJ-2 / P2 | Discharged only on CB305/TB264 corner publication and common-frame A4/A5 comparison. The physical oracle, nonzero local gauge, all 14 periodic relations and reached within-range/out-of-range branch refusals pass. Reflected numbering preserves the mesh. General periodic rotation, final output and independent absolute-branch validation are not accepted. |
+| BI-1 periodic / P1 | Open. Row 176 has four missing receiving steps. Row 177 has eight empty span/aggregate event vectors after A5 admission. Both actual logs match TB263. A4 owns the missing route; A5 must consume it. The step fields behind the failed size guard remain unmeasured. |
+| Carrier prerequisite | [DEFN complete](Architecture_M6_Frozen_Definitions.md#periodic-side-carriers). CB-306 reuses the existing cell-interior carrier rule after final orientation. Exact unwrapped occurrences keep the two cut copies distinct. Two physical/gauge tests must fail for the wrong source face or branch. The old incident-face representation is not a defect by itself. No runtime carrier acceptance yet. |
+| BH-1b / P1 | Carried to the separate A5 side-transition inventory cycle. Require complete source-bound span and aggregate events, including multiple distinct events and order. Upstream empty routes are not a new verifier defect. |
+| BI-2, clipping and refusal | Carried. Shared reversal, both trimmed endpoints, cut/barrier refusal, vertex-fan refusal and general A2b/A3 admission remain separate. Valid cut-side preservation does not prove a reached cut-mismatch refusal. |
+| Other scope | BG-1a/b/c; BE-3/4/5; HF-2/CA-6b; ISO-2; route B/QR5; D11; resource and precision bounds; integration and quality remain with their existing owners. |
+
+Next: CB-306 → TB-EXEC-265 → TB-REV-265. Then define local routes. No downstream route repair, raw cross-face branch comparison, positional cut welding or whole-generator substitute is permitted. The new tests remain uncompiled. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; production accepted=false.
+
+## 2026-12-15 UTC — TB264: periodic corner branch execution; reviewed by REV264
 
 [Execution](../../CHANGELOG.md#2026-12-15-utc--tb264-periodic-corner-branch-execution): CB305 source `18318400fc5cb56bfec125c543a4785f467d8902`, package 16827739495, executor `fdcfa53c54f19936f13911fe1614604738f96205`, run 49432712266/result 16830289752/log 16830706116. Valid execution of all 182 cases: 180 PASS and two unchanged RED. All 179 actual TB263 verdicts, exits and normalized outputs match (100 raw). All 1,123 primary manifest entries and 2,934 equal immutable inventory records verified; both prior RED logs retained. No orchestration error or earlier PASS loss.
 
@@ -6,7 +21,7 @@
 |---|---|---|
 | BI-1 periodic / row 176 | Four failures at SurfaceCellsPhase10Tests.cpp:13616; zero receiving steps, required one. Same normalized output as TB263. The periodic A4 route writer still does not publish the required local receiving route. | Existing non-stable finding; the absent step fields remain unproved. Keep the separate carrier and local-route cycles. |
 | BI-1 downstream / row 177 | Eight failures at 13655 and 13657; empty receiving-span and aggregate event vectors after A5 admission. Same normalized output as TB263. A5 consumes the absent A4 route. | Same upstream cause, not a new BH-1b verifier defect. Retain both PASS requirements; no A5 route reconstruction. |
-| BJ-2 / P2 | Rows 180–182 PASS: physical corner branch publication, face gauge and incorrect-branch refusal. CB305 changes the corner writer and common producer-frame comparison in A4/A5. | Positive runtime evidence only. REV264 must reopen the source, tests and results before deciding acceptance on this scope. |
+| BJ-2 / P2 | Rows 180–182 PASS: physical corner branch publication, face gauge and incorrect-branch refusal. CB305 changes the corner writer and common producer-frame comparison in A4/A5. | REV264 has reopened the source, tests and results and accepts only the tested BJ-2 scope. |
 
 No new stable event, category, recurrence or debt; neither existing RED changed and no earlier PASS was lost. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false. BH-1b, BI-2, clipping, multiple-event order, carriers, local routes, general admission and cut/fan refusal remain separate. Next: `M6-CP3-TB-REV-264`.
 
