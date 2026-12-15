@@ -1,3 +1,33 @@
+## 2026-12-15 UTC — TB264 periodic corner branch execution
+
+Completed `M6-CP3-TB-EXEC-264` on the [frozen corner contract](.agents/Directional/Architecture_M6_Frozen_Definitions.md#periodic-corner-branch-binding). Valid artifact-only execution: 182/182 executed, 180 PASS and two unchanged semantic RED. All 179 actual TB263 verdicts, exits and normalized outputs match; 100 raw logs are byte-identical. All three new functional requirements PASS. BJ-2 acceptance remains with REV264.
+
+| Authority | Exact value |
+|---|---|
+| Compiled source | `18318400fc5cb56bfec125c543a4785f467d8902` |
+| CB305 compile run / package | [49428641348](https://github.com/akashskypatel/Directional/actions/runs/49428641348) / [16827739495](https://github.com/akashskypatel/Directional/actions/runs/49428641348/artifacts/16827739495) |
+| Executor / harness SHA256 | `fdcfa53c54f19936f13911fe1614604738f96205` / `1fed1d5e011ff777b55fb769b847a5c77e166d4092657d9a0fc496ea0557c97b` |
+| Dispatch commit / request SHA256 | `9773ef7e9d7276e3fc0a93b70ac93c9611c7e233` / `6be5ae0be9a888fab2a720bac6db736b67917d00f000813b959b0c38345f56bb` |
+| Run / attempt / runtime job | [49432712266](https://github.com/akashskypatel/Directional/actions/runs/49432712266) / 1 / 152161927810 |
+| Result | [16830289752](https://github.com/akashskypatel/Directional/actions/runs/49432712266/artifacts/16830289752), 960,731 bytes; SHA256 `d179c01f928b3f94c8b796cde02ded823ed49c1678cd7e56eb39bad92abd358e` |
+| Result manifest SHA256 | `a9c0b7abc31cb2ac584e3cb375d369c995a854599b192bb44961382d0f14114b` |
+| Diagnostic log | [16830706116](https://github.com/akashskypatel/Directional/actions/runs/49432712266/artifacts/16830706116), 26,546 bytes; SHA256 `68fd1f52015d441f6f83bba1e59d3f3e56a1c147fc39302179b8a2ef166c3c14` |
+| TB263 original result | [16809306343](https://github.com/akashskypatel/Directional/actions/runs/49388812328/artifacts/16809306343), 954,977 bytes; SHA256 `ff46080466812030bc6231a68f117080da56721f91347d938dccd21b2a2af66b` |
+
+Original ZIP hashes and all 1,123 non-self checksums match (553 TB264, 545 TB263, 25 CB305). The result manifest covers every file exactly. The source archive SHA256 is `b52994c5ca2ce6f2b4fddd7f87773a9bcca616c35c6357361c35a1784c4e6322`. All 1,785 source-file hashes and sizes agree with the inventory. The archived 38,206-byte selector SHA256 is `532cc40104dfa1e5ef554f553e279bf54c1e06238fb4b81c7de5ae1e95e46462`; its 182 identities and binary routes match the ledger and single-test logs (66 API, 10 completion, 106 producer). All 182 resource records agree with their selected binary, filter, exit and peak RSS. All 179 predicted normalized logs match the actual original TB263 logs after only frozen CRLF and numeric-duration normalization. The two prior RED logs are retained byte-identically. Preflight and postflight inventories are equal for 2,934 immutable file records. Archived and execution-view binary modes are 100755. GMP is present in all three dependency records and GMPXX in API and producer. The full focused slice has no skips, abnormal exits, unexecuted cases or orchestration errors.
+
+| Row / new test | Verdict / exit | Wall seconds / peak RSS KiB | Raw SHA256 |
+|---|---|---|---|
+| 180 PeriodicChartPublishesCornerSourceBranches | PASS / 0 | 0.19 / 21004 | `f745f6b89e66d3e7268279de25a68cd53315a5becefbca1285ad26ef78558378` |
+| 181 PeriodicChartCornerBranchesRespectFaceGauge | PASS / 0 | 0.36 / 21544 | `b958d3261c2283d2ddf3c28b433b1ededcb8c922a43991793975c0c2e878b6b3` |
+| 182 PeriodicChartRejectsIncorrectCornerBranch | PASS / 0 | 0.36 / 22884 | `56a1dabb6c279cb2938db55749ba08940082b8c27a78fb876ed39fb045e9fef9` |
+
+Total measured process wall time: 711.59 s; maximum per-process RSS 106,652 KiB. These are execution resource observations, not a new performance acceptance gate.
+
+Row 176 remains RED, exit 1, with four missing A4 receiving steps; normalized SHA256 `91b62a8d95a0d357ac4368d7e79a892cdfae9b45b3064f4aa8a28c395704bf1e`. Row 177 remains RED, exit 1, with eight empty A5 receiving-span/aggregate event vectors; normalized SHA256 `15e9e64ea20d782538e178e769bddf4bd8cc67ef1f5b8d82a1f4b05823e234bd`. Both match TB263. The same upstream periodic route omission BI-1 accounts for both; no earlier PASS is lost. All 182 requirements remain PASS requirements. The boundary is `valid_execution=true`, `scope_expectations_met=true`, `all_selected_tests_passed=false`, `REVIEW_REQUIRED`, exit 1. No rebuild, configure, relink, repair, discovery, runtime cutoff, registration, activation, full gate or semantic promotion occurred.
+
+Next: `M6-CP3-TB-REV-264`. Reopen primary evidence, decide BJ-2 only on the measured corner/A4/A5 scope, then define periodic side carriers separately. BI-1, BH-1b, multiple-event order, BI-2, clipping, general admission and cut/fan refusal remain open. Membership 1,215; CP2 491/491; TB220 strict 1,127/1,127; TB221 prospective; stable 67/17/50; debt 1/deferred 81; TB213 RED; route B/QR5 open; production accepted=false.
+
 ## 2026-12-15 UTC — CB305 periodic corner branch binding compile and package
 
 Completed `M6-CP3-CB-305-P13-PERIODIC-CORNER-BRANCH-BINDING` on the exact four-file scope. No Directional runtime or test discovery occurred. BJ-2 remains unaccepted until TB264 and REV264 establish the functional requirements.
