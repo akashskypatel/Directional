@@ -24,8 +24,6 @@ jobs:
       # Product corpus gates and census runs. They run and are recorded in the
       # report, but their failures do not fail the job.
       PRODUCT_CORPUS_TESTS: SurfaceCellDesignAcceptance|SurfaceCellDesignD4RimCensus
-      REPORT_DIR: ${{ runner.temp }}/test-reports
-      BUILD_DIR: ${{ runner.temp }}/build
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -43,35 +41,35 @@ jobs:
 
       - name: Configure with GMP and tests enabled
         run: |
-          cmake -S "$GITHUB_WORKSPACE" -B "$BUILD_DIR" -G Ninja \
+          cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DDIRECTIONAL_BUILD_TESTS=ON \
             -DDIRECTIONAL_ENABLE_GMP=ON
 
       - name: Build
-        run: cmake --build "$BUILD_DIR" --parallel "$(nproc)"
+        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)"
 
       - name: Run required CTest groups
         run: |
-          mkdir -p "$REPORT_DIR"
-          ctest --test-dir "$BUILD_DIR" --exclude-regex "$PRODUCT_CORPUS_TESTS" \
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" --exclude-regex "$PRODUCT_CORPUS_TESTS" \
             --output-on-failure --timeout 1800 \
-            --output-junit "$REPORT_DIR/required-junit.xml"
+            --output-junit "$RUNNER_TEMP/test-reports/required-junit.xml"
 
       - name: Run product corpus tests (recorded, non-blocking)
         if: always()
         continue-on-error: true
         run: |
-          mkdir -p "$REPORT_DIR"
-          ctest --test-dir "$BUILD_DIR" --tests-regex "$PRODUCT_CORPUS_TESTS" \
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" --tests-regex "$PRODUCT_CORPUS_TESTS" \
             --output-on-failure --timeout 3600 \
-            --output-junit "$REPORT_DIR/product-corpus-junit.xml"
+            --output-junit "$RUNNER_TEMP/test-reports/product-corpus-junit.xml"
 
       - name: Record test labels
         if: always()
         run: |
-          mkdir -p "$REPORT_DIR"
-          ctest --test-dir "$BUILD_DIR" --show-only=json-v1 > "$REPORT_DIR/ctest-tests.json"
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" --show-only=json-v1 > "$RUNNER_TEMP/test-reports/ctest-tests.json"
 
       - name: Upload test report
         if: always()
