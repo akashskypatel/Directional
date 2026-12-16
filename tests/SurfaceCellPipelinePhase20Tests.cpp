@@ -7,17 +7,6 @@
 #include <string>
 #include <vector>
 
-#if defined(_WIN32)
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#elif defined(__APPLE__)
-#include <mach-o/dyld.h>
-#else
-#include <unistd.h>
-#endif
-
 #include <gtest/gtest.h>
 
 #include <directional/fields/CrossField.h>

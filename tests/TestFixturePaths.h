@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <optional>
 #include <stdexcept>
@@ -9,14 +10,9 @@
 #include <string_view>
 #include <vector>
 
-#if defined(_WIN32)
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
 #include <mach-o/dyld.h>
-#else
+#elif !defined(_WIN32)
 #include <unistd.h>
 #endif
 
@@ -24,14 +20,14 @@ namespace directional::tests {
 
 inline std::filesystem::path test_executable_directory() {
 #if defined(_WIN32)
-  std::wstring buffer(32768, L'\0');
-  const DWORD length = GetModuleFileNameW(
-      nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
-  if (length == 0 || length == buffer.size()) {
+  // The CRT reports the executable path. windows.h is deliberately not included
+  // here: its macros (small, far, interface, min, max) would leak into every
+  // test translation unit that includes this header.
+  wchar_t *executablePath = nullptr;
+  if (_get_wpgmptr(&executablePath) != 0 || executablePath == nullptr) {
     return {};
   }
-  buffer.resize(length);
-  return std::filesystem::path(buffer).parent_path();
+  return std::filesystem::path(executablePath).parent_path();
 #elif defined(__APPLE__)
   std::uint32_t size = 0;
   _NSGetExecutablePath(nullptr, &size);
