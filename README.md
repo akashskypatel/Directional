@@ -62,7 +62,7 @@ GMP is optional and enables the preferred exact-arithmetic implementation.
 
 - CMake option: `DIRECTIONAL_ENABLE_GMP`
 - Default: `ON`
-- MSVC builds can auto-install it when it is not already available
+- Windows (MSVC) does not install it: install GMP with vcpkg as described in Build prerequisites. The MSVC lookup does not read `GMP_ROOT`
 - Other platforms should provide GMP and GMPXX through the system or toolchain
 
 When GMP cannot be found, CMake emits a warning and continues without GMP.
@@ -569,7 +569,10 @@ field-extraction and quad-remeshing pipeline.
   If Homebrew GMP is not found, pass `-DGMP_ROOT=/opt/homebrew/opt/gmp`.
 - Linux: X11 and OpenGL development packages for GLFW (for example `xorg-dev` and
   `libgl1-mesa-dev` on Debian/Ubuntu), plus the optional GIO package described below.
-- Windows: Visual Studio with the Desktop development with C++ workload.
+- Windows: Visual Studio with the Desktop development with C++ workload, and GMP from vcpkg.
+  Run `vcpkg install gmp:x64-windows --x-install-root="<repo>\.deps\gmp"` with `<repo>` as the absolute
+  path of the source tree. CMake finds `gmp.lib`, `gmpxx.lib` and the DLLs under `.deps\gmp\x64-windows`,
+  so no `GMP_ROOT` is needed. Put `.deps\gmp\x64-windows\bin` on `PATH` when running tests or the CLI.
 
 ### Build with CMake
 

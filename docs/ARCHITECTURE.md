@@ -212,7 +212,7 @@ Each `src/<dir>` pairs with `include/directional/<dir>`, except where noted.
 - Required build policy for evidence of exact execution
   - Every authoritative compile uses the GMP backend. The `BigInteger`/`ExactNumber` fallback is never accepted as compile, package or test authority.
   - Configure with `DIRECTIONAL_ENABLE_GMP=ON`. A configure that disables GMP, falls back silently, or links only one of gmp and gmpxx is invalid and fails closed, as enforced by the `directional_configure_gmp_*` CTest cases. Every consumer of `directional_core` must resolve both `gmpxx` and `gmp`, and the build must record `exactArithmeticBackend=GMP`.
-  - Linux provisions `libgmp-dev` before configure and uses `GMP_ROOT=/usr` unless an equivalent prefix is given. Windows resolves both libraries through the configured mechanism.
+  - Linux provisions `libgmp-dev` before configure and uses `GMP_ROOT=/usr` unless an equivalent prefix is given. macOS uses Homebrew `gmp` with `-DGMP_ROOT=$(brew --prefix gmp)`. Windows (MSVC) uses vcpkg `gmp:x64-windows` installed with `--x-install-root=<source>/.deps/gmp`; the MSVC lookup in `cmake/DirectionalDependenciesGMP.cmake` reads that directory and ignores `GMP_ROOT`.
   - Artifact-only test runs supply the GMP runtime libraries. They may not relink to repair a missing one.
 - In the Python build (`setup.py`, `directional_build_backend.py`), `--enable-gmp` (default) and `--disable-gmp` map to `-DDIRECTIONAL_ENABLE_GMP` (`setup.py:320-323`).
 
@@ -474,7 +474,8 @@ For `n` free chart vertices the existing dense square map allocates `n²` ration
 
 **Build and toolchain**
 - Configure does not install GMP. A missing GMP or GMPXX stops configure with an error, on every platform. `--disable-gmp` in `setup.py` and `-DDIRECTIONAL_ENABLE_GMP=OFF` also stop configure, because the policy forbids them.
-- `.github/workflows/linux-build-and-test.yml` runs on pull requests: configure with GMP and tests, build, and the default CTest groups on Linux. The product corpus gates (`SurfaceCellDesignAcceptance`, `SurfaceCellDesignD4RimCensus`) are recorded in the report and do not block. Verify the `exactArithmeticBackend=GMP` record and link-command checks in any external build separately.
+- `.github/workflows/linux-build-and-test.yml` runs on pull requests: configure with GMP and tests, build, and the default CTest groups on Linux. The product corpus gates (`SurfaceCellDesignAcceptance`, `SurfaceCellDesignD4RimCensus`) are recorded in the report and do not block.
+- `.github/workflows/macos-windows-build-and-test.yml` runs the same gate on macOS (Homebrew GMP) and Windows (MSVC, vcpkg GMP, PARDISO off). Each platform has its own known-failure list in `cmake/<platform>-pr-gate-known-failures.txt`. Verify the `exactArithmeticBackend=GMP` record and link-command checks in any external build separately.
 
 **Testing**
 - Fuzz and sanitizer evidence for the target contract is outstanding.

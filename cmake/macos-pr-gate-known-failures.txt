@@ -1,0 +1,11 @@
+# Known failures for the macOS PR gate (.github/workflows/macos-windows-build-and-test.yml).
+#
+# One gtest test name per line, written as gtest prints it (Suite.Test, or
+# Prefix/Suite.Test/N for parameterized tests; the CTest Producer./Completion./
+# Validation./Oracle./AuthorityKernel. prefixes are not part of the name).
+# Each listed test is a required test that currently fails on macOS. The gate
+# runs every non-corpus gtest and fails if a test outside this list fails, if a
+# listed test passes or is skipped, or if a listed test no longer exists. Entries
+# can only be removed: when a listed test starts passing, delete its line in the
+# same change that fixes it. Do not add a test here to make a failure pass; a new
+# failure must be fixed or reviewed as a decision.

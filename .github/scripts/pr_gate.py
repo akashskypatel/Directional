@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Linux PR gate: run each gtest executable once, then ratchet against known failures.
+"""PR gate: run each gtest executable once, then ratchet against known failures.
 
 Every gtest executable that CTest registers runs as one process with the corpus
 tests filtered out, in parallel across executables. Its --gtest_output XML names
@@ -148,9 +148,9 @@ def evaluate(results, known):
     return problems, known_failing, counts
 
 
-def write_summary(path, verdict, counts, known, known_failing, problems, timings, wall):
+def write_summary(path, platform, verdict, counts, known, known_failing, problems, timings, wall):
     lines = [
-        "## Linux PR gate",
+        f"## {platform} PR gate",
         "",
         f"Result: **{verdict}**. Wall time for the executable runs: {wall:.0f} s.",
         "",
@@ -182,6 +182,7 @@ def main():
     parser.add_argument("--build-dir", required=True)
     parser.add_argument("--known", required=True, help="known-failure list (gtest names)")
     parser.add_argument("--report-dir", required=True)
+    parser.add_argument("--platform", default="Linux", help="platform name for the job summary")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     parser.add_argument("--timeout", type=int, default=1800, help="seconds per executable")
     parser.add_argument(
@@ -251,7 +252,7 @@ def main():
     print(f"Result: {verdict}")
 
     if args.summary:
-        write_summary(args.summary, verdict, counts, known, known_failing, problems, timings, wall)
+        write_summary(args.summary, args.platform, verdict, counts, known, known_failing, problems, timings, wall)
     return 1 if problems else 0
 
 

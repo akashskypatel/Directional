@@ -1,0 +1,162 @@
+name: macOS and Windows build and test
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-windows-build-and-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test-macos:
+    name: Build and test (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out source without the polyscope submodule
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch the test submodules
+        run: git submodule update --init --depth 1 external/eigen external/googletest
+
+      - name: Install GMP and Ninja
+        run: brew install gmp ninja
+
+      - name: Configure with GMP and tests enabled
+        run: |
+          cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDIRECTIONAL_BUILD_TESTS=ON \
+            -DDIRECTIONAL_ENABLE_GMP=ON \
+            -DGMP_ROOT="$(brew --prefix gmp)"
+
+      - name: Build
+        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(sysctl -n hw.ncpu)" -- -k 0
+
+      - name: Run CMake configure and version checks
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" -j "$(sysctl -n hw.ncpu)" \
+            -R "^directional_(configure_gmp_|version_single_source)$" \
+            --output-on-failure --timeout 900 \
+            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-configure-junit.xml"
+
+      - name: Run gtest executables and compare with known failures
+        if: always()
+        run: |
+          # Same gate as Linux; the macOS known-failure list is its own file.
+          python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
+            --platform macOS \
+            --build-dir "$RUNNER_TEMP/build" \
+            --known "$GITHUB_WORKSPACE/cmake/macos-pr-gate-known-failures.txt" \
+            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
+            --jobs "$(sysctl -n hw.ncpu)" --timeout 1800
+
+      - name: Record test labels
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" --show-only=json-v1 > "$RUNNER_TEMP/test-reports/ctest-tests.json"
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-test-report
+          path: ${{ runner.temp }}/test-reports/
+          if-no-files-found: warn
+          retention-days: 30
+
+  build-and-test-windows:
+    name: Build and test (Windows, MSVC)
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out source without the polyscope submodule
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch the test submodules
+        shell: pwsh
+        run: git submodule update --init --depth 1 external/eigen external/googletest
+
+      - name: Set up Python for the test scripts
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up the MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install GMP through vcpkg into the Directional dependency root
+        shell: pwsh
+        run: |
+          # The MSVC GMP lookup reads <source>/.deps/gmp/x64-windows (cmake/DirectionalDependenciesGMP.cmake).
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install gmp:x64-windows `
+            "--x-install-root=$env:GITHUB_WORKSPACE\.deps\gmp"
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install gmp failed" }
+          # Test executables load the GMP DLLs from PATH.
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:GITHUB_WORKSPACE\.deps\gmp\x64-windows\bin"
+
+      - name: Configure with GMP and tests enabled
+        shell: pwsh
+        run: |
+          cmake -S $env:GITHUB_WORKSPACE -B "$env:RUNNER_TEMP\build" -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DDIRECTIONAL_BUILD_TESTS=ON `
+            -DDIRECTIONAL_ENABLE_GMP=ON `
+            -DDIRECTIONAL_ENABLE_PARDISO=OFF
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build "$env:RUNNER_TEMP\build" --parallel $env:NUMBER_OF_PROCESSORS -- -k 0
+
+      - name: Run CMake configure and version checks
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\test-reports" | Out-Null
+          ctest --test-dir "$env:RUNNER_TEMP\build" -j $env:NUMBER_OF_PROCESSORS `
+            -R "^directional_(configure_gmp_|version_single_source)$" `
+            --output-on-failure --timeout 900 `
+            --output-junit "$env:RUNNER_TEMP\test-reports\pr-gate-configure-junit.xml"
+          if ($LASTEXITCODE -ne 0) { throw "configure and version checks failed" }
+
+      - name: Run gtest executables and compare with known failures
+        if: always()
+        shell: pwsh
+        run: |
+          # Same gate as Linux; the Windows known-failure list is its own file.
+          python "$env:GITHUB_WORKSPACE\.github\scripts\pr_gate.py" `
+            --platform Windows `
+            --build-dir "$env:RUNNER_TEMP\build" `
+            --known "$env:GITHUB_WORKSPACE\cmake\windows-pr-gate-known-failures.txt" `
+            --report-dir "$env:RUNNER_TEMP\test-reports\gtest" `
+            --jobs $env:NUMBER_OF_PROCESSORS --timeout 1800
+          if ($LASTEXITCODE -ne 0) { throw "PR gate failed" }
+
+      - name: Record test labels
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\test-reports" | Out-Null
+          ctest --test-dir "$env:RUNNER_TEMP\build" --show-only=json-v1 > "$env:RUNNER_TEMP\test-reports\ctest-tests.json"
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-report
+          path: ${{ runner.temp }}/test-reports/
+          if-no-files-found: warn
+          retention-days: 30
