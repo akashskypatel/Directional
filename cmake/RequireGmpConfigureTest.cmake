@@ -7,18 +7,23 @@
 #         -DGMP_HEADER=<gmp.h path> -DGMP_LIBRARY=<libgmp path>
 #         -DGMP_FILES=<every GMP file, separated by |>
 #         -DGMP_SEARCH_DIRS=<library search directories, separated by |>
+#         -DDIRECTIONAL_ENABLE_PARDISO=<ON|OFF as the parent configure set it>
 #         -P RequireGmpConfigureTest.cmake
 
 cmake_minimum_required(VERSION 3.21)
 
 foreach(_required IN ITEMS CASE SOURCE_DIR BINARY_DIR GENERATOR CXX_COMPILER
-                           GMP_HEADER GMP_LIBRARY GMP_FILES GMP_SEARCH_DIRS)
+                           GMP_HEADER GMP_LIBRARY GMP_FILES GMP_SEARCH_DIRS
+                           DIRECTIONAL_ENABLE_PARDISO)
   if(NOT DEFINED ${_required})
     message(FATAL_ERROR "${_required} must be defined")
   endif()
 endforeach()
 
-set(_configure_args "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}")
+# The scratch configure must match the parent's optional-backend choices. Its
+# own PARDISO default is ON on MSVC, which would otherwise require oneMKL.
+set(_configure_args "-DCMAKE_CXX_COMPILER=${CXX_COMPILER}"
+                    "-DDIRECTIONAL_ENABLE_PARDISO=${DIRECTIONAL_ENABLE_PARDISO}")
 set(_expect_success FALSE)
 set(_expected_output "")
 

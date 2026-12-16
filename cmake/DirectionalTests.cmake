@@ -704,6 +704,7 @@ foreach(_directional_gmp_case IN ITEMS present absent disabled gmpxx-missing)
         "-DGMP_LIBRARY=${_directional_gmp_library}"
         "-DGMP_FILES=${_directional_gmp_files_joined}"
         "-DGMP_SEARCH_DIRS=${_directional_gmp_search_dirs_joined}"
+        "-DDIRECTIONAL_ENABLE_PARDISO=${DIRECTIONAL_ENABLE_PARDISO}"
         -P "${PROJECT_SOURCE_DIR}/cmake/RequireGmpConfigureTest.cmake")
   endif()
 endforeach()
