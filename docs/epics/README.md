@@ -25,6 +25,17 @@ The implementation evidence file records current source facts and older records.
 | Phase 5: Integration | [Phase page](phases/phase-5-integration/README.md) |
 | Phase 6: Release | [Phase page](phases/phase-6-release/README.md) |
 
+## Status
+
+This table is updated as cards change state. Every other card is not started.
+
+| Card | Title | State | Commits |
+| --- | --- | --- | --- |
+| E01-T01 | Require GMP at configure time | ACCEPTED | 78248a6f7, 797c505b0 |
+| E01-T02 | Read one version value | ACCEPTED | 1c36b8699 |
+| E01-T03 | Add Linux pull-request CI | ACCEPTED | Through efbddb6c1; GMP check selection fixed in ec8e04e1b |
+| E01-T04 | Add macOS and Windows pull-request CI | IN VERIFICATION | 359a591a8, 1074aee61, 13296947e, 745120eac, 2247ef8a3, ec8e04e1b, 2226b567c, 7bdc0e4f2, e82f9f1ee |
+
 ## Product contract
 
 A strict run returns one complete, verified D0 mesh or a typed failure with no mesh. An extended run may return D1, D2, or D3 only when the caller permits that tier. A D4 result contains diagnostics and no usable mesh. The independent verifier assigns the tier.
