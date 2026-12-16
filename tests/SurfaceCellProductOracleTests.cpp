@@ -40,6 +40,22 @@ struct IntentRecord {
                                   COUNTEREXAMPLE, EVIDENCE};                    \
   SCOPED_TRACE(intentRecord.describe())
 
+directional::authority::TopologyRegionId test_topology_region_id(
+    const int value) {
+  const auto id = directional::authority::TopologyRegionId::from_index(
+      value, static_cast<std::size_t>(std::max(value + 1, 1)));
+  if (!id) throw std::runtime_error("Invalid test topology-region ID.");
+  return id.value();
+}
+
+directional::authority::IsolationSheetId test_isolation_sheet_id(
+    const int value) {
+  const auto id = directional::authority::IsolationSheetId::from_index(
+      value, static_cast<std::size_t>(std::max(value + 1, 1)));
+  if (!id) throw std::runtime_error("Invalid test isolation-sheet ID.");
+  return id.value();
+}
+
 struct HandAuthoredProduct {
   Eigen::MatrixXd sourceVertices;
   Eigen::MatrixXi sourceFaces;
@@ -113,8 +129,8 @@ HandAuthoredProduct make_product(const Eigen::MatrixXd &sourceVertices,
     lineage.sourcePoint = point;
     lineage.sourcePatch = 0;
     lineage.localVertex = vertex;
-    lineage.sourceComponent = 0;
-    lineage.sourceSheet = 0;
+    lineage.sourceTopologyRegions = {test_topology_region_id(0)};
+    lineage.sourceIsolationSheets = {test_isolation_sheet_id(0)};
     product.result.product().outputVertexLineage.push_back(std::move(lineage));
   }
   for (int face = 0; face < outputFaces.rows(); ++face) {
@@ -165,8 +181,8 @@ int append_output_vertex(HandAuthoredProduct &product,
   lineage.sourcePoint = point;
   lineage.sourcePatch = 0;
   lineage.localVertex = vertex;
-  lineage.sourceComponent = 0;
-  lineage.sourceSheet = 0;
+  lineage.sourceTopologyRegions = {test_topology_region_id(0)};
+  lineage.sourceIsolationSheets = {test_isolation_sheet_id(0)};
   product.result.product().outputVertexLineage.push_back(std::move(lineage));
   return vertex;
 }
