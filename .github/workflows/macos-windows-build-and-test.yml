@@ -52,7 +52,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/test-reports"
           ctest --test-dir "$RUNNER_TEMP/build" -j "$(sysctl -n hw.ncpu)" \
-            -R "^directional_(configure_gmp_|version_single_source)$" \
+            -R "^directional_(configure_gmp_[a-z-]+|version_single_source)$" \
             --output-on-failure --timeout 900 \
             --output-junit "$RUNNER_TEMP/test-reports/pr-gate-configure-junit.xml"
 
@@ -139,7 +139,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\test-reports" | Out-Null
           ctest --test-dir "$env:RUNNER_TEMP\build" -j $env:NUMBER_OF_PROCESSORS `
-            -R "^directional_(configure_gmp_|version_single_source)$" `
+            -R "^directional_(configure_gmp_[a-z-]+|version_single_source)$" `
             --output-on-failure --timeout 900 `
             --output-junit "$env:RUNNER_TEMP\test-reports\pr-gate-configure-junit.xml"
           if ($LASTEXITCODE -ne 0) { throw "configure and version checks failed" }

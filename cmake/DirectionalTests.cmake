@@ -672,7 +672,8 @@ foreach(_directional_gmp_prefix IN LISTS CMAKE_SYSTEM_PREFIX_PATH)
   list(APPEND _directional_gmp_search_dirs
        "${_directional_gmp_prefix}/lib"
        "${_directional_gmp_prefix}/lib64"
-       "${_directional_gmp_prefix}/lib/${CMAKE_LIBRARY_ARCHITECTURE}")
+       "${_directional_gmp_prefix}/lib/${CMAKE_LIBRARY_ARCHITECTURE}"
+       "${_directional_gmp_prefix}/include")
 endforeach()
 string(REPLACE ";" "|" _directional_gmp_search_dirs_joined
                "${_directional_gmp_search_dirs}")

@@ -50,7 +50,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/test-reports"
           ctest --test-dir "$RUNNER_TEMP/build" -j "$(nproc)" \
-            -R "^directional_(configure_gmp_|version_single_source)$" \
+            -R "^directional_(configure_gmp_[a-z-]+|version_single_source)$" \
             --output-on-failure --timeout 900 \
             --output-junit "$RUNNER_TEMP/test-reports/pr-gate-configure-junit.xml"
 
