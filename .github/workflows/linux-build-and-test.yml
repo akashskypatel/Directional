@@ -1,0 +1,83 @@
+name: Linux build and test
+
+on:
+  pull_request:
+  push:
+    branches:
+      - agent/surface_cell_quad/p5-recover-bridge-healing
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-build-and-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GMP_ROOT: /usr
+      # Product corpus gates and census runs. They run and are recorded in the
+      # report, but their failures do not fail the job.
+      PRODUCT_CORPUS_TESTS: SurfaceCellDesignAcceptance|SurfaceCellDesignD4RimCensus
+      REPORT_DIR: ${{ runner.temp }}/test-reports
+      BUILD_DIR: ${{ runner.temp }}/build
+
+    steps:
+      - name: Check out source without the polyscope submodule
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch the test submodules
+        run: git submodule update --init --depth 1 external/eigen external/googletest
+
+      - name: Install GMP and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
+
+      - name: Configure with GMP and tests enabled
+        run: |
+          cmake -S "$GITHUB_WORKSPACE" -B "$BUILD_DIR" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDIRECTIONAL_BUILD_TESTS=ON \
+            -DDIRECTIONAL_ENABLE_GMP=ON
+
+      - name: Build
+        run: cmake --build "$BUILD_DIR" --parallel "$(nproc)"
+
+      - name: Run required CTest groups
+        run: |
+          mkdir -p "$REPORT_DIR"
+          ctest --test-dir "$BUILD_DIR" --exclude-regex "$PRODUCT_CORPUS_TESTS" \
+            --output-on-failure --timeout 1800 \
+            --output-junit "$REPORT_DIR/required-junit.xml"
+
+      - name: Run product corpus tests (recorded, non-blocking)
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p "$REPORT_DIR"
+          ctest --test-dir "$BUILD_DIR" --tests-regex "$PRODUCT_CORPUS_TESTS" \
+            --output-on-failure --timeout 3600 \
+            --output-junit "$REPORT_DIR/product-corpus-junit.xml"
+
+      - name: Record test labels
+        if: always()
+        run: |
+          mkdir -p "$REPORT_DIR"
+          ctest --test-dir "$BUILD_DIR" --show-only=json-v1 > "$REPORT_DIR/ctest-tests.json"
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-test-report
+          path: ${{ runner.temp }}/test-reports/
+          if-no-files-found: warn
+          retention-days: 30

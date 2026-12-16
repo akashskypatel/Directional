@@ -474,7 +474,7 @@ For `n` free chart vertices the existing dense square map allocates `n²` ration
 
 **Build and toolchain**
 - Configure does not install GMP. A missing GMP or GMPXX stops configure with an error, on every platform. `--disable-gmp` in `setup.py` and `-DDIRECTIONAL_ENABLE_GMP=OFF` also stop configure, because the policy forbids them.
-- This checkout lacks a `.github/` workflow directory. Verify the `exactArithmeticBackend=GMP` record and link-command checks in any external build separately.
+- `.github/workflows/linux-build-and-test.yml` runs on pull requests: configure with GMP and tests, build, and the default CTest groups on Linux. The product corpus gates (`SurfaceCellDesignAcceptance`, `SurfaceCellDesignD4RimCensus`) are recorded in the report and do not block. Verify the `exactArithmeticBackend=GMP` record and link-command checks in any external build separately.
 
 **Testing**
 - Fuzz and sanitizer evidence for the target contract is outstanding.
