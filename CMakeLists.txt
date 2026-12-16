@@ -53,6 +53,36 @@ option(
   DIRECTIONAL_ENABLE_SUITESPARSE
   "Enable SuiteSparse UMFPACK integration solver"
   OFF)
+option(
+  DIRECTIONAL_WARNINGS_AS_ERRORS
+  "Treat compiler warnings in Directional project targets as errors"
+  OFF)
+
+# The project warning policy lives here. It is applied to each project target
+# and never through CMAKE_CXX_FLAGS, so third-party targets keep their own
+# warning settings.
+function(directional_enable_warnings target_name)
+  if(MSVC)
+    set(_directional_warning_flags /W4)
+    set(_directional_warnings_as_errors_flag /WX)
+  else()
+    set(_directional_warning_flags
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Wshadow
+        -Wconversion
+        -Wno-sign-conversion)
+    set(_directional_warnings_as_errors_flag -Werror)
+  endif()
+
+  if(DIRECTIONAL_WARNINGS_AS_ERRORS)
+    list(APPEND _directional_warning_flags
+         ${_directional_warnings_as_errors_flag})
+  endif()
+
+  target_compile_options(${target_name} PRIVATE ${_directional_warning_flags})
+endfunction()
 
 unset(_directional_pardiso_default)
 
@@ -262,12 +292,18 @@ target_compile_definitions(
 target_include_directories(
   directional_core
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>
          $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+# Eigen is a SYSTEM include so its warnings do not reach project targets. The
+# install interface stays non-system: Eigen is installed into the same include
+# directory as the Directional headers.
+target_include_directories(
+  directional_core SYSTEM
+  PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>)
 target_include_directories(
   directional_core SYSTEM PRIVATE "${directional_lemon_SOURCE_DIR}/include")
 
 target_compile_features(directional_core PUBLIC cxx_std_20)
+directional_enable_warnings(directional_core)
 if(MSVC)
   # Debug and RelWithDebInfo builds add /Zi, which overflows the object section count.
   target_compile_options(directional_core PRIVATE /bigobj)
@@ -306,9 +342,12 @@ target_compile_definitions(
 target_include_directories(
   directional_pipeline
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>
          $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_include_directories(
+  directional_pipeline SYSTEM
+  PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>)
 target_compile_features(directional_pipeline PUBLIC cxx_std_20)
+directional_enable_warnings(directional_pipeline)
 target_link_libraries(directional_pipeline PUBLIC Directional::core)
 
 # Preserve the original full-library target for downstream consumers while
@@ -443,6 +482,7 @@ if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
   set_target_properties(directional_cli_io PROPERTIES POSITION_INDEPENDENT_CODE ON)
   target_link_libraries(directional_cli_io PUBLIC Directional::directional)
   target_compile_features(directional_cli_io PUBLIC cxx_std_20)
+  directional_enable_warnings(directional_cli_io)
   target_compile_definitions(
     directional_cli_io
     INTERFACE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
@@ -462,6 +502,7 @@ if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
       directional_cli_backend
       PUBLIC Directional::directional_cli_io)
     target_compile_features(directional_cli_backend PUBLIC cxx_std_20)
+    directional_enable_warnings(directional_cli_backend)
     target_compile_definitions(
       directional_cli_backend
       PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
@@ -493,6 +534,7 @@ if(DIRECTIONAL_BUILD_BENCHMARKS)
     src/bench/DirectionalBenchmark.cpp)
   target_link_libraries(directional_benchmarks PRIVATE Directional::directional)
   target_compile_features(directional_benchmarks PRIVATE cxx_std_20)
+  directional_enable_warnings(directional_benchmarks)
   target_compile_definitions(
     directional_benchmarks
     PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
@@ -511,6 +553,7 @@ if(DIRECTIONAL_BUILD_CLI)
   target_link_libraries(
     directional_cli PRIVATE Directional::directional_cli_backend)
   target_compile_features(directional_cli PRIVATE cxx_std_20)
+  directional_enable_warnings(directional_cli)
   target_compile_definitions(
     directional_cli
     PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
@@ -600,6 +643,7 @@ if(DIRECTIONAL_BUILD_GUI)
     directional_gui
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cli")
   target_compile_features(directional_gui PRIVATE cxx_std_20)
+  directional_enable_warnings(directional_gui)
   if(APPLE)
     set_target_properties(
       directional_gui
@@ -636,6 +680,7 @@ if(BUILD_PYTHON)
     _directional
     PRIVATE Directional::directional Directional::directional_cli_backend)
   target_compile_features(_directional PRIVATE cxx_std_20)
+  directional_enable_warnings(_directional)
   target_compile_definitions(
     _directional
     INTERFACE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")

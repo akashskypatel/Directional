@@ -37,9 +37,12 @@ function(directional_configure_test_target target_name)
   target_compile_features(${target_name} PRIVATE cxx_std_20)
   target_include_directories(
     ${target_name}
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/include"
-      "${CMAKE_CURRENT_SOURCE_DIR}/external/eigen")
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+  # The opt-in historical target does not compile yet. It stays outside the
+  # project warning policy until it is repaired.
+  if(NOT target_name STREQUAL "directional_surface_cell_historical_tests")
+    directional_enable_warnings(${target_name})
+  endif()
   if(MSVC)
     target_compile_options(${target_name} PRIVATE /bigobj)
   endif()

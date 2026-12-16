@@ -67,7 +67,6 @@ target_include_directories(
   directional_tutorial_common
   INTERFACE
     "${DIRECTIONAL_ROOT}/include"
-    "${DIRECTIONAL_ROOT}/external/eigen"
     "${CMAKE_CURRENT_SOURCE_DIR}")
 
 target_compile_definitions(
@@ -94,6 +93,8 @@ function(directional_add_tutorial tutorial_name)
     ${tutorial_name}
     PRIVATE
       cxx_std_20)
+
+  directional_enable_warnings(${tutorial_name})
 
   set(_tutorial_output_dir
       "${CMAKE_BINARY_DIR}/install/${CMAKE_INSTALL_BINDIR}")
