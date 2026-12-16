@@ -146,7 +146,7 @@ jobs:
             --output-junit "$env:RUNNER_TEMP\test-reports\pr-gate-configure-junit.xml"
           if ($LASTEXITCODE -ne 0) { throw "configure and version checks failed" }
 
-      # TEMPORARY (E01-T04 iteration 5 diagnostics): stacks of the three known Windows crashes, each run
+      # TEMPORARY (E01-T04 iteration 5 diagnostics): stacks of representative Windows crashes, each run
       # alone under cdb with a bounded wait, before the full gate. Remove after the causes are known.
       - name: Capture Windows crash stacks (temporary)
         if: always()
@@ -163,14 +163,23 @@ jobs:
           $crashes = @(
             @{ exe = 'directional_compiled_api_tests.exe'; test = 'CutGraphDisplay.TorusMatchesPublishedCutGraphAndRegions' },
             @{ exe = 'directional_surface_cell_completion_tests.exe'; test = 'M4CP4.ProducedClosedComplexCandidateExtractionHasIndependentEligibilityOracle' },
-            @{ exe = 'directional_surface_cell_producer_tests.exe'; test = 'BoundedMeshPreconditionerPhase07.PreconditioningOffReproducesLegacyPath' }
+            @{ exe = 'directional_surface_cell_producer_tests.exe'; test = 'BoundedMeshPreconditionerPhase07.PreconditioningOffReproducesLegacyPath' },
+            @{ exe = 'directional_compiled_api_tests.exe'; test = 'FieldAlignedNetworkPolylines.RejectsVerticesThatDoNotCoverTheNetwork' },
+            @{ exe = 'directional_surface_cell_producer_tests.exe'; test = 'FieldAlignedCurveNetwork.RejectsTamperedTraceIntersectionCrossing' },
+            @{ exe = 'directional_compiled_api_tests.exe'; test = 'SeamReciprocity.SeamReceiptIsPublished' }
           )
+          # cdb reads its commands from a file, so no command text is passed on the command line.
+          $commandFile = "$diag\cdb-commands.txt"
+          ".lastevent", "k 200", "!analyze -v", "q" | Out-File -Encoding ascii $commandFile
           foreach ($crash in $crashes) {
             $out = "$diag\$($crash.exe)-$($crash.test).txt"
             $exe = Join-Path "$env:RUNNER_TEMP\build" $crash.exe
             if (-not $cdb) { "no cdb" | Out-File $out; continue }
+            # Start-Process joins an array of arguments with spaces and does not quote them, which
+            # split the earlier cdb command text. One pre-quoted string is passed instead.
+            $arguments = "-g -G -cf `"$commandFile`" `"$exe`" `"--gtest_filter=$($crash.test)`""
             $p = Start-Process -FilePath $cdb.FullName -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError "$out.err" `
-              -ArgumentList @('-g', '-c', '.lastevent; k 20000; !analyze -v; q', $exe, "--gtest_filter=$($crash.test)")
+              -ArgumentList $arguments
             if (-not $p.WaitForExit(600000)) { $p.Kill(); "cdb killed after 600 s" | Out-File "$out.timeout" }
           }
           exit 0
