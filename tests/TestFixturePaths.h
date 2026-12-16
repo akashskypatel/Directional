@@ -16,18 +16,29 @@
 #include <unistd.h>
 #endif
 
+#if defined(_WIN32)
+// Kernel32 export, declared with the same types windows.h uses so a later
+// windows.h include stays a compatible redeclaration. HMODULE is HINSTANCE__ *.
+struct HINSTANCE__;
+extern "C" __declspec(dllimport) unsigned long __stdcall GetModuleFileNameW(
+    HINSTANCE__ *module, wchar_t *filename, unsigned long size);
+#endif
+
 namespace directional::tests {
 
 inline std::filesystem::path test_executable_directory() {
 #if defined(_WIN32)
-  // The CRT reports the executable path. windows.h is deliberately not included
-  // here: its macros (small, far, interface, min, max) would leak into every
-  // test translation unit that includes this header.
-  wchar_t *executablePath = nullptr;
-  if (_get_wpgmptr(&executablePath) != 0 || executablePath == nullptr) {
+  // Wide API, so non-ASCII paths survive. The CRT's _wpgmptr is only set up
+  // by a wide entry point, and the test executables use a narrow main, so it is
+  // not used. windows.h is deliberately not included: its macros (small, far,
+  // interface, min, max) would leak into every test translation unit.
+  std::vector<wchar_t> buffer(32768); // Windows' maximum path length
+  const unsigned long length =
+      GetModuleFileNameW(nullptr, buffer.data(), static_cast<unsigned long>(buffer.size()));
+  if (length == 0 || length >= buffer.size()) {
     return {};
   }
-  return std::filesystem::path(executablePath).parent_path();
+  return std::filesystem::path(std::wstring(buffer.data(), length)).parent_path();
 #elif defined(__APPLE__)
   std::uint32_t size = 0;
   _NSGetExecutablePath(nullptr, &size);
