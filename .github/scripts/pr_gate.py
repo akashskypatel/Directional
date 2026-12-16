@@ -53,11 +53,11 @@ def gtest_args(gtest_filter):
     return [f"--gtest_filter={gtest_filter}", "--gtest_also_run_disabled_tests"]
 
 
-def list_tests(executable, cwd, gtest_filter):
+def list_tests(executable, cwd, gtest_filter, timeout):
     """Names of the tests gtest would run, as Suite.Test (parameterized: Prefix/Suite.Test/N)."""
     out = subprocess.run(
         [executable, "--gtest_list_tests", *gtest_args(gtest_filter)],
-        cwd=cwd, capture_output=True, text=True, check=True,
+        cwd=cwd, capture_output=True, text=True, check=True, timeout=timeout,
     ).stdout
     names, suite = [], None
     for line in out.splitlines():
@@ -114,7 +114,9 @@ def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
     """
     name = os.path.basename(executable)
     try:
-        expected = list_tests(executable, cwd, gtest_filter)
+        expected = list_tests(executable, cwd, gtest_filter, timeout)
+    except subprocess.TimeoutExpired:
+        return name, {}, [], [f"EXECUTABLE DID NOT LIST TESTS: {name} (timeout after {timeout} s)"], 0.0
     except (OSError, subprocess.CalledProcessError) as error:
         return name, {}, [], [f"EXECUTABLE DID NOT LIST TESTS: {name} ({error})"], 0.0
     started = time.monotonic()
