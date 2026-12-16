@@ -21,9 +21,6 @@ jobs:
     timeout-minutes: 60
     env:
       GMP_ROOT: /usr
-      # Product-corpus tests run only in the full-suite census
-      # (linux-full-test-census.yml). Every other test runs here.
-      PR_GATE_CORPUS_EXCLUDE_REGEX: "SurfaceCellDesignAcceptance|SurfaceCellDesignD4RimCensus"
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -49,22 +46,24 @@ jobs:
       - name: Build
         run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
 
-      - name: Run every non-corpus test
+      - name: Run CMake configure and version checks
         run: |
           mkdir -p "$RUNNER_TEMP/test-reports"
-          # ctest exits nonzero for known failures, so its status is ignored here.
-          # The next step judges the JUnit report against the known-failure list.
           ctest --test-dir "$RUNNER_TEMP/build" -j "$(nproc)" \
-            -E "$PR_GATE_CORPUS_EXCLUDE_REGEX" \
+            -R "^directional_(configure_gmp_|version_single_source)$" \
             --output-on-failure --timeout 900 \
-            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-junit.xml" || true
+            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-configure-junit.xml"
 
-      - name: Compare results with known failures
+      - name: Run gtest executables and compare with known failures
         if: always()
         run: |
-          python3 "$GITHUB_WORKSPACE/.github/scripts/check_known_failures.py" \
-            --junit "$RUNNER_TEMP/test-reports/pr-gate-junit.xml" \
-            --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt"
+          # Each gtest executable runs once, in parallel with the others, with the
+          # product-corpus tests filtered out. The script enforces the ratchet.
+          python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
+            --build-dir "$RUNNER_TEMP/build" \
+            --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt" \
+            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
+            --jobs "$(nproc)" --timeout 1800
 
       - name: Record test labels
         if: always()

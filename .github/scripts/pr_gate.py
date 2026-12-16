@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Linux PR gate: run each gtest executable once, then ratchet against known failures.
+
+Every gtest executable that CTest registers runs as one process with the corpus
+tests filtered out, in parallel across executables. Its --gtest_output XML names
+each test that ran. The gate passes only when:
+
+  * every executable produced an XML report (a crash, timeout or missing report fails);
+  * every failing test is listed as a known failure;
+  * every listed test still fails (a listed test that passes, is skipped or no
+    longer exists must be removed from the list).
+
+Tests an executable did not report count as failed. Listed tests that still fail
+are reported in the job summary and do not fail the gate. Stdlib only.
+Exit status 0 means the gate holds; 1 means it does not or the inputs are unusable.
+"""
+
+import argparse
+import concurrent.futures
+import json
+import os
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+
+def gtest_executables(build_dir):
+    """Return the gtest executables that CTest registers, in listing order."""
+    listing = subprocess.run(
+        ["ctest", "--test-dir", build_dir, "--show-only=json-v1"],
+        capture_output=True, text=True, check=True,
+    )
+    executables = []
+    for test in json.loads(listing.stdout)["tests"]:
+        command = test["command"]
+        if any(arg.startswith("--gtest_filter=") for arg in command) and command[0] not in executables:
+            executables.append(command[0])
+    return executables
+
+
+def gtest_args(gtest_filter):
+    return [f"--gtest_filter={gtest_filter}", "--gtest_also_run_disabled_tests"]
+
+
+def list_tests(executable, cwd, gtest_filter):
+    """Names of the tests gtest would run, as Suite.Test (parameterized: Prefix/Suite.Test/N)."""
+    out = subprocess.run(
+        [executable, "--gtest_list_tests", *gtest_args(gtest_filter)],
+        cwd=cwd, capture_output=True, text=True, check=True,
+    ).stdout
+    names, suite = [], None
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        if not line.startswith(" "):
+            suite = line.split("#")[0].strip()[:-1]
+        else:
+            names.append(f"{suite}.{line.strip().split('  #')[0].strip()}")
+    return names
+
+
+def read_report(xml_path):
+    """Return {name: 'passed' | 'failed' | 'skipped'} from a gtest XML report."""
+    results = {}
+    for case in ET.parse(xml_path).getroot().iter("testcase"):
+        name = f"{case.get('classname')}.{case.get('name')}"
+        tags = {child.tag for child in case}
+        if tags & {"failure", "error"}:
+            status = "failed"
+        elif "skipped" in tags:
+            status = "skipped"
+        else:
+            status = "passed"
+        results[name] = status
+    return results
+
+
+def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
+    """Run one executable as a single process. Returns (name, results, problem, seconds)."""
+    name = os.path.basename(executable)
+    xml_path = os.path.join(report_dir, f"{name}.xml")
+    log_path = os.path.join(report_dir, f"{name}.log")
+    expected = list_tests(executable, cwd, gtest_filter)
+    started = time.monotonic()
+    problem = None
+    try:
+        with open(log_path, "w", encoding="utf-8") as log:
+            done = subprocess.run(
+                [executable, *gtest_args(gtest_filter), f"--gtest_output=xml:{xml_path}"],
+                cwd=cwd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout,
+            )
+        exit_note = f"exit status {done.returncode}"
+    except subprocess.TimeoutExpired:
+        exit_note = f"timeout after {timeout} s"
+    seconds = time.monotonic() - started
+    try:
+        reported = read_report(xml_path)
+    except (OSError, ET.ParseError) as error:
+        reported = {}
+        problem = f"EXECUTABLE DID NOT REPORT: {name} ({exit_note}; {error})"
+    results = {test: reported.get(test, "failed") for test in expected}
+    for test, status in reported.items():
+        results.setdefault(test, status)
+    return name, results, problem, seconds
+
+
+def load_known(path):
+    """Ordered test names from the known-failure file; duplicates are an error."""
+    names = []
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            entry = line.strip()
+            if entry and not entry.startswith("#"):
+                names.append(entry)
+    duplicates = sorted({n for n in names if names.count(n) > 1})
+    if duplicates:
+        raise ValueError(f"duplicate known-failure entries: {duplicates}")
+    return names
+
+
+def evaluate(results, known):
+    """Classify the outcome. Returns (problems, known_failing, counts)."""
+    known_set = set(known)
+    problems = []
+    known_failing = []
+    for name in sorted(results):
+        if results[name] == "failed" and name not in known_set:
+            problems.append(f"NEW FAILURE: {name}")
+    for name in known:
+        status = results.get(name)
+        if status is None:
+            problems.append(f"STALE, no such test in the run (remove it from the list): {name}")
+        elif status == "passed":
+            problems.append(f"FIXED, remove it from the list: {name}")
+        elif status == "skipped":
+            problems.append(f"LISTED BUT SKIPPED, restore the test or remove it from the list: {name}")
+        else:
+            known_failing.append(name)
+    counts = {
+        "passed": sum(1 for s in results.values() if s == "passed"),
+        "skipped": sum(1 for s in results.values() if s == "skipped"),
+        "known_failing": len(known_failing),
+        "new_failures": sum(1 for p in problems if p.startswith("NEW FAILURE")),
+        "fixed": sum(1 for p in problems if p.startswith("FIXED")),
+        "stale": sum(1 for p in problems if p.startswith("STALE")),
+    }
+    return problems, known_failing, counts
+
+
+def write_summary(path, verdict, counts, known, known_failing, problems, timings, wall):
+    lines = [
+        "## Linux PR gate",
+        "",
+        f"Result: **{verdict}**. Wall time for the executable runs: {wall:.0f} s.",
+        "",
+        "| Measure | Count |",
+        "| --- | ---: |",
+        f"| Passed | {counts['passed']} |",
+        f"| Known failures (listed, still failing) | {counts['known_failing']} |",
+        f"| Skipped | {counts['skipped']} |",
+        f"| New failures | {counts['new_failures']} |",
+        f"| Fixed, to remove from the list | {counts['fixed']} |",
+        f"| Stale list entries | {counts['stale']} |",
+        f"| Known-failure list entries | {len(known)} |",
+        "",
+        "| Executable | Seconds |",
+        "| --- | ---: |",
+    ] + [f"| {name} | {seconds:.0f} |" for name, seconds in timings] + [""]
+    if problems:
+        lines += ["### Problems", ""] + [f"- {p}" for p in problems] + [""]
+    lines += [
+        "<details><summary>Known failures</summary>",
+        "",
+    ] + [f"- {name}" for name in known_failing] + ["", "</details>", ""]
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--build-dir", required=True)
+    parser.add_argument("--known", required=True, help="known-failure list (gtest names)")
+    parser.add_argument("--report-dir", required=True)
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    parser.add_argument("--timeout", type=int, default=1800, help="seconds per executable")
+    parser.add_argument(
+        "--gtest-filter",
+        default="-*SurfaceCellDesignAcceptance*:*SurfaceCellDesignD4RimCensus*",
+        help="gtest filter selecting the tests the gate runs",
+    )
+    parser.add_argument(
+        "--summary",
+        default=os.environ.get("GITHUB_STEP_SUMMARY"),
+        help="file to append a Markdown summary to (default: $GITHUB_STEP_SUMMARY)",
+    )
+    args = parser.parse_args()
+
+    try:
+        known = load_known(args.known)
+        executables = gtest_executables(args.build_dir)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"FAIL: cannot read test inputs: {error}", file=sys.stderr)
+        return 1
+    if not executables:
+        print("FAIL: CTest registers no gtest executables", file=sys.stderr)
+        return 1
+    os.makedirs(args.report_dir, exist_ok=True)
+
+    started = time.monotonic()
+    outcomes = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        futures = [
+            pool.submit(run_executable, exe, args.build_dir, args.gtest_filter, args.report_dir, args.timeout)
+            for exe in executables
+        ]
+        for future in futures:
+            outcomes.append(future.result())
+    wall = time.monotonic() - started
+
+    results, problems, timings = {}, [], []
+    for name, exe_results, problem, seconds in outcomes:
+        timings.append((name, seconds))
+        if problem:
+            problems.append(problem)
+        for test, status in exe_results.items():
+            if test in results:
+                problems.append(f"DUPLICATE TEST NAME across executables: {test}")
+            results[test] = status
+
+    if not results:
+        print("FAIL: the executables reported no tests", file=sys.stderr)
+        return 1
+
+    ratchet_problems, known_failing, counts = evaluate(results, known)
+    problems += ratchet_problems
+    verdict = "FAIL" if problems else "PASS"
+
+    print(f"Executables: {len(executables)}, wall time {wall:.0f} s")
+    for name, seconds in timings:
+        print(f"  {name}: {seconds:.0f} s")
+    print(f"Tests: {len(results)}")
+    print(f"Passed: {counts['passed']}")
+    print(f"Known failures (listed, still failing): {counts['known_failing']}")
+    print(f"Skipped: {counts['skipped']}")
+    print(f"Known-failure list entries: {len(known)}")
+    for name in known_failing:
+        print(f"  known failure: {name}")
+    for problem in problems:
+        print(problem)
+    print(f"Result: {verdict}")
+
+    if args.summary:
+        write_summary(args.summary, verdict, counts, known, known_failing, problems, timings, wall)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
