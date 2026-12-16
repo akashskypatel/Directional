@@ -86,6 +86,12 @@ def read_report(xml_path):
     return results
 
 
+# Each crash reruns the executable from the start, so a run with many crashing tests
+# takes time in proportion to the number of crashes. Past this cap the gate stops
+# rerunning, names the executable, and fails; the tests that never ran count as failed.
+MAX_CRASH_RERUNS = 10
+
+
 def test_left_running(log_path):
     """The test gtest started last and never finished, or None."""
     running = None
@@ -145,6 +151,11 @@ def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
                 problems.append(
                     f"EXECUTABLE DID NOT REPORT: {name} (exit status {returncode}; "
                     f"no crashing test identified; log {log_path})")
+                break
+            if len(crashed_tests) >= MAX_CRASH_RERUNS:
+                problems.append(
+                    f"EXECUTABLE CRASHED TOO OFTEN: {name} (more than {MAX_CRASH_RERUNS} crashing tests; "
+                    f"the remaining tests did not run; last crash {crashed})")
                 break
             crashes.append((name, crashed, returncode, log_tail(log_path)))
             crashed_tests.append(crashed)
