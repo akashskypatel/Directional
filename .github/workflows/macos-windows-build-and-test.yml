@@ -146,6 +146,35 @@ jobs:
             --output-junit "$env:RUNNER_TEMP\test-reports\pr-gate-configure-junit.xml"
           if ($LASTEXITCODE -ne 0) { throw "configure and version checks failed" }
 
+      # TEMPORARY (E01-T04 iteration 5 diagnostics): stacks of the three known Windows crashes, each run
+      # alone under cdb with a bounded wait, before the full gate. Remove after the causes are known.
+      - name: Capture Windows crash stacks (temporary)
+        if: always()
+        shell: pwsh
+        run: |
+          $diag = "$env:RUNNER_TEMP\test-reports\crash-diagnostics"
+          New-Item -ItemType Directory -Force $diag | Out-Null
+          $cdb = Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          "cdb: $(if ($cdb) { $cdb.FullName } else { 'not found' })" | Out-File "$diag\info.txt"
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error' } -MaxEvents 50 -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.Message } | Out-File "$diag\application-error-events.txt"
+          $env:_NT_SYMBOL_PATH = "srv*$diag\symbols*https://msdl.microsoft.com/download/symbols"
+          $crashes = @(
+            @{ exe = 'directional_compiled_api_tests.exe'; test = 'CutGraphDisplay.TorusMatchesPublishedCutGraphAndRegions' },
+            @{ exe = 'directional_surface_cell_completion_tests.exe'; test = 'M4CP4.ProducedClosedComplexCandidateExtractionHasIndependentEligibilityOracle' },
+            @{ exe = 'directional_surface_cell_producer_tests.exe'; test = 'BoundedMeshPreconditionerPhase07.PreconditioningOffReproducesLegacyPath' }
+          )
+          foreach ($crash in $crashes) {
+            $out = "$diag\$($crash.exe)-$($crash.test).txt"
+            $exe = Join-Path "$env:RUNNER_TEMP\build" $crash.exe
+            if (-not $cdb) { "no cdb" | Out-File $out; continue }
+            $p = Start-Process -FilePath $cdb.FullName -PassThru -NoNewWindow -RedirectStandardOutput $out -RedirectStandardError "$out.err" `
+              -ArgumentList @('-g', '-c', '.lastevent; k 20000; !analyze -v; q', $exe, "--gtest_filter=$($crash.test)")
+            if (-not $p.WaitForExit(600000)) { $p.Kill(); "cdb killed after 600 s" | Out-File "$out.timeout" }
+          }
+          exit 0
+
       - name: Run gtest executables and compare with known failures
         if: always()
         timeout-minutes: 60
@@ -159,33 +188,6 @@ jobs:
             --report-dir "$env:RUNNER_TEMP\test-reports\gtest" `
             --jobs $env:NUMBER_OF_PROCESSORS --timeout 1800
           if ($LASTEXITCODE -ne 0) { throw "PR gate failed" }
-
-      # TEMPORARY (E01-T04 iteration 3 diagnostics): stack of each crashing test, run alone under cdb.
-      - name: Capture Windows crash stacks (temporary)
-        if: always()
-        shell: pwsh
-        run: |
-          $diag = "$env:RUNNER_TEMP\test-reports\crash-diagnostics"
-          New-Item -ItemType Directory -Force $diag | Out-Null
-          $cdb = Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
-          "cdb: $(if ($cdb) { $cdb.FullName } else { 'not found' })" | Out-File "$diag\info.txt"
-          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error' } -MaxEvents 50 -ErrorAction SilentlyContinue |
-            ForEach-Object { $_.Message } | Out-File "$diag\application-error-events.txt"
-          $env:_NT_SYMBOL_PATH = "srv*$diag\symbols*https://msdl.microsoft.com/download/symbols"
-          foreach ($log in Get-ChildItem "$env:RUNNER_TEMP\test-reports\gtest" -Filter *.log -ErrorAction SilentlyContinue) {
-            $running = $null
-            foreach ($line in Get-Content $log.FullName) {
-              if ($line -match '^\[ RUN\s+\] (\S+)') { $running = $Matches[1] }
-              elseif ($line -match '^\[\s+(OK|FAILED|SKIPPED)\s+\] ') { $running = $null }
-            }
-            if (-not $running -or -not $cdb) { continue }
-            $exeName = $log.Name -replace '(\.\d+)?\.log$', ''
-            $exe = Join-Path "$env:RUNNER_TEMP\build" $exeName
-            $safe = $running -replace '[^A-Za-z0-9_.-]', '_'
-            & $cdb.FullName -g -c ".lastevent; k 20000; !analyze -v; q" $exe "--gtest_filter=$running" > "$diag\$exeName-$safe.txt" 2>&1
-          }
-          exit 0
 
       - name: Record test labels
         if: always()
