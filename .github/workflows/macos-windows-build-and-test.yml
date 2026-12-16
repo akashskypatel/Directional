@@ -102,6 +102,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install setuptools for the build backend metadata hook
+        shell: pwsh
+        run: python -m pip install setuptools
+
       - name: Set up the MSVC developer environment
         uses: ilammy/msvc-dev-cmd@v1
         with:
