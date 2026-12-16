@@ -21,14 +21,9 @@ jobs:
     timeout-minutes: 60
     env:
       GMP_ROOT: /usr
-      # Interim PR gate selection. Every default test that is not selected here
-      # runs in the full-suite census (linux-full-test-census.yml).
-      # - authority-kernel: label on FieldTransportAtlas and SurfaceCellAuthorityKernel
-      #   unit tests (pure exact-arithmetic kernel contracts).
-      # - directional_configure_gmp_* and directional_version_single_source:
-      #   CMake configure and version-source checks (no label, selected by name).
-      PR_GATE_LABEL_REGEX: "^authority-kernel$"
-      PR_GATE_NAME_REGEX: "^directional_(configure_gmp_|version_single_source)"
+      # Product-corpus tests run only in the full-suite census
+      # (linux-full-test-census.yml). Every other test runs here.
+      PR_GATE_CORPUS_EXCLUDE_REGEX: "SurfaceCellDesignAcceptance|SurfaceCellDesignD4RimCensus"
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -54,22 +49,22 @@ jobs:
       - name: Build
         run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
 
-      - name: Run PR gate tests by label
+      - name: Run every non-corpus test
         run: |
           mkdir -p "$RUNNER_TEMP/test-reports"
+          # ctest exits nonzero for known failures, so its status is ignored here.
+          # The next step judges the JUnit report against the known-failure list.
           ctest --test-dir "$RUNNER_TEMP/build" -j "$(nproc)" \
-            --label-regex "$PR_GATE_LABEL_REGEX" \
+            -E "$PR_GATE_CORPUS_EXCLUDE_REGEX" \
             --output-on-failure --timeout 900 \
-            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-label-junit.xml"
+            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-junit.xml" || true
 
-      - name: Run PR gate tests by name
+      - name: Compare results with known failures
         if: always()
         run: |
-          mkdir -p "$RUNNER_TEMP/test-reports"
-          ctest --test-dir "$RUNNER_TEMP/build" -j "$(nproc)" \
-            --tests-regex "$PR_GATE_NAME_REGEX" \
-            --output-on-failure --timeout 900 \
-            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-name-junit.xml"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/check_known_failures.py" \
+            --junit "$RUNNER_TEMP/test-reports/pr-gate-junit.xml" \
+            --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt"
 
       - name: Record test labels
         if: always()
