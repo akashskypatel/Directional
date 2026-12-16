@@ -10,6 +10,11 @@ on:
   schedule:
     - cron: "15 3 * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - agent/surface_cell_quad/p5-recover-bridge-healing
+    paths:
+      - .github/workflows/linux-full-test-census.yml
 
 permissions:
   contents: read
