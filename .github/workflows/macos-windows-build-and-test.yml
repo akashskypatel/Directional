@@ -148,6 +148,7 @@ jobs:
 
       - name: Run gtest executables and compare with known failures
         if: always()
+        timeout-minutes: 60
         shell: pwsh
         run: |
           # Same gate as Linux; the Windows known-failure list is its own file.
