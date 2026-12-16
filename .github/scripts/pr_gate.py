@@ -86,36 +86,78 @@ def read_report(xml_path):
     return results
 
 
+def test_left_running(log_path):
+    """The test gtest started last and never finished, or None."""
+    running = None
+    with open(log_path, encoding="utf-8", errors="replace") as log:
+        for line in log:
+            if line.startswith("[ RUN      ] "):
+                names = line[len("[ RUN      ] "):].split()
+                running = names[0] if names else None
+            elif line.startswith(("[       OK ] ", "[  FAILED  ] ", "[  SKIPPED ] ")):
+                running = None
+    return running
+
+
+def log_tail(log_path, lines=30):
+    with open(log_path, encoding="utf-8", errors="replace") as log:
+        return "".join(log.readlines()[-lines:]).rstrip()
+
+
 def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
-    """Run one executable as a single process. Returns (name, results, problem, seconds)."""
+    """Run one executable, isolating crashes.
+
+    A run that writes no XML report has crashed. The test gtest started last is
+    recorded as crashed, and the executable runs again with that test excluded,
+    so the remaining tests still get results. Returns
+    (name, results, crashes, problems, seconds); crashes are (name, test, exit status, log tail).
+    """
     name = os.path.basename(executable)
-    xml_path = os.path.join(report_dir, f"{name}.xml")
-    log_path = os.path.join(report_dir, f"{name}.log")
     try:
         expected = list_tests(executable, cwd, gtest_filter)
     except (OSError, subprocess.CalledProcessError) as error:
-        return name, {}, f"EXECUTABLE DID NOT LIST TESTS: {name} ({error})", 0.0
+        return name, {}, [], [f"EXECUTABLE DID NOT LIST TESTS: {name} ({error})"], 0.0
     started = time.monotonic()
-    problem = None
-    try:
-        with open(log_path, "w", encoding="utf-8") as log:
-            done = subprocess.run(
-                [executable, *gtest_args(gtest_filter), f"--gtest_output=xml:{xml_path}"],
-                cwd=cwd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout,
-            )
-        exit_note = f"exit status {done.returncode}"
-    except subprocess.TimeoutExpired:
-        exit_note = f"timeout after {timeout} s"
-    seconds = time.monotonic() - started
-    try:
-        reported = read_report(xml_path)
-    except (OSError, ET.ParseError) as error:
-        reported = {}
-        problem = f"EXECUTABLE DID NOT REPORT: {name} ({exit_note}; {error})"
+    reported, crashes, crashed_tests, problems = {}, [], [], []
+    current_filter, attempt = gtest_filter, 0
+    while True:
+        suffix = f".{attempt}" if attempt else ""
+        xml_path = os.path.join(report_dir, f"{name}{suffix}.xml")
+        log_path = os.path.join(report_dir, f"{name}{suffix}.log")
+        returncode = None
+        try:
+            with open(log_path, "w", encoding="utf-8") as log:
+                done = subprocess.run(
+                    [executable, *gtest_args(current_filter), f"--gtest_output=xml:{xml_path}"],
+                    cwd=cwd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout,
+                )
+            returncode = done.returncode
+        except subprocess.TimeoutExpired:
+            problems.append(f"EXECUTABLE DID NOT REPORT: {name} (timeout after {timeout} s)")
+            break
+        try:
+            report = read_report(xml_path)
+        except (OSError, ET.ParseError):
+            crashed = test_left_running(log_path)
+            if crashed is None or crashed in crashed_tests or returncode == 0:
+                problems.append(
+                    f"EXECUTABLE DID NOT REPORT: {name} (exit status {returncode}; "
+                    f"no crashing test identified; log {log_path})")
+                break
+            crashes.append((name, crashed, returncode, log_tail(log_path)))
+            crashed_tests.append(crashed)
+            separator = ":" if "-" in current_filter else "-"
+            current_filter = f"{current_filter}{separator}{crashed}"
+            attempt += 1
+            continue
+        reported.update(report)
+        break
     results = {test: reported.get(test, "failed") for test in expected}
     for test, status in reported.items():
         results.setdefault(test, status)
-    return name, results, problem, seconds
+    for test in crashed_tests:
+        results[test] = "crashed"
+    return name, results, crashes, problems, time.monotonic() - started
 
 
 def load_known(path):
@@ -140,6 +182,8 @@ def evaluate(results, known):
     for name in sorted(results):
         if results[name] == "failed" and name not in known_set:
             problems.append(f"NEW FAILURE: {name}")
+        if results[name] == "crashed":
+            problems.append(f"CRASH, never matched against the known-failure list: {name}")
     for name in known:
         status = results.get(name)
         if status is None:
@@ -148,11 +192,14 @@ def evaluate(results, known):
             problems.append(f"FIXED, remove it from the list: {name}")
         elif status == "skipped":
             problems.append(f"LISTED BUT SKIPPED, restore the test or remove it from the list: {name}")
+        elif status == "crashed":
+            problems.append(f"LISTED BUT CRASHED, fix the crash; the list cannot cover it: {name}")
         else:
             known_failing.append(name)
     counts = {
         "passed": sum(1 for s in results.values() if s == "passed"),
         "skipped": sum(1 for s in results.values() if s == "skipped"),
+        "crashed": sum(1 for s in results.values() if s == "crashed"),
         "known_failing": len(known_failing),
         "new_failures": sum(1 for p in problems if p.startswith("NEW FAILURE")),
         "fixed": sum(1 for p in problems if p.startswith("FIXED")),
@@ -161,7 +208,7 @@ def evaluate(results, known):
     return problems, known_failing, counts
 
 
-def write_summary(path, platform, verdict, counts, known, known_failing, problems, timings, wall):
+def write_summary(path, platform, verdict, counts, known, known_failing, problems, timings, wall, crashes):
     lines = [
         f"## {platform} PR gate",
         "",
@@ -172,6 +219,7 @@ def write_summary(path, platform, verdict, counts, known, known_failing, problem
         f"| Passed | {counts['passed']} |",
         f"| Known failures (listed, still failing) | {counts['known_failing']} |",
         f"| Skipped | {counts['skipped']} |",
+    ] + ([f"| Crashed | {counts['crashed']} |"] if counts["crashed"] else []) + [
         f"| New failures | {counts['new_failures']} |",
         f"| Fixed, to remove from the list | {counts['fixed']} |",
         f"| Stale list entries | {counts['stale']} |",
@@ -182,6 +230,17 @@ def write_summary(path, platform, verdict, counts, known, known_failing, problem
     ] + [f"| {name} | {seconds:.0f} |" for name, seconds in timings] + [""]
     if problems:
         lines += ["### Problems", ""] + [f"- {p}" for p in problems] + [""]
+    for exe, test, returncode, tail in crashes:
+        lines += [
+            f"<details><summary>Crash in {exe}: {test} (exit status {returncode})</summary>",
+            "",
+            "```",
+            tail,
+            "```",
+            "",
+            "</details>",
+            "",
+        ]
     lines += [
         "<details><summary>Known failures</summary>",
         "",
@@ -232,12 +291,12 @@ def main():
             outcomes.append(future.result())
     wall = time.monotonic() - started
 
-    results, timings = {}, []
+    results, timings, crashes = {}, [], []
     problems = [f"EXECUTABLE NOT BUILT OR MISSING, CTest test has no command: {name}" for name in unbuilt]
-    for name, exe_results, problem, seconds in outcomes:
+    for name, exe_results, exe_crashes, exe_problems, seconds in outcomes:
         timings.append((name, seconds))
-        if problem:
-            problems.append(problem)
+        problems += exe_problems
+        crashes += exe_crashes
         for test, status in exe_results.items():
             if test in results:
                 problems.append(f"DUPLICATE TEST NAME across executables: {test}")
@@ -257,15 +316,20 @@ def main():
     print(f"Passed: {counts['passed']}")
     print(f"Known failures (listed, still failing): {counts['known_failing']}")
     print(f"Skipped: {counts['skipped']}")
+    if counts["crashed"]:
+        print(f"Crashed: {counts['crashed']}")
     print(f"Known-failure list entries: {len(known)}")
     for name in known_failing:
         print(f"  known failure: {name}")
     for problem in problems:
         print(problem)
+    for exe, test, returncode, tail in crashes:
+        print(f"Crash in {exe}: {test} (exit status {returncode}); last log lines:")
+        print(tail)
     print(f"Result: {verdict}")
 
     if args.summary:
-        write_summary(args.summary, args.platform, verdict, counts, known, known_failing, problems, timings, wall)
+        write_summary(args.summary, args.platform, verdict, counts, known, known_failing, problems, timings, wall, crashes)
     return 1 if problems else 0
 
 
