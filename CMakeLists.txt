@@ -268,6 +268,10 @@ target_include_directories(
   directional_core SYSTEM PRIVATE "${directional_lemon_SOURCE_DIR}/include")
 
 target_compile_features(directional_core PUBLIC cxx_std_20)
+if(MSVC)
+  # Debug and RelWithDebInfo builds add /Zi, which overflows the object section count.
+  target_compile_options(directional_core PRIVATE /bigobj)
+endif()
 
 add_library(
   directional_pipeline ${DIRECTIONAL_LIBRARY_TYPE}
