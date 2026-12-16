@@ -11,8 +11,9 @@ each test that ran. The gate passes only when:
   * every listed test still fails (a listed test that passes, is skipped or no
     longer exists must be removed from the list).
 
-Tests an executable did not report count as failed, or as not run when it hit the
-crash cap (the gate still fails). Listed tests that still fail
+A test an executable did not report takes the result its log shows, if the log has
+one. Otherwise it counts as failed, or as not run when the executable hit the crash
+cap (the gate still fails). Listed tests that still fail
 are reported in the job summary and do not fail the gate. Stdlib only.
 Exit status 0 means the gate holds; 1 means it does not or the inputs are unusable.
 """
@@ -21,6 +22,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -89,7 +91,7 @@ def read_report(xml_path):
 
 # Each crash reruns the executable from the start, so a run with many crashing tests
 # takes time in proportion to the number of crashes. Past this cap the gate stops
-# rerunning, names the executable, and fails; the tests that never ran count as failed.
+# rerunning, names the executable, and fails; the tests with no logged result are not run.
 MAX_CRASH_RERUNS = 10
 
 
@@ -111,6 +113,22 @@ def log_tail(log_path, lines=30):
         return "".join(log.readlines()[-lines:]).rstrip()
 
 
+GTEST_RESULT_LINE = re.compile(r"^\[ +(OK|FAILED|SKIPPED) +\] (\S+) \(\d+ ms\)")
+GTEST_RESULT_STATUS = {"OK": "passed", "FAILED": "failed", "SKIPPED": "skipped"}
+
+
+def logged_results(log_paths):
+    """{name: status} from the per-test result lines of gtest logs; later logs win."""
+    statuses = {}
+    for log_path in log_paths:
+        with open(log_path, encoding="utf-8", errors="replace") as log:
+            for line in log:
+                match = GTEST_RESULT_LINE.match(line)
+                if match:
+                    statuses[match.group(2)] = GTEST_RESULT_STATUS[match.group(1)]
+    return statuses
+
+
 def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
     """Run one executable, isolating crashes.
 
@@ -128,11 +146,13 @@ def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
         return name, {}, [], [f"EXECUTABLE DID NOT LIST TESTS: {name} ({error})"], 0.0
     started = time.monotonic()
     reported, crashes, crashed_tests, problems = {}, [], [], []
+    logs, finished = [], False
     current_filter, attempt, capped = gtest_filter, 0, False
     while True:
         suffix = f".{attempt}" if attempt else ""
         xml_path = os.path.join(report_dir, f"{name}{suffix}.xml")
         log_path = os.path.join(report_dir, f"{name}{suffix}.log")
+        logs.append(log_path)
         returncode = None
         try:
             with open(log_path, "w", encoding="utf-8") as log:
@@ -153,23 +173,26 @@ def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
                     f"EXECUTABLE DID NOT REPORT: {name} (exit status {returncode}; "
                     f"no crashing test identified; log {log_path})")
                 break
-            if len(crashed_tests) >= MAX_CRASH_RERUNS:
+            crashes.append((name, crashed, returncode, log_tail(log_path)))
+            crashed_tests.append(crashed)
+            if len(crashed_tests) > MAX_CRASH_RERUNS:
                 capped = True
                 problems.append(
                     f"EXECUTABLE CRASHED TOO OFTEN: {name} (more than {MAX_CRASH_RERUNS} crashing tests; "
-                    f"the remaining tests did not run; last crash {crashed})")
+                    f"tests with no logged result did not run; last crash {crashed})")
                 break
-            crashes.append((name, crashed, returncode, log_tail(log_path)))
-            crashed_tests.append(crashed)
             separator = ":" if "-" in current_filter else "-"
             current_filter = f"{current_filter}{separator}{crashed}"
             attempt += 1
             continue
         reported.update(report)
+        finished = True
         break
-    # Past the crash cap, tests that never ran are not run; they are not failures.
+    # A run that wrote no report still shows each finished test in its log. Past the
+    # crash cap, tests that never ran are not run; they are not failures.
+    logged = {} if finished else logged_results(logs)
     missing = "not run" if capped else "failed"
-    results = {test: reported.get(test, missing) for test in expected}
+    results = {test: reported.get(test, logged.get(test, missing)) for test in expected}
     for test, status in reported.items():
         results.setdefault(test, status)
     for test in crashed_tests:
