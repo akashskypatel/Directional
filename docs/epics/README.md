@@ -2,7 +2,7 @@
 
 **Target:** Current revised [DESIGN.md](../DESIGN.md) and [ARCHITECTURE.md](../ARCHITECTURE.md)  
 **Source:** Directional production readiness epic backlog.md (source material only)  
-**Repository snapshot:** Commit `5922462b5` on `agent/surface_cell_quad/p5-recover-bridge-healing`  
+**Repository snapshot:** Commit `3a1e0f4e4` on `agent/surface_cell_quad/p5-recover-bridge-healing`  
 **Related files:** [Implementation evidence](Implementation-evidence.md) · [Geometry epics](Geometry-epics.md)
 
 ## Purpose
