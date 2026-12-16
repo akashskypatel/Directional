@@ -47,7 +47,7 @@ jobs:
             -DDIRECTIONAL_ENABLE_GMP=ON
 
       - name: Build
-        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)"
+        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
 
       - name: Run required CTest groups
         run: |
