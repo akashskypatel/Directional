@@ -1,0 +1,145 @@
+# 1.2 Exact numerics
+
+Part of [Phase 1 — Foundation](../README.md).
+
+[Plan entry](../../../README.md) · [Geometry index](../../../Geometry-epics.md) · [Evidence](../../../Implementation-evidence.md)
+
+The epic goals, scope, and cross-phase notes remain in the linked indexes.
+
+## Task cards
+
+### E02-T01 — Set the floating-point contraction policy (S)
+
+- **Purpose:** Compiler defaults can change floating results.
+- **Depends:** E01-T03 and E01-T04.
+- **Output / action:** Set contraction off for GCC, Clang, and MSVC project targets. Record the policy and reason in the architecture.
+- **Test evidence:** Check compile commands on all three platforms. Add an exact-tie witness for fused and non-fused builds.
+- **Acceptance:** All targets show the declared flag and the tie result stays equal. A target without the flag fails the policy check.
+
+### E02-T02 — Define total tie-break rules (M)
+
+- **Purpose:** Row or container order must not select a different semantic result.
+- **Depends:** E01-T03 and E02-T01.
+- **Output / action:** Record a total order for each geometry tie. Use typed source keys and gauge rules. Do not use addresses, hashes, rows, or emission order as identity.
+- **Test evidence:** Rebuild the arrangement after fixed-seed face and vertex permutations. Include one exact tie per rule.
+- **Acceptance:** Every permitted permutation gives the same semantic output. A non-total key returns a typed refusal.
+
+### E02-T03 — Compare stage digests across platforms (M)
+
+- **Purpose:** A digest must locate the first platform split.
+- **Depends:** E01-T03, E01-T04, E02-T01, and E02-T02.
+- **Output / action:** Record a semantic digest after each comparable stage. Exclude raw double bits, timestamps, and upstream digests.
+- **Test evidence:** Run small exact fixtures on Linux, macOS, and Windows. E03 later adds the licensed corpus.
+- **Acceptance:** Strict fixture digests match. A difference names the first stage and case.
+
+### E02-T04 — Resolve the legacy segment-arrangement case (S)
+
+- **Purpose:** The macOS-only failure is an old, unverified report.
+- **Depends:** E01-T03 and E01-T04.
+- **Output / action:** Reproduce it on Linux, macOS, and Windows. Fix a defect if the test reproduces it. If it does not, record that result and keep a regression test.
+- **Test evidence:** Use the segment-arrangement fixture. Compare canonical connectivity and output identity.
+- **Acceptance:** The case passes on all three platforms. An endpoint or ordering fault fails the semantic check.
+
+### E02-T05 — Make relief classification independent of FMA (S)
+
+- **Purpose:** Floating round-off must not change a relief class.
+- **Depends:** E02-T01 and E02-T02.
+- **Output / action:** Replace the weighted floating decision with the exact sign rule from the relief policy.
+- **Test evidence:** Use a hand-computed exact tie and values on both sides.
+- **Acceptance:** The tie has one class with and without FMA. Both neighboring values get their expected classes.
+
+### E02-T06 — Resolve source support from exact coordinates (M)
+
+- **Purpose:** A tolerance must not change whether a point belongs to a vertex, edge, or face.
+- **Depends:** E02-T02.
+- **Output / action:** Resolve rational barycentrics by exact zero sets. Use canonical source topology keys. Refuse invalid weights.
+- **Test evidence:** Test exact points on each support type. Add a point 10^-9 from an edge with exact face-interior weights.
+- **Acceptance:** Exact zeros select the exact support. The 10^-9 point stays in the face. Invalid weights return a typed failure.
+
+### E02-T07 — Refuse conflicting point witnesses (S)
+
+- **Purpose:** Point insertion must not remove exact evidence.
+- **Depends:** E02-T06.
+- **Output / action:** Keep distinct source bindings distinct, even when their rounded coordinates match. Refuse only when one binding has contradictory exact points.
+- **Test evidence:** Test one repeated binding, two nearby points, two rounded-coordinate-equal points with distinct bindings, and one binding with conflicting witnesses.
+- **Acceptance:** Distinct bindings stay separate. An exact repeat reuses its identity. Contradictory evidence for one binding refuses at insertion.
+
+### E02-T08 — Preserve full turn angles (S)
+
+- **Purpose:** Sharp turns above 90 degrees must not fold to their supplements.
+- **Depends:** E02-T02.
+- **Output / action:** Compare the full oriented turn against the declared threshold. Record the threshold equality rule.
+- **Test evidence:** Test turns of 60, 90, 120, and 170 degrees.
+- **Acceptance:** 60 degrees is below a 90-degree threshold. 120 and 170 degrees exceed it. 90 degrees follows the recorded equality rule.
+
+### E02-T09 — Assign every topology tolerance an owner (M)
+
+- **Purpose:** A tolerance must not decide support, incidence, order, identity, or topology.
+- **Depends:** E02-T06 through E02-T08.
+- **Output / action:** Inventory tolerances in tracing, support, relief, arrangement, rails, and validation. Mark each diagnostic-only or replace it with a named exact rule. Link each replacement to an implementation task.
+- **Test evidence:** Review each decision path with its owner. Test each replacement with a near-tie and exact-tie witness.
+- **Acceptance:** Every tolerance has one disposition. No topology tolerance lacks a replacement task. Diagnostic tolerances do not affect outcomes.
+
+### E02-T10 — Carry exact source points (M)
+
+- **Purpose:** A rounded trace point can change event order or source identity.
+- **Depends:** E02-T06, E02-T07, E02-T09, and E02-T15.
+- **Output / action:** Carry exact vertex, edge, and face-interior points in each segment. Remove the fixed 2^52 exit snap. Keep local number-width limits deterministic.
+- **Test evidence:** Test each support type, edge reversal, and a point at the declared width limit.
+- **Acceptance:** The path stores each exact point without a snap. Edge reversal maps t to 1-t. A width limit refuses before an approximate point enters the product.
+
+### E02-T11 — Generate a strict mesh-only field without factorization (L)
+
+- **Purpose:** A strict mesh-only request must not use a floating power-system solve.
+- **Depends:** E01-T01, E02-T01, E02-T02, and E02-T15.
+- **Output / action:** Implement the finite rational tangent-ray candidate method from DESIGN.md. Check matching, winding, ports, and hard constraints before tracing.
+- **Test evidence:** Use a plane, a curved two-face mesh, a pinned rail, and an exact candidate tie. Trap the current Eigen factorization call.
+- **Acceptance:** Supported cases return a checked field. A hard conflict returns a typed failure. The strict path records zero forbidden solver calls.
+
+### E02-T12 — Remove floating solves from strict tracing (L)
+
+- **Purpose:** A strict trace must not depend on a floating local solve or rounded chart point.
+- **Depends:** E02-T06, E02-T09, E02-T10, and E02-T17.
+- **Output / action:** Replace strict local normal-equation solves with exact face minors. Replace bounded-disk solves with a declared rational construction. Refuse unsupported cases.
+- **Test evidence:** Use exact edge, vertex, and interior events. Add a case where the old solve returns a different point after rounding.
+- **Acceptance:** The trace uses exact witnesses or returns a typed refusal. It makes zero forbidden solve calls.
+
+### E02-T13 — Check lattice arithmetic before each operation (S)
+
+- **Purpose:** Signed overflow can change a route or placement.
+- **Depends:** E02-T02.
+- **Output / action:** Check range before addition, negation, rotation, composition, and inverse. Use arbitrary precision or return a typed range failure.
+- **Test evidence:** Test minimum and maximum values, all quarter turns, inverse composition, and in-range associativity.
+- **Acceptance:** In-range results match the exact formula. Out-of-range operations refuse before overflow.
+
+### E02-T14 — Audit strict numeric decision sites (M)
+
+- **Purpose:** Exact local arithmetic does not prove an exact end-to-end route.
+- **Depends:** E02-T01 through E02-T13 and E02-T15 through E02-T17.
+- **Output / action:** List each strict-core numeric decision. Link it to an exact rule or typed refusal. Keep view conversion outside decision code. Leave public selector order to E10.
+- **Test evidence:** Check positive and negative fixtures for each listed decision. Trap forbidden calls in mesh-field generation, raw-field import, and prescribed-field import. E10 repeats these traps through every public route.
+- **Acceptance:** No listed geometry decision uses an unowned tolerance, rounded event, or unchecked integer operation. Each internal route records zero forbidden solver calls.
+
+### E02-T15 — Decode source coordinates exactly (M)
+
+- **Purpose:** Exact geometry must refer to the values that entered the library.
+- **Depends:** E01-T01 and E02-T02.
+- **Output / action:** Decode each finite binary coordinate as an exact dyadic value. Parse declared decimal input exactly. Canonicalize signed zero. Reject NaN and infinity. Preserve the face and vertex row maps.
+- **Test evidence:** Test positive and negative zero, subnormal values, the largest finite value, exact decimal text, NaN, infinity, and a face-row permutation.
+- **Acceptance:** Finite values keep their exact value and row maps. Non-finite values return a typed refusal. The decoder does not snap an input value.
+
+### E02-T16 — Import and check prescribed fields (M)
+
+- **Purpose:** A supplied field must not gain invented rays, matchings, or singularities.
+- **Depends:** E02-T02 and E02-T15.
+- **Output / action:** Keep four exact rays or record the import policy for a sampled primary ray. Check tangent projection, positive ray scale, cyclic order, reciprocal matching, and supplied singularity data.
+- **Test evidence:** Test one exact cross, one valid sampled frame, zero tangent projection, reversed ray order, missing inverse matching, and a wrong singularity record.
+- **Acceptance:** Valid declared data keeps its identity. Invalid data returns a typed refusal with the face or edge. Import does not infer missing records.
+
+### E02-T17 — Order exact trace events without snapping (M)
+
+- **Purpose:** Rounded event order can change trace topology.
+- **Depends:** E02-T10 and E02-T13.
+- **Output / action:** Compare rational event parameters by exact signs and cross-products. Treat equal events with the tie rule. Return a typed width refusal at the declared local limit.
+- **Test evidence:** Test parameters less than 2^-52 apart, an exact tie, a vertex hit, and an event at the local width limit.
+- **Acceptance:** Distinct events keep their exact order. Equal events use the tie rule. A limit refuses before it merges events or claims infeasibility.
