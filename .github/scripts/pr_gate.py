@@ -5,7 +5,8 @@ Every gtest executable that CTest registers runs as one process with the corpus
 tests filtered out, in parallel across executables. Its --gtest_output XML names
 each test that ran. The gate passes only when:
 
-  * every executable produced an XML report (a crash, timeout or missing report fails);
+  * every executable CTest registers was built and produced an XML report
+    (an unbuilt executable, a crash, a timeout or a missing report fails);
   * every failing test is listed as a known failure;
   * every listed test still fails (a listed test that passes, is skipped or no
     longer exists must be removed from the list).
@@ -26,17 +27,26 @@ import xml.etree.ElementTree as ET
 
 
 def gtest_executables(build_dir):
-    """Return the gtest executables that CTest registers, in listing order."""
+    """Return (executables, unbuilt).
+
+    executables: the gtest executables that CTest registers, in listing order.
+    unbuilt: CTest test names that have no command: CMake registers
+    <target>_NOT_BUILT for a target whose executable was not built, and CTest
+    omits the command for an executable path that does not exist.
+    """
     listing = subprocess.run(
         ["ctest", "--test-dir", build_dir, "--show-only=json-v1"],
         capture_output=True, text=True, check=True,
     )
-    executables = []
+    executables, unbuilt = [], []
     for test in json.loads(listing.stdout)["tests"]:
-        command = test["command"]
+        command = test.get("command")
+        if command is None:
+            unbuilt.append(test["name"])
+            continue
         if any(arg.startswith("--gtest_filter=") for arg in command) and command[0] not in executables:
             executables.append(command[0])
-    return executables
+    return executables, unbuilt
 
 
 def gtest_args(gtest_filter):
@@ -81,7 +91,10 @@ def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
     name = os.path.basename(executable)
     xml_path = os.path.join(report_dir, f"{name}.xml")
     log_path = os.path.join(report_dir, f"{name}.log")
-    expected = list_tests(executable, cwd, gtest_filter)
+    try:
+        expected = list_tests(executable, cwd, gtest_filter)
+    except (OSError, subprocess.CalledProcessError) as error:
+        return name, {}, f"EXECUTABLE DID NOT LIST TESTS: {name} ({error})", 0.0
     started = time.monotonic()
     problem = None
     try:
@@ -199,11 +212,11 @@ def main():
 
     try:
         known = load_known(args.known)
-        executables = gtest_executables(args.build_dir)
+        executables, unbuilt = gtest_executables(args.build_dir)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"FAIL: cannot read test inputs: {error}", file=sys.stderr)
         return 1
-    if not executables:
+    if not executables and not unbuilt:
         print("FAIL: CTest registers no gtest executables", file=sys.stderr)
         return 1
     os.makedirs(args.report_dir, exist_ok=True)
@@ -219,7 +232,8 @@ def main():
             outcomes.append(future.result())
     wall = time.monotonic() - started
 
-    results, problems, timings = {}, [], []
+    results, timings = {}, []
+    problems = [f"EXECUTABLE NOT BUILT OR MISSING, CTest test has no command: {name}" for name in unbuilt]
     for name, exe_results, problem, seconds in outcomes:
         timings.append((name, seconds))
         if problem:
@@ -230,8 +244,7 @@ def main():
             results[test] = status
 
     if not results:
-        print("FAIL: the executables reported no tests", file=sys.stderr)
-        return 1
+        problems.append("NO TESTS: the executables reported no tests")
 
     ratchet_problems, known_failing, counts = evaluate(results, known)
     problems += ratchet_problems
