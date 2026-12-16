@@ -12758,6 +12758,13 @@ namespace {
 
 using remesh_pipeline_detail::SurfaceCellComponentStageProducts;
 
+// Shared default for failure exits without a locus. A `= {}` default would
+// build a separate locus object in the caller's frame at every call site.
+const SurfaceCellFailureLocusDiagnostics &no_surface_cell_failure_locus() {
+  static const SurfaceCellFailureLocusDiagnostics none{};
+  return none;
+}
+
 } // namespace
 
 RemeshResult
@@ -12885,7 +12892,8 @@ remesh_from_raw_cross_field_impl_with_stage_products(
                                   const SurfaceCellFailureCode code,
                                   const std::string &stage,
                                   const std::string &detailCode = "None",
-                                  SurfaceCellFailureLocusDiagnostics locus = {})
+                                  const SurfaceCellFailureLocusDiagnostics &locus =
+                                      no_surface_cell_failure_locus())
         -> RemeshResult {
       const std::string failureCode = surface_cell_failure_code_name(code);
       result.vertices.resize(0, 3);
