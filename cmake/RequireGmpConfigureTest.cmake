@@ -6,12 +6,13 @@
 #         -DGENERATOR=<generator> -DCXX_COMPILER=<C++ compiler>
 #         -DGMP_HEADER=<gmp.h path> -DGMP_LIBRARY=<libgmp path>
 #         -DGMP_FILES=<every GMP file, separated by |>
+#         -DGMP_SEARCH_DIRS=<library search directories, separated by |>
 #         -P RequireGmpConfigureTest.cmake
 
 cmake_minimum_required(VERSION 3.21)
 
 foreach(_required IN ITEMS CASE SOURCE_DIR BINARY_DIR GENERATOR CXX_COMPILER
-                           GMP_HEADER GMP_LIBRARY GMP_FILES)
+                           GMP_HEADER GMP_LIBRARY GMP_FILES GMP_SEARCH_DIRS)
   if(NOT DEFINED ${_required})
     message(FATAL_ERROR "${_required} must be defined")
   endif()
@@ -28,6 +29,23 @@ set(_hidden_dirs "")
 foreach(_gmp_file IN LISTS _gmp_file_list GMP_HEADER)
   get_filename_component(_dir "${_gmp_file}" DIRECTORY)
   list(APPEND _hidden_dirs "${_dir}")
+endforeach()
+list(REMOVE_DUPLICATES _hidden_dirs)
+
+# CMAKE_IGNORE_PATH matches path strings, not files, so a search directory that
+# reaches a hidden directory through a symlink (for example /lib/<arch> for
+# /usr/lib/<arch> on usrmerge Linux) must be hidden under its own spelling too.
+set(_hidden_real_dirs "")
+foreach(_dir IN LISTS _hidden_dirs)
+  get_filename_component(_real_dir "${_dir}" REALPATH)
+  list(APPEND _hidden_real_dirs "${_real_dir}")
+endforeach()
+string(REPLACE "|" ";" _search_dir_list "${GMP_SEARCH_DIRS}")
+foreach(_dir IN LISTS _search_dir_list)
+  get_filename_component(_real_dir "${_dir}" REALPATH)
+  if(_real_dir IN_LIST _hidden_real_dirs)
+    list(APPEND _hidden_dirs "${_dir}")
+  endif()
 endforeach()
 list(REMOVE_DUPLICATES _hidden_dirs)
 

@@ -663,6 +663,20 @@ get_filename_component(_directional_gmp_header
 string(REPLACE ";" "|" _directional_gmp_files_joined
                "${_directional_gmp_files}")
 
+# Library directories that find_library reaches from each prefix. Each prefix
+# contributes lib, lib64, and the multiarch lib directory, so that the GMP case
+# can hide the same directory under every spelling the search may use.
+set(_directional_gmp_search_dirs ${CMAKE_SYSTEM_LIBRARY_PATH}
+                                 ${CMAKE_CXX_IMPLICIT_LINK_DIRECTORIES})
+foreach(_directional_gmp_prefix IN LISTS CMAKE_SYSTEM_PREFIX_PATH)
+  list(APPEND _directional_gmp_search_dirs
+       "${_directional_gmp_prefix}/lib"
+       "${_directional_gmp_prefix}/lib64"
+       "${_directional_gmp_prefix}/lib/${CMAKE_LIBRARY_ARCHITECTURE}")
+endforeach()
+string(REPLACE ";" "|" _directional_gmp_search_dirs_joined
+               "${_directional_gmp_search_dirs}")
+
 foreach(_directional_gmp_case IN ITEMS present absent disabled gmpxx-missing)
   set(_directional_gmp_test directional_configure_gmp_${_directional_gmp_case})
   if(_directional_gmp_case STREQUAL "gmpxx-missing" AND MSVC)
@@ -688,6 +702,7 @@ foreach(_directional_gmp_case IN ITEMS present absent disabled gmpxx-missing)
         "-DGMP_HEADER=${_directional_gmp_header}"
         "-DGMP_LIBRARY=${_directional_gmp_library}"
         "-DGMP_FILES=${_directional_gmp_files_joined}"
+        "-DGMP_SEARCH_DIRS=${_directional_gmp_search_dirs_joined}"
         -P "${PROJECT_SOURCE_DIR}/cmake/RequireGmpConfigureTest.cmake")
   endif()
 endforeach()
