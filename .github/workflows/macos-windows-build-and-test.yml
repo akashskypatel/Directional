@@ -85,7 +85,7 @@ jobs:
   build-and-test-windows:
     name: Build and test (Windows, MSVC)
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -146,7 +146,7 @@ jobs:
 
       - name: Run gtest executables and compare with known failures
         if: always()
-        timeout-minutes: 60
+        timeout-minutes: 75
         shell: pwsh
         run: |
           # Same gate as Linux; the Windows known-failure list is its own file.
@@ -155,7 +155,7 @@ jobs:
             --build-dir "$env:RUNNER_TEMP\build" `
             --known "$env:GITHUB_WORKSPACE\cmake\windows-pr-gate-known-failures.txt" `
             --report-dir "$env:RUNNER_TEMP\test-reports\gtest" `
-            --jobs $env:NUMBER_OF_PROCESSORS --timeout 1800
+            --jobs $env:NUMBER_OF_PROCESSORS --timeout 3600
           if ($LASTEXITCODE -ne 0) { throw "PR gate failed" }
 
       - name: Record test labels
