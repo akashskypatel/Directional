@@ -1,0 +1,85 @@
+name: Linux full test census
+
+# Runs every discovered CTest test, required and product-corpus alike, split
+# across SHARD_COUNT shards by ctest -I stride selection (shard k runs test
+# indices k, k+SHARD_COUNT, ...). Each shard builds the tree itself, writes its
+# full and shard test lists, and uploads a JUnit report. Any test failure or
+# timeout fails its shard; nothing is filtered out.
+
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-full-test-census-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  census:
+    name: Census shard ${{ matrix.shard }}/10 (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      GMP_ROOT: /usr
+      SHARD_COUNT: 10
+      # Per-test wall-clock limit. A hang becomes a recorded timeout failure.
+      TEST_TIMEOUT_SECONDS: 1800
+
+    steps:
+      - name: Check out source without the polyscope submodule
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch the test submodules
+        run: git submodule update --init --depth 1 external/eigen external/googletest
+
+      - name: Install GMP and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
+
+      - name: Configure with GMP and tests enabled
+        run: |
+          cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDIRECTIONAL_BUILD_TESTS=ON \
+            -DDIRECTIONAL_ENABLE_GMP=ON
+
+      - name: Build
+        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
+
+      - name: Record full and shard test lists
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" -N \
+            > "$RUNNER_TEMP/test-reports/full-test-list.txt"
+          ctest --test-dir "$RUNNER_TEMP/build" -N \
+            -I "${{ matrix.shard }},,$SHARD_COUNT" \
+            > "$RUNNER_TEMP/test-reports/shard-test-list.txt"
+          ctest --test-dir "$RUNNER_TEMP/build" --show-only=json-v1 \
+            > "$RUNNER_TEMP/test-reports/ctest-tests.json"
+
+      - name: Run shard
+        run: |
+          ctest --test-dir "$RUNNER_TEMP/build" \
+            -I "${{ matrix.shard }},,$SHARD_COUNT" -j 2 \
+            --output-on-failure --timeout "$TEST_TIMEOUT_SECONDS" \
+            --output-junit "$RUNNER_TEMP/test-reports/census-shard-junit.xml"
+
+      - name: Upload shard report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: census-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/test-reports/
+          if-no-files-found: warn
+          retention-days: 30

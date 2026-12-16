@@ -18,12 +18,17 @@ jobs:
   build-and-test:
     name: Build and test (Linux)
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 60
     env:
       GMP_ROOT: /usr
-      # Product corpus gates and census runs. They run and are recorded in the
-      # report, but their failures do not fail the job.
-      PRODUCT_CORPUS_TESTS: SurfaceCellDesignAcceptance|SurfaceCellDesignD4RimCensus
+      # Interim PR gate selection. Every default test that is not selected here
+      # runs in the full-suite census (linux-full-test-census.yml).
+      # - authority-kernel: label on FieldTransportAtlas and SurfaceCellAuthorityKernel
+      #   unit tests (pure exact-arithmetic kernel contracts).
+      # - directional_configure_gmp_* and directional_version_single_source:
+      #   CMake configure and version-source checks (no label, selected by name).
+      PR_GATE_LABEL_REGEX: "^authority-kernel$"
+      PR_GATE_NAME_REGEX: "^directional_(configure_gmp_|version_single_source)"
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -49,21 +54,22 @@ jobs:
       - name: Build
         run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
 
-      - name: Run required CTest groups
+      - name: Run PR gate tests by label
         run: |
           mkdir -p "$RUNNER_TEMP/test-reports"
-          ctest --test-dir "$RUNNER_TEMP/build" --exclude-regex "$PRODUCT_CORPUS_TESTS" \
-            --output-on-failure --timeout 1800 \
-            --output-junit "$RUNNER_TEMP/test-reports/required-junit.xml"
+          ctest --test-dir "$RUNNER_TEMP/build" -j "$(nproc)" \
+            --label-regex "$PR_GATE_LABEL_REGEX" \
+            --output-on-failure --timeout 900 \
+            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-label-junit.xml"
 
-      - name: Run product corpus tests (recorded, non-blocking)
+      - name: Run PR gate tests by name
         if: always()
-        continue-on-error: true
         run: |
           mkdir -p "$RUNNER_TEMP/test-reports"
-          ctest --test-dir "$RUNNER_TEMP/build" --tests-regex "$PRODUCT_CORPUS_TESTS" \
-            --output-on-failure --timeout 3600 \
-            --output-junit "$RUNNER_TEMP/test-reports/product-corpus-junit.xml"
+          ctest --test-dir "$RUNNER_TEMP/build" -j "$(nproc)" \
+            --tests-regex "$PR_GATE_NAME_REGEX" \
+            --output-on-failure --timeout 900 \
+            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-name-junit.xml"
 
       - name: Record test labels
         if: always()
