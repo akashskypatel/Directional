@@ -718,7 +718,6 @@ class CMakeBuildExt(build_ext):
 
 setup(
     name="directional",
-    version="1.0.0",
     description=(
         "Directional field processing library with standalone, tutorial, "
         "native CLI, Polyscope UI, and Python wheel builds"

@@ -2,9 +2,14 @@ cmake_minimum_required(VERSION 3.21)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# VERSION is the single source of the project version. pyproject.toml and
+# setup.py read the same file.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" _directional_version_text)
+string(STRIP "${_directional_version_text}" _directional_version_text)
+
 project(
   Directional
-  VERSION 1.0.0
+  VERSION ${_directional_version_text}
   LANGUAGES CXX)
 
 # The macOS file dialog is Objective-C++. Enable it here rather than only in the

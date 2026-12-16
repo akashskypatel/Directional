@@ -691,3 +691,16 @@ foreach(_directional_gmp_case IN ITEMS present absent disabled gmpxx-missing)
         -P "${PROJECT_SOURCE_DIR}/cmake/RequireGmpConfigureTest.cmake")
   endif()
 endforeach()
+
+# Version source check: VERSION must agree with the CMake project version and the
+# Python package metadata, and no build file may state a version literal.
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+add_test(
+  NAME directional_version_single_source
+  COMMAND
+    ${CMAKE_COMMAND}
+    "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
+    "-DPYTHON=${Python3_EXECUTABLE}"
+    "-DPROJECT_VERSION_VALUE=${CMAKE_PROJECT_VERSION}"
+    "-DWORK_DIR=${PROJECT_BINARY_DIR}/version-source-test"
+    -P "${PROJECT_SOURCE_DIR}/cmake/RequireSingleVersionSourceTest.cmake")
