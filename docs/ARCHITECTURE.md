@@ -207,10 +207,10 @@ Each `src/<dir>` pairs with `include/directional/<dir>`, except where noted.
 - Options (`CMakeLists.txt:20-50`) include `BUILD_PYTHON` (pybind11 module `_directional`, `:624-628`), `DIRECTIONAL_BUILD_CLI`, `DIRECTIONAL_BUILD_GUI`, `DIRECTIONAL_BUILD_BENCHMARKS`, `DIRECTIONAL_BUILD_TESTS` (`cmake/DirectionalTests.cmake`, historical, legacy-integration and optional-guidance tests default OFF), `DIRECTIONAL_ENABLE_GMP` (default ON), `DIRECTIONAL_ENABLE_PARDISO` (default ON on MSVC only), `DIRECTIONAL_ENABLE_CUDSS`, `DIRECTIONAL_ENABLE_SUITESPARSE`.
 - At most one integration solver backend is enabled, chosen in priority PARDISO, cuDSS, SuiteSparse. Eigen SparseLU is the baseline (`CMakeLists.txt:58-122`).
 - Dependencies include Eigen (`external/eigen` submodule, `:257-261`), Lemon at a pinned revision for weighted perfect matching (`cmake/DirectionalDependenciesLemon.cmake`), polyscope and googletest submodules (`.gitmodules`) and pybind11 via `find_package` for optional targets.
-- GMP is found by `find_package(GMP)` through `cmake/FindGMP.cmake`, honouring `GMP_ROOT`. On success `GMP::GMP` and `GMP::GMPXX` link PUBLIC into `directional_core` (`CMakeLists.txt:377-397`) and `USE_GMP_ENABLED` is defined. Without GMP, `BigInteger.cpp` and `ExactNumber.cpp` compile in place of `src/numerics/ENumberGMP.cpp` (`:411-417`).
-- Required build policy for evidence of exact execution (current CMake does not fully enforce it)
+- GMP is found by `find_package(GMP)` through `cmake/FindGMP.cmake`, honouring `GMP_ROOT`. `GMP::GMP` and `GMP::GMPXX` link PUBLIC into `directional_core` (`CMakeLists.txt`, GMP block) and `USE_GMP_ENABLED` is defined. Configure stops with an error when either library is missing or `DIRECTIONAL_ENABLE_GMP=OFF`. The `BigInteger.cpp`/`ExactNumber.cpp` branch that `DIRECTIONAL_ENABLE_GMP=OFF` would select is unreachable.
+- Required build policy for evidence of exact execution
   - Every authoritative compile uses the GMP backend. The `BigInteger`/`ExactNumber` fallback is never accepted as compile, package or test authority.
-  - Configure with `DIRECTIONAL_ENABLE_GMP=ON`. A configure that disables GMP, falls back silently, or links only one of gmp and gmpxx is invalid and must fail closed. Every consumer of `directional_core` must resolve both `gmpxx` and `gmp`, and the build must record `exactArithmeticBackend=GMP`.
+  - Configure with `DIRECTIONAL_ENABLE_GMP=ON`. A configure that disables GMP, falls back silently, or links only one of gmp and gmpxx is invalid and fails closed, as enforced by the `directional_configure_gmp_*` CTest cases. Every consumer of `directional_core` must resolve both `gmpxx` and `gmp`, and the build must record `exactArithmeticBackend=GMP`.
   - Linux provisions `libgmp-dev` before configure and uses `GMP_ROOT=/usr` unless an equivalent prefix is given. Windows resolves both libraries through the configured mechanism.
   - Artifact-only test runs supply the GMP runtime libraries. They may not relink to repair a missing one.
 - In the Python build (`setup.py`, `directional_build_backend.py`), `--enable-gmp` (default) and `--disable-gmp` map to `-DDIRECTIONAL_ENABLE_GMP` (`setup.py:320-323`).
@@ -472,8 +472,7 @@ For `n` free chart vertices the existing dense square map allocates `n²` ration
 - Structural digests quantize values with `llround` at 1e10 (`src/geometry/SurfaceComplexSimplification.cpp:103-120`). They are same-artifact diagnostics. Identity is not derived from them.
 
 **Build and toolchain**
-- On the MSVC path a missing GMP can cause CMake to print a warning and set `DIRECTIONAL_ENABLE_GMP=OFF` (`CMakeLists.txt:398-407`). An explicit `-DDIRECTIONAL_ENABLE_GMP=OFF` or `--disable-gmp` is accepted silently, which the compile policy forbids. On non-MSVC platforms, `find_package(GMP REQUIRED)` (`cmake/DirectionalDependenciesGMP.cmake:2-5`) fails closed.
-- The Homebrew auto-install branch (`cmake/DirectionalDependenciesGMP.cmake:178-186`) is unreachable on Apple, because the REQUIRED find fails first.
+- Configure does not install GMP. A missing GMP or GMPXX stops configure with an error, on every platform. `--disable-gmp` in `setup.py` and `-DDIRECTIONAL_ENABLE_GMP=OFF` also stop configure, because the policy forbids them.
 - This checkout lacks a `.github/` workflow directory. Verify the `exactArithmeticBackend=GMP` record and link-command checks in any external build separately.
 
 **Testing**

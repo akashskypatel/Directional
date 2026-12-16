@@ -14,9 +14,11 @@
 
 TEST(CompiledLibrary, ExposesBuildInformation) {
 #if defined(DIRECTIONAL_SHARED)
-  EXPECT_STREQ("Directional shared library core", directional_build_info());
+  EXPECT_STREQ("Directional shared library core; exactArithmeticBackend=GMP",
+               directional_build_info());
 #else
-  EXPECT_STREQ("Directional static library core", directional_build_info());
+  EXPECT_STREQ("Directional static library core; exactArithmeticBackend=GMP",
+               directional_build_info());
 #endif
 }
 

@@ -28,7 +28,7 @@ option(DIRECTIONAL_BUILD_TESTS "Build Directional unit tests" OFF)
 option(BUILD_SHARED_LIBS "Build shared libraries" ON)
 option(
   DIRECTIONAL_ENABLE_GMP
-  "Enable GMP support. Will be auto-installed on MSVC if not found"
+  "Required GMP exact arithmetic backend. OFF is rejected at configure time."
   ON)
 
 set(_directional_pardiso_default OFF)
@@ -374,38 +374,35 @@ elseif(DIRECTIONAL_ENABLE_SUITESPARSE)
   endif()
 endif()
 
-if(DIRECTIONAL_ENABLE_GMP)
-  include(DirectionalDependenciesGMP)
-  message(STATUS "Attempting to find GMP for Directional core...")
-
-  _directional_find_gmp()
-
-  if(NOT TARGET GMP::GMP OR NOT TARGET GMP::GMPXX)
-    _directional_try_autoinstall_gmp()
-    _directional_find_gmp()
-  endif()
-
-  if(TARGET GMP::GMP AND TARGET GMP::GMPXX)
-    message(STATUS "GMP found for Directional core")
-
-    target_compile_definitions(
-      directional_core
-      PUBLIC DIRECTIONAL_ENABLE_GMP USE_GMP USE_GMP_ENABLED GMP_ENABLED
-             ENABLE_GMP)
-
-    target_link_libraries(directional_core PUBLIC GMP::GMP)
-    target_link_libraries(directional_core PUBLIC GMP::GMPXX)
-  else()
-    message(
-      WARNING
-      "GMP not found for Directional core. Continuing without "
-      "DIRECTIONAL_ENABLE_GMP. Please install GMP and try again.")
-
-    set(DIRECTIONAL_ENABLE_GMP
-        OFF
-        CACHE BOOL "Enable GMP support if found" FORCE)
-  endif()
+if(NOT DIRECTIONAL_ENABLE_GMP)
+  message(
+    FATAL_ERROR
+      "Directional requires GMP exact arithmetic (exactArithmeticBackend=GMP). "
+      "DIRECTIONAL_ENABLE_GMP=OFF is not supported; configure with "
+      "-DDIRECTIONAL_ENABLE_GMP=ON.")
 endif()
+
+include(DirectionalDependenciesGMP)
+message(STATUS "Attempting to find GMP for Directional core...")
+
+_directional_find_gmp()
+
+if(NOT TARGET GMP::GMP OR NOT TARGET GMP::GMPXX)
+  message(
+    FATAL_ERROR
+      "Directional requires both the GMP (gmp) and GMPXX (gmpxx) libraries "
+      "for exact arithmetic, and at least one was not found. Install GMP or "
+      "set GMP_ROOT to its install prefix.")
+endif()
+
+message(STATUS "GMP found for Directional core")
+
+target_compile_definitions(
+  directional_core
+  PUBLIC DIRECTIONAL_ENABLE_GMP USE_GMP USE_GMP_ENABLED GMP_ENABLED ENABLE_GMP)
+
+target_link_libraries(directional_core PUBLIC GMP::GMP)
+target_link_libraries(directional_core PUBLIC GMP::GMPXX)
 
 target_sources(directional_core PRIVATE src/numerics/ExactGeometry.cpp)
 if(DIRECTIONAL_ENABLE_GMP)
@@ -741,3 +738,14 @@ install(
   FILES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindCUDSS.cmake
         ${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindGMP.cmake
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Directional)
+
+enable_testing()
+foreach(_gmp_case IN ITEMS present absent disabled gmpxx-missing)
+  add_test(
+    NAME directional_configure_gmp_${_gmp_case}
+    COMMAND
+      ${CMAKE_COMMAND} -DCASE=${_gmp_case} -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+      -DBINARY_DIR=${CMAKE_BINARY_DIR}/gmp-configure-tests
+      -DGENERATOR=${CMAKE_GENERATOR} -DCXX_COMPILER=${CMAKE_CXX_COMPILER} -P
+      ${CMAKE_CURRENT_SOURCE_DIR}/cmake/RequireGmpConfigureTest.cmake)
+endforeach()
