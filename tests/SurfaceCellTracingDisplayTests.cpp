@@ -4833,6 +4833,29 @@ TEST(QuadAssemblyResourceAdmission, DiscDemandIsTheConstructionsExactSize) {
   }
 }
 
+// The EInt constructor and the size conversion are exact above the width of
+// signed and unsigned long, which is 32 bits on LLP64 (Windows). A cast through
+// either type would turn 2^32 + 5 into 5 and 2^62 into 0.
+TEST(EIntExactConversion, RoundTripsAboveTheWidthOfLong) {
+  const std::array<long long, 11> values{
+      0LL,          1LL,          -1LL,         1LL << 31,
+      -(1LL << 31) - 1, 1LL << 32, (1LL << 32) + 5, 1LL << 62,
+      -(1LL << 62), std::numeric_limits<long long>::max(),
+      std::numeric_limits<long long>::min()};
+  for (const long long value : values) {
+    EXPECT_EQ(value, EInt(value).convert()) << value;
+    if (value < 0) {
+      EXPECT_FALSE(EInt(value).to_size().has_value()) << value;
+    } else {
+      EXPECT_EQ(std::optional{static_cast<std::size_t>(value)}, EInt(value).to_size()) << value;
+    }
+  }
+  const std::size_t maximum = std::numeric_limits<std::size_t>::max();
+  EXPECT_EQ(std::optional{maximum},
+            EInt(mpz_class(std::to_string(maximum))).to_size());
+  EXPECT_FALSE(EInt(mpz_class(mpz_class(std::to_string(maximum)) + 1)).to_size().has_value());
+}
+
 // Side counts near the size_t cap overflow the size product; the admission
 // refuses them by arithmetic alone, before any stage runs or allocates.
 TEST(QuadAssemblyResourceAdmission, RefusesAnOverflowingSizeProductBeforeAllocating) {

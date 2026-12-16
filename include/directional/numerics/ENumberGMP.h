@@ -12,6 +12,11 @@
 
 #include <gmpxx.h>
 
+#include <cstddef>
+#include <limits>
+#include <optional>
+#include <string>
+
 // This is a wrapper around GMP that allows to seemlessly use the ENumber and
 // EInt (big integer) number types when GMP is installed.
 
@@ -22,13 +27,27 @@
  * Wraps GMP integer and rational operations behind the EInt and ENumber types used by exact geometry. This header is selected when the GMP backend is enabled.
  */
 
+namespace numerics_gmp_detail {
+// Exact conversion of a long long, with no cast through signed long.
+inline mpz_class from_long_long(const long long v) {
+  const unsigned long long magnitude =
+      v < 0 ? 0ULL - static_cast<unsigned long long>(v) : static_cast<unsigned long long>(v);
+  mpz_class result;
+  mpz_import(result.get_mpz_t(), 1, -1, sizeof magnitude, 0, 0, &magnitude);
+  if (v < 0) mpz_neg(result.get_mpz_t(), result.get_mpz_t());
+  return result;
+}
+} // namespace numerics_gmp_detail
+
 /** @brief RAII wrapper around mpz_class-style integer operations used by ENumber. */
 class EInt {
 public:
   mpz_class value;
 
   EInt() : value(0) {}
-  EInt(long long v) : value(static_cast<signed long>(v)) {}
+  // Exact for every long long: the magnitude is imported as one unsigned long
+  // long word, so the width of signed long (32 bits on LLP64) is never used.
+  EInt(long long v) : value(numerics_gmp_detail::from_long_long(v)) {}
   EInt(const mpz_class &v) : value(v) {}
   EInt(const EInt &other) = default;
 
@@ -54,8 +73,29 @@ public:
                : mpz_sizeinbase(value.get_mpz_t(), 2);
   }
 
+  // The value as a long long; exact whenever it fits, which callers require.
   long long convert() const {
-    return value.get_si(); // only if fits in long long
+    if (magnitude_bits() > 64U) return value.get_si(); // out of contract
+    unsigned long long magnitude = 0U;
+    if (mpz_sgn(value.get_mpz_t()) != 0) {
+      mpz_export(&magnitude, nullptr, -1, sizeof magnitude, 0, 0, value.get_mpz_t());
+    }
+    return value < 0 ? static_cast<long long>(0ULL - magnitude)
+                     : static_cast<long long>(magnitude);
+  }
+
+  /// The value as a std::size_t, or nothing when it is negative or exceeds the
+  /// largest std::size_t. Exact on every platform, unlike a cast through
+  /// unsigned long, which is 32 bits on LLP64.
+  [[nodiscard]] std::optional<std::size_t> to_size() const {
+    if (value < 0 || magnitude_bits() > std::numeric_limits<std::size_t>::digits) {
+      return std::nullopt;
+    }
+    std::size_t result = 0U;
+    if (mpz_sgn(value.get_mpz_t()) != 0) {
+      mpz_export(&result, nullptr, -1, sizeof result, 0, 0, value.get_mpz_t());
+    }
+    return result;
   }
 
   std::string to_string() const { return value.get_str(); }
@@ -100,6 +140,8 @@ public:
 };
 
 EInt gcd(EInt a, EInt b);
+
+
 
 /** @brief Exact rational number implemented with GMP-backed numerator and denominator. */
 class ENumber {

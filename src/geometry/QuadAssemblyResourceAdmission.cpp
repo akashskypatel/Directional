@@ -170,9 +170,9 @@ ResourceAdmissionResult admit_region_quad_assembly(
     }
     std::array<std::size_t, 4> counts{};
     for (std::size_t k = 0U; k < 4U; ++k) {
-      const auto &count = sides[r].sides[k].count.raw();
-      if (count < 0 || !count.fits_ulong_p()) return ResourceAdmissionFailure::CountOverflow;
-      counts[k] = static_cast<std::size_t>(count.get_ui());
+      const auto count = sides[r].sides[k].count.to_size();
+      if (!count) return ResourceAdmissionFailure::CountOverflow;
+      counts[k] = *count;
     }
     const auto disc = four_sided_disc_resources(counts, embedded);
     const auto *discNeed = std::get_if<QuadAssemblyResources>(&disc);
@@ -323,9 +323,9 @@ RegionTriangulationShapeResult region_triangulation_shapes(
     for (const RegionBoundaryScheduleSide &side : schedules[r].sides) {
       const ConformityScheduleEntry *entry = baseline.find_schedule(side.span);
       if (entry == nullptr) return ResourceAdmissionFailure::InputMismatch;
-      const auto &count = entry->count.raw();
-      if (count < 0 || !count.fits_ulong_p()) return ResourceAdmissionFailure::CountOverflow;
-      breakpoints = add(breakpoints, add(static_cast<std::size_t>(count.get_ui()), 1U));
+      const auto count = entry->count.to_size();
+      if (!count) return ResourceAdmissionFailure::CountOverflow;
+      breakpoints = add(breakpoints, add(*count, 1U));
     }
     if (!ring || !rationals || !ears || !breakpoints) return ResourceAdmissionFailure::CountOverflow;
     shapes.push_back(RegionTriangulationShape{*ring, *rationals, *ears,
@@ -497,9 +497,9 @@ SeamMeshShapeResult region_seam_mesh_shape(const GlobalTopologyPlan &topology,
   for (const RegionCornerSides &region : sides) {
     for (const RegionCornerSide &side : region.sides) {
       runs = add(runs, side.scheduleSideCount);
-      const auto &count = side.count.raw();
-      if (count < 0 || !count.fits_ulong_p()) return ResourceAdmissionFailure::CountOverflow;
-      counts = add(counts, static_cast<std::size_t>(count.get_ui()));
+      const auto count = side.count.to_size();
+      if (!count) return ResourceAdmissionFailure::CountOverflow;
+      counts = add(counts, *count);
     }
   }
   Count localVertices = 0U;

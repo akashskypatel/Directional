@@ -175,11 +175,9 @@ RegionQuadChainResult build_region_quad_mesh(
     std::array<std::size_t, 4> counts{};
     if (sides.sides.size() != 4U) return run.failed(Stage::Discs, "input-mismatch", sides.region);
     for (std::size_t k = 0U; k < 4U; ++k) {
-      const auto &count = sides.sides[k].count.raw();
-      if (count < 0 || !count.fits_ulong_p()) {
-        return run.failed(Stage::Discs, "count-overflow", sides.region);
-      }
-      counts[k] = static_cast<std::size_t>(count.get_ui());
+      const auto count = sides.sides[k].count.to_size();
+      if (!count) return run.failed(Stage::Discs, "count-overflow", sides.region);
+      counts[k] = *count;
     }
     auto disc = embed_four_sided_disc_in_unit_square(counts);
     if (const auto *failure = std::get_if<FourSidedDiscQuadrangulationFailure>(&disc)) {
