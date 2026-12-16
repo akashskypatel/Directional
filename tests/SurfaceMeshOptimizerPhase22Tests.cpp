@@ -1842,53 +1842,101 @@ TEST(SurfaceMeshOptimizerPhase22,
 
 TEST(SurfaceMeshOptimizerPhase22,
      OutputProjectionLendsOneLabelSupportToEveryQuad) {
-  // 20,000 source faces and 1,600 output quads: a label support (and its
-  // chart graph) per quad, or a binding check per chart face, costs seconds.
+  // 20,000 source faces and up to 1,600 output quads. The work claim is
+  // counted, not timed: one label support (with its chart graph) is built and
+  // lent to every quad, and the source binding is checked a fixed number of
+  // times, the same for a 4-quad output as for a 1,600-quad output.
   const SurfaceOptimizationConstraints constraints =
       make_source_grid_constraints(100);
-  constexpr int m = 40;
-  Eigen::MatrixXd vertices((m + 1) * (m + 1), 3);
-  for (int j = 0; j <= m; ++j) {
-    for (int i = 0; i <= m; ++i) {
-      vertices.row(j * (m + 1) + i) << static_cast<double>(i) / m,
-          static_cast<double>(j) / m, 0.0;
-    }
-  }
-  Eigen::MatrixXi quads(m * m, 4);
-  for (int j = 0; j < m; ++j) {
-    for (int i = 0; i < m; ++i) {
-      const int v = j * (m + 1) + i;
-      quads.row(j * m + i) << v, v + 1, v + m + 2, v + m + 1;
-    }
-  }
   const std::vector<int> zeros(
       static_cast<std::size_t>(constraints.sourceFaces.rows()), 0);
-  const auto provenance = provenance_for(
-      vertices, constraints.sourceVertices, constraints.sourceFaces, zeros,
-      zeros);
-
-  const auto start = std::chrono::steady_clock::now();
-  const directional::geometry::surface_optimizer_detail::OutputProjectionCache
-      projection(vertices, quads, provenance, &constraints);
-  const double seconds = seconds_since(start);
-  for (int face = 0; face < quads.rows(); ++face) {
-    EXPECT_EQ(projection.faceScopes[static_cast<std::size_t>(2 * face)].size(),
-              1U);
-  }
-  EXPECT_LT(seconds, 2.0);
+  struct Projection {
+    std::uint64_t supports = 0;
+    std::uint64_t checks = 0;
+    bool everyQuadOneScope = true;
+  };
+  const auto project_grid = [&](const int m) {
+    Eigen::MatrixXd vertices((m + 1) * (m + 1), 3);
+    for (int j = 0; j <= m; ++j) {
+      for (int i = 0; i <= m; ++i) {
+        vertices.row(j * (m + 1) + i) << static_cast<double>(i) / m,
+            static_cast<double>(j) / m, 0.0;
+      }
+    }
+    Eigen::MatrixXi quads(m * m, 4);
+    for (int j = 0; j < m; ++j) {
+      for (int i = 0; i < m; ++i) {
+        const int v = j * (m + 1) + i;
+        quads.row(j * m + i) << v, v + 1, v + m + 2, v + m + 1;
+      }
+    }
+    const auto provenance = provenance_for(
+        vertices, constraints.sourceVertices, constraints.sourceFaces, zeros,
+        zeros);
+    const std::uint64_t supportsBefore =
+        directional::validation::source_authoritative_detail::
+            source_point_label_support_build_count();
+    const std::uint64_t checksBefore =
+        directional::geometry::source_binding_check_count();
+    const directional::geometry::surface_optimizer_detail::OutputProjectionCache
+        projection(vertices, quads, provenance, &constraints);
+    Projection work;
+    work.supports = directional::validation::source_authoritative_detail::
+                        source_point_label_support_build_count() -
+                    supportsBefore;
+    work.checks = directional::geometry::source_binding_check_count() - checksBefore;
+    for (int face = 0; face < quads.rows(); ++face) {
+      work.everyQuadOneScope =
+          work.everyQuadOneScope &&
+          projection.faceScopes[static_cast<std::size_t>(2 * face)].size() == 1U;
+    }
+    return work;
+  };
+  const Projection small = project_grid(2);
+  const Projection large = project_grid(40);
+  EXPECT_EQ(1U, large.supports) << "one label support for the whole output";
+  EXPECT_EQ(small.supports, large.supports);
+  EXPECT_EQ(small.checks, large.checks)
+      << "the binding check count must not grow with the output";
+  EXPECT_TRUE(large.everyQuadOneScope);
 
   directional::geometry::surface_optimizer_detail::SourceProjectionCache cache(
       constraints);
-  const auto orientationStart = std::chrono::steady_clock::now();
+  const std::uint64_t orientationSupportsBefore =
+      directional::validation::source_authoritative_detail::
+          source_point_label_support_build_count();
+  const auto grid = [&] {
+    Eigen::MatrixXd vertices(41 * 41, 3);
+    for (int j = 0; j <= 40; ++j) {
+      for (int i = 0; i <= 40; ++i) {
+        vertices.row(j * 41 + i) << static_cast<double>(i) / 40,
+            static_cast<double>(j) / 40, 0.0;
+      }
+    }
+    Eigen::MatrixXi quads(40 * 40, 4);
+    for (int j = 0; j < 40; ++j) {
+      for (int i = 0; i < 40; ++i) {
+        const int v = j * 41 + i;
+        quads.row(j * 40 + i) << v, v + 1, v + 42, v + 41;
+      }
+    }
+    return std::make_pair(vertices, quads);
+  }();
+  const auto provenance = provenance_for(
+      grid.first, constraints.sourceVertices, constraints.sourceFaces, zeros,
+      zeros);
   EXPECT_TRUE(directional::geometry::local_orientation_valid(
-      vertices, quads, &constraints, &provenance, &cache));
-  EXPECT_LT(seconds_since(orientationStart), 2.0);
+      grid.first, grid.second, &constraints, &provenance, &cache));
+  EXPECT_EQ(1U, directional::validation::source_authoritative_detail::
+                        source_point_label_support_build_count() -
+                    orientationSupportsBefore)
+      << "one label support for the whole orientation check";
 }
-
 TEST(SurfaceMeshOptimizerPhase22,
      LabelSupportQueriesDoNotRecheckTheSourceBinding) {
-  // 20,000 source faces and 100,000 point queries: re-checking the source
-  // binding on each query reads every source face 100,000 times.
+  // 20,000 source faces and 100,000 point queries. The claim is counted, not
+  // timed: a query never re-checks the source binding, so the binding-check
+  // counter does not move while the queries run.
   const SurfaceOptimizationConstraints constraints =
       make_source_grid_constraints(100);
   const directional::validation::source_authoritative_detail::
@@ -1904,13 +1952,14 @@ TEST(SurfaceMeshOptimizerPhase22,
   point.squaredDistance = 0.0;
   constexpr int queries = 100000;
   std::size_t supported = 0;
-  const auto start = std::chrono::steady_clock::now();
+  const std::uint64_t checksBefore =
+      directional::geometry::source_binding_check_count();
   for (int query = 0; query < queries; ++query) {
     supported += support.supported_faces(point).size();
   }
-  const double seconds = seconds_since(start);
   EXPECT_EQ(supported, static_cast<std::size_t>(queries));
-  EXPECT_LT(seconds, 2.0);
+  EXPECT_EQ(0U, directional::geometry::source_binding_check_count() - checksBefore)
+      << "point queries must not re-check the source binding";
 }
 
 TEST(SurfaceMeshOptimizerPhase22,
@@ -1925,7 +1974,6 @@ TEST(SurfaceMeshOptimizerPhase22,
       static_cast<std::size_t>(constraints.sourceFaces.rows()), 0);
   struct Run {
     std::uint64_t bindingChecks = 0;
-    double seconds = 0.0;
     bool sourceAuthoritative = false;
   };
   const auto validate_grid = [&](const int m) {
@@ -1951,11 +1999,9 @@ TEST(SurfaceMeshOptimizerPhase22,
         zeros);
     const std::uint64_t checksBefore =
         directional::geometry::source_binding_check_count();
-    const auto start = std::chrono::steady_clock::now();
     const auto report = directional::geometry::validate_final_surface_mesh(
         vertices, quads, constraints, optimization);
     Run run;
-    run.seconds = seconds_since(start);
     run.bindingChecks =
         directional::geometry::source_binding_check_count() - checksBefore;
     run.sourceAuthoritative = report.sourceAuthoritativeValidationUsed;
@@ -1972,7 +2018,4 @@ TEST(SurfaceMeshOptimizerPhase22,
   EXPECT_GT(large.bindingChecks, 0U);
   EXPECT_LE(large.bindingChecks, 16U);
   EXPECT_EQ(small.bindingChecks, large.bindingChecks);
-  // Coarse backstop only: the Linux runner takes up to 3.5 times macOS here
-  // (TB80), so a tight wall-clock bound is not a portable witness.
-  EXPECT_LT(large.seconds, 5.0);
 }
