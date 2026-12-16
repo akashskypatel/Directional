@@ -128,7 +128,9 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release `
             -DDIRECTIONAL_BUILD_TESTS=ON `
             -DDIRECTIONAL_ENABLE_GMP=ON `
-            -DDIRECTIONAL_ENABLE_PARDISO=OFF
+            -DDIRECTIONAL_ENABLE_PARDISO=OFF `
+            "-DCMAKE_CXX_FLAGS=/Zi" `
+            "-DCMAKE_EXE_LINKER_FLAGS=/DEBUG"
 
       - name: Build
         shell: pwsh
@@ -156,6 +158,33 @@ jobs:
             --report-dir "$env:RUNNER_TEMP\test-reports\gtest" `
             --jobs $env:NUMBER_OF_PROCESSORS --timeout 1800
           if ($LASTEXITCODE -ne 0) { throw "PR gate failed" }
+
+      # TEMPORARY (E01-T04 iteration 3 diagnostics): stack of each crashing test, run alone under cdb.
+      - name: Capture Windows crash stacks (temporary)
+        if: always()
+        shell: pwsh
+        run: |
+          $diag = "$env:RUNNER_TEMP\test-reports\crash-diagnostics"
+          New-Item -ItemType Directory -Force $diag | Out-Null
+          $cdb = Get-ChildItem "C:\Program Files (x86)\Windows Kits" -Recurse -Filter cdb.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          "cdb: $(if ($cdb) { $cdb.FullName } else { 'not found' })" | Out-File "$diag\info.txt"
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error' } -MaxEvents 50 -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.Message } | Out-File "$diag\application-error-events.txt"
+          $env:_NT_SYMBOL_PATH = "srv*$diag\symbols*https://msdl.microsoft.com/download/symbols"
+          foreach ($log in Get-ChildItem "$env:RUNNER_TEMP\test-reports\gtest" -Filter *.log -ErrorAction SilentlyContinue) {
+            $running = $null
+            foreach ($line in Get-Content $log.FullName) {
+              if ($line -match '^\[ RUN\s+\] (\S+)') { $running = $Matches[1] }
+              elseif ($line -match '^\[\s+(OK|FAILED|SKIPPED)\s+\] ') { $running = $null }
+            }
+            if (-not $running -or -not $cdb) { continue }
+            $exeName = $log.Name -replace '(\.\d+)?\.log$', ''
+            $exe = Join-Path "$env:RUNNER_TEMP\build" $exeName
+            $safe = $running -replace '[^A-Za-z0-9_.-]', '_'
+            & $cdb.FullName -g -c ".lastevent; k 20000; !analyze -v; q" $exe "--gtest_filter=$running" > "$diag\$exeName-$safe.txt" 2>&1
+          }
+          exit 0
 
       - name: Record test labels
         if: always()
