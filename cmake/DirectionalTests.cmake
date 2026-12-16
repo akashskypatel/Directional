@@ -633,3 +633,61 @@ if(DIRECTIONAL_BUILD_HISTORICAL_TESTS)
     TEST_PREFIX "Historical."
     PROPERTIES LABELS "historical")
 endif()
+
+# GMP configure checks. Each case scratch-configures this project with GMP
+# hidden or disabled, using the GMP files that the parent configure found, so
+# the checks hold on any platform where GMP is found.
+function(_directional_gmp_target_files target_name out_var)
+  set(_files)
+  foreach(_property IN ITEMS IMPORTED_LOCATION IMPORTED_LOCATION_RELEASE
+                             IMPORTED_IMPLIB_RELEASE)
+    get_target_property(_value ${target_name} ${_property})
+    if(_value)
+      list(APPEND _files "${_value}")
+    endif()
+  endforeach()
+  set(${out_var}
+      "${_files}"
+      PARENT_SCOPE)
+endfunction()
+
+_directional_gmp_target_files(GMP::GMP _directional_gmp_files)
+_directional_gmp_target_files(GMP::GMPXX _directional_gmpxx_files)
+list(APPEND _directional_gmp_files ${_directional_gmpxx_files})
+list(GET _directional_gmp_files 0 _directional_gmp_library)
+get_target_property(_directional_gmp_include_dirs GMP::GMP
+                    INTERFACE_INCLUDE_DIRECTORIES)
+list(GET _directional_gmp_include_dirs 0 _directional_gmp_include_dir)
+get_filename_component(_directional_gmp_header
+                       "${_directional_gmp_include_dir}/gmp.h" ABSOLUTE)
+string(REPLACE ";" "|" _directional_gmp_files_joined
+               "${_directional_gmp_files}")
+
+foreach(_directional_gmp_case IN ITEMS present absent disabled gmpxx-missing)
+  set(_directional_gmp_test directional_configure_gmp_${_directional_gmp_case})
+  if(_directional_gmp_case STREQUAL "gmpxx-missing" AND MSVC)
+    # The MSVC GMP lookup does not read GMP_ROOT, so this case cannot run.
+    add_test(
+      NAME ${_directional_gmp_test}
+      COMMAND
+        ${CMAKE_COMMAND} -E echo
+        "Skipped: gmpxx-missing cannot run on MSVC because GMP_ROOT is not read")
+    set_tests_properties(
+      ${_directional_gmp_test}
+      PROPERTIES SKIP_REGULAR_EXPRESSION "Skipped: gmpxx-missing")
+  else()
+    add_test(
+      NAME ${_directional_gmp_test}
+      COMMAND
+        ${CMAKE_COMMAND}
+        "-DCASE=${_directional_gmp_case}"
+        "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
+        "-DBINARY_DIR=${PROJECT_BINARY_DIR}/gmp-configure-tests"
+        "-DGENERATOR=${CMAKE_GENERATOR}"
+        "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
+        "-DGMP_HEADER=${_directional_gmp_header}"
+        "-DGMP_LIBRARY=${_directional_gmp_library}"
+        "-DGMP_FILES=${_directional_gmp_files_joined}"
+        -P "${PROJECT_SOURCE_DIR}/cmake/RequireGmpConfigureTest.cmake")
+  endif()
+endforeach()

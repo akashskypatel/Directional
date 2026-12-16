@@ -738,14 +738,3 @@ install(
   FILES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindCUDSS.cmake
         ${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindGMP.cmake
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Directional)
-
-enable_testing()
-foreach(_gmp_case IN ITEMS present absent disabled gmpxx-missing)
-  add_test(
-    NAME directional_configure_gmp_${_gmp_case}
-    COMMAND
-      ${CMAKE_COMMAND} -DCASE=${_gmp_case} -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
-      -DBINARY_DIR=${CMAKE_BINARY_DIR}/gmp-configure-tests
-      -DGENERATOR=${CMAKE_GENERATOR} -DCXX_COMPILER=${CMAKE_CXX_COMPILER} -P
-      ${CMAKE_CURRENT_SOURCE_DIR}/cmake/RequireGmpConfigureTest.cmake)
-endforeach()
