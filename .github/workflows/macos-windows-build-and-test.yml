@@ -129,7 +129,7 @@ jobs:
             -DDIRECTIONAL_BUILD_TESTS=ON `
             -DDIRECTIONAL_ENABLE_GMP=ON `
             -DDIRECTIONAL_ENABLE_PARDISO=OFF `
-            "-DCMAKE_CXX_FLAGS=/Zi" `
+            "-DCMAKE_CXX_FLAGS=/Zi /bigobj" `
             "-DCMAKE_EXE_LINKER_FLAGS=/DEBUG"
 
       - name: Build
