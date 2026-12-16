@@ -11,7 +11,8 @@ each test that ran. The gate passes only when:
   * every listed test still fails (a listed test that passes, is skipped or no
     longer exists must be removed from the list).
 
-Tests an executable did not report count as failed. Listed tests that still fail
+Tests an executable did not report count as failed, or as not run when it hit the
+crash cap (the gate still fails). Listed tests that still fail
 are reported in the job summary and do not fail the gate. Stdlib only.
 Exit status 0 means the gate holds; 1 means it does not or the inputs are unusable.
 """
@@ -127,7 +128,7 @@ def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
         return name, {}, [], [f"EXECUTABLE DID NOT LIST TESTS: {name} ({error})"], 0.0
     started = time.monotonic()
     reported, crashes, crashed_tests, problems = {}, [], [], []
-    current_filter, attempt = gtest_filter, 0
+    current_filter, attempt, capped = gtest_filter, 0, False
     while True:
         suffix = f".{attempt}" if attempt else ""
         xml_path = os.path.join(report_dir, f"{name}{suffix}.xml")
@@ -153,6 +154,7 @@ def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
                     f"no crashing test identified; log {log_path})")
                 break
             if len(crashed_tests) >= MAX_CRASH_RERUNS:
+                capped = True
                 problems.append(
                     f"EXECUTABLE CRASHED TOO OFTEN: {name} (more than {MAX_CRASH_RERUNS} crashing tests; "
                     f"the remaining tests did not run; last crash {crashed})")
@@ -165,7 +167,9 @@ def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
             continue
         reported.update(report)
         break
-    results = {test: reported.get(test, "failed") for test in expected}
+    # Past the crash cap, tests that never ran are not run; they are not failures.
+    missing = "not run" if capped else "failed"
+    results = {test: reported.get(test, missing) for test in expected}
     for test, status in reported.items():
         results.setdefault(test, status)
     for test in crashed_tests:
@@ -207,12 +211,15 @@ def evaluate(results, known):
             problems.append(f"LISTED BUT SKIPPED, restore the test or remove it from the list: {name}")
         elif status == "crashed":
             problems.append(f"LISTED BUT CRASHED, fix the crash; the list cannot cover it: {name}")
+        elif status == "not run":
+            continue  # the executable hit the crash cap; its NOT RUN problem already fails the gate
         else:
             known_failing.append(name)
     counts = {
         "passed": sum(1 for s in results.values() if s == "passed"),
         "skipped": sum(1 for s in results.values() if s == "skipped"),
         "crashed": sum(1 for s in results.values() if s == "crashed"),
+        "not_run": sum(1 for s in results.values() if s == "not run"),
         "known_failing": len(known_failing),
         "new_failures": sum(1 for p in problems if p.startswith("NEW FAILURE")),
         "fixed": sum(1 for p in problems if p.startswith("FIXED")),
@@ -232,7 +239,9 @@ def write_summary(path, platform, verdict, counts, known, known_failing, problem
         f"| Passed | {counts['passed']} |",
         f"| Known failures (listed, still failing) | {counts['known_failing']} |",
         f"| Skipped | {counts['skipped']} |",
-    ] + ([f"| Crashed | {counts['crashed']} |"] if counts["crashed"] else []) + [
+    ] + ([f"| Crashed | {counts['crashed']} |"] if counts["crashed"] else []) + (
+        [f"| Not run | {counts['not_run']} |"] if counts["not_run"] else []
+    ) + [
         f"| New failures | {counts['new_failures']} |",
         f"| Fixed, to remove from the list | {counts['fixed']} |",
         f"| Stale list entries | {counts['stale']} |",
@@ -331,6 +340,8 @@ def main():
     print(f"Skipped: {counts['skipped']}")
     if counts["crashed"]:
         print(f"Crashed: {counts['crashed']}")
+    if counts["not_run"]:
+        print(f"Not run: {counts['not_run']}")
     print(f"Known-failure list entries: {len(known)}")
     for name in known_failing:
         print(f"  known failure: {name}")
