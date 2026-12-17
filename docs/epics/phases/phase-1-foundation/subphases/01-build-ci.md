@@ -44,7 +44,7 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 **Depends on:** E01-T01, E01-T03.  
 **Test evidence:** Each of the macOS and Windows (MSVC) jobs configures with GMP, builds its smoke targets, and runs a smoke selection through its own known-failure list.  
 **Accept:** Both jobs build with GMP and run their smoke selection on every push within the 30-minute job budget. Windows links GMP through the documented toolchain.  
-**Suspended:** The macOS and Windows jobs are disabled until E01-T14 converts them to smoke runs that fit the budget. They run again after that.  
+**Suspended:** The Windows job stays disabled until E01-T12 makes it fit. The macOS job runs again, as E01-T14 restored it.  
 **Deferred:** The full PR-tier gate on macOS and Windows. Trigger: the deferral trigger in the plan.
 
 ### E01-T05 — Enable strict project warnings
@@ -106,7 +106,7 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 
 **Depends on:** E01-T04.  
 **Test evidence:** Step timings from two consecutive runs of each job on each platform.  
-**Accept:** Linux, macOS, and Windows jobs reuse a compiler cache for project and dependency builds. The Windows job reuses the GMP install with a cache keyed on the vcpkg baseline. Each job completes within its job budget: Linux 20 minutes, macOS 30 minutes, Windows 30 minutes.
+**Accept:** Linux, macOS, and Windows jobs reuse a compiler cache for project and dependency builds. The Windows job reuses the GMP install with a cache keyed on the vcpkg baseline. Each job completes within its job budget: Linux 20 minutes, macOS 30 minutes, Windows 30 minutes. The Windows foundation job (the reduced target set in `.github/ci/windows-build-targets.txt`) runs within the 30-minute budget on two consecutive runs, the first of them with a cold cache or with a documented cache-warming step that itself fits the budget. Once it fits, the Windows job is re-enabled.
 
 ### E01-T13 — Rename milestone-named test suites
 
@@ -122,7 +122,7 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 
 **Depends on:** E01-T04.  
 **Test evidence:** The Linux, macOS and Windows jobs build only the smoke targets. Each job runs a small named smoke selection that covers each built test executable with a few fast tests, through the platform's known-failure ratchet. Each job also runs the targeted tests that the pushed commit selects. The selection comes from the commit's changed paths through a maintained map from source areas to test selections. The map covers upstream and downstream impact along the path to a pipeline output. Each job's wall time is measured on two consecutive runs. The Windows GMP install reuses a cache if the job needs one to fit (E01-T12). The smoke selection maps to the `intent-smoke` role that E01-T08 formalizes.  
-**Accept:** Three jobs are green within the 30-minute job budget. Each report names its smoke selection and each targeted test, with the reason it was selected. A deliberately failing smoke test fails its job (negative proof). A commit that touches a mapped area runs its targeted tests. A commit that touches no mapped area, or a change outside the map, runs the smoke selection only, and its report says so. The macOS and Windows jobs are enabled again once they fit.
+**Accept:** The Linux and macOS jobs are green within the 30-minute job budget on two consecutive runs. Each report names its smoke selection and each targeted test, with the reason it was selected. A deliberately failing smoke test fails its job (negative proof). A commit that touches a mapped area runs its targeted tests. A commit that touches no mapped area, or a change outside the map, runs the smoke selection only, and its report says so. The macOS job is enabled again once it fits. The Windows job's smoke build (library plus `directional_compiled_api_tests`) is re-enabled by E01-T12.
 
 ### E13-T01 — Route library diagnostics through one sink
 

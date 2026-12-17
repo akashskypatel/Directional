@@ -1,4 +1,4 @@
-# Targeted test map for foundation CI. Generated from a reviewed table; edit the table, then regenerate.
+# Targeted test map for foundation CI. Maintained by hand; `ci_selection.py check` enforces coverage.
 #
 # One entry per line: <path glob> <executable|-> <gtest filter> # reason
 #   * Every changed path matching an entry adds that entry's tests to the job's selection.

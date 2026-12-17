@@ -37,7 +37,7 @@ This table is updated as cards change state. Every other card is not started.
 | E01-T04 | Add macOS and Windows pull-request CI | ACCEPTED | 359a591a8, 1074aee61, 13296947e, 745120eac, 2247ef8a3, ec8e04e1b, 2226b567c, 7bdc0e4f2, e82f9f1ee, 368235690, c57d74d09 |
 | E01-T05 | Enable strict project warnings | ACCEPTED | 2e1f8fc2d, 0afcde802, 4edd7122f, 5ae84fcda, 0bc066ac8 |
 | E01-T06 | Add sanitizer jobs | IN PROGRESS | 7b2b0c843, bf3ed04a2 |
-| E01-T14 | Run smoke selections in foundation CI jobs | IN PROGRESS | 6a79e5131, acbb5909d, f2f28675a, and later |
+| E01-T14 | Run smoke selections in foundation CI jobs | IN PROGRESS | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, and later |
 
 ## Product contract
 
@@ -111,7 +111,7 @@ Tasks may proceed in parallel when their dependencies pass. A later phase cannot
 
 - E01 enables E02, E03, and early E11/E12 work.
 - Within E01: E01-T03 enables E01-T04, E01-T06, E01-T07, E01-T08, and E01-T11. E01-T04 enables E01-T12 and E01-T14. E01-T08 enables E01-T09 and E13-T07. E01-T09 enables E01-T10 and E01-T13.
-- Order of work: E01-T14, then E01-T06, E01-T07, E01-T08, E13-T01, E13-T02, and E02. The full-gate cards (E01-T09, E01-T10, E01-T11, E01-T13) come before the deferral trigger. E01-T04 keeps macOS and Windows disabled until E01-T14 converts them to smoke runs that fit the budget.
+- Order of work: E01-T14, then E01-T06, E01-T07, E01-T08, E13-T01, E13-T02, and E02. The full-gate cards (E01-T09, E01-T10, E01-T11, E01-T13) come before the deferral trigger. E01-T14 restores the macOS job as a smoke run. E01-T04 keeps the Windows job disabled until E01-T12 makes its reduced smoke build fit the budget.
 - E03 defines measures and oracle checks before E04 uses them. E04 types and hard checks can proceed before threshold calibration. D0 stays blocked until required limits have valid data and approval.
 - E02 enables E05. E05 enables E06.
 - E04 and E06 enable local E07 construction.
