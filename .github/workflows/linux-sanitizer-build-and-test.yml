@@ -23,7 +23,9 @@ jobs:
   address-undefined:
     name: AddressSanitizer and UBSan (Linux)
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # Under AddressSanitizer the two large executables each run for more than
+    # 2 hours, so the job allows the longest hosted-runner run.
+    timeout-minutes: 360
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -63,7 +65,7 @@ jobs:
             --report-dir "$RUNNER_TEMP/test-reports/gtest" \
             --platform "Linux AddressSanitizer and UBSan" \
             --gtest-filter="$GATE_FILTER" \
-            --jobs 2 --timeout 7200
+            --jobs 2 --timeout 14400
         env:
           ASAN_OPTIONS: halt_on_error=1:detect_leaks=1
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
@@ -76,7 +78,7 @@ jobs:
             --report-dir "$RUNNER_TEMP/test-reports/gtest" \
             --gtest-filter="$GATE_FILTER" \
             --platform "Linux AddressSanitizer and UBSan" \
-            --timeout 7200
+            --timeout 14400
 
       - name: Upload test report
         if: always()
