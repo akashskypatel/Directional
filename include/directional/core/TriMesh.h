@@ -167,7 +167,7 @@ public:
     FE.resize(F.rows(), 3);
     FEs.resize(F.rows(), 3);
     TT = Eigen::MatrixXi::Constant(F.rows(), 3, -1);
-    for (int i = 0; i < dcel.edges.size(); i++) {
+    for (int i = 0; i < static_cast<int>(dcel.edges.size()); i++) {
       EV.row(i) << dcel.halfedges[dcel.edges[i].halfedge].vertex,
           dcel.halfedges[dcel.halfedges[dcel.edges[i].halfedge].next].vertex;
       EF(i, 0) = dcel.halfedges[dcel.edges[i].halfedge].face;
@@ -179,7 +179,7 @@ public:
       if (dcel.halfedges[dcel.edges[i].halfedge].twin != -1)
         EFi(i, 1) = (dcel.halfedges[dcel.edges[i].halfedge].twin + 0) % 3;
     }
-    for (int i = 0; i < dcel.faces.size(); i++) {
+    for (int i = 0; i < static_cast<int>(dcel.faces.size()); i++) {
       int hebegin = dcel.faces[i].halfedge;
       int heiterate = hebegin;
       int inFaceCounter = 0;
@@ -201,7 +201,7 @@ public:
     std::vector<int> innerEdgesList, boundEdgesList, boundHalfedgesList;
     isBoundaryVertex = Eigen::VectorXi::Zero(V.rows());
     isBoundaryEdge = Eigen::VectorXi::Zero(EV.rows());
-    for (int i = 0; i < dcel.edges.size(); i++) {
+    for (int i = 0; i < static_cast<int>(dcel.edges.size()); i++) {
       if (dcel.halfedges[dcel.edges[i].halfedge].twin == -1) {
         boundEdgesList.push_back(i);
         boundHalfedgesList.push_back(dcel.edges[i].halfedge);
@@ -220,10 +220,12 @@ public:
     // creating boundary loops
     Eigen::VectorXi isVisited =
         Eigen::VectorXi::Constant(dcel.halfedges.size(), 0);
-    while (isVisited.sum() != boundHalfedgesList.size()) {
+    while (isVisited.sum() !=
+           static_cast<int>(boundHalfedgesList.size())) {
       // choose a first one
       int beginHE;
-      for (beginHE = 0; beginHE < boundHalfedgesList.size(); beginHE++)
+      for (beginHE = 0; beginHE < static_cast<int>(boundHalfedgesList.size());
+           beginHE++)
         if (isVisited(boundHalfedgesList[beginHE]) == 0)
           break;
 

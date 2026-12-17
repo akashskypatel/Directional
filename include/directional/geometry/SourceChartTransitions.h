@@ -667,7 +667,7 @@ private:
     }
     sourceBound_ = true;
 
-    const int faceCount = faces_->rows();
+    const Eigen::Index faceCount = faces_->rows();
     SourceChartTransitionBuildTally *const tally = active_source_chart_transition_build_tally();
     if (tally != nullptr) {
       ++tally->boundBuilds;

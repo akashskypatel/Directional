@@ -380,14 +380,16 @@ bound_source_face_scope(const SourceTopologyRegions &sourceAuthority,
 
 struct SourceProjectionCache {
   explicit SourceProjectionCache(
-      const SurfaceOptimizationConstraints &constraints)
-      : constraints(&constraints),
-        sourceComplete(source_optimization_has_complete_authority(constraints)) {
-    if (constraints.sourceVertices.rows() > 0 &&
-        constraints.sourceFaces.rows() > 0 &&
-        constraints.sourceVertices.cols() == 3 &&
-        constraints.sourceFaces.cols() == 3) {
-      bvh.emplace(constraints.sourceVertices, constraints.sourceFaces);
+      const SurfaceOptimizationConstraints &sourceConstraints)
+      : constraints(&sourceConstraints),
+        sourceComplete(
+            source_optimization_has_complete_authority(sourceConstraints)) {
+    if (sourceConstraints.sourceVertices.rows() > 0 &&
+        sourceConstraints.sourceFaces.rows() > 0 &&
+        sourceConstraints.sourceVertices.cols() == 3 &&
+        sourceConstraints.sourceFaces.cols() == 3) {
+      bvh.emplace(sourceConstraints.sourceVertices,
+                  sourceConstraints.sourceFaces);
     }
   }
 

@@ -228,9 +228,9 @@ exact_source_piece_edge_interval(const ExactSourceSupportPiece &piece) {
                  std::get_if<SourceFaceInteriorSupport>(&piece.carrier)) {
     const auto &vertices = face->face.vertices();
     for (std::size_t corner = 0U; corner < 3U; ++corner) {
-      const auto edge = SourceEdgeTopologyKey::make(
+      const auto cornerEdge = SourceEdgeTopologyKey::make(
           vertices[corner], vertices[(corner + 1U) % 3U]);
-      if (edge) edges.push_back(edge.value());
+      if (cornerEdge) edges.push_back(cornerEdge.value());
     }
   }
   for (const auto &edge : edges) {

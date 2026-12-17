@@ -149,7 +149,7 @@ public:
   mpq_class value;
 
   ENumber() : value(0) {}
-  ENumber(double x, double tol = 1e-9) : value(x) {}
+  ENumber(double x, [[maybe_unused]] double tol = 1e-9) : value(x) {}
 
   ENumber(const EInt &_num, const EInt &_den, bool simplify = true) {
     value = mpq_class(_num.value, _den.value);
@@ -160,6 +160,7 @@ public:
   ENumber(const EInt &_num) : value(mpq_class(_num.value)) {}
   ENumber(const mpq_class &val) : value(val) {}
 
+  ENumber(const ENumber &other) = default;
   ENumber &operator=(const ENumber &other) = default;
 
   ENumber operator+(const ENumber &b) const { return ENumber(value + b.value); }
@@ -186,7 +187,7 @@ public:
 
   ENumber abs() const { return ENumber(::abs(value)); }
 
-  long double to_double(int maxDigits = 12) const { return value.get_d(); }
+  long double to_double([[maybe_unused]] int maxDigits = 12) const { return value.get_d(); }
 
   EInt num() const { return EInt(value.get_num()); }
   EInt den() const { return EInt(value.get_den()); }

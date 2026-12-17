@@ -43,7 +43,7 @@ public:
     void inline init(const TriMesh& _mesh){
         
         intDimension = 2;
-        numSpaces = _mesh.V.rows();
+        numSpaces = static_cast<int>(_mesh.V.rows());
         avgAdjLength = _mesh.avgEdgeLength;
         typedef std::complex<double> Complex;
         mesh = &_mesh;
@@ -168,7 +168,7 @@ public:
          else
          actualTangentSpaces = tangentSpaces;*/
         
-        int N = extDirectionals.cols()/3;
+        Eigen::Index N = extDirectionals.cols()/3;
         Eigen::MatrixXd intDirectionals(tangentSpaces.rows(),2*N);
         
         for (int i=0;i<tangentSpaces.rows();i++){
@@ -185,11 +185,10 @@ public:
         assert(tangentSpaces.rows()==intDirectionals.rows() || tangentSpaces.rows()==0);
         Eigen::VectorXi actualTangentSpaces;
         if (tangentSpaces.rows()==0)
-            actualTangentSpaces = Eigen::VectorXi::LinSpaced(sources.rows(), 0, sources.rows()-1);
+            actualTangentSpaces = Eigen::VectorXi::LinSpaced(sources.rows(), 0, static_cast<int>(sources.rows()-1));
         else
             actualTangentSpaces = tangentSpaces;
         
-        int N = intDirectionals.cols()/2;
         Eigen::MatrixXd extDirectionals(actualTangentSpaces.rows(),3);
         
         extDirectionals.conservativeResize(intDirectionals.rows(),intDirectionals.cols()*3/2);
@@ -213,7 +212,7 @@ public:
         assert(faceIndices.rows()==baryCoords.rows());
         //assert(baryCoords.rows()==intDirectionals.rows());
         
-        int N = intDirectionals.cols()/2;
+        int N = static_cast<int>(intDirectionals.cols()/2);
         interpSources=Eigen::MatrixXd::Zero(faceIndices.rows(),3);
         interpNormals=Eigen::MatrixXd::Zero(faceIndices.rows(),3);
         interpField=Eigen::MatrixXd::Zero(faceIndices.rows(),3*N);

@@ -53,7 +53,7 @@ public:
     int halfedge;
     VertexData data;
 
-    Vertex() : valid(true), halfedge(-1), ID(-1) {};
+    Vertex() : ID(-1), valid(true), halfedge(-1) {};
   };
 
   /** @brief Directed halfedge record linking vertex, face, edge, twin, next, and previous ids. */
@@ -105,7 +105,7 @@ public:
     TwinFinder(int i, int vv1, int vv2) : index(i), v1(vv1), v2(vv2) {}
     ~TwinFinder() {}
 
-    const bool operator<(const TwinFinder &tf) const {
+    bool operator<(const TwinFinder &tf) const {
       if (v1 < tf.v1)
         return false;
       if (v1 > tf.v1)
@@ -968,8 +968,6 @@ public:
      * dereferenced blindly.
      */
     const int halfedgeCount = static_cast<int>(halfedges.size());
-
-    const int vertexCount = static_cast<int>(vertices.size());
 
     const auto fail = [&](const std::string &message, const int he = -1) {
       if (verbose) {
@@ -2683,13 +2681,7 @@ public:
       int twinEdge;
     };
 
-    const int vertexCount = static_cast<int>(vertices.size());
-
     const int halfedgeCount = static_cast<int>(halfedges.size());
-
-    const int faceCount = static_cast<int>(faces.size());
-
-    const int edgeCount = static_cast<int>(edges.size());
 
     const auto logFail = [&](const char *message, const int id = -1) {
       if (verbose) {
@@ -3011,7 +3003,7 @@ public:
       }
     }
 
-    for (int i = 0; i < vertices.size(); i++)
+    for (int i = 0; i < static_cast<int>(vertices.size()); i++)
       vertices[i].ID = i;
 
     /** @brief Comparator for edge endpoint pairs and their source indices. */
@@ -3030,7 +3022,7 @@ public:
     typedef std::pair<std::pair<int, int>, int> pairPlusOne;
     std::set<pairPlusOne, ComparePairs> edgeSet;
     std::vector<int> EHList;
-    for (int i = 0; i < halfedges.size(); i++) {
+    for (int i = 0; i < static_cast<int>(halfedges.size()); i++) {
       std::pair<int, int> oppEdge(halfedges[halfedges[i].next].vertex,
                                   halfedges[i].vertex);
       pairPlusOne oppEdgePlus(oppEdge, -1);
@@ -3048,7 +3040,7 @@ public:
     }
 
     // creating edges
-    for (int i = 0; i < halfedges.size(); i++) {
+    for (int i = 0; i < static_cast<int>(halfedges.size()); i++) {
       if (halfedges[i].edge != -1)
         continue;
 
@@ -3061,7 +3053,7 @@ public:
     }
 
     // reorienting vertex halfedges in case of boundaries
-    for (int i = 0; i < halfedges.size(); i++)
+    for (int i = 0; i < static_cast<int>(halfedges.size()); i++)
       if (halfedges[i].twin == -1)
         vertices[halfedges[i].vertex].halfedge = i;
 

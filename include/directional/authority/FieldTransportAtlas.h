@@ -176,8 +176,8 @@ struct FieldBarrierIncidentSingularityDiagnostics {
 
 /** Derived, non-authoritative diagnostics for one A1 transport domain. */
 struct FieldTransportRegionDiagnostics {
-  explicit FieldTransportRegionDiagnostics(TopologyRegionId topologyRegion)
-      : topologyRegion(topologyRegion) {}
+  explicit FieldTransportRegionDiagnostics(TopologyRegionId regionId)
+      : topologyRegion(regionId) {}
 
   TopologyRegionId topologyRegion;
   std::size_t hardFeatureEdgeCount = 0U;

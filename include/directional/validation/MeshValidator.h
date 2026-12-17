@@ -610,7 +610,7 @@ private:
   }
 
   static void validate_component_count(
-      const int faceCount,
+      const Eigen::Index faceCount,
       const std::map<std::pair<int, int>, std::vector<int>> &edgeIncidence,
       const MeshValidatorOptions &options, MeshValidationResult &result) {
     if (options.expectedConnectedComponents == 0 || faceCount == 0) {

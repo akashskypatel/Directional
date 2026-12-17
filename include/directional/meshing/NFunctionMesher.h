@@ -124,7 +124,7 @@ public:
     }
     ~PointPair() {}
 
-    const bool operator<(const PointPair &pp) const {
+    bool operator<(const PointPair &pp) const {
       if (Distance > pp.Distance)
         return false;
       if (Distance < pp.Distance)
@@ -273,9 +273,10 @@ public:
 
     if (verbose) {
       const double seconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                                startTime)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - startTime)
+                  .count()) /
           1e6;
       std::cout << "[Directional::NFunctionMesher::"
                    "FindVertexMatchGreedyExact()]: completed in "
@@ -434,9 +435,10 @@ public:
 
     if (verbose) {
       const double seconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                                startTime)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - startTime)
+                  .count()) /
           1e6;
       std::cout << "[Directional::NFunctionMesher::"
                    "FindVertexMatchBanded()]: visited "
@@ -1040,7 +1042,7 @@ public:
 
         printHalfedgeStrip("side 2", scratch.boundEdgeCollect2[i]);
       }
-      for (int j = 0; j < scratch.boundEdgeCollect1[i].size(); j++)
+      for (int j = 0; j < static_cast<int>(scratch.boundEdgeCollect1[i].size()); j++)
         scratch.vertexSets1[i].push_back(
             genDcel.halfedges[scratch.boundEdgeCollect1[i][j]].vertex);
 
@@ -1055,7 +1057,7 @@ public:
                          .next]
                 .vertex);
 
-      for (int j = 0; j < scratch.boundEdgeCollect2[i].size(); j++)
+      for (int j = 0; j < static_cast<int>(scratch.boundEdgeCollect2[i].size()); j++)
         scratch.vertexSets2[i].push_back(
             genDcel.halfedges[scratch.boundEdgeCollect2[i][j]].vertex);
 
@@ -1747,7 +1749,7 @@ public:
 
   double scan_vertex_match_distance(const SimplifyScratch &scratch) const {
     double MaxDist = -327670000.0;
-    for (int i = 0; i < scratch.vertexMatches.size(); i++)
+    for (int i = 0; i < static_cast<int>(scratch.vertexMatches.size()); i++)
       MaxDist = std::max(
           MaxDist,
           (genDcel.vertices[scratch.vertexMatches[i].first].data.coords -
@@ -1772,7 +1774,7 @@ public:
       transClaimed[i] = false;
 
     std::vector<FunctionDCEL::Vertex> NewVertices(numNewVertices);
-    for (int i = 0; i < genDcel.vertices.size(); i++) {
+    for (int i = 0; i < static_cast<int>(genDcel.vertices.size()); i++) {
       log_progress("vertex representative rebuild", i,
                    static_cast<int>(genDcel.vertices.size()));
       if (!genDcel.vertices[i].valid)
@@ -1792,7 +1794,7 @@ public:
 
   void remap_halfedge_vertices(std::vector<int> &preRemapOrigin,
                                std::vector<int> &preRemapTarget) {
-    for (int i = 0; i < genDcel.halfedges.size(); i++) {
+    for (int i = 0; i < static_cast<int>(genDcel.halfedges.size()); i++) {
       log_progress("halfedge vertex remap", i,
                    static_cast<int>(genDcel.halfedges.size()));
       if (!genDcel.halfedges[i].valid)
@@ -3564,11 +3566,11 @@ public:
   }
 
   void invalidate_triangle_regions(const SimplifyScratch &scratch) {
-    for (int i = 0; i < genDcel.vertices.size(); i++)
+    for (int i = 0; i < static_cast<int>(genDcel.vertices.size()); i++)
       if (scratch.isPureTriangle[i])
         genDcel.vertices[i].valid = false;
 
-    for (int i = 0; i < genDcel.halfedges.size(); i++)
+    for (int i = 0; i < static_cast<int>(genDcel.halfedges.size()); i++)
       if ((!genDcel.halfedges[i].data.isFunction) &&
           (genDcel.halfedges[i].twin != -1))
         genDcel.halfedges[i].valid =
@@ -4758,18 +4760,20 @@ public:
             boundary[index], boundary[(index + 1) % boundary.size()]));
       }
       mData.diagnostics.patchFallbackExtractionSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - extractionStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - extractionStart)
+                  .count()) /
           1.0e6;
 
       const auto classificationStart = Clock::now();
       const detail::PatchClassification classification =
           detail::PatchClassifier::classify(region);
       mData.diagnostics.patchFallbackClassificationSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - classificationStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - classificationStart)
+                  .count()) /
           1.0e6;
       if (!classification.accepted) {
         ++mData.diagnostics.patchFallbackPatchesRejected;
@@ -4780,9 +4784,10 @@ public:
       const detail::PatchQuadrangulationResult quadrangulation =
           detail::PatchQuadrangulator::quadrangulate(region);
       mData.diagnostics.patchFallbackQuadrangulationSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - quadrangulationStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - quadrangulationStart)
+                  .count()) /
           1.0e6;
 
       /*
@@ -4795,18 +4800,20 @@ public:
           replace_face_with_quad_patch_transaction(face, boundary,
                                                    quadrangulation.mesh)) {
         mData.diagnostics.patchFallbackReinsertionSeconds +=
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                Clock::now() - reinsertionStart)
-                .count() /
+            static_cast<double>(
+                std::chrono::duration_cast<std::chrono::microseconds>(
+                    Clock::now() - reinsertionStart)
+                    .count()) /
             1.0e6;
         ++mData.diagnostics.patchFallbackPatchesSucceeded;
         mData.diagnostics.patchFallbackFacesRepaired += 1;
         continue;
       }
       mData.diagnostics.patchFallbackReinsertionSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - reinsertionStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - reinsertionStart)
+                  .count()) /
           1.0e6;
 
       ++mData.diagnostics.patchFallbackPatchesRejected;
@@ -6492,9 +6499,10 @@ public:
             validate_low_valence_local_patch(halfedge,
                                              preserveClosedGeneratedSurface);
         mData.diagnostics.localPatchPrevalidationSeconds +=
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                Clock::now() - prevalidationStart)
-                .count() /
+            static_cast<double>(
+                std::chrono::duration_cast<std::chrono::microseconds>(
+                    Clock::now() - prevalidationStart)
+                    .count()) /
             1.0e6;
 
         if (!prevalidation.accepted) {
@@ -6638,9 +6646,10 @@ public:
     const auto finalRetwinStart = Clock::now();
     const int finalRetwinned = retwin_halfedges();
     mData.diagnostics.postUnificationRetwinSeconds +=
-        std::chrono::duration_cast<std::chrono::microseconds>(
-            Clock::now() - finalRetwinStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                Clock::now() - finalRetwinStart)
+                .count()) /
         1.0e6;
 
     if (finalRetwinned < 0) {
@@ -6684,9 +6693,10 @@ public:
       const int prunedNonSimpleFaces =
           prune_non_simple_faces_after_unification();
       mData.diagnostics.nonSimplePruneSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - nonSimplePruneStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - nonSimplePruneStart)
+                  .count()) /
           1.0e6;
 
       if (prunedNonSimpleFaces < 0) {
@@ -6724,9 +6734,10 @@ public:
       const auto postFacePruneRetwinStart = Clock::now();
       const int postFacePruneRetwinned = retwin_halfedges();
       mData.diagnostics.postUnificationRetwinSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - postFacePruneRetwinStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - postFacePruneRetwinStart)
+                  .count()) /
           1.0e6;
 
       if (postFacePruneRetwinned < 0) {
@@ -6755,9 +6766,10 @@ public:
         const bool filled =
             fill_generated_boundary_holes("post-unification face pruning");
         mData.diagnostics.holeFillSeconds +=
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                Clock::now() - holeFillStart)
-                .count() /
+            static_cast<double>(
+                std::chrono::duration_cast<std::chrono::microseconds>(
+                    Clock::now() - holeFillStart)
+                    .count()) /
             1.0e6;
         if (!filled) {
           return rollbackLowValencePhase(
@@ -6772,9 +6784,10 @@ public:
       const auto holeFillStart = Clock::now();
       const bool filled = fill_generated_boundary_holes("low-valence cleanup");
       mData.diagnostics.holeFillSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - holeFillStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - holeFillStart)
+                  .count()) /
           1.0e6;
       if (!filled) {
         return rollbackLowValencePhase(
@@ -6800,9 +6813,10 @@ public:
               const bool filled = fill_generated_boundary_holes(
                   "detached-component pruning after low-valence cleanup");
               mData.diagnostics.holeFillSeconds +=
-                  std::chrono::duration_cast<std::chrono::microseconds>(
-                      Clock::now() - holeFillStart)
-                      .count() /
+                  static_cast<double>(
+                      std::chrono::duration_cast<std::chrono::microseconds>(
+                          Clock::now() - holeFillStart)
+                          .count()) /
                   1.0e6;
               return !filled;
             }()) {
@@ -7006,14 +7020,16 @@ public:
     const auto logPhase = [&](const char *label) {
       const auto now = Clock::now();
       const auto phaseSeconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(now -
-                                                                phaseStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  now - phaseStart)
+                  .count()) /
           1e+6;
       const auto totalSeconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(now -
-                                                                simplifyStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  now - simplifyStart)
+                  .count()) /
           1e+6;
       if (mData.verbose) {
         std::cout << "[Directional::NFunctionMesher::simplify_mesh()]: "
@@ -7022,20 +7038,6 @@ public:
       }
       phaseStart = now;
       return phaseSeconds;
-    };
-    const auto shouldLogProgress = [&](int index, int total) {
-      if (!mData.verbose || total <= 0)
-        return false;
-      if (index == 0 || index + 1 == total)
-        return true;
-      const int step = std::max(1, total / 10);
-      return ((index + 1) % step) == 0;
-    };
-    const auto logProgress = [&](const char *label, int index, int total) {
-      if (!shouldLogProgress(index, total))
-        return;
-      std::cout << "[Directional::NFunctionMesher::simplify_mesh()]: " << label
-                << ": " << (index + 1) << "/" << total << std::endl;
     };
     const auto reportSimplifyProgress =
         [&](const std::size_t completed, const char *task) {
@@ -7344,9 +7346,10 @@ public:
           const bool filled = fill_generated_boundary_holes(
               "accepted generated-arrangement cleanup");
           mData.diagnostics.holeFillSeconds +=
-              std::chrono::duration_cast<std::chrono::microseconds>(
-                  Clock::now() - holeFillStart)
-                  .count() /
+              static_cast<double>(
+                  std::chrono::duration_cast<std::chrono::microseconds>(
+                      Clock::now() - holeFillStart)
+                      .count()) /
               1.0e6;
           if (!filled) {
           rollbackTopologyCleanup(
@@ -7392,9 +7395,10 @@ public:
 
     logPhase("Final consistency check");
     mData.diagnostics.simplifyTotalSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                              simplifyStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                Clock::now() - simplifyStart)
+                .count()) /
         1.0e6;
     mData.diagnostics.verticesAfterSimplification = genDcel.vertices.size();
     mData.diagnostics.facesAfterSimplification = genDcel.faces.size();
@@ -7534,13 +7538,7 @@ public:
     // ============================================================
 
     double maximumMatrixDifference = 0.0;
-    int maximumMatrixDifferenceRow = -1;
-    int maximumMatrixDifferenceColumn = -1;
-    double maximumFloatCoefficient = 0.0;
-    int maximumExactCoefficient = 0;
 
-    std::size_t floatingNonzeroCount = 0;
-    std::size_t exactNonzeroCount = 0;
     std::size_t floatingOnlyNonzeroCount = 0;
     std::size_t exactOnlyNonzeroCount = 0;
 
@@ -7548,8 +7546,6 @@ public:
       for (Eigen::SparseMatrix<double>::InnerIterator entry(mData.orig2CutMat,
                                                             outer);
            entry; ++entry) {
-        ++floatingNonzeroCount;
-
         const int row = static_cast<int>(entry.row());
 
         const int column = static_cast<int>(entry.col());
@@ -7565,14 +7561,6 @@ public:
 
         if (difference > maximumMatrixDifference) {
           maximumMatrixDifference = difference;
-
-          maximumMatrixDifferenceRow = row;
-
-          maximumMatrixDifferenceColumn = column;
-
-          maximumFloatCoefficient = entry.value();
-
-          maximumExactCoefficient = exactCoefficient;
         }
       }
     }
@@ -7581,8 +7569,6 @@ public:
       for (Eigen::SparseMatrix<int>::InnerIterator entry(mData.exactOrig2CutMat,
                                                          outer);
            entry; ++entry) {
-        ++exactNonzeroCount;
-
         const int row = static_cast<int>(entry.row());
 
         const int column = static_cast<int>(entry.col());
@@ -7598,14 +7584,6 @@ public:
 
         if (difference > maximumMatrixDifference) {
           maximumMatrixDifference = difference;
-
-          maximumMatrixDifferenceRow = row;
-
-          maximumMatrixDifferenceColumn = column;
-
-          maximumFloatCoefficient = floatingCoefficient;
-
-          maximumExactCoefficient = entry.value();
         }
       }
     }
@@ -7623,12 +7601,6 @@ public:
 
     double maximumIntegerResidual = 0.0;
     int maximumIntegerResidualIndex = -1;
-    double maximumIntegerValue = 0.0;
-    double maximumIntegerNearestValue = 0.0;
-
-    std::size_t integerVariableCount = 0;
-    std::size_t integerVariablesAboveTolerance = 0;
-    std::size_t duplicateIntegerVariableEntries = 0;
 
     std::vector<unsigned char> integerVariableSeen(
         static_cast<std::size_t>(sourceVariableCount),
@@ -7648,13 +7620,10 @@ public:
           integerVariableSeen[static_cast<std::size_t>(variableIndex)];
 
       if (seen != 0) {
-        ++duplicateIntegerVariableEntries;
         continue;
       }
 
       seen = 1;
-      ++integerVariableCount;
-
       const double value = mData.vertexNFunction(variableIndex);
 
       if (!std::isfinite(value)) {
@@ -7667,18 +7636,10 @@ public:
 
       const double residual = std::abs(value - nearestInteger);
 
-      if (residual > tolerance) {
-        ++integerVariablesAboveTolerance;
-      }
-
       if (residual > maximumIntegerResidual) {
         maximumIntegerResidual = residual;
 
         maximumIntegerResidualIndex = variableIndex;
-
-        maximumIntegerValue = value;
-
-        maximumIntegerNearestValue = nearestInteger;
       }
     }
 
@@ -7701,11 +7662,6 @@ public:
         static_cast<std::size_t>(sourceVariableCount));
 
     double maximumSourceRationalizationError = 0.0;
-    int maximumSourceRationalizationIndex = -1;
-    double maximumSourceOriginalValue = 0.0;
-    double maximumSourceExactValue = 0.0;
-
-    long double sourceSquaredError = 0.0L;
 
     for (Eigen::Index variableIndex = 0; variableIndex < sourceVariableCount;
          ++variableIndex) {
@@ -7735,26 +7691,10 @@ public:
 
       const double error = std::abs(rationalizedValue - originalValue);
 
-      sourceSquaredError +=
-          static_cast<long double>(error) * static_cast<long double>(error);
-
       if (error > maximumSourceRationalizationError) {
         maximumSourceRationalizationError = error;
-
-        maximumSourceRationalizationIndex = static_cast<int>(variableIndex);
-
-        maximumSourceOriginalValue = originalValue;
-
-        maximumSourceExactValue = rationalizedValue;
       }
     }
-
-    [[maybe_unused]] const double sourceRmsError =
-        sourceVariableCount > 0
-            ? std::sqrt(static_cast<double>(
-                  sourceSquaredError /
-                  static_cast<long double>(sourceVariableCount)))
-            : 0.0;
 
     if (maximumSourceRationalizationError > 2.0 * tolerance) {
       std::cerr << "[Directional::NFunctionMesher::init()]: "
@@ -7790,11 +7730,6 @@ public:
     }
 
     double maximumCutError = 0.0;
-    int maximumCutErrorIndex = -1;
-    double maximumCutExactValue = 0.0;
-    double maximumCutDoubleValue = 0.0;
-
-    long double cutSquaredError = 0.0L;
 
     for (Eigen::Index index = 0; index < cutNFunctionVec.size(); ++index) {
       const double exactValue = static_cast<double>(
@@ -7810,26 +7745,10 @@ public:
 
       const double error = std::abs(exactValue - floatingValue);
 
-      cutSquaredError +=
-          static_cast<long double>(error) * static_cast<long double>(error);
-
       if (error > maximumCutError) {
         maximumCutError = error;
-
-        maximumCutErrorIndex = static_cast<int>(index);
-
-        maximumCutExactValue = exactValue;
-
-        maximumCutDoubleValue = floatingValue;
       }
     }
-
-    [[maybe_unused]] const double cutRmsError =
-        cutNFunctionVec.size() > 0
-            ? std::sqrt(static_cast<double>(
-                  cutSquaredError /
-                  static_cast<long double>(cutNFunctionVec.size())))
-            : 0.0;
 
     const double expectedCutError = std::max(
         1.0e-10,
@@ -7858,8 +7777,6 @@ public:
         static_cast<std::size_t>(cutVertexCount),
         static_cast<unsigned char>(0));
 
-    std::size_t usedCutVertexCount = 0;
-
     for (int face = 0; face < faceCount; ++face) {
       for (int corner = 0; corner < 3; ++corner) {
         const int cutVertex = mData.cutF(face, corner);
@@ -7879,7 +7796,6 @@ public:
 
         if (used == 0) {
           used = 1;
-          ++usedCutVertexCount;
         }
       }
     }
@@ -7934,11 +7850,6 @@ public:
     // ============================================================
 
     double maximumStoredFaceError = 0.0;
-    int maximumStoredFace = -1;
-    int maximumStoredCorner = -1;
-    int maximumStoredFunction = -1;
-    double maximumStoredExactValue = 0.0;
-    double maximumStoredFloatingValue = 0.0;
 
     for (int face = 0; face < faceCount; ++face) {
       const std::vector<ENumber> &faceExactFunction =
@@ -7958,16 +7869,6 @@ public:
 
           if (error > maximumStoredFaceError) {
             maximumStoredFaceError = error;
-
-            maximumStoredFace = face;
-
-            maximumStoredCorner = corner;
-
-            maximumStoredFunction = function;
-
-            maximumStoredExactValue = exactValue;
-
-            maximumStoredFloatingValue = floatingValue;
           }
         }
       }
@@ -8057,19 +7958,11 @@ public:
 
     const double seamTolerance = std::max(1.0e-9, 8.0 * tolerance);
 
-    std::size_t checkedInteriorEdges = 0;
-    std::size_t validTransportCount = 0;
     std::size_t invalidTransportCount = 0;
 
     double maximumBestEndpointMismatch = 0.0;
-    int maximumMismatchHalfedge = -1;
-    int maximumMismatchTwin = -1;
-    int maximumMismatchRotation = -1;
 
     double maximumBestIntegerResidual = 0.0;
-    int maximumResidualHalfedge = -1;
-    int maximumResidualTwin = -1;
-    int maximumResidualRotation = -1;
 
     for (int halfedgeIndex = 0;
          halfedgeIndex < static_cast<int>(origMesh.dcel.halfedges.size());
@@ -8107,8 +8000,6 @@ public:
         throw std::runtime_error("NFunctionMesher::init(): failed to locate an "
                                  "interior halfedge in its incident face");
       }
-
-      ++checkedInteriorEdges;
 
       const int firstStartCorner = firstLocalEdge;
 
@@ -8217,22 +8108,10 @@ public:
 
       if (bestCandidate.endpointMismatch > maximumBestEndpointMismatch) {
         maximumBestEndpointMismatch = bestCandidate.endpointMismatch;
-
-        maximumMismatchHalfedge = halfedgeIndex;
-
-        maximumMismatchTwin = twin;
-
-        maximumMismatchRotation = bestCandidate.rotation;
       }
 
       if (bestCandidate.integerResidual > maximumBestIntegerResidual) {
         maximumBestIntegerResidual = bestCandidate.integerResidual;
-
-        maximumResidualHalfedge = halfedgeIndex;
-
-        maximumResidualTwin = twin;
-
-        maximumResidualRotation = bestCandidate.rotation;
       }
 
       const bool constantTranslation =
@@ -8242,7 +8121,6 @@ public:
           bestCandidate.integerResidual <= seamTolerance;
 
       if (constantTranslation && integerTranslation) {
-        ++validTransportCount;
         continue;
       }
 
@@ -8269,7 +8147,7 @@ public:
                     Eigen::MatrixXi &generatedF) {
     generatedV.resize(genDcel.vertices.size(), 3);
 
-    for (int i = 0; i < genDcel.vertices.size(); i++)
+    for (int i = 0; i < static_cast<int>(genDcel.vertices.size()); i++)
       generatedV.row(i) = genDcel.vertices[i].data.coords;
 
     std::vector<std::vector<int>> polygons;
@@ -8369,7 +8247,7 @@ public:
       }
     };
 
-    for (int face = 0; face < genDcel.faces.size(); face++) {
+    for (int face = 0; face < static_cast<int>(genDcel.faces.size()); face++) {
       const int hebegin = genDcel.faces[face].halfedge;
       int heiterate = hebegin;
       std::vector<int> cycle;

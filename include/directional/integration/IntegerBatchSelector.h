@@ -143,9 +143,10 @@ public:
 private:
   template <typename StartTime>
   [[nodiscard]] static double elapsed_seconds(const StartTime &start) {
-    return std::chrono::duration_cast<std::chrono::microseconds>(
-               std::chrono::high_resolution_clock::now() - start)
-               .count() /
+    return static_cast<double>(
+               std::chrono::duration_cast<std::chrono::microseconds>(
+                   std::chrono::high_resolution_clock::now() - start)
+                   .count()) /
            1.0e6;
   }
 
