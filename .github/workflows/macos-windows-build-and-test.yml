@@ -1,7 +1,9 @@
 name: macOS and Windows build and test
 
 on:
-  pull_request:
+  push:
+    branches:
+      - agent/surface_cell_quad/p5-recover-bridge-healing
   workflow_dispatch:
 
 permissions:
@@ -14,8 +16,6 @@ concurrency:
 jobs:
   build-and-test-macos:
     name: Build and test (macOS)
-    # Disabled: measured wall time (about 35 min) exceeds the 30-minute job budget until E01-T12 caching and E01-T09/T10/T11 test reduction.
-    if: false
     runs-on: macos-latest
     timeout-minutes: 30
 
@@ -23,7 +23,8 @@ jobs:
       - name: Check out source without the polyscope submodule
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          # Full history: the targeted selection diffs the push against its base commit.
+          fetch-depth: 0
 
       - name: Fetch the test submodules
         run: git submodule update --init --depth 1 external/eigen external/googletest
@@ -39,6 +40,13 @@ jobs:
       - name: Install setuptools for the build backend metadata hook
         run: python3 -m pip install setuptools
 
+      - name: Select the smoke and targeted tests for this push
+        run: |
+          python3 .github/scripts/ci_selection.py check
+          python3 .github/scripts/ci_selection.py plan \
+            --base "${{ github.event.before }}" --head "$GITHUB_SHA" \
+            --out "$RUNNER_TEMP/test-reports/selection"
+
       - name: Configure with GMP and tests enabled
         run: |
           cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
@@ -48,8 +56,10 @@ jobs:
             -DGMP_ROOT="$(brew --prefix gmp)" \
             -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
 
-      - name: Build
-        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(sysctl -n hw.ncpu)" -- -k 0
+      - name: Build the selected test executables
+        run: |
+          cmake --build "$RUNNER_TEMP/build" --parallel "$(sysctl -n hw.ncpu)" \
+            --target $(cat "$RUNNER_TEMP/test-reports/selection/executables.txt") -- -k 0
 
       - name: Run CMake configure and version checks
         run: |
@@ -59,16 +69,21 @@ jobs:
             --output-on-failure --timeout 900 \
             --output-junit "$RUNNER_TEMP/test-reports/pr-gate-configure-junit.xml"
 
-      - name: Run gtest executables and compare with known failures
+      - name: Run the smoke and targeted tests and compare with known failures
         if: always()
         run: |
           # Same gate as Linux; the macOS known-failure list is its own file.
+          SEL="$RUNNER_TEMP/test-reports/selection"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/ci_selection.py" expand \
+            --out "$SEL" --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY"
           python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
             --platform macOS \
             --build-dir "$RUNNER_TEMP/build" \
             --known "$GITHUB_WORKSPACE/cmake/macos-pr-gate-known-failures.txt" \
             --report-dir "$RUNNER_TEMP/test-reports/gtest" \
-            --jobs "$(sysctl -n hw.ncpu)" --timeout 1200
+            --executables "$(cat "$SEL/executables.txt")" \
+            --gtest-filter "$(cat "$SEL/selected-filter.txt")" \
+            --jobs "$(sysctl -n hw.ncpu)" --timeout 900
 
       - name: Record test labels
         if: always()
@@ -87,8 +102,6 @@ jobs:
 
   build-and-test-windows:
     name: Build and test (Windows, MSVC)
-    # Disabled: measured wall time (about 81 min) exceeds the 30-minute job budget until E01-T12 caching and E01-T09/T10/T11 test reduction.
-    if: false
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -96,7 +109,8 @@ jobs:
       - name: Check out source without the polyscope submodule
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          # Full history: the targeted selection diffs the push against its base commit.
+          fetch-depth: 0
 
       - name: Fetch the test submodules
         shell: pwsh
@@ -126,6 +140,16 @@ jobs:
           # Test executables load the GMP DLLs from PATH.
           Add-Content -Path $env:GITHUB_PATH -Value "$env:GITHUB_WORKSPACE\.deps\gmp\x64-windows\bin"
 
+      - name: Select the smoke and targeted tests for this push
+        shell: pwsh
+        run: |
+          python .github/scripts/ci_selection.py check
+          if ($LASTEXITCODE -ne 0) { throw "targeted map does not cover every source file" }
+          python .github/scripts/ci_selection.py plan `
+            --base "${{ github.event.before }}" --head "$env:GITHUB_SHA" `
+            --out "$env:RUNNER_TEMP\test-reports\selection"
+          if ($LASTEXITCODE -ne 0) { throw "selection plan failed" }
+
       - name: Configure with GMP and tests enabled
         shell: pwsh
         run: |
@@ -136,9 +160,11 @@ jobs:
             -DDIRECTIONAL_ENABLE_PARDISO=OFF `
             -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
 
-      - name: Build
+      - name: Build the selected test executables
         shell: pwsh
-        run: cmake --build "$env:RUNNER_TEMP\build" --parallel $env:NUMBER_OF_PROCESSORS -- -k 0
+        run: |
+          $targets = (Get-Content "$env:RUNNER_TEMP\test-reports\selection\executables.txt") -split ' '
+          cmake --build "$env:RUNNER_TEMP\build" --parallel $env:NUMBER_OF_PROCESSORS --target $targets -- -k 0
 
       - name: Run CMake configure and version checks
         shell: pwsh
@@ -150,18 +176,26 @@ jobs:
             --output-junit "$env:RUNNER_TEMP\test-reports\pr-gate-configure-junit.xml"
           if ($LASTEXITCODE -ne 0) { throw "configure and version checks failed" }
 
-      - name: Run gtest executables and compare with known failures
+      - name: Run the smoke and targeted tests and compare with known failures
         if: always()
         timeout-minutes: 25
         shell: pwsh
         run: |
           # Same gate as Linux; the Windows known-failure list is its own file.
+          $sel = "$env:RUNNER_TEMP\test-reports\selection"
+          python "$env:GITHUB_WORKSPACE\.github\scripts\ci_selection.py" expand `
+            --out $sel --build-dir "$env:RUNNER_TEMP\build" --summary "$env:GITHUB_STEP_SUMMARY"
+          if ($LASTEXITCODE -ne 0) { throw "selection expansion failed" }
+          $executables = (Get-Content "$sel\executables.txt") -join ' '
+          $filter = (Get-Content "$sel\selected-filter.txt") -join ''
           python "$env:GITHUB_WORKSPACE\.github\scripts\pr_gate.py" `
             --platform Windows `
             --build-dir "$env:RUNNER_TEMP\build" `
             --known "$env:GITHUB_WORKSPACE\cmake\windows-pr-gate-known-failures.txt" `
             --report-dir "$env:RUNNER_TEMP\test-reports\gtest" `
-            --jobs $env:NUMBER_OF_PROCESSORS --timeout 1200
+            --executables "$executables" `
+            --gtest-filter "$filter" `
+            --jobs $env:NUMBER_OF_PROCESSORS --timeout 900
           if ($LASTEXITCODE -ne 0) { throw "PR gate failed" }
 
       - name: Record test labels

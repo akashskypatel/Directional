@@ -15,6 +15,9 @@ A test an executable did not report takes the result its log shows, if the log h
 one. Otherwise it counts as failed, or as not run when the executable hit the crash
 cap (the gate still fails). Listed tests that still fail
 are reported in the job summary and do not fail the gate. Stdlib only.
+With --executables, the gate covers only the named executables and the tests the
+gtest filter selects; a listed test outside that filter is not stale. Each named
+executable must select at least one test.
 Exit status 0 means the gate holds; 1 means it does not or the inputs are unusable.
 """
 
@@ -52,8 +55,28 @@ def gtest_executables(build_dir):
     return executables, unbuilt
 
 
+def executable_name(path):
+    """The target name of a test executable path: its basename without a .exe suffix."""
+    name = os.path.basename(path)
+    return name[:-4] if name.endswith(".exe") else name
+
+
 def gtest_args(gtest_filter):
     return [f"--gtest_filter={gtest_filter}", "--gtest_also_run_disabled_tests"]
+
+
+def _pattern_matches(pattern, name):
+    regex = re.escape(pattern).replace(r"\*", ".*").replace(r"\?", ".")
+    return re.fullmatch(regex, name) is not None
+
+
+def gtest_filter_selects(name, gtest_filter):
+    """True when a gtest --gtest_filter (positive patterns, then -negative patterns) selects name."""
+    positive, dash, negative = gtest_filter.partition("-")
+    positives = positive.split(":") if positive else ["*"]
+    negatives = negative.split(":") if dash and negative else []
+    return any(_pattern_matches(p, name) for p in positives) and not any(
+        _pattern_matches(n, name) for n in negatives)
 
 
 def list_tests(executable, cwd, gtest_filter, timeout):
@@ -144,6 +167,8 @@ def run_executable(executable, cwd, gtest_filter, report_dir, timeout):
         return name, {}, [], [f"EXECUTABLE DID NOT LIST TESTS: {name} (timeout after {timeout} s)"], 0.0
     except (OSError, subprocess.CalledProcessError) as error:
         return name, {}, [], [f"EXECUTABLE DID NOT LIST TESTS: {name} ({error})"], 0.0
+    if not expected:
+        return name, {}, [], [], 0.0  # no selected test: nothing to run
     started = time.monotonic()
     reported, crashes, crashed_tests, problems = {}, [], [], []
     logs, finished = [], False
@@ -214,8 +239,12 @@ def load_known(path):
     return names
 
 
-def evaluate(results, known):
-    """Classify the outcome. Returns (problems, known_failing, counts)."""
+def evaluate(results, known, gtest_filter=None):
+    """Classify the outcome. Returns (problems, known_failing, counts).
+
+    With a gtest_filter, a listed test outside it is outside the selection: it is
+    neither run nor stale. Without one, every listed test is in scope.
+    """
     known_set = set(known)
     problems = []
     known_failing = []
@@ -226,6 +255,8 @@ def evaluate(results, known):
             problems.append(f"CRASH, never matched against the known-failure list: {name}")
     for name in known:
         status = results.get(name)
+        if status is None and gtest_filter is not None and not gtest_filter_selects(name, gtest_filter):
+            continue  # outside this run's selection
         if status is None:
             problems.append(f"STALE, no such test in the run (remove it from the list): {name}")
         elif status == "passed":
@@ -308,6 +339,12 @@ def main():
         help="gtest filter selecting the tests the gate runs",
     )
     parser.add_argument(
+        "--executables",
+        help="executable names, separated by spaces or commas, that this run must build and run; each must select "
+        "at least one test. Other executables and unbuilt targets are out of scope. "
+        "Default: every executable CTest registers, and every one must be built.",
+    )
+    parser.add_argument(
         "--summary",
         default=os.environ.get("GITHUB_STEP_SUMMARY"),
         help="file to append a Markdown summary to (default: $GITHUB_STEP_SUMMARY)",
@@ -320,6 +357,13 @@ def main():
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"FAIL: cannot read test inputs: {error}", file=sys.stderr)
         return 1
+    scope_problems = []
+    if args.executables is not None:
+        wanted = [name for name in args.executables.replace(",", " ").split() if name]
+        built = {executable_name(exe) for exe in executables}
+        scope_problems = [f"EXECUTABLE NOT BUILT OR MISSING: {name}" for name in wanted if name not in built]
+        executables = [exe for exe in executables if executable_name(exe) in wanted]
+        unbuilt = []
     if not executables and not unbuilt:
         print("FAIL: CTest registers no gtest executables", file=sys.stderr)
         return 1
@@ -338,9 +382,12 @@ def main():
 
     results, timings, crashes = {}, [], []
     problems = [f"EXECUTABLE NOT BUILT OR MISSING, CTest test has no command: {name}" for name in unbuilt]
+    problems += scope_problems
     for name, exe_results, exe_crashes, exe_problems, seconds in outcomes:
         timings.append((name, seconds))
         problems += exe_problems
+        if args.executables is not None and not exe_results and not exe_problems:
+            problems.append(f"NO SELECTED TEST in executable: {name}")
         crashes += exe_crashes
         for test, status in exe_results.items():
             if test in results:
@@ -350,7 +397,7 @@ def main():
     if not results:
         problems.append("NO TESTS: the executables reported no tests")
 
-    ratchet_problems, known_failing, counts = evaluate(results, known)
+    ratchet_problems, known_failing, counts = evaluate(results, known, args.gtest_filter)
     problems += ratchet_problems
     verdict = "FAIL" if problems else "PASS"
 

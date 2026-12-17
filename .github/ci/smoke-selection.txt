@@ -1,0 +1,25 @@
+# Foundation smoke selection: the tests every foundation CI job runs on every push.
+#
+# One line per test: <test executable> <gtest name> # <rationale>. The gtest name is as
+# gtest prints it. Each executable the foundation job builds must appear here with at
+# least one test. An executable that has no entry here is not built by the foundation
+# job. A listed name that no built executable contains fails the job.
+#
+# Selection rule: one or two tests per executable, each a stated requirement (an
+# intent-smoke or a named negative control) on its declared fixture, that is fast and
+# does not depend on the product corpus. Known failures are not selected; a smoke test
+# that starts failing is a new failure and fails the job. Targeted tests for a push are
+# named in .github/ci/targeted-map.txt and are added to this selection.
+directional_compiled_api_tests CompiledLibrary.ExposesBuildInformation # the built library reports its build information
+directional_compiled_api_tests CompiledLibrary.LinksPipelineImplementation # the pipeline implementation links into the library
+directional_surface_cell_oracle_tests SurfaceCellProductOraclePositive.AcceptsIndependentMinimalDisk # the independent output oracle accepts a valid minimal disk
+directional_surface_cell_oracle_tests SurfaceCellProductOracleDisposition.RejectsBackendCorruption # negative control: a corrupted backend disposition is rejected
+directional_surface_cell_authority_kernel_tests SurfaceCellAuthorityKernel.CrossDomainConstructionIsRejected # type-domain separation: cross-domain construction is refused
+directional_surface_cell_authority_kernel_tests FieldTransportAtlas.PublishesCanonicalBranchFramesAndBoundaryPairings # field transport publishes canonical frames and boundary pairings
+directional_surface_cell_completion_tests FourSidedDiscQuadrangulation.RejectsUnfillableAndInvalidBoundaries # the four-sided disc refuses boundaries it cannot fill
+directional_surface_cell_completion_tests SurfaceArrangementPhase16.TraceThroughInteriorSourceVertexSharesOneDirectedFanWedge # arrangement: a trace through a source vertex shares one fan wedge
+directional_surface_cell_validation_tests SourceAuthoritativeMeshValidatorPhase22.SharedEdgeAllowsLegalAdjacencyButRejectsCoplanarFoldover # the source-authoritative validator accepts legal adjacency and rejects foldover
+directional_surface_cell_validation_tests SurfaceMeshOptimizerPhase20.FixedVerticesReceiveNoDerivativeFromNeighboringTerms # optimizer: fixed vertices receive no derivative
+directional_surface_cell_producer_tests CrossFieldTransferPhase07.FieldTransferPreservesConstantPlanarCrossField # field transfer preserves a constant planar cross field
+directional_surface_cell_producer_tests RegularizedCurvatureFieldPhase1.ProducesAlignedCylinderField # regularized curvature field aligns to a cylinder
+directional_surface_cell_producer_tests SurfaceCellClosedProductContracts.RemeshResultPublishesExactlyOneTypedOutcome # the pipeline output publishes exactly one typed outcome
