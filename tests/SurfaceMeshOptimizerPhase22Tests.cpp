@@ -1341,7 +1341,7 @@ TEST(SurfaceMeshOptimizerPhase22,
   std::vector<int> remap(
       static_cast<std::size_t>(original.sourceFaces.rows()), -1);
   for (int oldFace = 0; oldFace < original.sourceFaces.rows(); ++oldFace) {
-    const int newFace = original.sourceFaces.rows() - 1 - oldFace;
+    const int newFace = static_cast<int>(original.sourceFaces.rows()) - 1 - oldFace;
     reversed.sourceFaces.row(newFace) = original.sourceFaces.row(oldFace);
     reversed.components[static_cast<std::size_t>(newFace)] =
         original.components[static_cast<std::size_t>(oldFace)];
@@ -1383,7 +1383,7 @@ TEST(SurfaceMeshOptimizerPhase22,
   std::vector<int> remap(
       static_cast<std::size_t>(original.sourceFaces.rows()), -1);
   for (int oldFace = 0; oldFace < original.sourceFaces.rows(); ++oldFace) {
-    const int newFace = original.sourceFaces.rows() - 1 - oldFace;
+    const int newFace = static_cast<int>(original.sourceFaces.rows()) - 1 - oldFace;
     reversed.sourceFaces.row(newFace) = original.sourceFaces.row(oldFace);
     reversed.components[static_cast<std::size_t>(newFace)] =
         original.components[static_cast<std::size_t>(oldFace)];

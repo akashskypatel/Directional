@@ -272,7 +272,7 @@ tamper_route_transport_preserving_carrier(
       std::move(steps));
 }
 
-Eigen::MatrixXd constant_xy_field(int faceCount);
+Eigen::MatrixXd constant_xy_field(Eigen::Index faceCount);
 
 struct DirectPeriodicOwnerFixture {
   directional::geometry::SurfacePhaseFrontProduct product;
@@ -462,7 +462,7 @@ void bind_phase_front_fixture_atlas(
   options.fieldTransportAtlas = &*fixture.fieldTransportAtlas;
 }
 
-Eigen::MatrixXd constant_xy_field(const int faceCount) {
+Eigen::MatrixXd constant_xy_field(const Eigen::Index faceCount) {
   Eigen::MatrixXd raw(faceCount, 12);
   for (int face = 0; face < faceCount; ++face) {
     raw.row(face) << 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0,
@@ -472,7 +472,7 @@ Eigen::MatrixXd constant_xy_field(const int faceCount) {
 }
 
 Eigen::MatrixXd read_rawfield(const std::filesystem::path &path,
-                              const int expectedFaces) {
+                              const Eigen::Index expectedFaces) {
   std::ifstream stream(path);
   if (!stream) {
     throw std::runtime_error("Failed to open rawfield fixture: " +
@@ -3188,8 +3188,8 @@ TEST(M6CP3, HardRailCrossRegionBranchCertificateStripsEndpointFaceGauge) {
   // atlas over the non-hard spokes of vertex 4, never from A4 certificates.
   const auto rail_vertex_split = [](const PhaseFrontFixture &source) {
     RailVertexSplit split;
-    const auto &front = source.network.phaseFront.product();
-    const auto &regions = front.sourceTopologyRegions();
+    const auto &sourceFront = source.network.phaseFront.product();
+    const auto &regions = sourceFront.sourceTopologyRegions();
     const auto &F = source.mesh.F;
     const auto vertexCount = static_cast<std::size_t>(source.mesh.V.rows());
     const auto edge_key = [&](const int first, const int second) {
@@ -3203,7 +3203,7 @@ TEST(M6CP3, HardRailCrossRegionBranchCertificateStripsEndpointFaceGauge) {
           .value();
     };
     constexpr int railVertex = 4;
-    for (const auto &certificate : front.hardRailRouteCertificates()) {
+    for (const auto &certificate : sourceFront.hardRailRouteCertificates()) {
       for (const auto &endpoint : certificate.endpoints) {
         if (!endpoint.railVertex.has_value() ||
             static_cast<int>(endpoint.railVertex->index()) != railVertex) {
@@ -3243,7 +3243,7 @@ TEST(M6CP3, HardRailCrossRegionBranchCertificateStripsEndpointFaceGauge) {
             if (F(i, c) == F(j, d)) shared.push_back(F(i, c));
         if (shared.size() != 2U) continue;
         const auto spoke = edge_key(shared[0], shared[1]);
-        if (front.hardFeatureEdges().contains(spoke)) continue;
+        if (sourceFront.hardFeatureEdges().contains(spoke)) continue;
         const auto transition =
             atlas.transition_value(spoke, face_id(i), face_id(j));
         if (!transition.has_value()) {
@@ -3360,13 +3360,13 @@ TEST(M6CP3, HardRailCrossRegionBranchCertificateStripsEndpointFaceGauge) {
   const auto collect_attested_terminal_steps = [](
       const PhaseFrontFixture &source, std::multiset<TerminalStep> &steps) {
     ASSERT_TRUE(source.fieldTransportAtlas.has_value());
-    const auto &front = source.network.phaseFront.product();
-    const auto &sourceFaces = front.sourceTopologyRegions();
+    const auto &sourceFront = source.network.phaseFront.product();
+    const auto &sourceFaces = sourceFront.sourceTopologyRegions();
     const auto &atlas = *source.fieldTransportAtlas;
     ASSERT_TRUE(atlas.matches_source_faces(
         source.mesh.F, sourceFaces,
         static_cast<std::size_t>(source.mesh.V.rows())));
-    for (const auto &route : front.hardRailRouteCertificates()) {
+    for (const auto &route : sourceFront.hardRailRouteCertificates()) {
       for (const auto &endpoint : route.endpoints) {
         // I endpoints own no source-star path. T (A2b terminal) and R
         // (interior rail vertex) star paths are both A3-attested (RA-168 E2).
@@ -3379,7 +3379,7 @@ TEST(M6CP3, HardRailCrossRegionBranchCertificateStripsEndpointFaceGauge) {
                                  : endpoint.secondAttachment;
           for (const auto &step : endpoint.contactPaths[side]) {
             ASSERT_EQ(step.firstFace, face);
-            ASSERT_FALSE(front.hardFeatureEdges().contains(step.edge));
+            ASSERT_FALSE(sourceFront.hardFeatureEdges().contains(step.edge));
             ASSERT_TRUE(step.edge.first() == *starVertex ||
                         step.edge.second() == *starVertex);
             const auto first = sourceFaces.row_for_topology(step.firstFace);
@@ -3762,7 +3762,7 @@ TEST(M6CP3, OrdinaryFrontIsolationSeamUsesCoordinateIdentityAndCertifiedSheetTra
   auto records = a5->verification_records();
   auto altered = std::find_if(
       records.ownedRelations.begin(), records.ownedRelations.end(),
-      [&](const auto &candidate) { return candidate.id == relation->id; });
+      [&](const auto &ownedRelation) { return ownedRelation.id == relation->id; });
   ASSERT_NE(altered, records.ownedRelations.end());
   ASSERT_TRUE(altered->evidence.secondEndpointFaceGauge.has_value());
   altered->evidence.secondEndpointFaceGauge->localFaceBranchRotation = compose(
@@ -4155,7 +4155,7 @@ TEST(M6CP3, ProducedSeamCollinearOrdinaryFrontRequiresExactCrossSheetTransition)
   auto records = a5->verification_records();
   auto altered = std::find_if(
       records.ownedRelations.begin(), records.ownedRelations.end(),
-      [&](const auto &candidate) { return candidate.id == relation->id; });
+      [&](const auto &ownedRelation) { return ownedRelation.id == relation->id; });
   ASSERT_NE(altered, records.ownedRelations.end());
   altered->evidence.firstSideIsolationEvidence.clear();
   altered->evidence.secondSideIsolationEvidence.clear();
@@ -4454,11 +4454,11 @@ TEST(M6CP3, CertifiedSeamRejectsSpanBindingWithdrawnFromEndpointWedge) {
                   second.placement.lattice.latticeCoordinate);
         // P5: face/sheet-only classification still returns opposite sides;
         // unlike A7's classification this deliberately does NOT read a wedge.
-        const auto sideWithoutMembership = [&](const auto &entry) {
-          if (entry.face == certificate.firstFace() &&
-              entry.sheet == certificate.firstSheet()) return 1;
-          if (entry.face == certificate.secondFace() &&
-              entry.sheet == certificate.secondSheet()) return 2;
+        const auto sideWithoutMembership = [&](const auto &wedgeBinding) {
+          if (wedgeBinding.face == certificate.firstFace() &&
+              wedgeBinding.sheet == certificate.firstSheet()) return 1;
+          if (wedgeBinding.face == certificate.secondFace() &&
+              wedgeBinding.sheet == certificate.secondSheet()) return 2;
           return 0;
         };
         const int firstSide = sideWithoutMembership(firstBinding);
@@ -12234,7 +12234,7 @@ TEST(M6CP2, AuthoritativeOptimizerProjectionStaysOnRepresentativeScope) {
     }
   }
   ASSERT_TRUE(directional::pipeline::project_surface_cell_vertex_chart_authority(
-      produced.mesh.vertexLineage, produced.mesh.vertexPositions.rows(), 0U,
+      produced.mesh.vertexLineage, static_cast<int>(produced.mesh.vertexPositions.rows()), 0U,
       constraints.vertexChartAuthority));
 
   int vertexSupportSeeds = 0;
@@ -12731,7 +12731,7 @@ TEST(M6CP3, VerifierPreservesRegionBindingUnderSourceFacePermutation) {
   ASSERT_GE(baselineFixture.mesh.F.rows(), 2);
   int movedRows = 0;
   for (int row = 0; row < baselineFixture.mesh.F.rows(); ++row) {
-    const int originalRow = baselineFixture.mesh.F.rows() - row - 1;
+    const Eigen::Index originalRow = baselineFixture.mesh.F.rows() - row - 1;
     ASSERT_TRUE((permutedFixture.mesh.F.row(row).array() ==
                  baselineFixture.mesh.F.row(originalRow).array()).all());
     if (!(permutedFixture.mesh.F.row(row).array() ==
@@ -13367,7 +13367,7 @@ TEST(M6CP3, VerifierPreservesWedgeComponentsUnderSourceFacePermutation) {
     ASSERT_EQ(expected.members[0].component, expected.members[1].component);
     std::sort(expected.members.begin(), expected.members.end());
     ASSERT_NE(expected.members[0], expected.members[1]);
-    if (run == 2U) ASSERT_NE(expected.members[0].sheet, expected.members[1].sheet);
+    if (run == 2U) { ASSERT_NE(expected.members[0].sheet, expected.members[1].sheet); }
     expected.valid = true;
     const auto records = make_m6cp2_verification_fixture(fixture);
     ASSERT_TRUE(verify_m6cp2_records(records).verified());
@@ -13384,7 +13384,7 @@ TEST(M6CP3, VerifierPreservesWedgeComponentsUnderSourceFacePermutation) {
                                      occurrence.chartComponent);
     }
     EXPECT_TRUE(multiFaceWedge);
-    if (run == 2U) EXPECT_TRUE(multiSheetWedge);
+    if (run == 2U) { EXPECT_TRUE(multiSheetWedge); }
     if (run < signatures.size()) std::sort(signatures[run].begin(), signatures[run].end());
   }
   EXPECT_EQ(signatures[0], signatures[1]);
@@ -14482,7 +14482,7 @@ TEST(M6CP3, VerifierRejectsInvalidActualA4CornerSupport) {
     ASSERT_NE(cell, draft.cells.end());
     auto &corner = cell->corners[victim.canonical_corner_role()];
     if (test == 0U) corner.face = -1;
-    else if (test == 1U) corner.face = records.fixture->mesh.F.rows();
+    else if (test == 1U) corner.face = static_cast<int>(records.fixture->mesh.F.rows());
     else if (test == 2U)
       corner.barycentric(0) = std::numeric_limits<double>::quiet_NaN();
     else if (test == 3U) corner.barycentric.setZero();
@@ -14536,8 +14536,8 @@ TEST(M6CP3, VerifierPreservesGenuineAndReexpressedA4CornerSupports) {
     ASSERT_TRUE(verify_m6cp2_records(records).verified());
     for (const auto &occurrence : records.a5.occurrences) {
       observedKinds.insert(directional::authority::support_kind(occurrence.support));
-      if (run < signatures.size())
-        ASSERT_TRUE(signatures[run].emplace(occurrence.id, occurrence.support).second);
+      if (run < signatures.size()) {
+        ASSERT_TRUE(signatures[run].emplace(occurrence.id, occurrence.support).second); }
     }
     bf2b1_expect_findings(records, phase_front_draft(*fixtures[run]), {});
   }
@@ -14767,7 +14767,7 @@ TEST(M6CP3, VerifierRejectsInvalidA4SideAnchorInputs) {
     auto expected = bf2b2_side_failures(cell.id, 0U);
     auto &segment = cell.boundaryPaths[0].front();
     if (mode == 0) segment.face = -1;
-    else if (mode == 1) segment.face = records.fixture->mesh.F.rows();
+    else if (mode == 1) segment.face = static_cast<int>(records.fixture->mesh.F.rows());
     else if (mode == 2)
       segment.startBarycentric(0) = std::numeric_limits<double>::quiet_NaN();
     else if (mode == 3) segment.startBarycentric.setZero();
@@ -15227,8 +15227,8 @@ TEST(SurfaceProductVerifier, PreservesCompleteOrderedCornerFans) {
       ASSERT_EQ(fixture.network.phaseFront.product().cells().size(),
                 twoComponents ? 8U : 4U);
       ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(records, 0));
-      if (twoComponents)
-        ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(records, 10));
+      if (twoComponents) {
+        ASSERT_NO_FATAL_FAILURE(expect_complete_boundary_corner_fan(records, 10)); }
       Signature actual;
       for (const auto &occurrence : records.a5.occurrences)
         ASSERT_TRUE(actual.emplace(occurrence.id, occurrence.cornerWedgeBindings).second);
@@ -15693,8 +15693,8 @@ TEST(SurfaceProductVerifier, PreservesExactCornerWedgeSeamInventories) {
         ASSERT_EQ(fixture.network.phaseFront.product().sourceTopologyRegions().regions().size(),
                   twoComponents ? 2U : 1U);
         ASSERT_NO_FATAL_FAILURE(expect_genuine_seam_corner_fan(records, domain));
-        if (twoComponents)
-          ASSERT_NO_FATAL_FAILURE(expect_genuine_seam_corner_fan(records, domain, 1));
+        if (twoComponents) {
+          ASSERT_NO_FATAL_FAILURE(expect_genuine_seam_corner_fan(records, domain, 1)); }
         Signature actual;
         for (const auto &occurrence : records.a5.occurrences)
           ASSERT_TRUE(actual.emplace(occurrence.id, occurrence.cornerWedgeIsolation).second);

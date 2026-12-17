@@ -1259,7 +1259,7 @@ TEST(SurfaceCellSourceSupportAndChartAuthority,
   EXPECT_NE(vertexSupport.identity, faceSupport.identity);
   EXPECT_NE(edgeSupport.identity, faceSupport.identity);
 
-  faceInterior.face = fixture.faces.rows();
+  faceInterior.face = static_cast<int>(fixture.faces.rows());
   const auto malformed = resolver.resolve(faceInterior);
   EXPECT_FALSE(malformed.valid());
   EXPECT_FALSE(malformed.identity.has_value());

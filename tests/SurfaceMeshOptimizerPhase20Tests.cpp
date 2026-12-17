@@ -70,7 +70,7 @@ directional::geometry::SurfaceOptimizationConstraints derivative_constraints() {
   constraints.featureCurveIds = Eigen::VectorXi::Constant(4, -1);
   constraints.featureCurveIds(2) = 7;
   constraints.featureCurveIntervals.push_back(
-      {7, {0.0, 0.0, 0.0}, {2.0, 0.0, 0.0}, 0, 0});
+      {.curveId = 7, .start = {0.0, 0.0, 0.0}, .end = {2.0, 0.0, 0.0}, .intervalId = 0, .order = 0, .railId = std::nullopt});
   return constraints;
 }
 
@@ -159,7 +159,7 @@ TEST(SurfaceMeshOptimizerPhase20,
   constraints.featureRailIds[2] = directional::tests::test_hard_rail_id(4);
   constraints.featureCurveIntervals.clear();
   constraints.featureCurveIntervals.push_back(
-      {17, {0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, 0, 0});
+      {.curveId = 17, .start = {0.0, 0.0, 0.0}, .end = {1.0, 0.0, 0.0}, .intervalId = 0, .order = 0, .railId = std::nullopt});
 
   const auto options = isolated_options(
       [](auto &weights) { weights.feature = 1.0; });
@@ -346,7 +346,7 @@ TEST(SurfaceMeshOptimizerPhase20,
   constraints.featureRailIds[1] = directional::tests::test_hard_rail_id(5);
   constraints.featureRailIds[2] = directional::tests::test_hard_rail_id(5);
   constraints.featureCurveIntervals.push_back(
-      {7, {0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, 0, 0});
+      {.curveId = 7, .start = {0.0, 0.0, 0.0}, .end = {1.0, 0.0, 0.0}, .intervalId = 0, .order = 0, .railId = std::nullopt});
 
   directional::geometry::SurfaceOptimizationOptions options;
   options.maxIterations = 1;

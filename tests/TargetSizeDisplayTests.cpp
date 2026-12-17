@@ -68,7 +68,7 @@ TEST(TargetSizeDisplay, CopiesPublishedScalarsAndFeatureEdges) {
   ASSERT_EQ(published.size(), shown.size());
   ASSERT_EQ(run.mesh.V.rows(), shown.size());
   for (Eigen::Index i = 0; i < published.size(); ++i) {
-    if (std::isfinite(published(i))) EXPECT_EQ(published(i), shown(i)) << i;
+    if (std::isfinite(published(i))) { EXPECT_EQ(published(i), shown(i)) << i; }
   }
   for (const auto &field : display.vertexScalars) {
     EXPECT_TRUE(field.values.allFinite()) << field.name;

@@ -30,13 +30,13 @@ struct DesignAcceptanceCase {
 
 const directional::bench::BenchmarkCase &find_benchmark_case(
     const std::vector<directional::bench::BenchmarkCase> &cases,
-    const std::string &name) {
+    std::string_view name) {
   const auto found = std::find_if(
       cases.begin(), cases.end(), [&](const auto &candidate) {
         return candidate.name == name;
       });
   if (found == cases.end()) {
-    throw std::runtime_error("missing benchmark case: " + name);
+    throw std::runtime_error("missing benchmark case: " + std::string(name));
   }
   return *found;
 }
@@ -520,8 +520,8 @@ INSTANTIATE_TEST_SUITE_P(
         DesignAcceptanceCase{"BunnyRandom",
                              "bunny_1k_random__surface_cells"},
         DesignAcceptanceCase{"Vase", "vase__surface_cells"}),
-    [](const ::testing::TestParamInfo<DesignAcceptanceCase> &info) {
-      return info.param.testName;
+    [](const ::testing::TestParamInfo<DesignAcceptanceCase> &paramInfo) {
+      return paramInfo.param.testName;
     });
 
 // RA-222 (D4): report-only rim census of the produced gate fixtures. For every
@@ -931,8 +931,8 @@ INSTANTIATE_TEST_SUITE_P(
                              "multi_face_seam__surface_cells"},
         DesignAcceptanceCase{"CloseSheets", "close_sheets__surface_cells"},
         DesignAcceptanceCase{"Cylinder", "cylinder__surface_cells"}),
-    [](const ::testing::TestParamInfo<DesignAcceptanceCase> &info) {
-      return info.param.testName;
+    [](const ::testing::TestParamInfo<DesignAcceptanceCase> &paramInfo) {
+      return paramInfo.param.testName;
     });
 
 // O36 staging (RA-230): a flat disc whose rim is smooth, so only the field

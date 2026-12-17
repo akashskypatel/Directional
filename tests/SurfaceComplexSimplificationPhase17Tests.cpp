@@ -51,7 +51,7 @@ row_identity_source_authority(const Eigen::MatrixXi &faces,
 
 
 Eigen::MatrixXd read_rawfield_fixture(const std::filesystem::path &path,
-                                      const int expectedFaces) {
+                                      const Eigen::Index expectedFaces) {
   std::ifstream input(path);
   if (!input) {
     throw std::runtime_error("Failed to open rawfield fixture: " + path.string());

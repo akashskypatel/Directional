@@ -198,10 +198,10 @@ TEST(SurfaceMeshOptimizerPhase19, FeatureCornerFixedAndFeatureEdgeSlides) {
   constraints.fixedVertices = {0};
   constraints.featureVertices = {1, 2};
   constraints.featureCurveIntervals = {
-      {1, Eigen::RowVector3d(0.0, 0.0, 0.0),
-       Eigen::RowVector3d(1.0, 0.0, 0.0), 1, 0},
-      {2, Eigen::RowVector3d(1.0, 0.0, 0.0),
-       Eigen::RowVector3d(1.0, 1.0, 0.0), 2, 0}};
+      {.curveId = 1, .start = Eigen::RowVector3d(0.0, 0.0, 0.0),
+       .end = Eigen::RowVector3d(1.0, 0.0, 0.0), .intervalId = 1, .order = 0, .railId = std::nullopt},
+      {.curveId = 2, .start = Eigen::RowVector3d(1.0, 0.0, 0.0),
+       .end = Eigen::RowVector3d(1.0, 1.0, 0.0), .intervalId = 2, .order = 0, .railId = std::nullopt}};
 
   const auto result = directional::geometry::optimize_projected_surface_mesh(
       initial, one_quad(), constraints);
@@ -325,8 +325,8 @@ TEST(SurfaceMeshOptimizerPhase19, FeatureParameterOrderGateFailsWhenCrossed) {
   constraints.featureParameters(1) = 0.8;
   constraints.featureParameters(2) = 0.2;
   constraints.featureCurveIntervals = {
-      {7, Eigen::RowVector3d(0.0, 0.0, 0.0),
-       Eigen::RowVector3d(1.0, 0.0, 0.0), 1, 0}};
+      {.curveId = 7, .start = Eigen::RowVector3d(0.0, 0.0, 0.0),
+       .end = Eigen::RowVector3d(1.0, 0.0, 0.0), .intervalId = 1, .order = 0, .railId = std::nullopt}};
   bool ordered = true;
   Eigen::MatrixXd crossed = plane_vertices(0.0);
   crossed.row(1) << 0.8, 0.0, 0.0;
@@ -399,7 +399,7 @@ TEST(SurfaceMeshOptimizerPhase19, FeatureIntervalsUseCurveIdsNotVertexIds) {
   constraints.featureCurveIds(1) = 42;
   constraints.featureCurveIds(2) = 42;
   constraints.featureCurveIntervals.push_back(
-      {42, {0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}});
+      {.curveId = 42, .start = {0.0, 0.0, 0.0}, .end = {1.0, 0.0, 0.0}, .railId = std::nullopt});
   Eigen::MatrixXd initial = source_triangle_vertices();
   initial.row(1) << 0.25, 0.4, 0.0;
   initial.row(2) << 0.75, 0.5, 0.0;
@@ -420,7 +420,7 @@ TEST(SurfaceMeshOptimizerPhase19, FiniteDifferenceGradientCoversEnabledTerms) {
   constraints.featureCurveIds = Eigen::VectorXi::Constant(4, -1);
   constraints.featureCurveIds(2) = 99;
   constraints.featureCurveIntervals.push_back(
-      {99, {0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}});
+      {.curveId = 99, .start = {0.0, 0.0, 0.0}, .end = {1.0, 0.0, 0.0}, .railId = std::nullopt});
 
   const auto expectGradientFor = [&](auto setWeight) {
     directional::geometry::SurfaceOptimizationOptions options;
@@ -570,10 +570,10 @@ TEST(SurfaceMeshOptimizerPhase19,
   constraints.featureParameters(1) = 1.75;
   constraints.orderedFeatureVertices = {0, 1};
   constraints.featureCurveIntervals = {
-      {12, Eigen::RowVector3d(0.0, 0.0, 0.0),
-       Eigen::RowVector3d(1.0, 0.0, 0.0), 101, 0, 0, 0.0, 1.0},
-      {12, Eigen::RowVector3d(1.0, 0.0, 0.0),
-       Eigen::RowVector3d(1.0, 1.0, 0.0), 102, 1, 0, 1.0, 2.0}};
+      {.curveId = 12, .start = Eigen::RowVector3d(0.0, 0.0, 0.0),
+       .end = Eigen::RowVector3d(1.0, 0.0, 0.0), .intervalId = 101, .order = 0, .sourceFace = 0, .parameterStart = 0.0, .parameterEnd = 1.0, .railId = std::nullopt},
+      {.curveId = 12, .start = Eigen::RowVector3d(1.0, 0.0, 0.0),
+       .end = Eigen::RowVector3d(1.0, 1.0, 0.0), .intervalId = 102, .order = 1, .sourceFace = 0, .parameterStart = 1.0, .parameterEnd = 2.0, .railId = std::nullopt}};
 
   Eigen::MatrixXd vertices = source_triangle_vertices();
   vertices.row(0) << 0.25, 0.4, 0.0;

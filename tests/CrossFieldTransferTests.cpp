@@ -19,7 +19,7 @@ directional::TriMesh make_planar_mesh(const Eigen::MatrixXi &faces) {
   return mesh;
 }
 
-Eigen::MatrixXd constant_planar_raw_field(const int faceCount) {
+Eigen::MatrixXd constant_planar_raw_field(const Eigen::Index faceCount) {
   Eigen::MatrixXd raw(faceCount, 12);
   for (int face = 0; face < faceCount; ++face) {
     raw.block(face, 0, 1, 3) << 1.0, 0.0, 0.0;

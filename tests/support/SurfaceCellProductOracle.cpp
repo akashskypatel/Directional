@@ -78,7 +78,7 @@ void add_issue(ProductOracleReport &report, const OracleIssueCode code,
 
 template <typename VertexIndex, typename FaceIndex>
 MeshIncidence<VertexIndex, FaceIndex>
-build_incidence(const Eigen::MatrixXi &faces, const int vertexCount,
+build_incidence(const Eigen::MatrixXi &faces, const Eigen::Index vertexCount,
                 const int arity) {
   MeshIncidence<VertexIndex, FaceIndex> incidence;
   incidence.faceAdjacency.resize(static_cast<std::size_t>(faces.rows()));
@@ -138,7 +138,7 @@ build_incidence(const Eigen::MatrixXi &faces, const int vertexCount,
 template <typename VertexIndex, typename FaceIndex>
 TopologySummary summarize_topology(
     const MeshIncidence<VertexIndex, FaceIndex> &incidence,
-    const int faceRows) {
+    const Eigen::Index faceRows) {
   int connectedComponents = 0;
   std::vector<bool> visited(static_cast<std::size_t>(faceRows), false);
   for (const FaceIndex seedFace : incidence.validFaces) {
@@ -251,7 +251,7 @@ std::string exact_vector_token(const Eigen::Vector3d &value) {
 
 bool valid_source_face(const SourceFaceIndex face,
                        const Eigen::MatrixXi &sourceFaces,
-                       const int sourceVertexCount) {
+                       const Eigen::Index sourceVertexCount) {
   if (face.value < 0 || face.value >= sourceFaces.rows() ||
       sourceFaces.cols() != 3) {
     return false;
@@ -271,7 +271,7 @@ bool finite_surface_point(const geometry::SurfacePoint &point) {
 
 bool valid_source_point(const geometry::SurfacePoint &point,
                         const Eigen::MatrixXi &sourceFaces,
-                        const int sourceVertexCount) {
+                        const Eigen::Index sourceVertexCount) {
   return valid_source_face(SourceFaceIndex{point.face}, sourceFaces,
                            sourceVertexCount) &&
          finite_surface_point(point);

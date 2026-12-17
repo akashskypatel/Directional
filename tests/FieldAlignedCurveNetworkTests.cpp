@@ -473,7 +473,6 @@ CrossFieldResult make_index_one_singularity_field(const TriMesh &mesh) {
 }
 
 std::vector<SurfaceCellRail> rails_from_atlas(
-    const TriMesh &mesh,
     const directional::authority::FieldTransportAtlas &atlas,
     const bool hardFeatureFirst = false) {
   std::vector<const directional::authority::FieldNonTraversableEdge *> barriers;
@@ -762,7 +761,7 @@ TEST(FieldAlignedCurveNetwork, PublishesTypedSingularityPortsAndMandatoryGraph) 
   const auto &atlas = atlasBuild.value();
   ASSERT_EQ(1U, atlas.singularities().size());
   ASSERT_EQ(1, atlas.singularities().front().indexNumerator);
-  const auto rails = rails_from_atlas(mesh, atlas);
+  const auto rails = rails_from_atlas(atlas);
 
   auto built = FieldAlignedCurveNetwork::make(
       mesh, *sourceAuthority, atlas,
@@ -797,7 +796,7 @@ TEST(FieldAlignedCurveNetwork, RejectsInvalidSingularityPortOwnershipOrCount) {
   auto atlasBuild = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, make_index_one_singularity_field(mesh));
   ASSERT_TRUE(atlasBuild);
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value());
+  const auto rails = rails_from_atlas(atlasBuild.value());
   const FieldAlignedCurveNetwork baseline =
       build_network(mesh, *sourceAuthority, atlasBuild.value(), rails);
   ASSERT_EQ(3U, baseline.singularity_ports().size());
@@ -831,7 +830,7 @@ TEST(FieldAlignedCurveNetwork, RejectsMissingDuplicateOrForeignMandatoryEdges) {
   auto atlasBuild = zero_transport_atlas_for_semantic_success(
       mesh, *sourceAuthority);
   ASSERT_TRUE(atlasBuild);
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value());
+  const auto rails = rails_from_atlas(atlasBuild.value());
   const FieldAlignedCurveNetwork baseline =
       build_network(mesh, *sourceAuthority, atlasBuild.value(), rails);
   ASSERT_EQ(4U, baseline.mandatory_edges().size());
@@ -911,7 +910,7 @@ TEST(FieldAlignedCurveNetwork,
   auto atlasBuild = zero_transport_atlas_for_semantic_success(
       mesh, *sourceAuthority, hardEdges);
   ASSERT_TRUE(atlasBuild);
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value(), true);
+  const auto rails = rails_from_atlas(atlasBuild.value(), true);
   const FieldAlignedCurveNetwork network =
       build_network(mesh, *sourceAuthority, atlasBuild.value(), rails);
 
@@ -960,7 +959,7 @@ TEST(FieldAlignedCurveNetwork, IsInvariantToRailAndSourceFaceOrdering) {
   auto baselineAtlas = zero_transport_atlas_for_semantic_success(
       baselineMesh, *baselineAuthority);
   ASSERT_TRUE(baselineAtlas);
-  const auto baselineRails = rails_from_atlas(baselineMesh, baselineAtlas.value());
+  const auto baselineRails = rails_from_atlas(baselineAtlas.value());
   const FieldAlignedCurveNetwork baseline = build_network(
       baselineMesh, *baselineAuthority, baselineAtlas.value(), baselineRails);
 
@@ -970,7 +969,7 @@ TEST(FieldAlignedCurveNetwork, IsInvariantToRailAndSourceFaceOrdering) {
   auto reorderedAtlas = zero_transport_atlas_for_semantic_success(
       reorderedMesh, *reorderedAuthority);
   ASSERT_TRUE(reorderedAtlas);
-  auto reorderedRails = rails_from_atlas(reorderedMesh, reorderedAtlas.value());
+  auto reorderedRails = rails_from_atlas(reorderedAtlas.value());
   std::reverse(reorderedRails.begin(), reorderedRails.end());
   const FieldAlignedCurveNetwork reordered = build_network(
       reorderedMesh, *reorderedAuthority, reorderedAtlas.value(),
@@ -1136,7 +1135,7 @@ TEST(FieldAlignedCurveNetwork,
   auto atlasBuild = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, field);
   ASSERT_TRUE(atlasBuild);
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value());
+  const auto rails = rails_from_atlas(atlasBuild.value());
   auto built = FieldAlignedCurveNetwork::make(
       mesh, *sourceAuthority,
       atlasBuild.value(), rails);
@@ -1214,7 +1213,7 @@ TEST(FieldAlignedCurveNetwork, CandidateTraceTransportComposesTypedAtlasRoutes) 
   auto atlasBuild = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, field);
   ASSERT_TRUE(atlasBuild);
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value());
+  const auto rails = rails_from_atlas(atlasBuild.value());
   auto built = FieldAlignedCurveNetwork::make(
       mesh, *sourceAuthority,
       atlasBuild.value(), rails);
@@ -1255,7 +1254,7 @@ TEST(FieldAlignedCurveNetwork,
   auto atlasBuild = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, field);
   ASSERT_TRUE(atlasBuild);
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value());
+  const auto rails = rails_from_atlas(atlasBuild.value());
   const FieldAlignedCurveNetwork baseline =
       build_network(mesh, *sourceAuthority, atlasBuild.value(), rails);
   const auto &attachments =
@@ -1302,7 +1301,7 @@ TEST(FieldAlignedCurveNetwork, CandidateTraceRejectsForeignPortOrAtlasBinding) {
   auto atlasBuild = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, field);
   ASSERT_TRUE(atlasBuild);
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value());
+  const auto rails = rails_from_atlas(atlasBuild.value());
   const FieldAlignedCurveNetwork baseline =
       build_network(mesh, *sourceAuthority, atlasBuild.value(), rails);
   ASSERT_FALSE(baseline.candidate_traces().empty());
@@ -1330,7 +1329,7 @@ TEST(FieldAlignedCurveNetwork, CandidateTraceRejectsForeignPortOrAtlasBinding) {
   ASSERT_NE(directional::authority::field_transport_atlas_hash(atlasBuild.value()),
             directional::authority::field_transport_atlas_hash(
                 foreignAtlasBuild.value()));
-  const auto foreignAtlasRails = rails_from_atlas(mesh, foreignAtlasBuild.value());
+  const auto foreignAtlasRails = rails_from_atlas(foreignAtlasBuild.value());
   FieldAlignedCurveNetworkCandidate foreignAtlas = baseline.validation_candidate();
   rejected = FieldAlignedCurveNetwork::make_from_candidate(
       mesh, *sourceAuthority,
@@ -1370,7 +1369,7 @@ TEST(FieldAlignedCurveNetwork,
   auto atlasBuild = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, field);
   ASSERT_TRUE(atlasBuild);
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value());
+  const auto rails = rails_from_atlas(atlasBuild.value());
   auto built = FieldAlignedCurveNetwork::make(
       mesh, *sourceAuthority,
       atlasBuild.value(), rails);
@@ -1404,7 +1403,7 @@ TEST(FieldAlignedCurveNetwork,
   auto baselineAtlas = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, baselineField);
   ASSERT_TRUE(baselineAtlas);
-  const auto baselineRails = rails_from_atlas(mesh, baselineAtlas.value());
+  const auto baselineRails = rails_from_atlas(baselineAtlas.value());
   const FieldAlignedCurveNetwork baseline = build_network(
       mesh, *sourceAuthority, baselineAtlas.value(), baselineRails);
 
@@ -1413,7 +1412,7 @@ TEST(FieldAlignedCurveNetwork,
   auto relabeledAtlas = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, relabeledField);
   ASSERT_TRUE(relabeledAtlas);
-  const auto relabeledRails = rails_from_atlas(mesh, relabeledAtlas.value());
+  const auto relabeledRails = rails_from_atlas(relabeledAtlas.value());
   auto relabeledBuilt = FieldAlignedCurveNetwork::make(
       mesh, *sourceAuthority,
       relabeledAtlas.value(), relabeledRails);
@@ -1592,7 +1591,7 @@ Cp3bEventFixture build_cp3b_event_fixture() {
   EXPECT_TRUE(atlasBuild);
   if (!atlasBuild) return fixture;
   fixture.atlas = atlasBuild.value();
-  fixture.rails = rails_from_atlas(fixture.mesh, *fixture.atlas);
+  fixture.rails = rails_from_atlas(*fixture.atlas);
   auto built = FieldAlignedCurveNetwork::make(
       fixture.mesh,
       *fixture.sourceAuthority, *fixture.atlas, fixture.rails);
@@ -1737,7 +1736,7 @@ Cp4cTraceCrossedCutFixture build_cp4c_trace_crossed_cut_fixture() {
       fixture.mesh, *baselineAuthority, {}, fixture.field);
   EXPECT_TRUE(baselineAtlas);
   if (!baselineAtlas) return fixture;
-  const auto baselineRails = rails_from_atlas(fixture.mesh, baselineAtlas.value());
+  const auto baselineRails = rails_from_atlas(baselineAtlas.value());
   auto baselineNetwork = FieldAlignedCurveNetwork::make(
       fixture.mesh, *baselineAuthority, baselineAtlas.value(), baselineRails);
   EXPECT_TRUE(baselineNetwork);
@@ -1786,7 +1785,7 @@ Cp4cTraceCrossedCutFixture build_cp4c_trace_crossed_cut_fixture() {
   EXPECT_TRUE(atlas);
   if (!atlas) return fixture;
   fixture.atlas = atlas.value();
-  fixture.rails = rails_from_atlas(fixture.mesh, *fixture.atlas);
+  fixture.rails = rails_from_atlas(*fixture.atlas);
   if (fixture.mesh.boundaryLoops.empty() && fixture.rails.empty()) {
     ADD_FAILURE()
         << "closed witness: rails_from_atlas is vacuous unless the atlas was built "
@@ -2865,7 +2864,7 @@ ordered_mandatory_cycle(const directional::geometry::GlobalTopologyPlan &plan) {
 }
 
 Eigen::MatrixXd read_cp4c_rawfield(const std::filesystem::path &path,
-                                   const int expectedFaces) {
+                                   const Eigen::Index expectedFaces) {
   std::ifstream stream(path);
   if (!stream) {
     throw std::runtime_error("Failed to open rawfield fixture: " +
@@ -2899,7 +2898,7 @@ TEST(SurfaceCutGraph, AlreadyCellularNetworkPublishesEmptyCertifiedCutSet) {
   auto atlas = zero_transport_atlas_for_semantic_success(
       mesh, *sourceAuthority);
   ASSERT_TRUE(atlas);
-  const auto rails = rails_from_atlas(mesh, atlas.value());
+  const auto rails = rails_from_atlas(atlas.value());
   if (mesh.boundaryLoops.empty()) {
     ASSERT_FALSE(rails.empty())
         << "closed witness: rails_from_atlas is vacuous unless the atlas was built "
@@ -2998,7 +2997,7 @@ build_cp4c_cut_graph_from_production_feature_authority(
       mesh, *sourceAuthority, hardFeatureEdges, field);
   if (!atlas) return atlas.error();
 
-  const auto localRails = rails_from_atlas(mesh, atlas.value());
+  const auto localRails = rails_from_atlas(atlas.value());
   if (mesh.boundaryLoops.empty() && localRails.empty()) {
     return Cp4cClosedRailsPreconditionFailure{};
   }
@@ -3112,12 +3111,12 @@ TEST(SurfaceCutGraph, IsInvariantToSourceFaceAndEdgeEnumeration) {
   ASSERT_TRUE(baselineSuccess.cutGraph.certificate().proves_cellularity());
 
   Eigen::MatrixXi reorderedFaces = baseline.F;
-  for (int first = 0, last = reorderedFaces.rows() - 1; first < last;
+  for (Eigen::Index first = 0, last = reorderedFaces.rows() - 1; first < last;
        ++first, --last) {
     reorderedFaces.row(first).swap(reorderedFaces.row(last));
   }
   Eigen::MatrixXd reorderedRaw = baselineRaw;
-  for (int first = 0, last = reorderedRaw.rows() - 1; first < last;
+  for (Eigen::Index first = 0, last = reorderedRaw.rows() - 1; first < last;
        ++first, --last) {
     reorderedRaw.row(first).swap(reorderedRaw.row(last));
   }
@@ -3160,7 +3159,7 @@ TEST(SurfaceCutGraph,
   auto baselineAtlas = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, baselineField);
   ASSERT_TRUE(baselineAtlas);
-  const auto baselineRails = rails_from_atlas(mesh, baselineAtlas.value());
+  const auto baselineRails = rails_from_atlas(baselineAtlas.value());
   if (mesh.boundaryLoops.empty()) {
     ASSERT_FALSE(baselineRails.empty())
         << "closed witness: rails_from_atlas is vacuous unless the atlas was built "
@@ -3178,7 +3177,7 @@ TEST(SurfaceCutGraph,
   auto relabeledAtlas = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, relabeledField);
   ASSERT_TRUE(relabeledAtlas);
-  const auto relabeledRails = rails_from_atlas(mesh, relabeledAtlas.value());
+  const auto relabeledRails = rails_from_atlas(relabeledAtlas.value());
   const FieldAlignedCurveNetwork relabeledNetwork = build_network(
       mesh, *sourceAuthority, relabeledAtlas.value(), relabeledRails);
   const auto relabeledCutGraph = directional::geometry::SurfaceCutGraph::make(
@@ -3778,7 +3777,7 @@ TEST(EmbeddedGraphTopology,
       NetworkArcId::from_index(0U, 1U).value(),
       GlobalTopologyArcKind::Trace, NetworkNodeId::from_index(0U, 2U).value(),
       NetworkNodeId::from_index(1U, 2U).value(), std::nullopt, traceId,
-      std::nullopt, 0U, 1U, {face}};
+      std::nullopt, 0U, 1U, {face}, {}, {}};
   const auto parameter = embedded::vertex_locus_secondary_parameter(
       *topology, locus, arc, Orientation::Forward, trace);
   ASSERT_TRUE(parameter.has_value());
@@ -4034,7 +4033,7 @@ TEST(GlobalTopologyPlan, PreservesMandatoryBoundaryAndHardFeatureEdges) {
   auto atlas = zero_transport_atlas_for_semantic_success(
       mesh, *sourceAuthority, hardFeatures);
   ASSERT_TRUE(atlas);
-  const auto rails = rails_from_atlas(mesh, atlas.value());
+  const auto rails = rails_from_atlas(atlas.value());
   const FieldAlignedCurveNetwork network =
       build_network(mesh, *sourceAuthority, atlas.value(), rails);
   const auto plan = build_topology_plan(mesh, *sourceAuthority, atlas.value(), network);
@@ -4120,7 +4119,7 @@ TEST(GlobalTopologyPlan, RegionAuthorityIsInvariantToEnumerationOrderAndBranchRe
   auto baselineAtlas = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, field);
   ASSERT_TRUE(baselineAtlas);
-  const auto baselineRails = rails_from_atlas(mesh, baselineAtlas.value());
+  const auto baselineRails = rails_from_atlas(baselineAtlas.value());
   const FieldAlignedCurveNetwork baselineNetwork = build_network(
       mesh, *sourceAuthority, baselineAtlas.value(), baselineRails);
   const auto baselinePlan =
@@ -4148,7 +4147,7 @@ TEST(GlobalTopologyPlan, RegionAuthorityIsInvariantToEnumerationOrderAndBranchRe
   auto relabeledAtlas = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, relabeledField);
   ASSERT_TRUE(relabeledAtlas);
-  const auto relabeledRails = rails_from_atlas(mesh, relabeledAtlas.value());
+  const auto relabeledRails = rails_from_atlas(relabeledAtlas.value());
   const FieldAlignedCurveNetwork relabeledNetwork = build_network(
       mesh, *sourceAuthority, relabeledAtlas.value(), relabeledRails);
   ASSERT_EQ(baselineNetwork.semantic_digest(), relabeledNetwork.semantic_digest());
@@ -4283,7 +4282,7 @@ TEST(GlobalTopologyPlan, RejectsRegionWithWrongEulerCharacteristicOrInteriorSing
       mesh, *sourceAuthority, {}, make_index_one_singularity_field(mesh));
   ASSERT_TRUE(atlas);
   ASSERT_TRUE(atlas.value().quadrangulability().established());
-  const auto rails = rails_from_atlas(mesh, atlas.value());
+  const auto rails = rails_from_atlas(atlas.value());
   const auto network = build_network(mesh, *sourceAuthority, atlas.value(), rails);
   const auto plan = build_topology_plan(mesh, *sourceAuthority, atlas.value(), network);
 
@@ -4400,7 +4399,7 @@ TEST(GlobalTopologyPlan, UnestablishedFieldTransportCannotProduceATopologyPlan) 
   ASSERT_TRUE(atlas);
   ASSERT_TRUE(atlas.value().quadrangulability().established())
       << "the only public atlas value route publishes an established certificate";
-  const auto rails = rails_from_atlas(mesh, atlas.value());
+  const auto rails = rails_from_atlas(atlas.value());
   const auto network = build_network(mesh, *sourceAuthority, atlas.value(), rails);
   const auto cutGraph = build_surface_cut_graph(
       mesh, *sourceAuthority, atlas.value(), network);
@@ -5651,61 +5650,6 @@ std::optional<std::string> region_frontier_interior_arc_census_failure(
   return std::nullopt;
 }
 
-bool region_fragment_owner_relation_is_valid(
-    const directional::SurfaceCellFailureLocusDiagnostics &locus) {
-  if (!locus.topologyRegion.has_value() || !locus.sourceFace.has_value() ||
-      !locus.regionOwningFragmentOrbit.has_value() ||
-      !locus.regionOwningFragmentOrbitCount.has_value() ||
-      !locus.regionOwningFragmentOrbitPresent.has_value() ||
-      *locus.regionOwningFragmentOrbitCount !=
-          locus.regionOwningFragmentOrbitIds.size()) {
-    return false;
-  }
-  if (!std::is_sorted(locus.regionOwningFragmentOrbitIds.begin(),
-                      locus.regionOwningFragmentOrbitIds.end()) ||
-      std::adjacent_find(locus.regionOwningFragmentOrbitIds.begin(),
-                         locus.regionOwningFragmentOrbitIds.end()) !=
-          locus.regionOwningFragmentOrbitIds.end()) {
-    return false;
-  }
-  const bool present =
-      std::binary_search(locus.regionOwningFragmentOrbitIds.begin(),
-                         locus.regionOwningFragmentOrbitIds.end(),
-                         *locus.regionOwningFragmentOrbit);
-  return present == *locus.regionOwningFragmentOrbitPresent && !present;
-}
-
-void expect_outside_terminal_subject_evidence(
-    const directional::SurfaceCellFailureLocusDiagnostics &locus,
-    std::string &terminalSubjectBranch) {
-  EXPECT_EQ("Outside", locus.regionFrontierSubjectDomainRelation);
-  if (locus.topologyRegion.has_value()) {
-    terminalSubjectBranch = "Region";
-    EXPECT_TRUE(region_fragment_owner_relation_is_valid(locus));
-    ASSERT_TRUE(locus.regionFrontierFailureRegionSourceFaceCount.has_value());
-    ASSERT_TRUE(
-        locus.regionFrontierFailureRegionSourceFacesInPartitionCount.has_value());
-    EXPECT_GT(*locus.regionFrontierFailureRegionSourceFaceCount, 0U);
-    EXPECT_EQ(
-        0U, *locus.regionFrontierFailureRegionSourceFacesInPartitionCount);
-    return;
-  }
-  if (locus.sourceFace.has_value()) {
-    terminalSubjectBranch = "SourceFace";
-    EXPECT_FALSE(locus.regionOwningFragmentOrbit.has_value());
-    EXPECT_TRUE(locus.regionOwningFragmentOrbitIds.empty());
-    EXPECT_FALSE(locus.regionOwningFragmentOrbitCount.has_value());
-    EXPECT_FALSE(locus.regionOwningFragmentOrbitPresent.has_value());
-    EXPECT_FALSE(locus.regionFrontierFailureRegionSourceFaceCount.has_value());
-    EXPECT_FALSE(
-        locus.regionFrontierFailureRegionSourceFacesInPartitionCount.has_value());
-    return;
-  }
-  terminalSubjectBranch = "Unresolved";
-  FAIL() << "terminal evidence has neither current-region nor source-face authority";
-}
-
-
 directional::pipeline::RemeshOptions cp4c_remesh_options() {
   directional::pipeline::RemeshOptions options;
   options.lengthRatio = 0.2;
@@ -6554,7 +6498,7 @@ void for_each_cp4c_census_witness(Callback &&callback) {
              mesh, field, atlas.value());
   }
 
-  for (const std::string fixtureStem : {std::string("sphere_prescribed"),
+  for (const std::string &fixtureStem : {std::string("sphere_prescribed"),
                                         std::string("torus")}) {
     TriMesh mesh;
     const auto meshPath = directional::tests::benchmark_fixture_path(
@@ -7713,7 +7657,7 @@ std::string cp4c_sphere_grazing_cost_census(
 
   for (const auto &attachment : topology.singularity_port_attachments()) {
     Cp4cGrazingTraceCost cost{attachment.singularity, attachment.sourceVertex,
-                             attachment.localSlot};
+                             attachment.localSlot, {}, std::nullopt, 0U, "none", std::nullopt};
     SourceFaceTopologyKey currentFace = attachment.startFace;
     auto currentBranch = attachment.branch;
     std::optional<SourceEdgeTopologyKey> incomingCarrier;
@@ -7952,7 +7896,7 @@ std::string cp4c_grazing_trace_multiplicity_census(
     return "m3Cp4c0L5;credit=none;owningMeasure=L5;witness=" +
            metadata.name + ";status=source-authority-unavailable";
   }
-  const auto rails = rails_from_atlas(mesh, atlas);
+  const auto rails = rails_from_atlas(atlas);
   const auto networkBuild =
       FieldAlignedCurveNetwork::make(mesh, *sourceAuthority, atlas, rails);
   if (!networkBuild) {
@@ -9769,8 +9713,8 @@ cp4c_independent_actual_embedded_graph_oracle(
   oracle.totalOrbitCount = oracle.faceCount + oracle.excludedBoundaryOrbitCount;
   oracle.sourceComponentCount = cp4c_actual_source_component_count(*topology);
   oracle.sourceEulerCharacteristic =
-      mesh.V.rows() - static_cast<int>(topology->incidentFaces.size()) +
-      mesh.F.rows();
+      static_cast<int>(mesh.V.rows() - static_cast<int>(topology->incidentFaces.size()) +
+      mesh.F.rows());
 
   std::map<SourceVertexId, directional::authority::NetworkNodeId> sourceNode;
   for (const auto &mandatory : network.mandatory_edges()) {
@@ -10283,7 +10227,7 @@ Cp4cNetworkOnlyFixture cp4c_network_only_fixture(
     return fixture;
   }
   fixture.atlas = std::move(atlasBuild.value());
-  fixture.rails = rails_from_atlas(fixture.mesh, *fixture.atlas);
+  fixture.rails = rails_from_atlas(*fixture.atlas);
 
   auto networkBuild = FieldAlignedCurveNetwork::make(
       fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails);
@@ -10739,23 +10683,6 @@ std::optional<Cp4cProducerRederivation> cp4c_withdrawn_barrier_proxy_diagnostic(
   return result;
 }
 
-bool region_boundary_uses_nontrivial_cycle(
-    const directional::geometry::GlobalTopologyPlan &plan,
-    const directional::geometry::GlobalTopologyRegion &region) {
-  if (region.boundary.size() < 2U) return false;
-  std::set<SourceFaceTopologyKey> sourceFaces;
-  std::set<directional::authority::NetworkNodeId> nodes;
-  for (const auto incidence : region.boundary) {
-    const auto *arc = plan.find_arc(incidence.arc);
-    if (arc == nullptr) return false;
-    sourceFaces.insert(arc->sourceFaces.begin(), arc->sourceFaces.end());
-    const auto [first, second] = oriented_endpoints(*arc, incidence);
-    nodes.insert(first);
-    nodes.insert(second);
-  }
-  return nodes.size() >= 2U && sourceFaces.size() >= 2U;
-}
-
 bool hard_feature_mandatory_edge_lies_on_region_boundary(
     const FieldAlignedCurveNetwork &network,
     const directional::geometry::GlobalTopologyPlan &plan) {
@@ -10915,9 +10842,9 @@ void expect_cp4c_plan_disc_proofs(const Cp4cProductionFixture &fixture) {
               << '\n';
   }
   EXPECT_EQ(plan.regions().size(), consumedUpstreamAnchors.size());
-  if (plan.regions().size() > 1U)
+  if (plan.regions().size() > 1U) {
     EXPECT_GT(consumedUpstreamAnchors.size(), 1U)
-        << "binding census must contain a field that can differ across rows";
+        << "binding census must contain a field that can differ across rows"; }
 }
 
 void expect_rotation_face_walk_agreement(
@@ -11507,7 +11434,7 @@ TEST(SurfaceCutGraph, EmptyNetworkOnClosedSurfaceIsRejectedWithTypedError) {
   std::ostringstream atlasReport;
   if (!atlasBuild) append_atlas_error(atlasReport, atlasBuild.error());
   ASSERT_TRUE(atlasBuild) << atlasReport.str();
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value());
+  const auto rails = rails_from_atlas(atlasBuild.value());
   ASSERT_TRUE(rails.empty());
   auto networkBuild = FieldAlignedCurveNetwork::make(
       mesh, *sourceAuthority, atlasBuild.value(), rails);
@@ -13365,7 +13292,7 @@ TEST(GlobalTopologyPlan,
         NetworkArcId::from_index(arcIndex, 4).value(),
         GlobalTopologyArcKind::Trace, NetworkNodeId::from_index(0, 2).value(),
         NetworkNodeId::from_index(1, 2).value(), std::nullopt, trace,
-        std::nullopt, 0U, 1U, {face}};
+        std::nullopt, 0U, 1U, {face}, {}, {}};
   };
 
   const FieldAlignedCandidateTrace nearStart = makeForward(0U, 1, 4);
@@ -13492,7 +13419,7 @@ TEST(GlobalTopologyPlan,
       NetworkArcId::from_index(0U, 3U).value(), GlobalTopologyArcKind::Trace,
       NetworkNodeId::from_index(0U, 2U).value(),
       NetworkNodeId::from_index(1U, 2U).value(), std::nullopt, vertexExit.id,
-      std::nullopt, 0U, 1U, {firstFace}};
+      std::nullopt, 0U, 1U, {firstFace}, {}, {}};
 
   VertexTraceSecondaryParameterFailureReason vertexExitFailure =
       VertexTraceSecondaryParameterFailureReason::SecondPointUnavailable;
@@ -13515,7 +13442,7 @@ TEST(GlobalTopologyPlan,
       NetworkArcId::from_index(1U, 3U).value(), GlobalTopologyArcKind::Trace,
       NetworkNodeId::from_index(0U, 2U).value(),
       NetworkNodeId::from_index(1U, 2U).value(), std::nullopt, edgeTransit.id,
-      std::nullopt, 0U, 1U, {firstFace}};
+      std::nullopt, 0U, 1U, {firstFace}, {}, {}};
   const auto edgeTransitParameter = embedded::vertex_locus_secondary_parameter(
       *topology, locus, edgeTransitArc, Orientation::Forward, edgeTransit);
   ASSERT_TRUE(edgeTransitParameter.has_value());
@@ -13531,7 +13458,7 @@ TEST(GlobalTopologyPlan,
       NetworkArcId::from_index(2U, 3U).value(), GlobalTopologyArcKind::Trace,
       NetworkNodeId::from_index(0U, 2U).value(),
       NetworkNodeId::from_index(1U, 2U).value(), std::nullopt,
-      unrepresentable.id, std::nullopt, 0U, 1U, {firstFace}};
+      unrepresentable.id, std::nullopt, 0U, 1U, {firstFace}, {}, {}};
   VertexTraceSecondaryParameterFailureReason failureReason =
       VertexTraceSecondaryParameterFailureReason::TraceRayFaceUnavailable;
   const auto missingParameter = embedded::vertex_locus_secondary_parameter(
@@ -13678,7 +13605,7 @@ TEST(GlobalTopologyPlan,
         GlobalTopologyArcKind::Trace,
         NetworkNodeId::from_index(0U, 2U).value(),
         NetworkNodeId::from_index(1U, 2U).value(), std::nullopt, trace,
-        std::nullopt, firstSegment, onePastLastSegment, {face}};
+        std::nullopt, firstSegment, onePastLastSegment, {face}, {}, {}};
   };
 
   const SourceVertexId vertex4 = SourceVertexId::from_index(4, 5U).value();
@@ -13873,7 +13800,7 @@ TEST(GlobalTopologyPlan,
         GlobalTopologyArcKind::Trace,
         NetworkNodeId::from_index(0U, 2U).value(),
         NetworkNodeId::from_index(1U, 2U).value(), std::nullopt, trace,
-        std::nullopt, firstSegment, onePastLastSegment, {face}};
+        std::nullopt, firstSegment, onePastLastSegment, {face}, {}, {}};
   };
   const auto expectedCornerRank = [](const std::size_t corner,
                                      const std::size_t contact) {
@@ -15237,6 +15164,8 @@ const char *field_aligned_event_kind_name(
     return "SingularityPortJunction";
   case Kind::TraceSelfClosure:
     return "TraceSelfClosure";
+  case Kind::LimitCycleTermination:
+    return "LimitCycleTermination";
   }
   return "unknown";
 }
@@ -15258,7 +15187,7 @@ std::string cp4c0b_contact_census_report(
   if (!sourceAuthority.has_value()) {
     return report.str() + ";status=source-authority-unavailable";
   }
-  const auto rails = rails_from_atlas(mesh, atlas);
+  const auto rails = rails_from_atlas(atlas);
   report << ";mandatoryEdgeCount=" << rails.size()
          << ";singularityCount=" << atlas.singularities().size();
   const auto result =
@@ -17019,7 +16948,7 @@ TEST(M4CPScaleS1,
   const auto atlasBuild = directional::authority::FieldTransportAtlas::make(
       mesh, *sourceAuthority, {}, field);
   ASSERT_TRUE(atlasBuild);
-  const auto rails = rails_from_atlas(mesh, atlasBuild.value());
+  const auto rails = rails_from_atlas(atlasBuild.value());
 
   // The census observes the traced network, before claimed co-trace deletion.
   const auto withoutCensus = FieldAlignedCurveNetwork::diagnose_with_arrival_priority(
@@ -17273,7 +17202,7 @@ TEST(ResolvedBranchCorrection,
   EXPECT_NO_THROW({
     const auto build = FieldAlignedCurveNetwork::make(
         fanMesh, *fanAuthority, fanAtlas.value(),
-        rails_from_atlas(fanMesh, fanAtlas.value()));
+        rails_from_atlas(fanAtlas.value()));
     (void)build;
   });
 
@@ -17364,7 +17293,7 @@ TEST(ResolvedBranchCorrection,
   ASSERT_TRUE(fanAtlas);
   const auto fanNetwork = FieldAlignedCurveNetwork::make(
       fanMesh, *fanAuthority, fanAtlas.value(),
-      rails_from_atlas(fanMesh, fanAtlas.value()));
+      rails_from_atlas(fanAtlas.value()));
   if (!fanNetwork) {
     EXPECT_NE(FieldAlignedCurveNetworkErrorCode::
                   BranchContinuationDegenerateEntry,
@@ -19616,7 +19545,7 @@ TEST(ResolvedBranchCorrection,
     std::cout << report.str() << '\n';
     return;
   }
-  const auto rails = rails_from_atlas(mesh, atlas.value());
+  const auto rails = rails_from_atlas(atlas.value());
   report << ";mandatoryEdgeCount=" << rails.size()
          << ";singularityCount=" << atlas.value().singularities().size();
 
@@ -19663,7 +19592,7 @@ TEST(ResolvedBranchCorrection,
     std::cout << report.str() << '\n';
     return;
   }
-  const auto rails = rails_from_atlas(mesh, atlas.value());
+  const auto rails = rails_from_atlas(atlas.value());
   report << ";mandatoryEdgeCount=" << rails.size()
          << ";singularityCount=" << atlas.value().singularities().size();
 
@@ -19769,7 +19698,7 @@ TEST(TraceTerminationCorrection,
       fan, *authority, {}, make_index_one_singularity_field(fan));
   ASSERT_TRUE(atlas);
   const auto fanBuild = FieldAlignedCurveNetwork::make(
-      fan, *authority, atlas.value(), rails_from_atlas(fan, atlas.value()));
+      fan, *authority, atlas.value(), rails_from_atlas(atlas.value()));
   (void)fanBuild;
   SUCCEED() << "fan executed only as an excluded non-creditable structural witness";
 }
@@ -20002,7 +19931,7 @@ TEST(SurfaceCutGraph,
   certificate.sourceComponentCount = 1U;
   certificate.eulerCharacteristic = 1;
   certificate.sourceEulerCharacteristic = 1;
-  certificate.faces = {SurfaceCutGraphFaceCertificate{7U, 1U, 4U, true}};
+  certificate.faces = {SurfaceCutGraphFaceCertificate{7U, 1U, 4U, true, std::nullopt}};
   certificate.sourceFaceCount = 1U;
   certificate.sourceFaceOwners = {SurfaceCutGraphSourceFaceOwnership{
       topology_face(0, 1, 2, 3U), {7U}, {}}};
@@ -20139,8 +20068,8 @@ TEST(SurfaceCutGraph,
     EXPECT_EQ(arc.crossedFaceCount, arc.crossedFaces.size());
     EXPECT_FALSE(arc.crossedFacesTruncated);
     for (const auto &crossedFace : arc.crossedFaces) {
-      if (crossedFace.certifierComponent.has_value())
-        ASSERT_TRUE(crossedFace.notTraceCutReason.has_value());
+      if (crossedFace.certifierComponent.has_value()) {
+        ASSERT_TRUE(crossedFace.notTraceCutReason.has_value()); }
       if (crossedFace.notTraceCutReason.has_value()) {
         EXPECT_STRNE(
             "Unknown",
@@ -24034,7 +23963,7 @@ TEST(FieldAlignedCurveNetwork, MechanicalRetracesPublishBothPortsBeforeTopologyR
   EXPECT_EQ(network.singularity_ports().size(), owners.size());
   for (const auto &port : network.singularity_ports()) EXPECT_EQ(1U, owners[port.id]);
   for (const auto &trace : network.candidate_traces()) {
-    if (trace.terminalContact) EXPECT_EQ(1U, traceIds.count(trace.terminalContact->struckTrace));
+    if (trace.terminalContact) { EXPECT_EQ(1U, traceIds.count(trace.terminalContact->struckTrace)); }
   }
   for (const auto &event : network.events()) {
     for (const auto &incidence : event.incidences) {
@@ -24084,9 +24013,9 @@ TEST(GlobalTopologyPlan, SingularityReachUsesOwningFragmentCorners) {
        vertex(0), SourceComponentId::from_index(0, 1U).value(),
        TopologyRegionId::from_index(0, 1U).value(), 1, 0}};
   const std::vector<GlobalTopologyArc> arcs{
-      {arc(0), GlobalTopologyArcKind::Trace, node(1), node(2)},
-      {arc(1), GlobalTopologyArcKind::Trace, node(2), node(3)},
-      {arc(2), GlobalTopologyArcKind::Trace, node(3), node(1)}};
+      {arc(0), GlobalTopologyArcKind::Trace, node(1), node(2), std::nullopt, std::nullopt, std::nullopt, 0U, 0U, {}, {}, {}},
+      {arc(1), GlobalTopologyArcKind::Trace, node(2), node(3), std::nullopt, std::nullopt, std::nullopt, 0U, 0U, {}, {}, {}},
+      {arc(2), GlobalTopologyArcKind::Trace, node(3), node(1), std::nullopt, std::nullopt, std::nullopt, 0U, 0U, {}, {}, {}}};
   std::map<NetworkArcId, const GlobalTopologyArc *> arcById;
   for (const auto &value : arcs) arcById.emplace(value.id, &value);
   const GlobalTopologyRegion region{NetworkRegionId::from_index(0, 1U).value(),
@@ -24246,7 +24175,7 @@ TEST(TraceTerminationCorrection, SlideEntryActivationReachByReaderRecipe) {
     }
     if (requireBaseline) {
       EXPECT_TRUE(production) << key;
-      if (published != nullptr) EXPECT_TRUE(published->has_value()) << key;
+      if (published != nullptr) { EXPECT_TRUE(published->has_value()) << key; }
     }
     if (sphereControl) {
       // Keep the measured negative control independent of the future default flip.
@@ -24285,7 +24214,7 @@ TEST(TraceTerminationCorrection, SlideEntryActivationReachByReaderRecipe) {
           const CrossFieldResult &, const directional::authority::FieldTransportAtlas &atlas) {
         measure("atlas-census", metadata.name, mesh, make_source_authority(mesh),
                 std::optional<directional::authority::FieldTransportAtlas>{atlas},
-                rails_from_atlas(mesh, atlas), nullptr, "source authority unavailable",
+                rails_from_atlas(atlas), nullptr, "source authority unavailable",
                 true, false);
       });
 

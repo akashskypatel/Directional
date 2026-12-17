@@ -241,10 +241,10 @@ TEST(SurfaceCellTracingDisplay, StopLocationShowsWhatEachStageReported) {
         phaseFront = "NotApplicable";
       } else if (front.produced_product() != nullptr) {
         phaseFront = "Produced";
-      } else if (const auto *failure = front.rejection(); failure != nullptr) {
+      } else if (const auto *rejection = front.rejection(); rejection != nullptr) {
         phaseFront = std::string("Rejected:") +
                      directional::geometry::surface_phase_front_failure_reason_name(
-                         failure->reason);
+                         rejection->reason);
       }
     }
     std::cout << "SphereRoute producerDisposition="
@@ -446,17 +446,17 @@ TEST(SurfaceCellTracingDisplay, StopLocationShowsWhatEachStageReported) {
       }
       const auto built = directional::geometry::build_region_boundary_schedules(
           *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline);
-      if (const auto *failure =
+      if (const auto *scheduleFailure =
               std::get_if<directional::geometry::RegionBoundaryScheduleFailure>(
                   &built)) {
         std::cout << label << "RegionBoundarySchedules built=0 failure="
                   << directional::geometry::region_boundary_schedule_failure_reason_name(
-                         failure->reason)
+                         scheduleFailure->reason)
                   << " region="
-                  << (failure->region ? std::to_string(failure->region->index()) : "-")
+                  << (scheduleFailure->region ? std::to_string(scheduleFailure->region->index()) : "-")
                   << " ordinal="
-                  << (failure->boundaryOrdinal
-                          ? std::to_string(*failure->boundaryOrdinal)
+                  << (scheduleFailure->boundaryOrdinal
+                          ? std::to_string(*scheduleFailure->boundaryOrdinal)
                           : "-")
                   << '\n';
         return;
@@ -582,11 +582,11 @@ TEST(SurfaceCellTracingDisplay, StopLocationShowsWhatEachStageReported) {
       }
       const auto built = directional::geometry::build_region_corner_sides(
           *snapshots.globalTopologyPlan, *snapshots.fieldAlignedCurveNetwork, *bound);
-      if (const auto *failure =
+      if (const auto *cornerSidesFailure =
               std::get_if<directional::geometry::RegionCornerSidesFailure>(&built)) {
         std::cout << label << "RegionCornerSides built=0 failure="
                   << directional::geometry::region_corner_sides_failure_reason_name(
-                         failure->reason)
+                         cornerSidesFailure->reason)
                   << '\n';
         return;
       }
@@ -1010,8 +1010,8 @@ void expect_span_breakpoints_on_their_supports(const FixtureRun &run) {
       ASSERT_NE(nullptr, point);
       const auto location = baseline.breakpoint_location(entry.span, ordinal);
       ASSERT_TRUE(location.has_value());
-      if (j == 0U) EXPECT_TRUE(*point == support.front().first);
-      if (j == count) EXPECT_TRUE(*point == support.back().second);
+      if (j == 0U) { EXPECT_TRUE(*point == support.front().first); }
+      if (j == count) { EXPECT_TRUE(*point == support.back().second); }
 
       ASSERT_LT(location->supportPieceIndex, support.size());
       const auto &piece = support[location->supportPieceIndex];
@@ -1024,7 +1024,7 @@ void expect_span_breakpoints_on_their_supports(const FixtureRun &run) {
           key.first + 1U < support.size()) {
         key = {key.first + 1U, ExactRational::from_integer(0)};
       }
-      if (previous) EXPECT_TRUE(*previous < key);
+      if (previous) { EXPECT_TRUE(*previous < key); }
       previous = key;
 
       if (const auto *edge =
@@ -2121,15 +2121,15 @@ TEST(BreakpointSourcePoint, ScheduledFractionOracleRejectsASymmetricWarp) {
       const auto warped = warped_point(piece, *location);
       ASSERT_TRUE(warped.has_value());
       // The old checks: ends, on its piece, strict order, reversal.
-      if (j == 0U) EXPECT_TRUE(*warped == support.front().first);
-      if (j == count) EXPECT_TRUE(*warped == support.back().second);
+      if (j == 0U) { EXPECT_TRUE(*warped == support.front().first); }
+      if (j == count) { EXPECT_TRUE(*warped == support.back().second); }
       EXPECT_TRUE(directional::authority::exact_source_support_contains_point(piece.carrier,
                                                                               *warped));
       const auto fraction = fraction_along_piece(piece, *warped);
       ASSERT_TRUE(fraction.has_value());
       std::pair<std::size_t, ExactRational> key{location->supportPieceIndex, *fraction};
       if (key.second == one && key.first + 1U < support.size()) key = {key.first + 1U, zero};
-      if (previous) EXPECT_TRUE(*previous < key);
+      if (previous) { EXPECT_TRUE(*previous < key); }
       previous = key;
       const auto reversedLocation = baseline_detail::derive_metric_breakpoint_location(
           entry.span, reversedSupport.size(), *reversedRuns, entry.count,
@@ -2721,7 +2721,7 @@ void expect_square_map_certified(const directional::geometry::RegionBoundarySche
     const auto &vertex = triangulation.boundary[b];
     const auto &p = map.positions[vertex.vertex];
     ASSERT_LT(vertex.side, 4U);
-    if (vertex.corner) EXPECT_TRUE(p == unit_corner(vertex.side)) << "corner " << b;
+    if (vertex.corner) { EXPECT_TRUE(p == unit_corner(vertex.side)) << "corner " << b; }
     for (const auto &id : vertex.breakpoints) {
       const auto found = index.find({id.span, id.exactOrdinal});
       ASSERT_NE(index.end(), found) << "boundary vertex " << b;
@@ -4028,7 +4028,7 @@ TEST(CertifiedQuadComplexAssembly, WalkNodeVerticesAreThePlanNodePoints) {
         EXPECT_TRUE(complex->vertices[global->second].point == point->second)
             << "node " << node.index();
         const auto [shared, inserted] = vertexAtNode.emplace(node.index(), global->second);
-        if (!inserted) EXPECT_EQ(shared->second, global->second) << "node " << node.index();
+        if (!inserted) { EXPECT_EQ(shared->second, global->second) << "node " << node.index(); }
       }
     }
   }
@@ -10372,6 +10372,7 @@ TEST(RegionQuadSeparation, RefusesClosedContactUnderEitherSplitAndNotAGap) {
   for (std::size_t rotation = 0U; rotation < 2U; ++rotation) {
     std::vector<std::array<double, 3>> coordinates;
     for (std::size_t c = 0U; c < 4U; ++c) coordinates.push_back(saddle[(c + rotation) % 4U]);
+    coordinates.reserve(coordinates.size() + upright.size());
     coordinates.insert(coordinates.end(), upright.begin(), upright.end());
     const auto failure = pair_separation(coordinates);
     EXPECT_TRUE(failure == intersect) << rotation << ' ' << separation_text(failure);

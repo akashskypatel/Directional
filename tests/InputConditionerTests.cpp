@@ -90,7 +90,7 @@ const ConditioningFailure &require_rejected(const ConditioningResult &result) {
 }
 
 std::size_t independent_max_valence(const Eigen::MatrixXi &faces,
-                                    const int vertexCount) {
+                                    const Eigen::Index vertexCount) {
   std::vector<std::set<int>> neighbors(static_cast<std::size_t>(vertexCount));
   for (Eigen::Index f = 0; f < faces.rows(); ++f) {
     for (int c = 0; c < 3; ++c) {

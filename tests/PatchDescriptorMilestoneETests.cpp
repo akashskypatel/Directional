@@ -362,7 +362,7 @@ void append_fixture_component(const Fixture &component, Fixture &destination,
   std::vector<int> vertexMap(static_cast<std::size_t>(component.V.rows()), -1);
   const int originalVertexCount = static_cast<int>(destination.V.rows());
   const int firstComponentVertex = shareCenterVertex ? 1 : 0;
-  const int addedVertices = component.V.rows() - firstComponentVertex;
+  const Eigen::Index addedVertices = component.V.rows() - firstComponentVertex;
   destination.V.conservativeResize(originalVertexCount + addedVertices, 3);
   if (shareCenterVertex) {
     ASSERT_GT(originalVertexCount, 0);

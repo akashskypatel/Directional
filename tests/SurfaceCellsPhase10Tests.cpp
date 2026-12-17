@@ -569,7 +569,7 @@ TEST(SurfaceCellFieldTransitionAuthorityMigration,
   fallbackMatching[matchingIndex] = 3;
 
   auto malformedFace = fixture.transitions.front();
-  malformedFace.firstFace = fixture.faces.rows();
+  malformedFace.firstFace = static_cast<int>(fixture.faces.rows());
   fixture.transitions = {malformedFace};
   fixture.transitionLookup.byEdge.clear();
   fixture.transitionLookup.byEdge.emplace(fixture.edgeKey.value(), malformedFace);
@@ -580,7 +580,7 @@ TEST(SurfaceCellFieldTransitionAuthorityMigration,
 
   auto malformedEdge = malformedFace;
   malformedEdge.firstFace = 0;
-  malformedEdge.sourceVertex1 = fixture.vertices.rows();
+  malformedEdge.sourceVertex1 = static_cast<int>(fixture.vertices.rows());
   fixture.transitions = {malformedEdge};
   fixture.transitionLookup.byEdge.clear();
   fixture.transitionLookup.byEdge.emplace(fixture.edgeKey.value(), malformedEdge);
@@ -1155,7 +1155,7 @@ directional::TriMesh make_vertex_fan_plane_mesh(bool reverseFaces = false) {
   return mesh;
 }
 
-Eigen::MatrixXd constant_xy_raw_field(const int faceCount) {
+Eigen::MatrixXd constant_xy_raw_field(const Eigen::Index faceCount) {
   Eigen::MatrixXd field(faceCount, 12);
   for (int face = 0; face < faceCount; ++face) {
     field.row(face) << 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0,
@@ -1165,7 +1165,7 @@ Eigen::MatrixXd constant_xy_raw_field(const int faceCount) {
 }
 
 Eigen::MatrixXd read_rawfield_fixture(
-    const std::filesystem::path &path, const int expectedFaces) {
+    const std::filesystem::path &path, const Eigen::Index expectedFaces) {
   std::ifstream stream(path);
   if (!stream) {
     throw std::runtime_error("Failed to open rawfield fixture: " +
@@ -1364,10 +1364,6 @@ SegmentRouteFixture make_segment_route_fixture() {
       directional::pipeline::finalize_surface_cell_raw_cross_field(
           fixture.mesh, relabeled_xy_raw_field(fixture.branchLabels));
 
-  const auto first =
-      test_source_edge_topology(1, 7);
-  const auto second =
-      test_source_edge_topology(6, 7);
   fixture.forwardRoute = {2, 10, {test_source_edge_topology(1, 7),
                                   test_source_edge_topology(6, 7)}};
   fixture.reverseRoute = {10, 2, {test_source_edge_topology(6, 7),
@@ -2486,8 +2482,8 @@ TEST(SurfaceCellsPhase10,
   }
   EXPECT_EQ(network.phaseFront.product().gridV(), periodicMergeCount);
   for (const auto &edge : network.phaseFront.product().edges()) {
-    const int fromU = edge.fromLattice.latticeCoordinate.x;
-    const int toU = edge.toLattice.latticeCoordinate.x;
+    const std::int64_t fromU = edge.fromLattice.latticeCoordinate.x;
+    const std::int64_t toU = edge.toLattice.latticeCoordinate.x;
     const bool cutEdge = edge.family == 1 &&
         ((fromU == 0 && toU == 0) ||
          (fromU == network.phaseFront.product().gridU() &&
@@ -2748,7 +2744,7 @@ CurvedDiskFixture make_curved_disk_with_adjacent_source_sheet(
     const bool reverseDiskFaceRows = false,
     const bool distinctSourceSheets = true) {
   CurvedDiskFixture fixture = make_curved_disk_fixture(reverseDiskFaceRows);
-  const int diskFaceCount = fixture.faces.rows();
+  const int diskFaceCount = static_cast<int>(fixture.faces.rows());
   const auto sharedEdge =
       test_source_edge_topology(0, 1);
   fixture.options.hardFeatureEdges.erase(sharedEdge);
@@ -3054,7 +3050,7 @@ TEST(SurfaceCellsPhase10,
   EXPECT_FALSE(
       directional::geometry::surface_cell_tracing_detail::
           source_edge_is_authoritative_local_boundary(
-              typedOptions, fixture.faces.rows(), found->second[0],
+              typedOptions, static_cast<int>(fixture.faces.rows()), found->second[0],
               found->second, sharedEdge));
 }
 
@@ -3085,7 +3081,7 @@ TEST(SurfaceCellsPhase10,
   EXPECT_FALSE(
       directional::geometry::surface_cell_tracing_detail::
           source_edge_is_authoritative_local_boundary(
-              typedOptions, fixture.faces.rows(), found->second[0],
+              typedOptions, static_cast<int>(fixture.faces.rows()), found->second[0],
               found->second, sharedEdge));
 }
 
@@ -3695,10 +3691,10 @@ TEST(SurfaceCellsPhase10, PhaseFrontComposesPlanarPeriodicAndCurvedDiskSheets) {
   const CurvedDiskFixture disk = make_curved_disk_fixture();
   const Eigen::MatrixXd diskRaw = curved_disk_raw_field(disk);
 
-  const int planeVertices = plane.V.rows();
-  const int cylinderVertices = cylinder.V.rows();
-  const int planeFaces = plane.F.rows();
-  const int cylinderFaces = cylinder.F.rows();
+  const int planeVertices = static_cast<int>(plane.V.rows());
+  const int cylinderVertices = static_cast<int>(cylinder.V.rows());
+  const Eigen::Index planeFaces = plane.F.rows();
+  const Eigen::Index cylinderFaces = cylinder.F.rows();
   Eigen::MatrixXd vertices(
       planeVertices + cylinderVertices + disk.vertices.rows(), 3);
   vertices.topRows(planeVertices) = plane.V;
@@ -3845,10 +3841,10 @@ TEST(SurfaceCellsPhase10,
   const CurvedDiskFixture disk = make_polygonal_curved_disk_fixture();
   const Eigen::MatrixXd diskRaw = curved_disk_raw_field(disk);
 
-  const int planeVertices = plane.V.rows();
-  const int cylinderVertices = cylinder.V.rows();
-  const int planeFaces = plane.F.rows();
-  const int cylinderFaces = cylinder.F.rows();
+  const int planeVertices = static_cast<int>(plane.V.rows());
+  const int cylinderVertices = static_cast<int>(cylinder.V.rows());
+  const Eigen::Index planeFaces = plane.F.rows();
+  const Eigen::Index cylinderFaces = cylinder.F.rows();
   Eigen::MatrixXd vertices(
       planeVertices + cylinderVertices + disk.vertices.rows(), 3);
   vertices.topRows(planeVertices) = plane.V;
@@ -4445,7 +4441,7 @@ PeriodicHolonomyRouteFixture reflect_periodic_holonomy_route_fixture(
 PeriodicHolonomyRouteFixture reorder_periodic_holonomy_faces(
     const PeriodicHolonomyRouteFixture &source) {
   PeriodicHolonomyRouteFixture reordered;
-  const int faceCount = source.mesh.F.rows();
+  const int faceCount = static_cast<int>(source.mesh.F.rows());
   Eigen::MatrixXi faces(faceCount, 3);
   reordered.rawField.resize(source.rawField.rows(), source.rawField.cols());
   std::vector<int> oldToNewFace(static_cast<std::size_t>(faceCount), -1);
@@ -6541,11 +6537,11 @@ TEST(SurfaceCellAuthorityContractCutover,
     semanticMesh.quadLineage = value.product().outputQuadLineage;
     semanticMesh.quads.reserve(static_cast<std::size_t>(value.product().faces.rows()));
     for (int face = 0; face < value.product().faces.rows(); ++face) {
-      const int degree = value.product().degrees.size() == value.product().faces.rows()
+      const Eigen::Index degree = value.product().degrees.size() == value.product().faces.rows()
                              ? value.product().degrees(face)
                              : value.product().faces.cols();
       std::vector<int> polygon;
-      polygon.reserve(static_cast<std::size_t>(std::max(0, degree)));
+      polygon.reserve(static_cast<std::size_t>(std::max<Eigen::Index>(0, degree)));
       for (int corner = 0; corner < degree; ++corner) {
         polygon.push_back(value.product().faces(face, corner));
       }
@@ -7277,7 +7273,7 @@ TEST(SurfaceCellAuthorityContractCutover,
       remesh_surface_cell_components_from_cross_field_counterfactual(
           mesh.V, mesh.F, crossField, options,
           [&mutated](const std::size_t componentIndex,
-                     directional::pipeline::RemeshResult &componentResult,
+                     directional::pipeline::RemeshResult &,
               directional::pipeline::remesh_pipeline_detail::
                   SurfaceCellComponentStageProducts &stageProducts) {
             if (componentIndex != 1U) return;
@@ -12136,7 +12132,15 @@ private:
 class FragmentDiagnosticsSwitchCleared {
 public:
   FragmentDiagnosticsSwitchCleared() {
+#if defined(_MSC_VER)
+    // The MSVC CRT deprecates getenv; _dupenv_s is its checked form.
+    char *value = nullptr;
+    std::size_t valueSize = 0U;
+    if (_dupenv_s(&value, &valueSize, kName) == 0 && value != nullptr) saved_ = std::string(value);
+    std::free(value);
+#else
     if (const char *value = std::getenv(kName)) saved_ = std::string(value);
+#endif
     set(nullptr);
   }
   ~FragmentDiagnosticsSwitchCleared() { set(saved_ ? saved_->c_str() : nullptr); }
@@ -12662,8 +12666,8 @@ void expect_bounded_disk_seam_source(
       const double high = leftSegment ? 0.5 : 2.0 / 3.0;
       ASSERT_NEAR(position.x(), forward == atStart ? low : high, 1.0e-8);
       ASSERT_NEAR(position.y(), 1.0 / 3.0, 1.0e-8);
-      if (leftSegment ? forward != atStart : forward == atStart)
-        ASSERT_NEAR(position.z(), 11.0 / 75.0, 1.0e-8);
+      if (leftSegment ? forward != atStart : forward == atStart) {
+        ASSERT_NEAR(position.z(), 11.0 / 75.0, 1.0e-8); }
     }
   }
   const auto certificate = std::find_if(front.isolationSeamTransportCertificates().begin(),
@@ -13243,7 +13247,7 @@ void expect_bounded_side_route(
     ASSERT_TRUE(transport.has_value());
     ASSERT_EQ(transport->transport.value(), static_cast<unsigned>(rotations[index]));
     ASSERT_TRUE(std::isfinite(transport->effort));
-    if (requireNonzeroEfforts) ASSERT_GT(std::abs(transport->effort), 0.0);
+    if (requireNonzeroEfforts) { ASSERT_GT(std::abs(transport->effort), 0.0); }
     const directional::authority::GridAutomorphism expected{transport->transport, {0, 0}};
     EXPECT_EQ(steps[index].transport(), expected);
     EXPECT_EQ(steps[index].orientation(), directional::authority::Orientation::Forward);
@@ -13260,8 +13264,8 @@ void expect_bounded_side_route(
   }
   ASSERT_GE(expectedExit, 0);
   ASSERT_GE(expectedEntry, 0);
-  if (requireNonzeroEfforts && steps.size() > 1U)
-    ASSERT_GT(expectedEffort, std::abs(signedEffort));
+  if (requireNonzeroEfforts && steps.size() > 1U) {
+    ASSERT_GT(expectedEffort, std::abs(signedEffort)); }
   EXPECT_EQ(path.front().exitEdge, expectedExit);
   EXPECT_EQ(path.back().entryEdge, expectedEntry);
   EXPECT_EQ(path.back().matching, expectedMatching);
@@ -13774,7 +13778,7 @@ void expect_periodic_side_branch_binding(const bool changeGauge) {
         ASSERT_TRUE(cell.orientationValidated);
         const auto *baseline = control.has_value()
             ? &control->phaseFront.product().cells()[cellIndex] : nullptr;
-        if (baseline != nullptr) ASSERT_EQ(baseline->id, cell.id);
+        if (baseline != nullptr) { ASSERT_EQ(baseline->id, cell.id); }
         for (std::size_t side = 0U; side < 4U; ++side) {
           const auto delta = cell.lattice[(side + 1U) % 4U].latticeCoordinate -
                              cell.lattice[side].latticeCoordinate;
@@ -13786,8 +13790,8 @@ void expect_periodic_side_branch_binding(const bool changeGauge) {
           ASSERT_GE(direction, 0);
           const auto &path = cell.boundaryPaths[side];
           ASSERT_FALSE(path.empty());
-          if (baseline != nullptr)
-            ASSERT_EQ(baseline->boundaryPaths[side].size(), path.size());
+          if (baseline != nullptr) {
+            ASSERT_EQ(baseline->boundaryPaths[side].size(), path.size()); }
           for (std::size_t index = 0U; index < path.size(); ++index) {
             const auto &segment = path[index];
             ASSERT_GE(segment.face, 0);
@@ -14028,7 +14032,7 @@ void expect_periodic_corner_branch_binding(const bool changeGauge,
         ASSERT_TRUE(cell.orientationValidated);
         const auto *baseline = control.has_value()
             ? &control->phaseFront.product().cells()[cellIndex] : nullptr;
-        if (baseline != nullptr) ASSERT_EQ(baseline->id, cell.id);
+        if (baseline != nullptr) { ASSERT_EQ(baseline->id, cell.id); }
         for (std::size_t corner = 0U; corner < 4U; ++corner) {
           const int face = cell.corners[corner].face;
           const auto &state = cell.lattice[corner];
@@ -14097,7 +14101,7 @@ void expect_periodic_corner_branch_binding(const bool changeGauge,
         if (from.branchRotation != to.branchRotation) ++differentLocalBranches;
       }
       EXPECT_EQ(periodicRelations, 14U);
-      if (changeGauge) EXPECT_GT(differentLocalBranches, 0U);
+      if (changeGauge) { EXPECT_GT(differentLocalBranches, 0U); }
       if (!checkRefusal) continue;
       const auto controlProduct = rebuild_checked_region_reference_product(
           mesh, front, atlas.value(), front.edges(), front.cells());
@@ -14304,13 +14308,13 @@ void expect_periodic_cell_interior_side_carriers(const bool changeGauge) {
         ASSERT_NE(occurrenceCell, published->cells().end());
         Eigen::Vector2d cellCenter = Eigen::Vector2d::Zero();
         for (const auto &state : cell.lattice)
-          cellCenter += Eigen::Vector2d(state.latticeCoordinate.x,
-                                        4.0 * state.latticeCoordinate.y / 7.0) / 4.0;
+          cellCenter += Eigen::Vector2d(static_cast<double>(state.latticeCoordinate.x),
+                                        4.0 * static_cast<double>(state.latticeCoordinate.y) / 7.0) / 4.0;
         for (std::size_t side = 0U; side < 4U; ++side) {
           const auto from = cell.lattice[side].latticeCoordinate;
           const auto to = cell.lattice[(side + 1U) % 4U].latticeCoordinate;
-          const Eigen::Vector2d start(from.x, 4.0 * from.y / 7.0);
-          const Eigen::Vector2d end(to.x, 4.0 * to.y / 7.0);
+          const Eigen::Vector2d start(static_cast<double>(from.x), 4.0 * static_cast<double>(from.y) / 7.0);
+          const Eigen::Vector2d end(static_cast<double>(to.x), 4.0 * static_cast<double>(to.y) / 7.0);
           const Eigen::Vector2d delta = end - start;
           ASSERT_TRUE((from.x == to.x) != (from.y == to.y));
           const bool cutSide = from.x == to.x && (from.x == 0 || from.x == 16);
@@ -14321,7 +14325,7 @@ void expect_periodic_cell_interior_side_carriers(const bool changeGauge) {
           ASSERT_EQ(spans.size(), path.size());
           const auto *baseline = control.has_value()
               ? &control->phaseFront.product().cells()[cellIndex].boundaryPaths[side] : nullptr;
-          if (baseline != nullptr) ASSERT_EQ(baseline->size(), path.size());
+          if (baseline != nullptr) { ASSERT_EQ(baseline->size(), path.size()); }
           double previous = 0.0;
           for (std::size_t index = 0U; index < path.size(); ++index) {
             const auto &segment = path[index];
@@ -14601,7 +14605,7 @@ void expect_periodic_local_side_route(
     ASSERT_TRUE(transport.has_value());
     ASSERT_EQ(transport->transport.value(), static_cast<unsigned>(rotations[index]));
     ASSERT_TRUE(std::isfinite(transport->effort));
-    if (rotations[index] != 0) ASSERT_GT(std::abs(transport->effort), 1.0e-6);
+    if (rotations[index] != 0) { ASSERT_GT(std::abs(transport->effort), 1.0e-6); }
     EXPECT_EQ(steps[index].kind(), directional::authority::TransitionStepKind::Interior);
     EXPECT_EQ(steps[index].topology(), crossing);
     EXPECT_EQ(steps[index].orientation(), directional::authority::Orientation::Forward);
@@ -14622,7 +14626,7 @@ void expect_periodic_local_side_route(
   }
   ASSERT_GE(expectedExit, 0);
   ASSERT_GE(expectedEntry, 0);
-  if (requireCancellation) ASSERT_GT(absoluteEffort, std::abs(signedEffort) + 1.0e-6);
+  if (requireCancellation) { ASSERT_GT(absoluteEffort, std::abs(signedEffort) + 1.0e-6); }
   EXPECT_EQ(path.front().exitEdge, expectedExit);
   EXPECT_EQ(path.back().entryEdge, expectedEntry);
   EXPECT_EQ(path.back().matching, totalMatching);

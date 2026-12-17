@@ -78,7 +78,7 @@ REPkgMesh make_rectangular_internal_hard_feature_grid() {
   return mesh;
 }
 
-Eigen::MatrixXd constant_raw_field(const int faceCount) {
+Eigen::MatrixXd constant_raw_field(const Eigen::Index faceCount) {
   Eigen::MatrixXd raw(faceCount, 12);
   for (int face = 0; face < faceCount; ++face) {
     raw.block(face, 0, 1, 3) << 1.0, 0.0, 0.0;
@@ -713,7 +713,6 @@ TEST(SurfaceCellPipelinePhase20,
   const auto &front = context.productSnapshots.traceNetwork.phaseFront.product();
   const auto &openRailContacts = front.hardRailTerminalContacts();
   const auto &openRailChains = front.hardRailOpenChains();
-  using Rational = directional::authority::FieldExactRational;
   using Vertex = directional::authority::SourceVertexId;
   using Edge = directional::authority::SourceEdgeTopologyKey;
   // This oracle deliberately reconstructs the intrinsic source-edge parameter
@@ -747,8 +746,6 @@ TEST(SurfaceCellPipelinePhase20,
     return false;
   };
   std::size_t authenticatedContactSteps = 0U;
-  std::size_t authenticatedJunctions = 0U;
-  std::size_t authenticatedJunctionSteps = 0U;
   std::size_t interiorEndpoints = 0U;
   std::size_t sourceTerminals = 0U;
   std::map<std::pair<directional::authority::HardRailId, Vertex>, std::set<Edge>> railVertexCarriers;
@@ -894,16 +891,15 @@ TEST(SurfaceCellPipelinePhase20,
           EXPECT_EQ(0U, producerHardEdges.count(step.edge));
           EXPECT_TRUE(used[side].insert(step.secondFace).second)
               << "the A4 junction sector cannot repeat a source face";
-          const auto first = regions.row_for_topology(step.firstFace);
-          const auto second = regions.row_for_topology(step.secondFace);
-          ASSERT_TRUE(first.has_value());
-          ASSERT_TRUE(second.has_value());
-          const auto a1 = atlas.transition_value(step.edge, *first, *second);
+          const auto firstRow = regions.row_for_topology(step.firstFace);
+          const auto secondRow = regions.row_for_topology(step.secondFace);
+          ASSERT_TRUE(firstRow.has_value());
+          ASSERT_TRUE(secondRow.has_value());
+          const auto a1 = atlas.transition_value(step.edge, *firstRow, *secondRow);
           ASSERT_TRUE(a1.has_value());
           EXPECT_EQ(a1->transport, step.firstToSecond);
           phi[side] = compose(step.firstToSecond, phi[side]);
           at[side] = step.secondFace;
-          ++authenticatedJunctionSteps;
         }
       }
       for (const auto &face : used[0])
@@ -924,7 +920,6 @@ TEST(SurfaceCellPipelinePhase20,
                 compose(phi[1], previous.firstToSecond))
           << "the multi-carrier junction must satisfy A1's commuting square";
       previous = next;
-      ++authenticatedJunctions;
     }
     EXPECT_EQ(previous, certificate.endpoints[1].terminalCarrier);
   }

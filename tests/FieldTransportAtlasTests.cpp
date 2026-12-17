@@ -180,44 +180,6 @@ TriMesh make_two_interior_islands_disk() {
   return mesh;
 }
 
-TriMesh make_five_ring_annulus() {
-  constexpr int kRings = 5;
-  constexpr int kSegments = 8;
-  Eigen::MatrixXd vertices(kRings * kSegments, 3);
-  for (int ring = 0; ring < kRings; ++ring) {
-    const double radius = 1.0 + static_cast<double>(ring);
-    for (int segment = 0; segment < kSegments; ++segment) {
-      const double angle =
-          2.0 * std::numbers::pi * static_cast<double>(segment) /
-          static_cast<double>(kSegments);
-      vertices.row(ring * kSegments + segment) =
-          Eigen::RowVector3d(radius * std::cos(angle),
-                             radius * std::sin(angle), 0.0);
-    }
-  }
-
-  std::vector<Eigen::Vector3i> faceRows;
-  faceRows.reserve(static_cast<std::size_t>((kRings - 1) * kSegments * 2));
-  for (int ring = 0; ring + 1 < kRings; ++ring) {
-    for (int segment = 0; segment < kSegments; ++segment) {
-      const int next = (segment + 1) % kSegments;
-      const int inner = ring * kSegments + segment;
-      const int innerNext = ring * kSegments + next;
-      const int outer = (ring + 1) * kSegments + segment;
-      const int outerNext = (ring + 1) * kSegments + next;
-      faceRows.emplace_back(inner, outer, outerNext);
-      faceRows.emplace_back(inner, outerNext, innerNext);
-    }
-  }
-  Eigen::MatrixXi faces(static_cast<Eigen::Index>(faceRows.size()), 3);
-  for (std::size_t row = 0; row < faceRows.size(); ++row) {
-    faces.row(static_cast<Eigen::Index>(row)) = faceRows[row];
-  }
-  TriMesh mesh;
-  mesh.set_mesh(vertices, faces);
-  return mesh;
-}
-
 SourceEdgeTopologyKey edge_key(const TriMesh &mesh, const int edge) {
   return SourceEdgeTopologyKey::from_indices(
              mesh.EV(edge, 0), mesh.EV(edge, 1),
@@ -456,7 +418,7 @@ CrossFieldEdgeTransition *find_transition(CrossFieldResult &field,
 }
 
 struct DisjointSet {
-  explicit DisjointSet(const int count) : parent(static_cast<std::size_t>(count)) {
+  explicit DisjointSet(const Eigen::Index count) : parent(static_cast<std::size_t>(count)) {
     std::iota(parent.begin(), parent.end(), 0);
   }
   int root(int value) {
@@ -1073,15 +1035,6 @@ std::optional<int> independent_face_gauge(
     }
   }
   return gauge;
-}
-
-int independent_connection_matching(const TriMesh &mesh,
-                                    const CrossFieldResult &field,
-                                    const int sourceFace,
-                                    const int targetFace,
-                                    const SourceEdgeTopologyKey &edge) {
-  return independent_edge_measurement(mesh, field, sourceFace, targetFace, edge)
-      .matching;
 }
 
 using IndependentSupportKey =

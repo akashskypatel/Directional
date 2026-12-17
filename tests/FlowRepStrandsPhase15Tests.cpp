@@ -257,7 +257,7 @@ TetrahedralSingularityFixture tetrahedral_singularity_fixture() {
         (directional::geometry::surface_cell_tracing_detail::point_position(
              fixture.vertices, fixture.faces,
              directional::geometry::SurfaceTracePoint{
-                 branch, segment.endBarycentric}) -
+                 branch, segment.endBarycentric, std::nullopt}) -
          fixture.vertices.row(0))
             .norm();
     fixture.network.singularSeparatrices.push_back(std::move(separatrix));
@@ -950,11 +950,11 @@ TEST(FlowRepStrandsPhase15,
   rail.start = directional::geometry::surface_cell_tracing_detail::point_position(
       vertices, faces,
       directional::geometry::SurfaceTracePoint{rail.sourceFace,
-                                                rail.startBarycentric});
+                                                rail.startBarycentric, std::nullopt});
   rail.end = directional::geometry::surface_cell_tracing_detail::point_position(
       vertices, faces,
       directional::geometry::SurfaceTracePoint{rail.sourceFace,
-                                                rail.endBarycentric});
+                                                rail.endBarycentric, std::nullopt});
 
   directional::geometry::SurfaceCellTracingOptions tracing;
   tracing.maxTraceLength = 2.0;
@@ -1296,12 +1296,12 @@ TEST(FlowRepStrandsPhase15,
       directional::geometry::surface_cell_tracing_detail::point_position(
           vertices, faces,
           directional::geometry::SurfaceTracePoint{
-              required.sourceFace, required.startBarycentric});
+              required.sourceFace, required.startBarycentric, std::nullopt});
   required.end =
       directional::geometry::surface_cell_tracing_detail::point_position(
           vertices, faces,
           directional::geometry::SurfaceTracePoint{
-              required.sourceFace, required.endBarycentric});
+              required.sourceFace, required.endBarycentric, std::nullopt});
   required.startEmbeddedAnchor = true;
   required.singularitySupport = true;
   arcs.push_back(required);
@@ -1312,12 +1312,12 @@ TEST(FlowRepStrandsPhase15,
       directional::geometry::surface_cell_tracing_detail::point_position(
           vertices, faces,
           directional::geometry::SurfaceTracePoint{
-              retained.sourceFace, retained.startBarycentric});
+              retained.sourceFace, retained.startBarycentric, std::nullopt});
   retained.end =
       directional::geometry::surface_cell_tracing_detail::point_position(
           vertices, faces,
           directional::geometry::SurfaceTracePoint{
-              retained.sourceFace, retained.endBarycentric});
+              retained.sourceFace, retained.endBarycentric, std::nullopt});
   arcs.push_back(retained);
 
   directional::geometry::SurfaceCellTracingOptions tracing;
@@ -1751,12 +1751,12 @@ TEST(FlowRepStrandsPhase15,
         directional::geometry::surface_cell_tracing_detail::point_position(
             fixture.vertices, fixture.faces,
             directional::geometry::SurfaceTracePoint{
-                segment.face, segment.startBarycentric});
+                segment.face, segment.startBarycentric, std::nullopt});
     const auto end =
         directional::geometry::surface_cell_tracing_detail::point_position(
             fixture.vertices, fixture.faces,
             directional::geometry::SurfaceTracePoint{
-                segment.face, segment.endBarycentric});
+                segment.face, segment.endBarycentric, std::nullopt});
     trace.length += (end - start).norm();
   }
 
@@ -1924,7 +1924,7 @@ TEST(FlowRepStrandsPhase15,
       (directional::geometry::surface_cell_tracing_detail::point_position(
            vertices, faces,
            directional::geometry::SurfaceTracePoint{
-               0, segment.endBarycentric}) -
+               0, segment.endBarycentric, std::nullopt}) -
        vertices.row(0))
           .norm();
   network.singularSeparatrices.push_back(separatrix);
@@ -2405,12 +2405,12 @@ TEST(FlowRepStrandsPhase15,
 
   directional::geometry::SurfaceTraceSeed firstSeed;
   firstSeed.id = 41;
-  firstSeed.point = {0, edge01Mid};
+  firstSeed.point = {0, edge01Mid, std::nullopt};
   firstSeed.provenance =
       directional::geometry::SurfaceSeedProvenance::Feature;
   directional::geometry::SurfaceTraceSeed secondSeed;
   secondSeed.id = 42;
-  secondSeed.point = {0, edge12Mid};
+  secondSeed.point = {0, edge12Mid, std::nullopt};
   secondSeed.provenance =
       directional::geometry::SurfaceSeedProvenance::Feature;
   network.seeds = {firstSeed, secondSeed};
@@ -3050,7 +3050,7 @@ struct SupportChordFixture {
 
   // From vertex 0 across edge 1-3 near vertex 1 back to rail 1 at (1.5, 0).
   void add_bottom_chord() {
-    add_support(1, {0, Eigen::RowVector3d(1.0, 0.0, 0.0)},
+    add_support(1, {0, Eigen::RowVector3d(1.0, 0.0, 0.0), std::nullopt},
                 {{0, Eigen::RowVector3d(1.0, 0.0, 0.0),
                   Eigen::RowVector3d(0.0, 0.9, 0.1)},
                  {1, Eigen::RowVector3d(0.9, 0.0, 0.1),
@@ -3077,7 +3077,7 @@ TEST(FlowRepStrandsPhase15, UnmetSupportChordIsNotAdmittedToSelection) {
   fixture.add_bottom_chord();
   // From vertex 3 on rail 2 down to rail 1 at (1.75, 0): it meets nothing
   // either, but it joins two rails.
-  fixture.add_support(2, {1, Eigen::RowVector3d(0.0, 0.0, 1.0)},
+  fixture.add_support(2, {1, Eigen::RowVector3d(0.0, 0.0, 1.0), std::nullopt},
                       {{1, Eigen::RowVector3d(0.0, 0.0, 1.0),
                         Eigen::RowVector3d(0.25, 0.75, 0.0)}});
 
@@ -3108,7 +3108,7 @@ TEST(FlowRepStrandsPhase15, CrossingSupportChordsRemainAdmitted) {
   fixture.add_bottom_chord();
   // From vertex 2 through the midpoint of edge 1-3 back to rail 1 at
   // (0.5, 0); it crosses the first chord in face 0.
-  fixture.add_support(1, {1, Eigen::RowVector3d(0.0, 1.0, 0.0)},
+  fixture.add_support(1, {1, Eigen::RowVector3d(0.0, 1.0, 0.0), std::nullopt},
                       {{1, Eigen::RowVector3d(0.0, 1.0, 0.0),
                         Eigen::RowVector3d(0.5, 0.0, 0.5)},
                        {0, Eigen::RowVector3d(0.0, 0.5, 0.5),

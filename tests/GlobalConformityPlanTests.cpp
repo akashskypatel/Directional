@@ -82,13 +82,6 @@ TriMesh make_square_mesh() {
   return mesh;
 }
 
-SourceEdgeTopologyKey edge_key(const TriMesh &mesh, int edge) {
-  return SourceEdgeTopologyKey::from_indices(
-             mesh.EV(edge, 0), mesh.EV(edge, 1),
-             static_cast<std::size_t>(mesh.V.rows()))
-      .value();
-}
-
 
 
 // Test-authority seed only: zero matching/effort is not an admissibility claim.
@@ -140,7 +133,6 @@ std::optional<SourceTopologyRegions> make_source_authority(const TriMesh &mesh) 
 }
 
 std::vector<SurfaceCellRail> rails_from_atlas(
-    const TriMesh &mesh,
     const directional::authority::FieldTransportAtlas &atlas) {
   std::vector<SurfaceCellRail> rails;
   for (const auto &barrier : atlas.nontraversable_edges()) {
@@ -179,7 +171,7 @@ SquareTopologyFixture make_square_topology_fixture() {
   if (!sourceAuthority) throw std::runtime_error("source authority fixture failed");
   auto atlas =
       zero_transport_atlas_for_semantic_success(mesh, *sourceAuthority);
-  const auto rails = rails_from_atlas(mesh, atlas.value());
+  const auto rails = rails_from_atlas(atlas.value());
   auto network = FieldAlignedCurveNetwork::make(
       mesh, *sourceAuthority, atlas.value(), rails);
   if (!network) throw std::runtime_error("network fixture failed");

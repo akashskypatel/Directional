@@ -111,7 +111,7 @@ HandAuthoredProduct make_product(const Eigen::MatrixXd &sourceVertices,
   output.vertices = sourceVertices;
   output.faces = outputFaces;
   output.degrees =
-      Eigen::VectorXi::Constant(outputFaces.rows(), outputFaces.cols());
+      Eigen::VectorXi::Constant(outputFaces.rows(), static_cast<int>(outputFaces.cols()));
   product.result = directional::pipeline::RemeshResult::produced(
       std::move(output), directional::pipeline::RemeshProductKind::Meshed,
       true);
@@ -167,7 +167,7 @@ HandAuthoredProduct make_two_quad_strip() {
 
 int append_output_vertex(HandAuthoredProduct &product,
                          const Eigen::Vector3d &position) {
-  const int vertex = product.result.product().vertices.rows();
+  const int vertex = static_cast<int>(product.result.product().vertices.rows());
   product.result.product().vertices.conservativeResize(vertex + 1, 3);
   product.result.product().vertices.row(vertex) = position.transpose();
 
@@ -189,7 +189,7 @@ int append_output_vertex(HandAuthoredProduct &product,
 
 void append_output_face(HandAuthoredProduct &product,
                         const std::array<int, 4> &vertices) {
-  const int face = product.result.product().faces.rows();
+  const int face = static_cast<int>(product.result.product().faces.rows());
   product.result.product().faces.conservativeResize(face + 1, 4);
   for (int corner = 0; corner < 4; ++corner) {
     product.result.product().faces(face, corner) =
@@ -351,7 +351,7 @@ TEST(SurfaceCellProductOracleSchema, RejectsInvalidSourceIndexDomain) {
       "directional_surface_cell_oracle_tests :: "
       "Oracle.SurfaceCellProductOracleSchema.RejectsInvalidSourceIndexDomain");
   HandAuthoredProduct product = make_single_quad();
-  product.sourceFaces(0, 2) = product.sourceVertices.rows();
+  product.sourceFaces(0, 2) = static_cast<int>(product.sourceVertices.rows());
   expect_rejected(product, oracle::OracleIssueCode::InvalidSourceSchema);
 }
 
@@ -561,7 +561,7 @@ TEST(SurfaceCellProductOracleLineage, RejectsOutOfDomainVertexProvenance) {
       "RejectsOutOfDomainVertexProvenance");
   HandAuthoredProduct product = make_single_quad();
   product.result.product().outputVertexProvenance.front().face =
-      product.sourceFaces.rows();
+      static_cast<int>(product.sourceFaces.rows());
   expect_rejected(product, oracle::OracleIssueCode::InvalidVertexProvenance);
 }
 
@@ -610,7 +610,7 @@ TEST(SurfaceCellProductOracleLineage, RejectsOutOfDomainSourceFace) {
       "RejectsOutOfDomainSourceFace");
   HandAuthoredProduct product = make_single_quad();
   product.result.product().outputVertexLineage.front().sourcePoint.face =
-      product.sourceFaces.rows();
+      static_cast<int>(product.sourceFaces.rows());
   expect_rejected(product,
                   oracle::OracleIssueCode::InvalidVertexLineageSource);
 }

@@ -257,7 +257,7 @@ MeshFixture combine_meshes(const MeshFixture &first, const MeshFixture &second,
   combined.vertices.resize(first.vertices.rows() + second.vertices.rows(), 3);
   combined.vertices.topRows(first.vertices.rows()) = first.vertices;
   combined.vertices.bottomRows(second.vertices.rows()) = second.vertices;
-  for (int row = first.vertices.rows(); row < combined.vertices.rows(); ++row) {
+  for (Eigen::Index row = first.vertices.rows(); row < combined.vertices.rows(); ++row) {
     combined.vertices.row(row) += offset;
   }
   combined.faces.resize(first.faces.rows() + second.faces.rows(), 3);

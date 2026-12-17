@@ -31,13 +31,13 @@ fs::path fixture_manifest() {
 
 const directional::bench::BenchmarkCase &
 find_case(const std::vector<directional::bench::BenchmarkCase> &cases,
-          const std::string &name) {
+          std::string_view name) {
   const auto found = std::find_if(
       cases.begin(), cases.end(), [&](const auto &benchmarkCase) {
         return benchmarkCase.name == name;
       });
   if (found == cases.end()) {
-    throw std::runtime_error("Missing benchmark case: " + name);
+    throw std::runtime_error("Missing benchmark case: " + std::string(name));
   }
   return *found;
 }
