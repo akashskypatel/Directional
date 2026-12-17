@@ -12,7 +12,8 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 **Depends on:** E04-T10, E07-T11, E09-T03, E09-T04.  
 **Test evidence:** Two same-platform runs and one nightly run of every scheduled corpus case.  
-**Accept:** The report records D0–D4, refusal, stage, raw measures, limits, resources, and missing cases. It replaces the stale summary. A refusal, timeout, or absent case remains visible and cannot count as a pass.
+**Accept:** The report records D0–D4, refusal, stage, raw measures, limits, resources, and missing cases. It replaces the stale summary. A refusal, timeout, or absent case remains visible and cannot count as a pass.  
+**Deferred:** The nightly run of every scheduled corpus case and the report built from it. Trigger: the deferral trigger in the plan. Until the trigger, the report comes from a documented local run.
 
 ### E04-T10 — Guard product publication
 

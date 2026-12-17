@@ -38,7 +38,7 @@ The tier triggers read the message of the head commit of a push. No label or man
 
 **Depends on:** E01-T01.  
 **Test evidence:** A pull request runs configure, build, the CTest configure and version checks, and the PR-tier gtest selection from E01-T09 on Linux.  
-**Accept:** Any required build or test failure fails the job. CI stores the test report with the run. Product corpus failures stay recorded through the known-failure ratchet. They do not block this foundation task.
+**Accept:** Any required build or test failure fails the job. CI stores the test report with the run. Known failures of PR-tier tests stay recorded through the known-failure ratchet. They do not block this foundation task.
 
 ### E01-T04 — Add macOS and Windows pull-request CI
 

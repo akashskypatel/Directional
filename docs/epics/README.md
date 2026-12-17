@@ -283,7 +283,7 @@ This table maps source stories to canonical task IDs. Epic context remains here.
 - The exact API for the verifier, producer outcomes, certificates, and JSON report remains an implementation choice. Each API must preserve the target rules.
 - The source backlog's tutorial-data claim is incorrect as worded. The repository has a data directory. Check each tutorial's actual input and license before release.
 - The current test count and older line references need direct evidence. Do not use the backlog's unverified count as a release measure.
-- Deferred checks (the `corpus-nightly` role, scheduled fuzzing, and the scheduled census workflow) start when Pipeline B produces outputs. The trigger is met when the independent verifier assigns a product to at least one committed matrix case. See [DESIGN.md](../DESIGN.md) (Pipeline B target contract, line 3) and [the testing strategy](../../tests/TESTING_STRATEGY.md) (§1 and §4).
+- Deferred checks (the `corpus-nightly` role, scheduled fuzzing, and the scheduled census workflow) start when Pipeline B produces outputs. The trigger is met when the independent verifier assigns a product to at least one committed matrix case. The start mechanism for deferred runs is chosen when the trigger is met. See [DESIGN.md](../DESIGN.md) (Pipeline B target contract, line 3) and [the testing strategy](../../tests/TESTING_STRATEGY.md) (§1 and §4).
 - File splits and cleanup remain secondary to behavior. They must preserve the product report and must not change a passing mesh without a reviewed design change.
 - The plan uses the source backlog's case list and adds any case required by the revised design's representative matrix.
 

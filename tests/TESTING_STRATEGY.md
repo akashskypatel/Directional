@@ -79,7 +79,7 @@ The committed smoke matrix is:
 9. bunny with generated smooth field;
 10. vase with generated smooth field.
 
-Run all named cases within the tier's bounded budget; an earlier failure does not authorize omission of later fixtures. Known-red product cases remain discovered and reported explicitly. They are never deleted or disabled, and they are not counted as required-green proof until a recorded acceptance promotes them.
+Run all named cases within the tier's bounded budget; an earlier failure does not authorize omission of later fixtures. Known-red corpus cases remain discovered and reported explicitly. They are never deleted or disabled, and they are not counted as required-green proof until a recorded acceptance promotes them.
 
 The fixture manifest records its current expected strict disposition. A case expected to reach D0 fails its gate at D1-D4. Deliberate degradation fixtures are separate from the representative strict matrix.
 
@@ -334,7 +334,7 @@ Historical tests are triaged one by one. Each unbuilt historical test file has a
 
 Each platform has one known-failure list. The ratchet is checked per tier, against the tests that tier runs. A listed test that passes or is skipped fails its tier, and so does a listed test that no longer exists. A listed test that starts passing is removed from the list in the same change that fixes it. A new failure fails its tier; it is not added to the list to pass.
 
-Product-corpus failures stay recorded and are never deleted. A known-red corpus case is recorded in its fixture manifest entry (§5) and joins the ratchet when the corpus tier runs it.
+Known failures of PR-tier tests stay recorded through the ratchet. Corpus-matrix cases are not PR-tier tests. A known-red corpus case is recorded in its fixture manifest entry (§5), is never deleted, and joins a ratchet when the corpus tier runs it.
 
 Budgets:
 
@@ -347,7 +347,7 @@ Measurement-only tests have these name endings: `Receipt`, `Census`, `Published`
 
 **DEFERRED.** Nightly and other scheduled jobs do not run. This covers the corpus tier (`corpus-nightly`, §4), scheduled fuzzing (§10.2), and the scheduled full-suite census. The census runs every test once a day. It has no known-failure ratchet, so it cannot gate.
 
-The deferred tier starts when this trigger is met: the independent verifier assigns a product to at least one committed matrix case. Until then the product corpus is not a CI gate.
+The deferred tier starts when this trigger is met: the independent verifier assigns a product to at least one committed matrix case. Until then the product corpus is not a CI gate. The start mechanism for deferred runs is chosen when the trigger is met.
 
 ### 11.5 Artifact checks
 

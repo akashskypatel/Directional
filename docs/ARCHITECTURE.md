@@ -474,12 +474,11 @@ For `n` free chart vertices the existing dense square map allocates `n²` ration
 
 **Build and toolchain**
 - Configure does not install GMP. A missing GMP or GMPXX stops configure with an error, on every platform. `--disable-gmp` in `setup.py` and `-DDIRECTIONAL_ENABLE_GMP=OFF` also stop configure, because the policy forbids them.
-- `.github/workflows/linux-build-and-test.yml` runs on pull requests: configure with GMP and tests, build, and the default CTest groups on Linux. The product corpus gates (`SurfaceCellDesignAcceptance`, `SurfaceCellDesignD4RimCensus`) are recorded in the report and do not block.
-- `.github/workflows/macos-windows-build-and-test.yml` runs the same gate on macOS (Homebrew GMP) and Windows (MSVC, vcpkg GMP, PARDISO off). Each platform has its own known-failure list in `cmake/<platform>-pr-gate-known-failures.txt`. Verify the `exactArithmeticBackend=GMP` record and link-command checks in any external build separately.
+- `.github/workflows/linux-build-and-test.yml` runs the PR tier on pull requests: configure with GMP, build, and the PR-tier CTest selection on Linux. Tier triggers, roles, the known-failure ratchet and budgets are defined in [the testing strategy §11](../tests/TESTING_STRATEGY.md#11-build-discovery-tiers-and-labels). The product corpus cases (`SurfaceCellDesignAcceptance`, `SurfaceCellDesignD4RimCensus`) are not PR-tier tests.
+- `.github/workflows/macos-windows-build-and-test.yml` runs the PR tier on macOS (Homebrew GMP) and Windows (MSVC, vcpkg GMP, PARDISO off). Each platform has its own known-failure list in `cmake/<platform>-pr-gate-known-failures.txt`. Verify the `exactArithmeticBackend=GMP` record and link-command checks in any external build separately.
 
 **Testing**
-- Fuzz evidence for the target contract is outstanding. `.github/workflows/linux-sanitizer-build-and-test.yml` runs AddressSanitizer and UBSan on the PR gate's test set, and ThreadSanitizer on the tests whose body sets `parallelizeComponents = true`. The corpus tests the PR gate excludes stay excluded.
-- CTest labels (`api`, `surface-cell`, `producer`, `contract-required`, `oracle-mutation` and others) do not match the role labels the testing policy names (`intent-smoke`, `metamorphic`, `fuzz-replay`, `corpus-nightly`, `quality-benchmark`).
+- Fuzz evidence for the target contract is outstanding. `.github/workflows/linux-sanitizer-build-and-test.yml` runs AddressSanitizer and UBSan on the PR-tier selection when the head commit message contains `[ci sanitize]`. ThreadSanitizer runs on the tests whose body sets `parallelizeComponents = true` on every PR-tier run. The corpus tests stay out of the PR tier (testing strategy §4, §11.4).
 - Establish open hard-rail route coverage and unequal rim lengths in direct runs. The smooth-rim receipt in `SurfaceCellDesignAcceptanceTests.cpp` is distinct from strict output acceptance.
 - No mixed-component later-binding witness exists. A first-binding-only checker is not discriminated.
 - Prefer deterministic work counters for gated resource checks. Keep wall-clock benchmarks separate.
