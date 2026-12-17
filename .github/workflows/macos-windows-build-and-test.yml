@@ -102,6 +102,10 @@ jobs:
 
   build-and-test-windows:
     name: Build and test (Windows, MSVC)
+    # Disabled: the measured run on 6a79e5131 was cancelled at the 30-minute timeout. vcpkg GMP install took 12m06s,
+    # configure 9s, and the selected build was still at 127 of 164 steps at the cancel. Re-enable only after GMP is
+    # cached and the selected build fits (see docs/ARCHITECTURE.md).
+    if: false
     runs-on: windows-latest
     timeout-minutes: 30
 

@@ -9,8 +9,11 @@
 #     tests (oracle, producer output, quotient and package contracts). The complete downstream
 #     closure is the full gate, which is deferred until the pipeline produces outputs.
 #     The residual is named in each reason that says so.
-#   * `ci_selection.py check` fails when a tracked file under src/, include/, tests/ or cmake/
-#     has no entry, so an unmapped file is a decision.
+#   * `ci_selection.py check` fails when a tracked file under src/, include/, tests/ or cmake/,
+#     or the root CMakeLists.txt, has no entry, so an unmapped file is a decision.
+#   * Exempt from the check, so they run smoke only when changed: every other tracked path, such as
+#     docs/, .github/, tutorial/ and python/. Tutorials and Python bindings are built only with
+#     BUILD_TUTORIALS or BUILD_PYTHON, and neither is a foundation test executable.
 src/pipeline/InputConditioner.cpp directional_surface_cell_producer_tests InputConditionerCPCondCB1.*:InputConditionerCPCondCB5.*:AdaptiveFeatureMapPhase11.*:AdaptiveTargetSizePhase12.*:BoundedMeshPreconditionerPhase07.*:SurfaceCellClosedProductContracts.*:SurfaceCellPipelinePhase20.*:SurfaceCellFieldAlignedNetworkAuthority.*:SurfaceProductVerifier.*:SurfacePhaseFrontProductFactoryAuthority.*:SurfaceCellFactoryRejectionSite.* # input conditioning feeds the pipeline; its certified inputs are tested in the producer target
 src/pipeline/InputConditioner.cpp directional_surface_cell_oracle_tests SurfaceCellProductOracle*.* # input conditioning feeds the pipeline; its certified inputs are tested in the producer target
 include/directional/pipeline/InputConditioner.h directional_surface_cell_producer_tests InputConditionerCPCondCB1.*:InputConditionerCPCondCB5.*:AdaptiveFeatureMapPhase11.*:AdaptiveTargetSizePhase12.*:BoundedMeshPreconditionerPhase07.*:SurfaceCellClosedProductContracts.*:SurfaceCellPipelinePhase20.*:SurfaceCellFieldAlignedNetworkAuthority.*:SurfaceProductVerifier.*:SurfacePhaseFrontProductFactoryAuthority.*:SurfaceCellFactoryRejectionSite.* # input conditioner public contract
