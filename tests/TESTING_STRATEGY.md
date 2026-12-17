@@ -2,7 +2,7 @@
 
 **Status:** normative testing policy  
 **Scope:** direct source-authoritative surface-cell production and its stage contracts  
-**Status authority:** artifact IDs, run totals, active failures, and next-turn instructions belong in dated reports and project tracking—not this file.
+**Status authority:** artifact IDs, run totals, and current failures belong in test reports and the epic records, not in this file.
 
 ## 1. Intended product
 
@@ -35,6 +35,8 @@ A pass is invalid evidence when the target path was not entered, the fixture did
 
 Never weaken assertions, replace semantic validation with existence/count/hash checks, synthesize expected success from production output, relabel invalid fixtures, disable a failing mandatory test, or treat timeout/no-crash as correctness.
 
+**Receipts.** A measurement with no acceptance rule is a receipt. A receipt prints values and asserts nothing, so it is not a pass condition. Receipts belong in the heavy tier (§11.1), or they are removed after a named test asserts the same object. A test must never return before its assertions without failing.
+
 ## 3. Evidence layers
 
 Evidence is cumulative. A lower layer cannot close a higher-layer gate.
@@ -49,9 +51,11 @@ Evidence is cumulative. A lower layer cannot close a higher-layer gate.
 | L5 robustness/fuzz | structured valid/invalid generation, sanitizers, minimized reproducers |
 | L6 quality/performance | alignment, approximation, element quality, determinism, work, memory, and time |
 
-Focused fixtures isolate contracts. Only L4 can close a representative product gate.
+Focused fixtures isolate contracts. Only L4 can close a representative product gate. L4 runs in the corpus tier, which is DEFERRED (§4, §11.4).
 
 ## 4. Mandatory committed direct matrix
+
+**DEFERRED.** No PR, heavy, or sanitizer tier runs this matrix. It runs in the corpus tier (`corpus-nightly`, §11.2), which starts when the trigger in §11.4 is met: the independent verifier assigns a product to at least one committed matrix case. No schedule starts it. Until then the matrix is defined by this section and its expected dispositions are recorded in the fixture manifest (§5). Those dispositions are targets, not test results.
 
 Every case enters `remesh_from_raw_cross_field` with:
 
@@ -75,7 +79,7 @@ The committed smoke matrix is:
 9. bunny with generated smooth field;
 10. vase with generated smooth field.
 
-Run all named cases within the tier's bounded budget; an earlier failure does not authorize omission of later fixtures. Known-red product cases remain discovered and reported explicitly. They are not disabled and are not counted as required-green proof until an immutable acceptance turn promotes them.
+Run all named cases within the tier's bounded budget; an earlier failure does not authorize omission of later fixtures. Known-red product cases remain discovered and reported explicitly. They are never deleted or disabled, and they are not counted as required-green proof until a recorded acceptance promotes them.
 
 The fixture manifest records its current expected strict disposition. A case expected to reach D0 fails its gate at D1-D4. Deliberate degradation fixtures are separate from the representative strict matrix.
 
@@ -274,33 +278,78 @@ Every failure records seed and serialized input. Shrinking minimizes mesh/field/
 Fast, deterministic, reentrant targets use Clang/libFuzzer with ASan/UBSan for:
 
 - fixture/field parsing and sanitization;
+- the OBJ and OFF readers and the input conditioner;
 - exact source support;
 - transport/cycle algebra;
 - certificate verification;
 - occurrence/quotient relation ingestion;
 - the independent product oracle.
 
-Use valid and invalid seed corpora, input/work limits, corpus minimization, and saved-reproducer replay. The slower full pipeline uses a bounded process-isolated corpus harness unless it meets in-process fuzz constraints.
+Use valid and invalid seed corpora, input/work limits, corpus minimization, and saved-reproducer replay. Every saved crash is replayed as a `fuzz-replay` test on the PR tier (§11.1). The slower full pipeline uses a bounded process-isolated corpus harness unless it meets in-process fuzz constraints; it runs in the corpus tier, which is DEFERRED (§11.4).
+
+**DEFERRED.** Scheduled fuzzing campaigns, with a fixed time limit per target, are deferred until the trigger in §11.4. Until then each target runs by a documented local command.
 
 Crash, sanitizer finding, nondeterminism, unbounded work, or timeout is failure evidence. No-crash alone is never semantic success.
 
-## 11. Build, discovery, and labels
+## 11. Build, discovery, tiers, and labels
 
 All portable mandatory authority and minimized replay cases are built and
 discovered by default in immutable artifacts. Toolchain-specific fuzz targets
-are mandatory in their declared Clang sanitizer artifact. CTest/GoogleTest
-labels express role:
+are mandatory in their declared Clang sanitizer artifact. Each test carries one
+or more CTest/GoogleTest role labels and belongs to exactly one tier.
 
-- `contract-required`;
-- `intent-smoke`;
-- `metamorphic`;
-- `oracle-mutation`;
-- `fuzz-replay`;
-- `corpus-nightly`;
-- `quality-benchmark`;
-- `historical-diagnostic`.
+### 11.1 Tiers
 
-Historical tests are triaged one by one. Migrate a test only after naming its intent and replacing recovery, raw-ID/order, exact-count, retention-lifetime, or other proxy oracles. Do not enable the historical target wholesale as product proof.
+A tier starts from the message of the head commit of a push. No pull-request
+label or manual dispatch starts a tier. A pushed commit runs each tier once,
+even when it has an open pull request.
+
+| Tier | Starts when | Roles | Contents |
+|---|---|---|---|
+| PR | Every commit | `intent-smoke`, `contract-required`, `oracle-mutation`, `metamorphic`, `fuzz-replay` | Requirement checks, negative controls, relation tests, and saved-crash replays. Runs on Linux, macOS and Windows. |
+| Heavy | Commit message contains `[ci heavy]` | `quality-benchmark` | Measurement-only tests. Their printed output is kept with the run. |
+| Sanitizer | Commit message contains `[ci sanitize]` | PR-tier selection | AddressSanitizer and UndefinedBehaviorSanitizer on Linux, split across parallel runners. |
+| Parallel-mode sanitizer | Every PR-tier run | Parallel-mode subset | ThreadSanitizer on Linux. The subset is every test whose body sets `parallelizeComponents = true`. A test that reaches the parallel path only through a helper function is outside the subset. |
+| Deferred | The trigger in §11.4 | `corpus-nightly`, scheduled fuzzing | DEFERRED (§11.4). |
+
+Each sanitizer run reports zero sanitizer findings. It names every selected test
+that did not run and every test that was skipped.
+
+### 11.2 Roles
+
+- `intent-smoke`: one stated user-visible or stage-boundary requirement, checked on its declared fixture.
+- `contract-required`: a required contract regression. It passes on every platform, or it is on that platform's known-failure list (§11.3).
+- `oracle-mutation`: a negative control. A deliberate corruption must fail for its intended reason (§6.3). Negative controls stay separate from positive corpus gates.
+- `metamorphic`: a relation test (§9).
+- `fuzz-replay`: a saved crash or minimized counterexample replayed as a regression (§10.1).
+- `quality-benchmark`: a measurement test in the heavy tier. Its measurements gate only when §6.2 approves their limits.
+- `corpus-nightly`: the committed direct matrix (§4). The name is kept for label stability. The role has no schedule. DEFERRED (§11.4).
+- `historical-diagnostic`: a test in an optional historical target. Those targets are off by default and are not product proof until migrated.
+
+Each PR-tier role must select at least one test. A PR-tier role with no test is a gap to fill.
+
+Historical tests are triaged one by one. Each unbuilt historical test file has a recorded intent, oracle and disposition. It is either migrated with a named intent or deleted. Migrate a test only after naming its intent and replacing recovery, raw-ID/order, exact-count, retention-lifetime, or other proxy oracles. Do not enable the historical target wholesale as product proof.
+
+### 11.3 Known-failure ratchet, budgets, and measurement-only tests
+
+Each platform has one known-failure list. The ratchet is checked per tier, against the tests that tier runs. A listed test that passes or is skipped fails its tier, and so does a listed test that no longer exists. A listed test that starts passing is removed from the list in the same change that fixes it. A new failure fails its tier; it is not added to the list to pass.
+
+Product-corpus failures stay recorded and are never deleted. A known-red corpus case is recorded in its fixture manifest entry (§5) and joins the ratchet when the corpus tier runs it.
+
+Budgets:
+
+- The PR-tier test step takes at most 15 minutes per platform.
+- Job budgets: Linux 20 minutes, macOS 35 minutes, Windows 60 minutes.
+
+Measurement-only tests have these name endings: `Receipt`, `Census`, `Published`, `NonGating`, `Observable`, `Attribution`. Each one is either moved to the heavy tier with its printed output, or removed after a named test asserts the same object. An early-return test fails when its fixture is missing (§2).
+
+### 11.4 Deferred tier
+
+**DEFERRED.** Nightly and other scheduled jobs do not run. This covers the corpus tier (`corpus-nightly`, §4), scheduled fuzzing (§10.2), and the scheduled full-suite census. The census runs every test once a day. It has no known-failure ratchet, so it cannot gate.
+
+The deferred tier starts when this trigger is met: the independent verifier assigns a product to at least one committed matrix case. Until then the product corpus is not a CI gate.
+
+### 11.5 Artifact checks
 
 Artifact preflight verifies:
 
@@ -314,7 +363,7 @@ A compiled source file, aggregate count, broad filter, or passing helper is not 
 
 ## 12. Required gate reporting
 
-Every Test + Benchmark report separates:
+Every published test report separates:
 
 1. artifact/source/fixture/corpus integrity;
 2. independent discovery;
@@ -322,43 +371,22 @@ Every Test + Benchmark report separates:
 4. known-red direct intent progress;
 5. metamorphic/property results and seeds;
 6. oracle-mutation adequacy;
-7. fuzz campaign/replay and sanitizer findings;
-8. representative corpus dispositions;
+7. fuzz replay and sanitizer findings;
+8. representative corpus dispositions (corpus tier, when triggered);
 9. geometry/field/element-quality distributions;
 10. determinism, global work, runtime, and peak RSS;
 11. stable regression/pattern mapping.
 
 Run named tests before aggregates. Preserve exact failing input, seed, log, and minimized artifact. Reduced failure counts, later failure stages, focused passes, or improved metrics do not close a direct gate unless the complete intended oracle passes.
 
-## 13. Turn separation
+## 13. Evidence separation
 
-### Code + Build
+A test run reads a build. It does not change what the build is tested against.
 
-May:
-
-- edit production/test/fixture/benchmark/CMake code within the approved slice;
-- compile and package;
-- inspect static build evidence.
-
-Must not run generated project binaries, test discovery, tests, benchmarks, fuzzers, or project CLI/help.
-
-### Test + Benchmark
-
-May:
-
-- verify and run the exact immutable artifact under the approved plan;
-- record runtime, quality, fuzz, and resource evidence.
-
-Must not edit implementation, tests, fixtures, validators, benchmarks, manifests, CMake, or workflows; configure/rebuild/relink; substitute artifacts; weaken expectations; or synthesize success.
-
-### Review
-
-May:
-
-- inspect source and evidence;
-- update planning, architecture, testing policy, and review records.
-
-Must not edit runtime/test logic or execute generated project binaries.
+- Each run uses one immutable build artifact. A run does not rebuild, relink, or substitute an artifact.
+- A run does not edit tests, fixtures, manifests, validators, expectations, or known-failure lists to obtain a result.
+- A run records its executable, discovered test names, seeds, and resource budget (§11.5, §12).
+- Measurement output is evidence only when it records the metric version and the decision predicates with the measurements.
 
 ## 14. Stop conditions
 
@@ -368,6 +396,9 @@ Stop and revise the plan if:
 - the independent oracle shares the producer's decision procedure;
 - a mandatory test is absent from the package/discovery manifest;
 - a lower-layer test is used to close a higher-layer gate;
+- a test belongs to no tier or to more than one tier;
+- a deferred schedule or corpus run starts before its trigger (§11.4);
+- a receipt or measurement-only test returns before its assertions, or a measurement is counted as an assertion;
 - a success assertion checks only existence, status, count, row ID/order, hash, or intermediate retention;
 - fuzzing lacks deterministic replay, minimization, bounds, or sanitizer configuration;
 - numeric quality limits lack definitions and approved baselines;
