@@ -102,10 +102,8 @@ jobs:
 
   build-and-test-windows:
     name: Build and test (Windows, MSVC)
-    # Disabled: the measured run on 6a79e5131 was cancelled at the 30-minute timeout. vcpkg GMP install took 12m06s,
-    # configure 9s, and the selected build was still at 127 of 164 steps at the cancel. Re-enable only after GMP is
-    # cached and the selected build fits (see docs/ARCHITECTURE.md).
-    if: false
+    # Builds the library and the compiled API executable only (.github/ci/windows-build-targets.txt). GMP is cached
+    # by vcpkg version; the cache is saved right after the install, so a later timeout kill does not lose it.
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -134,13 +132,44 @@ jobs:
         with:
           arch: x64
 
+      - name: Compute the GMP cache key from the vcpkg version
+        id: gmp-key
+        shell: pwsh
+        run: |
+          # The first line of `vcpkg version` names the vcpkg release and commit, which set the GMP port version.
+          $version = (& "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" version | Select-Object -First 1)
+          $safe = ($version -replace '[^A-Za-z0-9.]+', '-').Trim('-')
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "key=gmp-x64-windows-v1-$safe"
+
+      - name: Restore the GMP cache
+        id: gmp-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .deps/gmp
+          key: ${{ steps.gmp-key.outputs.key }}
+
       - name: Install GMP through vcpkg into the Directional dependency root
+        id: gmp-install
+        if: steps.gmp-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           # The MSVC GMP lookup reads <source>/.deps/gmp/x64-windows (cmake/DirectionalDependenciesGMP.cmake).
           & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install gmp:x64-windows `
             "--x-install-root=$env:GITHUB_WORKSPACE\.deps\gmp"
           if ($LASTEXITCODE -ne 0) { throw "vcpkg install gmp failed" }
+
+      - name: Save the GMP cache
+        # Runs right after the install, long before the build can hit the job timeout, so a timeout kill later
+        # in the job does not lose the cache. Skipped when the restore hit or the install did not succeed.
+        if: always() && steps.gmp-install.outcome == 'success' && steps.gmp-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .deps/gmp
+          key: ${{ steps.gmp-key.outputs.key }}
+
+      - name: Put the GMP DLLs on PATH
+        shell: pwsh
+        run: |
           # Test executables load the GMP DLLs from PATH.
           Add-Content -Path $env:GITHUB_PATH -Value "$env:GITHUB_WORKSPACE\.deps\gmp\x64-windows\bin"
 
@@ -151,6 +180,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "targeted map does not cover every source file" }
           python .github/scripts/ci_selection.py plan `
             --base "${{ github.event.before }}" --head "$env:GITHUB_SHA" `
+            --targets .github/ci/windows-build-targets.txt `
             --out "$env:RUNNER_TEMP\test-reports\selection"
           if ($LASTEXITCODE -ne 0) { throw "selection plan failed" }
 

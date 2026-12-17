@@ -97,9 +97,21 @@ def changed_paths(base, head):
     return git("diff", "--name-only", "--no-renames", f"{head}~1", head).split(), "new branch or unknown base: diff against the parent of the head"
 
 
+def read_targets(path, smoke):
+    """Executables a platform builds, from a whitespace list with '#' comments. Each needs a smoke entry."""
+    with open(path, encoding="utf-8") as handle:
+        names = [token for line in handle for token in line.split("#", 1)[0].split()]
+    smoke_exes = {tokens[0] for tokens, _, _ in smoke}
+    missing = sorted(set(names) - smoke_exes)
+    if missing:
+        raise SelectionError(f"{path}: target without a smoke entry: {', '.join(missing)}")
+    return sorted(set(names))
+
+
 def plan(args):
     smoke = parse_entries(os.path.join(args.root, SMOKE_FILE), 2)
     mapping = parse_entries(os.path.join(args.root, MAP_FILE), 3)
+    targets = read_targets(args.targets, smoke) if args.targets else None
     if args.paths:
         with open(args.paths, encoding="utf-8") as handle:
             paths, base_note = [line.strip() for line in handle if line.strip()], "paths from file"
@@ -107,6 +119,7 @@ def plan(args):
         paths, base_note = changed_paths(args.base, args.head)
     targeted = {}
     unmapped, no_test = [], []
+    skipped = []
     for path in paths:
         matches = [(tokens, reason) for tokens, reason, _ in mapping if glob_regex(tokens[0]).match(path)]
         if not matches:
@@ -121,7 +134,18 @@ def plan(args):
                 entry["reasons"].append(f"{tokens[0]}: {reason}")
             if path not in entry["paths"]:
                 entry["paths"].append(path)
-    executables = sorted({tokens[0] for tokens, _, _ in smoke} | {entry["executable"] for entry in targeted.values()})
+    if targets is None:
+        executables = sorted({tokens[0] for tokens, _, _ in smoke} | {entry["executable"] for entry in targeted.values()})
+    else:
+        executables = targets
+        for tokens, rationale, _ in smoke:
+            if tokens[0] not in targets:
+                skipped.append({"kind": "smoke", "executable": tokens[0], "test": tokens[1]})
+        smoke = [entry for entry in smoke if entry[0][0] in targets]
+        for key in [key for key, entry in targeted.items() if entry["executable"] not in targets]:
+            entry = targeted.pop(key)
+            skipped.append({"kind": "targeted", "executable": entry["executable"], "filter": entry["filter"],
+                            "reasons": entry["reasons"], "paths": entry["paths"]})
     out = {
         "base_note": base_note,
         "changed": paths,
@@ -129,6 +153,7 @@ def plan(args):
         "no_test": no_test,
         "smoke": [{"executable": tokens[0], "test": tokens[1], "rationale": rationale} for tokens, rationale, _ in smoke],
         "targeted": list(targeted.values()),
+        "skipped": skipped,
         "executables": executables,
     }
     os.makedirs(args.out, exist_ok=True)
@@ -138,6 +163,8 @@ def plan(args):
         handle.write(" ".join(executables) + "\n")
     print(f"Changed paths: {len(paths)} ({base_note})")
     print(f"Targeted entries selected: {len(targeted)}; executables to build: {' '.join(executables)}")
+    if skipped:
+        print(f"Not run on this platform (executable not built): {len(skipped)} entries")
     if unmapped:
         print("Changed paths outside the map (smoke selection only): " + ", ".join(unmapped))
     return 0
@@ -200,6 +227,12 @@ def expand(args):
                   + ", ".join(f"`{e['path']}` ({e['reason']})" for e in plan_data["no_test"]), ""]
     if not plan_data["targeted"]:
         lines += ["No changed path selected a targeted test. The smoke selection is the whole selection.", ""]
+    for item in plan_data.get("skipped", []):
+        if item["kind"] == "smoke":
+            lines += [f"Smoke test not run on this platform (executable not built): `{item['test']}` in {item['executable']}", ""]
+        else:
+            lines += [f"Targeted entry not run on this platform (executable not built): {item['executable']} "
+                      f"`{item['filter']}` for {', '.join(f'`{p}`' for p in item['paths'])}", ""]
     lines += ["| Test | Executable | Selected because |", "| --- | --- | --- |"]
     for name in order:
         info = selected[name]
@@ -237,6 +270,7 @@ def main():
     p.add_argument("--base", help="commit before the push (github.event.before)")
     p.add_argument("--head", default="HEAD")
     p.add_argument("--paths", help="file of changed paths, instead of git diff (for local checks)")
+    p.add_argument("--targets", help="executables this platform builds; smaller than the full selection")
     p.add_argument("--out", required=True)
     p.set_defaults(run=plan)
 

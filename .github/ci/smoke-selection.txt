@@ -5,6 +5,9 @@
 # least one test. An executable that has no entry here is not built by the foundation
 # job. A listed name that no built executable contains fails the job.
 #
+# The Windows job builds fewer executables; its list and the measured reason are in
+# .github/ci/windows-build-targets.txt. Its smoke set is the subset of this list for those executables.
+#
 # Selection rule: one or two tests per executable, each a stated requirement (an
 # intent-smoke or a named negative control) on its declared fixture, that is fast and
 # does not depend on the product corpus. Known failures are not selected; a smoke test
