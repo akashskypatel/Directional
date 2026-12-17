@@ -125,3 +125,42 @@ TEST(CompiledLibrary, LinksIntegerTransitionBasisImplementation) {
   EXPECT_EQ(3U, result.rawIntegerVariableCount);
   EXPECT_EQ(3U, result.reducedIntegerVariableCount);
 }
+
+// Two disjoint unit squares form two face-connected components. With two
+// component workers each component runs on its own thread; with one worker the
+// components run in turn on the calling thread. The merged result must not
+// depend on the worker count.
+TEST(CompiledLibrary, ComponentParallelModeMatchesSingleWorkerResult) {
+  Eigen::MatrixXd vertices(8, 3);
+  vertices << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0,
+      3.0, 0.0, 0.0, 4.0, 0.0, 0.0, 4.0, 1.0, 0.0, 3.0, 1.0, 0.0;
+  Eigen::MatrixXi faces(4, 3);
+  faces << 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7;
+  Eigen::MatrixXd rawField(4, 12);
+  for (int face = 0; face < 4; ++face) {
+    rawField.block(face, 0, 1, 12) << 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0,
+        0.0, 0.0, -1.0, 0.0;
+  }
+
+  directional::pipeline::RemeshOptions options;
+  options.lengthRatio = 0.2;
+  options.integralSeamless = false;
+  options.roundSeams = false;
+  options.parallelizeComponents = true;
+
+  options.maxComponentThreads = 1;
+  const auto singleWorker =
+      directional::pipeline::remesh_from_raw_cross_field(vertices, faces,
+                                                         rawField, options);
+  options.maxComponentThreads = 2;
+  const auto twoWorkers =
+      directional::pipeline::remesh_from_raw_cross_field(vertices, faces,
+                                                         rawField, options);
+
+  ASSERT_TRUE(singleWorker.is_produced());
+  ASSERT_TRUE(twoWorkers.is_produced());
+  EXPECT_EQ(2U, twoWorkers.diagnostics.componentCount);
+  EXPECT_EQ(singleWorker.product().vertices, twoWorkers.product().vertices);
+  EXPECT_EQ(singleWorker.product().faces, twoWorkers.product().faces);
+  EXPECT_EQ(singleWorker.product().degrees, twoWorkers.product().degrees);
+}

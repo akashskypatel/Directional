@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Sanitizer judge: fail on any sanitizer finding in the gate's executable logs.
+"""Sanitizer judge: fail on any sanitizer finding, or on a selected test that did not run.
 
-Run after pr_gate.py has written its per-executable logs to --report-dir. The
-scan reads every log, whatever the test statuses say, so a finding fails the
-job even inside a test that is a known failure. LeakSanitizer and recovering
-reports print without a crash, so the logs are the only evidence of them.
+Run after pr_gate.py has written its per-executable logs and gtest XML reports to
+--report-dir. The scan reads every log, whatever the test statuses say, so a finding
+fails the job even inside a test that is a known failure. LeakSanitizer and
+recovering reports print without a crash, so the logs are the only evidence of them.
 
-The report also names every test the job did not select (by --gtest-filter)
-and every test that reported skipped. Exit status 0 means no finding and at
-least one log was scanned; 1 means a finding or unusable inputs.
+A smoke selection proves something only when each selected test runs. A selected
+test with no report, or one that reports skipped, fails the job. The report names
+every selected test with its status.
+
+Exit status 0 means no finding, every selected test ran and was not skipped, and at
+least one log was scanned; 1 means otherwise or unusable inputs.
 """
 
 import argparse
@@ -38,30 +41,21 @@ def scan_logs(report_dir):
     return logs, findings
 
 
-def skipped_tests(report_dir):
-    """Names that any gtest XML report in report_dir marks as skipped."""
-    names = set()
+def read_reports(report_dir):
+    """{test name: passed | failed | skipped} merged from every gtest XML report in report_dir."""
+    statuses = {}
     for name in os.listdir(report_dir):
         if name.endswith(".xml"):
-            report = pr_gate.read_report(os.path.join(report_dir, name))
-            names.update(test for test, status in report.items() if status == "skipped")
-    return names
+            statuses.update(pr_gate.read_report(os.path.join(report_dir, name)))
+    return statuses
 
 
-def not_selected_tests(executables, build_dir, gtest_filter, timeout):
-    """(tests, executables) the job filter does not select.
-
-    tests: names each executable has that the filter does not select.
-    executables: executables whose selection is empty, so the job runs none of them.
-    """
-    names, skipped_executables = set(), []
+def selected_tests(executables, build_dir, gtest_filter, timeout):
+    """Names the job filter selects, over every executable."""
+    names = set()
     for executable in executables:
-        everything = set(pr_gate.list_tests(executable, build_dir, "*", timeout))
-        selected = set(pr_gate.list_tests(executable, build_dir, gtest_filter, timeout))
-        names.update(everything - selected)
-        if not selected:
-            skipped_executables.append(os.path.basename(executable))
-    return names, skipped_executables
+        names.update(pr_gate.list_tests(executable, build_dir, gtest_filter, timeout))
+    return names
 
 
 def main():
@@ -80,30 +74,35 @@ def main():
 
     try:
         executables, _unbuilt = pr_gate.gtest_executables(args.build_dir)
+        selected = selected_tests(executables, args.build_dir, args.gtest_filter, args.timeout)
         logs, findings = scan_logs(args.report_dir)
-        skipped = skipped_tests(args.report_dir)
-        not_selected, skipped_executables = not_selected_tests(
-            executables, args.build_dir, args.gtest_filter, args.timeout)
+        statuses = read_reports(args.report_dir)
     except (OSError, ValueError, pr_gate.subprocess.CalledProcessError) as error:
         print(f"FAIL: cannot read sanitizer inputs: {error}", file=sys.stderr)
         return 1
     if not logs:
         print(f"FAIL: no executable logs in {args.report_dir}", file=sys.stderr)
         return 1
+    if not selected:
+        print("FAIL: the job filter selects no test", file=sys.stderr)
+        return 1
 
-    verdict = "FAIL" if findings else "PASS"
+    not_run = sorted(test for test in selected if test not in statuses)
+    skipped = sorted(test for test in selected if statuses.get(test) == "skipped")
+    verdict = "FAIL" if findings or not_run or skipped else "PASS"
+
     print(f"Logs scanned: {len(logs)}")
     print(f"Sanitizer findings: {len(findings)}")
     for name, number, text in findings:
         print(f"  {name}:{number}: {text}")
-    print(f"Executables with no selected test: {len(skipped_executables)}")
-    for name in sorted(skipped_executables):
-        print(f"  executable not run: {name}")
-    print(f"Tests not selected by the job filter: {len(not_selected)}")
-    for test in sorted(not_selected):
-        print(f"  not selected: {test}")
-    print(f"Tests reported skipped: {len(skipped)}")
-    for test in sorted(skipped):
+    print(f"Selected tests: {len(selected)}")
+    for test in sorted(selected):
+        print(f"  selected: {test} ({statuses.get(test, 'not run')})")
+    print(f"Selected tests that did not run: {len(not_run)}")
+    for test in not_run:
+        print(f"  not run: {test}")
+    print(f"Selected tests reported skipped: {len(skipped)}")
+    for test in skipped:
         print(f"  skipped: {test}")
     print(f"Result: {verdict}")
 
@@ -111,26 +110,18 @@ def main():
         lines = [
             f"## {args.platform} sanitizer findings",
             "",
-            f"Result: **{verdict}**. Logs scanned: {len(logs)}. Sanitizer findings: {len(findings)}.",
+            f"Result: **{verdict}**. Logs scanned: {len(logs)}. Sanitizer findings: {len(findings)}. "
+            f"Selected tests: {len(selected)}. Not run: {len(not_run)}. Skipped: {len(skipped)}.",
             "",
         ]
         if findings:
             lines += ["### Findings", ""] + [f"- `{name}:{number}`: `{text}`" for name, number, text in findings] + [""]
-        lines += [
-            "<details><summary>Executables with no selected test</summary>",
-            "",
-        ] + [f"- {name}" for name in sorted(skipped_executables)] + ["", "</details>", ""]
-        lines += [
-            "<details><summary>Tests not selected by the job filter</summary>",
-            "",
-        ] + [f"- {test}" for test in sorted(not_selected)] + ["", "</details>", ""]
-        lines += [
-            "<details><summary>Tests reported skipped</summary>",
-            "",
-        ] + [f"- {test}" for test in sorted(skipped)] + ["", "</details>", ""]
+        lines += ["### Selected tests", "", "| Test | Status |", "| --- | --- |"]
+        lines += [f"| `{test}` | {statuses.get(test, 'not run')} |" for test in sorted(selected)]
+        lines += [""]
         with open(args.summary, "a", encoding="utf-8") as handle:
             handle.write("\n".join(lines) + "\n")
-    return 1 if findings else 0
+    return 1 if verdict == "FAIL" else 0
 
 
 if __name__ == "__main__":
