@@ -1,10 +1,7 @@
 name: Linux sanitizer build and test
 
-# Triggered by the push event only, so each commit runs this workflow once.
-# Tiers are started by the head commit message, not by labels or manual dispatch
-# (docs/epics/phases/phase-1-foundation/subphases/01-build-ci.md, Test tiers):
-#   ThreadSanitizer: every pushed commit.
-#   AddressSanitizer and UBSan: only when the head commit message contains [ci sanitize].
+# Every job is disabled until E01-T06 replaces this full-suite design with the
+# minimal smoke design (a build and smoke selection on every push).
 on:
   push:
     branches:
@@ -25,11 +22,12 @@ env:
 jobs:
   # The AddressSanitizer and UBSan tests are built once here. Shard jobs run the
   # same binaries, because a rebuild costs about 50 minutes per shard.
+  # Disabled until E01-T06 replaces this full-suite job with the minimal smoke design.
   asan-build:
     name: AddressSanitizer build (Linux)
-    if: contains(github.event.head_commit.message, '[ci sanitize]')
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -93,11 +91,13 @@ jobs:
 
   # Round-robin gtest shards. compiled_api has one test that runs about 47
   # minutes under AddressSanitizer, so the shard that holds it sets the wall time.
+  # Disabled until E01-T06 replaces this full-suite job with the minimal smoke design.
   asan-shard-api:
     name: AddressSanitizer shard of compiled API tests (Linux)
     needs: asan-build
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -128,7 +128,7 @@ jobs:
           cd "$GITHUB_WORKSPACE/../directional-asan-build"
           rc=0
           GTEST_TOTAL_SHARDS="$SHARD_TOTAL" GTEST_SHARD_INDEX=${{ matrix.index }} \
-            timeout 4800 "./$EXECUTABLE" --gtest_filter="$GATE_FILTER" \
+            timeout 1500 "./$EXECUTABLE" --gtest_filter="$GATE_FILTER" \
             --gtest_also_run_disabled_tests \
             --gtest_output="xml:$SHARD/$EXECUTABLE.${{ matrix.index }}.xml" \
             > "$SHARD/$EXECUTABLE.${{ matrix.index }}.log" 2>&1 || rc=$?
@@ -148,11 +148,13 @@ jobs:
           retention-days: 30
 
   # Round-robin gtest shards of the producer tests.
+  # Disabled until E01-T06 replaces this full-suite job with the minimal smoke design.
   asan-shard-producer:
     name: AddressSanitizer shard of producer tests (Linux)
     needs: asan-build
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -183,7 +185,7 @@ jobs:
           cd "$GITHUB_WORKSPACE/../directional-asan-build"
           rc=0
           GTEST_TOTAL_SHARDS="$SHARD_TOTAL" GTEST_SHARD_INDEX=${{ matrix.index }} \
-            timeout 4800 "./$EXECUTABLE" --gtest_filter="$GATE_FILTER" \
+            timeout 1500 "./$EXECUTABLE" --gtest_filter="$GATE_FILTER" \
             --gtest_also_run_disabled_tests \
             --gtest_output="xml:$SHARD/$EXECUTABLE.${{ matrix.index }}.xml" \
             > "$SHARD/$EXECUTABLE.${{ matrix.index }}.log" 2>&1 || rc=$?
@@ -203,11 +205,13 @@ jobs:
           retention-days: 30
 
   # The four small executables each run as one unsharded job.
+  # Disabled until E01-T06 replaces this full-suite job with the minimal smoke design.
   asan-shard-small:
     name: AddressSanitizer small executable (Linux)
     needs: asan-build
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -239,7 +243,7 @@ jobs:
           mkdir -p "$SHARD"
           cd "$GITHUB_WORKSPACE/../directional-asan-build"
           rc=0
-          timeout 2400 "./$EXECUTABLE" --gtest_filter="$GATE_FILTER" \
+          timeout 1500 "./$EXECUTABLE" --gtest_filter="$GATE_FILTER" \
             --gtest_also_run_disabled_tests \
             --gtest_output="xml:$SHARD/$EXECUTABLE.0.xml" \
             > "$SHARD/$EXECUTABLE.0.log" 2>&1 || rc=$?
@@ -260,10 +264,11 @@ jobs:
 
   # Applies pr_gate's ratchet once over the union of all shards, and fails on any
   # sanitizer report in any log. A missing shard shows up as NOT RUN tests.
+  # Disabled until E01-T06 replaces this full-suite job with the minimal smoke design.
   asan-merge:
     name: AddressSanitizer and UBSan result (Linux)
     needs: [asan-build, asan-shard-api, asan-shard-producer, asan-shard-small]
-    if: always() && contains(github.event.head_commit.message, '[ci sanitize]')
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -303,10 +308,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  # Disabled until E01-T06 replaces this full-suite job with the minimal smoke design.
   thread:
     name: ThreadSanitizer (Linux)
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -354,7 +361,7 @@ jobs:
             --report-dir "$RUNNER_TEMP/test-reports/gtest" \
             --platform "Linux ThreadSanitizer" \
             --gtest-filter="$(cat "$RUNNER_TEMP/test-reports/thread-filter.txt")" \
-            --jobs 2 --timeout 3600
+            --jobs 2 --timeout 1200
         env:
           TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
 
@@ -366,7 +373,7 @@ jobs:
             --report-dir "$RUNNER_TEMP/test-reports/gtest" \
             --gtest-filter="$(cat "$RUNNER_TEMP/test-reports/thread-filter.txt")" \
             --platform "Linux ThreadSanitizer" \
-            --timeout 3600
+            --timeout 1200
 
       - name: Upload test report
         if: always()

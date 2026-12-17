@@ -36,7 +36,7 @@ This table is updated as cards change state. Every other card is not started.
 | E01-T03 | Add Linux pull-request CI | ACCEPTED | Through efbddb6c1; GMP check selection fixed in ec8e04e1b |
 | E01-T04 | Add macOS and Windows pull-request CI | ACCEPTED | 359a591a8, 1074aee61, 13296947e, 745120eac, 2247ef8a3, ec8e04e1b, 2226b567c, 7bdc0e4f2, e82f9f1ee, 368235690, c57d74d09 |
 | E01-T05 | Enable strict project warnings | ACCEPTED | 2e1f8fc2d, 0afcde802, 4edd7122f, 5ae84fcda, 0bc066ac8 |
-| E01-T06 | Add sanitizer jobs | IN PROGRESS | |
+| E01-T06 | Add sanitizer jobs | IN PROGRESS | 7b2b0c843, bf3ed04a2 |
 
 ## Product contract
 
@@ -69,7 +69,7 @@ Tasks may proceed in parallel when their dependencies pass. A later phase cannot
 
 | Phase | Epics | Entry | Test set | Exit |
 | --- | --- | --- | --- | --- |
-| 1. Build and exactness | E01, E02. Start E13-T01 and E13-T02 after E01-T03. | Use the revised documents and the evidence report at the named commit. | CMake with GMP present, absent, and disabled. Linux, macOS, and Windows build jobs. PR-tier tests on every commit. Heavy and sanitizer runs by commit message token. Small exact-arithmetic, field, permutation, branch-relabel, and thread-count fixtures. | CI checks the required build and test roles. Exactness tests pass on their declared fixtures. Current remesh failures remain recorded. No product-corpus case must pass in this phase. Deferred checks do not block this phase. |
+| 1. Build and exactness | E01, E02. Start E13-T01 and E13-T02 after E01-T03. | Use the revised documents and the evidence report at the named commit. | CMake with GMP present, absent, and disabled. Linux, macOS, and Windows build jobs. Foundation smoke runs on every push: build, smoke selection, and sanitizer smoke on each platform. The full gate and heavy tests are deferred. Small exact-arithmetic, field, permutation, branch-relabel, and thread-count fixtures. | CI checks the required build and test roles. Exactness tests pass on their declared fixtures. Current remesh failures remain recorded. No product-corpus case must pass in this phase. Deferred checks do not block this phase. |
 | 2. Quality and result contract | E03-T01–T07, E03-T09, and E04-T01–T09. Start early E11 and E12 tasks after E01. Run E03-T08–T12 and E04-T10 after valid data and policy exist. | Phase 1 passes. The corpus and test roles have owners. | Hand-calculated quality fixtures. Independent field-label, overlay, topology, and embedding fixtures. Raw runs that preserve refusals and missing measures. Controlled verifier mutations. | Early reports mark thresholds uncalibrated when valid data is not available. E04 types and hard checks are ready. D0 stays blocked until every required limit has an approved source. A strict refusal publishes no mesh.
 | 3. Trace and local mesh construction | E05, E06, local E07. Continue E03 calibration and E04 tier work when candidates provide valid data. Schedule E13 file splits between related changes. | Phase 2 hard-check tests pass. | Plane, MultiFaceSeam, CloseSheets, and Cylinder trace tests. Reversed and clipped paths. Matching and mismatched periodic actions. Isolated region-chain fixtures. | Hard-valid candidates pass trace, topology, and lineage checks. Use their measures to calibrate thresholds. Keep any unsupported limit uncalibrated and keep D0 blocked. Keep E07 production dispatch and D2 inactive until E09-T03 and E09-T04 pass.
 | 4. General input, budget, and production dispatch | E08, E09, finish E03-T08–T12, E04-T11/T12, then E04-T10. Finish E07 production activation. | Phase 3 passes. Owners approve tiers and resource limits. Every quality gate for D0 has valid data or an approved external basis. | Six strict cases on Linux, macOS, and Windows: Plane, MultiFaceSeam, CloseSheets, Cylinder, BunnyRandom, and Vase. Torus, sphere chain, genus-2, noisy scans, and large meshes. Keep defective inputs and mismatches in a separate negative-control suite. | Each strict case returns D0 in three clean runs on every supported platform. A refusal, D1–D4 result, timeout, fallback, skip, or missing run fails. Other cases reach their approved tier. E07 dispatch and D2 use checked shared budgets.
@@ -109,7 +109,8 @@ Tasks may proceed in parallel when their dependencies pass. A later phase cannot
 ### Dependency map
 
 - E01 enables E02, E03, and early E11/E12 work.
-- Within E01: E01-T08 enables E01-T09. E01-T09 enables E01-T06, E01-T07, E01-T10, E01-T11, and E01-T13. E01-T04 enables E01-T12. E01-T08 enables E13-T07.
+- Within E01: E01-T03 enables E01-T04, E01-T06, E01-T07, E01-T08, and E01-T11. E01-T04 enables E01-T12 and E01-T14. E01-T08 enables E01-T09 and E13-T07. E01-T09 enables E01-T10 and E01-T13.
+- Order of work: E01-T14, then E01-T06, E01-T07, E01-T08, E13-T01, E13-T02, and E02. The full-gate cards (E01-T09, E01-T10, E01-T11, E01-T13) come before the deferral trigger. E01-T04 keeps macOS and Windows disabled until E01-T14 converts them to smoke runs that fit the budget.
 - E03 defines measures and oracle checks before E04 uses them. E04 types and hard checks can proceed before threshold calibration. D0 stays blocked until required limits have valid data and approval.
 - E02 enables E05. E05 enables E06.
 - E04 and E06 enable local E07 construction.
@@ -149,7 +150,7 @@ Each task card appears in one phase subdocument. This page keeps epic context an
 
 **Depends on:** None. E02 and E03 start after the build foundation passes.
 
-**Epic exit:** CI checks Linux, macOS, and Windows. GMP cannot be disabled. Warnings, PR-tier tests, and saved-crash replays run on every commit. Heavy tests and sanitizer runs run by commit message token. Scheduled fuzzing and corpus runs are deferred. One file supplies the version. Product corpus cases can still refuse at this stage.
+**Epic exit:** CI checks Linux, macOS, and Windows. GMP cannot be disabled. Warnings, foundation smoke runs on each platform, sanitizer smoke runs, and saved-crash replays run on every push. The full gate, heavy tests, full-suite sanitizer runs, scheduled fuzzing, and corpus runs are deferred. One file supplies the version. Product corpus cases can still refuse at this stage.
 
 ### E03 — Quality definition and measurement
 
@@ -283,7 +284,7 @@ This table maps source stories to canonical task IDs. Epic context remains here.
 - The exact API for the verifier, producer outcomes, certificates, and JSON report remains an implementation choice. Each API must preserve the target rules.
 - The source backlog's tutorial-data claim is incorrect as worded. The repository has a data directory. Check each tutorial's actual input and license before release.
 - The current test count and older line references need direct evidence. Do not use the backlog's unverified count as a release measure.
-- Deferred checks (the `corpus-nightly` role, scheduled fuzzing, and the scheduled census workflow) start when Pipeline B produces outputs. The trigger is met when the independent verifier assigns a product to at least one committed matrix case. The start mechanism for deferred runs is chosen when the trigger is met. See [DESIGN.md](../DESIGN.md) (Pipeline B target contract, line 3) and [the testing strategy](../../tests/TESTING_STRATEGY.md) (§1 and §4).
+- Deferred checks (the full gate, the heavy tier, full-suite sanitizer runs, the `corpus-nightly` role, scheduled fuzzing, and the scheduled census workflow) start when Pipeline B produces outputs, and the full gate applies at the same point. The trigger is met when the independent verifier assigns a product to at least one committed matrix case. The start mechanism for deferred runs is chosen when the trigger is met. See [DESIGN.md](../DESIGN.md) (Pipeline B target contract, line 3) and [the testing strategy](../../tests/TESTING_STRATEGY.md) (§1 and §4).
 - File splits and cleanup remain secondary to behavior. They must preserve the product report and must not change a passing mesh without a reviewed design change.
 - The plan uses the source backlog's case list and adds any case required by the revised design's representative matrix.
 

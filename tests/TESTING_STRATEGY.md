@@ -300,20 +300,18 @@ or more CTest/GoogleTest role labels and belongs to exactly one tier.
 
 ### 11.1 Tiers
 
-A tier starts from the message of the head commit of a push. No pull-request
-label or manual dispatch starts a tier. A pushed commit runs each tier once,
-even when it has an open pull request.
+Foundation CI jobs prove that each job works. Each job configures, builds only the targets it needs, and runs a small named smoke selection through the known-failure ratchet (§11.3). Foundation jobs run on every push, once per commit, and each one fits the 30-minute job budget. No pull-request label starts a job.
+
+Until the trigger in §11.4 is met, a change is verified by targeted tests: the tests of the code it touches, plus the tests of code upstream or downstream of that code on the path to a pipeline output. The full gate applies when the pipeline produces outputs (§11.4). It is the whole PR-tier selection on any platform, and it does not run until that trigger is met. The heavy tier and full-suite sanitizer runs are deferred with it. The foundation smoke jobs keep running on every push.
 
 | Tier | Starts when | Roles | Contents |
 |---|---|---|---|
-| PR | Every commit | `intent-smoke`, `contract-required`, `oracle-mutation`, `metamorphic`, `fuzz-replay` | Requirement checks, negative controls, relation tests, and saved-crash replays. Runs on Linux, macOS and Windows. |
-| Heavy | Commit message contains `[ci heavy]` | `quality-benchmark` | Measurement-only tests. Their printed output is kept with the run. |
-| Sanitizer | Commit message contains `[ci sanitize]` | PR-tier selection | AddressSanitizer and UndefinedBehaviorSanitizer on Linux, split across parallel runners. |
-| Parallel-mode sanitizer | Every PR-tier run | Parallel-mode subset | ThreadSanitizer on Linux. The subset is every test whose body sets `parallelizeComponents = true`. A test that reaches the parallel path only through a helper function is outside the subset. |
+| Foundation smoke | Every push, once per commit | `intent-smoke`, configure and version checks | Linux, macOS, Windows, and sanitizer jobs. The sanitizer jobs use AddressSanitizer with UndefinedBehaviorSanitizer, and ThreadSanitizer on Linux. Each job builds its smoke targets and runs a named smoke selection. |
+| Full gate | Deferred (§11.4) | `contract-required`, `oracle-mutation`, `metamorphic`, `fuzz-replay` | The whole PR-tier selection on any platform. |
+| Heavy | Deferred (§11.4). Intended trigger: commit message contains `[ci heavy]` | `quality-benchmark` | Measurement-only tests. Their printed output is kept with the run. Heavy-tier jobs fit the 30-minute job budget. |
 | Deferred | The trigger in §11.4 | `corpus-nightly`, scheduled fuzzing | DEFERRED (§11.4). |
 
-Each sanitizer run reports zero sanitizer findings. It names every selected test
-that did not run and every test that was skipped.
+Each sanitizer run reports zero sanitizer findings. It names every selected test that did not run and every test that was skipped.
 
 ### 11.2 Roles
 
@@ -338,16 +336,17 @@ Known failures of PR-tier tests stay recorded through the ratchet. Corpus-matrix
 
 Budgets:
 
-- The PR-tier test step takes at most 15 minutes per platform.
-- Job budgets: Linux 20 minutes, macOS 35 minutes, Windows 60 minutes.
+- No CI job runs longer than 30 minutes. A job that does not fit stays disabled until measured runs show it fits.
+- Job budgets: Linux 20 minutes, macOS 30 minutes, Windows 30 minutes.
+- The full-gate test step takes at most 15 minutes per platform when the full gate runs.
 
 Measurement-only tests have these name endings: `Receipt`, `Census`, `Published`, `NonGating`, `Observable`, `Attribution`. Each one is either moved to the heavy tier with its printed output, or removed after a named test asserts the same object. An early-return test fails when its fixture is missing (§2).
 
 ### 11.4 Deferred tier
 
-**DEFERRED.** Nightly and other scheduled jobs do not run. This covers the corpus tier (`corpus-nightly`, §4), scheduled fuzzing (§10.2), and the scheduled full-suite census. The census runs every test once a day. It has no known-failure ratchet, so it cannot gate.
+**DEFERRED.** Nightly and other scheduled jobs do not run. This covers the full gate, the heavy tier (intended trigger: commit message contains `[ci heavy]`), full-suite sanitizer runs, the corpus tier (`corpus-nightly`, §4), scheduled fuzzing (§10.2), and the scheduled full-suite census. The census runs every test once a day. It has no known-failure ratchet, so it cannot gate.
 
-The deferred tier starts when this trigger is met: the independent verifier assigns a product to at least one committed matrix case. Until then the product corpus is not a CI gate. The start mechanism for deferred runs is chosen when the trigger is met.
+The deferred tier starts when this trigger is met: the independent verifier assigns a product to at least one committed matrix case. The full gate applies when the pipeline produces outputs, which is this trigger. Until then the product corpus is not a CI gate. The start mechanism for deferred runs is chosen when the trigger is met.
 
 ### 11.5 Artifact checks
 

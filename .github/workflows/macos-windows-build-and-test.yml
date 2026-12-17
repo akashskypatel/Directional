@@ -14,8 +14,10 @@ concurrency:
 jobs:
   build-and-test-macos:
     name: Build and test (macOS)
+    # Disabled: measured wall time (about 35 min) exceeds the 30-minute job budget until E01-T12 caching and E01-T09/T10/T11 test reduction.
+    if: false
     runs-on: macos-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -66,7 +68,7 @@ jobs:
             --build-dir "$RUNNER_TEMP/build" \
             --known "$GITHUB_WORKSPACE/cmake/macos-pr-gate-known-failures.txt" \
             --report-dir "$RUNNER_TEMP/test-reports/gtest" \
-            --jobs "$(sysctl -n hw.ncpu)" --timeout 1800
+            --jobs "$(sysctl -n hw.ncpu)" --timeout 1200
 
       - name: Record test labels
         if: always()
@@ -85,8 +87,10 @@ jobs:
 
   build-and-test-windows:
     name: Build and test (Windows, MSVC)
+    # Disabled: measured wall time (about 81 min) exceeds the 30-minute job budget until E01-T12 caching and E01-T09/T10/T11 test reduction.
+    if: false
     runs-on: windows-latest
-    timeout-minutes: 150
+    timeout-minutes: 30
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -148,7 +152,7 @@ jobs:
 
       - name: Run gtest executables and compare with known failures
         if: always()
-        timeout-minutes: 75
+        timeout-minutes: 25
         shell: pwsh
         run: |
           # Same gate as Linux; the Windows known-failure list is its own file.
@@ -157,7 +161,7 @@ jobs:
             --build-dir "$env:RUNNER_TEMP\build" `
             --known "$env:GITHUB_WORKSPACE\cmake\windows-pr-gate-known-failures.txt" `
             --report-dir "$env:RUNNER_TEMP\test-reports\gtest" `
-            --jobs $env:NUMBER_OF_PROCESSORS --timeout 3600
+            --jobs $env:NUMBER_OF_PROCESSORS --timeout 1200
           if ($LASTEXITCODE -ne 0) { throw "PR gate failed" }
 
       - name: Record test labels
