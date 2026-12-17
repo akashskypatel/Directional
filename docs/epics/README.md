@@ -35,7 +35,8 @@ This table is updated as cards change state. Every other card is not started.
 | E01-T02 | Read one version value | ACCEPTED | 1c36b8699 |
 | E01-T03 | Add Linux pull-request CI | ACCEPTED | Through efbddb6c1; GMP check selection fixed in ec8e04e1b |
 | E01-T04 | Add macOS and Windows pull-request CI | ACCEPTED | 359a591a8, 1074aee61, 13296947e, 745120eac, 2247ef8a3, ec8e04e1b, 2226b567c, 7bdc0e4f2, e82f9f1ee, 368235690, c57d74d09 |
-| E01-T05 | Enable strict project warnings | IN PROGRESS | 2e1f8fc2d |
+| E01-T05 | Enable strict project warnings | ACCEPTED | 2e1f8fc2d, 0afcde802, 4edd7122f, 5ae84fcda, 0bc066ac8 |
+| E01-T06 | Add sanitizer jobs | IN PROGRESS | |
 
 ## Product contract
 
