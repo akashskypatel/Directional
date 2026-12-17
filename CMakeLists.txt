@@ -57,6 +57,20 @@ option(
   DIRECTIONAL_WARNINGS_AS_ERRORS
   "Treat compiler warnings in Directional project targets as errors"
   OFF)
+option(
+  DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED
+  "Instrument Directional project targets and test executables with AddressSanitizer and UndefinedBehaviorSanitizer. UBSan findings abort. GCC and Clang only"
+  OFF)
+option(
+  DIRECTIONAL_SANITIZE_THREAD
+  "Instrument Directional project targets and test executables with ThreadSanitizer. GCC and Clang only"
+  OFF)
+
+if(DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED AND DIRECTIONAL_SANITIZE_THREAD)
+  message(
+    FATAL_ERROR
+      "AddressSanitizer and ThreadSanitizer cannot be combined. Enable only one of DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED and DIRECTIONAL_SANITIZE_THREAD.")
+endif()
 
 # The project warning policy lives here. It is applied to each project target
 # and never through CMAKE_CXX_FLAGS, so third-party targets keep their own
@@ -97,6 +111,32 @@ function(directional_enable_warnings target_name)
   endif()
 
   target_compile_options(${target_name} PRIVATE ${_directional_warning_flags})
+endfunction()
+
+# Sanitizers follow the warning policy: they are applied to each project target
+# and never through CMAKE_CXX_FLAGS. googletest and the system GMP library are
+# therefore not instrumented.
+function(directional_enable_sanitizers target_name)
+  if(NOT DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED AND NOT DIRECTIONAL_SANITIZE_THREAD)
+    return()
+  endif()
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    message(
+      FATAL_ERROR
+        "Directional sanitizers require GCC or Clang, not ${CMAKE_CXX_COMPILER_ID}.")
+  endif()
+
+  if(DIRECTIONAL_SANITIZE_THREAD)
+    set(_directional_sanitizer_flags -fsanitize=thread)
+  else()
+    # -fno-sanitize-recover makes each undefined-behavior report abort the process.
+    set(_directional_sanitizer_flags
+        -fsanitize=address,undefined
+        -fno-sanitize-recover=all)
+  endif()
+  target_compile_options(${target_name} PRIVATE -fno-omit-frame-pointer
+                         ${_directional_sanitizer_flags})
+  target_link_options(${target_name} PRIVATE ${_directional_sanitizer_flags})
 endfunction()
 
 unset(_directional_pardiso_default)
@@ -319,6 +359,7 @@ target_include_directories(
 
 target_compile_features(directional_core PUBLIC cxx_std_20)
 directional_enable_warnings(directional_core)
+directional_enable_sanitizers(directional_core)
 if(MSVC)
   # Debug and RelWithDebInfo builds add /Zi, which overflows the object section count.
   target_compile_options(directional_core PRIVATE /bigobj)
@@ -363,6 +404,7 @@ target_include_directories(
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>)
 target_compile_features(directional_pipeline PUBLIC cxx_std_20)
 directional_enable_warnings(directional_pipeline)
+directional_enable_sanitizers(directional_pipeline)
 target_link_libraries(directional_pipeline PUBLIC Directional::core)
 
 # Preserve the original full-library target for downstream consumers while
@@ -498,6 +540,7 @@ if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
   target_link_libraries(directional_cli_io PUBLIC Directional::directional)
   target_compile_features(directional_cli_io PUBLIC cxx_std_20)
   directional_enable_warnings(directional_cli_io)
+  directional_enable_sanitizers(directional_cli_io)
   target_compile_definitions(
     directional_cli_io
     INTERFACE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
@@ -518,6 +561,7 @@ if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
       PUBLIC Directional::directional_cli_io)
     target_compile_features(directional_cli_backend PUBLIC cxx_std_20)
     directional_enable_warnings(directional_cli_backend)
+    directional_enable_sanitizers(directional_cli_backend)
     target_compile_definitions(
       directional_cli_backend
       PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
@@ -550,6 +594,7 @@ if(DIRECTIONAL_BUILD_BENCHMARKS)
   target_link_libraries(directional_benchmarks PRIVATE Directional::directional)
   target_compile_features(directional_benchmarks PRIVATE cxx_std_20)
   directional_enable_warnings(directional_benchmarks)
+  directional_enable_sanitizers(directional_benchmarks)
   target_compile_definitions(
     directional_benchmarks
     PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
@@ -569,6 +614,7 @@ if(DIRECTIONAL_BUILD_CLI)
     directional_cli PRIVATE Directional::directional_cli_backend)
   target_compile_features(directional_cli PRIVATE cxx_std_20)
   directional_enable_warnings(directional_cli)
+  directional_enable_sanitizers(directional_cli)
   target_compile_definitions(
     directional_cli
     PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
@@ -659,6 +705,7 @@ if(DIRECTIONAL_BUILD_GUI)
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cli")
   target_compile_features(directional_gui PRIVATE cxx_std_20)
   directional_enable_warnings(directional_gui)
+  directional_enable_sanitizers(directional_gui)
   if(APPLE)
     set_target_properties(
       directional_gui
@@ -696,6 +743,7 @@ if(BUILD_PYTHON)
     PRIVATE Directional::directional Directional::directional_cli_backend)
   target_compile_features(_directional PRIVATE cxx_std_20)
   directional_enable_warnings(_directional)
+  directional_enable_sanitizers(_directional)
   target_compile_definitions(
     _directional
     INTERFACE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")

@@ -478,7 +478,7 @@ For `n` free chart vertices the existing dense square map allocates `n²` ration
 - `.github/workflows/macos-windows-build-and-test.yml` runs the same gate on macOS (Homebrew GMP) and Windows (MSVC, vcpkg GMP, PARDISO off). Each platform has its own known-failure list in `cmake/<platform>-pr-gate-known-failures.txt`. Verify the `exactArithmeticBackend=GMP` record and link-command checks in any external build separately.
 
 **Testing**
-- Fuzz and sanitizer evidence for the target contract is outstanding.
+- Fuzz evidence for the target contract is outstanding. `.github/workflows/linux-sanitizer-build-and-test.yml` runs AddressSanitizer and UBSan on the PR gate's test set, and ThreadSanitizer on the tests whose body sets `parallelizeComponents = true`. The corpus tests the PR gate excludes stay excluded.
 - CTest labels (`api`, `surface-cell`, `producer`, `contract-required`, `oracle-mutation` and others) do not match the role labels the testing policy names (`intent-smoke`, `metamorphic`, `fuzz-replay`, `corpus-nightly`, `quality-benchmark`).
 - Establish open hard-rail route coverage and unequal rim lengths in direct runs. The smooth-rim receipt in `SurfaceCellDesignAcceptanceTests.cpp` is distinct from strict output acceptance.
 - No mixed-component later-binding witness exists. A first-binding-only checker is not discriminated.

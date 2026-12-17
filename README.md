@@ -145,6 +145,8 @@ SuiteSparse is enabled with `DIRECTIONAL_ENABLE_SUITESPARSE=ON` (or `--enable-su
 | `DIRECTIONAL_ENABLE_CUDSS` | `OFF` | Request NVIDIA cuDSS |
 | `DIRECTIONAL_ENABLE_SUITESPARSE` | `OFF` | Request SuiteSparse UMFPACK |
 | `DIRECTIONAL_WARNINGS_AS_ERRORS` | `OFF` | Build Directional project targets with `-Werror` (GCC, Clang) or `/WX` (MSVC). Project targets always get the warning flags; third-party code keeps its own settings. GCC keeps its known third-party diagnostics printed but non-fatal; MSVC disables C4702 and C4750 (see `CMakeLists.txt`) |
+| `DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED` | `OFF` | Instrument Directional project targets and test executables with AddressSanitizer and UndefinedBehaviorSanitizer (GCC, Clang). UBSan findings abort. Not applied to googletest or GMP. Cannot be combined with `DIRECTIONAL_SANITIZE_THREAD` |
+| `DIRECTIONAL_SANITIZE_THREAD` | `OFF` | Instrument Directional project targets and test executables with ThreadSanitizer (GCC, Clang). Not applied to googletest or GMP |
 | `CUDSS_ROOT` | empty | cuDSS installation root |
 | `CMAKE_BUILD_TYPE` | empty | `Release` for single-config generators such as Ninja; multi-config generators use `--config Release` instead |
 | `CMAKE_INSTALL_PREFIX` | platform default | Installation destination |

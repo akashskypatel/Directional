@@ -1,0 +1,159 @@
+name: Linux sanitizer build and test
+
+on:
+  pull_request:
+  push:
+    branches:
+      - agent/surface_cell_quad/p5-recover-bridge-healing
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-sanitizer-build-and-test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GMP_ROOT: /usr
+  # The PR gate's test selection: the corpus tests it excludes stay excluded.
+  GATE_FILTER: "-*SurfaceCellDesignAcceptance*:*SurfaceCellDesignD4RimCensus*"
+
+jobs:
+  address-undefined:
+    name: AddressSanitizer and UBSan (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Check out source without the polyscope submodule
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch the test submodules
+        run: git submodule update --init --depth 1 external/eigen external/googletest
+
+      - name: Install GMP and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
+
+      - name: Configure with AddressSanitizer and UBSan
+        run: |
+          cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DDIRECTIONAL_BUILD_TESTS=ON \
+            -DDIRECTIONAL_ENABLE_GMP=ON \
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON \
+            -DDIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED=ON
+          c++ --version
+
+      - name: Build
+        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
+
+      - name: Run the PR gate tests under sanitizers
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
+            --build-dir "$RUNNER_TEMP/build" \
+            --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt" \
+            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
+            --platform "Linux AddressSanitizer and UBSan" \
+            --gtest-filter="$GATE_FILTER" \
+            --jobs 2 --timeout 7200
+        env:
+          ASAN_OPTIONS: halt_on_error=1:detect_leaks=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+
+      - name: Judge sanitizer findings and name skipped tests
+        if: always()
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/sanitizer_gate.py" \
+            --build-dir "$RUNNER_TEMP/build" \
+            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
+            --gtest-filter="$GATE_FILTER" \
+            --platform "Linux AddressSanitizer and UBSan" \
+            --timeout 7200
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-address-undefined-sanitizer-report
+          path: ${{ runner.temp }}/test-reports/
+          if-no-files-found: warn
+          retention-days: 30
+
+  thread:
+    name: ThreadSanitizer (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out source without the polyscope submodule
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch the test submodules
+        run: git submodule update --init --depth 1 external/eigen external/googletest
+
+      - name: Install GMP and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
+
+      - name: Configure with ThreadSanitizer
+        run: |
+          cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DDIRECTIONAL_BUILD_TESTS=ON \
+            -DDIRECTIONAL_ENABLE_GMP=ON \
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON \
+            -DDIRECTIONAL_SANITIZE_THREAD=ON
+          c++ --version
+
+      - name: Build
+        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
+
+      - name: Select the tests that run parallel component mode
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/parallel_test_filter.py" \
+            --build-dir "$RUNNER_TEMP/build" \
+            --tests-dir "$GITHUB_WORKSPACE/tests" \
+            --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt" \
+            --filter-out "$RUNNER_TEMP/test-reports/thread-filter.txt" \
+            --known-out "$RUNNER_TEMP/test-reports/thread-known-failures.txt"
+
+      - name: Run the selected tests under ThreadSanitizer
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
+            --build-dir "$RUNNER_TEMP/build" \
+            --known "$RUNNER_TEMP/test-reports/thread-known-failures.txt" \
+            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
+            --platform "Linux ThreadSanitizer" \
+            --gtest-filter="$(cat "$RUNNER_TEMP/test-reports/thread-filter.txt")" \
+            --jobs 2 --timeout 3600
+        env:
+          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+
+      - name: Judge sanitizer findings and name skipped tests
+        if: always()
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/sanitizer_gate.py" \
+            --build-dir "$RUNNER_TEMP/build" \
+            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
+            --gtest-filter="$(cat "$RUNNER_TEMP/test-reports/thread-filter.txt")" \
+            --platform "Linux ThreadSanitizer" \
+            --timeout 3600
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-thread-sanitizer-report
+          path: ${{ runner.temp }}/test-reports/
+          if-no-files-found: warn
+          retention-days: 30
