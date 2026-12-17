@@ -51,11 +51,11 @@ bool readOBJ(const std::string objFileName,
     file.close();
 
     V.resize(vertexList.size(), 3);
-    for (int i = 0; i < vertexList.size(); ++i)
+    for (std::size_t i = 0; i < vertexList.size(); ++i)
         V.row(i) = vertexList[i];
 
     F.resize(faceList.size(), 3);
-    for (int i = 0; i < faceList.size(); ++i)
+    for (std::size_t i = 0; i < faceList.size(); ++i)
         F.row(i) = faceList[i];
 
     // Convert to 0-indexing

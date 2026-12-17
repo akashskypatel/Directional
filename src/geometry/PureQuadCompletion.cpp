@@ -621,7 +621,7 @@ bool completed_quads_have_simple_embedding(
         failure.localVertices[static_cast<std::size_t>(corner)] =
             quad[static_cast<std::size_t>(corner)];
       }
-      std::set<int> sourceFaces;
+      std::set<int> touchedSourceFaces;
       for (const int vertex : quad) {
         const auto row = std::find(mesh.vertices.begin(), mesh.vertices.end(),
                                    vertex);
@@ -633,11 +633,11 @@ bool completed_quads_have_simple_embedding(
         if (index < mesh.vertexProvenance.size()) {
           const SurfacePoint &point = mesh.vertexProvenance[index];
           if (point.face >= 0) {
-            sourceFaces.insert(point.face);
+            touchedSourceFaces.insert(point.face);
           }
         }
       }
-      failure.sourceFaces.assign(sourceFaces.begin(), sourceFaces.end());
+      failure.sourceFaces.assign(touchedSourceFaces.begin(), touchedSourceFaces.end());
     }
     return false;
   };
@@ -2038,7 +2038,6 @@ bool complete_rectangular_grid(
   std::vector<std::vector<int>> grid(
       static_cast<std::size_t>(height + 1),
       std::vector<int>(static_cast<std::size_t>(width + 1), -1));
-  const int boundaryCount = static_cast<int>(patch.boundaryVertices.size());
   int index = 0;
   for (int x = 0; x <= width; ++x) grid[0][x] = patch.boundaryVertices[index++];
   for (int y = 1; y <= height; ++y) grid[y][width] = patch.boundaryVertices[index++];
@@ -2910,17 +2909,6 @@ PureQuadStitchIdentity resolved_stitch_identity(
   return typed;
 }
 
-PureQuadStitchIdentity resolved_stitch_identity(
-    const PureQuadMesh &patch, const int localRow) {
-  const int localVertex =
-      patch.vertices[static_cast<std::size_t>(localRow)];
-  const bool sharedBoundary =
-      std::find(patch.boundaryVertices.begin(), patch.boundaryVertices.end(),
-                localVertex) != patch.boundaryVertices.end();
-  return resolved_stitch_identity(patch, localRow, sharedBoundary,
-                                  stable_patch_owner(patch));
-}
-
 PureQuadStitchIdentity resolved_authoritative_identity(
     const PureQuadMesh &patch, const int localRow,
     const PureQuadTypedAuthorityCertificate &certificate) {
@@ -3463,8 +3451,6 @@ PureQuadAssemblyResult stitch_pure_quad_patches(
          ++localRow) {
       const int localVertex = patch.vertices[static_cast<std::size_t>(localRow)];
       const bool sharedBoundary = boundary.count(localVertex) != 0U;
-      const SurfacePoint &provenance =
-          patch.vertexProvenance[static_cast<std::size_t>(localRow)];
       const PureQuadVertexLineage &incoming =
           patch.vertexLineage[static_cast<std::size_t>(localRow)];
       const PureQuadStitchIdentity key = resolved_stitch_identity(
@@ -3759,9 +3745,6 @@ PureQuadAssemblyResult stitch_pure_quad_patches(
         patches[static_cast<std::size_t>(pending.lineagePatchIndex)];
     PureQuadVertexLineage lineage =
         lineagePatch.vertexLineage[static_cast<std::size_t>(
-            pending.lineageLocalRow)];
-    const SurfacePoint &lineageProvenance =
-        lineagePatch.vertexProvenance[static_cast<std::size_t>(
             pending.lineageLocalRow)];
     lineage.stitchIdentity = pending.stitchIdentity;
     lineage.sourceTopologyRegions = pending.typedAuthority.topologyRegions;
@@ -4330,7 +4313,7 @@ int source_vertex_from_point(const SurfacePoint &p, const Eigen::MatrixXi &F, do
 namespace directional::geometry {
 
 bool output_is_only_paired_source_triangle_boundaries(const PureQuadMesh &mesh,const Eigen::MatrixXi &F) {
-  if(mesh.quads.empty()||F.cols()!=3||mesh.vertexProvenance.size()!=mesh.vertices.size()) return false; std::map<int,int> row; for(int i=0;i<(int)mesh.vertices.size();++i) row[mesh.vertices[i]]=i; std::set<std::set<int>> pairs;
+  if(mesh.quads.empty()||F.cols()!=3||mesh.vertexProvenance.size()!=mesh.vertices.size()) {return false;} std::map<int,int> row; for(int i=0;i<(int)mesh.vertices.size();++i) row[mesh.vertices[i]]=i; std::set<std::set<int>> pairs;
   for(int a=0;a<F.rows();++a){ std::set<int> A={F(a,0),F(a,1),F(a,2)}; for(int b=a+1;b<F.rows();++b){ std::set<int>B={F(b,0),F(b,1),F(b,2)}; std::vector<int>I; std::set_intersection(A.begin(),A.end(),B.begin(),B.end(),std::back_inserter(I)); std::set<int>U=A; U.insert(B.begin(),B.end()); if(I.size()==2&&U.size()==4)pairs.insert(U); }}
   for(const auto&q:mesh.quads){ std::set<int> sv; for(int v:q){auto it=row.find(v); if(it==row.end())return false; int x=source_vertex_from_point(mesh.vertexProvenance[it->second],F); if(x<0)return false; sv.insert(x);} if(sv.size()!=4||!pairs.count(sv))return false;} return true; }
 

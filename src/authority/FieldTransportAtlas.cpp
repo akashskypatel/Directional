@@ -168,8 +168,12 @@ std::optional<FieldBranchBoundaryPairing> build_boundary_pairing(
   const double det = a * c - b * b;
   if (!std::isfinite(det) || det <= kBranchTopologyTolerance) {
     error = FieldAtlasBuildError{
-        FieldAtlasBuildErrorCode::InvalidBranchBoundaryBasis, std::nullopt,
-        sourceFace, std::nullopt, region};
+        .code = FieldAtlasBuildErrorCode::InvalidBranchBoundaryBasis,
+        .sourceEdge = std::nullopt, .sourceFace = sourceFace,
+        .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+        .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+        .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+        .site = {}};
     return std::nullopt;
   }
   // Barycentric derivatives of the raw branch's in-plane component, exact on
@@ -179,8 +183,12 @@ std::optional<FieldBranchBoundaryPairing> build_boundary_pairing(
   const auto x2 = exact_vector(p2);
   if (!x0.has_value() || !x1.has_value() || !x2.has_value()) {
     error = FieldAtlasBuildError{
-        FieldAtlasBuildErrorCode::InvalidBranchBoundaryDerivative,
-        std::nullopt, sourceFace, std::nullopt, region};
+        .code = FieldAtlasBuildErrorCode::InvalidBranchBoundaryDerivative,
+        .sourceEdge = std::nullopt, .sourceFace = sourceFace,
+        .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+        .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+        .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+        .site = {}};
     return std::nullopt;
   }
   const ExactVector f1 = exact_difference(*x1, *x0);
@@ -191,8 +199,12 @@ std::optional<FieldBranchBoundaryPairing> build_boundary_pairing(
   const FieldExactRational exactDet = ea * ec - eb * eb;
   if (exactDet <= FieldExactRational::from_integer(0)) {
     error = FieldAtlasBuildError{
-        FieldAtlasBuildErrorCode::InvalidBranchBoundaryBasis, std::nullopt,
-        sourceFace, std::nullopt, region};
+        .code = FieldAtlasBuildErrorCode::InvalidBranchBoundaryBasis,
+        .sourceEdge = std::nullopt, .sourceFace = sourceFace,
+        .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+        .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+        .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+        .site = {}};
     return std::nullopt;
   }
   const FieldExactRational s1 = exact_dot(f1, direction);
@@ -203,8 +215,12 @@ std::optional<FieldBranchBoundaryPairing> build_boundary_pairing(
       std::array<FieldExactRational, 3>{-exactU - exactV, exactU, exactV}};
   if (!exactDirection.is_barycentric()) {
     error = FieldAtlasBuildError{
-        FieldAtlasBuildErrorCode::BranchDirectionNotBarycentric,
-        std::nullopt, sourceFace, std::nullopt, region, branch};
+        .code = FieldAtlasBuildErrorCode::BranchDirectionNotBarycentric,
+        .sourceEdge = std::nullopt, .sourceFace = sourceFace,
+        .sourceVertex = std::nullopt, .topologyRegion = region,
+        .branch = branch, .incompleteCycleBasisReason = {},
+        .cycleOrderingDiagnostics = {}, .regionCycleBasisDiagnostics = {},
+        .regionTransportDiagnostics = {}, .site = {}};
     return std::nullopt;
   }
 
@@ -223,8 +239,12 @@ std::optional<FieldBranchBoundaryPairing> build_boundary_pairing(
     const auto edge = typed_edge(start, end);
     if (!edge.has_value()) {
       error = FieldAtlasBuildError{
-          FieldAtlasBuildErrorCode::InvalidBranchBoundaryEdge, std::nullopt,
-          sourceFace, std::nullopt, region};
+          .code = FieldAtlasBuildErrorCode::InvalidBranchBoundaryEdge,
+          .sourceEdge = std::nullopt, .sourceFace = sourceFace,
+          .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+          .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+          .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+          .site = {}};
       return std::nullopt;
     }
     const FieldExactRational &derivative =
@@ -246,8 +266,12 @@ std::optional<FieldBranchBoundaryPairing> build_boundary_pairing(
     // triple summing to zero contains both signs. Unit falsifiers use a
     // deliberately tampered direction and are not production coverage.
     error = FieldAtlasBuildError{
-        FieldAtlasBuildErrorCode::InvalidBranchBoundaryFlow, std::nullopt,
-        sourceFace, std::nullopt, region};
+        .code = FieldAtlasBuildErrorCode::InvalidBranchBoundaryFlow,
+        .sourceEdge = std::nullopt, .sourceFace = sourceFace,
+        .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+        .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+        .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+        .site = {}};
     return std::nullopt;
   }
   std::sort(pairing.incomingCarriers.begin(), pairing.incomingCarriers.end());
@@ -272,8 +296,12 @@ std::optional<BuiltFaceBranchFrame> build_face_branch_frame(
   const double normalNorm = normal.norm();
   if (!std::isfinite(normalNorm) || normalNorm <= kBranchTopologyTolerance) {
     error = FieldAtlasBuildError{
-        FieldAtlasBuildErrorCode::InvalidBranchTopology, std::nullopt, row,
-        std::nullopt, region};
+        .code = FieldAtlasBuildErrorCode::InvalidBranchTopology,
+        .sourceEdge = std::nullopt, .sourceFace = row,
+        .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+        .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+        .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+        .site = {}};
     return std::nullopt;
   }
   normal /= normalNorm;
@@ -287,14 +315,22 @@ std::optional<BuiltFaceBranchFrame> build_face_branch_frame(
   if (!reference.has_value() || !primary.has_value() ||
       !secondary.has_value()) {
     error = FieldAtlasBuildError{
-        FieldAtlasBuildErrorCode::InvalidBranchTopology, std::nullopt, row,
-        std::nullopt, region};
+        .code = FieldAtlasBuildErrorCode::InvalidBranchTopology,
+        .sourceEdge = std::nullopt, .sourceFace = row,
+        .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+        .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+        .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+        .site = {}};
     return std::nullopt;
   }
   if (std::abs(primary->dot(*secondary)) > 1.0 - 1.0e-8) {
     error = FieldAtlasBuildError{
-        FieldAtlasBuildErrorCode::AmbiguousBranchTopology, std::nullopt, row,
-        std::nullopt, region};
+        .code = FieldAtlasBuildErrorCode::AmbiguousBranchTopology,
+        .sourceEdge = std::nullopt, .sourceFace = row,
+        .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+        .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+        .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+        .site = {}};
     return std::nullopt;
   }
   const std::array<Eigen::Vector3d, 4> rawDirections{
@@ -309,8 +345,12 @@ std::optional<BuiltFaceBranchFrame> build_face_branch_frame(
   if (!x0.has_value() || !x1.has_value() || !x2.has_value() ||
       !exactPrimary.has_value() || !exactSecondary.has_value()) {
     error = FieldAtlasBuildError{
-        FieldAtlasBuildErrorCode::InvalidBranchTopology, std::nullopt, row,
-        std::nullopt, region};
+        .code = FieldAtlasBuildErrorCode::InvalidBranchTopology,
+        .sourceEdge = std::nullopt, .sourceFace = row,
+        .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+        .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+        .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+        .site = {}};
     return std::nullopt;
   }
   const auto negated = [](const ExactVector &value) {
@@ -348,8 +388,12 @@ std::optional<BuiltFaceBranchFrame> build_face_branch_frame(
         !precedes(exactRawDirections[static_cast<std::size_t>(gauge)],
                   exactRawDirections[static_cast<std::size_t>(raw)])) {
       error = FieldAtlasBuildError{
-          FieldAtlasBuildErrorCode::AmbiguousBranchTopology, std::nullopt, row,
-          std::nullopt, region};
+          .code = FieldAtlasBuildErrorCode::AmbiguousBranchTopology,
+          .sourceEdge = std::nullopt, .sourceFace = row,
+          .sourceVertex = std::nullopt, .topologyRegion = region, .branch = {},
+          .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+          .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+          .site = {}};
       return std::nullopt;
     }
   }
@@ -527,8 +571,7 @@ bool direction_in_incident_vertex_sector(
 }
 
 bool direction_in_closed_incident_vertex_wedge(
-    const IncidentFanFace &face, const SourceVertexId vertex,
-    const FieldBranchDirection &direction) {
+    const IncidentFanFace &face, const FieldBranchDirection &direction) {
   if (!direction.is_barycentric()) return false;
   const auto &vertices = face.topology.vertices();
   std::optional<std::size_t> nextIndex;
@@ -575,8 +618,13 @@ build_singularity_attachments(
     if (expected < 3 || expected > 6 ||
         !singularity.topologyRegion.has_value()) {
       error = FieldAtlasBuildError{
-          FieldAtlasBuildErrorCode::InvalidSingularityMetadata, std::nullopt,
-          std::nullopt, singularity.sourceVertex, singularity.topologyRegion};
+          .code = FieldAtlasBuildErrorCode::InvalidSingularityMetadata,
+          .sourceEdge = std::nullopt, .sourceFace = std::nullopt,
+          .sourceVertex = singularity.sourceVertex,
+          .topologyRegion = singularity.topologyRegion, .branch = {},
+          .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+          .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+          .site = {}};
       return std::nullopt;
     }
     if (singularity.portPolicy ==
@@ -587,9 +635,13 @@ build_singularity_attachments(
                                           singularity.sourceVertex);
     if (!fan.has_value()) {
       error = FieldAtlasBuildError{
-          FieldAtlasBuildErrorCode::InvalidSingularityIncidentFan,
-          std::nullopt, std::nullopt, singularity.sourceVertex,
-          singularity.topologyRegion};
+          .code = FieldAtlasBuildErrorCode::InvalidSingularityIncidentFan,
+          .sourceEdge = std::nullopt, .sourceFace = std::nullopt,
+          .sourceVertex = singularity.sourceVertex,
+          .topologyRegion = singularity.topologyRegion, .branch = {},
+          .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+          .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+          .site = {}};
       return std::nullopt;
     }
 
@@ -601,26 +653,38 @@ build_singularity_attachments(
       const IncidentFanFace &face = (*fan)[fanIndex];
       if (face.row.index() >= builtFramesByRow.size()) {
         error = FieldAtlasBuildError{
-            FieldAtlasBuildErrorCode::InvalidSingularityFrameRow,
-            std::nullopt, face.row, singularity.sourceVertex,
-            singularity.topologyRegion};
+            .code = FieldAtlasBuildErrorCode::InvalidSingularityFrameRow,
+            .sourceEdge = std::nullopt, .sourceFace = face.row,
+            .sourceVertex = singularity.sourceVertex,
+            .topologyRegion = singularity.topologyRegion, .branch = {},
+            .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+            .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+            .site = {}};
         return std::nullopt;
       }
       const BuiltFaceBranchFrame &built = builtFramesByRow[face.row.index()];
       if (built.published.topologyRegion != *singularity.topologyRegion ||
           built.published.sourceComponent != singularity.sourceComponent) {
         error = FieldAtlasBuildError{
-            FieldAtlasBuildErrorCode::InvalidSingularityFrameOwnership,
-            std::nullopt, face.row, singularity.sourceVertex,
-            singularity.topologyRegion};
+            .code = FieldAtlasBuildErrorCode::InvalidSingularityFrameOwnership,
+            .sourceEdge = std::nullopt, .sourceFace = face.row,
+            .sourceVertex = singularity.sourceVertex,
+            .topologyRegion = singularity.topologyRegion, .branch = {},
+            .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+            .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+            .site = {}};
         return std::nullopt;
       }
       const auto opposite = typed_edge(face.nextVertex, face.previousVertex);
       if (!opposite.has_value()) {
         error = FieldAtlasBuildError{
-            FieldAtlasBuildErrorCode::InvalidSingularityOppositeEdge,
-            std::nullopt, face.row, singularity.sourceVertex,
-            singularity.topologyRegion};
+            .code = FieldAtlasBuildErrorCode::InvalidSingularityOppositeEdge,
+            .sourceEdge = std::nullopt, .sourceFace = face.row,
+            .sourceVertex = singularity.sourceVertex,
+            .topologyRegion = singularity.topologyRegion, .branch = {},
+            .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+            .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+            .site = {}};
         return std::nullopt;
       }
 
@@ -629,9 +693,13 @@ build_singularity_attachments(
         const std::size_t branchIndex = pairing.branch.value();
         if (branchIndex >= built.canonicalDirections.size()) {
           error = FieldAtlasBuildError{
-              FieldAtlasBuildErrorCode::InvalidSingularityBranchIndex,
-              std::nullopt, face.row, singularity.sourceVertex,
-              singularity.topologyRegion};
+              .code = FieldAtlasBuildErrorCode::InvalidSingularityBranchIndex,
+              .sourceEdge = std::nullopt, .sourceFace = face.row,
+              .sourceVertex = singularity.sourceVertex,
+              .topologyRegion = singularity.topologyRegion, .branch = {},
+              .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+              .regionCycleBasisDiagnostics = {},
+              .regionTransportDiagnostics = {}, .site = {}};
           return std::nullopt;
         }
         // P13-e (RA-235): where each branch points relative to the fan
@@ -669,9 +737,13 @@ build_singularity_attachments(
         }
         if (!contains_edge(pairing.outgoingCarriers, *opposite)) {
           error = FieldAtlasBuildError{
-              FieldAtlasBuildErrorCode::InvalidSingularityOutgoingCarrier,
-              *opposite, face.row, singularity.sourceVertex,
-              singularity.topologyRegion};
+              .code = FieldAtlasBuildErrorCode::InvalidSingularityOutgoingCarrier,
+              .sourceEdge = *opposite, .sourceFace = face.row,
+              .sourceVertex = singularity.sourceVertex,
+              .topologyRegion = singularity.topologyRegion, .branch = {},
+              .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+              .regionCycleBasisDiagnostics = {},
+              .regionTransportDiagnostics = {}, .site = {}};
           return std::nullopt;
         }
         const std::size_t incidenceIndex = incidences.size();
@@ -699,9 +771,13 @@ build_singularity_attachments(
     }
     if (incidences.empty()) {
       error = FieldAtlasBuildError{
-          FieldAtlasBuildErrorCode::EmptySingularityIncidence, std::nullopt,
-          std::nullopt, singularity.sourceVertex,
-          singularity.topologyRegion};
+          .code = FieldAtlasBuildErrorCode::EmptySingularityIncidence,
+          .sourceEdge = std::nullopt, .sourceFace = std::nullopt,
+          .sourceVertex = singularity.sourceVertex,
+          .topologyRegion = singularity.topologyRegion, .branch = {},
+          .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+          .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+          .site = {}};
       return std::nullopt;
     }
 
@@ -734,27 +810,39 @@ build_singularity_attachments(
           typed_edge(singularity.sourceVertex, face.nextVertex);
       if (!radial.has_value()) {
         error = FieldAtlasBuildError{
-            FieldAtlasBuildErrorCode::InvalidSingularityRadialEdge,
-            std::nullopt, face.row, singularity.sourceVertex,
-            singularity.topologyRegion};
+            .code = FieldAtlasBuildErrorCode::InvalidSingularityRadialEdge,
+            .sourceEdge = std::nullopt, .sourceFace = face.row,
+            .sourceVertex = singularity.sourceVertex,
+            .topologyRegion = singularity.topologyRegion, .branch = {},
+            .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+            .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+            .site = {}};
         return std::nullopt;
       }
       const FieldBranchTransportAdjacency *transport =
           find_branch_transport_in(branchTransports, *radial);
       if (transport == nullptr) {
         error = FieldAtlasBuildError{
-            FieldAtlasBuildErrorCode::MissingSingularityBranchTransport,
-            *radial, face.row, singularity.sourceVertex,
-            singularity.topologyRegion};
+            .code = FieldAtlasBuildErrorCode::MissingSingularityBranchTransport,
+            .sourceEdge = *radial, .sourceFace = face.row,
+            .sourceVertex = singularity.sourceVertex,
+            .topologyRegion = singularity.topologyRegion, .branch = {},
+            .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+            .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+            .site = {}};
         return std::nullopt;
       }
       const auto directed = directed_branch_transport(
           *transport, face.topology, nextFace.topology);
       if (!directed.has_value()) {
         error = FieldAtlasBuildError{
-            FieldAtlasBuildErrorCode::InvalidSingularityDirectedTransport,
-            *radial, face.row, singularity.sourceVertex,
-            singularity.topologyRegion};
+            .code = FieldAtlasBuildErrorCode::InvalidSingularityDirectedTransport,
+            .sourceEdge = *radial, .sourceFace = face.row,
+            .sourceVertex = singularity.sourceVertex,
+            .topologyRegion = singularity.topologyRegion, .branch = {},
+            .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+            .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+            .site = {}};
         return std::nullopt;
       }
       partitionAdjacencies.emplace_back(
@@ -928,9 +1016,13 @@ build_singularity_attachments(
 
     if (static_cast<int>(classes.size() + edgePorts.size()) != expected) {
       error = FieldAtlasBuildError{
-          FieldAtlasBuildErrorCode::SingularityPortClassCountMismatch,
-          std::nullopt, std::nullopt, singularity.sourceVertex,
-          singularity.topologyRegion};
+          .code = FieldAtlasBuildErrorCode::SingularityPortClassCountMismatch,
+          .sourceEdge = std::nullopt, .sourceFace = std::nullopt,
+          .sourceVertex = singularity.sourceVertex,
+          .topologyRegion = singularity.topologyRegion, .branch = {},
+          .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+          .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+          .site = {}};
       return std::nullopt;
     }
 
@@ -952,9 +1044,14 @@ build_singularity_attachments(
           const auto sourceFace = row_for_topology(
               rowTopology, incidences[classIndices[index]].startFace);
           error = FieldAtlasBuildError{
-              FieldAtlasBuildErrorCode::DuplicateSingularityClassRepresentative,
-              incidences[classIndices[index]].firstOutgoingCarrier, sourceFace,
-              singularity.sourceVertex, singularity.topologyRegion};
+              .code = FieldAtlasBuildErrorCode::DuplicateSingularityClassRepresentative,
+              .sourceEdge = incidences[classIndices[index]].firstOutgoingCarrier,
+              .sourceFace = sourceFace,
+              .sourceVertex = singularity.sourceVertex,
+              .topologyRegion = singularity.topologyRegion, .branch = {},
+              .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+              .regionCycleBasisDiagnostics = {},
+              .regionTransportDiagnostics = {}, .site = {}};
           return std::nullopt;
         }
       }
@@ -991,10 +1088,15 @@ build_singularity_attachments(
           representative.branch.value() >=
               builtFramesByRow[fanIt->row.index()].canonicalDirections.size()) {
         error = FieldAtlasBuildError{
-            FieldAtlasBuildErrorCode::AmbiguousBranchTopology, std::nullopt,
-            fanIt == fan->end() ? std::optional<SourceFaceId>{}
-                                : std::optional<SourceFaceId>{fanIt->row},
-            singularity.sourceVertex, singularity.topologyRegion};
+            .code = FieldAtlasBuildErrorCode::AmbiguousBranchTopology,
+            .sourceEdge = std::nullopt,
+            .sourceFace = fanIt == fan->end() ? std::optional<SourceFaceId>{}
+                                            : std::optional<SourceFaceId>{fanIt->row},
+            .sourceVertex = singularity.sourceVertex,
+            .topologyRegion = singularity.topologyRegion, .branch = {},
+            .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+            .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+            .site = {}};
         return std::nullopt;
       }
       const std::size_t clockwiseFanSlot =
@@ -1011,8 +1113,13 @@ build_singularity_attachments(
       if (pairing == nullptr || nextAt == faceVertices.end() ||
           previousAt == faceVertices.end()) {
         error = FieldAtlasBuildError{
-            FieldAtlasBuildErrorCode::AmbiguousBranchTopology, std::nullopt,
-            fanIt->row, singularity.sourceVertex, singularity.topologyRegion};
+            .code = FieldAtlasBuildErrorCode::AmbiguousBranchTopology,
+            .sourceEdge = std::nullopt, .sourceFace = fanIt->row,
+            .sourceVertex = singularity.sourceVertex,
+            .topologyRegion = singularity.topologyRegion, .branch = {},
+            .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+            .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+            .site = {}};
         return std::nullopt;
       }
       const bool edgeSupported =
@@ -1047,8 +1154,13 @@ build_singularity_attachments(
         const auto sourceFace =
             row_for_topology(rowTopology, current.attachment.startFace);
         error = FieldAtlasBuildError{
-            FieldAtlasBuildErrorCode::AmbiguousBranchTopology, std::nullopt,
-            sourceFace, singularity.sourceVertex, singularity.topologyRegion};
+            .code = FieldAtlasBuildErrorCode::AmbiguousBranchTopology,
+            .sourceEdge = std::nullopt, .sourceFace = sourceFace,
+            .sourceVertex = singularity.sourceVertex,
+            .topologyRegion = singularity.topologyRegion, .branch = {},
+            .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+            .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+            .site = {}};
         return std::nullopt;
       }
     }
@@ -1096,8 +1208,12 @@ FieldTransportAtlasBuildResult fail(
     std::optional<TopologyRegionId> topologyRegion = std::nullopt,
     std::optional<FieldBranch> branch = std::nullopt) {
   return FieldTransportAtlasBuildResult(FieldAtlasBuildError{
-      code, std::move(sourceEdge), sourceFace, sourceVertex, topologyRegion,
-      branch});
+      .code = code, .sourceEdge = std::move(sourceEdge),
+      .sourceFace = sourceFace, .sourceVertex = sourceVertex,
+      .topologyRegion = topologyRegion, .branch = branch,
+      .incompleteCycleBasisReason = {}, .cycleOrderingDiagnostics = {},
+      .regionCycleBasisDiagnostics = {}, .regionTransportDiagnostics = {},
+      .site = {}});
 }
 
 const FieldTransportAdjacency *find_adjacency_in(
@@ -2241,7 +2357,7 @@ bool direction_in_closed_vertex_wedge(
   return direction_in_closed_incident_vertex_wedge(
       IncidentFanFace{sourceFace, topology.value(), next.value(),
                       previous.value()},
-      vertex, direction);
+      direction);
 }
 
 FieldTransportAtlasBuildResult FieldTransportAtlas::make(
@@ -2290,8 +2406,12 @@ FieldTransportAtlasBuildResult FieldTransportAtlas::make(
   for (std::size_t row = 0; row < faceExtent; ++row) {
     const SourceFaceId face = make_id<SourceFaceId>(row);
     FieldAtlasBuildError branchError{
-        FieldAtlasBuildErrorCode::InvalidBranchTopology, std::nullopt, face,
-        std::nullopt, rowRegions[row]};
+        .code = FieldAtlasBuildErrorCode::InvalidBranchTopology,
+        .sourceEdge = std::nullopt, .sourceFace = face,
+        .sourceVertex = std::nullopt, .topologyRegion = rowRegions[row],
+        .branch = {}, .incompleteCycleBasisReason = {},
+        .cycleOrderingDiagnostics = {}, .regionCycleBasisDiagnostics = {},
+        .regionTransportDiagnostics = {}, .site = {}};
     const auto built = build_face_branch_frame(
         sourceMesh, face, rowTopology[row], rowRegions[row], rowComponents[row],
         crossField, branchError);
@@ -2732,10 +2852,16 @@ FieldTransportAtlasBuildResult FieldTransportAtlas::make(
           requiredIndexSum});
 
       FieldQuadrangulabilityWitness witness{
-          region.id(), region.component(),
-          FieldQuadrangulabilityWitnessKind::RelativeBoundary,
-          {requiredIndexSum}, {boundaryCycleId}, {boundaryCycleId},
-          requiredIndexSum, requiredIndexSum, requiredIndexSum};
+          .topologyRegion = region.id(),
+          .sourceComponent = region.component(),
+          .kind = FieldQuadrangulabilityWitnessKind::RelativeBoundary,
+          .fullSignature = {requiredIndexSum},
+          .exactCycleLifts = {boundaryCycleId},
+          .boundaryCycles = {boundaryCycleId},
+          .numeratorGcd = requiredIndexSum,
+          .indexSum = requiredIndexSum,
+          .requiredIndexSum = requiredIndexSum,
+          .singularityNumerators = {}};
       witness.holonomySignatureDigest = component_holonomy_digest(
           cycles, componentCycleBegin, cycles.size(), rowTopology);
       certificateWitnesses.push_back(std::move(witness));
@@ -3015,11 +3141,18 @@ FieldTransportAtlasBuildResult FieldTransportAtlas::make(
     int boundaryIndexSum = 0;
     int absorbedCorrection = 0;
     FieldQuadrangulabilityWitness witness{
-        region.id(), region.component(),
-        boundaryLoopCount == 0
-            ? FieldQuadrangulabilityWitnessKind::ClosedShenSufficient
-            : FieldQuadrangulabilityWitnessKind::RelativeBoundary,
-        {}, {}, {}, 0, 0, requiredIndexSum};
+        .topologyRegion = region.id(),
+        .sourceComponent = region.component(),
+        .kind = boundaryLoopCount == 0
+                    ? FieldQuadrangulabilityWitnessKind::ClosedShenSufficient
+                    : FieldQuadrangulabilityWitnessKind::RelativeBoundary,
+        .fullSignature = {},
+        .exactCycleLifts = {},
+        .boundaryCycles = {},
+        .numeratorGcd = 0,
+        .indexSum = 0,
+        .requiredIndexSum = requiredIndexSum,
+        .singularityNumerators = {}};
     witness.singularityNumerators = signature;
     witness.exactCycleLifts.reserve(cycles.size() - componentCycleBegin);
     for (std::size_t cycleIndex = componentCycleBegin;
@@ -3377,7 +3510,11 @@ FieldTransportAtlasBuildResult FieldTransportAtlas::make(
   }
 
   FieldAtlasBuildError attachmentError{
-      FieldAtlasBuildErrorCode::InvalidSingularityPortAttachment};
+      .code = FieldAtlasBuildErrorCode::InvalidSingularityPortAttachment,
+      .sourceEdge = {}, .sourceFace = {}, .sourceVertex = {},
+      .topologyRegion = {}, .branch = {}, .incompleteCycleBasisReason = {},
+      .cycleOrderingDiagnostics = {}, .regionCycleBasisDiagnostics = {},
+      .regionTransportDiagnostics = {}, .site = {}};
   std::vector<FieldSingularityRay> singularityRays;
   const auto singularityAttachments = build_singularity_attachments(
       sourceMesh, rowTopology, builtFramesByRow, *branchTransports,
@@ -3394,9 +3531,8 @@ FieldTransportAtlasBuildResult FieldTransportAtlas::make(
       sourceBoundaryCycleAssociations, componentTopology, certificateWitnesses,
       branchDigest);
   FieldBranchTopology branchTopology(
-      std::move(branchFrames), std::move(*branchTransports),
-      std::move(*singularityAttachments), std::move(singularityRays),
-      branchDigest);
+      std::move(branchFrames), *branchTransports, *singularityAttachments,
+      std::move(singularityRays), branchDigest);
   FieldQuadrangulabilityCertificate certificate(
       std::move(certificateWitnesses), true, sourceDigest, atlasDigest);
   return FieldTransportAtlasBuildResult(FieldTransportAtlas(

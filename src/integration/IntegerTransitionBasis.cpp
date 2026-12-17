@@ -116,9 +116,10 @@ public:
     }
 
     result.analysisSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                              start)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                Clock::now() - start)
+                .count()) /
         1.0e6;
     return result;
   }
@@ -133,7 +134,7 @@ public:
       const IntegerTransitionBasisOptions &options = {}) {
     const Eigen::SparseMatrix<int> exactSystem =
         constraintMatrix * linRed * singularSpan * integerSpan;
-    const int expandedCount = integerVars.size() * reducedFunctionCount;
+    const Eigen::Index expandedCount = integerVars.size() * reducedFunctionCount;
     Eigen::SparseMatrix<int> relations(0, expandedCount);
     if (expandedCount == 0) {
       return analyze_relation_matrix(relations, options);
@@ -228,7 +229,7 @@ private:
     }
     const Eigen::JacobiSVD<Eigen::MatrixXd> svd(dense);
     const double tolerance =
-        std::max(relations.rows(), relations.cols()) *
+        static_cast<double>(std::max(relations.rows(), relations.cols())) *
         std::numeric_limits<double>::epsilon() *
         (svd.singularValues().size() > 0 ? svd.singularValues()(0) : 0.0);
     return static_cast<double>((svd.singularValues().array() > tolerance).count());

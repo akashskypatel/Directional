@@ -99,9 +99,9 @@ bool carrier_contains(const authority::SourceSupport &carrier,
     allowed.insert(edge->edge.first().index());
     allowed.insert(edge->edge.second().index());
   } else {
-    for (const auto vertex :
+    for (const auto faceVertex :
          std::get<authority::SourceFaceInteriorSupport>(carrier).face.vertices()) {
-      allowed.insert(vertex.index());
+      allowed.insert(faceVertex.index());
     }
   }
   for (const auto &[vertex, weight] : weights) {

@@ -644,8 +644,8 @@ bool immutable_rail_edge(
       !contains(constraints.fixedVertices, secondVertex) ||
       !contains(constraints.featureVertices, firstVertex) ||
       !contains(constraints.featureVertices, secondVertex) ||
-      constraints.featureRailIds.size() <= firstVertex ||
-      constraints.featureRailIds.size() <= secondVertex) {
+      constraints.featureRailIds.size() <= static_cast<std::size_t>(firstVertex) ||
+      constraints.featureRailIds.size() <= static_cast<std::size_t>(secondVertex)) {
     return false;
   }
   const auto &firstRail =
@@ -858,12 +858,12 @@ Eigen::MatrixXd project_vertices(
       continue;
     }
     if (feature) {
-      const SurfaceFeatureProjection feature =
+      const SurfaceFeatureProjection projectedFeature =
           project_to_feature_curve(vertices.row(i), constraints, i);
-      if (feature.valid) {
-        projected.row(i) = feature.position;
-        params(i) = feature.parameter;
-        orderCoordinates(i) = feature.orderCoordinate;
+      if (projectedFeature.valid) {
+        projected.row(i) = projectedFeature.position;
+        params(i) = projectedFeature.parameter;
+        orderCoordinates(i) = projectedFeature.orderCoordinate;
       } else {
         provenanceComplete = false;
       }
@@ -1674,9 +1674,9 @@ void fill_required_singularity_valence_targets(
     SurfaceOptimizationConstraints &constraints) {
   constraints.requiredSingularityValenceTargets.clear();
   const std::vector<unsigned char> sourceBoundary =
-      source_boundary_vertex_mask(sourceFaces, sourceVertices.rows());
-  const int count = std::min(singularCycles.size(), singularIndices.size());
-  for (int index = 0; index < count; ++index) {
+      source_boundary_vertex_mask(sourceFaces, static_cast<int>(sourceVertices.rows()));
+  const Eigen::Index count = std::min(singularCycles.size(), singularIndices.size());
+  for (Eigen::Index index = 0; index < count; ++index) {
     const int sourceVertex = singularCycles(index);
     if (sourceVertex < 0 || sourceVertex >= sourceVertices.rows()) {
       continue;
@@ -1948,7 +1948,7 @@ SurfaceOptimizationGradient evaluate_surface_optimization_gradient_cached(
         "Surface optimization requires complete source authority.");
   }
   SurfaceOptimizationGradient gradient =
-      zero_surface_optimization_gradient(vertices.rows(), vertices.cols());
+      zero_surface_optimization_gradient(static_cast<int>(vertices.rows()), static_cast<int>(vertices.cols()));
 
   std::vector<SurfacePoint> provenance;
   project_vertices(vertices, constraints, nullptr, nullptr, nullptr, nullptr,
@@ -2814,7 +2814,7 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
   report.scaledJacobianP5 = percentile(jacobians, 0.05);
 
   const std::vector<std::set<int>> neighbors =
-      quad_vertex_neighbors(quads, vertices.rows());
+      quad_vertex_neighbors(quads, static_cast<int>(vertices.rows()));
   const std::map<int, std::vector<int>> boundary =
       quad_boundary_neighbors(quads);
   for (const auto &[vertex, boundaryNeighbors] : boundary) {
@@ -3066,7 +3066,7 @@ SurfaceOptimizationOverlay make_surface_optimization_overlay(
   }
 
   const std::vector<std::set<int>> overlayNeighbors =
-      quad_vertex_neighbors(quads, vertices.rows());
+      quad_vertex_neighbors(quads, static_cast<int>(vertices.rows()));
   for (int vertex = 0; vertex < vertices.rows(); ++vertex) {
     overlay.poleValence(vertex) = static_cast<int>(
         overlayNeighbors[static_cast<std::size_t>(vertex)].size());
@@ -3090,7 +3090,7 @@ SurfaceOptimizationOverlay make_surface_optimization_overlay(
   }
   overlay.valenceError = overlay.poleValence - overlay.targetValence;
 
-  const int sourceSampleCount = constraints.sourceVertices.rows();
+  const int sourceSampleCount = static_cast<int>(constraints.sourceVertices.rows());
   overlay.sourceToOutputError = Eigen::VectorXd::Zero(sourceSampleCount);
   if (sourceSampleCount > 0 && quads.rows() > 0) {
     OutputProjectionCache outputProjection(vertices, quads, provenance,

@@ -65,7 +65,7 @@ void hash_point(std::uint64_t &hash, const ConformitySourcePoint &point) {
     hash_exact(hash, edge->parameter);
   } else {
     const auto &face = std::get<ConformityFacePoint>(point);
-    for (const auto vertex : face.face.vertices()) hash_id(hash, vertex);
+    for (const auto faceVertex : face.face.vertices()) hash_id(hash, faceVertex);
     for (const auto &coordinate : face.barycentric) hash_exact(hash, coordinate);
   }
 }
@@ -80,9 +80,9 @@ void hash_support(std::uint64_t &hash,
     hash_id(hash, edge->edge.first());
     hash_id(hash, edge->edge.second());
   } else {
-    for (const auto vertex :
+    for (const auto faceVertex :
          std::get<authority::SourceFaceInteriorSupport>(support).face.vertices()) {
-      hash_id(hash, vertex);
+      hash_id(hash, faceVertex);
     }
   }
 }
@@ -135,7 +135,7 @@ bool independently_observe_compact_breakpoint_widths(
     observe_bits(widths.breakpointDenominatorBits, one);
     if (entry.count <= one || entry.supportPieces.empty()) continue;
 
-    for (const EInt ordinal : {one, entry.count - one}) {
+    for (const EInt &ordinal : {one, entry.count - one}) {
       const auto location =
           global_conformity_baseline_detail::derive_metric_breakpoint_location(
               entry.span, entry.supportPieces.size(), metricRuns[index],
@@ -893,7 +893,7 @@ GlobalConformityBaselineBuildResult validate_global_conformity_baseline(
           global_conformity_baseline_detail::derive_partition_stable_metric_runs(
               {entry.span, entry.supportPieces}, input.sourceVertices,
               input.targetSize);
-      for (const EInt ordinal : {one, entry.count - one}) {
+      for (const EInt &ordinal : {one, entry.count - one}) {
         const auto stored = plan.breakpoint_location(entry.span, ordinal);
         const auto derived =
             runs ? global_conformity_baseline_detail::derive_metric_breakpoint_location(

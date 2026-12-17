@@ -39,7 +39,6 @@ constexpr std::uint64_t kFnvPrime = 1099511628211ULL;
 constexpr std::size_t kFragmentFailureEvidenceLimit = 8U;
 constexpr std::size_t kFragmentFaceEvidenceLimit = 4096U;
 constexpr std::size_t kFragmentOwnerCensusEvidenceLimit = 64U;
-constexpr std::size_t kUncutComponentBoundaryEvidenceLimit = 64U;
 constexpr std::size_t kUncutComponentSeedEvidenceLimit = 64U;
 
 void hash_consume(std::uint64_t &hash, const std::uint64_t value) noexcept {
@@ -139,8 +138,20 @@ GlobalTopologyPlanError rotation_error(
 }
 
 bool fragment_diagnostics_enabled() noexcept {
+#if defined(_MSC_VER)
+  // The MSVC CRT deprecates getenv; _dupenv_s is its checked form.
+  char *value = nullptr;
+  std::size_t valueSize = 0U;
+  const bool enabled =
+      _dupenv_s(&value, &valueSize, "DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS") ==
+          0 &&
+      value != nullptr && std::strcmp(value, "1") == 0;
+  std::free(value);
+  return enabled;
+#else
   const char *value = std::getenv("DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS");
   return value != nullptr && std::strcmp(value, "1") == 0;
+#endif
 }
 
 std::string diagnostic_face(
@@ -1396,7 +1407,8 @@ RegionBuildResult build_regions(
                                : chordIt->second;
       FragmentLocalArrangement arrangement;
       arrangement = local_fragment_arrangement(chords);
-      TraceCutFaceFragmentOwnerEvidenceDiagnostic row{faceKey};
+      TraceCutFaceFragmentOwnerEvidenceDiagnostic row{
+          .sourceFace = faceKey, .localFragmentCount = {}, .sharedOwnerChords = {}};
       row.localFragmentCount = arrangement.fragmentCount;
       row.ownerCount = found->second.size();
       row.expectedFragmentCount = expected;

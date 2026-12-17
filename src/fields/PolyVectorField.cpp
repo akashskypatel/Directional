@@ -28,8 +28,8 @@ void polyvector_precompute(directional::CartesianField& pvField,
                 continue;  //boundary edge
 
             // differential matrix between two tangent spaces
-            dTriplets.push_back(Triplet<complex<double> >(rowCounter, n*pvField.intField.rows()+pvField.tb->adjSpaces(i,0), pow(pvField.tb->connection(i),pvData.N-n)));
-            dTriplets.push_back(Triplet<complex<double> >(rowCounter, n*pvField.intField.rows()+pvField.tb->adjSpaces(i,1), -1.0));
+            dTriplets.push_back(Triplet<complex<double> >(rowCounter, static_cast<int>(n*pvField.intField.rows()+pvField.tb->adjSpaces(i,0)), pow(pvField.tb->connection(i),pvData.N-n)));
+            dTriplets.push_back(Triplet<complex<double> >(rowCounter, static_cast<int>(n*pvField.intField.rows()+pvField.tb->adjSpaces(i,1)), -1.0));
 
             //stiffness weights
             //WSmoothTriplets.push_back(Triplet<complex<double> >(rowCounter, rowCounter, pvField.tb->connectionMass(i)));
@@ -109,7 +109,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
     }
 
     //creating the global reduction matrices
-    double colCounter=0;
+    Eigen::Index colCounter=0;
     pvData.reducRhs=VectorXcd::Zero(pvData.N*pvField.intField.rows());
     vector<Triplet<complex<double>>> reducMatTriplets;
     int jump = (pvData.signSymmetry ? 2 : 1);
@@ -117,7 +117,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
     for (int i=0;i<pvField.intField.rows();i++){
         for (int j=0;j<pvData.N;j+=jump){
             for (int k=0;k<localSpaceReducMats[i].cols();k++)
-                reducMatTriplets.push_back(Triplet<complex<double>>(j*pvField.intField.rows()+i, colCounter+k, localSpaceReducMats[i](j/jump,k)));
+                reducMatTriplets.push_back(Triplet<complex<double>>(static_cast<int>(j*pvField.intField.rows()+i), static_cast<int>(colCounter+k), localSpaceReducMats[i](j/jump,k)));
 
             pvData.reducRhs(j*pvField.intField.rows()+i) = localSpaceReducRhs[i](j/jump);
         }
@@ -133,7 +133,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
     //TODO: use new massweights
     if (pvData.wRoSy >= 0.0){ //this is anyhow enforced, this matrix is unnecessary)
         vector<Triplet<complex<double>>> roSyTriplets;
-        for (int i=pvField.intField.rows();i<pvData.N*pvField.intField.rows();i++){
+        for (int i=static_cast<int>(pvField.intField.rows());i<pvData.N*pvField.intField.rows();i++){
             roSyTriplets.push_back(Triplet<complex<double>>(i,i,1.0));
             //WRoSyTriplets.push_back(Triplet<complex<double>>(i,i,pvField.tb->tangentSpaceMass(i%pvField.intField.rows())));
         }
@@ -199,7 +199,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
         singleReducRhs = IAiA*singleReducRhs;
         for (int j=0;j<IAiA.rows();j++)
             for (int k=0;k<IAiA.cols();k++)
-                alignTriplets.push_back(Triplet<complex<double>>(rowCounter+j, k*jump*pvField.intField.rows()+pvData.constSpaces(i), IAiA(j,k)));
+                alignTriplets.push_back(Triplet<complex<double>>(rowCounter+j, static_cast<int>(k*jump*pvField.intField.rows()+pvData.constSpaces(i)), IAiA(j,k)));
 
         //TODO: not a great summing... also using random access which is quite bad...
         alignRhsList.push_back(singleReducRhs);
@@ -214,7 +214,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
         pvData.totalConstrainedWeight=1.0;  //it wouldn't be used, except just to avoid a division by zero in the energy formulation
 
     pvData.alignRhs.resize(rowCounter);
-    for (int i=0;i<alignRhsList.size();i++)
+    for (std::size_t i=0;i<alignRhsList.size();i++)
         pvData.alignRhs.segment(i*realN,realN)=alignRhsList[i];
 
     pvData.alignMat.resize(rowCounter, pvData.N*pvField.intField.rows());
@@ -339,20 +339,20 @@ void polyvector_iterate(PolyVectorData& pvData,
             fullDofs = pvData.reducMat*pvData.reducedDofs+pvData.reducRhs;
 
             Eigen::MatrixXcd intField(pvData.tb->numSpaces, pvData.N);
-            for (int i=0;i<pvData.N;i++)
-                intField.col(i) = fullDofs.segment(i*pvData.tb->numSpaces,pvData.tb->numSpaces);
+            for (int component=0;component<pvData.N;component++)
+                intField.col(component) = fullDofs.segment(component*pvData.tb->numSpaces,pvData.tb->numSpaces);
 
             pvField.set_intrinsic_field(intField);
         }
 
         //running the iteration over the prescribed functions
-        for (int i=0;i<iterationFunctions.size();i++)
-            pvField = iterationFunctions[i](pvField, pvData);
+        for (std::size_t functionIndex=0;functionIndex<iterationFunctions.size();functionIndex++)
+            pvField = iterationFunctions[functionIndex](pvField, pvData);
 
         //recreating prevSolution with reducedDof
-        for (int i = 0; i < pvField.intField.cols() / 2; ++i) {
-            fullDofs.segment(pvField.intField.rows() * i, pvField.intField.rows()).real() = pvField.intField.col(2 * i);
-            fullDofs.segment(pvField.intField.rows() * i, pvField.intField.rows()).imag() = pvField.intField.col(2 * i + 1);
+        for (int pairIndex = 0; pairIndex < pvField.intField.cols() / 2; ++pairIndex) {
+            fullDofs.segment(pvField.intField.rows() * pairIndex, pvField.intField.rows()).real() = pvField.intField.col(2 * pairIndex);
+            fullDofs.segment(pvField.intField.rows() * pairIndex, pvField.intField.rows()).imag() = pvField.intField.col(2 * pairIndex + 1);
         }
         pvData.reducedDofs = pvData.reducProjSolver.solve(pvData.reducMat.adjoint()*pvData.M*(fullDofs-pvData.reducRhs));
 
@@ -385,8 +385,8 @@ void polyvector_iterate(PolyVectorData& pvData,
             fullDofs = pvData.reducMat*pvData.reducedDofs+pvData.reducRhs;
 
             Eigen::MatrixXcd intField(pvData.tb->numSpaces, pvData.N);
-            for (int i=0;i<pvData.N;i++)
-                intField.col(i) = fullDofs.segment(i*pvData.tb->numSpaces,pvData.tb->numSpaces);
+            for (int component=0;component<pvData.N;component++)
+                intField.col(component) = fullDofs.segment(component*pvData.tb->numSpaces,pvData.tb->numSpaces);
 
             pvField.set_intrinsic_field(intField);
 

@@ -74,7 +74,7 @@ std::vector<Component> connected_components(const global_conformity_detail::Norm
   for(auto &v:rowSpans){std::sort(v.begin(),v.end());v.erase(std::unique(v.begin(),v.end()),v.end());}
   std::vector<bool> seenSpan(E,false),seenRow(problem.rowCount,false);std::vector<Component> out;
   for(std::size_t seed=0;seed<E;++seed){
-    if(seenSpan[seed])continue;Component component;std::vector<std::size_t> spanStack{seed};seenSpan[seed]=true;
+    if(seenSpan[seed]){continue;}Component component;std::vector<std::size_t> spanStack{seed};seenSpan[seed]=true;
     while(!spanStack.empty()){
       const auto si=spanStack.back();spanStack.pop_back();component.spans.push_back(si);
       for(const auto &end:problem.solver[si].ends){if(!seenRow[end.row]){seenRow[end.row]=true;component.rows.push_back(end.row);for(auto other:rowSpans[end.row])if(!seenSpan[other]){seenSpan[other]=true;spanStack.push_back(other);}}}
@@ -126,8 +126,8 @@ ConformityInfeasibleSubset make_infeasible_subset(const GlobalTopologyPlan &topo
     const global_conformity_detail::NormalizedConformityProblem &problem,const Component &component,
     std::size_t ordinal,const global_conformity_detail::ExactScheduleInfeasibility &witness,std::uint64_t problemDigest) {
   ConformityInfeasibleSubset subset;subset.componentOrdinal=ordinal;subset.reason=public_reason(witness.kind);
-  for(auto si:component.spans)subset.spans.push_back(problem.spans[si].id);auto incidences=component_incidences(problem,component);for(const auto &inc:incidences)subset.incidenceIds.push_back(inc.id);
-  for(auto ri:component.rows)subset.regions.push_back(problem.rows[ri].region);std::sort(subset.regions.begin(),subset.regions.end());subset.regions.erase(std::unique(subset.regions.begin(),subset.regions.end()),subset.regions.end());
+  for(auto si:component.spans){subset.spans.push_back(problem.spans[si].id);}auto incidences=component_incidences(problem,component);for(const auto &inc:incidences){subset.incidenceIds.push_back(inc.id);}
+  for(auto ri:component.rows){subset.regions.push_back(problem.rows[ri].region);}std::sort(subset.regions.begin(),subset.regions.end());subset.regions.erase(std::unique(subset.regions.begin(),subset.regions.end()),subset.regions.end());
   subset.witness.rowOrdinals=witness.rowOrdinals;subset.witness.doubleCoverNodeCount=witness.doubleCoverNodeCount;subset.witness.reachableDoubleCoverNodes=witness.reachableDoubleCoverNodes;subset.witness.requiredFlow=witness.requiredFlow;subset.witness.achievedFlow=witness.achievedFlow;subset.witness.cutCapacity=witness.cutCapacity;
   subset.sourceDigest=topology.source_digest();subset.networkDigest=topology.network_digest();subset.cutGraphDigest=topology.cut_graph_digest();subset.topologyPlanDigest=topology.semantic_digest();subset.targetMetricDigest=problem.targetMetricDigest;subset.normalizedProblemDigest=problemDigest;return subset;
 }

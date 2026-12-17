@@ -754,8 +754,12 @@ OwnershipBuildResult build_source_face_ownership(
       }
 
       for (const SourceFace &componentFace : componentSides) {
-        SurfaceCutGraphUncutComponentBoundaryEdgeCensus boundary{edge,
-                                                                  componentFace};
+        SurfaceCutGraphUncutComponentBoundaryEdgeCensus boundary{.sourceEdge = edge,
+                                                                  .componentFace = componentFace,
+                                                                  .oppositeFace = {},
+                                                                  .sideOwnerOrbits = {},
+                                                                  .thirdEdgeChordOrbits = {},
+                                                                  .thirdEdgeChordSideOwner = {}};
         boundary.barrierPresent = barriers.count(edge) != 0U;
         const auto barrierClass = expectedBarrierClasses.find(edge);
         if (barrierClass != expectedBarrierClasses.end())
@@ -831,9 +835,11 @@ OwnershipBuildResult build_source_face_ownership(
       const std::size_t reverseDart = dart_index(
           GlobalTopologyOrientedArc{arc.id, authority::Orientation::Reverse});
       SurfaceCutGraphUncutComponentArcIncidenceCensus arcRow{
-          arc.id, SurfaceCutGraphUncutComponentArcKind::Trace,
-          embedded.faceWalk.orbitByDart[forwardDart],
-          embedded.faceWalk.orbitByDart[reverseDart]};
+          .arc = arc.id,
+          .kind = SurfaceCutGraphUncutComponentArcKind::Trace,
+          .forwardOrbit = embedded.faceWalk.orbitByDart[forwardDart],
+          .reverseOrbit = embedded.faceWalk.orbitByDart[reverseDart],
+          .crossedFaces = {}};
       std::vector<SourceFace> crossedFaces = arc.sourceFaces;
       std::sort(crossedFaces.begin(), crossedFaces.end());
       crossedFaces.erase(std::unique(crossedFaces.begin(), crossedFaces.end()),
@@ -842,7 +848,8 @@ OwnershipBuildResult build_source_face_ownership(
       arcRow.crossedFaces.reserve(crossedFaces.size());
       const auto reasons = traceCutExclusionReasons.find(arc.id);
       for (const SourceFace &sourceFace : crossedFaces) {
-        SurfaceCutGraphUncutComponentArcFaceCensus faceRow{sourceFace};
+        SurfaceCutGraphUncutComponentArcFaceCensus faceRow{
+            .sourceFace = sourceFace, .certifierComponent = {}, .planComponent = {}, .notTraceCutReason = {}};
         const auto certifierComponent = partition.componentByFace.find(sourceFace);
         if (certifierComponent != partition.componentByFace.end()) {
           faceRow.certifierComponent = certifierComponent->second;
@@ -888,7 +895,8 @@ OwnershipBuildResult build_source_face_ownership(
   build.owners.reserve(embedded.sourceTopology.faces.size());
   for (const auto &[faceKey, record] : embedded.sourceTopology.faces) {
     (void)record;
-    SurfaceCutGraphSourceFaceOwnership owner{faceKey};
+    SurfaceCutGraphSourceFaceOwnership owner{
+        .sourceFace = faceKey, .certifiedFaceOrbits = {}, .traceFragmentSides = {}};
     const auto found = directOwners.find(faceKey);
     if (found == directOwners.end() || found->second.empty()) {
       owner.status = SurfaceCutGraphSourceFaceOwnershipStatus::Unavailable;

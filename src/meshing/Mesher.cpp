@@ -30,9 +30,10 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
   const auto generateStart = Clock::now();
   functionMesher.generate_mesh();
   mData.diagnostics.generateArrangementSeconds =
-      std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                            generateStart)
-          .count() /
+      static_cast<double>(
+          std::chrono::duration_cast<std::chrono::microseconds>(
+              Clock::now() - generateStart)
+              .count()) /
       1.0e6;
   if (mData.verbose) {
     std::cout << "[Directional::mesher()]: Done generating!" << std::endl;
@@ -52,7 +53,7 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
         std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
                                                               start);
     std::cout << "[Directional::mesher()]: Mesh simplification time: "
-              << duration.count() / 1e6 << " seconds" << std::endl;
+              << static_cast<double>(duration.count()) / 1e6 << " seconds" << std::endl;
   } else {
     success = functionMesher.simplify_mesh();
   }
@@ -70,9 +71,10 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
   }
 
   mData.diagnostics.totalMesherSeconds =
-      std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                            mesherStart)
-          .count() /
+      static_cast<double>(
+          std::chrono::duration_cast<std::chrono::microseconds>(
+              Clock::now() - mesherStart)
+              .count()) /
       1.0e6;
   return success;
 }

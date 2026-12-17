@@ -1360,8 +1360,7 @@ extract_surface_simplification_candidates_impl(
       record.singularitySupport =
           record.singularitySupport || value.singularitySupport;
     }
-    const auto appendOwnership = [&](const int cellId,
-                                     const SurfaceArrangementHalfedge &edge) {
+    const auto appendOwnership = [&](const int cellId) {
       if (cellId < 0 || cellId >= static_cast<int>(complex.cells.size())) {
         return;
       }
@@ -1375,8 +1374,8 @@ extract_surface_simplification_candidates_impl(
         record.ownershipClasses.insert(cell.sourceOwnershipClass.value());
       }
     };
-    appendOwnership(halfedge.cell, halfedge);
-    appendOwnership(twin.cell, twin);
+    appendOwnership(halfedge.cell);
+    appendOwnership(twin.cell);
 
     if (vertices != nullptr && faces != nullptr && record.from >= 0 &&
         record.to >= 0 && record.from < static_cast<int>(complex.nodes.size()) &&

@@ -102,7 +102,7 @@ void polygonal_edge_topology(const Eigen::VectorXi &D,
   }
 
   InnerEdges.resize(InnerEdgesVec.size());
-  for (int i = 0; i < InnerEdgesVec.size(); i++)
+  for (std::size_t i = 0; i < InnerEdgesVec.size(); i++)
     InnerEdges(i) = InnerEdgesVec[i];
 }
 
@@ -303,13 +303,13 @@ void dual_cycles(const TriMesh &mesh,
   // removing rows and columns of boundary vertices
   remainRows.resize(innerVerticesList.size() + numBoundaries + numGenerators);
   remainColumns.resize(innerEdgesList.size());
-  for (int i = 0; i < innerVerticesList.size(); i++)
+  for (std::size_t i = 0; i < innerVerticesList.size(); i++)
     remainRows(i) = innerVerticesList[i];
 
   for (int i = 0; i < numBoundaries + numGenerators; i++)
     remainRows(innerVerticesList.size() + i) = numV + i;
 
-  for (int i = 0; i < innerEdgesList.size(); i++)
+  for (std::size_t i = 0; i < innerEdgesList.size(); i++)
     remainColumns(i) = innerEdgesList[i];
 
   // creating slicing matrices
@@ -330,7 +330,7 @@ void dual_cycles(const TriMesh &mesh,
                        const double value) { return value != 0.0; });
 
   innerEdges.conservativeResize(innerEdgesList.size());
-  for (int i = 0; i < innerEdgesList.size(); i++)
+  for (std::size_t i = 0; i < innerEdgesList.size(); i++)
     innerEdges(i) = innerEdgesList[i];
 
   // Correct computation of cycle curvature by adding angles
@@ -388,7 +388,7 @@ void dual_cycles(const TriMesh &mesh,
           mesh.EV(innerEdges(it.col()), it.value() < 0 ? 0 : 1));
     }
 
-  for (int i = 0; i < cornerSets.size(); i++) {
+  for (std::size_t i = 0; i < cornerSets.size(); i++) {
     if (isBigCycle(i))
       cycleCurvature(i) = std::numbers::pi * (double)(vertexSets[i].size());
     else

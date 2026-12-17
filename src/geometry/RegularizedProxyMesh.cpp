@@ -69,7 +69,7 @@ RegularizedProxyMeshResult regularize_proxy_mesh(
   using namespace regularized_proxy_detail;
 
   validate_proxy_inputs(vertices, faces, edges, boundaryVertices, options);
-  const int vertexCount = vertices.rows();
+  const Eigen::Index vertexCount = vertices.rows();
 
   Eigen::VectorXd lumpedMass = Eigen::VectorXd::Zero(vertexCount);
   std::vector<Triplet<double>> stiffnessTriplets;
@@ -267,8 +267,8 @@ RegularizedProxyMeshResult regularize_proxy_mesh(
     for (int outer = 0; outer < system.outerSize(); ++outer) {
       for (SparseMatrix<double>::InnerIterator entry(system, outer); entry;
            ++entry) {
-        const int row = entry.row();
-        const int column = entry.col();
+        const Eigen::Index row = entry.row();
+        const Eigen::Index column = entry.col();
         const int reducedRow = freeIndex(row);
         if (reducedRow < 0) {
           continue;

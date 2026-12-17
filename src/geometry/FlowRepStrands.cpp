@@ -514,10 +514,10 @@ std::vector<FlowRepArc> build_flow_rep_arcs_from_network(
     arc.id = static_cast<int>(arcs.size());
     arc.start = surface_cell_tracing_detail::point_position(
         vertices, faces,
-        SurfaceTracePoint{segment.face, segment.startBarycentric});
+        SurfaceTracePoint{segment.face, segment.startBarycentric, {}});
     arc.end = surface_cell_tracing_detail::point_position(
         vertices, faces,
-        SurfaceTracePoint{segment.face, segment.endBarycentric});
+        SurfaceTracePoint{segment.face, segment.endBarycentric, {}});
     arc.sourceFace = segment.face;
     arc.startBarycentric = segment.startBarycentric;
     arc.endBarycentric = segment.endBarycentric;
@@ -947,11 +947,6 @@ FlowRepSelectionInput build_flow_rep_selection_input(
       singularVertices.insert(separatrix.sourceVertex);
     }
   }
-  const auto face_label = [](const std::vector<int> &labels, const int face) {
-    return face >= 0 && face < static_cast<int>(labels.size())
-               ? labels[static_cast<std::size_t>(face)]
-               : -1;
-  };
   const auto vertex_target_size = [&](const int vertex) {
     return surface_cell_tracing_detail::target_size_at_vertex(
         targetSize, vertex, defaultTargetSize);
@@ -1012,10 +1007,10 @@ FlowRepSelectionInput build_flow_rep_selection_input(
       arc.endBarycentric[secondCorner] = secondFraction;
       arc.start = surface_cell_tracing_detail::point_position(
           vertices, faces,
-          SurfaceTracePoint{face, arc.startBarycentric});
+          SurfaceTracePoint{face, arc.startBarycentric, {}});
       arc.end = surface_cell_tracing_detail::point_position(
           vertices, faces,
-          SurfaceTracePoint{face, arc.endBarycentric});
+          SurfaceTracePoint{face, arc.endBarycentric, {}});
       if (!arc.start.allFinite() || !arc.end.allFinite() ||
           (arc.end - arc.start).norm() <= 1.0e-14) {
         continue;
@@ -1300,7 +1295,7 @@ FlowRepSelectionInput build_flow_rep_selection_input(
     spoke.start = singularPosition;
     spoke.end = surface_cell_tracing_detail::point_position(
         vertices, faces,
-        SurfaceTracePoint{separatrix.initialFace, ringBarycentric});
+        SurfaceTracePoint{separatrix.initialFace, ringBarycentric, {}});
     spoke.sourceFace = separatrix.initialFace;
     spoke.startBarycentric = vertexBarycentric;
     spoke.endBarycentric = ringBarycentric;
@@ -3261,18 +3256,8 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
     return close_flow_rep_endpoint_completion(std::move(result));
   }
 
-  const auto face_label = [](const std::vector<int> &labels, const int face,
-                             const int fallback) {
-    return face >= 0 && face < static_cast<int>(labels.size())
-               ? labels[static_cast<std::size_t>(face)]
-               : fallback;
-  };
-  const auto uv = [](const Eigen::RowVector3d &barycentric) {
+  const auto uv =[](const Eigen::RowVector3d &barycentric) {
     return Eigen::Vector2d(barycentric[1], barycentric[2]);
-  };
-  const auto cross = [](const Eigen::Vector2d &a,
-                        const Eigen::Vector2d &b) {
-    return a.x() * b.y() - a.y() * b.x();
   };
   struct FeatureRailOwnershipQuery {
     bool owned = false;
@@ -3391,11 +3376,11 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
     const Eigen::RowVector3d segmentStart =
         surface_cell_tracing_detail::point_position(
             vertices, faces,
-            SurfaceTracePoint{segment.face, segment.startBarycentric});
+            SurfaceTracePoint{segment.face, segment.startBarycentric, {}});
     const Eigen::RowVector3d segmentEnd =
         surface_cell_tracing_detail::point_position(
             vertices, faces,
-            SurfaceTracePoint{segment.face, segment.endBarycentric});
+            SurfaceTracePoint{segment.face, segment.endBarycentric, {}});
     const double segmentLength = (segmentEnd - segmentStart).norm();
     if (!segmentStart.allFinite() || !segmentEnd.allFinite() ||
         !std::isfinite(segmentLength) ||
@@ -3606,7 +3591,8 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
     }
     const SurfaceTracePoint startPoint{
         source.sourceFace,
-        endpoint.start ? source.startBarycentric : source.endBarycentric};
+        endpoint.start ? source.startBarycentric : source.endBarycentric,
+        {}};
     const Eigen::RowVector3d outward =
         endpoint.start ? source.start - source.end : source.end - source.start;
     int family = ((source.family % 2) + 2) % 2;
@@ -3709,10 +3695,10 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
       arc.id = static_cast<int>(result.arcs.size() + appended.size());
       arc.start = surface_cell_tracing_detail::point_position(
           vertices, faces,
-          SurfaceTracePoint{segment.face, segment.startBarycentric});
+          SurfaceTracePoint{segment.face, segment.startBarycentric, {}});
       arc.end = surface_cell_tracing_detail::point_position(
           vertices, faces,
-          SurfaceTracePoint{segment.face, segment.endBarycentric});
+          SurfaceTracePoint{segment.face, segment.endBarycentric, {}});
       if (!arc.start.allFinite() || !arc.end.allFinite()) {
         break;
       }

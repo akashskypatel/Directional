@@ -219,7 +219,7 @@ namespace directional::geometry::patch_descriptor_detail {
 
 std::vector<PatchSideDescriptor>
 extract_sides(const SurfaceCellComplex &complex,
-              const SurfaceArrangementCell &cell,
+              const SurfaceArrangementCell & /*cell*/,
               const std::vector<int> &boundary,
               const Eigen::MatrixXd &V,
               const Eigen::MatrixXi &F) {
@@ -1799,9 +1799,9 @@ PatchDescriptor derive_patch_descriptor(
           complex, cell, boundary, F);
   patch.domainIdentity = descriptor.domainIdentityAudit.identity;
   descriptor.featureConstraintsValid = !patch.hardFeatureCrossing;
-  const int singularCount =
+  const Eigen::Index singularCount =
       std::min(options.singularCycles.size(), options.singularIndices.size());
-  for (int i = 0; i < singularCount; ++i) {
+  for (Eigen::Index i = 0; i < singularCount; ++i) {
     const int sourceVertex = options.singularCycles(i);
     if (options.enforceGlobalSingularityOwnership) {
       if (options.embeddedSingularVertices.count(sourceVertex) != 0U) {
@@ -1847,10 +1847,10 @@ PatchDescriptorSet derive_patch_descriptors(
   result.descriptors.reserve(complex.cells.size());
   PatchDescriptorOptions resolvedOptions = options;
   resolvedOptions.enforceGlobalSingularityOwnership = true;
-  const int singularCount =
+  const Eigen::Index singularCount =
       std::min(options.singularCycles.size(), options.singularIndices.size());
   std::set<int> singularVertices;
-  for (int singular = 0; singular < singularCount; ++singular) {
+  for (Eigen::Index singular = 0; singular < singularCount; ++singular) {
     singularVertices.insert(options.singularCycles(singular));
   }
   for (const SurfaceArrangementNode &node : complex.nodes) {

@@ -2,7 +2,7 @@
 
 namespace directional {
 
-void raw_to_polyvector_polynomial(const Eigen::MatrixXd& V,
+void raw_to_polyvector_polynomial(const Eigen::MatrixXd& /*V*/,
                                          const Eigen::MatrixXi& F,
                                          const Eigen::MatrixXd& B1,
                                          const Eigen::MatrixXd& B2,
@@ -58,7 +58,7 @@ void pointwise_vectors(const TriMesh& mesh,
     //only going up to quadratic vectors for now (integrating to cubic functions)
     assert(order<=2 && order >=0);
 
-    int N = rawField.cols()/3;
+    int N = static_cast<int>(rawField.cols()/3);
     //cout<<"vecIndices: "<<vecIndices<<endl;
     //cout<<"locations: "<<locations<<endl;
     int dofInFace = (order+1)*(order+2)/2;

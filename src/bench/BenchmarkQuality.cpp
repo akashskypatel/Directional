@@ -83,20 +83,6 @@ std::vector<int> face_vertices(const Eigen::MatrixXi &faces,
   return vertices;
 }
 
-Eigen::VectorXi inferred_degrees(const Eigen::MatrixXi &faces) {
-  Eigen::VectorXi degrees(faces.rows());
-  for (int face = 0; face < faces.rows(); ++face) {
-    int degree = 0;
-    for (int corner = 0; corner < faces.cols(); ++corner) {
-      if (faces(face, corner) >= 0) {
-        ++degree;
-      }
-    }
-    degrees(face) = degree;
-  }
-  return degrees;
-}
-
 EdgeIncidence build_edge_incidence(const Eigen::MatrixXi &faces,
                                    const Eigen::VectorXi &degrees) {
   EdgeIncidence incidence;
@@ -972,12 +958,6 @@ benchmark_output_semantic_hash(const pipeline::RemeshResult &result) {
     target.push_back(static_cast<std::int64_t>(record.size()));
     target.insert(target.end(), record.begin(), record.end());
   };
-  const auto append_ints = [](Record &target, std::vector<int> values) {
-    std::sort(values.begin(), values.end());
-    values.erase(std::unique(values.begin(), values.end()), values.end());
-    target.push_back(static_cast<std::int64_t>(values.size()));
-    for (const int value : values) target.push_back(value);
-  };
   const auto append_semantic_ids = [](Record &target, auto values) {
     std::sort(values.begin(), values.end());
     values.erase(std::unique(values.begin(), values.end()), values.end());
@@ -1192,9 +1172,9 @@ benchmark_output_semantic_hash(const pipeline::RemeshResult &result) {
                          : -1);
       if (certificate.sourceSupport.has_value()) {
         const auto &support = certificate.sourceSupport.value();
-        if (const auto *vertex =
+        if (const auto *vertexSupport =
                 std::get_if<authority::SourceVertexSupport>(&support)) {
-          path.push_back(static_cast<std::int64_t>(vertex->vertex.index()));
+          path.push_back(static_cast<std::int64_t>(vertexSupport->vertex.index()));
         } else if (const auto *edge =
                        std::get_if<authority::SourceEdgeSupport>(&support)) {
           path.push_back(
@@ -1204,8 +1184,8 @@ benchmark_output_semantic_hash(const pipeline::RemeshResult &result) {
         } else if (const auto *face =
                        std::get_if<authority::SourceFaceInteriorSupport>(
                            &support)) {
-          for (const auto vertex : face->face.vertices()) {
-            path.push_back(static_cast<std::int64_t>(vertex.index()));
+          for (const auto faceVertex : face->face.vertices()) {
+            path.push_back(static_cast<std::int64_t>(faceVertex.index()));
           }
         }
       }
@@ -1440,7 +1420,7 @@ BenchmarkQuality evaluate_benchmark_quality(
     }
     quality.pureQuadRate =
         result.product().faces.rows() > 0
-            ? static_cast<double>(quadFaces) / result.product().faces.rows()
+            ? static_cast<double>(quadFaces) / static_cast<double>(result.product().faces.rows())
             : 0.0;
     for (const auto &[edge, incidentFaces] : outputIncidence) {
       (void)edge;

@@ -143,9 +143,9 @@ bool independently_check_carrier(const authority::SourceSupport &carrier,
     allowed.insert(edge->edge.first().index());
     allowed.insert(edge->edge.second().index());
   } else {
-    for (const auto vertex :
+    for (const auto faceVertex :
          std::get<authority::SourceFaceInteriorSupport>(carrier).face.vertices()) {
-      allowed.insert(vertex.index());
+      allowed.insert(faceVertex.index());
     }
   }
   for (const auto &[vertex, weight] : weights) {
@@ -255,7 +255,7 @@ void independently_hash_point(std::uint64_t &hash,
     hash_exact(hash, edge->parameter);
   } else {
     const auto &face = std::get<ConformityFacePoint>(point);
-    for (const auto vertex : face.face.vertices()) hash_id(hash, vertex);
+    for (const auto faceVertex : face.face.vertices()) hash_id(hash, faceVertex);
     for (const auto &weight : face.barycentric) hash_exact(hash, weight);
   }
 }
@@ -271,9 +271,9 @@ void independently_hash_carrier(std::uint64_t &hash,
     hash_id(hash, edge->edge.first());
     hash_id(hash, edge->edge.second());
   } else {
-    for (const auto vertex :
+    for (const auto faceVertex :
          std::get<authority::SourceFaceInteriorSupport>(carrier).face.vertices()) {
-      hash_id(hash, vertex);
+      hash_id(hash, faceVertex);
     }
   }
 }

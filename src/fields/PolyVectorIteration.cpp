@@ -13,7 +13,7 @@ CartesianField hard_normalization(const CartesianField& pvField, const PolyVecto
 
 namespace directional {
 
-CartesianField hard_rosy(const CartesianField& pvField, const PolyVectorData& pvData){
+CartesianField hard_rosy(const CartesianField& pvField, const PolyVectorData& /*pvData*/){
     Eigen::MatrixXcd rosyField = pvField.get_complex_intrinsic_field();
     rosyField.block(0,1,rosyField.rows(), rosyField.cols()-1).setZero();
     rosyField.col(0) = rosyField.col(0).array() / rosyField.col(0).array().abs();
@@ -102,7 +102,7 @@ Eigen::RowVectorXd project_on_quadric(const Eigen::RowVectorXd& y0, const Eigen:
 
 namespace directional {
 
-bool default_termination(const CartesianField& pvField, const PolyVectorData& pvData){
+bool default_termination(const CartesianField& /*pvField*/, const PolyVectorData& /*pvData*/){
     return false;
 }
 

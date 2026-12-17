@@ -105,17 +105,17 @@ std::vector<EInt> parity_adjust_guess(std::size_t rows,const std::vector<Interna
   for(auto&v:adj)std::sort(v.begin(),v.end());
   std::vector<bool> visited(rows,false); std::vector<std::size_t> parent(rows,rows),parentEdge(rows,edges.size());
   for(std::size_t root=0;root<rows;++root){
-    if(visited[root])continue; std::vector<std::size_t> order,stack{root};visited[root]=true;
+    if(visited[root]){continue;} std::vector<std::size_t> order,stack{root};visited[root]=true;
     while(!stack.empty()){auto u=stack.back();stack.pop_back();order.push_back(u);for(auto it=adj[u].rbegin();it!=adj[u].rend();++it)if(!visited[it->first]){visited[it->first]=true;parent[it->first]=u;parentEdge[it->first]=it->second;stack.push_back(it->first);}}
     for(std::size_t oi=order.size();oi-->1U;){
       auto node=order[oi];if(!odd[node])continue;auto ei=parentEdge[node];
-      if(ei>=edges.size()){ok=false;infeasibility=ExactScheduleInfeasibility{ExactScheduleInfeasibilityKind::ParityCut,order};return{};}
+      if(ei>=edges.size()){ok=false;infeasibility=ExactScheduleInfeasibility{.kind = ExactScheduleInfeasibilityKind::ParityCut, .rowOrdinals = order, .reachableDoubleCoverNodes = {}, .requiredFlow = {}, .achievedFlow = {}, .cutCapacity = {}};return{};}
       const auto&e=edges[ei];bool down=guess[ei]>e.lower,up=guess[ei]<e.upper;
-      if(!down&&!up){ok=false;infeasibility=ExactScheduleInfeasibility{ExactScheduleInfeasibilityKind::ParityCut,order};return{};}
+      if(!down&&!up){ok=false;infeasibility=ExactScheduleInfeasibility{.kind = ExactScheduleInfeasibilityKind::ParityCut, .rowOrdinals = order, .reachableDoubleCoverNodes = {}, .requiredFlow = {}, .achievedFlow = {}, .cutCapacity = {}};return{};}
       bool useDown=down;if(down&&up){EInt dc=edge_cost(e,guess[ei]-EInt(1),L)-edge_cost(e,guess[ei],L);EInt uc=edge_cost(e,guess[ei]+EInt(1),L)-edge_cost(e,guess[ei],L);useDown=dc<=uc;}
       guess[ei]+=useDown?EInt(-1):EInt(1);odd[node]=!odd[node];odd[parent[node]]=!odd[parent[node]];
     }
-    if(odd[root]){std::sort(order.begin(),order.end());ok=false;infeasibility=ExactScheduleInfeasibility{ExactScheduleInfeasibilityKind::ParityCut,order};return{};}
+    if(odd[root]){std::sort(order.begin(),order.end());ok=false;infeasibility=ExactScheduleInfeasibility{.kind = ExactScheduleInfeasibilityKind::ParityCut, .rowOrdinals = order, .reachableDoubleCoverNodes = {}, .requiredFlow = {}, .achievedFlow = {}, .cutCapacity = {}};return{};}
   }
   ok=true;return guess;
 }
@@ -146,21 +146,21 @@ FlowResult solve_directed_feasibility(std::size_t nodeCount,const std::vector<Fl
     for(auto v=sink;v!=source;v=pn[v]){auto&e=g[pn[v]][pa[v]];auto&r=g[v][e.reverse];e.capacity-=delta;r.capacity+=delta;if(e.original){result.flow[*e.original]+=e.forward?delta:-delta;}}
     total+=delta;
   }
-  if(std::any_of(result.flow.begin(),result.flow.end(),[](const EInt&v){return v<EInt(0);} ))return FlowResult{};result.success=true;result.achievedFlow=total;result.cutCapacity=total;return result;
+  if(std::any_of(result.flow.begin(),result.flow.end(),[](const EInt&v){return v<EInt(0);} )){return FlowResult{};}result.success=true;result.achievedFlow=total;result.cutCapacity=total;return result;
 }
 
 struct BiResidual{std::size_t edge=0U;std::vector<SolverIncidenceEnd>ends;EInt capacity;bool positive=true;};
 struct FeasibleStartResult{bool success=false;std::vector<EInt> counts;std::size_t nodes=0U,arcs=0U;std::optional<ExactScheduleInfeasibility> infeasibility;};
 FeasibleStartResult double_cover_feasible_start(std::size_t rows,const std::vector<InternalEdge>&edges,const std::vector<EInt>&guess){
   FeasibleStartResult out;auto imbalance=row_balance(rows,edges,guess); if(imbalance.size()!=rows)return out;std::vector<EInt>demand(rows,EInt(0));
-  for(std::size_t r=0;r<rows;++r){demand[r]=-imbalance[r];if(!is_even(demand[r])){out.infeasibility=ExactScheduleInfeasibility{ExactScheduleInfeasibilityKind::ParityCut,{r}};return out;}}
+  for(std::size_t r=0;r<rows;++r){demand[r]=-imbalance[r];if(!is_even(demand[r])){out.infeasibility=ExactScheduleInfeasibility{.kind = ExactScheduleInfeasibilityKind::ParityCut, .rowOrdinals = {r}, .reachableDoubleCoverNodes = {}, .requiredFlow = {}, .achievedFlow = {}, .cutCapacity = {}};return out;}}
   std::vector<BiResidual> residual;for(std::size_t i=0;i<edges.size();++i){EInt f=edges[i].upper-guess[i],b=guess[i]-edges[i].lower;if(f>EInt(0))residual.push_back({i,edges[i].ends,f,true});if(b>EInt(0)){auto rev=edges[i].ends;for(auto&e:rev)e.sign=-e.sign;residual.push_back({i,std::move(rev),b,false});}}
   out.nodes=rows*2U;std::vector<EInt>dd(out.nodes,EInt(0));for(std::size_t r=0;r<rows;++r){dd[2*r]=demand[r]/EInt(2);dd[2*r+1]=-demand[r]/EInt(2);}std::vector<FlowArc>arcs;struct C{std::size_t a,b;};std::vector<C>copies;copies.reserve(residual.size());
   auto plus=[](std::size_t r){return 2*r;};auto minus=[](std::size_t r){return 2*r+1;};
   for(const auto&e:residual){if(e.ends.size()!=2U)return out;auto a=e.ends[0],b=e.ends[1];std::size_t s0=a.sign<0?plus(a.row):minus(a.row),d0=b.sign>0?plus(b.row):minus(b.row),s1=b.sign<0?plus(b.row):minus(b.row),d1=a.sign>0?plus(a.row):minus(a.row);EInt h=e.capacity/EInt(2),other=e.capacity-h;auto ia=arcs.size();arcs.push_back({s0,d0,h});auto ib=arcs.size();arcs.push_back({s1,d1,other});copies.push_back({ia,ib});}
   out.arcs=arcs.size();auto solved=solve_directed_feasibility(out.nodes,arcs,dd);if(!solved.success){ExactScheduleInfeasibility witness;witness.kind=solved.demandMismatch?ExactScheduleInfeasibilityKind::BalanceCut:ExactScheduleInfeasibilityKind::PositivityCut;witness.doubleCoverNodeCount=out.nodes;witness.reachableDoubleCoverNodes=solved.reachableNodes;witness.requiredFlow=solved.requiredFlow;witness.achievedFlow=solved.achievedFlow;witness.cutCapacity=solved.cutCapacity;out.infeasibility=std::move(witness);return out;}
   auto result=guess;for(std::size_t i=0;i<residual.size();++i){EInt amount=solved.flow[copies[i].a]+solved.flow[copies[i].b];result[residual[i].edge]+=residual[i].positive?amount:-amount;}
-  if(!exact_feasible(rows,edges,result))return out;out.success=true;out.counts=std::move(result);return out;
+  if(!exact_feasible(rows,edges,result)){return out;}out.success=true;out.counts=std::move(result);return out;
 }
 
 struct RefinementEdge{std::size_t original=0U;std::vector<SolverIncidenceEnd>ends;int capacity=1;EInt cost;bool positive=true;};
@@ -192,7 +192,7 @@ RefinementResult solve_refinement(std::size_t rows,const std::vector<InternalEdg
   for(int bi=0;bi<matching.blossomNum();++bi){ConformityWpmBlossomWitness blossom;blossom.dualValue=matching.blossomValue(bi).exact();for(typename Matching::BlossomIt it(matching,bi);it!=lemon::INVALID;++it){lemon::ListGraph::Node node=it;blossom.nodes.push_back(static_cast<std::size_t>(graph.id(node)));}std::sort(blossom.nodes.begin(),blossom.nodes.end());out.witness.blossoms.push_back(std::move(blossom));}
   std::vector<int>rflow(residual.size(),0);for(std::size_t bi=0;bi<bedges.size();++bi){if(bflow[bi]<0||bflow[bi]>bedges[bi].capacity)return out;if(bedges[bi].residual)rflow[*bedges[bi].residual]+=bflow[bi];}
   out.candidate=current;out.costChange=EInt(0);for(std::size_t ri=0;ri<residual.size();++ri){int amount=rflow[ri];if(amount==0)continue;out.costChange+=residual[ri].cost*EInt(amount);out.candidate[residual[ri].original]+=residual[ri].positive?EInt(amount):EInt(-amount);}
-  if(!exact_feasible(rows,edges,out.candidate))return out;out.witness.semanticCostChange=out.costChange;out.witness.terminalProblemDigest=terminal_problem_digest(rows,current,out.witness.wpmEdges);out.success=true;return out;
+  if(!exact_feasible(rows,edges,out.candidate)){return out;}out.witness.semanticCostChange=out.costChange;out.witness.terminalProblemDigest=terminal_problem_digest(rows,current,out.witness.wpmEdges);out.success=true;return out;
 }
 
 std::size_t max_bits(const std::vector<EInt>&values){std::size_t bits=0;for(const auto&v:values)bits=std::max(bits,v.magnitude_bits());return bits;}

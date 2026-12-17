@@ -40,8 +40,8 @@ SurfaceCellCanonicalIdentity diagnostic_source_entity_identity(
     identity.values.push_back(static_cast<std::int64_t>(edge->edge.second().index()));
   } else if (const auto *face =
                  std::get_if<authority::SourceFaceInteriorSupport>(&entity.support)) {
-    for (const authority::SourceVertexId vertex : face->face.vertices()) {
-      identity.values.push_back(static_cast<std::int64_t>(vertex.index()));
+    for (const authority::SourceVertexId faceVertex : face->face.vertices()) {
+      identity.values.push_back(static_cast<std::int64_t>(faceVertex.index()));
     }
   }
   return identity;
@@ -4347,9 +4347,18 @@ SurfaceCellComplex build_surface_cell_complex(
 
               const int transitionRoot = *commonRoots.begin();
               auto [found, inserted] = canonicalPairInventory.emplace(
-                  key, CanonicalFanPairRecord{key, entityKey, transitionRoot,
-                                              {fanIdentity}, {}, false,
-                                              false});
+                  key, CanonicalFanPairRecord{
+                           .key = key,
+                           .canonicalEntityKey = entityKey,
+                           .transitionRoot = transitionRoot,
+                           .fanIdentities = {fanIdentity},
+                           .sourceBoundaryIdentity = {},
+                           .exterior = false,
+                           .cyclicWrap = false,
+                           .exteriorSourceChart = {},
+                           .exteriorTargetChart = {},
+                           .exteriorSourceFanIdentities = {},
+                           .exteriorTargetFanIdentities = {}});
               if (!inserted) {
                 CanonicalFanPairRecord &record = found->second;
                 if (record.exterior) {
@@ -5209,7 +5218,7 @@ SurfaceCellComplex build_surface_cell_complex(
               return static_cast<std::int64_t>(
                   std::llround(value * 1.0e12));
             };
-            const auto witness_key = [&](const BoundaryFanSector &sector) {
+            const auto fan_witness_key = [&](const BoundaryFanSector &sector) {
               return std::make_tuple(
                   sector.incoming, sector.sourceRay, sector.target,
                   sector.chart, sector.chartRoot,
@@ -5219,13 +5228,13 @@ SurfaceCellComplex build_surface_cell_complex(
             std::sort(candidates.begin(), candidates.end(),
                       [&](const BoundaryFanSector &lhs,
                           const BoundaryFanSector &rhs) {
-                        return witness_key(lhs) < witness_key(rhs);
+                        return fan_witness_key(lhs) < fan_witness_key(rhs);
                       });
             std::vector<BoundaryFanSector> agreeingCandidates;
             for (const BoundaryFanSector &candidate : candidates) {
               if (!agreeingCandidates.empty() &&
-                  witness_key(agreeingCandidates.back()) ==
-                      witness_key(candidate)) {
+                  fan_witness_key(agreeingCandidates.back()) ==
+                      fan_witness_key(candidate)) {
                 if (std::abs(agreeingCandidates.back().sourceLeftScore -
                              candidate.sourceLeftScore) > 1.0e-10 ||
                     std::abs(agreeingCandidates.back().targetLeftScore -
@@ -7571,7 +7580,8 @@ SurfaceCellComplex build_surface_cell_complex(
       sourceVertexUsed.begin(), sourceVertexUsed.end(),
       static_cast<unsigned char>(1)));
   complex.diagnostics.sourceEulerCharacteristic =
-      sourceVertexCount - static_cast<int>(sourceEdges.size()) + faces.rows();
+      sourceVertexCount - static_cast<int>(sourceEdges.size()) +
+      static_cast<int>(faces.rows());
   complex.diagnostics.sourceConnectedComponentCount = graph_component_count(
       static_cast<int>(vertices.rows()), sourceGraphEdges, &sourceVertexUsed);
   const bool sourceBoundaryValid = sourceBoundaryTopology.valid;

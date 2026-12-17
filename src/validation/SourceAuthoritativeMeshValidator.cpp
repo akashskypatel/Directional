@@ -810,20 +810,20 @@ PreparedChartAuthority SourcePointLabelSupport::prepare_chart_authority(
     }
   } charge{tally, vertex, completeAuthorities->size()};
   for (; vertex < completeAuthorities->size(); ++vertex) {
-    const SourceVertexChartAuthority &authority =
+    const SourceVertexChartAuthority &vertexAuthority =
         (*completeAuthorities)[vertex];
-    authorityIndices.emplace(&authority, vertex);
-    if (!authority.retained || authority.sourceCharts.empty() ||
-        !std::is_sorted(authority.sourceCharts.begin(),
-                        authority.sourceCharts.end()) ||
-        std::adjacent_find(authority.sourceCharts.begin(),
-                           authority.sourceCharts.end()) !=
-            authority.sourceCharts.end() ||
-        !std::is_sorted(authority.hardRailEquivalences.begin(),
-                        authority.hardRailEquivalences.end()) ||
-        std::adjacent_find(authority.hardRailEquivalences.begin(),
-                           authority.hardRailEquivalences.end()) !=
-            authority.hardRailEquivalences.end()) {
+    authorityIndices.emplace(&vertexAuthority, vertex);
+    if (!vertexAuthority.retained || vertexAuthority.sourceCharts.empty() ||
+        !std::is_sorted(vertexAuthority.sourceCharts.begin(),
+                        vertexAuthority.sourceCharts.end()) ||
+        std::adjacent_find(vertexAuthority.sourceCharts.begin(),
+                           vertexAuthority.sourceCharts.end()) !=
+            vertexAuthority.sourceCharts.end() ||
+        !std::is_sorted(vertexAuthority.hardRailEquivalences.begin(),
+                        vertexAuthority.hardRailEquivalences.end()) ||
+        std::adjacent_find(vertexAuthority.hardRailEquivalences.begin(),
+                           vertexAuthority.hardRailEquivalences.end()) !=
+            vertexAuthority.hardRailEquivalences.end()) {
       return {};
     }
 
@@ -836,14 +836,14 @@ PreparedChartAuthority SourcePointLabelSupport::prepare_chart_authority(
       return {};
     }
     if (!declared.has_value() ||
-        !std::binary_search(authority.sourceCharts.begin(),
-                            authority.sourceCharts.end(), declared.value())) {
+        !std::binary_search(vertexAuthority.sourceCharts.begin(),
+                            vertexAuthority.sourceCharts.end(), declared.value())) {
       return {};
     }
 
     ChartAuthorityRecordGraph &graph = graphs[vertex];
     for (const geometry::SourceProjectionChart &chart :
-         authority.sourceCharts) {
+         vertexAuthority.sourceCharts) {
       const auto sourceFaceId = transitionGraph.source_face_row(chart);
       if (!chart.valid() || !sourceFaceId.has_value() ||
           !std::binary_search(support.incidentFaces.begin(),
@@ -883,7 +883,7 @@ PreparedChartAuthority SourcePointLabelSupport::prepare_chart_authority(
     }
 
     for (const SourceHardRailChartEquivalence &equivalence :
-         authority.hardRailEquivalences) {
+         vertexAuthority.hardRailEquivalences) {
       std::pair<int, int> endpoints;
       if (!relation_components(equivalence, support, endpoints) ||
           graph.exactFaces.count(endpoints.first) == 0U ||
@@ -940,7 +940,7 @@ SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
     const std::vector<const SourceVertexChartAuthority *> &authorities,
     const std::vector<geometry::SurfacePoint> *completePoints,
     const std::vector<SourceVertexChartAuthority> *completeAuthorities) const {
-  // Per call: the authority pass is prepared for this call alone.
+  // Per call: the vertexAuthority pass is prepared for this call alone.
   if (authorities.empty() || !available() || points.empty() ||
       authorities.size() != points.size()) {
     return resolve_compatible_chart(points, authorities, PreparedChartAuthority{});
@@ -992,9 +992,9 @@ SourceChartCompatibility SourcePointLabelSupport::resolve_compatible_chart(
     const auto &authorityIndices = prepared.authorityIndices;
     const auto &graphs = prepared.graphs;
     for (std::size_t pointIndex = 0; pointIndex < points.size(); ++pointIndex) {
-      const SourceVertexChartAuthority *authority = authorities[pointIndex];
-      const auto found = authorityIndices.find(authority);
-      if (authority == nullptr || found == authorityIndices.end() ||
+      const SourceVertexChartAuthority *pointAuthority = authorities[pointIndex];
+      const auto found = authorityIndices.find(pointAuthority);
+      if (pointAuthority == nullptr || found == authorityIndices.end() ||
           points[pointIndex] != &(*completePoints)[found->second]) {
         return {};
       }

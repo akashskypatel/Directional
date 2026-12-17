@@ -39,9 +39,10 @@ public:
     const AdaptiveFeatureMap featureMap =
         build_adaptive_feature_map(vertices, faces, options);
     result.adaptiveFeatureMapSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
-            std::chrono::high_resolution_clock::now() - featureMapStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::high_resolution_clock::now() - featureMapStart)
+                .count()) /
         1.0e6;
     store_feature_map_metrics(featureMap, result);
     const std::set<std::pair<int, int>> featureEdges =
@@ -145,7 +146,8 @@ private:
   }
 
   [[nodiscard]] static bool
-  face_count_within_budget(const int inputFaces, const int outputFaces,
+  face_count_within_budget(const Eigen::Index inputFaces,
+                           const Eigen::Index outputFaces,
                            const BoundedMeshPreconditionerOptions &options) {
     if (inputFaces <= 0) {
       return true;

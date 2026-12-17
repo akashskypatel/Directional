@@ -269,7 +269,7 @@ face_shape_facts(const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
 }
 
 std::vector<std::set<int>> vertex_neighbors(const Eigen::MatrixXi &faces,
-                                            const int vertexCount) {
+                                            const Eigen::Index vertexCount) {
   std::vector<std::set<int>> neighbors(static_cast<std::size_t>(vertexCount));
   for (Eigen::Index f = 0; f < faces.rows(); ++f) {
     for (int i = 0; i < 3; ++i) {

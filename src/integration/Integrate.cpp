@@ -75,13 +75,16 @@ integrate(const directional::CartesianField &field, IntegrationData &intData,
       return;
     const auto now = Clock::now();
     const auto phaseSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(now - phaseStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                now - phaseStart)
+                .count()) /
         1e+6;
     const auto totalSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(now -
-                                                              integrateStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                now - integrateStart)
+                .count()) /
         1e+6;
     cout << "[Directional::integrate] " << label << " completed in "
          << phaseSeconds << " s (total " << totalSeconds << " s)" << endl;
@@ -106,9 +109,10 @@ integrate(const directional::CartesianField &field, IntegrationData &intData,
                   "Preparing field integration system");
 
   const auto seconds_since = [](const Clock::time_point &start) -> double {
-    return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                                 start)
-               .count() /
+    return static_cast<double>(
+               std::chrono::duration_cast<std::chrono::microseconds>(
+                   Clock::now() - start)
+                   .count()) /
            1.0e6;
   };
 
@@ -2227,28 +2231,28 @@ struct IterativeSolveTimings {
           b(EtE.rows() + k) = bfull(PIndices(k));
         }
 
-        VectorXd x;
+        VectorXd candidateX;
         SparseLU<SparseMatrix<double>> luSolver;
         luSolver.compute(A);
         ++intData.diagnostics.targetedStiffeningExtraFactorizations;
         if (luSolver.info() == Success) {
-          x = luSolver.solve(b);
+          candidateX = luSolver.solve(b);
           candidateSolved = luSolver.info() == Success;
         } else {
           SparseQR<SparseMatrix<double>, COLAMDOrdering<int>> qrFallback;
           qrFallback.compute(A);
           ++intData.diagnostics.targetedStiffeningExtraFactorizations;
           if (qrFallback.info() == Success) {
-            x = qrFallback.solve(b);
+            candidateX = qrFallback.solve(b);
             candidateSolved = qrFallback.info() == Success;
           } else {
             candidateSolved = false;
           }
         }
 
-        if (candidateSolved && x.size() >= freeVariableCount) {
+        if (candidateSolved && candidateX.size() >= freeVariableCount) {
           candidateFullx =
-              candidateVar2AllMat * x.head(freeVariableCount) + fixedValues;
+              candidateVar2AllMat * candidateX.head(freeVariableCount) + fixedValues;
         } else {
           candidateSolved = false;
         }

@@ -47,7 +47,13 @@ build_uncut_component_vertex_transit_census(
         std::sort(faces.begin(), faces.end());
         faces.erase(std::unique(faces.begin(), faces.end()), faces.end());
         SurfaceCutGraphUncutComponentVertexTransitCensus row{
-            trace.id, segmentIndex, vertex->vertex, faces};
+            .trace = trace.id,
+            .segmentIndex = segmentIndex,
+            .sourceVertex = vertex->vertex,
+            .incidentUncutFaces = faces,
+            .adjacentNonBarrierEdge = {},
+            .firstAdjacentFace = {},
+            .secondAdjacentFace = {}};
 
         const std::set<authority::SourceFaceTopologyKey> componentFaces(
             faces.begin(), faces.end());

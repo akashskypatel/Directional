@@ -284,7 +284,7 @@ edge_faces(const Eigen::MatrixXi &faces) {
 }
 
 std::optional<int> source_face_row(const authority::SourceFaceId faceId,
-                                   const int faceCount) {
+                                   const Eigen::Index faceCount) {
   if (faceCount <= 0) return std::nullopt;
   const std::size_t row = faceId.index();
   if (row >= static_cast<std::size_t>(faceCount)) return std::nullopt;
@@ -292,7 +292,7 @@ std::optional<int> source_face_row(const authority::SourceFaceId faceId,
 }
 
 std::optional<authority::SourceFaceId> source_face_id(const int row,
-                                                      const int faceCount) {
+                                                      const Eigen::Index faceCount) {
   if (faceCount <= 0) return std::nullopt;
   const auto id = authority::SourceFaceId::from_index(
       row, static_cast<std::size_t>(faceCount));
@@ -2104,7 +2104,7 @@ publish_field_aligned_trace_traversal_state(
 
 FieldBranchEdgeFlowRelation classify_field_branch_transport_flow(
     const authority::SourceFaceTopologyKey &sourceFace,
-    const authority::FieldBranchBoundaryPairing &sourcePairing,
+    [[maybe_unused]] const authority::FieldBranchBoundaryPairing &sourcePairing,
     const authority::SourceFaceTopologyKey &targetFace,
     const authority::FieldBranchBoundaryPairing &targetPairing,
     const authority::SourceEdgeTopologyKey &carrier) {
@@ -6665,7 +6665,7 @@ FieldAlignedCurveNetworkCandidate
 FieldAlignedCurveNetwork::validation_candidate() const {
   return FieldAlignedCurveNetworkCandidate{
       nodes_, singularityPorts_, mandatoryEdges_, candidateTraces_, events_,
-      arrivalPriority_, sourceDigest_, atlasDigest_};
+      arrivalPriority_, sourceDigest_, atlasDigest_, {}};
 }
 
 const char *field_aligned_curve_network_error_code_name(
@@ -7063,7 +7063,7 @@ bool tracing_is_singularity_vertex(const SurfaceCellTracingOptions &options,
 }
 
 std::optional<std::vector<std::pair<int, int>>> tracing_singularity_inputs(
-    const SurfaceCellTracingOptions &options, const Eigen::MatrixXi &faces) {
+    const SurfaceCellTracingOptions &options) {
   std::vector<std::pair<int, int>> result;
   if (options.fieldAlignedNetwork != nullptr) {
     for (const authority::SourceVertexId vertex :
@@ -7737,12 +7737,12 @@ rail_interval_refs(
         const auto is_exact_corner = [&](const SurfaceCellRailSample &sample,
                                          const int vertex) {
           int corner = -1;
-          for (int i = 0; i < 3; ++i) {
-            if (faces(sample.sourceFace, i) == vertex) corner = i;
+          for (int cornerIndex = 0; cornerIndex < 3; ++cornerIndex) {
+            if (faces(sample.sourceFace, cornerIndex) == vertex) corner = cornerIndex;
           }
           if (corner < 0 || corner == sample.sourceEdge) return false;
-          for (int i = 0; i < 3; ++i) {
-            if (sample.barycentric[i] != (i == corner ? 1.0 : 0.0))
+          for (int cornerIndex = 0; cornerIndex < 3; ++cornerIndex) {
+            if (sample.barycentric[cornerIndex] != (cornerIndex == corner ? 1.0 : 0.0))
               return false;
           }
           return true;
@@ -8529,10 +8529,10 @@ bool continuation_source_edge_provenance(
   if (edgeTransitions != nullptr) {
     const auto found = transitionLookup.byEdge.find(edgeKey);
     if (found == transitionLookup.byEdge.end() || found->second.sourceEdge < 0 ||
-        !((found->second.sourceVertex0 == edgeKey.first().index() &&
-           found->second.sourceVertex1 == edgeKey.second().index()) ||
-          (found->second.sourceVertex0 == edgeKey.second().index() &&
-           found->second.sourceVertex1 == edgeKey.first().index())) ||
+        !((static_cast<std::size_t>(found->second.sourceVertex0) == edgeKey.first().index() &&
+           static_cast<std::size_t>(found->second.sourceVertex1) == edgeKey.second().index()) ||
+          (static_cast<std::size_t>(found->second.sourceVertex0) == edgeKey.second().index() &&
+           static_cast<std::size_t>(found->second.sourceVertex1) == edgeKey.first().index())) ||
         !transition_faces_match(found->second, incidence->second[0],
                                 incidence->second[1])) {
       return false;
@@ -11674,7 +11674,7 @@ bool source_edge_is_internal_isolation_seam(
     const SurfaceCellTracingOptions &options, const Eigen::MatrixXi &faces,
     const std::vector<authority::TopologyRegionId> &regionByFace,
     const int firstFace, const int secondFace, const authority::SourceEdgeTopologyKey &edgeKey) {
-  const int faceCount = faces.rows();
+  const int faceCount = static_cast<int>(faces.rows());
   if (faceCount <= 0 || firstFace < 0 || secondFace < 0 ||
       firstFace >= faceCount || secondFace >= faceCount ||
       static_cast<int>(regionByFace.size()) != faceCount ||
@@ -12456,10 +12456,10 @@ double trace_path_length(const Eigen::MatrixXd &vertices,
     length +=
         (point_position(vertices, faces,
                         SurfaceTracePoint{segment.face,
-                                          segment.endBarycentric}) -
+                                          segment.endBarycentric, {}}) -
          point_position(vertices, faces,
                         SurfaceTracePoint{segment.face,
-                                          segment.startBarycentric}))
+                                          segment.startBarycentric, {}}))
             .norm();
   }
   return length;
@@ -12963,7 +12963,7 @@ SurfaceTraceResult trace_surface_field(
       segment.endBarycentric /= segment.endBarycentric.sum();
       if (activeRail.interval != nullptr) {
         const SurfaceTracePoint clippedPoint{current.face,
-                                             segment.endBarycentric};
+                                             segment.endBarycentric, {}};
         const Eigen::RowVector3d clippedEnd =
             surface_cell_tracing_detail::point_position(vertices, faces,
                                                         clippedPoint);
@@ -12979,7 +12979,7 @@ SurfaceTraceResult trace_surface_field(
     result.length += segmentLength;
 
     if (options.captureRadius > 0.0) {
-      const SurfaceTracePoint traceEndpoint{current.face, nextBary};
+      const SurfaceTracePoint traceEndpoint{current.face, nextBary, {}};
       for (const SurfaceTracePoint &capture : options.capturePoints) {
         if (!surface_cell_tracing_detail::trace_point_is_valid(capture, faces) ||
             capture.face != current.face) {
@@ -14103,10 +14103,10 @@ bool source_edge_provenance(
   if (edgeTransitions != nullptr) {
     const auto found = transitionLookup.byEdge.find(edgeKey);
     if (found == transitionLookup.byEdge.end() || found->second.sourceEdge < 0 ||
-        !((found->second.sourceVertex0 == edgeKey.first().index() &&
-           found->second.sourceVertex1 == edgeKey.second().index()) ||
-          (found->second.sourceVertex0 == edgeKey.second().index() &&
-           found->second.sourceVertex1 == edgeKey.first().index())) ||
+        !((static_cast<std::size_t>(found->second.sourceVertex0) == edgeKey.first().index() &&
+           static_cast<std::size_t>(found->second.sourceVertex1) == edgeKey.second().index()) ||
+          (static_cast<std::size_t>(found->second.sourceVertex0) == edgeKey.second().index() &&
+           static_cast<std::size_t>(found->second.sourceVertex1) == edgeKey.first().index())) ||
         !transition_faces_match(found->second, incidence->second[0],
                                 incidence->second[1])) {
       return false;
@@ -14509,18 +14509,6 @@ void reverse_phase_front_cell_cycle(SurfacePhaseFrontCell &cell) {
     cell.boundaryPaths[static_cast<std::size_t>(corner)] = reverse_trace_path(
         original.boundaryPaths[static_cast<std::size_t>(reversePaths[corner])]);
   }
-}
-
-std::size_t source_label_authority_extent(const std::vector<int> &labels) {
-  if (labels.empty()) {
-    return 1U;
-  }
-  int maximum = -1;
-  for (const int label : labels) {
-    if (label < 0) return 0U;
-    maximum = std::max(maximum, label);
-  }
-  return maximum >= 0 ? static_cast<std::size_t>(maximum) + 1U : 0U;
 }
 
 bool phase_front_cell_matches_region(
@@ -15381,7 +15369,6 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
       }
 
       for (int side = 0; side < 4; ++side) {
-        const auto &path = cell.boundaryPaths[static_cast<std::size_t>(side)];
         SurfaceFrontEdge edge(region.id(), cell.id);
         edge.from = cell.corners[static_cast<std::size_t>(side)];
         edge.to = cell.corners[static_cast<std::size_t>((side + 1) % 4)];
@@ -17473,7 +17460,7 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
           periodicCoordinates[static_cast<std::size_t>(u)], stepV * v);
       const auto pointIndex = static_cast<std::size_t>(node_index(u, v));
       const auto *triangle = point_on_periodic_chart(
-          chartTriangles, uv, faces.rows(), points[pointIndex]);
+          chartTriangles, uv, static_cast<int>(faces.rows()), points[pointIndex]);
       if (triangle == nullptr || points[pointIndex].face < 0 ||
           static_cast<std::size_t>(points[pointIndex].face) >=
               result.faceBranchRotation.size() ||
@@ -17552,7 +17539,7 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
         const int family = delta.x != 0 ? 0 : 1;
         const int sign = (delta.x + delta.y) >= 0 ? 1 : -1;
         cell.boundaryPaths[static_cast<std::size_t>(side)] = periodic_chart_segment(
-            chartTriangles, canonicalSourceCharts, faces.rows(),
+            chartTriangles, canonicalSourceCharts, static_cast<int>(faces.rows()),
             uv[static_cast<std::size_t>(side)],
             uv[static_cast<std::size_t>((side + 1) % 4)], family, sign,
             result.faceBranchRotation);
@@ -18538,7 +18525,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       const auto full = fullIncident.find(key);
       if (full == fullIncident.end() ||
           !source_edge_is_authoritative_local_boundary(
-              options, faces.rows(), face, full->second, key)) {
+              options, static_cast<int>(faces.rows()), face, full->second, key)) {
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
@@ -20099,7 +20086,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       }
       latticeUv[static_cast<std::size_t>(node_index(u, v))] = uv;
       if (!point_on_periodic_chart(
-              chartTriangles, uv, faces.rows(),
+              chartTriangles, uv, static_cast<int>(faces.rows()),
               points[static_cast<std::size_t>(node_index(u, v))])) {
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
@@ -20241,7 +20228,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       for (int side = 0; side < 4; ++side) {
         cell.boundaryPaths[static_cast<std::size_t>(side)] =
             bounded_disk_chart_segment(
-                chartTriangles, canonicalSourceCharts, faces.rows(),
+                chartTriangles, canonicalSourceCharts, static_cast<int>(faces.rows()),
                 uv[static_cast<std::size_t>(side)],
                 uv[static_cast<std::size_t>((side + 1) % 4)],
                 globalBranches[static_cast<std::size_t>(side)],
@@ -20760,8 +20747,6 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
   // incidence for traversal only; they never rebuild serialized indices.
   const auto sourceEdgeFaces = edge_faces(faces);
   const auto sourceMatchingIndices = edge_matching_indices(sourceEdgeFaces);
-  const std::size_t sourceVertexExtent =
-      static_cast<std::size_t>(vertices.rows());
 
   if (!sourceAuthority.matches_source_faces(
           faces, static_cast<std::size_t>(vertices.rows())) ||
@@ -21870,11 +21855,11 @@ SurfaceCellNetwork build_surface_cell_network(
   if (!authoritativeOptions.hardRailOpenChains.empty() ||
       !authoritativeOptions.hardRailClosedChains.empty()) {
     std::set<authority::SourceEdgeTopologyKey> railEdges;
-    const auto addChain = [&](const auto &vertices, const bool closed) {
-      const std::size_t count = closed ? vertices.size() : vertices.size() - 1U;
-      for (std::size_t i = 0U; vertices.size() >= 2U && i < count; ++i) {
+    const auto addChain = [&](const auto &chainVertices, const bool closed) {
+      const std::size_t count = closed ? chainVertices.size() : chainVertices.size() - 1U;
+      for (std::size_t i = 0U; chainVertices.size() >= 2U && i < count; ++i) {
         const auto edge = authority::SourceEdgeTopologyKey::make(
-            vertices[i], vertices[(i + 1U) % vertices.size()]);
+            chainVertices[i], chainVertices[(i + 1U) % chainVertices.size()]);
         if (edge) railEdges.insert(edge.value());
       }
     };
@@ -22099,10 +22084,10 @@ SurfaceCellNetwork build_surface_cell_network(
             }
             const auto topology =
                 network.sourceTopologyRegions->topology_for_row(*face);
-            const auto &vertices = topology.vertices();
-            for (std::size_t vertex = 0U; vertex < vertices.size(); ++vertex) {
+            const auto &topologyVertices = topology.vertices();
+            for (std::size_t vertex = 0U; vertex < topologyVertices.size(); ++vertex) {
               if (vertex != 0U) detail << ',';
-              detail << vertices[vertex].index();
+              detail << topologyVertices[vertex].index();
             }
           }
         }
@@ -22211,7 +22196,7 @@ SurfaceCellNetwork build_surface_cell_network(
                                                secondAttachment);
         if (!oriented) return reject("closed-rail-carrier-face-mismatch");
         return SurfaceHardRailRouteEndpointCertificate{
-            firstAttachment, secondAttachment, *oriented, std::nullopt, {}};
+            firstAttachment, secondAttachment, *oriented, std::nullopt, {}, std::nullopt};
       }
       // An open-rail contact is source-component authority, not just a
       // vertex pair. Reject a foreign component at the first A4 consumer,
@@ -22263,7 +22248,7 @@ SurfaceCellNetwork build_surface_cell_network(
                 second.sharedBoundaryInterval->firstOrdinal &&
             first.railId == second.railId)
           return SurfaceHardRailRouteEndpointCertificate{
-              firstAttachment, secondAttachment, *oriented, std::nullopt, {}};
+              firstAttachment, secondAttachment, *oriented, std::nullopt, {}, std::nullopt};
         const auto chain = authoritativeOptions.hardRailOpenChains.find(
             *first.railId);
         if (chain != authoritativeOptions.hardRailOpenChains.end()) {
@@ -22411,7 +22396,7 @@ SurfaceCellNetwork build_surface_cell_network(
       const auto &toPoint = firstMissing ? second.to : second.from;
       const auto &endpointEdge = firstMissing
           ? routeSteps.front().topology() : routeSteps.back().topology();
-      const auto contact = authoritativeOptions.hardRailTerminalContacts.find(
+      const auto probeContact = authoritativeOptions.hardRailTerminalContacts.find(
           *first.railId);
       const auto matches_exact_source_corner = [&](
           const SurfaceTracePoint &point, const authority::SourceVertexId vertex) {
@@ -22468,9 +22453,9 @@ SurfaceCellNetwork build_surface_cell_network(
       // against freshly reconstructed source incidence. No result feeds
       // endpoint_certificate or any acceptance/selection path.
       endpointEvidence << ";a3ProbeContactPublished="
-                       << (contact != authoritativeOptions.hardRailTerminalContacts.end());
-      if (contact != authoritativeOptions.hardRailTerminalContacts.end())
-        endpointEvidence << ";a3ProbeContactComponent=" << contact->second.component;
+                       << (probeContact != authoritativeOptions.hardRailTerminalContacts.end());
+      if (probeContact != authoritativeOptions.hardRailTerminalContacts.end())
+        endpointEvidence << ";a3ProbeContactComponent=" << probeContact->second.component;
       const bool sameOneHot = fromVertex && toVertex &&
                               *fromVertex == *toVertex;
       endpointEvidence << ";a3ProbeSameExactOneHotVertex=" << sameOneHot;
@@ -22488,24 +22473,24 @@ SurfaceCellNetwork build_surface_cell_network(
         const auto secondRow = surface_cell_tracing_detail::source_face_id(
             toPoint.face, faces.rows());
         const bool publishedTerminal = sourceVertex &&
-            contact != authoritativeOptions.hardRailTerminalContacts.end() &&
-            (contact->second.endpoints[0] == *sourceVertex ||
-             contact->second.endpoints[1] == *sourceVertex) &&
+            probeContact != authoritativeOptions.hardRailTerminalContacts.end() &&
+            (probeContact->second.endpoints[0] == *sourceVertex ||
+             probeContact->second.endpoints[1] == *sourceVertex) &&
             (endpointEdge.first() == *sourceVertex ||
              endpointEdge.second() == *sourceVertex);
         const bool matchingComponent = firstRow && secondRow &&
-            contact != authoritativeOptions.hardRailTerminalContacts.end() &&
-            contact->second.component >= 0 &&
-            static_cast<std::size_t>(contact->second.component) ==
+            probeContact != authoritativeOptions.hardRailTerminalContacts.end() &&
+            probeContact->second.component >= 0 &&
+            static_cast<std::size_t>(probeContact->second.component) ==
                 network.sourceTopologyRegions->component_for_row(*firstRow).index() &&
-            static_cast<std::size_t>(contact->second.component) ==
+            static_cast<std::size_t>(probeContact->second.component) ==
                 network.sourceTopologyRegions->component_for_row(*secondRow).index();
         // CB10 rejection-only separation of the two membership clauses.
         // Leave publishedTerminal and every certificate predicate untouched.
         const bool contactEndpointMember = sourceVertex &&
-            contact != authoritativeOptions.hardRailTerminalContacts.end() &&
-            (contact->second.endpoints[0] == *sourceVertex ||
-             contact->second.endpoints[1] == *sourceVertex);
+            probeContact != authoritativeOptions.hardRailTerminalContacts.end() &&
+            (probeContact->second.endpoints[0] == *sourceVertex ||
+             probeContact->second.endpoints[1] == *sourceVertex);
         const bool carrierEndpointMember = sourceVertex &&
             (endpointEdge.first() == *sourceVertex ||
              endpointEdge.second() == *sourceVertex);
@@ -22515,9 +22500,9 @@ SurfaceCellNetwork build_surface_cell_network(
         if (sourceVertex) endpointEvidence << sourceVertex->index();
         else endpointEvidence << "none";
         endpointEvidence << ";a3ProbeContactEndpointIds=";
-        if (contact != authoritativeOptions.hardRailTerminalContacts.end())
-          endpointEvidence << contact->second.endpoints[0].index() << ','
-                           << contact->second.endpoints[1].index();
+        if (probeContact != authoritativeOptions.hardRailTerminalContacts.end())
+          endpointEvidence << probeContact->second.endpoints[0].index() << ','
+                           << probeContact->second.endpoints[1].index();
         else endpointEvidence << "none";
         endpointEvidence << ";a3ProbeCertificateCarrierEdge="
                          << endpointEdge.first().index() << ','
@@ -22664,10 +22649,10 @@ SurfaceCellNetwork build_surface_cell_network(
                        << ";a2bProbeToFace=" << toPoint.face;
       const auto append_face_key = [&](const char *label,
                                        const authority::SourceFaceTopologyKey &key) {
-        const auto &vertices = key.vertices();
+        const auto &keyVertices = key.vertices();
         endpointEvidence << ";a2bProbe" << label << '='
-                         << vertices[0].index() << ',' << vertices[1].index()
-                         << ',' << vertices[2].index();
+                         << keyVertices[0].index() << ',' << keyVertices[1].index()
+                         << ',' << keyVertices[2].index();
       };
       if (const auto face = surface_cell_tracing_detail::source_face_id(
               fromPoint.face, faces.rows()))
@@ -23239,7 +23224,7 @@ SurfaceCellNetwork build_surface_cell_network(
   // indices.  A branch is owned by the incident face wedge containing its
   // outgoing field ray; rays on shared wedge boundaries are canonicalized.
   const auto authoritativeSingularities =
-      surface_cell_tracing_detail::tracing_singularity_inputs(options, faces);
+      surface_cell_tracing_detail::tracing_singularity_inputs(options);
   if (!authoritativeSingularities.has_value()) {
     network.singularSeparatrixStats.metadataValid = false;
     network.singularSeparatrixStats.incompleteSingularities =
@@ -23869,11 +23854,11 @@ SurfaceCellTracingOverlay make_surface_cell_tracing_overlay(
       overlay.traceSegmentStarts.row(segmentIndex) =
           surface_cell_tracing_detail::point_position(
               vertices, faces,
-              SurfaceTracePoint{segment.face, segment.startBarycentric});
+              SurfaceTracePoint{segment.face, segment.startBarycentric, {}});
       overlay.traceSegmentEnds.row(segmentIndex) =
           surface_cell_tracing_detail::point_position(
               vertices, faces,
-              SurfaceTracePoint{segment.face, segment.endBarycentric});
+              SurfaceTracePoint{segment.face, segment.endBarycentric, {}});
       overlay.traceFamily(segmentIndex) = segment.family;
       overlay.traceSign(segmentIndex) = segment.sign;
       overlay.traceTermination(segmentIndex) =

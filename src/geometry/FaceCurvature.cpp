@@ -162,7 +162,7 @@ build_face_corner_normals(const Eigen::MatrixXi &faces,
                           const Eigen::VectorXd &faceAreas,
                           const Eigen::MatrixXd &vertexNormals,
                           const FaceCurvatureOptions &options) {
-  const int vertexCount = vertexNormals.rows();
+  const Eigen::Index vertexCount = vertexNormals.rows();
   std::vector<std::vector<int>> incidentFaces(
       static_cast<std::size_t>(vertexCount));
   for (int face = 0; face < faces.rows(); ++face) {
@@ -323,7 +323,7 @@ FaceCurvatureResult estimate_face_curvature(
         "minimumSingularValueRatio and sharpFeatureAngleDegrees are invalid.");
   }
 
-  const int faceCount = faces.rows();
+  const Eigen::Index faceCount = faces.rows();
   const double edgeLength = average_edge_length(vertices, faces);
   const double minimumArea =
       options.minimumRelativeArea * edgeLength * edgeLength;

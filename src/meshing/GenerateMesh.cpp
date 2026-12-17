@@ -367,7 +367,7 @@ void NFunctionMesher::segment_arrangement(
 
   // first unloading intersections with triangle - this assume they are the
   // first intersections
-  for (int i = 0; i < segments.size(); i++) {
+  for (std::size_t i = 0; i < segments.size(); i++) {
     tScales[i] =
         ENumber(1) / (*data[i].intParams.rbegin() - *data[i].intParams.begin());
     segDirections[i] = segments[i].target - segments[i].source;
@@ -583,7 +583,7 @@ void NFunctionMesher::segment_arrangement(
   // Creating the arrangement edges
   std::vector<std::pair<int, int>> arrEdges;
   std::vector<std::vector<SegmentData>> edgeData;
-  for (int i = 0; i < SV.size(); i++) {
+  for (std::size_t i = 0; i < SV.size(); i++) {
     for (std::set<std::pair<ENumber, int>>::iterator si = SV[i].begin();
          si != SV[i].end(); si++) {
       std::set<std::pair<ENumber, int>>::iterator nextsi = si;
@@ -611,7 +611,7 @@ void NFunctionMesher::segment_arrangement(
   std::vector<int> uniqueVertexMap(arrVertices.size());
   std::vector<EVector2> uniqueArrVertices;
   int uniqueCounter = 0;
-  for (int i = 0; i < arrVertices.size(); i++) {
+  for (std::size_t i = 0; i < arrVertices.size(); i++) {
     std::pair<EVector2, int> searchElement(arrVertices[i], -1);
     std::set<std::pair<EVector2, int>, decltype(VertexCompare)>::iterator si =
         uniqueVertices.find(searchElement);
@@ -628,7 +628,7 @@ void NFunctionMesher::segment_arrangement(
 
   arrVertices = uniqueArrVertices;
   V = arrVertices;
-  for (int i = 0; i < arrEdges.size(); i++)
+  for (std::size_t i = 0; i < arrEdges.size(); i++)
     arrEdges[i] = std::pair<int, int>(uniqueVertexMap[arrEdges[i].first],
                                       uniqueVertexMap[arrEdges[i].second]);
 
@@ -692,7 +692,6 @@ edgeData = newEdgeData;
 
   uniqueArrEdges.reserve(arrEdges.size());
   uniqueEdgeData.reserve(edgeData.size());
-  std::size_t mergedDuplicateEdges = 0;
 
   for (std::size_t edgeIndex = 0; edgeIndex < arrEdges.size(); ++edgeIndex) {
     const int first = arrEdges[edgeIndex].first;
@@ -733,7 +732,6 @@ edgeData = newEdgeData;
 
       continue;
     }
-    ++mergedDuplicateEdges;
 
     const int destinationIndex = existing->second;
 
@@ -761,12 +759,12 @@ edgeData = newEdgeData;
   triDcel.edges.resize(arrEdges.size());
   triDcel.halfedges.resize(2 * arrEdges.size());
 
-  for (int i = 0; i < arrVertices.size(); i++) {
+  for (int i = 0; i < static_cast<int>(arrVertices.size()); i++) {
     triDcel.vertices[i].ID = i;
   }
 
   std::vector<EVector2> slopeVecs(arrEdges.size());
-  for (int i = 0; i < arrEdges.size(); i++) {
+  for (int i = 0; i < static_cast<int>(arrEdges.size()); i++) {
     triDcel.edges[i].ID = i;
 
     triDcel.halfedges[2 * i].ID = 2 * i;
@@ -775,7 +773,7 @@ edgeData = newEdgeData;
     // Consolidating the edge data
     triDcel.halfedges[2 * i].data.isFunction = false;
     triDcel.halfedges[2 * i + 1].data.isFunction = false;
-    for (int j = 0; j < edgeData[i].size(); j++) {
+    for (std::size_t j = 0; j < edgeData[i].size(); j++) {
       if (edgeData[i][j].isFunction) {
         triDcel.halfedges[2 * i].data.isFunction =
             triDcel.halfedges[2 * i + 1].data.isFunction = true;
@@ -933,7 +931,7 @@ edgeData = newEdgeData;
       }
     }
 
-    for (int s = 0; s < edgeOrder.size(); s++) {
+    for (std::size_t s = 0; s < edgeOrder.size(); s++) {
       bool outgoing = adjArrEdges[edgeOrder[s]].second;
       int outCurrHE =
           (outgoing
@@ -942,7 +940,7 @@ edgeData = newEdgeData;
                      .halfedges[triDcel.edges[adjArrEdges[edgeOrder[s]].first]
                                     .halfedge]
                      .twin);
-      int nexts = (s + 1) % edgeOrder.size();
+      std::size_t nexts = (s + 1) % edgeOrder.size();
       // std::set<std::pair<ENumber, int>>::iterator nextsi = si; nextsi++;
       // if (nextsi==CCWSegments.end())
       //     nextsi = CCWSegments.begin();
@@ -966,7 +964,7 @@ edgeData = newEdgeData;
 
   // generating faces (at this stage, there is also an outer face)
   int currFace = 0;
-  for (int i = 0; i < triDcel.halfedges.size(); i++) {
+  for (int i = 0; i < static_cast<int>(triDcel.halfedges.size()); i++) {
     if (triDcel.halfedges[i].face != -1)
       continue; // already been assigned
 
@@ -1148,7 +1146,7 @@ void NFunctionMesher::generate_mesh(const unsigned long resolution) {
   const EVector2 canonicalE20({ENumber(0), ENumber(-1)});
 
   const double coordinateTolerance = 1.0 / static_cast<double>(resolution);
-  const int faceCount = origMesh.F.rows();
+  const int faceCount = static_cast<int>(origMesh.F.rows());
   const int progressInterval = faceCount > 100 ? faceCount / 100 : 1;
 
   report_progress(mData.progress, 10, 100,

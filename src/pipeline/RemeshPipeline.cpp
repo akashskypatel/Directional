@@ -163,26 +163,6 @@ project_field_aligned_curve_network_failure_locus(
     return std::array<std::size_t, 2>{edge.first().index(),
                                       edge.second().index()};
   };
-  const auto source_support_locus = [&](const authority::SourceSupport &support) {
-    return std::visit(
-        [&](const auto &typedSupport) {
-          using Support = std::decay_t<decltype(typedSupport)>;
-          std::ostringstream out;
-          if constexpr (std::is_same_v<Support, authority::SourceVertexSupport>) {
-            out << "Vertex(" << typedSupport.vertex.index() << ')';
-          } else if constexpr (std::is_same_v<Support,
-                                              authority::SourceEdgeSupport>) {
-            const auto edge = topology_edge_locus(typedSupport.edge);
-            out << "Edge(" << edge[0] << '-' << edge[1] << ')';
-          } else {
-            const auto face = topology_face_locus(typedSupport.face);
-            out << "Face(" << face[0] << ',' << face[1] << ',' << face[2]
-                << ')';
-          }
-          return out.str();
-        },
-        support);
-  };
   const auto exact_string = [](const authority::FieldExactRational &value) {
     return value.numerator_string() + "/" + value.denominator_string();
   };
@@ -4970,9 +4950,9 @@ SurfaceOccurrenceComplexProducer::produce(
     bool exactA3PeriodicAuthority = false;
     if (relationKind == SurfaceOccurrenceRelationKind::OrdinaryFront) {
       sharedEquivalence.kind = geometry::PureQuadEquivalenceKind::OrdinaryFront;
-      const auto *firstSide = side_authority_for_front_edge(edgeIndex);
-      if (firstSide != nullptr) {
-        sharedEquivalence.isolationTransitions = firstSide->isolationEvidence;
+      const auto *frontSide = side_authority_for_front_edge(edgeIndex);
+      if (frontSide != nullptr) {
+        sharedEquivalence.isolationTransitions = frontSide->isolationEvidence;
         for (const auto &transition : sharedEquivalence.isolationTransitions) {
           sharedEquivalence.isolationSeams.push_back(transition.seam);
         }
@@ -5347,17 +5327,17 @@ SurfaceOccurrenceComplexProducer::produce(
             } else if (certificate.firstSheet() == certificate.secondSheet()) {
               clause = "same-sheet";
             } else {
-              const auto firstSide = certified_seam_wedge_side(
+              const auto canonicalFirstSide = certified_seam_wedge_side(
                   canonicalFirstOccurrence, canonicalFirstSpan.interiorBinding, certificate);
-              const auto secondSide = certified_seam_wedge_side(
+              const auto canonicalSecondSide = certified_seam_wedge_side(
                   canonicalSecondOccurrence, canonicalSecondSpan.interiorBinding, certificate);
-              if (!firstSide.has_value()) {
+              if (!canonicalFirstSide.has_value()) {
                 clause = "first-side";
-              } else if (!secondSide.has_value()) {
+              } else if (!canonicalSecondSide.has_value()) {
                 clause = "second-side";
-              } else if (*firstSide == *secondSide ||
-                         *firstSide == CertifiedSeamSide::NotOnSeam ||
-                         *secondSide == CertifiedSeamSide::NotOnSeam) {
+              } else if (*canonicalFirstSide == *canonicalSecondSide ||
+                         *canonicalFirstSide == CertifiedSeamSide::NotOnSeam ||
+                         *canonicalSecondSide == CertifiedSeamSide::NotOnSeam) {
                 clause = "same-side";
               } else {
                 clause = passingCount > 1U ? "ambiguous" : "valid";
@@ -5418,22 +5398,22 @@ SurfaceOccurrenceComplexProducer::produce(
             } else if (certificate.firstSheet() == certificate.secondSheet()) {
               clause = "same-sheet";
             } else {
-              const auto firstSide = certified_seam_wedge_side(
+              const auto canonicalFirstSide = certified_seam_wedge_side(
                   canonicalFirstOccurrence, canonicalFirstSpan.interiorBinding,
                   certificate);
-              const auto secondSide = certified_seam_wedge_side(
+              const auto canonicalSecondSide = certified_seam_wedge_side(
                   canonicalSecondOccurrence, canonicalSecondSpan.interiorBinding,
                   certificate);
-              if (!firstSide.has_value()) {
+              if (!canonicalFirstSide.has_value()) {
                 clause = "first-side";
-              } else if (!secondSide.has_value()) {
+              } else if (!canonicalSecondSide.has_value()) {
                 clause = "second-side";
-              } else if (*firstSide == *secondSide ||
-                         *firstSide == CertifiedSeamSide::NotOnSeam ||
-                         *secondSide == CertifiedSeamSide::NotOnSeam) {
+              } else if (*canonicalFirstSide == *canonicalSecondSide ||
+                         *canonicalFirstSide == CertifiedSeamSide::NotOnSeam ||
+                         *canonicalSecondSide == CertifiedSeamSide::NotOnSeam) {
                 clause = "same-side";
               } else {
-                clause = *firstSide == CertifiedSeamSide::First ? "forward" : "reverse";
+                clause = *canonicalFirstSide == CertifiedSeamSide::First ? "forward" : "reverse";
               }
             }
             site += ";spanOnly" + std::to_string(spanOnlyIndex++) + "=" + clause;
@@ -7697,8 +7677,11 @@ SourceAttachedGeometryProducer::produce(
     selectedPaths.erase(std::unique(selectedPaths.begin(), selectedPaths.end()),
                         selectedPaths.end());
 
-    SourceSupportCertificate supportCertificate{quotient.id, publishedSupport,
-                                                representative};
+    SourceSupportCertificate supportCertificate{
+        .quotientClass = quotient.id,
+        .publishedSupport = publishedSupport,
+        .representative = representative,
+        .members = {}};
     supportCertificate.quotientClass = quotient.id;
     supportCertificate.publishedSupport = publishedSupport;
     supportCertificate.representative = representative;
@@ -7710,8 +7693,17 @@ SourceAttachedGeometryProducer::produce(
     supportCertificates.push_back(std::move(supportCertificate));
 
     SourceAttachedGeometryVertex vertex{
-        quotient.id, representative, representativeOccurrence.point,
-        representativeOccurrence.point.position.transpose(), publishedSupport};
+        .quotientClass = quotient.id,
+        .representative = representative,
+        .sourcePoint = representativeOccurrence.point,
+        .position = representativeOccurrence.point.position.transpose(),
+        .support = publishedSupport,
+        .sourceOccurrences = {},
+        .sourceTopologyRegions = {},
+        .sourceCharts = {},
+        .sourceIsolationSheets = {},
+        .equivalences = {},
+        .selectedRelationPaths = {}};
     vertex.quotientClass = quotient.id;
     vertex.representative = representative;
     vertex.sourcePoint = representativeOccurrence.point;
@@ -9357,7 +9349,7 @@ VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_author
     while (!stack.empty()) {
       const auto current = stack.back();
       stack.pop_back();
-      for (const auto next : boundaryAdjacency[current])
+      for (const auto &next : boundaryAdjacency[current])
         if (visitedBoundary.insert(next).second) stack.push_back(next);
     }
   }
@@ -12293,7 +12285,7 @@ recover_unique_field_aligned_source_quads(
           const double weightB, const int preferredFace = -1) {
         for (const int sourceFace : {preferredFace, -1}) {
           const int faceBegin = sourceFace >= 0 ? sourceFace : 0;
-          const int faceEnd = sourceFace >= 0 ? sourceFace + 1 : mesh.F.rows();
+          const int faceEnd = sourceFace >= 0 ? sourceFace + 1 : static_cast<int>(mesh.F.rows());
           for (int face = faceBegin; face < faceEnd; ++face) {
             int cornerA = -1;
             int cornerB = -1;
@@ -12948,7 +12940,7 @@ remesh_from_raw_cross_field_impl_with_stage_products(
         result.vertices = meshWhole.V;
         result.faces = meshWhole.F;
         result.degrees =
-            Eigen::VectorXi::Constant(meshWhole.F.rows(), meshWhole.F.cols());
+            Eigen::VectorXi::Constant(meshWhole.F.rows(), static_cast<int>(meshWhole.F.cols()));
         result.diagnostics.executedBackend = "InputMesh";
         result.diagnostics.remeshBackend =
             result.diagnostics.executedBackend;
@@ -13113,9 +13105,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
             options.featureAlign ? options.featureMap
                                  : options.surfaceCells.featureMap);
     result.diagnostics.surfaceCellFeatureSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - featureStart)
-            .count() /
+            .count()) /
         1.0e6;
     result.diagnostics.adaptiveFeatureMapSeconds =
         result.diagnostics.surfaceCellFeatureSeconds;
@@ -13173,9 +13165,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
             meshWhole.V, meshWhole.F, featureMap, targetSizeOptions,
             options.surfaceCells.thickness);
     result.diagnostics.adaptiveTargetSizeSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - targetSizeStart)
-            .count() /
+            .count()) /
         1.0e6;
     result.diagnostics.surfaceCellMetricSeconds =
         result.diagnostics.adaptiveTargetSizeSeconds;
@@ -13232,9 +13224,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
         geometry::select_relief_roots(meshWhole.V, meshWhole.F, reliefTopology,
                                       targetSize.targetSize, reliefRootOptions);
     result.diagnostics.surfaceCellReliefSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - reliefStart)
-            .count() /
+            .count()) /
         1.0e6;
     result.diagnostics.surfaceCellReliefPatchCount =
         reliefTopology.branches.size();
@@ -13930,9 +13922,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       traceSegmentCount += proposal.sides.size();
     }
     result.diagnostics.surfaceCellTracingSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - tracingStart)
-            .count() /
+            .count()) /
         1.0e6;
     result.diagnostics.surfaceCellTraceSegmentCount = traceSegmentCount;
     result.diagnostics.surfaceCellTraceCountAvailable = true;
@@ -14087,9 +14079,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       sparseFlowRep.endpointTags = std::move(endpointProduct.endpointTags);
     }
     const double surfaceCellStrandsSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - strandsStart)
-            .count() /
+            .count()) /
         1.0e6;
     const std::uint64_t flowRepCurrentOwnedBytes =
         flow_rep_arc_vector_owned_bytes(flowRepArcs) +
@@ -14190,9 +14182,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       record_memory_ownership("flowrep", "release", 0U, 0U);
     }
     const double surfaceCellEmbeddingSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - embeddingStart)
-            .count() /
+            .count()) /
         1.0e6;
     result.diagnostics.surfaceCellArrangementCellCount = arrangementArcs.size();
     result.diagnostics.surfaceCellArrangementCountAvailable = true;
@@ -14240,9 +14232,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
           true;
     }
     result.diagnostics.surfaceCellArrangementSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - arrangementStart)
-            .count() /
+            .count()) /
         1.0e6;
     result.diagnostics.surfaceCellArrangementCellCount =
         arrangementComplex.cells.size();
@@ -14429,9 +14421,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     result.diagnostics.surfaceCellSimplificationPeakOwnedBytes =
         result.surfaceCellContext.simplificationPeakOwnedBytes;
     result.diagnostics.surfaceCellSimplificationSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - simplificationStart)
-            .count() /
+            .count()) /
         1.0e6;
     result.diagnostics.surfaceCellSimplifiedCellCount =
         simplified.hasComplexOutput ? simplified.complex.cells.size() : 0U;
@@ -14985,9 +14977,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     }
 
     result.diagnostics.surfaceCellCompletionSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - completionStart)
-            .count() /
+            .count()) /
         1.0e6;
     result.diagnostics.surfaceCellCompletedQuadCount = completedQuadCount;
     result.diagnostics.surfaceCellCompletedQuadCountAvailable = true;
@@ -15416,7 +15408,7 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       constraints.vertexProvenance = completedProvenance;
       if (useAuthoritativePhaseFront) {
         project_surface_cell_vertex_chart_authority(
-            completedVertexLineage, completedVertices.rows(),
+            completedVertexLineage, static_cast<int>(completedVertices.rows()),
             authoritativeRails.size(), constraints.vertexChartAuthority);
       }
       fill_surface_cell_rail_constraints(authoritativeRails, completedVertices,
@@ -15566,9 +15558,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
               optimizationOptions);
       const auto optimizationEnd = Clock::now();
       const double optimizationSeconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(
+          static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
               optimizationEnd - optimizationStart)
-              .count() /
+              .count()) /
           1.0e6;
       const auto validationStart = Clock::now();
       geometry::SurfaceFinalValidationReport validation =
@@ -15590,9 +15582,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       }
       const auto validationEnd = Clock::now();
       const double endToEndSeconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(
+          static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
               validationEnd - pipelineStart)
-              .count() /
+              .count()) /
           1.0e6;
       validation.optimizerTimeWithinGate =
           optimizationSeconds <=
@@ -15708,9 +15700,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     }
     if (!result.diagnostics.surfaceCellOptimizationIterationCountAvailable) {
       result.diagnostics.surfaceCellOptimizationSeconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(
+          static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
               Clock::now() - optimizationStart)
-              .count() /
+              .count()) /
           1.0e6;
       result.diagnostics.surfaceCellOptimizationIterationCountAvailable = true;
       const SurfaceCellObjectIdentity emptyOptimizationIdentity = make_identity(
@@ -15753,13 +15745,13 @@ remesh_from_raw_cross_field_impl_with_stage_products(
   const auto log_phase = [&](const char *label) {
     const auto now = Clock::now();
     const auto phaseSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(now - phaseStart)
-            .count() /
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(now - phaseStart)
+            .count()) /
         1e+6;
     const auto totalSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(now -
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(now -
                                                               pipelineStart)
-            .count() /
+            .count()) /
         1e+6;
     if (options.verbose) {
       std::cout
@@ -18074,7 +18066,7 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
             static_cast<std::size_t>(componentProduct.faces.rows()), -1);
         const bool chartAuthorityComplete =
             project_surface_cell_vertex_chart_authority(
-                componentProduct.outputVertexLineage, componentProduct.vertices.rows(),
+                componentProduct.outputVertexLineage, static_cast<int>(componentProduct.vertices.rows()),
                 run.stageProducts.authoritativeRails.size(),
                 constraints.vertexChartAuthority);
         fill_surface_cell_rail_constraints(
@@ -19364,7 +19356,7 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
         remappedValidationVertexCharts;
     const std::size_t globalRailExtent = railOffset + railIdRemap.size();
     if (!project_surface_cell_vertex_chart_authority(
-            remappedValidationVertexLineage, componentProduct.vertices.rows(),
+            remappedValidationVertexLineage, static_cast<int>(componentProduct.vertices.rows()),
             globalRailExtent, remappedValidationVertexCharts) ||
         globalValidationVertexCharts.size() !=
             static_cast<std::size_t>(vertexOffset)) {
@@ -19961,9 +19953,9 @@ RemeshResult remesh_components_from_raw_cross_field(
   std::vector<geometry::FaceComponent> components =
       geometry::compact_face_components(vertices, faces, &rawCrossField);
   const double splitSeconds =
-      std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
+      static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
                                                             splitStart)
-          .count() /
+          .count()) /
       1.0e6;
 
   if (components.size() <= 1U) {
@@ -20058,9 +20050,9 @@ RemeshResult remesh_components_from_raw_cross_field(
       run.error = "Unknown component remesh failure.";
     }
     run.wallSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
                                                               componentStart)
-            .count() /
+            .count()) /
         1.0e6;
     return run;
   };
@@ -20089,9 +20081,9 @@ RemeshResult remesh_components_from_raw_cross_field(
     }
   }
   const double parallelSeconds =
-      std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
+      static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
                                                             parallelStart)
-          .count() /
+          .count()) /
       1.0e6;
 
   const auto mergeStart = Clock::now();
@@ -20177,9 +20169,9 @@ RemeshResult remesh_components_from_raw_cross_field(
   }
 
   merged.diagnostics.componentMergeSeconds =
-      std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
+      static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
                                                             mergeStart)
-          .count() /
+          .count()) /
       1.0e6;
   clear_unavailable_surface_cell_counts(merged.diagnostics);
   set_overall_pipeline_time(merged, pipelineStart);
@@ -20439,9 +20431,9 @@ remesh_from_mesh(const Eigen::MatrixXd &vertices,
         geometry::BoundedMeshPreconditioner::precondition(
             meshWhole.V, meshWhole.F, preconditionOptions);
     const double preconditioningSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
+        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::high_resolution_clock::now() - preconditionStart)
-            .count() /
+            .count()) /
         1.0e6;
     bool appliedPreconditioning = false;
     try {
