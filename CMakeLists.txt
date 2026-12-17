@@ -79,6 +79,21 @@ function(directional_enable_warnings target_name)
   if(DIRECTIONAL_WARNINGS_AS_ERRORS)
     list(APPEND _directional_warning_flags
          ${_directional_warnings_as_errors_flag})
+
+    # Known false positives from code outside the project. GCC 15 reports
+    # -Wmaybe-uninitialized from Eigen's 2x2 SelfAdjointEigenSolver path and
+    # -Wfree-nonheap-object from a std::vector copy; they stay printed but are
+    # not fatal. The per-class form also makes these classes non-fatal in
+    # project code. MSVC reports C4750 and C4702 from Eigen's
+    # Tridiagonalization.h and Jacobi.h during code generation, and has no
+    # option that keeps them printed under /WX, so they are disabled. This also
+    # disables C4702 in project code.
+    if(MSVC)
+      list(APPEND _directional_warning_flags /wd4702 /wd4750)
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+      list(APPEND _directional_warning_flags
+           -Wno-error=free-nonheap-object -Wno-error=maybe-uninitialized)
+    endif()
   endif()
 
   target_compile_options(${target_name} PRIVATE ${_directional_warning_flags})

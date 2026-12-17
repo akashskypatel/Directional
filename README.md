@@ -144,7 +144,7 @@ SuiteSparse is enabled with `DIRECTIONAL_ENABLE_SUITESPARSE=ON` (or `--enable-su
 | `DIRECTIONAL_ENABLE_PARDISO` | `ON` with MSVC, else `OFF` | Request Intel oneMKL PARDISO |
 | `DIRECTIONAL_ENABLE_CUDSS` | `OFF` | Request NVIDIA cuDSS |
 | `DIRECTIONAL_ENABLE_SUITESPARSE` | `OFF` | Request SuiteSparse UMFPACK |
-| `DIRECTIONAL_WARNINGS_AS_ERRORS` | `OFF` | Build Directional project targets with `-Werror` (GCC, Clang) or `/WX` (MSVC). Project targets always get the warning flags; third-party code keeps its own settings |
+| `DIRECTIONAL_WARNINGS_AS_ERRORS` | `OFF` | Build Directional project targets with `-Werror` (GCC, Clang) or `/WX` (MSVC). Project targets always get the warning flags; third-party code keeps its own settings. GCC keeps its known third-party diagnostics printed but non-fatal; MSVC disables C4702 and C4750 (see `CMakeLists.txt`) |
 | `CUDSS_ROOT` | empty | cuDSS installation root |
 | `CMAKE_BUILD_TYPE` | empty | `Release` for single-config generators such as Ninja; multi-config generators use `--config Release` instead |
 | `CMAKE_INSTALL_PREFIX` | platform default | Installation destination |

@@ -43,7 +43,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DDIRECTIONAL_BUILD_TESTS=ON \
             -DDIRECTIONAL_ENABLE_GMP=ON \
-            -DGMP_ROOT="$(brew --prefix gmp)"
+            -DGMP_ROOT="$(brew --prefix gmp)" \
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
 
       - name: Build
         run: cmake --build "$RUNNER_TEMP/build" --parallel "$(sysctl -n hw.ncpu)" -- -k 0
@@ -128,7 +129,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release `
             -DDIRECTIONAL_BUILD_TESTS=ON `
             -DDIRECTIONAL_ENABLE_GMP=ON `
-            -DDIRECTIONAL_ENABLE_PARDISO=OFF
+            -DDIRECTIONAL_ENABLE_PARDISO=OFF `
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
 
       - name: Build
         shell: pwsh

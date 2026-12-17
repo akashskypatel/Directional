@@ -41,7 +41,8 @@ jobs:
           cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DDIRECTIONAL_BUILD_TESTS=ON \
-            -DDIRECTIONAL_ENABLE_GMP=ON
+            -DDIRECTIONAL_ENABLE_GMP=ON \
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
 
       - name: Build
         run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
