@@ -20,12 +20,12 @@ env:
   GATE_FILTER: "-*SurfaceCellDesignAcceptance*:*SurfaceCellDesignD4RimCensus*"
 
 jobs:
-  address-undefined:
-    name: AddressSanitizer and UBSan (Linux)
+  # The AddressSanitizer and UBSan tests are built once here. Shard jobs run the
+  # same binaries, because a rebuild costs about 50 minutes per shard.
+  asan-build:
+    name: AddressSanitizer build (Linux)
     runs-on: ubuntu-latest
-    # Under AddressSanitizer the two large executables each run for more than
-    # 2 hours, so the job allows the longest hosted-runner run.
-    timeout-minutes: 360
+    timeout-minutes: 90
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -41,9 +41,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
 
+      # Every job uses the same build path, so the binaries' library paths match
+      # on each runner.
       - name: Configure with AddressSanitizer and UBSan
         run: |
-          cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
+          cmake -S "$GITHUB_WORKSPACE" -B "$GITHUB_WORKSPACE/../directional-asan-build" -G Ninja \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DDIRECTIONAL_BUILD_TESTS=ON \
             -DDIRECTIONAL_ENABLE_GMP=ON \
@@ -54,38 +56,246 @@ jobs:
       # Sanitizer compiles use far more memory than the gate's Release build.
       # With one build per nproc, the sanitizer builds stopped between steps 130 and 144 of 168.
       - name: Build
-        run: cmake --build "$RUNNER_TEMP/build" --parallel 2 -- -k 0
+        run: cmake --build "$GITHUB_WORKSPACE/../directional-asan-build" --parallel 2 -- -k 0
 
-      - name: Run the PR gate tests under sanitizers
+      - name: List every test and the gate's selection, unsharded
         run: |
-          mkdir -p "$RUNNER_TEMP/test-reports"
-          python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
-            --build-dir "$RUNNER_TEMP/build" \
-            --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt" \
-            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
-            --platform "Linux AddressSanitizer and UBSan" \
-            --gtest-filter="$GATE_FILTER" \
-            --jobs 2 --timeout 14400
+          python3 "$GITHUB_WORKSPACE/.github/scripts/sanitizer_shards.py" list \
+            --build-dir "$GITHUB_WORKSPACE/../directional-asan-build" \
+            --out-dir "$RUNNER_TEMP/asan-lists" \
+            --gtest-filter="$GATE_FILTER"
+
+      # tar keeps the executable bit, which upload-artifact does not.
+      - name: Package the test executables, libraries and fixtures
+        run: |
+          cd "$GITHUB_WORKSPACE/../directional-asan-build"
+          tar -cf "$RUNNER_TEMP/asan-build-tree.tar" directional_*_tests libdirectional_*.so* lib test-data
+
+      - name: Upload the build tree
+        uses: actions/upload-artifact@v4
+        with:
+          name: asan-build-tree
+          path: ${{ runner.temp }}/asan-build-tree.tar
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: Upload the test lists
+        uses: actions/upload-artifact@v4
+        with:
+          name: asan-lists
+          path: ${{ runner.temp }}/asan-lists
+          if-no-files-found: error
+          retention-days: 2
+
+  # Round-robin gtest shards. compiled_api has one test that runs about 47
+  # minutes under AddressSanitizer, so the shard that holds it sets the wall time.
+  asan-shard-api:
+    name: AddressSanitizer shard of compiled API tests (Linux)
+    needs: asan-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      EXECUTABLE: directional_compiled_api_tests
+      SHARD_TOTAL: 12
+
+    steps:
+      - name: Get the build tree
+        uses: actions/download-artifact@v4
+        with:
+          name: asan-build-tree
+          path: ${{ runner.temp }}/tree
+
+      - name: Restore the build tree at its build path
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/../directional-asan-build"
+          tar -C "$GITHUB_WORKSPACE/../directional-asan-build" -xf "$RUNNER_TEMP/tree/asan-build-tree.tar"
+
+      - name: Run the shard
         env:
           ASAN_OPTIONS: halt_on_error=1:detect_leaks=1
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
-
-      - name: Judge sanitizer findings and name skipped tests
-        if: always()
         run: |
-          python3 "$GITHUB_WORKSPACE/.github/scripts/sanitizer_gate.py" \
-            --build-dir "$RUNNER_TEMP/build" \
-            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
-            --gtest-filter="$GATE_FILTER" \
-            --platform "Linux AddressSanitizer and UBSan" \
-            --timeout 14400
+          SHARD="$RUNNER_TEMP/shard"
+          mkdir -p "$SHARD"
+          cd "$GITHUB_WORKSPACE/../directional-asan-build"
+          rc=0
+          GTEST_TOTAL_SHARDS="$SHARD_TOTAL" GTEST_SHARD_INDEX=${{ matrix.index }} \
+            timeout 4800 "./$EXECUTABLE" --gtest_filter="$GATE_FILTER" \
+            --gtest_also_run_disabled_tests \
+            --gtest_output="xml:$SHARD/$EXECUTABLE.${{ matrix.index }}.xml" \
+            > "$SHARD/$EXECUTABLE.${{ matrix.index }}.log" 2>&1 || rc=$?
+          echo "exit status $rc"
+          if [ ! -s "$SHARD/$EXECUTABLE.${{ matrix.index }}.xml" ]; then
+            echo "::error::shard ${{ matrix.index }} wrote no report (exit status $rc)"
+            exit 1
+          fi
 
-      - name: Upload test report
+      - name: Upload the shard report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asan-shard-directional_compiled_api_tests-${{ matrix.index }}
+          path: ${{ runner.temp }}/shard
+          if-no-files-found: warn
+          retention-days: 30
+
+  # Round-robin gtest shards of the producer tests.
+  asan-shard-producer:
+    name: AddressSanitizer shard of producer tests (Linux)
+    needs: asan-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      EXECUTABLE: directional_surface_cell_producer_tests
+      SHARD_TOTAL: 12
+
+    steps:
+      - name: Get the build tree
+        uses: actions/download-artifact@v4
+        with:
+          name: asan-build-tree
+          path: ${{ runner.temp }}/tree
+
+      - name: Restore the build tree at its build path
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/../directional-asan-build"
+          tar -C "$GITHUB_WORKSPACE/../directional-asan-build" -xf "$RUNNER_TEMP/tree/asan-build-tree.tar"
+
+      - name: Run the shard
+        env:
+          ASAN_OPTIONS: halt_on_error=1:detect_leaks=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          SHARD="$RUNNER_TEMP/shard"
+          mkdir -p "$SHARD"
+          cd "$GITHUB_WORKSPACE/../directional-asan-build"
+          rc=0
+          GTEST_TOTAL_SHARDS="$SHARD_TOTAL" GTEST_SHARD_INDEX=${{ matrix.index }} \
+            timeout 4800 "./$EXECUTABLE" --gtest_filter="$GATE_FILTER" \
+            --gtest_also_run_disabled_tests \
+            --gtest_output="xml:$SHARD/$EXECUTABLE.${{ matrix.index }}.xml" \
+            > "$SHARD/$EXECUTABLE.${{ matrix.index }}.log" 2>&1 || rc=$?
+          echo "exit status $rc"
+          if [ ! -s "$SHARD/$EXECUTABLE.${{ matrix.index }}.xml" ]; then
+            echo "::error::shard ${{ matrix.index }} wrote no report (exit status $rc)"
+            exit 1
+          fi
+
+      - name: Upload the shard report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asan-shard-directional_surface_cell_producer_tests-${{ matrix.index }}
+          path: ${{ runner.temp }}/shard
+          if-no-files-found: warn
+          retention-days: 30
+
+  # The four small executables each run as one unsharded job.
+  asan-shard-small:
+    name: AddressSanitizer small executable (Linux)
+    needs: asan-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        executable:
+          - directional_surface_cell_oracle_tests
+          - directional_surface_cell_authority_kernel_tests
+          - directional_surface_cell_completion_tests
+          - directional_surface_cell_validation_tests
+
+    steps:
+      - name: Get the build tree
+        uses: actions/download-artifact@v4
+        with:
+          name: asan-build-tree
+          path: ${{ runner.temp }}/tree
+
+      - name: Restore the build tree at its build path
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/../directional-asan-build"
+          tar -C "$GITHUB_WORKSPACE/../directional-asan-build" -xf "$RUNNER_TEMP/tree/asan-build-tree.tar"
+
+      - name: Run the executable
+        env:
+          ASAN_OPTIONS: halt_on_error=1:detect_leaks=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+          EXECUTABLE: ${{ matrix.executable }}
+        run: |
+          SHARD="$RUNNER_TEMP/shard"
+          mkdir -p "$SHARD"
+          cd "$GITHUB_WORKSPACE/../directional-asan-build"
+          rc=0
+          timeout 2400 "./$EXECUTABLE" --gtest_filter="$GATE_FILTER" \
+            --gtest_also_run_disabled_tests \
+            --gtest_output="xml:$SHARD/$EXECUTABLE.0.xml" \
+            > "$SHARD/$EXECUTABLE.0.log" 2>&1 || rc=$?
+          echo "exit status $rc"
+          if [ ! -s "$SHARD/$EXECUTABLE.0.xml" ]; then
+            echo "::error::$EXECUTABLE wrote no report (exit status $rc)"
+            exit 1
+          fi
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asan-shard-${{ matrix.executable }}-0
+          path: ${{ runner.temp }}/shard
+          if-no-files-found: warn
+          retention-days: 30
+
+  # Applies pr_gate's ratchet once over the union of all shards, and fails on any
+  # sanitizer report in any log. A missing shard shows up as NOT RUN tests.
+  asan-merge:
+    name: AddressSanitizer and UBSan result (Linux)
+    needs: [asan-build, asan-shard-api, asan-shard-producer, asan-shard-small]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source for the scripts and the known-failure list
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Get the test lists
+        uses: actions/download-artifact@v4
+        with:
+          name: asan-lists
+          path: ${{ runner.temp }}/asan-lists
+
+      - name: Get every shard report
+        uses: actions/download-artifact@v4
+        with:
+          pattern: asan-shard-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/reports
+
+      - name: Merge the shards and judge them once
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/sanitizer_shards.py" merge \
+            --lists-dir "$RUNNER_TEMP/asan-lists" \
+            --report-dir "$RUNNER_TEMP/reports" \
+            --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt" \
+            --platform "Linux AddressSanitizer and UBSan"
+
+      - name: Upload the merged reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: linux-address-undefined-sanitizer-report
-          path: ${{ runner.temp }}/test-reports/
+          path: ${{ runner.temp }}/reports
           if-no-files-found: warn
           retention-days: 30
 
@@ -118,7 +328,7 @@ jobs:
             -DDIRECTIONAL_SANITIZE_THREAD=ON
           c++ --version
 
-      # See the note on the address-undefined job's build step.
+      # See the note on the AddressSanitizer build step.
       - name: Build
         run: cmake --build "$RUNNER_TEMP/build" --parallel 2 -- -k 0
 
