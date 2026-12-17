@@ -1,11 +1,14 @@
 name: Linux sanitizer build and test
 
+# Triggered by the push event only, so each commit runs this workflow once.
+# Tiers are started by the head commit message, not by labels or manual dispatch
+# (docs/epics/phases/phase-1-foundation/subphases/01-build-ci.md, Test tiers):
+#   ThreadSanitizer: every pushed commit.
+#   AddressSanitizer and UBSan: only when the head commit message contains [ci sanitize].
 on:
-  pull_request:
   push:
     branches:
       - agent/surface_cell_quad/p5-recover-bridge-healing
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,6 +27,7 @@ jobs:
   # same binaries, because a rebuild costs about 50 minutes per shard.
   asan-build:
     name: AddressSanitizer build (Linux)
+    if: contains(github.event.head_commit.message, '[ci sanitize]')
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -259,7 +263,7 @@ jobs:
   asan-merge:
     name: AddressSanitizer and UBSan result (Linux)
     needs: [asan-build, asan-shard-api, asan-shard-producer, asan-shard-small]
-    if: always()
+    if: always() && contains(github.event.head_commit.message, '[ci sanitize]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
