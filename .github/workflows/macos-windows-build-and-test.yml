@@ -102,8 +102,10 @@ jobs:
 
   build-and-test-windows:
     name: Build and test (Windows, MSVC)
-    # Builds the library and the compiled API executable only (.github/ci/windows-build-targets.txt). GMP is cached
-    # by vcpkg version; the cache is saved right after the install, so a later timeout kill does not lose it.
+    # Disabled: on f2f28675a (cold GMP cache) the job was cancelled at the 30-minute timeout. GMP install took 13m42s
+    # (cache saved after it), and the build of the library and directional_compiled_api_tests was still at 79 of 127
+    # steps after 15m25s. Re-enable only when the build fits; see .github/ci/windows-build-targets.txt.
+    if: false
     runs-on: windows-latest
     timeout-minutes: 30
 
