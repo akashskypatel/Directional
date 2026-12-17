@@ -49,8 +49,10 @@ jobs:
             -DDIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED=ON
           c++ --version
 
+      # Sanitizer compiles use far more memory than the gate's Release build.
+      # With one build per nproc, the sanitizer builds stopped between steps 130 and 144 of 168.
       - name: Build
-        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
+        run: cmake --build "$RUNNER_TEMP/build" --parallel 2 -- -k 0
 
       - name: Run the PR gate tests under sanitizers
         run: |
@@ -114,8 +116,9 @@ jobs:
             -DDIRECTIONAL_SANITIZE_THREAD=ON
           c++ --version
 
+      # See the note on the address-undefined job's build step.
       - name: Build
-        run: cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" -- -k 0
+        run: cmake --build "$RUNNER_TEMP/build" --parallel 2 -- -k 0
 
       - name: Select the tests that run parallel component mode
         run: |
