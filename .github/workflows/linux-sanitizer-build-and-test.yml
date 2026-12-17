@@ -51,10 +51,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
 
+      # Debug (-O0 -g) keeps the library build inside the budget: the RelWithDebInfo
+      # build of this job took 28 minutes on the first run (50166007720).
       - name: Configure with AddressSanitizer and UBSan
         run: |
           cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_BUILD_TYPE=Debug \
             -DDIRECTIONAL_BUILD_TESTS=ON \
             -DDIRECTIONAL_ENABLE_GMP=ON \
             -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON \
@@ -121,7 +123,7 @@ jobs:
       - name: Configure with ThreadSanitizer
         run: |
           cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_BUILD_TYPE=Debug \
             -DDIRECTIONAL_BUILD_TESTS=ON \
             -DDIRECTIONAL_ENABLE_GMP=ON \
             -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON \
