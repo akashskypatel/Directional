@@ -128,9 +128,9 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 - **Purpose:** Exact geometry must refer to the values that entered the library.
 - **Depends:** E01-T01 and E02-T02.
-- **Output / action:** Decode each finite binary coordinate as an exact dyadic value. Parse declared decimal input exactly. Canonicalize signed zero. Reject NaN and infinity. Preserve the face and vertex row maps.
-- **Test evidence:** Test positive and negative zero, subnormal values, the largest finite value, exact decimal text, NaN, infinity, and a face-row permutation.
-- **Acceptance:** Finite values keep their exact value and row maps. Non-finite values return a typed refusal. The decoder does not snap an input value.
+- **Output / action:** Decode each finite binary64 coordinate as its exact dyadic value. Canonicalize signed zero in the exact value and keep the stored bits. Refuse NaN and infinity with the existing NonFiniteInput failure on every public remesh entry before a mesh is built. Preserve the face and vertex row maps. Declare decimal-text readers binary64 importers: the decimal-to-binary64 conversion is recorded as provenance on the SurfaceCells input, set by the caller. Exact decimal parsing is deferred until an input format declares decimal text.
+- **Test evidence:** Test positive and negative zero, subnormal values, the largest finite value, NaN and infinity on each public entry, a face-row permutation, the exact binary64 value of a decimal coordinate (0.1), a TriFlow position, and the provenance record of a decimal-text import.
+- **Acceptance:** Finite values keep their exact binary64 value and row maps. Non-finite values return a typed refusal. The decoder does not snap an input value. A decimal-text import is admitted as its binary64 value with the conversion recorded in the certificate. The legacy route records no provenance; that gap is owned by E09 and E10.
 
 ### E02-T16 — Import and check prescribed fields (M)
 
