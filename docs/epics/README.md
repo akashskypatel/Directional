@@ -38,6 +38,7 @@ This table is updated as cards change state. Every other card is not started.
 | E01-T05 | Enable strict project warnings | ACCEPTED | 2e1f8fc2d, 0afcde802, 4edd7122f, 5ae84fcda, 0bc066ac8 |
 | E01-T06 | Add sanitizer jobs | ACCEPTED | 7b2b0c843, bf3ed04a2, 01be1f575, 16ab45289, d1d21d1bf |
 | E01-T07 | Add input fuzz targets | ACCEPTED | e1b682465, 5003399ad, 8322652cf, e028c8d9d |
+| E01-T08 | Match CTest labels to the test plan | IN VERIFICATION | 6d15c9a73 |
 | E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d |
 
 ## Product contract
