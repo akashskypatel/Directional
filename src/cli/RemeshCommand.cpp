@@ -345,6 +345,9 @@ int run_remesh(const int argc, char **argv) {
   ProgressDisplay progress(std::cout, !options.verbose);
   progress.update(2, progressTotal, "Loading input mesh");
   const MeshData mesh = load_mesh(inputPath);
+  // load_mesh accepts only .obj and .off, whose coordinates are decimal text
+  // converted to binary64 on read. Record that conversion for the certificate.
+  options.decimalTextImportedToBinary64 = true;
   options.progress = progress.range(5, 90, progressTotal);
 
   pipeline::RemeshResult result;

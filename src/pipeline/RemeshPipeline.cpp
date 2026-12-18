@@ -17951,6 +17951,23 @@ AggregateIdentityRebuildResult rebuild_aggregate_output_identity_caches(
   return outcome;
 }
 
+// Refuses a source value that is not finite before any mesh or field is built. The
+// code is the InputConditioner's NonFiniteInput, so the refusal reads the same on
+// every route.
+std::optional<RemeshFailure>
+nonfinite_input_refusal(std::initializer_list<const Eigen::MatrixXd *> inputs) {
+  for (const Eigen::MatrixXd *input : inputs) {
+    if (!input->allFinite()) {
+      RemeshFailure failure;
+      failure.kind = RemeshFailureKind::InputRejected;
+      failure.stage = "input/" + conditioning_failure_code_name(
+                                     ConditioningFailureCode::NonFiniteInput);
+      return failure;
+    }
+  }
+  return std::nullopt;
+}
+
 } // namespace
 
 RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
@@ -17963,6 +17980,14 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
         *beforeFinalValidation) {
   using Clock = RemeshPipelineClock;
   const auto pipelineStart = Clock::now();
+  if (const auto refusal = nonfinite_input_refusal(
+          {&vertices, &authoritativeCrossField.rawField,
+           &authoritativeCrossField.primaryDirections,
+           &authoritativeCrossField.secondaryDirections})) {
+    RemeshResult rejectedResult = RemeshResult::rejected(*refusal);
+    set_overall_pipeline_time(rejectedResult, pipelineStart);
+    return rejectedResult;
+  }
 
   TriMesh sourceMesh;
   sourceMesh.set_mesh(vertices, faces);
@@ -19982,6 +20007,11 @@ RemeshResult remesh_components_from_raw_cross_field(
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   using Clock = RemeshPipelineClock;
   const auto pipelineStart = Clock::now();
+  if (const auto refusal = nonfinite_input_refusal({&vertices, &rawCrossField})) {
+    RemeshResult rejectedResult = RemeshResult::rejected(*refusal);
+    set_overall_pipeline_time(rejectedResult, pipelineStart);
+    return rejectedResult;
+  }
   const auto splitStart = Clock::now();
   std::vector<geometry::FaceComponent> components =
       geometry::compact_face_components(vertices, faces, &rawCrossField);
@@ -20235,6 +20265,12 @@ RemeshResult remesh_from_raw_cross_field(
       options.backend == RemeshBackend::SurfaceCells ||
       options.surfaceCells.enabled;
 
+  if (const auto refusal = nonfinite_input_refusal({&vertices, &rawCrossField})) {
+    RemeshResult rejectedResult = RemeshResult::rejected(*refusal);
+    set_overall_pipeline_time(rejectedResult, pipelineStart);
+    return rejectedResult;
+  }
+
   std::optional<ConditionedSourceProduct> conditionedSource;
   const Eigen::MatrixXd *sourceVertices = &vertices;
   const Eigen::MatrixXi *sourceFaces = &faces;
@@ -20244,6 +20280,7 @@ RemeshResult remesh_from_raw_cross_field(
     rawInput.vertices = vertices;
     rawInput.faces = faces;
     rawInput.rawCrossField = rawCrossField;
+    rawInput.decimalTextImportedToBinary64 = options.decimalTextImportedToBinary64;
     ConditioningResult conditioning = condition_surface_cell_input(
         rawInput, ConditioningPolicy::production_identity());
     if (const auto *rejected =
@@ -20319,6 +20356,14 @@ remesh_from_cross_field_result(const Eigen::MatrixXd &vertices,
         "CrossFieldResult must contain a #F-by-12 degree-4 raw field.");
   }
 
+  if (const auto refusal = nonfinite_input_refusal(
+          {&vertices, &crossField.rawField, &crossField.primaryDirections,
+           &crossField.secondaryDirections})) {
+    RemeshResult rejectedResult = RemeshResult::rejected(*refusal);
+    set_overall_pipeline_time(rejectedResult, pipelineStart);
+    return rejectedResult;
+  }
+
   std::optional<ConditionedSourceProduct> conditionedSource;
   fields::CrossFieldResult conditionedCrossField = crossField;
   const Eigen::MatrixXd *sourceVertices = &vertices;
@@ -20328,6 +20373,7 @@ remesh_from_cross_field_result(const Eigen::MatrixXd &vertices,
     rawInput.vertices = vertices;
     rawInput.faces = faces;
     rawInput.rawCrossField = crossField.rawField;
+    rawInput.decimalTextImportedToBinary64 = options.decimalTextImportedToBinary64;
     ConditioningResult conditioning = condition_surface_cell_input(
         rawInput, ConditioningPolicy::production_identity());
     if (const auto *rejected =
@@ -20404,6 +20450,11 @@ remesh_from_cross_field(const Eigen::MatrixXd &vertices,
                         const RemeshOptions &options) {
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
+  if (const auto refusal = nonfinite_input_refusal({&vertices, &primaryDirections, &secondaryDirections})) {
+    RemeshResult rejectedResult = RemeshResult::rejected(*refusal);
+    set_overall_pipeline_time(rejectedResult, pipelineStart);
+    return rejectedResult;
+  }
   TriMesh meshWhole;
   meshWhole.set_mesh(vertices, faces);
   const Eigen::MatrixXd rawField =
@@ -20427,6 +20478,11 @@ remesh_from_cross_field(const Eigen::MatrixXd &vertices,
                         const RemeshOptions &options) {
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
+  if (const auto refusal = nonfinite_input_refusal({&vertices, &primaryDirections})) {
+    RemeshResult rejectedResult = RemeshResult::rejected(*refusal);
+    set_overall_pipeline_time(rejectedResult, pipelineStart);
+    return rejectedResult;
+  }
   TriMesh meshWhole;
   meshWhole.set_mesh(vertices, faces);
   const Eigen::MatrixXd secondaryDirections = fields::orthogonal_complement(
@@ -20451,6 +20507,11 @@ remesh_from_mesh(const Eigen::MatrixXd &vertices,
                  const RemeshOptions &options) {
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
+  if (const auto refusal = nonfinite_input_refusal({&vertices})) {
+    RemeshResult rejectedResult = RemeshResult::rejected(*refusal);
+    set_overall_pipeline_time(rejectedResult, pipelineStart);
+    return rejectedResult;
+  }
   TriMesh meshWhole;
   meshWhole.set_mesh(vertices, faces);
   const bool surfaceCellsRequested =

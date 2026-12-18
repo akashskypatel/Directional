@@ -260,6 +260,11 @@ struct RemeshOptions {
   /// Selects the remeshing backend. SurfaceCells is explicit experimental.
   RemeshBackend backend = RemeshBackend::LegacyInteger;
 
+  /// Set by a caller whose vertices came from decimal text converted to binary64.
+  /// The SurfaceCells certificate records the conversion. The LegacyInteger route
+  /// keeps no certificate, so it records nothing (owned by E09 and E10).
+  bool decimalTextImportedToBinary64 = false;
+
   /// Options for the default-off surface-cell backend scaffold.
   SurfaceCellOptions surfaceCells;
 
@@ -642,7 +647,8 @@ enum class RemeshFailureKind {
   SurfaceCellRejected,
   MesherRejected,
   ComponentRejected,
-  Exception
+  Exception,
+  InputRejected
 };
 
 struct RemeshFailure {

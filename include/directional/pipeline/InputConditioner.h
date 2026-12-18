@@ -45,12 +45,17 @@ struct RawSurfaceCellInput {
   Eigen::MatrixXi faces;
   Eigen::MatrixXd rawCrossField;
   std::vector<RawConditioningFeatureEdge> hardFeatures;
+  /// Set by the caller when the vertices came from decimal text that was
+  /// converted to binary64 before ingress. The admitted values are the binary64
+  /// values; the certificate records the conversion.
+  bool decimalTextImportedToBinary64 = false;
 };
 
 enum class ConditioningOperationKind : std::uint8_t {
   DyadicQuantization,
   ExactVertexMerge,
   Z4FieldReindex,
+  DecimalTextBinary64Import,
 };
 
 struct ConditioningOperationRecord {

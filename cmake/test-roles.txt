@@ -40,6 +40,7 @@ directional_compiled_api_tests contract-required FieldStreamlines.*
 directional_compiled_api_tests intent-smoke FloatingPointContraction.ExactTieStaysZeroUnderProjectPolicy:FloatingPointContraction.FusedEvaluationOfTheSameInputsBreaksTheTie # the exact-tie witness of the contraction policy (E02-T01)
 directional_compiled_api_tests contract-required MaterializationDiagnosticsDisplay.*
 directional_compiled_api_tests contract-required ReliefExactClassification.* # exact relief order and typed refusals (E02-T05)
+directional_compiled_api_tests contract-required SourceCoordinateDecode.*:SourceCoordinateConditioning.*:SourceCoordinateReaders.*:SourceCoordinateEntries.* # exact binary64 decode, provenance, row maps and non-finite refusal at each entry (E02-T15)
 directional_compiled_api_tests contract-required SourceRegionDisplay.*
 directional_compiled_api_tests contract-required SurfaceCellTracingDisplay.*-SurfaceCellTracingDisplay.RejectsMalformedMatrices
 directional_compiled_api_tests oracle-mutation SurfaceCellTracingDisplay.RejectsMalformedMatrices

@@ -73,6 +73,7 @@ add_executable(
   tests/MaterializationDiagnosticsDisplayTests.cpp
   tests/ReliefExactClassificationTests.cpp
   tests/RequestStateTests.cpp
+  tests/SourceCoordinateDecodeTests.cpp
   tests/SourceRegionDisplayTests.cpp
   tests/SurfaceCellTracingDisplayTests.cpp
   tests/TargetSizeDisplayTests.cpp)

@@ -513,6 +513,12 @@ ConditioningResult condition_surface_cell_input(const RawSurfaceCellInput &raw,
   product.certificate.policyId = policy.id;
   product.certificate.rawInputDigest = product.rawInputDigest;
 
+  if (raw.decimalTextImportedToBinary64) {
+    product.certificate.operations.push_back(ConditioningOperationRecord{
+        ConditioningOperationKind::DecimalTextBinary64Import, "source", {}, {},
+        {}, {}});
+  }
+
   if (policy.quantizeGeometry) {
     for (Eigen::Index r = 0; r < product.vertices.rows(); ++r) {
       for (Eigen::Index c = 0; c < 3; ++c) {
@@ -795,6 +801,17 @@ std::optional<ConditioningFailure> validate_conditioned_source_product(
                         "certificate coverage cardinality mismatch") ;
   }
 
+  const auto provenanceRecords = std::count_if(
+      product.certificate.operations.begin(), product.certificate.operations.end(),
+      [](const ConditioningOperationRecord &op) {
+        return op.kind == ConditioningOperationKind::DecimalTextBinary64Import;
+      });
+  if (provenanceRecords != (raw.decimalTextImportedToBinary64 ? 1 : 0)) {
+    return make_failure(raw, policy, ConditioningFailureCode::CertificateMismatch,
+                        ConditioningFailureClass::FatalInadmissible, "provenance",
+                        "decimal-text import record does not match the raw input");
+  }
+
   std::vector<int> rawToConditioned(static_cast<std::size_t>(raw.vertices.rows()), -1);
   for (std::size_t i = 0; i < product.certificate.vertices.size(); ++i) {
     const auto &entry = product.certificate.vertices[i];
@@ -1052,6 +1069,11 @@ std::optional<ConditioningFailure> validate_conditioned_source_product(
 
   // Reconstruct the exact operation log rather than trusting operation counts.
   std::vector<ConditioningOperationRecord> expectedOperations;
+  if (raw.decimalTextImportedToBinary64) {
+    expectedOperations.push_back(ConditioningOperationRecord{
+        ConditioningOperationKind::DecimalTextBinary64Import, "source", {}, {},
+        {}, {}});
+  }
   if (policy.quantizeGeometry) {
     for (Eigen::Index r = 0; r < raw.vertices.rows(); ++r) {
       for (Eigen::Index c = 0; c < 3; ++c) {
