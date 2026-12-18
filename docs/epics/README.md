@@ -41,7 +41,7 @@ This table is updated as cards change state. Every other card is not started.
 | E01-T08 | Match CTest labels to the test plan | ACCEPTED | 6d15c9a73, 576baa128, a306a3951 |
 | E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d, 961ec07d9, 91e65fc7d |
 | E13-T01 | Route library diagnostics through one sink | ACCEPTED | d7a7c7c97, f09fd7993, 323990f3d |
-| E13-T02 | Move request state into explicit options | IN VERIFICATION | b4dd81554, 9f6ab9d96 |
+| E13-T02 | Move request state into explicit options | ACCEPTED | b4dd81554, 9f6ab9d96, 609d36036 |
 
 ## Product contract
 
