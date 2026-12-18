@@ -135,6 +135,7 @@ SuiteSparse is enabled with `DIRECTIONAL_ENABLE_SUITESPARSE=ON` (or `--enable-su
 | `DIRECTIONAL_BUILD_CLI` | `OFF` | Build the native CLI executable |
 | `DIRECTIONAL_BUILD_GUI` | `OFF` | Build the Polyscope desktop UI (`directional_gui`, output name `directional-ui`) |
 | `DIRECTIONAL_BUILD_TESTS` | `OFF` | Build the unit-test executables |
+| `DIRECTIONAL_BUILD_FUZZERS` | `OFF` | Build the libFuzzer targets for the OBJ reader, the OFF reader and the input conditioner. Needs Clang with libFuzzer and `DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED=ON`. Apple Command Line Tools Clang does not ship libFuzzer (see `docs/ARCHITECTURE.md`, Input fuzzing) |
 | `DIRECTIONAL_BUILD_HISTORICAL_TESTS` | `OFF` | Also build superseded milestone and diagnostic tests (needs `DIRECTIONAL_BUILD_TESTS`) |
 | `DIRECTIONAL_BUILD_LEGACY_INTEGRATION_TESTS` | `OFF` | Also build legacy integer-parametrization tests (needs `DIRECTIONAL_BUILD_TESTS`) |
 | `DIRECTIONAL_BUILD_OPTIONAL_GUIDANCE_TESTS` | `OFF` | Also build optional relief-guidance tests (needs `DIRECTIONAL_BUILD_TESTS`) |

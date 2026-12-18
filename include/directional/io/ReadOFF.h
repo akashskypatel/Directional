@@ -13,7 +13,11 @@ namespace directional
 {
 
 class TriMesh;
-//Reading an OFF file into a TriMesh class
+// Reads an OFF file into a TriMesh with 0-based face indices. Returns false, leaving
+// mesh unchanged, unless the counts are non-negative, the data is complete, there is at
+// least one face, every face is a triangle, every face index names a vertex in the file,
+// and the mesh passes the TriMesh consistency check (so no isolated vertices and no
+// non-manifold edges).
 bool readOFF(const std::string off_file_name,
                     directional::TriMesh& mesh);
 }

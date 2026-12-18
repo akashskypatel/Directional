@@ -30,6 +30,10 @@ option(DIRECTIONAL_BUILD_GUI
        "Build the optional Polyscope desktop UI" OFF)
 option(DIRECTIONAL_BUILD_BENCHMARKS "Build Directional benchmark tools" OFF)
 option(DIRECTIONAL_BUILD_TESTS "Build Directional unit tests" OFF)
+option(
+  DIRECTIONAL_BUILD_FUZZERS
+  "Build the libFuzzer input targets. Requires Clang with libFuzzer and DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED=ON"
+  OFF)
 option(BUILD_SHARED_LIBS "Build shared libraries" ON)
 option(
   DIRECTIONAL_ENABLE_GMP
@@ -137,6 +141,10 @@ function(directional_enable_sanitizers target_name)
   target_compile_options(${target_name} PRIVATE -fno-omit-frame-pointer
                          ${_directional_sanitizer_flags})
   target_link_options(${target_name} PRIVATE ${_directional_sanitizer_flags})
+  if(DIRECTIONAL_BUILD_FUZZERS)
+    # libFuzzer guides its search with coverage counters in the code under test.
+    target_compile_options(${target_name} PRIVATE -fsanitize=fuzzer-no-link)
+  endif()
 endfunction()
 
 unset(_directional_pardiso_default)
@@ -524,6 +532,10 @@ endif()
 
 if(DIRECTIONAL_BUILD_TESTS)
   include(cmake/DirectionalTests.cmake)
+endif()
+
+if(DIRECTIONAL_BUILD_FUZZERS)
+  include(cmake/DirectionalFuzzers.cmake)
 endif()
 
 if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)

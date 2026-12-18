@@ -285,6 +285,12 @@ public:
           V.row(i);
       VBx.row(i) = firstEdge -
                    (firstEdge.dot(vertexNormals.row(i))) * vertexNormals.row(i);
+      // At a sharp fold the first edge can be parallel to the vertex normal, which
+      // leaves no tangent component to normalize; any tangent direction then serves.
+      if (VBx.row(i).squaredNorm() == 0.0)
+        VBx.row(i) = Eigen::Vector3d(vertexNormals.row(i).transpose())
+                         .unitOrthogonal()
+                         .transpose();
       VBx.row(i).normalize();
       Eigen::RowVector3d currx = VBx.row(i);
       Eigen::RowVector3d currn = vertexNormals.row(i);

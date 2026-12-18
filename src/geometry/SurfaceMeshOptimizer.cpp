@@ -1,5 +1,6 @@
 #include <directional/geometry/SurfaceMeshOptimizer.h>
 
+#include <iterator>
 #include <stdexcept>
 
 namespace directional::geometry::surface_optimizer_detail {

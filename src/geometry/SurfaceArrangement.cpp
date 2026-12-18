@@ -2,6 +2,7 @@
 #include <directional/geometry/SourceChartTransitions.h>
 
 #include <functional>
+#include <iterator>
 
 namespace directional::geometry::surface_arrangement_detail {
 

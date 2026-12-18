@@ -288,6 +288,27 @@ The square map requires four sides. The assembly in `src/geometry/CertifiedQuadC
 - **Assertion scope.** Exact counts, hashes, raw IDs and row order are diagnostic unless they are the documented contract.
 - **Public calls only.** Tests call public product functions and never copy a private predicate.
 
+### Input fuzzing
+
+Three libFuzzer targets exercise untrusted input: `directional_fuzz_obj_reader`, `directional_fuzz_off_reader` and `directional_fuzz_input_conditioner` (sources in `tests/fuzz/`). They are built only with `DIRECTIONAL_BUILD_FUZZERS=ON`, which requires Clang with libFuzzer and `DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED=ON`. Each target checks the property oracles in `tests/support/FuzzInputOracles.cpp` and aborts on a violation. Apple Command Line Tools Clang does not ship libFuzzer; Homebrew LLVM does.
+
+On macOS with Homebrew LLVM, link with the Command Line Tools linker. The default ld64 asserts (`buildChainedFixupInfo`) when it links the sanitized fuzzer executables; the Command Line Tools `ld` links them. Use static libraries (`BUILD_SHARED_LIBS=OFF`), which is the configuration that was verified.
+
+```sh
+cmake -S . -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++ \
+  -DDIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED=ON -DDIRECTIONAL_BUILD_FUZZERS=ON \
+  -DDIRECTIONAL_BUILD_TESTS=ON -DBUILD_SHARED_LIBS=OFF \
+  -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=/Library/Developer/CommandLineTools/usr/bin/ld
+cmake --build build-fuzz --target directional_fuzz_obj_reader directional_fuzz_off_reader directional_fuzz_input_conditioner
+mkdir -p corpus/obj corpus/off corpus/cond crashes
+./build-fuzz/directional_fuzz_obj_reader corpus/obj -max_total_time=300 -max_len=4096 -timeout=10 -artifact_prefix=crashes/
+./build-fuzz/directional_fuzz_off_reader corpus/off -max_total_time=300 -max_len=4096 -timeout=10 -artifact_prefix=crashes/
+./build-fuzz/directional_fuzz_input_conditioner corpus/cond -max_total_time=300 -max_len=2048 -timeout=10 -artifact_prefix=crashes/
+```
+
+Each command stops after 300 seconds. A crash writes its input to `crashes/`. Copy it to `tests/fuzz/replay/<obj|off|input_conditioner>/`, add a `FuzzReplay*` test to `tests/FuzzReplayTests.cpp`, and list the test in `.github/ci/smoke-selection.txt`. Those replay tests need no fuzzing engine and run on every push. Fuzzing itself is not part of the foundation CI.
+
 ### Adversarial acceptance cases
 
 These are **required probes for the target**, not a report of passing tests. Retain the six parameterized cases in `tests/SurfaceCellDesignAcceptanceTests.cpp` and the ten-case [direct matrix](../tests/TESTING_STRATEGY.md#4-mandatory-committed-direct-matrix). Add a positive control for each mutation. Run mesh-only and field-supplied routes separately.

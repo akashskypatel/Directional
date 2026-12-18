@@ -592,6 +592,19 @@ if(DIRECTIONAL_BUILD_HISTORICAL_TESTS)
   endif()
 endif()
 
+# Saved fuzzer inputs replayed as ordinary tests. They need no fuzzing engine.
+add_executable(
+  directional_fuzz_replay_tests
+  tests/FuzzReplayTests.cpp
+  tests/support/FuzzInputOracles.cpp)
+directional_configure_test_target(directional_fuzz_replay_tests)
+target_include_directories(
+  directional_fuzz_replay_tests
+  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+target_compile_definitions(
+  directional_fuzz_replay_tests
+  PRIVATE DIRECTIONAL_FUZZ_REPLAY_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fuzz/replay")
+
 include(GoogleTest)
 gtest_discover_tests(
   directional_compiled_api_tests
@@ -616,6 +629,9 @@ gtest_discover_tests(
   directional_surface_cell_validation_tests
   TEST_PREFIX "Validation."
   PROPERTIES LABELS "surface-cell;validation")
+gtest_discover_tests(
+  directional_fuzz_replay_tests
+  PROPERTIES LABELS "fuzz-replay")
 
 if(DIRECTIONAL_BUILD_OPTIONAL_GUIDANCE_TESTS)
   gtest_discover_tests(

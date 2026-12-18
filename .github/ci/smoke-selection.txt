@@ -13,6 +13,9 @@
 # does not depend on the product corpus. Known failures are not selected; a smoke test
 # that starts failing is a new failure and fails the job. Targeted tests for a push are
 # named in .github/ci/targeted-map.txt and are added to this selection.
+#
+# Exception: every test of directional_fuzz_replay_tests is listed here, because E01-T07 replays
+# every saved fuzzer input on every push. Each replay test asserts one saved input's property.
 directional_compiled_api_tests CompiledLibrary.ExposesBuildInformation # the built library reports its build information
 directional_compiled_api_tests CompiledLibrary.LinksPipelineImplementation # the pipeline implementation links into the library
 directional_surface_cell_oracle_tests SurfaceCellProductOraclePositive.AcceptsIndependentMinimalDisk # the independent output oracle accepts a valid minimal disk
@@ -26,3 +29,27 @@ directional_surface_cell_validation_tests SurfaceMeshOptimizerPhase20.FixedVerti
 directional_surface_cell_producer_tests CrossFieldTransferPhase07.FieldTransferPreservesConstantPlanarCrossField # field transfer preserves a constant planar cross field
 directional_surface_cell_producer_tests RegularizedCurvatureFieldPhase1.ProducesAlignedCylinderField # regularized curvature field aligns to a cylinder
 directional_surface_cell_producer_tests SurfaceCellClosedProductContracts.RemeshResultPublishesExactlyOneTypedOutcome # the pipeline output publishes exactly one typed outcome
+directional_fuzz_replay_tests FuzzReplayObjReader.SeedTwoTrianglesIsAccepted # seed: the OBJ reader accepts a valid triangle mesh
+directional_fuzz_replay_tests FuzzReplayObjReader.EmptyFileIsRefusedWithoutAborting # fuzz finding: an OBJ with no faces is refused, not aborted
+directional_fuzz_replay_tests FuzzReplayObjReader.NonNumericFaceIndexIsRefused # a non-numeric face index is refused
+directional_fuzz_replay_tests FuzzReplayObjReader.ZeroFaceIndexIsRefused # an index below 1 is refused
+directional_fuzz_replay_tests FuzzReplayObjReader.OutOfRangeFaceIndexIsRefused # an index past the last vertex is refused
+directional_fuzz_replay_tests FuzzReplayObjReader.QuadFaceIsRefused # a non-triangular face is refused
+directional_fuzz_replay_tests FuzzReplayObjReader.VertexWithMissingCoordinateIsRefused # a vertex with a missing coordinate is refused
+directional_fuzz_replay_tests FuzzReplayObjReader.LeadingZeroFaceIndexIsAccepted # fuzz finding in the oracle: leading zeros name a valid vertex
+directional_fuzz_replay_tests FuzzReplayObjReader.CoincidentCornersTriangleIsRefused # fuzz finding: zero-area triangle is refused before curvature
+directional_fuzz_replay_tests FuzzReplayObjReader.HugeCoordinateIsRefused # fuzz finding: coordinates that overflow curvature are refused
+directional_fuzz_replay_tests FuzzReplayObjReader.SharpFoldVertexIsAcceptedWithFiniteCurvature # fuzz finding: fold vertex tangent is defined, curvature finite
+directional_fuzz_replay_tests FuzzReplayObjReader.InconsistentOrientationIsRefused # fuzz finding: inconsistent DCEL is refused, not thrown
+directional_fuzz_replay_tests FuzzReplayObjReader.UnreferencedVertexIsRefused # a vertex no face uses is refused, not a set_mesh exception
+directional_fuzz_replay_tests FuzzReplayOffReader.SeedTwoTrianglesIsAccepted # seed: the OFF reader accepts a valid triangle mesh
+directional_fuzz_replay_tests FuzzReplayOffReader.NegativeVertexCountIsRefused # a negative count is refused
+directional_fuzz_replay_tests FuzzReplayOffReader.HugeVertexCountWithoutDataIsRefused # a huge count with no data is refused
+directional_fuzz_replay_tests FuzzReplayOffReader.OutOfRangeFaceIndexIsRefused # an index past the last vertex is refused
+directional_fuzz_replay_tests FuzzReplayOffReader.QuadFaceIsRefused # a non-triangular face is refused
+directional_fuzz_replay_tests FuzzReplayOffReader.HugeCoordinateIsRefused # coordinates that overflow curvature are refused
+directional_fuzz_replay_tests FuzzReplayOffReader.EmptyMeshIsRefusedWithoutAborting # fuzz finding: a mesh with no faces is refused, not aborted
+directional_fuzz_replay_tests FuzzReplayOffReader.CoincidentCornersTriangleIsRefused # zero-area triangle is refused before curvature
+directional_fuzz_replay_tests FuzzReplayOffReader.UnreferencedVertexIsRefused # a vertex no face uses is refused, not a set_mesh exception
+directional_fuzz_replay_tests FuzzReplayOffReader.TruncatedVertexDataIsRefused # truncated vertex data is refused
+directional_fuzz_replay_tests FuzzReplayInputConditioner.SeedFlatTriangleHasNoOracleViolation # seed: the conditioner outcome passes the independent oracles

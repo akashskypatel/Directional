@@ -426,3 +426,20 @@ tests/support/*.h directional_surface_cell_oracle_tests SurfaceCellProductOracle
 tests/support/*.h directional_surface_cell_producer_tests SurfaceCellClosedProductContracts.*:SurfaceCellPipelinePhase20.*:SurfaceCellFieldAlignedNetworkAuthority.*:SurfaceProductVerifier.*:SurfacePhaseFrontProductFactoryAuthority.*:SurfaceCellFactoryRejectionSite.* # test support header: output-level set runs (residual, see report)
 tests/*.md - - # test documentation, not code
 CMakeLists.txt - - # top-level build: every foundation job reconfigures and builds the smoke executables
+src/io/ReadOBJ.cpp directional_fuzz_replay_tests FuzzReplayObjReader.* # OBJ reader: every saved OBJ fuzzer input replays on each push (E01-T07)
+include/directional/io/ReadOBJ.h directional_fuzz_replay_tests FuzzReplayObjReader.* # OBJ reader public contract (E01-T07)
+src/io/ReadOFF.cpp directional_fuzz_replay_tests FuzzReplayOffReader.* # OFF reader: every saved OFF fuzzer input replays on each push (E01-T07)
+include/directional/io/ReadOFF.h directional_fuzz_replay_tests FuzzReplayOffReader.* # OFF reader public contract (E01-T07)
+src/io/MeshReadChecks.h directional_fuzz_replay_tests FuzzReplayObjReader.* # reader input checks shared by OBJ and OFF (E01-T07)
+src/io/MeshReadChecks.h directional_fuzz_replay_tests FuzzReplayOffReader.* # reader input checks shared by OBJ and OFF (E01-T07)
+src/pipeline/InputConditioner.cpp directional_fuzz_replay_tests FuzzReplayInputConditioner.* # input conditioner: every saved conditioner fuzzer input replays on each push (E01-T07)
+include/directional/pipeline/InputConditioner.h directional_fuzz_replay_tests FuzzReplayInputConditioner.* # input conditioner public contract (E01-T07)
+tests/FuzzReplayTests.cpp directional_fuzz_replay_tests FuzzReplay*.* # replay test file: its own tests run when it changes
+tests/support/FuzzInputOracles.cpp directional_fuzz_replay_tests FuzzReplay*.* # fuzz property oracles shared by the replay tests and the fuzz targets
+tests/support/FuzzInputOracles.h directional_fuzz_replay_tests FuzzReplay*.* # fuzz property oracles shared by the replay tests and the fuzz targets
+tests/fuzz/FuzzObjReader.cpp directional_fuzz_replay_tests FuzzReplayObjReader.* # OBJ fuzz harness: the replay tests check the same property
+tests/fuzz/FuzzOffReader.cpp directional_fuzz_replay_tests FuzzReplayOffReader.* # OFF fuzz harness: the replay tests check the same property
+tests/fuzz/FuzzInputConditioner.cpp directional_fuzz_replay_tests FuzzReplayInputConditioner.* # conditioner fuzz harness: the replay tests check the same property
+tests/fuzz/replay/obj/* directional_fuzz_replay_tests FuzzReplayObjReader.* # saved OBJ reproducers and seeds
+tests/fuzz/replay/off/* directional_fuzz_replay_tests FuzzReplayOffReader.* # saved OFF reproducers and seeds
+tests/fuzz/replay/input_conditioner/* directional_fuzz_replay_tests FuzzReplayInputConditioner.* # saved conditioner reproducers and seeds

@@ -15,7 +15,11 @@ namespace directional
 
 class TriMesh;
 
-//Reading an OBJ file into a surface TriMesh class.
+// Reads a triangle OBJ file into a surface TriMesh with 0-based face indices.
+// Returns false, leaving mesh unchanged, unless every vertex line has three numbers,
+// every face line has exactly three corners, every corner is a 1-based index naming
+// an existing vertex, there is at least one face, and the mesh passes the TriMesh
+// consistency check (so no isolated vertices and no non-manifold edges).
 bool readOBJ(const std::string objFileName,
                     directional::TriMesh& mesh);
 }
