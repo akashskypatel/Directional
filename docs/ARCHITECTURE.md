@@ -199,6 +199,14 @@ Each `src/<dir>` pairs with `include/directional/<dir>`, except where noted.
 | `include/directional/operators` | DEC and gradient, divergence and curl matrices. Header-only, referenced by neither `src/` nor `tests/` |
 | `include/directional/Deprecated` | one commented-out header excluded from the build |
 
+### Diagnostic output
+
+Library diagnostics (stage progress, timing, debug dumps and failure reports) go through one sink, declared in `include/directional/util/DiagnosticSink.h`. Library code writes with `diagnostic_stdout()` or `diagnostic_stderr()`, never to `std::cout` or `std::cerr` directly. `set_diagnostic_sink` installs a process-wide sink and returns the previous one. The default sink writes standard-output diagnostics to `std::cout` and standard-error diagnostics to `std::cerr`. An empty sink disables diagnostics, and no diagnostic text is then written to either stream. Applications under `src/cli`, `src/gui` and `src/bench` are outside the library and may write directly. The source scan `DiagnosticSink.LibrarySourcesHaveNoDirectStandardWrites` fails on any other direct write.
+
+- Sink calls are serialized across threads, so a sink needs no locking. A sink must not call the library.
+- One call carries one statement's text. A report written by several statements arrives as several calls unless its statements share a `DiagnosticScope`.
+- The sink only chooses where text goes. Whether a stage emits diagnostics is still its run's `verbose` option. The sink carries no run state, so it cannot change a result. Concurrent runs in one process share it.
+
 ## Build and toolchain
 
 - CMake 3.22 minimum with language CXX (OBJCXX only for the macOS GUI). Core and pipeline targets require C++20 (`CMakeLists.txt:1-8, 265, 302`).

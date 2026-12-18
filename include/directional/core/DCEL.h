@@ -22,6 +22,7 @@
 #include <vector>
 
 #include <Eigen/Core>
+#include <directional/util/DiagnosticSink.h>
 
 
 /**
@@ -162,14 +163,14 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::"
+        directional::diagnostic_stderr() << "[Directional::DCEL::"
                      "rebuild_representative_halfedges()]: "
                   << message;
 
         if (index >= 0)
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -258,12 +259,12 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::collect_face_cycle()]: " << message;
+        directional::diagnostic_stderr() << "[Directional::DCEL::collect_face_cycle()]: " << message;
 
         if (index >= 0)
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       cycle.clear();
@@ -328,12 +329,12 @@ public:
   bool retire_halfedge(const int halfedgeIndex, const bool verbose = false) {
     const auto fail = [&](const char *message, const int index = -1) {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::retire_halfedge()]: " << message;
+        directional::diagnostic_stderr() << "[Directional::DCEL::retire_halfedge()]: " << message;
 
         if (index >= 0)
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -403,15 +404,15 @@ public:
       rollback();
 
       if (verbose) {
-        std::cerr << "[Directional::DCEL::"
+        directional::diagnostic_stderr() << "[Directional::DCEL::"
                      "remove_degenerate_edge()]: "
                   << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -845,14 +846,14 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) -> bool {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::walk_boundary()]: " << context << ": "
+        directional::diagnostic_stderr() << "[Directional::DCEL::walk_boundary()]: " << context << ": "
                   << message;
 
         if (index >= 0) {
-          std::cerr << " (halfedge " << index << ")";
+          directional::diagnostic_stderr() << " (halfedge " << index << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -971,12 +972,12 @@ public:
 
     const auto fail = [&](const std::string &message, const int he = -1) {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::stitch_twins()]: " << message;
+        directional::diagnostic_stderr() << "[Directional::DCEL::stitch_twins()]: " << message;
 
         if (he >= 0)
-          std::cerr << " at halfedge " << he;
+          directional::diagnostic_stderr() << " at halfedge " << he;
 
-        std::cerr << std::endl;
+        directional::diagnostic_stderr() << std::endl;
       }
 
       return false;
@@ -1103,14 +1104,14 @@ public:
   bool check_compact_storage(const bool verbose = false) const {
     const auto fail = [&](const char *message, const int index = -1) -> bool {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::check_compact_storage()]: "
+        directional::diagnostic_stderr() << "[Directional::DCEL::check_compact_storage()]: "
                   << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -1172,12 +1173,12 @@ public:
 
     const auto fail = [&](const std::string &message, const int index = -1) {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::check_consistency()]: " << message;
+        directional::diagnostic_stderr() << "[Directional::DCEL::check_consistency()]: " << message;
 
         if (index >= 0)
-          std::cerr << " " << index;
+          directional::diagnostic_stderr() << " " << index;
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -1417,7 +1418,7 @@ public:
           return;
 
         if (verbose && verticesInFace[faceIndex].count(vertex) != 0) {
-          std::cerr << "[Directional::DCEL::"
+          directional::diagnostic_stderr() << "[Directional::DCEL::"
                        "check_consistency()]: "
                     << "vertex " << vertex << " appears more than once in face "
                     << faceIndex << '\n';
@@ -1476,7 +1477,7 @@ public:
 
         if (existing != directedEdges.end()) {
           if (verbose) {
-            std::cerr << "[Directional::DCEL::"
+            directional::diagnostic_stderr() << "[Directional::DCEL::"
                          "check_consistency()]: "
                       << "directed edge (" << source << ", " << target
                       << ") appears in halfedges " << existing->second
@@ -1520,7 +1521,7 @@ public:
 
           if (halfedges[i].twin != other || halfedges[other].twin != i) {
             if (verbose) {
-              std::cerr << "[Directional::DCEL::"
+              directional::diagnostic_stderr() << "[Directional::DCEL::"
                            "check_consistency()]: "
                         << "halfedges " << i << " and " << other
                         << " have reversed endpoints but are "
@@ -1590,13 +1591,13 @@ public:
     const auto fail = [&](const std::string &message,
                           const int index = -1) -> bool {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::clean_mesh()]: " << message;
+        directional::diagnostic_stderr() << "[Directional::DCEL::clean_mesh()]: " << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -1726,7 +1727,7 @@ public:
                                   const int owner) -> int {
       if (!valid_vertex_index(oldIndex) || vertexMap[oldIndex] < 0) {
         if (verbose) {
-          std::cerr << "[Directional::DCEL::clean_mesh()]: " << context
+          directional::diagnostic_stderr() << "[Directional::DCEL::clean_mesh()]: " << context
                     << " references an invalid or removed vertex " << oldIndex
                     << " (owner " << owner << ")\n";
         }
@@ -1741,7 +1742,7 @@ public:
                                     const int owner) -> int {
       if (!valid_halfedge_index(oldIndex) || halfedgeMap[oldIndex] < 0) {
         if (verbose) {
-          std::cerr << "[Directional::DCEL::clean_mesh()]: " << context
+          directional::diagnostic_stderr() << "[Directional::DCEL::clean_mesh()]: " << context
                     << " references an invalid or removed halfedge " << oldIndex
                     << " (owner " << owner << ")\n";
         }
@@ -1756,7 +1757,7 @@ public:
                                 const int owner) -> int {
       if (!valid_edge_index(oldIndex) || edgeMap[oldIndex] < 0) {
         if (verbose) {
-          std::cerr << "[Directional::DCEL::clean_mesh()]: " << context
+          directional::diagnostic_stderr() << "[Directional::DCEL::clean_mesh()]: " << context
                     << " references an invalid or removed edge " << oldIndex
                     << " (owner " << owner << ")\n";
         }
@@ -1771,7 +1772,7 @@ public:
                                 const int owner) -> int {
       if (!valid_face_index(oldIndex) || faceMap[oldIndex] < 0) {
         if (verbose) {
-          std::cerr << "[Directional::DCEL::clean_mesh()]: " << context
+          directional::diagnostic_stderr() << "[Directional::DCEL::clean_mesh()]: " << context
                     << " references an invalid or removed face " << oldIndex
                     << " (owner " << owner << ")\n";
         }
@@ -2045,13 +2046,13 @@ public:
                             const bool runGlobalConsistencyCheck = true) {
     const auto fail = [&](const char *message, const int index = -1) -> bool {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::unify_edges_in_place()]: " << message;
+        directional::diagnostic_stderr() << "[Directional::DCEL::unify_edges_in_place()]: " << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -2333,7 +2334,7 @@ public:
       rollback();
 
       if (verbose) {
-        std::cerr << "[Directional::DCEL::try_unify_edges()]: "
+        directional::diagnostic_stderr() << "[Directional::DCEL::try_unify_edges()]: "
                   << "transaction rolled back"
                   << " (halfedge " << heindex << ")\n";
       }
@@ -2355,7 +2356,7 @@ public:
                       const bool validateSource = true) {
     const auto fail = [&](const std::string &message) -> bool {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::aggregate_dcel()]: " << message
+        directional::diagnostic_stderr() << "[Directional::DCEL::aggregate_dcel()]: " << message
                   << '\n';
       }
 
@@ -2685,12 +2686,12 @@ public:
 
     const auto logFail = [&](const char *message, const int id = -1) {
       if (verbose) {
-        std::cerr << "[Directional::DCEL::RemoveVertex()]: " << message;
+        directional::diagnostic_stderr() << "[Directional::DCEL::RemoveVertex()]: " << message;
 
         if (id >= 0)
-          std::cerr << " " << id;
+          directional::diagnostic_stderr() << " " << id;
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
     };
 

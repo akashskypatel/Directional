@@ -1,4 +1,5 @@
 #include <directional/geometry/SurfaceCellTracing.h>
+#include <directional/util/DiagnosticSink.h>
 #include <directional/geometry/SourceChartTransitions.h>
 #include <directional/geometry/GlobalConformityBaseline.h>
 #include <directional/geometry/GlobalTopologyPlan.h>
@@ -3340,7 +3341,7 @@ void report_field_vertex_transit_without_outflow(
         return out.str();
       };
   const auto &audit = transit.vertexStarTransit;
-  std::clog << "FieldAlignedCurveNetwork.vertexTransitWithoutOutflow singularity="
+  directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.vertexTransitWithoutOutflow singularity="
             << trace.singularity.index()
             << " sourceVertex=" << trace.sourceVertex.index()
             << " trace=" << trace.id.index()
@@ -3363,7 +3364,7 @@ void report_field_vertex_transit_without_outflow(
   if (!audit.has_value()) return;
   for (std::size_t index = 0U; index < audit->sectors.size(); ++index) {
     const VertexStarSectorAudit &sector = audit->sectors[index];
-    std::clog << "FieldAlignedCurveNetwork.vertexTransitSector vertex="
+    directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.vertexTransitSector vertex="
               << vertex.index() << " trace=" << trace.id.index()
               << " step=" << trace.segments.size() << " index=" << index
               << " face=" << face_text(sector.sourceFace)
@@ -3394,7 +3395,7 @@ void report_field_vertex_outflow_follow(
         << vertices[2].index() << ')';
     return out.str();
   };
-  std::clog << "FieldAlignedCurveNetwork.vertexOutflowFollow singularity="
+  directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.vertexOutflowFollow singularity="
             << trace.singularity.index()
             << " sourceVertex=" << trace.sourceVertex.index()
             << " trace=" << trace.id.index()
@@ -3410,10 +3411,10 @@ void report_field_vertex_outflow_follow(
             << " branch="
             << static_cast<int>(follow.continuation.nextBranch.value());
   if (follow.slideCarrier.has_value()) {
-    std::clog << " carrier=(" << follow.slideCarrier->first().index() << ','
+    directional::diagnostic_stderr() << " carrier=(" << follow.slideCarrier->first().index() << ','
               << follow.slideCarrier->second().index() << ')';
   }
-  std::clog << '\n';
+  directional::diagnostic_stderr() << '\n';
 }
 
 // P13-e (RA-240): AX1 defines the vertex-transit seed as the ray from the
@@ -3433,7 +3434,7 @@ void report_field_edge_transit_seed_conformance(
   const authority::SourceVertexId carrierEnd =
       carrier.first() == vertex ? carrier.second() : carrier.first();
   const auto print_prefix = [&]() {
-    std::clog << "FieldAlignedCurveNetwork.edgeTransitSeedConformance"
+    directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.edgeTransitSeedConformance"
               << " singularity=" << trace.singularity.index()
               << " sourceVertex=" << trace.sourceVertex.index()
               << " trace=" << trace.id.index()
@@ -3443,7 +3444,7 @@ void report_field_edge_transit_seed_conformance(
   if (!audit.has_value() || audit->sectors.empty() || !audit->closedFan ||
       audit->sectors.front().sourceFace != arrivalFace) {
     print_prefix();
-    std::clog << " modeled=0 reason=fan closedFan="
+    directional::diagnostic_stderr() << " modeled=0 reason=fan closedFan="
               << (audit.has_value() && audit->closedFan ? 1 : 0) << '\n';
     return;
   }
@@ -3462,7 +3463,7 @@ void report_field_edge_transit_seed_conformance(
                                   term(sectors.front())}));
   } else if (carrierEnd != sectors.front().nextRadialVertex) {
     print_prefix();
-    std::clog << " modeled=0 reason=carrier\n";
+    directional::diagnostic_stderr() << " modeled=0 reason=carrier\n";
     return;
   }
   std::size_t carrierOwner = sectors.size();
@@ -3481,7 +3482,7 @@ void report_field_edge_transit_seed_conformance(
     }
   } catch (const std::runtime_error &) {
     print_prefix();
-    std::clog << " modeled=0 reason=exact\n";
+    directional::diagnostic_stderr() << " modeled=0 reason=exact\n";
     return;
   }
   if (carrierOwner == sectors.size()) carrierOwner = 0U;
@@ -3510,7 +3511,7 @@ void report_field_edge_transit_seed_conformance(
     return 1;
   };
   print_prefix();
-  std::clog << " modeled=1 codeOwner=" << codeOwner
+  directional::diagnostic_stderr() << " modeled=1 codeOwner=" << codeOwner
             << " carrierOwner=" << carrierOwner
             << " carrierOnRadialRay=" << (carrierOnRadialRay ? 1 : 0)
             << " codeOwnerLeaves=" << leaves(codeOwner)
@@ -3756,7 +3757,7 @@ FieldAlignedTraceProposalResult field_aligned_next_trace_proposal(
     }
     if (edgePortDeparture) {
       const auto &faceVertices = runtime.currentFace.vertices();
-      std::clog << "FieldAlignedCurveNetwork.edgePortDeparture singularity="
+      directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.edgePortDeparture singularity="
                 << trace.singularity.index()
                 << " sourceVertex=" << trace.sourceVertex.index()
                 << " startFace=(" << faceVertices[0].index() << ','
@@ -3771,7 +3772,7 @@ FieldAlignedTraceProposalResult field_aligned_next_trace_proposal(
     // slide (grazing) or starts on its carrier at a vertex (seed, vertex).
     {
       const auto &faceVertices = runtime.currentFace.vertices();
-      std::clog << "FieldAlignedCurveNetwork.slideProposal trace="
+      directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.slideProposal trace="
                 << trace.id.index() << " segment=" << trace.segments.size()
                 << " kind="
                 << (edgePortDeparture         ? "seed"
@@ -4647,7 +4648,7 @@ canonical_field_aligned_traces_and_events(
             field_aligned_segment_departs_along_carrier(second);
         if (!firstDeparts && !secondDeparts) return;
         const auto &faceVertices = first.sourceFace.vertices();
-        std::clog << "FieldAlignedCurveNetwork.departureChordCrossing pending="
+        directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.departureChordCrossing pending="
                   << (pending ? 1 : 0) << " first=" << firstTraceIndex << ':'
                   << firstSegmentIndex << " second=" << secondTraceIndex << ':'
                   << secondSegmentIndex << " face=(" << faceVertices[0].index()
@@ -4695,7 +4696,7 @@ canonical_field_aligned_traces_and_events(
         const FieldAlignedCandidateTrace &wallTrace =
             candidate.candidateTraces[wall.first];
         const bool movingCommitted = moving.second < movingTrace.segments.size();
-        std::clog << "FieldAlignedCurveNetwork.slideContactArrival moving="
+        directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.slideContactArrival moving="
                   << moving.first << ':' << moving.second
                   << " wall=" << wall.first << ':' << wall.second
                   << " wallCommitted=" << (wall.second < wallTrace.segments.size())
@@ -4713,13 +4714,13 @@ canonical_field_aligned_traces_and_events(
                   << field_aligned_slide_entry_stops_moving_trace(*entry)
                   << " stopRecord=";
         if (movingCommitted) {
-          std::clog << '-';
+          directional::diagnostic_stderr() << '-';
         } else {
-          std::clog << field_aligned_carrier_stop_contact(
+          directional::diagnostic_stderr() << field_aligned_carrier_stop_contact(
                            movingTrace, entry->locus, wallTrace.id, wall.second)
                            .has_value();
         }
-        std::clog << '\n';
+        directional::diagnostic_stderr() << '\n';
       };
   const auto reportEntryCoincidence =
       [&](const EntryCoincidenceEnd first,
@@ -4736,7 +4737,7 @@ canonical_field_aligned_traces_and_events(
           const auto slideKey = first < second ? std::pair{first, second}
                                                : std::pair{second, first};
           if (!reportedSlideCoincidences.insert(slideKey).second) return;
-          std::clog << "FieldAlignedCurveNetwork.slideCoincidence moving="
+          directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.slideCoincidence moving="
                     << first.first << ':' << first.second
                     << " wall=" << second.first << ':' << second.second
                     << " carrier=(" << contact->carrier.first().index() << ','
@@ -4769,7 +4770,7 @@ canonical_field_aligned_traces_and_events(
                     : field_aligned_compare_priority_arrivals(
                           priority, secondArrival, firstArrival, second.first,
                           first.first);
-        std::clog << "FieldAlignedCurveNetwork.entryCoincidence first="
+        directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.entryCoincidence first="
                   << key.first.first << ':' << key.first.second
                   << " second=" << key.second.first << ':' << key.second.second
                   << " carrier=(" << contact->carrier.first().index() << ','
@@ -5171,7 +5172,7 @@ canonical_field_aligned_traces_and_events(
               ? std::get_if<authority::SourceVertexSupport>(&*slideEnd)
               : nullptr;
       const auto &faceVertices = segment.sourceFace.vertices();
-      std::clog << "FieldAlignedCurveNetwork.committedSlide trace="
+      directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.committedSlide trace="
                 << trace.id.index() << " segment=" << segmentIndex
                 << " segments=" << trace.segments.size() << " kind="
                 << (field_aligned_segment_departs_along_carrier(segment)
@@ -5183,11 +5184,11 @@ canonical_field_aligned_traces_and_events(
                 << ',' << segment.outgoingCarrier.second().index()
                 << ") slideEnd=";
       if (slideEndVertex != nullptr) {
-        std::clog << slideEndVertex->vertex.index();
+        directional::diagnostic_stderr() << slideEndVertex->vertex.index();
       } else {
-        std::clog << '-';
+        directional::diagnostic_stderr() << '-';
       }
-      std::clog << " traversed=" << (contactBeforeSlide ? 0 : 1) << '\n';
+      directional::diagnostic_stderr() << " traversed=" << (contactBeforeSlide ? 0 : 1) << '\n';
     }
   }
 

@@ -1,4 +1,5 @@
 #include <directional/io/ReadOBJ.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <directional/core/TriMesh.h>
 
@@ -34,7 +35,7 @@ bool readOBJ(const std::string objFileName,
     Eigen::MatrixXi F;
     std::ifstream file(objFileName);
     if (!file.is_open()) {
-        std::cerr << "Failed to open file: " << objFileName << std::endl;
+        directional::diagnostic_stderr() << "Failed to open file: " << objFileName << std::endl;
         return false;
     }
 

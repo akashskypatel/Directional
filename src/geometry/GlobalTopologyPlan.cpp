@@ -5,6 +5,7 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 
 #include <directional/geometry/GlobalTopologyPlan.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include "SourceFaceComponentPartition.h"
 #include "CertifiedSourceFaceOwnerConsistency.h"
@@ -1509,7 +1510,7 @@ RegionBuildResult build_regions(
             << " fragment_orbit_count=" << found->second.size()
             << " trace_piece_count=" << tracePieceCount[faceKey]
             << " expected_fragment_count=" << expected << '\n';
-        std::cerr << out.str();
+        directional::diagnostic_stderr() << out.str();
       }
       return failure;
     }
@@ -1666,7 +1667,7 @@ RegionBuildResult build_regions(
           << " fragment_orbit_count=" << orbits.size()
           << " trace_piece_count=" << tracePieces
           << " expected_fragment_count=" << (tracePieces + 1U) << '\n';
-      std::cerr << out.str();
+      directional::diagnostic_stderr() << out.str();
     }
     for (const auto &cutEdge : cutEdges) {
       const auto incident = topology.incidentFaces.find(cutEdge);
@@ -1683,7 +1684,7 @@ RegionBuildResult build_regions(
             << " source_face=" << diagnostic_face(face)
             << " source_edge=" << diagnostic_edge(cutEdge)
             << " orbit_count=" << orbitCount << '\n';
-        std::cerr << out.str();
+        directional::diagnostic_stderr() << out.str();
       }
     }
   }
@@ -1798,7 +1799,7 @@ void emit_fragment_euler_diagnostics(
     out << "M3_CP4AB_FRAGMENT_DIAG record=exterior_orbits orbits="
         << diagnostic_values(diagnostics.exteriorOrbits);
     out << '\n';
-    std::cerr << out.str();
+    directional::diagnostic_stderr() << out.str();
   }
   for (const auto &segment : diagnostics.traceSegments) {
     std::ostringstream out;
@@ -1821,7 +1822,7 @@ void emit_fragment_euler_diagnostics(
       out << "none";
     }
     out << '\n';
-    std::cerr << out.str();
+    directional::diagnostic_stderr() << out.str();
   }
 
   std::ostringstream out;
@@ -1873,7 +1874,7 @@ void emit_fragment_euler_diagnostics(
       << " support_F=" << support.fragmentCount
       << " support_chi_reduced=" << support.reducedEulerCharacteristic;
   out << '\n';
-  std::cerr << out.str();
+  directional::diagnostic_stderr() << out.str();
 }
 
 void emit_region_euler_certificate_diagnostics(
@@ -1909,7 +1910,7 @@ void emit_region_euler_certificate_diagnostics(
       << " support_chi_whole_source_faces="
       << support.wholeSourceFaceEulerCharacteristic;
   out << '\n';
-  std::cerr << out.str();
+  directional::diagnostic_stderr() << out.str();
 }
 
 RegionCertificateBuildResult build_region_certificate(

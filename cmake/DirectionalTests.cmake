@@ -64,6 +64,7 @@ add_executable(
   directional_compiled_api_tests
   tests/CompiledLibraryTests.cpp
   tests/CutGraphDisplayTests.cpp
+  tests/DiagnosticSinkTests.cpp
   tests/FieldAlignedNetworkPolylinesTests.cpp
   tests/FieldStreamlinesTests.cpp
   tests/MaterializationDiagnosticsDisplayTests.cpp
@@ -71,6 +72,9 @@ add_executable(
   tests/SurfaceCellTracingDisplayTests.cpp
   tests/TargetSizeDisplayTests.cpp)
 directional_configure_test_target(directional_compiled_api_tests)
+target_compile_definitions(
+  directional_compiled_api_tests
+  PRIVATE DIRECTIONAL_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Default gate 1: tests that construct or directly accept/reject the intended
 # source-attached surface paving. The acceptance matrix deliberately fails until

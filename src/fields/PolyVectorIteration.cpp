@@ -1,4 +1,5 @@
 #include <directional/fields/PolyVectorIteration.h>
+#include <directional/util/DiagnosticSink.h>
 
 namespace directional {
 
@@ -137,8 +138,8 @@ CartesianField conjugate(const CartesianField& pvField, const PolyVectorData& pv
     }
     //std::cout<<"conjugacy: "<<conjugacy.head(20)<<std::endl;
     if (pvData.verbose){
-        std:: cout<<"conjugacy before conjugate(): "<<conjugacyBefore.cwiseAbs().maxCoeff()<<std::endl;
-        std:: cout<<"conjugacy after  conjugate(): "<<conjugacy.cwiseAbs().maxCoeff()<<std::endl;
+        directional::diagnostic_stdout()<<"conjugacy before conjugate(): "<<conjugacyBefore.cwiseAbs().maxCoeff()<<std::endl;
+        directional::diagnostic_stdout()<<"conjugacy after  conjugate(): "<<conjugacy.cwiseAbs().maxCoeff()<<std::endl;
     }
     rawField.set_extrinsic_field(extField);
     directional::raw_to_polyvector(rawField, conjugatePvField);
@@ -176,11 +177,11 @@ bool conjugate_termination(const CartesianField& pvField, const PolyVectorData& 
     }
     if (conjugacy.maxCoeff()>tolerance){
         if (pvData.verbose)
-            std::cout<<"Maximum conjugacy is "<<conjugacy.maxCoeff()<<" and above termination threshold "<<tolerance<<std::endl;
+            directional::diagnostic_stdout()<<"Maximum conjugacy is "<<conjugacy.maxCoeff()<<" and above termination threshold "<<tolerance<<std::endl;
         return false;
     } else {
         if (pvData.verbose)
-            std:: cout<<"conjugacy at termination: "<<conjugacy.cwiseAbs().maxCoeff()<<std::endl;
+            directional::diagnostic_stdout()<<"conjugacy at termination: "<<conjugacy.cwiseAbs().maxCoeff()<<std::endl;
         return true;
     }
 

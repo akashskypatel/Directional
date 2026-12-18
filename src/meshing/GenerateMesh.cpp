@@ -1,4 +1,5 @@
 #include <directional/meshing/GenerateMesh.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <directional/meshing/NFunctionMesher.h>
 
@@ -1416,13 +1417,13 @@ void NFunctionMesher::generate_mesh(const unsigned long resolution) {
       }
 
     } catch (const std::exception &error) {
-      std::cerr << "[Directional::NFunctionMesher::generate_mesh()]: "
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::generate_mesh()]: "
                 << "triangle " << findex << " failed during " << triangleStage
                 << ": " << error.what() << '\n';
 
       throw;
     } catch (...) {
-      std::cerr << "[Directional::NFunctionMesher::generate_mesh()]: "
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::generate_mesh()]: "
                 << "triangle " << findex << " failed during " << triangleStage
                 << " with an unknown exception\n";
 

@@ -23,6 +23,7 @@
 #include <cuda_runtime_api.h>
 #include <cudss.h>
 
+#include <directional/util/DiagnosticSink.h>
 #include <directional/integration/IntegrationLinearSolver.h>
 
 namespace directional::detail {
@@ -175,7 +176,7 @@ public:
       const SolutionQuality quality = evaluateSolution(matrix, rhs, solution);
 
       if (verbose) {
-        std::cout << "[Directional::integrate] cuDSS solve quality"
+        directional::diagnostic_stdout() << "[Directional::integrate] cuDSS solve quality"
                   << " relativeResidual=" << quality.relativeResidual
                   << " backwardError=" << quality.backwardError
                   << " refinementStatus=" << statusName(solveStatus) << '\n';
@@ -188,7 +189,7 @@ public:
           quality.backwardError <= options.maximumBackwardError;
 
       if (!accepted) {
-        std::cerr << "[Directional::integrate] cuDSS solution rejected"
+        directional::diagnostic_stderr() << "[Directional::integrate] cuDSS solution rejected"
                   << " relativeResidual=" << quality.relativeResidual
                   << " limit=" << options.maximumRelativeResidual
                   << " backwardError=" << quality.backwardError
@@ -201,7 +202,7 @@ public:
       return accepted;
     } catch (const std::exception &error) {
       cleanup();
-      std::cerr << "[Directional::integrate] cuDSS failure: " << error.what()
+      directional::diagnostic_stderr() << "[Directional::integrate] cuDSS failure: " << error.what()
                 << " rows=" << csr.rows() << " cols=" << csr.cols()
                 << " nnz=" << csr.nonZeros() << '\n';
       return false;

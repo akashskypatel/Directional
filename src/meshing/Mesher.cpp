@@ -1,4 +1,5 @@
 #include <directional/meshing/Mesher.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <chrono>
 #include <iostream>
@@ -23,7 +24,7 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
                   "Mesh generator initialization complete");
 
   if (mData.verbose) {
-    std::cout << "[Directional::mesher()]: Generating mesh" << std::endl;
+    directional::diagnostic_stdout() << "[Directional::mesher()]: Generating mesh" << std::endl;
   }
 
   report_progress(mData.progress, 10, 100, "Generating mesh topology");
@@ -36,7 +37,7 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
               .count()) /
       1.0e6;
   if (mData.verbose) {
-    std::cout << "[Directional::mesher()]: Done generating!" << std::endl;
+    directional::diagnostic_stdout() << "[Directional::mesher()]: Done generating!" << std::endl;
   }
 
   Eigen::VectorXi genInnerEdges, genTF;
@@ -46,13 +47,13 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
   report_progress(mData.progress, 82, 100, "Simplifying generated mesh");
   bool success = false;
   if (mData.verbose) {
-    std::cout << "[Directional::mesher()]: Cleaning Mesh" << std::endl;
+    directional::diagnostic_stdout() << "[Directional::mesher()]: Cleaning Mesh" << std::endl;
     const auto start = Clock::now();
     success = functionMesher.simplify_mesh();
     const auto duration =
         std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
                                                               start);
-    std::cout << "[Directional::mesher()]: Mesh simplification time: "
+    directional::diagnostic_stdout() << "[Directional::mesher()]: Mesh simplification time: "
               << static_cast<double>(duration.count()) / 1e6 << " seconds" << std::endl;
   } else {
     success = functionMesher.simplify_mesh();
@@ -60,14 +61,14 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
 
   if (success) {
     if (mData.verbose) {
-      std::cout << "[Directional::mesher()]: Cleaning succeeded!"
+      directional::diagnostic_stdout() << "[Directional::mesher()]: Cleaning succeeded!"
                 << std::endl;
     }
     report_progress(mData.progress, 96, 100, "Assembling polygonal output");
     functionMesher.to_polygonal(VOutput, DOutput, FOutput);
     report_progress(mData.progress, 100, 100, "Output mesh generated");
   } else if (mData.verbose) {
-    std::cout << "[Directional::mesher()]: Cleaning failed!" << std::endl;
+    directional::diagnostic_stdout() << "[Directional::mesher()]: Cleaning failed!" << std::endl;
   }
 
   mData.diagnostics.totalMesherSeconds =

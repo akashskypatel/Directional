@@ -5,6 +5,7 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 
 #include "EmbeddedGraphTopology.h"
+#include <directional/util/DiagnosticSink.h>
 
 #include <algorithm>
 #include <array>
@@ -1139,7 +1140,7 @@ namespace {
 void report_mandatory_edge_terminal_inventory(
     const FieldAlignedCurveNetwork &network,
     const MandatoryEdgeTerminalInventory &inventory) {
-  std::clog << "SurfaceCutGraph.mandatoryEdgeTerminalInventory edge=("
+  directional::diagnostic_stderr() << "SurfaceCutGraph.mandatoryEdgeTerminalInventory edge=("
             << inventory.sourceEdge.first().index() << ','
             << inventory.sourceEdge.second().index()
             << ") cuts=" << inventory.cuts.size()
@@ -1149,19 +1150,19 @@ void report_mandatory_edge_terminal_inventory(
   for (std::size_t index = 0U; index < inventory.cuts.size(); ++index) {
     const MandatoryEdgeTerminalCut &cut = inventory.cuts[index];
     const FieldAlignedCandidateTrace *trace = find_trace(network, cut.trace);
-    std::clog << " cut" << index << "=[trace=" << cut.trace.index()
+    directional::diagnostic_stderr() << " cut" << index << "=[trace=" << cut.trace.index()
               << " singularity=";
     if (trace != nullptr) {
-      std::clog << trace->singularity.index();
+      directional::diagnostic_stderr() << trace->singularity.index();
     } else {
-      std::clog << '-';
+      directional::diagnostic_stderr() << '-';
     }
-    std::clog << " node=" << cut.node.index()
+    directional::diagnostic_stderr() << " node=" << cut.node.index()
               << " class=" << inventory.orderClass[index] << " t="
               << std::setprecision(17)
               << static_cast<double>(cut.parameter.value.to_double()) << ']';
   }
-  std::clog << '\n';
+  directional::diagnostic_stderr() << '\n';
 }
 
 // The first Terminal incidence of a trace whose resolved position lies
@@ -1196,16 +1197,16 @@ const char *network_event_kind_label(const FieldAlignedNetworkEventKind kind) {
 
 void print_face(const authority::SourceFaceTopologyKey &face) {
   const auto &vertices = face.vertices();
-  std::clog << '(' << vertices[0].index() << ',' << vertices[1].index() << ','
+  directional::diagnostic_stderr() << '(' << vertices[0].index() << ',' << vertices[1].index() << ','
             << vertices[2].index() << ')';
 }
 
 void print_edge(const std::optional<authority::SourceEdgeTopologyKey> &edge) {
   if (!edge.has_value()) {
-    std::clog << "none";
+    directional::diagnostic_stderr() << "none";
     return;
   }
-  std::clog << '(' << edge->first().index() << ',' << edge->second().index()
+  directional::diagnostic_stderr() << '(' << edge->first().index() << ',' << edge->second().index()
             << ')';
 }
 
@@ -1216,85 +1217,85 @@ void report_terminal_cut_before_end(const FieldAlignedCandidateTrace &trace,
                                     const FieldAlignedNetworkEvent &event,
                                     const TerminalBeforeEnd &terminal) {
   const FieldAlignedCandidateTraceSegment &last = trace.segments.back();
-  std::clog << "EmbeddedGraphTopology.terminalCutBeforeEnd trace="
+  directional::diagnostic_stderr() << "EmbeddedGraphTopology.terminalCutBeforeEnd trace="
             << trace.id.index() << " sourceVertex=" << trace.sourceVertex.index()
             << " segments=" << trace.segments.size()
             << " event=" << terminal.eventIndex
             << " kind=" << network_event_kind_label(event.kind)
             << " node=" << event.node.index() << " face=";
   print_face(event.sourceFace);
-  std::clog << " edge=";
+  directional::diagnostic_stderr() << " edge=";
   print_edge(event.sourceEdge);
-  std::clog << " position=" << terminal.position << " pass=";
+  directional::diagnostic_stderr() << " position=" << terminal.position << " pass=";
   if (terminal.diagnostics.pass.has_value()) {
-    std::clog << trace_event_position_pass_name(*terminal.diagnostics.pass);
+    directional::diagnostic_stderr() << trace_event_position_pass_name(*terminal.diagnostics.pass);
   } else {
-    std::clog << "none";
+    directional::diagnostic_stderr() << "none";
   }
   for (const TraceEventPositionCandidate &candidate :
        terminal.diagnostics.candidates) {
-    std::clog << " candidate=[position=" << candidate.position
+    directional::diagnostic_stderr() << " candidate=[position=" << candidate.position
               << " segment=" << candidate.segmentIndex << ' '
               << trace_event_position_carrier_role_name(candidate.carrierRole)
               << ']';
   }
-  std::clog << " lastFace=";
+  directional::diagnostic_stderr() << " lastFace=";
   print_face(last.sourceFace);
-  std::clog << " lastIncoming=";
+  directional::diagnostic_stderr() << " lastIncoming=";
   print_edge(last.incomingCarrier);
-  std::clog << " lastOutgoing=";
+  directional::diagnostic_stderr() << " lastOutgoing=";
   print_edge(last.outgoingCarrier);
-  std::clog << " terminal=";
+  directional::diagnostic_stderr() << " terminal=";
   if (trace.terminalContact.has_value()) {
-    std::clog << "contact face=";
+    directional::diagnostic_stderr() << "contact face=";
     print_face(trace.terminalContact->sourceFace);
-    std::clog << " struckTrace=" << trace.terminalContact->struckTrace.index()
+    directional::diagnostic_stderr() << " struckTrace=" << trace.terminalContact->struckTrace.index()
               << " struckSegment=" << trace.terminalContact->struckSegmentIndex;
   } else if (trace.terminalLimitCycle.has_value()) {
-    std::clog << "limitCycle face=";
+    directional::diagnostic_stderr() << "limitCycle face=";
     print_face(trace.terminalLimitCycle->sourceFace);
-    std::clog << " entryEdge=";
+    directional::diagnostic_stderr() << " entryEdge=";
     print_edge(trace.terminalLimitCycle->entryPoint.edge);
   } else if (trace.terminalSingularity.has_value()) {
-    std::clog << "singularity=" << trace.terminalSingularity->index();
+    directional::diagnostic_stderr() << "singularity=" << trace.terminalSingularity->index();
   } else if (trace.terminalBarrier.has_value()) {
-    std::clog << "barrier edge=";
+    directional::diagnostic_stderr() << "barrier edge=";
     print_edge(trace.terminalBarrier);
   } else if (trace.terminalPoint.has_value()) {
-    std::clog << "point edge=";
+    directional::diagnostic_stderr() << "point edge=";
     print_edge(trace.terminalPoint->edge);
   } else {
-    std::clog << "none";
+    directional::diagnostic_stderr() << "none";
   }
-  std::clog << '\n';
+  directional::diagnostic_stderr() << '\n';
 }
 
 void print_node_events(const FieldAlignedCurveNetwork &network,
                        const authority::NetworkNodeId node) {
-  std::clog << " events=";
+  directional::diagnostic_stderr() << " events=";
   bool any = false;
   for (const auto &event : network.events()) {
     if (event.node != node) continue;
-    std::clog << (any ? "," : "") << network_event_kind_label(event.kind)
+    directional::diagnostic_stderr() << (any ? "," : "") << network_event_kind_label(event.kind)
               << '@';
     print_edge(event.sourceEdge);
     any = true;
   }
-  if (!any) std::clog << "none";
+  if (!any) directional::diagnostic_stderr() << "none";
 }
 
 void print_trace_terminal_contact(const FieldAlignedCandidateTrace *trace) {
   if (trace == nullptr || !trace->terminalContact.has_value()) {
-    std::clog << " struckTrace=none";
+    directional::diagnostic_stderr() << " struckTrace=none";
     return;
   }
-  std::clog << " struckTrace=" << trace->terminalContact->struckTrace.index()
+  directional::diagnostic_stderr() << " struckTrace=" << trace->terminalContact->struckTrace.index()
             << " struckSegment=" << trace->terminalContact->struckSegmentIndex
             << " contactFace=";
   print_face(trace->terminalContact->sourceFace);
-  std::clog << " at=";
+  directional::diagnostic_stderr() << " at=";
   for (const auto &coordinate : trace->terminalContact->barycentric) {
-    std::clog << static_cast<double>(coordinate.to_double()) << ' ';
+    directional::diagnostic_stderr() << static_cast<double>(coordinate.to_double()) << ' ';
   }
 }
 
@@ -1302,12 +1303,12 @@ void print_trace_terminal_contact(const FieldAlignedCandidateTrace *trace) {
 // vertex named when the parameter is exactly 0 or 1.
 void print_boundary_point(const authority::FieldBoundaryPoint &point) {
   print_edge(point.edge);
-  std::clog << ':' << static_cast<double>(point.parameter.value.to_double());
+  directional::diagnostic_stderr() << ':' << static_cast<double>(point.parameter.value.to_double());
   if (point.parameter.value == authority::FieldExactRational::from_integer(0)) {
-    std::clog << "=v" << point.edge.first().index();
+    directional::diagnostic_stderr() << "=v" << point.edge.first().index();
   } else if (point.parameter.value ==
              authority::FieldExactRational::from_integer(1)) {
-    std::clog << "=v" << point.edge.second().index();
+    directional::diagnostic_stderr() << "=v" << point.edge.second().index();
   }
 }
 
@@ -1316,37 +1317,37 @@ void print_boundary_point(const authority::FieldBoundaryPoint &point) {
 // end, so the onset of a shared locus or overlap can be located exactly.
 void print_trace_path(const FieldAlignedCandidateTrace *trace,
                       const authority::TraceId id) {
-  std::clog << " path=" << id.index() << ':';
+  directional::diagnostic_stderr() << " path=" << id.index() << ':';
   if (trace == nullptr) {
-    std::clog << "missing";
+    directional::diagnostic_stderr() << "missing";
     return;
   }
   for (std::size_t index = 0U; index < trace->segments.size(); ++index) {
     const auto &segment = trace->segments[index];
-    std::clog << (index == 0U ? "" : ",") << index << '@';
+    directional::diagnostic_stderr() << (index == 0U ? "" : ",") << index << '@';
     print_face(segment.sourceFace);
-    std::clog << "b=" << static_cast<int>(segment.branch.value()) << " in=";
+    directional::diagnostic_stderr() << "b=" << static_cast<int>(segment.branch.value()) << " in=";
     print_boundary_point(segment.entryPoint);
-    std::clog << " from=";
+    directional::diagnostic_stderr() << " from=";
     print_edge(segment.incomingCarrier);
-    std::clog << " to=";
+    directional::diagnostic_stderr() << " to=";
     print_edge(segment.outgoingCarrier);
     if (segment.edgeTransitEntry.has_value()) {
-      std::clog << " slide=";
+      directional::diagnostic_stderr() << " slide=";
       print_boundary_point(*segment.edgeTransitEntry);
     }
     if (segment.edgeTransitExit.has_value()) {
-      std::clog << " transit=";
+      directional::diagnostic_stderr() << " transit=";
       print_boundary_point(*segment.edgeTransitExit);
     }
   }
-  std::clog << " end=";
+  directional::diagnostic_stderr() << " end=";
   if (trace->terminalContact.has_value()) {
-    std::clog << "contact";
+    directional::diagnostic_stderr() << "contact";
   } else if (trace->terminalPoint.has_value()) {
     print_boundary_point(*trace->terminalPoint);
   } else {
-    std::clog << "none";
+    directional::diagnostic_stderr() << "none";
   }
 }
 
@@ -1358,7 +1359,7 @@ void print_trace_path(const FieldAlignedCandidateTrace *trace,
 void print_same_face_segment_pairs(const FieldAlignedCurveNetwork &network,
                                    const authority::TraceId first,
                                    const authority::TraceId second) {
-  std::clog << " sameFacePairs=" << first.index() << '/' << second.index()
+  directional::diagnostic_stderr() << " sameFacePairs=" << first.index() << '/' << second.index()
             << ':';
   const FieldAlignedCandidateTrace *a = find_trace(network, first);
   const FieldAlignedCandidateTrace *b = find_trace(network, second);
@@ -1367,9 +1368,9 @@ void print_same_face_segment_pairs(const FieldAlignedCurveNetwork &network,
     for (std::size_t i = 0U; i < a->segments.size(); ++i) {
       for (std::size_t j = 0U; j < b->segments.size(); ++j) {
         if (a->segments[i].sourceFace != b->segments[j].sourceFace) continue;
-        std::clog << (any ? "," : "") << i << '-' << j << '@';
+        directional::diagnostic_stderr() << (any ? "," : "") << i << '-' << j << '@';
         print_face(a->segments[i].sourceFace);
-        std::clog << "b=" << static_cast<int>(a->segments[i].branch.value())
+        directional::diagnostic_stderr() << "b=" << static_cast<int>(a->segments[i].branch.value())
                   << '-' << static_cast<int>(b->segments[j].branch.value())
                   << " o=";
         const auto aEntry = trace_segment_canonical_entry(*a, i);
@@ -1378,7 +1379,7 @@ void print_same_face_segment_pairs(const FieldAlignedCurveNetwork &network,
         const auto bExit = trace_segment_canonical_exit(*b, j);
         if (aEntry.has_value() && aExit.has_value() && bEntry.has_value() &&
             bExit.has_value()) {
-          std::clog << face_chart_orientation(*aEntry, *aExit, *bEntry) << ':'
+          directional::diagnostic_stderr() << face_chart_orientation(*aEntry, *aExit, *bEntry) << ':'
                     << face_chart_orientation(*aEntry, *aExit, *bExit) << ':'
                     << face_chart_orientation(*bEntry, *bExit, *aEntry) << ':'
                     << face_chart_orientation(*bEntry, *bExit, *aExit)
@@ -1390,18 +1391,18 @@ void print_same_face_segment_pairs(const FieldAlignedCurveNetwork &network,
                 std::tuple{"xe", &*aExit, &*bEntry},
                 std::tuple{"xx", &*aExit, &*bExit}}) {
             if (*left != *right) continue;
-            std::clog << (equal ? "+" : "") << label;
+            directional::diagnostic_stderr() << (equal ? "+" : "") << label;
             equal = true;
           }
-          if (!equal) std::clog << '-';
+          if (!equal) directional::diagnostic_stderr() << '-';
         } else {
-          std::clog << "unevaluated";
+          directional::diagnostic_stderr() << "unevaluated";
         }
         any = true;
       }
     }
   }
-  if (!any) std::clog << "none";
+  if (!any) directional::diagnostic_stderr() << "none";
   print_trace_path(a, first);
   print_trace_path(b, second);
 }
@@ -1415,30 +1416,31 @@ void report_duplicate_cut_crossing(
     const authority::ExactUnitParameter &parameter,
     const authority::TraceId first, const authority::TraceId second,
     const std::size_t cutEdgeCount) {
-  const std::streamsize precision = std::clog.precision(17);
-  std::clog << "EmbeddedGraphTopology.duplicateCutCrossing edge=";
+  directional::DiagnosticScope scope(directional::DiagnosticChannel::standard_error);
+  scope.stream().precision(17);
+  directional::diagnostic_stderr() << "EmbeddedGraphTopology.duplicateCutCrossing edge=";
   print_edge(edge);
-  std::clog << " t="
+  directional::diagnostic_stderr() << " t="
             << static_cast<double>(parameter.value.to_double())
             << " cutEdges=" << cutEdgeCount;
   for (const authority::TraceId id : {first, second}) {
     const FieldAlignedCandidateTrace *trace = find_trace(network, id);
-    std::clog << " trace=[" << id.index();
+    directional::diagnostic_stderr() << " trace=[" << id.index();
     if (trace != nullptr) {
-      std::clog << " segments=" << trace->segments.size() << " crossing=";
+      directional::diagnostic_stderr() << " segments=" << trace->segments.size() << " crossing=";
       for (std::size_t index = 0U; index < trace->segments.size(); ++index) {
         const auto &segment = trace->segments[index];
         if (segment.incomingCarrier == edge &&
             segment.entryPoint.parameter == parameter) {
-          std::clog << index << ' ';
+          directional::diagnostic_stderr() << index << ' ';
         }
       }
     }
     print_trace_terminal_contact(trace);
-    std::clog << ']';
+    directional::diagnostic_stderr() << ']';
   }
   print_same_face_segment_pairs(network, first, second);
-  std::clog << " sharedEvents=";
+  directional::diagnostic_stderr() << " sharedEvents=";
   bool any = false;
   for (const auto &event : network.events()) {
     const auto touches = [&](const authority::TraceId id) {
@@ -1448,52 +1450,51 @@ void report_duplicate_cut_crossing(
                          });
     };
     if (!touches(first) || !touches(second)) continue;
-    std::clog << (any ? "," : "") << event.node.index() << ':'
+    directional::diagnostic_stderr() << (any ? "," : "") << event.node.index() << ':'
               << network_event_kind_label(event.kind) << '@';
     print_edge(event.sourceEdge);
     any = true;
   }
-  if (!any) std::clog << "none";
-  std::clog << '\n';
-  std::clog.precision(precision);
+  if (!any) directional::diagnostic_stderr() << "none";
+  directional::diagnostic_stderr() << '\n';
 }
 
 void print_cut_claimant(
     const FieldAlignedCurveNetwork &network,
     const std::map<authority::NetworkNodeId, FaceContactNode> &faceContacts,
     const CutNodeBindings &cutNodes, const authority::NetworkNodeId node) {
-  std::clog << "[node=" << node.index();
+  directional::diagnostic_stderr() << "[node=" << node.index();
   const auto contact = faceContacts.find(node);
   const auto crossing = cutNodes.syntheticCrossings.find(node);
   if (contact != faceContacts.end()) {
-    std::clog << " contact face=";
+    directional::diagnostic_stderr() << " contact face=";
     print_face(contact->second.face);
-    std::clog << " point=";
+    directional::diagnostic_stderr() << " point=";
     for (const auto &coordinate : contact->second.point) {
-      std::clog << static_cast<double>(coordinate.to_double()) << ' ';
+      directional::diagnostic_stderr() << static_cast<double>(coordinate.to_double()) << ' ';
     }
-    std::clog << "terminating=";
+    directional::diagnostic_stderr() << "terminating=";
     for (const authority::TraceId id : contact->second.terminating) {
-      std::clog << id.index();
+      directional::diagnostic_stderr() << id.index();
       print_trace_terminal_contact(find_trace(network, id));
-      std::clog << ' ';
+      directional::diagnostic_stderr() << ' ';
     }
-    std::clog << "interior=";
+    directional::diagnostic_stderr() << "interior=";
     for (const auto &[id, position] : contact->second.interior) {
-      std::clog << id.index() << ':' << position.segment << ':'
+      directional::diagnostic_stderr() << id.index() << ':' << position.segment << ':'
                 << static_cast<double>(position.parameter->to_double())
                 << ' ';
     }
   } else if (crossing != cutNodes.syntheticCrossings.end()) {
-    std::clog << " crossing edge=";
+    directional::diagnostic_stderr() << " crossing edge=";
     print_edge(crossing->second.key.sourceEdge);
-    std::clog << " trace=" << crossing->second.key.trace.index()
+    directional::diagnostic_stderr() << " trace=" << crossing->second.key.trace.index()
               << " segment=" << crossing->second.key.segmentPosition;
   } else {
-    std::clog << " network";
+    directional::diagnostic_stderr() << " network";
   }
   print_node_events(network, node);
-  std::clog << ']';
+  directional::diagnostic_stderr() << ']';
 }
 
 // P13 (RA-253): the two nodes that claim one cut position of a trace when a
@@ -1504,17 +1505,18 @@ void report_contact_cut_conflict(
     const CutNodeBindings &cutNodes, const authority::TraceId trace,
     const TraceCutPosition &position, const authority::NetworkNodeId existing,
     const authority::NetworkNodeId claimant) {
-  const std::streamsize precision = std::clog.precision(17);
-  std::clog << "EmbeddedGraphTopology.contactCutConflict trace="
+  directional::DiagnosticScope scope(directional::DiagnosticChannel::standard_error);
+  scope.stream().precision(17);
+  directional::diagnostic_stderr() << "EmbeddedGraphTopology.contactCutConflict trace="
             << trace.index() << " position=" << position.segment << ':';
   if (position.parameter.has_value()) {
-    std::clog << static_cast<double>(position.parameter->to_double());
+    directional::diagnostic_stderr() << static_cast<double>(position.parameter->to_double());
   } else {
-    std::clog << "boundary";
+    directional::diagnostic_stderr() << "boundary";
   }
-  std::clog << " existing=";
+  directional::diagnostic_stderr() << " existing=";
   print_cut_claimant(network, faceContacts, cutNodes, existing);
-  std::clog << " claimant=";
+  directional::diagnostic_stderr() << " claimant=";
   print_cut_claimant(network, faceContacts, cutNodes, claimant);
   const auto existingContact = faceContacts.find(existing);
   const auto claimantContact = faceContacts.find(claimant);
@@ -1526,8 +1528,7 @@ void report_contact_cut_conflict(
         network, *existingContact->second.terminating.begin(),
         *claimantContact->second.terminating.begin());
   }
-  std::clog << '\n';
-  std::clog.precision(precision);
+  directional::diagnostic_stderr() << '\n';
 }
 
 } // namespace

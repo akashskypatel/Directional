@@ -5,6 +5,7 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 
 #include <directional/authority/FieldTransportAtlas.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <algorithm>
 #include <array>
@@ -708,20 +709,20 @@ build_singularity_attachments(
         // two far vertices; both non-negative means inside the wedge.
         {
           const auto &faceVertices = face.topology.vertices();
-          std::clog << "FieldTransportAtlas.partition direction singularity="
+          directional::diagnostic_stderr() << "FieldTransportAtlas.partition direction singularity="
                     << singularity.id.index() << " fanIndex=" << fanIndex
                     << " branch=" << static_cast<int>(pairing.branch.value());
           if (pairing.direction.is_barycentric()) {
             for (std::size_t index = 0U; index < faceVertices.size(); ++index) {
               if (faceVertices[index] == singularity.sourceVertex) continue;
-              std::clog << " v" << faceVertices[index].index() << '='
+              directional::diagnostic_stderr() << " v" << faceVertices[index].index() << '='
                         << static_cast<double>(
                                pairing.direction[index].to_double());
             }
           } else {
-            std::clog << " direction=none";
+            directional::diagnostic_stderr() << " direction=none";
           }
-          std::clog << " next=" << face.nextVertex.index()
+          directional::diagnostic_stderr() << " next=" << face.nextVertex.index()
                     << " inSector="
                     << (direction_in_vertex_sector(sourceMesh, face.row,
                                                    singularity.sourceVertex,
@@ -874,7 +875,7 @@ build_singularity_attachments(
       }
       ++classOrdinal;
     }
-    std::clog << "FieldTransportAtlas.partition summary singularity="
+    directional::diagnostic_stderr() << "FieldTransportAtlas.partition summary singularity="
               << singularity.id.index()
               << " sourceVertex=" << singularity.sourceVertex.index()
               << " topologyRegion=" << singularity.topologyRegion->index()
@@ -884,7 +885,7 @@ build_singularity_attachments(
     for (std::size_t index = 0; index < incidences.size(); ++index) {
       const FieldSingularityPortAttachment &incidence = incidences[index];
       const auto &faceVertices = incidence.startFace.vertices();
-      std::clog << "FieldTransportAtlas.partition incidence singularity="
+      directional::diagnostic_stderr() << "FieldTransportAtlas.partition incidence singularity="
                 << singularity.id.index() << " index=" << index
                 << " fanIndex=" << incidenceFanIndex[index]
                 << " startFace=(" << faceVertices[0].index() << ','
@@ -898,7 +899,7 @@ build_singularity_attachments(
     }
     for (const auto &[fanIndex, nextFanIndex, sourceEdge, signedLift] :
          partitionAdjacencies) {
-      std::clog << "FieldTransportAtlas.partition adjacency singularity="
+      directional::diagnostic_stderr() << "FieldTransportAtlas.partition adjacency singularity="
                 << singularity.id.index() << " fanIndex=" << fanIndex
                 << " nextFanIndex=" << nextFanIndex << " sourceEdge=("
                 << sourceEdge.first().index() << ','
@@ -993,7 +994,7 @@ build_singularity_attachments(
                   pairing.branch, sourceEdge, *singularity.topologyRegion,
                   singularity.sourceComponent});
             }
-            std::clog << "FieldTransportAtlas.partition edgePort singularity="
+            directional::diagnostic_stderr() << "FieldTransportAtlas.partition edgePort singularity="
                       << singularity.id.index() << " fanIndex=" << fanIndex
                       << " branch=" << static_cast<int>(pairing.branch.value())
                       << " carrier=(" << sourceEdge.first().index() << ','
@@ -1002,7 +1003,7 @@ build_singularity_attachments(
           }
         }
       }
-      std::clog << "FieldTransportAtlas.partition edgePorts singularity="
+      directional::diagnostic_stderr() << "FieldTransportAtlas.partition edgePorts singularity="
                 << singularity.id.index()
                 << " sourceVertex=" << singularity.sourceVertex.index()
                 << " classes=" << classes.size() << " edgePorts=" << straddles

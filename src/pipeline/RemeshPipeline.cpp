@@ -1,4 +1,5 @@
 #include <directional/pipeline/RemeshPipeline.h>
+#include <directional/util/DiagnosticSink.h>
 #include <directional/pipeline/InputConditioner.h>
 #include <directional/geometry/GeneralGraphMatching.h>
 #include <directional/geometry/SourceChartTransitions.h>
@@ -15754,7 +15755,7 @@ remesh_from_raw_cross_field_impl_with_stage_products(
             .count()) /
         1e+6;
     if (options.verbose) {
-      std::cout
+      directional::diagnostic_stdout()
           << "[Directional::pipeline::remesh_from_raw_cross_field_impl()]: "
           << label << " completed in " << phaseSeconds << " s (total "
           << totalSeconds << " s)" << std::endl;

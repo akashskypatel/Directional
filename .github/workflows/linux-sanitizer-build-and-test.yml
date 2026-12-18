@@ -102,8 +102,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # The parallel component mode test: two components run on two worker threads.
-      SMOKE_FILTER: "CompiledLibrary.ComponentParallelModeMatchesSingleWorkerResult"
+      # The parallel component mode tests: two components run on two worker threads. The second
+      # also installs a sink, so the workers' diagnostics pass through the serialized sink.
+      SMOKE_FILTER: "CompiledLibrary.ComponentParallelModeMatchesSingleWorkerResult:DiagnosticSink.ParallelComponentRunDeliversSerializedDiagnostics"
       TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
 
     steps:

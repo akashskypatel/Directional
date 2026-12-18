@@ -1,4 +1,5 @@
 #include <directional/io/ReadOFF.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <directional/core/TriMesh.h>
 
@@ -17,7 +18,7 @@ bool readOFF(const std::string off_file_name,
     Eigen::MatrixXi F;
     std::ifstream file(off_file_name);
     if (!file.is_open()) {
-        std::cerr << "Failed to open OFF file" << std::endl;
+        directional::diagnostic_stderr() << "Failed to open OFF file" << std::endl;
         return false;
     }
 

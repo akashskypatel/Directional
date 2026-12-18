@@ -61,6 +61,12 @@ include/directional/util/*.h directional_compiled_api_tests CompiledLibrary.* # 
 include/directional/util/*.h directional_surface_cell_authority_kernel_tests SurfaceCellAuthorityKernel.*:FieldTransportAtlas.*:M6CP3.*:M4CP4.* # shared utility public contract; bounded shared set
 include/directional/util/*.h directional_surface_cell_oracle_tests SurfaceCellProductOracle*.* # shared utility public contract; bounded shared set
 include/directional/util/*.h directional_surface_cell_producer_tests SurfaceCellClosedProductContracts.*:SurfaceCellPipelinePhase20.*:SurfaceCellFieldAlignedNetworkAuthority.*:SurfaceProductVerifier.*:SurfacePhaseFrontProductFactoryAuthority.*:SurfaceCellFactoryRejectionSite.* # shared utility public contract; bounded shared set
+src/util/DiagnosticSink.cpp directional_compiled_api_tests DiagnosticSink.* # the sink implementation: sink, disabled-sink and parallel-sink runs and the source scan (E13-T01)
+include/directional/util/DiagnosticSink.h directional_compiled_api_tests DiagnosticSink.* # the sink public contract (E13-T01)
+tests/DiagnosticSinkTests.cpp directional_compiled_api_tests DiagnosticSink.* # test file: its own tests run when it changes
+src/**/*.cpp directional_compiled_api_tests DiagnosticSink.* # library diagnostics: a change to a library source reruns the sink contract, including the disabled-sink and parallel-sink runs (E13-T01)
+src/**/*.h directional_compiled_api_tests DiagnosticSink.* # library headers under src: the same sink contract (E13-T01)
+include/**/*.h directional_compiled_api_tests DiagnosticSink.* # public and private headers under include: the same sink contract (E13-T01)
 src/numerics/*.cpp directional_compiled_api_tests CompiledLibrary.* # exact arithmetic used by every exact decision; bounded shared set
 src/numerics/*.cpp directional_surface_cell_authority_kernel_tests SurfaceCellAuthorityKernel.*:FieldTransportAtlas.*:M6CP3.*:M4CP4.* # exact arithmetic used by every exact decision; bounded shared set
 src/numerics/*.cpp directional_surface_cell_oracle_tests SurfaceCellProductOracle*.* # exact arithmetic used by every exact decision; bounded shared set

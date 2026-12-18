@@ -337,6 +337,7 @@ add_library(
   src/validation/SourceAuthoritativeMeshValidator.cpp
   src/validation/ValidationVisualizer.cpp
   src/util/GraphUtils.cpp
+  src/util/DiagnosticSink.cpp
   src/util/IsOrderPreserving.cpp
   src/util/Progress.cpp)
 add_library(Directional::core ALIAS directional_core)
