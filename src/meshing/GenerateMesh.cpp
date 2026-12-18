@@ -326,6 +326,58 @@ void NFunctionMesher::arrange_on_triangle(
 
   segment_arrangement(inSegments, inData, I2dts, t00s,
                       pencilPairHasPointIntersections, V, triDcel);
+
+  /*
+   * The bounded faces must be positively oriented and must tile the triangle
+   * exactly. A pencil line on a triangle side leaves part of the triangle
+   * uncovered, so the input is refused instead of meshed with holes.
+   */
+  {
+    ENumber tiledTwiceArea(0);
+    bool everyFacePositive = true;
+    for (int f = 0; f < static_cast<int>(triDcel.faces.size()); ++f) {
+      if (!triDcel.valid_face(f)) {
+        continue;
+      }
+      const int start = triDcel.faces[f].halfedge;
+      if (!triDcel.valid_halfedge(start)) {
+        throw std::runtime_error(
+            "arrange_on_triangle(): bounded face has invalid halfedge");
+      }
+      ENumber twiceArea(0);
+      int h = start;
+      std::size_t steps = 0;
+      do {
+        if (!triDcel.valid_halfedge(h) ||
+            !triDcel.valid_halfedge(triDcel.halfedges[h].next)) {
+          throw std::runtime_error(
+              "arrange_on_triangle(): bounded face has invalid cycle");
+        }
+        const EVector2 &p = V[triDcel.halfedges[h].vertex];
+        const EVector2 &q =
+            V[triDcel.halfedges[triDcel.halfedges[h].next].vertex];
+        twiceArea = twiceArea + (p[0] * q[1] - p[1] * q[0]);
+        h = triDcel.halfedges[h].next;
+        if (++steps > triDcel.halfedges.size()) {
+          throw std::runtime_error(
+              "arrange_on_triangle(): bounded face cycle does not close");
+        }
+      } while (h != start);
+      if (!(ENumber(0) < twiceArea)) {
+        everyFacePositive = false;
+      }
+      tiledTwiceArea = tiledTwiceArea + twiceArea;
+    }
+
+    const EVector2 sideA = triangle[1] - triangle[0];
+    const EVector2 sideB = triangle[2] - triangle[0];
+    const ENumber triangleTwiceArea = sideA[0] * sideB[1] - sideA[1] * sideB[0];
+    if (!everyFacePositive || !(tiledTwiceArea == triangleTwiceArea)) {
+      throw LocalArrangementRefusal(
+          "arrange_on_triangle(): bounded faces do not tile the triangle; a "
+          "line pencil lies on a triangle side");
+    }
+  }
 }
 
 void NFunctionMesher::segment_arrangement(
@@ -1089,53 +1141,122 @@ edgeData = newEdgeData;
   triDcel.faces[outerFace].valid = false;
   triDcel.faces[outerFace].halfedge = -1;
 
-  for (int i = 0; i < static_cast<int>(triDcel.halfedges.size()); ++i) {
-    auto &halfedge = triDcel.halfedges[i];
+  /*
+   * Membership of the outer face is fixed before any halfedge is invalidated,
+   * so the removal does not depend on the order in which outer halfedges are
+   * visited. A chord that borders the outer face on both sides has no inner
+   * side: both of its halfedges are removed and its edge is deleted.
+   */
+  const int halfedgeCount = static_cast<int>(triDcel.halfedges.size());
+  std::vector<char> isOuter(static_cast<std::size_t>(halfedgeCount), 0);
+  for (int i = 0; i < halfedgeCount; ++i) {
+    const auto &halfedge = triDcel.halfedges[i];
+    isOuter[static_cast<std::size_t>(i)] =
+        halfedge.valid && halfedge.face == outerFace;
+  }
 
-    if (!halfedge.valid || halfedge.face != outerFace) {
+  // Surviving successor of each inner twin, used as the vertex anchor.
+  std::vector<std::pair<int, int>> vertexAnchors;
+
+  for (int i = 0; i < halfedgeCount; ++i) {
+    if (!isOuter[static_cast<std::size_t>(i)]) {
       continue;
     }
 
+    const auto &halfedge = triDcel.halfedges[i];
     const int twin = halfedge.twin;
     const int edge = halfedge.edge;
-    const int vertex = halfedge.vertex;
 
-    if (twin >= 0) {
-      if (!triDcel.valid_halfedge(twin)) {
-        throw std::runtime_error("segment_arrangement(): "
-                                 "outer-face halfedge has invalid twin");
-      }
+    if (twin >= 0 && !triDcel.valid_halfedge(twin)) {
+      throw std::runtime_error("segment_arrangement(): "
+                               "outer-face halfedge has invalid twin");
+    }
 
+    if (twin >= 0 && !isOuter[static_cast<std::size_t>(twin)]) {
       triDcel.halfedges[twin].twin = -1;
 
       if (triDcel.valid_edge(edge)) {
         triDcel.edges[edge].halfedge = twin;
       }
 
-      if (triDcel.valid_vertex(vertex)) {
-        const int twinNext = triDcel.halfedges[twin].next;
-
-        if (!triDcel.valid_halfedge(twinNext)) {
-          throw std::runtime_error("segment_arrangement(): "
-                                   "surviving twin has invalid next");
-        }
-
-        triDcel.vertices[vertex].halfedge = twinNext;
+      if (triDcel.valid_vertex(halfedge.vertex)) {
+        vertexAnchors.emplace_back(halfedge.vertex,
+                                   triDcel.halfedges[twin].next);
       }
-    } else {
-      if (triDcel.valid_edge(edge)) {
-        triDcel.edges[edge].valid = false;
-        triDcel.edges[edge].halfedge = -1;
-      }
+    } else if (triDcel.valid_edge(edge)) {
+      triDcel.edges[edge].valid = false;
+      triDcel.edges[edge].halfedge = -1;
+    }
+  }
 
-      if (triDcel.valid_vertex(vertex) &&
-          triDcel.vertices[vertex].halfedge == i) {
-        triDcel.vertices[vertex].halfedge = -1;
-      }
+  for (int i = 0; i < halfedgeCount; ++i) {
+    if (!isOuter[static_cast<std::size_t>(i)]) {
+      continue;
     }
 
-    halfedge.twin = -1;
-    halfedge.valid = false;
+    triDcel.halfedges[i].twin = -1;
+    triDcel.halfedges[i].valid = false;
+  }
+
+  // Each vertex next to a removed chord takes the successor of the surviving
+  // inner twin as its anchor. Later visits overwrite earlier anchors.
+  for (const auto &[vertex, anchor] : vertexAnchors) {
+    if (triDcel.valid_halfedge(anchor)) {
+      triDcel.vertices[vertex].halfedge = anchor;
+    }
+  }
+
+  const int vertexCount = static_cast<int>(triDcel.vertices.size());
+  std::vector<int> survivingOutgoing(static_cast<std::size_t>(vertexCount), -1);
+  for (int h = 0; h < static_cast<int>(triDcel.halfedges.size()); ++h) {
+    if (!triDcel.valid_halfedge(h)) {
+      continue;
+    }
+
+    const int origin = triDcel.halfedges[h].vertex;
+    if (triDcel.valid_vertex(origin) &&
+        survivingOutgoing[static_cast<std::size_t>(origin)] < 0) {
+      survivingOutgoing[static_cast<std::size_t>(origin)] = h;
+    }
+  }
+
+  for (int v = 0; v < vertexCount; ++v) {
+    if (!triDcel.valid_vertex(v)) {
+      continue;
+    }
+
+    const int anchor = triDcel.vertices[v].halfedge;
+    if (triDcel.valid_halfedge(anchor) &&
+        triDcel.halfedges[anchor].vertex == v) {
+      continue;
+    }
+
+    const int replacement = survivingOutgoing[static_cast<std::size_t>(v)];
+    if (replacement >= 0) {
+      triDcel.vertices[v].halfedge = replacement;
+    } else {
+      triDcel.vertices[v].valid = false;
+      triDcel.vertices[v].halfedge = -1;
+    }
+  }
+
+  /*
+   * clean_mesh compacts the vertex records. Keep the coordinate array aligned
+   * with the surviving records, in the same order.
+   */
+  if (V.size() != triDcel.vertices.size()) {
+    throw std::runtime_error(
+        "segment_arrangement(): vertex coordinates do not match DCEL vertices");
+  }
+  {
+    std::vector<EVector2> survivingVertices;
+    survivingVertices.reserve(V.size());
+    for (int v = 0; v < static_cast<int>(triDcel.vertices.size()); ++v) {
+      if (triDcel.valid_vertex(v)) {
+        survivingVertices.push_back(V[static_cast<std::size_t>(v)]);
+      }
+    }
+    V = std::move(survivingVertices);
   }
 
   // removing dead edges

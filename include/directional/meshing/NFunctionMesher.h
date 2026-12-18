@@ -51,6 +51,17 @@
 
 namespace directional {
 
+/*
+ * A local triangle arrangement that cannot be a valid tiling of its triangle.
+ * A line pencil that lies on a triangle side is not subdivided along that
+ * side, so the bounded faces fail to cover the triangle. The mesher refuses
+ * the input rather than producing a mesh with holes.
+ */
+class LocalArrangementRefusal : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
+
 /**
  * @brief Converts an integrated N-function into explicit mesh geometry.
  *

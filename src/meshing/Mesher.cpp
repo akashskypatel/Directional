@@ -29,7 +29,13 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
 
   report_progress(mData.progress, 10, 100, "Generating mesh topology");
   const auto generateStart = Clock::now();
-  functionMesher.generate_mesh();
+  try {
+    functionMesher.generate_mesh();
+  } catch (const LocalArrangementRefusal &refusal) {
+    directional::diagnostic_stderr()
+        << "[Directional::mesher()]: refused: " << refusal.what() << '\n';
+    return false;
+  }
   mData.diagnostics.generateArrangementSeconds =
       static_cast<double>(
           std::chrono::duration_cast<std::chrono::microseconds>(

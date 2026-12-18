@@ -22,6 +22,7 @@
 #include <fstream>
 #include <memory>
 #include <numeric>
+#include <random>
 #include <stdexcept>
 #include <cstdlib>
 #include <iostream>
@@ -1369,6 +1370,112 @@ TEST(LegacySegmentArrangement, LocalCycleCountAndAreaMatchExactGeometry) {
 }
 
 
+
+/*
+ * Row permutations of a legacy input. Vertex and face rows are relabeled by a
+ * fixed-seed shuffle; corners keep their cyclic order, so only row numbering
+ * changes and the input stays the same semantic mesh.
+ */
+struct LegacyMeshInput {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+};
+
+LegacyMeshInput permute_legacy_mesh_rows(const LegacyMeshInput &input,
+                                         const std::uint32_t seed) {
+  std::mt19937 generator(seed);
+  std::vector<int> vertexSource(static_cast<std::size_t>(input.vertices.rows()));
+  std::iota(vertexSource.begin(), vertexSource.end(), 0);
+  std::shuffle(vertexSource.begin(), vertexSource.end(), generator);
+  std::vector<int> vertexTarget(vertexSource.size());
+  for (std::size_t row = 0; row < vertexSource.size(); ++row) {
+    vertexTarget[static_cast<std::size_t>(vertexSource[row])] = static_cast<int>(row);
+  }
+  std::vector<int> faceSource(static_cast<std::size_t>(input.faces.rows()));
+  std::iota(faceSource.begin(), faceSource.end(), 0);
+  std::shuffle(faceSource.begin(), faceSource.end(), generator);
+
+  LegacyMeshInput permuted;
+  permuted.vertices.resize(input.vertices.rows(), input.vertices.cols());
+  for (std::size_t row = 0; row < vertexSource.size(); ++row) {
+    permuted.vertices.row(static_cast<Eigen::Index>(row)) =
+        input.vertices.row(vertexSource[row]);
+  }
+  permuted.faces.resize(input.faces.rows(), input.faces.cols());
+  for (std::size_t row = 0; row < faceSource.size(); ++row) {
+    for (Eigen::Index corner = 0; corner < input.faces.cols(); ++corner) {
+      permuted.faces(static_cast<Eigen::Index>(row), corner) =
+          vertexTarget[static_cast<std::size_t>(
+              input.faces(faceSource[row], corner))];
+    }
+  }
+  return permuted;
+}
+
+
+directional::LinePencil make_general_pencil(
+    const int numLines, const char *p0X, const char *p0Y, const char *pVecX,
+    const char *pVecY, const char *dirX, const char *dirY) {
+  directional::LinePencil pencil;
+  pencil.numLines = numLines;
+  pencil.direction = exact_vector(dirX, dirY);
+  pencil.p0 = exact_vector(p0X, p0Y);
+  pencil.pVec = exact_vector(pVecX, pVecY);
+  return pencil;
+}
+
+/*
+ * Triangle 1 of the two-triangle square under row permutation seed 7. Its
+ * second pencil lies on the hypotenuse of the triangle, so the chord and the
+ * side overlap and the side is not subdivided. The outer face then borders
+ * both sides of a chord, which used to crash the outer-face removal. The
+ * removal now completes, and the uncovered triangle area is refused as a
+ * typed LocalArrangementRefusal.
+ */
+TEST(LegacySegmentArrangement, SideCoincidentChordIsRefusedAsTypedRefusal) {
+  const LocalArrangementFixture fixture{
+      1,
+      {{2, false}, {4, true}, {5, true}},
+      {make_general_pencil(5, "0/1", "1/1", "0/1",
+                           "-1267650600228229401496703205376/2573485501354569",
+                           "2573485501354569/1267650600228229401496703205376",
+                           "4481821677982889348594273054135/1267650600228229401496703205376"),
+       make_general_pencil(6, "0/1", "-522942332041889/3980657295328607", "0/1",
+                           "1125899906842624/3980657295328607",
+                           "-3980657295328607/1125899906842624",
+                           "3980657295328607/1125899906842624")},
+      {0, 1},
+      0};
+
+  EXPECT_THROW(run_local_arrangement(fixture), directional::LocalArrangementRefusal);
+}
+
+/*
+ * Row-permuted square through the public route, fixed seeds. The floating
+ * integration is row-order sensitive on this route, so outputs are not
+ * compared across seeds. Every seed must return a product or a typed refusal
+ * and must not escape as an exception.
+ */
+TEST(LegacySegmentArrangement, RowPermutedSquareReturnsProductOrTypedRefusal) {
+  directional::pipeline::RemeshOptions options;
+  options.lengthRatio = 0.2;
+  options.integralSeamless = false;
+  options.roundSeams = false;
+
+  Eigen::MatrixXd square(4, 3);
+  square << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  Eigen::MatrixXi squareFaces(2, 3);
+  squareFaces << 0, 1, 2, 0, 2, 3;
+  const LegacyMeshInput identity{square, squareFaces};
+
+  for (const std::uint32_t seed : {1U, 7U, 42U}) {
+    SCOPED_TRACE("row permutation seed " + std::to_string(seed));
+    const LegacyMeshInput permuted = permute_legacy_mesh_rows(identity, seed);
+    const auto result = directional::pipeline::remesh_from_mesh(
+        permuted.vertices, permuted.faces, options);
+    EXPECT_TRUE(result.is_produced() || result.is_rejected());
+  }
+}
 
 directional::TriMesh make_vertex_fan_plane_mesh(bool reverseFaces = false) {
   constexpr int columns = 5;
