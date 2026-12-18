@@ -47,6 +47,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Purpose:** Floating round-off must not change a relief class.
 - **Depends:** E02-T01 and E02-T02.
 - **Output / action:** Replace the weighted floating decision with the exact sign rule from the relief policy.
+- **Premise (checked):** The default weights (1, 1/2, 1/2, 1/4, 1/2) are dyadic, so the default weighted sum is FMA-invariant. The defect was addition round-off, where a sub-ulp term can vanish, plus FMA under non-dyadic weights.
 - **Test evidence:** Use a hand-computed exact tie and values on both sides.
 - **Acceptance:** The tie has one class with and without FMA. Both neighboring values get their expected classes.
 

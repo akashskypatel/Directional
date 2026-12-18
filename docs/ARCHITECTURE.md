@@ -503,7 +503,7 @@ For `n` free chart vertices the existing dense square map allocates `n²` ration
 **Determinism and platform**
 - Project targets set the contraction policy (see Build and toolchain). Third-party targets keep their defaults.
 - Vase Linux and macOS embedding hashes differ with equal counts. The cause is undetermined (last observed).
-- Relief classification depends on rounding (FMA in a weighted sum) (last observed).
+- Relief classification is exact over its normalized inputs (`src/geometry/ReliefTopology.cpp`). The normalization divide and the 1e-14 watershed and root-selection comparisons remain floating (E02-T09).
 - One legacy integer-mesher case (`segment_arrangement`, `src/meshing/GenerateMesh.cpp:330`) fails on macOS only. The cause is unresolved (unverified).
 - Structural digests quantize values with `llround` at 1e10 (`src/geometry/SurfaceComplexSimplification.cpp:103-120`). They are same-artifact diagnostics. Identity is not derived from them.
 
