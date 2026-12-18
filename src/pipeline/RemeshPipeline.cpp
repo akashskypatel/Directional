@@ -18130,7 +18130,7 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
       };
 
   auto runComponent = [&](const std::size_t componentIndex) {
-    const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
+    const RequestDiagnosticSinkScope workerRequestSink(options.diagnosticSink);
     const auto componentStart = Clock::now();
     ComponentRun run;
     const geometry::FaceComponent &component = components[componentIndex];
@@ -20031,7 +20031,7 @@ RemeshResult remesh_components_from_raw_cross_field(
   };
 
   auto runComponent = [&](const std::size_t componentIndex) {
-    const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
+    const RequestDiagnosticSinkScope workerRequestSink(options.diagnosticSink);
     const auto componentStart = Clock::now();
     ComponentRun run;
     try {
