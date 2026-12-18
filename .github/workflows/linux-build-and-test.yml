@@ -59,8 +59,7 @@ jobs:
       - name: Check the test role labels
         run: |
           python3 "$GITHUB_WORKSPACE/.github/scripts/ci_selection.py" labels \
-            --root "$GITHUB_WORKSPACE" --build-dir "$RUNNER_TEMP/build" \
-            --summary "$GITHUB_STEP_SUMMARY"
+            --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Run CMake configure and version checks
         run: |
