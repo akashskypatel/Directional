@@ -13203,14 +13203,22 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     reliefInput.thickness = targetSize.thickness;
     reliefInput.patchEnergy = Eigen::VectorXd::Zero(meshWhole.V.rows());
     const geometry::ReliefOptions reliefOptions = options.surfaceCells.relief;
-    const Eigen::VectorXd reliefValues =
-        geometry::compute_salience_relief(reliefInput, reliefOptions);
     const std::set<std::uint64_t> reliefHardFeatureRepresentation =
         relief_representation_edges(hardFeatureRailEdges);
-    const geometry::ReliefTopologyResult reliefTopology =
-        geometry::analyze_relief_topology(
-            meshWhole.V, meshWhole.F, reliefValues,
-            reliefHardFeatureRepresentation, reliefOptions);
+    geometry::ReliefTopologyResult reliefTopology;
+    try {
+      const std::vector<ENumber> reliefValues =
+          geometry::compute_salience_relief(reliefInput, reliefOptions);
+      const geometry::ExactReliefOrder reliefOrder =
+          geometry::build_exact_relief_order(meshWhole.V, reliefValues);
+      reliefTopology = geometry::analyze_relief_topology(
+          meshWhole.V, meshWhole.F, reliefOrder,
+          reliefHardFeatureRepresentation, reliefOptions);
+    } catch (const std::invalid_argument &) {
+      // Invalid relief weights or threshold, or two vertices the exact order cannot separate.
+      return fail_surface_cells(SurfaceCellFailureCode::UnsupportedInput,
+                                "relief");
+    }
     const std::set<authority::SourceEdgeTopologyKey> reliefBarrierEdges =
         relief_barrier_edges_from_topology(
             reliefTopology, static_cast<std::size_t>(meshWhole.V.rows()));

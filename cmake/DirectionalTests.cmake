@@ -71,6 +71,7 @@ add_executable(
   tests/FieldStreamlinesTests.cpp
   tests/FloatingPointContractionTests.cpp
   tests/MaterializationDiagnosticsDisplayTests.cpp
+  tests/ReliefExactClassificationTests.cpp
   tests/RequestStateTests.cpp
   tests/SourceRegionDisplayTests.cpp
   tests/SurfaceCellTracingDisplayTests.cpp
