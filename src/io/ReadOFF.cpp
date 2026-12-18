@@ -36,7 +36,7 @@ bool readOFF(const std::string off_file_name,
     for (long long i = 0; i < numVertices; ++i) {
         Eigen::RowVector3d vertex;
         file >> vertex(0) >> vertex(1) >> vertex(2);
-        if (!file || !detail::has_bounded_coordinates(vertex))
+        if (!file || !vertex.allFinite())
             return false;
         vertexList.push_back(vertex);
     }
@@ -68,7 +68,7 @@ bool readOFF(const std::string off_file_name,
 
     if (faceList.empty())
         return false;
-    if (detail::has_zero_area_triangle(V, F))
+    if (detail::has_zero_area_triangle(V, F) || !detail::has_representable_edge_scale(V, F))
         return false;
 
     // set_mesh throws when the mesh fails TriMesh's consistency check, after it has

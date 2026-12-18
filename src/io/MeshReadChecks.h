@@ -3,26 +3,44 @@
 
 #include <Eigen/Dense>
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace directional {
 namespace detail {
 
-// TriMesh forms products of coordinate differences for normals and curvature. On a
-// four-vertex probe, curvature became non-finite at scale 1e80 and at 1e-200, and was
-// finite at 1e70 and 1e-150. Readers therefore accept a coordinate only if it is zero
-// or its magnitude is in [1e-50, 1e50]. The window is a margin measured on one mesh,
-// not a proof for every mesh.
-inline constexpr double kMinAbsCoordinate = 1e-50;
-inline constexpr double kMaxAbsCoordinate = 1e50;
+// Refusal criterion for input meshes, derived from the computation it protects.
+//
+// TriMesh::set_mesh fits a quadric to each vertex's neighbours (Curvature.cpp,
+// shape_operator). The least-squares columns are quadratic in the edge projections,
+// so their squared norms are fourth powers of edge lengths, summed over the edges at a
+// vertex. The arithmetic is finite and normal exactly when those fourth powers are.
+// The criterion refuses a mesh when any of the following holds:
+//   - a coordinate is not finite;
+//   - a triangle has coincident or collinear corners, so it has no normal;
+//   - the fourth power of the longest edge, times the face count (an upper bound on
+//     the edges at any vertex), overflows; or
+//   - the fourth power of the shortest nonzero edge is below the smallest normal double.
+// Only edge lengths enter, so a single small coordinate on a unit-scale mesh is accepted.
 
-inline bool has_bounded_coordinates(const Eigen::RowVector3d& vertex) {
-  for (int c = 0; c < 3; ++c) {
-    const double magnitude = std::abs(vertex(c));
-    if (magnitude != 0.0 && !(magnitude >= kMinAbsCoordinate && magnitude <= kMaxAbsCoordinate))
-      return false;
+inline bool has_representable_edge_scale(const Eigen::MatrixXd& V, const Eigen::MatrixXi& F) {
+  double longest = 0.0;
+  double shortest = std::numeric_limits<double>::infinity();
+  for (Eigen::Index f = 0; f < F.rows(); ++f) {
+    for (int c = 0; c < 3; ++c) {
+      const double length = (V.row(F(f, (c + 1) % 3)) - V.row(F(f, c))).norm();
+      longest = std::max(longest, length);
+      if (length > 0.0)
+        shortest = std::min(shortest, length);
+    }
   }
-  return true;
+  if (!(shortest < std::numeric_limits<double>::infinity()))
+    return false;
+  const double fourthPowerLimit =
+      std::numeric_limits<double>::max() / (3.0 * static_cast<double>(F.rows()));
+  return std::pow(longest, 4) <= fourthPowerLimit &&
+         std::pow(shortest, 4) >= std::numeric_limits<double>::min();
 }
 
 // A triangle whose corners coincide or are collinear has no normal, and TriMesh then

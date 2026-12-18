@@ -50,7 +50,7 @@ bool readOBJ(const std::string objFileName,
         if (type == "v") {
             Eigen::RowVector3d newVertex;
             ss >> newVertex(0) >> newVertex(1) >> newVertex(2);
-            if (ss.fail() || !detail::has_bounded_coordinates(newVertex))
+            if (ss.fail() || !newVertex.allFinite())
                 return false;
             vertexList.push_back(newVertex);
         } else if (type == "f") {
@@ -89,7 +89,7 @@ bool readOBJ(const std::string objFileName,
     // OBJ indices are 1-based; the mesh stores 0-based indices.
     F.array() -= 1;
 
-    if (detail::has_zero_area_triangle(V, F))
+    if (detail::has_zero_area_triangle(V, F) || !detail::has_representable_edge_scale(V, F))
         return false;
 
     // set_mesh throws when the mesh fails TriMesh's consistency check (for example an

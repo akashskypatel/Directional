@@ -38,6 +38,8 @@ directional_fuzz_replay_tests FuzzReplayObjReader.QuadFaceIsRefused # a non-tria
 directional_fuzz_replay_tests FuzzReplayObjReader.VertexWithMissingCoordinateIsRefused # a vertex with a missing coordinate is refused
 directional_fuzz_replay_tests FuzzReplayObjReader.LeadingZeroFaceIndexIsAccepted # fuzz finding in the oracle: leading zeros name a valid vertex
 directional_fuzz_replay_tests FuzzReplayObjReader.CoincidentCornersTriangleIsRefused # fuzz finding: zero-area triangle is refused before curvature
+directional_fuzz_replay_tests FuzzReplayObjReader.TinyCoordinateOnUnitMeshIsAccepted # a valid unit-scale mesh with a 1e-60 coordinate is accepted
+directional_fuzz_replay_tests FuzzReplayObjReader.UnderflowingEdgeScaleIsRefused # edge scale whose fourth powers underflow is refused
 directional_fuzz_replay_tests FuzzReplayObjReader.HugeCoordinateIsRefused # fuzz finding: coordinates that overflow curvature are refused
 directional_fuzz_replay_tests FuzzReplayObjReader.SharpFoldVertexIsAcceptedWithFiniteCurvature # fuzz finding: fold vertex tangent is defined, curvature finite
 directional_fuzz_replay_tests FuzzReplayObjReader.InconsistentOrientationIsRefused # fuzz finding: inconsistent DCEL is refused, not thrown

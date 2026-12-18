@@ -124,6 +124,23 @@ TEST(FuzzReplayObjReader, SharpFoldVertexIsAcceptedWithFiniteCurvature) {
   EXPECT_EQ(std::string(), directional::fuzz::check_obj_input(path));
 }
 
+// A valid unit-scale mesh with one coordinate of 1e-60 is accepted: the refusal criterion
+// is about the edge lengths TriMesh multiplies, not the size of a single coordinate.
+TEST(FuzzReplayObjReader, TinyCoordinateOnUnitMeshIsAccepted) {
+  const std::string path = replay_input("obj/tiny_coordinate_valid.obj");
+  expect_replay_file_exists(path);
+  directional::TriMesh mesh;
+  ASSERT_TRUE(directional::readOBJ(path, mesh));
+  EXPECT_EQ(mesh.F.rows(), 2);
+  EXPECT_TRUE(mesh.vertexPrincipalCurvatures.allFinite());
+  EXPECT_EQ(std::string(), directional::fuzz::check_obj_input(path));
+}
+
+// The same triangles at 1e-200 scale: their fourth-power products underflow.
+TEST(FuzzReplayObjReader, UnderflowingEdgeScaleIsRefused) {
+  expect_obj_refused("obj/underflow_edge_scale.obj");
+}
+
 // Fuzzer finding: a coordinate near 1e200 overflows the normal and curvature products
 // in TriMesh, so curvature turns non-finite. The reader refuses coordinates above 1e100.
 TEST(FuzzReplayObjReader, HugeCoordinateIsRefused) {
