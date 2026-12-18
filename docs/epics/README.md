@@ -49,6 +49,7 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T21 | Canonicalize output numbering or carry a transported identity map | NOT STARTED |  |
 | E02-T22 | Verify address and hash containers are never ordered | NOT STARTED |  |
 | E02-T23 | Stop legacy arrangement crashes under row permutation | IN PROGRESS |  |
+| E02-T24 | Subdivide triangle sides under coincident pencil lines | NOT STARTED |  |
 | E13-T01 | Route library diagnostics through one sink | ACCEPTED | d7a7c7c97, f09fd7993, 323990f3d |
 | E13-T02 | Move request state into explicit options | ACCEPTED | b4dd81554, 9f6ab9d96, 609d36036 |
 

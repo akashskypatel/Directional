@@ -193,3 +193,11 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Localize the first stage where row-permuted inputs diverge. Root-cause and fix the "surviving twin has invalid next" crash at its shared source. If the input is legitimately unsupported, return a typed refusal. Record that the legacy route's output still depends on row order through the floating integration. That gap is owned by E10 (backend switch) and E02-T11 and is not fixed in the legacy route.
 - **Test evidence:** The fixed-seed row-permuted two-triangle square through the public route, including seed 7. Assert that each produced arrangement is internally valid: twin and next consistency, and the cycle and area checks.
 - **Acceptance:** No permutation seed throws. Each result is either a produced mesh or a typed refusal. Output equality across seeds is not asserted on this route.
+
+### E02-T24 — Subdivide triangle sides under coincident pencil lines (M)
+
+- **Purpose:** An isoline that lies exactly on a triangle side is legitimate input and must produce a tiling of that triangle, not a refusal.
+- **Depends:** E02-T23.
+- **Output / action:** Subdivide each triangle side at every point where a pencil line meets it, including the endpoints of a line that lies on the side, so that the side and the line pieces share vertices. Keep the exact tiling check of E02-T23 in place as the guard.
+- **Test evidence:** The seed-7 side-coincident fixture produces an exact tiling (twice-area sum 1) with positive orientation.
+- **Acceptance:** The side-coincident fixture produces instead of refusing. The tiling check stays in place as the guard.
