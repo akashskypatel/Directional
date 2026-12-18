@@ -5,8 +5,14 @@ on:
     branches:
       - agent/surface_cell_quad/p5-recover-bridge-healing
   workflow_dispatch:
+    inputs:
+      base:
+        description: "Commit that overrides the automatic base of the targeted selection. Must be an ancestor of the run's commit. Empty: the automatic base."
+        required: false
+        type: string
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -23,7 +29,8 @@ jobs:
       - name: Check out source without the polyscope submodule
         uses: actions/checkout@v4
         with:
-          # Full history: the targeted selection diffs the push against its base commit.
+          # Full history: the targeted selection diffs the push against its base commit, which may be an
+          # earlier commit than the push's predecessor (see docs/ARCHITECTURE.md).
           fetch-depth: 0
 
       - name: Fetch the test submodules
@@ -41,10 +48,15 @@ jobs:
         run: python3 -m pip install setuptools
 
       - name: Select the smoke and targeted tests for this push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_OVERRIDE: ${{ inputs.base }}
         run: |
           python3 .github/scripts/ci_selection.py check
           python3 .github/scripts/ci_selection.py plan \
-            --base "${{ github.event.before }}" --head "$GITHUB_SHA" \
+            --workflow macos-windows-build-and-test.yml \
+            --base="$BEFORE_SHA" --base-override="$BASE_OVERRIDE" --head "$GITHUB_SHA" \
             --out "$RUNNER_TEMP/test-reports/selection"
 
       - name: Configure with GMP and tests enabled
@@ -117,7 +129,8 @@ jobs:
       - name: Check out source without the polyscope submodule
         uses: actions/checkout@v4
         with:
-          # Full history: the targeted selection diffs the push against its base commit.
+          # Full history: the targeted selection diffs the push against its base commit, which may be an
+          # earlier commit than the push's predecessor (see docs/ARCHITECTURE.md).
           fetch-depth: 0
 
       - name: Fetch the test submodules
@@ -181,11 +194,16 @@ jobs:
 
       - name: Select the smoke and targeted tests for this push
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_OVERRIDE: ${{ inputs.base }}
         run: |
           python .github/scripts/ci_selection.py check
           if ($LASTEXITCODE -ne 0) { throw "targeted map does not cover every source file" }
           python .github/scripts/ci_selection.py plan `
-            --base "${{ github.event.before }}" --head "$env:GITHUB_SHA" `
+            --workflow macos-windows-build-and-test.yml `
+            --base="$env:BEFORE_SHA" --base-override="$env:BASE_OVERRIDE" --head "$env:GITHUB_SHA" `
             --targets .github/ci/windows-build-targets.txt `
             --out "$env:RUNNER_TEMP\test-reports\selection"
           if ($LASTEXITCODE -ne 0) { throw "selection plan failed" }

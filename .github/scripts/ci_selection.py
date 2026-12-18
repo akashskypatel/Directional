@@ -35,6 +35,8 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
+import urllib.request
 
 import pr_gate
 
@@ -104,6 +106,77 @@ def changed_paths(base, head):
     return git("diff", "--name-only", "--no-renames", f"{head}~1", head).split(), "new branch or unknown base: diff against the parent of the head"
 
 
+def commit_in_clone(sha):
+    return subprocess.run(["git", "cat-file", "-e", f"{sha}^{{commit}}"], capture_output=True).returncode == 0
+
+
+def is_ancestor(sha, head):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", sha, head], capture_output=True).returncode == 0
+
+
+def github_runs(workflow, branch):
+    """Push runs of the workflow on the branch that succeeded, newest first (GitHub Actions REST API)."""
+    api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+    query = urllib.parse.urlencode({"branch": branch, "event": "push", "status": "success", "per_page": 100})
+    url = f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/{workflow}/runs?{query}"
+    request = urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+        "X-GitHub-Api-Version": "2022-11-28",
+    })
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)["workflow_runs"]
+
+
+def fallback_base(args, why):
+    """The named fallback: github.event.before when it is known, else the parent of the head."""
+    if args.base and args.base != ZERO_SHA:
+        return args.base, f"WARNING: {why}; fell back to github.event.before {args.base[:12]}"
+    return None, f"WARNING: {why}; fell back to the parent of the head (the last commit)"
+
+
+def choose_base(args):
+    """Return (base commit or None, reason). The reason names the base and why it was chosen.
+
+    A workflow_dispatch base override wins and must be an ancestor of head, or the job fails. With --workflow,
+    the base is the head of the newest successful push run of that workflow on this branch whose head is an
+    ancestor of head, so a failed or cancelled run never becomes the base. Without such a run, or when the API
+    cannot be read, the fallback base is named as a WARNING.
+    """
+    if args.base_override:
+        if not commit_in_clone(args.base_override) or not is_ancestor(args.base_override, args.head):
+            raise SelectionError(f"base override {args.base_override} is not a commit on the history of {args.head}")
+        return args.base_override, f"base {args.base_override[:12]} from the workflow_dispatch base input"
+    if not args.workflow:
+        return args.base, "base from --base"
+    branch = os.environ.get("GITHUB_REF_NAME", "")
+    missing = [name for name in ("GITHUB_TOKEN", "GITHUB_REPOSITORY") if not os.environ.get(name)]
+    if not branch:
+        missing.append("GITHUB_REF_NAME")
+    if missing:
+        return fallback_base(args, f"the automatic base needs {', '.join(missing)}, which is not set")
+    try:
+        runs = github_runs(args.workflow, branch)
+    except (OSError, ValueError, KeyError) as error:
+        return fallback_base(args, f"the GitHub API could not list the runs of {args.workflow} ({error})")
+    rejected = []
+    for run in runs:
+        sha = run.get("head_sha", "")
+        if run.get("conclusion") != "success" or run.get("event") != "push" or run.get("head_branch") != branch:
+            continue
+        label = f"run {run.get('id')} ({sha[:12]})"
+        if not commit_in_clone(sha):
+            rejected.append(f"{label} is not in the clone")
+        elif is_ancestor(sha, args.head):
+            skipped = f"; skipped successful runs: {'; '.join(rejected)}" if rejected else ""
+            return sha, (f"base {sha[:12]}: head of successful push run {run.get('id')} of {args.workflow} "
+                         f"on {branch}, the newest such run whose head is an ancestor of HEAD{skipped}")
+        else:
+            rejected.append(f"{label} is not an ancestor of HEAD")
+    detail = f"; rejected: {'; '.join(rejected)}" if rejected else ""
+    return fallback_base(args, f"no successful push run of {args.workflow} on {branch} has an ancestor of HEAD as its head{detail}")
+
+
 def read_targets(path, smoke):
     """Executables a platform builds, from a whitespace list with '#' comments. Each needs a smoke entry."""
     with open(path, encoding="utf-8") as handle:
@@ -123,7 +196,11 @@ def plan(args):
         with open(args.paths, encoding="utf-8") as handle:
             paths, base_note = [line.strip() for line in handle if line.strip()], "paths from file"
     else:
-        paths, base_note = changed_paths(args.base, args.head)
+        base, base_reason = choose_base(args)
+        if base_reason.startswith("WARNING"):
+            print(f"::warning title=Targeted base fallback::{base_reason}")
+        paths, diff_note = changed_paths(base, args.head)
+        base_note = f"{base_reason}. {diff_note}"
     targeted = {}
     unmapped, no_test = [], []
     skipped = []
@@ -444,7 +521,10 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("plan")
-    p.add_argument("--base", help="commit before the push (github.event.before)")
+    p.add_argument("--base", help="commit before the push (github.event.before); the fallback base with --workflow")
+    p.add_argument("--workflow", help="workflow file name: the base is the newest successful push run of it on this "
+                                      "branch (needs GITHUB_TOKEN, GITHUB_REPOSITORY and GITHUB_REF_NAME)")
+    p.add_argument("--base-override", default="", help="commit that overrides the automatic base (workflow_dispatch input)")
     p.add_argument("--head", default="HEAD")
     p.add_argument("--paths", help="file of changed paths, instead of git diff (for local checks)")
     p.add_argument("--targets", help="executables this platform builds; smaller than the full selection")

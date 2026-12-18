@@ -5,8 +5,14 @@ on:
     branches:
       - agent/surface_cell_quad/p5-recover-bridge-healing
   workflow_dispatch:
+    inputs:
+      base:
+        description: "Commit that overrides the automatic base of the targeted selection. Must be an ancestor of the run's commit. Empty: the automatic base."
+        required: false
+        type: string
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -25,7 +31,8 @@ jobs:
       - name: Check out source without the polyscope submodule
         uses: actions/checkout@v4
         with:
-          # Full history: the targeted selection diffs the push against its base commit.
+          # Full history: the targeted selection diffs the push against its base commit, which may be an
+          # earlier commit than the push's predecessor (see docs/ARCHITECTURE.md).
           fetch-depth: 0
 
       - name: Fetch the test submodules
@@ -37,10 +44,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
 
       - name: Select the smoke and targeted tests for this push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_OVERRIDE: ${{ inputs.base }}
         run: |
           python3 .github/scripts/ci_selection.py check
           python3 .github/scripts/ci_selection.py plan \
-            --base "${{ github.event.before }}" --head "$GITHUB_SHA" \
+            --workflow linux-build-and-test.yml \
+            --base="$BEFORE_SHA" --base-override="$BASE_OVERRIDE" --head "$GITHUB_SHA" \
             --out "$RUNNER_TEMP/test-reports/selection"
 
       - name: Configure with GMP and tests enabled
