@@ -75,8 +75,11 @@ jobs:
           # Each selected executable runs once, in parallel with the others. The gate
           # enforces the ratchet for the selected tests only.
           SEL="$RUNNER_TEMP/test-reports/selection"
+          # The budget keeps the test step within about 10 minutes on this runner; selected tests
+          # beyond it are named as a residual in the report, not run.
           python3 "$GITHUB_WORKSPACE/.github/scripts/ci_selection.py" expand \
-            --out "$SEL" --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY"
+            --out "$SEL" --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY" \
+            --budget-seconds 600 --duration-column linux --jobs "$(nproc)"
           python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
             --build-dir "$RUNNER_TEMP/build" \
             --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt" \

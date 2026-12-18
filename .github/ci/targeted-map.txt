@@ -5,6 +5,10 @@
 #     A path matching several entries gets the union of their tests.
 #   * '-' means the path adds no targeted test; the reason says why. The smoke selection still runs.
 #   * A path matching no entry runs the smoke selection only, and the job report names it.
+#   * Role filter: a targeted test is kept only when its role is PR-tier. Tests labelled quality-benchmark,
+#     corpus-nightly or historical-diagnostic are dropped from the targeted selection; smoke entries are kept.
+#   * Budget guard: the job's test step is estimated from `.github/ci/test-durations.txt` and capped;
+#     selected tests beyond the cap are named as a residual and not run. See docs/ARCHITECTURE.md.
 #   * Stage closure: a change to a pipeline stage runs that stage's tests and the output-level
 #     tests (oracle, producer output, quotient and package contracts). The complete downstream
 #     closure is the full gate, which is deferred until the pipeline produces outputs.

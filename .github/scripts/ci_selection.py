@@ -40,6 +40,9 @@ import pr_gate
 
 SMOKE_FILE = ".github/ci/smoke-selection.txt"
 MAP_FILE = ".github/ci/targeted-map.txt"
+DURATIONS_FILE = ".github/ci/test-durations.txt"
+DURATION_COLUMNS = ("linux", "macos")
+UNMEASURED_SECONDS = 30.0  # estimate for a test with no measured duration; the report names those tests
 ZERO_SHA = "0" * 40
 
 
@@ -174,12 +177,60 @@ def plan(args):
     return 0
 
 
+def gtest_roles(build_dir):
+    """(executable, gtest filter, labels) for each gtest registration in the configured build."""
+    listing = subprocess.run(["ctest", "--test-dir", build_dir, "--show-only=json-v1"],
+                             capture_output=True, text=True, check=True).stdout
+    entries = []
+    for test in json.loads(listing)["tests"]:
+        command = test.get("command") or []
+        gtest_args = [arg for arg in command if arg.startswith("--gtest_filter=")]
+        if not gtest_args:
+            continue
+        found = [p["value"] for p in test.get("properties", []) if p["name"] == "LABELS"]
+        entries.append((pr_gate.executable_name(command[0]), gtest_args[0][len("--gtest_filter="):],
+                        found[0] if found else []))
+    return entries
+
+
+def test_role(entries, executable, name):
+    """The single role label of the registration that selects name in executable, or None."""
+    for exe, gtest_filter, labels in entries:
+        if exe == executable and pr_gate.gtest_filter_selects(name, gtest_filter) and len(labels) == 1:
+            return labels[0]
+    return None
+
+
+def load_durations(path, column):
+    """Measured seconds per gtest name. Each line: '<Suite.Test> <linux seconds> <macos seconds>'."""
+    index = DURATION_COLUMNS.index(column) + 1
+    durations = {}
+    with open(path, encoding="utf-8") as handle:
+        for raw in handle:
+            fields = raw.split("#", 1)[0].split()
+            if fields:
+                durations[fields[0]] = float(fields[index])
+    return durations
+
+
+def makespan(loads, workers):
+    """Estimated test-step time: each executable runs whole, longest first, on the given workers."""
+    lanes = [0.0] * max(1, workers)
+    for load in sorted(loads.values(), reverse=True):
+        lanes[lanes.index(min(lanes))] += load
+    return max(lanes)
+
+
 def expand(args):
+    if args.budget_seconds is not None and not args.duration_column:
+        raise SelectionError("--budget-seconds needs --duration-column")
     with open(os.path.join(args.out, "plan.json"), encoding="utf-8") as handle:
         plan_data = json.load(handle)
     executables, unbuilt = pr_gate.gtest_executables(args.build_dir)
     paths = {pr_gate.executable_name(exe): exe for exe in executables}
     selected, order, problems = {}, [], []
+    targeted_seen, dropped = {}, {}
+    roles = gtest_roles(args.build_dir)
 
     def add(name, executable, reason):
         if name not in selected:
@@ -207,19 +258,70 @@ def expand(args):
             problems.append(f"MAP ENTRY MATCHES NO TEST in {exe}: {entry['filter']}")
             continue
         for name in names:
-            add(name, exe, f"targeted: {'; '.join(entry['reasons'])} (changed: {', '.join(entry['paths'])})")
+            targeted_seen[name] = exe
+            role = test_role(roles, exe, name)
+            if role is None:
+                problems.append(f"ROLE UNKNOWN: {name} in {exe} has no single role label")
+            elif role not in PR_ROLES:
+                dropped[name] = (exe, role)
+            else:
+                add(name, exe, f"targeted: {'; '.join(entry['reasons'])} (changed: {', '.join(entry['paths'])})")
 
-    filter_text = ":".join(order)
+    smoke_names = {name for name in order if any(r.startswith("smoke: ") for r in selected[name]["reasons"])}
+    budget = args.budget_seconds
+    kept, residual, unmeasured, estimate = list(order), [], [], None
+    if budget is not None:
+        durations = load_durations(os.path.join(args.root, DURATIONS_FILE), args.duration_column)
+        kept, loads = [], {}
+        for name in order:
+            exe = selected[name]["executable"]
+            seconds = durations.get(name)
+            if seconds is None:
+                seconds = UNMEASURED_SECONDS
+                unmeasured.append(name)
+            trial = dict(loads)
+            trial[exe] = trial.get(exe, 0.0) + seconds
+            if name in smoke_names or makespan(trial, args.jobs) <= budget:
+                loads = trial
+                kept.append(name)
+            else:
+                residual.append(name)
+        estimate = makespan(loads, args.jobs)
+
+    filter_text = ":".join(kept)
     with open(os.path.join(args.out, "selected-filter.txt"), "w", encoding="utf-8") as handle:
         handle.write(filter_text + "\n")
+    with open(os.path.join(args.out, "residual.txt"), "w", encoding="utf-8") as handle:
+        handle.write("".join(f"{name}\t{selected[name]['executable']}\n" for name in residual))
     lines = [
         "## Foundation test selection",
         "",
         f"Diff: {plan_data['base_note']}. Changed paths: {len(plan_data['changed'])}.",
         f"Smoke selection: {len(plan_data['smoke'])} tests. Targeted entries: {len(plan_data['targeted'])}. "
-        f"Tests selected in total: {len(order)}.",
+        f"Targeted tests before the role filter: {len(targeted_seen)}. Dropped by the role filter (not PR-tier): "
+        f"{len(dropped)}. Tests selected in total: {len(kept)}.",
         "",
     ]
+    if dropped:
+        counts = {}
+        for name, (exe, role) in dropped.items():
+            counts[role] = counts.get(role, 0) + 1
+        lines += ["Role filter dropped: " + ", ".join(f"{role} {n}" for role, n in sorted(counts.items())) + ". "
+                  + ", ".join(f"`{name}`" for name in dropped), ""]
+    if budget is not None:
+        lines += [
+            f"Budget guard: estimated test step {estimate:.0f} s with {args.jobs} worker(s); budget {budget:.0f} s "
+            f"(durations column {args.duration_column}, {DURATIONS_FILE}). Tests with no measured duration are "
+            f"estimated at {UNMEASURED_SECONDS:.0f} s: {len(unmeasured)}.",
+            "",
+        ]
+    if residual:
+        lines += [
+            f"RESIDUAL: {len(residual)} selected tests are NOT run on this push because the estimated test step "
+            "reached the budget. They must be run locally before a card that depends on them is accepted: "
+            + ", ".join(f"`{name}` ({selected[name]['executable']})" for name in residual),
+            "",
+        ]
     if plan_data["unmapped"]:
         lines += [
             "Changed paths outside the map run the smoke selection only: "
@@ -238,14 +340,18 @@ def expand(args):
             lines += [f"Targeted entry not run on this platform (executable not built): {item['executable']} "
                       f"`{item['filter']}` for {', '.join(f'`{p}`' for p in item['paths'])}", ""]
     lines += ["| Test | Executable | Selected because |", "| --- | --- | --- |"]
-    for name in order:
+    for name in kept:
         info = selected[name]
         lines.append(f"| `{name}` | {info['executable']} | {' / '.join(info['reasons'])} |")
     lines.append("")
     report = "\n".join(lines) + "\n"
     with open(os.path.join(args.out, "selection-report.md"), "w", encoding="utf-8") as handle:
         handle.write(report)
-    print(f"Selected tests: {len(order)}")
+    print(f"Selected tests: {len(kept)}; dropped by the role filter: {len(dropped)}")
+    if budget is not None:
+        print(f"Estimated test step: {estimate:.0f} s (budget {budget:.0f} s); residual tests: {len(residual)}")
+    if residual:
+        print(f"::warning title=Test budget residual::{len(residual)} selected tests not run on this push; see the selection report")
     for problem in problems:
         print(problem)
     if args.summary:
@@ -349,6 +455,9 @@ def main():
     e.add_argument("--out", required=True, help="directory written by plan")
     e.add_argument("--build-dir", required=True)
     e.add_argument("--timeout", type=int, default=300, help="seconds to list one executable's tests")
+    e.add_argument("--budget-seconds", type=float, help="test-step budget; enables the budget guard")
+    e.add_argument("--duration-column", choices=DURATION_COLUMNS, help="durations column for this platform (with --budget-seconds)")
+    e.add_argument("--jobs", type=int, default=1, help="parallel workers the test step uses (with --budget-seconds)")
     e.add_argument("--summary", default=os.environ.get("GITHUB_STEP_SUMMARY"))
     e.set_defaults(run=expand)
 

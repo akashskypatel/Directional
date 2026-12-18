@@ -74,8 +74,12 @@ jobs:
         run: |
           # Same gate as Linux; the macOS known-failure list is its own file.
           SEL="$RUNNER_TEMP/test-reports/selection"
+          # The budget keeps the job within 30 minutes with headroom: the build of this platform
+          # takes about 15 minutes, so the test step gets 8. Selected tests beyond it are named
+          # as a residual in the report, not run.
           python3 "$GITHUB_WORKSPACE/.github/scripts/ci_selection.py" expand \
-            --out "$SEL" --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY"
+            --out "$SEL" --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY" \
+            --budget-seconds 480 --duration-column macos --jobs "$(sysctl -n hw.ncpu)"
           python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
             --platform macOS \
             --build-dir "$RUNNER_TEMP/build" \
