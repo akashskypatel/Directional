@@ -312,6 +312,9 @@ struct SurfaceCellContextProductDebug {
   std::uint64_t structuralHash = 0U;
   std::size_t elementCount = 0U;
   bool available = false;
+  /// Canonical cross-platform digest (pipeline/StageDigest.h), absent when the
+  /// product is not in the comparable set.
+  std::optional<std::uint64_t> semanticDigest;
 };
 
 /**
@@ -1951,7 +1954,8 @@ std::uint64_t hash_surface_cell_rails(
     const std::vector<geometry::SurfaceCellRail> &rails);
 void record_surface_cell_context_product(
     SurfaceCellPipelineContext &context, const std::string &name,
-    const SurfaceCellObjectIdentity &identity, const bool available = true);
+    const SurfaceCellObjectIdentity &identity, const bool available = true,
+    const std::optional<std::uint64_t> semanticDigest = std::nullopt);
 void record_face_degree_histogram(RemeshResult &result);
 
 

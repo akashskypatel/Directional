@@ -11007,13 +11007,15 @@ namespace directional::pipeline {
 
 void record_surface_cell_context_product(
     SurfaceCellPipelineContext &context, const std::string &name,
-    const SurfaceCellObjectIdentity &identity, const bool available) {
+    const SurfaceCellObjectIdentity &identity, const bool available,
+    const std::optional<std::uint64_t> semanticDigest) {
   SurfaceCellContextProductDebug product;
   product.name = name;
   product.type = identity.type;
   product.structuralHash = identity.structuralHash;
   product.elementCount = identity.elementCount;
   product.available = available;
+  product.semanticDigest = semanticDigest;
   context.debugProducts.push_back(product);
 }
 
@@ -13052,8 +13054,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     hash_matrix(sourceHash, meshWhole.F);
     const SurfaceCellObjectIdentity sourceIdentity = make_identity(
         "source", sourceHash, static_cast<std::size_t>(meshWhole.F.rows()));
-    record_surface_cell_context_product(result.surfaceCellContext, "source",
-                                        sourceIdentity, true);
+    record_surface_cell_context_product(
+        result.surfaceCellContext, "source", sourceIdentity, true,
+        stage_digest_source(meshWhole.V, meshWhole.F));
     std::uint64_t crossFieldHash = structural_hash_seed("cross-field");
     hash_matrix(crossFieldHash, crossFieldProduct.rawField);
     hash_vector(crossFieldHash, crossFieldProduct.matching);
@@ -13329,7 +13332,7 @@ remesh_from_raw_cross_field_impl_with_stage_products(
         result.surfaceCellContext, "source-labels",
         make_identity("source-labels", sourceLabelHash,
                       sourceSurfaceLabels.localSheetByFace.size()),
-        true);
+        true, stage_digest_source_labels(sourceSurfaceLabels));
     tracingOptions.sourceFaceComponents = sourceSurfaceLabels.componentByFace;
     tracingOptions.sourceFaceSheets = sourceSurfaceLabels.localSheetByFace;
     sourceTopologyRegionsProduct =
@@ -13569,7 +13572,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
             geometry::surface_cut_graph_hash(*surfaceCutGraphProduct),
             surfaceCutGraphProduct->cut_edges().size() +
                 surfaceCutGraphProduct->certificate().faces.size()),
-        true);
+        true,
+        stage_digest_surface_cut_graph(surfaceCutGraphProduct->cut_edges(),
+                                       surfaceCutGraphProduct->certificate()));
     record_surface_cell_context_product(
         result.surfaceCellContext, "global-topology-plan",
         make_identity(

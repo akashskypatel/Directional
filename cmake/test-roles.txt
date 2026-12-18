@@ -176,7 +176,9 @@ directional_surface_cell_producer_tests quality-benchmark SurfaceCellDesignSwitc
 directional_surface_cell_producer_tests contract-required SurfaceCellClosedProductContracts.*-SurfaceCellClosedProductContracts.RemeshResultPublishesExactlyOneTypedOutcome
 directional_surface_cell_producer_tests intent-smoke SurfaceCellClosedProductContracts.RemeshResultPublishesExactlyOneTypedOutcome
 directional_surface_cell_producer_tests contract-required SurfaceCellPipelinePhase20.*
-directional_surface_cell_producer_tests contract-required StageDigestFixtures.*:StageDigestComparator.*:StageDigestSensitivity.* # E02-T03 stage digests: fixture runs print the table; comparator and first-divergence contracts
+directional_surface_cell_producer_tests intent-smoke StageDigestFixtures.TwoSquareComponentsDigestsComparableStages # E02-T03 stage digests: the two-square table is the cross-platform split detector (smoke, 0.13 s on macOS)
+directional_surface_cell_producer_tests intent-smoke StageDigestFixtures.PlanarGridDigestsComparableStages # E02-T03 stage digests: the planar-grid table, second fixture of the split detector (smoke, 1.46 s on macOS)
+directional_surface_cell_producer_tests contract-required StageDigestFixtures.*:StageDigestComparator.*:StageDigestSensitivity.*:StageDigestSource.*-StageDigestFixtures.TwoSquareComponentsDigestsComparableStages:StageDigestFixtures.PlanarGridDigestsComparableStages # E02-T03 stage digests: fixture runs print the table; comparator, first-divergence and source contracts
 directional_surface_cell_producer_tests contract-required StageDigestMutants.* # E02-T03 stage digests: killed mutants and equivalent-change invariance on real stage products
 directional_surface_cell_producer_tests contract-required SurfaceCellFieldAlignedNetworkAuthority.*
 directional_surface_cell_producer_tests contract-required SurfaceCellTracingPhase14.*-SurfaceCellTracingPhase14.VertexSeedsCoverEachHardBarrierFanInBothRowOrders

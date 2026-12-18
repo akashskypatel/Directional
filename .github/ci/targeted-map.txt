@@ -25,6 +25,8 @@ include/directional/pipeline/InputConditioner.h directional_surface_cell_oracle_
 src/pipeline/StageDigest.cpp directional_surface_cell_producer_tests StageDigest*  # stage digest serializers (E02-T03)
 include/directional/pipeline/StageDigest.h directional_surface_cell_producer_tests StageDigest*  # stage digest schema (E02-T03)
 tests/StageDigestTests.cpp directional_surface_cell_producer_tests StageDigest*  # stage digest tests (E02-T03)
+src/pipeline/RemeshPipeline.cpp directional_surface_cell_producer_tests StageDigest*  # context digests (source, source-labels, surface-cut-graph) are recorded by the pipeline (E02-T03)
+include/directional/pipeline/RemeshPipeline.h directional_surface_cell_producer_tests StageDigest*  # context product digest slot (E02-T03)
 src/pipeline/RemeshPipeline.cpp directional_compiled_api_tests CompiledLibrary.* # pipeline driver: every stage runs under it; full stage closure is the deferred full gate (residual, see report)
 src/pipeline/RemeshPipeline.cpp directional_compiled_api_tests RequestState.* # the request diagnostic sink is installed by the public remesh entry points and their component workers (E13-T02)
 src/pipeline/RemeshPipeline.cpp directional_surface_cell_producer_tests RemeshPipeline.*:SurfaceCellsPhase10.*:SurfaceCellAuthorityContractCutover.*:SurfaceCellClosedProductContracts.*:SurfaceCellPipelinePhase20.*:SurfaceCellFieldAlignedNetworkAuthority.*:SurfaceProductVerifier.*:SurfacePhaseFrontProductFactoryAuthority.*:SurfaceCellFactoryRejectionSite.* # pipeline driver: every stage runs under it; full stage closure is the deferred full gate (residual, see report)

@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -77,14 +79,18 @@ directional::pipeline::RemeshResult run(const Mesh &mesh) {
 //    E02-T21 makes the numbering canonical (plan Q7).
 // Metric and relief are not digested (floating target size; relief waits for
 // E02-T09). Tracing, strands and embedding are not digested in this slice.
+// global-topology-plan has no digest (see StageDigest.h).
 bool is_comparable_stage(const std::string &stage) {
-  return stage == "feature" || stage == "validation";
+  return stage == "source" || stage == "source-labels" ||
+         stage == "surface-cut-graph" || stage == "feature" ||
+         stage == "validation";
 }
 
-// Stages whose digests the fixture test must find in the lineage.
+// Stages whose digests the fixture test must find in the table.
 const std::vector<std::string> &digested_stages() {
   static const std::vector<std::string> stages = {
-      "feature", "arrangement", "simplification", "completion", "optimization",
+      "source", "source-labels", "surface-cut-graph", "feature",
+      "arrangement", "simplification", "completion", "optimization",
       "validation"};
   return stages;
 }
@@ -94,11 +100,28 @@ struct DigestRow {
   std::optional<std::uint64_t> digest;
 };
 
-std::vector<DigestRow> digest_rows(const directional::RemeshDiagnostics &diag) {
+// The table in pipeline order. Context products are recorded in pipeline order
+// and carry their own digest. A lineage record is recorded together with the
+// context product of the same name, so the two lists pair in order: the
+// lineage digest is taken from its pair. A lineage record with no pair is
+// appended, so it is never dropped from the table.
+std::vector<DigestRow> digest_rows(
+    const directional::pipeline::RemeshResult &result) {
+  const std::vector<directional::SurfaceCellStageLineage> &lineage =
+      result.diagnostics.surfaceCellStageLineage;
   std::vector<DigestRow> rows;
-  for (const directional::SurfaceCellStageLineage &lineage :
-       diag.surfaceCellStageLineage) {
-    rows.push_back({lineage.stage, lineage.semanticDigest});
+  std::size_t next = 0;
+  for (const directional::pipeline::SurfaceCellContextProductDebug &product :
+       result.surfaceCellContext.debugProducts) {
+    DigestRow row{product.name, product.semanticDigest};
+    if (next < lineage.size() && lineage[next].stage == product.name) {
+      row.digest = lineage[next].semanticDigest;
+      ++next;
+    }
+    rows.push_back(row);
+  }
+  for (; next < lineage.size(); ++next) {
+    rows.push_back({lineage[next].stage, lineage[next].semanticDigest});
   }
   return rows;
 }
@@ -121,12 +144,14 @@ std::string first_divergence(const std::vector<DigestRow> &expected,
 }
 
 void print_table(const std::string &fixture,
-                 const directional::RemeshDiagnostics &diag, const double seconds) {
+                 const directional::pipeline::RemeshResult &result,
+                 const double seconds) {
   std::cout << "STAGE_DIGEST_TIME fixture=" << fixture << " wall_seconds="
             << seconds << " optimizer_seconds="
-            << diag.surfaceCellOptimizationSeconds << " pipeline_seconds="
-            << diag.overallPipelineSeconds << '\n';
-  for (const DigestRow &row : digest_rows(diag)) {
+            << result.diagnostics.surfaceCellOptimizationSeconds
+            << " pipeline_seconds="
+            << result.diagnostics.overallPipelineSeconds << '\n';
+  for (const DigestRow &row : digest_rows(result)) {
     std::cout << "STAGE_DIGEST fixture=" << fixture << " stage=" << row.stage
               << " comparable=" << (is_comparable_stage(row.stage) ? "yes" : "no")
               << " digest="
@@ -142,18 +167,22 @@ void expect_comparable_digests(const std::string &fixture,
   ASSERT_TRUE(result.is_produced())
       << result.diagnostics.terminalFailureCode << "/"
       << result.diagnostics.terminalFailureStage;
+  const std::vector<DigestRow> rows = digest_rows(result);
   for (const std::string &stage : digested_stages()) {
     const auto found = std::find_if(
-        result.diagnostics.surfaceCellStageLineage.begin(),
-        result.diagnostics.surfaceCellStageLineage.end(),
-        [&](const directional::SurfaceCellStageLineage &lineage) {
-          return lineage.stage == stage;
-        });
-    ASSERT_NE(found, result.diagnostics.surfaceCellStageLineage.end())
-        << fixture << " has no lineage for stage " << stage;
-    EXPECT_TRUE(found->semanticDigest.has_value())
+        rows.begin(), rows.end(),
+        [&](const DigestRow &row) { return row.stage == stage; });
+    ASSERT_NE(found, rows.end()) << fixture << " has no row for stage " << stage;
+    EXPECT_TRUE(found->digest.has_value())
         << fixture << " stage " << stage << " has no semantic digest";
   }
+  // Not comparable: the row must stay absent, so a digest cannot be added here
+  // without also changing the comparable set.
+  const auto plan = std::find_if(
+      rows.begin(), rows.end(),
+      [](const DigestRow &row) { return row.stage == "global-topology-plan"; });
+  ASSERT_NE(plan, rows.end()) << fixture << " has no global-topology-plan row";
+  EXPECT_FALSE(plan->digest.has_value());
 }
 
 } // namespace
@@ -164,7 +193,7 @@ TEST(StageDigestFixtures, TwoSquareComponentsDigestsComparableStages) {
   const double seconds =
       std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
           .count();
-  print_table("two-square-components", result.diagnostics, seconds);
+  print_table("two-square-components", result, seconds);
   expect_comparable_digests("two-square-components", result);
 }
 
@@ -174,7 +203,7 @@ TEST(StageDigestFixtures, PlanarGridDigestsComparableStages) {
   const double seconds =
       std::chrono::duration<double>(std::chrono::steady_clock::now() - start)
           .count();
-  print_table("planar-grid", result.diagnostics, seconds);
+  print_table("planar-grid", result, seconds);
   expect_comparable_digests("planar-grid", result);
 }
 
@@ -218,6 +247,8 @@ protected:
     ASSERT_FALSE(result_.surfaceCellContext.productSnapshots.arrangement.halfedges.empty());
     ASSERT_TRUE(result_.surfaceCellContext.productSnapshots.hasOptimizationResult);
     ASSERT_TRUE(result_.surfaceCellContext.productSnapshots.hasValidationResult);
+    ASSERT_TRUE(result_.surfaceCellContext.productSnapshots.hasSourceSurfaceLabels);
+    ASSERT_TRUE(result_.surfaceCellContext.productSnapshots.surfaceCutGraph.has_value());
   }
 
   const directional::pipeline::RemeshResult &result() const { return result_; }
@@ -403,10 +434,141 @@ TEST_F(StageDigestMutants, ValidationMetricsAndWallTimeFlagAreEquivalent) {
   EXPECT_EQ(base, directional::pipeline::stage_digest_validation(report));
 }
 
+// The source digest is a pure function of the input, so these run without the
+// pipeline.
+TEST(StageDigestSource, CoordinateOneUlpChangeIsKilled) {
+  Mesh mesh = two_square_components();
+  const auto base = directional::pipeline::stage_digest_source(mesh.vertices, mesh.faces);
+  ASSERT_TRUE(base.has_value());
+  mesh.vertices(4, 0) = std::nextafter(mesh.vertices(4, 0), 4.0);
+  EXPECT_NE(base, directional::pipeline::stage_digest_source(mesh.vertices, mesh.faces));
+}
+
+TEST(StageDigestSource, ConnectivityChangeIsKilled) {
+  Mesh mesh = two_square_components();
+  const auto base = directional::pipeline::stage_digest_source(mesh.vertices, mesh.faces);
+  ASSERT_TRUE(base.has_value());
+  std::swap(mesh.faces(0, 1), mesh.faces(0, 2));
+  EXPECT_NE(base, directional::pipeline::stage_digest_source(mesh.vertices, mesh.faces));
+}
+
+TEST(StageDigestSource, SignedZeroIsEquivalent) {
+  // -0.0 and 0.0 are the same exact rational, so the digest must not change.
+  Mesh mesh = two_square_components();
+  const auto base = directional::pipeline::stage_digest_source(mesh.vertices, mesh.faces);
+  ASSERT_TRUE(base.has_value());
+  ASSERT_EQ(mesh.vertices(0, 0), 0.0);
+  mesh.vertices(0, 0) = -0.0;
+  EXPECT_EQ(base, directional::pipeline::stage_digest_source(mesh.vertices, mesh.faces));
+}
+
+TEST(StageDigestSource, NonFiniteCoordinateHasNoDigest) {
+  // An absent digest is not a zero digest.
+  Mesh mesh = two_square_components();
+  mesh.vertices(2, 1) = std::numeric_limits<double>::quiet_NaN();
+  EXPECT_FALSE(
+      directional::pipeline::stage_digest_source(mesh.vertices, mesh.faces).has_value());
+}
+
+TEST_F(StageDigestMutants, SourceLabelChangeIsKilled) {
+  directional::geometry::SourceSurfaceLabels labels =
+      result().surfaceCellContext.productSnapshots.sourceSurfaceLabels;
+  ASSERT_FALSE(labels.localSheetByFace.empty());
+  const auto base = directional::pipeline::stage_digest_source_labels(labels);
+  labels.localSheetByFace[0] += 1;
+  EXPECT_NE(base, directional::pipeline::stage_digest_source_labels(labels));
+}
+
+TEST_F(StageDigestMutants, CutEdgeAdditionIsKilled) {
+  const directional::geometry::SurfaceCutGraph &graph =
+      *result().surfaceCellContext.productSnapshots.surfaceCutGraph;
+  std::vector<directional::authority::SourceEdgeTopologyKey> edges = graph.cut_edges();
+  const auto base = directional::pipeline::stage_digest_surface_cut_graph(
+      edges, graph.certificate());
+  // Add a source edge that is not already a cut edge.
+  const auto vertex = [](const std::int64_t index) {
+    return directional::authority::SourceVertexId::from_index(index, 8U).value();
+  };
+  for (std::int64_t a = 0; a < 8; ++a) {
+    for (std::int64_t b = a + 1; b < 8; ++b) {
+      const auto key = directional::authority::SourceEdgeTopologyKey::make(vertex(a), vertex(b));
+      if (key &&
+          std::find(edges.begin(), edges.end(), key.value()) == edges.end()) {
+        edges.push_back(key.value());
+        EXPECT_NE(base, directional::pipeline::stage_digest_surface_cut_graph(
+                            edges, graph.certificate()));
+        return;
+      }
+    }
+  }
+  FAIL() << "no unused source edge to add";
+}
+
+TEST_F(StageDigestMutants, CutCertificateFaceCountChangeIsKilled) {
+  const directional::geometry::SurfaceCutGraph &graph =
+      *result().surfaceCellContext.productSnapshots.surfaceCutGraph;
+  directional::geometry::SurfaceCutGraphCellularityCertificate certificate =
+      graph.certificate();
+  const auto base = directional::pipeline::stage_digest_surface_cut_graph(
+      graph.cut_edges(), certificate);
+  certificate.faceCount += 1U;
+  EXPECT_NE(base, directional::pipeline::stage_digest_surface_cut_graph(
+                      graph.cut_edges(), certificate));
+}
+
+TEST_F(StageDigestMutants, CutGraphExcludedFieldsAreEquivalent) {
+  // orbit (enumeration index), boundaryAnchorOrientation (relative to the
+  // numbered anchor arc) and the owner census are excluded by design.
+  const directional::geometry::SurfaceCutGraph &graph =
+      *result().surfaceCellContext.productSnapshots.surfaceCutGraph;
+  directional::geometry::SurfaceCutGraphCellularityCertificate certificate =
+      graph.certificate();
+  ASSERT_FALSE(certificate.faces.empty());
+  const auto base = directional::pipeline::stage_digest_surface_cut_graph(
+      graph.cut_edges(), certificate);
+  for (directional::geometry::SurfaceCutGraphFaceCertificate &face :
+       certificate.faces) {
+    face.orbit += 7U;
+    face.boundaryAnchorOrientation =
+        directional::authority::reverse_orientation(face.boundaryAnchorOrientation);
+  }
+  certificate.sourceFaceOwners.clear();
+  certificate.certifiedOwnerConflictCensus.clear();
+  EXPECT_EQ(base, directional::pipeline::stage_digest_surface_cut_graph(
+                      graph.cut_edges(), certificate));
+}
+
+TEST_F(StageDigestMutants, CutEdgeStorageOrderIsCanonical) {
+  const directional::geometry::SurfaceCutGraph &graph =
+      *result().surfaceCellContext.productSnapshots.surfaceCutGraph;
+  std::vector<directional::authority::SourceEdgeTopologyKey> edges = graph.cut_edges();
+  const auto vertex = [](const std::int64_t index) {
+    return directional::authority::SourceVertexId::from_index(index, 8U).value();
+  };
+  // Two extra keys make the order observable, whatever the fixture's cut set.
+  std::size_t added = 0U;
+  for (std::int64_t a = 0; a < 8 && added < 2U; ++a) {
+    for (std::int64_t b = a + 1; b < 8 && added < 2U; ++b) {
+      const auto key = directional::authority::SourceEdgeTopologyKey::make(vertex(a), vertex(b));
+      if (key &&
+          std::find(edges.begin(), edges.end(), key.value()) == edges.end()) {
+        edges.push_back(key.value());
+        ++added;
+      }
+    }
+  }
+  ASSERT_EQ(added, 2U);
+  const auto base = directional::pipeline::stage_digest_surface_cut_graph(
+      edges, graph.certificate());
+  std::reverse(edges.begin(), edges.end());
+  EXPECT_EQ(base, directional::pipeline::stage_digest_surface_cut_graph(
+                      edges, graph.certificate()));
+}
+
 // Fixture-level sensitivity: the same geometry with one square split along the
-// other diagonal. Edge keys change, so the first diverging stage must be the
-// feature stage, which is the earliest stage that reads the edge keys.
-TEST(StageDigestSensitivity, DiagonalChangeDivergesAtFeatureStage) {
+// other diagonal. The input connectivity changes, so the first diverging stage
+// is "source", the first table row, which digests that connectivity.
+TEST(StageDigestSensitivity, DiagonalChangeDivergesAtSourceStage) {
   Mesh changed = two_square_components();
   changed.faces.row(0) << 0, 1, 3;
   changed.faces.row(1) << 1, 2, 3;
@@ -414,7 +576,6 @@ TEST(StageDigestSensitivity, DiagonalChangeDivergesAtFeatureStage) {
   const directional::pipeline::RemeshResult other = run(changed);
   ASSERT_TRUE(base.is_produced());
   ASSERT_TRUE(other.is_produced());
-  EXPECT_EQ("stage=feature position=0 differs",
-            first_divergence(digest_rows(base.diagnostics),
-                             digest_rows(other.diagnostics)));
+  EXPECT_EQ("stage=source position=0 differs",
+            first_divergence(digest_rows(base), digest_rows(other)));
 }

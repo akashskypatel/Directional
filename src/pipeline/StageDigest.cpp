@@ -1,11 +1,14 @@
 #include <directional/pipeline/StageDigest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include <gmpxx.h>
 
 namespace directional::pipeline {
 namespace {
@@ -478,6 +481,90 @@ std::uint64_t stage_digest_validation(
   put_sorted(out, report.missingFeatureRailIds,
              [](Bytes &bytes, const authority::HardRailId &id) {
                put_id(bytes, id);
+             });
+  return fnv1a_64(out.str());
+}
+
+// ---- Context products ----
+
+std::optional<std::uint64_t> stage_digest_source(const Eigen::MatrixXd &vertices,
+                                                 const Eigen::MatrixXi &faces) {
+  Bytes out;
+  begin_stream(out, "source");
+  out.i64(static_cast<std::int64_t>(vertices.rows()));
+  out.i64(static_cast<std::int64_t>(vertices.cols()));
+  for (Eigen::Index row = 0; row < vertices.rows(); ++row) {
+    for (Eigen::Index column = 0; column < vertices.cols(); ++column) {
+      const double value = vertices(row, column);
+      if (!std::isfinite(value)) {
+        return std::nullopt;
+      }
+      // mpq_set_d is exact for every finite double, and mpq values are kept in
+      // lowest terms, so the text is the canonical exact rational.
+      mpq_class exact;
+      mpq_set_d(exact.get_mpq_t(), value);
+      out.text(exact.get_str());
+    }
+  }
+  out.i64(static_cast<std::int64_t>(faces.rows()));
+  out.i64(static_cast<std::int64_t>(faces.cols()));
+  for (Eigen::Index row = 0; row < faces.rows(); ++row) {
+    for (Eigen::Index column = 0; column < faces.cols(); ++column) {
+      out.i64(faces(row, column));
+    }
+  }
+  return fnv1a_64(out.str());
+}
+
+std::uint64_t stage_digest_source_labels(
+    const geometry::SourceSurfaceLabels &labels) {
+  Bytes out;
+  begin_stream(out, "source-labels");
+  put_int_sequence(out, labels.componentByFace);
+  put_int_sequence(out, labels.localSheetByFace);
+  return fnv1a_64(out.str());
+}
+
+std::uint64_t stage_digest_surface_cut_graph(
+    const std::vector<authority::SourceEdgeTopologyKey> &cutEdges,
+    const geometry::SurfaceCutGraphCellularityCertificate &certificate) {
+  Bytes out;
+  begin_stream(out, "surface-cut-graph");
+  put_sorted(out, cutEdges,
+             [](Bytes &bytes, const authority::SourceEdgeTopologyKey &edge) {
+               put_id(bytes, edge.first());
+               put_id(bytes, edge.second());
+             });
+  out.u64(certificate.vertexCount);
+  out.u64(certificate.edgeCount);
+  out.u64(certificate.totalOrbitCount);
+  out.u64(certificate.excludedBoundaryOrbitCount);
+  out.u64(certificate.sourceBoundaryLoopCount);
+  out.u64(certificate.faceCount);
+  out.u64(certificate.graphComponentCount);
+  out.u64(certificate.sourceComponentCount);
+  out.i64(certificate.disconnectedComponentCorrection);
+  out.i64(certificate.eulerCharacteristic);
+  out.i64(certificate.sourceEulerCharacteristic);
+  out.flag(certificate.saturationUsed);
+  out.flag(certificate.saturationLocus.has_value());
+  if (certificate.saturationLocus.has_value()) {
+    put_face(out, *certificate.saturationLocus);
+  }
+  out.u64(certificate.saturationPromotedEdgeCount);
+  out.u64(certificate.sourceFaceCount);
+  put_sorted(out, certificate.faces,
+             [](Bytes &bytes, const geometry::SurfaceCutGraphFaceCertificate &face) {
+               bytes.u64(face.boundaryWalkCount);
+               bytes.u64(face.boundaryArcCount);
+               bytes.flag(face.discTopologyEstablished);
+             });
+  put_sorted(out, certificate.cutCandidates,
+             [](Bytes &bytes, const geometry::SurfaceCutCandidateEvidence &candidate) {
+               put_id(bytes, candidate.sourceEdge.first());
+               put_id(bytes, candidate.sourceEdge.second());
+               bytes.i64(static_cast<int>(candidate.classification));
+               bytes.flag(candidate.selected);
              });
   return fnv1a_64(out.str());
 }
