@@ -10,7 +10,7 @@
 #         -DDIRECTIONAL_ENABLE_PARDISO=<ON|OFF as the parent configure set it>
 #         -P RequireGmpConfigureTest.cmake
 
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.22)
 
 foreach(_required IN ITEMS CASE SOURCE_DIR BINARY_DIR GENERATOR CXX_COMPILER
                            GMP_HEADER GMP_LIBRARY GMP_FILES GMP_SEARCH_DIRS

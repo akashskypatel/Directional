@@ -6,7 +6,7 @@
 # It compares VERSION with the CMake project version and with the version in the
 # Python package metadata, and rejects build files that state a version literal.
 
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.22)
 
 foreach(_required IN ITEMS SOURCE_DIR PYTHON PROJECT_VERSION_VALUE WORK_DIR)
   if(NOT DEFINED ${_required})

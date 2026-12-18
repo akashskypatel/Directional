@@ -27,7 +27,7 @@ The Python console script and native executable intentionally expose the same co
 
 ### Native build
 
-- CMake 3.21 or newer (`pip` builds pull CMake 4.0 or newer)
+- CMake 3.22 or newer (`pip` builds pull CMake 4.0 or newer)
 - C++20-capable compiler
 - Ninja when building through `setup.py` or `pip`, which always use the Ninja generator
 - Git submodules initialized: Eigen always, Polyscope for the desktop UI

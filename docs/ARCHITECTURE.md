@@ -201,7 +201,7 @@ Each `src/<dir>` pairs with `include/directional/<dir>`, except where noted.
 
 ## Build and toolchain
 
-- CMake 3.21 minimum with language CXX (OBJCXX only for the macOS GUI). Core and pipeline targets require C++20 (`CMakeLists.txt:1-8, 265, 302`).
+- CMake 3.22 minimum with language CXX (OBJCXX only for the macOS GUI). Core and pipeline targets require C++20 (`CMakeLists.txt:1-8, 265, 302`).
 - `directional_core` (sources listed at `CMakeLists.txt:148-243`) and `directional_pipeline` (`:267-284`, which adds `RemeshPipeline.cpp` and the visualization sources and links core PUBLIC). `directional` is an interface aggregate of pipeline (`:307-309`).
 - Shared by default on non-Windows (`BUILD_SHARED_LIBS`) and static on Windows, because a shared core exceeds the 65,535-export DLL limit (`:139-146`). MSVC adds `/bigobj` to large translation units (`:311-319`).
 - Options (`CMakeLists.txt:20-50`) include `BUILD_PYTHON` (pybind11 module `_directional`, `:624-628`), `DIRECTIONAL_BUILD_CLI`, `DIRECTIONAL_BUILD_GUI`, `DIRECTIONAL_BUILD_BENCHMARKS`, `DIRECTIONAL_BUILD_TESTS` (`cmake/DirectionalTests.cmake`, historical, legacy-integration and optional-guidance tests default OFF), `DIRECTIONAL_ENABLE_GMP` (default ON), `DIRECTIONAL_ENABLE_PARDISO` (default ON on MSVC only), `DIRECTIONAL_ENABLE_CUDSS`, `DIRECTIONAL_ENABLE_SUITESPARSE`.
