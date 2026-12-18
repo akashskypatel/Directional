@@ -606,52 +606,158 @@ target_compile_definitions(
   PRIVATE DIRECTIONAL_FUZZ_REPLAY_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fuzz/replay")
 
 include(GoogleTest)
-gtest_discover_tests(
-  directional_compiled_api_tests
-  PROPERTIES LABELS "api")
-gtest_discover_tests(
-  directional_surface_cell_producer_tests
-  TEST_PREFIX "Producer."
-  PROPERTIES LABELS "surface-cell;producer")
-gtest_discover_tests(
-  directional_surface_cell_oracle_tests
-  TEST_PREFIX "Oracle."
-  PROPERTIES LABELS "contract-required;oracle-mutation")
-gtest_discover_tests(
-  directional_surface_cell_authority_kernel_tests
-  TEST_PREFIX "AuthorityKernel."
-  PROPERTIES LABELS "contract-required;authority-kernel")
-gtest_discover_tests(
-  directional_surface_cell_completion_tests
-  TEST_PREFIX "Completion."
-  PROPERTIES LABELS "surface-cell;completion")
-gtest_discover_tests(
-  directional_surface_cell_validation_tests
-  TEST_PREFIX "Validation."
-  PROPERTIES LABELS "surface-cell;validation")
-gtest_discover_tests(
-  directional_fuzz_replay_tests
-  PROPERTIES LABELS "fuzz-replay")
+
+# Test roles (TESTING_STRATEGY §11.2). Each row of cmake/test-roles.txt is
+# "<executable> <role> <gtest filter>". A filter selects tests by gtest's own
+# syntax, "positive[-negative]". Rows of one executable must select disjoint
+# tests. Discovery registers one CTest group per role. A test that no row
+# selects gets the label `unclassified`, and the foundation labels check fails.
+set(DIRECTIONAL_TEST_ROLES
+    intent-smoke
+    contract-required
+    oracle-mutation
+    metamorphic
+    fuzz-replay
+    quality-benchmark
+    corpus-nightly
+    historical-diagnostic)
+set(DIRECTIONAL_TEST_ROLE_ROWS)
+file(STRINGS "${PROJECT_SOURCE_DIR}/cmake/test-roles.txt"
+     _directional_role_lines)
+foreach(_directional_role_line IN LISTS _directional_role_lines)
+  string(REGEX REPLACE "#.*$" "" _directional_role_line
+         "${_directional_role_line}")
+  separate_arguments(_directional_role_fields UNIX_COMMAND
+                     "${_directional_role_line}")
+  if(_directional_role_fields)
+    list(LENGTH _directional_role_fields _directional_role_count)
+    if(NOT _directional_role_count EQUAL 3)
+      message(FATAL_ERROR
+        "cmake/test-roles.txt: a row needs <executable> <role> <gtest filter>: ${_directional_role_line}")
+    endif()
+    list(JOIN _directional_role_fields "|" _directional_role_row)
+    list(APPEND DIRECTIONAL_TEST_ROLE_ROWS "${_directional_role_row}")
+  endif()
+endforeach()
+
+function(directional_register_test_roles target_name)
+  cmake_parse_arguments(arg "" "PREFIX" "" ${ARGN})
+  set(prefix_args)
+  if(arg_PREFIX)
+    set(prefix_args TEST_PREFIX "${arg_PREFIX}")
+  endif()
+
+  set(target_rows)
+  set(positives)
+  foreach(row IN LISTS DIRECTIONAL_TEST_ROLE_ROWS)
+    string(REPLACE "|" ";" fields "${row}")
+    list(GET fields 0 row_target)
+    if(NOT row_target STREQUAL target_name)
+      continue()
+    endif()
+    list(GET fields 1 row_role)
+    list(GET fields 2 row_filter)
+    if(NOT row_role IN_LIST DIRECTIONAL_TEST_ROLES)
+      message(FATAL_ERROR
+        "cmake/test-roles.txt: unknown role '${row_role}' for ${target_name}")
+    endif()
+    list(APPEND target_rows "${row_role}|${row_filter}")
+    string(FIND "${row_filter}" "-" dash_index)
+    if(dash_index EQUAL -1)
+      list(APPEND positives "${row_filter}")
+    else()
+      string(SUBSTRING "${row_filter}" 0 ${dash_index} row_positive)
+      list(APPEND positives "${row_positive}")
+    endif()
+  endforeach()
+
+  # A bare "*" row is the residual of an optional target: every test that no
+  # other row selects. Rows with a negative part, and rows that are not bare
+  # "*", register on their own. Other positive rows of one role share one call.
+  set(residual_exclusions ${positives})
+  list(REMOVE_ITEM residual_exclusions "*")
+  list(JOIN residual_exclusions ":" residual_exclusion_text)
+
+  set(roles)
+  foreach(entry IN LISTS target_rows)
+    string(REPLACE "|" ";" fields "${entry}")
+    list(GET fields 0 entry_role)
+    list(APPEND roles "${entry_role}")
+  endforeach()
+  list(REMOVE_DUPLICATES roles)
+
+  set(calls)
+  foreach(role IN LISTS roles)
+    set(merged)
+    foreach(entry IN LISTS target_rows)
+      string(REPLACE "|" ";" fields "${entry}")
+      list(GET fields 0 entry_role)
+      list(GET fields 1 entry_filter)
+      if(NOT entry_role STREQUAL role)
+        continue()
+      endif()
+      if(entry_filter STREQUAL "*")
+        if(residual_exclusion_text STREQUAL "")
+          list(APPEND calls "${role}|*")
+        else()
+          list(APPEND calls "${role}|*-${residual_exclusion_text}")
+        endif()
+      elseif(entry_filter MATCHES "-")
+        list(APPEND calls "${role}|${entry_filter}")
+      else()
+        list(APPEND merged "${entry_filter}")
+      endif()
+    endforeach()
+    if(merged)
+      list(JOIN merged ":" merged_filter)
+      list(APPEND calls "${role}|${merged_filter}")
+    endif()
+  endforeach()
+
+  # Every test no row selects. A residual row leaves nothing for this call.
+  if(positives)
+    list(JOIN positives ":" all_positive_text)
+    list(APPEND calls "unclassified|*-${all_positive_text}")
+  else()
+    list(APPEND calls "unclassified|*")
+  endif()
+
+  foreach(call IN LISTS calls)
+    string(REPLACE "|" ";" fields "${call}")
+    list(GET fields 0 call_role)
+    list(GET fields 1 call_filter)
+    gtest_discover_tests(${target_name} ${prefix_args}
+      TEST_FILTER "${call_filter}"
+      PROPERTIES LABELS "${call_role}")
+  endforeach()
+endfunction()
+
+directional_register_test_roles(directional_compiled_api_tests)
+directional_register_test_roles(directional_surface_cell_producer_tests
+  PREFIX "Producer.")
+directional_register_test_roles(directional_surface_cell_oracle_tests
+  PREFIX "Oracle.")
+directional_register_test_roles(directional_surface_cell_authority_kernel_tests
+  PREFIX "AuthorityKernel.")
+directional_register_test_roles(directional_surface_cell_completion_tests
+  PREFIX "Completion.")
+directional_register_test_roles(directional_surface_cell_validation_tests
+  PREFIX "Validation.")
+directional_register_test_roles(directional_fuzz_replay_tests)
 
 if(DIRECTIONAL_BUILD_OPTIONAL_GUIDANCE_TESTS)
-  gtest_discover_tests(
-    directional_surface_cell_guidance_tests
-    TEST_PREFIX "Guidance."
-    PROPERTIES LABELS "surface-cell;optional-guidance")
+  directional_register_test_roles(directional_surface_cell_guidance_tests
+    PREFIX "Guidance.")
 endif()
 
 if(DIRECTIONAL_BUILD_LEGACY_INTEGRATION_TESTS)
-  gtest_discover_tests(
-    directional_legacy_integration_tests
-    TEST_PREFIX "Legacy."
-    PROPERTIES LABELS "legacy")
+  directional_register_test_roles(directional_legacy_integration_tests
+    PREFIX "Legacy.")
 endif()
 
 if(DIRECTIONAL_BUILD_HISTORICAL_TESTS)
-  gtest_discover_tests(
-    directional_surface_cell_historical_tests
-    TEST_PREFIX "Historical."
-    PROPERTIES LABELS "historical")
+  directional_register_test_roles(directional_surface_cell_historical_tests
+    PREFIX "Historical.")
 endif()
 
 # GMP configure checks. Each case scratch-configures this project with GMP

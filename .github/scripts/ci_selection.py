@@ -11,6 +11,10 @@ Two steps surround the build, so that the job builds only the executables it run
 
   check   Verifies that the targeted map covers every tracked source, include, test and
           build file, so that an unmapped file is a decision and not an oversight.
+  labels  After the build. Verifies the role labels of the built tests (cmake/test-roles.txt):
+          each gtest has exactly one role, none is unclassified, no test name is duplicated,
+          every PR-tier role selects at least one test (ctest -N -L), and each smoke entry
+          carries intent-smoke, oracle-mutation or fuzz-replay.
 
 Inputs (tracked, one entry per line, '#' starts the rationale):
   .github/ci/smoke-selection.txt   <executable> <gtest name>            # rationale
@@ -250,6 +254,73 @@ def expand(args):
     return 1 if problems else 0
 
 
+ROLES = ("intent-smoke", "contract-required", "oracle-mutation", "metamorphic", "fuzz-replay",
+         "quality-benchmark", "corpus-nightly", "historical-diagnostic")
+PR_ROLES = ("intent-smoke", "contract-required", "oracle-mutation", "metamorphic", "fuzz-replay")
+SMOKE_ROLES = ("intent-smoke", "oracle-mutation", "fuzz-replay")
+UNCLASSIFIED = "unclassified"
+
+
+def role_count(build_dir, label):
+    out = subprocess.run(["ctest", "--test-dir", build_dir, "-N", "-L", f"^{label}$"],
+                         capture_output=True, text=True, check=True).stdout
+    match = re.search(r"Total Tests: (\d+)", out)
+    if not match:
+        raise SelectionError(f"ctest -N -L ^{label}$ printed no total")
+    return int(match.group(1))
+
+
+def labels(args):
+    listing = subprocess.run(["ctest", "--test-dir", args.build_dir, "--show-only=json-v1"],
+                             capture_output=True, text=True, check=True).stdout
+    tests = json.loads(listing)["tests"]
+    problems, seen, gtests = [], {}, {}
+    for test in tests:
+        seen[test["name"]] = seen.get(test["name"], 0) + 1
+        found = [p["value"] for p in test.get("properties", []) if p["name"] == "LABELS"]
+        test_labels = found[0] if found else []
+        command = test.get("command")
+        if command is None:
+            problems.append(f"NOT BUILT: {test['name']} has no command")
+            continue
+        gtest_args = [arg for arg in command if arg.startswith("--gtest_filter=")]
+        if not gtest_args:
+            continue  # configure and version checks: tier contents without a role label
+        gtest_name = gtest_args[0][len("--gtest_filter="):]
+        gtests[(os.path.basename(command[0]), gtest_name)] = test_labels
+        if UNCLASSIFIED in test_labels:
+            problems.append(f"UNCLASSIFIED: {test['name']}: add a row to cmake/test-roles.txt")
+        elif len(test_labels) != 1 or test_labels[0] not in ROLES:
+            problems.append(f"NOT ONE ROLE: {test['name']} has labels {test_labels}")
+    for name, count in seen.items():
+        if count > 1:
+            problems.append(f"DUPLICATE: {name} is registered {count} times (rows overlap)")
+    smoke = parse_entries(os.path.join(args.root, SMOKE_FILE), 2)
+    for tokens, _, _ in smoke:
+        test_labels = gtests.get((tokens[0], tokens[1]))
+        if test_labels is None:
+            problems.append(f"SMOKE TEST NOT REGISTERED: {tokens[1]} in {tokens[0]}")
+        elif not set(test_labels) & set(SMOKE_ROLES):
+            problems.append(f"SMOKE TEST WITHOUT A SMOKE ROLE: {tokens[1]} has labels {test_labels}")
+    counts = {label: role_count(args.build_dir, label) for label in ROLES + (UNCLASSIFIED,)}
+    for label in PR_ROLES:
+        if counts[label] == 0:
+            problems.append(f"EMPTY PR-TIER ROLE: {label} selects no test")
+    if counts[UNCLASSIFIED]:
+        problems.append(f"UNCLASSIFIED TESTS: {counts[UNCLASSIFIED]}")
+    lines = ["## Test role labels", "", "| Label | Tests selected by `ctest -N -L` |", "| --- | --- |"]
+    lines += [f"| `{label}` | {counts[label]} |" for label in ROLES + (UNCLASSIFIED,)]
+    lines += ["", f"Gtest entries: {len(gtests)}. Problems: {len(problems)}.", ""]
+    for problem in problems:
+        lines.append(f"- {problem}")
+    report = "\n".join(lines) + "\n"
+    print(report)
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as handle:
+            handle.write(report)
+    return 1 if problems else 0
+
+
 def check(args):
     mapping = parse_entries(os.path.join(args.root, MAP_FILE), 3)
     regexes = [glob_regex(tokens[0]) for tokens, _, _ in mapping]
@@ -283,6 +354,11 @@ def main():
 
     c = sub.add_parser("check")
     c.set_defaults(run=check)
+
+    lb = sub.add_parser("labels")
+    lb.add_argument("--build-dir", required=True, help="configured build with the PR-tier test executables built")
+    lb.add_argument("--summary", default=os.environ.get("GITHUB_STEP_SUMMARY"))
+    lb.set_defaults(run=labels)
 
     args = parser.parse_args()
     try:

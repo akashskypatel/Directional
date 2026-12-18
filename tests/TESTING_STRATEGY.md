@@ -322,9 +322,13 @@ Each sanitizer run reports zero sanitizer findings. It names every selected test
 - `fuzz-replay`: a saved crash or minimized counterexample replayed as a regression (§10.1).
 - `quality-benchmark`: a measurement test in the heavy tier. Its measurements gate only when §6.2 approves their limits.
 - `corpus-nightly`: the committed direct matrix (§4). The name is kept for label stability. The role has no schedule. DEFERRED (§11.4).
-- `historical-diagnostic`: a test in an optional historical target. Those targets are off by default and are not product proof until migrated.
+- `historical-diagnostic`: a test in an optional target (guidance, legacy integration or historical). Those targets are off by default and are not product proof until migrated.
 
-Each PR-tier role must select at least one test. A PR-tier role with no test is a gap to fill.
+Each role is a CTest label with the same name, and each test has exactly one role. `cmake/test-roles.txt` assigns the tests of each executable to roles. Each row gives an executable, a role, a gtest filter and a rationale, and the rows of one executable select disjoint tests. A test that no row selects is registered with the label `unclassified`. The foundation job runs `ci_selection.py labels` after the build, and it fails on an unclassified test, on a test without exactly one role, on a duplicate test name, on a PR-tier role that selects no test, and on a smoke entry that is neither `intent-smoke`, `oracle-mutation` nor `fuzz-replay`.
+
+Roles are assigned by these rules, applied in this order: `fuzz-replay` for the fuzz replay target; `corpus-nightly` for the committed product matrix; `quality-benchmark` for a measurement test whose name ends in a §11.3 measurement ending; `intent-smoke` for a smoke entry that is not a negative control; `oracle-mutation` for a negative control that corrupts a valid artifact and asserts its rejection; `metamorphic` for a relation (§9); `contract-required` for every other PR-tier test. A test whose name does not settle its role gets an explicit row with a rationale, not a default.
+
+Each PR-tier role must select at least one test. The labels check enforces this. A PR-tier role with no test is a gap to fill.
 
 Historical tests are triaged one by one. Each unbuilt historical test file has a recorded intent, oracle and disposition. It is either migrated with a named intent or deleted. Migrate a test only after naming its intent and replacing recovery, raw-ID/order, exact-count, retention-lifetime, or other proxy oracles. Do not enable the historical target wholesale as product proof.
 
