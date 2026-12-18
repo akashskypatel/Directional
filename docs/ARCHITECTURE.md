@@ -506,6 +506,7 @@ For `n` free chart vertices the existing dense square map allocates `n²` ration
 - Relief classification is exact over its normalized inputs (`src/geometry/ReliefTopology.cpp`). The normalization divide and the 1e-14 watershed and root-selection comparisons remain floating (E02-T09).
 - One legacy integer-mesher case (`segment_arrangement`, `src/meshing/GenerateMesh.cpp:330`) fails on macOS only. The cause is unresolved (unverified).
 - Structural digests quantize values with `llround` at 1e10 (`src/geometry/SurfaceComplexSimplification.cpp:103-120`). They are same-artifact diagnostics. Identity is not derived from them.
+- Semantic stage digests (`include/directional/pipeline/StageDigest.h`, schema v1) hash canonical stage content, not raw double bits. Comparable stages are source, source-labels, surface-cut-graph, feature and validation. Arrangement, simplification, completion and optimization are digested but not comparable until E02-T21. Global-topology-plan has no digest until E02-T19 to E02-T22. Linux and macOS agree on the comparable digests of both fixtures in `tests/StageDigestTests.cpp`. Windows is deferred to E01-T12.
 
 **Build and toolchain**
 - Configure does not install GMP. A missing GMP or GMPXX stops configure with an error, on every platform. `--disable-gmp` in `setup.py` and `-DDIRECTIONAL_ENABLE_GMP=OFF` also stop configure, because the policy forbids them.

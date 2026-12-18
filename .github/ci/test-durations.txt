@@ -525,26 +525,32 @@ TraceTerminationCorrection.SlideEntryActivationReachByReaderRecipe 76.642 126.40
 TraceTerminationCorrection.TerminalContactTamperIsRejectedAtExactLocusBinding 18.203 27.216
 TraceTerminationCorrection.TorusPublishesNoTraceAndNoContactNodeAndFanRemainsExcluded 0.186 0.224
 TriMeshPhase1.BoundaryAdjacencyIsInitialized 0.000 0.000
-# E02-T03 stage digest tests: macos seconds measured on this runner class (gtest XML);
-# linux seconds are the 30 s default until the Linux run of the same commit is read.
-StageDigestFixtures.TwoSquareComponentsDigestsComparableStages 30.000 0.137
-StageDigestFixtures.PlanarGridDigestsComparableStages 30.000 1.480
-StageDigestComparator.EqualTablesHaveNoDivergence 30.000 0.000
-StageDigestComparator.FirstDifferingStageIsNamedWhenLaterStageAlsoDiffers 30.000 0.000
-StageDigestComparator.AbsentDigestIsNotEqualToZero 30.000 0.000
-StageDigestComparator.MissingStageIsNamed 30.000 0.000
-StageDigestMutants.FeatureEdgeClassChangeIsKilled 30.000 0.118
-StageDigestMutants.FeatureFloatingFieldsAreEquivalent 30.000 0.118
-StageDigestMutants.FeatureStorageOrderIsCanonical 30.000 0.118
-StageDigestMutants.ArrangementHalfedgeNextChangeIsKilled 30.000 0.119
-StageDigestMutants.ArrangementStageLabelIsPartOfDigest 30.000 0.119
-StageDigestMutants.ArrangementCoordinatesAreEquivalent 30.000 0.119
-StageDigestMutants.ArrangementStorageOrderIsCanonical 30.000 0.120
-StageDigestMutants.ArrangementCycleStartIsCanonical 30.000 0.120
-StageDigestMutants.CompletionQuadIndexChangeIsKilled 30.000 0.119
-StageDigestMutants.CompletionRowAndCornerOrderAreCanonical 30.000 0.119
-StageDigestMutants.OptimizationPositionsAreEquivalent 30.000 0.119
-StageDigestMutants.ValidationVerdictChangeIsKilled 30.000 0.119
+# E02-T03 stage digest tests: linux seconds are from the Linux gtest report of commit 1b4944250
+# (GitHub Actions run 50387171064); macos seconds are from the gtest XML on this runner class.
+# Tests the Linux run did not execute (budget residuals) and the newest comparator tests keep
+# the 30 s default on Linux until a Linux run executes them.
+StageDigestFixtures.TwoSquareComponentsDigestsComparableStages 0.300 0.137
+StageDigestFixtures.PlanarGridDigestsComparableStages 3.891 1.480
+StageDigestComparator.EqualTablesHaveNoDivergence 0.000 0.000
+StageDigestComparator.FirstDifferingStageIsNamedWhenLaterStageAlsoDiffers 0.000 0.000
+StageDigestComparator.AbsentDigestIsNotEqualToZero 0.000 0.000
+StageDigestComparator.MissingStageIsNamed 0.000 0.000
+StageDigestComparator.ExpectedMismatchNamesFirstStageWithValues 30.000 0.000
+StageDigestComparator.ExpectedMismatchShowsAbsentDigest 30.000 0.000
+StageDigestComparator.ExpectedMismatchNamesMissingStage 30.000 0.000
+StageDigestComparator.ExpectedMismatchIgnoresNonComparableRows 30.000 0.000
+StageDigestMutants.FeatureEdgeClassChangeIsKilled 0.299 0.118
+StageDigestMutants.FeatureFloatingFieldsAreEquivalent 0.299 0.118
+StageDigestMutants.FeatureStorageOrderIsCanonical 0.298 0.118
+StageDigestMutants.ArrangementHalfedgeNextChangeIsKilled 0.300 0.119
+StageDigestMutants.ArrangementStageLabelIsPartOfDigest 0.300 0.119
+StageDigestMutants.ArrangementCoordinatesAreEquivalent 0.313 0.119
+StageDigestMutants.ArrangementStorageOrderIsCanonical 0.306 0.120
+StageDigestMutants.ArrangementCycleStartIsCanonical 0.301 0.120
+StageDigestMutants.CompletionQuadIndexChangeIsKilled 0.299 0.119
+StageDigestMutants.CompletionRowAndCornerOrderAreCanonical 0.301 0.119
+StageDigestMutants.OptimizationPositionsAreEquivalent 0.300 0.119
+StageDigestMutants.ValidationVerdictChangeIsKilled 0.300 0.119
 StageDigestMutants.ValidationCountChangeIsKilled 30.000 0.119
 StageDigestMutants.ValidationMetricsAndWallTimeFlagAreEquivalent 30.000 0.119
 StageDigestMutants.CutCertificateFaceCountChangeIsKilled 30.000 0.119

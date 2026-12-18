@@ -32,6 +32,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Record a semantic digest after each comparable stage. Exclude raw double bits, timestamps, and upstream digests.
 - **Test evidence:** Run small exact fixtures on Linux, macOS, and Windows. E03 later adds the licensed corpus.
 - **Acceptance:** Strict fixture digests match. A difference names the first stage and case.
+- **Deferred:** Windows digests are compared when E01-T12 re-enables the Windows job.
 
 ### E02-T04 — Resolve the legacy segment-arrangement case (S)
 

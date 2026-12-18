@@ -185,6 +185,89 @@ void expect_comparable_digests(const std::string &fixture,
   EXPECT_FALSE(plan->digest.has_value());
 }
 
+// Cross-platform agreement of the comparable digests for commit 1b4944250
+// (Linux and macOS CI, both fixtures). Rows are in pipeline order. The values
+// are bumped together with kStageDigestSchemaVersion: any serializer change
+// changes them on every platform, so the table is regenerated in the same change.
+constexpr std::uint32_t kExpectedTableSchemaVersion = 1U;
+
+struct ExpectedDigest {
+  std::string fixture;
+  std::string stage;
+  std::uint64_t digest;
+};
+
+const std::vector<ExpectedDigest> &expected_comparable_digests() {
+  static const std::vector<ExpectedDigest> table = {
+      {"two-square-components", "source", 0xcbb1357aa3c54d12ULL},
+      {"two-square-components", "feature", 0x2c4ee226ae818ac4ULL},
+      {"two-square-components", "source-labels", 0x53c60dc691645b33ULL},
+      {"two-square-components", "surface-cut-graph", 0x717a19f7522ebf69ULL},
+      {"two-square-components", "validation", 0x78375d0075fb9b8cULL},
+      {"planar-grid", "source", 0x361afb233477ab9dULL},
+      {"planar-grid", "feature", 0x1e9ac3a11caa049fULL},
+      {"planar-grid", "source-labels", 0x2abfb28f2d0c7ab3ULL},
+      {"planar-grid", "surface-cut-graph", 0x9fbc6c753645cfa3ULL},
+      {"planar-grid", "validation", 0x68fc8970151d596cULL},
+  };
+  return table;
+}
+
+std::string digest_text(const std::optional<std::uint64_t> &digest) {
+  return digest.has_value() ? directional::pipeline::structural_hash_string(*digest)
+                            : std::string("absent");
+}
+
+// The first comparable stage, in pipeline order, whose digest differs from the
+// expected rows of this fixture. Non-comparable rows are not compared. Returns
+// an empty string when the fixture matches.
+std::string first_expected_mismatch(const std::string &fixture,
+                                    const std::vector<ExpectedDigest> &expected,
+                                    const std::vector<DigestRow> &rows) {
+  std::vector<ExpectedDigest> wanted;
+  for (const ExpectedDigest &entry : expected) {
+    if (entry.fixture == fixture) {
+      wanted.push_back(entry);
+    }
+  }
+  std::vector<DigestRow> actual;
+  for (const DigestRow &row : rows) {
+    if (is_comparable_stage(row.stage)) {
+      actual.push_back(row);
+    }
+  }
+  const std::size_t count = std::max(wanted.size(), actual.size());
+  for (std::size_t index = 0; index < count; ++index) {
+    const bool haveWanted = index < wanted.size();
+    const bool haveActual = index < actual.size();
+    if (haveWanted && haveActual && wanted[index].stage == actual[index].stage &&
+        actual[index].digest == wanted[index].digest) {
+      continue;
+    }
+    const std::string stage = haveWanted ? wanted[index].stage : actual[index].stage;
+    std::string message = "fixture=" + fixture + " first differing stage=" + stage +
+                          " expected=" +
+                          (haveWanted ? digest_text(wanted[index].digest) : "absent") +
+                          " actual=" +
+                          (haveActual ? digest_text(actual[index].digest) : "absent");
+    if (haveWanted && haveActual && actual[index].stage != stage) {
+      message += " (actual stage at this position is " + actual[index].stage + ")";
+    }
+    return message;
+  }
+  return "";
+}
+
+void expect_expected_digests(const std::string &fixture,
+                             const directional::pipeline::RemeshResult &result) {
+  EXPECT_EQ(kExpectedTableSchemaVersion,
+            directional::pipeline::kStageDigestSchemaVersion)
+      << "the expected table is bumped with the schema version";
+  const std::string mismatch = first_expected_mismatch(
+      fixture, expected_comparable_digests(), digest_rows(result));
+  EXPECT_TRUE(mismatch.empty()) << mismatch;
+}
+
 } // namespace
 
 TEST(StageDigestFixtures, TwoSquareComponentsDigestsComparableStages) {
@@ -195,6 +278,7 @@ TEST(StageDigestFixtures, TwoSquareComponentsDigestsComparableStages) {
           .count();
   print_table("two-square-components", result, seconds);
   expect_comparable_digests("two-square-components", result);
+  expect_expected_digests("two-square-components", result);
 }
 
 TEST(StageDigestFixtures, PlanarGridDigestsComparableStages) {
@@ -205,6 +289,7 @@ TEST(StageDigestFixtures, PlanarGridDigestsComparableStages) {
           .count();
   print_table("planar-grid", result, seconds);
   expect_comparable_digests("planar-grid", result);
+  expect_expected_digests("planar-grid", result);
 }
 
 TEST(StageDigestComparator, EqualTablesHaveNoDivergence) {
@@ -225,6 +310,44 @@ TEST(StageDigestComparator, AbsentDigestIsNotEqualToZero) {
   const std::vector<DigestRow> expected = {{"feature", 0U}};
   const std::vector<DigestRow> actual = {{"feature", std::nullopt}};
   EXPECT_NE("", first_divergence(expected, actual));
+}
+
+TEST(StageDigestComparator, ExpectedMismatchNamesFirstStageWithValues) {
+  const std::vector<ExpectedDigest> expected = {
+      {"f", "source", 1U}, {"f", "feature", 2U}, {"f", "validation", 3U}};
+  const std::vector<DigestRow> actual = {
+      {"source", 1U}, {"feature", 9U}, {"validation", 8U}};
+  EXPECT_EQ("fixture=f first differing stage=feature expected=0000000000000002 "
+            "actual=0000000000000009",
+            first_expected_mismatch("f", expected, actual));
+}
+
+TEST(StageDigestComparator, ExpectedMismatchShowsAbsentDigest) {
+  const std::vector<ExpectedDigest> expected = {
+      {"f", "source", 1U}, {"f", "feature", 2U}, {"f", "validation", 3U}};
+  const std::vector<DigestRow> actual = {
+      {"source", 1U}, {"feature", std::nullopt}, {"validation", 3U}};
+  EXPECT_EQ("fixture=f first differing stage=feature expected=0000000000000002 "
+            "actual=absent",
+            first_expected_mismatch("f", expected, actual));
+}
+
+TEST(StageDigestComparator, ExpectedMismatchNamesMissingStage) {
+  const std::vector<ExpectedDigest> expected = {
+      {"f", "source", 1U}, {"f", "feature", 2U}, {"f", "validation", 3U}};
+  const std::vector<DigestRow> actual = {{"source", 1U}, {"feature", 2U}};
+  EXPECT_EQ("fixture=f first differing stage=validation expected=0000000000000003 "
+            "actual=absent",
+            first_expected_mismatch("f", expected, actual));
+}
+
+TEST(StageDigestComparator, ExpectedMismatchIgnoresNonComparableRows) {
+  // arrangement is digested but not comparable, so its value is not enforced.
+  const std::vector<ExpectedDigest> expected = {
+      {"f", "source", 1U}, {"f", "feature", 2U}};
+  const std::vector<DigestRow> actual = {
+      {"source", 1U}, {"arrangement", 99U}, {"feature", 2U}};
+  EXPECT_EQ("", first_expected_mismatch("f", expected, actual));
 }
 
 TEST(StageDigestComparator, MissingStageIsNamed) {
