@@ -3,6 +3,8 @@
 
 #include <directional/meshing/NFunctionMesher.h>
 
+#include <numeric>
+
 namespace directional {
 
 
@@ -12,6 +14,71 @@ namespace directional {
 // line data is an integer associated with data on the line that gets inherited
 // to the halfedges output is the DCEL of the result Outer face is deleted in
 // post-process
+
+/*
+ * Total order: nonzero directions by exact counterclockwise angle in (0, 2 pi],
+ * as the permutation of direction indices. The positive x-axis itself sorts
+ * last. slope_function is injective on nonzero directions, so equal keys mean
+ * the same direction. A properly noded arrangement has at most one edge per
+ * direction at a vertex; a repeated direction is refused rather than ordered
+ * by index.
+ */
+std::vector<int> NFunctionMesher::ccw_direction_order(
+    const std::vector<EVector2> &directions) {
+  std::vector<std::pair<ENumber, int>> keyed;
+  keyed.reserve(directions.size());
+  for (int i = 0; i < static_cast<int>(directions.size()); ++i) {
+    keyed.emplace_back(slope_function(directions[i]), i);
+  }
+  std::sort(keyed.begin(), keyed.end(),
+            [](const auto &left, const auto &right) {
+              return left.first < right.first;
+            });
+
+  std::vector<int> order;
+  order.reserve(keyed.size());
+  for (std::size_t k = 0; k < keyed.size(); ++k) {
+    if (k > 0 && keyed[k - 1].first == keyed[k].first) {
+      throw LocalArrangementRefusal(
+          "ccw_direction_order(): two edges leave a vertex in the same exact "
+          "direction, so their counterclockwise order is not defined");
+    }
+    order.push_back(keyed[k].second);
+  }
+  return order;
+}
+
+/*
+ * Total order: larger face count first, then the lexicographically smaller
+ * ascending list of exact vertex coordinates. Components of one surface that
+ * share every vertex have no order and are refused rather than ordered by
+ * their position in the input list.
+ */
+std::vector<std::size_t> NFunctionMesher::component_prune_order(
+    const std::vector<ComponentPruneKey> &keys) {
+  std::vector<std::size_t> order(keys.size());
+  std::iota(order.begin(), order.end(), std::size_t{0});
+  std::sort(order.begin(), order.end(),
+            [&keys](const std::size_t left, const std::size_t right) {
+              if (keys[left].faceCount != keys[right].faceCount) {
+                return keys[left].faceCount > keys[right].faceCount;
+              }
+              return keys[left].vertices < keys[right].vertices;
+            });
+
+  for (std::size_t k = 1; k < order.size(); ++k) {
+    const ComponentPruneKey &previous = keys[order[k - 1]];
+    const ComponentPruneKey &current = keys[order[k]];
+    if (previous.faceCount == current.faceCount &&
+        previous.vertices == current.vertices) {
+      throw LocalArrangementRefusal(
+          "component_prune_order(): two components have the same face count "
+          "and vertex set, so their prune order is not defined");
+    }
+  }
+  return order;
+}
+
 void NFunctionMesher::arrange_on_triangle(
     const std::vector<EVector2> &triangle,
     const std::vector<std::pair<int, bool>> &triangleData,
@@ -928,14 +995,15 @@ edgeData = newEdgeData;
       }
     }
 
+    /*
+     * Ordered by the double slope alone. Equal slopes are adjacent after the
+     * sort and fail the difference test below, so the adjacency index never
+     * decides an emitted order.
+     */
     if (!tooClose) {
       std::sort(dCCWSegments.begin(), dCCWSegments.end(),
                 [](const auto &left, const auto &right) {
-                  if (left.first != right.first) {
-                    return left.first < right.first;
-                  }
-
-                  return left.second < right.second;
+                  return left.first < right.first;
                 });
     }
 
@@ -968,9 +1036,9 @@ edgeData = newEdgeData;
       }
     } else {
       // doing everything in exact numbers
-      std::vector<std::pair<ENumber, int>> exactCCWSegments;
+      std::vector<EVector2> outwardVectors;
 
-      exactCCWSegments.reserve(adjArrEdges.size());
+      outwardVectors.reserve(adjArrEdges.size());
 
       for (int j = 0; j < static_cast<int>(adjArrEdges.size()); ++j) {
         const int edge = adjArrEdges[j].first;
@@ -982,24 +1050,10 @@ edgeData = newEdgeData;
           edgeVec = -edgeVec;
         }
 
-        exactCCWSegments.emplace_back(slope_function(edgeVec), j);
+        outwardVectors.push_back(edgeVec);
       }
-      std::sort(exactCCWSegments.begin(), exactCCWSegments.end(),
-                [](const auto &left, const auto &right) {
-                  if (left.first < right.first) {
-                    return true;
-                  }
 
-                  if (right.first < left.first) {
-                    return false;
-                  }
-
-                  return left.second < right.second;
-                });
-
-      for (const auto &entry : exactCCWSegments) {
-        edgeOrder.push_back(entry.second);
-      }
+      edgeOrder = ccw_direction_order(outwardVectors);
     }
 
     for (std::size_t s = 0; s < edgeOrder.size(); s++) {
@@ -1071,6 +1125,7 @@ edgeData = newEdgeData;
   // Removing the outer face and deleting all associated halfedges
   // identifying it by the only polygon with negative signed area (expensive?)
   int outerFace = -1;
+  int outerFaceCandidates = 0;
   double minSfa = 32767.0;
   for (int f = 0; f < numFaces; ++f) {
     if (!triDcel.faces[f].valid) {
@@ -1128,9 +1183,20 @@ edgeData = newEdgeData;
     }
 
     if (sfa < -100.0 * tolerance) {
+      outerFaceCandidates += 1;
       outerFace = f;
-      break;
     }
+  }
+  /*
+   * The outer face is the only face with negative area. Two candidates mean
+   * the boundary has more than one outer cycle (the arrangement is
+   * disconnected), so no single outer face is defined. The scan does not stop
+   * at the first candidate, which would depend on face order.
+   */
+  if (outerFaceCandidates > 1) {
+    throw LocalArrangementRefusal(
+        "segment_arrangement(): more than one face has outer-face area, so "
+        "the outer face is not defined");
   }
   if (outerFace < 0) {
     throw std::runtime_error(

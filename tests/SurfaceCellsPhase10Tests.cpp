@@ -1477,6 +1477,324 @@ TEST(LegacySegmentArrangement, RowPermutedSquareReturnsProductOrTypedRefusal) {
   }
 }
 
+namespace {
+
+using directional::EVector3;
+
+/*
+ * A local arrangement with its numbering removed: exact vertex coordinates,
+ * directed boundary edges by coordinates, and each face cycle by coordinates
+ * starting at its smallest vertex. Equal forms mean the same geometry, so the
+ * comparison does not depend on vertex, halfedge, or face indices.
+ */
+struct CanonicalArrangement {
+  std::vector<EVector2> vertices;
+  std::vector<std::pair<EVector2, EVector2>> directedEdges;
+  std::vector<std::vector<EVector2>> faceCycles;
+
+  bool operator==(const CanonicalArrangement &other) const {
+    return vertices == other.vertices &&
+           directedEdges == other.directedEdges &&
+           faceCycles == other.faceCycles;
+  }
+};
+
+CanonicalArrangement canonical_arrangement(const LocalArrangement &arrangement) {
+  const auto &dcel = arrangement.dcel;
+  const auto &V = arrangement.vertices;
+  CanonicalArrangement canonical;
+
+  for (int v = 0; v < static_cast<int>(dcel.vertices.size()); ++v) {
+    if (dcel.valid_vertex(v)) {
+      canonical.vertices.push_back(V[v]);
+    }
+  }
+  std::sort(canonical.vertices.begin(), canonical.vertices.end());
+
+  for (int h = 0; h < static_cast<int>(dcel.halfedges.size()); ++h) {
+    if (!dcel.valid_halfedge(h)) {
+      continue;
+    }
+    const int next = dcel.halfedges[h].next;
+    if (!dcel.valid_halfedge(next)) {
+      throw std::runtime_error("canonical_arrangement(): invalid next halfedge");
+    }
+    canonical.directedEdges.emplace_back(V[dcel.halfedges[h].vertex],
+                                         V[dcel.halfedges[next].vertex]);
+  }
+  std::sort(canonical.directedEdges.begin(), canonical.directedEdges.end());
+
+  for (int f = 0; f < static_cast<int>(dcel.faces.size()); ++f) {
+    if (!dcel.valid_face(f)) {
+      continue;
+    }
+    const int start = dcel.faces[f].halfedge;
+    if (!dcel.valid_halfedge(start)) {
+      throw std::runtime_error("canonical_arrangement(): invalid face halfedge");
+    }
+    std::vector<EVector2> cycle;
+    int h = start;
+    do {
+      if (!dcel.valid_halfedge(h)) {
+        throw std::runtime_error("canonical_arrangement(): invalid face cycle");
+      }
+      cycle.push_back(V[dcel.halfedges[h].vertex]);
+      h = dcel.halfedges[h].next;
+    } while (h != start && cycle.size() <= dcel.halfedges.size());
+    const auto smallest = std::min_element(cycle.begin(), cycle.end());
+    std::rotate(cycle.begin(), smallest, cycle.end());
+    canonical.faceCycles.push_back(std::move(cycle));
+  }
+  std::sort(canonical.faceCycles.begin(), canonical.faceCycles.end());
+  return canonical;
+}
+
+/*
+ * The same local arrangement with the three corners cyclically shifted by
+ * cornerShift and the pencils fed in pencilOrder. Each side keeps its label
+ * and its pencils keep their lines, so the geometry must not change.
+ */
+LocalArrangement run_local_arrangement_in_order(
+    const LocalArrangementFixture &fixture, const int cornerShift,
+    const std::vector<std::size_t> &pencilOrder) {
+  const std::vector<EVector2> corners = {exact_vector("0/1", "0/1"),
+                                         exact_vector("1/1", "0/1"),
+                                         exact_vector("0/1", "1/1")};
+  std::vector<EVector2> triangle;
+  std::vector<std::pair<int, bool>> triangleData;
+  for (std::size_t corner = 0; corner < 3; ++corner) {
+    const std::size_t source = (corner + static_cast<std::size_t>(cornerShift)) % 3;
+    triangle.push_back(corners[source]);
+    triangleData.push_back(fixture.triangleData[source]);
+  }
+
+  std::vector<directional::LinePencil> pencils;
+  std::vector<int> pencilData;
+  for (const std::size_t source : pencilOrder) {
+    pencils.push_back(fixture.linePencils[source]);
+    pencilData.push_back(fixture.linePencilData[source]);
+  }
+
+  directional::TriMesh origMesh;
+  directional::MesherData mesherData;
+  NFunctionMesher mesher(origMesh, mesherData);
+  LocalArrangement arrangement;
+  mesher.arrange_on_triangle(triangle, triangleData, pencils, pencilData,
+                             arrangement.vertices, arrangement.dcel,
+                             fixture.triangleIndex);
+  return arrangement;
+}
+
+EVector3 exact_point3(const char *x, const char *y, const char *z) {
+  EVector3 point;
+  point[0] = exact_number(x);
+  point[1] = exact_number(y);
+  point[2] = exact_number(z);
+  return point;
+}
+
+} // namespace
+
+/*
+ * Arrangement-stage invariance: every corner rotation and every feed order of
+ * the two pencils gives the same exact geometry. The orders are enumerated
+ * exhaustively, so no random seed is involved.
+ */
+TEST(LegacySegmentArrangement, ArrangementGeometryIsInvariantUnderCornerAndPencilOrder) {
+  for (const auto &fixture : local_arrangement_fixtures()) {
+    SCOPED_TRACE("triangle " + std::to_string(fixture.triangleIndex));
+    std::vector<std::size_t> identityOrder(fixture.linePencils.size());
+    std::iota(identityOrder.begin(), identityOrder.end(), std::size_t{0});
+
+    const CanonicalArrangement reference =
+        canonical_arrangement(run_local_arrangement_in_order(fixture, 0, identityOrder));
+    ASSERT_EQ(reference.faceCycles.size(),
+              static_cast<std::size_t>(fixture.boundedFaceCount));
+
+    std::vector<std::size_t> pencilOrder = identityOrder;
+    do {
+      for (int cornerShift = 0; cornerShift < 3; ++cornerShift) {
+        SCOPED_TRACE("corner shift " + std::to_string(cornerShift) +
+                     ", pencil order " + std::to_string(pencilOrder[0]) +
+                     std::to_string(pencilOrder[1]));
+        const CanonicalArrangement permuted = canonical_arrangement(
+            run_local_arrangement_in_order(fixture, cornerShift, pencilOrder));
+        EXPECT_TRUE(permuted == reference);
+      }
+    } while (std::next_permutation(pencilOrder.begin(), pencilOrder.end()));
+  }
+}
+
+/*
+ * Rule R1 (ccw_direction_order). Unit-level: no public input reaches an exact
+ * same-direction tie, so the rule is tested on the key function directly. The
+ * order runs over angles in (0, 2 pi], so the positive x-axis itself is last.
+ * The near-45-degree pair differs from the diagonal by one part in a million.
+ */
+TEST(LegacySegmentArrangement, CcwDirectionOrderIsExactAndTotalOnDistinctDirections) {
+  const std::vector<EVector2> ccwDirections = {
+      exact_vector("1000001/1", "1000000/1"),
+      exact_vector("1/1", "1/1"),
+      exact_vector("0/1", "1/1"),
+      exact_vector("-1/1", "0/1"),
+      exact_vector("-1/1", "-1/1"),
+      exact_vector("1/1", "0/1")};
+
+  std::vector<std::size_t> permutation(ccwDirections.size());
+  std::iota(permutation.begin(), permutation.end(), std::size_t{0});
+  do {
+    std::vector<EVector2> shuffled;
+    for (const std::size_t source : permutation) {
+      shuffled.push_back(ccwDirections[source]);
+    }
+    const std::vector<int> order = NFunctionMesher::ccw_direction_order(shuffled);
+    ASSERT_EQ(order.size(), ccwDirections.size());
+    for (std::size_t rank = 0; rank < order.size(); ++rank) {
+      EXPECT_TRUE(shuffled[static_cast<std::size_t>(order[rank])] ==
+                  ccwDirections[rank])
+          << "rank " << rank;
+    }
+  } while (std::next_permutation(permutation.begin(), permutation.end()));
+}
+
+TEST(LegacySegmentArrangement, CcwDirectionOrderRefusesTwoEqualDirections) {
+  EXPECT_THROW(NFunctionMesher::ccw_direction_order(
+                   {exact_vector("1/1", "2/1"), exact_vector("2/1", "4/1")}),
+               directional::LocalArrangementRefusal);
+}
+
+/*
+ * Rule R2 (component_prune_order). Unit-level: the prune step is reached only
+ * when low-valence cleanup splits a closed surface, which no tested fixture
+ * does. Larger face count first, then the smaller exact vertex list.
+ */
+TEST(LegacySegmentArrangement, ComponentPruneOrderIsInvariantUnderInputOrder) {
+  NFunctionMesher::ComponentPruneKey larger;
+  larger.faceCount = 3;
+  larger.vertices = {exact_point3("9/1", "9/1", "9/1")};
+
+  NFunctionMesher::ComponentPruneKey lowerVertices;
+  lowerVertices.faceCount = 2;
+  lowerVertices.vertices = {exact_point3("0/1", "0/1", "0/1"),
+                            exact_point3("1/1", "0/1", "0/1")};
+
+  NFunctionMesher::ComponentPruneKey higherVertices;
+  higherVertices.faceCount = 2;
+  higherVertices.vertices = {exact_point3("5/1", "0/1", "0/1"),
+                             exact_point3("6/1", "0/1", "0/1")};
+
+  const std::vector<NFunctionMesher::ComponentPruneKey> expected = {
+      larger, lowerVertices, higherVertices};
+
+  std::vector<std::size_t> permutation = {0, 1, 2};
+  do {
+    std::vector<NFunctionMesher::ComponentPruneKey> input;
+    for (const std::size_t source : permutation) {
+      input.push_back(expected[source]);
+    }
+    const std::vector<std::size_t> order =
+        NFunctionMesher::component_prune_order(input);
+    ASSERT_EQ(order.size(), expected.size());
+    for (std::size_t rank = 0; rank < order.size(); ++rank) {
+      const auto &key = input[order[rank]];
+      EXPECT_EQ(key.faceCount, expected[rank].faceCount) << "rank " << rank;
+      EXPECT_TRUE(key.vertices == expected[rank].vertices) << "rank " << rank;
+    }
+  } while (std::next_permutation(permutation.begin(), permutation.end()));
+}
+
+TEST(LegacySegmentArrangement, ComponentPruneOrderRefusesIdenticalKeys) {
+  NFunctionMesher::ComponentPruneKey key;
+  key.faceCount = 2;
+  key.vertices = {exact_point3("0/1", "0/1", "0/1"),
+                  exact_point3("1/1", "0/1", "0/1")};
+  EXPECT_THROW(NFunctionMesher::component_prune_order({key, key}),
+               directional::LocalArrangementRefusal);
+}
+
+/*
+ * Rule R3 (greedy vertex match). Unit-level: the greedy path runs only for at
+ * most 500 boundary points, and the tested fixtures take the identity match.
+ * Candidates (1,0) and (1,1) tie at distance 1 from the same point. The exact
+ * point of the second set decides the tie: 9 comes before 11, so (1,1) wins.
+ */
+TEST(LegacySegmentArrangement, GreedyVertexMatchResolvesExactDistanceTieByExactPoints) {
+  directional::TriMesh origMesh;
+  directional::MesherData mesherData;
+  NFunctionMesher mesher(origMesh, mesherData);
+
+  const std::vector<EVector3> first = {exact_point3("0/1", "0/1", "0/1"),
+                                       exact_point3("10/1", "0/1", "0/1"),
+                                       exact_point3("20/1", "0/1", "0/1")};
+  const std::vector<EVector3> second = {exact_point3("11/1", "0/1", "0/1"),
+                                        exact_point3("9/1", "0/1", "0/1"),
+                                        exact_point3("21/1", "0/1", "0/1")};
+
+  const auto matches = mesher.FindVertexMatchGreedyExact(false, first, second);
+  const std::set<std::pair<int, int>> got(matches.begin(), matches.end());
+  EXPECT_EQ(got, (std::set<std::pair<int, int>>{{0, 0}, {1, 1}, {2, 2}}));
+}
+
+TEST(LegacySegmentArrangement, GreedyVertexMatchRefusesCoincidentPointsWithinOneSet) {
+  directional::TriMesh origMesh;
+  directional::MesherData mesherData;
+  NFunctionMesher mesher(origMesh, mesherData);
+
+  const std::vector<EVector3> distinct = {exact_point3("0/1", "0/1", "0/1"),
+                                          exact_point3("10/1", "0/1", "0/1"),
+                                          exact_point3("20/1", "0/1", "0/1")};
+  const std::vector<EVector3> coincident = {exact_point3("0/1", "0/1", "0/1"),
+                                            exact_point3("10/1", "0/1", "0/1"),
+                                            exact_point3("0/1", "0/1", "0/1")};
+  EXPECT_THROW(mesher.FindVertexMatchGreedyExact(false, coincident, distinct),
+               directional::LocalArrangementRefusal);
+  EXPECT_THROW(mesher.FindVertexMatchGreedyExact(false, distinct, coincident),
+               directional::LocalArrangementRefusal);
+}
+
+/*
+ * Rule R4 (outer face). Two disjoint triangles give two faces with negative
+ * area, so no single outer face is defined and the choice must be refused. A
+ * single triangle has one outer face and is accepted. Unit-level: a valid
+ * single-region arrangement has one outer face.
+ */
+TEST(LegacySegmentArrangement, OuterFaceChoiceRefusesTwoNegativeAreaCandidates) {
+  directional::TriMesh origMesh;
+  directional::MesherData mesherData;
+  NFunctionMesher mesher(origMesh, mesherData);
+
+  const auto runArrangement = [&](const int triangleCount) {
+    const std::vector<EVector2> corners = {exact_vector("0/1", "0/1"),
+                                           exact_vector("1/1", "0/1"),
+                                           exact_vector("0/1", "1/1")};
+    const EVector2 offset = exact_vector("3/1", "0/1");
+    std::vector<directional::Segment2> segments;
+    std::vector<NFunctionMesher::SegmentData> data;
+    for (int copy = 0; copy < triangleCount; ++copy) {
+      const EVector2 shift = copy == 0 ? exact_vector("0/1", "0/1") : offset;
+      for (int edge = 0; edge < 3; ++edge) {
+        segments.emplace_back(corners[edge] + shift,
+                              corners[(edge + 1) % 3] + shift);
+        NFunctionMesher::SegmentData segment;
+        segment.origHalfedge = edge;
+        segment.intParams.insert(ENumber(0));
+        segment.intParams.insert(ENumber(1));
+        data.push_back(std::move(segment));
+      }
+    }
+    Eigen::Matrix<ENumber, Eigen::Dynamic, 2> I2dts(0, 2);
+    Eigen::Matrix<ENumber, Eigen::Dynamic, 1> t00s(0);
+    std::vector<std::uint8_t> pencilPairHasPointIntersections;
+    std::vector<EVector2> V;
+    NFunctionMesher::FunctionDCEL dcel;
+    mesher.segment_arrangement(segments, data, I2dts, t00s,
+                               pencilPairHasPointIntersections, V, dcel);
+  };
+
+  EXPECT_NO_THROW(runArrangement(1));
+  EXPECT_THROW(runArrangement(2), directional::LocalArrangementRefusal);
+}
+
 directional::TriMesh make_vertex_fan_plane_mesh(bool reverseFaces = false) {
   constexpr int columns = 5;
   constexpr int rows = 4;

@@ -118,6 +118,29 @@ public:
       const std::vector<std::uint8_t> &pencilPairHasPointIntersections,
       std::vector<EVector2> &V, FunctionDCEL &triDcel);
 
+  /*
+   * Total order of nonzero directions by exact counterclockwise angle in
+   * (0, 2 pi], returned as direction indices. Two equal directions have no
+   * order and raise LocalArrangementRefusal.
+   */
+  static std::vector<int>
+  ccw_direction_order(const std::vector<EVector2> &directions);
+
+  /** @brief Exact identity of a face component for the prune order. */
+  struct ComponentPruneKey {
+    std::size_t faceCount = 0;
+    /** Distinct exact vertex coordinates of the component, ascending. */
+    std::vector<EVector3> vertices;
+  };
+
+  /*
+   * Total order of components: larger face count first, then the ascending
+   * exact vertex list. Two components with equal face count and equal vertex
+   * lists have no order and raise LocalArrangementRefusal.
+   */
+  static std::vector<std::size_t>
+  component_prune_order(const std::vector<ComponentPruneKey> &keys);
+
   void generate_mesh(const unsigned long Resolution = 10000000UL);
 
   std::vector<int> TransVertices;
@@ -135,25 +158,6 @@ public:
       Distance = d.max_abs();
     }
     ~PointPair() {}
-
-    bool operator<(const PointPair &pp) const {
-      if (Distance > pp.Distance)
-        return false;
-      if (Distance < pp.Distance)
-        return true;
-
-      if (Index1 > pp.Index1)
-        return false;
-      if (Index1 < pp.Index1)
-        return true;
-
-      if (Index2 > pp.Index2)
-        return false;
-      if (Index2 < pp.Index2)
-        return true;
-
-      return false;
-    }
   };
 
   static constexpr std::size_t kVertexMatchWarnPairs = 100'000;
@@ -213,7 +217,44 @@ public:
                 << std::endl;
     }
 
-    std::set<PointPair> PairSet;
+    /*
+     * Total order of candidate pairs: exact distance, then the exact point of
+     * the first set, then the exact point of the second set. A pair is named
+     * by its points, never by its positions in the input sets.
+     */
+    struct PairPrecedes {
+      const PointSet1 &set1;
+      const PointSet2 &set2;
+
+      bool operator()(const PointPair &left, const PointPair &right) const {
+        if (left.Distance < right.Distance)
+          return true;
+        if (right.Distance < left.Distance)
+          return false;
+        if (set1[left.Index1] < set1[right.Index1])
+          return true;
+        if (set1[right.Index1] < set1[left.Index1])
+          return false;
+        return set2[left.Index2] < set2[right.Index2];
+      }
+    };
+
+    /*
+     * Two coincident points within one set would give two candidate pairs the
+     * same key, and the set would silently keep only one of them.
+     */
+    for (std::size_t i = 0; i < pointCount; ++i) {
+      for (std::size_t j = i + 1; j < pointCount; ++j) {
+        if (exact_point_equal(Set1[i], Set1[j]) ||
+            exact_point_equal(Set2[i], Set2[j])) {
+          throw LocalArrangementRefusal(
+              "FindVertexMatchGreedyExact(): a point set contains two "
+              "coincident points, so the pair order is not defined");
+        }
+      }
+    }
+
+    std::set<PointPair, PairPrecedes> PairSet(PairPrecedes{Set1, Set2});
     for (std::size_t i = 0; i < pointCount; ++i) {
       for (std::size_t j = 0; j < pointCount; ++j) {
         PairSet.insert(PointPair(static_cast<int>(i), static_cast<int>(j),
@@ -5265,10 +5306,43 @@ public:
       return true;
     }
 
-    std::sort(components.begin(), components.end(),
-              [](const std::vector<int> &lhs, const std::vector<int> &rhs) {
-                return lhs.size() > rhs.size();
-              });
+    std::vector<ComponentPruneKey> keys;
+    keys.reserve(components.size());
+    for (const auto &component : components) {
+      ComponentPruneKey key;
+      key.faceCount = component.size();
+      for (const int face : component) {
+        const int start = genDcel.faces[static_cast<std::size_t>(face)].halfedge;
+        int current = start;
+        int guard = 0;
+        const int halfedgeLimit =
+            static_cast<int>(genDcel.halfedges.size()) + 1;
+        do {
+          if (!genDcel.valid_halfedge(current)) {
+            break;
+          }
+          const auto &halfedge =
+              genDcel.halfedges[static_cast<std::size_t>(current)];
+          key.vertices.push_back(
+              genDcel.vertices[static_cast<std::size_t>(halfedge.vertex)]
+                  .data.eCoords);
+          current = halfedge.next;
+          ++guard;
+        } while (current != start && guard <= halfedgeLimit);
+      }
+      std::sort(key.vertices.begin(), key.vertices.end());
+      key.vertices.erase(std::unique(key.vertices.begin(), key.vertices.end()),
+                         key.vertices.end());
+      keys.push_back(std::move(key));
+    }
+
+    const std::vector<std::size_t> order = component_prune_order(keys);
+    std::vector<std::vector<int>> orderedComponents;
+    orderedComponents.reserve(components.size());
+    for (const std::size_t index : order) {
+      orderedComponents.push_back(std::move(components[index]));
+    }
+    components = std::move(orderedComponents);
 
     std::vector<unsigned char> removeFace(
         static_cast<std::size_t>(faceCount), static_cast<unsigned char>(0));
