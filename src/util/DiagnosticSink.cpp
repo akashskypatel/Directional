@@ -30,15 +30,21 @@ SinkRegistry &registry() {
   return instance;
 }
 
+// The request sink open on this thread, or null. Worker threads start with none.
+thread_local const DiagnosticSink *requestSink = nullptr;
+
 bool diagnostics_enabled() {
-  return registry().enabled.load(std::memory_order_acquire);
+  return requestSink != nullptr ||
+         registry().enabled.load(std::memory_order_acquire);
 }
 
 void deliver(const DiagnosticChannel channel, const std::string_view text) {
   SinkRegistry &state = registry();
   const std::lock_guard<std::mutex> lock(state.mutex);
-  if (state.sink) {
-    state.sink(channel, text);
+  const DiagnosticSink &target =
+      requestSink != nullptr ? *requestSink : state.sink;
+  if (target) {
+    target(channel, text);
   }
 }
 
@@ -53,6 +59,20 @@ DiagnosticSink set_diagnostic_sink(DiagnosticSink sink) {
   std::swap(state.sink, sink);
   state.enabled.store(static_cast<bool>(state.sink), std::memory_order_release);
   return sink;
+}
+
+RequestDiagnosticSinkScope::RequestDiagnosticSinkScope(
+    const DiagnosticSink &sink)
+    : previous_(requestSink), opened_(static_cast<bool>(sink)) {
+  if (opened_) {
+    requestSink = &sink;
+  }
+}
+
+RequestDiagnosticSinkScope::~RequestDiagnosticSinkScope() {
+  if (opened_) {
+    requestSink = previous_;
+  }
 }
 
 DiagnosticMessage::DiagnosticMessage(const DiagnosticChannel channel)

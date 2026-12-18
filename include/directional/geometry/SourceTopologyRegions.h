@@ -126,13 +126,53 @@ private:
  * region/component/sheet identity is obtained from the row-independent member
  * authority stored by SurfaceTopologyRegion.
  */
-/// Full source-binding checks (`matches_source_faces`) made on this thread.
-/// Diagnostic only: tests take a before/after difference to prove that a
-/// stage checks the binding a fixed number of times, not once per element.
-[[nodiscard]] inline std::uint64_t &source_binding_check_count() noexcept {
-  thread_local std::uint64_t count = 0;
-  return count;
+/**
+ * Work that the source-authority checks charge to the tally their caller scoped
+ * on this thread. Nothing in the library reads these counts, so they never
+ * change a result. Tests read them to prove that a stage does not check the
+ * binding once per output element.
+ */
+struct SourceAuthorityWorkTally {
+  /// Full source-binding checks (`matches_source_faces`).
+  std::uint64_t bindingChecks = 0;
+  /// Label supports constructed, each with its chart transition graph.
+  std::uint64_t labelSupportBuilds = 0;
+};
+
+namespace source_authority_work_detail {
+inline SourceAuthorityWorkTally *&active_tally() {
+  thread_local SourceAuthorityWorkTally *active = nullptr;
+  return active;
 }
+} // namespace source_authority_work_detail
+
+/** The tally this thread's checks charge, or null. */
+inline SourceAuthorityWorkTally *active_source_authority_work_tally() noexcept {
+  return source_authority_work_detail::active_tally();
+}
+
+/**
+ * Makes `tally` the one this thread's checks charge for the scope's lifetime and
+ * restores the previous one (possibly null) on exit, including exit by
+ * exception. Scopes nest and can be neither copied nor moved. A worker thread
+ * charges nothing unless it opens its own scope.
+ */
+class ScopedSourceAuthorityWorkTally {
+public:
+  explicit ScopedSourceAuthorityWorkTally(SourceAuthorityWorkTally &tally)
+      : previous_(source_authority_work_detail::active_tally()) {
+    source_authority_work_detail::active_tally() = &tally;
+  }
+  ~ScopedSourceAuthorityWorkTally() {
+    source_authority_work_detail::active_tally() = previous_;
+  }
+  ScopedSourceAuthorityWorkTally(const ScopedSourceAuthorityWorkTally &) = delete;
+  ScopedSourceAuthorityWorkTally &
+  operator=(const ScopedSourceAuthorityWorkTally &) = delete;
+
+private:
+  SourceAuthorityWorkTally *previous_;
+};
 
 class SourceTopologyRegions {
 public:
@@ -160,7 +200,10 @@ public:
   [[nodiscard]] bool matches_source_faces(
       const Eigen::MatrixXi &sourceFaces,
       std::size_t sourceVertexCount = 0U) const noexcept {
-    ++source_binding_check_count();
+    if (SourceAuthorityWorkTally *tally = active_source_authority_work_tally();
+        tally != nullptr) {
+      ++tally->bindingChecks;
+    }
     if (sourceFaces.cols() != 3 || sourceFaces.rows() <= 0 ||
         !complete_for_face_count(
             static_cast<std::size_t>(sourceFaces.rows()))) {

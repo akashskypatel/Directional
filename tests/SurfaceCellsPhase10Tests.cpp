@@ -12126,56 +12126,14 @@ private:
   std::streambuf *previous_;
 };
 
-// Clears the fragment-diagnostics switch for its lifetime and restores it
-// afterwards, so a run under DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS=1 tests the
-// default (switch off) behaviour instead of the enabled one.
-class FragmentDiagnosticsSwitchCleared {
-public:
-  FragmentDiagnosticsSwitchCleared() {
-#if defined(_MSC_VER)
-    // The MSVC CRT deprecates getenv; _dupenv_s is its checked form.
-    char *value = nullptr;
-    std::size_t valueSize = 0U;
-    if (_dupenv_s(&value, &valueSize, kName) == 0 && value != nullptr) saved_ = std::string(value);
-    std::free(value);
-#else
-    if (const char *value = std::getenv(kName)) saved_ = std::string(value);
-#endif
-    set(nullptr);
-  }
-  ~FragmentDiagnosticsSwitchCleared() { set(saved_ ? saved_->c_str() : nullptr); }
-  FragmentDiagnosticsSwitchCleared(const FragmentDiagnosticsSwitchCleared &) = delete;
-  FragmentDiagnosticsSwitchCleared &operator=(const FragmentDiagnosticsSwitchCleared &) = delete;
-
-private:
-  static constexpr const char *kName = "DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS";
-  static void set(const char *value) {
-#ifdef _WIN32
-    _putenv_s(kName, value != nullptr ? value : "");
-#else
-    if (value != nullptr) {
-      setenv(kName, value, 1);
-    } else {
-      unsetenv(kName);
-    }
-#endif
-  }
-  std::optional<std::string> saved_;
-};
-
 } // namespace
 
-// With the fragment-diagnostics switch off, building component plans writes
-// no fragment diagnostic record to std::cerr. Not vacuous: every successful
-// GlobalTopologyPlan::make (GlobalTopologyPlan.cpp:2985) runs
-// canonical_candidate (:2514), whose certificate build (:2584-2592) reaches
-// each region's build_region_certificate, which wrote the
-// record=region_support_projection line (:2240-2245, :1879) whenever its
-// emit flag was set; before the gate that flag was the literal true. Both
-// components of this fixture build a plan (asserted below), so the old
-// bytes print the record here. The capture itself is checked with a marker.
+// Building component plans writes no fragment diagnostic record to std::cerr.
+// The record was once a switchable probe; the marker check guards against an
+// unconditional fragment record returning. Both components of this fixture
+// build a plan (asserted below), and the capture itself is checked with a
+// marker, so the absence is not vacuous.
 TEST(SurfaceCellAuthorityContractCutover, ComponentPlanBuildWritesNoFragmentDiagnosticsByDefault) {
-  const FragmentDiagnosticsSwitchCleared cleared;
   std::string text;
   FeaturePairExecution execution;
   {

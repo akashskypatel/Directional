@@ -395,14 +395,6 @@ struct PreparedChartAuthority {
   std::vector<ChartAuthorityRecordGraph> graphs;
 };
 
-/// Label supports constructed (each with its chart transition graph) on this
-/// thread. Diagnostic only: tests take a before/after difference to prove that
-/// a stage builds one support and lends it, not one per output element.
-inline std::uint64_t &source_point_label_support_build_count() noexcept {
-  thread_local std::uint64_t count = 0;
-  return count;
-}
-
 struct SourcePointLabelSupport {
   const Eigen::MatrixXi *sourceFaces = nullptr;
   const geometry::SourceTopologyRegions *authority = nullptr;
@@ -418,7 +410,11 @@ struct SourcePointLabelSupport {
             faces, sourceAuthority,
             hardFeatureEdges != nullptr ? *hardFeatureEdges
                                         : geometry::empty_hard_feature_edges()) {
-    ++source_point_label_support_build_count();
+    if (geometry::SourceAuthorityWorkTally *tally =
+            geometry::active_source_authority_work_tally();
+        tally != nullptr) {
+      ++tally->labelSupportBuilds;
+    }
     if (faces == nullptr || faces->cols() != 3 || faces->rows() <= 0) {
       return;
     }

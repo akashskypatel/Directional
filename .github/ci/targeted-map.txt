@@ -23,6 +23,7 @@ src/pipeline/InputConditioner.cpp directional_surface_cell_oracle_tests SurfaceC
 include/directional/pipeline/InputConditioner.h directional_surface_cell_producer_tests InputConditionerCPCondCB1.*:InputConditionerCPCondCB5.*:AdaptiveFeatureMapPhase11.*:AdaptiveTargetSizePhase12.*:BoundedMeshPreconditionerPhase07.*:SurfaceCellClosedProductContracts.*:SurfaceCellPipelinePhase20.*:SurfaceCellFieldAlignedNetworkAuthority.*:SurfaceProductVerifier.*:SurfacePhaseFrontProductFactoryAuthority.*:SurfaceCellFactoryRejectionSite.* # input conditioner public contract
 include/directional/pipeline/InputConditioner.h directional_surface_cell_oracle_tests SurfaceCellProductOracle*.* # input conditioner public contract
 src/pipeline/RemeshPipeline.cpp directional_compiled_api_tests CompiledLibrary.* # pipeline driver: every stage runs under it; full stage closure is the deferred full gate (residual, see report)
+src/pipeline/RemeshPipeline.cpp directional_compiled_api_tests RequestState.* # the request diagnostic sink is installed by the public remesh entry points and their component workers (E13-T02)
 src/pipeline/RemeshPipeline.cpp directional_surface_cell_producer_tests RemeshPipeline.*:SurfaceCellsPhase10.*:SurfaceCellAuthorityContractCutover.*:SurfaceCellClosedProductContracts.*:SurfaceCellPipelinePhase20.*:SurfaceCellFieldAlignedNetworkAuthority.*:SurfaceProductVerifier.*:SurfacePhaseFrontProductFactoryAuthority.*:SurfaceCellFactoryRejectionSite.* # pipeline driver: every stage runs under it; full stage closure is the deferred full gate (residual, see report)
 src/pipeline/RemeshPipeline.cpp directional_surface_cell_oracle_tests SurfaceCellProductOracle*.* # pipeline driver: every stage runs under it; full stage closure is the deferred full gate (residual, see report)
 src/pipeline/ParallelRemeshPipeline.cpp directional_compiled_api_tests CompiledLibrary.* # parallel pipeline driver (residual: see RemeshPipeline)
@@ -65,9 +66,10 @@ include/directional/util/*.h directional_compiled_api_tests CompiledLibrary.* # 
 include/directional/util/*.h directional_surface_cell_authority_kernel_tests SurfaceCellAuthorityKernel.*:FieldTransportAtlas.*:M6CP3.*:M4CP4.* # shared utility public contract; bounded shared set
 include/directional/util/*.h directional_surface_cell_oracle_tests SurfaceCellProductOracle*.* # shared utility public contract; bounded shared set
 include/directional/util/*.h directional_surface_cell_producer_tests SurfaceCellClosedProductContracts.*:SurfaceCellPipelinePhase20.*:SurfaceCellFieldAlignedNetworkAuthority.*:SurfaceProductVerifier.*:SurfacePhaseFrontProductFactoryAuthority.*:SurfaceCellFactoryRejectionSite.* # shared utility public contract; bounded shared set
-src/util/DiagnosticSink.cpp directional_compiled_api_tests DiagnosticSink.* # the sink implementation: sink, disabled-sink and parallel-sink runs and the source scan (E13-T01)
-include/directional/util/DiagnosticSink.h directional_compiled_api_tests DiagnosticSink.* # the sink public contract (E13-T01)
-tests/DiagnosticSinkTests.cpp directional_compiled_api_tests DiagnosticSink.* # test file: its own tests run when it changes
+src/util/DiagnosticSink.cpp directional_compiled_api_tests DiagnosticSink.*:RequestState.* # the sink implementation: sink, disabled-sink and parallel-sink runs and the source scan (E13-T01)
+include/directional/util/DiagnosticSink.h directional_compiled_api_tests DiagnosticSink.*:RequestState.* # the sink public contract (E13-T01)
+tests/DiagnosticSinkTests.cpp directional_compiled_api_tests DiagnosticSink.*:LibrarySourceScan.* # test file: its own tests run when it changes
+tests/RequestStateTests.cpp directional_compiled_api_tests RequestState.* # test file: its own tests run when it changes
 src/**/*.cpp directional_compiled_api_tests DiagnosticSink.* # library diagnostics: a change to a library source reruns the sink contract, including the disabled-sink and parallel-sink runs (E13-T01)
 src/**/*.h directional_compiled_api_tests DiagnosticSink.* # library headers under src: the same sink contract (E13-T01)
 include/**/*.h directional_compiled_api_tests DiagnosticSink.* # public and private headers under include: the same sink contract (E13-T01)

@@ -72,6 +72,7 @@
 #include <directional/meshing/MesherData.h>
 #include <directional/meshing/SetupMesher.h>
 #include <directional/util/Progress.h>
+#include <directional/util/DiagnosticSink.h>
 
 /**
  * @file RemeshPipeline.h
@@ -293,6 +294,12 @@ struct RemeshOptions {
 
   /// Optional benchmark hook invoked after setup_mesher prepares MesherData.
   std::function<void(const MesherData &)> mesherDataCallback;
+
+  /// Receives this run's diagnostics instead of the process-wide sink. An empty
+  /// sink keeps the process-wide sink. Every thread that does the run's work
+  /// routes its diagnostic text here, so concurrent runs with different sinks
+  /// each receive only their own text. The sink must not call the library.
+  DiagnosticSink diagnosticSink;
 };
 
 class SurfaceOccurrenceComplex;

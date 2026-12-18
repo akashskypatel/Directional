@@ -68,6 +68,7 @@ add_executable(
   tests/FieldAlignedNetworkPolylinesTests.cpp
   tests/FieldStreamlinesTests.cpp
   tests/MaterializationDiagnosticsDisplayTests.cpp
+  tests/RequestStateTests.cpp
   tests/SourceRegionDisplayTests.cpp
   tests/SurfaceCellTracingDisplayTests.cpp
   tests/TargetSizeDisplayTests.cpp)

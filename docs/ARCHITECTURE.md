@@ -205,7 +205,12 @@ Library diagnostics (stage progress, timing, debug dumps and failure reports) go
 
 - Sink calls are serialized across threads, so a sink needs no locking. A sink must not call the library.
 - One call carries one statement's text. A report written by several statements arrives as several calls unless its statements share a `DiagnosticScope`.
-- The sink only chooses where text goes. Whether a stage emits diagnostics is still its run's `verbose` option. The sink carries no run state, so it cannot change a result. Concurrent runs in one process share it.
+- The sink only chooses where text goes. Whether a stage emits diagnostics is still its run's `verbose` option. The sink carries no run state, so it cannot change a result.
+- A remesh run can carry its own sink in `RemeshOptions::diagnosticSink`. Each public remesh entry point opens a `RequestDiagnosticSinkScope` for it on its thread, and each component worker opens one too, so concurrent runs with different sinks each receive only their own text. An empty request sink keeps the process-wide sink. A library call outside a remesh entry point uses the process-wide sink.
+
+### Request state
+
+A library result depends only on its inputs and its request's options. Library code does not read environment variables, and no process-wide value changes a result between runs. A setting that a caller may change belongs in an options struct. Counts that tests read (such as source-authority binding checks) are charged only to the `SourceAuthorityWorkTally` that the caller scopes on the thread, so runs do not accumulate into each other. The source scan `LibrarySourceScan.LibrarySourcesReadNoEnvironment` fails on any environment read under `src/` or `include/`. The applications under `src/cli`, `src/gui` and `src/bench` are exempt.
 
 ## Build and toolchain
 

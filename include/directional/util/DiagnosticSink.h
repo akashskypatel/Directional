@@ -47,6 +47,29 @@ using DiagnosticSink =
  */
 DiagnosticSink set_diagnostic_sink(DiagnosticSink sink);
 
+/**
+ * Routes the diagnostics that this thread writes to `sink` while the scope is
+ * alive, in place of the process-wide sink. A run that carries its own sink
+ * (RemeshOptions::diagnosticSink) opens one on each thread that does its work,
+ * so concurrent runs with different sinks each receive only their own text. An
+ * empty sink opens nothing, and the text goes to the process-wide sink.
+ *
+ * The sink must outlive the scope. Scopes nest on a thread, and the innermost
+ * non-empty sink receives the text.
+ */
+class RequestDiagnosticSinkScope {
+public:
+  explicit RequestDiagnosticSinkScope(const DiagnosticSink &sink);
+  RequestDiagnosticSinkScope(const RequestDiagnosticSinkScope &) = delete;
+  RequestDiagnosticSinkScope &
+  operator=(const RequestDiagnosticSinkScope &) = delete;
+  ~RequestDiagnosticSinkScope();
+
+private:
+  const DiagnosticSink *previous_;
+  bool opened_;
+};
+
 class DiagnosticScope;
 
 /**

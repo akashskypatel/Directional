@@ -1873,18 +1873,13 @@ TEST(SurfaceMeshOptimizerPhase22,
     const auto provenance = provenance_for(
         vertices, constraints.sourceVertices, constraints.sourceFaces, zeros,
         zeros);
-    const std::uint64_t supportsBefore =
-        directional::validation::source_authoritative_detail::
-            source_point_label_support_build_count();
-    const std::uint64_t checksBefore =
-        directional::geometry::source_binding_check_count();
+    directional::geometry::SourceAuthorityWorkTally counts;
+    const directional::geometry::ScopedSourceAuthorityWorkTally scope(counts);
     const directional::geometry::surface_optimizer_detail::OutputProjectionCache
         projection(vertices, quads, provenance, &constraints);
     Projection work;
-    work.supports = directional::validation::source_authoritative_detail::
-                        source_point_label_support_build_count() -
-                    supportsBefore;
-    work.checks = directional::geometry::source_binding_check_count() - checksBefore;
+    work.supports = counts.labelSupportBuilds;
+    work.checks = counts.bindingChecks;
     for (int face = 0; face < quads.rows(); ++face) {
       work.everyQuadOneScope =
           work.everyQuadOneScope &&
@@ -1902,9 +1897,9 @@ TEST(SurfaceMeshOptimizerPhase22,
 
   directional::geometry::surface_optimizer_detail::SourceProjectionCache cache(
       constraints);
-  const std::uint64_t orientationSupportsBefore =
-      directional::validation::source_authoritative_detail::
-          source_point_label_support_build_count();
+  directional::geometry::SourceAuthorityWorkTally orientationCounts;
+  const directional::geometry::ScopedSourceAuthorityWorkTally orientationScope(
+      orientationCounts);
   const auto grid = [&] {
     Eigen::MatrixXd vertices(41 * 41, 3);
     for (int j = 0; j <= 40; ++j) {
@@ -1927,9 +1922,7 @@ TEST(SurfaceMeshOptimizerPhase22,
       zeros);
   EXPECT_TRUE(directional::geometry::local_orientation_valid(
       grid.first, grid.second, &constraints, &provenance, &cache));
-  EXPECT_EQ(1U, directional::validation::source_authoritative_detail::
-                        source_point_label_support_build_count() -
-                    orientationSupportsBefore)
+  EXPECT_EQ(1U, orientationCounts.labelSupportBuilds)
       << "one label support for the whole orientation check";
 }
 TEST(SurfaceMeshOptimizerPhase22,
@@ -1952,13 +1945,13 @@ TEST(SurfaceMeshOptimizerPhase22,
   point.squaredDistance = 0.0;
   constexpr int queries = 100000;
   std::size_t supported = 0;
-  const std::uint64_t checksBefore =
-      directional::geometry::source_binding_check_count();
+  directional::geometry::SourceAuthorityWorkTally counts;
+  const directional::geometry::ScopedSourceAuthorityWorkTally scope(counts);
   for (int query = 0; query < queries; ++query) {
     supported += support.supported_faces(point).size();
   }
   EXPECT_EQ(supported, static_cast<std::size_t>(queries));
-  EXPECT_EQ(0U, directional::geometry::source_binding_check_count() - checksBefore)
+  EXPECT_EQ(0U, counts.bindingChecks)
       << "point queries must not re-check the source binding";
 }
 
@@ -1997,13 +1990,12 @@ TEST(SurfaceMeshOptimizerPhase22,
     optimization.vertexProvenance = provenance_for(
         vertices, constraints.sourceVertices, constraints.sourceFaces, zeros,
         zeros);
-    const std::uint64_t checksBefore =
-        directional::geometry::source_binding_check_count();
+    directional::geometry::SourceAuthorityWorkTally counts;
+    const directional::geometry::ScopedSourceAuthorityWorkTally scope(counts);
     const auto report = directional::geometry::validate_final_surface_mesh(
         vertices, quads, constraints, optimization);
     Run run;
-    run.bindingChecks =
-        directional::geometry::source_binding_check_count() - checksBefore;
+    run.bindingChecks = counts.bindingChecks;
     run.sourceAuthoritative = report.sourceAuthoritativeValidationUsed;
     return run;
   };
@@ -2018,4 +2010,59 @@ TEST(SurfaceMeshOptimizerPhase22,
   EXPECT_GT(large.bindingChecks, 0U);
   EXPECT_LE(large.bindingChecks, 16U);
   EXPECT_EQ(small.bindingChecks, large.bindingChecks);
+}
+
+TEST(SurfaceMeshOptimizerPhase22,
+     TalliesCountOnlyTheRunTheyScopeAndNeverAccumulateAcrossRuns) {
+  // Two validations on one thread, each under its own tally. The second run
+  // must not add to the first tally, and a fresh tally for the first size
+  // counts exactly what the first run counted.
+  const SurfaceOptimizationConstraints constraints =
+      make_source_grid_constraints(120);
+  const std::vector<int> zeros(
+      static_cast<std::size_t>(constraints.sourceFaces.rows()), 0);
+  const auto validate_grid = [&](const int m,
+                                 directional::geometry::SourceAuthorityWorkTally
+                                     &tally) {
+    Eigen::MatrixXd vertices((m + 1) * (m + 1), 3);
+    for (int j = 0; j <= m; ++j) {
+      for (int i = 0; i <= m; ++i) {
+        vertices.row(j * (m + 1) + i) << static_cast<double>(i) / m,
+            static_cast<double>(j) / m, 0.0;
+      }
+    }
+    Eigen::MatrixXi quads(m * m, 4);
+    for (int j = 0; j < m; ++j) {
+      for (int i = 0; i < m; ++i) {
+        const int v = j * (m + 1) + i;
+        quads.row(j * m + i) << v, v + 1, v + m + 2, v + m + 1;
+      }
+    }
+    directional::geometry::SurfaceOptimizationResult optimization;
+    optimization.vertices = vertices;
+    optimization.quads = quads;
+    optimization.vertexProvenance = provenance_for(
+        vertices, constraints.sourceVertices, constraints.sourceFaces, zeros,
+        zeros);
+    const directional::geometry::ScopedSourceAuthorityWorkTally scope(tally);
+    const auto report = directional::geometry::validate_final_surface_mesh(
+        vertices, quads, constraints, optimization);
+    EXPECT_TRUE(report.sourceAuthoritativeValidationUsed);
+  };
+
+  directional::geometry::SourceAuthorityWorkTally small;
+  validate_grid(10, small);
+  const std::uint64_t smallChecks = small.bindingChecks;
+  EXPECT_GT(smallChecks, 0U);
+
+  directional::geometry::SourceAuthorityWorkTally large;
+  validate_grid(20, large);
+  EXPECT_GT(large.bindingChecks, 0U);
+  EXPECT_EQ(smallChecks, small.bindingChecks)
+      << "the second run must not add to the first run's tally";
+
+  directional::geometry::SourceAuthorityWorkTally again;
+  validate_grid(10, again);
+  EXPECT_EQ(smallChecks, again.bindingChecks);
+  EXPECT_EQ(smallChecks, small.bindingChecks);
 }

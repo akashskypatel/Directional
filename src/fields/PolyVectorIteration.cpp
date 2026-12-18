@@ -158,7 +158,7 @@ namespace directional {
 
 bool conjugate_termination(const CartesianField& pvField, const PolyVectorData& pvData){
     assert(pvField.N==4 && pvData.signSymmetry && pvField.tb->discTangType()==discTangTypeEnum::VERTEX_SPACES&& "directional::conjugate_termination(): This method only works on symmetric 2^2 fields on vertices!");
-    static double tolerance = 1e-2;
+    static constexpr double tolerance = 1e-2;
     CartesianField rawField, conjugatePvField;
     polyvector_to_raw(pvField, rawField, pvData.N%2==0);
     //std::cout<<"rawField.row(0)"<<rawField.extField.row(0)<<std::endl;

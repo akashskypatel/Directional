@@ -5,7 +5,6 @@
 // obtain one at http://mozilla.org/MPL/2.0/.
 
 #include <directional/geometry/GlobalTopologyPlan.h>
-#include <directional/util/DiagnosticSink.h>
 
 #include "SourceFaceComponentPartition.h"
 #include "CertifiedSourceFaceOwnerConsistency.h"
@@ -16,16 +15,12 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <deque>
 #include <iostream>
 #include <limits>
 #include <map>
 #include <optional>
 #include <queue>
 #include <set>
-#include <sstream>
 #include <string>
 #include <tuple>
 #include <type_traits>
@@ -137,84 +132,6 @@ GlobalTopologyPlanError rotation_error(
   result.rotationSystemInconsistencyReason = reason;
   return result;
 }
-
-bool fragment_diagnostics_enabled() noexcept {
-#if defined(_MSC_VER)
-  // The MSVC CRT deprecates getenv; _dupenv_s is its checked form.
-  char *value = nullptr;
-  std::size_t valueSize = 0U;
-  const bool enabled =
-      _dupenv_s(&value, &valueSize, "DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS") ==
-          0 &&
-      value != nullptr && std::strcmp(value, "1") == 0;
-  std::free(value);
-  return enabled;
-#else
-  const char *value = std::getenv("DIRECTIONAL_CP4AB_FRAGMENT_DIAGNOSTICS");
-  return value != nullptr && std::strcmp(value, "1") == 0;
-#endif
-}
-
-std::string diagnostic_face(
-    const authority::SourceFaceTopologyKey &face) {
-  std::ostringstream out;
-  out << '[';
-  for (std::size_t index = 0U; index < face.vertices().size(); ++index) {
-    if (index != 0U) out << ',';
-    out << face.vertices()[index].index();
-  }
-  out << ']';
-  return out.str();
-}
-
-std::string diagnostic_edge(
-    const authority::SourceEdgeTopologyKey &edge) {
-  std::ostringstream out;
-  out << '(' << edge.first().index() << ',' << edge.second().index() << ')';
-  return out.str();
-}
-
-template <typename Value>
-std::string diagnostic_values(const std::set<Value> &values) {
-  std::ostringstream out;
-  out << '[';
-  bool first = true;
-  for (const auto value : values) {
-    if (!first) out << ',';
-    first = false;
-    if constexpr (std::is_integral_v<Value>) {
-      out << value;
-    } else {
-      out << value.index();
-    }
-  }
-  out << ']';
-  return out.str();
-}
-
-struct FragmentDiagnosticTraceSegment {
-  authority::TraceId trace;
-  authority::NetworkArcId arc;
-  std::size_t segment = 0U;
-  std::size_t forwardOrbit = 0U;
-  std::size_t reverseOrbit = 0U;
-  authority::SourceFaceTopologyKey sourceFace;
-  std::optional<authority::SourceEdgeTopologyKey> incomingCarrier;
-  authority::SourceEdgeTopologyKey outgoingCarrier;
-  std::optional<authority::SourceVertexId> sourcePortVertex;
-};
-
-struct FragmentDiagnosticEvidence {
-  std::set<std::size_t> exteriorOrbits;
-  std::map<authority::SourceFaceTopologyKey, std::set<std::size_t>>
-      fragmentOrbits;
-  std::map<authority::SourceFaceTopologyKey, std::size_t> tracePieceCount;
-  std::map<std::pair<authority::SourceFaceTopologyKey,
-                    authority::SourceEdgeTopologyKey>,
-           std::set<std::size_t>>
-      edgeOrbitEvidence;
-  std::vector<FragmentDiagnosticTraceSegment> traceSegments;
-};
 
 using FragmentExactPoint = std::array<authority::FieldExactRational, 3>;
 
@@ -613,7 +530,6 @@ struct RegionFrontierComponentSelection {
 struct RegionBuildSuccess {
   std::vector<GlobalTopologyRegion> regions;
   RegionFrontierEvidence frontier;
-  std::map<authority::SourceFaceTopologyKey, std::size_t> tracePieceCount;
   // The same exact per-arc classification is passed to the corner reader.
   std::map<authority::NetworkArcId, std::vector<detail::ArcFaceVisit>> arcVisits;
   std::map<authority::SourceFaceTopologyKey, std::set<std::size_t>> fragmentOrbits;
@@ -988,7 +904,7 @@ RegionBuildResult build_regions(
     const FieldAlignedCurveNetwork &network,
     const SurfaceCutGraph &cutGraph,
     const std::vector<GlobalTopologyArc> &arcs,
-    const FaceWalkResult &walk, FragmentDiagnosticEvidence *diagnostics,
+    const FaceWalkResult &walk,
     TraceFragmentOwnerEvidenceDiagnostic *ownerEvidence) {
   (void)sourceAuthority;
 
@@ -1222,17 +1138,6 @@ RegionBuildResult build_regions(
       return failure;
     }
 
-    std::optional<authority::SourceVertexId> sourcePortVertex;
-    if (diagnostics != nullptr) {
-      const auto port = std::find_if(
-          network.singularity_ports().begin(),
-          network.singularity_ports().end(),
-          [&](const auto &candidate) { return candidate.id == trace->port; });
-      if (port != network.singularity_ports().end()) {
-        sourcePortVertex = port->sourceVertex;
-      }
-    }
-
     for (std::size_t segmentIndex = arc.firstSegment;
          segmentIndex < arc.onePastLastSegment; ++segmentIndex) {
       const auto &segment = trace->segments[segmentIndex];
@@ -1256,12 +1161,6 @@ RegionBuildResult build_regions(
       traceTouchedEdges.insert(segment.outgoingCarrier);
       if (segment.incomingCarrier.has_value()) {
         traceTouchedEdges.insert(*segment.incomingCarrier);
-      }
-      if (diagnostics != nullptr) {
-        diagnostics->traceSegments.push_back(FragmentDiagnosticTraceSegment{
-            trace->id, arc.id, segmentIndex, forwardOrbit, reverseOrbit,
-            segment.sourceFace, segment.incomingCarrier,
-            segment.outgoingCarrier, sourcePortVertex});
       }
       if (ownerEvidence != nullptr) {
         const auto first = boundary_point_barycentric(faceIt->second,
@@ -1500,18 +1399,6 @@ RegionBuildResult build_regions(
         failure.fragmentEdgeOrbitEvidence.push_back(std::move(row));
       }
 
-      // The success-path diagnostic below remains unchanged; when fragment
-      // diagnostics are enabled, publish that same record before this early
-      // return so the first failing face is observable.
-      if (diagnostics != nullptr) {
-        std::ostringstream out;
-        out << "M3_CP4AB_FRAGMENT_DIAG record=fragment_reconciliation"
-            << " source_face=" << diagnostic_face(faceKey)
-            << " fragment_orbit_count=" << found->second.size()
-            << " trace_piece_count=" << tracePieceCount[faceKey]
-            << " expected_fragment_count=" << expected << '\n';
-        directional::diagnostic_stderr() << out.str();
-      }
       return failure;
     }
   }
@@ -1640,56 +1527,8 @@ RegionBuildResult build_regions(
         make_id<authority::NetworkRegionId>(index, drafts.size()),
         std::move(drafts[index].boundary), std::move(owned[index])});
   }
-  if (diagnostics != nullptr) {
-    diagnostics->exteriorOrbits = exteriorOrbits;
-    diagnostics->fragmentOrbits = fragmentOrbits;
-    diagnostics->tracePieceCount = tracePieceCount;
-    diagnostics->edgeOrbitEvidence = edgeOrbitEvidence;
-    std::sort(diagnostics->traceSegments.begin(),
-              diagnostics->traceSegments.end(),
-              [](const auto &lhs, const auto &rhs) {
-                return std::tie(lhs.trace, lhs.arc, lhs.segment,
-                                lhs.forwardOrbit, lhs.reverseOrbit,
-                                lhs.sourceFace, lhs.incomingCarrier,
-                                lhs.outgoingCarrier, lhs.sourcePortVertex) <
-                       std::tie(rhs.trace, rhs.arc, rhs.segment,
-                                rhs.forwardOrbit, rhs.reverseOrbit,
-                                rhs.sourceFace, rhs.incomingCarrier,
-                                rhs.outgoingCarrier, rhs.sourcePortVertex);
-              });
-    for (const auto &[face, orbits] : diagnostics->fragmentOrbits) {
-      const auto pieces = diagnostics->tracePieceCount.find(face);
-      const std::size_t tracePieces =
-          pieces == diagnostics->tracePieceCount.end() ? 0U : pieces->second;
-      std::ostringstream out;
-      out << "M3_CP4AB_FRAGMENT_DIAG record=fragment_reconciliation"
-          << " source_face=" << diagnostic_face(face)
-          << " fragment_orbit_count=" << orbits.size()
-          << " trace_piece_count=" << tracePieces
-          << " expected_fragment_count=" << (tracePieces + 1U) << '\n';
-      directional::diagnostic_stderr() << out.str();
-    }
-    for (const auto &cutEdge : cutEdges) {
-      const auto incident = topology.incidentFaces.find(cutEdge);
-      if (incident == topology.incidentFaces.end()) continue;
-      for (const auto &face : incident->second) {
-        const auto evidence = diagnostics->edgeOrbitEvidence.find(
-            std::make_pair(face, cutEdge));
-        const std::size_t orbitCount =
-            evidence == diagnostics->edgeOrbitEvidence.end()
-                ? 0U
-                : evidence->second.size();
-        std::ostringstream out;
-        out << "M3_CP4AB_FRAGMENT_DIAG record=cut_edge_orbit_evidence"
-            << " source_face=" << diagnostic_face(face)
-            << " source_edge=" << diagnostic_edge(cutEdge)
-            << " orbit_count=" << orbitCount << '\n';
-        directional::diagnostic_stderr() << out.str();
-      }
-    }
-  }
   return RegionBuildSuccess{std::move(regions), frontier,
-                            std::move(tracePieceCount), std::move(arcVisits),
+                            std::move(arcVisits),
                             std::move(fragmentOrbits)};
 }
 
@@ -1775,144 +1614,6 @@ std::optional<GlobalTopologyPlanError> validate_single_boundary_walk(
 using RegionCertificateBuildResult =
     std::variant<GlobalTopologyRegionDiscCertificate, GlobalTopologyPlanError>;
 
-struct RegionSupportProjectionDiagnostics {
-  bool sourceFacesConnected = false;
-  std::size_t interiorVertexCount = 0U;
-  std::size_t interiorAdjacencyCount = 0U;
-  std::size_t totalVertexCount = 0U;
-  std::size_t totalEdgeCount = 0U;
-  std::size_t fragmentCount = 0U;
-  int reducedEulerCharacteristic = 0;
-  int wholeSourceFaceEulerCharacteristic = 0;
-};
-
-void emit_fragment_euler_diagnostics(
-    const FragmentDiagnosticEvidence &diagnostics,
-    const GlobalTopologyRegion &region, const std::size_t owningOrbit,
-    const std::set<authority::SourceVertexId> &candidateVertices,
-    const std::set<authority::SourceVertexId> &mandatoryBoundaryEndpoints,
-    const std::set<authority::SourceVertexId> &tracePortBoundaryVertices,
-    const std::set<authority::SourceVertexId> &interiorVertices,
-    const RegionSupportProjectionDiagnostics &support) {
-  {
-    std::ostringstream out;
-    out << "M3_CP4AB_FRAGMENT_DIAG record=exterior_orbits orbits="
-        << diagnostic_values(diagnostics.exteriorOrbits);
-    out << '\n';
-    directional::diagnostic_stderr() << out.str();
-  }
-  for (const auto &segment : diagnostics.traceSegments) {
-    std::ostringstream out;
-    out << "M3_CP4AB_FRAGMENT_DIAG record=trace_segment"
-        << " trace=" << segment.trace.index()
-        << " arc=" << segment.arc.index()
-        << " segment=" << segment.segment
-        << " forward_orbit=" << segment.forwardOrbit
-        << " reverse_orbit=" << segment.reverseOrbit
-        << " source_face=" << diagnostic_face(segment.sourceFace)
-        << " incoming_carrier="
-        << (segment.incomingCarrier.has_value()
-                ? diagnostic_edge(*segment.incomingCarrier)
-                : std::string{"none"})
-        << " outgoing_carrier=" << diagnostic_edge(segment.outgoingCarrier)
-        << " source_port_vertex=";
-    if (segment.sourcePortVertex.has_value()) {
-      out << segment.sourcePortVertex->index();
-    } else {
-      out << "none";
-    }
-    out << '\n';
-    directional::diagnostic_stderr() << out.str();
-  }
-
-  std::ostringstream out;
-  out << "M3_CP4AB_FRAGMENT_DIAG record=region_support_projection_detail"
-      << " region=" << region.id.index()
-      << " owning_orbit=" << owningOrbit
-      << " support_faces=[";
-  for (std::size_t index = 0U; index < region.sourceFaces.size(); ++index) {
-    if (index != 0U) out << ';';
-    out << diagnostic_face(region.sourceFaces[index]);
-  }
-  out << "] fragment_orbits=[";
-  bool first = true;
-  for (const auto &face : region.sourceFaces) {
-    const auto found = diagnostics.fragmentOrbits.find(face);
-    if (found == diagnostics.fragmentOrbits.end()) continue;
-    if (!first) out << ';';
-    first = false;
-    out << diagnostic_face(face) << ':' << diagnostic_values(found->second);
-  }
-  out << "] edge_orbit_evidence=[";
-  first = true;
-  const std::set<authority::SourceFaceTopologyKey> supportFaces(
-      region.sourceFaces.begin(), region.sourceFaces.end());
-  for (const auto &[key, orbits] : diagnostics.edgeOrbitEvidence) {
-    if (supportFaces.count(key.first) == 0U) continue;
-    if (!first) out << ';';
-    first = false;
-    out << diagnostic_face(key.first) << '/' << diagnostic_edge(key.second)
-        << ':' << diagnostic_values(orbits);
-  }
-  out << "] trace_piece_count=[";
-  first = true;
-  for (const auto &face : region.sourceFaces) {
-    if (!first) out << ';';
-    first = false;
-    const auto found = diagnostics.tracePieceCount.find(face);
-    out << diagnostic_face(face) << ':'
-        << (found == diagnostics.tracePieceCount.end() ? 0U : found->second);
-  }
-  out << "] candidate_vertices=" << diagnostic_values(candidateVertices)
-      << " mandatory_boundary_endpoints="
-      << diagnostic_values(mandatoryBoundaryEndpoints)
-      << " trace_port_boundary_vertices="
-      << diagnostic_values(tracePortBoundaryVertices)
-      << " interior_vertices=" << diagnostic_values(interiorVertices)
-      << " support_V_int=" << support.interiorVertexCount
-      << " support_E_int=" << support.interiorAdjacencyCount
-      << " support_F=" << support.fragmentCount
-      << " support_chi_reduced=" << support.reducedEulerCharacteristic;
-  out << '\n';
-  directional::diagnostic_stderr() << out.str();
-}
-
-void emit_region_euler_certificate_diagnostics(
-    const GlobalTopologyRegion &region,
-    const RegionSupportProjectionDiagnostics &support,
-    const std::size_t excludedVertexCount,
-    const std::size_t submeshBoundaryEdgeCount,
-    const std::size_t interiorBarrierOneSideCount,
-    const std::size_t interiorBarrierBothSidesCount,
-    const std::size_t traceCutFaceCount,
-    const std::size_t splitFragmentCount,
-    const std::size_t fragmentCornerAttributionCount,
-    const std::int64_t fullMinusReducedEulerCharacteristic) {
-  std::ostringstream out;
-  out << "M3_CP4AB_FRAGMENT_DIAG record=region_support_projection"
-      << " region=" << region.id.index()
-      << " source_faces_connected="
-      << (support.sourceFacesConnected ? "true" : "false")
-      << " excluded_source_vertices=" << excludedVertexCount
-      << " source_submesh_boundary_edges=" << submeshBoundaryEdgeCount
-      << " interior_barrier_edges_one_side=" << interiorBarrierOneSideCount
-      << " interior_barrier_edges_both_sides=" << interiorBarrierBothSidesCount
-      << " trace_cut_source_faces=" << traceCutFaceCount
-      << " split_source_fragments=" << splitFragmentCount
-      << " fragment_corner_attributions=" << fragmentCornerAttributionCount
-      << " whole_minus_reduced_euler=" << fullMinusReducedEulerCharacteristic
-      << " support_V_int=" << support.interiorVertexCount
-      << " support_E_int=" << support.interiorAdjacencyCount
-      << " support_V_total=" << support.totalVertexCount
-      << " support_E_total=" << support.totalEdgeCount
-      << " support_F=" << support.fragmentCount
-      << " support_chi_reduced=" << support.reducedEulerCharacteristic
-      << " support_chi_whole_source_faces="
-      << support.wholeSourceFaceEulerCharacteristic;
-  out << '\n';
-  directional::diagnostic_stderr() << out.str();
-}
-
 RegionCertificateBuildResult build_region_certificate(
     const SourceTopologyIndex &topology,
     const FieldAlignedCurveNetwork &network,
@@ -1922,11 +1623,7 @@ RegionCertificateBuildResult build_region_certificate(
     const std::map<authority::NetworkNodeId, NodeLocus> &nodeLoci,
     std::vector<authority::FieldSingularityId> boundarySingularities,
     const FragmentCornerIncidence &fragmentCorners,
-    const std::set<authority::SourceVertexId> &candidateVertices,
-    const std::map<authority::SourceFaceTopologyKey, std::size_t>
-        *tracePieceCounts,
-    const bool emitEulerDiagnostics,
-    const FragmentDiagnosticEvidence *diagnostics) {
+    const std::set<authority::SourceVertexId> &candidateVertices) {
   GlobalTopologyRegionDiscCertificate certificate(region.id);
   const SurfaceCutGraphFaceCertificate *actualEmbeddedFace = nullptr;
   std::size_t matchingFaceCertificateCount = 0U;
@@ -1949,57 +1646,7 @@ RegionCertificateBuildResult build_region_certificate(
   certificate.boundarySingularities = std::move(boundarySingularities);
   certificate.interiorSingularityFree = true;
 
-  RegionSupportProjectionDiagnostics support;
-  support.fragmentCount = region.sourceFaces.size();
-
-  using FragmentKey =
-      std::pair<authority::SourceFaceTopologyKey, std::size_t>;
-  std::set<FragmentKey> fragments;
-  std::map<FragmentKey, std::vector<FragmentKey>> neighbors;
-  for (const auto &face : region.sourceFaces) {
-    const FragmentKey fragment{face, owningOrbit};
-    fragments.insert(fragment);
-    neighbors.emplace(fragment, std::vector<FragmentKey>{});
-  }
-
-  std::set<authority::SourceEdgeTopologyKey> mandatoryEdges;
-  for (const auto &mandatory : network.mandatory_edges()) {
-    mandatoryEdges.insert(mandatory.sourceEdge);
-  }
-  const std::set<authority::SourceEdgeTopologyKey> cutEdges(
-      cutGraph.cut_edges().begin(), cutGraph.cut_edges().end());
-  for (const auto &[edge, incident] : topology.incidentFaces) {
-    if (incident.size() != 2U || mandatoryEdges.count(edge) != 0U ||
-        cutEdges.count(edge) != 0U) {
-      continue;
-    }
-    const FragmentKey first{incident[0], owningOrbit};
-    const FragmentKey second{incident[1], owningOrbit};
-    if (fragments.count(first) == 0U || fragments.count(second) == 0U) {
-      continue;
-    }
-    neighbors[first].push_back(second);
-    neighbors[second].push_back(first);
-    ++support.interiorAdjacencyCount;
-  }
-
-  std::set<FragmentKey> visited;
-  std::deque<FragmentKey> queue;
-  const FragmentKey firstFragment{region.sourceFaces.front(), owningOrbit};
-  queue.push_back(firstFragment);
-  visited.insert(firstFragment);
-  while (!queue.empty()) {
-    const auto fragment = queue.front();
-    queue.pop_front();
-    for (const auto &next : neighbors[fragment]) {
-      if (visited.insert(next).second) queue.push_back(next);
-    }
-  }
-  support.sourceFacesConnected = visited.size() == fragments.size();
-
   std::set<authority::SourceVertexId> boundaryVertices;
-  std::set<authority::SourceVertexId> mandatoryBoundaryEndpoints;
-  std::set<authority::SourceVertexId> tracePortBoundaryVertices;
   std::set<authority::NetworkEdgeId> boundaryMandatoryEdges;
   std::set<authority::TraceId> boundaryTraces;
   for (const auto incidence : region.boundary) {
@@ -2026,15 +1673,9 @@ RegionCertificateBuildResult build_region_certificate(
           const authority::NetworkNodeId node) {
         if (node == mandatory->firstNode) {
           boundaryVertices.insert(mandatory->sourceEdge.first());
-          if (diagnostics != nullptr) {
-            mandatoryBoundaryEndpoints.insert(mandatory->sourceEdge.first());
-          }
         }
         if (node == mandatory->secondNode) {
           boundaryVertices.insert(mandatory->sourceEdge.second());
-          if (diagnostics != nullptr) {
-            mandatoryBoundaryEndpoints.insert(mandatory->sourceEdge.second());
-          }
         }
       };
       addSourceEndpoint(found->second->firstNode);
@@ -2074,9 +1715,6 @@ RegionCertificateBuildResult build_region_certificate(
       return failure;
     }
     boundaryVertices.insert(port->sourceVertex);
-    if (diagnostics != nullptr) {
-      tracePortBoundaryVertices.insert(port->sourceVertex);
-    }
   }
 
   // A fragment that reaches the source mesh boundary must expose that same
@@ -2124,23 +1762,14 @@ RegionCertificateBuildResult build_region_certificate(
     meshBoundaryVertices.insert(sourceEdge.second());
   }
 
-  std::set<authority::SourceVertexId> interiorVertices;
-  std::set<authority::SourceVertexId> submeshVertices;
-  std::set<authority::SourceEdgeTopologyKey> submeshEdges;
-  const std::set<authority::SourceFaceTopologyKey> regionFaces(
-      region.sourceFaces.begin(), region.sourceFaces.end());
   for (const auto &faceKey : region.sourceFaces) {
-    const auto face = topology.faces.find(faceKey);
-    if (face == topology.faces.end()) {
+    if (topology.faces.find(faceKey) == topology.faces.end()) {
       GlobalTopologyPlanError failure =
           error(GlobalTopologyPlanErrorCode::InvalidSourceBinding);
       failure.region = region.id;
       failure.sourceFace = faceKey;
       return failure;
     }
-    submeshVertices.insert(face->second.vertices.begin(),
-                           face->second.vertices.end());
-    submeshEdges.insert(face->second.edges.begin(), face->second.edges.end());
   }
 
   for (const authority::SourceVertexId vertex : candidateVertices) {
@@ -2158,25 +1787,13 @@ RegionCertificateBuildResult build_region_certificate(
       return failure;
     }
 
-    bool allOwned = true;
     for (const auto &incidentFace : incident->second) {
       const auto cutFace = fragmentCorners.find(incidentFace);
-      if (cutFace == fragmentCorners.end()) {
-        if (regionFaces.count(incidentFace) == 0U) allOwned = false;
-        continue;
-      }
+      if (cutFace == fragmentCorners.end()) continue;
 
       bool hasCornerOwner = false;
-      bool ownedByRegion = false;
-      bool ownedByOtherRegion = false;
-      for (const auto &[orbit, corners] : cutFace->second) {
-        if (corners.count(vertex) == 0U) continue;
-        hasCornerOwner = true;
-        if (orbit == owningOrbit) {
-          ownedByRegion = true;
-        } else {
-          ownedByOtherRegion = true;
-        }
+      for (const auto &orbitCorners : cutFace->second) {
+        if (orbitCorners.second.count(vertex) != 0U) hasCornerOwner = true;
       }
       if (!hasCornerOwner) {
         GlobalTopologyPlanError failure =
@@ -2186,83 +1803,9 @@ RegionCertificateBuildResult build_region_certificate(
         failure.sourceVertex = vertex;
         return failure;
       }
-      if (!ownedByRegion || ownedByOtherRegion) allOwned = false;
-    }
-    if (allOwned) interiorVertices.insert(vertex);
-  }
-  support.interiorVertexCount = interiorVertices.size();
-  support.fragmentCount = fragments.size();
-  support.totalVertexCount = submeshVertices.size();
-  support.totalEdgeCount = submeshEdges.size();
-
-  std::size_t interiorBarrierOneSideCount = 0U;
-  std::size_t interiorBarrierEdgeCount = 0U;
-  std::set<authority::SourceEdgeTopologyKey> submeshBoundaryEdges;
-  for (const auto &[edge, incident] : topology.incidentFaces) {
-    const std::size_t regionIncidentCount = static_cast<std::size_t>(
-        std::count_if(incident.begin(), incident.end(), [&](const auto &face) {
-          return regionFaces.count(face) != 0U;
-        }));
-    if (regionIncidentCount == 1U) {
-      submeshBoundaryEdges.insert(edge);
-    }
-    if (incident.size() == 2U &&
-        (mandatoryEdges.count(edge) != 0U || cutEdges.count(edge) != 0U)) {
-      if (regionIncidentCount == 1U) {
-        ++interiorBarrierOneSideCount;
-      } else if (regionIncidentCount == 2U) {
-        ++interiorBarrierEdgeCount;
-      }
     }
   }
 
-  std::size_t traceCutFaceCount = 0U;
-  std::size_t splitFragmentCount = region.sourceFaces.size();
-  std::size_t fragmentCornerAttributionCount = 0U;
-  if (tracePieceCounts != nullptr) {
-    for (const auto &face : region.sourceFaces) {
-      const auto pieces = tracePieceCounts->find(face);
-      if (pieces != tracePieceCounts->end() && pieces->second != 0U) {
-        ++traceCutFaceCount;
-        splitFragmentCount += pieces->second;
-      }
-      const auto cutFace = fragmentCorners.find(face);
-      if (cutFace == fragmentCorners.end()) continue;
-      const auto fragment = cutFace->second.find(owningOrbit);
-      if (fragment != cutFace->second.end()) {
-        fragmentCornerAttributionCount += fragment->second.size();
-      }
-    }
-  }
-
-  const std::size_t excludedVertexCount =
-      support.totalVertexCount - support.interiorVertexCount;
-  const std::int64_t fullMinusReducedEulerCharacteristic =
-      static_cast<std::int64_t>(excludedVertexCount) -
-      static_cast<std::int64_t>(submeshBoundaryEdges.size()) -
-      static_cast<std::int64_t>(interiorBarrierEdgeCount);
-
-  support.reducedEulerCharacteristic =
-      static_cast<int>(support.interiorVertexCount) -
-      static_cast<int>(support.interiorAdjacencyCount) +
-      static_cast<int>(support.fragmentCount);
-  support.wholeSourceFaceEulerCharacteristic =
-      static_cast<int>(support.totalVertexCount) -
-      static_cast<int>(support.totalEdgeCount) +
-      static_cast<int>(support.fragmentCount);
-  if (emitEulerDiagnostics) {
-    emit_region_euler_certificate_diagnostics(
-        region, support, excludedVertexCount, submeshBoundaryEdges.size(),
-        interiorBarrierOneSideCount, interiorBarrierEdgeCount,
-        traceCutFaceCount, splitFragmentCount, fragmentCornerAttributionCount,
-        fullMinusReducedEulerCharacteristic);
-  }
-  if (diagnostics != nullptr && support.reducedEulerCharacteristic != 1) {
-    emit_fragment_euler_diagnostics(
-        *diagnostics, region, owningOrbit, candidateVertices,
-        mandatoryBoundaryEndpoints, tracePortBoundaryVertices,
-        interiorVertices, support);
-  }
   return certificate;
 }
 
@@ -2305,14 +1848,10 @@ RegionCertificatesBuildResult build_region_certificates(
     const std::vector<GlobalTopologyArc> &arcs,
     const FaceWalkResult &walk,
     const std::vector<GlobalTopologyRegion> &regions,
-    const std::map<authority::SourceFaceTopologyKey, std::size_t>
-        *tracePieceCounts,
     const std::map<authority::NetworkArcId, std::vector<detail::ArcFaceVisit>>
         &arcVisits,
     const std::map<authority::SourceFaceTopologyKey, std::set<std::size_t>>
         &fragmentOrbits,
-    const bool emitEulerDiagnostics,
-    const FragmentDiagnosticEvidence *diagnostics,
     const std::vector<GlobalTopologyRegion> *validationPartition = nullptr) {
   const NodeLocusResult locusBuild = build_node_loci(network, cutNodes);
   if (const auto *failure = std::get_if<GlobalTopologyPlanError>(&locusBuild)) {
@@ -2413,8 +1952,7 @@ RegionCertificatesBuildResult build_region_certificates(
     const auto built = build_region_certificate(
         topology, network, cutGraph, region, *orbit, arcById, nodeLoci,
         std::get<std::vector<authority::FieldSingularityId>>(singularities),
-        fragmentCorners, candidateVertices, tracePieceCounts,
-        emitEulerDiagnostics, diagnostics);
+        fragmentCorners, candidateVertices);
     if (const auto *failure = std::get_if<GlobalTopologyPlanError>(&built)) {
       return annotate_boundary_walk_evidence(*failure);
     }
@@ -2547,9 +2085,6 @@ CandidateBuildResult canonical_candidate(
   }
   const auto &embedded = std::get<EmbeddedGraphTopology>(embeddedBuild);
 
-  FragmentDiagnosticEvidence diagnosticEvidence;
-  FragmentDiagnosticEvidence *diagnostics =
-      fragment_diagnostics_enabled() ? &diagnosticEvidence : nullptr;
   TraceFragmentOwnerEvidenceDiagnostic ownerEvidence;
   const auto has_owner_deficit = [&]() {
     return std::any_of(ownerEvidence.faces.begin(), ownerEvidence.faces.end(),
@@ -2584,7 +2119,7 @@ CandidateBuildResult canonical_candidate(
   };
   const RegionBuildResult regionBuild = build_regions(
       embedded.sourceTopology, sourceAuthority, network, cutGraph,
-      embedded.arcs, embedded.faceWalk, diagnostics, &ownerEvidence);
+      embedded.arcs, embedded.faceWalk, &ownerEvidence);
   if (const auto *failure = std::get_if<GlobalTopologyPlanError>(&regionBuild)) {
     return annotate_owner_evidence(*failure);
   }
@@ -2598,11 +2133,8 @@ CandidateBuildResult canonical_candidate(
       build_region_certificates(
           embedded.sourceTopology, network, cutGraph, embedded.cutNodes,
           candidate.arcs, embedded.faceWalk, candidate.regions,
-          &regionSuccess.tracePieceCount, regionSuccess.arcVisits,
-          // The region support projection record is a fragment diagnostic:
-          // emitted only when fragment diagnostics are enabled, like the
-          // records gated on `diagnostics`.
-          regionSuccess.fragmentOrbits, diagnostics != nullptr, diagnostics);
+          regionSuccess.arcVisits,
+          regionSuccess.fragmentOrbits);
   if (const auto *failure =
           std::get_if<GlobalTopologyPlanError>(&certificateBuild)) {
     GlobalTopologyPlanError annotated = *failure;
@@ -2842,7 +2374,7 @@ std::optional<GlobalTopologyPlanError> validate_candidate_structure(
   // evidence for the supplied candidate before checking certificates.
   const auto validationRegions = build_regions(
       *topology, sourceAuthority, network, cutGraph, candidate.arcs,
-      std::get<FaceWalkResult>(validationFaceWalk), nullptr, nullptr);
+      std::get<FaceWalkResult>(validationFaceWalk), nullptr);
   if (const auto *failure =
           std::get_if<GlobalTopologyPlanError>(&validationRegions)) {
     return *failure;
@@ -2854,9 +2386,8 @@ std::optional<GlobalTopologyPlanError> validate_candidate_structure(
           *topology, network, cutGraph,
           std::get<CutNodeBindings>(validationCutNodes), candidate.arcs,
           std::get<FaceWalkResult>(validationFaceWalk), candidate.regions,
-          nullptr, validationEvidence.arcVisits,
-          validationEvidence.fragmentOrbits, false, nullptr,
-          &validationEvidence.regions);
+          validationEvidence.arcVisits,
+          validationEvidence.fragmentOrbits, &validationEvidence.regions);
   if (const auto *failure =
           std::get_if<GlobalTopologyPlanError>(&certificateBuild)) {
     return *failure;

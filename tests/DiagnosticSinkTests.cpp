@@ -341,18 +341,18 @@ TEST(DiagnosticSink, ParallelComponentRunDeliversSerializedDiagnostics) {
   EXPECT_FALSE(records.empty());
 }
 
-TEST(DiagnosticSink, LibrarySourcesHaveNoDirectStandardWrites) {
-  // Exempt by path: the command-line, GUI and benchmark applications, which are
-  // outside the library, and the default sink, the one library file that writes
-  // to the standard streams. Each exemption is named here and nowhere else.
+namespace {
+
+// Lines of library code under src/ and include/ that match `pattern`, as
+// "path:line". The applications under src/cli, src/gui and src/bench are
+// outside the library and are exempt, as are the files in `exemptFiles`.
+std::vector<std::string>
+library_lines_matching(const std::regex &pattern,
+                       const std::vector<std::string> &exemptFiles) {
   const std::vector<std::string> exemptPrefixes = {"src/cli/", "src/gui/",
                                                    "src/bench/"};
-  const std::vector<std::string> exemptFiles = {"src/util/DiagnosticSink.cpp"};
-  const std::regex directWrite(
-      R"(\b(cout|cerr|clog|wcout|wcerr|wclog|stdout|stderr|printf|fprintf|vprintf|vfprintf|wprintf|vfwprintf|puts|fputs|putchar|fputc|putc)\b)");
-
   const std::filesystem::path root = DIRECTIONAL_SOURCE_ROOT;
-  std::vector<std::string> violations;
+  std::vector<std::string> matches;
   for (const char *tree : {"src", "include"}) {
     for (const auto &entry :
          std::filesystem::recursive_directory_iterator(root / tree)) {
@@ -379,16 +379,44 @@ TEST(DiagnosticSink, LibrarySourcesHaveNoDirectStandardWrites) {
       std::istringstream lines(strip_comments_and_literals(buffer.str()));
       std::string line;
       for (int number = 1; std::getline(lines, line); ++number) {
-        if (std::regex_search(line, directWrite)) {
-          violations.push_back(relative + ":" + std::to_string(number));
+        if (std::regex_search(line, pattern)) {
+          matches.push_back(relative + ":" + std::to_string(number));
         }
       }
     }
   }
+  return matches;
+}
 
+} // namespace
+
+TEST(DiagnosticSink, LibrarySourcesHaveNoDirectStandardWrites) {
+  // Exempt by path: the command-line, GUI and benchmark applications, which are
+  // outside the library, and the default sink, the one library file that writes
+  // to the standard streams. Each exemption is named here and nowhere else.
+  const std::regex directWrite(
+      R"(\b(cout|cerr|clog|wcout|wcerr|wclog|stdout|stderr|printf|fprintf|vprintf|vfprintf|wprintf|vfwprintf|puts|fputs|putchar|fputc|putc)\b)");
+
+  const std::vector<std::string> violations = library_lines_matching(
+      directWrite, {"src/util/DiagnosticSink.cpp"});
   for (const std::string &violation : violations) {
     ADD_FAILURE() << "direct standard-stream write in library code: "
                   << violation;
+  }
+  EXPECT_TRUE(violations.empty());
+}
+
+TEST(LibrarySourceScan, LibrarySourcesReadNoEnvironment) {
+  // Exempt by path: the command-line, GUI and benchmark applications, which are
+  // outside the library. No library file is exempt. Library code takes every
+  // setting from its options, so an environment read is a violation.
+  const std::regex environmentRead(
+      R"(\b(getenv|secure_getenv|_dupenv_s|_wdupenv_s|environ|_environ|_wenviron|putenv|_putenv|_putenv_s|setenv|unsetenv|GetEnvironmentVariable[AW]?)\b)");
+
+  const std::vector<std::string> violations =
+      library_lines_matching(environmentRead, {});
+  for (const std::string &violation : violations) {
+    ADD_FAILURE() << "environment read in library code: " << violation;
   }
   EXPECT_TRUE(violations.empty());
 }

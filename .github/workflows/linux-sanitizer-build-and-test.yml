@@ -104,7 +104,7 @@ jobs:
     env:
       # The parallel component mode tests: two components run on two worker threads. The second
       # also installs a sink, so the workers' diagnostics pass through the serialized sink.
-      SMOKE_FILTER: "CompiledLibrary.ComponentParallelModeMatchesSingleWorkerResult:DiagnosticSink.ParallelComponentRunDeliversSerializedDiagnostics"
+      SMOKE_FILTER: "CompiledLibrary.ComponentParallelModeMatchesSingleWorkerResult:DiagnosticSink.ParallelComponentRunDeliversSerializedDiagnostics:RequestState.ConcurrentRunsWithDifferentOptionsEachMatchTheirSoloResult:RequestState.ConcurrentRunsRouteDiagnosticsToTheirOwnSinks"
       TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
 
     steps:

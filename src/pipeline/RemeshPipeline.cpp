@@ -18130,6 +18130,7 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
       };
 
   auto runComponent = [&](const std::size_t componentIndex) {
+    const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
     const auto componentStart = Clock::now();
     ComponentRun run;
     const geometry::FaceComponent &component = components[componentIndex];
@@ -19912,6 +19913,7 @@ RemeshResult remesh_surface_cell_components_from_cross_field(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const fields::CrossFieldResult &authoritativeCrossField,
     const RemeshOptions &options) {
+  const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   return remesh_surface_cell_components_from_cross_field_aggregate_impl(
       vertices, faces, authoritativeCrossField, options, nullptr, nullptr);
 }
@@ -19925,6 +19927,7 @@ RemeshResult remesh_surface_cell_components_from_cross_field_counterfactual(
     const fields::CrossFieldResult &authoritativeCrossField,
     const RemeshOptions &options,
     const ComponentAggregationInputMutator &beforeAggregation) {
+  const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   return remesh_surface_cell_components_from_cross_field_aggregate_impl(
       vertices, faces, authoritativeCrossField, options, &beforeAggregation,
       nullptr);
@@ -19936,6 +19939,7 @@ remesh_surface_cell_components_from_cross_field_final_validation_counterfactual(
     const fields::CrossFieldResult &authoritativeCrossField,
     const RemeshOptions &options,
     const FinalAggregateValidationAuthorityMutator &beforeFinalValidation) {
+  const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   return remesh_surface_cell_components_from_cross_field_aggregate_impl(
       vertices, faces, authoritativeCrossField, options, nullptr,
       &beforeFinalValidation);
@@ -19948,6 +19952,7 @@ namespace directional::pipeline {
 RemeshResult remesh_components_from_raw_cross_field(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const Eigen::MatrixXd &rawCrossField, const RemeshOptions &options) {
+  const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   using Clock = RemeshPipelineClock;
   const auto pipelineStart = Clock::now();
   const auto splitStart = Clock::now();
@@ -20026,6 +20031,7 @@ RemeshResult remesh_components_from_raw_cross_field(
   };
 
   auto runComponent = [&](const std::size_t componentIndex) {
+    const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
     const auto componentStart = Clock::now();
     ComponentRun run;
     try {
@@ -20196,6 +20202,7 @@ namespace directional::pipeline {
 RemeshResult remesh_from_raw_cross_field(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const Eigen::MatrixXd &rawCrossField, const RemeshOptions &options) {
+  const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
   const bool surfaceCellsRequested =
       options.backend == RemeshBackend::SurfaceCells ||
@@ -20272,6 +20279,7 @@ remesh_from_cross_field_result(const Eigen::MatrixXd &vertices,
                                const Eigen::MatrixXi &faces,
                                const fields::CrossFieldResult &crossField,
                                const RemeshOptions &options) {
+  const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
   const bool surfaceCellsRequested =
       options.backend == RemeshBackend::SurfaceCells ||
@@ -20367,6 +20375,7 @@ remesh_from_cross_field(const Eigen::MatrixXd &vertices,
                         const Eigen::MatrixXd &primaryDirections,
                         const Eigen::MatrixXd &secondaryDirections,
                         const RemeshOptions &options) {
+  const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
   TriMesh meshWhole;
   meshWhole.set_mesh(vertices, faces);
@@ -20389,6 +20398,7 @@ remesh_from_cross_field(const Eigen::MatrixXd &vertices,
                         const Eigen::MatrixXi &faces,
                         const Eigen::MatrixXd &primaryDirections,
                         const RemeshOptions &options) {
+  const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
   TriMesh meshWhole;
   meshWhole.set_mesh(vertices, faces);
@@ -20412,6 +20422,7 @@ RemeshResult
 remesh_from_mesh(const Eigen::MatrixXd &vertices,
                  const Eigen::MatrixXi &faces,
                  const RemeshOptions &options) {
+  const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
   TriMesh meshWhole;
   meshWhole.set_mesh(vertices, faces);

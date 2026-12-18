@@ -376,13 +376,13 @@ TEST(MilestoneGP26, SourceGridRecoveryRejectsForeignRowBoundAuthority) {
   ASSERT_FALSE(foreignAuthority.matches_source_faces(
       mesh.F, static_cast<std::size_t>(mesh.V.rows())));
 
-  const auto bindingChecksBefore =
-      directional::geometry::source_binding_check_count();
+  directional::geometry::SourceAuthorityWorkTally bindingCounts;
+  const directional::geometry::ScopedSourceAuthorityWorkTally bindingScope(
+      bindingCounts);
   const auto refused =
       directional::pipeline::recover_unique_field_aligned_source_quads(
           mesh, field, &foreignAuthority, &no_recovery_excluded_edges());
-  EXPECT_EQ(bindingChecksBefore + 1U,
-            directional::geometry::source_binding_check_count());
+  EXPECT_EQ(1U, bindingCounts.bindingChecks);
   EXPECT_FALSE(refused.success);
   EXPECT_EQ("SourceGridRecoverySourceAuthorityMismatch", refused.failure);
   EXPECT_EQ(0U, refused.candidatePairCount);
