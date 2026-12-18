@@ -187,6 +187,13 @@ RegularizedCurvatureFieldPhase1.ProducesAlignedCylinderField 0.001 0.002
 RegularizedCurvatureFieldPhase1.SharpEdgesProvideFieldConstraints 0.000 0.000
 RemeshPipeline.ExactA3ToA4TorusProductionPathPublishesTypedSharedBoundaryIdentity 0.863 1.141
 RemeshPipeline.PublishesOneValidatedGlobalConformityBaselineImmediatelyAfterA2b 0.954 1.649
+# RequestState rows: gtest times from the foundation runs 50246283416 (Linux) and 50246283672 (macOS) on commit 9f6ab9d96.
+RequestState.ConcurrentRunsRouteDiagnosticsToTheirOwnSinks 0.003 0.002
+RequestState.ConcurrentRunsWithDifferentOptionsEachMatchTheirSoloResult 0.010 0.006
+RequestState.EnvironmentValuesDoNotChangeResultsOrDiagnostics 0.008 0.007
+RequestState.ParallelComponentWorkersReportToTheRequestSink 0.001 0.001
+RequestState.RequestSinkScopesKeepEachThreadsStatementsApart 0.000 0.000
+RequestState.SequentialRunsKeepEachResultIndependentOfTheOthers 0.015 0.009
 ResolvedBranchCorrection.ActualEmbeddedGraphCellularityOracleIsPublishedNonGating 8.192 16.254
 ResolvedBranchCorrection.BarrierAbsorbedMechanicalTerminationUsesNetworkNodeWithoutPort 1.851 3.722
 ResolvedBranchCorrection.ContactPredicateCensusIsPublishedNonGating 0.131 0.224
