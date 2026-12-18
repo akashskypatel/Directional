@@ -501,6 +501,11 @@ struct SurfaceCellStageLineage {
   double durationSeconds = 0.0;
   std::string terminalFailureCode = "None";
   std::string terminalFailureStage;
+  /// Canonical, platform-comparable digest of the stage output's exact
+  /// discrete content (see pipeline/StageDigest.h). Absent when the stage is
+  /// not in the comparable set. It is not the same as the structural hashes
+  /// above, which remain same-artifact diagnostics.
+  std::optional<std::uint64_t> semanticDigest;
 };
 
 /** @brief Aggregate machine-readable diagnostics for the remesh pipeline. */

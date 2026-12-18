@@ -32,6 +32,8 @@ directional_surface_cell_validation_tests SurfaceMeshOptimizerPhase20.FixedVerti
 directional_surface_cell_producer_tests CrossFieldTransferPhase07.FieldTransferPreservesConstantPlanarCrossField # field transfer preserves a constant planar cross field
 directional_surface_cell_producer_tests RegularizedCurvatureFieldPhase1.ProducesAlignedCylinderField # regularized curvature field aligns to a cylinder
 directional_surface_cell_producer_tests SurfaceCellClosedProductContracts.RemeshResultPublishesExactlyOneTypedOutcome # the pipeline output publishes exactly one typed outcome
+directional_surface_cell_producer_tests StageDigestFixtures.TwoSquareComponentsDigestsComparableStages # E02-T03: prints the stage digest table on every platform; the comparable digests are the cross-platform split detector
+directional_surface_cell_producer_tests StageDigestFixtures.PlanarGridDigestsComparableStages # E02-T03: second fixture for the stage digest table (about 1.5 s on macOS)
 directional_fuzz_replay_tests FuzzReplayObjReader.SeedTwoTrianglesIsAccepted # seed: the OBJ reader accepts a valid triangle mesh
 directional_fuzz_replay_tests FuzzReplayObjReader.EmptyFileIsRefusedWithoutAborting # fuzz finding: an OBJ with no faces is refused, not aborted
 directional_fuzz_replay_tests FuzzReplayObjReader.NonNumericFaceIndexIsRefused # a non-numeric face index is refused

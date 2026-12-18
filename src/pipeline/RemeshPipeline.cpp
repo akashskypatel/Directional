@@ -1,6 +1,7 @@
 #include <directional/pipeline/RemeshPipeline.h>
 #include <directional/util/DiagnosticSink.h>
 #include <directional/pipeline/InputConditioner.h>
+#include <directional/pipeline/StageDigest.h>
 #include <directional/geometry/GeneralGraphMatching.h>
 #include <directional/geometry/SourceChartTransitions.h>
 
@@ -13023,6 +13024,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       record_surface_cell_context_product(result.surfaceCellContext, stage,
                                           output, available);
     };
+    auto set_last_semantic_digest = [&](const std::uint64_t digest) {
+      result.diagnostics.surfaceCellStageLineage.back().semanticDigest = digest;
+    };
     auto mark_stage_consumed = [&](const std::string &stage,
                                    const SurfaceCellObjectIdentity &identity,
                                    const SurfaceCellConsumptionKind kind) {
@@ -13122,6 +13126,7 @@ remesh_from_raw_cross_field_impl_with_stage_products(
         "feature", featureHash, featureMap.edges.size());
     record_surface_cell_stage("feature", sourceIdentity, featureIdentity, true,
                               result.diagnostics.surfaceCellFeatureSeconds);
+    set_last_semantic_digest(stage_digest_feature(featureMap));
     completedSurfaceCellStages.push_back("feature");
     const SurfaceCellRailBuildResult railBuild =
         build_authoritative_surface_cell_rails(meshWhole, featureMap);
@@ -14292,6 +14297,8 @@ remesh_from_raw_cross_field_impl_with_stage_products(
                               arrangementIdentity,
                               arrangementIncidence.incidenceValid,
                               result.diagnostics.surfaceCellArrangementSeconds);
+    set_last_semantic_digest(
+        stage_digest_surface_complex("arrangement", arrangementComplex));
     if (!arrangementIncidence.incidenceValid) {
       // Without valid incidence the arrangement publishes no cells to simplify
       // or complete; its own typed failure is the first invalid producer.
@@ -14449,6 +14456,8 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     record_surface_cell_stage("simplification", arrangementIdentity,
                               simplificationIdentity, true,
                               result.diagnostics.surfaceCellSimplificationSeconds);
+    set_last_semantic_digest(stage_digest_surface_complex(
+        "simplification", simplifiedComplexForHash));
     completedSurfaceCellStages.push_back("simplification");
     if (options.surfaceCells.injectFailureAfterStage == 7) {
       return fail_surface_cells(SurfaceCellFailureCode::InjectedStageFailure,
@@ -15262,6 +15271,8 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     record_surface_cell_stage("completion", simplificationIdentity,
                               completionIdentity, completionAccepted,
                               result.diagnostics.surfaceCellCompletionSeconds);
+    set_last_semantic_digest(stage_digest_quad_mesh(
+        "completion", completedQuads, completedVertices.rows()));
     if (!completionAccepted) {
       if (completionResult.firstParityScopeFailure.active) {
         const auto &failure = completionResult.firstParityScopeFailure;
@@ -15625,6 +15636,8 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       record_surface_cell_stage("optimization", completionIdentity,
                                 optimizationIdentity, true,
                                 result.diagnostics.surfaceCellOptimizationSeconds);
+      set_last_semantic_digest(stage_digest_quad_mesh(
+          "optimization", optimization.quads, optimization.vertices.rows()));
 
       completedSurfaceCellStages.push_back("optimization");
       if (options.surfaceCells.injectFailureAfterStage == 9) {
@@ -15651,6 +15664,7 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       record_surface_cell_stage("validation", optimizationIdentity,
                                 validationIdentity, true,
                                 result.diagnostics.surfaceCellValidationSeconds);
+      set_last_semantic_digest(stage_digest_validation(validation));
       completedSurfaceCellStages.push_back("validation");
       if (options.surfaceCells.injectFailureAfterStage == 10) {
         return fail_surface_cells(SurfaceCellFailureCode::InjectedStageFailure,

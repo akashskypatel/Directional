@@ -387,6 +387,7 @@ add_library(
   src/pipeline/InputConditioner.cpp
   src/pipeline/ParallelRemeshPipeline.cpp
   src/pipeline/RemeshPipeline.cpp
+  src/pipeline/StageDigest.cpp
   src/visualization/CutGraphDisplay.cpp
   src/visualization/FieldAlignedNetworkPolylines.cpp
   src/visualization/FieldStreamlines.cpp

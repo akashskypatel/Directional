@@ -99,6 +99,7 @@ set(DIRECTIONAL_SURFACE_CELL_PRODUCER_TEST_SOURCES
   tests/RegularizedCurvaturePhase1Tests.cpp
   tests/support/SurfaceCellProductOracle.cpp
   tests/SourceGridRecoveryAuthorityTests.cpp
+  tests/StageDigestTests.cpp
   tests/SurfaceCellDesignAcceptanceTests.cpp
   tests/SurfaceCellREPackageTests.cpp
   tests/SurfaceCellTransitionQuotientTests.cpp
