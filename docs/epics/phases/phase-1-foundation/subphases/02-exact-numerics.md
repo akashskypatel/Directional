@@ -21,9 +21,9 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 - **Purpose:** Row or container order must not select a different semantic result.
 - **Depends:** E01-T03 and E02-T01.
-- **Output / action:** Record a total order for each geometry tie. Use typed source keys and gauge rules. Do not use addresses, hashes, rows, or emission order as identity.
-- **Test evidence:** Rebuild the arrangement after fixed-seed face and vertex permutations. Include one exact tie per rule.
-- **Acceptance:** Every permitted permutation gives the same semantic output. A non-total key returns a typed refusal.
+- **Output / action:** Record a total order for each legacy arrangement comparator: the exact CCW slope order at a vertex, the component prune order, the greedy vertex match order, and the outer-face choice. Use typed exact keys. Do not use addresses, hashes, rows, or emission order as identity. An exact tie that cannot be ordered fails closed with a typed refusal surfaced as MesherRejected, never an index tie-break.
+- **Test evidence:** Arrangement-stage invariance: permute the triangle and vertex order fed into the arrangement while the integrated data stays fixed. Each named comparator or key function is tested directly for one exact tie per rule, as unit-level evidence, where no public input reaches the tie.
+- **Acceptance:** The arrangement-stage result is invariant under the permutation. Each comparator is total on its declared domain. An exact tie that cannot be ordered refuses. Full-route row-permutation invariance is owned by Pipeline B (E02-T18 to E02-T20), not by this card.
 
 ### E02-T03 — Compare stage digests across platforms (M)
 
@@ -185,3 +185,11 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Check each address- or hash-keyed container on a pipeline output path. Prove it is lookup-only, or replace its iteration with a canonical key.
 - **Test evidence:** Run the fixed-seed permutation fixtures in fresh processes and compare outputs.
 - **Acceptance:** No output depends on the iteration order of an address- or hash-keyed container. Each container's use is recorded.
+
+### E02-T23 — Stop legacy arrangement crashes under row permutation (M)
+
+- **Purpose:** A public default-route request must never end in an uncaught arrangement exception.
+- **Depends:** E02-T04.
+- **Output / action:** Localize the first stage where row-permuted inputs diverge. Root-cause and fix the "surviving twin has invalid next" crash at its shared source. If the input is legitimately unsupported, return a typed refusal. Record that the legacy route's output still depends on row order through the floating integration. That gap is owned by E10 (backend switch) and E02-T11 and is not fixed in the legacy route.
+- **Test evidence:** The fixed-seed row-permuted two-triangle square through the public route, including seed 7. Assert that each produced arrangement is internally valid: twin and next consistency, and the cycle and area checks.
+- **Acceptance:** No permutation seed throws. Each result is either a produced mesh or a typed refusal. Output equality across seeds is not asserted on this route.
