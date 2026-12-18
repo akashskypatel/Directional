@@ -43,6 +43,8 @@ function(directional_configure_test_target target_name)
   if(NOT target_name STREQUAL "directional_surface_cell_historical_tests")
     directional_enable_warnings(${target_name})
   endif()
+  # The contraction policy has no exclusion: it changes rounding, not diagnostics.
+  directional_enable_fp_contraction_policy(${target_name})
   directional_enable_sanitizers(${target_name})
   if(MSVC)
     target_compile_options(${target_name} PRIVATE /bigobj)
@@ -67,6 +69,7 @@ add_executable(
   tests/DiagnosticSinkTests.cpp
   tests/FieldAlignedNetworkPolylinesTests.cpp
   tests/FieldStreamlinesTests.cpp
+  tests/FloatingPointContractionTests.cpp
   tests/MaterializationDiagnosticsDisplayTests.cpp
   tests/RequestStateTests.cpp
   tests/SourceRegionDisplayTests.cpp

@@ -226,6 +226,7 @@ include(DirectionalDependencyConfig)
 include(DirectionalVcpkg)
 include(DirectionalRuntime)
 include(DirectionalDependenciesLemon)
+include(DirectionalFloatingPoint)
 
 if(DIRECTIONAL_ENABLE_SUITESPARSE)
   include(DirectionalDependenciesSuiteSparse)
@@ -368,6 +369,7 @@ target_include_directories(
 
 target_compile_features(directional_core PUBLIC cxx_std_20)
 directional_enable_warnings(directional_core)
+directional_enable_fp_contraction_policy(directional_core)
 directional_enable_sanitizers(directional_core)
 if(MSVC)
   # Debug and RelWithDebInfo builds add /Zi, which overflows the object section count.
@@ -413,6 +415,7 @@ target_include_directories(
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>)
 target_compile_features(directional_pipeline PUBLIC cxx_std_20)
 directional_enable_warnings(directional_pipeline)
+directional_enable_fp_contraction_policy(directional_pipeline)
 directional_enable_sanitizers(directional_pipeline)
 target_link_libraries(directional_pipeline PUBLIC Directional::core)
 
@@ -553,6 +556,7 @@ if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
   target_link_libraries(directional_cli_io PUBLIC Directional::directional)
   target_compile_features(directional_cli_io PUBLIC cxx_std_20)
   directional_enable_warnings(directional_cli_io)
+  directional_enable_fp_contraction_policy(directional_cli_io)
   directional_enable_sanitizers(directional_cli_io)
   target_compile_definitions(
     directional_cli_io
@@ -574,6 +578,7 @@ if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
       PUBLIC Directional::directional_cli_io)
     target_compile_features(directional_cli_backend PUBLIC cxx_std_20)
     directional_enable_warnings(directional_cli_backend)
+    directional_enable_fp_contraction_policy(directional_cli_backend)
     directional_enable_sanitizers(directional_cli_backend)
     target_compile_definitions(
       directional_cli_backend
@@ -607,6 +612,7 @@ if(DIRECTIONAL_BUILD_BENCHMARKS)
   target_link_libraries(directional_benchmarks PRIVATE Directional::directional)
   target_compile_features(directional_benchmarks PRIVATE cxx_std_20)
   directional_enable_warnings(directional_benchmarks)
+  directional_enable_fp_contraction_policy(directional_benchmarks)
   directional_enable_sanitizers(directional_benchmarks)
   target_compile_definitions(
     directional_benchmarks
@@ -627,6 +633,7 @@ if(DIRECTIONAL_BUILD_CLI)
     directional_cli PRIVATE Directional::directional_cli_backend)
   target_compile_features(directional_cli PRIVATE cxx_std_20)
   directional_enable_warnings(directional_cli)
+  directional_enable_fp_contraction_policy(directional_cli)
   directional_enable_sanitizers(directional_cli)
   target_compile_definitions(
     directional_cli
@@ -718,6 +725,7 @@ if(DIRECTIONAL_BUILD_GUI)
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cli")
   target_compile_features(directional_gui PRIVATE cxx_std_20)
   directional_enable_warnings(directional_gui)
+  directional_enable_fp_contraction_policy(directional_gui)
   directional_enable_sanitizers(directional_gui)
   if(APPLE)
     set_target_properties(
@@ -756,6 +764,7 @@ if(BUILD_PYTHON)
     PRIVATE Directional::directional Directional::directional_cli_backend)
   target_compile_features(_directional PRIVATE cxx_std_20)
   directional_enable_warnings(_directional)
+  directional_enable_fp_contraction_policy(_directional)
   directional_enable_sanitizers(_directional)
   target_compile_definitions(
     _directional

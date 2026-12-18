@@ -19,6 +19,8 @@
 directional_compiled_api_tests CompiledLibrary.ExposesBuildInformation # the built library reports its build information
 directional_compiled_api_tests CompiledLibrary.LinksPipelineImplementation # the pipeline implementation links into the library
 directional_compiled_api_tests DiagnosticSink.LibrarySourcesHaveNoDirectStandardWrites # the library writes no diagnostic text to the standard streams outside the sink, so the check runs on every push
+directional_compiled_api_tests FloatingPointContraction.ExactTieStaysZeroUnderProjectPolicy # the project contraction policy keeps an exact tie at zero (E02-T01)
+directional_compiled_api_tests FloatingPointContraction.FusedEvaluationOfTheSameInputsBreaksTheTie # the tie witness is a real fused-versus-separate case, so the tie test can fail (E02-T01)
 directional_surface_cell_oracle_tests SurfaceCellProductOraclePositive.AcceptsIndependentMinimalDisk # the independent output oracle accepts a valid minimal disk
 directional_surface_cell_oracle_tests SurfaceCellProductOracleDisposition.RejectsBackendCorruption # negative control: a corrupted backend disposition is rejected
 directional_surface_cell_authority_kernel_tests SurfaceCellAuthorityKernel.CrossDomainConstructionIsRejected # type-domain separation: cross-domain construction is refused

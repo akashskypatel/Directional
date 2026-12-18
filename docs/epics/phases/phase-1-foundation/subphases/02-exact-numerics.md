@@ -15,6 +15,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Set contraction off for GCC, Clang, and MSVC project targets. Record the policy and reason in the architecture.
 - **Test evidence:** Check compile commands on all three platforms. Add an exact-tie witness for fused and non-fused builds.
 - **Acceptance:** All targets show the declared flag and the tie result stays equal. A target without the flag fails the policy check.
+- **Deferred:** Windows compile-command evidence is attached when E01-T12 re-enables the Windows job.
 
 ### E02-T02 — Define total tie-break rules (M)
 

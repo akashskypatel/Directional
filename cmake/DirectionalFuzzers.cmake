@@ -33,6 +33,7 @@ function(directional_add_fuzz_target target_name source_path)
   target_include_directories(${target_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
   target_compile_features(${target_name} PRIVATE cxx_std_20)
   directional_enable_warnings(${target_name})
+  directional_enable_fp_contraction_policy(${target_name})
   directional_enable_sanitizers(${target_name})
   # The fuzzer runtime instrumentation goes on the harness source only.
   set_source_files_properties(${source_path} PROPERTIES COMPILE_OPTIONS "-fsanitize=fuzzer")

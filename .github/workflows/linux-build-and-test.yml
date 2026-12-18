@@ -63,6 +63,12 @@ jobs:
             -DDIRECTIONAL_ENABLE_GMP=ON \
             -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
 
+      - name: Check the floating-point contraction policy
+        run: |
+          # Every project compile command carries the policy flag; the MSVC branch is checked from the CMake logic.
+          python3 "$GITHUB_WORKSPACE/.github/scripts/check_fp_contraction_policy.py" --build-dir "$RUNNER_TEMP/build"
+          cmake -P "$GITHUB_WORKSPACE/cmake/DirectionalFloatingPointTest.cmake"
+
       - name: Build the selected test executables
         run: |
           cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" \
