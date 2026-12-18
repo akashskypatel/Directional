@@ -42,8 +42,9 @@ This table is updated as cards change state. Every other card is not started.
 | E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d, 961ec07d9, 91e65fc7d |
 | E02-T01 | Set the floating-point contraction policy | ACCEPTED | 49a9a9486, d640dbc8c, 8a9a9e538, 97a278f53 |
 | E02-T02 | Define total tie-break rules | ACCEPTED | 2cbbae48f |
+| E02-T03 | Compare stage digests across platforms | IN PROGRESS |  |
 | E02-T04 | Resolve the legacy segment-arrangement case | ACCEPTED | 12a676e84, 82d02a124 |
-| E02-T05 | Make relief classification independent of FMA | IN PROGRESS |  |
+| E02-T05 | Make relief classification independent of FMA | ACCEPTED | a5b082954, dcba7eca4 |
 | E02-T18 | Order pipeline B arrangement comparators exactly | NOT STARTED |  |
 | E02-T19 | Make pipeline B selections and cyclic starts canonical | NOT STARTED |  |
 | E02-T20 | Derive canonical source keys from exact coordinates | NOT STARTED |  |
