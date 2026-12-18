@@ -1,10 +1,12 @@
 #include <directional/fields/PointSampledCrossField.h>
 #include <directional/io/ReadOBJ.h>
+#include <directional/meshing/NFunctionMesher.h>
 #include <directional/meshing/PatchQuadrangulator.h>
 #include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/pipeline/RemeshPipeline.h>
 
 #include <Eigen/Eigenvalues>
+#include <gmpxx.h>
 
 #include "TestFixturePaths.h"
 #include <directional/validation/MeshValidator.h>
@@ -19,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <numeric>
 #include <stdexcept>
 #include <cstdlib>
 #include <iostream>
@@ -1121,6 +1124,250 @@ TEST(SurfaceCellsPhase10, LegacySyntheticOutputHashIsStableAcrossTenRuns) {
     EXPECT_EQ(hash_matrix(next.product().faces), faceHash);
   }
 }
+
+namespace {
+
+using directional::EVector2;
+using directional::NFunctionMesher;
+
+/*
+ * Exact inputs of the local arrangement that generate_mesh builds for one
+ * triangle of the square fixture. Each rational is an exact numerator/
+ * denominator string, not a rounded double. Every pencil has its origin at
+ * (0, 0) and a vertical offset, so pVec has zero x component.
+ */
+struct LocalArrangementFixture {
+  int triangleIndex;
+  std::vector<std::pair<int, bool>> triangleData;
+  std::vector<directional::LinePencil> linePencils;
+  std::vector<int> linePencilData;
+  /*
+   * Bounded regions that the lines cut the triangle into. Each pencil line
+   * that crosses the open triangle is a chord. For chords in general
+   * position, the regions number 1 + chords + interior crossings.
+   */
+  int boundedFaceCount;
+};
+
+ENumber exact_number(const char *text) { return ENumber(mpq_class(text)); }
+
+EVector2 exact_vector(const char *x, const char *y) {
+  EVector2 v;
+  v[0] = exact_number(x);
+  v[1] = exact_number(y);
+  return v;
+}
+
+directional::LinePencil make_pencil(int numLines, const char *dirX,
+                                    const char *dirY, const char *pVecY) {
+  directional::LinePencil pencil;
+  pencil.numLines = numLines;
+  pencil.direction = exact_vector(dirX, dirY);
+  pencil.p0 = exact_vector("0/1", "0/1");
+  pencil.pVec = exact_vector("0/1", pVecY);
+  return pencil;
+}
+
+std::vector<LocalArrangementFixture> local_arrangement_fixtures() {
+  std::vector<LocalArrangementFixture> fixtures;
+  fixtures.push_back(LocalArrangementFixture{
+      0,
+      {{0, true}, {1, true}, {2, true}},
+      {make_pencil(5, "-3980657295328607/1125899906842624",
+                   "3980657295328607/1125899906842624",
+                   "1125899906842624/3980657295328607"),
+       make_pencil(5, "-7961314590657213/2251799813685248", "0/1",
+                   "2251799813685248/7961314590657213")},
+      {0, 1},
+      10});
+  fixtures.push_back(LocalArrangementFixture{
+      1,
+      {{2, false}, {4, true}, {5, true}},
+      {make_pencil(5, "-2627099782632789/10141204801825835211973625643008",
+                   "3980657295328607/1125899906842624",
+                   "10141204801825835211973625643008/2627099782632789"),
+       make_pencil(5, "-1990328647664303/562949953421312",
+                   "7961314590657213/2251799813685248",
+                   "562949953421312/1990328647664303")},
+      {0, 1},
+      4});
+  return fixtures;
+}
+
+struct LocalArrangement {
+  std::vector<EVector2> vertices;
+  NFunctionMesher::FunctionDCEL dcel;
+};
+
+LocalArrangement run_local_arrangement(const LocalArrangementFixture &fixture) {
+  const std::vector<EVector2> triangle = {exact_vector("0/1", "0/1"),
+                                          exact_vector("1/1", "0/1"),
+                                          exact_vector("0/1", "1/1")};
+  directional::TriMesh origMesh;
+  directional::MesherData mesherData;
+  NFunctionMesher mesher(origMesh, mesherData);
+  LocalArrangement arrangement;
+  mesher.arrange_on_triangle(triangle, fixture.triangleData,
+                             fixture.linePencils, fixture.linePencilData,
+                             arrangement.vertices, arrangement.dcel,
+                             fixture.triangleIndex);
+  return arrangement;
+}
+
+/* Half-open half-plane of a nonzero direction: [0, pi) is 0, [pi, 2 pi) is 1. */
+int half_plane(const EVector2 &direction) {
+  const ENumber zero(0.0);
+  const bool upper =
+      zero < direction[1] || (direction[1] == zero && zero < direction[0]);
+  return upper ? 0 : 1;
+}
+
+/* Exact strict counterclockwise order of nonzero directions from the x-axis. */
+bool ccw_before(const EVector2 &a, const EVector2 &b) {
+  const int halfA = half_plane(a);
+  const int halfB = half_plane(b);
+  if (halfA != halfB) {
+    return halfA < halfB;
+  }
+  const ENumber zero(0.0);
+  return zero < a[0] * b[1] - a[1] * b[0];
+}
+
+} // namespace
+
+/*
+ * Each halfedge has its face on the left. For an outgoing halfedge g at v,
+ * next(twin(g)) is the clockwise successor of g around v, so the rotation
+ * must match the exact angular order at every vertex.
+ */
+TEST(LegacySegmentArrangement, LocalRotationIsExactAngularOrderAtEveryVertex) {
+  for (const auto &fixture : local_arrangement_fixtures()) {
+    SCOPED_TRACE("triangle " + std::to_string(fixture.triangleIndex));
+    const auto arrangement = run_local_arrangement(fixture);
+    const auto &dcel = arrangement.dcel;
+    const auto &V = arrangement.vertices;
+    ASSERT_EQ(V.size(), dcel.vertices.size());
+
+    std::vector<std::vector<int>> outgoing(dcel.vertices.size());
+    for (int h = 0; h < static_cast<int>(dcel.halfedges.size()); ++h) {
+      if (!dcel.valid_halfedge(h)) {
+        continue;
+      }
+      const int origin = dcel.halfedges[h].vertex;
+      ASSERT_TRUE(dcel.valid_vertex(origin));
+      outgoing[origin].push_back(h);
+    }
+
+    for (int v = 0; v < static_cast<int>(outgoing.size()); ++v) {
+      if (!dcel.valid_vertex(v)) {
+        continue;
+      }
+      const auto &edges = outgoing[v];
+      ASSERT_FALSE(edges.empty()) << "valid vertex " << v << " has no edges";
+
+      /*
+       * The destination of an outgoing halfedge is the origin of its next
+       * halfedge, which stays in the same bounded face even when the twin
+       * was removed with the outer face.
+       */
+      std::vector<EVector2> directions;
+      for (const int h : edges) {
+        const int next = dcel.halfedges[h].next;
+        ASSERT_TRUE(dcel.valid_halfedge(next));
+        directions.push_back(V[dcel.halfedges[next].vertex] - V[v]);
+      }
+
+      std::vector<int> ccwOrder(edges.size());
+      std::iota(ccwOrder.begin(), ccwOrder.end(), 0);
+      std::sort(ccwOrder.begin(), ccwOrder.end(), [&](int a, int b) {
+        return ccw_before(directions[a], directions[b]);
+      });
+
+      const int degree = static_cast<int>(edges.size());
+      int danglingCount = 0;
+      for (int p = 0; p < degree; ++p) {
+        const int g = edges[ccwOrder[p]];
+        const int twin = dcel.halfedges[g].twin;
+        if (!dcel.valid_halfedge(twin)) {
+          ++danglingCount;
+          continue;
+        }
+        const int expectedClockwiseSuccessor =
+            edges[ccwOrder[(p + degree - 1) % degree]];
+        const int successor = dcel.halfedges[twin].next;
+        ASSERT_TRUE(dcel.valid_halfedge(successor));
+        EXPECT_EQ(dcel.halfedges[successor].vertex, v) << "halfedge " << g;
+        EXPECT_EQ(successor, expectedClockwiseSuccessor)
+            << "halfedge " << g << " at vertex " << v;
+      }
+      /*
+       * A dangling edge borders the removed outer face, so it is the outgoing
+       * counterclockwise triangle side. Exactly the vertices on the triangle
+       * boundary have one.
+       */
+      const EVector2 &p = V[v];
+      const ENumber zero(0.0);
+      const bool onTriangleBoundary = p[0] == zero || p[1] == zero ||
+                                      p[0] + p[1] == exact_number("1/1");
+      EXPECT_EQ(danglingCount, onTriangleBoundary ? 1 : 0)
+          << "vertex " << v << " boundary/dangling mismatch";
+    }
+  }
+}
+
+/*
+ * The local arrangement of a triangle with exact line geometry has a fixed
+ * number of bounded faces, and they tile the triangle exactly. The outer
+ * boundary cycle is deleted inside arrange_on_triangle, so every face cycle
+ * left in the output is bounded.
+ */
+TEST(LegacySegmentArrangement, LocalCycleCountAndAreaMatchExactGeometry) {
+  const ENumber zero(0.0);
+  for (const auto &fixture : local_arrangement_fixtures()) {
+    SCOPED_TRACE("triangle " + std::to_string(fixture.triangleIndex));
+    const auto arrangement = run_local_arrangement(fixture);
+    const auto &dcel = arrangement.dcel;
+    const auto &V = arrangement.vertices;
+
+    int cycleCount = 0;
+    int boundedCount = 0;
+    ENumber boundedTwiceArea(0.0);
+    for (int f = 0; f < static_cast<int>(dcel.faces.size()); ++f) {
+      if (!dcel.valid_face(f)) {
+        continue;
+      }
+      ++cycleCount;
+      const int start = dcel.faces[f].halfedge;
+      ASSERT_TRUE(dcel.valid_halfedge(start));
+      ENumber twiceArea(0.0);
+      int h = start;
+      std::size_t steps = 0;
+      do {
+        ASSERT_TRUE(dcel.valid_halfedge(h));
+        const int next = dcel.halfedges[h].next;
+        ASSERT_TRUE(dcel.valid_halfedge(next));
+        const EVector2 &p = V[dcel.halfedges[h].vertex];
+        const EVector2 &q = V[dcel.halfedges[next].vertex];
+        twiceArea = twiceArea + (p[0] * q[1] - p[1] * q[0]);
+        h = next;
+        ++steps;
+        ASSERT_LE(steps, dcel.halfedges.size());
+      } while (h != start);
+
+      if (zero < twiceArea) {
+        ++boundedCount;
+        boundedTwiceArea = boundedTwiceArea + twiceArea;
+      }
+    }
+
+    EXPECT_EQ(cycleCount, fixture.boundedFaceCount)
+        << "every face cycle must be a bounded face with positive area";
+    EXPECT_EQ(boundedCount, fixture.boundedFaceCount);
+    EXPECT_TRUE(boundedTwiceArea == exact_number("1/1"))
+        << "bounded faces must tile the triangle exactly (twice area 1)";
+  }
+}
+
 
 
 directional::TriMesh make_vertex_fan_plane_mesh(bool reverseFaces = false) {

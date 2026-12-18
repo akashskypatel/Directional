@@ -848,28 +848,46 @@ edgeData = newEdgeData;
     for (int j = 0; j < static_cast<int>(adjArrEdges.size()); ++j) {
       const int edge = adjArrEdges[j].first;
 
-      Eigen::RowVector2d edgeVec =
-          arrVertices[arrEdges[edge].second].to_double() -
-          arrVertices[arrEdges[edge].first].to_double();
+      /*
+       * Subtract exactly and round once. Subtracting two rounded endpoints
+       * can cancel to a zero vector for distinct exact points.
+       */
+      EVector2 exactEdgeVec = arrVertices[arrEdges[edge].second] -
+                              arrVertices[arrEdges[edge].first];
 
       if (!adjArrEdges[j].second) {
-        edgeVec = -edgeVec;
+        exactEdgeVec = -exactEdgeVec;
       }
 
-      dCCWSegments.emplace_back(slope_function_double(edgeVec), j);
+      dCCWSegments.emplace_back(
+          slope_function_double(exactEdgeVec.to_double()), j);
     }
 
-    std::sort(dCCWSegments.begin(), dCCWSegments.end(),
-              [](const auto &left, const auto &right) {
-                if (left.first != right.first) {
-                  return left.first < right.first;
-                }
-
-                return left.second < right.second;
-              });
-    // if two slopes are too close together, we use exact numbers
+    /*
+     * A non-finite slope has no place in the double ordering, and std::sort
+     * requires a strict weak order. Such a vertex takes the exact path.
+     */
     bool tooClose = false;
 
+    for (const auto &entry : dCCWSegments) {
+      if (!std::isfinite(entry.first)) {
+        tooClose = true;
+        break;
+      }
+    }
+
+    if (!tooClose) {
+      std::sort(dCCWSegments.begin(), dCCWSegments.end(),
+                [](const auto &left, const auto &right) {
+                  if (left.first != right.first) {
+                    return left.first < right.first;
+                  }
+
+                  return left.second < right.second;
+                });
+    }
+
+    // if two slopes are too close together, we use exact numbers
     for (std::size_t index = 1; index < dCCWSegments.size(); ++index) {
       if (std::abs(dCCWSegments[index - 1].first - dCCWSegments[index].first) <
           tolerance) {

@@ -40,6 +40,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Reproduce it on Linux, macOS, and Windows. Fix a defect if the test reproduces it. If it does not, record that result and keep a regression test.
 - **Test evidence:** Use the segment-arrangement fixture. Compare canonical connectivity and output identity.
 - **Acceptance:** The case passes on all three platforms. An endpoint or ordering fault fails the semantic check.
+- **Deferred:** Windows reproduction is attached when E01-T12 re-enables the Windows job. Until then the Windows known-failure list is unchanged.
 
 ### E02-T05 — Make relief classification independent of FMA (S)
 
