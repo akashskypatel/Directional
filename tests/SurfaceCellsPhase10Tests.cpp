@@ -1169,6 +1169,39 @@ directional::LinePencil make_pencil(int numLines, const char *dirX,
   return pencil;
 }
 
+directional::LinePencil make_general_pencil(
+    const int numLines, const char *p0X, const char *p0Y, const char *pVecX,
+    const char *pVecY, const char *dirX, const char *dirY) {
+  directional::LinePencil pencil;
+  pencil.numLines = numLines;
+  pencil.direction = exact_vector(dirX, dirY);
+  pencil.p0 = exact_vector(p0X, p0Y);
+  pencil.pVec = exact_vector(pVecX, pVecY);
+  return pencil;
+}
+
+/*
+ * Triangle 1 of the two-triangle square under row permutation seed 7. Pencil 1
+ * contains the hypotenuse, so one line lies on a triangle side. The six chords
+ * (three from each pencil) and their three interior crossings cut the triangle
+ * into 1 + 6 + 3 = 10 bounded faces.
+ */
+LocalArrangementFixture side_coincident_chord_fixture() {
+  return LocalArrangementFixture{
+      1,
+      {{2, false}, {4, true}, {5, true}},
+      {make_general_pencil(5, "0/1", "1/1", "0/1",
+                           "-1267650600228229401496703205376/2573485501354569",
+                           "2573485501354569/1267650600228229401496703205376",
+                           "4481821677982889348594273054135/1267650600228229401496703205376"),
+       make_general_pencil(6, "0/1", "-522942332041889/3980657295328607", "0/1",
+                           "1125899906842624/3980657295328607",
+                           "-3980657295328607/1125899906842624",
+                           "3980657295328607/1125899906842624")},
+      {0, 1},
+      10};
+}
+
 std::vector<LocalArrangementFixture> local_arrangement_fixtures() {
   std::vector<LocalArrangementFixture> fixtures;
   fixtures.push_back(LocalArrangementFixture{
@@ -1180,6 +1213,7 @@ std::vector<LocalArrangementFixture> local_arrangement_fixtures() {
        make_pencil(5, "-7961314590657213/2251799813685248", "0/1",
                    "2251799813685248/7961314590657213")},
       {0, 1},
+      /* 1 + 6 chords + 3 interior crossings. */
       10});
   fixtures.push_back(LocalArrangementFixture{
       1,
@@ -1191,7 +1225,14 @@ std::vector<LocalArrangementFixture> local_arrangement_fixtures() {
                    "7961314590657213/2251799813685248",
                    "562949953421312/1990328647664303")},
       {0, 1},
-      4});
+      /*
+       * 1 + 6 chords + 6 interior crossings. The exact pencil offsets do not
+       * meet the bottom side at common points: three chord pairs cross a few
+       * 1e-17 above it, which makes three thin regions. No three lines meet at
+       * one point.
+       */
+      13});
+  fixtures.push_back(side_coincident_chord_fixture());
   return fixtures;
 }
 
@@ -1413,50 +1454,99 @@ LegacyMeshInput permute_legacy_mesh_rows(const LegacyMeshInput &input,
 }
 
 
-directional::LinePencil make_general_pencil(
-    const int numLines, const char *p0X, const char *p0Y, const char *pVecX,
-    const char *pVecY, const char *dirX, const char *dirY) {
-  directional::LinePencil pencil;
-  pencil.numLines = numLines;
-  pencil.direction = exact_vector(dirX, dirY);
-  pencil.p0 = exact_vector(p0X, p0Y);
-  pencil.pVec = exact_vector(pVecX, pVecY);
-  return pencil;
+
+/*
+ * The side-coincident fixture produces an exact tiling: every bounded face is
+ * positive, the twice areas sum to the triangle's twice area, and twin and
+ * next pointers agree.
+ */
+TEST(LegacySegmentArrangement, SideCoincidentChordProducesExactTiling) {
+  const LocalArrangementFixture fixture = side_coincident_chord_fixture();
+
+  const auto arrangement = run_local_arrangement(fixture);
+  const auto &dcel = arrangement.dcel;
+  const auto &V = arrangement.vertices;
+
+  int boundedCount = 0;
+  ENumber tiledTwiceArea(0);
+  for (int f = 0; f < static_cast<int>(dcel.faces.size()); ++f) {
+    if (!dcel.valid_face(f)) {
+      continue;
+    }
+    ++boundedCount;
+    const int start = dcel.faces[f].halfedge;
+    ASSERT_TRUE(dcel.valid_halfedge(start));
+    ENumber twiceArea(0);
+    int h = start;
+    std::size_t steps = 0;
+    do {
+      ASSERT_TRUE(dcel.valid_halfedge(h));
+      const int next = dcel.halfedges[h].next;
+      ASSERT_TRUE(dcel.valid_halfedge(next));
+      const EVector2 &p = V[dcel.halfedges[h].vertex];
+      const EVector2 &q = V[dcel.halfedges[next].vertex];
+      twiceArea = twiceArea + (p[0] * q[1] - p[1] * q[0]);
+      h = next;
+      ASSERT_LE(++steps, dcel.halfedges.size());
+    } while (h != start);
+    EXPECT_TRUE(ENumber(0) < twiceArea) << "face " << f << " is not positive";
+    tiledTwiceArea = tiledTwiceArea + twiceArea;
+  }
+  EXPECT_EQ(boundedCount, fixture.boundedFaceCount);
+  EXPECT_TRUE(tiledTwiceArea == exact_number("1/1"))
+      << "bounded faces must tile the triangle exactly (twice area 1)";
+
+  for (int h = 0; h < static_cast<int>(dcel.halfedges.size()); ++h) {
+    if (!dcel.valid_halfedge(h)) {
+      continue;
+    }
+    const int next = dcel.halfedges[h].next;
+    ASSERT_TRUE(dcel.valid_halfedge(next)) << "halfedge " << h;
+    const int twin = dcel.halfedges[h].twin;
+    if (twin < 0) {
+      continue;
+    }
+    ASSERT_TRUE(dcel.valid_halfedge(twin)) << "halfedge " << h;
+    EXPECT_EQ(dcel.halfedges[twin].twin, h);
+    EXPECT_EQ(dcel.halfedges[twin].vertex, dcel.halfedges[next].vertex)
+        << "twin of halfedge " << h << " must start where " << h << " ends";
+  }
 }
 
 /*
- * Triangle 1 of the two-triangle square under row permutation seed 7. Its
- * second pencil lies on the hypotenuse of the triangle, so the chord and the
- * side overlap and the side is not subdivided. The outer face then borders
- * both sides of a chord, which used to crash the outer-face removal. The
- * removal now completes, and the uncovered triangle area is refused as a
- * typed LocalArrangementRefusal.
+ * The tiling guard is reached by no public input for this fixture, because the
+ * arrangement is exact and tiles. The guard is therefore tested directly on a
+ * valid arrangement with one bounded face removed, which leaves area uncovered.
  */
-TEST(LegacySegmentArrangement, SideCoincidentChordIsRefusedAsTypedRefusal) {
-  const LocalArrangementFixture fixture{
-      1,
-      {{2, false}, {4, true}, {5, true}},
-      {make_general_pencil(5, "0/1", "1/1", "0/1",
-                           "-1267650600228229401496703205376/2573485501354569",
-                           "2573485501354569/1267650600228229401496703205376",
-                           "4481821677982889348594273054135/1267650600228229401496703205376"),
-       make_general_pencil(6, "0/1", "-522942332041889/3980657295328607", "0/1",
-                           "1125899906842624/3980657295328607",
-                           "-3980657295328607/1125899906842624",
-                           "3980657295328607/1125899906842624")},
-      {0, 1},
-      0};
+TEST(LegacySegmentArrangement, TilingGuardRefusesBoundedFacesThatMissArea) {
+  const std::vector<EVector2> triangle = {exact_vector("0/1", "0/1"),
+                                          exact_vector("1/1", "0/1"),
+                                          exact_vector("0/1", "1/1")};
+  auto arrangement = run_local_arrangement(local_arrangement_fixtures()[0]);
+  EXPECT_NO_THROW(NFunctionMesher::require_bounded_faces_tile_triangle(
+      triangle, arrangement.vertices, arrangement.dcel));
 
-  EXPECT_THROW(run_local_arrangement(fixture), directional::LocalArrangementRefusal);
+  int removedFace = -1;
+  for (int f = 0; f < static_cast<int>(arrangement.dcel.faces.size()); ++f) {
+    if (arrangement.dcel.valid_face(f)) {
+      removedFace = f;
+      break;
+    }
+  }
+  ASSERT_GE(removedFace, 0);
+  arrangement.dcel.faces[removedFace].valid = false;
+  EXPECT_THROW(NFunctionMesher::require_bounded_faces_tile_triangle(
+                   triangle, arrangement.vertices, arrangement.dcel),
+               directional::LocalArrangementRefusal);
 }
 
 /*
  * Row-permuted square through the public route, fixed seeds. The floating
  * integration is row-order sensitive on this route, so outputs are not
- * compared across seeds. Every seed must return a product or a typed refusal
- * and must not escape as an exception.
+ * compared across seeds. Every row permutation must produce a mesh: a refusal
+ * here would mean an arrangement defect remains, not an acceptable outcome.
  */
-TEST(LegacySegmentArrangement, RowPermutedSquareReturnsProductOrTypedRefusal) {
+TEST(LegacySegmentArrangement, RowPermutedSquareProducesForEverySeed) {
   directional::pipeline::RemeshOptions options;
   options.lengthRatio = 0.2;
   options.integralSeamless = false;
@@ -1473,7 +1563,7 @@ TEST(LegacySegmentArrangement, RowPermutedSquareReturnsProductOrTypedRefusal) {
     const LegacyMeshInput permuted = permute_legacy_mesh_rows(identity, seed);
     const auto result = directional::pipeline::remesh_from_mesh(
         permuted.vertices, permuted.faces, options);
-    EXPECT_TRUE(result.is_produced() || result.is_rejected());
+    EXPECT_TRUE(result.is_produced());
   }
 }
 

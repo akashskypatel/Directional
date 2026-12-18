@@ -79,6 +79,63 @@ std::vector<std::size_t> NFunctionMesher::component_prune_order(
   return order;
 }
 
+/*
+ * The bounded faces must be positively oriented and must tile the triangle
+ * exactly. Any other face set would mesh with holes or overlaps, so it is
+ * refused rather than returned.
+ */
+void NFunctionMesher::require_bounded_faces_tile_triangle(
+    const std::vector<EVector2> &triangle, const std::vector<EVector2> &V,
+    const FunctionDCEL &triDcel) {
+  ENumber tiledTwiceArea(0);
+  bool everyFacePositive = true;
+  for (int f = 0; f < static_cast<int>(triDcel.faces.size()); ++f) {
+    if (!triDcel.valid_face(f)) {
+      continue;
+    }
+    const int start = triDcel.faces[f].halfedge;
+    if (!triDcel.valid_halfedge(start)) {
+      throw std::runtime_error(
+          "require_bounded_faces_tile_triangle(): bounded face has invalid "
+          "halfedge");
+    }
+    ENumber twiceArea(0);
+    int h = start;
+    std::size_t steps = 0;
+    do {
+      if (!triDcel.valid_halfedge(h) ||
+          !triDcel.valid_halfedge(triDcel.halfedges[h].next)) {
+        throw std::runtime_error(
+            "require_bounded_faces_tile_triangle(): bounded face has invalid "
+            "cycle");
+      }
+      const EVector2 &p = V[triDcel.halfedges[h].vertex];
+      const EVector2 &q =
+          V[triDcel.halfedges[triDcel.halfedges[h].next].vertex];
+      twiceArea = twiceArea + (p[0] * q[1] - p[1] * q[0]);
+      h = triDcel.halfedges[h].next;
+      if (++steps > triDcel.halfedges.size()) {
+        throw std::runtime_error(
+            "require_bounded_faces_tile_triangle(): bounded face cycle "
+            "does not close");
+      }
+    } while (h != start);
+    if (!(ENumber(0) < twiceArea)) {
+      everyFacePositive = false;
+    }
+    tiledTwiceArea = tiledTwiceArea + twiceArea;
+  }
+
+  const EVector2 sideA = triangle[1] - triangle[0];
+  const EVector2 sideB = triangle[2] - triangle[0];
+  const ENumber triangleTwiceArea = sideA[0] * sideB[1] - sideA[1] * sideB[0];
+  if (!everyFacePositive || !(tiledTwiceArea == triangleTwiceArea)) {
+    throw LocalArrangementRefusal(
+        "require_bounded_faces_tile_triangle(): bounded faces do not tile the "
+        "triangle exactly or are not all positively oriented");
+  }
+}
+
 void NFunctionMesher::arrange_on_triangle(
     const std::vector<EVector2> &triangle,
     const std::vector<std::pair<int, bool>> &triangleData,
@@ -394,57 +451,7 @@ void NFunctionMesher::arrange_on_triangle(
   segment_arrangement(inSegments, inData, I2dts, t00s,
                       pencilPairHasPointIntersections, V, triDcel);
 
-  /*
-   * The bounded faces must be positively oriented and must tile the triangle
-   * exactly. A pencil line on a triangle side leaves part of the triangle
-   * uncovered, so the input is refused instead of meshed with holes.
-   */
-  {
-    ENumber tiledTwiceArea(0);
-    bool everyFacePositive = true;
-    for (int f = 0; f < static_cast<int>(triDcel.faces.size()); ++f) {
-      if (!triDcel.valid_face(f)) {
-        continue;
-      }
-      const int start = triDcel.faces[f].halfedge;
-      if (!triDcel.valid_halfedge(start)) {
-        throw std::runtime_error(
-            "arrange_on_triangle(): bounded face has invalid halfedge");
-      }
-      ENumber twiceArea(0);
-      int h = start;
-      std::size_t steps = 0;
-      do {
-        if (!triDcel.valid_halfedge(h) ||
-            !triDcel.valid_halfedge(triDcel.halfedges[h].next)) {
-          throw std::runtime_error(
-              "arrange_on_triangle(): bounded face has invalid cycle");
-        }
-        const EVector2 &p = V[triDcel.halfedges[h].vertex];
-        const EVector2 &q =
-            V[triDcel.halfedges[triDcel.halfedges[h].next].vertex];
-        twiceArea = twiceArea + (p[0] * q[1] - p[1] * q[0]);
-        h = triDcel.halfedges[h].next;
-        if (++steps > triDcel.halfedges.size()) {
-          throw std::runtime_error(
-              "arrange_on_triangle(): bounded face cycle does not close");
-        }
-      } while (h != start);
-      if (!(ENumber(0) < twiceArea)) {
-        everyFacePositive = false;
-      }
-      tiledTwiceArea = tiledTwiceArea + twiceArea;
-    }
-
-    const EVector2 sideA = triangle[1] - triangle[0];
-    const EVector2 sideB = triangle[2] - triangle[0];
-    const ENumber triangleTwiceArea = sideA[0] * sideB[1] - sideA[1] * sideB[0];
-    if (!everyFacePositive || !(tiledTwiceArea == triangleTwiceArea)) {
-      throw LocalArrangementRefusal(
-          "arrange_on_triangle(): bounded faces do not tile the triangle; a "
-          "line pencil lies on a triangle side");
-    }
-  }
+  require_bounded_faces_tile_triangle(triangle, V, triDcel);
 }
 
 void NFunctionMesher::segment_arrangement(

@@ -141,6 +141,14 @@ public:
   static std::vector<std::size_t>
   component_prune_order(const std::vector<ComponentPruneKey> &keys);
 
+  /*
+   * Refuses with LocalArrangementRefusal unless every bounded face has positive
+   * twice area and the faces tile the triangle exactly.
+   */
+  static void require_bounded_faces_tile_triangle(
+      const std::vector<EVector2> &triangle, const std::vector<EVector2> &V,
+      const FunctionDCEL &triDcel);
+
   void generate_mesh(const unsigned long Resolution = 10000000UL);
 
   std::vector<int> TransVertices;
