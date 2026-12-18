@@ -39,7 +39,7 @@ This table is updated as cards change state. Every other card is not started.
 | E01-T06 | Add sanitizer jobs | ACCEPTED | 7b2b0c843, bf3ed04a2, 01be1f575, 16ab45289, d1d21d1bf |
 | E01-T07 | Add input fuzz targets | ACCEPTED | e1b682465, 5003399ad, 8322652cf, e028c8d9d |
 | E01-T08 | Match CTest labels to the test plan | ACCEPTED | 6d15c9a73, 576baa128, a306a3951 |
-| E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d, 961ec07d9 |
+| E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d, 961ec07d9, 91e65fc7d |
 | E13-T01 | Route library diagnostics through one sink | ACCEPTED | d7a7c7c97, f09fd7993, 323990f3d |
 | E13-T02 | Move request state into explicit options | IN VERIFICATION | b4dd81554, 9f6ab9d96 |
 
