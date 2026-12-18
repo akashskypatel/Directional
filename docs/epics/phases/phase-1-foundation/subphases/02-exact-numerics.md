@@ -145,3 +145,43 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Compare rational event parameters by exact signs and cross-products. Treat equal events with the tie rule. Return a typed width refusal at the declared local limit.
 - **Test evidence:** Test parameters less than 2^-52 apart, an exact tie, a vertex hit, and an event at the local width limit.
 - **Acceptance:** Distinct events keep their exact order. Equal events use the tie rule. A limit refuses before it merges events or claims infeasibility.
+
+### E02-T18 — Order pipeline B arrangement comparators exactly (L)
+
+- **Purpose:** Tolerance-decided comparators and row-based keys in the surface arrangement can change the order of wedges and boundary witnesses.
+- **Depends:** E02-T02.
+- **Output / action:** Replace tolerance-equivalence comparators with exact comparisons, and make each membership key the full canonical tuple. Refuse exact ties with the existing ambiguity failures.
+- **Test evidence:** Permute source face and vertex rows of a fixed-seed arrangement fixture. Include one exact tie per comparator.
+- **Acceptance:** Permuted inputs give the same semantic arrangement. A tie refuses with the existing ambiguity failure and no partial product.
+
+### E02-T19 — Make pipeline B selections and cyclic starts canonical (M)
+
+- **Purpose:** First-found selections on ties and row-derived cyclic starts can change which product is produced.
+- **Depends:** E02-T02 and E02-T20.
+- **Output / action:** Replace index-based minimum selections on ties with canonical keys or typed refusals. Declare the canonical cyclic start for each fan and cell.
+- **Test evidence:** Permute rows and rotate each cyclic sequence for fixed seeds, with one exact tie per selection site.
+- **Acceptance:** Rotations and permutations give the same semantic selection. A tie that cannot be ordered refuses.
+
+### E02-T20 — Derive canonical source keys from exact coordinates (M)
+
+- **Purpose:** Source row indices are input labels. Ordering by them makes a row permutation change the output.
+- **Depends:** E02-T02, E02-T07.
+- **Output / action:** Order source vertices and faces by exact coordinates and topology. Keep distinct source bindings distinct under the E02-T07 rule. Refuse a contradictory coincidence.
+- **Test evidence:** Permute source rows for fixed seeds and compare the canonical output. Include coincident vertices with distinct bindings.
+- **Acceptance:** Row permutation leaves the semantic output unchanged. Contradictory coincident points refuse.
+
+### E02-T21 — Canonicalize output numbering or carry a transported identity map (M)
+
+- **Purpose:** Output vertex, edge, and face numbers follow the emission order of the arrangement.
+- **Depends:** E02-T02.
+- **Output / action:** Choose one canonical numbering, or carry an explicit transported identity map between representations. Record the decision in the architecture.
+- **Test evidence:** Compare outputs under fixed-seed row permutations up to isomorphism, and check the map where one is carried.
+- **Acceptance:** Numbering does not change the semantic result. The chosen numbering or map is verified on each test fixture.
+
+### E02-T22 — Verify address and hash containers are never ordered (S)
+
+- **Purpose:** Address-keyed and hash-keyed containers are not stable across runs or platforms.
+- **Depends:** E02-T02.
+- **Output / action:** Check each address- or hash-keyed container on a pipeline output path. Prove it is lookup-only, or replace its iteration with a canonical key.
+- **Test evidence:** Run the fixed-seed permutation fixtures in fresh processes and compare outputs.
+- **Acceptance:** No output depends on the iteration order of an address- or hash-keyed container. Each container's use is recorded.
