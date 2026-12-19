@@ -259,6 +259,7 @@ directional_surface_cell_authority_kernel_tests metamorphic SurfaceCellAuthority
 directional_surface_cell_authority_kernel_tests oracle-mutation SurfaceCellAuthorityKernel.SourceFaceTopologyKeyRejectsRepeatedSourceVertex
 directional_surface_cell_authority_kernel_tests intent-smoke SurfaceCellAuthorityKernel.CrossDomainConstructionIsRejected
 directional_surface_cell_authority_kernel_tests contract-required ExactSourceSupport.* # exact support rule and typed refusals (E02-T06)
+directional_surface_cell_authority_kernel_tests contract-required ExactPointBinding.* # exact witness binding: reuse, distinct bindings, typed contradiction (E02-T07)
 
 # completion target
 directional_surface_cell_completion_tests contract-required FlowRepStrandsPhase15.*-FlowRepStrandsPhase15.MissingCycleEvidenceFailsAfterCoverageValidation
