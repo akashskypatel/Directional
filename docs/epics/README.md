@@ -41,7 +41,7 @@ This table is updated as cards change state. Every other card is not started.
 | E01-T08 | Match CTest labels to the test plan | ACCEPTED | 6d15c9a73, 576baa128, a306a3951 |
 | E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d, 961ec07d9, 91e65fc7d |
 | E01-T15 | Run new and directly changed tests ahead of the budget cut | ACCEPTED | b3dcac0df, a5f1d7395, dbf6a490e |
-| E01-T16 | Refresh measured test durations from CI reports | IN PROGRESS |  |
+| E01-T16 | Refresh measured test durations from CI reports | IN VERIFICATION | 9ee90e88a |
 | E02-T01 | Set the floating-point contraction policy | ACCEPTED | 49a9a9486, d640dbc8c, 8a9a9e538, 97a278f53 |
 | E02-T02 | Define total tie-break rules | ACCEPTED | 2cbbae48f |
 | E02-T03 | Compare stage digests across platforms | ACCEPTED | 4be3ee649, f04f2f1bc, 1b4944250, ddb46baf3 |

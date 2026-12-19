@@ -14,7 +14,7 @@ CMake with GMP present, absent, and disabled. Linux, macOS, and Windows build jo
 
 ## Order of work
 
-E01-T14, then E01-T06, E01-T07, E01-T08, E13-T01, E13-T02, then E02. The full-gate cards (E01-T09, E01-T10, E01-T11, E01-T13) come before the deferral trigger.
+E01-T14, E01-T15, E01-T16, then E01-T06, E01-T07, E01-T08, E13-T01, E13-T02, then E02. The full-gate cards (E01-T09, E01-T10, E01-T11, E01-T13) come before the deferral trigger.
 
 ## Exit checks
 
