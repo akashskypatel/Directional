@@ -72,20 +72,20 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
       }
       return authority::canonical_exact_source_face_point(
           trace.terminalContact->sourceFace,
-          trace.terminalContact->barycentric);
+          trace.terminalContact->barycentric).to_optional();
     }
     if (trace.terminalPoint.has_value()) {
       return authority::canonical_exact_source_boundary_point(
-          *trace.terminalPoint);
+          *trace.terminalPoint).to_optional();
     }
   }
   if (segment.edgeTransitExit.has_value()) {
     return authority::canonical_exact_source_boundary_point(
-        *segment.edgeTransitExit);
+        *segment.edgeTransitExit).to_optional();
   }
   if (segmentIndex + 1U < trace.segments.size()) {
     return authority::canonical_exact_source_boundary_point(
-        trace.segments[segmentIndex + 1U].entryPoint);
+        trace.segments[segmentIndex + 1U].entryPoint).to_optional();
   }
   return std::nullopt;
 }
@@ -127,7 +127,7 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
   const FieldAlignedCandidateTraceSegment &segment = trace.segments[segmentIndex];
   const auto face_piece_to_end = [&]() -> std::optional<authority::ExactSourcePath> {
     const auto first = authority::canonical_exact_source_boundary_point(
-        segment.entryPoint);
+        segment.entryPoint).to_optional();
     const auto second = exact_trace_segment_end(trace, segmentIndex);
     if (!first.has_value() || !second.has_value()) return std::nullopt;
     authority::ExactSourcePath path{authority::ExactSourceSupportPiece{
@@ -165,16 +165,16 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
     return face_piece_to_end();
   }
   const auto entry =
-      authority::canonical_exact_source_boundary_point(segment.entryPoint);
+      authority::canonical_exact_source_boundary_point(segment.entryPoint).to_optional();
   const auto slideStart =
-      authority::canonical_exact_source_boundary_point(*segment.edgeTransitEntry);
+      authority::canonical_exact_source_boundary_point(*segment.edgeTransitEntry).to_optional();
   const auto slideEnd =
-      authority::canonical_exact_source_boundary_point(*segment.edgeTransitExit);
+      authority::canonical_exact_source_boundary_point(*segment.edgeTransitExit).to_optional();
   if (!entry.has_value() || !slideStart.has_value() || !slideEnd.has_value()) {
     return std::nullopt;
   }
   if (last && trace.terminalPoint.has_value() &&
-      authority::canonical_exact_source_boundary_point(*trace.terminalPoint) !=
+      authority::canonical_exact_source_boundary_point(*trace.terminalPoint).to_optional() !=
           slideEnd) {
     return std::nullopt;
   }

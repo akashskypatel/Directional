@@ -358,11 +358,12 @@ RegionFillTriangulationResult triangulate_region(
     for (std::size_t k = 0U; k < 3U; ++k) {
       midpoint[k] = ((*first)[k] + (*second)[k]) * half;
     }
-    const auto point = authority::canonical_exact_source_face_point(host.face, midpoint);
-    if (!point || vertexOf.count(*point) != 0U) {
+    const auto point = authority::canonical_exact_source_face_point_in_corner_order(
+        host.face, host.corners, midpoint);
+    if (!point || vertexOf.count(point.value()) != 0U) {
       return refused(Reason::DividingEdgeOnOneSide, region);
     }
-    const std::size_t m = vertex_id(*point);
+    const std::size_t m = vertex_id(point.value());
     split_side(u, v, m);
     split_side(v, u, m);
     ++result.midpointSplits;

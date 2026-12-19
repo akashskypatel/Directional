@@ -280,9 +280,9 @@ std::optional<authority::ExactSourcePath> exact_edge_interval_path(
     const authority::FieldExactRational &firstParameter,
     const authority::FieldExactRational &secondParameter) {
   const auto first =
-      authority::canonical_exact_source_edge_point(edge, firstParameter);
+      authority::canonical_exact_source_edge_point(edge, firstParameter).to_optional();
   const auto second =
-      authority::canonical_exact_source_edge_point(edge, secondParameter);
+      authority::canonical_exact_source_edge_point(edge, secondParameter).to_optional();
   if (!first.has_value() || !second.has_value() || *first == *second) {
     return std::nullopt;
   }
@@ -307,7 +307,7 @@ std::optional<authority::ExactSourcePath> exact_trace_path(
        segmentIndex < onePastLastSegment; ++segmentIndex) {
     const auto &segment = trace.segments[segmentIndex];
     const auto first = authority::canonical_exact_source_boundary_point(
-        segment.entryPoint);
+        segment.entryPoint).to_optional();
     const auto second = exact_trace_segment_detail::exact_trace_segment_end(trace, segmentIndex);
     if (!first.has_value() || !second.has_value()) return std::nullopt;
     path.push_back(authority::ExactSourceSupportPiece{
@@ -900,7 +900,7 @@ static std::optional<authority::ExactSourcePoint> exact_trace_interior_point(
     point[index] = (*entry)[index] + t * ((*exit)[index] - (*entry)[index]);
   }
   return authority::canonical_exact_source_face_point(
-      trace.segments[position.segment].sourceFace, point);
+      trace.segments[position.segment].sourceFace, point).to_optional();
 }
 
 // The exact point of a position on its segment's slide edge piece.
@@ -918,7 +918,7 @@ static std::optional<authority::ExactSourcePoint> exact_trace_slide_point(
   return authority::canonical_exact_source_boundary_point(
       authority::FieldBoundaryPoint{
           slide->carrier, authority::ExactUnitParameter{
-                              slide->from + t * (slide->to - slide->from)}});
+                              slide->from + t * (slide->to - slide->from)}}).to_optional();
 }
 
 std::optional<authority::ExactSourcePath> exact_trace_path_between(
@@ -938,7 +938,7 @@ std::optional<authority::ExactSourcePath> exact_trace_path_between(
         segmentIndex == begin && first.parameter.has_value()
             ? exact_trace_interior_point(trace, first)
             : authority::canonical_exact_source_boundary_point(
-                  segment.entryPoint);
+                  segment.entryPoint).to_optional();
     const auto finish = segmentIndex + 1U == end && second.parameter.has_value()
                             ? exact_trace_interior_point(trace, second)
                             : exact_trace_segment_detail::exact_trace_segment_end(trace, segmentIndex);

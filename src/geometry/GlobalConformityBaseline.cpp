@@ -888,7 +888,7 @@ breakpoint_source_point(const std::vector<ConformitySupportPiece> &support,
     const auto point =
         authority::canonical_exact_source_face_point(face->face, barycentric);
     if (!point) return unreadable;
-    return *point;
+    return point.value();
   }
   if (const auto *edge = std::get_if<authority::SourceEdgeSupport>(&piece.carrier)) {
     const auto first = edge_parameter_of(piece.first, edge->edge);
@@ -897,7 +897,7 @@ breakpoint_source_point(const std::vector<ConformitySupportPiece> &support,
     const auto point = authority::canonical_exact_source_edge_point(
         edge->edge, *first + *fraction * (*second - *first));
     if (!point) return unreadable;
-    return *point;
+    return point.value();
   }
   return unreadable;
 }

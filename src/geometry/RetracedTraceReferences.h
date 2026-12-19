@@ -101,7 +101,7 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
     return from.terminalSingularity == to.singularity && from.terminalPoint &&
            !from.terminalBarrier && !from.terminalContact &&
            !from.terminalLimitCycle &&
-           authority::canonical_exact_source_boundary_point(*from.terminalPoint) ==
+           authority::canonical_exact_source_boundary_point(*from.terminalPoint).to_optional() ==
                authority::ExactSourcePoint{to.sourceVertex};
   };
   if (!arrives_at(*kept, *removed) || !arrives_at(*removed, *kept)) {
@@ -193,7 +193,7 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
       node = event.node;
     }
     const auto point = authority::canonical_exact_source_face_point(
-        record.sourceFace, record.barycentric);
+        record.sourceFace, record.barycentric).to_optional();
     if (!node || !point || *node == first->node || *node == last->node) {
       return std::nullopt;
     }

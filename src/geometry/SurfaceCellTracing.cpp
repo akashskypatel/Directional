@@ -95,7 +95,7 @@ std::optional<SurfaceTracePoint> accepted_boundary_trace_point(
   point.barycentric[firstCorner] = 1.0 - std::clamp(alpha, 0.0, 1.0);
   point.barycentric[secondCorner] = std::clamp(alpha, 0.0, 1.0);
   const auto canonicalPoint = authority::canonical_exact_source_edge_point(
-      edge, canonicalParameter);
+      edge, canonicalParameter).to_optional();
   if (canonicalPoint) {
     if (const auto *interior =
             std::get_if<authority::ExactSourceEdgePoint>(&*canonicalPoint)) {
@@ -113,7 +113,7 @@ bool exact_interior_witness_binds(
     return false;
   }
   const auto canonical = authority::canonical_exact_source_edge_point(
-      edge, point.exactEdgePoint->parameter);
+      edge, point.exactEdgePoint->parameter).to_optional();
   if (!canonical ||
       !std::holds_alternative<authority::ExactSourceEdgePoint>(*canonical)) {
     return false;
@@ -4325,7 +4325,7 @@ field_aligned_select_retraced_traces(FieldAlignedCurveNetworkCandidate &candidat
       }
       if (path.empty() || !trace.terminalPoint ||
           path.front().first != authority::ExactSourcePoint{trace.sourceVertex} ||
-          authority::canonical_exact_source_boundary_point(*trace.terminalPoint) !=
+          authority::canonical_exact_source_boundary_point(*trace.terminalPoint).to_optional() !=
               std::optional<authority::ExactSourcePoint>{path.back().second}) {
         return field_aligned_error(
             FieldAlignedCurveNetworkErrorCode::InvalidCandidateTraceTransport,

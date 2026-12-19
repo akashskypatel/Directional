@@ -47,24 +47,96 @@ struct ExactSourceSupportPiece {
 
 using ExactSourcePath = std::vector<ExactSourceSupportPiece>;
 
-[[nodiscard]] inline std::optional<ExactSourcePoint>
+/** Why an exact support rule refused its input. */
+enum class ExactSupportFailure : std::uint8_t {
+  NegativeWeight,      // a face weight below zero
+  AllWeightsZero,      // every face weight is zero
+  WeightSumNotOne,     // nonnegative face weights whose exact sum is not one
+  ParameterOutOfRange, // an edge parameter outside [0, 1]
+  CornerKeyMismatch,   // corners that are not the vertices of the face key
+  EndpointKeyMismatch, // endpoints that do not form an edge key
+};
+
+/** The value of an exact support rule, or the reason it refused. */
+template <typename T> class ExactSupportResult {
+public:
+  ExactSupportResult(T value) : state_(std::move(value)) {}
+  ExactSupportResult(ExactSupportFailure failure) : state_(failure) {}
+
+  [[nodiscard]] bool has_value() const {
+    return std::holds_alternative<T>(state_);
+  }
+  explicit operator bool() const { return has_value(); }
+  [[nodiscard]] const T &value() const { return std::get<T>(state_); }
+  [[nodiscard]] ExactSupportFailure failure() const {
+    return std::get<ExactSupportFailure>(state_);
+  }
+  /** The value without its reason, for callers that only test for success. */
+  [[nodiscard]] std::optional<T> to_optional() const {
+    if (!has_value()) return std::nullopt;
+    return value();
+  }
+
+private:
+  std::variant<T, ExactSupportFailure> state_;
+};
+
+/** A canonical edge point and the orientation of its input. Input given from
+ * the high endpoint is Reverse; its canonical parameter is 1 minus the input. */
+struct ExactSourceEdgeResolution {
+  ExactSourcePoint point;
+  Orientation orientation = Orientation::Forward;
+};
+
+/** An edge point at canonical parameter `parameter`, the coefficient of
+ * `edge.second()`. Endpoints are canonical by construction. */
+[[nodiscard]] inline ExactSupportResult<ExactSourcePoint>
 canonical_exact_source_edge_point(const SourceEdgeTopologyKey &edge,
                                   const FieldExactRational &parameter) {
   const auto zero = FieldExactRational::from_integer(0);
   const auto one = FieldExactRational::from_integer(1);
-  if (parameter < zero || parameter > one) return std::nullopt;
+  if (parameter < zero || parameter > one) {
+    return ExactSupportFailure::ParameterOutOfRange;
+  }
   if (parameter == zero) return ExactSourcePoint{edge.first()};
   if (parameter == one) return ExactSourcePoint{edge.second()};
   return ExactSourcePoint{ExactSourceEdgePoint{edge, parameter}};
 }
 
-[[nodiscard]] inline std::optional<ExactSourcePoint>
+/** An edge point given from `from` toward `to`, with `parameter` the
+ * coefficient of `to`. Its canonical parameter is the coefficient of the high
+ * endpoint, so input from the high endpoint maps t to 1 minus the input. */
+[[nodiscard]] inline ExactSupportResult<ExactSourceEdgeResolution>
+canonical_exact_source_directed_edge_point(const SourceVertexId from,
+                                           const SourceVertexId to,
+                                           const FieldExactRational &parameter) {
+  const auto zero = FieldExactRational::from_integer(0);
+  const auto one = FieldExactRational::from_integer(1);
+  const auto edge = SourceEdgeTopologyKey::make(from, to);
+  if (!edge) return ExactSupportFailure::EndpointKeyMismatch;
+  if (parameter < zero || parameter > one) {
+    return ExactSupportFailure::ParameterOutOfRange;
+  }
+  const bool reversed = from == edge.value().second();
+  const auto point = canonical_exact_source_edge_point(
+      edge.value(), reversed ? one - parameter : parameter);
+  if (!point) return point.failure();
+  return ExactSourceEdgeResolution{
+      point.value(), reversed ? Orientation::Reverse : Orientation::Forward};
+}
+
+[[nodiscard]] inline ExactSupportResult<ExactSourcePoint>
 canonical_exact_source_boundary_point(const FieldBoundaryPoint &point) {
-  if (!point.parameter.in_unit_interval()) return std::nullopt;
+  if (!point.parameter.in_unit_interval()) {
+    return ExactSupportFailure::ParameterOutOfRange;
+  }
   return canonical_exact_source_edge_point(point.edge, point.parameter.value);
 }
 
-[[nodiscard]] inline std::optional<ExactSourcePoint>
+/** A face point from weights in the face key's vertex order (the key sorts its
+ * vertices). Weights must be nonnegative with exact sum one. Zero count selects
+ * the support: two zeros a vertex, one zero an edge, none the face interior. */
+[[nodiscard]] inline ExactSupportResult<ExactSourcePoint>
 canonical_exact_source_face_point(
     const SourceFaceTopologyKey &face,
     const std::array<FieldExactRational, 3> &barycentric) {
@@ -73,18 +145,19 @@ canonical_exact_source_face_point(
   FieldExactRational sum = zero;
   std::size_t zeroCount = 0U;
   for (const auto &coordinate : barycentric) {
-    if (coordinate < zero) return std::nullopt;
+    if (coordinate < zero) return ExactSupportFailure::NegativeWeight;
     if (coordinate == zero) ++zeroCount;
     sum = sum + coordinate;
   }
-  if (sum != one || zeroCount == 3U) return std::nullopt;
+  if (zeroCount == 3U) return ExactSupportFailure::AllWeightsZero;
+  if (sum != one) return ExactSupportFailure::WeightSumNotOne;
 
   const auto &vertices = face.vertices();
   if (zeroCount == 2U) {
     for (std::size_t corner = 0U; corner < 3U; ++corner) {
       if (barycentric[corner] == one) return ExactSourcePoint{vertices[corner]};
     }
-    return std::nullopt;
+    return ExactSupportFailure::WeightSumNotOne;
   }
   if (zeroCount == 1U) {
     std::array<std::size_t, 2> nonzero{};
@@ -92,18 +165,41 @@ canonical_exact_source_face_point(
     for (std::size_t corner = 0U; corner < 3U; ++corner) {
       if (barycentric[corner] != zero) nonzero[count++] = corner;
     }
-    if (count != 2U) return std::nullopt;
+    if (count != 2U) return ExactSupportFailure::WeightSumNotOne;
     const auto edge = SourceEdgeTopologyKey::make(
         vertices[nonzero[0]], vertices[nonzero[1]]);
-    if (!edge) return std::nullopt;
+    if (!edge) return ExactSupportFailure::CornerKeyMismatch;
     const auto second = std::find(vertices.begin(), vertices.end(),
                                   edge.value().second());
-    if (second == vertices.end()) return std::nullopt;
+    if (second == vertices.end()) return ExactSupportFailure::CornerKeyMismatch;
     return canonical_exact_source_edge_point(
         edge.value(), barycentric[static_cast<std::size_t>(
                           std::distance(vertices.begin(), second))]);
   }
   return ExactSourcePoint{ExactSourceFacePoint{face, barycentric}};
+}
+
+/** A face point from weights given in `corners` order. Each corner's weight
+ * moves to its vertex's position in the face key. `corners` must name each
+ * vertex of the key exactly once. */
+[[nodiscard]] inline ExactSupportResult<ExactSourcePoint>
+canonical_exact_source_face_point_in_corner_order(
+    const SourceFaceTopologyKey &face,
+    const std::array<SourceVertexId, 3> &corners,
+    const std::array<FieldExactRational, 3> &weights) {
+  const auto zero = FieldExactRational::from_integer(0);
+  const auto &vertices = face.vertices();
+  std::array<FieldExactRational, 3> keyOrder{zero, zero, zero};
+  std::array<bool, 3> placed{false, false, false};
+  for (std::size_t corner = 0U; corner < 3U; ++corner) {
+    const auto found = std::find(vertices.begin(), vertices.end(), corners[corner]);
+    if (found == vertices.end()) return ExactSupportFailure::CornerKeyMismatch;
+    const auto index = static_cast<std::size_t>(std::distance(vertices.begin(), found));
+    if (placed[index]) return ExactSupportFailure::CornerKeyMismatch;
+    placed[index] = true;
+    keyOrder[index] = weights[corner];
+  }
+  return canonical_exact_source_face_point(face, keyOrder);
 }
 
 [[nodiscard]] inline bool

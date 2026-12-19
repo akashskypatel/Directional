@@ -461,8 +461,8 @@ RegionQuadSupportResult locate_region_quad_vertices(
       const auto point = authority::canonical_exact_source_face_point(
           triangulation.triangles[t].face, source);
       if (!point) return refused(Reason::InputMismatch, region, q);
-      if (located && *located != *point) return refused(Reason::AmbiguousLocation, region, q);
-      located = *point;
+      if (located && *located != point.value()) return refused(Reason::AmbiguousLocation, region, q);
+      located = point.value();
     }
     if (!located) return refused(Reason::MissingLocation, region, q);
     // Images of an embedding never overlap: a point strictly inside one
