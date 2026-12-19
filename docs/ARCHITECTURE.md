@@ -420,7 +420,7 @@ Each tolerance reachable from the SurfaceCells route has one disposition. The ru
 
 Proven D sites: `hash_combine_double` and the stage-digest helpers in `src/pipeline/RemeshPipeline.cpp` (their values reach only lineage flags, debug products, and serialized output), and `complex_structural_hash` and the transaction hashes in `src/geometry/SurfaceComplexSimplification.cpp`. The exact patch-cache bucket key in `src/geometry/PatchDescriptor.cpp` is not a tolerance site: a bucket hit is confirmed by exact dependency fields.
 
-P sites are sizing and count policies, for example `compute_adaptive_target_size` (`src/geometry/AdaptiveTargetSize.cpp`), the periodic-annulus grid count in `build_periodic_annulus_phase_front_for_faces`, and the subdivision count in `recover_unique_field_aligned_source_quads`. Each is checked by `validate_completed_output_lineage` (`src/geometry/PureQuadCompletion.cpp`), which checks quad corner distinctness and lineage hashes exactly. It does not check embedding exactly.
+P sites are sizing and count policies, for example `compute_adaptive_target_size` (`src/geometry/AdaptiveTargetSize.cpp`), the periodic-annulus grid count in `build_periodic_annulus_phase_front_for_faces`, and the subdivision count in `recover_unique_field_aligned_source_quads`. Each is checked by `validate_completed_output_lineage` (`src/geometry/PureQuadCompletion.cpp`), which checks quad corner distinctness and lineage hashes exactly. It does not check embedding exactly. The exact embedding check comes with E02-T28. Until then, the P sizing sites are verified only for combinatorial topology.
 
 ### Integration sequence
 
