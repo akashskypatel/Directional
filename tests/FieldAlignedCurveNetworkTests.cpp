@@ -23753,10 +23753,20 @@ TEST(ExactSourcePathRetrace, PathRunningOverAStretchTwiceDoesNotRetrace) {
 
 #include "../src/geometry/RetracedTraceReferences.h"
 
-TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPublication) {
+// The remap fixture: a kept trace and a removed trace that share two ports and
+// one retraced contact, plus an unrelated trace. The second contact, when one
+// is requested, is a redirected contact that tests the exact contact binding.
+enum class RemapSecondContact {
+  None,
+  SamePointOtherNode,
+  SameNodeOtherPoint,
+  KeptContactAtSamePoint,
+};
+
+void build_retrace_remap_input(directional::geometry::FieldAlignedCurveNetworkCandidate &input,
+                              RemapSecondContact second) {
   namespace authority = directional::authority;
   namespace geometry = directional::geometry;
-  namespace remap = geometry::surface_cell_tracing_detail;
   using Kind = geometry::FieldAlignedNetworkEventKind;
   using Role = geometry::FieldAlignedTraceEventRole;
   using Incidence = geometry::FieldAlignedNetworkEventIncidence;
@@ -23769,12 +23779,11 @@ TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPubl
   const auto contactPoint = boundary_point(edge, 3, 4);
   const auto component = authority::SourceComponentId::from_index(0U, 1U).value();
   const auto region = authority::TopologyRegionId::from_index(0U, 1U).value();
-  const auto traceId = [](std::size_t n) { return authority::TraceId::from_index(n, 4U).value(); };
+  const auto traceId = [](std::size_t n) { return authority::TraceId::from_index(n, 5U).value(); };
   const auto portId = [](std::size_t n) { return authority::SingularityPortId::from_index(n, 4U).value(); };
   const auto singularity = [](std::size_t n) { return authority::FieldSingularityId::from_index(n, 3U).value(); };
   const auto vertex = [](std::size_t n) { return authority::SourceVertexId::from_index(n, 3U).value(); };
   const auto node = [](std::size_t n) { return authority::NetworkNodeId::from_index(n, 4U).value(); };
-  geometry::FieldAlignedCurveNetworkCandidate input;
   for (std::size_t i = 0; i < 3; ++i) {
     const std::size_t sourceVertex = i == 0 ? 0 : (i == 1 ? 2 : 1);
     input.nodes.emplace_back(node(i), vertex(sourceVertex));
@@ -23840,6 +23849,52 @@ TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPubl
       std::vector<Incidence>{{traceId(3), portId(3), Role::Interior}});
   input.events.emplace_back(node(2), Kind::SingularityTermination, face, bc,
       std::vector<Incidence>{{traceId(3), portId(3), Role::Terminal}});
+  if (second == RemapSecondContact::None) return;
+  // The kept-struck variant is a contact on the kept trace, not a redirected one:
+  // it names the same node and exact point as the redirected contact.
+  const bool keptStruck = second == RemapSecondContact::KeptContactAtSamePoint;
+  const std::size_t struckIndex = keptStruck ? 0U : 1U;
+  const std::size_t secondNodeIndex =
+      second == RemapSecondContact::SamePointOtherNode ? 2U : 3U;
+  const auto secondPoint = second == RemapSecondContact::SameNodeOtherPoint
+      ? boundary_point(edge, 1, 4) : contactPoint;
+  input.candidateTraces.emplace_back(traceId(4), portId(2), singularity(2),
+      vertex(2), component, region);
+  auto &redirected = input.candidateTraces.back();
+  redirected.segments.emplace_back(face, authority::FieldBranch::from_integer(0),
+      boundary_point(otherEdge, 1, 1), std::nullopt, edge, std::nullopt);
+  const auto secondWeights =
+      trace_segment::canonical_boundary_barycentric(face, secondPoint);
+  ASSERT_TRUE(secondWeights);
+  redirected.terminalContact = geometry::FieldAlignedTerminalContact{
+      face, *secondWeights, input.candidateTraces[struckIndex].id,
+      keptStruck ? 1U : 0U, secondPoint};
+  addEvent(secondNodeIndex, Kind::TraceIntersection, true,
+      {{traceId(struckIndex), portId(struckIndex), Role::Interior},
+       {traceId(4), portId(2), Role::Terminal}});
+}
+
+TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPublication) {
+  namespace authority = directional::authority;
+  namespace geometry = directional::geometry;
+  namespace remap = geometry::surface_cell_tracing_detail;
+  const auto face = topology_face(0, 1, 2);
+  const auto edge = topology_edge(0, 2);
+  const auto v0 = boundary_point(edge, 0, 1);
+  const auto v2 = boundary_point(edge, 1, 1);
+  const auto contactPoint = boundary_point(edge, 3, 4);
+  const auto slide = [&](auto &trace, const auto &from, const auto &to) {
+    trace.segments.emplace_back(face, authority::FieldBranch::from_integer(0),
+                                from, edge, edge, std::nullopt);
+    trace.segments.back().edgeTransitEntry = from;
+    trace.segments.back().edgeTransitExit = to;
+  };
+  geometry::FieldAlignedCurveNetworkCandidate input;
+  build_retrace_remap_input(input, RemapSecondContact::None);
+  const auto &kept = input.candidateTraces[0];
+  const auto &removed = input.candidateTraces[1];
+  const auto &ending = input.candidateTraces[2];
+  const auto &unrelated = input.candidateTraces[3];
   const auto original = input;
   const auto result = remap::remap_retraced_trace_references(input, kept.id, removed.id);
   ASSERT_TRUE(std::holds_alternative<remap::RetracedTraceReferences>(result));
@@ -23930,6 +23985,54 @@ TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPubl
       remap::remap_retraced_trace_references(broken, kept.id, removed.id)));
   EXPECT_EQ(original.candidateTraces, input.candidateTraces);
   EXPECT_EQ(original.events, input.events);
+}
+
+TEST(RetracedTraceReferences, ContactPointNamingTwoNodesRefusesWithTypedReason) {
+  namespace geometry = directional::geometry;
+  namespace remap = geometry::surface_cell_tracing_detail;
+  geometry::FieldAlignedCurveNetworkCandidate input;
+  build_retrace_remap_input(input, RemapSecondContact::SamePointOtherNode);
+  const auto result = remap::remap_retraced_trace_references(
+      input, input.candidateTraces[0].id, input.candidateTraces[1].id);
+  const auto *refusal = std::get_if<remap::RetraceRemapRefusal>(&result);
+  ASSERT_NE(nullptr, refusal);
+  EXPECT_EQ(remap::RetraceRemapRefusal::ContactPointNamesOtherNode, *refusal);
+  EXPECT_EQ(geometry::FieldAlignedCurveNetworkErrorCondition::RetracedContactPointNamesOtherNode,
+            remap::retrace_remap_refusal_condition(*refusal));
+}
+
+TEST(RetracedTraceReferences, NodeNamingTwoContactPointsRefusesWithTypedReason) {
+  namespace geometry = directional::geometry;
+  namespace remap = geometry::surface_cell_tracing_detail;
+  geometry::FieldAlignedCurveNetworkCandidate input;
+  build_retrace_remap_input(input, RemapSecondContact::SameNodeOtherPoint);
+  const auto result = remap::remap_retraced_trace_references(
+      input, input.candidateTraces[0].id, input.candidateTraces[1].id);
+  const auto *refusal = std::get_if<remap::RetraceRemapRefusal>(&result);
+  ASSERT_NE(nullptr, refusal);
+  EXPECT_EQ(remap::RetraceRemapRefusal::NodeNamesOtherContactPoint, *refusal);
+  EXPECT_EQ(geometry::FieldAlignedCurveNetworkErrorCondition::RetracedNodeNamesOtherContactPoint,
+            remap::retrace_remap_refusal_condition(*refusal));
+}
+
+TEST(RetracedTraceReferences, KeptContactRepeatingAnExactPointKeepsItsNode) {
+  namespace geometry = directional::geometry;
+  namespace remap = geometry::surface_cell_tracing_detail;
+  geometry::FieldAlignedCurveNetworkCandidate input;
+  build_retrace_remap_input(input, RemapSecondContact::KeptContactAtSamePoint);
+  const auto result = remap::remap_retraced_trace_references(
+      input, input.candidateTraces[0].id, input.candidateTraces[1].id);
+  // The kept contact repeats the redirected contact's exact point and node, so
+  // both bindings are Repeated, neither is refused, and both contacts stay on
+  // the kept trace at the segment that holds the point.
+  ASSERT_TRUE(std::holds_alternative<remap::RetracedTraceReferences>(result));
+  const auto &retraced = std::get<remap::RetracedTraceReferences>(result);
+  EXPECT_EQ(input.candidateTraces[0].id,
+            retraced.candidate.candidateTraces[2].terminalContact->struckTrace);
+  EXPECT_EQ(1U, retraced.candidate.candidateTraces[2].terminalContact->struckSegmentIndex);
+  EXPECT_EQ(input.candidateTraces[0].id,
+            retraced.candidate.candidateTraces[4].terminalContact->struckTrace);
+  EXPECT_EQ(1U, retraced.candidate.candidateTraces[4].terminalContact->struckSegmentIndex);
 }
 
 TEST(FieldAlignedCurveNetwork, MechanicalRetracesPublishBothPortsBeforeTopologyReaders) {
