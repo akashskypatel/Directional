@@ -17,6 +17,8 @@ import tempfile
 import unittest
 
 SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SCRIPTS_DIR)
+import ci_selection as selection  # noqa: E402
 SELECTION = os.path.join(SCRIPTS_DIR, "ci_selection.py")
 GIT = ["git", "-c", "user.name=ci", "-c", "user.email=ci@example.invalid"]
 
@@ -214,6 +216,88 @@ class BudgetSelectionTest(unittest.TestCase):
         self.assertEqual(kept, ["Prefix/Alpha.Param/0"])
         self.assertEqual(residual, ["Alpha.Old1"])
         self.assertIn("direct: added by this push in tests/AlphaTests.cpp", report)
+
+
+class DurationsRefreshTest(unittest.TestCase):
+    """The durations command: the largest time per test and platform, and '-' for an unmeasured column."""
+
+    SHAS = {"101": "a" * 40, "102": "b" * 40, "201": "c" * 40}
+
+    def setUp(self):
+        self.work = tempfile.mkdtemp(prefix="ci_durations_test_")
+        self.addCleanup(shutil.rmtree, self.work, True)
+        self.root = os.path.join(self.work, "root")
+        self.downloads = os.path.join(self.work, "downloads")
+        self.durations = os.path.join(self.root, ".github/ci/test-durations.txt")
+
+    def use_sources(self, *sources):
+        """Write a durations file whose header names the given (platform, run id) source runs."""
+        write(self.durations, "".join(f"# source {platform} {run} {self.SHAS[run]}\n" for platform, run in sources))
+
+    def write_report(self, platform, run, cases):
+        """cases: (classname, name, seconds, failed) for one gtest executable's report."""
+        body = "".join(
+            f'  <testcase name="{name}" classname="{suite}" time="{seconds}">'
+            + ('<failure message="known"/>' if failed else "") + "</testcase>\n"
+            for suite, name, seconds, failed in cases)
+        write(os.path.join(self.downloads, platform, run, "gtest", "directional_tests.xml"),
+              '<?xml version="1.0"?>\n<testsuites>\n' + body + "</testsuites>\n")
+
+    def refresh(self):
+        return subprocess.run([sys.executable, SELECTION, "--root", self.root, "durations", "--dir", self.downloads],
+                              capture_output=True, text=True)
+
+    def read_durations(self):
+        with open(self.durations, encoding="utf-8") as handle:
+            return handle.read()
+
+    def body(self):
+        return [line for line in self.read_durations().splitlines() if line.strip() and not line.startswith("#")]
+
+    def test_largest_time_per_platform_and_dash_for_an_unmeasured_column(self):
+        self.use_sources(("linux", "101"), ("linux", "102"), ("macos", "201"))
+        self.write_report("linux", "101", [("A", "One", "0.5", False), ("A", "Two", "2.0", False)])
+        self.write_report("linux", "102", [("A", "One", "0.7", True), ("B", "Only", "1.0", False)])
+        self.write_report("macos", "201", [("A", "One", "0.4", False), ("C", "MacOnly", "3.0", False)])
+        run = self.refresh()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(self.body(), ["A.One 0.700 0.400", "A.Two 2.000 -", "B.Only 1.000 -", "C.MacOnly - 3.000"])
+        sources = [line.split() for line in self.read_durations().splitlines() if line.startswith("# source ")]
+        self.assertEqual(sources, [["#", "source", "linux", "101", self.SHAS["101"]],
+                                   ["#", "source", "linux", "102", self.SHAS["102"]],
+                                   ["#", "source", "macos", "201", self.SHAS["201"]]])
+
+    def test_the_budget_reader_treats_a_dash_as_unmeasured(self):
+        self.use_sources(("linux", "101"), ("macos", "201"))
+        self.write_report("linux", "101", [("A", "Two", "2.0", False)])
+        self.write_report("macos", "201", [("C", "MacOnly", "3.0", False)])
+        self.assertEqual(self.refresh().returncode, 0)
+        self.assertEqual(selection.load_durations(self.durations, "linux"), {"A.Two": 2.0})
+        self.assertEqual(selection.load_durations(self.durations, "macos"), {"C.MacOnly": 3.0})
+
+    def test_a_source_run_without_reports_fails_and_leaves_the_file_unchanged(self):
+        self.use_sources(("linux", "101"), ("macos", "201"))
+        self.write_report("linux", "101", [("A", "Two", "2.0", False)])
+        before = self.read_durations()
+        run = self.refresh()
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("no gtest reports for macos run 201", run.stdout + run.stderr)
+        self.assertEqual(self.read_durations(), before)
+
+    def test_regenerating_from_the_same_reports_gives_the_same_file(self):
+        self.use_sources(("linux", "101"), ("macos", "201"))
+        self.write_report("linux", "101", [("A", "Two", "2.0", False)])
+        self.write_report("macos", "201", [("C", "MacOnly", "3.0", False)])
+        self.assertEqual(self.refresh().returncode, 0)
+        first = self.read_durations()
+        self.assertEqual(self.refresh().returncode, 0)
+        self.assertEqual(self.read_durations(), first)
+
+    def test_a_file_without_source_lines_is_refused(self):
+        write(self.durations, "A.One 1.000 -\n")
+        run = self.refresh()
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("names no source run", run.stdout + run.stderr)
 
 
 if __name__ == "__main__":

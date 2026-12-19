@@ -11,6 +11,8 @@ Two steps surround the build, so that the job builds only the executables it run
           Under a time budget it keeps smoke first, then the tests the push adds, then the
           tests of changed test files, then the rest; the report names the cut tests.
 
+  durations  Rewrites the measured durations file from the gtest reports of the green runs
+          that its header names. Each test takes the largest time over those runs.
   check   Verifies that the targeted map covers every tracked source, include, test and
           build file, so that an unmapped file is a decision and not an oversight.
   labels  After the build. Verifies the role labels of the built tests (cmake/test-roles.txt):
@@ -32,6 +34,7 @@ test in the built executables fails the job, so the map cannot silently drift.
 """
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -39,6 +42,7 @@ import subprocess
 import sys
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 
 import pr_gate
 
@@ -46,7 +50,19 @@ SMOKE_FILE = ".github/ci/smoke-selection.txt"
 MAP_FILE = ".github/ci/targeted-map.txt"
 DURATIONS_FILE = ".github/ci/test-durations.txt"
 DURATION_COLUMNS = ("linux", "macos")
+UNMEASURED_MARK = "-"  # a durations column with no source run that measured the test
 UNMEASURED_SECONDS = 30.0  # estimate for a test with no measured duration; the report names those tests
+DURATION_SOURCE = re.compile(r"^# source (linux|macos) (\d+) ([0-9a-f]{40})$")  # header line naming one source run
+DURATIONS_HEADER = """# Measured test durations for the foundation test-step budget (ci_selection.py expand).
+# One line per gtest name: <Suite.Test> <linux seconds> <macos seconds>. '-' means no source run measured the test on that platform.
+# Each value is the largest gtest time of the test over the source runs of that platform. The largest time keeps the budget conservative.
+# Source runs are completed green push and workflow_dispatch runs. Cancelled, failed and pull-request runs are not used.
+# A test not listed, or with '-' for its platform, is estimated at 30 seconds and named in the selection report.
+# Regenerate: for each source line, download its test report with
+#   gh run download <run id> -n <platform>-test-report -D <dir>/<platform>/<run id>
+# then run `python3 .github/scripts/ci_selection.py durations --dir <dir>`. It rewrites this file from the source lines below.
+# Source runs (platform, run id, commit):
+"""
 ZERO_SHA = "0" * 40
 TEST_MACRO = re.compile(r"^\s*TEST(?:_F|_P)?\(\s*(\w+)\s*,\s*(\w+)\s*\)")  # a TEST, TEST_F or TEST_P line
 
@@ -353,9 +369,43 @@ def load_durations(path, column):
     with open(path, encoding="utf-8") as handle:
         for raw in handle:
             fields = raw.split("#", 1)[0].split()
-            if fields:
+            if fields and fields[index] != UNMEASURED_MARK:
                 durations[fields[0]] = float(fields[index])
     return durations
+
+
+def refresh_durations(args):
+    """Rewrite the durations file from the gtest reports of the source runs its header names."""
+    path = os.path.join(args.root, DURATIONS_FILE)
+    with open(path, encoding="utf-8") as handle:
+        sources = {m.groups() for m in map(DURATION_SOURCE.match, handle) if m}
+    if not sources:
+        raise SelectionError(f"{DURATIONS_FILE} names no source run; add '# source <platform> <run id> <commit>' lines")
+    sources = sorted(sources, key=lambda source: (DURATION_COLUMNS.index(source[0]), int(source[1])))
+    best = {column: {} for column in DURATION_COLUMNS}
+    for platform, run, _ in sources:
+        reports = sorted(glob.glob(os.path.join(args.dir, platform, run, "gtest", "*.xml")))
+        if not reports:
+            raise SelectionError(f"no gtest reports for {platform} run {run} under {args.dir}")
+        for report in reports:
+            try:
+                cases = list(ET.parse(report).getroot().iter("testcase"))
+            except ET.ParseError as error:
+                raise SelectionError(f"unreadable gtest report {report}: {error}") from error
+            for case in cases:
+                name = f"{case.get('classname')}.{case.get('name')}"
+                best[platform][name] = max(best[platform].get(name, 0.0), float(case.get("time", "0")))
+    lines = [DURATIONS_HEADER]
+    lines += [f"# source {platform} {run} {commit}\n" for platform, run, commit in sources]
+    for name in sorted(set(best["linux"]) | set(best["macos"])):
+        seconds = [f"{best[column][name]:.3f}" if name in best[column] else UNMEASURED_MARK
+                   for column in DURATION_COLUMNS]
+        lines.append(f"{name} {' '.join(seconds)}\n")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("".join(lines))
+    print(f"Durations: {len(best['linux'])} linux and {len(best['macos'])} macos measured tests from "
+          f"{len(sources)} source runs")
+    return 0
 
 
 def makespan(loads, workers):
@@ -651,6 +701,10 @@ def main():
     e.add_argument("--jobs", type=int, default=1, help="parallel workers the test step uses (with --budget-seconds)")
     e.add_argument("--summary", default=os.environ.get("GITHUB_STEP_SUMMARY"))
     e.set_defaults(run=expand)
+
+    d = sub.add_parser("durations")
+    d.add_argument("--dir", required=True, help="download root: <dir>/<platform>/<run id>/gtest/*.xml for each source run")
+    d.set_defaults(run=refresh_durations)
 
     c = sub.add_parser("check")
     c.set_defaults(run=check)
