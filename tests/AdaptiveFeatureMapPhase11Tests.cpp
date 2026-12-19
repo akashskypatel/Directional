@@ -1,6 +1,7 @@
 #include <directional/geometry/AdaptiveFeatureMap.h>
 #include <directional/geometry/AdaptiveFeatureMapVisualizer.h>
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <set>
@@ -734,6 +735,93 @@ TEST(AdaptiveFeatureMapPhase11, SmoothRidgeValleyConfidenceIsRecorded) {
   EXPECT_GT(map.edges[static_cast<std::size_t>(ridge)].ridgeValleyConfidence,
             0.0);
   EXPECT_NE(map.edge_class(edge(2, 3)), AdaptiveFeatureClass::Smooth);
+}
+
+// Flat triangle with apex V = vertex 0 at the origin, A = vertex 1 at (1, 0),
+// and B = vertex 2 at (bx, by) with by > 0. Vertex 3 is the centroid, so the
+// fan (3,0,1), (3,1,2), (3,2,0) makes every triangle edge a boundary edge. The
+// boundary is one closed feature curve on which V has exactly two curve edges.
+MeshFixture make_apex_triangle(const double bx, const double by) {
+  MeshFixture mesh;
+  mesh.vertices.resize(4, 3);
+  mesh.vertices << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, bx, by, 0.0,
+      (1.0 + bx) / 3.0, by / 3.0, 0.0;
+  mesh.faces.resize(3, 3);
+  mesh.faces << 3, 0, 1, 3, 1, 2, 3, 2, 0;
+  return mesh;
+}
+
+// The interior angle at V is theta = 180 - turn, so B = (cos theta, sin theta).
+// The unsigned turn at V is the exterior angle 180 - theta, because the
+// incoming direction is V - B and the outgoing direction is A - V.
+MeshFixture make_apex_triangle_with_turn(const double turnDegrees) {
+  const double interior =
+      (180.0 - turnDegrees) * 3.14159265358979323846 / 180.0;
+  return make_apex_triangle(std::cos(interior), std::sin(interior));
+}
+
+// Asserts that V lies on a feature curve (so a negative result means
+// something) and that V is a corner iff expectCorner.
+void expect_apex_corner(const MeshFixture &mesh, const double cornerAngleDegrees,
+                        const bool expectCorner) {
+  AdaptiveFeatureMapOptions options;
+  options.cornerAngleDegrees = cornerAngleDegrees;
+  const auto map = AdaptiveFeatureMapBuilder::build(mesh.vertices, mesh.faces,
+                                                    options);
+  bool onCurve = false;
+  bool corner = false;
+  for (const auto &curve : map.curves) {
+    onCurve |= std::find(curve.vertices.begin(), curve.vertices.end(), 0) !=
+               curve.vertices.end();
+    corner |= std::find(curve.corners.begin(), curve.corners.end(), 0) !=
+              curve.corners.end();
+  }
+  ASSERT_TRUE(onCurve);
+  EXPECT_EQ(corner, expectCorner);
+}
+
+// Corner rule under test (AdaptiveFeatureMap.h is_corner): corner iff the
+// unsigned turn >= threshold. The 3D curve has no normal, so the sign of the
+// turn is not tested. Hand derivations use d0 = B and d1 = A - V, with
+// cos(turn) = -d0.d1 = -cos(theta).
+
+// Turn 60 (theta 120): cos(turn) = -cos 120 = 0.5 > cos 90 = 0. Not a corner.
+// The margin is 30 degrees below the 90 threshold.
+TEST(AdaptiveFeatureMapPhase11, TurnOf60DegreesIsNotCornerAt90Threshold) {
+  expect_apex_corner(make_apex_triangle_with_turn(60.0), 90.0, false);
+}
+
+// Turn 90 (theta 90, B = (0, 1) exactly): cos(turn) = -0 = 0 <= cos 90 = 0.
+// The inclusive rule makes this a corner. The dot product is exact here, so
+// the equality decision does not depend on rounding.
+TEST(AdaptiveFeatureMapPhase11, TurnOf90DegreesIsCornerAtInclusiveThreshold) {
+  expect_apex_corner(make_apex_triangle(0.0, 1.0), 90.0, true);
+}
+
+// Turn 120 (theta 60): cos(turn) = -cos 60 = -0.5 <= 0. A corner. The margin
+// is 30 degrees above the 90 threshold. The unfolded turn is kept; an absolute
+// value would give 60, which is below 90.
+TEST(AdaptiveFeatureMapPhase11, TurnOf120DegreesIsCornerAbove90Threshold) {
+  expect_apex_corner(make_apex_triangle_with_turn(120.0), 90.0, true);
+}
+
+// Turn 170 (theta 10): cos(turn) = -cos 10 = -0.985 <= 0. A corner. The margin
+// is 80 degrees above the 90 threshold. An absolute value would fold this to
+// 10 degrees, below 90.
+TEST(AdaptiveFeatureMapPhase11, TurnOf170DegreesIsCornerAbove90Threshold) {
+  expect_apex_corner(make_apex_triangle_with_turn(170.0), 90.0, true);
+}
+
+// Fold pair at threshold 45. Turn 170 (theta 10): cos(turn) = -0.985 <=
+// cos 45 = 0.707. A corner. Its supplement 10 degrees is not a corner.
+TEST(AdaptiveFeatureMapPhase11, SharpTurnAbove90IsNotFoldedToSupplementAt45) {
+  expect_apex_corner(make_apex_triangle_with_turn(170.0), 45.0, true);
+}
+
+// Turn 10 (theta 170, the supplement of 170): cos(turn) = -cos 170 = 0.985
+// > cos 45 = 0.707. Not a corner, 35 degrees below the threshold.
+TEST(AdaptiveFeatureMapPhase11, GentleTurnOf10DegreesIsNotCornerAt45) {
+  expect_apex_corner(make_apex_triangle_with_turn(10.0), 45.0, false);
 }
 
 } // namespace
