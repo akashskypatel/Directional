@@ -438,9 +438,18 @@ CutNodeBindingResult build_cut_node_bindings(
           failure.secondTrace = record.struckTrace;
           return failure;
         }
-        carrierContactCrossings.emplace(
-            CutCrossingKey{carrier, record.struckTrace, position->segment},
-            event.node);
+        const CutCrossingKey contactCrossing{carrier, record.struckTrace,
+                                             position->segment};
+        if (authority::bind_exact_witness(carrierContactCrossings, contactCrossing,
+                                          event.node) ==
+            authority::ExactWitnessBinding::Contradicted) {
+          GlobalTopologyPlanError failure =
+              error(GlobalTopologyPlanErrorCode::InvalidCutGraphBinding);
+          failure.sourceEdge = carrier;
+          failure.trace = ending->id;
+          failure.secondTrace = record.struckTrace;
+          return failure;
+        }
       }
     }
   }
