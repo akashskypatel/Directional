@@ -43,6 +43,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
 
+      - name: Check the test selection rules
+        run: python3 .github/scripts/test_ci_selection.py
+
       - name: Select the smoke and targeted tests for this push
         env:
           GITHUB_TOKEN: ${{ github.token }}

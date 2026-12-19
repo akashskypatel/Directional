@@ -8,6 +8,8 @@ Two steps surround the build, so that the job builds only the executables it run
           job builds, the smoke entries, and the targeted entries each changed path selects.
   expand  After the build. Lists the tests each entry selects in the built executables,
           writes the exact gtest filter the known-failure gate runs, and the job report.
+          Under a time budget it keeps smoke first, then the tests the push adds, then the
+          tests of changed test files, then the rest; the report names the cut tests.
 
   check   Verifies that the targeted map covers every tracked source, include, test and
           build file, so that an unmapped file is a decision and not an oversight.
@@ -46,6 +48,7 @@ DURATIONS_FILE = ".github/ci/test-durations.txt"
 DURATION_COLUMNS = ("linux", "macos")
 UNMEASURED_SECONDS = 30.0  # estimate for a test with no measured duration; the report names those tests
 ZERO_SHA = "0" * 40
+TEST_MACRO = re.compile(r"^\s*TEST(?:_F|_P)?\(\s*(\w+)\s*,\s*(\w+)\s*\)")  # a TEST, TEST_F or TEST_P line
 
 
 class SelectionError(Exception):
@@ -96,14 +99,76 @@ def git(*args):
 
 
 def changed_paths(base, head):
-    """Paths changed between base and head. A zero or unknown base diffs head against its parent."""
+    """Return (paths, note, from revision). A zero or unknown base diffs head against its parent."""
     if base and base != ZERO_SHA:
         try:
             merge_base = git("merge-base", base, head).strip()
-            return git("diff", "--name-only", "--no-renames", merge_base, head).split(), f"diff against {merge_base[:12]}"
+            return (git("diff", "--name-only", "--no-renames", merge_base, head).split(),
+                    f"diff against {merge_base[:12]}", merge_base)
         except subprocess.CalledProcessError:
             pass
-    return git("diff", "--name-only", "--no-renames", f"{head}~1", head).split(), "new branch or unknown base: diff against the parent of the head"
+    return (git("diff", "--name-only", "--no-renames", f"{head}~1", head).split(),
+            "new branch or unknown base: diff against the parent of the head", f"{head}~1")
+
+
+def gtest_key(name):
+    """The Suite.Test of a gtest name: a parameterized instance Prefix/Suite.Test/0 loses its prefix and index."""
+    return re.sub(r"/\d+$", "", re.sub(r"^[^/]+/", "", name))
+
+
+def test_names(lines):
+    """Suite.Test for each TEST, TEST_F or TEST_P line."""
+    return [f"{match.group(1)}.{match.group(2)}" for match in map(TEST_MACRO.match, lines) if match]
+
+
+HUNK_HEADER = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+
+
+def changed_test_sources(from_rev, head, paths):
+    """Return (added, changed) for the changed files under tests/.
+
+    added: {Suite.Test: test file} for each TEST line the push adds.
+    changed: {test file: [Suite.Test]} for each changed file: the tests whose source the push changes at head.
+    A test's source runs from its TEST line to the line before the next TEST line. A change above the
+    first TEST line (a shared helper) changes every test in the file. A deleted file has no changed tests.
+    """
+    sources = [p for p in paths if p.startswith("tests/")]
+    added, edited = {}, {}
+    if from_rev and sources:
+        current = None
+        for line in git("diff", "-U0", "--no-renames", from_rev, head, "--", *sources).splitlines():
+            if line.startswith("+++ "):
+                current = line[len("+++ b/"):] if line.startswith("+++ b/") else None
+            elif line.startswith("@@") and current is not None:
+                match = HUNK_HEADER.match(line)
+                start, count = int(match.group(1)), int(match.group(2) or 1)
+                # A pure deletion (count 0) marks the lines on both sides of the removed lines.
+                edited.setdefault(current, set()).update(range(start, start + count) if count else [start, start + 1])
+            elif line.startswith("+") and current is not None:
+                for name in test_names([line[1:]]):
+                    added.setdefault(name, current)
+    changed = {}
+    for path in sources:
+        try:
+            lines = git("show", f"{head}:{path}").splitlines()
+        except subprocess.CalledProcessError:
+            changed[path] = []
+            continue
+        starts = []
+        for number, line in enumerate(lines, 1):
+            match = TEST_MACRO.match(line)
+            if match:
+                starts.append((number, f"{match.group(1)}.{match.group(2)}"))
+        touched = edited.get(path, set())
+        names = []
+        for index, (first, name) in enumerate(starts):
+            last = starts[index + 1][0] - 1 if index + 1 < len(starts) else float("inf")
+            if any(first <= line <= last for line in touched):
+                names.append(name)
+        if starts and any(line < starts[0][0] for line in touched):
+            names = [name for _, name in starts]
+        changed[path] = names
+    return added, changed
 
 
 def commit_in_clone(sha):
@@ -194,13 +259,14 @@ def plan(args):
     targets = read_targets(args.targets, smoke) if args.targets else None
     if args.paths:
         with open(args.paths, encoding="utf-8") as handle:
-            paths, base_note = [line.strip() for line in handle if line.strip()], "paths from file"
+            paths, base_note, from_rev = [line.strip() for line in handle if line.strip()], "paths from file", None
     else:
         base, base_reason = choose_base(args)
         if base_reason.startswith("WARNING"):
             print(f"::warning title=Targeted base fallback::{base_reason}")
-        paths, diff_note = changed_paths(base, args.head)
+        paths, diff_note, from_rev = changed_paths(base, args.head)
         base_note = f"{base_reason}. {diff_note}"
+    added, changed = changed_test_sources(from_rev, args.head, paths)
     targeted = {}
     unmapped, no_test = [], []
     skipped = []
@@ -233,6 +299,8 @@ def plan(args):
     out = {
         "base_note": base_note,
         "changed": paths,
+        "added": added,
+        "changed": changed,
         "unmapped": unmapped,
         "no_test": no_test,
         "smoke": [{"executable": tokens[0], "test": tokens[1], "rationale": rationale} for tokens, rationale, _ in smoke],
@@ -345,25 +413,55 @@ def expand(args):
                 add(name, exe, f"targeted: {'; '.join(entry['reasons'])} (changed: {', '.join(entry['paths'])})")
 
     smoke_names = {name for name in order if any(r.startswith("smoke: ") for r in selected[name]["reasons"])}
+    # Budget tiers: 0 smoke, 1 tests the push adds, 2 tests whose source the push changes, 3 the rest.
+    added = plan_data.get("added", {})
+    changed_in = {}
+    for path, names in plan_data.get("changed", {}).items():
+        for name in names:
+            changed_in.setdefault(name, path)
+    tier = {}
+    for name in order:
+        key = gtest_key(name)
+        if name in smoke_names:
+            tier[name] = 0
+        elif key in added:
+            tier[name] = 1
+            selected[name]["reasons"].append(f"direct: added by this push in {added[key]}")
+        elif key in changed_in:
+            tier[name] = 2
+            selected[name]["reasons"].append(f"direct: test source changed in {changed_in[key]}")
+        else:
+            tier[name] = 3
+    seen_keys = {gtest_key(name) for name in list(targeted_seen) + order}
+    not_selected = sorted(name for name in added if name not in seen_keys)
+    direct = [name for name in order if tier[name] in (1, 2)]
     budget = args.budget_seconds
     kept, residual, unmeasured, estimate = list(order), [], [], None
+    direct_residual, direct_alone = [], 0.0
     if budget is not None:
         durations = load_durations(os.path.join(args.root, DURATIONS_FILE), args.duration_column)
-        kept, loads = [], {}
-        for name in order:
+        kept, loads, seconds_of = [], {}, {}
+        for name in sorted(order, key=lambda n: (tier[n], n)):
             exe = selected[name]["executable"]
             seconds = durations.get(name)
             if seconds is None:
                 seconds = UNMEASURED_SECONDS
                 unmeasured.append(name)
+            seconds_of[name] = seconds
             trial = dict(loads)
             trial[exe] = trial.get(exe, 0.0) + seconds
-            if name in smoke_names or makespan(trial, args.jobs) <= budget:
+            if tier[name] == 0 or makespan(trial, args.jobs) <= budget:
                 loads = trial
                 kept.append(name)
             else:
                 residual.append(name)
         estimate = makespan(loads, args.jobs)
+        direct_loads = {}
+        for name in direct:
+            exe = selected[name]["executable"]
+            direct_loads[exe] = direct_loads.get(exe, 0.0) + seconds_of[name]
+        direct_alone = makespan(direct_loads, args.jobs)
+        direct_residual = [name for name in residual if tier[name] in (1, 2)]
 
     filter_text = ":".join(kept)
     with open(os.path.join(args.out, "selected-filter.txt"), "w", encoding="utf-8") as handle:
@@ -392,6 +490,15 @@ def expand(args):
             f"estimated at {UNMEASURED_SECONDS:.0f} s: {len(unmeasured)}.",
             "",
         ]
+        if direct:
+            lines += [f"Tests the push adds or changes run before the cut: {len(direct)} selected, "
+                      f"{len(direct_residual)} residual. Their estimate alone is {direct_alone:.0f} s.", ""]
+        if direct_alone > budget:
+            lines += [f"DIRECT TESTS ALONE EXCEED THE BUDGET: estimated {direct_alone:.0f} s against the {budget:.0f} s "
+                      "budget. The residual among them: " + ", ".join(f"`{name}`" for name in direct_residual), ""]
+    if not_selected:
+        lines += ["ADDED TEST NOT SELECTED: " + ", ".join(f"`{name}` ({added[name]})" for name in not_selected)
+                  + " is in no map entry built on this platform, so it does not run.", ""]
     if residual:
         lines += [
             f"RESIDUAL: {len(residual)} selected tests are NOT run on this push because the estimated test step "
@@ -427,8 +534,12 @@ def expand(args):
     print(f"Selected tests: {len(kept)}; dropped by the role filter: {len(dropped)}")
     if budget is not None:
         print(f"Estimated test step: {estimate:.0f} s (budget {budget:.0f} s); residual tests: {len(residual)}")
+        print(f"Tests the push adds or changes: {len(direct)} selected, {len(direct_residual)} residual; "
+              f"their estimate alone {direct_alone:.0f} s")
     if residual:
         print(f"::warning title=Test budget residual::{len(residual)} selected tests not run on this push; see the selection report")
+    for name in not_selected:
+        print(f"::warning title=Added test not selected::{name} ({added[name]}) is in no map entry built on this platform")
     for problem in problems:
         print(problem)
     if args.summary:
