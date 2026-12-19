@@ -237,5 +237,39 @@ TEST(ExactSourceSupport, CornerOrderRefusesCornersThatAreNotTheFaceKey) {
   EXPECT_EQ(foreign.failure(), ExactSupportFailure::CornerKeyMismatch);
 }
 
+// One binary64 step above zero is 2^-1074. The third weight is that step and
+// the first two sum to 1 - 2^-1074, so the sum is exactly one. The point is off
+// the edge {3, 7} by one step and stays in the face interior with exact weights.
+TEST(ExactSourceSupport, OneBinary64StepOffAnEdgeStaysInTheFaceWithExactWeights) {
+  const auto face = face_3_7_11();
+  const auto step = FieldExactRational::from_double_exact(
+      std::numeric_limits<double>::denorm_min());
+  ASSERT_TRUE(step.has_value());
+  const auto half = ratio(1, 2);
+  const std::array<FieldExactRational, 3> weights{half, half - step.value(),
+                                                  step.value()};
+  const auto point = canonical_exact_source_face_point(face, weights);
+  ASSERT_TRUE(point.has_value());
+  EXPECT_EQ(point.value(), (ExactSourcePoint{ExactSourceFacePoint{face, weights}}));
+}
+
+// The weight on vertex 3 is one binary64 step, which binary64 arithmetic would
+// round away. The zero on vertex 11 is exact, so the point lies on the edge
+// {3, 7} and resolves to that edge at its exact parameter 1 - 2^-1074, not to
+// vertex 7.
+TEST(ExactSourceSupport, ExactZeroOnAnEdgeResolvesToTheEdgeNotItsEndpoint) {
+  const auto face = face_3_7_11();
+  const auto step = FieldExactRational::from_double_exact(
+      std::numeric_limits<double>::denorm_min());
+  ASSERT_TRUE(step.has_value());
+  const auto highWeight = FieldExactRational::from_integer(1) - step.value();
+  const std::array<FieldExactRational, 3> weights{step.value(), highWeight,
+                                                  ratio(0, 1)};
+  const auto point = canonical_exact_source_face_point(face, weights);
+  ASSERT_TRUE(point.has_value());
+  EXPECT_EQ(point.value(),
+            (ExactSourcePoint{ExactSourceEdgePoint{edge(3, 7), highWeight}}));
+}
+
 } // namespace
 } // namespace directional::authority

@@ -91,8 +91,11 @@ enum class SurfaceCellRailKind : int {
 struct SurfaceTracePoint {
   int face = -1;
   Eigen::RowVector3d barycentric = Eigen::RowVector3d::Zero();
-  // Producer-origin provenance; never point identity unless exact-bound.
-  std::optional<authority::ExactSourceEdgePoint> exactEdgePoint;
+  // Exact source support: a vertex, an edge point at its canonical parameter,
+  // or a face interior point. Set only by a producer that holds the exact value
+  // (a vertex is an exact corner). The binary64 barycentric is a rounded view and
+  // never sets it. Empty when the producer has no exact source.
+  std::optional<authority::ExactSourcePoint> exactPoint;
 };
 
 struct SurfaceCellRailSample {

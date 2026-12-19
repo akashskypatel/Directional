@@ -64,22 +64,43 @@ std::optional<authority::FieldExactRational> exact_edge_parameter(
   return edgePoint->parameter;
 }
 
-// Preserve the accepted-boundary producer's one authoritative floating-point
-// rounding path. Other producers do not gain exact provenance.
+// The accepted-boundary producer's one authoritative floating-point rounding
+// path. Its exact carrier is the canonical source point of the exact parameter;
+// the binary64 barycentric is only the rounded view of that point.
 std::optional<SurfaceTracePoint> accepted_boundary_trace_point(
     const Eigen::MatrixXi &faces, const int face, const int firstVertex,
     const int secondVertex,
     const authority::FieldExactRational &canonicalParameter,
     const authority::SourceEdgeTopologyKey &edge) {
+  // A parameter wider than the local limit is refused before a rounded point
+  // is built.
+  if (canonicalParameter.magnitude_bits() >
+      kFieldExactContinuationMagnitudeBits) {
+    return std::nullopt;
+  }
   const double canonical =
       static_cast<double>(canonicalParameter.to_double());
   if (!std::isfinite(canonical)) return std::nullopt;
   const auto firstId = authority::SourceVertexId::from_index(
       static_cast<std::int64_t>(firstVertex), source_vertex_extent(faces));
-  if (!firstId) return std::nullopt;
+  const auto secondId = authority::SourceVertexId::from_index(
+      static_cast<std::int64_t>(secondVertex), source_vertex_extent(faces));
+  if (!firstId || !secondId) return std::nullopt;
+  const auto pairKey = authority::SourceEdgeTopologyKey::make(
+      firstId.value(), secondId.value());
+  if (!pairKey || pairKey.value() != edge) return std::nullopt;
   const bool forward = firstId.value() == edge.first();
   const double alpha = forward ? canonical : 1.0 - canonical;
   if (alpha < -1.0e-12 || alpha > 1.0 + 1.0e-12) return std::nullopt;
+  // The exact parameter is the coefficient of the walk's second vertex. A walk
+  // from the high endpoint maps the canonical t to 1 - t.
+  const authority::FieldExactRational directed =
+      forward ? canonicalParameter
+              : authority::FieldExactRational::from_integer(1) -
+                    canonicalParameter;
+  const auto exact = authority::canonical_exact_source_directed_edge_point(
+      firstId.value(), secondId.value(), directed);
+  if (!exact) return std::nullopt;
   SurfaceTracePoint point;
   point.face = face;
   point.barycentric.setZero();
@@ -94,31 +115,32 @@ std::optional<SurfaceTracePoint> accepted_boundary_trace_point(
   }
   point.barycentric[firstCorner] = 1.0 - std::clamp(alpha, 0.0, 1.0);
   point.barycentric[secondCorner] = std::clamp(alpha, 0.0, 1.0);
-  const auto canonicalPoint = authority::canonical_exact_source_edge_point(
-      edge, canonicalParameter).to_optional();
-  if (canonicalPoint) {
-    if (const auto *interior =
-            std::get_if<authority::ExactSourceEdgePoint>(&*canonicalPoint)) {
-      point.exactEdgePoint = *interior;
-    }
-  }
+  point.exactPoint = exact.value().point;
   return point;
+}
+
+// The exact interior-edge witness of a point. A vertex carrier is not an edge
+// witness, so it takes the binary64 path.
+const authority::ExactSourceEdgePoint *
+exact_interior_edge(const SurfaceTracePoint &point) {
+  if (!point.exactPoint) return nullptr;
+  return std::get_if<authority::ExactSourceEdgePoint>(&*point.exactPoint);
 }
 
 bool exact_interior_witness_binds(
     const SurfaceTracePoint &point, const Eigen::MatrixXi &faces,
     const authority::SourceEdgeTopologyKey &edge) {
-  if (!point.exactEdgePoint || point.exactEdgePoint->edge != edge ||
-      faces.cols() != 3 || point.face < 0 || point.face >= faces.rows()) {
+  const auto *witness = exact_interior_edge(point);
+  if (witness == nullptr || witness->edge != edge || faces.cols() != 3 ||
+      point.face < 0 || point.face >= faces.rows()) {
     return false;
   }
   const auto canonical = authority::canonical_exact_source_edge_point(
-      edge, point.exactEdgePoint->parameter).to_optional();
+      edge, witness->parameter).to_optional();
   if (!canonical ||
       !std::holds_alternative<authority::ExactSourceEdgePoint>(*canonical)) {
     return false;
   }
-  const auto &witness = *point.exactEdgePoint;
   bool hasLow = false;
   bool hasHigh = false;
   for (int corner = 0; corner < 3; ++corner) {
@@ -135,7 +157,7 @@ bool exact_interior_witness_binds(
         (forward ? edge.second() : edge.first()).index());
     const auto reproduced = accepted_boundary_trace_point(
         faces, point.face, firstVertex, secondVertex,
-        witness.parameter, edge);
+        witness->parameter, edge);
     if (!reproduced) continue;
     bool identical = true;
     for (int corner = 0; corner < 3; ++corner) {
@@ -182,14 +204,14 @@ bool same_interior_carrier_point(
     const SurfaceTracePoint &first, const SurfaceTracePoint &second,
     const Eigen::MatrixXi &faces,
     const authority::SourceEdgeTopologyKey &edge) {
-  if ((first.exactEdgePoint &&
+  if ((exact_interior_edge(first) &&
        !exact_interior_witness_binds(first, faces, edge)) ||
-      (second.exactEdgePoint &&
+      (exact_interior_edge(second) &&
        !exact_interior_witness_binds(second, faces, edge))) {
     return false;
   }
-  if (first.exactEdgePoint && second.exactEdgePoint) {
-    return *first.exactEdgePoint == *second.exactEdgePoint;
+  if (exact_interior_edge(first) && exact_interior_edge(second)) {
+    return *exact_interior_edge(first) == *exact_interior_edge(second);
   }
   const auto a = interior_carrier_parameter(first, faces, edge);
   const auto b = interior_carrier_parameter(second, faces, edge);
@@ -7134,6 +7156,21 @@ incident_faces_by_vertex(const int vertexCount, const Eigen::MatrixXi &faces) {
 
 namespace directional::geometry::surface_cell_tracing_detail {
 
+// A corner point names an exact source vertex. Its carrier is that vertex id,
+// read from the integer corner and not from the rounded weights. Leaves the
+// carrier empty when `vertex` is not a corner of the point's face.
+void set_exact_vertex_carrier(SurfaceTracePoint &point,
+                              const Eigen::MatrixXi &faces, const int vertex) {
+  if (point.face < 0 || point.face >= faces.rows()) return;
+  bool isCorner = false;
+  for (int corner = 0; corner < 3; ++corner) {
+    isCorner = isCorner || faces(point.face, corner) == vertex;
+  }
+  const auto id = authority::SourceVertexId::from_index(
+      static_cast<std::int64_t>(vertex), source_vertex_extent(faces));
+  if (isCorner && id) point.exactPoint = authority::ExactSourcePoint{id.value()};
+}
+
 SurfaceTracePoint vertex_point(
     const int vertex, const std::vector<std::vector<int>> &incident,
     const Eigen::MatrixXi &faces) {
@@ -7146,6 +7183,7 @@ SurfaceTracePoint vertex_point(
   for (int corner = 0; corner < 3; ++corner) {
     point.barycentric[corner] = faces(point.face, corner) == vertex ? 1.0 : 0.0;
   }
+  set_exact_vertex_carrier(point, faces, vertex);
   return point;
 }
 
@@ -9079,6 +9117,7 @@ SurfaceTracePoint vertex_point_in_face(const Eigen::MatrixXi &faces,
   for (int corner = 0; corner < 3; ++corner) {
     point.barycentric[corner] = faces(face, corner) == vertex ? 1.0 : 0.0;
   }
+  set_exact_vertex_carrier(point, faces, vertex);
   return point;
 }
 
@@ -11937,6 +11976,8 @@ Eigen::VectorXd graph_distances_from_vertices(
       SurfaceTracePoint point;
       point.face = face;
       point.barycentric[corner] = 1.0;
+      surface_cell_tracing_detail::set_exact_vertex_carrier(
+          point, faces, faces(face, corner));
       sources.push_back(point);
     }
   }
@@ -12209,6 +12250,8 @@ std::vector<SurfaceTraceSeed> generate_deterministic_surface_seeds(
     SurfaceTracePoint point;
     point.face = 0;
     point.barycentric[0] = 1.0;
+    surface_cell_tracing_detail::set_exact_vertex_carrier(point, faces,
+                                                          faces(0, 0));
     surface_cell_tracing_detail::append_seed(
         seeds, seen, point, SurfaceSeedProvenance::AdaptiveFarthest,
         faces(0, 0));
@@ -13093,6 +13136,7 @@ SurfaceTraceResult trace_surface_field(
         current.barycentric = activeRailDirection >= 0
                                   ? activeRail.side.startBarycentric
                                   : activeRail.side.endBarycentric;
+        current.exactPoint.reset();
         activeRailT = activeRailDirection >= 0
                           ? activeRail.interval->start.railParameter
                           : activeRail.interval->end.railParameter;
@@ -13165,6 +13209,7 @@ SurfaceTraceResult trace_surface_field(
             surface_cell_tracing_detail::rail_parameter_at_position(
                 *activeRail.interval, end);
         current.barycentric = nextBary;
+        current.exactPoint.reset();
         direction = surface_cell_tracing_detail::rail_direction(
             *activeRail.interval, activeRailDirection);
         entryEdge = hitCorner;
@@ -19988,9 +20033,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           if (!subdivision.points.empty() &&
               (subdivision.uv.back() - uv).norm() <=
                   1.0e-10 * std::max({1.0, width, height})) {
-            if (subdivision.points.back().exactEdgePoint !=
-                point->exactEdgePoint) {
-              subdivision.points.back().exactEdgePoint.reset();
+            if (subdivision.points.back().exactPoint != point->exactPoint) {
+              subdivision.points.back().exactPoint.reset();
             }
             return true;
           }
@@ -22985,14 +23029,15 @@ SurfaceCellNetwork build_surface_cell_network(
       else if (!surface_cell_tracing_detail::same_interior_carrier_point(
                    fromPoint, toPoint, faces, endpointEdge)) {
         const bool unbound =
-            (fromPoint.exactEdgePoint &&
+            (surface_cell_tracing_detail::exact_interior_edge(fromPoint) &&
              !surface_cell_tracing_detail::exact_interior_witness_binds(
                  fromPoint, faces, endpointEdge)) ||
-            (toPoint.exactEdgePoint &&
+            (surface_cell_tracing_detail::exact_interior_edge(toPoint) &&
              !surface_cell_tracing_detail::exact_interior_witness_binds(
                  toPoint, faces, endpointEdge));
         firstFailedCondition = unbound ? "exact-witness-unbound" :
-            (fromPoint.exactEdgePoint && toPoint.exactEdgePoint)
+            (surface_cell_tracing_detail::exact_interior_edge(fromPoint) &&
+             surface_cell_tracing_detail::exact_interior_edge(toPoint))
                 ? "exact-witness-mismatch" :
             fromVertex && toVertex && *fromVertex == *toVertex
                 ? "one-hot-carrier-junction" : "not-same-interior-carrier-point";
@@ -23033,8 +23078,9 @@ SurfaceCellNetwork build_surface_cell_network(
       const auto append_exact_witness = [&](const char *label,
                                             const SurfaceTracePoint &point) {
         endpointEvidence << ";a2bProbe" << label << "Exact=";
-        if (point.exactEdgePoint) {
-          const auto &witness = *point.exactEdgePoint;
+        if (const auto *edgeWitness =
+                surface_cell_tracing_detail::exact_interior_edge(point)) {
+          const auto &witness = *edgeWitness;
           endpointEvidence << witness.edge.first().index() << ','
                            << witness.edge.second().index() << '@'
                            << witness.parameter.exact_numerator().to_string()
@@ -23773,6 +23819,9 @@ SurfaceCellNetwork build_surface_cell_network(
               microStep * coefficient0 / coefficientSum;
           seed.point.barycentric[(wedge.corner + 2) % 3] =
               microStep * coefficient1 / coefficientSum;
+          // The micro-step moves the seed off its vertex, so its vertex
+          // carrier no longer names the point.
+          seed.point.exactPoint.reset();
         }
         SurfaceSingularitySeparatrix separatrix;
         separatrix.sourceVertex = vertex;

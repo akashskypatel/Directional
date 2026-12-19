@@ -790,14 +790,22 @@ TEST(SurfaceCellPipelinePhase20,
         const auto b = interior_parameter(secondPoint, endpoint.terminalCarrier.edge);
         ASSERT_TRUE(a.has_value());
         ASSERT_TRUE(b.has_value());
-        ASSERT_TRUE(firstPoint.exactEdgePoint.has_value());
-        ASSERT_TRUE(secondPoint.exactEdgePoint.has_value());
-        EXPECT_EQ(firstPoint.exactEdgePoint->edge, endpoint.terminalCarrier.edge);
-        EXPECT_EQ(*firstPoint.exactEdgePoint, *secondPoint.exactEdgePoint)
+        ASSERT_TRUE(firstPoint.exactPoint.has_value());
+        ASSERT_TRUE(secondPoint.exactPoint.has_value());
+        ASSERT_TRUE(std::holds_alternative<directional::authority::ExactSourceEdgePoint>(
+            *firstPoint.exactPoint));
+        ASSERT_TRUE(std::holds_alternative<directional::authority::ExactSourceEdgePoint>(
+            *secondPoint.exactPoint));
+        const auto &firstWitness =
+            std::get<directional::authority::ExactSourceEdgePoint>(*firstPoint.exactPoint);
+        const auto &secondWitness =
+            std::get<directional::authority::ExactSourceEdgePoint>(*secondPoint.exactPoint);
+        EXPECT_EQ(firstWitness.edge, endpoint.terminalCarrier.edge);
+        EXPECT_EQ(*firstPoint.exactPoint, *secondPoint.exactPoint)
             << "I endpoints must share an exact source-edge parameter";
-        EXPECT_NEAR(*a, static_cast<double>(firstPoint.exactEdgePoint->parameter.to_double()), 1e-12);
-        EXPECT_NEAR(*b, static_cast<double>(secondPoint.exactEdgePoint->parameter.to_double()), 1e-12);
-        if (firstPoint.exactEdgePoint || secondPoint.exactEdgePoint) {
+        EXPECT_NEAR(*a, static_cast<double>(firstWitness.parameter.to_double()), 1e-12);
+        EXPECT_NEAR(*b, static_cast<double>(secondWitness.parameter.to_double()), 1e-12);
+        if (firstPoint.exactPoint || secondPoint.exactPoint) {
           EXPECT_TRUE(directional::geometry::surface_cell_tracing_detail::
               same_interior_carrier_point(firstPoint, secondPoint, mesh.faces,
                                           endpoint.terminalCarrier.edge))

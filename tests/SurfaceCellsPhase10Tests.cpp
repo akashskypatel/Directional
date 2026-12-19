@@ -26,6 +26,7 @@
 #include <stdexcept>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <sstream>
 #include <set>
@@ -12222,9 +12223,9 @@ TEST(SurfaceCellAuthorityContractCutover,
       faces, 3, 4, 1, *parameter, edge);
   ASSERT_TRUE(forward);
   ASSERT_TRUE(reverse);
-  ASSERT_TRUE(forward->exactEdgePoint);
-  ASSERT_TRUE(reverse->exactEdgePoint);
-  EXPECT_EQ(forward->exactEdgePoint, reverse->exactEdgePoint);
+  ASSERT_TRUE(forward->exactPoint);
+  ASSERT_TRUE(reverse->exactPoint);
+  EXPECT_EQ(forward->exactPoint, reverse->exactPoint);
   const auto same_bits = [](double a, double b) {
     return std::bit_cast<std::uint64_t>(a) ==
            std::bit_cast<std::uint64_t>(b);
@@ -12240,7 +12241,11 @@ TEST(SurfaceCellAuthorityContractCutover,
         faces, 0, 1, 4,
         authority::FieldExactRational::from_integer(boundary), edge);
     ASSERT_TRUE(endpoint);
-    EXPECT_FALSE(endpoint->exactEdgePoint);
+    // An endpoint carries its exact source vertex, not an edge witness.
+    ASSERT_TRUE(endpoint->exactPoint);
+    EXPECT_EQ(*endpoint->exactPoint,
+              authority::ExactSourcePoint{boundary == 0 ? edge.first()
+                                                         : edge.second()});
   }
 }
 
@@ -12276,14 +12281,188 @@ TEST(SurfaceCellAuthorityContractCutover,
   EXPECT_FALSE(exact_interior_witness_binds(
       *forward, faces, test_source_edge_topology(4, 7)));
   altered = *forward;
-  altered.exactEdgePoint->parameter = *otherParameter;
+  std::get<authority::ExactSourceEdgePoint>(*altered.exactPoint).parameter =
+      *otherParameter;
   EXPECT_FALSE(exact_interior_witness_binds(altered, faces, edge));
   altered = *forward;
   altered.face = 4;
   EXPECT_FALSE(exact_interior_witness_binds(altered, faces, edge));
   altered = *forward;
-  altered.exactEdgePoint.reset();
+  altered.exactPoint.reset();
   EXPECT_FALSE(exact_interior_witness_binds(altered, faces, edge));
+}
+
+TEST(SurfaceCellAuthorityContractCutover,
+     ExactVertexCarrierIsTheCornerVertexNotARoundedWeight) {
+  using namespace directional;
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  Eigen::MatrixXi faces(4, 3);
+  faces << 0, 1, 4,
+           0, 1, 7,
+           0, 4, 7,
+           1, 7, 4;
+  // The largest source vertex is 7, so the extent is 8.
+  const auto vertexId = [](const std::int64_t index) {
+    return authority::SourceVertexId::from_index(index, 8U).value();
+  };
+  // Vertex 4 is corner 2 of face 0 = (0, 1, 4).
+  const auto corner = vertex_point_in_face(faces, 0, 4);
+  ASSERT_TRUE(corner.exactPoint.has_value());
+  EXPECT_EQ(*corner.exactPoint, authority::ExactSourcePoint{vertexId(4)});
+  EXPECT_EQ(corner.barycentric[0], 0.0);
+  EXPECT_EQ(corner.barycentric[1], 0.0);
+  EXPECT_EQ(corner.barycentric[2], 1.0);
+
+  // Vertex 7 is incident to faces 1, 2 and 3. The front face is 1 = (0, 1, 7),
+  // where 7 is corner 2.
+  std::vector<std::vector<int>> incident(8);
+  incident[7] = {1, 2, 3};
+  const auto byIncidence = vertex_point(7, incident, faces);
+  EXPECT_EQ(byIncidence.face, 1);
+  ASSERT_TRUE(byIncidence.exactPoint.has_value());
+  EXPECT_EQ(*byIncidence.exactPoint, authority::ExactSourcePoint{vertexId(7)});
+
+  // Vertex 1 is not a corner of face 2 = (0, 4, 7), so no exact carrier is set.
+  const auto absent = vertex_point_in_face(faces, 2, 1);
+  EXPECT_FALSE(absent.exactPoint.has_value());
+}
+
+TEST(SurfaceCellAuthorityContractCutover,
+     EdgeReversalMapsTheExactParameterToOneMinusT) {
+  using namespace directional;
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  Eigen::MatrixXi faces(4, 3);
+  faces << 0, 1, 4,
+           0, 1, 7,
+           0, 4, 7,
+           1, 7, 4;
+  const auto edge = test_source_edge_topology(1, 4);
+  const auto vertexId = [](const std::int64_t index) {
+    return authority::SourceVertexId::from_index(index, 8U).value();
+  };
+  // Face 0 = (0, 1, 4) walks 1 -> 4, so the parameter is the coefficient of 4.
+  // Face 3 = (1, 7, 4) walks 4 -> 1, so its parameter is 1 - t.
+  const std::array<std::array<std::int64_t, 2>, 4> cases{
+      std::array<std::int64_t, 2>{0, 1}, std::array<std::int64_t, 2>{1, 2},
+      std::array<std::int64_t, 2>{1, 1}, std::array<std::int64_t, 2>{1, 4}};
+  for (const auto &[numerator, denominator] : cases) {
+    SCOPED_TRACE(numerator * 10 + denominator);
+    const auto t = authority::FieldExactRational::from_ratio(
+        numerator, denominator).value();
+    const double tDouble = static_cast<double>(numerator) /
+                           static_cast<double>(denominator);
+    const auto forward = accepted_boundary_trace_point(faces, 0, 1, 4, t, edge);
+    const auto reverse = accepted_boundary_trace_point(faces, 3, 4, 1, t, edge);
+    ASSERT_TRUE(forward);
+    ASSERT_TRUE(reverse);
+    ASSERT_TRUE(forward->exactPoint);
+    // Both views name one canonical source point.
+    EXPECT_EQ(forward->exactPoint, reverse->exactPoint);
+    if (numerator == 0) {
+      EXPECT_EQ(*forward->exactPoint, authority::ExactSourcePoint{vertexId(1)});
+    } else if (numerator == denominator) {
+      EXPECT_EQ(*forward->exactPoint, authority::ExactSourcePoint{vertexId(4)});
+    } else {
+      const authority::ExactSourcePoint expected{
+          authority::ExactSourceEdgePoint{edge, t}};
+      EXPECT_EQ(*forward->exactPoint, expected);
+    }
+    // Binary64 views of the same walk: forward weight on 4 is t; reverse weight
+    // on 1 is 1 - t, and on 4 is t.
+    EXPECT_EQ(forward->barycentric[2], tDouble);
+    EXPECT_EQ(forward->barycentric[1], 1.0 - tDouble);
+    EXPECT_EQ(reverse->barycentric[0], 1.0 - tDouble);
+    EXPECT_EQ(reverse->barycentric[2], tDouble);
+  }
+}
+
+TEST(SurfaceCellAuthorityContractCutover,
+     ExactCarrierKeepsTheExactParameterNotItsRoundedValue) {
+  using namespace directional;
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  Eigen::MatrixXi faces(4, 3);
+  faces << 0, 1, 4,
+           0, 1, 7,
+           0, 4, 7,
+           1, 7, 4;
+  const auto edge = test_source_edge_topology(1, 4);
+  // 1/3 has no binary64 value, so a carrier rebuilt from the rounded weight
+  // would differ from the exact parameter.
+  const auto third = authority::FieldExactRational::from_ratio(1, 3).value();
+  const auto point = accepted_boundary_trace_point(faces, 0, 1, 4, third, edge);
+  ASSERT_TRUE(point);
+  ASSERT_TRUE(point->exactPoint);
+  const auto *carried = std::get_if<authority::ExactSourceEdgePoint>(&*point->exactPoint);
+  ASSERT_NE(carried, nullptr);
+  EXPECT_EQ(carried->parameter, third);
+  const double rounded = static_cast<double>(third.to_double());
+  const auto fromRounded = authority::FieldExactRational::from_double_exact(rounded);
+  ASSERT_TRUE(fromRounded.has_value());
+  EXPECT_NE(carried->parameter, *fromRounded);
+  EXPECT_EQ(point->barycentric[2], rounded);
+}
+
+TEST(SurfaceCellAuthorityContractCutover,
+     OneBinary64StepOffAnEndpointStaysOnTheEdge) {
+  using namespace directional;
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  Eigen::MatrixXi faces(4, 3);
+  faces << 0, 1, 4,
+           0, 1, 7,
+           0, 4, 7,
+           1, 7, 4;
+  const auto edge = test_source_edge_topology(1, 4);
+  // One binary64 step above zero, and its mirror below one. Both are exact
+  // interior points of the edge, so neither may collapse to a vertex.
+  const auto step = authority::FieldExactRational::from_double_exact(
+      std::numeric_limits<double>::denorm_min());
+  ASSERT_TRUE(step.has_value());
+  const auto mirror = authority::FieldExactRational::from_integer(1) - *step;
+  for (const auto &parameter : {*step, mirror}) {
+    const auto point = accepted_boundary_trace_point(faces, 0, 1, 4, parameter, edge);
+    ASSERT_TRUE(point);
+    ASSERT_TRUE(point->exactPoint);
+    const authority::ExactSourcePoint expected{
+        authority::ExactSourceEdgePoint{edge, parameter}};
+    EXPECT_EQ(*point->exactPoint, expected);
+  }
+}
+
+TEST(SurfaceCellAuthorityContractCutover,
+     WidthBeyondTheLocalLimitRefusesBeforeARoundedPointIsBuilt) {
+  using namespace directional;
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  Eigen::MatrixXi faces(4, 3);
+  faces << 0, 1, 4,
+           0, 1, 7,
+           0, 4, 7,
+           1, 7, 4;
+  const auto edge = test_source_edge_topology(1, 4);
+  const auto two = authority::FieldExactRational::from_integer(2);
+  // A parameter of width `bits`: (2^(n-1) + 1) / 2^n with n = bits - 1. The
+  // numerator is odd, so the reduced width is the denominator's, bits.
+  const auto widthParameter = [&two](const std::size_t bits) {
+    const std::size_t n = bits - 1U;
+    auto denominator = authority::FieldExactRational::from_integer(1);
+    for (std::size_t i = 0U; i < n; ++i) denominator = denominator * two;
+    auto numerator = authority::FieldExactRational::from_integer(1);
+    for (std::size_t i = 0U; i + 1U < n; ++i) numerator = numerator * two;
+    numerator = numerator + authority::FieldExactRational::from_integer(1);
+    return numerator / denominator;
+  };
+  const std::size_t limit = kFieldExactContinuationMagnitudeBits;
+  ASSERT_EQ(widthParameter(limit + 1U).magnitude_bits(), limit + 1U);
+  ASSERT_EQ(widthParameter(limit).magnitude_bits(), limit);
+  EXPECT_FALSE(accepted_boundary_trace_point(
+      faces, 0, 1, 4, widthParameter(limit + 1U), edge));
+  const auto atLimit = accepted_boundary_trace_point(
+      faces, 0, 1, 4, widthParameter(limit), edge);
+  ASSERT_TRUE(atLimit);
+  EXPECT_TRUE(atLimit->exactPoint.has_value());
+  const auto underLimit = accepted_boundary_trace_point(
+      faces, 0, 1, 4, widthParameter(limit - 1U), edge);
+  ASSERT_TRUE(underLimit);
+  EXPECT_TRUE(underLimit->exactPoint.has_value());
 }
 
 TEST(SurfaceCellAuthorityContractCutover,
@@ -12305,15 +12484,15 @@ TEST(SurfaceCellAuthorityContractCutover,
       faces, 0, 1, 4, *secondParameter, edge);
   ASSERT_TRUE(first);
   ASSERT_TRUE(second);
-  ASSERT_TRUE(first->exactEdgePoint);
-  ASSERT_TRUE(second->exactEdgePoint);
-  EXPECT_NE(first->exactEdgePoint, second->exactEdgePoint);
+  ASSERT_TRUE(first->exactPoint);
+  ASSERT_TRUE(second->exactPoint);
+  EXPECT_NE(first->exactPoint, second->exactPoint);
   EXPECT_TRUE(exact_interior_witness_binds(*first, faces, edge));
   EXPECT_TRUE(exact_interior_witness_binds(*second, faces, edge));
   auto firstWithSecondWitness = *first;
-  firstWithSecondWitness.exactEdgePoint = second->exactEdgePoint;
+  firstWithSecondWitness.exactPoint = second->exactPoint;
   auto secondWithFirstWitness = *second;
-  secondWithFirstWitness.exactEdgePoint = first->exactEdgePoint;
+  secondWithFirstWitness.exactPoint = first->exactPoint;
   EXPECT_FALSE(exact_interior_witness_binds(
       firstWithSecondWitness, faces, edge));
   EXPECT_FALSE(exact_interior_witness_binds(
@@ -12338,16 +12517,16 @@ TEST(SurfaceCellAuthorityContractCutover,
       faces, 3, 4, 1, *p, edge);
   ASSERT_TRUE(forward);
   ASSERT_TRUE(reverse);
-  ASSERT_TRUE(forward->exactEdgePoint);
-  ASSERT_TRUE(reverse->exactEdgePoint);
+  ASSERT_TRUE(forward->exactPoint);
+  ASSERT_TRUE(reverse->exactPoint);
   ASSERT_TRUE(exact_interior_witness_binds(*forward, faces, edge));
   ASSERT_TRUE(exact_interior_witness_binds(*reverse, faces, edge));
   EXPECT_TRUE(same_interior_carrier_point(*forward, *reverse, faces, edge));
 
   auto forwardWithoutWitness = *forward;
   auto reverseWithoutWitness = *reverse;
-  forwardWithoutWitness.exactEdgePoint.reset();
-  reverseWithoutWitness.exactEdgePoint.reset();
+  forwardWithoutWitness.exactPoint.reset();
+  reverseWithoutWitness.exactPoint.reset();
   EXPECT_FALSE(same_interior_carrier_point(
       forwardWithoutWitness, reverseWithoutWitness, faces, edge));
 }
@@ -12383,8 +12562,8 @@ TEST(SurfaceCellAuthorityContractCutover,
   EXPECT_FALSE(same_interior_carrier_point(*first, *second, faces, edge));
   auto firstWithoutWitness = *first;
   auto secondWithoutWitness = *second;
-  firstWithoutWitness.exactEdgePoint.reset();
-  secondWithoutWitness.exactEdgePoint.reset();
+  firstWithoutWitness.exactPoint.reset();
+  secondWithoutWitness.exactPoint.reset();
   EXPECT_TRUE(same_interior_carrier_point(
       firstWithoutWitness, secondWithoutWitness, faces, edge));
 }
@@ -12428,12 +12607,12 @@ TEST(SurfaceCellAuthorityContractCutover,
   const auto edge47 = accepted_boundary_trace_point(
       faces, 3, 4, 7, *p, wrongEdge);
   ASSERT_TRUE(edge47);
-  ASSERT_TRUE(edge47->exactEdgePoint);
+  ASSERT_TRUE(edge47->exactPoint);
   EXPECT_FALSE(exact_interior_witness_binds(*edge47, faces, edge));
   EXPECT_FALSE(same_interior_carrier_point(*reverse, *edge47, faces, edge));
 
   auto reverseWithoutWitness = *reverse;
-  reverseWithoutWitness.exactEdgePoint.reset();
+  reverseWithoutWitness.exactPoint.reset();
   EXPECT_FALSE(same_interior_carrier_point(
       *forward, reverseWithoutWitness, faces, edge));
   EXPECT_TRUE(same_interior_carrier_point(
