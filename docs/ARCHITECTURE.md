@@ -490,6 +490,7 @@ For `n` free chart vertices the existing dense square map allocates `n²` ration
 **Exact arithmetic and tracing numerics**
 - Trace-time tolerances remain (`SurfaceCellTracing.cpp:12349,12912–12924,14230–14233`). Audit every path to the decisions identified in the [exactness audit](#exactness-audit).
 - `SurfacePointSourceSupportResolver` decides support with a 1e-8 snap on binary64 barycentrics until E02-T10 carries exact source points (`include/directional/geometry/SurfacePointSupport.h`).
+- The arrangement keys edge and face nodes by parameters rounded to 1e-10 and only flags position mismatches, until E02-T10 (`src/geometry/SurfaceArrangement.cpp:491-523`).
 - `is_corner` takes `acos(|d0·d1|)`, folding the turning angle into [0°, 90°]. Sharp turns above 90° are measured as their supplement and can fall below the threshold (`include/directional/geometry/AdaptiveFeatureMap.h:804`).
 - Measure exact width growth across traces, chart iterations and overlays. A bound on the width of an individual weight does not bound a rational solution.
 - Production convexity uses doubles against one local source normal. The certificate uses exact turning signs against summed face normals. Their agreement is unmeasured.
