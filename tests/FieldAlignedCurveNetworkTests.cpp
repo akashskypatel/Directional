@@ -23842,18 +23842,19 @@ TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPubl
       std::vector<Incidence>{{traceId(3), portId(3), Role::Terminal}});
   const auto original = input;
   const auto result = remap::remap_retraced_trace_references(input, kept.id, removed.id);
-  ASSERT_TRUE(result);
-  EXPECT_EQ(kept.id, result->arrivalTrace);
-  EXPECT_EQ(removed.port, result->arrivalPort);
-  ASSERT_EQ(3U, result->candidate.candidateTraces.size());
-  EXPECT_EQ(kept, result->candidate.candidateTraces[0]);
+  ASSERT_TRUE(std::holds_alternative<remap::RetracedTraceReferences>(result));
+  const auto &retraced = std::get<remap::RetracedTraceReferences>(result);
+  EXPECT_EQ(kept.id, retraced.arrivalTrace);
+  EXPECT_EQ(removed.port, retraced.arrivalPort);
+  ASSERT_EQ(3U, retraced.candidate.candidateTraces.size());
+  EXPECT_EQ(kept, retraced.candidate.candidateTraces[0]);
   auto expectedEnding = ending;
   expectedEnding.terminalContact->struckTrace = kept.id;
   expectedEnding.terminalContact->struckSegmentIndex = 1U;
-  EXPECT_EQ(expectedEnding, result->candidate.candidateTraces[1]);
-  EXPECT_EQ(unrelated, result->candidate.candidateTraces[2]);
-  EXPECT_EQ(input.singularityPorts, result->candidate.singularityPorts);
-  EXPECT_EQ(input.nodes, result->candidate.nodes);
+  EXPECT_EQ(expectedEnding, retraced.candidate.candidateTraces[1]);
+  EXPECT_EQ(unrelated, retraced.candidate.candidateTraces[2]);
+  EXPECT_EQ(input.singularityPorts, retraced.candidate.singularityPorts);
+  EXPECT_EQ(input.nodes, retraced.candidate.nodes);
   auto expectedEvents = input.events;
   for (const auto i : {7U, 8U}) {
     expectedEvents[i].incidences[0].trace = kept.id;
@@ -23863,7 +23864,7 @@ TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPubl
   // the junction, which with one departure left is not published.
   expectedEvents[1].incidences.erase(expectedEvents[1].incidences.begin());
   for (const auto i : {9U, 6U, 5U}) expectedEvents.erase(expectedEvents.begin() + i);
-  EXPECT_EQ(expectedEvents, result->candidate.events);
+  EXPECT_EQ(expectedEvents, retraced.candidate.events);
   EXPECT_EQ(original.candidateTraces, input.candidateTraces);
   EXPECT_EQ(original.events, input.events);
 
@@ -23878,8 +23879,9 @@ TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPubl
   splitRemoved.candidateTraces[2].terminalContact->struckSegmentIndex = 1U;
   const auto entryResult = remap::remap_retraced_trace_references(
       splitRemoved, kept.id, removed.id);
-  ASSERT_TRUE(entryResult);
-  EXPECT_EQ(expectedEnding, entryResult->candidate.candidateTraces[1]);
+  ASSERT_TRUE(std::holds_alternative<remap::RetracedTraceReferences>(entryResult));
+  const auto &entryRetraced = std::get<remap::RetracedTraceReferences>(entryResult);
+  EXPECT_EQ(expectedEnding, entryRetraced.candidate.candidateTraces[1]);
 
   // The edge-supported paths may instead have face pieces in a common chart.
   // Their face contact remains a face contact, not a fabricated carrier stop.
@@ -23893,24 +23895,29 @@ TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPubl
   facePieces.candidateTraces[2].terminalContact->carrierLocus.reset();
   const auto faceResult = remap::remap_retraced_trace_references(
       facePieces, kept.id, removed.id);
-  ASSERT_TRUE(faceResult);
+  ASSERT_TRUE(std::holds_alternative<remap::RetracedTraceReferences>(faceResult));
+  const auto &faceRetraced = std::get<remap::RetracedTraceReferences>(faceResult);
   auto expectedFace = expectedEnding;
   expectedFace.terminalContact->carrierLocus.reset();
-  EXPECT_EQ(expectedFace, faceResult->candidate.candidateTraces[1]);
+  EXPECT_EQ(expectedFace, faceRetraced.candidate.candidateTraces[1]);
 
   // chart must fail without mutating any input record.
   auto broken = input;
   broken.candidateTraces[0].terminalSingularity.reset();
-  EXPECT_FALSE(remap::remap_retraced_trace_references(broken, kept.id, removed.id));
+  EXPECT_TRUE(std::holds_alternative<remap::RetraceRemapRefusal>(
+      remap::remap_retraced_trace_references(broken, kept.id, removed.id)));
   broken = input;
   broken.candidateTraces[2].terminalContact->struckSegmentIndex = 1U;
-  EXPECT_FALSE(remap::remap_retraced_trace_references(broken, kept.id, removed.id));
+  EXPECT_TRUE(std::holds_alternative<remap::RetraceRemapRefusal>(
+      remap::remap_retraced_trace_references(broken, kept.id, removed.id)));
   broken = input;
   broken.candidateTraces[2].terminalContact->carrierLocus.reset();
-  EXPECT_FALSE(remap::remap_retraced_trace_references(broken, kept.id, removed.id));
+  EXPECT_TRUE(std::holds_alternative<remap::RetraceRemapRefusal>(
+      remap::remap_retraced_trace_references(broken, kept.id, removed.id)));
   broken = input;
   broken.events.erase(broken.events.begin() + 7U);
-  EXPECT_FALSE(remap::remap_retraced_trace_references(broken, kept.id, removed.id));
+  EXPECT_TRUE(std::holds_alternative<remap::RetraceRemapRefusal>(
+      remap::remap_retraced_trace_references(broken, kept.id, removed.id)));
   // Both paths retrace a non-simple route, which visits the contact three
   // times. Neither the reverse index nor the first matching segment is valid.
   broken = input;
@@ -23919,7 +23926,8 @@ TEST(RetracedTraceReferences, RemapsExactStruckSegmentAndEndpointPortWithoutPubl
   a.segments.clear(); b.segments.clear();
   slide(a, v0, v2); slide(a, v2, v0); slide(a, v0, v2);
   slide(b, v2, v0); slide(b, v0, v2); slide(b, v2, v0);
-  EXPECT_FALSE(remap::remap_retraced_trace_references(broken, kept.id, removed.id));
+  EXPECT_TRUE(std::holds_alternative<remap::RetraceRemapRefusal>(
+      remap::remap_retraced_trace_references(broken, kept.id, removed.id)));
   EXPECT_EQ(original.candidateTraces, input.candidateTraces);
   EXPECT_EQ(original.events, input.events);
 }
