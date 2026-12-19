@@ -154,3 +154,5 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 **Depends on:** E01-T08.  
 **Test evidence:** A record for each unbuilt test file. The record gives its intent, its oracle, and its disposition, as `tests/TESTING_STRATEGY.md` §11 requires.  
 **Accept:** Each unbuilt test file is either migrated with a named intent or deleted. No unbuilt test file lacks a recorded disposition.
+
+**Known breakage:** `tests/MilestoneGP24Tests.cpp` does not compile after E02-T28: it calls the removed bool-parameter signatures of `surface_cell_validation_failure_count` and `hash_surface_cell_validation`, and asserts the withdrawn timing gate. Triage decides whether to delete it or update it.

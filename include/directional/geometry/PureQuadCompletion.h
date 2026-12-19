@@ -432,7 +432,7 @@ struct PureQuadCompletionOptions {
   // ownership validation builds its own graph for the patch.
   const SourceChartTransitionGraph *sourceTransitions = nullptr;
   // The output validator's position tolerance (source_position_tolerance).
-  // Zero disables the corner-on-opposite-edge test.
+  // Read only by the stitch position check; completion embedding is exact.
   double positionTolerance = 0.0;
 };
 
@@ -827,13 +827,27 @@ bool complete_pattern(const PureQuadPatch &patch, PureQuadMesh &mesh);
 bool complete_bounded(const PureQuadPatch &patch, PureQuadMesh &mesh,
                              int &explored);
 
-// One completed quad: simple in its own Newell plane, with no corner within
-// `contactTolerance` of an edge it is not on and, given the summed unit
-// normals of the source faces under its corners, oriented within 60 degrees
-// of that source normal.
+// Source lineage of a completed quad's four corners for the orientation test.
+// faces[c] is the source face of corner c, or -1 when it has none, and
+// triangles[c] holds that face's three source vertices.
+struct PureQuadSourceLineage {
+  std::array<int, 4> faces{{-1, -1, -1, -1}};
+  std::array<std::array<Eigen::Vector3d, 3>, 4> triangles{};
+};
+
+// One completed quad, decided exactly: its Newell normal is nonzero, no two
+// opposite edges cross, and no corner lies on an edge it is not on. When
+// `lineage` is given, the quad is oriented within 60 degrees of the exact
+// reference normal of its source faces. A quad with a corner that has no
+// lineage keeps the floating unit-normal check. `lineage == nullptr` skips
+// the orientation test.
 PureQuadEmbeddingFailureKind quad_embedding_failure(
     const std::array<Eigen::Vector3d, 4> &corners,
-    const Eigen::Vector3d *sourceNormal, double contactTolerance = 0.0);
+    const PureQuadSourceLineage *lineage);
+
+PureQuadSourceLineage source_lineage(const Eigen::MatrixXd &sourceVertices,
+                                     const Eigen::MatrixXi &sourceFaces,
+                                     const std::array<int, 4> &cornerFaces);
 
 } // namespace pure_quad_detail
 

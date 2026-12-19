@@ -21,6 +21,7 @@
 #include <optional>
 #include <numeric>
 #include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -55,6 +56,9 @@ struct SurfaceOptimizationOptions {
   double maxStepTargetFraction = 0.25;
   int maxLineSearchTrials = 24;
   double maxOptimizerTimeRatio = 0.25;
+  // Diagnostic only (E02-T28): the optimizer timing observation is recorded in
+  // SurfaceFinalValidationReport::optimizerTimeWithinGate and never changes
+  // accepted, so this flag has no effect on the verdict.
   bool enforceOptimizerTimeGate = true;
   // Raw multi-energy gradients can differ by several orders of magnitude on
   // irregular input triangulations. Keep halving far enough to find a
@@ -225,7 +229,13 @@ struct SurfaceQuadQualityMetrics {
 };
 
 struct SurfaceFinalValidationReport {
+  // Structural and exact hard checks only: topology, source authority, exact
+  // Jacobian sign per corner, and valence. Quality thresholds never enter it.
   bool accepted = false;
+  // Named quality thresholds that the mesh misses (D1, QualityRelaxed). They
+  // are recorded and do not change accepted. Each name is a field of this
+  // report whose threshold it failed.
+  std::vector<std::string> softMisses;
   // Bidirectional, locally normalized surface approximation errors.
   double quadToSourceP95 = 0.0;
   double quadToSourceMax = 0.0;
@@ -266,6 +276,8 @@ struct SurfaceFinalValidationReport {
   bool topologyHashFixed = true;
   bool featureParametersOrdered = true;
   bool projectionStayedOnComponents = true;
+  // Diagnostic only: the optimizer wall-time observation. It does not enter
+  // accepted.
   bool optimizerTimeWithinGate = true;
   bool strictValidationUsed = false;
   bool authoritativeBoundaryUsed = false;

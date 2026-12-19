@@ -1,6 +1,8 @@
 #include <directional/geometry/PureQuadCompletion.h>
 #include <directional/geometry/SourceChartTransitions.h>
+#include <directional/numerics/ExactGeometry.h>
 
+#include <algorithm>
 #include <iterator>
 #include <sstream>
 #include <type_traits>
@@ -478,57 +480,31 @@ std::pair<int, int> diagnostic_source_scope(const PureQuadMesh &mesh) {
   return {-1, -1};
 }
 
-Eigen::Vector3d source_orientation_normal(
-    const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
-    const std::array<int, 4> &faces) {
-  // Sum of the unit normals of the source faces carrying a quad's corners:
-  // the local source-surface orientation the quad must agree with.
-  Eigen::Vector3d sum = Eigen::Vector3d::Zero();
-  for (const int face : faces) {
+PureQuadSourceLineage source_lineage(const Eigen::MatrixXd &sourceVertices,
+                                     const Eigen::MatrixXi &sourceFaces,
+                                     const std::array<int, 4> &cornerFaces) {
+  PureQuadSourceLineage lineage;
+  for (std::size_t corner = 0; corner < 4; ++corner) {
+    const int face = cornerFaces[corner];
     if (face < 0 || face >= sourceFaces.rows()) {
       continue;
     }
-    const Eigen::Vector3d a =
-        sourceVertices.row(sourceFaces(face, 0)).transpose();
-    const Eigen::Vector3d b =
-        sourceVertices.row(sourceFaces(face, 1)).transpose();
-    const Eigen::Vector3d c =
-        sourceVertices.row(sourceFaces(face, 2)).transpose();
-    const Eigen::Vector3d normal = (b - a).cross(c - a);
-    const double length = normal.norm();
-    if (std::isfinite(length) && length > 0.0) {
-      sum += normal / length;
+    lineage.faces[corner] = face;
+    for (std::size_t vertex = 0; vertex < 3; ++vertex) {
+      lineage.triangles[corner][vertex] =
+          sourceVertices.row(sourceFaces(face, static_cast<int>(vertex)))
+              .transpose();
     }
   }
-  return sum;
+  return lineage;
 }
 
-PureQuadEmbeddingFailureKind quad_embedding_failure(
+// Floating check for a quad with a corner that has no source lineage: the
+// summed unit normals of the corners' faces against the quad's floating
+// Newell normal. E02-T30 owns the lineage-free case.
+bool floating_source_orientation_passes(
     const std::array<Eigen::Vector3d, 4> &p,
-    const Eigen::Vector3d *sourceNormal, const double contactTolerance) {
-  for (const Eigen::Vector3d &corner : p) {
-    if (!corner.allFinite()) {
-      return PureQuadEmbeddingFailureKind::NonFinitePosition;
-    }
-  }
-  const auto orient2 = [](const Eigen::Vector2d &a,
-                          const Eigen::Vector2d &b,
-                          const Eigen::Vector2d &c) {
-    return (b.x() - a.x()) * (c.y() - a.y()) -
-           (b.y() - a.y()) * (c.x() - a.x());
-  };
-  const auto oppositeEdgesIntersect = [&](const Eigen::Vector2d &a,
-                                          const Eigen::Vector2d &b,
-                                          const Eigen::Vector2d &c,
-                                          const Eigen::Vector2d &d) {
-    constexpr double eps = 1.0e-13;
-    const double o1 = orient2(a, b, c);
-    const double o2 = orient2(a, b, d);
-    const double o3 = orient2(c, d, a);
-    const double o4 = orient2(c, d, b);
-    return ((o1 > eps && o2 < -eps) || (o1 < -eps && o2 > eps)) &&
-           ((o3 > eps && o4 < -eps) || (o3 < -eps && o4 > eps));
-  };
+    const PureQuadSourceLineage &lineage) {
   Eigen::Vector3d normal = Eigen::Vector3d::Zero();
   for (int corner = 0; corner < 4; ++corner) {
     const Eigen::Vector3d &current = p[static_cast<std::size_t>(corner)];
@@ -538,73 +514,122 @@ PureQuadEmbeddingFailureKind quad_embedding_failure(
     normal.y() += (current.z() - next.z()) * (current.x() + next.x());
     normal.z() += (current.x() - next.x()) * (current.y() + next.y());
   }
-  if (!normal.allFinite() || normal.squaredNorm() <= 1.0e-24) {
+  Eigen::Vector3d sourceNormal = Eigen::Vector3d::Zero();
+  for (std::size_t corner = 0; corner < 4; ++corner) {
+    if (lineage.faces[corner] < 0) {
+      continue;
+    }
+    const auto &triangle = lineage.triangles[corner];
+    const Eigen::Vector3d cross =
+        (triangle[1] - triangle[0]).cross(triangle[2] - triangle[0]);
+    const double length = cross.norm();
+    if (std::isfinite(length) && length > 0.0) {
+      sourceNormal += cross / length;
+    }
+  }
+  return normal.dot(sourceNormal) >
+         0.5 * normal.norm() * sourceNormal.norm();
+}
+
+// Exact 60-degree cone against the reference S: the exact sum of the
+// unnormalized normals of the distinct source faces under the corners. The
+// quad's normal N lies within 60 degrees of S iff N.S > 0 and
+// 4 (N.S)^2 > |N|^2 |S|^2.
+bool exact_source_orientation_passes(
+    const exact_predicates::ExactPoint3 &normal,
+    const PureQuadSourceLineage &lineage) {
+  using namespace directional::exact_predicates;
+  ExactPoint3 reference{ENumber(EInt(0LL)), ENumber(EInt(0LL)),
+                        ENumber(EInt(0LL))};
+  std::set<int> counted;
+  for (std::size_t corner = 0; corner < 4; ++corner) {
+    if (!counted.insert(lineage.faces[corner]).second) {
+      continue;
+    }
+    const auto &triangle = lineage.triangles[corner];
+    const ExactPoint3 a = exact_point(triangle[0]);
+    const ExactPoint3 b = exact_point(triangle[1]);
+    const ExactPoint3 c = exact_point(triangle[2]);
+    reference = exact_add(reference,
+                          exact_cross(exact_sub(b, a), exact_sub(c, a)));
+  }
+  const ENumber dot = exact_dot(normal, reference);
+  const ENumber four(EInt(4LL));
+  return exact_sign(dot) > 0 &&
+         exact_dot(normal, normal) * exact_dot(reference, reference) <
+             four * dot * dot;
+}
+
+PureQuadEmbeddingFailureKind quad_embedding_failure(
+    const std::array<Eigen::Vector3d, 4> &p,
+    const PureQuadSourceLineage *lineage) {
+  for (const Eigen::Vector3d &corner : p) {
+    if (!corner.allFinite()) {
+      return PureQuadEmbeddingFailureKind::NonFinitePosition;
+    }
+  }
+  using namespace directional::exact_predicates;
+  std::vector<ExactPoint3> corners;
+  corners.reserve(4);
+  for (const Eigen::Vector3d &corner : p) {
+    corners.push_back(exact_point(corner));
+  }
+  // The exact Newell vector is the quad's normal. Every test below reads only
+  // its orientation, and an orientation on it equals the planar orientation
+  // of the orthogonal projection onto the normal's plane.
+  const ExactPoint3 normal = exact_polygon_normal(corners);
+  if (exact_is_zero(normal)) {
     return PureQuadEmbeddingFailureKind::DegenerateNormal;
   }
-  // Project orthogonally onto the quad's own plane. Dropping the coordinate
-  // nearest the normal can be 55 degrees off it and hides the crossing of a
-  // strongly twisted quad; the output validator uses the same definition
-  // (RA-209).
-  const Eigen::Vector3d unit = normal.normalized();
-  const Eigen::Vector3d u = unit.unitOrthogonal();
-  const Eigen::Vector3d w = unit.cross(u);
-  std::array<Eigen::Vector2d, 4> projected;
-  for (int corner = 0; corner < 4; ++corner) {
-    const Eigen::Vector3d &value = p[static_cast<std::size_t>(corner)];
-    projected[static_cast<std::size_t>(corner)] =
-        Eigen::Vector2d(value.dot(u), value.dot(w));
-  }
-  double signedArea2 = 0.0;
-  for (int corner = 0; corner < 4; ++corner) {
-    const Eigen::Vector2d &a = projected[static_cast<std::size_t>(corner)];
-    const Eigen::Vector2d &b =
-        projected[static_cast<std::size_t>((corner + 1) % 4)];
-    signedArea2 += a.x() * b.y() - a.y() * b.x();
-  }
-  if (!std::isfinite(signedArea2) || std::abs(signedArea2) <= 1.0e-14) {
-    return PureQuadEmbeddingFailureKind::ZeroProjectedArea;
-  }
-  if (oppositeEdgesIntersect(projected[0], projected[1], projected[2],
-                             projected[3]) ||
-      oppositeEdgesIntersect(projected[1], projected[2], projected[3],
-                             projected[0])) {
+  const auto orient = [&](const int a, const int b, const int c) {
+    return exact_orient_on_normal(corners[static_cast<std::size_t>(a)],
+                                  corners[static_cast<std::size_t>(b)],
+                                  corners[static_cast<std::size_t>(c)], normal);
+  };
+  // Segments ab and cd cross properly: c and d lie strictly on opposite sides
+  // of ab, and a and b lie strictly on opposite sides of cd.
+  const auto opposite_edges_cross = [&](const int a, const int b, const int c,
+                                        const int d) {
+    const int o1 = orient(a, b, c);
+    const int o2 = orient(a, b, d);
+    const int o3 = orient(c, d, a);
+    const int o4 = orient(c, d, b);
+    return o1 * o2 < 0 && o3 * o4 < 0;
+  };
+  if (opposite_edges_cross(0, 1, 2, 3) || opposite_edges_cross(1, 2, 3, 0)) {
     return PureQuadEmbeddingFailureKind::BowTieIntersection;
   }
-  // A corner within the output position tolerance of an edge it is not on
-  // pinches the quad shut: the validator reports it as a vertex on an
-  // unsplit edge (RA-210).
+  // A corner on an edge it is not on pinches the quad shut: the validator
+  // reports it as a vertex on an unsplit edge.
   for (int corner = 0; corner < 4; ++corner) {
-    const Eigen::Vector3d &point = p[static_cast<std::size_t>(corner)];
     for (const int edge : {(corner + 1) % 4, (corner + 2) % 4}) {
-      const Eigen::Vector3d &start = p[static_cast<std::size_t>(edge)];
-      const Eigen::Vector3d direction =
-          p[static_cast<std::size_t>((edge + 1) % 4)] - start;
-      const double length2 = direction.squaredNorm();
-      const double t =
-          length2 > 0.0
-              ? std::clamp((point - start).dot(direction) / length2, 0.0, 1.0)
-              : 0.0;
-      if ((point - (start + t * direction)).norm() <= contactTolerance) {
+      if (exact_point_on_closed_segment(
+              corners[static_cast<std::size_t>(corner)],
+              corners[static_cast<std::size_t>(edge)],
+              corners[static_cast<std::size_t>((edge + 1) % 4)])) {
         return PureQuadEmbeddingFailureKind::CornerOnOppositeEdge;
       }
     }
   }
-  // A quad agrees with the source surface only if its vector area lies
-  // within 60 degrees of the local source normal. This rejects folded quads
-  // and edge-on slivers, whose orientation sign is numerical noise.
-  if (sourceNormal != nullptr &&
-      !(normal.dot(*sourceNormal) >
-        0.5 * normal.norm() * sourceNormal->norm())) {
-    return PureQuadEmbeddingFailureKind::SourceOrientationMismatch;
+  if (lineage == nullptr) {
+    return PureQuadEmbeddingFailureKind::None;
   }
-  return PureQuadEmbeddingFailureKind::None;
+  const bool everyCornerHasLineage = std::all_of(
+      lineage->faces.begin(), lineage->faces.end(),
+      [](const int face) { return face >= 0; });
+  const bool oriented =
+      everyCornerHasLineage
+          ? exact_source_orientation_passes(normal, *lineage)
+          : floating_source_orientation_passes(p, *lineage);
+  return oriented ? PureQuadEmbeddingFailureKind::None
+                  : PureQuadEmbeddingFailureKind::SourceOrientationMismatch;
 }
 
 bool completed_quads_have_simple_embedding(
     const PureQuadMesh &mesh, const int completionVariant,
     PureQuadEmbeddingFailure &failure,
     const Eigen::MatrixXd *sourceVertices,
-    const Eigen::MatrixXi *sourceFaces, const double contactTolerance) {
+    const Eigen::MatrixXi *sourceFaces) {
   failure = {};
   failure.sourcePatch = mesh.sourcePatch;
   failure.backend = mesh.backend;
@@ -683,14 +708,13 @@ bool completed_quads_have_simple_embedding(
             mesh.vertexProvenance[static_cast<std::size_t>(row->second)].face;
       }
     }
-    Eigen::Vector3d sourceNormal = Eigen::Vector3d::Zero();
+    PureQuadSourceLineage lineage;
     const bool oriented = sourceVertices != nullptr && sourceFaces != nullptr;
     if (oriented) {
-      sourceNormal =
-          source_orientation_normal(*sourceVertices, *sourceFaces, faces);
+      lineage = source_lineage(*sourceVertices, *sourceFaces, faces);
     }
-    const PureQuadEmbeddingFailureKind kind = quad_embedding_failure(
-        p, oriented ? &sourceNormal : nullptr, contactTolerance);
+    const PureQuadEmbeddingFailureKind kind =
+        quad_embedding_failure(p, oriented ? &lineage : nullptr);
     if (kind != PureQuadEmbeddingFailureKind::None) {
       return reject(kind, quadIndex);
     }
@@ -2163,8 +2187,7 @@ bool append_balanced_boundary_quadrangulation(
 bool append_embedded_boundary_quadrangulation(
     const PureQuadPatch &patch, const std::vector<int> &boundary,
     const int completionVariant, const Eigen::MatrixXd *sourceVertices,
-    const Eigen::MatrixXi *sourceFaces, const double contactTolerance,
-    PureQuadMesh &mesh, bool &exhausted) {
+    const Eigen::MatrixXi *sourceFaces, PureQuadMesh &mesh, bool &exhausted) {
   // The balanced split is kept whenever every one of its quads embeds.
   // Otherwise every quadrangulation of the same cycle by diagonals is
   // searched: split(i, j) records the first quad (i, a, b, j) in (a, b) order
@@ -2207,13 +2230,11 @@ bool append_embedded_boundary_quadrangulation(
       p[corner] = point.position;
       faces[corner] = point.face;
     }
-    Eigen::Vector3d sourceNormal = Eigen::Vector3d::Zero();
+    PureQuadSourceLineage lineage;
     if (oriented) {
-      sourceNormal =
-          source_orientation_normal(*sourceVertices, *sourceFaces, faces);
+      lineage = source_lineage(*sourceVertices, *sourceFaces, faces);
     }
-    return quad_embedding_failure(p, oriented ? &sourceNormal : nullptr,
-                                  contactTolerance) ==
+    return quad_embedding_failure(p, oriented ? &lineage : nullptr) ==
            PureQuadEmbeddingFailureKind::None;
   };
 
@@ -2334,15 +2355,14 @@ namespace directional::geometry::pure_quad_detail {
 bool complete_pattern(const PureQuadPatch &patch, PureQuadMesh &mesh,
                       const int completionVariant,
                       const Eigen::MatrixXd *sourceVertices,
-                      const Eigen::MatrixXi *sourceFaces,
-                      const double contactTolerance, bool &exhausted) {
+                      const Eigen::MatrixXi *sourceFaces, bool &exhausted) {
   if (patch.boundaryVertices.size() < 4 ||
       patch.boundaryVertices.size() % 2 != 0) return false;
   const std::vector<int> boundary =
       rotated_cycle(patch.boundaryVertices, completionVariant);
   if (!append_embedded_boundary_quadrangulation(
           patch, boundary, completionVariant, sourceVertices, sourceFaces,
-          contactTolerance, mesh, exhausted)) {
+          mesh, exhausted)) {
     return false;
   }
   mesh.backend = PureQuadCompletionBackend::Pattern;
@@ -2356,15 +2376,14 @@ namespace directional::geometry::pure_quad_detail {
 bool complete_bounded(const PureQuadPatch &patch, PureQuadMesh &mesh,
                       int &explored, const int completionVariant,
                       const Eigen::MatrixXd *sourceVertices,
-                      const Eigen::MatrixXi *sourceFaces,
-                      const double contactTolerance, bool &exhausted) {
+                      const Eigen::MatrixXi *sourceFaces, bool &exhausted) {
   PureQuadMesh trial = mesh;
   ++explored;
   const std::vector<int> boundary =
       rotated_cycle(patch.boundaryVertices, completionVariant);
   if (!append_embedded_boundary_quadrangulation(
           patch, boundary, completionVariant, sourceVertices, sourceFaces,
-          contactTolerance, trial, exhausted) ||
+          trial, exhausted) ||
       !pure_quad_topology_is_disk(trial)) {
     return false;
   }
@@ -2509,14 +2528,12 @@ PureQuadCompletionResult complete_pure_quad_patch(
       if (!pure_quad_detail::fill_positions(positioned) ||
           !pure_quad_detail::completed_quads_have_simple_embedding(
               positioned, options.completionVariant, gridFailure,
-              options.sourceVertices, options.sourceFaces,
-              options.positionTolerance)) {
+              options.sourceVertices, options.sourceFaces)) {
         PureQuadMesh search = boundaryOnly;
         bool exhausted = false;
         if (pure_quad_detail::complete_pattern(
                 patch, search, options.completionVariant,
-                options.sourceVertices, options.sourceFaces,
-                options.positionTolerance, exhausted)) {
+                options.sourceVertices, options.sourceFaces, exhausted)) {
           mesh = std::move(search);
         }
       }
@@ -2529,14 +2546,13 @@ PureQuadCompletionResult complete_pure_quad_patch(
   if (!completed && !boundedFallbackAdmissible && patch.simple) {
     completed = pure_quad_detail::complete_pattern(
         patch, mesh, options.completionVariant, options.sourceVertices,
-        options.sourceFaces, options.positionTolerance,
-        quadrangulationExhausted);
+        options.sourceFaces, quadrangulationExhausted);
   }
   if (!completed && options.allowBoundedCombinatorialFallback) {
     completed = pure_quad_detail::complete_bounded(
         patch, mesh, result.exploredPatterns, options.completionVariant,
         options.sourceVertices, options.sourceFaces,
-        options.positionTolerance, quadrangulationExhausted);
+        quadrangulationExhausted);
   }
   if (!completed) {
     result.failureReason =
@@ -2565,8 +2581,7 @@ PureQuadCompletionResult complete_pure_quad_patch(
   }
   if (!pure_quad_detail::completed_quads_have_simple_embedding(
           mesh, options.completionVariant, result.embeddingFailure,
-          options.sourceVertices, options.sourceFaces,
-          options.positionTolerance)) {
+          options.sourceVertices, options.sourceFaces)) {
     result.failureReason = PureQuadPatchRejectReason::TopologyValidationFailed;
     const PureQuadEmbeddingFailure &failure = result.embeddingFailure;
     std::ostringstream stream;

@@ -11280,8 +11280,7 @@ void record_face_degree_histogram(RemeshResult &result) {
 namespace directional::pipeline {
 
 std::size_t surface_cell_validation_failure_count(
-    const geometry::SurfaceFinalValidationReport &validation,
-    const bool enforceOptimizerTimeGate) {
+    const geometry::SurfaceFinalValidationReport &validation) {
   if (validation.accepted) {
     return 0U;
   }
@@ -11308,38 +11307,10 @@ std::size_t surface_cell_validation_failure_count(
   failures += nonnegative(validation.duplicateFaceCount);
   failures += nonnegative(validation.bowTieVertexCount);
 
-  auto failed_upper_bound = [&](const double value,
-                                const double maximum) {
-    failures += value <= maximum ? 0U : 1U;
-  };
-  auto failed_lower_bound = [&](const double value,
-                                const double minimum) {
-    failures += value >= minimum ? 0U : 1U;
-  };
-  failed_upper_bound(validation.quadToSourceP95, 0.15);
-  failed_upper_bound(validation.quadToSourceMax, 0.50);
-  failed_upper_bound(validation.sourceToOutputP95, 0.15);
-  failed_upper_bound(validation.sourceToOutputMax, 0.50);
-  failed_upper_bound(validation.normalP95Degrees, 15.0);
-  failed_upper_bound(validation.fieldMedianDegrees, 7.5);
-  failed_upper_bound(validation.fieldP95Degrees, 15.0);
-  failed_lower_bound(validation.sizeP5, 0.50);
-  failed_upper_bound(validation.sizeP95, 2.00);
-  failed_lower_bound(validation.angleP5Degrees, 35.0);
-  failed_upper_bound(validation.angleP95Degrees, 145.0);
-  failed_upper_bound(validation.warpageP95Degrees, 30.0);
-  failed_upper_bound(validation.warpageMaxDegrees, 60.0);
-  failed_upper_bound(validation.aspectP95, 4.0);
-  failed_upper_bound(validation.aspectP99, 8.0);
-  failures += validation.scaledJacobianMin > 0.0 ? 0U : 1U;
-  failed_lower_bound(validation.scaledJacobianP5, 0.20);
-
+  failures += validation.softMisses.size();
   failures += validation.topologyHashFixed ? 0U : 1U;
   failures += validation.featureParametersOrdered ? 0U : 1U;
   failures += validation.projectionStayedOnComponents ? 0U : 1U;
-  if (enforceOptimizerTimeGate && !validation.optimizerTimeWithinGate) {
-    failures += 1U;
-  }
   if (validation.authoritativeBoundaryUsed &&
       !validation.orderedBoundaryCyclesPassed &&
       validation.boundaryCycleMismatchCount <= 0) {
@@ -11367,14 +11338,10 @@ std::size_t surface_cell_validation_failure_count(
 namespace directional::pipeline {
 
 std::uint64_t hash_surface_cell_validation(
-    const geometry::SurfaceFinalValidationReport &validation,
-    const bool enforceOptimizerTimeGate) {
+    const geometry::SurfaceFinalValidationReport &validation) {
   std::uint64_t seed = structural_hash_seed("validation");
   hash_combine_i64(seed, validation.accepted ? 1 : 0);
-  hash_combine_i64(seed, enforceOptimizerTimeGate ? 1 : 0);
-  hash_combine_u64(
-      seed, surface_cell_validation_failure_count(
-                validation, enforceOptimizerTimeGate));
+  hash_combine_u64(seed, surface_cell_validation_failure_count(validation));
   hash_combine_i64(seed, validation.tJunctions);
   hash_combine_i64(seed, validation.nonManifold);
   hash_combine_i64(seed, validation.degenerate);
@@ -15757,9 +15724,7 @@ remesh_from_raw_cross_field_impl_with_stage_products(
         result.diagnostics.surfaceCellOptimizationSeconds = 0.0;
         result.diagnostics.surfaceCellValidationFailureCountAvailable = true;
         result.diagnostics.surfaceCellValidationFailures =
-            surface_cell_validation_failure_count(
-                completedValidation,
-                optimizationOptions.enforceOptimizerTimeGate);
+            surface_cell_validation_failure_count(completedValidation);
         result.diagnostics.surfaceCellFirstInvalidProducerStage =
             "completion/output-validation";
         if (!completedValidation.strictValidationIssues.empty()) {
@@ -15818,7 +15783,6 @@ remesh_from_raw_cross_field_impl_with_stage_products(
         recovered.rolledBackToInput = true;
         geometry::SurfaceFinalValidationReport recoveredValidation =
             completedValidation;
-        recoveredValidation.optimizerTimeWithinGate = true;
         if (recoveredValidation.accepted) {
           optimization = std::move(recovered);
           validation = std::move(recoveredValidation);
@@ -15834,10 +15798,6 @@ remesh_from_raw_cross_field_impl_with_stage_products(
           optimizationSeconds <=
           optimizationOptions.maxOptimizerTimeRatio *
               std::max(1.0e-12, endToEndSeconds);
-      if (optimizationOptions.enforceOptimizerTimeGate &&
-          !validation.optimizerTimeWithinGate) {
-        validation.accepted = false;
-      }
       result.diagnostics.surfaceCellOptimizationIterationCount =
           optimization.iterations.size();
       result.diagnostics.surfaceCellOptimizationSeconds = optimizationSeconds;
@@ -15874,11 +15834,9 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       result.diagnostics.surfaceCellValidationSeconds =
           std::chrono::duration<double>(validationEnd - validationStart).count();
       result.diagnostics.surfaceCellValidationFailures =
-          surface_cell_validation_failure_count(
-              validation, optimizationOptions.enforceOptimizerTimeGate);
+          surface_cell_validation_failure_count(validation);
       result.diagnostics.surfaceCellValidationFailureCountAvailable = true;
-      std::uint64_t validationHash = hash_surface_cell_validation(
-          validation, optimizationOptions.enforceOptimizerTimeGate);
+      std::uint64_t validationHash = hash_surface_cell_validation(validation);
       hash_combine_u64(validationHash, optimizationIdentity.structuralHash);
       const SurfaceCellObjectIdentity validationIdentity = make_identity(
           "validation", validationHash,

@@ -2612,6 +2612,19 @@ TEST(PureQuadCompletionPhase18, StitchingIsPatchOrderInvariant) {
   EXPECT_EQ(forward.boundaryLoopCount, reverse.boundaryLoopCount);
 }
 
+namespace {
+
+// Lineage in which all four corners lie on one source face.
+directional::geometry::pure_quad_detail::PureQuadSourceLineage
+single_face_lineage(const std::array<Eigen::Vector3d, 3> &face) {
+  directional::geometry::pure_quad_detail::PureQuadSourceLineage lineage;
+  lineage.faces = {0, 0, 0, 0};
+  lineage.triangles = {face, face, face, face};
+  return lineage;
+}
+
+} // namespace
+
 TEST(PureQuadCompletionPhase18,
      QuadEmbeddingRejectsFoldedAndEdgeOnQuadsAgainstTheSourceNormal) {
   using directional::geometry::PureQuadEmbeddingFailureKind;
@@ -2625,18 +2638,20 @@ TEST(PureQuadCompletionPhase18,
     return std::array<Eigen::Vector3d, 4>{
         {Eigen::Vector3d::Zero(), u, u + v, v}};
   };
-  // Two unit source normals summed, as for corners on two faces.
-  const Eigen::Vector3d source(0.0, 0.0, 2.0);
+  // A source face whose exact unnormalized normal is (0, 0, 2).
+  const auto lineage = single_face_lineage(
+      {{Eigen::Vector3d::Zero(), Eigen::Vector3d(2.0, 0.0, 0.0),
+        Eigen::Vector3d(0.0, 1.0, 0.0)}});
   EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
-            quad_embedding_failure(turned(0.0), &source));
+            quad_embedding_failure(turned(0.0), &lineage));
   EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
-            quad_embedding_failure(turned(55.0), &source));
+            quad_embedding_failure(turned(55.0), &lineage));
   EXPECT_EQ(PureQuadEmbeddingFailureKind::SourceOrientationMismatch,
-            quad_embedding_failure(turned(65.0), &source));
+            quad_embedding_failure(turned(65.0), &lineage));
   EXPECT_EQ(PureQuadEmbeddingFailureKind::SourceOrientationMismatch,
-            quad_embedding_failure(turned(90.0), &source));
+            quad_embedding_failure(turned(90.0), &lineage));
   EXPECT_EQ(PureQuadEmbeddingFailureKind::SourceOrientationMismatch,
-            quad_embedding_failure(turned(180.0), &source));
+            quad_embedding_failure(turned(180.0), &lineage));
   // Without a source surface only the quad's own simplicity is checked.
   EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
             quad_embedding_failure(turned(180.0), nullptr));
@@ -2645,7 +2660,7 @@ TEST(PureQuadCompletionPhase18,
       {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(3.0, 1.0, 0.0),
        Eigen::Vector3d(3.0, 0.0, 0.0), Eigen::Vector3d(0.0, 2.0, 0.0)}};
   EXPECT_EQ(PureQuadEmbeddingFailureKind::BowTieIntersection,
-            quad_embedding_failure(bowTie, &source));
+            quad_embedding_failure(bowTie, &lineage));
 }
 
 TEST(PureQuadCompletionPhase18,
@@ -2848,16 +2863,34 @@ TEST(PureQuadCompletionPhase18,
 }
 
 TEST(PureQuadCompletionPhase18,
-     QuadEmbeddingRejectsACornerOnTheOppositeEdgeAtThePositionTolerance) {
+     QuadEmbeddingRejectsACornerOnTheOppositeEdgeOnlyWhenItIsExactlyOnIt) {
   using directional::geometry::PureQuadEmbeddingFailureKind;
   using directional::geometry::pure_quad_detail::quad_embedding_failure;
-  // CB96 Vase output quad 41746: its third corner lies 2.6e-8 from the edge
-  // joining its fourth and first corners, inside the validator's 6.44e-8
-  // position tolerance for the Vase source, which reported the corner as a
-  // vertex on an unsplit edge. Completion rejects the quad in every corner
-  // order once it is given that tolerance, and still accepts a plain square
-  // (RA-210).
-  const double tolerance = 6.438212444601785e-8;
+  // Exact tie: corner D = (1, 0, 0) lies exactly on the edge AB, which D is not
+  // on. In every rotation and direction the corner is refused as on an
+  // opposite edge. A corner is never refused for a distance to the edge.
+  const std::array<Eigen::Vector3d, 4> onEdge{
+      {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(2.0, 0.0, 0.0),
+       Eigen::Vector3d(2.0, 1.0, 0.0), Eigen::Vector3d(1.0, 0.0, 0.0)}};
+  for (int start = 0; start < 4; ++start) {
+    for (const int step : {1, 3}) {
+      std::array<Eigen::Vector3d, 4> cycle;
+      for (int corner = 0; corner < 4; ++corner) {
+        cycle[static_cast<std::size_t>(corner)] =
+            onEdge[static_cast<std::size_t>((start + step * corner) % 4)];
+      }
+      EXPECT_EQ(PureQuadEmbeddingFailureKind::CornerOnOppositeEdge,
+                quad_embedding_failure(cycle, nullptr))
+          << "start " << start << " step " << step;
+    }
+  }
+  // Near tie: one binary64 step off the edge (y = 2^-1074). The quad is
+  // simple, so it is accepted.
+  std::array<Eigen::Vector3d, 4> oneStepOff = onEdge;
+  oneStepOff[3].y() = std::nextafter(0.0, 1.0);
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
+            quad_embedding_failure(oneStepOff, nullptr));
+  // The CB96 Vase quad, whose corner lies 2.6e-8 from an edge, is not on it.
   const std::array<Eigen::Vector3d, 4> pinched{
       {Eigen::Vector3d(-0.12633192133030346, 1.4716559117476511,
                        -0.010196752014205149),
@@ -2867,25 +2900,103 @@ TEST(PureQuadCompletionPhase18,
                        -0.0085837490077993236),
        Eigen::Vector3d(-0.11601526252555591, 1.4729326770842592,
                        -0.0085837426011863994)}};
-  for (int start = 0; start < 4; ++start) {
-    for (const int step : {1, 3}) {
-      std::array<Eigen::Vector3d, 4> cycle;
-      for (int corner = 0; corner < 4; ++corner) {
-        cycle[static_cast<std::size_t>(corner)] =
-            pinched[static_cast<std::size_t>((start + step * corner) % 4)];
-      }
-      EXPECT_EQ(PureQuadEmbeddingFailureKind::CornerOnOppositeEdge,
-                quad_embedding_failure(cycle, nullptr, tolerance))
-          << "start " << start << " step " << step;
-    }
-  }
   EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
             quad_embedding_failure(pinched, nullptr));
   const std::array<Eigen::Vector3d, 4> square{
       {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(1.0e-2, 0.0, 0.0),
        Eigen::Vector3d(1.0e-2, 1.0e-2, 0.0), Eigen::Vector3d(0.0, 1.0e-2, 0.0)}};
   EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
-            quad_embedding_failure(square, nullptr, tolerance));
+            quad_embedding_failure(square, nullptr));
+}
+
+TEST(PureQuadCompletionPhase18, QuadEmbeddingDecidesBowTieCrossingExactly) {
+  using directional::geometry::PureQuadEmbeddingFailureKind;
+  using directional::geometry::pure_quad_detail::quad_embedding_failure;
+  // Corners A, B, C, D with AB along x and C lifted by delta to the side of AB
+  // that D is not on: AB and CD cross by margin delta.
+  const auto quadWithLift = [](const double delta) {
+    return std::array<Eigen::Vector3d, 4>{
+        {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(1.0, 0.0, 0.0),
+         Eigen::Vector3d(0.5, delta, 0.0), Eigen::Vector3d(0.5, -1.0, 0.0)}};
+  };
+  // Exact tie: C on AB, so no proper crossing. C then lies on the edge DA
+  // opposite it, and that is the classification.
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::CornerOnOppositeEdge,
+            quad_embedding_failure(quadWithLift(0.0), nullptr));
+  // Near tie: one binary64 step to the side of AB. The crossing is exact, so
+  // the quad is a bow-tie however small the margin.
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::BowTieIntersection,
+            quad_embedding_failure(
+                quadWithLift(std::nextafter(0.0, 1.0)), nullptr));
+}
+
+TEST(PureQuadCompletionPhase18, QuadEmbeddingZeroNormalIsExact) {
+  using directional::geometry::PureQuadEmbeddingFailureKind;
+  using directional::geometry::pure_quad_detail::quad_embedding_failure;
+  // Exact tie: four collinear corners have a zero Newell vector.
+  const std::array<Eigen::Vector3d, 4> collinear{
+      {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(1.0, 0.0, 0.0),
+       Eigen::Vector3d(2.0, 0.0, 0.0), Eigen::Vector3d(3.0, 0.0, 0.0)}};
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::DegenerateNormal,
+            quad_embedding_failure(collinear, nullptr));
+  // Near tie: the last corner lifted by one binary64 step in z gives a Newell
+  // vector of length 2^-1073, which is nonzero exactly.
+  std::array<Eigen::Vector3d, 4> lifted = collinear;
+  lifted[3].z() = std::nextafter(0.0, 1.0);
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
+            quad_embedding_failure(lifted, nullptr));
+}
+
+TEST(PureQuadCompletionPhase18, QuadEmbeddingSixtyDegreeConeIsExact) {
+  using directional::geometry::PureQuadEmbeddingFailureKind;
+  using directional::geometry::pure_quad_detail::quad_embedding_failure;
+  // Quad with Newell normal N = (2, 2, 0). It is simple and planar.
+  const std::array<Eigen::Vector3d, 4> quad{
+      {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(0.0, 0.0, 1.0),
+       Eigen::Vector3d(1.0, -1.0, 1.0), Eigen::Vector3d(1.0, -1.0, 0.0)}};
+  // Source face normal S = (1, 0, s), oriented by the vertex order of the
+  // triangle (0,0,0), (0,1,0), (-s,0,1): (b-a) x (c-a) = (1, 0, s).
+  const auto lineageFor = [](const double s) {
+    return single_face_lineage(
+        {{Eigen::Vector3d::Zero(), Eigen::Vector3d(0.0, 1.0, 0.0),
+          Eigen::Vector3d(-s, 0.0, 1.0)}});
+  };
+  // N.S = 2 and |N|^2 |S|^2 = 8 (1 + s^2). Within 60 degrees iff 16 > 8 (1 + s^2).
+  // Exact tie at s = 1 (cos = 1/2): refused, because the cone is open.
+  const auto tie = lineageFor(1.0);
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::SourceOrientationMismatch,
+            quad_embedding_failure(quad, &tie));
+  // Near tie below: s one binary64 step under 1 is inside the cone.
+  const auto below = lineageFor(std::nextafter(1.0, 0.0));
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
+            quad_embedding_failure(quad, &below));
+  // Near tie above: s one binary64 step over 1 is outside the cone.
+  const auto above = lineageFor(std::nextafter(1.0, 2.0));
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::SourceOrientationMismatch,
+            quad_embedding_failure(quad, &above));
+}
+
+TEST(PureQuadCompletionPhase18,
+     QuadEmbeddingWithALineagelessCornerKeepsTheFloatingCheck) {
+  using directional::geometry::PureQuadEmbeddingFailureKind;
+  using directional::geometry::pure_quad_detail::quad_embedding_failure;
+  // Same turned squares as the cone test, with corner 3 lacking lineage: the
+  // floating unit-normal check of the three lineage corners decides, as before.
+  const auto turned = [](const double degrees) {
+    const double angle = degrees * std::numbers::pi / 180.0;
+    const Eigen::Vector3d u(1.0, 0.0, 0.0);
+    const Eigen::Vector3d v(0.0, std::cos(angle), std::sin(angle));
+    return std::array<Eigen::Vector3d, 4>{
+        {Eigen::Vector3d::Zero(), u, u + v, v}};
+  };
+  auto partial = single_face_lineage({{Eigen::Vector3d::Zero(),
+                            Eigen::Vector3d(2.0, 0.0, 0.0),
+                            Eigen::Vector3d(0.0, 1.0, 0.0)}});
+  partial.faces[3] = -1;
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::None,
+            quad_embedding_failure(turned(55.0), &partial));
+  EXPECT_EQ(PureQuadEmbeddingFailureKind::SourceOrientationMismatch,
+            quad_embedding_failure(turned(65.0), &partial));
 }
 
 namespace {

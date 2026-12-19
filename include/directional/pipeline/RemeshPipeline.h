@@ -172,9 +172,8 @@ struct SurfaceCellOptions {
   /// production switch is accepted.
   bool chainRimSchedules = false;
   bool useSkeletonHints = false;
-  /// Performance is a closeout/benchmark disposition by default, not a mesh
-  /// validity invariant. Enable this only when a caller intentionally wants a
-  /// slow but otherwise valid optimization to fail the backend request.
+  /// Diagnostic only (E02-T28): the optimizer timing observation is recorded
+  /// and never changes the validation verdict or the backend result.
   bool enforceOptimizerTimeGate = false;
   double maxOptimizerTimeRatio = 0.25;
   int optimizerMaxIterations = 32;
@@ -1966,12 +1965,10 @@ void record_face_degree_histogram(RemeshResult &result);
 
 
 std::size_t surface_cell_validation_failure_count(
-    const geometry::SurfaceFinalValidationReport &validation,
-    const bool enforceOptimizerTimeGate = false);
+    const geometry::SurfaceFinalValidationReport &validation);
 
 std::uint64_t hash_surface_cell_validation(
-    const geometry::SurfaceFinalValidationReport &validation,
-    const bool enforceOptimizerTimeGate = false);
+    const geometry::SurfaceFinalValidationReport &validation);
 
 void clear_unavailable_surface_cell_counts(
     directional::RemeshDiagnostics &diagnostics);

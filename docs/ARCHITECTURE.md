@@ -394,7 +394,7 @@ This is a source audit. Historical fixture observations below are unverified on 
 | Stitch and authoritative identity, cycle hashing | implemented | `src/geometry/PureQuadCompletion.cpp:181` |
 | Completed-output lineage validation | implemented | `src/geometry/PureQuadCompletion.cpp:4445` |
 | Final-surface validator (convexity, Jacobian, inversion) | implemented | `src/pipeline/RemeshPipeline.cpp:15499` |
-| Completed-mesh quality thresholds | implemented in code, uncalibrated | `src/geometry/SurfaceMeshOptimizer.cpp:2933` |
+| Completed-mesh quality thresholds | implemented as named soft misses, uncalibrated; not an accept gate | `src/geometry/SurfaceMeshOptimizer.cpp` (`SurfaceFinalValidationReport::softMisses`) |
 
 The historical record lists Plane, MultiFaceSeam and CloseSheets as passing controls, with Cylinder, BunnyRandom and Vase unaccepted. No current production acceptance is inferred.
 
@@ -420,7 +420,7 @@ Each tolerance reachable from the SurfaceCells route has one disposition. The ru
 
 Proven D sites: `hash_combine_double` and the stage-digest helpers in `src/pipeline/RemeshPipeline.cpp` (their values reach only lineage flags, debug products, and serialized output), and `complex_structural_hash` and the transaction hashes in `src/geometry/SurfaceComplexSimplification.cpp`. The exact patch-cache bucket key in `src/geometry/PatchDescriptor.cpp` is not a tolerance site: a bucket hit is confirmed by exact dependency fields.
 
-P sites are sizing and count policies, for example `compute_adaptive_target_size` (`src/geometry/AdaptiveTargetSize.cpp`), the periodic-annulus grid count in `build_periodic_annulus_phase_front_for_faces`, and the subdivision count in `recover_unique_field_aligned_source_quads`. Each is checked by `validate_completed_output_lineage` (`src/geometry/PureQuadCompletion.cpp`), which checks quad corner distinctness and lineage hashes exactly. It does not check embedding exactly. The exact embedding check comes with E02-T28. Until then, the P sizing sites are verified only for combinatorial topology.
+P sites are sizing and count policies, for example `compute_adaptive_target_size` (`src/geometry/AdaptiveTargetSize.cpp`), the periodic-annulus grid count in `build_periodic_annulus_phase_front_for_faces`, and the subdivision count in `recover_unique_field_aligned_source_quads`. Each is checked by `validate_completed_output_lineage` (`src/geometry/PureQuadCompletion.cpp`), which checks quad corner distinctness and lineage hashes exactly. The quad embedding is checked exactly by `quad_embedding_failure` in the same file. A quad with a corner that has no source lineage still uses a floating orientation check (`floating_source_orientation_passes`); E02-T30 owns that case, so the P sizing sites are verified exactly for topology and for embedding of quads whose corners all have lineage.
 
 ### Integration sequence
 
@@ -545,7 +545,8 @@ P sites are sizing and count policies, for example `compute_adaptive_target_size
 - Prefer deterministic work counters for gated resource checks. Keep wall-clock benchmarks separate.
 
 **Quality and performance**
-- Quality metrics gate the current runtime checkpoint. An independently calibrated quality profile and oracle for D0 are still missing. The completed-mesh thresholds in code (`src/geometry/SurfaceMeshOptimizer.cpp:2933`) are uncalibrated and owner-governed. The immutable-rail size tolerance is 4x (`include/directional/geometry/SurfaceMeshOptimizer.h:564`).
+- Quality metrics do not gate acceptance. Each completed-mesh threshold that a mesh misses is recorded by name in `SurfaceFinalValidationReport::softMisses` (`src/geometry/SurfaceMeshOptimizer.cpp`). An independently calibrated quality profile and oracle for D0 are still missing, and the thresholds are uncalibrated and owner-governed. The optimizer wall-time observation is diagnostic and never enters acceptance. The immutable-rail size tolerance is 4x (`include/directional/geometry/SurfaceMeshOptimizer.h:564`).
+- Known gap: accepted output with soft misses carries no D0/D1 disposition label yet, so nothing distinguishes Certified from QualityRelaxed. Owner: E03-T09.
 - Feature fidelity is not part of the verdict: `featureMax` and `featureP95` are computed in `validate_final_surface_mesh` (`src/geometry/SurfaceMeshOptimizer.cpp`) but do not enter `report.accepted`. Owner: E02-T30.
 - The sphere chain fixture (`tests/SurfaceCellTracingDisplayTests.cpp`) is census evidence. Historical reports disagree on threshold coverage. Require a fresh run with the metric version, measurements and decision predicates recorded together.
 - Two-sided needle and lens cells in Vase have unresolved owners (unverified).

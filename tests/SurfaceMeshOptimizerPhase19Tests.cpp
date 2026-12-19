@@ -1,8 +1,11 @@
 #include <directional/geometry/SurfaceMeshOptimizer.h>
 #include <directional/geometry/SurfaceCellTracing.h>
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 #include "TestAuthorityIds.h"
@@ -354,7 +357,56 @@ TEST(SurfaceMeshOptimizerPhase19, OverlayProvidesRequiredHeatmapChannels) {
   EXPECT_EQ(overlay.poleValence.size(), source.rows());
 }
 
-TEST(SurfaceMeshOptimizerPhase19, OptimizerTimingGateCanFail) {
+// Requirement change (E02-T28): optimizer wall time is diagnostic and never
+// decides acceptance. The earlier test asserted the opposite.
+TEST(SurfaceMeshOptimizerPhase19, OptimizerTimingLeavesTheVerdict) {
+  const Eigen::MatrixXd source = plane_vertices(0.0);
+  const Eigen::MatrixXi quads = one_quad();
+  auto constraints = constraints_for_plane(source);
+  constraints.authoritativeBoundaryLoop = {0, 1, 2, 3};
+  directional::geometry::SurfaceOptimizationOptions options;
+  options.targetSize = 1.0;
+  ASSERT_TRUE(options.enforceOptimizerTimeGate);
+  const auto result = directional::geometry::optimize_projected_surface_mesh(
+      source, quads, constraints, options);
+
+  const auto slow = directional::geometry::validate_final_surface_mesh(
+      result.vertices, quads, constraints, result, options, 0.5, 1.0);
+  const auto fast = directional::geometry::validate_final_surface_mesh(
+      result.vertices, quads, constraints, result, options, 0.0, 1.0);
+
+  EXPECT_FALSE(slow.optimizerTimeWithinGate);
+  EXPECT_TRUE(fast.optimizerTimeWithinGate);
+  EXPECT_TRUE(fast.accepted);
+  EXPECT_EQ(slow.accepted, fast.accepted);
+}
+
+// The unit square at targetSize 4 has every edge at 0.25 of its target, so
+// sizeP5 misses (0.25 < 0.50) and sizeP95 passes. The field, angle and
+// Jacobian values stay those of the unit square. The mesh is still accepted,
+// and the miss is named.
+TEST(SurfaceMeshOptimizerPhase19, QualityMissIsNamedAndStillAccepted) {
+  const Eigen::MatrixXd source = plane_vertices(0.0);
+  const Eigen::MatrixXi quads = one_quad();
+  auto constraints = constraints_for_plane(source);
+  constraints.authoritativeBoundaryLoop = {0, 1, 2, 3};
+  directional::geometry::SurfaceOptimizationOptions options;
+  options.targetSize = 1.0;
+  const auto result = directional::geometry::optimize_projected_surface_mesh(
+      source, quads, constraints, options);
+  options.targetSize = 4.0;
+
+  const auto report = directional::geometry::validate_final_surface_mesh(
+      result.vertices, quads, constraints, result, options, 0.1, 1.0);
+
+  EXPECT_TRUE(report.accepted);
+  EXPECT_NEAR(report.sizeP5, 0.25, 1.0e-12);
+  EXPECT_EQ(report.softMisses, std::vector<std::string>{"sizeP5"});
+}
+
+// A corner whose exact Jacobian is zero is refused: the middle corner of a
+// straight edge (0,0), (0.5,0.5), (1,1) has (next x previous) . N = 0.
+TEST(SurfaceMeshOptimizerPhase19, ExactZeroCornerJacobianIsRefused) {
   const Eigen::MatrixXd source = plane_vertices(0.0);
   const Eigen::MatrixXi quads = one_quad();
   const auto constraints = constraints_for_plane(source);
@@ -362,12 +414,97 @@ TEST(SurfaceMeshOptimizerPhase19, OptimizerTimingGateCanFail) {
   options.targetSize = 1.0;
   const auto result = directional::geometry::optimize_projected_surface_mesh(
       source, quads, constraints, options);
+  Eigen::MatrixXd straight = plane_vertices(0.0);
+  straight.row(1) << 0.5, 0.5, 0.0;
 
   const auto report = directional::geometry::validate_final_surface_mesh(
-      result.vertices, quads, constraints, result, options, 0.5, 1.0);
+      straight, quads, constraints, result, options, 0.1, 1.0);
 
-  EXPECT_FALSE(report.optimizerTimeWithinGate);
+  EXPECT_EQ(report.nonConvex, 1);
   EXPECT_FALSE(report.accepted);
+}
+
+// The same corner one binary64 step to the convex side keeps a positive exact
+// Jacobian, so the hard test passes. Its scaled Jacobian is about 2^-53 over
+// the edge lengths, so scaledJacobianP5 is named as a quality miss and does not
+// refuse. The middle corner's boundary valence is explicit, so only quality
+// decides. (The field misses of the diagonal edges are not asserted here.)
+TEST(SurfaceMeshOptimizerPhase19, ExactPositiveCornerJacobianOneStepOffIsAccepted) {
+  const Eigen::MatrixXd source = plane_vertices(0.0);
+  const Eigen::MatrixXi quads = one_quad();
+  auto constraints = constraints_for_plane(source);
+  constraints.authoritativeBoundaryLoop = {0, 1, 2, 3};
+  constraints.boundaryValenceTargets[1] = 2;
+  directional::geometry::SurfaceOptimizationOptions options;
+  options.targetSize = 1.0;
+  const auto result = directional::geometry::optimize_projected_surface_mesh(
+      source, quads, constraints, options);
+  const double step = std::ldexp(1.0, -53);
+  Eigen::MatrixXd convex = plane_vertices(0.0);
+  convex.row(1) << 0.5, 0.5 - step, 0.0;
+  // Vertex 1 keeps its source provenance: the point (0.5, 0.5 - step) of source
+  // face 0 = (0,0), (1,0), (1,1), with barycentric (0.5, step, 0.5 - step).
+  auto optimization = result;
+  auto &moved = optimization.vertexProvenance[1];
+  moved.face = 0;
+  moved.barycentric << 0.5, step, 0.5 - step;
+  moved.position << 0.5, 0.5 - step, 0.0;
+
+  const auto report = directional::geometry::validate_final_surface_mesh(
+      convex, quads, constraints, optimization, options, 0.1, 1.0);
+
+  EXPECT_EQ(report.nonConvex, 0);
+  EXPECT_TRUE(report.accepted);
+  const auto &misses = report.softMisses;
+  EXPECT_NE(std::find(misses.begin(), misses.end(), "scaledJacobianP5"),
+            misses.end());
+}
+
+// A planar quad whose own normal points opposite to its source face is
+// convex in its own plane but refused against the exact source reference. The
+// test checks the convexity count alone, which the source validator's flipped
+// face check does not decide.
+TEST(SurfaceMeshOptimizerPhase19, ConvexityIsMeasuredAgainstTheSourceFaceNormal) {
+  const Eigen::MatrixXd source = plane_vertices(0.0);
+  const Eigen::MatrixXi quads = one_quad();
+  const auto constraints = constraints_for_plane(source);
+  directional::geometry::SurfaceOptimizationOptions options;
+  options.targetSize = 1.0;
+  const auto result = directional::geometry::optimize_projected_surface_mesh(
+      source, quads, constraints, options);
+  // Reversed corner order: the quad's normal is -z, the source face's is +z.
+  Eigen::MatrixXd reversed = plane_vertices(0.0);
+  reversed.row(1).swap(reversed.row(3));
+
+  const auto report = directional::geometry::validate_final_surface_mesh(
+      reversed, quads, constraints, result, options, 0.1, 1.0);
+
+  EXPECT_EQ(report.nonConvex, 1);
+  EXPECT_FALSE(report.accepted);
+}
+
+// Exact valence target: angle < 150 degrees iff the dot product is nonnegative,
+// or 4 d^2 < 3 |a|^2 |b|^2 when it is negative. The vectors (-6,-6,0) and
+// (1,2,b_z) have d = -18, |a|^2 = 72, |b|^2 = 5 + b_z^2. The tie is b_z = -1,
+// since 4*18^2 = 1296 = 3*72*6.
+TEST(SurfaceMeshOptimizerPhase19, BoundaryValenceTargetIsExactAtOneHundredFifty) {
+  using directional::geometry::surface_optimizer_detail::inferred_boundary_valence_target;
+  const auto valenceFor = [](const double bz) {
+    Eigen::MatrixXd v(3, 3);
+    v << 0.0, 0.0, 0.0,
+        -6.0, -6.0, 0.0,
+        1.0, 2.0, bz;
+    return inferred_boundary_valence_target(v, 0, {1, 2});
+  };
+  // Exact tie: 150 degrees is not below 150 degrees.
+  EXPECT_EQ(valenceFor(-1.0), 3);
+  // One binary64 step each way.
+  EXPECT_EQ(valenceFor(-1.0 - std::ldexp(1.0, -52)), 2);
+  EXPECT_EQ(valenceFor(-1.0 + std::ldexp(1.0, -52)), 3);
+  // b_z = -2 gives |b|^2 = 9 and cos = -1/sqrt(2): 135 degrees, below 150.
+  EXPECT_EQ(valenceFor(-2.0), 2);
+  // b_z = 0 gives cos = -18/sqrt(360), about 161.6 degrees: not below 150.
+  EXPECT_EQ(valenceFor(0.0), 3);
 }
 
 TEST(SurfaceMeshOptimizerPhase19, ProjectsToSourceTrianglesWithProvenance) {

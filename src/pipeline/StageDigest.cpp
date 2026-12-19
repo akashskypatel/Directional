@@ -429,13 +429,10 @@ std::uint64_t stage_digest_quad_mesh(const std::string_view stage,
   return fnv1a_64(out.str());
 }
 
-// Known risk: the optimizer wall-time gate (surfaceCells.enforceOptimizerTimeGate,
-// off by default; ratio surfaceCells.maxOptimizerTimeRatio, default 0.25) sets
-// optimizerTimeWithinGate and can flip `accepted` when a caller enables it. This
-// digest excludes the flag but includes the verdict it may have changed. On the
-// S1a fixtures the optimizer takes 80% (two squares) and 92% (planar grid) of
-// end-to-end time, so both would fail the default ratio; the digest tests pin the
-// ratio to 1e9 so the gate cannot trip there. Follow-up: review the gate ratio.
+// The optimizer wall-time observation (optimizerTimeWithinGate) is diagnostic
+// and never enters `accepted` (E02-T28), so this digest excludes it. The named
+// soft quality misses (softMisses) are not hashed: they do not decide the verdict
+// and the committed stage-digest table pins this digest.
 std::uint64_t stage_digest_validation(
     const geometry::SurfaceFinalValidationReport &report) {
   Bytes out;

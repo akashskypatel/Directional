@@ -1,5 +1,7 @@
 #include <directional/geometry/SurfaceMeshOptimizer.h>
 
+#include <directional/numerics/ExactGeometry.h>
+
 #include <iterator>
 #include <stdexcept>
 
@@ -1304,14 +1306,28 @@ int inferred_boundary_valence_target(
       boundaryNeighbors.size() != 2U) {
     return 3;
   }
-  const Eigen::RowVector3d first =
-      vertices.row(boundaryNeighbors[0]) - vertices.row(vertex);
-  const Eigen::RowVector3d second =
-      vertices.row(boundaryNeighbors[1]) - vertices.row(vertex);
+  using namespace directional::exact_predicates;
+  const ExactPoint3 center =
+      exact_point(Eigen::Vector3d(vertices.row(vertex).transpose()));
+  const ExactPoint3 first = exact_sub(
+      exact_point(Eigen::Vector3d(vertices.row(boundaryNeighbors[0]).transpose())),
+      center);
+  const ExactPoint3 second = exact_sub(
+      exact_point(Eigen::Vector3d(vertices.row(boundaryNeighbors[1]).transpose())),
+      center);
   // Straight boundary samples have two nearly opposite boundary tangents and
   // need one interior edge (valence 3). Geometric corners need no additional
-  // boundary-parallel continuation and have target valence 2.
-  return angle_degrees(first, second) < 150.0 ? 2 : 3;
+  // boundary-parallel continuation and have target valence 2. The angle is
+  // below 150 degrees iff the dot product is nonnegative, or
+  // 4 (first.second)^2 < 3 |first|^2 |second|^2 when it is negative (exact
+  // squared form of cos 150 = -sqrt(3)/2). Exactly 150 degrees gives 3.
+  const ENumber dot = exact_dot(first, second);
+  const bool belowStraight =
+      exact_sign(dot) >= 0 ||
+      ENumber(EInt(4LL)) * dot * dot <
+          ENumber(EInt(3LL)) * exact_dot(first, first) *
+              exact_dot(second, second);
+  return belowStraight ? 2 : 3;
 }
 
 } // namespace directional::geometry::surface_optimizer_detail
@@ -2549,6 +2565,59 @@ SurfaceOptimizationResult optimize_source_authoritative_surface_mesh(
 
 namespace directional::geometry {
 
+namespace {
+
+// Exact unnormalized normal of the source face that supports a quad's reference
+// point, oriented by its vertex order (the orientation of sourceNormals).
+// Nullopt when the point has no source face.
+std::optional<directional::exact_predicates::ExactPoint3>
+exact_source_face_normal(const SurfaceOptimizationConstraints &constraints,
+                         const SurfacePoint &point) {
+  using namespace directional::exact_predicates;
+  if (!point.valid() || point.face >= constraints.sourceFaces.rows() ||
+      constraints.sourceFaces.cols() != 3) {
+    return std::nullopt;
+  }
+  std::array<ExactPoint3, 3> corners;
+  for (int corner = 0; corner < 3; ++corner) {
+    const int vertex = constraints.sourceFaces(point.face, corner);
+    if (vertex < 0 || vertex >= constraints.sourceVertices.rows()) {
+      return std::nullopt;
+    }
+    corners[static_cast<std::size_t>(corner)] = exact_point(
+        Eigen::Vector3d(constraints.sourceVertices.row(vertex).transpose()));
+  }
+  return exact_cross(exact_sub(corners[1], corners[0]),
+                     exact_sub(corners[2], corners[0]));
+}
+
+// Exact convexity of a quad against its reference normal: every corner's
+// (next x previous) . N is positive. This is the Jacobian sign at each corner.
+bool exact_quad_corners_convex(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &quads,
+    const int face,
+    const directional::exact_predicates::ExactPoint3 &reference) {
+  using namespace directional::exact_predicates;
+  std::array<ExactPoint3, 4> corners;
+  for (int corner = 0; corner < 4; ++corner) {
+    corners[static_cast<std::size_t>(corner)] = exact_point(
+        Eigen::Vector3d(vertices.row(quads(face, corner)).transpose()));
+  }
+  for (int corner = 0; corner < 4; ++corner) {
+    const auto &point = corners[static_cast<std::size_t>(corner)];
+    const ExactPoint3 next =
+        exact_sub(corners[static_cast<std::size_t>((corner + 1) % 4)], point);
+    const ExactPoint3 previous =
+        exact_sub(corners[static_cast<std::size_t>((corner + 3) % 4)], point);
+    if (exact_sign(exact_dot(exact_cross(next, previous), reference)) <= 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+} // namespace
+
 SurfaceFinalValidationReport validate_final_surface_mesh(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &quads,
     const SurfaceOptimizationConstraints &constraints,
@@ -2730,7 +2799,13 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
         angle_degrees(quad_normal(vertices, quads, face), sourceNormal));
     const SurfaceQuadQualityMetrics quality =
         evaluate_surface_quad_quality(vertices, quads, face, sourceNormal);
-    if (!quality.convex) {
+    const std::optional<directional::exact_predicates::ExactPoint3> reference =
+        exact_source_face_normal(constraints, faceSource);
+    const bool convex =
+        reference.has_value()
+            ? exact_quad_corners_convex(vertices, quads, face, *reference)
+            : quality.convex;
+    if (!convex) {
       ++report.nonConvex;
     }
     angles.push_back(quality.minimumAngleDegrees);
@@ -2928,27 +3003,41 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
   report.featureParametersOrdered = optimization.featureParametersOrdered;
   report.projectionStayedOnComponents =
       optimization.projectionStayedOnComponents;
+  // Diagnostic only: the timing observation never enters accepted (E02-T28).
   report.optimizerTimeWithinGate =
       optimizerSeconds <=
       options.maxOptimizerTimeRatio * std::max(1.0e-12, endToEndSeconds);
+  // Quality thresholds are named soft misses (D1): recorded, not refused.
+  const auto soft_miss_unless = [&report](const bool passed,
+                                          const char *name) {
+    if (!passed) {
+      report.softMisses.push_back(name);
+    }
+  };
+  soft_miss_unless(report.quadToSourceP95 <= 0.15, "quadToSourceP95");
+  soft_miss_unless(report.quadToSourceMax <= 0.50, "quadToSourceMax");
+  soft_miss_unless(report.sourceToOutputP95 <= 0.15, "sourceToOutputP95");
+  soft_miss_unless(report.sourceToOutputMax <= 0.50, "sourceToOutputMax");
+  soft_miss_unless(report.normalP95Degrees <= 15.0, "normalP95Degrees");
+  soft_miss_unless(report.fieldMedianDegrees <= 7.5, "fieldMedianDegrees");
+  soft_miss_unless(report.fieldP95Degrees <= 15.0, "fieldP95Degrees");
+  soft_miss_unless(report.sizeP5 >= 0.50, "sizeP5");
+  soft_miss_unless(report.sizeP95 <= 2.00, "sizeP95");
+  soft_miss_unless(report.angleP5Degrees >= 35.0, "angleP5Degrees");
+  soft_miss_unless(report.angleP95Degrees <= 145.0, "angleP95Degrees");
+  soft_miss_unless(report.warpageP95Degrees <= 30.0, "warpageP95Degrees");
+  soft_miss_unless(report.warpageMaxDegrees <= 60.0, "warpageMaxDegrees");
+  soft_miss_unless(report.aspectP95 <= 4.0, "aspectP95");
+  soft_miss_unless(report.aspectP99 <= 8.0, "aspectP99");
+  soft_miss_unless(report.scaledJacobianP5 >= 0.20, "scaledJacobianP5");
   report.accepted =
-      strictValidationAccepted &&
-      report.quadToSourceP95 <= 0.15 && report.quadToSourceMax <= 0.50 &&
-      report.sourceToOutputP95 <= 0.15 && report.sourceToOutputMax <= 0.50 &&
-      report.normalP95Degrees <= 15.0 &&
-      report.fieldMedianDegrees <= 7.5 && report.fieldP95Degrees <= 15.0 &&
-      report.sizeP5 >= 0.50 && report.sizeP95 <= 2.00 &&
-      report.angleP5Degrees >= 35.0 && report.angleP95Degrees <= 145.0 &&
-      report.warpageP95Degrees <= 30.0 && report.warpageMaxDegrees <= 60.0 &&
-      report.aspectP95 <= 4.0 && report.aspectP99 <= 8.0 &&
-      report.scaledJacobianMin > 0.0 && report.scaledJacobianP5 >= 0.20 &&
-      report.nonConvex == 0 && report.boundaryValenceMismatchCount == 0 &&
+      strictValidationAccepted && report.nonConvex == 0 &&
+      report.boundaryValenceMismatchCount == 0 &&
       report.requiredSingularityValenceMismatchCount == 0 &&
       report.tJunctions == 0 && report.nonManifold == 0 &&
       report.degenerate == 0 && report.inverted == 0 &&
       report.selfIntersecting == 0 && report.topologyHashFixed &&
-      report.featureParametersOrdered && report.projectionStayedOnComponents &&
-      (!options.enforceOptimizerTimeGate || report.optimizerTimeWithinGate);
+      report.featureParametersOrdered && report.projectionStayedOnComponents;
   return report;
 }
 
