@@ -51,6 +51,7 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T07 | Refuse conflicting point witnesses | ACCEPTED | f5ed53e42, 2f45f33c0, ae95328cf, 99e556f23, 8892c95dd, ef8eb324d |
 | E02-T08 | Preserve full turn angles | ACCEPTED | f06700634, b67634d73, d11c5d68b |
 | E02-T09 | Assign every topology tolerance an owner | ACCEPTED | 3e400cd67, 55d86f315, a1cdd624e |
+| E02-T10 | Carry exact source points | IN PROGRESS |  |
 | E02-T13 | Check lattice arithmetic before each operation | ACCEPTED | 8e6c5fa7e, e45cc27cc, fb9937f6f |
 | E02-T15 | Decode source coordinates exactly | ACCEPTED | c19533f05, e95797b52 |
 | E02-T18 | Order pipeline B arrangement comparators exactly | NOT STARTED |  |
@@ -63,7 +64,7 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T25 | Decide trace branches and continuations exactly | NOT STARTED |  |
 | E02-T26 | Make rail-follow, support, and recovery decisions exact | NOT STARTED |  |
 | E02-T27 | Make arrangement, phase-front, and incidence predicates exact | NOT STARTED |  |
-| E02-T28 | Make the accept path exact and timing-free | IN VERIFICATION |  |
+| E02-T28 | Make the accept path exact and timing-free | ACCEPTED | 57506a45e, 8051647d7, 1a533b28c |
 | E02-T29 | Decide feature sharpness, relief ties, and flow-rep affinity exactly | NOT STARTED |  |
 | E02-T30 | Check source position and ownership exactly with exact carriers | NOT STARTED |  |
 | E13-T01 | Route library diagnostics through one sink | ACCEPTED | d7a7c7c97, f09fd7993, 323990f3d |
