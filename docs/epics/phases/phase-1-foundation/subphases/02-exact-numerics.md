@@ -56,7 +56,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 - **Purpose:** A tolerance must not change whether a point belongs to a vertex, edge, or face.
 - **Depends:** E02-T02.
-- **Output / action:** Resolve rational barycentrics by exact zero sets. Use canonical source topology keys. Refuse invalid weights.
+- **Output / action:** Make the exact support rule the named rule for exact carriers: `canonical_exact_source_face_point`, its edge and boundary siblings, and `canonical_exact_source_directed_edge_point` in `ExactSourcePath.h`. Resolve rational barycentrics by exact zero sets, with canonical source topology keys. Refuse invalid weights with a typed failure. Permute corner-ordered weights into the face key's order. Record edge orientation separately, with t ↦ 1−t under reversal. The binary64 tolerance resolver (`SurfacePointSourceSupportResolver`) is the carrier boundary. It stays until E02-T10 migrates its callers to exact carriers. The tolerance inventory is owned by E02-T09.
 - **Test evidence:** Test exact points on each support type. Add a point 10^-9 from an edge with exact face-interior weights.
 - **Acceptance:** Exact zeros select the exact support. The 10^-9 point stays in the face. Invalid weights return a typed failure.
 
@@ -88,7 +88,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 - **Purpose:** A rounded trace point can change event order or source identity.
 - **Depends:** E02-T06, E02-T07, E02-T09, and E02-T15.
-- **Output / action:** Carry exact vertex, edge, and face-interior points in each segment. Remove the fixed 2^52 exit snap. Keep local number-width limits deterministic.
+- **Output / action:** Carry exact vertex, edge, and face-interior points in each segment. Remove the fixed 2^52 exit snap. Keep local number-width limits deterministic. Migrate the binary64 support sites found by E02-T06 (classification: E02-T09): `include/directional/geometry/SurfacePointSupport.h` (resolver), `include/directional/geometry/SurfacePoint.h` (projection snap), `include/directional/geometry/SourceChartTransitions.h`, `src/pipeline/RemeshPipeline.cpp`, `src/geometry/PureQuadCompletion.cpp`, `src/geometry/PatchDescriptor.cpp`, `src/geometry/SurfaceCellFeasibilityRepair.cpp`, `src/geometry/SurfaceArrangement.cpp`, `src/geometry/SurfaceCellTracing.cpp`, `src/validation/SourceAuthoritativeMeshValidator.cpp`, `src/geometry/SurfaceMeshOptimizer.cpp`, `src/geometry/SurfaceOptimizationRailConstraints.cpp`.
 - **Test evidence:** Test each support type, edge reversal, and a point at the declared width limit.
 - **Acceptance:** The path stores each exact point without a snap. Edge reversal maps t to 1-t. A width limit refuses before an approximate point enters the product.
 
