@@ -405,7 +405,7 @@ A successful local GMP calculation says nothing about what selected its input or
 | Site | Current operation | Required change on the strict route |
 |---|---|---|
 | `src/fields/CrossField.cpp`, `solve_power_field` | `Eigen::SimplicialLDLT` on a complex power system and floating fourth roots on the mesh-only route | Dispatch before extraction. Generate rational rays or import authoritative field data, then certify the connection |
-| `src/geometry/SurfaceCellTracing.cpp:7284,19628` | Local normal-equation `ldlt` and bounded-disk `SimplicialLDLT` for nonempty interiors | Use exact face minors and certified rational disk placement. Supplying an external field alone does not remove these risks |
+| `src/geometry/SurfaceCellTracing.cpp:7295,19720` | Local normal-equation `ldlt` and bounded-disk `SimplicialLDLT` for nonempty interiors | Use exact face minors and certified rational disk placement. Supplying an external field alone does not remove these risks |
 | `SurfaceCellTracing.h`, `SurfaceCellTracing.cpp` | `SurfaceTracePoint` carries floating barycentrics. Continuation has a 4096-bit cap and interior exit rounding to a `2^52` grid | Keep exact edge and face points throughout, compare unrounded event order and refuse before exceeding a bound |
 | `SurfacePointSupport.h:101–104` and `SurfaceCellTracing.cpp:19895–19903` | Barycentric tolerance and UV proximity can affect support or clear an exact tag | Classify by exact zero sets and paired source keys. Reject conflicting observations |
 | `src/geometry/RegionSquareMap.cpp` and `AssembledQuadMeshGeometry.cpp` | `evaluate_exact_source_point` accumulates rational coordinates then rounds to `Eigen::Vector3d`. `square_root_down` and `round_down` with `kWeightBits=32` approximate mean-value weights. Dense elimination and back substitution are rational for that surrogate system | Separate proposals from evidence. Replace dense solves on the strict path with direct constructions or bounded rational sweeps. Verify boundary order, every oriented triangle and the complete lift |
@@ -500,7 +500,7 @@ P sites are sizing and count policies, for example `compute_adaptive_target_size
 **Exact arithmetic and tracing numerics**
 - Trace-time tolerances remain (`SurfaceCellTracing.cpp:12349,12912–12924,14230–14233`). Audit every path to the decisions identified in the [exactness audit](#exactness-audit).
 - `SurfacePointSourceSupportResolver` decides support with a 1e-8 snap on binary64 barycentrics until E02-T10 carries exact source points (`include/directional/geometry/SurfacePointSupport.h`).
-- The arrangement keys edge and face nodes by parameters rounded to 1e-10 and only flags position mismatches, until E02-T10 (`src/geometry/SurfaceArrangement.cpp:491-523`).
+- The arrangement keys edge parameters and face UVs rounded to 1e-10 and has no position check, until E02-T10 (`make_node_key`, `src/geometry/SurfaceArrangement.cpp:491-516`).
 - Unverified: the wedge angle `acos(start·end)` (wedge block of `build_surface_cell_network` in `src/geometry/SurfaceCellTracing.cpp`) folds a reflex sector above 180° to its supplement. Trace continuation ranking and rail-alignment tests carry similar folds (see E02-T09).
 - Measure exact width growth across traces, chart iterations and overlays. A bound on the width of an individual weight does not bound a rational solution.
 - Production convexity uses doubles against one local source normal. The certificate uses exact turning signs against summed face normals. Their agreement is unmeasured.
