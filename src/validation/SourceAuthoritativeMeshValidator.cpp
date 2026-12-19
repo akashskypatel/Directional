@@ -1,5 +1,7 @@
 #include <directional/validation/SourceAuthoritativeMeshValidator.h>
 
+#include <directional/numerics/ExactGeometry.h>
+
 namespace directional::validation::source_authoritative_detail {
 
 std::vector<int> face_vertices(const Eigen::MatrixXi &faces,
@@ -118,165 +120,6 @@ MeshTopologySummary summarize_topology(const Eigen::MatrixXi &faces) {
 
 namespace directional::validation::source_authoritative_detail {
 
-double orient2(const Eigen::Vector2d &a, const Eigen::Vector2d &b,
-                      const Eigen::Vector2d &c) {
-  return (b.x() - a.x()) * (c.y() - a.y()) -
-         (b.y() - a.y()) * (c.x() - a.x());
-}
-
-double line_offset2(const Eigen::Vector2d &a, const Eigen::Vector2d &b,
-                    const Eigen::Vector2d &c) {
-  // orient2 is twice a triangle's area. Dividing by the base length gives the
-  // signed distance of c from the line through a and b, which is what the
-  // length tolerance bounds (RA-210).
-  const double length = (b - a).norm();
-  return length > 0.0 ? orient2(a, b, c) / length : 0.0;
-}
-
-} // namespace directional::validation::source_authoritative_detail
-
-namespace directional::validation::source_authoritative_detail {
-
-int dominant_axis(const Eigen::Vector3d &normal) {
-  const Eigen::Vector3d absolute = normal.cwiseAbs();
-  int axis = 0;
-  if (absolute(1) > absolute(axis)) {
-    axis = 1;
-  }
-  if (absolute(2) > absolute(axis)) {
-    axis = 2;
-  }
-  return axis;
-}
-
-} // namespace directional::validation::source_authoritative_detail
-
-namespace directional::validation::source_authoritative_detail {
-
-Eigen::Vector2d project2(const Eigen::Vector3d &point,
-                                const int dropAxis) {
-  if (dropAxis == 0) {
-    return {point.y(), point.z()};
-  }
-  if (dropAxis == 1) {
-    return {point.x(), point.z()};
-  }
-  return {point.x(), point.y()};
-}
-
-} // namespace directional::validation::source_authoritative_detail
-
-namespace directional::validation::source_authoritative_detail {
-
-bool point_in_triangle2_strict(const Eigen::Vector2d &point,
-                                      const Eigen::Vector2d &a,
-                                      const Eigen::Vector2d &b,
-                                      const Eigen::Vector2d &c,
-                                      const double tolerance) {
-  const double o0 = line_offset2(a, b, point);
-  const double o1 = line_offset2(b, c, point);
-  const double o2 = line_offset2(c, a, point);
-  const bool positive = o0 > tolerance && o1 > tolerance && o2 > tolerance;
-  const bool negative = o0 < -tolerance && o1 < -tolerance && o2 < -tolerance;
-  return positive || negative;
-}
-
-} // namespace directional::validation::source_authoritative_detail
-
-namespace directional::validation::source_authoritative_detail {
-
-bool proper_segment_intersection2(const Eigen::Vector2d &a,
-                                         const Eigen::Vector2d &b,
-                                         const Eigen::Vector2d &c,
-                                         const Eigen::Vector2d &d,
-                                         const double tolerance) {
-  const double o0 = line_offset2(a, b, c);
-  const double o1 = line_offset2(a, b, d);
-  const double o2 = line_offset2(c, d, a);
-  const double o3 = line_offset2(c, d, b);
-  return ((o0 > tolerance && o1 < -tolerance) ||
-          (o0 < -tolerance && o1 > tolerance)) &&
-         ((o2 > tolerance && o3 < -tolerance) ||
-          (o2 < -tolerance && o3 > tolerance));
-}
-
-} // namespace directional::validation::source_authoritative_detail
-
-namespace directional::validation::source_authoritative_detail {
-
-bool collinear_segment_overlap2(const Eigen::Vector2d &a,
-                                       const Eigen::Vector2d &b,
-                                       const Eigen::Vector2d &c,
-                                       const Eigen::Vector2d &d,
-                                       const double tolerance) {
-  if (std::abs(line_offset2(a, b, c)) > tolerance ||
-      std::abs(line_offset2(a, b, d)) > tolerance) {
-    return false;
-  }
-  const Eigen::Vector2d direction = b - a;
-  const int axis = std::abs(direction.x()) >= std::abs(direction.y()) ? 0 : 1;
-  const double firstMin = std::min(a(axis), b(axis));
-  const double firstMax = std::max(a(axis), b(axis));
-  const double secondMin = std::min(c(axis), d(axis));
-  const double secondMax = std::max(c(axis), d(axis));
-  return std::min(firstMax, secondMax) - std::max(firstMin, secondMin) >
-         tolerance;
-}
-
-} // namespace directional::validation::source_authoritative_detail
-
-namespace directional::validation::source_authoritative_detail {
-
-bool near_any(const Eigen::Vector3d &point,
-                     const std::vector<Eigen::Vector3d> &allowed,
-                     const double tolerance) {
-  return std::any_of(allowed.begin(), allowed.end(), [&](const auto &candidate) {
-    return (point - candidate).norm() <= tolerance;
-  });
-}
-
-} // namespace directional::validation::source_authoritative_detail
-
-namespace directional::validation::source_authoritative_detail {
-
-bool segment_triangle_intersection_point(
-    const Eigen::Vector3d &p0, const Eigen::Vector3d &p1,
-    const Eigen::Vector3d &a, const Eigen::Vector3d &b,
-    const Eigen::Vector3d &c, const double tolerance,
-    Eigen::Vector3d &intersection) {
-  const Eigen::Vector3d direction = p1 - p0;
-  const Eigen::Vector3d edge1 = b - a;
-  const Eigen::Vector3d edge2 = c - a;
-  const Eigen::Vector3d pvec = direction.cross(edge2);
-  const double determinant = edge1.dot(pvec);
-  const double scale =
-      std::max({direction.norm(), edge1.norm(), edge2.norm(), tolerance});
-  if (std::abs(determinant) <= tolerance * scale * scale) {
-    return false;
-  }
-  const double inverse = 1.0 / determinant;
-  const Eigen::Vector3d tvec = p0 - a;
-  const double u = tvec.dot(pvec) * inverse;
-  if (u < -tolerance || u > 1.0 + tolerance) {
-    return false;
-  }
-  const Eigen::Vector3d qvec = tvec.cross(edge1);
-  const double v = direction.dot(qvec) * inverse;
-  if (v < -tolerance || u + v > 1.0 + tolerance) {
-    return false;
-  }
-  const double t = edge2.dot(qvec) * inverse;
-  if (t < -tolerance || t > 1.0 + tolerance) {
-    return false;
-  }
-  intersection = p0 + t * direction;
-  return true;
-}
-
-} // namespace directional::validation::source_authoritative_detail
-
-namespace directional::validation::source_authoritative_detail {
-
 std::vector<int> shared_vertices(const TrianglePrimitive &first,
                                         const TrianglePrimitive &second) {
   std::vector<int> shared;
@@ -296,119 +139,30 @@ std::vector<int> shared_vertices(const TrianglePrimitive &first,
 
 namespace directional::validation::source_authoritative_detail {
 
-bool coplanar_triangles_overlap(
-    const std::array<Eigen::Vector3d, 3> &first,
-    const std::array<Eigen::Vector3d, 3> &second,
-    const std::vector<Eigen::Vector3d> &allowedTouches,
-    const double tolerance) {
-  const Eigen::Vector3d normal =
-      (first[1] - first[0]).cross(first[2] - first[0]);
-  const int axis = dominant_axis(normal);
-  std::array<Eigen::Vector2d, 3> a;
-  std::array<Eigen::Vector2d, 3> b;
-  for (int index = 0; index < 3; ++index) {
-    a[static_cast<std::size_t>(index)] =
-        project2(first[static_cast<std::size_t>(index)], axis);
-    b[static_cast<std::size_t>(index)] =
-        project2(second[static_cast<std::size_t>(index)], axis);
-  }
-  for (int firstEdge = 0; firstEdge < 3; ++firstEdge) {
-    for (int secondEdge = 0; secondEdge < 3; ++secondEdge) {
-      const Eigen::Vector2d &a0 = a[static_cast<std::size_t>(firstEdge)];
-      const Eigen::Vector2d &a1 =
-          a[static_cast<std::size_t>((firstEdge + 1) % 3)];
-      const Eigen::Vector2d &b0 = b[static_cast<std::size_t>(secondEdge)];
-      const Eigen::Vector2d &b1 =
-          b[static_cast<std::size_t>((secondEdge + 1) % 3)];
-      if (proper_segment_intersection2(a0, a1, b0, b1, tolerance)) {
-        return true;
-      }
-      if (collinear_segment_overlap2(a0, a1, b0, b1, tolerance)) {
-        const bool firstIsAllowedEdge =
-            near_any(first[static_cast<std::size_t>(firstEdge)], allowedTouches,
-                     tolerance) &&
-            near_any(first[static_cast<std::size_t>((firstEdge + 1) % 3)],
-                     allowedTouches, tolerance);
-        const bool secondIsAllowedEdge =
-            near_any(second[static_cast<std::size_t>(secondEdge)], allowedTouches,
-                     tolerance) &&
-            near_any(second[static_cast<std::size_t>((secondEdge + 1) % 3)],
-                     allowedTouches, tolerance);
-        if (!(firstIsAllowedEdge && secondIsAllowedEdge)) {
-          return true;
-        }
-      }
-    }
-  }
-  for (int index = 0; index < 3; ++index) {
-    if (point_in_triangle2_strict(a[static_cast<std::size_t>(index)], b[0],
-                                  b[1], b[2], tolerance) ||
-        point_in_triangle2_strict(b[static_cast<std::size_t>(index)], a[0],
-                                  a[1], a[2], tolerance)) {
-      return true;
-    }
-  }
-  (void)allowedTouches;
-  return false;
+exact_predicates::ExactPoint3 exact_vertex(const Eigen::MatrixXd &vertices,
+                                           const int vertex) {
+  return exact_predicates::exact_point(
+      Eigen::Vector3d(vertices.row(vertex).transpose()));
 }
 
-} // namespace directional::validation::source_authoritative_detail
-
-namespace directional::validation::source_authoritative_detail {
-
-bool triangles_intersect(
-    const Eigen::MatrixXd &vertices, const TrianglePrimitive &first,
-    const TrianglePrimitive &second, const double tolerance) {
+bool triangles_intersect(const Eigen::MatrixXd &vertices,
+                         const TrianglePrimitive &first,
+                         const TrianglePrimitive &second) {
   const std::vector<int> shared = shared_vertices(first, second);
   if (shared.size() >= 3U) {
     return false;
+  }
+  std::array<Eigen::Vector3d, 3> a;
+  std::array<Eigen::Vector3d, 3> b;
+  for (std::size_t index = 0; index < 3U; ++index) {
+    a[index] = vertices.row(first.vertices[index]).transpose();
+    b[index] = vertices.row(second.vertices[index]).transpose();
   }
   std::vector<Eigen::Vector3d> allowedTouches;
   for (const int vertex : shared) {
     allowedTouches.push_back(vertices.row(vertex).transpose());
   }
-
-  std::array<Eigen::Vector3d, 3> a;
-  std::array<Eigen::Vector3d, 3> b;
-  for (int index = 0; index < 3; ++index) {
-    a[static_cast<std::size_t>(index)] =
-        vertices.row(first.vertices[static_cast<std::size_t>(index)]).transpose();
-    b[static_cast<std::size_t>(index)] =
-        vertices.row(second.vertices[static_cast<std::size_t>(index)]).transpose();
-  }
-  const Eigen::Vector3d normalA = (a[1] - a[0]).cross(a[2] - a[0]);
-  const Eigen::Vector3d normalB = (b[1] - b[0]).cross(b[2] - b[0]);
-  const double normalProduct = normalA.norm() * normalB.norm();
-  const double edgeScale = std::max(
-      { (a[1] - a[0]).norm(), (a[2] - a[0]).norm(),
-        (b[1] - b[0]).norm(), (b[2] - b[0]).norm(), tolerance });
-  const double angularTolerance =
-      std::max(1.0e-12, tolerance / edgeScale);
-  if (normalProduct > tolerance * tolerance &&
-      normalA.cross(normalB).norm() <= angularTolerance * normalProduct &&
-      std::abs(normalA.dot(b[0] - a[0])) <=
-          tolerance * normalA.norm()) {
-    return coplanar_triangles_overlap(a, b, allowedTouches, tolerance);
-  }
-
-  for (int edge = 0; edge < 3; ++edge) {
-    Eigen::Vector3d point;
-    if (segment_triangle_intersection_point(
-            a[static_cast<std::size_t>(edge)],
-            a[static_cast<std::size_t>((edge + 1) % 3)], b[0], b[1], b[2],
-            tolerance, point) &&
-        !near_any(point, allowedTouches, tolerance)) {
-      return true;
-    }
-    if (segment_triangle_intersection_point(
-            b[static_cast<std::size_t>(edge)],
-            b[static_cast<std::size_t>((edge + 1) % 3)], a[0], a[1], a[2],
-            tolerance, point) &&
-        !near_any(point, allowedTouches, tolerance)) {
-      return true;
-    }
-  }
-  return false;
+  return exact_predicates::triangles_intersect_binary64(a, b, allowedTouches);
 }
 
 } // namespace directional::validation::source_authoritative_detail
@@ -427,18 +181,18 @@ std::size_t quad_fan_corner(const Eigen::MatrixXd &vertices,
       })) {
     return 0U;
   }
-  std::array<Eigen::Vector3d, 4> p;
-  Eigen::Vector3d normal = Eigen::Vector3d::Zero();
+  std::array<exact_predicates::ExactPoint3, 4> p;
   for (std::size_t corner = 0; corner < 4U; ++corner) {
-    p[corner] = vertices.row(quad[corner]).transpose();
+    p[corner] = exact_vertex(vertices, quad[corner]);
   }
+  const exact_predicates::ExactPoint3 normal =
+      exact_predicates::exact_polygon_normal(
+          std::vector<exact_predicates::ExactPoint3>(p.begin(), p.end()));
+  // Reflex when the turn at the corner opposes the exact polygon normal.
   for (std::size_t corner = 0; corner < 4U; ++corner) {
-    normal += p[corner].cross(p[(corner + 1U) % 4U]);
-  }
-  for (std::size_t corner = 0; corner < 4U; ++corner) {
-    const Eigen::Vector3d incoming = p[corner] - p[(corner + 3U) % 4U];
-    const Eigen::Vector3d outgoing = p[(corner + 1U) % 4U] - p[corner];
-    if (incoming.cross(outgoing).dot(normal) < 0.0) {
+    if (exact_predicates::exact_orient_on_normal(
+            p[(corner + 3U) % 4U], p[corner], p[(corner + 1U) % 4U], normal) <
+        0) {
       return corner;
     }
   }
@@ -446,8 +200,7 @@ std::size_t quad_fan_corner(const Eigen::MatrixXd &vertices,
 }
 
 std::vector<TrianglePrimitive>
-triangulate_faces(const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
-                  const double tolerance) {
+triangulate_faces(const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces) {
   std::vector<TrianglePrimitive> triangles;
   for (int face = 0; face < faces.rows(); ++face) {
     const std::vector<int> polygon = face_vertices(faces, face);
@@ -470,7 +223,6 @@ triangulate_faces(const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
         triangle.bounds.expand(vertices.row(vertex).transpose());
       }
       if (valid) {
-        triangle.bounds.pad(tolerance);
         triangles.push_back(triangle);
       }
     }
@@ -1331,8 +1083,15 @@ validate_source_authoritative_surface_mesh(
                    invalidVertex, -1, -1, face});
     }
 
-    const Eigen::Vector3d outputNormal = polygon_normal(vertices, polygon);
-    Eigen::Vector3d sourceNormal = Eigen::Vector3d::Zero();
+    std::vector<exact_predicates::ExactPoint3> outputCorners;
+    outputCorners.reserve(polygon.size());
+    for (const int vertex : polygon) {
+      outputCorners.push_back(exact_vertex(vertices, vertex));
+    }
+    const exact_predicates::ExactPoint3 outputNormal =
+        exact_predicates::exact_polygon_normal(outputCorners);
+    exact_predicates::ExactPoint3 sourceNormal =
+        exact_predicates::exact_point(Eigen::Vector3d::Zero());
     int authoritativeSourceFace = -1;
     if (options.outputQuadSourceFaces != nullptr && face >= 0 &&
         face < static_cast<int>(options.outputQuadSourceFaces->size())) {
@@ -1352,13 +1111,17 @@ validate_source_authoritative_surface_mesh(
       if (sourceFace < 0 || sourceFace >= options.sourceFaces->rows()) {
         return;
       }
-      const Eigen::Vector3d sa = options.sourceVertices->row(
-          (*options.sourceFaces)(sourceFace, 0)).transpose();
-      const Eigen::Vector3d sb = options.sourceVertices->row(
-          (*options.sourceFaces)(sourceFace, 1)).transpose();
-      const Eigen::Vector3d sc = options.sourceVertices->row(
-          (*options.sourceFaces)(sourceFace, 2)).transpose();
-      sourceNormal += (sb - sa).cross(sc - sa);
+      const auto source_corner = [&](const int corner) {
+        return exact_vertex(*options.sourceVertices,
+                            (*options.sourceFaces)(sourceFace, corner));
+      };
+      const exact_predicates::ExactPoint3 sa = source_corner(0);
+      const exact_predicates::ExactPoint3 sb = source_corner(1);
+      const exact_predicates::ExactPoint3 sc = source_corner(2);
+      sourceNormal = exact_predicates::exact_add(
+          sourceNormal, exact_predicates::exact_cross(
+                            exact_predicates::exact_sub(sb, sa),
+                            exact_predicates::exact_sub(sc, sa)));
     };
     if (authoritativeSourceFace >= 0) {
       accumulate_source_normal(authoritativeSourceFace);
@@ -1380,16 +1143,17 @@ validate_source_authoritative_surface_mesh(
             provenance[static_cast<std::size_t>(vertex)].face);
       }
     }
-    if (outputNormal.norm() > positionTolerance &&
-        sourceNormal.norm() > positionTolerance &&
-        outputNormal.dot(sourceNormal) <= 0.0) {
+    if (!exact_predicates::exact_is_zero(outputNormal) &&
+        !exact_predicates::exact_is_zero(sourceNormal) &&
+        exact_predicates::exact_sign(
+            exact_predicates::exact_dot(outputNormal, sourceNormal)) <= 0) {
       result.fail({MeshValidationFailureCode::FlippedFace, -1, -1, -1,
                    face});
     }
   }
 
   const std::vector<TrianglePrimitive> triangles =
-      triangulate_faces(vertices, faces, positionTolerance);
+      triangulate_faces(vertices, faces);
   std::vector<Aabb> triangleBoxes;
   triangleBoxes.reserve(triangles.size());
   for (const TrianglePrimitive &triangle : triangles) {
@@ -1430,8 +1194,7 @@ validate_source_authoritative_surface_mesh(
       }
       if (triangles_intersect(vertices,
                               triangles[static_cast<std::size_t>(first)],
-                              triangles[static_cast<std::size_t>(second)],
-                              positionTolerance)) {
+                              triangles[static_cast<std::size_t>(second)])) {
         const int firstFace =
             triangles[static_cast<std::size_t>(first)].parentFace;
         const int secondFace =
@@ -1447,22 +1210,17 @@ validate_source_authoritative_surface_mesh(
   for (int vertex = 0; vertex < vertices.rows(); ++vertex) {
     pointBoxes[static_cast<std::size_t>(vertex)].expand(
         vertices.row(vertex).transpose());
-    pointBoxes[static_cast<std::size_t>(vertex)].pad(positionTolerance);
   }
   const AabbTree pointTree(pointBoxes);
   for (const auto &[edge, incidence] : outputEdges) {
     (void)incidence;
     const Eigen::Vector3d a = vertices.row(edge.first).transpose();
     const Eigen::Vector3d b = vertices.row(edge.second).transpose();
-    const Eigen::Vector3d direction = b - a;
-    const double lengthSquared = direction.squaredNorm();
-    if (lengthSquared <= positionTolerance * positionTolerance) {
-      continue;
-    }
+    const exact_predicates::ExactPoint3 exactA = exact_predicates::exact_point(a);
+    const exact_predicates::ExactPoint3 exactB = exact_predicates::exact_point(b);
     Aabb edgeBox;
     edgeBox.expand(a);
     edgeBox.expand(b);
-    edgeBox.pad(positionTolerance);
     pointTree.query(edgeBox, [&](const int vertex) {
       if (vertex == edge.first || vertex == edge.second ||
           static_cast<std::size_t>(std::max({vertex, edge.first, edge.second})) >=
@@ -1487,15 +1245,9 @@ validate_source_authoritative_surface_mesh(
                                               preparedChartAuthority)) {
         return;
       }
-      const Eigen::Vector3d point = vertices.row(vertex).transpose();
-      const double parameter = (point - a).dot(direction) / lengthSquared;
-      const double endpointTolerance =
-          std::min(0.25, positionTolerance / std::sqrt(lengthSquared));
-      if (parameter <= endpointTolerance ||
-          parameter >= 1.0 - endpointTolerance) {
-        return;
-      }
-      if ((point - (a + parameter * direction)).norm() <= positionTolerance) {
+      // A vertex exactly on a non-incident edge refuses (no tolerance band).
+      if (exact_predicates::exact_point_on_open_segment(
+              exact_vertex(vertices, vertex), exactA, exactB)) {
         result.fail({MeshValidationFailureCode::GeometricVertexOnUnsplitEdge,
                      vertex, edge.first, edge.second, -1});
       }

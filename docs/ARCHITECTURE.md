@@ -546,6 +546,7 @@ P sites are sizing and count policies, for example `compute_adaptive_target_size
 
 **Quality and performance**
 - Quality metrics gate the current runtime checkpoint. An independently calibrated quality profile and oracle for D0 are still missing. The completed-mesh thresholds in code (`src/geometry/SurfaceMeshOptimizer.cpp:2933`) are uncalibrated and owner-governed. The immutable-rail size tolerance is 4x (`include/directional/geometry/SurfaceMeshOptimizer.h:564`).
+- Feature fidelity is not part of the verdict: `featureMax` and `featureP95` are computed in `validate_final_surface_mesh` (`src/geometry/SurfaceMeshOptimizer.cpp`) but do not enter `report.accepted`. Owner: E02-T30.
 - The sphere chain fixture (`tests/SurfaceCellTracingDisplayTests.cpp`) is census evidence. Historical reports disagree on threshold coverage. Require a fresh run with the metric version, measurements and decision predicates recorded together.
 - Two-sided needle and lens cells in Vase have unresolved owners (unverified).
 - Pairwise face intersection is O(Q²) with no culling and must run in full once Vase completes. The per-edge vertex extent is a full scan (`src/geometry/SurfaceArrangement.cpp:468`, :642 call `source_vertex_extent`. Cost unverified).

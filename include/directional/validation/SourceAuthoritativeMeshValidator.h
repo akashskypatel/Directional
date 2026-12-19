@@ -275,45 +275,6 @@ private:
   std::vector<Node> nodes_;
 };
 
-double orient2(const Eigen::Vector2d &a, const Eigen::Vector2d &b,
-                      const Eigen::Vector2d &c);
-
-double line_offset2(const Eigen::Vector2d &a, const Eigen::Vector2d &b,
-                    const Eigen::Vector2d &c);
-
-int dominant_axis(const Eigen::Vector3d &normal);
-
-Eigen::Vector2d project2(const Eigen::Vector3d &point,
-                                const int dropAxis);
-
-bool point_in_triangle2_strict(const Eigen::Vector2d &point,
-                                      const Eigen::Vector2d &a,
-                                      const Eigen::Vector2d &b,
-                                      const Eigen::Vector2d &c,
-                                      const double tolerance);
-
-bool proper_segment_intersection2(const Eigen::Vector2d &a,
-                                         const Eigen::Vector2d &b,
-                                         const Eigen::Vector2d &c,
-                                         const Eigen::Vector2d &d,
-                                         const double tolerance);
-
-bool collinear_segment_overlap2(const Eigen::Vector2d &a,
-                                       const Eigen::Vector2d &b,
-                                       const Eigen::Vector2d &c,
-                                       const Eigen::Vector2d &d,
-                                       const double tolerance);
-
-bool near_any(const Eigen::Vector3d &point,
-                     const std::vector<Eigen::Vector3d> &allowed,
-                     const double tolerance);
-
-bool segment_triangle_intersection_point(
-    const Eigen::Vector3d &p0, const Eigen::Vector3d &p1,
-    const Eigen::Vector3d &a, const Eigen::Vector3d &b,
-    const Eigen::Vector3d &c, const double tolerance,
-    Eigen::Vector3d &intersection);
-
 struct TrianglePrimitive {
   std::array<int, 3> vertices = {-1, -1, -1};
   int parentFace = -1;
@@ -323,22 +284,15 @@ struct TrianglePrimitive {
 std::vector<int> shared_vertices(const TrianglePrimitive &first,
                                         const TrianglePrimitive &second);
 
-bool coplanar_triangles_overlap(
-    const std::array<Eigen::Vector3d, 3> &first,
-    const std::array<Eigen::Vector3d, 3> &second,
-    const std::vector<Eigen::Vector3d> &allowedTouches,
-    const double tolerance);
-
-bool triangles_intersect(
-    const Eigen::MatrixXd &vertices, const TrianglePrimitive &first,
-    const TrianglePrimitive &second, const double tolerance);
+bool triangles_intersect(const Eigen::MatrixXd &vertices,
+                         const TrianglePrimitive &first,
+                         const TrianglePrimitive &second);
 
 std::size_t quad_fan_corner(const Eigen::MatrixXd &vertices,
                             const std::vector<int> &quad);
 
 std::vector<TrianglePrimitive>
-triangulate_faces(const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
-                  const double tolerance);
+triangulate_faces(const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces);
 
 std::vector<std::vector<int>> extract_loops_from_edges(
     const std::set<std::pair<int, int>> &edges, bool &closed);

@@ -341,8 +341,7 @@ int count_t_junctions(const Eigen::MatrixXd &vertices,
 }
 
 int count_self_intersections(const Eigen::MatrixXd &vertices,
-                             const Eigen::MatrixXi &faces,
-                             const double tolerance) {
+                             const Eigen::MatrixXi &faces) {
   namespace detail = validation::source_authoritative_detail;
   int selfIntersectingPolygons = 0;
   for (int face = 0; face < faces.rows(); ++face) {
@@ -358,7 +357,6 @@ int count_self_intersections(const Eigen::MatrixXd &vertices,
       localFace(0, corner) = corner;
     }
     validation::MeshValidatorOptions options;
-    options.geometricTolerance = tolerance;
     const validation::MeshValidationResult validation =
         validation::MeshValidator::validate_surface_mesh(localVertices,
                                                          localFace, options);
@@ -372,7 +370,7 @@ int count_self_intersections(const Eigen::MatrixXd &vertices,
     }
   }
   const std::vector<detail::TrianglePrimitive> triangles =
-      detail::triangulate_faces(vertices, faces, tolerance);
+      detail::triangulate_faces(vertices, faces);
   std::vector<detail::Aabb> boxes;
   boxes.reserve(triangles.size());
   for (const detail::TrianglePrimitive &triangle : triangles) {
@@ -389,7 +387,7 @@ int count_self_intersections(const Eigen::MatrixXd &vertices,
       }
       if (detail::triangles_intersect(
               vertices, triangles[static_cast<std::size_t>(first)],
-              triangles[static_cast<std::size_t>(second)], tolerance)) {
+              triangles[static_cast<std::size_t>(second)])) {
         intersectingFacePairs.insert(std::minmax(
             triangles[static_cast<std::size_t>(first)].parentFace,
             triangles[static_cast<std::size_t>(second)].parentFace));
@@ -1433,7 +1431,7 @@ BenchmarkQuality evaluate_benchmark_quality(
     quality.duplicateFaceCount =
         count_duplicate_faces(result.product().faces, result.product().degrees);
     quality.selfIntersectionCount = count_self_intersections(
-        result.product().vertices, result.product().faces, geometricTolerance);
+        result.product().vertices, result.product().faces);
 
     const Eigen::VectorXi sourceDegrees =
         Eigen::VectorXi::Constant(sourceMesh.faces.rows(), 3);

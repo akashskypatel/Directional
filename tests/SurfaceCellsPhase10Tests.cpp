@@ -786,6 +786,44 @@ TEST(SurfaceCellsPhase10, MeshValidatorDetectsGeometricTJunction) {
       has_code(result, MeshValidationFailureCode::GeometricVertexOnUnsplitEdge));
 }
 
+TEST(SurfaceCellsPhase10, MeshValidatorNearMissOnEdgeIsNotATJunction) {
+  // Same square as MeshValidatorDetectsGeometricTJunction, with vertex 4
+  // moved 1e-12 off the edge (0,0)-(2,0). The cross product of the edge with
+  // the offset vertex is nonzero in exact arithmetic, so the vertex is not on
+  // the edge and no T-junction is reported.
+  Eigen::MatrixXd vertices(5, 3);
+  vertices << 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 2.0, 1.0, 0.0, 0.0, 1.0, 0.0,
+      1.0, 1.0e-12, 0.0;
+  Eigen::MatrixXi faces(1, 4);
+  faces << 0, 1, 2, 3;
+
+  const auto result =
+      directional::validation::MeshValidator::validate_surface_mesh(vertices,
+                                                                    faces);
+
+  EXPECT_FALSE(
+      has_code(result, MeshValidationFailureCode::GeometricVertexOnUnsplitEdge));
+}
+
+TEST(SurfaceCellsPhase10, MeshValidatorTinyFaceHasNonzeroExactArea) {
+  // The square scaled to extent 1e-300. Its area is about 2e-600, which binary64
+  // cannot represent, so an area test in floating point reads it as zero. The
+  // exact vector area is nonzero, so the face is not reported as zero-area and
+  // its edges do not cross.
+  Eigen::MatrixXd vertices(4, 3);
+  vertices << 0.0, 0.0, 0.0, 2.0e-300, 0.0, 0.0, 2.0e-300, 1.0e-300, 0.0,
+      0.0, 1.0e-300, 0.0;
+  Eigen::MatrixXi faces(1, 4);
+  faces << 0, 1, 2, 3;
+
+  const auto result =
+      directional::validation::MeshValidator::validate_surface_mesh(vertices,
+                                                                    faces);
+
+  EXPECT_FALSE(has_code(result, MeshValidationFailureCode::ZeroAreaFace));
+  EXPECT_FALSE(has_code(result, MeshValidationFailureCode::SelfIntersectingFace));
+}
+
 TEST(SurfaceCellsPhase10, DefectVisualizerColorsExactIssueReferences) {
   directional::validation::MeshValidationResult validation;
   validation.fail({MeshValidationFailureCode::GeometricVertexOnUnsplitEdge, 4,

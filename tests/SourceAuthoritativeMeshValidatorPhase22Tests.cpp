@@ -73,6 +73,58 @@ std::vector<SurfacePoint> square_provenance(const Eigen::MatrixXd &vertices) {
   return provenance;
 }
 
+Eigen::MatrixXd unit_square_corners() {
+  Eigen::MatrixXd corners(4, 3);
+  corners << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  return corners;
+}
+
+// Rhombus whose output edge (0,1) is diagonal, from (0,0) to (2,2).
+Eigen::MatrixXd diagonal_edge_corners() {
+  Eigen::MatrixXd corners(4, 3);
+  corners << 0.0, 0.0, 0.0, 2.0, 2.0, 0.0, 0.0, 4.0, 0.0, -2.0, 2.0, 0.0;
+  return corners;
+}
+
+directional::validation::SourceAuthoritativeMeshValidationResult
+validate_quad_with_vertex_on_edge(const Eigen::MatrixXd &corners,
+                                  const Eigen::Vector3d &vertex4) {
+  // Output quad (0,1,2,3) is given by corners. Vertex 4 is not used by any
+  // face; it lies on the unsplit output edge (0,1) when vertex4 is the midpoint
+  // of corners 0 and 1.
+  Eigen::MatrixXd vertices(5, 3);
+  vertices.topRows(4) = corners;
+  vertices.row(4) = vertex4.transpose();
+  const Eigen::MatrixXd sourceVertices = vertices.topRows(4);
+  Eigen::MatrixXi sourceFaces(2, 3);
+  sourceFaces << 0, 1, 2,
+      0, 2, 3;
+  Eigen::MatrixXi quads(1, 4);
+  quads << 0, 1, 2, 3;
+  const std::vector<int> components = {0, 0};
+  const std::vector<int> sheets = {0, 0};
+  const auto sourceAuthority =
+      test_source_authority(sourceFaces, components, sheets);
+  std::vector<SurfacePoint> provenance = square_provenance(sourceVertices);
+  SurfacePoint freeVertex;
+  freeVertex.face = 0;
+  freeVertex.barycentric << 0.5, 0.5, 0.0;
+  freeVertex.position = vertex4;
+  freeVertex.component = 0;
+  freeVertex.sheet = 0;
+  provenance.push_back(freeVertex);
+
+  directional::validation::SourceAuthoritativeMeshValidatorOptions options;
+  options.sourceVertices = &sourceVertices;
+  options.sourceFaces = &sourceFaces;
+  options.sourceAuthority = &sourceAuthority;
+  options.vertexProvenance = &provenance;
+  options.authoritativeBoundaryLoops = {{0, 1, 2, 3}};
+  options.requireLocalSheetCompatibility = false;
+  return directional::validation::validate_source_authoritative_surface_mesh(
+      vertices, quads, options);
+}
+
 } // namespace
 
 TEST(SourceAuthoritativeMeshValidatorPhase22,
@@ -86,7 +138,7 @@ TEST(SourceAuthoritativeMeshValidatorPhase22,
       1.5, -1.0, 0.0;
   EXPECT_FALSE(triangles_intersect(
       legal, make_triangle_primitive(legal, 0, 1, 2, 0),
-      make_triangle_primitive(legal, 1, 0, 3, 1), 1.0e-9));
+      make_triangle_primitive(legal, 1, 0, 3, 1)));
 
   Eigen::MatrixXd overlap(4, 3);
   overlap << 0.0, 0.0, 0.0,
@@ -95,19 +147,16 @@ TEST(SourceAuthoritativeMeshValidatorPhase22,
       1.5, 1.0, 0.0;
   EXPECT_TRUE(triangles_intersect(
       overlap, make_triangle_primitive(overlap, 0, 1, 2, 0),
-      make_triangle_primitive(overlap, 1, 0, 3, 1), 1.0e-9));
+      make_triangle_primitive(overlap, 1, 0, 3, 1)));
 }
 
 TEST(SourceAuthoritativeMeshValidatorPhase22,
      CoplanarContactIsMeasuredInLengthUnits) {
   using directional::validation::source_authoritative_detail::triangles_intersect;
   // Two coplanar triangles whose facing edges are 1e-2 long and 5e-6 apart.
-  // The orientation determinant of the gap is 5e-8, below the 6.4e-8
-  // position tolerance, but the gap is 78 times that tolerance: the triangles
-  // do not touch. CB96 Vase output faces 55 and 15372 were rejected the same
-  // way (gap 5.7e-5, determinant 1.6e-8). Moving the second triangle 2e-3
-  // into the first makes them overlap (RA-210).
-  const double tolerance = 6.4e-8;
+  // The gap is positive in exact arithmetic, so the triangles do not touch.
+  // Moving the second triangle 2e-3 into the first makes them overlap (RA-210).
+  // Exact predicates decide both cases; no length tolerance applies.
   const auto pair = [](const double offset) {
     Eigen::MatrixXd vertices(6, 3);
     vertices << 0.0, 0.0, 0.0,
@@ -121,11 +170,80 @@ TEST(SourceAuthoritativeMeshValidatorPhase22,
   const Eigen::MatrixXd apart = pair(5.0e-6);
   EXPECT_FALSE(triangles_intersect(
       apart, make_triangle_primitive(apart, 0, 1, 2, 0),
-      make_triangle_primitive(apart, 3, 4, 5, 1), tolerance));
+      make_triangle_primitive(apart, 3, 4, 5, 1)));
   const Eigen::MatrixXd overlapping = pair(-2.0e-3);
   EXPECT_TRUE(triangles_intersect(
       overlapping, make_triangle_primitive(overlapping, 0, 1, 2, 0),
-      make_triangle_primitive(overlapping, 3, 4, 5, 1), tolerance));
+      make_triangle_primitive(overlapping, 3, 4, 5, 1)));
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     NearTouchAcrossAnEdgeIsDecidedByItsExactSign) {
+  using directional::validation::source_authoritative_detail::triangles_intersect;
+  // Triangle A has hypotenuse x + y = 1. In the far case every vertex of B has
+  // x + y >= 1 + 1e-12, so B lies strictly beyond A and the triangles are
+  // disjoint. In the near case B's vertex (0.5, 0.5 - 1e-12) has x + y < 1 and
+  // lies strictly inside A. The 1e-12 offsets are far above binary64 rounding
+  // near 1 (about 1.1e-16), so the exact sign is the sign of the offset.
+  Eigen::MatrixXd apart(6, 3);
+  apart << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+      0.5, 0.5 + 1.0e-12, 0.0, 2.0, 0.5, 0.0, 0.5, 2.0, 0.0;
+  EXPECT_FALSE(triangles_intersect(
+      apart, make_triangle_primitive(apart, 0, 1, 2, 0),
+      make_triangle_primitive(apart, 3, 4, 5, 1)));
+  Eigen::MatrixXd near = apart;
+  near(3, 1) = 0.5 - 1.0e-12;
+  EXPECT_TRUE(triangles_intersect(
+      near, make_triangle_primitive(near, 0, 1, 2, 0),
+      make_triangle_primitive(near, 3, 4, 5, 1)));
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     ExactContactOffSharedVerticesIsRefusedAndSharedVertexIsAllowed) {
+  using directional::validation::source_authoritative_detail::triangles_intersect;
+  // F lies in z = 0. G's vertex (0.25, 0.25, 0) is strictly inside F, so G
+  // touches F at a point that is not a shared vertex: contact, true.
+  Eigen::MatrixXd touch(6, 3);
+  touch << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+      0.25, 0.25, 0.0, 2.0, 0.0, 1.0, 0.0, 2.0, 1.0;
+  EXPECT_TRUE(triangles_intersect(
+      touch, make_triangle_primitive(touch, 0, 1, 2, 0),
+      make_triangle_primitive(touch, 3, 4, 5, 1)));
+  // Lifting that vertex to z = 1e-12 leaves every vertex of G above z = 0,
+  // so G does not meet F: false.
+  Eigen::MatrixXd lifted = touch;
+  lifted(3, 2) = 1.0e-12;
+  EXPECT_FALSE(triangles_intersect(
+      lifted, make_triangle_primitive(lifted, 0, 1, 2, 0),
+      make_triangle_primitive(lifted, 3, 4, 5, 1)));
+  // C and D share only the vertex (0, 0, 0), which is an allowed contact: false.
+  Eigen::MatrixXd shared(5, 3);
+  shared << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+      -1.0, 0.0, 0.0, 0.0, -1.0, 1.0;
+  EXPECT_FALSE(triangles_intersect(
+      shared, make_triangle_primitive(shared, 0, 1, 2, 0),
+      make_triangle_primitive(shared, 0, 3, 4, 1)));
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     TinyNonDegenerateFaceIsNotRejectedByAnAbsoluteTolerance) {
+  using directional::validation::source_authoritative_detail::triangles_intersect;
+  // The near-touch configuration scaled by 1e-300. Scaling keeps every relative
+  // offset, and binary64 values near 1e-300 are normal numbers, so the signs
+  // are those of the unscaled case: far is disjoint, near overlaps. An absolute
+  // tolerance of 1e-9 would report contact for both.
+  Eigen::MatrixXd apart(6, 3);
+  apart << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+      0.5, 0.5 + 1.0e-12, 0.0, 2.0, 0.5, 0.0, 0.5, 2.0, 0.0;
+  apart *= 1.0e-300;
+  EXPECT_FALSE(triangles_intersect(
+      apart, make_triangle_primitive(apart, 0, 1, 2, 0),
+      make_triangle_primitive(apart, 3, 4, 5, 1)));
+  Eigen::MatrixXd near = apart;
+  near(3, 1) = (0.5 - 1.0e-12) * 1.0e-300;
+  EXPECT_TRUE(triangles_intersect(
+      near, make_triangle_primitive(near, 0, 1, 2, 0),
+      make_triangle_primitive(near, 3, 4, 5, 1)));
 }
 
 TEST(SourceAuthoritativeMeshValidatorPhase22,
@@ -145,11 +263,11 @@ TEST(SourceAuthoritativeMeshValidatorPhase22,
     Eigen::MatrixXi faces(2, 4);
     faces << 0, 1, 2, 3, square, square + 1, square + 2, square + 3;
     const std::vector<TrianglePrimitive> triangles =
-        triangulate_faces(vertices, faces, 1.0e-9);
+        triangulate_faces(vertices, faces);
     for (const TrianglePrimitive &first : triangles) {
       for (const TrianglePrimitive &second : triangles) {
         if (first.parentFace < second.parentFace &&
-            triangles_intersect(vertices, first, second, 1.0e-9)) {
+            triangles_intersect(vertices, first, second)) {
           return true;
         }
       }
@@ -486,4 +604,79 @@ TEST(SourceAuthoritativeMeshValidatorPhase22,
 
   EXPECT_TRUE(result.accepted);
   EXPECT_LT(seconds, 2.0);
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     OutputVertexExactlyOnUnsplitEdgeIsRefused) {
+  // Vertex (0.5, 0, 0) lies on the open edge (0,1) of the output quad, so the
+  // exact test reports a T-junction.
+  const auto result = validate_quad_with_vertex_on_edge(
+      unit_square_corners(), Eigen::Vector3d(0.5, 0.0, 0.0));
+  EXPECT_TRUE(
+      has_code(result, MeshValidationFailureCode::GeometricVertexOnUnsplitEdge));
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     OutputVertexExactlyOnDiagonalUnsplitEdgeIsRefused) {
+  // Midpoint (1, 1, 0) of the diagonal edge (0,1) lies exactly on it.
+  const auto result = validate_quad_with_vertex_on_edge(
+      diagonal_edge_corners(), Eigen::Vector3d(1.0, 1.0, 0.0));
+  EXPECT_TRUE(
+      has_code(result, MeshValidationFailureCode::GeometricVertexOnUnsplitEdge));
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     OutputVertexOneStepOffUnsplitEdgeIsNotRefused) {
+  // (1, 1 + 1e-12, 0) is off the diagonal edge by 1e-12/sqrt(2), which is
+  // nonzero in exact arithmetic, so no T-junction is reported. A length
+  // tolerance of 1e-9 would refuse it. The edge is diagonal on purpose: the
+  // unpadded edge box of an axis-aligned edge has zero width across the edge,
+  // so an off-edge point there would be pruned before any predicate runs.
+  const auto result = validate_quad_with_vertex_on_edge(
+      diagonal_edge_corners(), Eigen::Vector3d(1.0, 1.0 + 1.0e-12, 0.0));
+  EXPECT_FALSE(
+      has_code(result, MeshValidationFailureCode::GeometricVertexOnUnsplitEdge));
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     OrientationFilterFallsBackToExactSignWhereNaiveDoubleIsWrong) {
+  using directional::exact_predicates::orient3d_sign;
+  using directional::exact_predicates::orient3d_static_filter;
+  // Witness found by an exact rational search (Python fractions), with p at the
+  // origin. The orientation is ((b - a) x (c - a)) . (p - a), whose exact value
+  // is +3.69778549322347e-32. The binary64 determinant det[a, b, c] of the same
+  // formula evaluates to +5.9164567891576e-31, so the naive orientation
+  // (its negative) is -5.9e-31, the opposite sign. The coordinate differences are
+  // within the filter's usable range, but the error bound is about 2e-15, far
+  // larger than the value, so the filter must decline and the exact path decides.
+  const Eigen::Vector3d a(1.0000000000000004, 0.9999999999999999,
+                          0.9999999999999998);
+  const Eigen::Vector3d b(0.9999999999999998, 0.9999999999999996,
+                          0.9999999999999993);
+  const Eigen::Vector3d c(0.9999999999999999, 1.0000000000000007, 1.0);
+  const Eigen::Vector3d p = Eigen::Vector3d::Zero();
+  const double naiveDeterminant =
+      a.z() * (b.x() * c.y() - c.x() * b.y()) -
+      b.z() * (a.x() * c.y() - a.y() * c.x()) +
+      c.z() * (a.x() * b.y() - a.y() * b.x());
+  // The naive orientation is -naiveDeterminant, which is negative: wrong sign.
+  EXPECT_GT(naiveDeterminant, 0.0);
+  EXPECT_FALSE(orient3d_static_filter(a, b, c, p).has_value());
+  EXPECT_EQ(orient3d_sign(a, b, c, p), 1);
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     OrientationFilterDecidesWellSeparatedCaseOnItsOwn) {
+  using directional::exact_predicates::orient3d_sign;
+  using directional::exact_predicates::orient3d_static_filter;
+  // ((1,0,0) - 0) x ((0,1,0) - 0) = (0,0,1), dotted with (0,0,1) is +1. The
+  // bound is about 1e-15, so the filter decides without the exact path.
+  const Eigen::Vector3d origin = Eigen::Vector3d::Zero();
+  const Eigen::Vector3d x(1.0, 0.0, 0.0);
+  const Eigen::Vector3d y(0.0, 1.0, 0.0);
+  const Eigen::Vector3d z(0.0, 0.0, 1.0);
+  const auto sign = orient3d_static_filter(origin, x, y, z);
+  ASSERT_TRUE(sign.has_value());
+  EXPECT_EQ(*sign, 1);
+  EXPECT_EQ(orient3d_sign(origin, x, y, z), 1);
 }
