@@ -366,19 +366,21 @@ TEST(SurfaceCellAuthorityKernel, GridAutomorphismIdentityInverseAndAssociativity
   const GridAutomorphism b{QuarterTurn::from_integer(2), {-3, 4}};
   const GridAutomorphism c{QuarterTurn::from_integer(3), {5, 2}};
 
-  EXPECT_EQ(compose(identity, a), a);
-  EXPECT_EQ(compose(a, identity), a);
-  EXPECT_EQ(compose(a, a.inverse()), identity);
-  EXPECT_EQ(compose(a.inverse(), a), identity);
-  EXPECT_EQ(compose(a, compose(b, c)), compose(compose(a, b), c));
+  EXPECT_EQ(checked_compose(identity, a).value(), a);
+  EXPECT_EQ(checked_compose(a, identity).value(), a);
+  EXPECT_EQ(checked_compose(a, a.checked_inverse().value()).value(), identity);
+  EXPECT_EQ(checked_compose(a.checked_inverse().value(), a).value(), identity);
+  EXPECT_EQ(checked_compose(a, checked_compose(b, c).value()).value(),
+            checked_compose(checked_compose(a, b).value(), c).value());
 }
 
 TEST(SurfaceCellAuthorityKernel, NonzeroRotationTranslationRoundTripIsExact) {
   const GridAutomorphism transform{QuarterTurn::from_integer(1), {7, -4}};
   const LatticeTranslation point{3, 5};
-  const auto transformed = transform.apply(point);
+  const auto transformed = transform.checked_apply(point).value();
   EXPECT_NE(transform.rotation, QuarterTurn{});
-  EXPECT_EQ(transform.inverse().apply(transformed), point);
+  EXPECT_EQ(transform.checked_inverse().value().checked_apply(transformed).value(),
+            point);
 }
 
 TEST(SurfaceCellAuthorityKernel, BoundaryStepWithoutInteriorTransitionIsValid) {
@@ -390,7 +392,8 @@ TEST(SurfaceCellAuthorityKernel, BoundaryStepWithoutInteriorTransitionIsValid) {
   ASSERT_TRUE(key.has_value());
 
   const auto step = TransitionStep::boundary(
-      key.value(), GridAutomorphism::identity(), Orientation::Forward);
+      key.value(), GridAutomorphism::identity(), Orientation::Forward)
+                        .value();
   EXPECT_EQ(step.kind(), TransitionStepKind::Boundary);
   EXPECT_FALSE(step.interior().has_value());
 }
@@ -436,10 +439,12 @@ TEST(SurfaceCellAuthorityKernel, CanonicalRouteReversalRoundTripIsExact) {
   std::vector<TransitionStep> observed{
       TransitionStep::boundary(
           e01.value(), GridAutomorphism{QuarterTurn::from_integer(1), {1, 2}},
-          Orientation::Forward),
+          Orientation::Forward)
+          .value(),
       TransitionStep::boundary(
           e12.value(), GridAutomorphism{QuarterTurn::from_integer(3), {-2, 1}},
-          Orientation::Reverse)};
+          Orientation::Reverse)
+          .value()};
   const auto route = CanonicalRoute::from_observed_steps(observed);
   const auto reversed = route.reversed();
 
@@ -470,7 +475,8 @@ TEST(SurfaceCellAuthorityKernel, RepresentationHandlePerturbationDoesNotChangeCa
 
   const std::vector<TransitionStep> semanticSteps{
       TransitionStep::boundary(edge.value(), GridAutomorphism::identity(),
-                               Orientation::Forward)};
+                               Orientation::Forward)
+          .value()};
   std::vector<std::size_t> representationHandles{91, 7, 42};
   const auto first = CanonicalRoute::from_observed_steps(semanticSteps);
 

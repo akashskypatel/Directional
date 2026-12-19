@@ -58,6 +58,9 @@ enum class DomainErrorCode : std::uint8_t {
   DegenerateSourceEdge,
   DegenerateSourceFace,
   MissingInteriorTransition,
+  // A transition's transport, or its inverse, is outside the signed 64-bit
+  // lattice range. No other code names a range failure on this path.
+  TransportOutOfRange,
 };
 
 struct DomainError {

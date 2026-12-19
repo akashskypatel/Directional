@@ -260,6 +260,7 @@ directional_surface_cell_authority_kernel_tests oracle-mutation SurfaceCellAutho
 directional_surface_cell_authority_kernel_tests intent-smoke SurfaceCellAuthorityKernel.CrossDomainConstructionIsRejected
 directional_surface_cell_authority_kernel_tests contract-required ExactSourceSupport.* # exact support rule and typed refusals (E02-T06)
 directional_surface_cell_authority_kernel_tests contract-required ExactPointBinding.* # exact witness binding: reuse, distinct bindings, typed contradiction (E02-T07)
+directional_surface_cell_authority_kernel_tests contract-required LatticeRange.* # checked lattice arithmetic: typed range refusal at each extreme, quarter-turn and inverse identities (E02-T13)
 
 # completion target
 directional_surface_cell_completion_tests contract-required FlowRepStrandsPhase15.*-FlowRepStrandsPhase15.MissingCycleEvidenceFailsAfterCoverageValidation

@@ -1201,13 +1201,17 @@ bool close_lineage_source_authority_with_graph(
                  step.toChartComponent == secondIdentity) ||
                 (step.fromChartComponent == secondIdentity &&
                  step.toChartComponent == firstIdentity);
-            const authority::GridAutomorphism forward =
-                equivalence.route.composed_transport();
-            const authority::GridAutomorphism expected =
+            const auto forward = equivalence.route.composed_transport();
+            // A value outside the signed 64-bit range cannot match a stored
+            // transport, so this equivalence does not match.
+            if (!forward.has_value()) continue;
+            const auto expected =
                 step.direction == authority::Orientation::Forward
-                    ? forward
-                    : forward.inverse();
-            if (sameComponents && expected == step.appliedTransport) {
+                    ? authority::LatticeResult<authority::GridAutomorphism>(
+                          forward.value())
+                    : forward.value().checked_inverse();
+            if (sameComponents && expected.has_value() &&
+                expected.value() == step.appliedTransport) {
               relationValueMatched = true;
               break;
             }
@@ -1239,18 +1243,26 @@ bool close_lineage_source_authority_with_graph(
           if (relationValue.has_value()) {
             const authority::GridAutomorphism &forward =
                 std::get<0>(relationValue.value());
-            const authority::GridAutomorphism expected =
+            const auto expected =
                 step.direction == authority::Orientation::Forward
-                    ? forward
-                    : forward.inverse();
-            relationValueMatched = expected == step.appliedTransport;
+                    ? authority::LatticeResult<authority::GridAutomorphism>(
+                          forward)
+                    : forward.checked_inverse();
+            relationValueMatched =
+                expected.has_value() && expected.value() == step.appliedTransport;
           }
         }
         if (!relationValueMatched) {
           failure = "CompletionOwnershipSelectedRelationValueMismatch";
           return false;
         }
-        composed = compose(step.appliedTransport, composed);
+        const auto composedStep =
+            authority::checked_compose(step.appliedTransport, composed);
+        if (!composedStep.has_value()) {
+          failure = "CompletionOwnershipSelectedRelationCompositionMismatch";
+          return false;
+        }
+        composed = composedStep.value();
         current = step.toChartComponent;
       }
       if (current != certificate.endChartComponent ||

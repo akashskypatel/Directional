@@ -8131,12 +8131,22 @@ bool periodic_relation_shape_valid(const SurfacePeriodicHolonomy &relation) {
 
 SurfacePeriodicHolonomy canonicalize_periodic_holonomy(
     SurfacePeriodicHolonomy relation) {
-  const authority::GridAutomorphism inverseAction = relation.action().inverse();
-  const auto action_key = [](const authority::GridAutomorphism &action) {
+  // The inverse is a candidate only when it is representable. An inverse
+  // outside the signed 64-bit range has no key, so the relation keeps its own
+  // orientation.
+  const auto reversedAction = relation.action().checked_inverse();
+  if (!reversedAction.has_value()) return relation;
+  const authority::GridAutomorphism inverseAction = reversedAction.value();
+  // Unsigned magnitudes keep the key defined for the minimum signed value.
+  const auto magnitude = [](const std::int64_t value) {
+    return value < 0 ? std::uint64_t{0} - static_cast<std::uint64_t>(value)
+                     : static_cast<std::uint64_t>(value);
+  };
+  const auto action_key = [&](const authority::GridAutomorphism &action) {
     return std::tuple{translation_orientation_rank(action.shift),
                       action.rotation.value(),
-                      std::abs(action.shift.x),
-                      std::abs(action.shift.y),
+                      magnitude(action.shift.x),
+                      magnitude(action.shift.y),
                       action.shift.x, action.shift.y};
   };
   if (action_key(inverseAction) < action_key(relation.action())) {
@@ -8694,9 +8704,20 @@ VertexContinuationResult resolve_vertex_continuation(
             authority::CanonicalRoute::from_observed_steps(next.routeSteps);
         authority::GridAutomorphism routeTransport =
             authority::GridAutomorphism::identity();
+        bool routeTransportRepresentable = true;
         for (const authority::TransitionStep &routeStep :
              typedRoute.oriented_steps()) {
-          routeTransport = compose(routeStep.transport(), routeTransport);
+          const auto composedRoute =
+              authority::checked_compose(routeStep.transport(), routeTransport);
+          if (!composedRoute.has_value()) {
+            routeTransportRepresentable = false;
+            break;
+          }
+          routeTransport = composedRoute.value();
+        }
+        if (!routeTransportRepresentable) {
+          metadataFailure = true;
+          continue;
         }
         candidate.matching =
             static_cast<int>(routeTransport.rotation.value());
@@ -9767,7 +9788,9 @@ bool periodic_lattice_action_matches(
       first.branchRotation - firstGauge);
   const auto secondBranch = authority::QuarterTurn::from_integer(
       second.branchRotation - secondGauge);
-  return action.apply(first.latticeCoordinate) == second.latticeCoordinate &&
+  // An image outside the signed 64-bit range cannot equal a stored coordinate.
+  const auto image = action.checked_apply(first.latticeCoordinate);
+  return image.has_value() && image.value() == second.latticeCoordinate &&
          compose(action.rotation, firstBranch) == secondBranch &&
          first.scaleLevel == second.scaleLevel;
 }
@@ -9793,9 +9816,13 @@ make_periodic_relation_endpoint_state(
   const bool reverse = interval.orientation == authority::Orientation::Reverse;
   const authority::QuarterTurn relationBranch =
       reverse ? compose(relationRotation, cutBranch) : cutBranch;
-  const authority::LatticeTranslation relationCoordinate =
-      reverse ? rotate(relationRotation, localState.latticeCoordinate)
-              : localState.latticeCoordinate;
+  authority::LatticeTranslation relationCoordinate = localState.latticeCoordinate;
+  if (reverse) {
+    const auto rotated =
+        authority::checked_rotate(relationRotation, localState.latticeCoordinate);
+    if (!rotated.has_value()) return std::nullopt;
+    relationCoordinate = rotated.value();
+  }
   return SurfacePeriodicRelationEndpointState{
       relationCoordinate, relationBranch, localState.scaleLevel,
       *localState.sourceChart, branchAuthority, *interval.boundaryOccurrence,
@@ -9821,7 +9848,9 @@ resolve_periodic_relation_semantic_action(
     return storedRelation.action();
   }
   if (storedRelation.cutRoute().reversed() == semanticForwardEdge.route) {
-    return storedRelation.action().inverse();
+    const auto reversedAction = storedRelation.action().checked_inverse();
+    if (!reversedAction.has_value()) return std::nullopt;
+    return reversedAction.value();
   }
   return std::nullopt;
 }
@@ -10868,7 +10897,9 @@ SurfacePhaseFrontProduct::ConstructionResult SurfacePhaseFrontProduct::make(
       const SurfacePeriodicRelationEndpointState &first,
       const SurfacePeriodicRelationEndpointState &second,
       const authority::GridAutomorphism &action) {
-    return action.apply(first.latticeCoordinate) == second.latticeCoordinate &&
+    // An image outside the signed 64-bit range cannot equal a stored coordinate.
+    const auto image = action.checked_apply(first.latticeCoordinate);
+    return image.has_value() && image.value() == second.latticeCoordinate &&
            compose(action.rotation, first.branchRotation) ==
                second.branchRotation &&
            first.scaleLevel == second.scaleLevel;
@@ -11123,7 +11154,10 @@ SurfacePhaseFrontProduct::ConstructionResult SurfacePhaseFrontProduct::make(
             error.periodicRelation = edge.periodicRelation;
             return error;
           }
-          const authority::GridAutomorphism inverseAction = action.inverse();
+          // The inverse test needs the inverse action. An inverse outside the
+          // signed 64-bit range cannot be tested, so the forward test alone
+          // decides reciprocity.
+          const auto reversedAction = action.checked_inverse();
           const bool forward = periodic_lattice_action_matches(
                                    edge.fromLattice, edge.from.face,
                                    opposite.toLattice, opposite.to.face, action,
@@ -11132,14 +11166,16 @@ SurfacePhaseFrontProduct::ConstructionResult SurfacePhaseFrontProduct::make(
                                    edge.toLattice, edge.to.face,
                                    opposite.fromLattice, opposite.from.face,
                                    action, sourceFaceBranchRotations);
-          const bool inverse = periodic_lattice_action_matches(
-                                   edge.fromLattice, edge.from.face,
-                                   opposite.toLattice, opposite.to.face,
-                                   inverseAction, sourceFaceBranchRotations) &&
-                               periodic_lattice_action_matches(
-                                   edge.toLattice, edge.to.face,
-                                   opposite.fromLattice, opposite.from.face,
-                                   inverseAction, sourceFaceBranchRotations);
+          const bool inverse =
+              reversedAction.has_value() &&
+              periodic_lattice_action_matches(
+                  edge.fromLattice, edge.from.face, opposite.toLattice,
+                  opposite.to.face, reversedAction.value(),
+                  sourceFaceBranchRotations) &&
+              periodic_lattice_action_matches(
+                  edge.toLattice, edge.to.face, opposite.fromLattice,
+                  opposite.from.face, reversedAction.value(),
+                  sourceFaceBranchRotations);
           if (!forward && !inverse) {
             error.code = SurfacePhaseFrontProductErrorCode::
                 NonReciprocalPeriodicRelation;
@@ -14475,7 +14511,20 @@ bool segment_on_source(
     authority::GridAutomorphism routeTransport =
         authority::GridAutomorphism::identity();
     for (const authority::TransitionStep &step : typedRoute.oriented_steps()) {
-      routeTransport = compose(step.transport(), routeTransport);
+      const auto composedRoute =
+          authority::checked_compose(step.transport(), routeTransport);
+      if (!composedRoute.has_value()) {
+        set_phase_front_failure(
+            failure,
+            sourceVertex >= 0
+                ? SurfacePhaseFrontFailureReason::VertexFanBranchMismatch
+                : SurfacePhaseFrontFailureReason::InvalidOrdinaryTransition,
+            cellId, sideId, previous.face, current.face, sourceVertex,
+            sourceEdges.empty() ? -1 : sourceEdges.front(),
+            sourceEdges.empty() ? -1 : sourceEdges.back());
+        return false;
+      }
+      routeTransport = composedRoute.value();
     }
     previous.exitEdge = previousEdge;
     current.entryEdge = currentEdge;
@@ -14611,9 +14660,11 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
         delta > 0.0 ? authority::Orientation::Forward
                     : authority::Orientation::Reverse;
     if (*runKind == SurfaceFrontBoundaryKind::GenuineSourceBoundary) {
-      observedSteps.push_back(authority::TransitionStep::boundary(
+      const auto boundaryStep = authority::TransitionStep::boundary(
           *lastTopology, authority::GridAutomorphism::identity(),
-          runOrientation));
+          runOrientation);
+      if (!boundaryStep.has_value()) return false;
+      observedSteps.push_back(boundaryStep.value());
       return true;
     }
     const auto foundIndex = sourceEdgeIndices.find(*lastTopology);
@@ -15383,10 +15434,15 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
         SurfaceFrontEdge edge(region.id(), cell.id);
         edge.from = cell.corners[static_cast<std::size_t>(side)];
         edge.to = cell.corners[static_cast<std::size_t>((side + 1) % 4)];
-        const authority::LatticeTranslation latticeDelta =
+        const auto latticeStep = authority::checked_subtract(
             cell.lattice[static_cast<std::size_t>((side + 1) % 4)]
-                .latticeCoordinate -
-            cell.lattice[static_cast<std::size_t>(side)].latticeCoordinate;
+                .latticeCoordinate,
+            cell.lattice[static_cast<std::size_t>(side)].latticeCoordinate);
+        if (!latticeStep.has_value()) {
+          set_phase_front_failure(result.failure, SurfacePhaseFrontFailureReason::InvalidLatticeEdge, static_cast<int>(cell.id.index()), side);
+          return result;
+        }
+        const authority::LatticeTranslation latticeDelta = latticeStep.value();
         if (latticeDelta == authority::LatticeTranslation{1, 0}) {
           edge.family = 0;
           edge.advanceSign = 1;
@@ -16098,8 +16154,10 @@ bool publish_cell_side_routes(
     }
     const auto route = authority::CanonicalRoute::from_observed_steps(
         std::move(steps));
+    const auto routeTransport = route.composed_transport();
+    if (!routeTransport.has_value()) return false;
     const int matching =
-        static_cast<int>(route.composed_transport().rotation.value());
+        static_cast<int>(routeTransport.value().rotation.value());
     if (route.empty() || firstExitEdge < 0 || lastEntryEdge < 0 ||
         normalized_branch(branch_from_family_sign(previous.family, previous.sign) +
                           matching) !=
@@ -17392,7 +17450,15 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
   authority::GridAutomorphism routeTransport =
       authority::GridAutomorphism::identity();
   for (const authority::TransitionStep &step : typedRoute.oriented_steps()) {
-    routeTransport = compose(step.transport(), routeTransport);
+    const auto composedRoute =
+        authority::checked_compose(step.transport(), routeTransport);
+    if (!composedRoute.has_value()) {
+      result.disposition = SurfaceCellProducerDisposition::Rejected;
+      set_phase_front_failure(result.failure,
+                              SurfacePhaseFrontFailureReason::PeriodicHolonomyMismatch);
+      return result;
+    }
+    routeTransport = composedRoute.value();
   }
   if (routeTransport.rotation.value() != 0U) {
     result.disposition = SurfaceCellProducerDisposition::Rejected;
@@ -17544,11 +17610,25 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
         state.sourceChart = canonicalChart->chart;
       }
       for (int side = 0; side < 4; ++side) {
-        const authority::LatticeTranslation delta =
-            cell.lattice[static_cast<std::size_t>((side + 1) % 4)].latticeCoordinate -
-            cell.lattice[static_cast<std::size_t>(side)].latticeCoordinate;
+        const auto deltaStep = authority::checked_subtract(
+            cell.lattice[static_cast<std::size_t>((side + 1) % 4)].latticeCoordinate,
+            cell.lattice[static_cast<std::size_t>(side)].latticeCoordinate);
+        if (!deltaStep.has_value()) {
+          set_phase_front_failure(result.failure,
+                                  SurfacePhaseFrontFailureReason::InvalidPeriodicChart,
+                                  static_cast<int>(cell.id.index()), side);
+          return result;
+        }
+        const authority::LatticeTranslation delta = deltaStep.value();
+        const auto deltaTotal = authority::checked_component_total(delta);
+        if (!deltaTotal.has_value()) {
+          set_phase_front_failure(result.failure,
+                                  SurfacePhaseFrontFailureReason::InvalidPeriodicChart,
+                                  static_cast<int>(cell.id.index()), side);
+          return result;
+        }
         const int family = delta.x != 0 ? 0 : 1;
-        const int sign = (delta.x + delta.y) >= 0 ? 1 : -1;
+        const int sign = deltaTotal.value() >= 0 ? 1 : -1;
         cell.boundaryPaths[static_cast<std::size_t>(side)] = periodic_chart_segment(
             chartTriangles, canonicalSourceCharts, static_cast<int>(faces.rows()),
             uv[static_cast<std::size_t>(side)],
@@ -17621,10 +17701,24 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
         edge.to = cell.corners[static_cast<std::size_t>((side + 1) % 4)];
         edge.fromLattice = cell.lattice[static_cast<std::size_t>(side)];
         edge.toLattice = cell.lattice[static_cast<std::size_t>((side + 1) % 4)];
-        const authority::LatticeTranslation delta =
-            edge.toLattice.latticeCoordinate - edge.fromLattice.latticeCoordinate;
+        const auto deltaStep = authority::checked_subtract(
+            edge.toLattice.latticeCoordinate, edge.fromLattice.latticeCoordinate);
+        if (!deltaStep.has_value()) {
+          set_phase_front_failure(result.failure,
+                                  SurfacePhaseFrontFailureReason::InvalidLatticeEdge,
+                                  static_cast<int>(cell.id.index()), side);
+          return result;
+        }
+        const authority::LatticeTranslation delta = deltaStep.value();
+        const auto deltaTotal = authority::checked_component_total(delta);
+        if (!deltaTotal.has_value()) {
+          set_phase_front_failure(result.failure,
+                                  SurfacePhaseFrontFailureReason::InvalidLatticeEdge,
+                                  static_cast<int>(cell.id.index()), side);
+          return result;
+        }
         edge.family = delta.x != 0 ? 0 : 1;
-        edge.advanceSign = (delta.x + delta.y) >= 0 ? 1 : -1;
+        edge.advanceSign = deltaTotal.value() >= 0 ? 1 : -1;
         edge.filledSide = side;
         const int edgeId = static_cast<int>(result.edges.size());
         result.edges.push_back(edge);
@@ -20311,8 +20405,16 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         edge.to = cell.corners[static_cast<std::size_t>((side + 1) % 4)];
         edge.fromLattice = cell.lattice[static_cast<std::size_t>(side)];
         edge.toLattice = cell.lattice[static_cast<std::size_t>((side + 1) % 4)];
-        const authority::LatticeTranslation delta =
-            edge.toLattice.latticeCoordinate - edge.fromLattice.latticeCoordinate;
+        const auto deltaStep = authority::checked_subtract(
+            edge.toLattice.latticeCoordinate, edge.fromLattice.latticeCoordinate);
+        // A difference outside the signed 64-bit range is not a lattice edge.
+        if (!deltaStep.has_value()) {
+          set_phase_front_failure(
+              result.failure, SurfacePhaseFrontFailureReason::InvalidLatticeEdge,
+              static_cast<int>(cell.id.index()), side);
+          return result;
+        }
+        const authority::LatticeTranslation delta = deltaStep.value();
         if (delta == authority::LatticeTranslation{1, 0}) {
           edge.family = 0;
           edge.advanceSign = 1;
@@ -21340,23 +21442,47 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
           SurfacePhaseFrontFailureReason::PeriodicActionSecondBranchMismatch);
     }
 
-    const authority::LatticeTranslation firstDelta =
-        firstTo.latticeCoordinate - firstFrom.latticeCoordinate;
-    const authority::LatticeTranslation secondDelta =
-        secondTo.latticeCoordinate - secondFrom.latticeCoordinate;
-    if (rotate(rotation, firstDelta) != -secondDelta) {
+    // A value outside the signed 64-bit range cannot match a stored one, so it
+    // is refused with the reason of the step that could not be represented.
+    const auto firstDelta =
+        authority::checked_subtract(firstTo.latticeCoordinate, firstFrom.latticeCoordinate);
+    const auto secondDelta =
+        authority::checked_subtract(secondTo.latticeCoordinate, secondFrom.latticeCoordinate);
+    if (!firstDelta.has_value() || !secondDelta.has_value()) {
+      return reject(SurfacePhaseFrontFailureReason::
+                        PeriodicActionTransportedDeltaMismatch);
+    }
+    const auto transportedFirst =
+        authority::checked_rotate(rotation, firstDelta.value());
+    const auto negatedSecond = authority::checked_negate(secondDelta.value());
+    if (!transportedFirst.has_value() || !negatedSecond.has_value() ||
+        transportedFirst.value() != negatedSecond.value()) {
       return reject(SurfacePhaseFrontFailureReason::
                         PeriodicActionTransportedDeltaMismatch);
     }
 
-    const authority::LatticeTranslation shift =
-        secondTo.latticeCoordinate - rotate(rotation, firstFrom.latticeCoordinate);
-    authority::GridAutomorphism action{rotation, shift};
-    if (action.apply(firstFrom.latticeCoordinate) != secondTo.latticeCoordinate) {
+    const auto rotatedFirstFrom =
+        authority::checked_rotate(rotation, firstFrom.latticeCoordinate);
+    if (!rotatedFirstFrom.has_value()) {
       return reject(SurfacePhaseFrontFailureReason::
                         PeriodicActionFirstEndpointMismatch);
     }
-    if (action.apply(firstTo.latticeCoordinate) != secondFrom.latticeCoordinate) {
+    const auto shift = authority::checked_subtract(secondTo.latticeCoordinate,
+                                                   rotatedFirstFrom.value());
+    if (!shift.has_value()) {
+      return reject(SurfacePhaseFrontFailureReason::
+                        PeriodicActionFirstEndpointMismatch);
+    }
+    authority::GridAutomorphism action{rotation, shift.value()};
+    const auto firstImage = action.checked_apply(firstFrom.latticeCoordinate);
+    if (!firstImage.has_value() ||
+        firstImage.value() != secondTo.latticeCoordinate) {
+      return reject(SurfacePhaseFrontFailureReason::
+                        PeriodicActionFirstEndpointMismatch);
+    }
+    const auto secondImage = action.checked_apply(firstTo.latticeCoordinate);
+    if (!secondImage.has_value() ||
+        secondImage.value() != secondFrom.latticeCoordinate) {
       return reject(SurfacePhaseFrontFailureReason::
                         PeriodicActionSecondEndpointMismatch);
     }
@@ -21567,10 +21693,15 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
       const auto secondToBranchAuthority = endpoint_branch_authority(
           *directedSecond, directedSecond->to, secondOccurrenceFace);
 
+      // A generator transport outside the signed 64-bit range forms no relation
+      // rotation, so the pair is refused by the missing-state check below.
+      const auto generatorTransport = generatorRoute->composed_transport();
       const authority::QuarterTurn sourceTransport =
-          generatorRoute->composed_transport().rotation;
+          generatorTransport.has_value() ? generatorTransport.value().rotation
+                                         : authority::QuarterTurn{};
       const std::optional<authority::QuarterTurn> relationRotation =
-          firstFromBranchAuthority.has_value() &&
+          generatorTransport.has_value() &&
+                  firstFromBranchAuthority.has_value() &&
                   secondFromBranchAuthority.has_value()
               ? std::optional<authority::QuarterTurn>{periodic_relation_rotation(
                     sourceTransport,

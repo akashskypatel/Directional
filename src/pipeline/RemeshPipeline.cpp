@@ -4757,14 +4757,18 @@ SurfaceOccurrenceComplexProducer::produce(
       [&](const geometry::LocalLatticeState &first,
           const geometry::LocalLatticeState &second,
           const authority::GridAutomorphism &action) {
-        return action.apply(first.latticeCoordinate) == second.latticeCoordinate &&
+        // A coordinate image outside the signed 64-bit range cannot equal a
+        // stored coordinate, so a refused apply is a mismatch.
+        const auto image = action.checked_apply(first.latticeCoordinate);
+        return image.has_value() && image.value() == second.latticeCoordinate &&
                first.scaleLevel == second.scaleLevel;
       };
   const auto relation_state_action_matches =
       [&](const geometry::SurfacePeriodicRelationEndpointState &first,
           const geometry::SurfacePeriodicRelationEndpointState &second,
           const authority::GridAutomorphism &action) {
-        return action.apply(first.latticeCoordinate) == second.latticeCoordinate &&
+        const auto image = action.checked_apply(first.latticeCoordinate);
+        return image.has_value() && image.value() == second.latticeCoordinate &&
                compose(action.rotation, first.branchRotation) ==
                    second.branchRotation &&
                first.scaleLevel == second.scaleLevel;
@@ -4790,12 +4794,17 @@ SurfaceOccurrenceComplexProducer::produce(
         placementBranch);
     const authority::QuarterTurn gaugeRotation =
         compose(relationState->branchRotation, cutPlacementBranch.inverse());
-    const authority::GridAutomorphism gauge{
-        gaugeRotation,
-        relationState->latticeCoordinate -
-            authority::rotate(gaugeRotation, placement.latticeCoordinate)};
-    if (gauge.apply(placement.latticeCoordinate) !=
-            relationState->latticeCoordinate ||
+    // A gauge shift outside the signed 64-bit range has no value, so the gauge
+    // is refused like any other gauge that does not close.
+    const auto rotatedPlacement =
+        authority::checked_rotate(gaugeRotation, placement.latticeCoordinate);
+    if (!rotatedPlacement) return std::nullopt;
+    const auto gaugeShift = authority::checked_subtract(
+        relationState->latticeCoordinate, rotatedPlacement.value());
+    if (!gaugeShift) return std::nullopt;
+    const authority::GridAutomorphism gauge{gaugeRotation, gaugeShift.value()};
+    const auto image = gauge.checked_apply(placement.latticeCoordinate);
+    if (!image.has_value() || image.value() != relationState->latticeCoordinate ||
         compose(gauge.rotation, cutPlacementBranch) !=
             relationState->branchRotation ||
         placement.scaleLevel != relationState->scaleLevel) {
@@ -4833,13 +4842,27 @@ SurfaceOccurrenceComplexProducer::produce(
       return std::nullopt;
     }
 
-    const authority::GridAutomorphism fromTransport = compose(
-        reverseToGauge->inverse(),
-        compose(semanticAction, *forwardFromGauge));
-    const authority::GridAutomorphism toTransport = compose(
-        reverseFromGauge->inverse(),
-        compose(semanticAction, *forwardToGauge));
-    if (fromTransport != toTransport) {
+    // A transport outside the signed 64-bit range has no value, so the
+    // placement is refused.
+    const auto gauged_placement_transport =
+        [&](const authority::GridAutomorphism &reverseGauge,
+            const authority::GridAutomorphism &forwardGauge)
+        -> std::optional<authority::GridAutomorphism> {
+      const auto inverted = reverseGauge.checked_inverse();
+      if (!inverted) return std::nullopt;
+      const auto inner = authority::checked_compose(semanticAction, forwardGauge);
+      if (!inner) return std::nullopt;
+      const auto transport =
+          authority::checked_compose(inverted.value(), inner.value());
+      if (!transport) return std::nullopt;
+      return transport.value();
+    };
+    const auto fromTransport =
+        gauged_placement_transport(*reverseToGauge, *forwardFromGauge);
+    const auto toTransport =
+        gauged_placement_transport(*reverseFromGauge, *forwardToGauge);
+    if (!fromTransport.has_value() || !toTransport.has_value() ||
+        *fromTransport != *toTransport) {
       return std::nullopt;
     }
     return fromTransport;
@@ -4971,7 +4994,12 @@ SurfaceOccurrenceComplexProducer::produce(
       sharedEquivalence.kind = geometry::PureQuadEquivalenceKind::HardRail;
       sharedEquivalence.railId = hardRail;
       sharedEquivalence.route = first.route;
-      sharedEquivalence.action = first.route.composed_transport();
+      const auto routeAction = first.route.composed_transport();
+      if (!routeAction.has_value()) {
+        error.code = SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch;
+        return error;
+      }
+      sharedEquivalence.action = routeAction.value();
       storageRelationValue = sharedEquivalence.action;
 
       const auto firstFrom = publishedOccurrenceById.find(endpointPairs[0].first);
@@ -4996,10 +5024,17 @@ SurfaceOccurrenceComplexProducer::produce(
             SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch;
         return error;
       }
-      const authority::LatticeTranslation e =
-          firstToState.latticeCoordinate - firstFromState.latticeCoordinate;
-      const authority::LatticeTranslation ePrime =
-          secondFromState.latticeCoordinate - secondToState.latticeCoordinate;
+      const auto eDifference = authority::checked_subtract(
+          firstToState.latticeCoordinate, firstFromState.latticeCoordinate);
+      const auto ePrimeDifference = authority::checked_subtract(
+          secondFromState.latticeCoordinate, secondToState.latticeCoordinate);
+      if (!eDifference.has_value() || !ePrimeDifference.has_value()) {
+        error.code =
+            SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch;
+        return error;
+      }
+      const authority::LatticeTranslation e = eDifference.value();
+      const authority::LatticeTranslation ePrime = ePrimeDifference.value();
       if (e == authority::LatticeTranslation{0, 0}) {
         error.code =
             SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch;
@@ -5008,7 +5043,10 @@ SurfaceOccurrenceComplexProducer::produce(
       std::optional<authority::QuarterTurn> rigidRotation;
       for (int quarterTurns = 0; quarterTurns < 4; ++quarterTurns) {
         const auto rotation = authority::QuarterTurn::from_integer(quarterTurns);
-        if (authority::rotate(rotation, e) == ePrime) {
+        // A rotated difference outside the signed 64-bit range cannot equal the
+        // in-range ePrime, so that rotation is not a match.
+        const auto rotated = authority::checked_rotate(rotation, e);
+        if (rotated.has_value() && rotated.value() == ePrime) {
           if (rigidRotation.has_value()) {
             error.code =
                 SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch;
@@ -5060,15 +5098,30 @@ SurfaceOccurrenceComplexProducer::produce(
           return error;
         }
       }
-      storageTransport = authority::GridAutomorphism{
-          rigidRotation.value(),
-          secondToState.latticeCoordinate -
-              authority::rotate(rigidRotation.value(),
-                                firstFromState.latticeCoordinate)};
-      if (storageTransport->apply(firstFromState.latticeCoordinate) !=
-              secondToState.latticeCoordinate ||
-          storageTransport->apply(firstToState.latticeCoordinate) !=
-              secondFromState.latticeCoordinate) {
+      const auto rigidFromImage = authority::checked_rotate(
+          rigidRotation.value(), firstFromState.latticeCoordinate);
+      if (!rigidFromImage.has_value()) {
+        error.code =
+            SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch;
+        return error;
+      }
+      const auto rigidShift = authority::checked_subtract(
+          secondToState.latticeCoordinate, rigidFromImage.value());
+      if (!rigidShift.has_value()) {
+        error.code =
+            SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch;
+        return error;
+      }
+      storageTransport = authority::GridAutomorphism{rigidRotation.value(),
+                                                     rigidShift.value()};
+      const auto mappedFrom =
+          storageTransport->checked_apply(firstFromState.latticeCoordinate);
+      const auto mappedTo =
+          storageTransport->checked_apply(firstToState.latticeCoordinate);
+      if (!mappedFrom.has_value() ||
+          mappedFrom.value() != secondToState.latticeCoordinate ||
+          !mappedTo.has_value() ||
+          mappedTo.value() != secondFromState.latticeCoordinate) {
         error.code =
             SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch;
         return error;
@@ -5123,14 +5176,29 @@ SurfaceOccurrenceComplexProducer::produce(
                 relation_state_action_matches(
                     *forwardEdge->periodicToLattice,
                     *reverseEdge->periodicFromLattice, *semanticAction)) {
+              // The reverse orientation needs the inverse. An inverse outside
+              // the signed 64-bit range has no value, so the relation is refused.
+              const auto reversedAction = semanticAction->checked_inverse();
+              if (!firstIsForward && !reversedAction.has_value()) {
+                error.code =
+                    SurfaceOccurrenceComplexErrorCode::PeriodicTransportMismatch;
+                return error;
+              }
               storageRelationValue =
-                  firstIsForward ? *semanticAction : semanticAction->inverse();
+                  firstIsForward ? *semanticAction : reversedAction.value();
               const auto placementTransport = periodic_placement_transport(
                   *forwardEdge, *reverseEdge, *semanticAction);
               if (placementTransport.has_value()) {
+                const auto reversedPlacement =
+                    placementTransport->checked_inverse();
+                if (!firstIsForward && !reversedPlacement.has_value()) {
+                  error.code =
+                      SurfaceOccurrenceComplexErrorCode::PeriodicTransportMismatch;
+                  return error;
+                }
                 const authority::GridAutomorphism candidate =
                     firstIsForward ? *placementTransport
-                                   : placementTransport->inverse();
+                                   : reversedPlacement.value();
                 const auto firstPairFrom =
                     publishedOccurrenceById.find(endpointPairs[0].first);
                 const auto firstPairTo =
@@ -5156,8 +5224,17 @@ SurfaceOccurrenceComplexProducer::produce(
             }
           }
         } else {
+          // The reverse test needs the stored action's inverse. An inverse
+          // outside the signed 64-bit range refuses the periodic relation.
+          const auto reversedStoredAction =
+              storedRelation.action().checked_inverse();
+          if (!reversedStoredAction.has_value()) {
+            error.code =
+                SurfaceOccurrenceComplexErrorCode::PeriodicTransportMismatch;
+            return error;
+          }
           const authority::GridAutomorphism inverseAction =
-              storedRelation.action().inverse();
+              reversedStoredAction.value();
           const bool forward =
               geometry::periodic_lattice_action_matches(
                   first.fromLattice, first.from.face,
@@ -5229,17 +5306,35 @@ SurfaceOccurrenceComplexProducer::produce(
         std::swap(evidence.firstSideIsolationEvidence,
                   evidence.secondSideIsolationEvidence);
       }
+      // The non-canonical side stores the inverse. An inverse outside the
+      // signed 64-bit range refuses the relation with its transport code.
+      const auto transportMismatchCode =
+          relationKind == SurfaceOccurrenceRelationKind::HardRail
+              ? SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch
+              : SurfaceOccurrenceComplexErrorCode::PeriodicTransportMismatch;
       if (storageTransport.has_value()) {
-        evidence.canonicalTransport =
-            storageIsCanonical ? storageTransport
-                               : std::optional<authority::GridAutomorphism>(
-                                     storageTransport->inverse());
+        if (storageIsCanonical) {
+          evidence.canonicalTransport = storageTransport;
+        } else {
+          const auto reversed = storageTransport->checked_inverse();
+          if (!reversed.has_value()) {
+            error.code = transportMismatchCode;
+            return error;
+          }
+          evidence.canonicalTransport = reversed.value();
+        }
       }
       if (storageRelationValue.has_value()) {
-        evidence.canonicalRelationValue =
-            storageIsCanonical ? storageRelationValue
-                               : std::optional<authority::GridAutomorphism>(
-                                     storageRelationValue->inverse());
+        if (storageIsCanonical) {
+          evidence.canonicalRelationValue = storageRelationValue;
+        } else {
+          const auto reversed = storageRelationValue->checked_inverse();
+          if (!reversed.has_value()) {
+            error.code = transportMismatchCode;
+            return error;
+          }
+          evidence.canonicalRelationValue = reversed.value();
+        }
       }
 
       evidence.firstEndpointFaceGauge = endpoint_face_gauge(relationId.first);
@@ -5590,13 +5685,17 @@ bool span_has_transition(
          span.isolationTransitions.end();
 }
 
-geometry::SelectedRelationStep reverse_selected_relation_step(
+// Empty when the applied transport's inverse is outside the signed 64-bit
+// range; the caller refuses the relation.
+std::optional<geometry::SelectedRelationStep> reverse_selected_relation_step(
     const geometry::SelectedRelationStep &forward) {
+  const auto appliedInverse = forward.appliedTransport.checked_inverse();
+  if (!appliedInverse.has_value()) return std::nullopt;
   geometry::SelectedRelationStep reverse = forward;
   reverse.direction = authority::reverse_orientation(forward.direction);
   std::swap(reverse.fromChart, reverse.toChart);
   std::swap(reverse.fromChartComponent, reverse.toChartComponent);
-  reverse.appliedTransport = forward.appliedTransport.inverse();
+  reverse.appliedTransport = appliedInverse.value();
   return reverse;
 }
 
@@ -6038,9 +6137,24 @@ SurfaceQuotientProducer::ConstructionResult SurfaceQuotientProducer::produce(
         authority::GridAutomorphism transport =
             prior->second.relationTransport;
         if (edge.orientation == authority::Orientation::Reverse) {
-          transport = transport.inverse();
+          const auto reversedTransport = transport.checked_inverse();
+          if (!reversedTransport.has_value()) {
+            SurfaceQuotientProductError error;
+            error.code = SurfaceQuotientProductErrorCode::HolonomyConflict;
+            error.relation = relation->id;
+            return error;
+          }
+          transport = reversedTransport.value();
         }
-        pathTransport = compose(transport, pathTransport);
+        const auto composedPath =
+            authority::checked_compose(transport, pathTransport);
+        if (!composedPath.has_value()) {
+          SurfaceQuotientProductError error;
+          error.code = SurfaceQuotientProductErrorCode::HolonomyConflict;
+          error.relation = relation->id;
+          return error;
+        }
+        pathTransport = composedPath.value();
       }
       records.relationConsumptions.emplace_back(
           relation->id, QuotientRelationDisposition::CycleClosing);
@@ -6049,8 +6163,13 @@ SurfaceQuotientProducer::ConstructionResult SurfaceQuotientProducer::produce(
         SurfaceQuotientProductError error;
         error.code = SurfaceQuotientProductErrorCode::HolonomyConflict;
         error.relation = relation->id;
-        error.residual = compose(pathTransport.inverse(),
-                                 certificate.relationTransport);
+        // The residual is diagnostic. It is omitted when it has no value.
+        const auto reversedPath = pathTransport.checked_inverse();
+        if (reversedPath.has_value()) {
+          const auto residual = authority::checked_compose(
+              reversedPath.value(), certificate.relationTransport);
+          if (residual.has_value()) error.residual = residual.value();
+        }
         return error;
       }
     }
@@ -6138,13 +6257,35 @@ SurfaceQuotientProducer::ConstructionResult SurfaceQuotientProducer::produce(
         std::optional<geometry::SelectedRelationStep> projectedStep =
             certificate->second.selectedRelationStep;
         if (edge.orientation == authority::Orientation::Reverse) {
-          transport = transport.inverse();
+          const auto reversedTransport = transport.checked_inverse();
+          if (!reversedTransport.has_value()) {
+            SurfaceQuotientProductError error;
+            error.code = SurfaceQuotientProductErrorCode::RelationCertificateConflict;
+            error.relation = edge.relation;
+            return error;
+          }
+          transport = reversedTransport.value();
           if (projectedStep.has_value()) {
-            projectedStep = reverse_selected_relation_step(projectedStep.value());
+            const auto reversedStep =
+                reverse_selected_relation_step(projectedStep.value());
+            if (!reversedStep.has_value()) {
+              SurfaceQuotientProductError error;
+              error.code = SurfaceQuotientProductErrorCode::RelationCertificateConflict;
+              error.relation = edge.relation;
+              return error;
+            }
+            projectedStep = reversedStep;
           }
         }
-        pathCertificate.composedTransport =
-            compose(transport, pathCertificate.composedTransport);
+        const auto composedPath =
+            authority::checked_compose(transport, pathCertificate.composedTransport);
+        if (!composedPath.has_value()) {
+          SurfaceQuotientProductError error;
+          error.code = SurfaceQuotientProductErrorCode::RelationCertificateConflict;
+          error.relation = edge.relation;
+          return error;
+        }
+        pathCertificate.composedTransport = composedPath.value();
         if (projectedStep.has_value()) {
           if (!legacy.orderedSteps.empty() &&
               legacy.orderedSteps.back().toChartComponent !=
@@ -6154,8 +6295,15 @@ SurfaceQuotientProducer::ConstructionResult SurfaceQuotientProducer::produce(
             error.relation = edge.relation;
             return error;
           }
-          legacy.composedTransport =
-              compose(projectedStep->appliedTransport, legacy.composedTransport);
+          const auto composedLegacy = authority::checked_compose(
+              projectedStep->appliedTransport, legacy.composedTransport);
+          if (!composedLegacy.has_value()) {
+            SurfaceQuotientProductError error;
+            error.code = SurfaceQuotientProductErrorCode::RelationCertificateConflict;
+            error.relation = edge.relation;
+            return error;
+          }
+          legacy.composedTransport = composedLegacy.value();
           legacy.orderedSteps.push_back(projectedStep.value());
           hasProjectedStep = true;
         }
@@ -6376,9 +6524,22 @@ SurfaceQuotientProducer::publish_records_for_validation(
         authority::GridAutomorphism transport =
             pathCertificate->second->relationTransport;
         if (edge.orientation == authority::Orientation::Reverse) {
-          transport = transport.inverse();
+          const auto reversedTransport = transport.checked_inverse();
+          if (!reversedTransport.has_value()) {
+            error.code = SurfaceQuotientProductErrorCode::RelationConsumptionConflict;
+            error.relation = relation;
+            return error;
+          }
+          transport = reversedTransport.value();
         }
-        pathTransport = compose(transport, pathTransport);
+        const auto composedPath =
+            authority::checked_compose(transport, pathTransport);
+        if (!composedPath.has_value()) {
+          error.code = SurfaceQuotientProductErrorCode::RelationConsumptionConflict;
+          error.relation = relation;
+          return error;
+        }
+        pathTransport = composedPath.value();
       }
       if (pathTransport != consumption->selectedPathTransport) {
         error.code = SurfaceQuotientProductErrorCode::RelationConsumptionConflict;
@@ -6388,9 +6549,13 @@ SurfaceQuotientProducer::publish_records_for_validation(
       if (pathTransport != certificateById.at(relation)->relationTransport) {
         error.code = SurfaceQuotientProductErrorCode::HolonomyConflict;
         error.relation = relation;
-        error.residual = compose(
-            pathTransport.inverse(),
-            certificateById.at(relation)->relationTransport);
+        // The residual is diagnostic. It is omitted when it has no value.
+        const auto reversedPath = pathTransport.checked_inverse();
+        if (reversedPath.has_value()) {
+          const auto residual = authority::checked_compose(
+              reversedPath.value(), certificateById.at(relation)->relationTransport);
+          if (residual.has_value()) error.residual = residual.value();
+        }
         return error;
       }
     }
@@ -6564,12 +6729,30 @@ SurfaceQuotientProducer::publish_records_for_validation(
       std::optional<geometry::SelectedRelationStep> step =
           certificate->second->selectedRelationStep;
       if (edge.orientation == authority::Orientation::Reverse) {
-        transport = transport.inverse();
+        const auto reversedTransport = transport.checked_inverse();
+        if (!reversedTransport.has_value()) {
+          error.code = SurfaceQuotientProductErrorCode::RelationConsumptionConflict;
+          error.relation = edge.relation;
+          return error;
+        }
+        transport = reversedTransport.value();
         if (step.has_value()) {
-          step = reverse_selected_relation_step(step.value());
+          const auto reversedStep = reverse_selected_relation_step(step.value());
+          if (!reversedStep.has_value()) {
+            error.code = SurfaceQuotientProductErrorCode::RelationConsumptionConflict;
+            error.relation = edge.relation;
+            return error;
+          }
+          step = reversedStep;
         }
       }
-      composed = compose(transport, composed);
+      const auto composedPath = authority::checked_compose(transport, composed);
+      if (!composedPath.has_value()) {
+        error.code = SurfaceQuotientProductErrorCode::RelationConsumptionConflict;
+        error.relation = edge.relation;
+        return error;
+      }
+      composed = composedPath.value();
       if (step.has_value()) projectedSteps.push_back(step.value());
     }
     if (published.composedTransport != composed ||
@@ -9140,14 +9323,42 @@ VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_author
       authority::GridAutomorphism transport = found->second->relationTransport;
       std::optional<geometry::SelectedRelationStep> selectedStep =
           found->second->selectedRelationStep;
+      // A transport or step outside the signed 64-bit range is a named
+      // transport mismatch: the published path cannot be verified.
+      bool orientedOk = true;
       if (edge.orientation == authority::Orientation::Reverse) {
-        transport = transport.inverse();
-        if (selectedStep.has_value())
-          selectedStep = reverse_selected_relation_step(selectedStep.value());
+        const auto reversedTransport = transport.checked_inverse();
+        orientedOk = reversedTransport.has_value();
+        if (orientedOk) transport = reversedTransport.value();
+        if (orientedOk && selectedStep.has_value()) {
+          const auto reversedStep =
+              reverse_selected_relation_step(selectedStep.value());
+          orientedOk = reversedStep.has_value();
+          if (orientedOk) selectedStep = reversedStep;
+        }
       }
-      composed = compose(transport, composed);
+      const auto composedPath = authority::checked_compose(transport, composed);
+      if (!orientedOk || !composedPath.has_value()) {
+        add(VerificationStage::A6,
+            VerificationFailureCode::NamedTransportMismatch,
+            "a6:selected-path-transport", {}, path.target, edge.relation,
+            path.quotientClass);
+        valid = false;
+        break;
+      }
+      composed = composedPath.value();
       if (selectedStep.has_value()) {
-        legacyComposed = compose(selectedStep->appliedTransport, legacyComposed);
+        const auto composedLegacy = authority::checked_compose(
+            selectedStep->appliedTransport, legacyComposed);
+        if (!composedLegacy.has_value()) {
+          add(VerificationStage::A6,
+              VerificationFailureCode::NamedTransportMismatch,
+              "a6:selected-path-transport", {}, path.target, edge.relation,
+              path.quotientClass);
+          valid = false;
+          break;
+        }
+        legacyComposed = composedLegacy.value();
         projectedSteps.push_back(selectedStep.value());
       }
     }
@@ -9241,10 +9452,18 @@ VerificationReport SurfaceProductVerifier::verify_records_with_diagnostic_author
           "a6:cycle-selected-path", {}, {}, relationId, classId);
       continue;
     }
-    const authority::GridAutomorphism pathTransport = compose(
-        secondTransport.value(), firstTransport->inverse());
-    if (pathTransport != certificate->second->relationTransport ||
-        pathTransport != consumption->selectedPathTransport) {
+    // A closure transport outside the signed 64-bit range is unverified, so it
+    // is reported as a mismatch.
+    std::optional<authority::GridAutomorphism> pathTransport;
+    const auto reversedFirst = firstTransport->checked_inverse();
+    if (reversedFirst.has_value()) {
+      const auto composedClosure = authority::checked_compose(
+          secondTransport.value(), reversedFirst.value());
+      if (composedClosure.has_value()) pathTransport = composedClosure.value();
+    }
+    if (!pathTransport.has_value() ||
+        *pathTransport != certificate->second->relationTransport ||
+        *pathTransport != consumption->selectedPathTransport) {
       add(VerificationStage::A6,
           VerificationFailureCode::NamedTransportMismatch,
           "a6:cycle-closure", {}, {}, relationId, classId);
@@ -18657,8 +18876,10 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
         if (!topology) return std::nullopt;
         if (step.kind() == authority::TransitionStepKind::Boundary) {
           if (step.interior().has_value()) return std::nullopt;
-          remappedSteps.push_back(authority::TransitionStep::boundary(
-              topology.value(), step.transport(), step.orientation()));
+          const auto remapped = authority::TransitionStep::boundary(
+              topology.value(), step.transport(), step.orientation());
+          if (!remapped.has_value()) return std::nullopt;
+          remappedSteps.push_back(remapped.value());
           continue;
         }
         const auto globalTransition =

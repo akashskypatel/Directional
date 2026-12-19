@@ -4946,7 +4946,7 @@ TEST(SurfaceCellsPhase10,
   SurfacePeriodicHolonomy forward =
       test_periodic_holonomy(test_topology_region(2), action, route, cutRoute);
   SurfacePeriodicHolonomy reverse = test_periodic_holonomy(
-      test_topology_region(2), action.inverse(), route.reversed(),
+      test_topology_region(2), action.checked_inverse().value(), route.reversed(),
       cutRoute.reversed());
 
   const auto expectedCarrier =
@@ -5610,7 +5610,7 @@ TEST(SurfaceCellPeriodicHolonomyRouteTransportAuthorityMigration,
     } else {
       EXPECT_EQ(identity, rotation);
     }
-    total = compose(step.transport(), total);
+    total = directional::authority::checked_compose(step.transport(), total).value();
   }
   ASSERT_TRUE(firstRotation.has_value());
   ASSERT_TRUE(secondRotation.has_value());
@@ -13990,7 +13990,7 @@ void expect_bounded_side_route(
   EXPECT_EQ(path.back().entryEdge, expectedEntry);
   EXPECT_EQ(path.back().matching, expectedMatching);
   EXPECT_EQ(path.back().matchingEffort, expectedEffort);
-  EXPECT_EQ(path.back().entryRoute.composed_transport().rotation.value(),
+  EXPECT_EQ(path.back().entryRoute.composed_transport().value().rotation.value(),
             static_cast<unsigned>(expectedMatching));
   const int previousBranch = path.front().family + (path.front().sign < 0 ? 2 : 0);
   const int currentBranch = path.back().family + (path.back().sign < 0 ? 2 : 0);
@@ -14203,7 +14203,7 @@ void expect_periodic_chart_side_route_witness(const bool checkSideInventory) {
       ASSERT_TRUE(transport.has_value());
       ASSERT_EQ(step.transport(), (GridAutomorphism{transport->transport, {0, 0}}));
     }
-    ASSERT_EQ(holonomy.route().composed_transport(), GridAutomorphism::identity());
+    ASSERT_EQ(holonomy.route().composed_transport().value(), GridAutomorphism::identity());
     const std::vector<SourceEdgeTopologyKey> cut{
         sourceEdge(0, 3), sourceEdge(3, 33), sourceEdge(33, 49), sourceEdge(49, 65)};
     const auto cutSteps = holonomy.cutRoute().oriented_steps();
@@ -14500,8 +14500,10 @@ void expect_periodic_side_branch_binding(const bool changeGauge) {
             ? &control->phaseFront.product().cells()[cellIndex] : nullptr;
         if (baseline != nullptr) { ASSERT_EQ(baseline->id, cell.id); }
         for (std::size_t side = 0U; side < 4U; ++side) {
-          const auto delta = cell.lattice[(side + 1U) % 4U].latticeCoordinate -
-                             cell.lattice[side].latticeCoordinate;
+          const auto delta = directional::authority::checked_subtract(
+                                 cell.lattice[(side + 1U) % 4U].latticeCoordinate,
+                                 cell.lattice[side].latticeCoordinate)
+                                 .value();
           int direction = -1;
           if (delta == LatticeTranslation{1, 0}) direction = 0;
           if (delta == LatticeTranslation{0, 1}) direction = 1;
@@ -14809,7 +14811,9 @@ void expect_periodic_corner_branch_binding(const bool changeGauge,
         ASSERT_NE(second, occurrences.end());
         const auto &from = first->second->placement.lattice;
         const auto &to = second->second->placement.lattice;
-        const auto delta = to.latticeCoordinate - from.latticeCoordinate;
+        const auto delta = directional::authority::checked_subtract(
+                               to.latticeCoordinate, from.latticeCoordinate)
+                               .value();
         ASSERT_TRUE((delta == LatticeTranslation{16, 0} ||
                      delta == LatticeTranslation{-16, 0}));
         const GridAutomorphism expected{QuarterTurn{}, delta};
@@ -15351,7 +15355,7 @@ void expect_periodic_local_side_route(
   EXPECT_EQ(path.back().entryEdge, expectedEntry);
   EXPECT_EQ(path.back().matching, totalMatching);
   EXPECT_EQ(path.back().matchingEffort, absoluteEffort);
-  EXPECT_EQ(path.back().entryRoute.composed_transport().rotation.value(),
+  EXPECT_EQ(path.back().entryRoute.composed_transport().value().rotation.value(),
             static_cast<unsigned>(totalMatching));
   const int previousBranch = path.front().family + (path.front().sign < 0 ? 2 : 0);
   const int currentBranch = path.back().family + (path.back().sign < 0 ? 2 : 0);
@@ -15428,7 +15432,7 @@ void expect_periodic_local_route_publication(const bool vertexRoutes) {
       ASSERT_EQ(holonomy.action(),
           (GridAutomorphism{directional::authority::QuarterTurn{}, {16, 0}}));
       ASSERT_EQ(holonomy.route().oriented_steps().size(), 32U);
-      ASSERT_EQ(holonomy.route().composed_transport(), GridAutomorphism::identity());
+      ASSERT_EQ(holonomy.route().composed_transport().value(), GridAutomorphism::identity());
       const auto construction = directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
           fixture.mesh.V, fixture.mesh.F, front);
       const auto *published = std::get_if<SurfaceOccurrenceComplex>(&construction);

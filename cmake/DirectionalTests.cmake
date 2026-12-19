@@ -521,6 +521,7 @@ add_executable(
   tests/ExactPointBindingTests.cpp
   tests/ExactSourceSupportTests.cpp
   tests/FieldTransportAtlasTests.cpp
+  tests/GridAutomorphismRangeTests.cpp
   tests/SurfaceCellAuthorityKernelTests.cpp)
 directional_configure_test_target(directional_surface_cell_authority_kernel_tests)
 

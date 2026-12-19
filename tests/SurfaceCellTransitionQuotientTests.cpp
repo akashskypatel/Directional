@@ -164,7 +164,8 @@ directional::authority::CanonicalRoute boundary_route_from_topology(
   return directional::authority::CanonicalRoute::from_observed_steps({
       directional::authority::TransitionStep::boundary(
           topology, directional::authority::GridAutomorphism::identity(),
-          directional::authority::Orientation::Forward)});
+          directional::authority::Orientation::Forward)
+          .value()});
 }
 
 directional::authority::CanonicalRoute test_interior_route(
@@ -241,7 +242,7 @@ directional::authority::GridAutomorphism independent_route_transport(
     const directional::authority::CanonicalRoute &route) {
   auto transport = directional::authority::GridAutomorphism::identity();
   for (const auto &step : route.oriented_steps()) {
-    transport = compose(step.transport(), transport);
+    transport = directional::authority::checked_compose(step.transport(), transport).value();
   }
   return transport;
 }
@@ -258,7 +259,8 @@ tamper_route_transport_preserving_carrier(
   ++transport.shift.x;
   if (original.kind() == directional::authority::TransitionStepKind::Boundary) {
     steps.front() = directional::authority::TransitionStep::boundary(
-        original.topology(), transport, original.orientation());
+        original.topology(), transport, original.orientation())
+        .value();
   } else {
     const auto replacement = directional::authority::TransitionStep::interior(
         original.topology(), original.interior(), transport,
@@ -1666,7 +1668,8 @@ std::vector<ProducedTorusSourceWitness> enumerate_torus_source_witnesses(
             directional::authority::CanonicalRoute::from_observed_steps(
                 {step.value()});
         if (generatorRoute.empty() ||
-            generatorRoute.composed_transport().rotation != *sourceRotation) {
+            generatorRoute.composed_transport().value().rotation !=
+                *sourceRotation) {
           continue;
         }
         candidates.push_back(ProducedTorusSourceWitness{
@@ -2525,7 +2528,7 @@ TEST(SurfacePhaseFrontProductFactoryAuthority,
   auto expectedReverseCarrier = independent_periodic_route_carrier(first.route);
   std::reverse(expectedReverseCarrier.begin(), expectedReverseCarrier.end());
   EXPECT_EQ(expectedReverseCarrier, beforeCarrier);
-  EXPECT_EQ(independent_route_transport(first.route).inverse(),
+  EXPECT_EQ(independent_route_transport(first.route).checked_inverse().value(),
             independent_route_transport(tampered.edges[secondIndex].route));
 
   tampered.edges[secondIndex].route =
@@ -2533,7 +2536,7 @@ TEST(SurfacePhaseFrontProductFactoryAuthority,
           tampered.edges[secondIndex].route);
   EXPECT_EQ(beforeCarrier, independent_periodic_route_carrier(
                                tampered.edges[secondIndex].route));
-  EXPECT_NE(independent_route_transport(first.route).inverse(),
+  EXPECT_NE(independent_route_transport(first.route).checked_inverse().value(),
             independent_route_transport(tampered.edges[secondIndex].route));
   expect_phase_front_product_error(
       construct_phase_front_product(std::move(tampered)),
@@ -2999,9 +3002,12 @@ TEST(M6CP3, PeriodicExactA3UnequalFaceGaugeUsesRelationAndOccurrenceAuthority) {
         compose(relationState->branchRotation, placementBranch.inverse());
     return directional::authority::GridAutomorphism{
         rotation,
-        relationState->latticeCoordinate -
-            directional::authority::rotate(rotation,
-                                           placement.latticeCoordinate)};
+        directional::authority::checked_subtract(
+            relationState->latticeCoordinate,
+            directional::authority::checked_rotate(rotation,
+                                                   placement.latticeCoordinate)
+                .value())
+            .value()};
   };
   const auto *forward = semantic->forwardEdge;
   const auto *reverse = semantic->reverseEdge;
@@ -3027,23 +3033,34 @@ TEST(M6CP3, PeriodicExactA3UnequalFaceGaugeUsesRelationAndOccurrenceAuthority) {
   ASSERT_TRUE(gammaTo.has_value());
   ASSERT_TRUE(gammaFromOther.has_value());
   ASSERT_TRUE(gammaToOther.has_value());
-  const auto expected = compose(
-      gammaTo->inverse(), compose(semantic->semanticAction, *gammaFrom));
-  const auto otherPairAction = compose(
-      gammaToOther->inverse(),
-      compose(semantic->semanticAction, *gammaFromOther));
+  const auto expected = directional::authority::checked_compose(
+                            gammaTo->checked_inverse().value(),
+                            directional::authority::checked_compose(
+                                semantic->semanticAction, *gammaFrom)
+                                .value())
+                            .value();
+  const auto otherPairAction = directional::authority::checked_compose(
+                                   gammaToOther->checked_inverse().value(),
+                                   directional::authority::checked_compose(
+                                       semantic->semanticAction, *gammaFromOther)
+                                       .value())
+                                   .value();
   EXPECT_EQ(expected, otherPairAction) << "G3 periodic endpoint pairs disagree";
-  const auto wrongDirection =
-      compose(*gammaTo, compose(semantic->semanticAction,
-                                gammaFrom->inverse()));
+  const auto wrongDirection = directional::authority::checked_compose(
+                                  *gammaTo,
+                                  directional::authority::checked_compose(
+                                      semantic->semanticAction,
+                                      gammaFrom->checked_inverse().value())
+                                      .value())
+                                  .value();
   EXPECT_NE(expected, wrongDirection)
       << "non-self-inverse gauges must kill the wrong Gamma direction";
   // Gauge-free oracle: the placement transport must carry both forward
   // regional-chart lattice coordinates onto their reverse partners.
-  EXPECT_EQ(expected.apply(forward->fromLattice.latticeCoordinate),
+  EXPECT_EQ(expected.checked_apply(forward->fromLattice.latticeCoordinate).value(),
             reverse->toLattice.latticeCoordinate)
       << "G3 placement transport must map the first endpoint pair";
-  EXPECT_EQ(expected.apply(forward->toLattice.latticeCoordinate),
+  EXPECT_EQ(expected.checked_apply(forward->toLattice.latticeCoordinate).value(),
             reverse->fromLattice.latticeCoordinate)
       << "G3 placement transport must map the second endpoint pair";
 
@@ -3062,7 +3079,8 @@ TEST(M6CP3, PeriodicExactA3UnequalFaceGaugeUsesRelationAndOccurrenceAuthority) {
   ASSERT_NE(relation, a5->owned_relations().end());
   ASSERT_TRUE(relation->evidence.canonicalTransport.has_value());
   EXPECT_TRUE(relation->evidence.canonicalTransport.value() == expected ||
-              relation->evidence.canonicalTransport.value() == expected.inverse());
+              relation->evidence.canonicalTransport.value() ==
+                  expected.checked_inverse().value());
 }
 
 // RA-45: the per-face +U choice is a relational gauge, not an absolute
@@ -5503,18 +5521,18 @@ TEST(M6CP1, RelationPlacementTransportIsCoordinateRigidAndFaceGaugeInvariant) {
       ASSERT_NE(to, baseline->occurrences().end());
       EXPECT_EQ(from->placement.lattice.scaleLevel,
                 to->placement.lattice.scaleLevel);
-      EXPECT_EQ(relation.evidence.canonicalTransport->apply(
-                    from->placement.lattice.latticeCoordinate),
+      EXPECT_EQ(relation.evidence.canonicalTransport->checked_apply(
+                    from->placement.lattice.latticeCoordinate).value(),
                 to->placement.lattice.latticeCoordinate);
     }
     EXPECT_EQ(relation.evidence.equivalence.action,
-              relation.evidence.equivalence.route.composed_transport());
+              relation.evidence.equivalence.route.composed_transport().value());
     const auto storageRelationValue =
-        relation.evidence.equivalence.route.composed_transport();
+        relation.evidence.equivalence.route.composed_transport().value();
     const auto expectedRelationValue =
         relation.firstOccurrence == relation.id.first
             ? storageRelationValue
-            : storageRelationValue.inverse();
+            : storageRelationValue.checked_inverse().value();
     EXPECT_EQ(relation.evidence.canonicalRelationValue.value(),
               expectedRelationValue);
     EXPECT_EQ(relation.evidence.canonicalSelectedStep->appliedTransport,
@@ -5658,7 +5676,8 @@ TEST(M6CP1, RelationPlacementTransportIsCoordinateRigidAndFaceGaugeInvariant) {
   ASSERT_NE(g.rotation, directional::authority::QuarterTurn{});
   const directional::authority::GridAutomorphism zeroGauge{
       g.rotation.inverse(), {0, 0}};
-  const auto expectedPlacement = compose(zeroGauge, g);
+  const auto expectedPlacement =
+      directional::authority::checked_compose(zeroGauge, g).value();
 
   auto periodicConstruction = produceA5(
       periodicWitness.fixture,
@@ -5681,7 +5700,7 @@ TEST(M6CP1, RelationPlacementTransportIsCoordinateRigidAndFaceGaugeInvariant) {
     EXPECT_TRUE(relation.evidence.canonicalTransport.value() ==
                     expectedPlacement ||
                 relation.evidence.canonicalTransport.value() ==
-                    expectedPlacement.inverse());
+                    expectedPlacement.checked_inverse().value());
     const auto endpointPairs = relationEndpointPairs(
         *periodic, periodicWitness.fixture.network.phaseFront.product(), relation);
     ASSERT_TRUE(endpointPairs.has_value());
@@ -5696,12 +5715,12 @@ TEST(M6CP1, RelationPlacementTransportIsCoordinateRigidAndFaceGaugeInvariant) {
       ASSERT_NE(to, periodic->occurrences().end());
       EXPECT_EQ(from->placement.lattice.scaleLevel,
                 to->placement.lattice.scaleLevel);
-      EXPECT_EQ(relation.evidence.canonicalTransport->apply(
-                    from->placement.lattice.latticeCoordinate),
+      EXPECT_EQ(relation.evidence.canonicalTransport->checked_apply(
+                    from->placement.lattice.latticeCoordinate).value(),
                 to->placement.lattice.latticeCoordinate);
     }
     EXPECT_TRUE(relation.evidence.canonicalRelationValue.value() == g ||
-                relation.evidence.canonicalRelationValue.value() == g.inverse());
+                relation.evidence.canonicalRelationValue.value() == g.checked_inverse().value());
     EXPECT_EQ(relation.evidence.canonicalSelectedStep->appliedTransport,
               relation.evidence.canonicalRelationValue.value());
   }
@@ -8611,8 +8630,9 @@ TEST(M5CP3, PeriodicRelationRotationUsesBothAcceptedOccurrenceGauges) {
   EXPECT_EQ(reverseState->branchRotation,
             compose(relationRotation, forwardState->branchRotation));
   EXPECT_EQ(forward.latticeCoordinate, forwardState->latticeCoordinate);
-  EXPECT_EQ(directional::authority::rotate(relationRotation,
-                                           reverse.latticeCoordinate),
+  EXPECT_EQ(directional::authority::checked_rotate(relationRotation,
+                                                   reverse.latticeCoordinate)
+                .value(),
             reverseState->latticeCoordinate);
   EXPECT_EQ(relationRotation, forwardState->relationRotation);
   EXPECT_EQ(relationRotation, reverseState->relationRotation);
@@ -8673,7 +8693,7 @@ TEST(M5CP3, StorageCanonicalPeriodicRelationResolvesSemanticForwardReverse) {
       directional::geometry::resolve_periodic_relation_semantic_action(
           *storedRelation, *forwardEdge, *reverseEdge);
   ASSERT_TRUE(semanticAction.has_value());
-  EXPECT_EQ(storedRelation->action().inverse(), *semanticAction);
+  EXPECT_EQ(storedRelation->action().checked_inverse().value(), *semanticAction);
   EXPECT_NE(storedRelation->action(), *semanticAction);
 
   auto semanticRelation = directional::geometry::SurfacePeriodicHolonomy::make(
@@ -8721,11 +8741,11 @@ TEST(M5CP3, StorageCanonicalPeriodicRelationResolvesSemanticForwardReverse) {
   EXPECT_EQ(*expectedReverseFrom, *reverseEdge->periodicFromLattice);
   EXPECT_EQ(*expectedReverseTo, *reverseEdge->periodicToLattice);
   EXPECT_EQ(reverseEdge->periodicToLattice->latticeCoordinate,
-            semanticAction->apply(
-                forwardEdge->periodicFromLattice->latticeCoordinate));
+            semanticAction->checked_apply(
+                forwardEdge->periodicFromLattice->latticeCoordinate).value());
   EXPECT_EQ(reverseEdge->periodicFromLattice->latticeCoordinate,
-            semanticAction->apply(
-                forwardEdge->periodicToLattice->latticeCoordinate));
+            semanticAction->checked_apply(
+                forwardEdge->periodicToLattice->latticeCoordinate).value());
   EXPECT_EQ(
       reverseEdge->periodicToLattice->branchRotation,
       compose(semanticAction->rotation,
@@ -8842,11 +8862,11 @@ TEST(M5CP3, ProducedTorusNonzeroZ4RotationTranslationMaterializes) {
   EXPECT_EQ(*expectedReverseFrom, *reverseEdge->periodicFromLattice);
   EXPECT_EQ(*expectedReverseTo, *reverseEdge->periodicToLattice);
   EXPECT_EQ(reverseEdge->periodicToLattice->latticeCoordinate,
-            semanticRelation->semanticAction.apply(
-                forwardEdge->periodicFromLattice->latticeCoordinate));
+            semanticRelation->semanticAction.checked_apply(
+                forwardEdge->periodicFromLattice->latticeCoordinate).value());
   EXPECT_EQ(reverseEdge->periodicFromLattice->latticeCoordinate,
-            semanticRelation->semanticAction.apply(
-                forwardEdge->periodicToLattice->latticeCoordinate));
+            semanticRelation->semanticAction.checked_apply(
+                forwardEdge->periodicToLattice->latticeCoordinate).value());
   EXPECT_EQ(
       reverseEdge->periodicToLattice->branchRotation,
       compose(semanticRelation->semanticAction.rotation,
@@ -8868,7 +8888,7 @@ TEST(M5CP3, ProducedTorusNonzeroZ4RotationTranslationMaterializes) {
             [&](const auto &step) {
               if (step.periodicRelation != relation->id()) return false;
               return step.appliedTransport == relation->action() ||
-                     step.appliedTransport == relation->action().inverse();
+                     step.appliedTransport == relation->action().checked_inverse().value();
             });
       });
   EXPECT_TRUE(selected);
@@ -10926,8 +10946,11 @@ directional::authority::GridAutomorphism action_with_nonzero_turn(
 }
 
 int action_turn_step(const directional::authority::GridAutomorphism &action) {
-  const auto origin = action.apply({0, 0});
-  const auto basis = action.apply({1, 0}) - origin;
+  const auto origin = action.checked_apply({0, 0}).value();
+  const auto basis =
+      directional::authority::checked_subtract(action.checked_apply({1, 0}).value(),
+                                               origin)
+          .value();
   if (basis == directional::authority::LatticeTranslation{1, 0}) return 0;
   if (basis == directional::authority::LatticeTranslation{0, 1}) return 1;
   if (basis == directional::authority::LatticeTranslation{-1, 0}) return 2;
@@ -10953,7 +10976,7 @@ directional::geometry::LocalLatticeState apply_materializer_action(
   int branch = sourceBranch + action_turn_step(action);
   while (branch >= 4) branch -= 4;
   while (branch < 0) branch += 4;
-  return {targetPhase, action.apply(sourceCoordinate), branch, targetScale,
+  return {targetPhase, action.checked_apply(sourceCoordinate).value(), branch, targetScale,
           targetChart};
 }
 

@@ -22,7 +22,9 @@ enum class TransitionStepKind : std::uint8_t { Boundary, Interior };
 
 class TransitionStep {
 public:
-  [[nodiscard]] static TransitionStep
+  // A step is admitted only when its transport and the transport's inverse are
+  // both representable. The inverse is stored, so reversal never computes.
+  [[nodiscard]] static DomainResult<TransitionStep>
   boundary(SourceEdgeTopologyKey topology, GridAutomorphism transport,
            Orientation orientation);
 
@@ -43,21 +45,29 @@ public:
   }
   [[nodiscard]] Orientation orientation() const noexcept { return orientation_; }
 
-  [[nodiscard]] TransitionStep reversed() const;
+  [[nodiscard]] TransitionStep reversed() const noexcept;
 
   auto operator<=>(const TransitionStep &) const = default;
 
 private:
   TransitionStep(TransitionStepKind kind, SourceEdgeTopologyKey topology,
                  std::optional<InteriorTransitionId> interior,
-                 GridAutomorphism transport, Orientation orientation)
+                 GridAutomorphism transport, GridAutomorphism reversedTransport,
+                 Orientation orientation)
       : kind_(kind), topology_(topology), interior_(std::move(interior)),
-        transport_(transport), orientation_(orientation) {}
+        transport_(transport), reversedTransport_(reversedTransport),
+        orientation_(orientation) {}
+
+  [[nodiscard]] static DomainResult<TransitionStep>
+  admitted(TransitionStepKind kind, SourceEdgeTopologyKey topology,
+           std::optional<InteriorTransitionId> interior,
+           GridAutomorphism transport, Orientation orientation);
 
   TransitionStepKind kind_;
   SourceEdgeTopologyKey topology_;
   std::optional<InteriorTransitionId> interior_;
   GridAutomorphism transport_;
+  GridAutomorphism reversedTransport_;
   Orientation orientation_;
 };
 
@@ -78,7 +88,9 @@ public:
 
   [[nodiscard]] std::vector<TransitionStep> oriented_steps() const;
   [[nodiscard]] CanonicalRoute reversed() const;
-  [[nodiscard]] GridAutomorphism composed_transport() const noexcept;
+  // Refused when a partial composition is outside the signed 64-bit range.
+  [[nodiscard]] LatticeResult<GridAutomorphism>
+  composed_transport() const noexcept;
   [[nodiscard]] std::vector<PeriodicCarrierStepIdentity> carrier_identity() const;
   [[nodiscard]] bool empty() const noexcept { return canonicalSteps_.empty(); }
 

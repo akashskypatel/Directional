@@ -123,6 +123,8 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Purpose:** Exact local arithmetic does not prove an exact end-to-end route.
 - **Depends:** E02-T01 through E02-T13 and E02-T15 through E02-T17.
 - **Output / action:** List each strict-core numeric decision. Link it to an exact rule or typed refusal. Keep view conversion outside decision code. Leave public selector order to E10.
+- **Routed from E02-T13 (int64 to int narrowing):** `RemeshPipeline.cpp` 13982-13983 and 14010-14012 (lattice shifts cast to `int`); `SurfaceCellTracing.cpp` 15472-15475 (`node_index` of lattice coordinates).
+- **Routed from E02-T13 (double to int64 quantization):** `PatchDescriptor.cpp` 315 (`llround(value * 1.0e10)` stored as `int64`).
 - **Test evidence:** Check positive and negative fixtures for each listed decision. Trap forbidden calls in mesh-field generation, raw-field import, and prescribed-field import. E10 repeats these traps through every public route.
 - **Acceptance:** No listed geometry decision uses an unowned tolerance, rounded event, or unchecked integer operation. Each internal route records zero forbidden solver calls.
 

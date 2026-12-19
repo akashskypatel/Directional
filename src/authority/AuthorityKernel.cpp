@@ -41,11 +41,29 @@ SourceFaceTopologyKey::make(std::array<SourceVertexId, 3> vertices) {
       SourceFaceTopologyKey(std::move(vertices)));
 }
 
-TransitionStep TransitionStep::boundary(SourceEdgeTopologyKey topology,
-                                        GridAutomorphism transport,
-                                        Orientation orientation) {
-  return TransitionStep(TransitionStepKind::Boundary, topology, std::nullopt,
-                        transport, orientation);
+DomainResult<TransitionStep>
+TransitionStep::admitted(TransitionStepKind kind, SourceEdgeTopologyKey topology,
+                         std::optional<InteriorTransitionId> interior,
+                         GridAutomorphism transport, Orientation orientation) {
+  const auto reversedTransport = transport.checked_inverse();
+  if (!reversedTransport.has_value()) {
+    return DomainResult<TransitionStep>(DomainError{
+        DomainErrorCode::TransportOutOfRange,
+        kind == TransitionStepKind::Boundary
+            ? AuthorityDomain::SourceEdgeTopology
+            : AuthorityDomain::InteriorTransition,
+        std::nullopt, 0, 0});
+  }
+  return DomainResult<TransitionStep>(
+      TransitionStep(kind, topology, std::move(interior), transport,
+                     reversedTransport.value(), orientation));
+}
+
+DomainResult<TransitionStep>
+TransitionStep::boundary(SourceEdgeTopologyKey topology,
+                         GridAutomorphism transport, Orientation orientation) {
+  return admitted(TransitionStepKind::Boundary, topology, std::nullopt,
+                  transport, orientation);
 }
 
 DomainResult<TransitionStep>
@@ -57,14 +75,13 @@ TransitionStep::interior(SourceEdgeTopologyKey topology,
         DomainErrorCode::MissingInteriorTransition,
         AuthorityDomain::InteriorTransition, std::nullopt, 0, 0});
   }
-  return DomainResult<TransitionStep>(
-      TransitionStep(TransitionStepKind::Interior, topology, interior, transport,
-                     orientation));
+  return admitted(TransitionStepKind::Interior, topology, interior, transport,
+                  orientation);
 }
 
-TransitionStep TransitionStep::reversed() const {
-  return TransitionStep(kind_, topology_, interior_, transport_.inverse(),
-                        reverse_orientation(orientation_));
+TransitionStep TransitionStep::reversed() const noexcept {
+  return TransitionStep(kind_, topology_, interior_, reversedTransport_,
+                        transport_, reverse_orientation(orientation_));
 }
 
 std::vector<TransitionStep>
@@ -99,12 +116,16 @@ CanonicalRoute CanonicalRoute::reversed() const {
   return CanonicalRoute(canonicalSteps_, reverse_orientation(canonicalOrientation_));
 }
 
-GridAutomorphism CanonicalRoute::composed_transport() const noexcept {
+LatticeResult<GridAutomorphism> CanonicalRoute::composed_transport() const noexcept {
   GridAutomorphism result = GridAutomorphism::identity();
   for (const TransitionStep &step : oriented_steps()) {
-    result = compose(step.transport(), result);
+    const auto composed = checked_compose(step.transport(), result);
+    if (!composed.has_value()) {
+      return LatticeResult<GridAutomorphism>(composed.failure());
+    }
+    result = composed.value();
   }
-  return result;
+  return LatticeResult<GridAutomorphism>(result);
 }
 
 std::vector<PeriodicCarrierStepIdentity> CanonicalRoute::carrier_identity() const {
