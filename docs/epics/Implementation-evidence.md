@@ -14,7 +14,7 @@ This is a source and Git-history audit. I did not build, run tests, benchmark, o
 ## Current baseline
 
 - `LegacyInteger` is the default backend. `SurfaceCells` remains experimental and opt-in. Evidence: `include/directional/pipeline/RemeshPipeline.h:259-260`.
-- The SurfaceCells path returns typed failures and implements many stages. Several branches still return `NotProductionReady`. Evidence: `src/pipeline/RemeshPipeline.cpp:12772-13850, 14497-14890, 15317-15743`.
+- The SurfaceCells path returns typed failures and implements many stages. Several branches still return `NotProductionReady`. Evidence: the SurfaceCells helpers and `remesh_from_raw_cross_field_impl_with_stage_products` in `src/pipeline/RemeshPipeline.cpp`.
 - `ReturnInputMesh` remains a valid SurfaceCells fallback. It returns a produced item with kind `InputMeshFallback`. Evidence: `include/directional/pipeline/RemeshPipeline.h:181, 618-626`, `src/pipeline/RemeshPipeline.cpp:12939-12961`.
 - Git lists both region-chain files. CMake lists the source in `directional_core`. Tests call the builder. No production source file calls it. Evidence: `CMakeLists.txt:198`, `src/geometry/RegionQuadMeshChain.cpp:34-54, 102-257`, tests at `tests/GlobalConformityBaselineTests.cpp:2453`, `tests/FieldAlignedCurveNetworkTests.cpp:8423`, and `tests/SurfaceCellTracingDisplayTests.cpp:6213, 10570, 11918`.
 

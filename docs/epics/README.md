@@ -50,7 +50,7 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T06 | Resolve source support from exact coordinates | ACCEPTED | fa47e4f45, 672aa0e55, 20e07e7a7, 9a6f8be2e |
 | E02-T07 | Refuse conflicting point witnesses | ACCEPTED | f5ed53e42, 2f45f33c0, ae95328cf, 99e556f23, 8892c95dd, ef8eb324d |
 | E02-T08 | Preserve full turn angles | ACCEPTED | f06700634, b67634d73, d11c5d68b |
-| E02-T09 | Assign every topology tolerance an owner | IN PROGRESS |  |
+| E02-T09 | Assign every topology tolerance an owner | IN VERIFICATION |  |
 | E02-T13 | Check lattice arithmetic before each operation | ACCEPTED | 8e6c5fa7e, e45cc27cc, fb9937f6f |
 | E02-T15 | Decode source coordinates exactly | ACCEPTED | c19533f05, e95797b52 |
 | E02-T18 | Order pipeline B arrangement comparators exactly | NOT STARTED |  |
@@ -60,6 +60,11 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T22 | Verify address and hash containers are never ordered | NOT STARTED |  |
 | E02-T23 | Stop legacy arrangement crashes under row permutation | ACCEPTED | 20f3ffcc1, 97129b659, 928a7af3f |
 | E02-T24 | Subdivide triangle sides under coincident pencil lines | ACCEPTED | 7205070b8, 261476dc5 |
+| E02-T25 | Decide trace branches and continuations exactly | NOT STARTED |  |
+| E02-T26 | Make rail-follow, support, and recovery decisions exact | NOT STARTED |  |
+| E02-T27 | Make arrangement, phase-front, and incidence predicates exact | NOT STARTED |  |
+| E02-T28 | Make the accept path exact and timing-free | NOT STARTED |  |
+| E02-T29 | Decide feature sharpness, relief ties, and flow-rep affinity exactly | NOT STARTED |  |
 | E13-T01 | Route library diagnostics through one sink | ACCEPTED | d7a7c7c97, f09fd7993, 323990f3d |
 | E13-T02 | Move request state into explicit options | ACCEPTED | b4dd81554, 9f6ab9d96, 609d36036 |
 
@@ -138,6 +143,7 @@ Tasks may proceed in parallel when their dependencies pass. A later phase cannot
 - Order of work: E01-T14, E01-T15, E01-T16, then E01-T06, E01-T07, E01-T08, E13-T01, E13-T02, and E02. The full-gate cards (E01-T09, E01-T10, E01-T11, E01-T13) come before the deferral trigger. E01-T14 restores the macOS job as a smoke run. E01-T04 keeps the Windows job disabled until E01-T12 makes its reduced smoke build fit the budget.
 - E03 defines measures and oracle checks before E04 uses them. E04 types and hard checks can proceed before threshold calibration. D0 stays blocked until required limits have valid data and approval.
 - E02 enables E05. E05 enables E06.
+- E02-T09 classifies every tolerance. E02-T10 and E02-T25 through E02-T29 replace the X sites it names. E02-T26 through E02-T29 follow E02-T10. E02-T28 follows E02-T27.
 - E04 and E06 enable local E07 construction.
 - E03 raw data enables E09-T01 through E09-T04. Those tasks define the budget interface and admission checks.
 - E07 production dispatch and D2 depend on E09-T03 and E09-T04.

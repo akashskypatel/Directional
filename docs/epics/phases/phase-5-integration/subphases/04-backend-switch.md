@@ -50,6 +50,8 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 **Test evidence:** Inspect the SurfaceCells target link graph. Run strict mesh-only, raw-field, and prescribed-field fixtures with call traps for LegacyInteger integration and numerical solver adapters. Include one valid candidate and each typed refusal path.  
 **Accept:** The strict core does not link to LegacyInteger integration or numerical solver adapters. Every call trap records zero calls. The explicit LegacyInteger route remains separate.
 
+**Legacy tolerance owners (E02-T09):** `NFunctionMesher::segment_arrangement` in `src/meshing/GenerateMesh.cpp` (R4 outer face, `sfa < -100.0 * tolerance`) and the approximating `ENumber(double, tol)` conversion in `include/directional/numerics/ExactNumber.h`, which `src/meshing/GenerateMesh.cpp` calls with `coordinateTolerance`. Both sit on the LegacyInteger route only. They are replaced or retired there, not on the SurfaceCells route.
+
 ### E10-T08 — Prove the boundary on every public route
 
 **Depends on:** E10-T07, E11-T03–T10, E12-T03.  

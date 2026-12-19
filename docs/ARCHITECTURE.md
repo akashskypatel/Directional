@@ -414,6 +414,14 @@ A successful local GMP calculation says nothing about what selected its input or
 
 For `n` free chart vertices the existing dense square map allocates `n²` rational coefficients and can use cubic arithmetic operations, with variable operand widths. A factorization-free proposal still has to certify every element. Convergence, performance and chart injectivity are separate questions.
 
+### Tolerance dispositions
+
+Each tolerance reachable from the SurfaceCells route has one disposition. The rules follow `docs/DESIGN.md`: a floating threshold may shape a proposal, and an exact verifier must check the output before it becomes a claim or product (lines 68 and 285). It may not decide an exact event. D means diagnostic only: no read feeds control flow or product data. P means proposal heuristic, with a named exact verifier. X means the site decides an outcome, and an exact rule or check must replace it (card named in `E02-T09`). O means another card owns the site or it is outside the route. Validators and verifiers are never P, and a tolerance in an accept path is X.
+
+Proven D sites: `hash_combine_double` and the stage-digest helpers in `src/pipeline/RemeshPipeline.cpp` (their values reach only lineage flags, debug products, and serialized output), and `complex_structural_hash` and the transaction hashes in `src/geometry/SurfaceComplexSimplification.cpp`. The exact patch-cache bucket key in `src/geometry/PatchDescriptor.cpp` is not a tolerance site: a bucket hit is confirmed by exact dependency fields.
+
+P sites are sizing and count policies, for example `compute_adaptive_target_size` (`src/geometry/AdaptiveTargetSize.cpp`), the periodic-annulus grid count in `build_periodic_annulus_phase_front_for_faces`, and the subdivision count in `recover_unique_field_aligned_source_quads`. Each is checked by `validate_completed_output_lineage` (`src/geometry/PureQuadCompletion.cpp`), which checks quad corner distinctness and lineage hashes exactly. It does not check embedding exactly.
+
 ### Integration sequence
 
 1. Isolate exact admission, field generation and the selected backend. Prove there is no integration or factorization dependency on every strict route. Preserve legacy compatibility outside it.
@@ -493,7 +501,7 @@ For `n` free chart vertices the existing dense square map allocates `n²` ration
 - Trace-time tolerances remain (`SurfaceCellTracing.cpp:12349,12912–12924,14230–14233`). Audit every path to the decisions identified in the [exactness audit](#exactness-audit).
 - `SurfacePointSourceSupportResolver` decides support with a 1e-8 snap on binary64 barycentrics until E02-T10 carries exact source points (`include/directional/geometry/SurfacePointSupport.h`).
 - The arrangement keys edge and face nodes by parameters rounded to 1e-10 and only flags position mismatches, until E02-T10 (`src/geometry/SurfaceArrangement.cpp:491-523`).
-- Unverified: the wedge angle `acos(start·end)` (`src/geometry/SurfaceCellTracing.cpp:23312`) folds a reflex sector above 180° to its supplement. Trace continuation ranking and rail-alignment tests carry similar folds (see E02-T09).
+- Unverified: the wedge angle `acos(start·end)` (wedge block of `build_surface_cell_network` in `src/geometry/SurfaceCellTracing.cpp`) folds a reflex sector above 180° to its supplement. Trace continuation ranking and rail-alignment tests carry similar folds (see E02-T09).
 - Measure exact width growth across traces, chart iterations and overlays. A bound on the width of an individual weight does not bound a rational solution.
 - Production convexity uses doubles against one local source normal. The certificate uses exact turning signs against summed face normals. Their agreement is unmeasured.
 - Edge parameters agree to one ULP but not bit-identically in 324 measured instances. Exact-equality consumers refuse them (unverified).
