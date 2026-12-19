@@ -46,7 +46,7 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T04 | Resolve the legacy segment-arrangement case | ACCEPTED | 12a676e84, 82d02a124 |
 | E02-T05 | Make relief classification independent of FMA | ACCEPTED | a5b082954, dcba7eca4 |
 | E02-T06 | Resolve source support from exact coordinates | ACCEPTED | fa47e4f45, 672aa0e55, 20e07e7a7, 9a6f8be2e |
-| E02-T07 | Refuse conflicting point witnesses | IN PROGRESS |  |
+| E02-T07 | Refuse conflicting point witnesses | IN VERIFICATION | f5ed53e42, 2f45f33c0, ae95328cf, 99e556f23, 8892c95dd, ef8eb324d |
 | E02-T15 | Decode source coordinates exactly | ACCEPTED | c19533f05, e95797b52 |
 | E02-T18 | Order pipeline B arrangement comparators exactly | NOT STARTED |  |
 | E02-T19 | Make pipeline B selections and cyclic starts canonical | NOT STARTED |  |
