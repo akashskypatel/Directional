@@ -130,6 +130,12 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 **Test evidence:** A self-contained CI check of the selection rules. It covers four cases. A new test is kept over an older measured test at the budget boundary. The tests of a changed test file are kept. Smoke is always kept. The order is the same for any input order. The check fails on the previous ordering. A replay of the E02-T08 push range, through `plan` and `expand`, shows its added tests kept.  
 **Accept:** Tests that the push adds, and tests of each changed test source file, run before the budget cut. If those tests alone exceed the budget, the report says so. A push that adds a test that was residual before now runs that test (negative proof). The smoke selection still runs on every push. The report names why each test was kept.
 
+### E01-T16 — Refresh measured test durations from CI reports
+
+**Depends on:** E01-T15.  
+**Test evidence:** A unit test in `.github/scripts/test_ci_selection.py` checks the rule that combines runs. A test measured in two runs takes its larger time. A test that no run executed is not written to the file. The file regenerates from the named green runs, and the result equals the committed file. The replay of the E02-T13 push range, through `plan` and `expand` with and without the budget, is reported before and after the refresh.  
+**Accept:** The durations come only from the test reports of completed green runs on this branch. Linux values come from Linux runs. macOS values come from macOS runs. The file header names each source run and its commit. A test that no source run executed keeps the 30-second estimate. The file header says how to regenerate the file.
+
 ### E13-T01 — Route library diagnostics through one sink
 
 **Depends on:** E01-T03.  
