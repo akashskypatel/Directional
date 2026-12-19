@@ -141,6 +141,20 @@ directional::authority::FieldExactRational exact_ratio(
       numerator, denominator);
 }
 
+// Exact rational from decimal digit strings (no sign, no separators).
+directional::authority::FieldExactRational exact_decimal_ratio(
+    const char *numerator, const char *denominator) {
+  const auto parse = [](const char *digits) {
+    EInt value(0LL);
+    for (const char *c = digits; *c != '\0'; ++c) {
+      value = value * EInt(10LL) + EInt(static_cast<long long>(*c - '0'));
+    }
+    return value;
+  };
+  return *directional::authority::FieldExactRational::from_exact_fraction(
+      parse(numerator), parse(denominator));
+}
+
 directional::authority::FieldBoundaryPoint boundary_point(
     const SourceEdgeTopologyKey &edge, const int numerator,
     const int denominator) {
@@ -16858,83 +16872,174 @@ TEST(ResolvedBranchCorrection,
   EXPECT_EQ(boundary_point(outgoing, 1, 4), decision->exitPoint);
 }
 
-TEST(ResolvedBranchCorrection,
-     DyadicInteriorExitIsNearestOpenGridPointTiesToEven) {
-  using namespace directional::geometry::surface_cell_tracing_detail;
-  constexpr std::int64_t kGrid = std::int64_t{1} << 52;
-  ASSERT_EQ(52U, kFieldDyadicExitFractionBits);
-
-  // A grid value is published unchanged; 1/3 goes to the nearest grid point.
-  EXPECT_EQ(exact_ratio(3, 8),
-            field_dyadic_interior_exit_parameter(exact_ratio(3, 8)));
-  EXPECT_EQ(exact_ratio(1501199875790165, kGrid),
-            field_dyadic_interior_exit_parameter(exact_ratio(1, 3)));
-  EXPECT_LE(field_dyadic_interior_exit_parameter(exact_ratio(1, 3))
-                .magnitude_bits(),
-            53U);
-
-  // Exact halfway points go to the even neighbour: 5.5 -> 6 and 6.5 -> 6.
-  EXPECT_EQ(exact_ratio(6, kGrid), field_dyadic_interior_exit_parameter(
-                                       exact_ratio(11, kGrid * 2)));
-  EXPECT_EQ(exact_ratio(6, kGrid), field_dyadic_interior_exit_parameter(
-                                       exact_ratio(13, kGrid * 2)));
-
-  // An interior value nearer an endpoint than half a grid step stays interior.
-  constexpr std::int64_t kFine = std::int64_t{1} << 60;
-  EXPECT_EQ(exact_ratio(1, kGrid),
-            field_dyadic_interior_exit_parameter(exact_ratio(1, kFine)));
-  EXPECT_EQ(exact_ratio(kGrid - 1, kGrid),
-            field_dyadic_interior_exit_parameter(exact_ratio(kFine - 1, kFine)));
-}
-
-TEST(ResolvedBranchCorrection, EdgeExitPublishesBoundedDyadicInteriorParameter) {
+// Continuation of face (0,1,2) under direction (-2,1,1). An entry p on edge
+// (0,1) has barycentric (1-p, p, 0). Coordinate 0 is the only negative one, so
+// the time is (1-p)/2 and the exit lies on edge (1,2) at parameter (1-p)/2.
+TEST(ResolvedBranchCorrection, EdgeExitPublishesExactRationalParameter) {
   using namespace directional::geometry::surface_cell_tracing_detail;
   const SourceFaceTopologyKey face = topology_face(0, 1, 2);
   const SourceEdgeTopologyKey incoming = topology_edge(0, 1);
   const SourceEdgeTopologyKey outgoing = topology_edge(1, 2);
-  // Entry parameter p on (0,1) exits (1,2) exactly at (1 - p) / 2.
   const auto pairing = continuation_pairing({-2, 1, 1}, {outgoing, incoming});
-  const auto exit_for = [&](const directional::authority::FieldExactRational &p)
-      -> std::optional<FieldBranchContinuationDecision> {
-    const auto resolved = resolve_field_branch_continuation(
+  const auto exit_for = [&](const directional::authority::FieldExactRational &p) {
+    return resolve_field_branch_continuation(
         face, pairing,
         directional::authority::FieldBoundaryPoint{
             incoming, directional::authority::ExactUnitParameter{p}});
-    const auto *decision =
-        std::get_if<FieldBranchContinuationDecision>(&resolved);
-    return decision == nullptr
-               ? std::nullopt
-               : std::optional<FieldBranchContinuationDecision>{*decision};
+  };
+  const auto one = exact_ratio(1, 1);
+
+  // p = 1/3 exits at (1 - 1/3) / 2 = 1/3, which is not on the former 2^-52 grid.
+  const auto third = exit_for(exact_ratio(1, 3));
+  const auto *thirdDecision =
+      std::get_if<FieldBranchContinuationDecision>(&third);
+  ASSERT_NE(nullptr, thirdDecision);
+  EXPECT_EQ(FieldBranchContinuationKind::EdgeExit, thirdDecision->kind);
+  EXPECT_EQ(outgoing, thirdDecision->exitPoint.edge);
+  EXPECT_EQ(exact_ratio(1, 3), thirdDecision->exitPoint.parameter.value);
+
+  // p = 1 - 2^-60 exits at 2^-60 / 2 = 2^-61: an interior edge exit, exact.
+  const auto nearVertex = exit_for(one - exact_ratio(1, std::int64_t{1} << 60));
+  const auto *nearDecision =
+      std::get_if<FieldBranchContinuationDecision>(&nearVertex);
+  ASSERT_NE(nullptr, nearDecision);
+  EXPECT_EQ(FieldBranchContinuationKind::EdgeExit, nearDecision->kind);
+  EXPECT_FALSE(nearDecision->sourceVertex.has_value());
+  EXPECT_EQ(exact_ratio(1, std::int64_t{1} << 61),
+            nearDecision->exitPoint.parameter.value);
+}
+
+// Exits 1/3 and 1/3 - 2^-62 come from entries 1/3 and 1/3 + 2^-61. Each is
+// computed as (1 - p) / 2. The former 2^52 snap rounded both to the same grid
+// point, so it merged two distinct exact exits.
+TEST(ResolvedBranchCorrection, NearTieExitsStayDistinct) {
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  const SourceFaceTopologyKey face = topology_face(0, 1, 2);
+  const SourceEdgeTopologyKey incoming = topology_edge(0, 1);
+  const SourceEdgeTopologyKey outgoing = topology_edge(1, 2);
+  const auto pairing = continuation_pairing({-2, 1, 1}, {outgoing, incoming});
+  const auto exit_parameter =
+      [&](const directional::authority::FieldExactRational &p) {
+        const auto resolved = resolve_field_branch_continuation(
+            face, pairing,
+            directional::authority::FieldBoundaryPoint{
+                incoming, directional::authority::ExactUnitParameter{p}});
+        const auto *decision =
+            std::get_if<FieldBranchContinuationDecision>(&resolved);
+        EXPECT_NE(nullptr, decision);
+        return decision == nullptr ? directional::authority::FieldExactRational()
+                                   : decision->exitPoint.parameter.value;
+      };
+
+  const auto first = exit_parameter(exact_ratio(1, 3));
+  const auto second = exit_parameter(
+      exact_ratio(1, 3) + exact_ratio(1, std::int64_t{1} << 61));
+  EXPECT_EQ(exact_ratio(1, 3), first);
+  EXPECT_EQ(exact_ratio(1, 3) - exact_ratio(1, std::int64_t{1} << 62), second);
+  EXPECT_NE(first, second);
+  EXPECT_LT(second, first);
+}
+
+// Direction (-3, 2, 1) has the single negative coordinate 0, so from an entry
+// with coordinate 0 equal to 1 the time is 1/3 and the exit is (0, 2/3, 1/3) on
+// edge (1,2). Route A enters at vertex 0 along (0,1). Route B enters at vertex 0
+// along (0,2). Both reach the same exact exit, so the decisions are equal.
+TEST(ResolvedBranchCorrection, ExactTieExitsFromTwoRoutesAreEqual) {
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  const SourceFaceTopologyKey face = topology_face(0, 1, 2);
+  const SourceEdgeTopologyKey outgoing = topology_edge(1, 2);
+  const auto pairing = continuation_pairing(
+      {-3, 2, 1}, {outgoing, topology_edge(0, 1), topology_edge(0, 2)});
+
+  const auto routeA = resolve_field_branch_continuation(
+      face, pairing, boundary_point(topology_edge(0, 1), 0, 1));
+  const auto routeB = resolve_field_branch_continuation(
+      face, pairing, boundary_point(topology_edge(0, 2), 0, 1));
+  const auto *decisionA = std::get_if<FieldBranchContinuationDecision>(&routeA);
+  const auto *decisionB = std::get_if<FieldBranchContinuationDecision>(&routeB);
+  ASSERT_NE(nullptr, decisionA);
+  ASSERT_NE(nullptr, decisionB);
+  EXPECT_EQ(FieldBranchContinuationKind::EdgeExit, decisionA->kind);
+  EXPECT_EQ(outgoing, decisionA->exitPoint.edge);
+  EXPECT_EQ(exact_ratio(1, 3), decisionA->exitPoint.parameter.value);
+  EXPECT_EQ(*decisionA, *decisionB);
+}
+
+// Entry 2^-4094 has width 4095 and exit (1 - 2^-4094) / 2 = (2^4094 - 1) / 2^4095
+// has width 4096: kept. Entry 2^-4095 is accepted as an entry (width 4096), but
+// its exit (2^4095 - 1) / 2^4096 has width 4097: refused before publication.
+TEST(ResolvedBranchCorrection, ExitWidthLimitIsInclusiveAt4096Bits) {
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  const SourceFaceTopologyKey face = topology_face(0, 1, 2);
+  const SourceEdgeTopologyKey incoming = topology_edge(0, 1);
+  const SourceEdgeTopologyKey outgoing = topology_edge(1, 2);
+  const auto pairing = continuation_pairing({-2, 1, 1}, {outgoing, incoming});
+  const auto one = exact_ratio(1, 1);
+  const auto two = exact_ratio(2, 1);
+  const auto reciprocal_power_of_two = [&](const std::size_t k) {
+    auto value = one;
+    for (std::size_t i = 0U; i < k; ++i) value = value / two;
+    return value;
   };
 
-  // The exact exit 1/3 is published as its grid point, not as 1/3.
-  const auto third = exit_for(exact_ratio(1, 3));
-  ASSERT_TRUE(third.has_value());
-  EXPECT_EQ(FieldBranchContinuationKind::EdgeExit, third->kind);
-  EXPECT_EQ(outgoing, third->exitPoint.edge);
-  EXPECT_EQ(field_dyadic_interior_exit_parameter(exact_ratio(1, 3)),
-            third->exitPoint.parameter.value);
-  EXPECT_NE(exact_ratio(1, 3), third->exitPoint.parameter.value);
+  const auto keptEntry = reciprocal_power_of_two(4094U);
+  const auto keptExit = (one - keptEntry) / two;
+  ASSERT_EQ(4095U, keptEntry.magnitude_bits());
+  ASSERT_EQ(4096U, keptExit.magnitude_bits());
+  const auto kept = resolve_field_branch_continuation(
+      face, pairing,
+      directional::authority::FieldBoundaryPoint{
+          incoming, directional::authority::ExactUnitParameter{keptEntry}});
+  const auto *keptDecision =
+      std::get_if<FieldBranchContinuationDecision>(&kept);
+  ASSERT_NE(nullptr, keptDecision);
+  EXPECT_EQ(FieldBranchContinuationKind::EdgeExit, keptDecision->kind);
+  EXPECT_EQ(keptExit, keptDecision->exitPoint.parameter.value);
 
-  // A wide entry under the magnitude policy (3^-2048, about 3,250 bits) has
-  // an exact exit just as wide; the published exit is the grid point 1/2.
+  const auto refusedEntry = reciprocal_power_of_two(4095U);
+  const auto refusedExit = (one - refusedEntry) / two;
+  ASSERT_EQ(4096U, refusedEntry.magnitude_bits());
+  ASSERT_EQ(4097U, refusedExit.magnitude_bits());
+  const auto refused = resolve_field_branch_continuation(
+      face, pairing,
+      directional::authority::FieldBoundaryPoint{
+          incoming, directional::authority::ExactUnitParameter{refusedEntry}});
+  const auto *error =
+      std::get_if<directional::geometry::FieldAlignedCurveNetworkError>(
+          &refused);
+  ASSERT_NE(nullptr, error);
+  EXPECT_EQ(FieldAlignedCurveNetworkErrorCode::
+                BranchContinuationExactMagnitudeExceeded,
+            error->code);
+  EXPECT_EQ(outgoing, error->sourceEdge);
+  ASSERT_TRUE(error->parameter.has_value());
+  EXPECT_EQ(refusedExit, error->parameter->value);
+}
+
+// Entry 3^-2048 (about 3,250 bits) exits at (1 - 3^-2048) / 2. The exit is that
+// exact rational, not the grid point 1/2.
+TEST(ResolvedBranchCorrection, WideEntryExitIsExactNotGridRounded) {
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  const SourceFaceTopologyKey face = topology_face(0, 1, 2);
+  const SourceEdgeTopologyKey incoming = topology_edge(0, 1);
+  const SourceEdgeTopologyKey outgoing = topology_edge(1, 2);
+  const auto pairing = continuation_pairing({-2, 1, 1}, {outgoing, incoming});
   auto wide = exact_ratio(1, 3);
   for (int squaring = 0; squaring < 11; ++squaring) wide = wide * wide;
   ASSERT_GT(wide.magnitude_bits(), 3000U);
   ASSERT_LE(wide.magnitude_bits(), kFieldExactContinuationMagnitudeBits);
-  const auto narrowed = exit_for(wide);
-  ASSERT_TRUE(narrowed.has_value());
-  EXPECT_EQ(FieldBranchContinuationKind::EdgeExit, narrowed->kind);
-  EXPECT_EQ(exact_ratio(1, 2), narrowed->exitPoint.parameter.value);
 
-  // An exit 2^-61 from vertex 1 is still an edge exit, never a vertex hit.
-  constexpr std::int64_t kFine = std::int64_t{1} << 60;
-  const auto nearVertex = exit_for(exact_ratio(kFine - 1, kFine));
-  ASSERT_TRUE(nearVertex.has_value());
-  EXPECT_EQ(FieldBranchContinuationKind::EdgeExit, nearVertex->kind);
-  EXPECT_FALSE(nearVertex->sourceVertex.has_value());
-  EXPECT_EQ(exact_ratio(1, std::int64_t{1} << 52),
-            nearVertex->exitPoint.parameter.value);
+  const auto resolved = resolve_field_branch_continuation(
+      face, pairing,
+      directional::authority::FieldBoundaryPoint{
+          incoming, directional::authority::ExactUnitParameter{wide}});
+  const auto *decision = std::get_if<FieldBranchContinuationDecision>(&resolved);
+  ASSERT_NE(nullptr, decision);
+  EXPECT_EQ(FieldBranchContinuationKind::EdgeExit, decision->kind);
+  EXPECT_EQ(outgoing, decision->exitPoint.edge);
+  EXPECT_EQ((exact_ratio(1, 1) - wide) / exact_ratio(2, 1),
+            decision->exitPoint.parameter.value);
+  EXPECT_NE(exact_ratio(1, 2), decision->exitPoint.parameter.value);
 }
 
 TEST(M4CPScaleS1,
@@ -17665,9 +17770,11 @@ TEST(TraceTerminationCorrection,
   ASSERT_EQ(24U, network.candidate_traces().size()) << sphere.report;
 
   using Role = directional::geometry::FieldAlignedTraceEventRole;
-  const auto parameter = exact_ratio(574181338608147LL, 4503599627370496LL);
   std::set<std::size_t> carrierEnds;
   std::set<std::size_t> carrierNodes;
+  std::set<std::size_t> crossingEnds;
+  const std::size_t vertexExtent =
+      static_cast<std::size_t>(sphere.mesh.V.rows());
   std::size_t contactTermini = 0U;
   for (const auto &trace : network.candidate_traces()) {
     const std::size_t terminalKinds =
@@ -17685,90 +17792,105 @@ TEST(TraceTerminationCorrection,
     SCOPED_TRACE(::testing::Message() << "trace=" << trace.id.index()
                  << ", struck=" << struck->id.index());
     const auto id = trace.id.index();
-    const bool expectedCarrierEnd = id == 4U || id == 6U ||
-                                    id == 15U || id == 19U;
-    if (!expectedCarrierEnd) {
+    const bool expectedCrossing = id == 4U || id == 6U || id == 15U || id == 19U;
+    if (!expectedCrossing) {
       EXPECT_LT(contact.struckSegmentIndex, struck->segments.size());
+      if (contact.carrierLocus.has_value()) {
+        EXPECT_TRUE(carrierEnds.insert(id).second);
+        const auto &locus = *contact.carrierLocus;
+        const auto &corners = contact.sourceFace.vertices();
+        const auto &parameter = locus.parameter.value;
+        EXPECT_EQ(1, std::count(corners.begin(), corners.end(), locus.edge.first()));
+        EXPECT_EQ(1, std::count(corners.begin(), corners.end(), locus.edge.second()));
+        for (std::size_t k = 0U; k < corners.size(); ++k) {
+          const auto expected = corners[k] == locus.edge.first()
+                                    ? exact_integer(1) - parameter
+                                : corners[k] == locus.edge.second()
+                                    ? parameter : exact_integer(0);
+          EXPECT_EQ(expected, contact.barycentric[k]);
+        }
+        const auto &last = trace.segments.back();
+        EXPECT_EQ(last.sourceFace, contact.sourceFace);
+        EXPECT_EQ(last.outgoingCarrier, locus.edge);
+        EXPECT_FALSE(trace.terminalLimitCycle.has_value());
+        EXPECT_FALSE(trace.terminalPoint.has_value());
+        std::size_t terminalEvents = 0U;
+        for (const auto &event : network.events()) {
+          if (event.kind != Kind::TraceIntersection || !event.sourceEdge.has_value() ||
+              *event.sourceEdge != locus.edge) {
+            continue;
+          }
+          const auto own = std::find_if(event.incidences.begin(), event.incidences.end(),
+              [&](const auto &incidence) {
+                return incidence.trace == trace.id && incidence.role == Role::Terminal;
+              });
+          if (own == event.incidences.end()) continue;
+          ++terminalEvents;
+          ASSERT_EQ(2U, event.incidences.size());
+          const auto peer = std::find_if(event.incidences.begin(), event.incidences.end(),
+              [&](const auto &incidence) {
+                return incidence.trace == struck->id &&
+                       incidence.role == Role::Interior;
+              });
+          ASSERT_NE(event.incidences.end(), peer);
+          carrierNodes.insert(event.node.index());
+        }
+        EXPECT_EQ(1U, terminalEvents);
+      }
     } else {
       const auto partner = id == 4U ? 6U : id == 6U ? 4U :
                            id == 15U ? 19U : 15U;
+      // Exact outcome of the independent check: traces 6 and 19 have eight
+      // segments, 4 and 15 have seven. Each struck index names the partner's
+      // segment that the walker's last segment crosses.
+      const std::size_t expectedSegments = id == 6U || id == 19U ? 8U : 7U;
+      const std::size_t expectedStruckIndex =
+          id == 4U ? 7U : id == 6U ? 6U : id == 15U ? 7U : 6U;
       EXPECT_EQ(partner, struck->id.index());
       EXPECT_NE(trace.id, struck->id);
-      ASSERT_EQ(7U, trace.segments.size());
-      ASSERT_EQ(7U, struck->segments.size());
-      EXPECT_EQ(struck->segments.size(), contact.struckSegmentIndex);
-      ASSERT_TRUE(contact.carrierLocus.has_value());
+      ASSERT_EQ(expectedSegments, trace.segments.size());
+      EXPECT_EQ(expectedStruckIndex, contact.struckSegmentIndex);
+      EXPECT_FALSE(contact.carrierLocus.has_value());
       ASSERT_TRUE(struck->terminalContact.has_value());
       const auto &other = *struck->terminalContact;
       EXPECT_EQ(trace.id, other.struckTrace);
-      EXPECT_EQ(trace.segments.size(), other.struckSegmentIndex);
-      const auto &locus = *contact.carrierLocus;
-      ASSERT_EQ(contact.carrierLocus, other.carrierLocus);
-      EXPECT_EQ(id == 4U || id == 6U ? 0U : 25U, locus.edge.first().index());
-      EXPECT_EQ(id == 4U || id == 6U ? 2U : 27U, locus.edge.second().index());
-      EXPECT_EQ(parameter, locus.parameter.value);
-      EXPECT_NE(contact.sourceFace, other.sourceFace);
+      EXPECT_EQ(trace.segments.size() - 1U, other.struckSegmentIndex);
+      EXPECT_FALSE(other.carrierLocus.has_value());
       const auto &last = trace.segments.back();
       EXPECT_EQ(last.sourceFace, contact.sourceFace);
-      EXPECT_EQ(last.outgoingCarrier, locus.edge);
-      EXPECT_FALSE(last.edgeTransitEntry.has_value());
-      EXPECT_FALSE(last.edgeTransitExit.has_value());
+      EXPECT_EQ(contact.sourceFace, other.sourceFace);
       EXPECT_FALSE(trace.terminalLimitCycle.has_value());
       EXPECT_FALSE(trace.terminalPoint.has_value());
-      const auto &corners = contact.sourceFace.vertices();
-      EXPECT_EQ(1, std::count(corners.begin(), corners.end(), locus.edge.first()));
-      EXPECT_EQ(1, std::count(corners.begin(), corners.end(), locus.edge.second()));
-      for (std::size_t k = 0U; k < corners.size(); ++k) {
-        const auto expected = corners[k] == locus.edge.first()
-                                  ? exact_integer(1) - parameter
-                              : corners[k] == locus.edge.second()
-                                  ? parameter : exact_integer(0);
-        EXPECT_EQ(expected, contact.barycentric[k]);
+      if (id == 6U) {
+        // Trace 6's last segment (7) crosses trace 4's segment 6 on face
+        // (0,1,2). That crossing is trace 6's first stop, its only terminal.
+        EXPECT_EQ(4U, contact.struckTrace.index());
+        EXPECT_EQ(6U, contact.struckSegmentIndex);
+        EXPECT_EQ(7U, trace.segments.size() - 1U);
+        EXPECT_EQ(topology_face(0, 1, 2, vertexExtent), contact.sourceFace);
       }
-      std::size_t terminalEvents = 0U;
+      std::size_t mutualEvents = 0U;
       for (const auto &event : network.events()) {
         if (event.kind != Kind::TraceIntersection) continue;
-        const auto own = std::find_if(event.incidences.begin(), event.incidences.end(),
-            [&](const auto &incidence) {
-              return incidence.trace == trace.id && incidence.role == Role::Terminal;
-            });
-        if (own == event.incidences.end()) continue;
-        ++terminalEvents;
-        ASSERT_EQ(2U, event.incidences.size());
-        EXPECT_EQ(own->sourcePort, trace.port);
-        const auto peer = std::find_if(event.incidences.begin(), event.incidences.end(),
-            [&](const auto &incidence) {
-              return incidence.trace == struck->id && incidence.role == Role::Terminal;
-            });
-        ASSERT_NE(event.incidences.end(), peer);
-        EXPECT_EQ(peer->sourcePort, struck->port);
-        ASSERT_TRUE(event.sourceEdge.has_value());
-        EXPECT_EQ(locus.edge, *event.sourceEdge);
-        EXPECT_TRUE(event.sourceFace == contact.sourceFace ||
-                    event.sourceFace == other.sourceFace);
-        carrierNodes.insert(event.node.index());
-        std::ostringstream receipt;
-        receipt << "SphereMutualCarrierEnd trace=" << id
-                << " segments=" << trace.segments.size()
-                << " struck=" << struck->id.index()
-                << " struckIndex=" << contact.struckSegmentIndex
-                << " face=(" << corners[0].index() << ',' << corners[1].index()
-                << ',' << corners[2].index() << ") carrier=("
-                << locus.edge.first().index() << ',' << locus.edge.second().index()
-                << ") parameter=" << locus.parameter.value.numerator_string()
-                << '/' << locus.parameter.value.denominator_string()
-                << " node=" << event.node.index() << " roles=Terminal,Terminal\n";
-        std::cout << receipt.str();
+        const auto hasTerminal = [&](const auto &traceId) {
+          return std::count_if(event.incidences.begin(), event.incidences.end(),
+                               [&](const auto &incidence) {
+                                 return incidence.trace == traceId &&
+                                        incidence.role == Role::Terminal;
+                               }) == 1;
+        };
+        if (hasTerminal(trace.id) && hasTerminal(struck->id)) ++mutualEvents;
       }
-      EXPECT_EQ(1U, terminalEvents);
-      EXPECT_TRUE(carrierEnds.insert(id).second);
+      EXPECT_EQ(1U, mutualEvents);
+      EXPECT_TRUE(crossingEnds.insert(id).second);
     }
     EXPECT_EQ(exact_integer(1), contact.barycentric[0] + contact.barycentric[1] +
                                     contact.barycentric[2]);
   }
   EXPECT_GT(contactTermini, 0U) << sphere.report;
-  EXPECT_EQ((std::set<std::size_t>{4U, 6U, 15U, 19U}), carrierEnds);
-  EXPECT_EQ(2U, carrierNodes.size());
+  EXPECT_EQ((std::set<std::size_t>{5U, 8U, 17U, 20U}), carrierEnds);
+  EXPECT_EQ((std::set<std::size_t>{4U, 6U, 15U, 19U}), crossingEnds);
+  EXPECT_EQ(4U, carrierNodes.size());
 
   std::size_t correctedIntersections = 0U;
   bool hasMutualTermination = false;
@@ -17808,13 +17930,69 @@ TEST(TraceTerminationCorrection,
 
   struct SlideEntry {
     std::size_t moving, movingSegment, wall, wallSegment, first, second;
-    std::int64_t numerator, denominator;
+    const char *numerator, *denominator;
   };
   const std::array<SlideEntry, 4> entries{{
-      {17U, 8U, 0U, 6U, 6U, 8U, 4038890029339747LL, 4503599627370496LL},
-      {20U, 8U, 1U, 6U, 16U, 21U, 4038890029339747LL, 4503599627370496LL},
-      {5U, 8U, 21U, 6U, 33U, 34U, 1009722507334937LL, 1125899906842624LL},
-      {8U, 8U, 22U, 6U, 45U, 46U, 464709598030749LL, 4503599627370496LL}}};
+      {17U, 8U, 0U, 6U, 6U, 8U,
+       "9666326796774040770653762623006926281970196846960596281468269942365428"
+        "7321145851880379122679644054496549286884159458720334207841281040185813"
+        "9926917995860292991859085759321708087911214732566741874975219021089130"
+        "8689291321059946353585346116356131515456975863134971128864587869374265"
+        "5261398315070765024433459138263337579863948006085453517457622692396572"
+        "3596252882657049673415480421476334070176033641776874868858764192265620"
+        "6061772783355526196993182207803332697",
+       "1077852217905263220532912808233336832777966085439260202778202088831998"
+        "3562564964073677602448767268963476803156495460428512073159998337002400"
+        "9858671818189894843607031432456937772216374444222036717138858577279201"
+        "1946982247653541065898099952735632016265185807715773206773760390291153"
+        "0449233380627400647366345751327866119927767808001534616868323788455206"
+        "2530382108970166787107185172448655169564210100132635299261483832993135"
+        "10819864192581846470245604819047440000"},
+      {20U, 8U, 1U, 6U, 16U, 21U,
+       "3974854012977522844044961120982297249367226143815259714127094774306785"
+        "2430271327124829798090423254862049538988036156086945853406935387551375"
+        "4912351347550179697427219914508438120298308638859697370361478861791901"
+        "9106730782550285569314704077967252014053030006106577427616814038840084"
+        "2564554809975469371445650206446752170051890509810766029747563297295088"
+        "6804691070110747399636388680154351227504729616394991926015220108710382"
+        "13019968507016632411009487050425391",
+       "4432195707646949112655191430428782446578675864846723445746485122317658"
+        "2683573676605738632151693225468945820507623846210580639603540582768148"
+        "7044250030130760680977686212783632236352548026629723432760262658828420"
+        "3555829016810890625631690191640957672435635553584501171203790067590495"
+        "4999941888967951111746245687409027866744830443637979023304919862000415"
+        "8422310404345393243213272397348427150848656287614841844826209060698502"
+        "45783761252309451816737101960988850"},
+      {5U, 8U, 21U, 6U, 33U, 34U,
+       "1228028555236474904378832182431327681287729478329207702786189516089087"
+        "9370930852277321983721071634983699250285388607530056454576258505108234"
+        "8556443258911693638546130865849799641009277031561074080409477992099081"
+        "3791288195194457896905242722511700843349981321604292640612667527148610"
+        "3975790883833372201122769225755305950875113995981598861296549036487088"
+        "7639935369964106242662720355304238641788234807136697451337371280570976"
+        "4074076214902514037582142650987088437",
+       "1369323973563948574201488734177789014253094092731078824988030940688111"
+        "0394935150468961919812137816133914041224009253989368071104455328437369"
+        "9867608581466561381368411951779529291263563282364557706800040612732693"
+        "9942467454480350499488869996301418550901330216964623070690657777613738"
+        "5679898664342091093470356446722645263365415181021628675488914821130656"
+        "5717377472623537698719662020989356541974573088581410204230508108028482"
+        "8243789595343388161697847315528725600"},
+      {8U, 8U, 22U, 6U, 45U, 46U,
+       "1870413195774286436714741551839599850794904818147721349674758383669391"
+        "8957142752055808075804920935464659805753570770936420916277642459719105"
+        "3207041972434204047273984015502008339120262991752701883567599506829196"
+        "6484468475739515528369069317575319606639478135734911550266945857763953"
+        "5025009999594804411943730167876454222133740870637936815132298245984036"
+        "5909907639620754074367065400984925266692771819575217797348930838693082"
+        "834768498086716544054644800867035923326",
+       "1812657239534910751816842258568019433332685886238648499636682124997666"
+        "8990802454074843994179404201746132772722983263411733469479114228679656"
+        "1070267504842070424100519059652266139061519732785819679374580193956159"
+        "8491291899557941006366407082763838652272740293395978889468236804445473"
+        "1440206373014442308897042367170231088513230713675237362100386832698893"
+        "8215365067214759331338741851747351656054126940270775968518052157490227"
+        "5372920921585198528391019412195601310651"}}};
   const auto onCarrier = [](const directional::authority::FieldBoundaryPoint &point,
                             const SlideEntry &entry) {
     return point.edge.first().index() == entry.first &&
@@ -17830,7 +18008,7 @@ TEST(TraceTerminationCorrection,
     ASSERT_NE(traces.end(), wallTrace) << entry.wall;
     const auto &moving = *movingTrace;
     const auto &wall = *wallTrace;
-    const auto parameter = exact_ratio(entry.numerator, entry.denominator);
+    const auto parameter = exact_decimal_ratio(entry.numerator, entry.denominator);
     std::ostringstream receipt;
     receipt << "SphereEntryOnSlidingWall moving=" << entry.moving << ':'
             << entry.movingSegment << " wall=" << entry.wall << ':'
@@ -17946,13 +18124,69 @@ TEST(TraceTerminationCorrection,
 
   struct SlideEntry {
     std::size_t moving, movingSegment, wall, wallSegment, first, second;
-    std::int64_t numerator, denominator;
+    const char *numerator, *denominator;
   };
   const std::array<SlideEntry, 4> entries{{
-      {17U, 8U, 0U, 6U, 6U, 8U, 4038890029339747LL, 4503599627370496LL},
-      {20U, 8U, 1U, 6U, 16U, 21U, 4038890029339747LL, 4503599627370496LL},
-      {5U, 8U, 21U, 6U, 33U, 34U, 1009722507334937LL, 1125899906842624LL},
-      {8U, 8U, 22U, 6U, 45U, 46U, 464709598030749LL, 4503599627370496LL}}};
+      {17U, 8U, 0U, 6U, 6U, 8U,
+       "9666326796774040770653762623006926281970196846960596281468269942365428"
+        "7321145851880379122679644054496549286884159458720334207841281040185813"
+        "9926917995860292991859085759321708087911214732566741874975219021089130"
+        "8689291321059946353585346116356131515456975863134971128864587869374265"
+        "5261398315070765024433459138263337579863948006085453517457622692396572"
+        "3596252882657049673415480421476334070176033641776874868858764192265620"
+        "6061772783355526196993182207803332697",
+       "1077852217905263220532912808233336832777966085439260202778202088831998"
+        "3562564964073677602448767268963476803156495460428512073159998337002400"
+        "9858671818189894843607031432456937772216374444222036717138858577279201"
+        "1946982247653541065898099952735632016265185807715773206773760390291153"
+        "0449233380627400647366345751327866119927767808001534616868323788455206"
+        "2530382108970166787107185172448655169564210100132635299261483832993135"
+        "10819864192581846470245604819047440000"},
+      {20U, 8U, 1U, 6U, 16U, 21U,
+       "3974854012977522844044961120982297249367226143815259714127094774306785"
+        "2430271327124829798090423254862049538988036156086945853406935387551375"
+        "4912351347550179697427219914508438120298308638859697370361478861791901"
+        "9106730782550285569314704077967252014053030006106577427616814038840084"
+        "2564554809975469371445650206446752170051890509810766029747563297295088"
+        "6804691070110747399636388680154351227504729616394991926015220108710382"
+        "13019968507016632411009487050425391",
+       "4432195707646949112655191430428782446578675864846723445746485122317658"
+        "2683573676605738632151693225468945820507623846210580639603540582768148"
+        "7044250030130760680977686212783632236352548026629723432760262658828420"
+        "3555829016810890625631690191640957672435635553584501171203790067590495"
+        "4999941888967951111746245687409027866744830443637979023304919862000415"
+        "8422310404345393243213272397348427150848656287614841844826209060698502"
+        "45783761252309451816737101960988850"},
+      {5U, 8U, 21U, 6U, 33U, 34U,
+       "1228028555236474904378832182431327681287729478329207702786189516089087"
+        "9370930852277321983721071634983699250285388607530056454576258505108234"
+        "8556443258911693638546130865849799641009277031561074080409477992099081"
+        "3791288195194457896905242722511700843349981321604292640612667527148610"
+        "3975790883833372201122769225755305950875113995981598861296549036487088"
+        "7639935369964106242662720355304238641788234807136697451337371280570976"
+        "4074076214902514037582142650987088437",
+       "1369323973563948574201488734177789014253094092731078824988030940688111"
+        "0394935150468961919812137816133914041224009253989368071104455328437369"
+        "9867608581466561381368411951779529291263563282364557706800040612732693"
+        "9942467454480350499488869996301418550901330216964623070690657777613738"
+        "5679898664342091093470356446722645263365415181021628675488914821130656"
+        "5717377472623537698719662020989356541974573088581410204230508108028482"
+        "8243789595343388161697847315528725600"},
+      {8U, 8U, 22U, 6U, 45U, 46U,
+       "1870413195774286436714741551839599850794904818147721349674758383669391"
+        "8957142752055808075804920935464659805753570770936420916277642459719105"
+        "3207041972434204047273984015502008339120262991752701883567599506829196"
+        "6484468475739515528369069317575319606639478135734911550266945857763953"
+        "5025009999594804411943730167876454222133740870637936815132298245984036"
+        "5909907639620754074367065400984925266692771819575217797348930838693082"
+        "834768498086716544054644800867035923326",
+       "1812657239534910751816842258568019433332685886238648499636682124997666"
+        "8990802454074843994179404201746132772722983263411733469479114228679656"
+        "1070267504842070424100519059652266139061519732785819679374580193956159"
+        "8491291899557941006366407082763838652272740293395978889468236804445473"
+        "1440206373014442308897042367170231088513230713675237362100386832698893"
+        "8215365067214759331338741851747351656054126940270775968518052157490227"
+        "5372920921585198528391019412195601310651"}}};
   for (const SlideEntry &entry : entries) {
     const auto movingTrace = trace_with_id(traces, entry.moving);
     const auto wallTrace = trace_with_id(traces, entry.wall);
@@ -17975,7 +18209,7 @@ TEST(TraceTerminationCorrection,
     ASSERT_TRUE(record.carrierLocus.has_value());
     EXPECT_EQ(entry.first, record.carrierLocus->edge.first().index());
     EXPECT_EQ(entry.second, record.carrierLocus->edge.second().index());
-    EXPECT_EQ(exact_ratio(entry.numerator, entry.denominator),
+    EXPECT_EQ(exact_decimal_ratio(entry.numerator, entry.denominator),
               record.carrierLocus->parameter.value);
     ASSERT_LT(entry.wallSegment, wall.segments.size());
     EXPECT_TRUE(wall.segments[entry.wallSegment].edgeTransitEntry.has_value());
@@ -18784,14 +19018,70 @@ TEST(TraceTerminationCorrection,
   // not its face piece. Freeze the source identities and exact edge points
   // from the prescribed fixture's stop witness, not the arc builder's output.
   struct ExpectedContact {
-    std::size_t moving, wall, node, first, second;
-    std::int64_t numerator, denominator;
+    std::size_t moving, wall, first, second;
+    const char *numerator, *denominator;
   };
   const std::array<ExpectedContact, 4> expectedContacts{{
-      {17U, 0U, 8U, 6U, 8U, 4038890029339747LL, 4503599627370496LL},
-      {20U, 1U, 9U, 16U, 21U, 4038890029339747LL, 4503599627370496LL},
-      {5U, 21U, 10U, 33U, 34U, 1009722507334937LL, 1125899906842624LL},
-      {8U, 22U, 11U, 45U, 46U, 464709598030749LL, 4503599627370496LL}}};
+      {17U, 0U, 6U, 8U,
+       "9666326796774040770653762623006926281970196846960596281468269942365428"
+        "7321145851880379122679644054496549286884159458720334207841281040185813"
+        "9926917995860292991859085759321708087911214732566741874975219021089130"
+        "8689291321059946353585346116356131515456975863134971128864587869374265"
+        "5261398315070765024433459138263337579863948006085453517457622692396572"
+        "3596252882657049673415480421476334070176033641776874868858764192265620"
+        "6061772783355526196993182207803332697",
+       "1077852217905263220532912808233336832777966085439260202778202088831998"
+        "3562564964073677602448767268963476803156495460428512073159998337002400"
+        "9858671818189894843607031432456937772216374444222036717138858577279201"
+        "1946982247653541065898099952735632016265185807715773206773760390291153"
+        "0449233380627400647366345751327866119927767808001534616868323788455206"
+        "2530382108970166787107185172448655169564210100132635299261483832993135"
+        "10819864192581846470245604819047440000"},
+      {20U, 1U, 16U, 21U,
+       "3974854012977522844044961120982297249367226143815259714127094774306785"
+        "2430271327124829798090423254862049538988036156086945853406935387551375"
+        "4912351347550179697427219914508438120298308638859697370361478861791901"
+        "9106730782550285569314704077967252014053030006106577427616814038840084"
+        "2564554809975469371445650206446752170051890509810766029747563297295088"
+        "6804691070110747399636388680154351227504729616394991926015220108710382"
+        "13019968507016632411009487050425391",
+       "4432195707646949112655191430428782446578675864846723445746485122317658"
+        "2683573676605738632151693225468945820507623846210580639603540582768148"
+        "7044250030130760680977686212783632236352548026629723432760262658828420"
+        "3555829016810890625631690191640957672435635553584501171203790067590495"
+        "4999941888967951111746245687409027866744830443637979023304919862000415"
+        "8422310404345393243213272397348427150848656287614841844826209060698502"
+        "45783761252309451816737101960988850"},
+      {5U, 21U, 33U, 34U,
+       "1228028555236474904378832182431327681287729478329207702786189516089087"
+        "9370930852277321983721071634983699250285388607530056454576258505108234"
+        "8556443258911693638546130865849799641009277031561074080409477992099081"
+        "3791288195194457896905242722511700843349981321604292640612667527148610"
+        "3975790883833372201122769225755305950875113995981598861296549036487088"
+        "7639935369964106242662720355304238641788234807136697451337371280570976"
+        "4074076214902514037582142650987088437",
+       "1369323973563948574201488734177789014253094092731078824988030940688111"
+        "0394935150468961919812137816133914041224009253989368071104455328437369"
+        "9867608581466561381368411951779529291263563282364557706800040612732693"
+        "9942467454480350499488869996301418550901330216964623070690657777613738"
+        "5679898664342091093470356446722645263365415181021628675488914821130656"
+        "5717377472623537698719662020989356541974573088581410204230508108028482"
+        "8243789595343388161697847315528725600"},
+      {8U, 22U, 45U, 46U,
+       "1870413195774286436714741551839599850794904818147721349674758383669391"
+        "8957142752055808075804920935464659805753570770936420916277642459719105"
+        "3207041972434204047273984015502008339120262991752701883567599506829196"
+        "6484468475739515528369069317575319606639478135734911550266945857763953"
+        "5025009999594804411943730167876454222133740870637936815132298245984036"
+        "5909907639620754074367065400984925266692771819575217797348930838693082"
+        "834768498086716544054644800867035923326",
+       "1812657239534910751816842258568019433332685886238648499636682124997666"
+        "8990802454074843994179404201746132772722983263411733469479114228679656"
+        "1070267504842070424100519059652266139061519732785819679374580193956159"
+        "8491291899557941006366407082763838652272740293395978889468236804445473"
+        "1440206373014442308897042367170231088513230713675237362100386832698893"
+        "8215365067214759331338741851747351656054126940270775968518052157490227"
+        "5372920921585198528391019412195601310651"}}};
   using SlideKey = std::pair<std::size_t, std::size_t>;
   struct ExpectedSplit {
     std::size_t node;
@@ -18812,6 +19102,7 @@ TEST(TraceTerminationCorrection,
     }
   }
   ASSERT_EQ(10U, sourceSlides.size());
+  std::set<std::size_t> contactNodes;
   for (const auto &contact : expectedContacts) {
     const auto with_id = [&](const std::size_t id) {
       return std::find_if(traces.begin(), traces.end(),
@@ -18833,7 +19124,7 @@ TEST(TraceTerminationCorrection,
     const auto edge = topology_edge(static_cast<int>(contact.first),
                                     static_cast<int>(contact.second),
                                     static_cast<std::size_t>(sphere.mesh.V.rows()));
-    const auto parameter = exact_ratio(contact.numerator, contact.denominator);
+    const auto parameter = exact_decimal_ratio(contact.numerator, contact.denominator);
     ASSERT_EQ(edge, record.carrierLocus->edge);
     ASSERT_EQ(parameter, record.carrierLocus->parameter.value);
     const auto &segment = wall.segments[6U];
@@ -18848,12 +19139,13 @@ TEST(TraceTerminationCorrection,
     const auto fraction = (parameter - from) / (to - from);
     ASSERT_LT(exact_integer(0), fraction);
     ASSERT_LT(fraction, exact_integer(1));
-    // Require a terminal moving incidence and an interior wall incidence at
-    // the same frozen node; then compare the actual cut binding to the oracle.
+    // Require one event on the exact locus edge with a terminal moving
+    // incidence and an interior wall incidence; its node is this contact's node.
     std::size_t intersections = 0U;
+    std::size_t node = 0U;
     for (const auto &event : network.events()) {
       if (event.kind != FieldAlignedNetworkEventKind::TraceIntersection ||
-          event.node.index() != contact.node || event.sourceEdge != edge) continue;
+          event.sourceEdge != edge) continue;
       const auto hasRole = [&](const auto &id, const auto role) {
         return std::count_if(event.incidences.begin(), event.incidences.end(),
                              [&](const auto &incidence) {
@@ -18861,13 +19153,17 @@ TEST(TraceTerminationCorrection,
                              }) == 1;
       };
       if (hasRole(moving.id, FieldAlignedTraceEventRole::Terminal) &&
-          hasRole(wall.id, FieldAlignedTraceEventRole::Interior)) ++intersections;
+          hasRole(wall.id, FieldAlignedTraceEventRole::Interior)) {
+        ++intersections;
+        node = event.node.index();
+      }
     }
     ASSERT_EQ(1U, intersections);
+    EXPECT_TRUE(contactNodes.insert(node).second);
     const auto binding = std::find_if(cutNodes->carrierContacts.begin(),
                                       cutNodes->carrierContacts.end(),
                                       [&](const auto &entry) {
-                                        return entry.first.index() == contact.node;
+                                        return entry.first.index() == node;
                                       });
     ASSERT_NE(cutNodes->carrierContacts.end(), binding);
     EXPECT_EQ(wall.id, binding->second.struckTrace);
@@ -18875,7 +19171,7 @@ TEST(TraceTerminationCorrection,
     EXPECT_EQ(std::optional<authority::FieldExactRational>{fraction},
               binding->second.struckParameter);
     ASSERT_TRUE(expectedSplits.emplace(SlideKey{contact.wall, 6U},
-                                      ExpectedSplit{contact.node, fraction,
+                                      ExpectedSplit{node, fraction,
                                                     {edge, parameter}}).second);
   }
   ASSERT_EQ(4U, expectedSplits.size());

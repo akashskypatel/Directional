@@ -558,24 +558,6 @@ FieldBranchExitTimeOrdering compare_field_branch_exit_times(
   return FieldBranchExitTimeOrdering::Equal;
 }
 
-authority::FieldExactRational field_dyadic_interior_exit_parameter(
-    const authority::FieldExactRational &parameter) {
-  const EInt scale = authority::FieldExactRational::from_integer(
-                         std::int64_t{1} << kFieldDyadicExitFractionBits)
-                         .exact_numerator();
-  const EInt scaled = parameter.exact_numerator() * scale;
-  const EInt denominator = parameter.exact_denominator();
-  EInt nearest = scaled / denominator;
-  const EInt twiceRemainder = (scaled - nearest * denominator) * EInt(2);
-  const bool odd = nearest - (nearest / EInt(2)) * EInt(2) == EInt(1);
-  if (twiceRemainder > denominator || (twiceRemainder == denominator && odd)) {
-    nearest = nearest + EInt(1);
-  }
-  if (nearest < EInt(1)) nearest = EInt(1);
-  if (nearest > scale - EInt(1)) nearest = scale - EInt(1);
-  return *authority::FieldExactRational::from_exact_fraction(nearest, scale);
-}
-
 FieldBranchContinuationResult resolve_field_branch_continuation(
     const authority::SourceFaceTopologyKey &sourceFace,
     const authority::FieldBranchBoundaryPairing &pairing,
@@ -713,6 +695,16 @@ FieldBranchContinuationResult resolve_field_branch_continuation(
           FieldAlignedCurveNetworkErrorCode::BoundaryPointParameterOutOfRange,
           sourceFace, pairing.branch, outgoing);
     }
+    // The exit is published exactly, so its width is bounded by the same local
+    // policy as an entry, and it is refused before it becomes a product point.
+    if (exitPoint->parameter.value.magnitude_bits() >
+        kFieldExactContinuationMagnitudeBits) {
+      return continuation_error(
+          FieldAlignedCurveNetworkErrorCode::
+              BranchContinuationExactMagnitudeExceeded,
+          sourceFace, pairing.branch, outgoing, std::nullopt,
+          exitPoint->parameter);
+    }
     const auto support = exitPoint->source_support();
     if (support.has_value()) {
       if (const auto *vertexSupport =
@@ -722,15 +714,9 @@ FieldBranchContinuationResult resolve_field_branch_continuation(
             vertexSupport->vertex};
       }
     }
-    // Amendment 24: publish the interior exit on the dyadic grid, so the next
-    // face's entry width does not grow with the length of the trace.
     return FieldBranchContinuationDecision{
-        FieldBranchContinuationKind::EdgeExit,
-        authority::FieldBoundaryPoint{
-            outgoing, authority::ExactUnitParameter{
-                          field_dyadic_interior_exit_parameter(
-                              exitPoint->parameter.value)}},
-        outgoing, std::nullopt};
+        FieldBranchContinuationKind::EdgeExit, *exitPoint, outgoing,
+        std::nullopt};
   }
 
   std::sort(minimizingEdges.begin(), minimizingEdges.end());

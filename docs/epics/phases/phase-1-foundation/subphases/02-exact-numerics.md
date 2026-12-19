@@ -152,6 +152,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Compare rational event parameters by exact signs and cross-products. Treat equal events with the tie rule. Return a typed width refusal at the declared local limit.
 - **Test evidence:** Test parameters less than 2^-52 apart, an exact tie, a vertex hit, and an event at the local width limit.
 - **Acceptance:** Distinct events keep their exact order. Equal events use the tie rule. A limit refuses before it merges events or claims infeasibility.
+- **After-stop crossings:** Decide whether a crossing that lies after a trace's registered stop on the same chord is ignored by the stop rule or is a defect. The prescribed sphere has such pairs, for example trace 6 segment 7 (crossing parameter 0.8735 along its chord, after its stop at 0) x trace 0 segment 0. The exact event order records the rule that ignores them, or a typed refusal if it does not.
 
 ### E02-T18 — Order pipeline B arrangement comparators exactly (L)
 
@@ -276,5 +277,6 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
   - `validate_phase_front_authority_after_a5` same-point lambdas (K11): compare binary64 barycentrics and phase.
   - Each replaced key has witnesses (near-tie, exact-tie, RepeatedState) with its site.
 - **Binary64 support sites and resolver:** This card removes `SurfacePointSourceSupportResolver` (`include/directional/geometry/SurfacePointSupport.h`) and migrates its last callers. Its own walk-fed sites are `trace_point_is_valid` in `src/geometry/SurfaceCellTracing.cpp`, and the resolver constructions and certified-seam direction checks in `SurfaceOccurrenceComplexProducer::produce` and `SourceAttachedGeometryProducer::produce` (`src/pipeline/RemeshPipeline.cpp`). The arrangement, phase-front, and ownership sites are listed on E02-T27 and E02-T30.
+- **Resolver removal order:** The resolver-removal item depends on E02-T27 and E02-T30, whose callers migrate first.
 - **Test evidence:** Each replaced predicate and key has a near-tie witness (one binary64 step) and an exact-tie witness. Repeat: two points 1e-10 apart stay distinct, and the same exact point repeats. Walk exit: an edge exit read from the reversed edge has 1−t, and a face-interior exit and a vertex hit classify exactly. Flowline: an endpoint 1e-13 beyond a segment boundary classifies exactly. Length gate: the declared surrogate is recorded, and its verifier refuses an inexact claim.
 - **Acceptance:** No replaced rule uses a tolerance. Each witness gives its exact-order or exact-tie result. Every walk point carries an exact carrier. The length gates are P with their named verifiers. Each listed site is recorded as P with its verifier, or replaced. None stays X by default.
