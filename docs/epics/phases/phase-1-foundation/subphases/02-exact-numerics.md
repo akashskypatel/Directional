@@ -73,15 +73,16 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 - **Purpose:** Sharp turns above 90 degrees must not fold to their supplements.
 - **Depends:** E02-T02.
-- **Output / action:** Compare the full oriented turn against the declared threshold. Record the threshold equality rule.
-- **Test evidence:** Test turns of 60, 90, 120, and 170 degrees.
-- **Acceptance:** 60 degrees is below a 90-degree threshold. 120 and 170 degrees exceed it. 90 degrees follows the recorded equality rule.
+- **Output / action:** Scope: the `AdaptiveFeatureMap` corner test (`is_corner`) only. Compare the unsigned turn, in [0, 180], with `cornerAngleDegrees` through its cosine, without an absolute value. Rule: a corner iff turn >= threshold (inclusive), recorded in ARCHITECTURE.md. A 3D feature curve has no reference normal, so the signed turn is not tested. The other angle sites are routed to E02-T09.
+- **Test evidence:** Turns of 60, 90, 120, and 170 degrees against a 90-degree threshold. The fold pair: turn 170 and turn 10 degrees against 45 degrees. Each expected value is derived by hand in the test.
+- **Acceptance:** 60 degrees is not a corner at 90. 90 degrees is a corner at the inclusive threshold. 120 and 170 degrees are corners at 90. At 45 degrees, 170 degrees is a corner and 10 degrees is not.
 
 ### E02-T09 — Assign every topology tolerance an owner (M)
 
 - **Purpose:** A tolerance must not decide support, incidence, order, identity, or topology.
 - **Depends:** E02-T06 through E02-T08.
 - **Output / action:** Inventory tolerances in tracing, support, relief, arrangement, rails, and validation. Mark each diagnostic-only or replace it with a named exact rule. Link each replacement to an implementation task.
+- **Routed from E02-T08 (angle thresholds and equality rules to classify):** `SurfaceCellTracing.cpp` 12793-12796 and 13113-13116 (`|edge·dir| >= 0.7` rail-follow; the absolute value may be intentional for unoriented line tangents); `SurfaceOptimizationRailConstraints.cpp` 293 (`|ta·tb| < 0.999`); `FlowRepStrands.cpp` 1457-1479 (`|ta·tb|` against 0.25 and `parallelDotThreshold`); `SurfaceCellTracing.cpp` 8424-8429 (continuation turn recorded after the forward flip; ranking at 8502-8505 and 8704); `RegularizedProxyMesh.cpp` 228, `FaceCurvature.cpp` 194 and 459, `RegularizedCurvatureCrossField.cpp` 97 (strict `< cos T` sharpness, which disagrees with the corner rule at equality); `AdaptiveFeatureMap.h` 565 (inclusive tangent continuation).
 - **Test evidence:** Review each decision path with its owner. Test each replacement with a near-tie and exact-tie witness.
 - **Acceptance:** Every tolerance has one disposition. No topology tolerance lacks a replacement task. Diagnostic tolerances do not affect outcomes.
 
