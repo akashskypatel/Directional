@@ -2086,12 +2086,12 @@ TEST(BreakpointSourcePoint, ScheduledFractionOracleRejectsASymmetricWarp) {
       for (std::size_t k = 0U; k < 3U; ++k) {
         barycentric[k] = (*first)[k] + w * ((*second)[k] - (*first)[k]);
       }
-      return directional::authority::canonical_exact_source_face_point(face->face, barycentric);
+      return directional::authority::canonical_exact_source_face_point(face->face, barycentric).to_optional();
     }
     const auto *edge = std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier);
     if (edge == nullptr) return std::nullopt;
     return directional::authority::canonical_exact_source_edge_point(
-        edge->edge, first->front() + w * (second->front() - first->front()));
+        edge->edge, first->front() + w * (second->front() - first->front())).to_optional();
   };
   for (const auto &entry : baseline->schedule()) {
     const auto &support = entry.supportPieces;
@@ -2601,6 +2601,74 @@ TEST(RegionFillTriangulation, RefusesPastTheWorkLimit) {
 
 namespace {
 
+// Each fragment's corners rotated one place, with every vertex's coordinates
+// moved to match: the same exact points on the same faces, in a corner order
+// that is mostly not the vertex key order.
+std::vector<RegionFillDomain> with_rotated_fragment_corners(
+    const std::vector<RegionFillDomain> &domains) {
+  std::vector<RegionFillDomain> rotated = domains;
+  for (RegionFillDomain &domain : rotated) {
+    for (directional::geometry::RegionFillFragment &fragment : domain.fragments) {
+      const auto corners = fragment.corners;
+      fragment.corners = {corners[1], corners[2], corners[0]};
+      for (directional::geometry::RegionFillVertex &vertex : fragment.ring) {
+        const auto weights = vertex.barycentric;
+        vertex.barycentric = {weights[1], weights[2], weights[0]};
+      }
+    }
+  }
+  return rotated;
+}
+
+std::size_t fragments_with_unsorted_corners(const std::vector<RegionFillDomain> &domains) {
+  std::size_t count = 0U;
+  for (const RegionFillDomain &domain : domains) {
+    for (const directional::geometry::RegionFillFragment &fragment : domain.fragments) {
+      auto sorted = fragment.corners;
+      std::sort(sorted.begin(), sorted.end());
+      if (sorted != fragment.corners) ++count;
+    }
+  }
+  return count;
+}
+
+} // namespace
+
+// A midpoint is taken in its host's corner order, so the exact triangulation
+// must not depend on that order: rotating every fragment's corners, with its
+// coordinates, leaves each region's triangulation equal.
+TEST(RegionFillTriangulation, RotatedFragmentCornersTriangulateToTheSameExactDisc) {
+  const auto *domains = std::get_if<std::vector<RegionFillDomain>>(&sphere_fill_fragments());
+  ASSERT_NE(nullptr, domains);
+  const std::vector<RegionFillDomain> rotated = with_rotated_fragment_corners(*domains);
+  // Premise: most corners are out of key order.
+  ASSERT_GT(fragments_with_unsorted_corners(rotated), 0U);
+  const auto actual =
+      triangulate_fill(prescribed_sphere_run(), RegionFillFragmentsResult{rotated});
+  const auto &expected = sphere_triangulations();
+  ASSERT_TRUE(actual.has_value());
+  ASSERT_TRUE(expected.has_value());
+  ASSERT_EQ(expected->size(), actual->size());
+  // Premise: the midpoint path runs.
+  std::size_t midpointSplits = 0U;
+  for (const RegionFillTriangulationResult &result : *actual) {
+    if (const auto *triangulation = std::get_if<RegionFillTriangulation>(&result)) {
+      midpointSplits += triangulation->midpointSplits;
+    }
+  }
+  ASSERT_GT(midpointSplits, 0U);
+  for (std::size_t r = 0U; r < expected->size(); ++r) {
+    SCOPED_TRACE(::testing::Message() << "region=" << r);
+    const auto *want = std::get_if<RegionFillTriangulation>(&(*expected)[r]);
+    const auto *got = std::get_if<RegionFillTriangulation>(&(*actual)[r]);
+    ASSERT_NE(nullptr, want) << triangulation_failure_text((*expected)[r]);
+    ASSERT_NE(nullptr, got) << triangulation_failure_text((*actual)[r]);
+    EXPECT_TRUE(*got == *want);
+  }
+}
+
+namespace {
+
 using directional::geometry::FourSidedDiscPoint;
 using directional::geometry::RegionSquareMap;
 using directional::geometry::RegionSquareMapFailure;
@@ -2998,7 +3066,7 @@ std::vector<ExactSourcePoint> source_points_at(const RegionFillTriangulation &tr
     }
     if (!readable) continue;
     const auto point =
-        directional::authority::canonical_exact_source_face_point(triangle.face, source);
+        directional::authority::canonical_exact_source_face_point(triangle.face, source).to_optional();
     if (point) points.push_back(*point);
   }
   return points;
@@ -3191,7 +3259,7 @@ TEST(RegionQuadSupport, RefusesEachTamperForItsOwnReason) {
                                           ExactRational::from_integer(0),
                                           ExactRational::from_integer(0)};
       for (std::size_t k = 0U; k < 3U; ++k) middle[k] = ((*from)[k] + (*to)[k]) * half;
-      const auto moved = directional::authority::canonical_exact_source_face_point(host->face, middle);
+      const auto moved = directional::authority::canonical_exact_source_face_point(host->face, middle).to_optional();
       ASSERT_TRUE(moved.has_value());
       auto tampered = original;
       tampered.vertices[vertex.vertex] = *moved;
@@ -3247,7 +3315,7 @@ TEST(RegionQuadSupport, RefusesEachTamperForItsOwnReason) {
                                              ExactRational::from_integer(0)};
         for (std::size_t k = 0U; k < 3U; ++k) halfway[k] = ((*cornerAt)[k] + (*freeAt)[k]) * half;
         const auto shifted =
-            directional::authority::canonical_exact_source_face_point(triangle.face, halfway);
+            directional::authority::canonical_exact_source_face_point(triangle.face, halfway).to_optional();
         ASSERT_TRUE(shifted.has_value());
         auto reshaped = original;
         reshaped.vertices[*corner] = *shifted;
@@ -8126,7 +8194,7 @@ void publish_sphere_support_charge(const std::size_t r) {
                                                              EInt(source[i].get_den()));
       }
       const auto canonical = directional::authority::canonical_exact_source_face_point(
-          triangulation.triangles[t].face, barycentric);
+          triangulation.triangles[t].face, barycentric).to_optional();
       ASSERT_TRUE(canonical.has_value()) << "quad vertex " << q << " triangle " << t;
       if (point) {
         ASSERT_TRUE(*point == *canonical) << "quad vertex " << q << " triangle " << t;

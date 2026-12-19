@@ -18927,9 +18927,9 @@ TEST(TraceTerminationCorrection,
       ASSERT_EQ(suffix ? 1U : 2U, count)
           << "trace=" << key.first << ':' << key.second;
       const auto slideStart = authority::canonical_exact_source_boundary_point(
-          *segment.edgeTransitEntry);
+          *segment.edgeTransitEntry).to_optional();
       const auto slideEnd = authority::canonical_exact_source_boundary_point(
-          *segment.edgeTransitExit);
+          *segment.edgeTransitExit).to_optional();
       ASSERT_TRUE(slideStart.has_value());
       ASSERT_TRUE(slideEnd.has_value());
       const auto &edgePiece = arc.sourcePath[offset - 1U];
@@ -18940,7 +18940,7 @@ TEST(TraceTerminationCorrection,
       EXPECT_EQ(prefix ? authority::ExactSourcePoint{split->second.point} : *slideEnd,
                 edgePiece.second);
       if (!suffix) {
-        const auto entry = authority::canonical_exact_source_boundary_point(segment.entryPoint);
+        const auto entry = authority::canonical_exact_source_boundary_point(segment.entryPoint).to_optional();
         ASSERT_TRUE(entry.has_value());
         const auto &facePiece = arc.sourcePath[start];
         EXPECT_EQ(authority::SourceSupport{authority::SourceFaceInteriorSupport{
@@ -19255,7 +19255,7 @@ TEST(TraceTerminationCorrection,
                       split->second.point.edge}}, piece->carrier);
         const auto far = forward ? record.edgeTransitExit : record.edgeTransitEntry;
         ASSERT_TRUE(far.has_value());
-        const auto farPoint = authority::canonical_exact_source_boundary_point(*far);
+        const auto farPoint = authority::canonical_exact_source_boundary_point(*far).to_optional();
         ASSERT_TRUE(farPoint.has_value());
         EXPECT_EQ(*farPoint, piece->second);
         EXPECT_EQ(split->second.point.parameter < far->parameter.value
@@ -21139,7 +21139,7 @@ TEST(FaceContactNode, SplitsAStruckSegmentAtAnExactInteriorContactPoint) {
   ASSERT_EQ(2U, after->size());
   ASSERT_EQ(1U, between->size());
   const auto contactPoint =
-      directional::authority::canonical_exact_source_face_point(first, contact);
+      directional::authority::canonical_exact_source_face_point(first, contact).to_optional();
   ASSERT_TRUE(contactPoint.has_value());
   EXPECT_EQ((*whole)[0].first, (*before)[0].first);
   EXPECT_EQ(*contactPoint, (*before)[0].second);
@@ -21184,7 +21184,7 @@ TEST(FieldAlignedCarrierOccupancy,
   const authority::SourceFaceInteriorSupport inFace{face};
   const authority::SourceEdgeSupport alongAc{ac};
   const auto point = [](const FieldBoundaryPoint &boundary) {
-    return *authority::canonical_exact_source_boundary_point(boundary);
+    return *authority::canonical_exact_source_boundary_point(boundary).to_optional();
   };
   const auto one_segment = [&](const FieldBoundaryPoint &entry,
                                const SourceEdgeTopologyKey &incoming) {
@@ -21249,7 +21249,7 @@ TEST(FieldAlignedCarrierOccupancy,
       face, midFacePiece, TraceId::from_index(1U, 2U).value(), 0U};
   EXPECT_EQ((Path{Piece{inFace, point(entry),
                         *authority::canonical_exact_source_face_point(
-                            face, midFacePiece)}}),
+                            face, midFacePiece).to_optional()}}),
             trace_segment::exact_trace_segment_pieces(contact, 0U));
   FieldAlignedCandidateTrace offPiece = contact;
   offPiece.terminalContact->barycentric = {exact_ratio(1, 3), exact_ratio(1, 3),
