@@ -40,7 +40,7 @@ This table is updated as cards change state. Every other card is not started.
 | E01-T07 | Add input fuzz targets | ACCEPTED | e1b682465, 5003399ad, 8322652cf, e028c8d9d |
 | E01-T08 | Match CTest labels to the test plan | ACCEPTED | 6d15c9a73, 576baa128, a306a3951 |
 | E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d, 961ec07d9, 91e65fc7d |
-| E01-T15 | Run new and directly changed tests ahead of the budget cut | IN VERIFICATION | a5f1d7395 |
+| E01-T15 | Run new and directly changed tests ahead of the budget cut | ACCEPTED | b3dcac0df, a5f1d7395, dbf6a490e |
 | E02-T01 | Set the floating-point contraction policy | ACCEPTED | 49a9a9486, d640dbc8c, 8a9a9e538, 97a278f53 |
 | E02-T02 | Define total tie-break rules | ACCEPTED | 2cbbae48f |
 | E02-T03 | Compare stage digests across platforms | ACCEPTED | 4be3ee649, f04f2f1bc, 1b4944250, ddb46baf3 |
@@ -49,7 +49,7 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T06 | Resolve source support from exact coordinates | ACCEPTED | fa47e4f45, 672aa0e55, 20e07e7a7, 9a6f8be2e |
 | E02-T07 | Refuse conflicting point witnesses | ACCEPTED | f5ed53e42, 2f45f33c0, ae95328cf, 99e556f23, 8892c95dd, ef8eb324d |
 | E02-T08 | Preserve full turn angles | ACCEPTED | f06700634, b67634d73, d11c5d68b |
-| E02-T13 | Check lattice arithmetic before each operation | IN PROGRESS |  |
+| E02-T13 | Check lattice arithmetic before each operation | IN VERIFICATION | e45cc27cc |
 | E02-T15 | Decode source coordinates exactly | ACCEPTED | c19533f05, e95797b52 |
 | E02-T18 | Order pipeline B arrangement comparators exactly | NOT STARTED |  |
 | E02-T19 | Make pipeline B selections and cyclic starts canonical | NOT STARTED |  |
