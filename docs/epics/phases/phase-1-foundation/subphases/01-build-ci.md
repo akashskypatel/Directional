@@ -124,6 +124,12 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 **Test evidence:** The Linux, macOS and Windows jobs build only the smoke targets. Each job runs a small named smoke selection that covers each built test executable with a few fast tests, through the platform's known-failure ratchet. Each job also runs the targeted tests that the pushed commit selects. The selection comes from the commit's changed paths through a maintained map from source areas to test selections. The map covers upstream and downstream impact along the path to a pipeline output. Each job's wall time is measured on two consecutive runs. The Windows GMP install reuses a cache if the job needs one to fit (E01-T12). The smoke selection maps to the `intent-smoke` role that E01-T08 formalizes.  
 **Accept:** The Linux and macOS jobs are green within the 30-minute job budget on two consecutive runs. Each report names its smoke selection and each targeted test, with the reason it was selected. A deliberately failing smoke test fails its job (negative proof). A commit that touches a mapped area runs its targeted tests. A commit that touches no mapped area, or a change outside the map, runs the smoke selection only, and its report says so. The macOS job is enabled again once it fits. The Windows job's smoke build (library plus `directional_compiled_api_tests`) is re-enabled by E01-T12.
 
+### E01-T15 — Run new and directly changed tests ahead of the budget cut
+
+**Depends on:** E01-T14.  
+**Test evidence:** A self-contained CI check of the selection rules. It covers four cases. A new test is kept over an older measured test at the budget boundary. The tests of a changed test file are kept. Smoke is always kept. The order is the same for any input order. The check fails on the previous ordering. A replay of the E02-T08 push range, through `plan` and `expand`, shows its added tests kept.  
+**Accept:** Tests that the push adds, and tests of each changed test source file, run before the budget cut. If those tests alone exceed the budget, the report says so. A push that adds a test that was residual before now runs that test (negative proof). The smoke selection still runs on every push. The report names why each test was kept.
+
 ### E13-T01 — Route library diagnostics through one sink
 
 **Depends on:** E01-T03.  
