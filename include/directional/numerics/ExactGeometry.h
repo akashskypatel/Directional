@@ -54,21 +54,21 @@ public:
 
   EVector<Size> operator+(const EVector<Size> &ev) const {
     EVector<Size> newVec;
-    for (int i = 0; i < Size; i++)
+    for (size_t i = 0; i < Size; i++)
       newVec.data[i] = data[i] + ev.data[i];
 
     return newVec;
   }
   EVector<Size> operator-() const {
     EVector<Size> newVec;
-    for (int i = 0; i < Size; i++)
+    for (size_t i = 0; i < Size; i++)
       newVec.data[i] = -data[i];
 
     return newVec;
   }
   EVector<Size> operator-(const EVector<Size> &ev) const {
     EVector<Size> newVec;
-    for (int i = 0; i < Size; i++)
+    for (size_t i = 0; i < Size; i++)
       newVec.data[i] = data[i] - ev.data[i];
 
     return newVec;
@@ -76,7 +76,7 @@ public:
 
   EVector<Size> operator*(const ENumber &s) const {
     EVector<Size> newVec;
-    for (int i = 0; i < Size; i++)
+    for (size_t i = 0; i < Size; i++)
       newVec.data[i] = data[i] * s;
 
     return newVec;
@@ -84,14 +84,14 @@ public:
 
   bool operator==(const EVector<Size> &ev) const {
     bool equal = true;
-    for (int i = 0; i < Size; i++)
+    for (size_t i = 0; i < Size; i++)
       equal = equal & (ev.data[i] == data[i]);
     return equal;
   }
 
   // for the sake of sorting
   bool operator<(const EVector<Size> &ev) const {
-    for (int i = 0; i < Size; i++)
+    for (size_t i = 0; i < Size; i++)
       if (data[i] != ev.data[i])
         return data[i] < ev.data[i];
     return false;
@@ -101,11 +101,12 @@ public:
     data.insert(data.end(), args.begin(), args.end());
   }
 
+  EVector(const EVector<Size> &evec) = default;
   EVector &operator=(const EVector<Size> &evec) = default;
 
   Eigen::RowVectorXd to_double() const {
     Eigen::RowVectorXd doubleVec(Size);
-    for (int i = 0; i < Size; i++)
+    for (size_t i = 0; i < Size; i++)
       doubleVec(i) = static_cast<double>(data[i].to_double());
     return doubleVec;
   }
@@ -117,7 +118,7 @@ public:
 
   ENumber max_abs() const {
     ENumber maxAbs(-1);
-    for (int i = 0; i < Size; i++)
+    for (size_t i = 0; i < Size; i++)
       if (data[i].abs() > maxAbs)
         maxAbs = data[i].abs();
     return maxAbs;
@@ -125,7 +126,7 @@ public:
 
   ENumber operator*(const EVector<Size> &evec) const {
     ENumber dotProd(0);
-    for (int i = 0; i < Size; i++)
+    for (size_t i = 0; i < Size; i++)
       dotProd += data[i] * evec.data[i];
     return dotProd;
   }
@@ -150,7 +151,7 @@ EVector<Size> operator*(ENumber scalar, const EVector<Size> &vec) {
 template <size_t Size>
 std::ostream &operator<<(std::ostream &os, const EVector<Size> &evec) {
   os << "(";
-  for (int i = 0; i < Size - 1; i++)
+  for (size_t i = 0; i < Size - 1; i++)
     os << evec[i].to_double() << ",";
   os << evec[Size - 1].to_double() << ")";
   return os;
@@ -168,6 +169,7 @@ public:
     target = _target;
   }
 
+  Segment2(const Segment2 &seg2) = default;
   Segment2 &operator=(const Segment2 &seg2) = default;
 
   Segment2() {}

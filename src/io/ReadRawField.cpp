@@ -36,7 +36,7 @@ bool read_raw_field(const std::string &fileName,
         field.set_extrinsic_field(extField);
         return f.good();
     }
-    catch (std::exception e)
+    catch (const std::exception &)
     {
         return false;
     }

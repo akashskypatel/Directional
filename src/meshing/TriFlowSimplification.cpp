@@ -1,10 +1,12 @@
 #include <directional/meshing/TriFlowSimplification.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <queue>
 #include <set>
@@ -160,7 +162,7 @@ public:
     initialize_edge_queue();
 
     if (options_.verbose) {
-      std::cerr << "[Directional::tri_flow_simplify]: inputFaces="
+      directional::diagnostic_stderr() << "[Directional::tri_flow_simplify]: inputFaces="
                 << validFaceCount_ << " targetFaces=" << targetFaceCount
                 << " roots=" << rootCount_ << '\n';
     }

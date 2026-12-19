@@ -49,11 +49,11 @@ inline void isolines(
                      Eigen::PlainObjectBase<DerivedIsoE>& isoOrigE,
                      Eigen::PlainObjectBase<DerivedIsoV>& isoN){
     //Constants
-    const int dim = V.cols();
+    const Eigen::Index dim = V.cols();
     assert(dim==2 || dim==3);
     assert(z.rows() == V.rows() &&
            "There must be as many function entries as vertices");
-    const int nFaces = F.rows();
+    const Eigen::Index nFaces = F.rows();
     int np1 = n+1;
     const double min = z.minCoeff(), max = z.maxCoeff();
     
@@ -63,8 +63,8 @@ inline void isolines(
     typedef Eigen::Matrix<Scalar, Eigen::Dynamic, 1> Vec;
     
     //Amir's corrections to integers
-    int roundmin = floor(min);
-    int roundmax = ceil(max);
+    int roundmin = static_cast<int>(floor(min));
+    int roundmax = static_cast<int>(ceil(max));
     np1 = roundmax - roundmin + 1;
     Vec iso(np1);
     
@@ -111,16 +111,16 @@ inline void isolines(
         }
     }
     
-    const int K = Fij[0].size()+Fij[1].size()+Fij[2].size();
+    const Eigen::Index K = static_cast<Eigen::Index>(Fij[0].size()+Fij[1].size()+Fij[2].size());
     isoV.resize(2*K, dim);
     if (dim==3)
         isoN.resize(K,3);
     isoOrigE.resize(K,3);
     
-    int b = 0;
+    Eigen::Index b = 0;
     for(int k=0; k<3; ++k) {
         const int kp1=(k+1)%3, kp2=(k+2)%3;
-        for(int i=0; i<Fij[k].size(); ++i) {
+        for(Eigen::Index i=0; i<static_cast<Eigen::Index>(Fij[k].size()); ++i) {
             isoV.row(b+i) = (1.-t[kp1](Fij[k][i],Iij[k][i]))*
             V.row(F(Fij[k][i],kp1)) +
             t[kp1](Fij[k][i],Iij[k][i])*V.row(F(Fij[k][i],kp2));
@@ -131,12 +131,12 @@ inline void isolines(
             if (dim==3)
                 isoN.row(b+i)=normals.row(Fij[k][i]);
         }
-        b += Fij[k].size();
+        b += static_cast<Eigen::Index>(Fij[k].size());
     }
     
     isoE.resize(K,2);
     for(int i=0; i<K; ++i)
-        isoE.row(i) << i, K+i;
+        isoE.row(i) << i, static_cast<int>(K+i);
     
     
     //Remove double entries

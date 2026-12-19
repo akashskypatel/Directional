@@ -1,13 +1,33 @@
 #include <directional/io/ReadOBJ.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <directional/core/TriMesh.h>
 
+#include "MeshReadChecks.h"
+
+#include <charconv>
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
+#include <system_error>
 #include <vector>
 
 namespace directional {
+
+namespace {
+
+// Parses the vertex index before the first '/' of a face corner. Only a plain
+// positive decimal integer is accepted; the range check against the vertex count
+// happens once the whole file has been read.
+bool parse_face_index(const std::string& corner, int& index) {
+    const std::string text = corner.substr(0, corner.find('/'));
+    const char* end = text.data() + text.size();
+    const auto result = std::from_chars(text.data(), end, index);
+    return result.ec == std::errc() && result.ptr == end && index >= 1;
+}
+
+} // namespace
 
 bool readOBJ(const std::string objFileName,
                     directional::TriMesh& mesh) {
@@ -15,7 +35,7 @@ bool readOBJ(const std::string objFileName,
     Eigen::MatrixXi F;
     std::ifstream file(objFileName);
     if (!file.is_open()) {
-        std::cerr << "Failed to open file: " << objFileName << std::endl;
+        directional::diagnostic_stderr() << "Failed to open file: " << objFileName << std::endl;
         return false;
     }
 
@@ -31,18 +51,20 @@ bool readOBJ(const std::string objFileName,
         if (type == "v") {
             Eigen::RowVector3d newVertex;
             ss >> newVertex(0) >> newVertex(1) >> newVertex(2);
+            if (ss.fail() || !newVertex.allFinite())
+                return false;
             vertexList.push_back(newVertex);
         } else if (type == "f") {
             Eigen::RowVector3i newFace;
-            std::string v_str;
+            std::string corner;
 
             for (int i = 0; i < 3; ++i) {
-                ss >> v_str;
-                std::stringstream vs(v_str);
-                std::string idx_str;
-                std::getline(vs, idx_str, '/'); // take only the first part
-                newFace(i) = std::stoi(idx_str); // OBJ is 1-indexed
+                if (!(ss >> corner) || !parse_face_index(corner, newFace(i)))
+                    return false;
             }
+            // Only triangles are supported; a fourth corner is refused, not dropped.
+            if (ss >> corner)
+                return false;
 
             faceList.push_back(newFace);
         }
@@ -50,19 +72,37 @@ bool readOBJ(const std::string objFileName,
 
     file.close();
 
+    if (faceList.empty())
+        return false;
+    for (const Eigen::RowVector3i& face : faceList)
+        for (int c = 0; c < 3; ++c)
+            if (static_cast<std::size_t>(face(c)) > vertexList.size())
+                return false;
+
     V.resize(vertexList.size(), 3);
-    for (int i = 0; i < vertexList.size(); ++i)
+    for (std::size_t i = 0; i < vertexList.size(); ++i)
         V.row(i) = vertexList[i];
 
     F.resize(faceList.size(), 3);
-    for (int i = 0; i < faceList.size(); ++i)
+    for (std::size_t i = 0; i < faceList.size(); ++i)
         F.row(i) = faceList[i];
 
-    // Convert to 0-indexing
-    int minIndex = F.minCoeff();
-    F.array() -= minIndex;
+    // OBJ indices are 1-based; the mesh stores 0-based indices.
+    F.array() -= 1;
 
-    mesh.set_mesh(V, F);
+    if (detail::has_zero_area_triangle(V, F) || !detail::has_representable_edge_scale(V, F))
+        return false;
+
+    // set_mesh throws when the mesh fails TriMesh's consistency check (for example an
+    // isolated vertex or a non-manifold edge) and has already stored V and F by then.
+    // Build into a temporary so a refused file leaves mesh unchanged.
+    directional::TriMesh built;
+    try {
+        built.set_mesh(V, F);
+    } catch (const std::runtime_error&) {
+        return false;
+    }
+    mesh = built;
     return true;
 }
 

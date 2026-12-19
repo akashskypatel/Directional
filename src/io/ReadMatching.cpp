@@ -31,7 +31,7 @@ bool read_matching(const std::string &fileName,
         f.close();
         return f.fail();
     }
-    catch (std::exception e)
+    catch (const std::exception &)
     {
         return false;
     }

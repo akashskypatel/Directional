@@ -1,0 +1,125 @@
+name: Linux build and test
+
+on:
+  push:
+    branches:
+      - agent/surface_cell_quad/p5-recover-bridge-healing
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Commit that overrides the automatic base of the targeted selection. Must be an ancestor of the run's commit. Empty: the automatic base."
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: linux-build-and-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GMP_ROOT: /usr
+
+    steps:
+      - name: Check out source without the polyscope submodule
+        uses: actions/checkout@v4
+        with:
+          # Full history: the targeted selection diffs the push against its base commit, which may be an
+          # earlier commit than the push's predecessor (see docs/ARCHITECTURE.md).
+          fetch-depth: 0
+
+      - name: Fetch the test submodules
+        run: git submodule update --init --depth 1 external/eigen external/googletest
+
+      - name: Install GMP and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
+
+      - name: Check the test selection rules
+        run: python3 .github/scripts/test_ci_selection.py
+
+      - name: Select the smoke and targeted tests for this push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_OVERRIDE: ${{ inputs.base }}
+        run: |
+          python3 .github/scripts/ci_selection.py check
+          python3 .github/scripts/ci_selection.py plan \
+            --workflow linux-build-and-test.yml \
+            --base="$BEFORE_SHA" --base-override="$BASE_OVERRIDE" --head "$GITHUB_SHA" \
+            --out "$RUNNER_TEMP/test-reports/selection"
+
+      - name: Configure with GMP and tests enabled
+        run: |
+          cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDIRECTIONAL_BUILD_TESTS=ON \
+            -DDIRECTIONAL_ENABLE_GMP=ON \
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
+
+      - name: Check the floating-point contraction policy
+        run: |
+          # Every project compile command carries the policy flag; the MSVC branch is checked from the CMake logic.
+          python3 "$GITHUB_WORKSPACE/.github/scripts/check_fp_contraction_policy.py" --build-dir "$RUNNER_TEMP/build"
+          cmake -P "$GITHUB_WORKSPACE/cmake/DirectionalFloatingPointTest.cmake"
+
+      - name: Build the selected test executables
+        run: |
+          cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" \
+            --target $(cat "$RUNNER_TEMP/test-reports/selection/executables.txt") -- -k 0
+
+      - name: Check the test role labels
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/ci_selection.py" labels \
+            --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Run CMake configure and version checks
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" -j "$(nproc)" \
+            -R "^directional_(configure_gmp_[a-z-]+|version_single_source)$" \
+            --output-on-failure --timeout 900 \
+            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-configure-junit.xml"
+
+      - name: Run the smoke and targeted tests and compare with known failures
+        if: always()
+        run: |
+          # Each selected executable runs once, in parallel with the others. The gate
+          # enforces the ratchet for the selected tests only.
+          SEL="$RUNNER_TEMP/test-reports/selection"
+          # The budget keeps the test step within about 10 minutes on this runner; selected tests
+          # beyond it are named as a residual in the report, not run.
+          python3 "$GITHUB_WORKSPACE/.github/scripts/ci_selection.py" expand \
+            --out "$SEL" --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY" \
+            --budget-seconds 600 --duration-column linux --jobs "$(nproc)"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
+            --build-dir "$RUNNER_TEMP/build" \
+            --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt" \
+            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
+            --executables "$(cat "$SEL/executables.txt")" \
+            --gtest-filter "$(cat "$SEL/selected-filter.txt")" \
+            --jobs "$(nproc)" --timeout 900
+
+      - name: Record test labels
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" --show-only=json-v1 > "$RUNNER_TEMP/test-reports/ctest-tests.json"
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-test-report
+          path: ${{ runner.temp }}/test-reports/
+          if-no-files-found: warn
+          retention-days: 30

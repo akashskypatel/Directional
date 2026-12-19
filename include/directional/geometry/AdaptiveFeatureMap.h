@@ -800,10 +800,25 @@ private:
     if (directions.size() != 2) {
       return false;
     }
-    const double angle = std::acos(std::clamp(
-        std::abs(directions[0].dot(directions[1])), -1.0, 1.0));
-    return adaptive_feature_detail::radians_to_degrees(angle) >=
-           options.cornerAngleDegrees;
+    // Corner rule: the turn is the unsigned angle between the incoming and
+    // outgoing directions, in [0, 180], and the vertex is a corner iff
+    // turn >= cornerAngleDegrees (inclusive). The directions point away from
+    // the vertex, so cos(turn) = -d0.d1 and turn >= T iff cos(turn) <= cos(T).
+    // The turn is not folded by an absolute value: a 170 degree turn is a
+    // corner, not its 10 degree supplement. A 3D feature curve has no reference
+    // normal, so no signed turn is defined here.
+    const double turnCosine = -directions[0].dot(directions[1]);
+    return turnCosine <=
+           corner_threshold_cosine(options.cornerAngleDegrees);
+  }
+
+  // cos(90 degrees) is not zero in binary64, so the right angle is set to
+  // exactly zero. Then turns of exactly 90 degrees are decided by the exact
+  // sign of the dot product.
+  [[nodiscard]] static double corner_threshold_cosine(const double degrees) {
+    return degrees == 90.0
+               ? 0.0
+               : std::cos(adaptive_feature_detail::degrees_to_radians(degrees));
   }
 
   static void compute_density(const Eigen::MatrixXd &vertices,

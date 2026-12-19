@@ -67,7 +67,6 @@ public:
 
       ++skeleton.rawFunctionHalfedgeCount;
       const int twin = halfedge.twin;
-      const int canonical = twin >= 0 ? std::min(he, twin) : he;
       if (canonicalEdge[static_cast<std::size_t>(he)] >= 0) {
         continue;
       }

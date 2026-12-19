@@ -167,7 +167,7 @@ public:
     FE.resize(F.rows(), 3);
     FEs.resize(F.rows(), 3);
     TT = Eigen::MatrixXi::Constant(F.rows(), 3, -1);
-    for (int i = 0; i < dcel.edges.size(); i++) {
+    for (int i = 0; i < static_cast<int>(dcel.edges.size()); i++) {
       EV.row(i) << dcel.halfedges[dcel.edges[i].halfedge].vertex,
           dcel.halfedges[dcel.halfedges[dcel.edges[i].halfedge].next].vertex;
       EF(i, 0) = dcel.halfedges[dcel.edges[i].halfedge].face;
@@ -179,7 +179,7 @@ public:
       if (dcel.halfedges[dcel.edges[i].halfedge].twin != -1)
         EFi(i, 1) = (dcel.halfedges[dcel.edges[i].halfedge].twin + 0) % 3;
     }
-    for (int i = 0; i < dcel.faces.size(); i++) {
+    for (int i = 0; i < static_cast<int>(dcel.faces.size()); i++) {
       int hebegin = dcel.faces[i].halfedge;
       int heiterate = hebegin;
       int inFaceCounter = 0;
@@ -201,7 +201,7 @@ public:
     std::vector<int> innerEdgesList, boundEdgesList, boundHalfedgesList;
     isBoundaryVertex = Eigen::VectorXi::Zero(V.rows());
     isBoundaryEdge = Eigen::VectorXi::Zero(EV.rows());
-    for (int i = 0; i < dcel.edges.size(); i++) {
+    for (int i = 0; i < static_cast<int>(dcel.edges.size()); i++) {
       if (dcel.halfedges[dcel.edges[i].halfedge].twin == -1) {
         boundEdgesList.push_back(i);
         boundHalfedgesList.push_back(dcel.edges[i].halfedge);
@@ -220,10 +220,12 @@ public:
     // creating boundary loops
     Eigen::VectorXi isVisited =
         Eigen::VectorXi::Constant(dcel.halfedges.size(), 0);
-    while (isVisited.sum() != boundHalfedgesList.size()) {
+    while (isVisited.sum() !=
+           static_cast<int>(boundHalfedgesList.size())) {
       // choose a first one
       int beginHE;
-      for (beginHE = 0; beginHE < boundHalfedgesList.size(); beginHE++)
+      for (beginHE = 0; beginHE < static_cast<int>(boundHalfedgesList.size());
+           beginHE++)
         if (isVisited(boundHalfedgesList[beginHE]) == 0)
           break;
 
@@ -283,6 +285,12 @@ public:
           V.row(i);
       VBx.row(i) = firstEdge -
                    (firstEdge.dot(vertexNormals.row(i))) * vertexNormals.row(i);
+      // At a sharp fold the first edge can be parallel to the vertex normal, which
+      // leaves no tangent component to normalize; any tangent direction then serves.
+      if (VBx.row(i).squaredNorm() == 0.0)
+        VBx.row(i) = Eigen::Vector3d(vertexNormals.row(i).transpose())
+                         .unitOrthogonal()
+                         .transpose();
       VBx.row(i).normalize();
       Eigen::RowVector3d currx = VBx.row(i);
       Eigen::RowVector3d currn = vertexNormals.row(i);
@@ -336,12 +344,17 @@ public:
 
     V = _V;
     F = _F;
-    if (_EV.rows() == 0) {
-      compute_edge_quantities(verbose);
-    } else {
-      EV = _EV;
-      FE = _FE;
-      EF = _EF;
+    compute_edge_quantities(verbose);
+    if (_EV.size() != 0 || _FE.size() != 0 || _EF.size() != 0) {
+      const auto matches = [](const Eigen::MatrixXi &provided,
+                              const Eigen::MatrixXi &derived) {
+        return provided.rows() == derived.rows() &&
+               provided.cols() == derived.cols() &&
+               (provided.array() == derived.array()).all();
+      };
+      if (!matches(_EV, EV) || !matches(_FE, FE) || !matches(_EF, EF)) {
+        throw std::runtime_error("set_mesh(): injected edge topology disagrees with faces");
+      }
     }
 
     compute_geometric_quantities();

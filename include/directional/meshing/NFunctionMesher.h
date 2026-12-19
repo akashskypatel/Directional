@@ -29,6 +29,7 @@
 #include <Eigen/Dense>
 #include <Eigen/Sparse>
 
+#include <directional/util/DiagnosticSink.h>
 #include <directional/core/DCEL.h>
 #include <directional/core/TriMesh.h>
 #include <directional/meshing/FunctionSkeletonBuilder.h>
@@ -49,6 +50,17 @@
  */
 
 namespace directional {
+
+/*
+ * A local triangle arrangement that cannot be a valid tiling of its triangle.
+ * A line pencil that lies on a triangle side is not subdivided along that
+ * side, so the bounded faces fail to cover the triangle. The mesher refuses
+ * the input rather than producing a mesh with holes.
+ */
+class LocalArrangementRefusal : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
 
 /**
  * @brief Converts an integrated N-function into explicit mesh geometry.
@@ -106,6 +118,37 @@ public:
       const std::vector<std::uint8_t> &pencilPairHasPointIntersections,
       std::vector<EVector2> &V, FunctionDCEL &triDcel);
 
+  /*
+   * Total order of nonzero directions by exact counterclockwise angle in
+   * (0, 2 pi], returned as direction indices. Two equal directions have no
+   * order and raise LocalArrangementRefusal.
+   */
+  static std::vector<int>
+  ccw_direction_order(const std::vector<EVector2> &directions);
+
+  /** @brief Exact identity of a face component for the prune order. */
+  struct ComponentPruneKey {
+    std::size_t faceCount = 0;
+    /** Distinct exact vertex coordinates of the component, ascending. */
+    std::vector<EVector3> vertices;
+  };
+
+  /*
+   * Total order of components: larger face count first, then the ascending
+   * exact vertex list. Two components with equal face count and equal vertex
+   * lists have no order and raise LocalArrangementRefusal.
+   */
+  static std::vector<std::size_t>
+  component_prune_order(const std::vector<ComponentPruneKey> &keys);
+
+  /*
+   * Refuses with LocalArrangementRefusal unless every bounded face has positive
+   * twice area and the faces tile the triangle exactly.
+   */
+  static void require_bounded_faces_tile_triangle(
+      const std::vector<EVector2> &triangle, const std::vector<EVector2> &V,
+      const FunctionDCEL &triDcel);
+
   void generate_mesh(const unsigned long Resolution = 10000000UL);
 
   std::vector<int> TransVertices;
@@ -123,25 +166,6 @@ public:
       Distance = d.max_abs();
     }
     ~PointPair() {}
-
-    const bool operator<(const PointPair &pp) const {
-      if (Distance > pp.Distance)
-        return false;
-      if (Distance < pp.Distance)
-        return true;
-
-      if (Index1 > pp.Index1)
-        return false;
-      if (Index1 < pp.Index1)
-        return true;
-
-      if (Index2 > pp.Index2)
-        return false;
-      if (Index2 < pp.Index2)
-        return true;
-
-      return false;
-    }
   };
 
   static constexpr std::size_t kVertexMatchWarnPairs = 100'000;
@@ -194,14 +218,51 @@ public:
     const std::size_t candidatePairCount = pointCount * pointCount;
 
     if (candidatePairCount >= kVertexMatchWarnPairs) {
-      std::cerr << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                    "FindVertexMatchGreedyExact()]: generating "
                 << candidatePairCount << " exact candidate pairs from "
                 << pointCount << " x " << pointCount << " boundary vertices"
                 << std::endl;
     }
 
-    std::set<PointPair> PairSet;
+    /*
+     * Total order of candidate pairs: exact distance, then the exact point of
+     * the first set, then the exact point of the second set. A pair is named
+     * by its points, never by its positions in the input sets.
+     */
+    struct PairPrecedes {
+      const PointSet1 &set1;
+      const PointSet2 &set2;
+
+      bool operator()(const PointPair &left, const PointPair &right) const {
+        if (left.Distance < right.Distance)
+          return true;
+        if (right.Distance < left.Distance)
+          return false;
+        if (set1[left.Index1] < set1[right.Index1])
+          return true;
+        if (set1[right.Index1] < set1[left.Index1])
+          return false;
+        return set2[left.Index2] < set2[right.Index2];
+      }
+    };
+
+    /*
+     * Two coincident points within one set would give two candidate pairs the
+     * same key, and the set would silently keep only one of them.
+     */
+    for (std::size_t i = 0; i < pointCount; ++i) {
+      for (std::size_t j = i + 1; j < pointCount; ++j) {
+        if (exact_point_equal(Set1[i], Set1[j]) ||
+            exact_point_equal(Set2[i], Set2[j])) {
+          throw LocalArrangementRefusal(
+              "FindVertexMatchGreedyExact(): a point set contains two "
+              "coincident points, so the pair order is not defined");
+        }
+      }
+    }
+
+    std::set<PointPair, PairPrecedes> PairSet(PairPrecedes{Set1, Set2});
     for (std::size_t i = 0; i < pointCount; ++i) {
       for (std::size_t j = 0; j < pointCount; ++j) {
         PairSet.insert(PointPair(static_cast<int>(i), static_cast<int>(j),
@@ -211,7 +272,7 @@ public:
       if (verbose && pointCount >= 1000) {
         const std::size_t step = std::max<std::size_t>(1, pointCount / 10);
         if (i == 0 || i + 1 == pointCount || (i + 1) % step == 0) {
-          std::cout << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                        "FindVertexMatchGreedyExact()]: candidate rows "
                     << (i + 1) << "/" << pointCount << std::endl;
         }
@@ -243,7 +304,7 @@ public:
       if (verbose && candidatePairCount >= kVertexMatchWarnPairs &&
           (processed == 1 || processed == candidatePairCount ||
            processed % progressStep == 0)) {
-        std::cout << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                      "FindVertexMatchGreedyExact()]: candidates "
                   << processed << "/" << candidatePairCount << std::endl;
       }
@@ -273,11 +334,12 @@ public:
 
     if (verbose) {
       const double seconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                                startTime)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - startTime)
+                  .count()) /
           1e6;
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "FindVertexMatchGreedyExact()]: completed in "
                 << seconds << " s" << std::endl;
     }
@@ -385,7 +447,7 @@ public:
       if (verbose && n >= 1000) {
         const std::size_t step = std::max<std::size_t>(1, n / 10);
         if (i == 0 || i + 1 == n || (i + 1) % step == 0) {
-          std::cout << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                        "FindVertexMatchBanded()]: rows "
                     << (i + 1) << "/" << n << ", band " << band << std::endl;
         }
@@ -434,11 +496,12 @@ public:
 
     if (verbose) {
       const double seconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                                startTime)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - startTime)
+                  .count()) /
           1e6;
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "FindVertexMatchBanded()]: visited "
                 << output.visitedCells << " cells with band " << band << " in "
                 << seconds << " s" << std::endl;
@@ -492,7 +555,7 @@ public:
     if (candidatePairCount <= kVertexMatchGreedyPairLimit)
       return FindVertexMatchGreedyExact(verbose, Set1, Set2);
 
-    std::cerr << "[Directional::NFunctionMesher::FindVertexMatch()]: "
+    directional::diagnostic_stderr() << "[Directional::NFunctionMesher::FindVertexMatch()]: "
               << "switching from exact all-pairs matching to bounded "
                  "order-preserving matching for "
               << pointCount << " vertices (" << candidatePairCount
@@ -535,7 +598,7 @@ public:
       if (nextBand == band)
         return result.matches;
 
-      std::cerr << "[Directional::NFunctionMesher::FindVertexMatch()]: "
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::FindVertexMatch()]: "
                 << "optimal path touched band boundary; retrying with band "
                 << nextBand << std::endl;
       band = nextBand;
@@ -570,7 +633,7 @@ public:
   void log_progress(const char *label, const int index, const int total) const {
     if (!should_log_progress(index, total))
       return;
-    std::cout << "[Directional::NFunctionMesher::simplify_mesh()]: " << label
+    directional::diagnostic_stdout() << "[Directional::NFunctionMesher::simplify_mesh()]: " << label
               << ": " << (index + 1) << "/" << total << std::endl;
   }
 
@@ -603,15 +666,15 @@ public:
     const auto fail = [&](const char *message, const int seed,
                           const int current = -1) -> bool {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "visit_boundary_seeds()]: "
                   << message << " (seed " << seed;
 
         if (current >= 0) {
-          std::cerr << ", current halfedge " << current;
+          directional::diagnostic_stderr() << ", current halfedge " << current;
         }
 
-        std::cerr << ")\n";
+        directional::diagnostic_stderr() << ")\n";
       }
 
       return false;
@@ -727,7 +790,7 @@ public:
 
     if (!genDcel.valid_halfedge(current)) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::" << context
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::" << context
                   << "]: invalid starting halfedge " << current << '\n';
       }
       return false;
@@ -736,7 +799,7 @@ public:
     // This routine walks from one boundary halfedge to the next.
     if (genDcel.halfedges[current].twin >= 0) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::" << context
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::" << context
                   << "]: halfedge " << current
                   << " is not a boundary halfedge\n";
       }
@@ -750,7 +813,7 @@ public:
     for (int steps = 0; steps < halfedge_count; ++steps) {
       if (!genDcel.valid_halfedge(cursor)) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::" << context
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::" << context
                     << "]: invalid fan halfedge " << cursor << '\n';
         }
         return false;
@@ -759,7 +822,7 @@ public:
       const int next = genDcel.halfedges[cursor].next;
       if (!genDcel.valid_halfedge(next)) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::" << context
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::" << context
                     << "]: halfedge " << cursor << " has invalid next " << next
                     << '\n';
         }
@@ -777,7 +840,7 @@ public:
 
       if (!genDcel.valid_halfedge(twin)) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::" << context
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::" << context
                     << "]: halfedge " << cursor << " has invalid twin " << twin
                     << '\n';
         }
@@ -790,7 +853,7 @@ public:
       // without finding another boundary edge.
       if (cursor == current) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::" << context
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::" << context
                     << "]: closed fan cycle at halfedge " << current << '\n';
         }
         return false;
@@ -798,7 +861,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cerr << "[Directional::NFunctionMesher::" << context
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::" << context
                 << "]: traversal exceeded " << halfedge_count
                 << " steps from halfedge " << current << '\n';
     }
@@ -809,7 +872,7 @@ public:
   bool collect_boundary_strips(SimplifyScratch &scratch) {
     if (scratch.maxOrigHE < 0) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "collect_boundary_strips]: "
                      "no valid original-halfedge IDs\n";
       }
@@ -859,7 +922,7 @@ public:
 
         if (transition_visited[current]) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "collect_boundary_strips]: "
                          "transition search entered an unexpected "
                          "cycle from seed "
@@ -889,7 +952,7 @@ public:
 
         if (!valid_orig(next_orig)) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "collect_boundary_strips]: "
                          "invalid origHalfedge "
                       << next_orig << " at boundary halfedge " << next << '\n';
@@ -922,7 +985,7 @@ public:
         if (current < 0 || current >= halfedge_count ||
             component_visited[current]) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "collect_boundary_strips]: "
                          "component starting at "
                       << begin_edge << " did not close correctly\n";
@@ -936,7 +999,7 @@ public:
 
         if (!valid_orig(orig)) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "collect_boundary_strips]: "
                          "invalid origHalfedge "
                       << orig << " at halfedge " << current << '\n';
@@ -958,7 +1021,7 @@ public:
 
         if (scratch.marked[next]) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "collect_boundary_strips]: "
                          "component starting at "
                       << begin_edge
@@ -1006,7 +1069,7 @@ public:
       if (mData.verbose && i == 21772) {
         const auto printHalfedgeStrip = [&](const char *label,
                                             const std::vector<int> &strip) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "build_boundary_vertex_sets()]: "
                     << label << " for origHalfedge " << i << '\n';
 
@@ -1014,7 +1077,7 @@ public:
             const int he = strip[position];
 
             if (!genDcel.valid_halfedge(he)) {
-              std::cerr << "  [" << position << "] halfedge " << he
+              directional::diagnostic_stderr() << "  [" << position << "] halfedge " << he
                         << " INVALID\n";
               continue;
             }
@@ -1023,7 +1086,7 @@ public:
 
             const int next = halfedge.next;
 
-            std::cerr << "  [" << position << "] he=" << he
+            directional::diagnostic_stderr() << "  [" << position << "] he=" << he
                       << " vertex=" << halfedge.vertex << " target="
                       << (genDcel.valid_halfedge(next)
                               ? genDcel.halfedges[next].vertex
@@ -1040,7 +1103,7 @@ public:
 
         printHalfedgeStrip("side 2", scratch.boundEdgeCollect2[i]);
       }
-      for (int j = 0; j < scratch.boundEdgeCollect1[i].size(); j++)
+      for (int j = 0; j < static_cast<int>(scratch.boundEdgeCollect1[i].size()); j++)
         scratch.vertexSets1[i].push_back(
             genDcel.halfedges[scratch.boundEdgeCollect1[i][j]].vertex);
 
@@ -1055,7 +1118,7 @@ public:
                          .next]
                 .vertex);
 
-      for (int j = 0; j < scratch.boundEdgeCollect2[i].size(); j++)
+      for (int j = 0; j < static_cast<int>(scratch.boundEdgeCollect2[i].size()); j++)
         scratch.vertexSets2[i].push_back(
             genDcel.halfedges[scratch.boundEdgeCollect2[i][j]].vertex);
 
@@ -1128,7 +1191,7 @@ public:
 
     if (!genDcel.valid_halfedge(halfedgeIndex)) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "split_boundary_halfedge_at_exact_point()]: invalid "
                      "halfedge "
                   << halfedgeIndex << '\n';
@@ -1141,7 +1204,7 @@ public:
 
     if (originalHalfedge.twin != -1) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "split_boundary_halfedge_at_exact_point()]: halfedge "
                   << halfedgeIndex << " is not a boundary halfedge\n";
       }
@@ -1153,7 +1216,7 @@ public:
         !genDcel.valid_edge(originalHalfedge.edge) ||
         !genDcel.valid_vertex(originalHalfedge.vertex)) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "split_boundary_halfedge_at_exact_point()]: invalid "
                      "local topology at halfedge "
                   << halfedgeIndex << '\n';
@@ -1166,7 +1229,7 @@ public:
 
     if (!genDcel.valid_vertex(targetVertex)) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "split_boundary_halfedge_at_exact_point()]: invalid "
                      "target vertex at halfedge "
                   << halfedgeIndex << '\n';
@@ -1183,7 +1246,7 @@ public:
 
     if (!exact_point_strictly_inside_segment(point, start, end)) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "split_boundary_halfedge_at_exact_point()]: requested "
                      "point is not strictly inside halfedge "
                   << halfedgeIndex << '\n';
@@ -1198,7 +1261,7 @@ public:
         genDcel.edges.size() >=
             static_cast<std::size_t>(std::numeric_limits<int>::max())) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "split_boundary_halfedge_at_exact_point()]: topology "
                      "index range exhausted\n";
       }
@@ -1324,14 +1387,14 @@ public:
       rollback();
 
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "synchronize_boundary_strip_subdivisions()]: "
                   << message;
 
         if (originalHalfedge >= 0)
-          std::cerr << " (original halfedge " << originalHalfedge << ')';
+          directional::diagnostic_stderr() << " (original halfedge " << originalHalfedge << ')';
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -1397,7 +1460,7 @@ public:
     } catch (const std::exception &error) {
       rollback();
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "synchronize_boundary_strip_subdivisions()]: "
                   << error.what() << '\n';
       }
@@ -1405,7 +1468,7 @@ public:
     } catch (...) {
       rollback();
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "synchronize_boundary_strip_subdivisions()]: unknown "
                      "failure\n";
       }
@@ -1419,7 +1482,7 @@ public:
       return fail("post-synchronization consistency check failed", -1);
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "synchronize_boundary_strip_subdivisions()]: inserted "
                 << splitCount << " shared-edge split vertices\n";
     }
@@ -1466,7 +1529,7 @@ public:
        */
       if (vertexSet1.empty() || vertexSet2.empty()) {
         if (mData.verbose && vertexSet1.empty() != vertexSet2.empty()) {
-          std::cout << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                        "build_vertex_matches()]: "
                     << "skipping one-sided boundary strip for "
                        "original halfedge "
@@ -1484,7 +1547,7 @@ public:
        */
       if (vertexSet1.size() != vertexSet2.size()) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "build_vertex_matches()]: "
                     << "mismatched paired strip sizes for original halfedge "
                     << i << ": " << vertexSet1.size() << " versus "
@@ -1493,13 +1556,13 @@ public:
 
         const auto printStrip = [&](const char *label,
                                     const std::vector<int> &strip) {
-          std::cerr << "  " << label << ":\n";
+          directional::diagnostic_stderr() << "  " << label << ":\n";
 
           for (std::size_t position = 0; position < strip.size(); ++position) {
             const int vertex = strip[position];
 
             if (!genDcel.valid_vertex(vertex)) {
-              std::cerr << "    [" << position << "] vertex " << vertex
+              directional::diagnostic_stderr() << "    [" << position << "] vertex " << vertex
                         << " INVALID\n";
               continue;
             }
@@ -1523,7 +1586,7 @@ public:
             const double errorSquared =
                 errorX * errorX + errorY * errorY + errorZ * errorZ;
 
-            std::cerr << "    [" << position << "] vertex " << vertex
+            directional::diagnostic_stderr() << "    [" << position << "] vertex " << vertex
                       << " exact-as-double=(" << exactX << ", " << exactY
                       << ", " << exactZ << ")"
                       << " stored-double=(" << approx[0] << ", " << approx[1]
@@ -1555,7 +1618,7 @@ public:
 
           if (exact_point_equal(point1, point2)) {
             if (mData.verbose) {
-              std::cerr << "    exact match: side1[" << first
+              directional::diagnostic_stderr() << "    exact match: side1[" << first
                         << "] <-> side2[" << second << "]\n";
             }
 
@@ -1585,7 +1648,7 @@ public:
 
           if (skipFirst && !skipSecond) {
             if (mData.verbose) {
-              std::cerr << "    unmatched side1[" << first << "] vertex "
+              directional::diagnostic_stderr() << "    unmatched side1[" << first << "] vertex "
                         << vertexSet1[first] << '\n';
             }
 
@@ -1595,7 +1658,7 @@ public:
 
           if (skipSecond && !skipFirst) {
             if (mData.verbose) {
-              std::cerr << "    unmatched side2[" << second << "] vertex "
+              directional::diagnostic_stderr() << "    unmatched side2[" << second << "] vertex "
                         << vertexSet2[second] << '\n';
             }
 
@@ -1604,7 +1667,7 @@ public:
           }
 
           if (mData.verbose) {
-            std::cerr << "    correspondence diverges at side1[" << first
+            directional::diagnostic_stderr() << "    correspondence diverges at side1[" << first
                       << "] and side2[" << second << "]\n";
           }
 
@@ -1614,7 +1677,7 @@ public:
 
         while (first < vertexSet1.size()) {
           if (mData.verbose) {
-            std::cerr << "    trailing unmatched side1[" << first << "] vertex "
+            directional::diagnostic_stderr() << "    trailing unmatched side1[" << first << "] vertex "
                       << vertexSet1[first] << '\n';
           }
           ++first;
@@ -1622,7 +1685,7 @@ public:
 
         while (second < vertexSet2.size()) {
           if (mData.verbose) {
-            std::cerr << "    trailing unmatched side2[" << second
+            directional::diagnostic_stderr() << "    trailing unmatched side2[" << second
                       << "] vertex " << vertexSet2[second] << '\n';
           }
           ++second;
@@ -1635,7 +1698,7 @@ public:
                                        partialMatches.begin(),
                                        partialMatches.end());
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "build_vertex_matches()]: "
                       << "accepted " << partialMatches.size()
                       << " exact partial strip matches for original halfedge "
@@ -1647,14 +1710,14 @@ public:
           continue;
         }
 
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "build_vertex_matches()]: "
                   << "mismatched paired strip sizes for original halfedge " << i
                   << ": " << vertexSet1.size() << " versus "
                   << vertexSet2.size() << '\n';
         printStrip("side 1", vertexSet1);
         printStrip("side 2", vertexSet2);
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "build_vertex_matches()]: "
                   << "rejected partial strip match"
                   << " diverged=" << (diverged ? "true" : "false")
@@ -1670,7 +1733,7 @@ public:
       for (const int vertex : vertexSet1) {
         if (!genDcel.valid_vertex(vertex)) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "build_vertex_matches()]: "
                       << "first strip contains invalid vertex " << vertex
                       << " for original halfedge " << i << '\n';
@@ -1683,7 +1746,7 @@ public:
       for (const int vertex : vertexSet2) {
         if (!genDcel.valid_vertex(vertex)) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "build_vertex_matches()]: "
                       << "second strip contains invalid vertex " << vertex
                       << " for original halfedge " << i << '\n';
@@ -1707,7 +1770,7 @@ public:
         currentMatches = FindVertexMatch(mData.verbose, pointSet1, pointSet2);
 
       } catch (const std::exception &error) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "build_vertex_matches()]: "
                   << "matching failed for original halfedge " << i
                   << " with strip sizes " << pointSet1.size() << " and "
@@ -1726,7 +1789,7 @@ public:
             secondLocal < 0 ||
             secondLocal >= static_cast<int>(vertexSet2.size())) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "build_vertex_matches()]: "
                       << "matcher returned an out-of-range local index "
                       << "for original halfedge " << i << ": (" << firstLocal
@@ -1747,7 +1810,7 @@ public:
 
   double scan_vertex_match_distance(const SimplifyScratch &scratch) const {
     double MaxDist = -327670000.0;
-    for (int i = 0; i < scratch.vertexMatches.size(); i++)
+    for (int i = 0; i < static_cast<int>(scratch.vertexMatches.size()); i++)
       MaxDist = std::max(
           MaxDist,
           (genDcel.vertices[scratch.vertexMatches[i].first].data.coords -
@@ -1755,7 +1818,7 @@ public:
               .squaredNorm());
 
     if (mData.verbose)
-      std::cout << "[Directional::NFunctionMesher::simplify_mesh()]: "
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                 << "Max matching distance: " << MaxDist << std::endl;
 
     return MaxDist;
@@ -1772,7 +1835,7 @@ public:
       transClaimed[i] = false;
 
     std::vector<FunctionDCEL::Vertex> NewVertices(numNewVertices);
-    for (int i = 0; i < genDcel.vertices.size(); i++) {
+    for (int i = 0; i < static_cast<int>(genDcel.vertices.size()); i++) {
       log_progress("vertex representative rebuild", i,
                    static_cast<int>(genDcel.vertices.size()));
       if (!genDcel.vertices[i].valid)
@@ -1792,7 +1855,7 @@ public:
 
   void remap_halfedge_vertices(std::vector<int> &preRemapOrigin,
                                std::vector<int> &preRemapTarget) {
-    for (int i = 0; i < genDcel.halfedges.size(); i++) {
+    for (int i = 0; i < static_cast<int>(genDcel.halfedges.size()); i++) {
       log_progress("halfedge vertex remap", i,
                    static_cast<int>(genDcel.halfedges.size()));
       if (!genDcel.halfedges[i].valid)
@@ -1836,7 +1899,7 @@ public:
         }
 
         if (mData.verbose && detailedLogs < 8) {
-          std::cout << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                        "prune_remap_created_degenerates()]: "
                     << "removing degenerate halfedge " << he << " origHalfedge="
                     << genDcel.halfedges[he].data.origHalfedge
@@ -1864,7 +1927,7 @@ public:
 
         if (validAfter >= validBefore) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "prune_remap_created_degenerates()]: "
                       << "successful removal did not reduce "
                          "valid halfedge count"
@@ -1892,7 +1955,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "prune_remap_created_degenerates()]: "
                 << "removed degenerate edges: " << prunedCount << std::endl;
     }
@@ -1909,15 +1972,15 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) -> int {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "retwin_halfedges()]: "
                   << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return -1;
@@ -2146,7 +2209,7 @@ public:
          */
         if (!insertion.second) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "retwin_halfedges()]: "
                       << "duplicate unmatched directed edge " << source
                       << " -> " << target << " at halfedges "
@@ -2271,7 +2334,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "retwin_halfedges()]: preserved "
                 << preservedTwinPairs << " existing twin pairs, cleared "
                 << staleTwinPairsCleared << " stale pairs, created "
@@ -2290,14 +2353,14 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "classify_triangle_regions]: "
                   << message;
 
         if (index >= 0)
-          std::cerr << " " << index;
+          directional::diagnostic_stderr() << " " << index;
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -2473,7 +2536,7 @@ public:
 
       if (origin < 0 || origin >= vertexCount) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "prune_dangling_interior_function_edges()]: "
                     << "halfedge " << he << " has invalid origin vertex "
                     << origin << '\n';
@@ -2564,7 +2627,7 @@ public:
 
       if (!genDcel.valid_halfedge(fanStart)) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "prune_dangling_interior_function_edges()]: "
                     << "vertex " << vertex << " has invalid incident halfedge "
                     << fanStart << '\n';
@@ -2582,7 +2645,7 @@ public:
       for (int steps = 0; steps < halfedgeCount; ++steps) {
         if (!genDcel.valid_halfedge(current)) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "prune_dangling_interior_function_edges()]: "
                       << "invalid halfedge " << current
                       << " while walking fan of vertex " << vertex << '\n';
@@ -2594,7 +2657,7 @@ public:
         if (visited[static_cast<std::size_t>(current)] != 0) {
           if (current != fanStart) {
             if (mData.verbose) {
-              std::cerr << "[Directional::NFunctionMesher::"
+              directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                            "prune_dangling_interior_function_edges()]: "
                         << "fan of vertex " << vertex
                         << " entered a non-start cycle at halfedge " << current
@@ -2615,7 +2678,7 @@ public:
 
         if (halfedge.vertex != vertex) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "prune_dangling_interior_function_edges()]: "
                       << "fan walk for vertex " << vertex
                       << " reached halfedge " << current << " with origin "
@@ -2631,7 +2694,7 @@ public:
              * The cached degree is inconsistent with the actual fan.
              */
             if (mData.verbose) {
-              std::cerr << "[Directional::NFunctionMesher::"
+              directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                            "prune_dangling_interior_function_edges()]: "
                         << "vertex " << vertex
                         << " was recorded with function degree one but fan "
@@ -2660,7 +2723,7 @@ public:
 
         if (!genDcel.valid_halfedge(twin)) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "prune_dangling_interior_function_edges()]: "
                       << "halfedge " << current << " has invalid twin " << twin
                       << '\n';
@@ -2674,7 +2737,7 @@ public:
 
         if (!genDcel.valid_halfedge_index(nextAroundVertex)) {
           if (mData.verbose) {
-            std::cerr << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                          "prune_dangling_interior_function_edges()]: "
                       << "invalid twin-next " << nextAroundVertex
                       << " while walking vertex " << vertex << '\n';
@@ -2701,7 +2764,7 @@ public:
 
       if (!genDcel.valid_halfedge(twin)) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "prune_dangling_interior_function_edges()]: "
                     << "dangling function halfedge " << danglingHalfedge
                     << " has invalid twin " << twin << '\n';
@@ -2716,7 +2779,7 @@ public:
 
       if (oppositeVertex < 0 || oppositeVertex >= vertexCount) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "prune_dangling_interior_function_edges()]: "
                     << "twin " << twin << " has invalid origin vertex "
                     << oppositeVertex << '\n';
@@ -2726,7 +2789,7 @@ public:
       }
 
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "prune_dangling_interior_function_edges()]: "
                   << "removing dangling function edge"
                   << " halfedge=" << danglingHalfedge << " twin=" << twin
@@ -2759,7 +2822,7 @@ public:
       if (functionDegree[static_cast<std::size_t>(vertex)] < 0 ||
           functionDegree[static_cast<std::size_t>(oppositeVertex)] < 0) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "prune_dangling_interior_function_edges()]: "
                     << "function degree became negative while pruning edge "
                     << danglingHalfedge << '\n';
@@ -2797,7 +2860,7 @@ public:
         ++remainingInteriorLeaves;
 
         if (mData.verbose && remainingInteriorLeaves <= 20) {
-          std::cerr
+          directional::diagnostic_stderr()
               << "[Directional::NFunctionMesher::"
                  "prune_dangling_interior_function_edges()]: "
               << "remaining interior function leaf"
@@ -2809,7 +2872,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "prune_dangling_interior_function_edges()]: "
                 << "summary\n"
                 << "  initial queued/processed leaves: " << processedLeaves
@@ -2863,7 +2926,7 @@ public:
         clearedFunctionEdges.size();
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "apply_function_skeleton_edit_plan()]: "
                 << "planned " << plan.plannedEdits << " skeleton edits, "
                 << "cleared " << clearedFunctionEdges.size()
@@ -2882,15 +2945,15 @@ public:
     const auto fail = [&](const int vertex, const char *message,
                           const int he = -1) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "realign_hex_halfedges()]: vertex "
                   << vertex << ": " << message;
 
         if (he >= 0) {
-          std::cerr << " (halfedge " << he << ")";
+          directional::diagnostic_stderr() << " (halfedge " << he << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -2903,16 +2966,16 @@ public:
     const auto shouldLogVertex = [](const int) { return false; };
 
     const auto printHalfedge = [&](const char *prefix, const int he) {
-      std::cerr << prefix << " he=" << he;
+      directional::diagnostic_stderr() << prefix << " he=" << he;
 
       if (!genDcel.valid_halfedge_index(he)) {
-        std::cerr << " indexValid=false\n";
+        directional::diagnostic_stderr() << " indexValid=false\n";
         return;
       }
 
       const auto &halfedge = genDcel.halfedges[static_cast<std::size_t>(he)];
 
-      std::cerr << " valid=" << halfedge.valid << " vertex=" << halfedge.vertex
+      directional::diagnostic_stderr() << " valid=" << halfedge.valid << " vertex=" << halfedge.vertex
                 << " face=" << halfedge.face << " edge=" << halfedge.edge
                 << " twin=" << halfedge.twin << " next=" << halfedge.next
                 << " prev=" << halfedge.prev
@@ -2932,7 +2995,7 @@ public:
         return;
       }
 
-      std::cerr
+      directional::diagnostic_stderr()
           << "[Directional::NFunctionMesher::"
              "realign_hex_halfedges()]: fan diagnostic"
           << " vertex=" << vertex << " reason=\"" << reason << "\""
@@ -2970,7 +3033,7 @@ public:
         }
 
         if (dumpVisited[static_cast<std::size_t>(current)] != 0) {
-          std::cerr << "  traversal revisited halfedge " << current
+          directional::diagnostic_stderr() << "  traversal revisited halfedge " << current
                     << (current == fanStart ? " (closed at start)"
                                             : " (non-start cycle)")
                     << '\n';
@@ -2985,23 +3048,23 @@ public:
             genDcel.halfedges[static_cast<std::size_t>(current)];
 
         if (!halfedge.valid) {
-          std::cerr << "  traversal stopped: halfedge record is invalid\n";
+          directional::diagnostic_stderr() << "  traversal stopped: halfedge record is invalid\n";
           break;
         }
 
         if (halfedge.vertex != vertex) {
-          std::cerr << "  traversal stopped: origin vertex changed from "
+          directional::diagnostic_stderr() << "  traversal stopped: origin vertex changed from "
                     << vertex << " to " << halfedge.vertex << '\n';
           break;
         }
 
         if (halfedge.twin == -1) {
-          std::cerr << "  traversal stopped: reached boundary halfedge\n";
+          directional::diagnostic_stderr() << "  traversal stopped: reached boundary halfedge\n";
           break;
         }
 
         if (!genDcel.valid_halfedge(halfedge.twin)) {
-          std::cerr << "  traversal stopped: invalid twin " << halfedge.twin
+          directional::diagnostic_stderr() << "  traversal stopped: invalid twin " << halfedge.twin
                     << '\n';
           break;
         }
@@ -3010,7 +3073,7 @@ public:
             genDcel.halfedges[static_cast<std::size_t>(halfedge.twin)].next;
 
         if (!genDcel.valid_halfedge_index(nextAroundVertex)) {
-          std::cerr << "  traversal stopped: invalid twin->next "
+          directional::diagnostic_stderr() << "  traversal stopped: invalid twin->next "
                     << nextAroundVertex << '\n';
           break;
         }
@@ -3018,7 +3081,7 @@ public:
         current = nextAroundVertex;
 
         if (current == fanStart) {
-          std::cerr << "  traversal closed at the starting halfedge\n";
+          directional::diagnostic_stderr() << "  traversal closed at the starting halfedge\n";
           break;
         }
       }
@@ -3027,7 +3090,7 @@ public:
     if (scratch.isPureTriangle.size() != genDcel.vertices.size() ||
         scratch.isBoundary.size() != genDcel.vertices.size()) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "realign_hex_halfedges()]: "
                   << "classification arrays do not match vertex count"
                   << " isPureTriangle=" << scratch.isPureTriangle.size()
@@ -3043,7 +3106,7 @@ public:
 
       if (!genDcel.vertices[static_cast<std::size_t>(i)].valid) {
         if (shouldLogVertex(i)) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "realign_hex_halfedges()]: "
                     << "skipping vertex " << i << ": vertex is invalid\n";
         }
@@ -3053,7 +3116,7 @@ public:
 
       if (scratch.isPureTriangle[static_cast<std::size_t>(i)]) {
         if (shouldLogVertex(i)) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "realign_hex_halfedges()]: "
                     << "skipping vertex " << i
                     << ": classified as pure triangle\n";
@@ -3067,7 +3130,7 @@ public:
       int heBegin = genDcel.vertices[static_cast<std::size_t>(i)].halfedge;
 
       if (logThisVertex) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "realign_hex_halfedges()]: "
                   << "begin vertex=" << i << " boundary="
                   << scratch.isBoundary[static_cast<std::size_t>(i)]
@@ -3118,7 +3181,7 @@ public:
               genDcel.halfedges[static_cast<std::size_t>(heBegin)].prev;
 
           if (logThisVertex) {
-            std::cerr << "  backward step=" << steps << " current=" << heBegin
+            directional::diagnostic_stderr() << "  backward step=" << steps << " current=" << heBegin
                       << " prev=" << prev << '\n';
           }
 
@@ -3133,7 +3196,7 @@ public:
               genDcel.halfedges[static_cast<std::size_t>(prev)].twin;
 
           if (logThisVertex) {
-            std::cerr << "    prevTwin=" << twin
+            directional::diagnostic_stderr() << "    prevTwin=" << twin
                       << (twin == -1 ? " boundary-start-found" : "") << '\n';
           }
 
@@ -3161,7 +3224,7 @@ public:
         }
 
         if (logThisVertex) {
-          std::cerr << "  normalized boundary fan start=" << heBegin << '\n';
+          directional::diagnostic_stderr() << "  normalized boundary fan start=" << heBegin << '\n';
         }
       }
 
@@ -3191,7 +3254,7 @@ public:
             fanClosed = true;
 
             if (logThisVertex) {
-              std::cerr << "  forward fan closed by revisit at start\n";
+              directional::diagnostic_stderr() << "  forward fan closed by revisit at start\n";
             }
 
             break;
@@ -3222,18 +3285,18 @@ public:
         const bool retain = isFunction || isBoundaryHalfedge;
 
         if (logThisVertex) {
-          std::cerr << "  forward step=" << steps << " he=" << he
+          directional::diagnostic_stderr() << "  forward step=" << steps << " he=" << he
                     << " retain=" << retain << " reason=";
 
           if (isFunction) {
-            std::cerr << "function";
+            directional::diagnostic_stderr() << "function";
           } else if (isBoundaryHalfedge) {
-            std::cerr << "boundary-terminal";
+            directional::diagnostic_stderr() << "boundary-terminal";
           } else {
-            std::cerr << "non-function-interior";
+            directional::diagnostic_stderr() << "non-function-interior";
           }
 
-          std::cerr << " twin=" << halfedge.twin << " face=" << halfedge.face
+          directional::diagnostic_stderr() << " twin=" << halfedge.twin << " face=" << halfedge.face
                     << " edge=" << halfedge.edge << " next=" << halfedge.next
                     << " prev=" << halfedge.prev
                     << " origHalfedge=" << halfedge.data.origHalfedge
@@ -3251,7 +3314,7 @@ public:
           reachedBoundaryEnd = true;
 
           if (logThisVertex) {
-            std::cerr << "  forward fan reached boundary terminal at he=" << he
+            directional::diagnostic_stderr() << "  forward fan reached boundary terminal at he=" << he
                       << '\n';
           }
 
@@ -3278,7 +3341,7 @@ public:
           fanClosed = true;
 
           if (logThisVertex) {
-            std::cerr << "  forward fan closed at starting halfedge\n";
+            directional::diagnostic_stderr() << "  forward fan closed at starting halfedge\n";
           }
 
           break;
@@ -3286,7 +3349,7 @@ public:
       }
 
       if (logThisVertex) {
-        std::cerr << "  fan traversal summary:"
+        directional::diagnostic_stderr() << "  fan traversal summary:"
                   << " fanClosed=" << fanClosed
                   << " reachedBoundaryEnd=" << reachedBoundaryEnd
                   << " retainedCount=" << hexHEOrder.size() << " retained=[";
@@ -3294,13 +3357,13 @@ public:
         for (std::size_t retainedIndex = 0; retainedIndex < hexHEOrder.size();
              ++retainedIndex) {
           if (retainedIndex != 0) {
-            std::cerr << ", ";
+            directional::diagnostic_stderr() << ", ";
           }
 
-          std::cerr << hexHEOrder[retainedIndex];
+          directional::diagnostic_stderr() << hexHEOrder[retainedIndex];
         }
 
-        std::cerr << "]\n";
+        directional::diagnostic_stderr() << "]\n";
       }
 
       if (scratch.isBoundary[static_cast<std::size_t>(i)]) {
@@ -3413,7 +3476,7 @@ public:
         }
 
         if (logThisVertex) {
-          std::cerr << "  validated rewire pair j=" << j
+          directional::diagnostic_stderr() << "  validated rewire pair j=" << j
                     << " current=" << current << " currentTwin=" << twin
                     << " successor=" << successor << '\n';
         }
@@ -3433,7 +3496,7 @@ public:
         }
 
         if (logThisVertex) {
-          std::cerr << "  boundary predecessor=" << boundaryPrev << '\n';
+          directional::diagnostic_stderr() << "  boundary predecessor=" << boundaryPrev << '\n';
         }
       }
 
@@ -3450,7 +3513,7 @@ public:
             genDcel.halfedges[static_cast<std::size_t>(current)].twin;
 
         if (logThisVertex) {
-          std::cerr << "  committing rewire:"
+          directional::diagnostic_stderr() << "  committing rewire:"
                     << " halfedges[" << successor << "].prev=" << twin
                     << " halfedges[" << twin << "].next=" << successor << '\n';
         }
@@ -3480,7 +3543,7 @@ public:
         const int first = hexHEOrder.front();
 
         if (logThisVertex) {
-          std::cerr << "  committing boundary closure:"
+          directional::diagnostic_stderr() << "  committing boundary closure:"
                     << " halfedges[" << first << "].prev=" << boundaryPrev
                     << " halfedges[" << boundaryPrev << "].next=" << first
                     << '\n';
@@ -3554,7 +3617,7 @@ public:
       }
 
       if (logThisVertex) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "realign_hex_halfedges()]: "
                   << "completed vertex " << i << " successfully\n";
       }
@@ -3564,11 +3627,11 @@ public:
   }
 
   void invalidate_triangle_regions(const SimplifyScratch &scratch) {
-    for (int i = 0; i < genDcel.vertices.size(); i++)
+    for (int i = 0; i < static_cast<int>(genDcel.vertices.size()); i++)
       if (scratch.isPureTriangle[i])
         genDcel.vertices[i].valid = false;
 
-    for (int i = 0; i < genDcel.halfedges.size(); i++)
+    for (int i = 0; i < static_cast<int>(genDcel.halfedges.size()); i++)
       if ((!genDcel.halfedges[i].data.isFunction) &&
           (genDcel.halfedges[i].twin != -1))
         genDcel.halfedges[i].valid =
@@ -3584,14 +3647,14 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) -> bool {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::" << context
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::" << context
                   << "]: " << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       cycle.clear();
@@ -3680,15 +3743,15 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) -> bool {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "realign_faces()]: "
                   << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -3796,15 +3859,15 @@ public:
       rollback();
 
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "prune_low_quality_faces_and_count_valence()]: "
                   << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
-        std::cerr << std::endl;
+        directional::diagnostic_stderr() << std::endl;
       }
 
       return false;
@@ -4489,7 +4552,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "prune_low_quality_faces_and_count_valence()]: "
                 << "removed " << facesToRemove.size() << " low-quality faces"
                 << std::endl;
@@ -4505,14 +4568,14 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "refresh_low_valence_cache()]: "
                   << message;
 
         if (index >= 0)
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -4758,18 +4821,20 @@ public:
             boundary[index], boundary[(index + 1) % boundary.size()]));
       }
       mData.diagnostics.patchFallbackExtractionSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - extractionStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - extractionStart)
+                  .count()) /
           1.0e6;
 
       const auto classificationStart = Clock::now();
       const detail::PatchClassification classification =
           detail::PatchClassifier::classify(region);
       mData.diagnostics.patchFallbackClassificationSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - classificationStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - classificationStart)
+                  .count()) /
           1.0e6;
       if (!classification.accepted) {
         ++mData.diagnostics.patchFallbackPatchesRejected;
@@ -4780,9 +4845,10 @@ public:
       const detail::PatchQuadrangulationResult quadrangulation =
           detail::PatchQuadrangulator::quadrangulate(region);
       mData.diagnostics.patchFallbackQuadrangulationSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - quadrangulationStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - quadrangulationStart)
+                  .count()) /
           1.0e6;
 
       /*
@@ -4795,18 +4861,20 @@ public:
           replace_face_with_quad_patch_transaction(face, boundary,
                                                    quadrangulation.mesh)) {
         mData.diagnostics.patchFallbackReinsertionSeconds +=
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                Clock::now() - reinsertionStart)
-                .count() /
+            static_cast<double>(
+                std::chrono::duration_cast<std::chrono::microseconds>(
+                    Clock::now() - reinsertionStart)
+                    .count()) /
             1.0e6;
         ++mData.diagnostics.patchFallbackPatchesSucceeded;
         mData.diagnostics.patchFallbackFacesRepaired += 1;
         continue;
       }
       mData.diagnostics.patchFallbackReinsertionSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - reinsertionStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - reinsertionStart)
+                  .count()) /
           1.0e6;
 
       ++mData.diagnostics.patchFallbackPatchesRejected;
@@ -4817,7 +4885,7 @@ public:
         static_cast<std::size_t>(std::max(nonQuadAfter, 0));
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "try_local_patch_quadrangulation_fallback()]: "
                 << context << " detected " << nonQuadBefore
                 << " non-quad faces; attempted "
@@ -5246,10 +5314,43 @@ public:
       return true;
     }
 
-    std::sort(components.begin(), components.end(),
-              [](const std::vector<int> &lhs, const std::vector<int> &rhs) {
-                return lhs.size() > rhs.size();
-              });
+    std::vector<ComponentPruneKey> keys;
+    keys.reserve(components.size());
+    for (const auto &component : components) {
+      ComponentPruneKey key;
+      key.faceCount = component.size();
+      for (const int face : component) {
+        const int start = genDcel.faces[static_cast<std::size_t>(face)].halfedge;
+        int current = start;
+        int guard = 0;
+        const int halfedgeLimit =
+            static_cast<int>(genDcel.halfedges.size()) + 1;
+        do {
+          if (!genDcel.valid_halfedge(current)) {
+            break;
+          }
+          const auto &halfedge =
+              genDcel.halfedges[static_cast<std::size_t>(current)];
+          key.vertices.push_back(
+              genDcel.vertices[static_cast<std::size_t>(halfedge.vertex)]
+                  .data.eCoords);
+          current = halfedge.next;
+          ++guard;
+        } while (current != start && guard <= halfedgeLimit);
+      }
+      std::sort(key.vertices.begin(), key.vertices.end());
+      key.vertices.erase(std::unique(key.vertices.begin(), key.vertices.end()),
+                         key.vertices.end());
+      keys.push_back(std::move(key));
+    }
+
+    const std::vector<std::size_t> order = component_prune_order(keys);
+    std::vector<std::vector<int>> orderedComponents;
+    orderedComponents.reserve(components.size());
+    for (const std::size_t index : order) {
+      orderedComponents.push_back(std::move(components[index]));
+    }
+    components = std::move(orderedComponents);
 
     std::vector<unsigned char> removeFace(
         static_cast<std::size_t>(faceCount), static_cast<unsigned char>(0));
@@ -5332,26 +5433,26 @@ public:
 
     if (!genDcel.rebuild_representative_halfedges(mData.verbose, true)) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "prune_extra_valid_face_components()]: "
                   << "representative rebuild failed";
         if (context != nullptr && context[0] != '\0') {
-          std::cerr << " after " << context;
+          directional::diagnostic_stderr() << " after " << context;
         }
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
       return false;
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "prune_extra_valid_face_components()]: removed "
                 << removedComponents << " detached components containing "
                 << removedFaces << " faces";
       if (context != nullptr && context[0] != '\0') {
-        std::cout << " after " << context;
+        directional::diagnostic_stdout() << " after " << context;
       }
-      std::cout << '\n';
+      directional::diagnostic_stdout() << '\n';
     }
 
     return true;
@@ -5372,19 +5473,19 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) -> bool {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "fill_generated_boundary_holes()]: "
                   << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
         if (context != nullptr && context[0] != '\0') {
-          std::cerr << " during " << context;
+          directional::diagnostic_stderr() << " during " << context;
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return false;
@@ -5718,16 +5819,16 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "fill_generated_boundary_holes()]: filled "
                 << filledLoops << " boundary loops using " << filledHalfedges
                 << " halfedges";
 
       if (context != nullptr && context[0] != '\0') {
-        std::cout << " after " << context;
+        directional::diagnostic_stdout() << " after " << context;
       }
 
-      std::cout << '\n';
+      directional::diagnostic_stdout() << '\n';
     }
 
     ++mData.diagnostics.boundaryHoleFillsSucceeded;
@@ -5742,15 +5843,15 @@ public:
 
     const auto fail = [&](const char *message, const int index = -1) -> int {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "prune_non_simple_faces_after_unification()]: "
                   << message;
 
         if (index >= 0) {
-          std::cerr << " (index " << index << ")";
+          directional::diagnostic_stderr() << " (index " << index << ")";
         }
 
-        std::cerr << '\n';
+        directional::diagnostic_stderr() << '\n';
       }
 
       return -1;
@@ -6092,7 +6193,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "prune_non_simple_faces_after_unification()]: removed "
                 << facesToRemove.size()
                 << " non-simple post-unification faces\n";
@@ -6288,7 +6389,7 @@ public:
     if (scratch.valences.size() != genDcel.vertices.size() ||
         scratch.isEar.size() != genDcel.vertices.size()) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "unify_low_valence_vertices()]: "
                   << "scratch cache size does not match vertex count\n";
       }
@@ -6320,7 +6421,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "unify_low_valence_vertices()]: "
                 << "eligible=" << eligibleVertices.size() << '\n';
     }
@@ -6343,7 +6444,7 @@ public:
       ++mData.diagnostics.cleanupRollbacks;
 
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "unify_low_valence_vertices()]: "
                   << reason
                   << "; rolled back low-valence unification to preserve "
@@ -6407,7 +6508,7 @@ public:
         rollback();
 
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "unify_low_valence_vertices()]: "
                     << "vertex has no valid outgoing halfedge " << vertex
                     << '\n';
@@ -6431,7 +6532,7 @@ public:
         rollback();
 
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "unify_low_valence_vertices()]: "
                     << "candidate " << vertex
                     << " has invalid replacement vertex\n";
@@ -6468,7 +6569,7 @@ public:
       if (static_cast<int>(localOutgoing.size()) != expectedOutgoingCount ||
           !hasHalfedge || !hasTwinNext) {
         if (mData.verbose) {
-          std::cout << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                        "unify_low_valence_vertices()]: "
                     << "skipping vertex " << vertex << " with "
                     << localOutgoing.size()
@@ -6477,10 +6578,10 @@ public:
                     << halfedge;
 
           if (twin >= 0) {
-            std::cout << " plus twin-next " << twinNext;
+            directional::diagnostic_stdout() << " plus twin-next " << twinNext;
           }
 
-          std::cout << '\n';
+          directional::diagnostic_stdout() << '\n';
         }
 
         continue;
@@ -6492,15 +6593,16 @@ public:
             validate_low_valence_local_patch(halfedge,
                                              preserveClosedGeneratedSurface);
         mData.diagnostics.localPatchPrevalidationSeconds +=
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                Clock::now() - prevalidationStart)
-                .count() /
+            static_cast<double>(
+                std::chrono::duration_cast<std::chrono::microseconds>(
+                    Clock::now() - prevalidationStart)
+                    .count()) /
             1.0e6;
 
         if (!prevalidation.accepted) {
           record_local_patch_rejection(prevalidation.reason);
           if (mData.verbose) {
-            std::cout << "[Directional::NFunctionMesher::"
+            directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                          "unify_low_valence_vertices()]: "
                       << "prevalidation rejected vertex " << vertex
                       << " halfedge " << halfedge << " reason="
@@ -6537,7 +6639,7 @@ public:
         rollback();
 
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "unify_low_valence_vertices()]: "
                     << "unification did not retire vertex " << vertex << '\n';
         }
@@ -6597,7 +6699,7 @@ public:
 
       if (!genDcel.valid_halfedge(next)) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "unify_low_valence_vertices()]: "
                     << "halfedge " << he << " has invalid next " << next
                     << " during finalization\n";
@@ -6617,7 +6719,7 @@ public:
       rollback();
 
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "unify_low_valence_vertices()]: "
                   << "post-unification degenerate pruning failed\n";
       }
@@ -6638,16 +6740,17 @@ public:
     const auto finalRetwinStart = Clock::now();
     const int finalRetwinned = retwin_halfedges();
     mData.diagnostics.postUnificationRetwinSeconds +=
-        std::chrono::duration_cast<std::chrono::microseconds>(
-            Clock::now() - finalRetwinStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                Clock::now() - finalRetwinStart)
+                .count()) /
         1.0e6;
 
     if (finalRetwinned < 0) {
       rollback();
 
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "unify_low_valence_vertices()]: "
                   << "final halfedge retwinning failed\n";
       }
@@ -6656,7 +6759,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "unify_low_valence_vertices()]: "
                 << "final retwinning created " << finalRetwinned
                 << " twin pairs\n";
@@ -6684,16 +6787,17 @@ public:
       const int prunedNonSimpleFaces =
           prune_non_simple_faces_after_unification();
       mData.diagnostics.nonSimplePruneSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - nonSimplePruneStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - nonSimplePruneStart)
+                  .count()) /
           1.0e6;
 
       if (prunedNonSimpleFaces < 0) {
         rollback();
 
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "unify_low_valence_vertices()]: "
                     << "post-unification non-simple face pruning failed\n";
         }
@@ -6711,7 +6815,7 @@ public:
         rollback();
 
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "unify_low_valence_vertices()]: "
                     << "post-unification face pruning did not converge\n";
         }
@@ -6724,16 +6828,17 @@ public:
       const auto postFacePruneRetwinStart = Clock::now();
       const int postFacePruneRetwinned = retwin_halfedges();
       mData.diagnostics.postUnificationRetwinSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - postFacePruneRetwinStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - postFacePruneRetwinStart)
+                  .count()) /
           1.0e6;
 
       if (postFacePruneRetwinned < 0) {
         rollback();
 
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::"
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                        "unify_low_valence_vertices()]: "
                     << "post-face-pruning retwinning failed\n";
         }
@@ -6742,7 +6847,7 @@ public:
       }
 
       if (mData.verbose) {
-        std::cout << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                      "unify_low_valence_vertices()]: "
                   << "post-face-pruning pass removed "
                   << prunedNonSimpleFaces << " faces and retwinning created "
@@ -6755,9 +6860,10 @@ public:
         const bool filled =
             fill_generated_boundary_holes("post-unification face pruning");
         mData.diagnostics.holeFillSeconds +=
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                Clock::now() - holeFillStart)
-                .count() /
+            static_cast<double>(
+                std::chrono::duration_cast<std::chrono::microseconds>(
+                    Clock::now() - holeFillStart)
+                    .count()) /
             1.0e6;
         if (!filled) {
           return rollbackLowValencePhase(
@@ -6772,9 +6878,10 @@ public:
       const auto holeFillStart = Clock::now();
       const bool filled = fill_generated_boundary_holes("low-valence cleanup");
       mData.diagnostics.holeFillSeconds +=
-          std::chrono::duration_cast<std::chrono::microseconds>(
-              Clock::now() - holeFillStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  Clock::now() - holeFillStart)
+                  .count()) /
           1.0e6;
       if (!filled) {
         return rollbackLowValencePhase(
@@ -6800,9 +6907,10 @@ public:
               const bool filled = fill_generated_boundary_holes(
                   "detached-component pruning after low-valence cleanup");
               mData.diagnostics.holeFillSeconds +=
-                  std::chrono::duration_cast<std::chrono::microseconds>(
-                      Clock::now() - holeFillStart)
-                      .count() /
+                  static_cast<double>(
+                      std::chrono::duration_cast<std::chrono::microseconds>(
+                          Clock::now() - holeFillStart)
+                          .count()) /
                   1.0e6;
               return !filled;
             }()) {
@@ -6823,7 +6931,7 @@ public:
       rollback();
 
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "unify_low_valence_vertices()]: "
                   << "final post-unification consistency check failed\n";
       }
@@ -6837,7 +6945,7 @@ public:
   bool finalize_clean_mesh() {
     const auto fail = [&](const char *message) -> bool {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::"
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::"
                      "finalize_clean_mesh()]: "
                   << message << '\n';
       }
@@ -6980,7 +7088,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "finalize_clean_mesh()]: "
                 << "compaction validated successfully: "
                 << genDcel.vertices.size() << " vertices, "
@@ -7006,36 +7114,24 @@ public:
     const auto logPhase = [&](const char *label) {
       const auto now = Clock::now();
       const auto phaseSeconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(now -
-                                                                phaseStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  now - phaseStart)
+                  .count()) /
           1e+6;
       const auto totalSeconds =
-          std::chrono::duration_cast<std::chrono::microseconds>(now -
-                                                                simplifyStart)
-              .count() /
+          static_cast<double>(
+              std::chrono::duration_cast<std::chrono::microseconds>(
+                  now - simplifyStart)
+                  .count()) /
           1e+6;
       if (mData.verbose) {
-        std::cout << "[Directional::NFunctionMesher::simplify_mesh()]: "
+        directional::diagnostic_stdout() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                   << label << " completed in " << phaseSeconds << " s (total "
                   << totalSeconds << " s)" << std::endl;
       }
       phaseStart = now;
       return phaseSeconds;
-    };
-    const auto shouldLogProgress = [&](int index, int total) {
-      if (!mData.verbose || total <= 0)
-        return false;
-      if (index == 0 || index + 1 == total)
-        return true;
-      const int step = std::max(1, total / 10);
-      return ((index + 1) % step) == 0;
-    };
-    const auto logProgress = [&](const char *label, int index, int total) {
-      if (!shouldLogProgress(index, total))
-        return;
-      std::cout << "[Directional::NFunctionMesher::simplify_mesh()]: " << label
-                << ": " << (index + 1) << "/" << total << std::endl;
     };
     const auto reportSimplifyProgress =
         [&](const std::size_t completed, const char *task) {
@@ -7137,7 +7233,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::simplify_mesh()]: "
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                 << "retwinned " << retwinned << " halfedge pairs\n";
     }
     mData.diagnostics.retwinnedPairCount +=
@@ -7170,7 +7266,7 @@ public:
           logPhase("Function skeleton build");
       if (!skeleton.matchesFunctionConnectivity) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::simplify_mesh()]: "
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                     << "function skeleton failed connectivity validation\n";
         }
         return false;
@@ -7191,7 +7287,7 @@ public:
 
       if (!apply_function_skeleton_edit_plan(skeletonEditPlan)) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::simplify_mesh()]: "
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                     << "function skeleton edit-plan application failed\n";
         }
         return false;
@@ -7216,7 +7312,7 @@ public:
           logPhase("Function skeleton validation build");
       if (!skeleton.matchesFunctionConnectivity) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::simplify_mesh()]: "
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                     << "function skeleton failed post-application validation\n";
         }
         return false;
@@ -7225,7 +7321,7 @@ public:
       reportSimplifyProgress(92, "Pruning dangling function edges");
       if (!prune_dangling_interior_function_edges()) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::simplify_mesh()]: "
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                     << "dangling interior function-edge pruning failed\n";
         }
         return false;
@@ -7235,7 +7331,7 @@ public:
 
       if (!genDcel.check_consistency(mData.verbose, true, true, true)) {
         if (mData.verbose) {
-          std::cerr << "[Directional::NFunctionMesher::simplify_mesh()]: "
+          directional::diagnostic_stderr() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                     << "consistency check failed after legacy dangling "
                        "function-edge pruning\n";
         }
@@ -7286,7 +7382,7 @@ public:
       ++mData.diagnostics.cleanupRollbacks;
 
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::simplify_mesh()]: "
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                   << reason
                   << "; rolled back generated-arrangement cleanup to "
                      "preserve closed topology\n";
@@ -7344,9 +7440,10 @@ public:
           const bool filled = fill_generated_boundary_holes(
               "accepted generated-arrangement cleanup");
           mData.diagnostics.holeFillSeconds +=
-              std::chrono::duration_cast<std::chrono::microseconds>(
-                  Clock::now() - holeFillStart)
-                  .count() /
+              static_cast<double>(
+                  std::chrono::duration_cast<std::chrono::microseconds>(
+                      Clock::now() - holeFillStart)
+                      .count()) /
               1.0e6;
           if (!filled) {
           rollbackTopologyCleanup(
@@ -7359,7 +7456,7 @@ public:
     }
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::simplify_mesh()]: "
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::simplify_mesh()]: "
                 << "Low-valence edge unification finished after " << unifyCount
                 << " operations\n";
     }
@@ -7392,9 +7489,10 @@ public:
 
     logPhase("Final consistency check");
     mData.diagnostics.simplifyTotalSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                              simplifyStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                Clock::now() - simplifyStart)
+                .count()) /
         1.0e6;
     mData.diagnostics.verticesAfterSimplification = genDcel.vertices.size();
     mData.diagnostics.facesAfterSimplification = genDcel.faces.size();
@@ -7427,7 +7525,7 @@ public:
         tri_flow_simplify_dcel(genDcel, options);
 
     if (mData.verbose) {
-      std::cout << "[Directional::NFunctionMesher::"
+      directional::diagnostic_stdout() << "[Directional::NFunctionMesher::"
                    "run_triflow_dcel_simplification()]: "
                 << "success=" << result.success
                 << " vertices " << result.initialValidVertices << " -> "
@@ -7534,13 +7632,7 @@ public:
     // ============================================================
 
     double maximumMatrixDifference = 0.0;
-    int maximumMatrixDifferenceRow = -1;
-    int maximumMatrixDifferenceColumn = -1;
-    double maximumFloatCoefficient = 0.0;
-    int maximumExactCoefficient = 0;
 
-    std::size_t floatingNonzeroCount = 0;
-    std::size_t exactNonzeroCount = 0;
     std::size_t floatingOnlyNonzeroCount = 0;
     std::size_t exactOnlyNonzeroCount = 0;
 
@@ -7548,8 +7640,6 @@ public:
       for (Eigen::SparseMatrix<double>::InnerIterator entry(mData.orig2CutMat,
                                                             outer);
            entry; ++entry) {
-        ++floatingNonzeroCount;
-
         const int row = static_cast<int>(entry.row());
 
         const int column = static_cast<int>(entry.col());
@@ -7565,14 +7655,6 @@ public:
 
         if (difference > maximumMatrixDifference) {
           maximumMatrixDifference = difference;
-
-          maximumMatrixDifferenceRow = row;
-
-          maximumMatrixDifferenceColumn = column;
-
-          maximumFloatCoefficient = entry.value();
-
-          maximumExactCoefficient = exactCoefficient;
         }
       }
     }
@@ -7581,8 +7663,6 @@ public:
       for (Eigen::SparseMatrix<int>::InnerIterator entry(mData.exactOrig2CutMat,
                                                          outer);
            entry; ++entry) {
-        ++exactNonzeroCount;
-
         const int row = static_cast<int>(entry.row());
 
         const int column = static_cast<int>(entry.col());
@@ -7598,14 +7678,6 @@ public:
 
         if (difference > maximumMatrixDifference) {
           maximumMatrixDifference = difference;
-
-          maximumMatrixDifferenceRow = row;
-
-          maximumMatrixDifferenceColumn = column;
-
-          maximumFloatCoefficient = floatingCoefficient;
-
-          maximumExactCoefficient = entry.value();
         }
       }
     }
@@ -7623,12 +7695,6 @@ public:
 
     double maximumIntegerResidual = 0.0;
     int maximumIntegerResidualIndex = -1;
-    double maximumIntegerValue = 0.0;
-    double maximumIntegerNearestValue = 0.0;
-
-    std::size_t integerVariableCount = 0;
-    std::size_t integerVariablesAboveTolerance = 0;
-    std::size_t duplicateIntegerVariableEntries = 0;
 
     std::vector<unsigned char> integerVariableSeen(
         static_cast<std::size_t>(sourceVariableCount),
@@ -7648,13 +7714,10 @@ public:
           integerVariableSeen[static_cast<std::size_t>(variableIndex)];
 
       if (seen != 0) {
-        ++duplicateIntegerVariableEntries;
         continue;
       }
 
       seen = 1;
-      ++integerVariableCount;
-
       const double value = mData.vertexNFunction(variableIndex);
 
       if (!std::isfinite(value)) {
@@ -7667,23 +7730,15 @@ public:
 
       const double residual = std::abs(value - nearestInteger);
 
-      if (residual > tolerance) {
-        ++integerVariablesAboveTolerance;
-      }
-
       if (residual > maximumIntegerResidual) {
         maximumIntegerResidual = residual;
 
         maximumIntegerResidualIndex = variableIndex;
-
-        maximumIntegerValue = value;
-
-        maximumIntegerNearestValue = nearestInteger;
       }
     }
 
     if (maximumIntegerResidual > 0.25) {
-      std::cerr << "[Directional::NFunctionMesher::init()]: "
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::init()]: "
                 << "WARNING: final integer-variable residual is large ("
                 << maximumIntegerResidual << " at variable "
                 << maximumIntegerResidualIndex
@@ -7701,11 +7756,6 @@ public:
         static_cast<std::size_t>(sourceVariableCount));
 
     double maximumSourceRationalizationError = 0.0;
-    int maximumSourceRationalizationIndex = -1;
-    double maximumSourceOriginalValue = 0.0;
-    double maximumSourceExactValue = 0.0;
-
-    long double sourceSquaredError = 0.0L;
 
     for (Eigen::Index variableIndex = 0; variableIndex < sourceVariableCount;
          ++variableIndex) {
@@ -7735,29 +7785,13 @@ public:
 
       const double error = std::abs(rationalizedValue - originalValue);
 
-      sourceSquaredError +=
-          static_cast<long double>(error) * static_cast<long double>(error);
-
       if (error > maximumSourceRationalizationError) {
         maximumSourceRationalizationError = error;
-
-        maximumSourceRationalizationIndex = static_cast<int>(variableIndex);
-
-        maximumSourceOriginalValue = originalValue;
-
-        maximumSourceExactValue = rationalizedValue;
       }
     }
 
-    [[maybe_unused]] const double sourceRmsError =
-        sourceVariableCount > 0
-            ? std::sqrt(static_cast<double>(
-                  sourceSquaredError /
-                  static_cast<long double>(sourceVariableCount)))
-            : 0.0;
-
     if (maximumSourceRationalizationError > 2.0 * tolerance) {
-      std::cerr << "[Directional::NFunctionMesher::init()]: "
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::init()]: "
                 << "WARNING: source rationalization error "
                 << maximumSourceRationalizationError
                 << " exceeds twice the requested tolerance " << tolerance
@@ -7790,11 +7824,6 @@ public:
     }
 
     double maximumCutError = 0.0;
-    int maximumCutErrorIndex = -1;
-    double maximumCutExactValue = 0.0;
-    double maximumCutDoubleValue = 0.0;
-
-    long double cutSquaredError = 0.0L;
 
     for (Eigen::Index index = 0; index < cutNFunctionVec.size(); ++index) {
       const double exactValue = static_cast<double>(
@@ -7810,26 +7839,10 @@ public:
 
       const double error = std::abs(exactValue - floatingValue);
 
-      cutSquaredError +=
-          static_cast<long double>(error) * static_cast<long double>(error);
-
       if (error > maximumCutError) {
         maximumCutError = error;
-
-        maximumCutErrorIndex = static_cast<int>(index);
-
-        maximumCutExactValue = exactValue;
-
-        maximumCutDoubleValue = floatingValue;
       }
     }
-
-    [[maybe_unused]] const double cutRmsError =
-        cutNFunctionVec.size() > 0
-            ? std::sqrt(static_cast<double>(
-                  cutSquaredError /
-                  static_cast<long double>(cutNFunctionVec.size())))
-            : 0.0;
 
     const double expectedCutError = std::max(
         1.0e-10,
@@ -7837,7 +7850,7 @@ public:
             std::max(1.0, quantizedVertexNFunction.cwiseAbs().maxCoeff()));
 
     if (maximumCutError > expectedCutError) {
-      std::cerr << "[Directional::NFunctionMesher::init()]: "
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::init()]: "
                 << "WARNING: floating and exact cut transformations "
                 << "disagree by " << maximumCutError
                 << " (expected approximately <= " << expectedCutError << ")\n";
@@ -7858,8 +7871,6 @@ public:
         static_cast<std::size_t>(cutVertexCount),
         static_cast<unsigned char>(0));
 
-    std::size_t usedCutVertexCount = 0;
-
     for (int face = 0; face < faceCount; ++face) {
       for (int corner = 0; corner < 3; ++corner) {
         const int cutVertex = mData.cutF(face, corner);
@@ -7879,7 +7890,6 @@ public:
 
         if (used == 0) {
           used = 1;
-          ++usedCutVertexCount;
         }
       }
     }
@@ -7934,11 +7944,6 @@ public:
     // ============================================================
 
     double maximumStoredFaceError = 0.0;
-    int maximumStoredFace = -1;
-    int maximumStoredCorner = -1;
-    int maximumStoredFunction = -1;
-    double maximumStoredExactValue = 0.0;
-    double maximumStoredFloatingValue = 0.0;
 
     for (int face = 0; face < faceCount; ++face) {
       const std::vector<ENumber> &faceExactFunction =
@@ -7958,16 +7963,6 @@ public:
 
           if (error > maximumStoredFaceError) {
             maximumStoredFaceError = error;
-
-            maximumStoredFace = face;
-
-            maximumStoredCorner = corner;
-
-            maximumStoredFunction = function;
-
-            maximumStoredExactValue = exactValue;
-
-            maximumStoredFloatingValue = floatingValue;
           }
         }
       }
@@ -7979,7 +7974,7 @@ public:
 
     if (mData.N != 2) {
       if (mData.verbose) {
-        std::cerr << "[Directional::NFunctionMesher::init()]: "
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::init()]: "
                   << "skipping quarter-turn seam validation because N="
                   << mData.N
                   << "; validator currently expects exactly two functions\n";
@@ -8057,19 +8052,11 @@ public:
 
     const double seamTolerance = std::max(1.0e-9, 8.0 * tolerance);
 
-    std::size_t checkedInteriorEdges = 0;
-    std::size_t validTransportCount = 0;
     std::size_t invalidTransportCount = 0;
 
     double maximumBestEndpointMismatch = 0.0;
-    int maximumMismatchHalfedge = -1;
-    int maximumMismatchTwin = -1;
-    int maximumMismatchRotation = -1;
 
     double maximumBestIntegerResidual = 0.0;
-    int maximumResidualHalfedge = -1;
-    int maximumResidualTwin = -1;
-    int maximumResidualRotation = -1;
 
     for (int halfedgeIndex = 0;
          halfedgeIndex < static_cast<int>(origMesh.dcel.halfedges.size());
@@ -8107,8 +8094,6 @@ public:
         throw std::runtime_error("NFunctionMesher::init(): failed to locate an "
                                  "interior halfedge in its incident face");
       }
-
-      ++checkedInteriorEdges;
 
       const int firstStartCorner = firstLocalEdge;
 
@@ -8217,22 +8202,10 @@ public:
 
       if (bestCandidate.endpointMismatch > maximumBestEndpointMismatch) {
         maximumBestEndpointMismatch = bestCandidate.endpointMismatch;
-
-        maximumMismatchHalfedge = halfedgeIndex;
-
-        maximumMismatchTwin = twin;
-
-        maximumMismatchRotation = bestCandidate.rotation;
       }
 
       if (bestCandidate.integerResidual > maximumBestIntegerResidual) {
         maximumBestIntegerResidual = bestCandidate.integerResidual;
-
-        maximumResidualHalfedge = halfedgeIndex;
-
-        maximumResidualTwin = twin;
-
-        maximumResidualRotation = bestCandidate.rotation;
       }
 
       const bool constantTranslation =
@@ -8242,14 +8215,13 @@ public:
           bestCandidate.integerResidual <= seamTolerance;
 
       if (constantTranslation && integerTranslation) {
-        ++validTransportCount;
         continue;
       }
 
       ++invalidTransportCount;
 
       if (mData.verbose && invalidTransportCount <= 30) {
-        std::cerr << "[Directional::NFunctionMesher::init()]: "
+        directional::diagnostic_stderr() << "[Directional::NFunctionMesher::init()]: "
                   << "invalid transported seam"
                   << " halfedge=" << halfedgeIndex << " twin=" << twin
                   << " firstFace=" << firstFace << " secondFace=" << secondFace
@@ -8269,7 +8241,7 @@ public:
                     Eigen::MatrixXi &generatedF) {
     generatedV.resize(genDcel.vertices.size(), 3);
 
-    for (int i = 0; i < genDcel.vertices.size(); i++)
+    for (int i = 0; i < static_cast<int>(genDcel.vertices.size()); i++)
       generatedV.row(i) = genDcel.vertices[i].data.coords;
 
     std::vector<std::vector<int>> polygons;
@@ -8369,7 +8341,7 @@ public:
       }
     };
 
-    for (int face = 0; face < genDcel.faces.size(); face++) {
+    for (int face = 0; face < static_cast<int>(genDcel.faces.size()); face++) {
       const int hebegin = genDcel.faces[face].halfedge;
       int heiterate = hebegin;
       std::vector<int> cycle;
@@ -8411,7 +8383,7 @@ public:
 
     if (mData.verbose && (splitNonSimpleFaces > 0 ||
                           droppedDegenerateFaces > 0)) {
-      std::cerr << "[Directional::NFunctionMesher::to_polygonal()]: "
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::to_polygonal()]: "
                 << "split " << splitNonSimpleFaces
                 << " non-simple generated faces and dropped "
                 << droppedDegenerateFaces
