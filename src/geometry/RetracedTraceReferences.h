@@ -7,10 +7,14 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <set>
 #include <utility>
+#include <variant>
+
+#include <directional/authority/ExactSourcePath.h>
 
 #include "ExactTraceSegmentPieces.h"
 
@@ -68,10 +72,34 @@ struct RetracedTraceReferences {
                     *entry, *end, contact.barycentric).has_value();
 }
 
+// Why a retraced pair cannot be remapped. The two binding conflicts name an
+// exact contact that already carries a different witness; Unbound is every
+// structural refusal.
+enum class RetraceRemapRefusal : std::uint8_t {
+  Unbound,
+  ContactPointNamesOtherNode,
+  NodeNamesOtherContactPoint,
+};
+
+[[nodiscard]] inline std::optional<FieldAlignedCurveNetworkErrorCondition>
+retrace_remap_refusal_condition(const RetraceRemapRefusal refusal) {
+  switch (refusal) {
+  case RetraceRemapRefusal::Unbound:
+    return std::nullopt;
+  case RetraceRemapRefusal::ContactPointNamesOtherNode:
+    return FieldAlignedCurveNetworkErrorCondition::
+        RetracedContactPointNamesOtherNode;
+  case RetraceRemapRefusal::NodeNamesOtherContactPoint:
+    return FieldAlignedCurveNetworkErrorCondition::
+        RetracedNodeNamesOtherContactPoint;
+  }
+  return std::nullopt;
+}
+
 // Remap one exact, oppositely directed singular-to-singular retrace. The caller
 // selects disjoint pairs in port order and publishes only after all succeed.
 // This helper is not a network constructor and does not change port identities.
-[[nodiscard]] inline std::optional<RetracedTraceReferences>
+[[nodiscard]] inline std::variant<RetracedTraceReferences, RetraceRemapRefusal>
 remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
                                 authority::TraceId keptId,
                                 authority::TraceId removedId) {
@@ -89,14 +117,14 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
       kept->sourceComponent != removed->sourceComponent ||
       kept->sourceTopologyRegion != removed->sourceTopologyRegion ||
       kept->singularity == removed->singularity ||
-      kept->sourceVertex == removed->sourceVertex) return std::nullopt;
+      kept->sourceVertex == removed->sourceVertex) return RetraceRemapRefusal::Unbound;
   const auto unique_trace = [&](const FieldAlignedCandidateTrace &trace) {
     return std::count_if(input.candidateTraces.begin(), input.candidateTraces.end(),
                          [&](const auto &other) {
       return other.id == trace.id || other.port == trace.port;
     }) == 1;
   };
-  if (!unique_trace(*kept) || !unique_trace(*removed)) return std::nullopt;
+  if (!unique_trace(*kept) || !unique_trace(*removed)) return RetraceRemapRefusal::Unbound;
   const auto arrives_at = [](const auto &from, const auto &to) {
     return from.terminalSingularity == to.singularity && from.terminalPoint &&
            !from.terminalBarrier && !from.terminalContact &&
@@ -105,7 +133,7 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
                authority::ExactSourcePoint{to.sourceVertex};
   };
   if (!arrives_at(*kept, *removed) || !arrives_at(*removed, *kept)) {
-    return std::nullopt;
+    return RetraceRemapRefusal::Unbound;
   }
   const auto path = [](const FieldAlignedCandidateTrace &trace)
       -> std::optional<authority::ExactSourcePath> {
@@ -128,7 +156,7 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
   const auto a = path(*kept);
   const auto b = path(*removed);
   if (!a || !b || !authority::exact_source_paths_retrace_along_edges(*a, *b)) {
-    return std::nullopt;
+    return RetraceRemapRefusal::Unbound;
   }
   const auto port_for = [&](const FieldAlignedCandidateTrace &trace) {
     return std::find_if(input.singularityPorts.begin(), input.singularityPorts.end(),
@@ -143,13 +171,13 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
   const auto last = port_for(*removed);
   if (first == input.singularityPorts.end() ||
       last == input.singularityPorts.end() || first->node == last->node) {
-    return std::nullopt;
+    return RetraceRemapRefusal::Unbound;
   }
   const auto unique_port = [&](authority::SingularityPortId id) {
     return std::count_if(input.singularityPorts.begin(), input.singularityPorts.end(),
                          [&](const auto &port) { return port.id == id; }) == 1;
   };
-  if (!unique_port(kept->port) || !unique_port(removed->port)) return std::nullopt;
+  if (!unique_port(kept->port) || !unique_port(removed->port)) return RetraceRemapRefusal::Unbound;
   RetracedTraceReferences result{input, keptId, removed->port};
   // For every redirected contact require both event records at its exact node.
   std::map<authority::NetworkNodeId, std::pair<std::size_t, std::size_t>> redirectedEvents;
@@ -165,16 +193,16 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
     if (trace.sourceComponent != old.sourceComponent ||
         trace.sourceTopologyRegion != old.sourceTopologyRegion ||
         !retraced_trace_contact_segment(old, record.struckSegmentIndex, record)) {
-      return std::nullopt;
+      return RetraceRemapRefusal::Unbound;
     }
     std::optional<std::size_t> match;
     for (std::size_t i = 0; i < kept->segments.size(); ++i) {
       if (!retraced_trace_contact_segment(*kept, i, record)) continue;
-      if (match) return std::nullopt;
+      if (match) return RetraceRemapRefusal::Unbound;
       match = i;
     }
     if (!match || (!redirects && *match != record.struckSegmentIndex)) {
-      return std::nullopt;
+      return RetraceRemapRefusal::Unbound;
     }
     // The contact's node is identified by the original terminal incidence,
     // not by NetworkNode.sourceVertex (which may just be chart provenance).
@@ -189,18 +217,22 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
         });
       };
       if (!has(trace.id, Role::Terminal) || !has(old.id, Role::Interior)) continue;
-      if (node) return std::nullopt;
+      if (node) return RetraceRemapRefusal::Unbound;
       node = event.node;
     }
     const auto point = authority::canonical_exact_source_face_point(
         record.sourceFace, record.barycentric).to_optional();
     if (!node || !point || *node == first->node || *node == last->node) {
-      return std::nullopt;
+      return RetraceRemapRefusal::Unbound;
     }
-    const auto [it, inserted] = contactNodes.emplace(*point, *node);
-    if (!inserted && it->second != *node) return std::nullopt;
-    const auto [nodeIt, nodeInserted] = nodePoints.emplace(*node, *point);
-    if (!nodeInserted && nodeIt->second != *point) return std::nullopt;
+    if (authority::bind_exact_witness(contactNodes, *point, *node) ==
+        authority::ExactWitnessBinding::Contradicted) {
+      return RetraceRemapRefusal::ContactPointNamesOtherNode;
+    }
+    if (authority::bind_exact_witness(nodePoints, *node, *point) ==
+        authority::ExactWitnessBinding::Contradicted) {
+      return RetraceRemapRefusal::NodeNamesOtherContactPoint;
+    }
     if (redirects) redirectedEvents.try_emplace(*node);
     record.struckTrace = keptId;
     record.struckSegmentIndex = *match;
@@ -209,24 +241,24 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
   std::size_t keptContacts = 0, removedContacts = 0;
   for (auto &event : result.candidate.events) {
     auto &incidences = event.incidences;
-    if (incidences.empty()) return std::nullopt;
+    if (incidences.empty()) return RetraceRemapRefusal::Unbound;
     for (auto it = incidences.begin(); it != incidences.end();) {
       if (it->trace == keptId && event.kind == Kind::SingularityPortOrigin) {
         if (event.node != first->node || event.sourceEdge ||
-            it->role != Role::Origin || it->sourcePort != kept->port) return std::nullopt;
+            it->role != Role::Origin || it->sourcePort != kept->port) return RetraceRemapRefusal::Unbound;
         ++keptOrigins;
       }
       if (it->trace == keptId && event.node == last->node &&
           ((event.kind == Kind::SingularityTermination && it->role == Role::Terminal) ||
            (event.kind == Kind::FirstContact && it->role == Role::Interior))) {
         if (it->sourcePort != kept->port || event.sourceEdge != kept->terminalPoint->edge) {
-          return std::nullopt;
+          return RetraceRemapRefusal::Unbound;
         }
         if (event.kind == Kind::SingularityTermination) ++keptArrivals;
         else ++keptContacts;
       }
       if (it->trace != removedId) { ++it; continue; }
-      if (it->sourcePort != removed->port) return std::nullopt;
+      if (it->sourcePort != removed->port) return RetraceRemapRefusal::Unbound;
       if (event.node == last->node && event.kind == Kind::SingularityPortOrigin &&
           it->role == Role::Origin && !event.sourceEdge) {
         ++removedOrigins;
@@ -257,7 +289,7 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
         it->trace = keptId;
         it->sourcePort = kept->port;
       } else {
-        return std::nullopt;
+        return RetraceRemapRefusal::Unbound;
       }
       ++it;
     }
@@ -268,14 +300,14 @@ remap_retraced_trace_references(const FieldAlignedCurveNetworkCandidate &input,
     }
     // A mapped incidence may not duplicate an already published incidence.
     if (std::set<FieldAlignedNetworkEventIncidence>(incidences.begin(), incidences.end()).size() != incidences.size()) {
-      return std::nullopt;
+      return RetraceRemapRefusal::Unbound;
     }
   }
   for (const auto &entry : redirectedEvents) {
-    if (entry.second.first != 1 || entry.second.second != 1) return std::nullopt;
+    if (entry.second.first != 1 || entry.second.second != 1) return RetraceRemapRefusal::Unbound;
   }
   if (keptArrivals != 1 || removedArrivals != 1 || removedOrigins != 1 || keptOrigins != 1 ||
-      keptContacts != 1 || removedContacts != 1) return std::nullopt;
+      keptContacts != 1 || removedContacts != 1) return RetraceRemapRefusal::Unbound;
   auto &events = result.candidate.events;
   events.erase(std::remove_if(events.begin(), events.end(), [](const auto &event) {
     return event.incidences.empty();

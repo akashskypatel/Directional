@@ -177,8 +177,8 @@ enum class FieldAlignedCurveNetworkErrorCode : int {
 
 // Diagnostic-only discriminator for distinct producer conditions that retain
 // the frozen FieldAlignedCurveNetworkErrorCode::InvalidNetworkTerminalOwnership
-// authority. Values are additive observations only; they must never select
-// tracing, ownership, or termination behavior.
+// or InvalidCandidateTraceBinding authority. Values are additive observations
+// only; they must never select tracing, ownership, or termination behavior.
 enum class FieldAlignedCurveNetworkErrorCondition : std::uint8_t {
   SingularityTerminationTraceIncomplete = 0,
   SingularityTerminationPortOwnershipMismatch = 1,
@@ -200,6 +200,10 @@ enum class FieldAlignedCurveNetworkErrorCondition : std::uint8_t {
   CoTraceDeletionPortClaimedTwice = 15,
   CoTraceDeletionClaimedTraceArrives = 16,
   CoTraceDeletionKeptTraceEndsOnDeletedTrace = 17,
+  // Retraced-trace remap (InvalidCandidateTraceBinding): the exact contact
+  // point already names another node, or the node names another contact point.
+  RetracedContactPointNamesOtherNode = 18,
+  RetracedNodeNamesOtherContactPoint = 19,
 };
 
 struct FieldAlignedTraceStepDiagnostic {

@@ -47,6 +47,23 @@ struct ExactSourceSupportPiece {
 
 using ExactSourcePath = std::vector<ExactSourceSupportPiece>;
 
+/** How a witness table took one binding. A repeat of the stored value reuses
+ * its identity. A different value for a stored key is contradictory evidence,
+ * and the table keeps its first value. */
+enum class ExactWitnessBinding : std::uint8_t { Inserted, Repeated, Contradicted };
+
+/** Bind `key` to `value` in an exact witness table. The key is the exact
+ * binding, so two keys that round to the same binary64 value stay distinct. */
+template <typename Key, typename Value>
+[[nodiscard]] ExactWitnessBinding bind_exact_witness(std::map<Key, Value> &table,
+                                                     const Key &key,
+                                                     const Value &value) {
+  const auto [found, inserted] = table.emplace(key, value);
+  if (inserted) return ExactWitnessBinding::Inserted;
+  return found->second == value ? ExactWitnessBinding::Repeated
+                                : ExactWitnessBinding::Contradicted;
+}
+
 /** Why an exact support rule refused its input. */
 enum class ExactSupportFailure : std::uint8_t {
   NegativeWeight,      // a face weight below zero

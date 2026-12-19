@@ -4349,8 +4349,8 @@ field_aligned_select_retraced_traces(FieldAlignedCurveNetworkCandidate &candidat
   }
   auto transaction = candidate;
   for (const auto &[kept, removed] : selected) {
-    auto remapped = remap_retraced_trace_references(transaction, kept, removed);
-    if (!remapped) {
+    auto remapResult = remap_retraced_trace_references(transaction, kept, removed);
+    if (const auto *refusal = std::get_if<RetraceRemapRefusal>(&remapResult)) {
       const auto trace = std::find_if(
           transaction.candidateTraces.begin(), transaction.candidateTraces.end(),
           [&](const auto &value) { return value.id == kept; });
@@ -4358,20 +4358,23 @@ field_aligned_select_retraced_traces(FieldAlignedCurveNetworkCandidate &candidat
         return field_aligned_error(
             FieldAlignedCurveNetworkErrorCode::InvalidCandidateTraceBinding);
       }
-      return field_aligned_error(
+      auto error = field_aligned_error(
           FieldAlignedCurveNetworkErrorCode::InvalidCandidateTraceBinding,
           trace->sourceVertex, std::nullopt, std::nullopt, trace->singularity);
+      error.condition = retrace_remap_refusal_condition(*refusal);
+      return error;
     }
-    auto &traces = remapped->candidate.candidateTraces;
+    auto &remapped = std::get<RetracedTraceReferences>(remapResult);
+    auto &traces = remapped.candidate.candidateTraces;
     const auto arrival = std::find_if(traces.begin(), traces.end(), [&](const auto &trace) {
-      return trace.id == remapped->arrivalTrace;
+      return trace.id == remapped.arrivalTrace;
     });
     if (arrival == traces.end() || arrival->arrivalPort) {
       return field_aligned_error(
           FieldAlignedCurveNetworkErrorCode::InvalidCandidateTraceBinding);
     }
-    arrival->arrivalPort = remapped->arrivalPort;
-    transaction = std::move(remapped->candidate);
+    arrival->arrivalPort = remapped.arrivalPort;
+    transaction = std::move(remapped.candidate);
   }
   candidate = std::move(transaction);
   return std::nullopt;
@@ -6797,6 +6800,12 @@ const char *field_aligned_curve_network_error_condition_name(
   case FieldAlignedCurveNetworkErrorCondition::
       CoTraceDeletionKeptTraceEndsOnDeletedTrace:
     return "CoTraceDeletionKeptTraceEndsOnDeletedTrace";
+  case FieldAlignedCurveNetworkErrorCondition::
+      RetracedContactPointNamesOtherNode:
+    return "RetracedContactPointNamesOtherNode";
+  case FieldAlignedCurveNetworkErrorCondition::
+      RetracedNodeNamesOtherContactPoint:
+    return "RetracedNodeNamesOtherContactPoint";
   }
   return "Unknown";
 }
