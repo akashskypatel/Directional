@@ -14,7 +14,9 @@ Two steps surround the build, so that the job builds only the executables it run
   durations  Rewrites the measured durations file from the gtest reports of the green runs
           that its header names. Each test takes the largest time over those runs.
   check   Verifies that the targeted map covers every tracked source, include, test and
-          build file, so that an unmapped file is a decision and not an oversight.
+          build file, so that an unmapped file is a decision and not an oversight. It also checks
+          that every gtest suite of a mapped test source file is selected by one of that file's
+          entries; an entry with '-' is exempt.
   labels  After the build. Verifies the role labels of the built tests (cmake/test-roles.txt):
           each gtest has exactly one role, none is unclassified, no test name is duplicated,
           every PR-tier role selects at least one test (ctest -N -L), and each smoke entry
@@ -65,6 +67,8 @@ DURATIONS_HEADER = """# Measured test durations for the foundation test-step bud
 """
 ZERO_SHA = "0" * 40
 TEST_MACRO = re.compile(r"^\s*TEST(?:_F|_P)?\(\s*(\w+)\s*,\s*(\w+)\s*\)")  # a TEST, TEST_F or TEST_P line
+GTEST_DEFINITION = re.compile(r"^\s*(TEST|TEST_F|TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)", re.MULTILINE)  # may wrap over lines
+GTEST_INSTANTIATION = re.compile(r"INSTANTIATE_TEST_(?:SUITE|CASE)_P\(\s*(\w*)\s*,\s*(\w+)")  # Prefix, Suite
 
 
 class SelectionError(Exception):
@@ -665,6 +669,25 @@ def labels(args):
     return 1 if problems else 0
 
 
+def suite_candidates(text):
+    """Suite -> candidate gtest names of its tests in a built executable, for the suites a test file defines.
+
+    A parameterized test takes the name Prefix/Suite.Test/Index for each instantiation of its suite;
+    an unprefixed instantiation has an empty Prefix. Index 0 stands for every index.
+    """
+    prefixes = {}
+    for prefix, suite in GTEST_INSTANTIATION.findall(text):
+        prefixes.setdefault(suite, []).append(prefix)
+    candidates = {}
+    for macro, suite, test in GTEST_DEFINITION.findall(text):
+        names = candidates.setdefault(suite, set())
+        if macro == "TEST_P":
+            names.update(f"{p}/{suite}.{test}/0" if p else f"{suite}.{test}/0" for p in prefixes.get(suite, [""]))
+        else:
+            names.add(f"{suite}.{test}")
+    return candidates
+
+
 def check(args):
     mapping = parse_entries(os.path.join(args.root, MAP_FILE), 3)
     regexes = [glob_regex(tokens[0]) for tokens, _, _ in mapping]
@@ -673,7 +696,21 @@ def check(args):
     uncovered = [p for p in covered if not any(r.match(p) for r in regexes)]
     for path in uncovered:
         print(f"UNMAPPED: {path} has no entry in {MAP_FILE}")
-    return 1 if uncovered else 0
+    # Each test source file with a real executable: every suite it defines must be selected by one of its entries.
+    filters = {}
+    for tokens, _, _ in mapping:
+        path, executable, gtest_filter = tokens
+        if executable != "-" and path.startswith("tests/") and path.endswith(".cpp") and not re.search(r"[*?]", path):
+            filters.setdefault(path, []).append(gtest_filter)
+    unselected = []
+    for path, gtest_filters in sorted(filters.items()):
+        with open(os.path.join(args.root, path), encoding="utf-8") as handle:
+            candidates = suite_candidates(handle.read())
+        for suite, names in sorted(candidates.items()):
+            if not any(pr_gate.gtest_filter_selects(name, f) for name in names for f in gtest_filters):
+                unselected.append(suite)
+                print(f"UNSELECTED SUITE: {suite} is defined in {path}; no map entry for that file selects it")
+    return 1 if uncovered or unselected else 0
 
 
 def main():

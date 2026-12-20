@@ -300,5 +300,55 @@ class DurationsRefreshTest(unittest.TestCase):
         self.assertIn("names no source run", run.stdout + run.stderr)
 
 
+SUITE_TEST_FILE = """#include <gtest/gtest.h>
+TEST(Alpha, One) {}
+TEST(Beta, Two) {}
+TEST_P(Gamma,
+       Case) {}
+INSTANTIATE_TEST_SUITE_P(Prefix, Gamma, ::testing::Values(1));
+"""
+
+
+class SuiteCoverageCheckTest(unittest.TestCase):
+    """`check` fails when a mapped test file defines a suite that none of its map entries selects."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="ci_check_test_")
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def check(self, map_lines):
+        write(os.path.join(self.root, selection.MAP_FILE), "".join(f"{line}\n" for line in map_lines))
+        write(os.path.join(self.root, "tests/Sample.cpp"), SUITE_TEST_FILE)
+        git(self.root, "init", "-q")
+        git(self.root, "add", "-A")
+        return subprocess.run([sys.executable, SELECTION, "--root", self.root, "check"],
+                              cwd=self.root, capture_output=True, text=True)
+
+    def test_every_suite_selected_by_the_file_entries_passes(self):
+        run = self.check(["tests/Sample.cpp directional_a Alpha.* # first entry",
+                          "tests/Sample.cpp directional_b Beta.*:Prefix/Gamma.* # second entry"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_suite_without_an_entry_fails_and_names_file_and_suite(self):
+        run = self.check(["tests/Sample.cpp directional_a Alpha.*:Prefix/Gamma.* # misses Beta"])
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("UNSELECTED SUITE: Beta is defined in tests/Sample.cpp", run.stdout)
+        self.assertNotIn("UNSELECTED SUITE: Alpha", run.stdout)
+
+    def test_parameterized_suite_is_named_by_its_instantiation_prefix(self):
+        run = self.check(["tests/Sample.cpp directional_a Alpha.*:Beta.*:Gamma.* # Gamma lacks its prefix"])
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("UNSELECTED SUITE: Gamma is defined in tests/Sample.cpp", run.stdout)
+
+    def test_suite_removed_by_a_negative_pattern_fails(self):
+        run = self.check(["tests/Sample.cpp directional_a Alpha.*:Beta.*:Prefix/Gamma.*-Beta.* # Beta excluded"])
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("UNSELECTED SUITE: Beta is defined in tests/Sample.cpp", run.stdout)
+
+    def test_file_whose_entries_are_all_dashes_is_exempt(self):
+        run = self.check(["tests/Sample.cpp - - # historical, not built"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
