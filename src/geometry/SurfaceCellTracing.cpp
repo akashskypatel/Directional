@@ -2456,7 +2456,8 @@ bool field_aligned_queue_event_is_later(
   if (priority == FieldTraceArrivalPriority::ArcLengthFiltered) {
     const FieldAlignedArrivalOrdering ordering =
         field_aligned_compare_arrivals(first.arrival, second.arrival);
-    // An inconclusive pair is an exact tie and falls to the index order.
+    // An inconclusive pair is treated as a tie at this proposal site and falls
+    // to the identity order.
     if (ordering != FieldAlignedArrivalOrdering::Inconclusive) {
       return ordering == FieldAlignedArrivalOrdering::Later;
     }
@@ -3240,13 +3241,8 @@ std::optional<FieldAlignedRadicalSum> field_aligned_exact_arc_length(
   return FieldAlignedRadicalSum{squared};
 }
 
-// The rounded view is accumulated alongside the exact radicands.
 FieldAlignedArrivalMeasure field_aligned_arrival_advance(
     FieldAlignedArrivalMeasure start, const FieldAlignedRadicalSum &length) {
-  for (const auto &radicand : length) {
-    start.value += std::sqrt(static_cast<double>(
-        radicand.to_double(std::numeric_limits<double>::max_digits10)));
-  }
   start.radicands.insert(start.radicands.end(), length.begin(), length.end());
   start.segmentCount += 1U;
   return start;
@@ -4040,9 +4036,7 @@ field_aligned_publish_limit_cycle_termination(
 FieldAlignedArrivalOrdering field_aligned_compare_priority_arrivals(
     const FieldTraceArrivalPriority priority,
     const FieldAlignedArrivalMeasure &first,
-    const FieldAlignedArrivalMeasure &second,
-    const std::size_t firstTraceIndex,
-    const std::size_t secondTraceIndex) {
+    const FieldAlignedArrivalMeasure &second) {
   switch (priority) {
   case FieldTraceArrivalPriority::ArcLengthFiltered:
     return field_aligned_compare_arrivals(first, second);
@@ -4052,34 +4046,17 @@ FieldAlignedArrivalOrdering field_aligned_compare_priority_arrivals(
     if (first.segmentCount > second.segmentCount)
       return FieldAlignedArrivalOrdering::Later;
     return FieldAlignedArrivalOrdering::Inconclusive;
-  case FieldTraceArrivalPriority::BarycentricTime:
-    if (first.value < second.value) return FieldAlignedArrivalOrdering::Earlier;
-    if (first.value > second.value) return FieldAlignedArrivalOrdering::Later;
-    return FieldAlignedArrivalOrdering::Inconclusive;
-  case FieldTraceArrivalPriority::TraceSeniority:
-    if (firstTraceIndex < secondTraceIndex)
-      return FieldAlignedArrivalOrdering::Earlier;
-    if (firstTraceIndex > secondTraceIndex)
-      return FieldAlignedArrivalOrdering::Later;
-    return FieldAlignedArrivalOrdering::Inconclusive;
   }
   return FieldAlignedArrivalOrdering::Inconclusive;
 }
 
-double field_aligned_priority_key(
+// Only StepCount orders queue events by key, and its key is the exact step
+// count. ArcLengthFiltered orders by the arrival, so its key stays zero.
+std::size_t field_aligned_priority_key(
     const FieldTraceArrivalPriority priority,
-    const FieldAlignedArrivalMeasure &arrival,
-    const std::size_t traceIndex) noexcept {
-  switch (priority) {
-  case FieldTraceArrivalPriority::ArcLengthFiltered:
-  case FieldTraceArrivalPriority::BarycentricTime:
-    return arrival.value;
-  case FieldTraceArrivalPriority::StepCount:
-    return static_cast<double>(arrival.segmentCount);
-  case FieldTraceArrivalPriority::TraceSeniority:
-    return static_cast<double>(traceIndex);
-  }
-  return arrival.value;
+    const FieldAlignedArrivalMeasure &arrival) noexcept {
+  return priority == FieldTraceArrivalPriority::StepCount ? arrival.segmentCount
+                                                          : 0U;
 }
 
 struct FieldAlignedQueueEvent : FieldAlignedQueueEventOrder {
@@ -4087,7 +4064,7 @@ struct FieldAlignedQueueEvent : FieldAlignedQueueEventOrder {
       const authority::SourceFaceTopologyKey &face)
       : FieldAlignedQueueEventOrder{
             .kind = FieldAlignedQueueEventKind::SegmentEnd,
-            .key = 0.0,
+            .key = 0U,
             .firstTrace = 0U,
             .secondTrace = 0U,
             .secondSegment = 0U,
@@ -4726,8 +4703,8 @@ canonical_field_aligned_traces_and_events(
           const FieldAlignedCandidateTraceSegment &wallSegment,
           const FieldAlignedArrivalMeasure &wallStart) {
         const auto entry = field_aligned_slide_entry_contact(
-            sourceMesh, priority, movingSegment, movingArrival, moving.first,
-            wallSegment, wallStart, wall.first);
+            sourceMesh, priority, movingSegment, movingArrival, wallSegment,
+            wallStart);
         if (!entry.has_value()) return;
         const FieldAlignedCandidateTrace &movingTrace =
             candidate.candidateTraces[moving.first];
@@ -4803,11 +4780,9 @@ canonical_field_aligned_traces_and_events(
         if (!reportedEntryCoincidences.insert(key).second) return;
         const FieldAlignedArrivalOrdering ordering =
             inOrder ? field_aligned_compare_priority_arrivals(
-                          priority, firstArrival, secondArrival, first.first,
-                          second.first)
+                          priority, firstArrival, secondArrival)
                     : field_aligned_compare_priority_arrivals(
-                          priority, secondArrival, firstArrival, second.first,
-                          first.first);
+                          priority, secondArrival, firstArrival);
         directional::diagnostic_stderr() << "FieldAlignedCurveNetwork.entryCoincidence first="
                   << key.first.first << ':' << key.first.second
                   << " second=" << key.second.first << ':' << key.second.second
@@ -4840,7 +4815,7 @@ canonical_field_aligned_traces_and_events(
     const FieldAlignedTraceRuntime &moving = runtimes[movingIndex];
     const auto entry = field_aligned_slide_entry_contact(
         sourceMesh, priority, moving.proposal->segment, moving.arrival,
-        movingIndex, wallSegment, wallStart, wallIndex);
+        wallSegment, wallStart);
     if (!entry.has_value() ||
         !field_aligned_slide_entry_stops_moving_trace(*entry)) {
       return std::nullopt;
@@ -4852,7 +4827,7 @@ canonical_field_aligned_traces_and_events(
     event.secondSegment = wallSegmentIndex;
     event.secondIsProposal = wallIsProposal;
     event.ordering = FieldAlignedArrivalOrdering::Later;
-    event.key = field_aligned_priority_key(priority, moving.arrival, movingIndex);
+    event.key = field_aligned_priority_key(priority, moving.arrival);
     event.arrival = moving.arrival;
     event.carrierLocus = entry->locus;
     return event;
@@ -4876,8 +4851,8 @@ canonical_field_aligned_traces_and_events(
       if (!runtime.active || !runtime.proposal.has_value()) continue;
       FieldAlignedQueueEvent event(runtime.proposal->segment.sourceFace);
       event.kind = FieldAlignedQueueEventKind::SegmentEnd;
-      event.key = field_aligned_priority_key(
-          priority, runtime.proposal->endArrival, traceIndex);
+      event.key = field_aligned_priority_key(priority,
+                                             runtime.proposal->endArrival);
       event.arrival = runtime.proposal->endArrival;
       event.firstTrace = traceIndex;
       event.sourceFace = runtime.proposal->segment.sourceFace;
@@ -4936,8 +4911,7 @@ canonical_field_aligned_traces_and_events(
             firstRuntime.proposal->segment.sourceFace !=
                 secondRuntime.proposal->segment.sourceFace &&
             field_aligned_compare_priority_arrivals(
-                priority, firstRuntime.arrival, secondRuntime.arrival,
-                firstIndex, secondIndex) ==
+                priority, firstRuntime.arrival, secondRuntime.arrival) ==
                 FieldAlignedArrivalOrdering::Inconclusive) {
           FieldAlignedQueueEvent event(firstRuntime.proposal->segment.sourceFace);
           event.kind = FieldAlignedQueueEventKind::Contact;
@@ -4947,10 +4921,8 @@ canonical_field_aligned_traces_and_events(
           event.secondIsProposal = true;
           event.ordering = FieldAlignedArrivalOrdering::Inconclusive;
           event.key = std::min(
-              field_aligned_priority_key(priority, firstRuntime.arrival,
-                                         firstIndex),
-              field_aligned_priority_key(priority, secondRuntime.arrival,
-                                         secondIndex));
+              field_aligned_priority_key(priority, firstRuntime.arrival),
+              field_aligned_priority_key(priority, secondRuntime.arrival));
           event.arrival = firstRuntime.arrival;
           event.carrierLocus = authority::FieldBoundaryPoint{
               entry->carrier, authority::ExactUnitParameter{entry->parameter}};
@@ -4983,11 +4955,11 @@ canonical_field_aligned_traces_and_events(
         event.secondSegment = secondTrace.segments.size();
         event.secondIsProposal = true;
         event.ordering = field_aligned_compare_priority_arrivals(
-            priority, *firstArrival, *secondArrival, firstIndex, secondIndex);
-        const double firstKey =
-            field_aligned_priority_key(priority, *firstArrival, firstIndex);
-        const double secondKey =
-            field_aligned_priority_key(priority, *secondArrival, secondIndex);
+            priority, *firstArrival, *secondArrival);
+        const std::size_t firstKey =
+            field_aligned_priority_key(priority, *firstArrival);
+        const std::size_t secondKey =
+            field_aligned_priority_key(priority, *secondArrival);
         // A conclusive crash happens when the later trace arrives. An
         // inconclusive same-point comparison is the frozen symmetric case, so
         // schedule it before either containing segment can advance past the
@@ -5073,7 +5045,7 @@ canonical_field_aligned_traces_and_events(
               wallRuntime.segmentStarts[wallSegmentIndex], *contact.barycentric);
           if (!movingArrival.has_value() || !wallArrival.has_value()) continue;
           const auto ordering = field_aligned_compare_priority_arrivals(
-              priority, *movingArrival, *wallArrival, movingIndex, wallIndex);
+              priority, *movingArrival, *wallArrival);
           if (ordering == FieldAlignedArrivalOrdering::Earlier) continue;
           if (ordering == FieldAlignedArrivalOrdering::Inconclusive &&
               !wallRuntime.active) {
@@ -5094,8 +5066,8 @@ canonical_field_aligned_traces_and_events(
           // later segment is necessarily the pending segment.
           event.ordering = ordering;
           event.key = std::max(
-              field_aligned_priority_key(priority, *movingArrival, movingIndex),
-              field_aligned_priority_key(priority, *wallArrival, wallIndex));
+              field_aligned_priority_key(priority, *movingArrival),
+              field_aligned_priority_key(priority, *wallArrival));
           event.arrival = *movingArrival;
           event.sourceFace = movingRuntime.proposal->segment.sourceFace;
           event.barycentric = *contact.barycentric;
@@ -6382,10 +6354,8 @@ std::optional<FieldAlignedSlideEntryContact> field_aligned_slide_entry_contact(
     const TriMesh &sourceMesh, const FieldTraceArrivalPriority priority,
     const FieldAlignedCandidateTraceSegment &moving,
     const FieldAlignedArrivalMeasure movingArrival,
-    const std::size_t movingTraceIndex,
     const FieldAlignedCandidateTraceSegment &wall,
-    const FieldAlignedArrivalMeasure wallStart,
-    const std::size_t wallTraceIndex) {
+    const FieldAlignedArrivalMeasure wallStart) {
   const auto contact = first_field_aligned_carrier_contact(moving, wall);
   if (!contact.has_value() || contact->movingInSlide || !contact->wallInSlide) {
     return std::nullopt;
@@ -6401,8 +6371,7 @@ std::optional<FieldAlignedSlideEntryContact> field_aligned_slide_entry_contact(
   if (const auto wallAtContact = field_aligned_arrival_at_slide_parameter(
           sourceMesh, wall, wallStart, contact->parameter)) {
     entry.movingArrival = field_aligned_compare_priority_arrivals(
-        priority, movingArrival, *wallAtContact, movingTraceIndex,
-        wallTraceIndex);
+        priority, movingArrival, *wallAtContact);
   }
   return entry;
 }

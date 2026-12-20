@@ -17626,18 +17626,18 @@ TEST(TraceTerminationCorrection, ArcLengthOrderOnSumsOfRadicalsIsExact) {
   // Mirrored paths carry the same squared lengths in another order: an exact
   // tie, decided by the caller's tie rule.
   const FieldAlignedArrivalMeasure twoThree{
-      3.146264369941973, 2U, {exact_integer(2), exact_integer(3)}};
+      2U, {exact_integer(2), exact_integer(3)}};
   const FieldAlignedArrivalMeasure threeTwo{
-      3.146264369941973, 2U, {exact_integer(3), exact_integer(2)}};
+      2U, {exact_integer(3), exact_integer(2)}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(twoThree, threeTwo));
 
   // sqrt(8) = 2 sqrt(2), so sqrt(2) + sqrt(8) = 3 sqrt(2) = sqrt(18) exactly.
   // The radicand multisets differ, so refinement must find the tie. Equal sums
   // never separate, so the local limit reports Inconclusive.
   const FieldAlignedArrivalMeasure twoEight{
-      4.242640687119285, 2U, {exact_integer(2), exact_integer(8)}};
+      2U, {exact_integer(2), exact_integer(8)}};
   const FieldAlignedArrivalMeasure eighteen{
-      4.242640687119285, 1U, {exact_integer(18)}};
+      1U, {exact_integer(18)}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(twoEight, eighteen));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(eighteen, twoEight));
 
@@ -17645,23 +17645,23 @@ TEST(TraceTerminationCorrection, ArcLengthOrderOnSumsOfRadicalsIsExact) {
   const auto tinyAbove = exact_ratio(1, std::int64_t{1} << 62) *
                          exact_ratio(1, std::int64_t{1} << 38);
   const FieldAlignedArrivalMeasure perturbed{
-      4.242640687119285, 1U, {exact_integer(18) + tinyAbove}};
+      1U, {exact_integer(18) + tinyAbove}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier, order(twoEight, perturbed));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(perturbed, twoEight));
 
   // (sqrt(2) + sqrt(3))^2 = 5 + 2 sqrt(6), and 2 sqrt(6) < 4.9 because 24 < 24.01.
   // So sqrt(2) + sqrt(3) < sqrt(9.9).
   const FieldAlignedArrivalMeasure ninePointNine{
-      3.1464265445104547, 1U, {exact_ratio(99, 10)}};
+      1U, {exact_ratio(99, 10)}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier, order(twoThree, ninePointNine));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(ninePointNine, twoThree));
 
   // Zero radicands contribute nothing, so they never decide an order.
-  const FieldAlignedArrivalMeasure none{0.0, 0U, {}};
-  const FieldAlignedArrivalMeasure zero{0.0, 1U, {exact_integer(0)}};
-  const FieldAlignedArrivalMeasure five{2.23606797749979, 1U, {exact_integer(5)}};
+  const FieldAlignedArrivalMeasure none{0U, {}};
+  const FieldAlignedArrivalMeasure zero{1U, {exact_integer(0)}};
+  const FieldAlignedArrivalMeasure five{1U, {exact_integer(5)}};
   const FieldAlignedArrivalMeasure zeroAndFive{
-      2.23606797749979, 2U, {exact_integer(0), exact_integer(5)}};
+      2U, {exact_integer(0), exact_integer(5)}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(none, zero));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(five, zeroAndFive));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(five, none));
@@ -17680,13 +17680,15 @@ TEST(TraceTerminationCorrection, ArcLengthQueueOrdersByExactArrivalBeforeIndex) 
                             const FieldAlignedArrivalMeasure &arrival) {
     return FieldAlignedQueueEventOrder{
         .kind = kind,
-        .key = arrival.value,
+        .key = 0U,
         .firstTrace = firstTrace,
+        .secondTrace = 0U,
+        .secondSegment = 0U,
         .arrival = arrival,
         .sourceFace = topology_face(0, 1, 2, 4U)};
   };
 
-  // Both rounded values are 1.0. The exact arcs are sqrt(1) = 1 and
+  // The exact arcs are sqrt(1) = 1 and
   // sqrt((1 + 2^-60)^2) = 1 + 2^-60, so the trace-1 arrival is earlier. Index
   // order disagrees: a SegmentEnd kind sorts after a Contact kind, so the index
   // fallback would make the earlier arrival the later one.
@@ -17695,9 +17697,9 @@ TEST(TraceTerminationCorrection, ArcLengthQueueOrdersByExactArrivalBeforeIndex) 
   const auto squaredPlusTiny = onePlusTiny * onePlusTiny;
   const auto earlierArrival = makeEvent(FieldAlignedQueueEventKind::SegmentEnd,
                                         1U,
-                                        {1.0, 1U, {exact_integer(1)}});
+                                        {1U, {exact_integer(1)}});
   const auto laterArrival = makeEvent(FieldAlignedQueueEventKind::Contact, 2U,
-                                      {1.0, 1U, {squaredPlusTiny}});
+                                      {1U, {squaredPlusTiny}});
   EXPECT_FALSE(isLater(earlierArrival, laterArrival));
   EXPECT_TRUE(isLater(laterArrival, earlierArrival));
 
@@ -17718,10 +17720,10 @@ TEST(TraceTerminationCorrection, ArcLengthQueueOrdersByExactArrivalBeforeIndex) 
   // decides. Contact sorts before SegmentEnd, although trace 7 sorts after
   // trace 2: a trace-index fallback would give the opposite order.
   const auto twoEight = makeEvent(FieldAlignedQueueEventKind::Contact, 7U,
-                                  {4.242640687119285, 2U,
+                                  {2U,
                                    {exact_integer(2), exact_integer(8)}});
   const auto eighteen = makeEvent(FieldAlignedQueueEventKind::SegmentEnd, 2U,
-                                  {4.242640687119285, 1U, {exact_integer(18)}});
+                                  {1U, {exact_integer(18)}});
   EXPECT_FALSE(isLater(twoEight, eighteen));
   EXPECT_TRUE(isLater(eighteen, twoEight));
 }
@@ -17746,7 +17748,6 @@ TEST(TraceTerminationCorrection,
       measureMesh, measureFace, vertex0, vertex2);
   ASSERT_TRUE(unitMeasure.has_value());
   ASSERT_TRUE(diagonalMeasure.has_value());
-  EXPECT_TRUE(std::isfinite(unitMeasure->value));
   EXPECT_EQ(1U, unitMeasure->radicands.size());
   EXPECT_EQ(1U, unitMeasure->segmentCount);
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
@@ -17754,19 +17755,18 @@ TEST(TraceTerminationCorrection,
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
             field_aligned_compare_arrivals(*unitMeasure, *unitMeasure));
 
-  const FieldAlignedArrivalMeasure early{1.0, 2U, {exact_integer(1)}};
-  const FieldAlignedArrivalMeasure late{2.0, 2U, {exact_integer(4)}};
+  const FieldAlignedArrivalMeasure early{2U, {exact_integer(1)}};
+  const FieldAlignedArrivalMeasure late{2U, {exact_integer(4)}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
             field_aligned_compare_arrivals(early, late));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later,
             field_aligned_compare_arrivals(late, early));
 
   // Near tie: (1 + 2^-60)^2 exceeds 1 by 2^-60, far below the binary64 spacing
-  // at 1. Both rounded views are 1.0, so only the exact order separates them.
+  // at 1. Only the exact order separates them.
   const auto onePlusTiny = exact_integer(1) + exact_ratio(1, std::int64_t{1} << 60);
-  const FieldAlignedArrivalMeasure nearFirst{1.0, 1U, {exact_integer(1)}};
-  const FieldAlignedArrivalMeasure nearSecond{1.0, 1U, {onePlusTiny * onePlusTiny}};
-  EXPECT_EQ(nearFirst.value, nearSecond.value);
+  const FieldAlignedArrivalMeasure nearFirst{1U, {exact_integer(1)}};
+  const FieldAlignedArrivalMeasure nearSecond{1U, {onePlusTiny * onePlusTiny}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
             field_aligned_compare_arrivals(nearFirst, nearSecond));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later,
@@ -17800,12 +17800,6 @@ TEST(TraceTerminationCorrection,
   static_assert(static_cast<std::uint8_t>(
                     directional::geometry::FieldTraceArrivalPriority::StepCount) ==
                 1U);
-  static_assert(static_cast<std::uint8_t>(
-                    directional::geometry::FieldTraceArrivalPriority::
-                        BarycentricTime) == 2U);
-  static_assert(static_cast<std::uint8_t>(
-                    directional::geometry::FieldTraceArrivalPriority::
-                        TraceSeniority) == 3U);
 
   Cp3bEventFixture fixture = build_cp3b_event_fixture();
   ASSERT_TRUE(fixture.sourceAuthority.has_value());
@@ -22132,15 +22126,15 @@ TEST(FieldAlignedCarrierOccupancy,
                                          ab, ac, std::nullopt);
   wall.edgeTransitEntry = boundary_point(ac, 3, 8);
   wall.edgeTransitExit = boundary_point(ac, 3, 4);
-  const FieldAlignedArrivalMeasure wallStart{2.0, 5U, {exact_integer(4)}};
+  const FieldAlignedArrivalMeasure wallStart{5U, {exact_integer(4)}};
   const auto crossingAt = [&](const int numerator, const int denominator) {
     return FieldAlignedCandidateTraceSegment(
         upper, branch, boundary_point(ac, numerator, denominator), ac, ad,
         std::nullopt);
   };
   const auto arcLength = FieldTraceArrivalPriority::ArcLengthFiltered;
-  const FieldAlignedArrivalMeasure late{9.0, 3U, {exact_integer(81)}};
-  const FieldAlignedArrivalMeasure early{1.0, 3U, {exact_integer(1)}};
+  const FieldAlignedArrivalMeasure late{3U, {exact_integer(81)}};
+  const FieldAlignedArrivalMeasure early{3U, {exact_integer(1)}};
 
   // The shared interior rule: the fraction along the slide in its direction
   // of travel, and nothing at a slide end, outside the slide, or on a point.
@@ -22162,7 +22156,7 @@ TEST(FieldAlignedCarrierOccupancy,
   // A later entry strictly inside the slide stops the moving trace at its
   // entry point on the diagonal.
   const auto interior = field_aligned_slide_entry_contact(
-      mesh, arcLength, crossingAt(1, 2), late, 4U, wall, wallStart, 1U);
+      mesh, arcLength, crossingAt(1, 2), late, wall, wallStart);
   ASSERT_TRUE(interior.has_value());
   EXPECT_EQ(ac, interior->locus.edge);
   EXPECT_EQ(exact_ratio(1, 2), interior->locus.parameter.value);
@@ -22174,7 +22168,7 @@ TEST(FieldAlignedCarrierOccupancy,
   // Earlier and inconclusive entries do not stop it. The inconclusive entry
   // arrives with the wall's own measure at the contact.
   const auto earlier = field_aligned_slide_entry_contact(
-      mesh, arcLength, crossingAt(1, 2), early, 4U, wall, wallStart, 1U);
+      mesh, arcLength, crossingAt(1, 2), early, wall, wallStart);
   ASSERT_TRUE(earlier.has_value());
   EXPECT_EQ(std::optional{FieldAlignedArrivalOrdering::Earlier},
             earlier->movingArrival);
@@ -22183,31 +22177,17 @@ TEST(FieldAlignedCarrierOccupancy,
       mesh, wall, wallStart, exact_ratio(1, 2));
   ASSERT_TRUE(wallAtMidpoint.has_value());
   const auto tied = field_aligned_slide_entry_contact(
-      mesh, arcLength, crossingAt(1, 2), *wallAtMidpoint, 4U, wall, wallStart,
-      1U);
+      mesh, arcLength, crossingAt(1, 2), *wallAtMidpoint, wall, wallStart);
   ASSERT_TRUE(tied.has_value());
   EXPECT_EQ(std::optional{FieldAlignedArrivalOrdering::Inconclusive},
             tied->movingArrival);
   EXPECT_FALSE(field_aligned_slide_entry_stops_moving_trace(*tied));
 
-  // The ordering is the active priority's: by seniority the early entry of a
-  // younger trace is later, and that of an older trace is earlier.
-  const auto younger = field_aligned_slide_entry_contact(
-      mesh, FieldTraceArrivalPriority::TraceSeniority, crossingAt(1, 2), early,
-      4U, wall, wallStart, 1U);
-  ASSERT_TRUE(younger.has_value());
-  EXPECT_TRUE(field_aligned_slide_entry_stops_moving_trace(*younger));
-  const auto older = field_aligned_slide_entry_contact(
-      mesh, FieldTraceArrivalPriority::TraceSeniority, crossingAt(1, 2), late,
-      0U, wall, wallStart, 1U);
-  ASSERT_TRUE(older.has_value());
-  EXPECT_FALSE(field_aligned_slide_entry_stops_moving_trace(*older));
-
   // A later entry at either slide end is a slide-entry contact but not a
   // stop: the slide end is not an interior point of the wall.
   for (const auto &end : {crossingAt(3, 8), crossingAt(3, 4)}) {
     const auto atEnd = field_aligned_slide_entry_contact(
-        mesh, arcLength, end, late, 4U, wall, wallStart, 1U);
+        mesh, arcLength, end, late, wall, wallStart);
     ASSERT_TRUE(atEnd.has_value());
     EXPECT_FALSE(atEnd->slideInterior);
     EXPECT_EQ(std::optional{FieldAlignedArrivalOrdering::Later},
@@ -22218,10 +22198,10 @@ TEST(FieldAlignedCarrierOccupancy,
   // An entry outside the slide is no contact. The wall's slide over the
   // moving segment's entry is the contact with the roles swapped.
   EXPECT_FALSE(field_aligned_slide_entry_contact(mesh, arcLength,
-                                                 crossingAt(1, 4), late, 4U,
-                                                 wall, wallStart, 1U));
+                                                 crossingAt(1, 4), late, wall,
+                                                 wallStart));
   EXPECT_FALSE(field_aligned_slide_entry_contact(
-      mesh, arcLength, wall, wallStart, 1U, crossingAt(1, 2), late, 4U));
+      mesh, arcLength, wall, wallStart, crossingAt(1, 2), late));
 
   // The cut-graph consumer cuts the struck slide where the producer stops: a
   // record at the stop locus binds inside the struck segment at the shared
@@ -23277,8 +23257,8 @@ TEST(FieldAlignedCarrierOccupancy,
   const auto ab = topology_edge(0, 1, 4U);
   const auto ac = topology_edge(0, 2, 4U);
   const auto branch = FieldBranch::from_integer(0);
-  const double root2 = std::sqrt(2.0);
-  const FieldAlignedArrivalMeasure start{2.0, 5U, {exact_integer(4)}};
+  const FieldAlignedArrivalMeasure start{5U, {exact_integer(4)}};
+  const auto tiny = exact_ratio(1, std::int64_t{1} << 60);
 
   // Entered at (3/4,0), slides from (3/8,3/8) to v2. The face piece is
   // 3*sqrt(2)/8 long; the run to the midpoint (1/2,1/2) adds sqrt(2)/8.
@@ -23289,24 +23269,43 @@ TEST(FieldAlignedCarrierOccupancy,
   const auto midpoint = field_aligned_arrival_at_slide_parameter(
       mesh, grazing, start, exact_ratio(1, 2));
   ASSERT_TRUE(midpoint.has_value());
-  EXPECT_NEAR(2.0 + root2 / 2.0, midpoint->value, 1e-12);
   EXPECT_EQ(6U, midpoint->segmentCount);
   // The exact arc is sqrt(4) + 3 sqrt(2)/8 + sqrt(2)/8 = 2 + sqrt(2)/2, which
   // is the reference below. Refinement cannot separate equal sums, so the
   // comparison is an exact tie at the local limit.
   EXPECT_EQ(3U, midpoint->radicands.size());
   const FieldAlignedArrivalMeasure halfRoot2{
-      2.0 + root2 / 2.0, 6U, {exact_integer(4), exact_ratio(1, 2)}};
+      6U, {exact_integer(4), exact_ratio(1, 2)}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
             field_aligned_compare_arrivals(*midpoint, halfRoot2));
+  // Opposite direction: a reference 2^-60 above the exact sum must be later.
+  const FieldAlignedArrivalMeasure halfRoot2Larger{
+      6U, {exact_integer(4), exact_ratio(1, 2) + tiny}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
+            field_aligned_compare_arrivals(*midpoint, halfRoot2Larger));
   const auto slideStart = field_aligned_arrival_at_slide_parameter(
       mesh, grazing, start, exact_ratio(3, 8));
   ASSERT_TRUE(slideStart.has_value());
-  EXPECT_NEAR(2.0 + 3.0 * root2 / 8.0, slideStart->value, 1e-12);
+  // 2 + 3 sqrt(2)/8 with the face piece as one radicand, compared exactly.
+  const FieldAlignedArrivalMeasure slideStartExact{
+      6U, {exact_integer(4), exact_ratio(9, 32)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
+            field_aligned_compare_arrivals(*slideStart, slideStartExact));
+  const FieldAlignedArrivalMeasure slideStartLarger{
+      6U, {exact_integer(4), exact_ratio(9, 32) + tiny}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
+            field_aligned_compare_arrivals(*slideStart, slideStartLarger));
   const auto slideEnd = field_aligned_arrival_at_slide_parameter(
       mesh, grazing, start, exact_ratio(1, 1));
   ASSERT_TRUE(slideEnd.has_value());
-  EXPECT_NEAR(2.0 + root2, slideEnd->value, 1e-12);
+  const FieldAlignedArrivalMeasure slideEndExact{
+      6U, {exact_integer(4), exact_integer(2)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
+            field_aligned_compare_arrivals(*slideEnd, slideEndExact));
+  const FieldAlignedArrivalMeasure slideEndLarger{
+      6U, {exact_integer(4), exact_integer(2) + tiny}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
+            field_aligned_compare_arrivals(*slideEnd, slideEndLarger));
   // Before the slide start, and no slide at all.
   EXPECT_FALSE(field_aligned_arrival_at_slide_parameter(
                    mesh, grazing, start, exact_ratio(37, 100))
@@ -23328,7 +23327,14 @@ TEST(FieldAlignedCarrierOccupancy,
   const auto quarter = field_aligned_arrival_at_slide_parameter(
       mesh, departure, start, exact_ratio(1, 4));
   ASSERT_TRUE(quarter.has_value());
-  EXPECT_NEAR(2.0 + 3.0 * root2 / 4.0, quarter->value, 1e-12);
+  const FieldAlignedArrivalMeasure quarterExact{
+      6U, {exact_integer(4), exact_ratio(9, 8)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
+            field_aligned_compare_arrivals(*quarter, quarterExact));
+  const FieldAlignedArrivalMeasure quarterLarger{
+      6U, {exact_integer(4), exact_ratio(9, 8) + tiny}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
+            field_aligned_compare_arrivals(*quarter, quarterLarger));
   EXPECT_FALSE(field_aligned_arrival_at_slide_parameter(
                    mesh, departure, start, exact_ratio(-1, 4))
                    .has_value());

@@ -500,8 +500,6 @@ struct FieldAlignedCandidateTrace {
 enum class FieldTraceArrivalPriority : std::uint8_t {
   ArcLengthFiltered = 0,
   StepCount = 1,
-  BarycentricTime = 2,
-  TraceSeniority = 3,
 };
 
 enum class FieldAlignedNetworkEventKind : std::uint8_t {
@@ -848,9 +846,6 @@ namespace surface_cell_tracing_detail {
 using FieldVertexArrivalMode = directional::geometry::FieldVertexArrivalMode;
 
 struct FieldAlignedArrivalMeasure {
-  // Rounded view of the accumulated arc length. Only the BarycentricTime
-  // priority reads it; ArcLengthFiltered orders by `radicands` alone.
-  double value = 0.0;
   std::size_t segmentCount = 0U;
   // Exact arc length: the arrival is the sum of sqrt(radicand) over its
   // pieces, each radicand a non-negative exact squared length.
@@ -913,11 +908,11 @@ enum class FieldAlignedQueueEventKind : std::uint8_t {
 };
 
 // The fields that order a field-aligned queue event. ArcLengthFiltered events
-// order by `arrival`; the other priorities order by `key`. A tie falls to the
-// kind, source face, and trace and segment indices.
+// order by `arrival`; StepCount orders by `key`, the exact step count. A tie
+// falls to the kind, source face, and trace and segment indices.
 struct FieldAlignedQueueEventOrder {
   FieldAlignedQueueEventKind kind = FieldAlignedQueueEventKind::SegmentEnd;
-  double key = 0.0;
+  std::size_t key = 0U;
   std::size_t firstTrace = 0U;
   std::size_t secondTrace = 0U;
   std::size_t secondSegment = 0U;
@@ -1436,9 +1431,11 @@ field_aligned_delete_claimed_co_traces(
     const std::vector<authority::FieldSingularityRay> &rays,
     const std::vector<authority::FieldSingularityPortAttachment> &attachments);
 
-// Diagnostic-only test seam over the exact production finalizer. The finalizer
-// itself remains unchanged; this exposes its typed failure observation so unit
-// witnesses can prove which frozen error condition was reached.
+// Diagnostic-only test seam over finalize_field_aligned_events, the finalizer
+// of the legacy diagnostic observation (the contact census path). It does not
+// feed production: production first-stop selection is the event queue. The seam
+// exposes the finalizer's typed failure observation so unit witnesses can prove
+// which frozen error condition was reached.
 [[nodiscard]] std::optional<FieldAlignedCurveNetworkError>
 diagnose_finalize_field_aligned_events(
     const authority::FieldBranchTopology &topology,
@@ -1544,9 +1541,9 @@ struct FieldAlignedSlideEntryContact {
 field_aligned_slide_entry_contact(
     const TriMesh &sourceMesh, FieldTraceArrivalPriority priority,
     const FieldAlignedCandidateTraceSegment &moving,
-    FieldAlignedArrivalMeasure movingArrival, std::size_t movingTraceIndex,
+    FieldAlignedArrivalMeasure movingArrival,
     const FieldAlignedCandidateTraceSegment &wall,
-    FieldAlignedArrivalMeasure wallStart, std::size_t wallTraceIndex);
+    FieldAlignedArrivalMeasure wallStart);
 
 // True when the moving trace stops before entering, at the contact's locus:
 // the locus is strictly inside the wall's slide and the moving end arrives
