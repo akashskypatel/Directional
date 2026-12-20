@@ -2482,9 +2482,13 @@ FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
                ? FieldAlignedArrivalOrdering::Earlier
                : FieldAlignedArrivalOrdering::Later;
   }
+  // Equal sums never separate, so a pair proven equal by square class is an
+  // exact tie without refining enclosures. A pair proven unequal, or refused on
+  // width, is decided by the enclosures below.
+  const auto equal = field_aligned_square_root_sums_equal(firstOnly, secondOnly);
+  if (equal.value_or(false)) return FieldAlignedArrivalOrdering::ExactTie;
   // The sign of sum(sqrt(a)) - sum(sqrt(b)) is read from certified dyadic
-  // enclosures, refined until the local width limit. Equal sums never separate,
-  // so a sign still undecided there is settled by square class below.
+  // enclosures, refined until the local width limit.
   const auto zero = authority::FieldExactRational::from_integer(0);
   for (std::size_t bits = 16U;; bits = std::min(2U * bits,
                                                 kFieldExactContinuationMagnitudeBits)) {
@@ -2506,12 +2510,8 @@ FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
     if (upper < zero) return FieldAlignedArrivalOrdering::Earlier;
     if (bits == kFieldExactContinuationMagnitudeBits) break;
   }
-  // Undecided at the width limit: a proven-equal pair is an exact tie, and any
-  // other undecided pair, or one whose square-class check exceeds the width
-  // limit, is Unresolved.
-  const auto equal = field_aligned_square_root_sums_equal(firstOnly, secondOnly);
-  return equal.value_or(false) ? FieldAlignedArrivalOrdering::ExactTie
-                               : FieldAlignedArrivalOrdering::Unresolved;
+  // Undecided at the width limit and not proven equal: Unresolved.
+  return FieldAlignedArrivalOrdering::Unresolved;
 }
 
 bool field_aligned_queue_event_is_later(

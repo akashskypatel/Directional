@@ -17682,6 +17682,20 @@ TEST(TraceTerminationCorrection, ArcLengthOrderOnSumsOfRadicalsIsExact) {
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier, order(twoThree, ninePointNine));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(ninePointNine, twoThree));
 
+  // Let a = 2^2100 + 1, which has 2101 bits, and 4a = 2^2102 + 4, which has
+  // 2103 bits. sqrt(4a) = 2 sqrt(a), so {4a} and {a, a} are exactly equal.
+  // Comparing a with the representative 4a needs 2101 + 2103 >= 4096 bits, so
+  // the width guard refuses. Enclosures cannot separate an exact tie, so both
+  // orders are Unresolved. The reverse order refuses at a against a, which
+  // needs 2101 + 2101 >= 4096 bits.
+  auto powerOfTwo = exact_integer(1);
+  for (int bit = 0; bit < 2100; ++bit) powerOfTwo = powerOfTwo + powerOfTwo;
+  const auto a = powerOfTwo + exact_integer(1);
+  const FieldAlignedArrivalMeasure fourA{1U, {(a + a) + (a + a)}};
+  const FieldAlignedArrivalMeasure aAndA{2U, {a, a}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Unresolved, order(fourA, aAndA));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Unresolved, order(aAndA, fourA));
+
   // Zero radicands contribute nothing, so they never decide an order.
   const FieldAlignedArrivalMeasure none{0U, {}};
   const FieldAlignedArrivalMeasure zero{1U, {exact_integer(0)}};

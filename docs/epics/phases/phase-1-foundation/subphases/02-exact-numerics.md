@@ -127,6 +127,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Routed from E02-T13 (int64 to int narrowing):** `RemeshPipeline.cpp` 13982-13983 and 14010-14012 (lattice shifts cast to `int`); `SurfaceCellTracing.cpp` 15472-15475 (`node_index` of lattice coordinates).
 - **Routed from E02-T13 (double to int64 quantization):** `PatchDescriptor.cpp` 315 (`llround(value * 1.0e10)` stored as `int64`).
 - **Routed from E02-T10 (removal-cost tie):** `PureQuadCompletion.cpp` `resolve_completion_endpoints` (`abs(ca-cb) > 1e-14`). The `1e-14` band makes the comparator non-transitive. Replace it with an exact cost comparison, followed by the tie order that E02-T02 defines for legacy comparators, so that an exact tie that cannot be ordered refuses.
+- **Routed from E02-T17 (square-root bounds):** `FieldExactRational::sqrt_bounds` (`include/directional/authority/FieldTransportAtlas.h`) at the top refinement step forms `numerator * 2^(2 * bits)`, about twice the 4096-bit continuation limit, and has no width guard. It must refuse before exceeding that bound, or be bounded.
 - **Test evidence:** Check positive and negative fixtures for each listed decision. Trap forbidden calls in mesh-field generation, raw-field import, and prescribed-field import. E10 repeats these traps through every public route.
 - **Acceptance:** No listed geometry decision uses an unowned tolerance, rounded event, or unchecked integer operation. Each internal route records zero forbidden solver calls.
 
