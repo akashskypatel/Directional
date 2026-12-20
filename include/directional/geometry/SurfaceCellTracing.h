@@ -190,7 +190,7 @@ enum class FieldAlignedCurveNetworkErrorCondition : std::uint8_t {
   ContactFirstProposalMissing = 4,
   ContactSecondProposalMissing = 5,
   ContactActiveWallCannotBeShortened = 6,
-  ContactInconclusiveAgainstRetiredWall = 7,
+  ContactExactTieAgainstRetiredWall = 7,
   TraceQueueEmpty = 8,
   TraceTerminalKindInvalid = 9,
   FinalizeBarrierMandatoryEdgeMissing = 10,
@@ -207,6 +207,8 @@ enum class FieldAlignedCurveNetworkErrorCondition : std::uint8_t {
   // point already names another node, or the node names another contact point.
   RetracedContactPointNamesOtherNode = 18,
   RetracedNodeNamesOtherContactPoint = 19,
+  // Arrival order overlaps at the local width limit: the contact is refused.
+  ContactArrivalOrderUnresolvedAtWidthLimit = 20,
 };
 
 struct FieldAlignedTraceStepDiagnostic {
@@ -856,8 +858,11 @@ struct FieldAlignedArrivalMeasure {
 
 enum class FieldAlignedArrivalOrdering : std::int8_t {
   Earlier = -1,
-  Inconclusive = 0,
+  // The sums are exactly equal.
+  ExactTie = 0,
   Later = 1,
+  // Sums still overlap at the local width limit. Not a tie and not an order.
+  Unresolved = 2,
 };
 
 struct FieldAlignedContactTerminationDecision {
@@ -867,14 +872,20 @@ struct FieldAlignedContactTerminationDecision {
   auto operator<=>(const FieldAlignedContactTerminationDecision &) const = default;
 };
 
-[[nodiscard]] constexpr FieldAlignedContactTerminationDecision
+// Unresolved has no decision: the caller refuses the contact.
+[[nodiscard]] constexpr std::optional<FieldAlignedContactTerminationDecision>
 field_aligned_contact_termination_decision(
     const FieldAlignedArrivalOrdering ordering,
     const bool selfContact) noexcept {
-  if (selfContact) return {true, false};
-  if (ordering == FieldAlignedArrivalOrdering::Earlier) return {false, true};
-  if (ordering == FieldAlignedArrivalOrdering::Later) return {true, false};
-  return {true, true};
+  if (ordering == FieldAlignedArrivalOrdering::Unresolved) return std::nullopt;
+  if (selfContact) return FieldAlignedContactTerminationDecision{true, false};
+  if (ordering == FieldAlignedArrivalOrdering::Earlier) {
+    return FieldAlignedContactTerminationDecision{false, true};
+  }
+  if (ordering == FieldAlignedArrivalOrdering::Later) {
+    return FieldAlignedContactTerminationDecision{true, false};
+  }
+  return FieldAlignedContactTerminationDecision{true, true};
 }
 
 enum class FieldAlignedSegmentContactKind : std::uint8_t {
@@ -896,8 +907,11 @@ field_aligned_production_arrival_priority() noexcept {
 }
 
 // Exact order of two arc-length arrivals: the sign of the difference of their
-// sums of square roots. Equal sums, and sums still overlapping at the local
-// width limit, are Inconclusive; the caller applies the declared tie rule.
+// sums of square roots. ExactTie is proven exactly, by cancelling shared
+// radicands and by square class, with no enclosure. Unresolved is a genuinely
+// unequal pair whose sign is undecided at the local width limit, or a
+// comparison that would exceed that limit. The queue falls back to its identity
+// order for both; a contact decision refuses.
 [[nodiscard]] FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
     const FieldAlignedArrivalMeasure &first,
     const FieldAlignedArrivalMeasure &second);

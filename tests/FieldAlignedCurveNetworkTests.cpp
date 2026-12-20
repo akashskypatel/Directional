@@ -17623,23 +17623,23 @@ TEST(TraceTerminationCorrection,
 TEST(TraceTerminationCorrection, ArcLengthOrderOnSumsOfRadicalsIsExact) {
   using namespace directional::geometry::surface_cell_tracing_detail;
   const auto order = field_aligned_compare_arrivals;
-  // Mirrored paths carry the same squared lengths in another order: an exact
-  // tie, decided by the caller's tie rule.
+  // Mirrored paths carry the same squared lengths in another order. Their
+  // shared radicands cancel, so the tie is proven without any enclosure.
   const FieldAlignedArrivalMeasure twoThree{
       2U, {exact_integer(2), exact_integer(3)}};
   const FieldAlignedArrivalMeasure threeTwo{
       2U, {exact_integer(3), exact_integer(2)}};
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(twoThree, threeTwo));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie, order(twoThree, threeTwo));
 
-  // sqrt(8) = 2 sqrt(2), so sqrt(2) + sqrt(8) = 3 sqrt(2) = sqrt(18) exactly.
-  // The radicand multisets differ, so refinement must find the tie. Equal sums
-  // never separate, so the local limit reports Inconclusive.
+  // sqrt(8) = 2 sqrt(2) and sqrt(18) = 3 sqrt(2), so sqrt(2) + sqrt(8) equals
+  // sqrt(18) exactly. The radicand multisets differ, so the square classes
+  // decide it: 8/2 = 2^2 and 18/2 = 3^2 are squares, and 1 + 2 = 3.
   const FieldAlignedArrivalMeasure twoEight{
       2U, {exact_integer(2), exact_integer(8)}};
   const FieldAlignedArrivalMeasure eighteen{
       1U, {exact_integer(18)}};
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(twoEight, eighteen));
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(eighteen, twoEight));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie, order(twoEight, eighteen));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie, order(eighteen, twoEight));
 
   // sqrt(18 + 2^-100) > sqrt(18) = sqrt(2) + sqrt(8): the sum is earlier.
   const auto tinyAbove = exact_ratio(1, std::int64_t{1} << 62) *
@@ -17648,6 +17648,32 @@ TEST(TraceTerminationCorrection, ArcLengthOrderOnSumsOfRadicalsIsExact) {
       1U, {exact_integer(18) + tinyAbove}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier, order(twoEight, perturbed));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(perturbed, twoEight));
+
+  // Genuinely unequal, with the sign undecided at the width limit. Let
+  // N = 2^1400 and a = N^2 = 2^2800. The first sum is 2 sqrt(a) = 2N. The
+  // second is p + q with p = sqrt(N^2 + 1) and q = sqrt(N^2 - 1). Let
+  // D = 2N - p - q. Then 0 < D <= 2^-4200: D > 0 because (p + q)^2 =
+  // 2N^2 + 2 sqrt(N^4 - 1) is below 4N^2, and D <= 2^-4200 because
+  // (2N)^2 - (p + q)^2 = D (2N + p + q) = 2 / (N^2 + sqrt(N^4 - 1)), with
+  // N^2 <= N^2 + sqrt(N^4 - 1) and 2N <= 2N + p + q.
+  // For a stage u = 2^b with b <= 4096, let f_p and f_q be the fractional
+  // parts of u p and u q. Since u(p + q) = 2uN - uD with 2uN an integer and
+  // uD < 1, f_p + f_q is 1 - uD or 2 - uD. The enclosure lower bound is then
+  // D - (2 - f_p - f_q) / u <= 0, and the upper bound is at least D > 0. So no
+  // stage decides the sign. The square-class check refuses because 2801 + 2801
+  // bits exceed the width limit.
+  auto square = exact_integer(1);
+  for (int bit = 0; bit < 2800; ++bit) square = square + square;
+  const FieldAlignedArrivalMeasure undecidedTwice{2U, {square, square}};
+  const FieldAlignedArrivalMeasure undecidedPair{
+      2U, {square + exact_integer(1), square - exact_integer(1)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Unresolved,
+            order(undecidedTwice, undecidedPair));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Unresolved,
+            order(undecidedPair, undecidedTwice));
+  EXPECT_FALSE(field_aligned_contact_termination_decision(
+                   order(undecidedTwice, undecidedPair), false)
+                   .has_value());
 
   // (sqrt(2) + sqrt(3))^2 = 5 + 2 sqrt(6), and 2 sqrt(6) < 4.9 because 24 < 24.01.
   // So sqrt(2) + sqrt(3) < sqrt(9.9).
@@ -17662,8 +17688,8 @@ TEST(TraceTerminationCorrection, ArcLengthOrderOnSumsOfRadicalsIsExact) {
   const FieldAlignedArrivalMeasure five{1U, {exact_integer(5)}};
   const FieldAlignedArrivalMeasure zeroAndFive{
       2U, {exact_integer(0), exact_integer(5)}};
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(none, zero));
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(five, zeroAndFive));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie, order(none, zero));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie, order(five, zeroAndFive));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(five, none));
 }
 
@@ -17752,7 +17778,7 @@ TEST(TraceTerminationCorrection,
   EXPECT_EQ(1U, unitMeasure->segmentCount);
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
             field_aligned_compare_arrivals(*unitMeasure, *diagonalMeasure));
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie,
             field_aligned_compare_arrivals(*unitMeasure, *unitMeasure));
 
   const FieldAlignedArrivalMeasure early{2U, {exact_integer(1)}};
@@ -17771,19 +17797,34 @@ TEST(TraceTerminationCorrection,
             field_aligned_compare_arrivals(nearFirst, nearSecond));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later,
             field_aligned_compare_arrivals(nearSecond, nearFirst));
+  // A proven tie stops both traces. The ordering is the comparator's own output
+  // for the same measure on both sides.
   const auto mutual = field_aligned_contact_termination_decision(
-      FieldAlignedArrivalOrdering::Inconclusive, false);
-  EXPECT_TRUE(mutual.terminateFirst);
-  EXPECT_TRUE(mutual.terminateSecond);
+      field_aligned_compare_arrivals(*unitMeasure, *unitMeasure), false);
+  ASSERT_TRUE(mutual.has_value());
+  EXPECT_TRUE(mutual->terminateFirst);
+  EXPECT_TRUE(mutual->terminateSecond);
+
+  // An unresolved overlap has no decision, so the contact is refused rather
+  // than treated as a tie. The comparator's own Unresolved witness is tested
+  // in TraceTerminationCorrection.ArcLengthOrderOnSumsOfRadicalsIsExact.
+  EXPECT_FALSE(field_aligned_contact_termination_decision(
+                   FieldAlignedArrivalOrdering::Unresolved, false)
+                   .has_value());
+  EXPECT_FALSE(field_aligned_contact_termination_decision(
+                   FieldAlignedArrivalOrdering::Unresolved, true)
+                   .has_value());
 
   const auto firstWins = field_aligned_contact_termination_decision(
       FieldAlignedArrivalOrdering::Earlier, false);
-  EXPECT_FALSE(firstWins.terminateFirst);
-  EXPECT_TRUE(firstWins.terminateSecond);
+  ASSERT_TRUE(firstWins.has_value());
+  EXPECT_FALSE(firstWins->terminateFirst);
+  EXPECT_TRUE(firstWins->terminateSecond);
   const auto secondWins = field_aligned_contact_termination_decision(
       FieldAlignedArrivalOrdering::Later, false);
-  EXPECT_TRUE(secondWins.terminateFirst);
-  EXPECT_FALSE(secondWins.terminateSecond);
+  ASSERT_TRUE(secondWins.has_value());
+  EXPECT_TRUE(secondWins->terminateFirst);
+  EXPECT_FALSE(secondWins->terminateSecond);
 }
 
 TEST(TraceTerminationCorrection,
@@ -22165,8 +22206,8 @@ TEST(FieldAlignedCarrierOccupancy,
             interior->movingArrival);
   EXPECT_TRUE(field_aligned_slide_entry_stops_moving_trace(*interior));
 
-  // Earlier and inconclusive entries do not stop it. The inconclusive entry
-  // arrives with the wall's own measure at the contact.
+  // Earlier and tied entries do not stop it. The tied entry arrives with the
+  // wall's own measure at the contact.
   const auto earlier = field_aligned_slide_entry_contact(
       mesh, arcLength, crossingAt(1, 2), early, wall, wallStart);
   ASSERT_TRUE(earlier.has_value());
@@ -22179,7 +22220,7 @@ TEST(FieldAlignedCarrierOccupancy,
   const auto tied = field_aligned_slide_entry_contact(
       mesh, arcLength, crossingAt(1, 2), *wallAtMidpoint, wall, wallStart);
   ASSERT_TRUE(tied.has_value());
-  EXPECT_EQ(std::optional{FieldAlignedArrivalOrdering::Inconclusive},
+  EXPECT_EQ(std::optional{FieldAlignedArrivalOrdering::ExactTie},
             tied->movingArrival);
   EXPECT_FALSE(field_aligned_slide_entry_stops_moving_trace(*tied));
 
@@ -23271,12 +23312,15 @@ TEST(FieldAlignedCarrierOccupancy,
   ASSERT_TRUE(midpoint.has_value());
   EXPECT_EQ(6U, midpoint->segmentCount);
   // The exact arc is sqrt(4) + 3 sqrt(2)/8 + sqrt(2)/8 = 2 + sqrt(2)/2, which
-  // is the reference below. Refinement cannot separate equal sums, so the
-  // comparison is an exact tie at the local limit.
+  // is the reference below. The radicands 9/32 and 1/32 are in one square
+  // class: 9/32 = 9 * (1/32). With sqrt(9/32) = 3 sqrt(2)/8 and sqrt(1/32) =
+  // sqrt(2)/8, the arc is 4 sqrt(2)/8 = sqrt(1/2), and the reference's 1/2 is
+  // 16 * (1/32), a square class member with coefficient -4. The coefficients
+  // are 1 + 3 - 4 = 0, so the sums are equal.
   EXPECT_EQ(3U, midpoint->radicands.size());
   const FieldAlignedArrivalMeasure halfRoot2{
       6U, {exact_integer(4), exact_ratio(1, 2)}};
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie,
             field_aligned_compare_arrivals(*midpoint, halfRoot2));
   // Opposite direction: a reference 2^-60 above the exact sum must be later.
   const FieldAlignedArrivalMeasure halfRoot2Larger{
@@ -23289,7 +23333,7 @@ TEST(FieldAlignedCarrierOccupancy,
   // 2 + 3 sqrt(2)/8 with the face piece as one radicand, compared exactly.
   const FieldAlignedArrivalMeasure slideStartExact{
       6U, {exact_integer(4), exact_ratio(9, 32)}};
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie,
             field_aligned_compare_arrivals(*slideStart, slideStartExact));
   const FieldAlignedArrivalMeasure slideStartLarger{
       6U, {exact_integer(4), exact_ratio(9, 32) + tiny}};
@@ -23298,9 +23342,14 @@ TEST(FieldAlignedCarrierOccupancy,
   const auto slideEnd = field_aligned_arrival_at_slide_parameter(
       mesh, grazing, start, exact_ratio(1, 1));
   ASSERT_TRUE(slideEnd.has_value());
+  // The slide-end arrival is 2 + 3 sqrt(2)/8 + 5 sqrt(2)/8 = 2 + sqrt(2), since
+  // the slide runs sqrt(2) per unit parameter and 3/8 to 1 is 5 sqrt(2)/8. In
+  // units of sqrt(9/32) = 3 sqrt(2)/8 the slide piece has coefficient 5/3, so
+  // the coefficients are 1 + 5/3 = 8/3. The reference radicand 2 is
+  // (64/9) * (9/32), with coefficient -8/3, so the total is 0.
   const FieldAlignedArrivalMeasure slideEndExact{
       6U, {exact_integer(4), exact_integer(2)}};
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie,
             field_aligned_compare_arrivals(*slideEnd, slideEndExact));
   const FieldAlignedArrivalMeasure slideEndLarger{
       6U, {exact_integer(4), exact_integer(2) + tiny}};
@@ -23329,7 +23378,7 @@ TEST(FieldAlignedCarrierOccupancy,
   ASSERT_TRUE(quarter.has_value());
   const FieldAlignedArrivalMeasure quarterExact{
       6U, {exact_integer(4), exact_ratio(9, 8)}};
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie,
             field_aligned_compare_arrivals(*quarter, quarterExact));
   const FieldAlignedArrivalMeasure quarterLarger{
       6U, {exact_integer(4), exact_ratio(9, 8) + tiny}};

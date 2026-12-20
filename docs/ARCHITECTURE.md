@@ -360,7 +360,7 @@ These are **required probes for the target**, not a report of passing tests. Ret
 - Digests that hash `sizeof`-measured structs change when a field is added. Keep new types out of hashed structs. Exact width compounds with trace length, so the representation belongs in the producer that every consumer replays.
 - A timed-out run is never evidence of correctness. Exact conversion of separately rounded coordinates can preserve a discrepancy. Compare the original authoritative construction before blaming the predicate.
 - A verifier may accept or reject submitted evidence. It cannot merge, repair or recover a representative using proximity. A duplicated predicate in a diagnostic drifts from its owner. A tie-break must be total.
-- Symmetric field-aligned collision: when two arrivals at one shared carrier point on distinct faces compare exactly equal, both traces stop. This tie rule reads no container or trace index, so row order cannot change the result.
+- Symmetric field-aligned collision: when two arrivals at one shared carrier point on distinct faces compare exactly equal (proven by cancelling shared radicands and by square class), both traces stop. This tie rule reads no container or trace index, so row order cannot change the result. A pair that is genuinely unequal but undecided at the local width limit, or whose equality check would exceed that limit, is refused, never treated as a tie.
 
 ## Certificates, outcomes and refusal enums
 

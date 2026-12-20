@@ -2389,11 +2389,71 @@ append_field_aligned_singularity_termination(
   return std::nullopt;
 }
 
+// A quotient, product or sum of two operands is at most the sum of their widths
+// plus one bit, so this keeps each such intermediate within the continuation
+// width limit.
+static bool field_aligned_square_class_operands_fit(
+    const authority::FieldExactRational &first,
+    const authority::FieldExactRational &second) {
+  return first.magnitude_bits() + second.magnitude_bits() <
+         kFieldExactContinuationMagnitudeBits;
+}
+
+// Decides whether sum(positive) equals sum(negative) for square roots of
+// positive rationals. Radicands r and R share a square class when r / R is the
+// square of a rational q; then sqrt(r) = q * sqrt(R). Square roots of distinct
+// classes are linearly independent over the rationals, so the difference is
+// zero exactly when every class coefficient cancels. Nullopt when a
+// comparison would exceed the width limit.
+static std::optional<bool> field_aligned_square_root_sums_equal(
+    const std::vector<authority::FieldExactRational> &positive,
+    const std::vector<authority::FieldExactRational> &negative) {
+  struct SquareClass {
+    authority::FieldExactRational representative;
+    authority::FieldExactRational coefficient;
+  };
+  std::vector<SquareClass> classes;
+  const auto add = [&classes](const authority::FieldExactRational &radicand,
+                              const bool subtracted) -> bool {
+    for (auto &squareClass : classes) {
+      if (!field_aligned_square_class_operands_fit(
+              radicand, squareClass.representative)) {
+        return false;
+      }
+      const auto root =
+          (radicand / squareClass.representative).rational_square_root();
+      if (!root.has_value()) continue;
+      if (!field_aligned_square_class_operands_fit(squareClass.coefficient,
+                                                   *root)) {
+        return false;
+      }
+      squareClass.coefficient = subtracted ? squareClass.coefficient - *root
+                                           : squareClass.coefficient + *root;
+      return true;
+    }
+    const auto unit = authority::FieldExactRational::from_integer(1);
+    classes.push_back({radicand, subtracted ? -unit : unit});
+    return true;
+  };
+  for (const auto &radicand : positive) {
+    if (!add(radicand, false)) return std::nullopt;
+  }
+  for (const auto &radicand : negative) {
+    if (!add(radicand, true)) return std::nullopt;
+  }
+  return std::all_of(classes.begin(), classes.end(),
+                     [](const SquareClass &squareClass) {
+                       return squareClass.coefficient.is_zero();
+                     });
+}
+
 FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
     const FieldAlignedArrivalMeasure &first,
     const FieldAlignedArrivalMeasure &second) {
   // Zero radicands contribute nothing. Shared radicands cancel as multisets,
-  // so an identical sum is an exact tie without any enclosure.
+  // which proves an identical sum with no enclosure. Otherwise the sums are
+  // compared by square class, which proves equal sums that are written with
+  // different radicands.
   const auto nonzeroSorted =
       [](const std::vector<authority::FieldExactRational> &radicands) {
         std::vector<authority::FieldExactRational> terms;
@@ -2412,7 +2472,7 @@ FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
   std::set_difference(secondTerms.begin(), secondTerms.end(), firstTerms.begin(),
                       firstTerms.end(), std::back_inserter(secondOnly));
   if (firstOnly.empty() && secondOnly.empty()) {
-    return FieldAlignedArrivalOrdering::Inconclusive;
+    return FieldAlignedArrivalOrdering::ExactTie;
   }
   if (secondOnly.empty()) return FieldAlignedArrivalOrdering::Later;
   if (firstOnly.empty()) return FieldAlignedArrivalOrdering::Earlier;
@@ -2422,8 +2482,9 @@ FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
                ? FieldAlignedArrivalOrdering::Earlier
                : FieldAlignedArrivalOrdering::Later;
   }
-  // Otherwise the sign of sum(sqrt(a)) - sum(sqrt(b)) is read from certified
-  // dyadic enclosures, refined until the local width limit.
+  // The sign of sum(sqrt(a)) - sum(sqrt(b)) is read from certified dyadic
+  // enclosures, refined until the local width limit. Equal sums never separate,
+  // so a sign still undecided there is settled by square class below.
   const auto zero = authority::FieldExactRational::from_integer(0);
   for (std::size_t bits = 16U;; bits = std::min(2U * bits,
                                                 kFieldExactContinuationMagnitudeBits)) {
@@ -2431,22 +2492,26 @@ FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
     authority::FieldExactRational upper = zero;
     for (const auto &radicand : firstOnly) {
       const auto bounds = radicand.sqrt_bounds(bits);
-      if (!bounds.has_value()) return FieldAlignedArrivalOrdering::Inconclusive;
+      if (!bounds.has_value()) return FieldAlignedArrivalOrdering::Unresolved;
       lower = lower + bounds->first;
       upper = upper + bounds->second;
     }
     for (const auto &radicand : secondOnly) {
       const auto bounds = radicand.sqrt_bounds(bits);
-      if (!bounds.has_value()) return FieldAlignedArrivalOrdering::Inconclusive;
+      if (!bounds.has_value()) return FieldAlignedArrivalOrdering::Unresolved;
       lower = lower - bounds->second;
       upper = upper - bounds->first;
     }
     if (lower > zero) return FieldAlignedArrivalOrdering::Later;
     if (upper < zero) return FieldAlignedArrivalOrdering::Earlier;
-    if (bits == kFieldExactContinuationMagnitudeBits) {
-      return FieldAlignedArrivalOrdering::Inconclusive;
-    }
+    if (bits == kFieldExactContinuationMagnitudeBits) break;
   }
+  // Undecided at the width limit: a proven-equal pair is an exact tie, and any
+  // other undecided pair, or one whose square-class check exceeds the width
+  // limit, is Unresolved.
+  const auto equal = field_aligned_square_root_sums_equal(firstOnly, secondOnly);
+  return equal.value_or(false) ? FieldAlignedArrivalOrdering::ExactTie
+                               : FieldAlignedArrivalOrdering::Unresolved;
 }
 
 bool field_aligned_queue_event_is_later(
@@ -2456,9 +2521,10 @@ bool field_aligned_queue_event_is_later(
   if (priority == FieldTraceArrivalPriority::ArcLengthFiltered) {
     const FieldAlignedArrivalOrdering ordering =
         field_aligned_compare_arrivals(first.arrival, second.arrival);
-    // An inconclusive pair is treated as a tie at this proposal site and falls
-    // to the identity order.
-    if (ordering != FieldAlignedArrivalOrdering::Inconclusive) {
+    // A tie or an unresolved pair is not a proven order at this proposal site
+    // and falls to the identity order.
+    if (ordering == FieldAlignedArrivalOrdering::Earlier ||
+        ordering == FieldAlignedArrivalOrdering::Later) {
       return ordering == FieldAlignedArrivalOrdering::Later;
     }
   } else if (first.key != second.key) {
@@ -4033,6 +4099,19 @@ field_aligned_publish_limit_cycle_termination(
   return std::nullopt;
 }
 
+// Refusal for a contact whose arrival order overlaps at the local width limit.
+// Nothing is published for the contact, because an unresolved order is not a
+// tie.
+FieldAlignedCurveNetworkError unresolved_contact_order_error(
+    const FieldAlignedCandidateTrace &trace,
+    const authority::SourceFaceTopologyKey &sourceFace) {
+  return trace_scoped_terminal_ownership_error(
+      FieldAlignedCurveNetworkErrorCondition::
+          ContactArrivalOrderUnresolvedAtWidthLimit,
+      trace.sourceVertex, trace.singularity, std::nullopt, std::nullopt,
+      sourceFace);
+}
+
 FieldAlignedArrivalOrdering field_aligned_compare_priority_arrivals(
     const FieldTraceArrivalPriority priority,
     const FieldAlignedArrivalMeasure &first,
@@ -4045,9 +4124,9 @@ FieldAlignedArrivalOrdering field_aligned_compare_priority_arrivals(
       return FieldAlignedArrivalOrdering::Earlier;
     if (first.segmentCount > second.segmentCount)
       return FieldAlignedArrivalOrdering::Later;
-    return FieldAlignedArrivalOrdering::Inconclusive;
+    return FieldAlignedArrivalOrdering::ExactTie;
   }
-  return FieldAlignedArrivalOrdering::Inconclusive;
+  return FieldAlignedArrivalOrdering::ExactTie;
 }
 
 // Only StepCount orders queue events by key, and its key is the exact step
@@ -4072,8 +4151,7 @@ struct FieldAlignedQueueEvent : FieldAlignedQueueEventOrder {
             .sourceFace = face} {}
 
   bool secondIsProposal = false;
-  FieldAlignedArrivalOrdering ordering =
-      FieldAlignedArrivalOrdering::Inconclusive;
+  FieldAlignedArrivalOrdering ordering = FieldAlignedArrivalOrdering::ExactTie;
   std::array<authority::FieldExactRational, 3> barycentric{};
   // Set for a contact at both pending segments' shared entry crossing: a
   // terminating trace stops there, before entering its pending segment.
@@ -4135,10 +4213,13 @@ std::optional<FieldAlignedCurveNetworkError> field_aligned_publish_contact(
   const std::size_t secondPendingSegmentIndex = secondTrace.segments.size();
 
   const bool selfContact = firstIndex == secondIndex;
-  const FieldAlignedContactTerminationDecision termination =
+  const auto termination =
       field_aligned_contact_termination_decision(event.ordering, selfContact);
-  const bool terminateFirst = termination.terminateFirst;
-  const bool terminateSecond = termination.terminateSecond;
+  if (!termination.has_value()) {
+    return unresolved_contact_order_error(firstTrace, event.sourceFace);
+  }
+  const bool terminateFirst = termination->terminateFirst;
+  const bool terminateSecond = termination->terminateSecond;
 
   if (terminateFirst && firstRuntime.active) {
     if (!firstRuntime.proposal.has_value()) {
@@ -4816,8 +4897,10 @@ canonical_field_aligned_traces_and_events(
     const auto entry = field_aligned_slide_entry_contact(
         sourceMesh, priority, moving.proposal->segment, moving.arrival,
         wallSegment, wallStart);
-    if (!entry.has_value() ||
-        !field_aligned_slide_entry_stops_moving_trace(*entry)) {
+    if (!entry.has_value()) return std::nullopt;
+    const bool unresolved =
+        entry->movingArrival == FieldAlignedArrivalOrdering::Unresolved;
+    if (!unresolved && !field_aligned_slide_entry_stops_moving_trace(*entry)) {
       return std::nullopt;
     }
     FieldAlignedQueueEvent event(moving.proposal->segment.sourceFace);
@@ -4826,7 +4909,8 @@ canonical_field_aligned_traces_and_events(
     event.secondTrace = wallIndex;
     event.secondSegment = wallSegmentIndex;
     event.secondIsProposal = wallIsProposal;
-    event.ordering = FieldAlignedArrivalOrdering::Later;
+    event.ordering = unresolved ? FieldAlignedArrivalOrdering::Unresolved
+                                : FieldAlignedArrivalOrdering::Later;
     event.key = field_aligned_priority_key(priority, moving.arrival);
     event.arrival = moving.arrival;
     event.carrierLocus = entry->locus;
@@ -4895,39 +4979,49 @@ canonical_field_aligned_traces_and_events(
                                   firstTrace.segments.size(), true);
           }
           if (stop.has_value()) {
+            if (stop->ordering == FieldAlignedArrivalOrdering::Unresolved) {
+              return unresolved_contact_order_error(
+                  candidate.candidateTraces[stop->firstTrace],
+                  stop->sourceFace);
+            }
             queue.push(std::move(*stop));
             continue;
           }
         }
         // Two pending segments that enter different faces at one interior
-        // point of their shared incoming edge cross there. With an
-        // inconclusive arrival this is the frozen symmetric case at an edge
-        // point: both traces stop before entering.
+        // point of their shared incoming edge cross there. With a proven
+        // exact tie this is the symmetric case at an edge point: both traces
+        // stop before entering. An unresolved order is refused.
         if (const auto entry = first_field_aligned_carrier_contact(
                 firstRuntime.proposal->segment,
                 secondRuntime.proposal->segment);
             entry.has_value() && !entry->movingInSlide &&
             !entry->wallInSlide &&
             firstRuntime.proposal->segment.sourceFace !=
-                secondRuntime.proposal->segment.sourceFace &&
-            field_aligned_compare_priority_arrivals(
-                priority, firstRuntime.arrival, secondRuntime.arrival) ==
-                FieldAlignedArrivalOrdering::Inconclusive) {
-          FieldAlignedQueueEvent event(firstRuntime.proposal->segment.sourceFace);
-          event.kind = FieldAlignedQueueEventKind::Contact;
-          event.firstTrace = firstIndex;
-          event.secondTrace = secondIndex;
-          event.secondSegment = secondTrace.segments.size();
-          event.secondIsProposal = true;
-          event.ordering = FieldAlignedArrivalOrdering::Inconclusive;
-          event.key = std::min(
-              field_aligned_priority_key(priority, firstRuntime.arrival),
-              field_aligned_priority_key(priority, secondRuntime.arrival));
-          event.arrival = firstRuntime.arrival;
-          event.carrierLocus = authority::FieldBoundaryPoint{
-              entry->carrier, authority::ExactUnitParameter{entry->parameter}};
-          queue.push(std::move(event));
-          continue;
+                secondRuntime.proposal->segment.sourceFace) {
+          const auto pendingOrder = field_aligned_compare_priority_arrivals(
+              priority, firstRuntime.arrival, secondRuntime.arrival);
+          if (pendingOrder == FieldAlignedArrivalOrdering::Unresolved) {
+            return unresolved_contact_order_error(
+                firstTrace, firstRuntime.proposal->segment.sourceFace);
+          }
+          if (pendingOrder == FieldAlignedArrivalOrdering::ExactTie) {
+            FieldAlignedQueueEvent event(firstRuntime.proposal->segment.sourceFace);
+            event.kind = FieldAlignedQueueEventKind::Contact;
+            event.firstTrace = firstIndex;
+            event.secondTrace = secondIndex;
+            event.secondSegment = secondTrace.segments.size();
+            event.secondIsProposal = true;
+            event.ordering = FieldAlignedArrivalOrdering::ExactTie;
+            event.key = std::min(
+                field_aligned_priority_key(priority, firstRuntime.arrival),
+                field_aligned_priority_key(priority, secondRuntime.arrival));
+            event.arrival = firstRuntime.arrival;
+            event.carrierLocus = authority::FieldBoundaryPoint{
+                entry->carrier, authority::ExactUnitParameter{entry->parameter}};
+            queue.push(std::move(event));
+            continue;
+          }
         }
         const auto contact = classify_field_aligned_segment_contact_impl(
             topology, firstRuntime.proposal->segment,
@@ -4956,6 +5050,10 @@ canonical_field_aligned_traces_and_events(
         event.secondIsProposal = true;
         event.ordering = field_aligned_compare_priority_arrivals(
             priority, *firstArrival, *secondArrival);
+        if (event.ordering == FieldAlignedArrivalOrdering::Unresolved) {
+          return unresolved_contact_order_error(
+              firstTrace, firstRuntime.proposal->segment.sourceFace);
+        }
         const std::size_t firstKey =
             field_aligned_priority_key(priority, *firstArrival);
         const std::size_t secondKey =
@@ -4965,7 +5063,7 @@ canonical_field_aligned_traces_and_events(
         // schedule it before either containing segment can advance past the
         // crossing.
         event.key =
-            event.ordering == FieldAlignedArrivalOrdering::Inconclusive
+            event.ordering == FieldAlignedArrivalOrdering::ExactTie
                 ? std::min(firstKey, secondKey)
                 : std::max(firstKey, secondKey);
         event.arrival = event.ordering == FieldAlignedArrivalOrdering::Earlier
@@ -5020,6 +5118,11 @@ canonical_field_aligned_traces_and_events(
                     wallRuntime.segmentStarts[wallSegmentIndex],
                     wallSegmentIndex, false);
                 stop.has_value()) {
+              if (stop->ordering == FieldAlignedArrivalOrdering::Unresolved) {
+                return unresolved_contact_order_error(
+                    candidate.candidateTraces[stop->firstTrace],
+                    stop->sourceFace);
+              }
               queue.push(std::move(*stop));
               continue;
             }
@@ -5046,12 +5149,16 @@ canonical_field_aligned_traces_and_events(
           if (!movingArrival.has_value() || !wallArrival.has_value()) continue;
           const auto ordering = field_aligned_compare_priority_arrivals(
               priority, *movingArrival, *wallArrival);
+          if (ordering == FieldAlignedArrivalOrdering::Unresolved) {
+            return unresolved_contact_order_error(
+                movingTrace, movingRuntime.proposal->segment.sourceFace);
+          }
           if (ordering == FieldAlignedArrivalOrdering::Earlier) continue;
-          if (ordering == FieldAlignedArrivalOrdering::Inconclusive &&
+          if (ordering == FieldAlignedArrivalOrdering::ExactTie &&
               !wallRuntime.active) {
             return trace_scoped_terminal_ownership_error(
                 FieldAlignedCurveNetworkErrorCondition::
-                    ContactInconclusiveAgainstRetiredWall,
+                    ContactExactTieAgainstRetiredWall,
                 movingTrace.sourceVertex, movingTrace.singularity,
                 std::nullopt, std::nullopt,
                 movingRuntime.proposal->segment.sourceFace);
@@ -6786,8 +6893,11 @@ const char *field_aligned_curve_network_error_condition_name(
       ContactActiveWallCannotBeShortened:
     return "ContactActiveWallCannotBeShortened";
   case FieldAlignedCurveNetworkErrorCondition::
-      ContactInconclusiveAgainstRetiredWall:
-    return "ContactInconclusiveAgainstRetiredWall";
+      ContactExactTieAgainstRetiredWall:
+    return "ContactExactTieAgainstRetiredWall";
+  case FieldAlignedCurveNetworkErrorCondition::
+      ContactArrivalOrderUnresolvedAtWidthLimit:
+    return "ContactArrivalOrderUnresolvedAtWidthLimit";
   case FieldAlignedCurveNetworkErrorCondition::TraceQueueEmpty:
     return "TraceQueueEmpty";
   case FieldAlignedCurveNetworkErrorCondition::TraceTerminalKindInvalid:
