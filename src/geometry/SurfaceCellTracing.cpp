@@ -15810,6 +15810,71 @@ bool chart_barycentric(const PeriodicChartTriangle &triangle,
   return barycentric.allFinite();
 }
 
+// Exact barycentric coordinates of `uv` in the chart triangle with corner values
+// `corner`, by Cramer's rule on binary64 dyadics. A determinant beyond the bound
+// of solve_bounded_disk_chart returns WidthExceeded. A triangle whose exact
+// orientation is not positive is not a certified chart triangle: NotLocated.
+BoundedDiskPointLocation exact_chart_barycentric(
+    const std::array<Eigen::Vector2d, 3> &corner, const Eigen::Vector2d &uv,
+    std::array<authority::FieldExactRational, 3> &barycentric) {
+  using Exact = authority::FieldExactRational;
+  using Dyadic = std::array<Exact, 2>;
+  const auto dyadic = [](const Eigen::Vector2d &value) -> std::optional<Dyadic> {
+    const auto x = Exact::from_double_exact(value.x());
+    const auto y = Exact::from_double_exact(value.y());
+    if (!x || !y) return std::nullopt;
+    return Dyadic{*x, *y};
+  };
+  // The determinant bound of solve_bounded_disk_chart: a binary exponent M
+  // gives determinants of 2(M + 1076) + 1 bits. Checked before any exact
+  // arithmetic on this candidate.
+  int exponent = 0;
+  for (const Eigen::Vector2d &value : {uv, corner[0], corner[1], corner[2]}) {
+    for (const double coordinate : {value.x(), value.y()}) {
+      if (coordinate != 0.0) exponent = std::max(exponent, std::ilogb(coordinate));
+    }
+  }
+  if (2 * (exponent + 1076) + 1 >
+      static_cast<int>(kFieldExactContinuationMagnitudeBits)) {
+    return BoundedDiskPointLocation::WidthExceeded;
+  }
+  const auto node = dyadic(uv);
+  const auto a = dyadic(corner[0]);
+  const auto b = dyadic(corner[1]);
+  const auto c = dyadic(corner[2]);
+  if (!node || !a || !b || !c) return BoundedDiskPointLocation::NotLocated;
+  const Exact zero = Exact::from_integer(0);
+  const Exact one = Exact::from_integer(1);
+  const Exact ux = (*b)[0] - (*a)[0];
+  const Exact uy = (*b)[1] - (*a)[1];
+  const Exact vx = (*c)[0] - (*a)[0];
+  const Exact vy = (*c)[1] - (*a)[1];
+  const Exact determinant = ux * vy - uy * vx;
+  if (!(zero < determinant)) return BoundedDiskPointLocation::NotLocated;
+  // Cramer's rule for uv - a = x (b - a) + y (c - a).
+  const Exact px = (*node)[0] - (*a)[0];
+  const Exact py = (*node)[1] - (*a)[1];
+  const Exact x = (px * vy - vx * py) / determinant;
+  const Exact y = (ux * py - uy * px) / determinant;
+  barycentric = {one - x - y, x, y};
+  return BoundedDiskPointLocation::Located;
+}
+
+// The binary64 projection of the exact barycentric coordinates of `uv`, each
+// component to its nearest value. Refusals are those of exact_chart_barycentric.
+BoundedDiskPointLocation nearest_chart_barycentric(
+    const std::array<Eigen::Vector2d, 3> &corner, const Eigen::Vector2d &uv,
+    Eigen::RowVector3d &barycentric) {
+  std::array<authority::FieldExactRational, 3> exact;
+  const BoundedDiskPointLocation location =
+      exact_chart_barycentric(corner, uv, exact);
+  if (location != BoundedDiskPointLocation::Located) return location;
+  for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
+    barycentric[static_cast<int>(coordinate)] = exact[coordinate].nearest_binary64();
+  }
+  return location;
+}
+
 constexpr double kPeriodicChartCoverageTolerance = 1.0e-10;
 
 bool canonicalize_periodic_chart_barycentric(
@@ -16319,25 +16384,83 @@ bool publish_cell_side_routes(
 }
 
 std::vector<SurfaceTraceSegment> bounded_disk_chart_segment(
-    const std::vector<PeriodicChartTriangle> &triangles,
+    const std::vector<BoundedDiskSidePiece> &pieces,
     const SourceChartTransitionGraph &sourceCharts,
-    const int sourceFaceCount,
-    const Eigen::Vector2d &start, const Eigen::Vector2d &end,
-    const int globalBranch,
-    const std::vector<int> &faceBranchRotation) {
+    const std::vector<int> &faceBranchRotation, const int globalBranch) {
+  std::vector<SurfaceTraceSegment> path;
+  for (const BoundedDiskSidePiece &piece : pieces) {
+    if (piece.face < 0 ||
+        piece.face >= static_cast<int>(faceBranchRotation.size()) ||
+        faceBranchRotation[static_cast<std::size_t>(piece.face)] < 0) {
+      return {};
+    }
+    if ((piece.endBarycentric - piece.startBarycentric).cwiseAbs().maxCoeff() <=
+        1.0e-12) {
+      continue;
+    }
+
+    const int localBranch = normalized_branch(
+        faceBranchRotation[static_cast<std::size_t>(piece.face)] + globalBranch);
+    int family = 0;
+    int sign = 1;
+    family_sign_from_branch(localBranch, family, sign);
+
+    SurfaceTraceSegment segment;
+    segment.face = piece.face;
+    segment.startBarycentric = piece.startBarycentric;
+    segment.endBarycentric = piece.endBarycentric;
+    segment.family = family;
+    segment.sign = sign;
+    const auto canonicalChart = sourceCharts.chart(segment.face);
+    if (!canonicalChart.has_value()) {
+      return {};
+    }
+    segment.sourceChart = canonicalChart->chart;
+    if (!path.empty() && path.back().face == segment.face &&
+        path.back().family == segment.family && path.back().sign == segment.sign &&
+        (path.back().endBarycentric - segment.startBarycentric).norm() <= 1.0e-10) {
+      path.back().endBarycentric = segment.endBarycentric;
+      continue;
+    }
+    path.push_back(std::move(segment));
+  }
+  return path;
+}
+} // namespace
+
+BoundedDiskSideClip clip_bounded_disk_side(
+    const std::vector<BoundedDiskLocatorTriangle> &triangles,
+    const Eigen::Vector2d &start, const Eigen::Vector2d &end) {
   struct Interval {
     double lo = 0.0;
     double hi = 0.0;
-    const PeriodicChartTriangle *triangle = nullptr;
+    const BoundedDiskLocatorTriangle *triangle = nullptr;
+  };
+  // A piece shared by several triangles belongs to the smallest sorted vertex
+  // key, as in locate_bounded_disk_point.
+  const auto sorted_key = [](const BoundedDiskLocatorTriangle &triangle) {
+    std::array<int, 3> key = triangle.vertices;
+    std::sort(key.begin(), key.end());
+    return key;
   };
   std::vector<Interval> intervals;
   std::vector<double> breaks{0.0, 1.0};
   constexpr double tolerance = kPeriodicChartCoverageTolerance;
-  for (const PeriodicChartTriangle &triangle : triangles) {
+  for (const BoundedDiskLocatorTriangle &triangle : triangles) {
     Eigen::RowVector3d b0;
     Eigen::RowVector3d b1;
-    if (!chart_barycentric(triangle, start, b0) ||
-        !chart_barycentric(triangle, end, b1)) {
+    const BoundedDiskPointLocation startLocation =
+        nearest_chart_barycentric(triangle.uv, start, b0);
+    if (startLocation == BoundedDiskPointLocation::WidthExceeded) {
+      return {BoundedDiskSideVerdict::WidthExceeded, {}};
+    }
+    const BoundedDiskPointLocation endLocation =
+        nearest_chart_barycentric(triangle.uv, end, b1);
+    if (endLocation == BoundedDiskPointLocation::WidthExceeded) {
+      return {BoundedDiskSideVerdict::WidthExceeded, {}};
+    }
+    if (startLocation != BoundedDiskPointLocation::Located ||
+        endLocation != BoundedDiskPointLocation::Located) {
       continue;
     }
     double lo = 0.0;
@@ -16374,71 +16497,54 @@ std::vector<SurfaceTraceSegment> bounded_disk_chart_segment(
                }),
                breaks.end());
 
-  std::vector<SurfaceTraceSegment> path;
+  BoundedDiskSideClip clip;
   for (std::size_t index = 0; index + 1U < breaks.size(); ++index) {
     const double lo = breaks[index];
     const double hi = breaks[index + 1U];
     if (hi - lo <= 1.0e-12) continue;
     const double mid = 0.5 * (lo + hi);
-    const PeriodicChartTriangle *selected = nullptr;
+    const BoundedDiskLocatorTriangle *selected = nullptr;
     for (const Interval &interval : intervals) {
       if (mid < interval.lo - tolerance || mid > interval.hi + tolerance) {
         continue;
       }
-      if (selected == nullptr || interval.triangle->vertices < selected->vertices) {
+      if (selected == nullptr ||
+          sorted_key(*interval.triangle) < sorted_key(*selected)) {
         selected = interval.triangle;
       }
     }
     if (selected == nullptr) return {};
-    const auto selectedFaceRow =
-        source_face_row(selected->sourceFace, sourceFaceCount);
-    if (!selectedFaceRow.has_value() ||
-        *selectedFaceRow >= static_cast<int>(faceBranchRotation.size()) ||
-        faceBranchRotation[static_cast<std::size_t>(*selectedFaceRow)] < 0) {
-      return {};
-    }
     const Eigen::Vector2d uv0 = start + lo * (end - start);
     const Eigen::Vector2d uv1 = start + hi * (end - start);
-    Eigen::RowVector3d bary0;
-    Eigen::RowVector3d bary1;
-    if (!chart_barycentric(*selected, uv0, bary0) ||
-        !chart_barycentric(*selected, uv1, bary1) ||
-        !canonicalize_periodic_chart_barycentric(bary0) ||
-        !canonicalize_periodic_chart_barycentric(bary1)) {
+    BoundedDiskSidePiece piece;
+    piece.face = selected->face;
+    const BoundedDiskPointLocation startPoint =
+        nearest_chart_barycentric(selected->uv, uv0, piece.startBarycentric);
+    const BoundedDiskPointLocation endPoint =
+        nearest_chart_barycentric(selected->uv, uv1, piece.endBarycentric);
+    if (startPoint == BoundedDiskPointLocation::WidthExceeded ||
+        endPoint == BoundedDiskPointLocation::WidthExceeded) {
+      return {BoundedDiskSideVerdict::WidthExceeded, {}};
+    }
+    if (startPoint != BoundedDiskPointLocation::Located ||
+        endPoint != BoundedDiskPointLocation::Located ||
+        !canonicalize_periodic_chart_barycentric(piece.startBarycentric) ||
+        !canonicalize_periodic_chart_barycentric(piece.endBarycentric)) {
       return {};
     }
-    if ((bary1 - bary0).cwiseAbs().maxCoeff() <= 1.0e-12) continue;
-
-    const int localBranch = normalized_branch(
-        faceBranchRotation[static_cast<std::size_t>(*selectedFaceRow)] +
-        globalBranch);
-    int family = 0;
-    int sign = 1;
-    family_sign_from_branch(localBranch, family, sign);
-
-    SurfaceTraceSegment segment;
-    segment.face = *selectedFaceRow;
-    segment.startBarycentric = bary0;
-    segment.endBarycentric = bary1;
-    segment.family = family;
-    segment.sign = sign;
-    const auto canonicalChart = sourceCharts.chart(segment.face);
-    if (!canonicalChart.has_value()) {
-      return {};
-    }
-    segment.sourceChart = canonicalChart->chart;
-    if (!path.empty() && path.back().face == segment.face &&
-        path.back().family == segment.family && path.back().sign == segment.sign &&
-        (path.back().endBarycentric - segment.startBarycentric).norm() <= 1.0e-10) {
-      path.back().endBarycentric = segment.endBarycentric;
-      continue;
-    }
-    path.push_back(std::move(segment));
+    clip.pieces.push_back(piece);
   }
-  return path;
+  clip.verdict = BoundedDiskSideVerdict::Clipped;
+  return clip;
 }
 
-} // namespace
+Eigen::Vector2d bounded_disk_boundary_uv(
+    const Eigen::Vector2d &first, const Eigen::Vector2d &second,
+    const authority::FieldExactRational &parameter, const bool forward) {
+  const double canonical = parameter.nearest_binary64();
+  const double alpha = forward ? canonical : 1.0 - canonical;
+  return first + std::clamp(alpha, 0.0, 1.0) * (second - first);
+}
 
 std::optional<std::vector<AnnulusRimInterval>> read_annulus_rim_edge(
     const std::vector<SourceEdgeArcBreakpoints> &arcs, const bool forward) {
@@ -18270,15 +18376,6 @@ BoundedDiskPointLocation locate_bounded_disk_point(
     const std::size_t sourceVertexExtent, const Eigen::Vector2d &uv,
     SurfaceTracePoint &point) {
   using Exact = authority::FieldExactRational;
-  using Dyadic = std::array<Exact, 2>;
-  const auto dyadic = [](const Eigen::Vector2d &value) -> std::optional<Dyadic> {
-    const auto x = Exact::from_double_exact(value.x());
-    const auto y = Exact::from_double_exact(value.y());
-    if (!x || !y) return std::nullopt;
-    return Dyadic{*x, *y};
-  };
-  const auto node = dyadic(uv);
-  if (!node) return BoundedDiskPointLocation::NotLocated;
   const Exact zero = Exact::from_integer(0);
   const Exact one = Exact::from_integer(1);
   const BoundedDiskLocatorTriangle *selected = nullptr;
@@ -18294,37 +18391,12 @@ BoundedDiskPointLocation locate_bounded_disk_point(
     const double maxY = std::max({corner[0].y(), corner[1].y(), corner[2].y()});
     if (uv.x() < minX || uv.x() > maxX || uv.y() < minY || uv.y() > maxY) continue;
 
-    // The determinant bound of solve_bounded_disk_chart: a binary exponent M
-    // gives determinants of 2(M + 1076) + 1 bits. Checked before any exact
-    // arithmetic on this candidate.
-    int exponent = 0;
-    for (const Eigen::Vector2d &value : {uv, corner[0], corner[1], corner[2]}) {
-      for (const double coordinate : {value.x(), value.y()}) {
-        if (coordinate != 0.0) exponent = std::max(exponent, std::ilogb(coordinate));
-      }
-    }
-    if (2 * (exponent + 1076) + 1 >
-        static_cast<int>(kFieldExactContinuationMagnitudeBits)) {
-      return BoundedDiskPointLocation::WidthExceeded;
-    }
-
-    const auto a = dyadic(corner[0]);
-    const auto b = dyadic(corner[1]);
-    const auto c = dyadic(corner[2]);
-    if (!a || !b || !c) return BoundedDiskPointLocation::NotLocated;
-    const Exact ux = (*b)[0] - (*a)[0];
-    const Exact uy = (*b)[1] - (*a)[1];
-    const Exact vx = (*c)[0] - (*a)[0];
-    const Exact vy = (*c)[1] - (*a)[1];
-    const Exact determinant = ux * vy - uy * vx;
-    // Certified chart triangles have positive exact orientation; anything else
-    // is not a certified chart.
-    if (!(zero < determinant)) return BoundedDiskPointLocation::NotLocated;
-    // Cramer's rule for uv - a = x (b - a) + y (c - a).
-    const Exact px = (*node)[0] - (*a)[0];
-    const Exact py = (*node)[1] - (*a)[1];
-    const Exact x = (px * vy - vx * py) / determinant;
-    const Exact y = (ux * py - uy * px) / determinant;
+    std::array<Exact, 3> barycentric;
+    const BoundedDiskPointLocation location =
+        exact_chart_barycentric(corner, uv, barycentric);
+    if (location != BoundedDiskPointLocation::Located) return location;
+    const Exact &x = barycentric[1];
+    const Exact &y = barycentric[2];
     if (x < zero || y < zero || one < x + y) continue;
 
     std::array<int, 3> key = triangle.vertices;
@@ -18332,7 +18404,7 @@ BoundedDiskPointLocation locate_bounded_disk_point(
     if (selected != nullptr && !(key < selectedKey)) continue;
     selected = &triangle;
     selectedKey = key;
-    selectedBarycentric = {one - x - y, x, y};
+    selectedBarycentric = barycentric;
   }
   if (selected == nullptr) return BoundedDiskPointLocation::NotLocated;
 
@@ -20305,13 +20377,9 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           const auto point = boundary_trace_point(
               sourceFace, firstVertex, secondVertex, parameter, edge);
           if (!point) return false;
-          const double canonical = static_cast<double>(parameter.to_double());
-          const double alpha = forward ? canonical : 1.0 - canonical;
-          const Eigen::Vector2d uv =
-              vertexUv.at(firstOccurrence) +
-              std::clamp(alpha, 0.0, 1.0) *
-                  (vertexUv.at(secondOccurrence) -
-                   vertexUv.at(firstOccurrence));
+          const Eigen::Vector2d uv = bounded_disk_boundary_uv(
+              vertexUv.at(firstOccurrence), vertexUv.at(secondOccurrence),
+              parameter, forward);
           if (!subdivision.points.empty() &&
               (subdivision.uv.back() - uv).norm() <=
                   1.0e-10 * std::max({1.0, width, height})) {
@@ -20669,13 +20737,20 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           normalized_branch(chartUBranch + 2),
           normalized_branch(chartUBranch + 3)};
       for (int side = 0; side < 4; ++side) {
+        const BoundedDiskSideClip clip = clip_bounded_disk_side(
+            locatorTriangles, uv[static_cast<std::size_t>(side)],
+            uv[static_cast<std::size_t>((side + 1) % 4)]);
+        if (clip.verdict == BoundedDiskSideVerdict::WidthExceeded) {
+          set_phase_front_failure(
+              result.failure,
+              SurfacePhaseFrontFailureReason::BoundedDiskChartWidthExceeded,
+              static_cast<int>(cell.id.index()), side);
+          return result;
+        }
         cell.boundaryPaths[static_cast<std::size_t>(side)] =
             bounded_disk_chart_segment(
-                chartTriangles, canonicalSourceCharts, static_cast<int>(faces.rows()),
-                uv[static_cast<std::size_t>(side)],
-                uv[static_cast<std::size_t>((side + 1) % 4)],
-                globalBranches[static_cast<std::size_t>(side)],
-                faceBranchRotation);
+                clip.pieces, canonicalSourceCharts, faceBranchRotation,
+                globalBranches[static_cast<std::size_t>(side)]);
         if (cell.boundaryPaths[static_cast<std::size_t>(side)].empty()) {
           set_phase_front_failure(
               result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,

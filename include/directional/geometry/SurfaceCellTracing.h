@@ -2277,6 +2277,38 @@ enum class BoundedDiskPointLocation { Located, NotLocated, WidthExceeded };
     const std::vector<BoundedDiskLocatorTriangle> &triangles,
     std::size_t sourceVertexExtent, const Eigen::Vector2d &uv,
     SurfaceTracePoint &point);
+
+enum class BoundedDiskSideVerdict { Clipped, Refused, WidthExceeded };
+
+// One piece of a bounded-disk side: the certified triangle's source face row and
+// the nearest binary64 projections of the exact barycentric coordinates at the
+// piece's start and end.
+struct BoundedDiskSidePiece {
+  int face = -1;
+  Eigen::RowVector3d startBarycentric = Eigen::RowVector3d::Zero();
+  Eigen::RowVector3d endBarycentric = Eigen::RowVector3d::Zero();
+};
+
+struct BoundedDiskSideClip {
+  BoundedDiskSideVerdict verdict = BoundedDiskSideVerdict::Refused;
+  std::vector<BoundedDiskSidePiece> pieces;
+};
+
+// Clips the chart segment from `start` to `end` against the certified bounded-disk
+// triangles. Barycentric coordinates are exact and projected to the nearest binary64
+// value; the coverage window, merges and snaps are unchanged from the binary64 clip.
+// A triangle whose exact orientation is not positive is skipped. A width beyond the
+// bound of solve_bounded_disk_chart returns WidthExceeded.
+[[nodiscard]] BoundedDiskSideClip clip_bounded_disk_side(
+    const std::vector<BoundedDiskLocatorTriangle> &triangles,
+    const Eigen::Vector2d &start, const Eigen::Vector2d &end);
+
+// The chart value of an accepted boundary point: the exact parameter along the edge
+// from `first` to `second`, projected to the nearest binary64 value. `forward` is
+// false when the side walks the edge from `second` to `first`.
+[[nodiscard]] Eigen::Vector2d bounded_disk_boundary_uv(
+    const Eigen::Vector2d &first, const Eigen::Vector2d &second,
+    const authority::FieldExactRational &parameter, bool forward);
 // The accepted-boundary producer's point builder. It returns the same result
 // as accepted_boundary_trace_point, and sets `refusal` to
 // BoundaryParameterMagnitudeExceeded when the exact parameter is wider than the

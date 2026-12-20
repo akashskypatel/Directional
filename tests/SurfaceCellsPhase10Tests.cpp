@@ -4764,6 +4764,84 @@ TEST(BoundedDiskChartLocate, RefusesBarycentricBelowOneThatRoundsToOne) {
             BoundedDiskLocation::NotLocated);
 }
 
+namespace {
+using BoundedDiskSideClipVerdict =
+    directional::geometry::surface_cell_tracing_detail::BoundedDiskSideVerdict;
+} // namespace
+
+// Triangle (0,0),(1,0),(0.5,1e-19) has exact orientation 1e-19, which is positive
+// and so satisfies the certified-chart precondition, but lies below the retired
+// 1e-18 determinant refusal of chart_barycentric. The side from (0.25,0) to
+// (0.75,0) lies on its base, with exact barycentrics (3/4,1/4,0) at the start and
+// (1/4,3/4,0) at the end. It is one piece.
+TEST(BoundedDiskSideClip, SliverChordBelowRetiredDeterminantIsClipped) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.5, 1.0e-19)}}};
+  const auto clip =
+      directional::geometry::surface_cell_tracing_detail::clip_bounded_disk_side(
+          triangles, bounded_disk_point(0.25, 0.0), bounded_disk_point(0.75, 0.0));
+  ASSERT_EQ(clip.verdict, BoundedDiskSideClipVerdict::Clipped);
+  ASSERT_EQ(clip.pieces.size(), 1U);
+  EXPECT_EQ(clip.pieces[0].face, 0);
+  EXPECT_EQ(clip.pieces[0].startBarycentric(0), 0.75);
+  EXPECT_EQ(clip.pieces[0].startBarycentric(1), 0.25);
+  EXPECT_EQ(clip.pieces[0].startBarycentric(2), 0.0);
+  EXPECT_EQ(clip.pieces[0].endBarycentric(0), 0.25);
+  EXPECT_EQ(clip.pieces[0].endBarycentric(1), 0.75);
+  EXPECT_EQ(clip.pieces[0].endBarycentric(2), 0.0);
+}
+
+// Triangle (0,0),(1,0),(0.18798828125,0.115478515625) has exact orientation
+// 0.115478515625. The side from (0.643310546875,0.04248046875) to the vertex
+// (1,0) lies inside it. The start has exact barycentrics (112329/1937408,
+// 101125/176128, 174/473); the nearest binary64 values are the literals below.
+// The end is the vertex (0,1,0) exactly. The binary64 inverse that chart_barycentric
+// used does not round these to the nearest values on this input.
+TEST(BoundedDiskSideClip, ProjectsExactSideBarycentricToNearestBinary64) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.18798828125, 0.115478515625)}}};
+  const auto clip =
+      directional::geometry::surface_cell_tracing_detail::clip_bounded_disk_side(
+          triangles, bounded_disk_point(0.643310546875, 0.04248046875),
+          bounded_disk_point(1.0, 0.0));
+  ASSERT_EQ(clip.verdict, BoundedDiskSideClipVerdict::Clipped);
+  ASSERT_EQ(clip.pieces.size(), 1U);
+  EXPECT_EQ(clip.pieces[0].startBarycentric(0), 0.057979011132399574);
+  EXPECT_EQ(clip.pieces[0].startBarycentric(1), 0.5741562954215116);
+  EXPECT_EQ(clip.pieces[0].startBarycentric(2), 0.3678646934460888);
+  EXPECT_EQ(clip.pieces[0].endBarycentric(0), 0.0);
+  EXPECT_EQ(clip.pieces[0].endBarycentric(1), 1.0);
+  EXPECT_EQ(clip.pieces[0].endBarycentric(2), 0.0);
+}
+
+// The exact parameter 1/10 truncates to the binary64 value 0.09999999999999999167
+// (0x3FB9999999999999), but its nearest binary64 value is the literal 0.1.
+TEST(BoundedDiskSideClip, AcceptedBoundaryParameterRoundsToNearestBinary64) {
+  const Eigen::Vector2d uv =
+      directional::geometry::surface_cell_tracing_detail::bounded_disk_boundary_uv(
+          bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+          exact_fraction(1, 10), true);
+  EXPECT_EQ(uv.x(), 0.1);
+  EXPECT_EQ(uv.y(), 0.0);
+}
+
+// Triangle (0,0),(1,0),(0,1) with a side starting at (2^972,0). Its exponent is
+// 972, so the determinant bound of solve_bounded_disk_chart is 4097 bits, beyond
+// the 4096-bit limit. The side is refused as WidthExceeded, not as unclipped.
+TEST(BoundedDiskSideClip, WidthBoundRefusesSideBeyondExponent971) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.0, 1.0)}}};
+  const auto clip =
+      directional::geometry::surface_cell_tracing_detail::clip_bounded_disk_side(
+          triangles, bounded_disk_point(std::ldexp(1.0, 972), 0.0),
+          bounded_disk_point(0.5, 0.25));
+  EXPECT_EQ(clip.verdict, BoundedDiskSideClipVerdict::WidthExceeded);
+  EXPECT_TRUE(clip.pieces.empty());
+}
+
 TEST(SurfaceCellsPhase10, CurvedBoundedDiskPhaseFrontIsStructurallyApplicable) {
   const CurvedDiskFixture fixture = make_curved_disk_fixture();
   const auto network = directional::geometry::build_surface_cell_network(
