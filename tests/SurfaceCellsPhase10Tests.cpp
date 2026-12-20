@@ -4549,10 +4549,6 @@ using BoundedDiskLocation =
     directional::geometry::surface_cell_tracing_detail::BoundedDiskPointLocation;
 using ExactRational = directional::authority::FieldExactRational;
 
-ExactRational exact_binary64(const double value) {
-  return ExactRational::from_double_exact(value).value();
-}
-
 ExactRational exact_fraction(const std::int64_t numerator,
                              const std::int64_t denominator) {
   return ExactRational::from_ratio(numerator, denominator).value();
@@ -4659,8 +4655,8 @@ TEST(BoundedDiskChartLocate, SharedVertexNodeIsOwnedBySmallestKeyWithExactVertex
 
 // The determinant bound of solve_bounded_disk_chart refuses a binary exponent M
 // when 2(M + 1076) + 1 > 4096, that is M >= 972. For exponent 971 the bound is
-// 4095 bits. The triangle (0,0),(2^971,0),(0,2^971) and the node (1,1) have
-// determinant 2^1942 and exact barycentrics (1 - 2^-970, 2^-971, 2^-971). For
+// 4095 bits. The triangle (0,0),(2^971,0),(0,2^971) has determinant 2^1942, and
+// its node (2^969,2^969) is located with exact barycentrics (1/2, 1/4, 1/4). For
 // exponent 972 the bound is 4097 bits and the same node is refused.
 TEST(BoundedDiskChartLocate, WidthBoundRefusesExponent972AndLocatesExponent971) {
   const double node = 1.0;
@@ -4669,17 +4665,26 @@ TEST(BoundedDiskChartLocate, WidthBoundRefusesExponent972AndLocatesExponent971) 
                       bounded_disk_point(std::ldexp(1.0, 971), 0.0),
                       bounded_disk_point(0.0, std::ldexp(1.0, 971))}}};
   directional::geometry::SurfaceTracePoint point;
-  ASSERT_EQ(locate_in_chart(below, bounded_disk_point(node, node), point),
+  // The node (2^969, 2^969) has exact barycentrics (1/2, 1/4, 1/4): determinant
+  // 2^1942, x = y = 2^969 * 2^971 / 2^1942 = 1/4, and the first is 1 - 1/4 - 1/4.
+  const double quarter = std::ldexp(1.0, 969);
+  ASSERT_EQ(locate_in_chart(below, bounded_disk_point(quarter, quarter), point),
             BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 0.5);
+  EXPECT_EQ(point.barycentric(1), 0.25);
+  EXPECT_EQ(point.barycentric(2), 0.25);
   ASSERT_TRUE(point.exactPoint.has_value());
   const auto key = directional::authority::SourceFaceTopologyKey::make(
                        {source_vertex(0), source_vertex(1), source_vertex(2)})
                        .value();
-  const ExactRational x = exact_binary64(std::ldexp(1.0, -971));
   EXPECT_EQ(*point.exactPoint,
             directional::authority::ExactSourcePoint(
                 directional::authority::ExactSourceFacePoint{
-                    key, {exact_fraction(1, 1) - x - x, x, x}}));
+                    key, {exact_fraction(1, 2), exact_fraction(1, 4), exact_fraction(1, 4)}}));
+  // The node (1,1) has exact barycentrics (1 - 2^-970, 2^-971, 2^-971) on this
+  // triangle. Its first component is not one but rounds to 1.0, so it is refused.
+  EXPECT_EQ(locate_in_chart(below, bounded_disk_point(node, node), point),
+            BoundedDiskLocation::NotLocated);
 
   const std::vector<BoundedDiskLocatorTriangle> above = {
       {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0),
@@ -4700,6 +4705,62 @@ TEST(BoundedDiskChartLocate, PointOutsideEveryTriangleIsNotLocated) {
   EXPECT_EQ(locate_in_chart(triangles, bounded_disk_point(1.0, 1.0), point),
             BoundedDiskLocation::NotLocated);
   EXPECT_EQ(locate_in_chart(triangles, bounded_disk_point(-0.5, 0.25), point),
+            BoundedDiskLocation::NotLocated);
+}
+
+// Triangle (0,0),(1,0),(0,10) has exact orientation 10. The node (0.5,1) has exact
+// barycentrics (2/5, 1/2, 1/10) in corner order. Their nearest binary64 values are
+// the literals 0.4, 0.5 and 0.1; truncation returns the doubles just below 0.4 and 0.1.
+TEST(BoundedDiskChartLocate, ProjectsExactBarycentricToNearestBinary64) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.0, 10.0)}}};
+  directional::geometry::SurfaceTracePoint point;
+  ASSERT_EQ(locate_in_chart(triangles, bounded_disk_point(0.5, 1.0), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 0.4);
+  EXPECT_EQ(point.barycentric(1), 0.5);
+  EXPECT_EQ(point.barycentric(2), 0.1);
+}
+
+// Triangle (0,0),(1,0),(0,1e19) has exact orientation 1e19, which is exact in
+// binary64. The node (0.5,1) has third barycentric exactly 10^-19, which is kept
+// nonzero and rounds to the literal 1e-19. The first is 1/2 - 10^-19, which rounds
+// to 0.5 because the spacing below 0.5 is 2^-54.
+TEST(BoundedDiskChartLocate, KeepsTinyExactBarycentricNonzeroAndNearest) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.0, 1e19)}}};
+  directional::geometry::SurfaceTracePoint point;
+  ASSERT_EQ(locate_in_chart(triangles, bounded_disk_point(0.5, 1.0), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 0.5);
+  EXPECT_EQ(point.barycentric(1), 0.5);
+  EXPECT_EQ(point.barycentric(2), 1e-19);
+}
+
+// Triangle (0,0),(1,0),(0,4) has exact orientation 4. The node (0.5, 2^-1074) has
+// exact third barycentric 2^-1076: nonzero, but it rounds to 0.0. The projection
+// would place the node on edge 0-1, so the node is refused.
+TEST(BoundedDiskChartLocate, RefusesNonzeroBarycentricThatRoundsToZero) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.0, 4.0)}}};
+  directional::geometry::SurfaceTracePoint point;
+  EXPECT_EQ(locate_in_chart(triangles, bounded_disk_point(0.5, std::ldexp(1.0, -1074)), point),
+            BoundedDiskLocation::NotLocated);
+}
+
+// Triangle (0,0),(2^30,0),(0,2^30) has exact orientation 2^60. The node (2^-30,0)
+// lies on edge 0-1 with exact barycentrics (1 - 2^-60, 2^-60, 0). The first is not
+// one but rounds to 1.0, which would place the node at vertex 0, so it is refused.
+TEST(BoundedDiskChartLocate, RefusesBarycentricBelowOneThatRoundsToOne) {
+  const double thirtyBits = std::ldexp(1.0, 30);
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(thirtyBits, 0.0),
+                      bounded_disk_point(0.0, thirtyBits)}}};
+  directional::geometry::SurfaceTracePoint point;
+  EXPECT_EQ(locate_in_chart(triangles, bounded_disk_point(std::ldexp(1.0, -30), 0.0), point),
             BoundedDiskLocation::NotLocated);
 }
 

@@ -18352,12 +18352,20 @@ BoundedDiskPointLocation locate_bounded_disk_point(
       face.value(), corners, selectedBarycentric);
   if (!exact) return BoundedDiskPointLocation::NotLocated;
 
-  // The binary64 barycentric is the projection of the exact one. Edge and vertex
-  // membership is already exact zeros and ones, so no snapping tolerance applies.
+  // The binary64 barycentric is the nearest projection of the exact one. Edge and
+  // vertex membership is decided by exact zeros and ones, so no snapping
+  // tolerance applies. A projection that would change that zero/one pattern (a
+  // nonzero component rounding to 0.0, or a component below one rounding to 1.0)
+  // would claim membership the exact point does not have, so the node is refused.
   Eigen::RowVector3d barycentric = Eigen::RowVector3d::Zero();
   for (int coordinate = 0; coordinate < 3; ++coordinate) {
-    barycentric[coordinate] = static_cast<double>(
-        selectedBarycentric[static_cast<std::size_t>(coordinate)].to_double());
+    const Exact &component = selectedBarycentric[static_cast<std::size_t>(coordinate)];
+    const double projected = component.nearest_binary64();
+    if ((component == zero) != (projected == 0.0) ||
+        (component == one) != (projected == 1.0)) {
+      return BoundedDiskPointLocation::NotLocated;
+    }
+    barycentric[coordinate] = projected;
   }
   point.face = selected->face;
   point.barycentric = barycentric;

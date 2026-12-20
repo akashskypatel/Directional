@@ -522,6 +522,47 @@ public:
   [[nodiscard]] long double to_double(const int maxDigits = 18) const {
     return value_.to_double(maxDigits);
   }
+  /**
+   * @brief Nearest binary64 value to this rational, ties to even.
+   *
+   * to_double truncates, so it is not the nearest binary64 value. This rounds
+   * the exact quotient once: the quotient is scaled to at least 56 bits, its
+   * top 53 bits are kept (or the bits at weight 2^-1074 and above in the
+   * subnormal range) and the rounding decision uses the exact remainder. A
+   * magnitude beyond the binary64 range returns an infinity.
+   */
+  [[nodiscard]] double nearest_binary64() const {
+    const EInt numerator = exact_numerator();
+    if (numerator == EInt(0)) return 0.0;
+    const bool negative = numerator < EInt(0);
+    const EInt magnitude = negative ? -numerator : numerator;
+    const EInt denominator = exact_denominator();
+    // magnitude / denominator lies in (2^(d-1), 2^(d+1)) for this bit-length
+    // difference d, so this scale gives a quotient of at least 56 bits.
+    const int bitDifference = static_cast<int>(magnitude.magnitude_bits()) -
+                              static_cast<int>(denominator.magnitude_bits());
+    const int scale = 56 - bitDifference > 1076 ? 56 - bitDifference : 1076;
+    const EInt scaled = magnitude * power_of_two(scale);
+    const EInt quotient = scaled / denominator;
+    const EInt remainder = scaled - quotient * denominator;
+    // The binary exponent of the value is the quotient's bit length minus one,
+    // less the scale. Normal values keep 53 bits; subnormal values keep the
+    // bits at weight 2^-1074 and above, so the scale is at least 1076.
+    const int quotientBits = static_cast<int>(quotient.magnitude_bits());
+    const int exponent = quotientBits - 1 - scale;
+    const int drop = exponent >= -1022 ? quotientBits - 53 : scale - 1074;
+    const EInt unit = power_of_two(drop);
+    EInt kept = quotient / unit;
+    const EInt low = quotient - kept * unit;
+    const EInt half = power_of_two(drop - 1);
+    const bool roundUp =
+        low > half || (low == half && (remainder != EInt(0) || kept % EInt(2) != EInt(0)));
+    if (roundUp) kept = kept + EInt(1);
+    // kept has at most 54 bits, so both the conversion and the scaling are exact.
+    const double result =
+        std::ldexp(static_cast<double>(kept.convert()), drop - scale);
+    return negative ? -result : result;
+  }
   [[nodiscard]] std::string numerator_string() const {
     return enumber_num(value_).to_string();
   }

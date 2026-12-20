@@ -2269,9 +2269,10 @@ enum class BoundedDiskPointLocation { Located, NotLocated, WidthExceeded };
 // `uv` are binary64 dyadics, so containment and barycentric coordinates are exact
 // rationals, and a point on a shared edge or vertex is decided exactly. A point in
 // several triangles takes the one with the smallest sorted vertex key. On success
-// `point` holds the exact source point in `exactPoint` and the binary64 projection
-// of its barycentric coordinates. A candidate whose exact determinants exceed the
-// bound of solve_bounded_disk_chart returns WidthExceeded.
+// `point` holds the exact source point in `exactPoint` and the nearest binary64
+// projection of its barycentric coordinates. A candidate whose exact determinants
+// exceed the bound of solve_bounded_disk_chart returns WidthExceeded. A point whose
+// projection would change the exact zero/one pattern returns NotLocated.
 [[nodiscard]] BoundedDiskPointLocation locate_bounded_disk_point(
     const std::vector<BoundedDiskLocatorTriangle> &triangles,
     std::size_t sourceVertexExtent, const Eigen::Vector2d &uv,

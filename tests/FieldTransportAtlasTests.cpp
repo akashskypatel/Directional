@@ -4085,4 +4085,66 @@ TEST(FieldTransportAtlas,
       mesh, *sourceAuthority, field, {}, equivalentLiftRepresentative));
 }
 
+// Exact 2^exponent for -1074 <= exponent <= 1023, from binary64 factors.
+directional::authority::FieldExactRational exact_power_of_two(const int exponent) {
+  using directional::authority::FieldExactRational;
+  if (exponent >= -1022) {
+    return FieldExactRational::from_double_exact(std::ldexp(1.0, exponent)).value();
+  }
+  return FieldExactRational::from_double_exact(std::ldexp(1.0, -1000)).value() *
+         FieldExactRational::from_double_exact(std::ldexp(1.0, exponent + 1000)).value();
+}
+
+// nearest_binary64 is the correctly rounded projection of the exact quotient.
+// Expected values are the compiler's correctly rounded literals or hand-derived
+// binary64 values. A truncating projection differs on 1/10, whose truncation is
+// the double just below 0.1.
+TEST(FieldTransportAtlas, NearestBinary64RoundsEachQuotientToNearestDouble) {
+  using directional::authority::FieldExactRational;
+  EXPECT_EQ(FieldExactRational::from_ratio(1, 3).value().nearest_binary64(), 1.0 / 3.0);
+  EXPECT_EQ(FieldExactRational::from_ratio(2, 3).value().nearest_binary64(), 2.0 / 3.0);
+  EXPECT_EQ(FieldExactRational::from_ratio(1, 10).value().nearest_binary64(), 0.1);
+  EXPECT_EQ(FieldExactRational::from_ratio(-1, 10).value().nearest_binary64(), -0.1);
+  EXPECT_EQ(FieldExactRational::from_ratio(0, 7).value().nearest_binary64(), 0.0);
+  // 10^-19 = (10^-10)(10^-9) is exact; its nearest double is the literal 1e-19.
+  const auto tiny = FieldExactRational::from_ratio(1, 10000000000).value() *
+                    FieldExactRational::from_ratio(1, 1000000000).value();
+  EXPECT_EQ(tiny.nearest_binary64(), 1e-19);
+  EXPECT_EQ((-tiny).nearest_binary64(), -1e-19);
+}
+
+// Ties go to the even significand: 1 + 2^-53 lies between 1 (even) and
+// 1 + 2^-52 (odd), so it is 1.0; 1 + 3 * 2^-53 lies between 1 + 2^-52 (odd) and
+// 1 + 2^-51 (even), so it is 1 + 2^-51.
+TEST(FieldTransportAtlas, NearestBinary64BreaksTiesToEvenSignificand) {
+  using directional::authority::FieldExactRational;
+  const auto oneHalfUlp = exact_power_of_two(-53);
+  const auto one = FieldExactRational::from_double_exact(1.0).value();
+  const auto three = FieldExactRational::from_double_exact(3.0).value();
+  EXPECT_EQ((one + oneHalfUlp).nearest_binary64(), 1.0);
+  EXPECT_EQ((-(one + oneHalfUlp)).nearest_binary64(), -1.0);
+  EXPECT_EQ((one + three * oneHalfUlp).nearest_binary64(), 1.0 + std::ldexp(1.0, -51));
+}
+
+// Subnormals keep the grid 2^-1074. 2^-1075 is the midpoint of 0 and 2^-1074 and
+// rounds to the even 0. 3 * 2^-1075 = 1.5 * 2^-1074 is the midpoint of 1 and 2
+// units and rounds to 2 units. 3 * 2^-1076 = 0.75 * 2^-1074 rounds up to 1 unit.
+TEST(FieldTransportAtlas, NearestBinary64ProjectsSubnormalsOnTheSmallestGrid) {
+  using directional::authority::FieldExactRational;
+  const double smallest = std::ldexp(1.0, -1074);
+  EXPECT_EQ(exact_power_of_two(-1074).nearest_binary64(), smallest);
+  EXPECT_EQ(exact_power_of_two(-1075).nearest_binary64(), 0.0);
+  const auto three = FieldExactRational::from_double_exact(3.0).value();
+  EXPECT_EQ((three * exact_power_of_two(-1075)).nearest_binary64(),
+            std::ldexp(1.0, -1073));
+  EXPECT_EQ((three * exact_power_of_two(-1076)).nearest_binary64(), smallest);
+}
+
+TEST(FieldTransportAtlas, NearestBinary64SaturatesToInfinityBeyondBinary64Range) {
+  using directional::authority::FieldExactRational;
+  const auto twoToTheHalf = FieldExactRational::from_double_exact(std::ldexp(1.0, 512)).value();
+  EXPECT_EQ((twoToTheHalf * twoToTheHalf).nearest_binary64(),
+            std::numeric_limits<double>::infinity());
+}
+
 } // namespace
