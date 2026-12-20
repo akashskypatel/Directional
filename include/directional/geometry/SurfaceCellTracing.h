@@ -2254,6 +2254,28 @@ enum class BoundedDiskChartVerdict { Certified, Uncertified, WidthExceeded };
     const std::map<int, std::vector<int>> &interiorNeighbors,
     const std::vector<std::array<int, 3>> &triangles,
     const std::vector<BoundedDiskBoundarySide> &sides, int sweepBudget);
+
+// One certified bounded-disk chart triangle: its source face row, the source
+// vertex index of each corner and the chart value of each corner, in corner order.
+struct BoundedDiskLocatorTriangle {
+  int face;
+  std::array<int, 3> vertices;
+  std::array<Eigen::Vector2d, 3> uv;
+};
+
+enum class BoundedDiskPointLocation { Located, NotLocated, WidthExceeded };
+
+// Locates `uv` exactly in the certified bounded-disk triangles. Chart values and
+// `uv` are binary64 dyadics, so containment and barycentric coordinates are exact
+// rationals, and a point on a shared edge or vertex is decided exactly. A point in
+// several triangles takes the one with the smallest sorted vertex key. On success
+// `point` holds the exact source point in `exactPoint` and the binary64 projection
+// of its barycentric coordinates. A candidate whose exact determinants exceed the
+// bound of solve_bounded_disk_chart returns WidthExceeded.
+[[nodiscard]] BoundedDiskPointLocation locate_bounded_disk_point(
+    const std::vector<BoundedDiskLocatorTriangle> &triangles,
+    std::size_t sourceVertexExtent, const Eigen::Vector2d &uv,
+    SurfaceTracePoint &point);
 // The accepted-boundary producer's point builder. It returns the same result
 // as accepted_boundary_trace_point, and sets `refusal` to
 // BoundaryParameterMagnitudeExceeded when the exact parameter is wider than the

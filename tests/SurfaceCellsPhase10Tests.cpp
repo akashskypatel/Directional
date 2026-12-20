@@ -4542,6 +4542,167 @@ TEST(BoundedDiskChartSolve, BudgetEndingBeforeBinary64FixedPointIsUncertified) {
             BoundedDiskVerdict::Certified);
 }
 
+namespace {
+using BoundedDiskLocatorTriangle =
+    directional::geometry::surface_cell_tracing_detail::BoundedDiskLocatorTriangle;
+using BoundedDiskLocation =
+    directional::geometry::surface_cell_tracing_detail::BoundedDiskPointLocation;
+using ExactRational = directional::authority::FieldExactRational;
+
+ExactRational exact_binary64(const double value) {
+  return ExactRational::from_double_exact(value).value();
+}
+
+ExactRational exact_fraction(const std::int64_t numerator,
+                             const std::int64_t denominator) {
+  return ExactRational::from_ratio(numerator, denominator).value();
+}
+
+directional::authority::SourceVertexId source_vertex(const std::int64_t index) {
+  return directional::authority::SourceVertexId::from_index(index, 4).value();
+}
+
+BoundedDiskLocation locate_in_chart(
+    const std::vector<BoundedDiskLocatorTriangle> &triangles,
+    const Eigen::Vector2d &uv, directional::geometry::SurfaceTracePoint &point) {
+  return directional::geometry::surface_cell_tracing_detail::locate_bounded_disk_point(
+      triangles, 4, uv, point);
+}
+} // namespace
+
+// Triangle (0,0),(1,0),(0.5,2^-63) is certified: its exact orientation 2^-63 is
+// positive. That determinant is below the retired 1e-18 threshold of
+// chart_barycentric, which refused every point of this triangle. The node
+// (0.5,2^-64) equals a + 1/4 (b - a) + 1/2 (c - a), so its exact barycentrics in
+// corner order are (1/4, 1/4, 1/2).
+TEST(BoundedDiskChartLocate, LocatesNodeInSliverBelowRetiredDeterminantThreshold) {
+  const double apex = std::ldexp(1.0, -63);
+  std::map<int, Eigen::Vector2d> uv = {
+      {0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(1.0, 0.0)},
+      {2, bounded_disk_point(0.5, apex)}};
+  const std::vector<BoundedDiskSide> sides = {
+      bounded_disk_side(uv, bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0), {0, 1}),
+      bounded_disk_side(uv, bounded_disk_point(1.0, 0.0), bounded_disk_point(0.5, apex), {1, 2}),
+      bounded_disk_side(uv, bounded_disk_point(0.5, apex), bounded_disk_point(0.0, 0.0), {2, 0})};
+  ASSERT_EQ(directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+                uv, {}, {}, {{0, 1, 2}}, sides, 0),
+            BoundedDiskVerdict::Certified);
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.5, apex)}}};
+  directional::geometry::SurfaceTracePoint point;
+  ASSERT_EQ(locate_in_chart(triangles, bounded_disk_point(0.5, 0.5 * apex), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.face, 0);
+  EXPECT_EQ(point.barycentric(0), 0.25);
+  EXPECT_EQ(point.barycentric(1), 0.25);
+  EXPECT_EQ(point.barycentric(2), 0.5);
+  ASSERT_TRUE(point.exactPoint.has_value());
+  const auto key = directional::authority::SourceFaceTopologyKey::make(
+                       {source_vertex(0), source_vertex(1), source_vertex(2)})
+                       .value();
+  EXPECT_EQ(*point.exactPoint,
+            directional::authority::ExactSourcePoint(
+                directional::authority::ExactSourceFacePoint{
+                    key, {exact_fraction(1, 4), exact_fraction(1, 4),
+                          exact_fraction(1, 2)}}));
+}
+
+// The unit square is split along its diagonal from vertex 0 (0,0) to vertex 2
+// (1,1). Triangle face 0 has vertices (0,1,2) and face 1 has (0,2,3); both are
+// certified. The node (0.5,0.5) lies on the shared diagonal, so both contain it.
+// Triangle face 0 has the smaller sorted key and owns the node. Its exact
+// barycentrics are (1/2, 0, 1/2), which is the exact edge point at parameter
+// 1/2 of the edge 0-2. Triangles are listed with face 1 first.
+TEST(BoundedDiskChartLocate, SharedEdgeNodeIsOwnedBySmallestKeyWithExactEdgePoint) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {1, {0, 2, 3}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 1.0),
+                      bounded_disk_point(0.0, 1.0)}},
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(1.0, 1.0)}}};
+  directional::geometry::SurfaceTracePoint point;
+  ASSERT_EQ(locate_in_chart(triangles, bounded_disk_point(0.5, 0.5), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.face, 0);
+  EXPECT_EQ(point.barycentric(0), 0.5);
+  EXPECT_EQ(point.barycentric(1), 0.0);
+  EXPECT_EQ(point.barycentric(2), 0.5);
+  ASSERT_TRUE(point.exactPoint.has_value());
+  const auto edge = directional::authority::SourceEdgeTopologyKey::make(
+                        source_vertex(0), source_vertex(2))
+                        .value();
+  EXPECT_EQ(*point.exactPoint,
+            directional::authority::ExactSourcePoint(
+                directional::authority::ExactSourceEdgePoint{edge, exact_fraction(1, 2)}));
+}
+
+// Vertex 2 at (1,1) is a corner of both faces of the square above. Face 0 owns
+// it, and its exact barycentrics are (0, 0, 1). The exact source point is the
+// vertex itself.
+TEST(BoundedDiskChartLocate, SharedVertexNodeIsOwnedBySmallestKeyWithExactVertex) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {1, {0, 2, 3}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 1.0),
+                      bounded_disk_point(0.0, 1.0)}},
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(1.0, 1.0)}}};
+  directional::geometry::SurfaceTracePoint point;
+  ASSERT_EQ(locate_in_chart(triangles, bounded_disk_point(1.0, 1.0), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.face, 0);
+  EXPECT_EQ(point.barycentric(0), 0.0);
+  EXPECT_EQ(point.barycentric(1), 0.0);
+  EXPECT_EQ(point.barycentric(2), 1.0);
+  ASSERT_TRUE(point.exactPoint.has_value());
+  EXPECT_EQ(*point.exactPoint,
+            directional::authority::ExactSourcePoint(source_vertex(2)));
+}
+
+// The determinant bound of solve_bounded_disk_chart refuses a binary exponent M
+// when 2(M + 1076) + 1 > 4096, that is M >= 972. For exponent 971 the bound is
+// 4095 bits. The triangle (0,0),(2^971,0),(0,2^971) and the node (1,1) have
+// determinant 2^1942 and exact barycentrics (1 - 2^-970, 2^-971, 2^-971). For
+// exponent 972 the bound is 4097 bits and the same node is refused.
+TEST(BoundedDiskChartLocate, WidthBoundRefusesExponent972AndLocatesExponent971) {
+  const double node = 1.0;
+  const std::vector<BoundedDiskLocatorTriangle> below = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0),
+                      bounded_disk_point(std::ldexp(1.0, 971), 0.0),
+                      bounded_disk_point(0.0, std::ldexp(1.0, 971))}}};
+  directional::geometry::SurfaceTracePoint point;
+  ASSERT_EQ(locate_in_chart(below, bounded_disk_point(node, node), point),
+            BoundedDiskLocation::Located);
+  ASSERT_TRUE(point.exactPoint.has_value());
+  const auto key = directional::authority::SourceFaceTopologyKey::make(
+                       {source_vertex(0), source_vertex(1), source_vertex(2)})
+                       .value();
+  const ExactRational x = exact_binary64(std::ldexp(1.0, -971));
+  EXPECT_EQ(*point.exactPoint,
+            directional::authority::ExactSourcePoint(
+                directional::authority::ExactSourceFacePoint{
+                    key, {exact_fraction(1, 1) - x - x, x, x}}));
+
+  const std::vector<BoundedDiskLocatorTriangle> above = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0),
+                      bounded_disk_point(std::ldexp(1.0, 972), 0.0),
+                      bounded_disk_point(0.0, std::ldexp(1.0, 972))}}};
+  EXPECT_EQ(locate_in_chart(above, bounded_disk_point(node, node), point),
+            BoundedDiskLocation::WidthExceeded);
+}
+
+// The point (1,1) lies in the bounding box of the triangle (0,0),(1,0),(0,1)
+// but beyond its hypotenuse: its exact coordinate sum is 2. The point (-0.5,0.25)
+// lies outside the bounding box.
+TEST(BoundedDiskChartLocate, PointOutsideEveryTriangleIsNotLocated) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.0, 1.0)}}};
+  directional::geometry::SurfaceTracePoint point;
+  EXPECT_EQ(locate_in_chart(triangles, bounded_disk_point(1.0, 1.0), point),
+            BoundedDiskLocation::NotLocated);
+  EXPECT_EQ(locate_in_chart(triangles, bounded_disk_point(-0.5, 0.25), point),
+            BoundedDiskLocation::NotLocated);
+}
+
 TEST(SurfaceCellsPhase10, CurvedBoundedDiskPhaseFrontIsStructurallyApplicable) {
   const CurvedDiskFixture fixture = make_curved_disk_fixture();
   const auto network = directional::geometry::build_surface_cell_network(

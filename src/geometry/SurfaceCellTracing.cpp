@@ -18265,6 +18265,106 @@ BoundedDiskChartVerdict solve_bounded_disk_chart(
              : BoundedDiskChartVerdict::Uncertified;
 }
 
+BoundedDiskPointLocation locate_bounded_disk_point(
+    const std::vector<BoundedDiskLocatorTriangle> &triangles,
+    const std::size_t sourceVertexExtent, const Eigen::Vector2d &uv,
+    SurfaceTracePoint &point) {
+  using Exact = authority::FieldExactRational;
+  using Dyadic = std::array<Exact, 2>;
+  const auto dyadic = [](const Eigen::Vector2d &value) -> std::optional<Dyadic> {
+    const auto x = Exact::from_double_exact(value.x());
+    const auto y = Exact::from_double_exact(value.y());
+    if (!x || !y) return std::nullopt;
+    return Dyadic{*x, *y};
+  };
+  const auto node = dyadic(uv);
+  if (!node) return BoundedDiskPointLocation::NotLocated;
+  const Exact zero = Exact::from_integer(0);
+  const Exact one = Exact::from_integer(1);
+  const BoundedDiskLocatorTriangle *selected = nullptr;
+  std::array<int, 3> selectedKey{};
+  std::array<Exact, 3> selectedBarycentric{};
+  for (const BoundedDiskLocatorTriangle &triangle : triangles) {
+    const auto &corner = triangle.uv;
+    // A binary64 bounding box contains its triangle, so it only discards
+    // triangles that cannot contain uv. Both sides are binary64: no rounding.
+    const double minX = std::min({corner[0].x(), corner[1].x(), corner[2].x()});
+    const double maxX = std::max({corner[0].x(), corner[1].x(), corner[2].x()});
+    const double minY = std::min({corner[0].y(), corner[1].y(), corner[2].y()});
+    const double maxY = std::max({corner[0].y(), corner[1].y(), corner[2].y()});
+    if (uv.x() < minX || uv.x() > maxX || uv.y() < minY || uv.y() > maxY) continue;
+
+    // The determinant bound of solve_bounded_disk_chart: a binary exponent M
+    // gives determinants of 2(M + 1076) + 1 bits. Checked before any exact
+    // arithmetic on this candidate.
+    int exponent = 0;
+    for (const Eigen::Vector2d &value : {uv, corner[0], corner[1], corner[2]}) {
+      for (const double coordinate : {value.x(), value.y()}) {
+        if (coordinate != 0.0) exponent = std::max(exponent, std::ilogb(coordinate));
+      }
+    }
+    if (2 * (exponent + 1076) + 1 >
+        static_cast<int>(kFieldExactContinuationMagnitudeBits)) {
+      return BoundedDiskPointLocation::WidthExceeded;
+    }
+
+    const auto a = dyadic(corner[0]);
+    const auto b = dyadic(corner[1]);
+    const auto c = dyadic(corner[2]);
+    if (!a || !b || !c) return BoundedDiskPointLocation::NotLocated;
+    const Exact ux = (*b)[0] - (*a)[0];
+    const Exact uy = (*b)[1] - (*a)[1];
+    const Exact vx = (*c)[0] - (*a)[0];
+    const Exact vy = (*c)[1] - (*a)[1];
+    const Exact determinant = ux * vy - uy * vx;
+    // Certified chart triangles have positive exact orientation; anything else
+    // is not a certified chart.
+    if (!(zero < determinant)) return BoundedDiskPointLocation::NotLocated;
+    // Cramer's rule for uv - a = x (b - a) + y (c - a).
+    const Exact px = (*node)[0] - (*a)[0];
+    const Exact py = (*node)[1] - (*a)[1];
+    const Exact x = (px * vy - vx * py) / determinant;
+    const Exact y = (ux * py - uy * px) / determinant;
+    if (x < zero || y < zero || one < x + y) continue;
+
+    std::array<int, 3> key = triangle.vertices;
+    std::sort(key.begin(), key.end());
+    if (selected != nullptr && !(key < selectedKey)) continue;
+    selected = &triangle;
+    selectedKey = key;
+    selectedBarycentric = {one - x - y, x, y};
+  }
+  if (selected == nullptr) return BoundedDiskPointLocation::NotLocated;
+
+  const auto vertex = [&](const int index) {
+    return authority::SourceVertexId::from_index(
+        static_cast<std::int64_t>(index), sourceVertexExtent);
+  };
+  const auto first = vertex(selected->vertices[0]);
+  const auto second = vertex(selected->vertices[1]);
+  const auto third = vertex(selected->vertices[2]);
+  if (!first || !second || !third) return BoundedDiskPointLocation::NotLocated;
+  const std::array<authority::SourceVertexId, 3> corners{
+      first.value(), second.value(), third.value()};
+  const auto face = authority::SourceFaceTopologyKey::make(corners);
+  if (!face) return BoundedDiskPointLocation::NotLocated;
+  const auto exact = authority::canonical_exact_source_face_point_in_corner_order(
+      face.value(), corners, selectedBarycentric);
+  if (!exact) return BoundedDiskPointLocation::NotLocated;
+
+  // The binary64 barycentric is the projection of the exact one. Edge and vertex
+  // membership is already exact zeros and ones, so no snapping tolerance applies.
+  Eigen::RowVector3d barycentric = Eigen::RowVector3d::Zero();
+  for (int coordinate = 0; coordinate < 3; ++coordinate) {
+    barycentric[coordinate] = static_cast<double>(
+        selectedBarycentric[static_cast<std::size_t>(coordinate)].to_double());
+  }
+  point.face = selected->face;
+  point.barycentric = barycentric;
+  point.exactPoint = exact.value();
+  return BoundedDiskPointLocation::Located;
+}
+
 SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const Eigen::MatrixXd &faceAxisX, const Eigen::MatrixXd &faceAxisY,
@@ -19969,6 +20069,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
 
   std::vector<PeriodicChartTriangle> chartTriangles;
   chartTriangles.reserve(activeFaces.size());
+  std::vector<BoundedDiskLocatorTriangle> locatorTriangles;
+  locatorTriangles.reserve(activeFaces.size());
   for (const authority::SourceFaceId faceId : activeFaces) {
     const auto faceRow = source_face_row(faceId, faces.rows());
     if (!faceRow.has_value()) return result;
@@ -19989,6 +20091,10 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       }
       triangle.uv[static_cast<std::size_t>(corner)] = found->second;
     }
+    locatorTriangles.push_back(BoundedDiskLocatorTriangle{
+        face,
+        {faces(face, 0), faces(face, 1), faces(face, 2)},
+        triangle.uv});
     chartTriangles.push_back(std::move(triangle));
   }
   std::sort(chartTriangles.begin(), chartTriangles.end(),
@@ -20351,6 +20457,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
 
   const int columns = result.gridU + 1;
   const int rows = result.gridV + 1;
+  const std::size_t vertexExtent = source_vertex_extent(faces);
   std::vector<SurfaceTracePoint> points(static_cast<std::size_t>(columns * rows));
   std::vector<Eigen::Vector2d> latticeUv(static_cast<std::size_t>(columns * rows));
   const auto node_index = [columns](const int u, const int v) {
@@ -20404,17 +20511,13 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
               (1.0 - xi) * left.y() + xi * right.y()};
       }
       latticeUv[static_cast<std::size_t>(node_index(u, v))] = uv;
-      if (!point_on_periodic_chart(
-              chartTriangles, uv, static_cast<int>(faces.rows()),
-              points[static_cast<std::size_t>(node_index(u, v))])) {
-        result.disposition = SurfaceCellProducerDisposition::Rejected;
-        set_phase_front_failure(
-            result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
-        return result;
-      }
+      const BoundedDiskPointLocation location = locate_bounded_disk_point(
+          locatorTriangles, vertexExtent, uv,
+          points[static_cast<std::size_t>(node_index(u, v))]);
+      const bool sampledLocated = location == BoundedDiskPointLocation::Located;
       const SurfaceTracePoint sampled =
           points[static_cast<std::size_t>(node_index(u, v))];
-      const int sampledFace = sampled.face;
+      const int sampledFace = sampledLocated ? sampled.face : -1;
       const SurfaceTracePoint *accepted = nullptr;
       if (useAcceptedConformity) {
         if (v == 0) {
@@ -20432,10 +20535,23 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           points[static_cast<std::size_t>(node_index(u, v))] = *accepted;
         }
       }
+      // An accepted boundary node publishes its exact accepted point, so a
+      // sampled location that misses the chart is diagnostic only. Every other
+      // node must be located exactly in the certified chart.
+      if (!sampledLocated && accepted == nullptr) {
+        result.disposition = SurfaceCellProducerDisposition::Rejected;
+        set_phase_front_failure(
+            result.failure,
+            location == BoundedDiskPointLocation::WidthExceeded
+                ? SurfacePhaseFrontFailureReason::BoundedDiskChartWidthExceeded
+                : SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
+        return result;
+      }
       if (u == 0 || v == 0 || u == result.gridU || v == result.gridV) {
         std::ostringstream evidence;
         evidence << "override=" << (accepted != nullptr)
-                 << ",sampled=" << source_entity(sampled)
+                 << ",sampled="
+                 << (sampledLocated ? source_entity(sampled) : std::string("unlocated"))
                  << ",accepted=";
         if (accepted != nullptr) evidence << source_entity(*accepted);
         else evidence << "none";
