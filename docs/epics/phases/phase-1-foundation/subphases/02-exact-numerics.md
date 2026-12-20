@@ -104,6 +104,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Trap:** `FloatingSolveCountScope` and `record_floating_solve` (`include/directional/diagnostics/RemeshDiagnostics.h`) count the floating power-system, barycentric-derivative and 2x2 inverse solves. `StrictRouteSolverTrap.MeshOnlyRunRecordsPowerFieldFactorizationToday` is the positive control, and `StrictRouteSolverTokens.ForbiddenSolverTokensAreAllowlistedSites` is the source-token allowlist of the strict-route files. The strict-core build target (`docs/ARCHITECTURE.md`) is deferred.
 - **Method:** The card implements the finite rational tangent-ray method in `docs/DESIGN.md` "An exact cross without normalized vectors" (lines 72-83).
 - **Exact ray API:** `authority/ExactTangentRays.h` provides the exact rays, nearest-branch matching with the declared tie order, and the quarter-turn residue; the mesh-only producer (next slice) uses it. The integer index lift remains open.
+- **Candidate scoring:** `authority/ExactTangentRays.h` provides the finite per-face candidate set with equivalent crosses reduced, the exact per-hinge squared-sine term in the form `(p + q sqrt(AB)) / d`, and the certified sign of a local energy delta, where `Unresolved` is not a decrease. The sweep that uses them is the next slice.
 
 ### E02-T12 — Remove floating solves from strict tracing (L)
 

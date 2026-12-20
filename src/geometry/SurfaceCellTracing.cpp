@@ -7,6 +7,7 @@
 #include "RetracedTraceReferences.h"
 
 #include <directional/authority/CanonicalRoute.h>
+#include <directional/authority/FieldExactSquareRoots.h>
 #include <directional/authority/GridAutomorphism.h>
 #include <directional/core/TriMesh.h>
 #include <directional/diagnostics/RemeshDiagnostics.h>
@@ -2390,62 +2391,19 @@ append_field_aligned_singularity_termination(
   return std::nullopt;
 }
 
-// A quotient, product or sum of two operands is at most the sum of their widths
-// plus one bit, so this keeps each such intermediate within the continuation
-// width limit.
-static bool field_aligned_square_class_operands_fit(
-    const authority::FieldExactRational &first,
-    const authority::FieldExactRational &second) {
-  return first.magnitude_bits() + second.magnitude_bits() <
-         kFieldExactContinuationMagnitudeBits;
-}
-
 // Decides whether sum(positive) equals sum(negative) for square roots of
-// positive rationals. Radicands r and R share a square class when r / R is the
-// square of a rational q; then sqrt(r) = q * sqrt(R). Square roots of distinct
-// classes are linearly independent over the rationals, so the difference is
-// zero exactly when every class coefficient cancels. Nullopt when a
-// comparison would exceed the width limit.
+// positive rationals: the difference has no square class left after collection
+// (see collect_square_classes). Nullopt when a class operand exceeds the width limit.
 static std::optional<bool> field_aligned_square_root_sums_equal(
     const std::vector<authority::FieldExactRational> &positive,
     const std::vector<authority::FieldExactRational> &negative) {
-  struct SquareClass {
-    authority::FieldExactRational representative;
-    authority::FieldExactRational coefficient;
-  };
-  std::vector<SquareClass> classes;
-  const auto add = [&classes](const authority::FieldExactRational &radicand,
-                              const bool subtracted) -> bool {
-    for (auto &squareClass : classes) {
-      if (!field_aligned_square_class_operands_fit(
-              radicand, squareClass.representative)) {
-        return false;
-      }
-      const auto root =
-          (radicand / squareClass.representative).rational_square_root();
-      if (!root.has_value()) continue;
-      if (!field_aligned_square_class_operands_fit(squareClass.coefficient,
-                                                   *root)) {
-        return false;
-      }
-      squareClass.coefficient = subtracted ? squareClass.coefficient - *root
-                                           : squareClass.coefficient + *root;
-      return true;
-    }
-    const auto unit = authority::FieldExactRational::from_integer(1);
-    classes.push_back({radicand, subtracted ? -unit : unit});
-    return true;
-  };
-  for (const auto &radicand : positive) {
-    if (!add(radicand, false)) return std::nullopt;
-  }
-  for (const auto &radicand : negative) {
-    if (!add(radicand, true)) return std::nullopt;
-  }
-  return std::all_of(classes.begin(), classes.end(),
-                     [](const SquareClass &squareClass) {
-                       return squareClass.coefficient.is_zero();
-                     });
+  const auto unit = authority::FieldExactRational::from_integer(1);
+  std::vector<authority::FieldExactSquareRootTerm> terms;
+  for (const auto &radicand : positive) terms.push_back({unit, radicand});
+  for (const auto &radicand : negative) terms.push_back({-unit, radicand});
+  const auto classes = authority::collect_square_classes(terms);
+  if (!classes.has_value()) return std::nullopt;
+  return classes->empty();
 }
 
 FieldAlignedArrivalOrdering field_aligned_compare_arrivals(

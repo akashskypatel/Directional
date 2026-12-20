@@ -1,5 +1,6 @@
 #pragma once
 
+#include <directional/authority/FieldExactSquareRoots.h>
 #include <directional/authority/FieldTransportAtlas.h>
 
 #include <array>
@@ -27,6 +28,7 @@ enum class ExactTangentRayErrorCode : std::uint8_t {
   NonTangentRay,         ///< representative ray is not tangent to its face
   NonReciprocalMatching, ///< backward matching is not the negated forward matching
   UnresolvedTie,         ///< tie that the declared order cannot resolve (internal invariant)
+  InvalidRadicand,       ///< a hinge radicand is negative, so no square root sign is defined
 };
 
 template <class T> struct ExactTangentRayResult {
@@ -73,6 +75,75 @@ face_cross_rays(const ExactVector3 &faceNormal, const ExactVector3 &tangent);
 nearest_branch_label(const ExactVector3 &hinge, const ExactVector3 &fNormal,
                      const ExactVector3 &fRay, const ExactVector3 &gNormal,
                      const ExactVector3 &gRay, bool forwardIsCanonical);
+
+/** Rail tangent with a source-independent id that orders candidates. */
+struct ExactRailTangent {
+  std::uint64_t id;
+  ExactVector3 tangent;
+};
+
+enum class ExactCandidateSource : std::uint8_t { IncidentEdge, RailTangent, Median };
+
+/** A candidate tangent. Its sign is normalized (first nonzero coordinate positive). */
+struct ExactFaceCandidate {
+  ExactCandidateSource source;
+  std::uint64_t railId; ///< rail candidates only; zero otherwise
+  ExactVector3 tangent;
+};
+
+/**
+ * Finite candidate set of a triangle face with corners a, b, c: the three
+ * incident edge directions, the given rail tangents, and the three medians
+ * 3v - (a+b+c). Each raw vector is projected to the face tangent plane and
+ * zero projections are skipped. Candidates with the same cross (one is a
+ * positive multiple of a ray of the other's cross) are reduced to the first
+ * in the order: edges by sorted endpoint keys, then rails by id, then medians
+ * by opposite vertex key. The result depends only on the physical face.
+ */
+[[nodiscard]] ExactTangentRayResult<std::vector<ExactFaceCandidate>>
+face_candidate_set(const std::array<ExactVector3, 3> &corners,
+                   const std::vector<ExactRailTangent> &rails);
+
+/**
+ * Exact weighted squared-sine term of one regular hinge for a pair of
+ * candidates: weight * min over matched axes of sin^2, which equals
+ * weight * (1 - D^2 / (Q_f Q_g)) for the nearer branch D. The term is
+ * (p + q*sqrt(radicand)) / denominator with rationals p, q, denominator and
+ * radicand = A*B, A = N_f.N_f, B = N_g.N_g. The radicand depends only on the
+ * hinge; the candidates change p, q and the denominator. See the derivation
+ * in ExactTangentRays.cpp.
+ */
+struct ExactHingeEnergyTerm {
+  FieldExactRational p;
+  FieldExactRational q;
+  FieldExactRational denominator;
+  FieldExactRational radicand;
+};
+
+[[nodiscard]] ExactTangentRayResult<ExactHingeEnergyTerm>
+hinge_mismatch_term(const ExactVector3 &hinge, const ExactVector3 &fNormal,
+                    const ExactVector3 &fTangent, const ExactVector3 &gNormal,
+                    const ExactVector3 &gTangent, const FieldExactRational &weight);
+
+/** One hinge whose term changes when one face's candidate changes. */
+struct ExactHingeCandidateChange {
+  ExactHingeEnergyTerm before;
+  ExactHingeEnergyTerm after;
+};
+
+/**
+ * Certified sign of the energy change sum_h (after_h - before_h). Each change
+ * is R_h + c_h sqrt(radicand_h); the rational parts sum to R and the radicals
+ * are decided by decide_rational_plus_square_root_sum. Unresolved and
+ * WidthExceeded are not decreases.
+ */
+[[nodiscard]] ExactTangentRayResult<FieldExactSignDecision>
+certified_energy_delta_sign(const std::vector<ExactHingeCandidateChange> &changes);
+
+/** Only a certified negative change is a decrease. Unresolved is not. */
+[[nodiscard]] constexpr bool certified_decrease(const FieldExactSignDecision decision) {
+  return decision == FieldExactSignDecision::Negative;
+}
 
 /** Checks r_gf == -r_fg in Z/4 for a reciprocal pair of matchings. */
 [[nodiscard]] ExactTangentRayResult<int> check_reciprocal_labels(int forwardLabel,

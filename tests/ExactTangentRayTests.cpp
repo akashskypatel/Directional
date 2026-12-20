@@ -1,7 +1,13 @@
 #include <directional/authority/ExactTangentRays.h>
+#include <directional/authority/FieldExactSquareRoots.h>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <numeric>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -15,11 +21,65 @@ using directional::authority::face_cross_rays;
 using directional::authority::nearest_branch_label;
 using directional::authority::project_to_face_tangent;
 using directional::authority::quarter_turn_residue;
+using directional::authority::ExactCandidateSource;
+using directional::authority::ExactFaceCandidate;
+using directional::authority::ExactHingeCandidateChange;
+using directional::authority::ExactHingeEnergyTerm;
+using directional::authority::ExactRailTangent;
+using directional::authority::ExactTangentRayErrorCode;
+using directional::authority::FieldExactRational;
+using directional::authority::FieldExactSignDecision;
+using directional::authority::FieldExactSquareRootTerm;
+using directional::authority::certified_decrease;
+using directional::authority::certified_energy_delta_sign;
+using directional::authority::decide_rational_plus_square_root_sum;
+using directional::authority::face_candidate_set;
+using directional::authority::hinge_mismatch_term;
 
 ExactVector3 vec(double x, double y, double z) { return *exact_point({x, y, z}); }
 
 bool same(const ExactVector3 &a, const ExactVector3 &b) {
   return a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
+}
+
+ExactVector3 integer_vector(const std::int64_t x, const std::int64_t y,
+                            const std::int64_t z) {
+  return {FieldExactRational::from_integer(x), FieldExactRational::from_integer(y),
+          FieldExactRational::from_integer(z)};
+}
+
+FieldExactRational integer(const std::int64_t value) {
+  return FieldExactRational::from_integer(value);
+}
+
+// 2^exponent by repeated doubling, so the width is exact.
+FieldExactRational power_of_two(const int exponent) {
+  auto power = integer(1);
+  for (int step = 0; step < exponent; ++step) power = power + power;
+  return power;
+}
+
+bool same_candidates(const std::vector<ExactFaceCandidate> &left,
+                     const std::vector<ExactFaceCandidate> &right) {
+  if (left.size() != right.size()) return false;
+  for (std::size_t index = 0; index < left.size(); ++index) {
+    if (left[index].source != right[index].source ||
+        left[index].railId != right[index].railId ||
+        !same(left[index].tangent, right[index].tangent)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Hand-derived expectations: the term is (p + q sqrt(radicand)) / denominator.
+void expect_hinge_term(const ExactHingeEnergyTerm &term, const std::int64_t p,
+                       const std::int64_t q, const std::int64_t denominator,
+                       const std::int64_t radicand) {
+  EXPECT_TRUE(term.p == integer(p));
+  EXPECT_TRUE(term.q == integer(q));
+  EXPECT_TRUE(term.denominator == integer(denominator));
+  EXPECT_TRUE(term.radicand == integer(radicand));
 }
 
 ExactVector3 normal_of(const std::array<double, 3> &a, const std::array<double, 3> &b,
@@ -173,4 +233,200 @@ TEST(ExactTangentRayTests, ReciprocityCheckRefusesNonNegatedPair) {
   const auto refused = check_reciprocal_labels(1, 1);
   ASSERT_FALSE(refused.ok());
   EXPECT_EQ(refused.error(), ExactTangentRayErrorCode::NonReciprocalMatching);
+}
+
+// Right isosceles face a=(0,0,0), b=(1,0,0), c=(0,1,0) with N = z. Edge ab is
+// the 90 degree turn of edge ca, so only the first of them survives. The
+// median at a is the turn of edge bc, and the rail (1,0,5) projects to (1,0,0).
+// The rail (0,0,3) projects to zero. Expected order: edges by sorted endpoint
+// keys (ca, bc), rails by id (7), then medians by vertex key (c, b).
+TEST(ExactTangentRayTests, FaceCandidatesReduceEquivalentCrossesInDeclaredOrder) {
+  const std::array<ExactVector3, 3> corners{integer_vector(0, 0, 0),
+                                            integer_vector(1, 0, 0),
+                                            integer_vector(0, 1, 0)};
+  const std::vector<ExactRailTangent> rails{{9, integer_vector(0, 0, 3)},
+                                            {7, integer_vector(2, 3, 0)},
+                                            {5, integer_vector(1, 0, 5)}};
+  const std::vector<ExactFaceCandidate> expected{
+      {ExactCandidateSource::IncidentEdge, 0U, integer_vector(0, 1, 0)},
+      {ExactCandidateSource::IncidentEdge, 0U, integer_vector(1, -1, 0)},
+      {ExactCandidateSource::RailTangent, 7U, integer_vector(2, 3, 0)},
+      {ExactCandidateSource::Median, 0U, integer_vector(1, -2, 0)},
+      {ExactCandidateSource::Median, 0U, integer_vector(2, -1, 0)},
+  };
+  const auto result = face_candidate_set(corners, rails);
+  ASSERT_TRUE(result.ok());
+  EXPECT_TRUE(same_candidates(result.value(), expected));
+
+  // The reversed rail list gives the same candidates: rails order by id.
+  const std::vector<ExactRailTangent> reversedRails(rails.rbegin(), rails.rend());
+  const auto reversed = face_candidate_set(corners, reversedRails);
+  ASSERT_TRUE(reversed.ok());
+  EXPECT_TRUE(same_candidates(reversed.value(), expected));
+}
+
+// Every vertex order of the same triangle gives the same physical candidates.
+TEST(ExactTangentRayTests, FaceCandidatesAreIndependentOfVertexOrder) {
+  const std::array<ExactVector3, 3> corners{integer_vector(0, 0, 0),
+                                            integer_vector(1, 0, 0),
+                                            integer_vector(0, 1, 0)};
+  const std::vector<ExactRailTangent> rails{{7, integer_vector(2, 3, 0)},
+                                            {5, integer_vector(1, 0, 5)}};
+  const auto reference = face_candidate_set(corners, rails);
+  ASSERT_TRUE(reference.ok());
+
+  std::array<int, 3> order{0, 1, 2};
+  int permutations = 0;
+  do {
+    const std::array<ExactVector3, 3> permuted{corners[order[0]], corners[order[1]],
+                                               corners[order[2]]};
+    const auto result = face_candidate_set(permuted, rails);
+    ASSERT_TRUE(result.ok());
+    EXPECT_TRUE(same_candidates(result.value(), reference.value()));
+    ++permutations;
+  } while (std::next_permutation(order.begin(), order.end()));
+  EXPECT_EQ(permutations, 6);
+}
+
+// Flat hinge e = x, both faces with N = z, the matched candidate u = w = (1,1,0).
+// X = 1, Y = 1, Q_f = Q_g = 2, D0 = 2 and D1 = 0. So p = 4 - 1 - 1 = 2, q = -2,
+// d = 4 and the energy is (2 - 2)/4 = 0.
+TEST(ExactTangentRayTests, FlatHingeMatchedCandidatesHaveZeroEnergy) {
+  const ExactVector3 normal = integer_vector(0, 0, 1);
+  const auto term = hinge_mismatch_term(integer_vector(1, 0, 0), normal,
+                                        integer_vector(1, 1, 0), normal,
+                                        integer_vector(1, 1, 0), integer(1));
+  ASSERT_TRUE(term.ok());
+  expect_hinge_term(term.value(), 2, -2, 4, 1);
+}
+
+// Flat hinge, u = e = (1,0,0) and w = (1,1,0) at 45 degrees. X_u = 1, Y_u = 0,
+// X_w = Y_w = 1, Q_f = 1, Q_g = 2. Then D0^2 = D1^2 = 1, so the energy is
+// (2 - 1)/2 = 1/2 with p = 1, q = 0, d = 2. A weight 3 scales p and q only.
+TEST(ExactTangentRayTests, FlatHingeFortyFiveDegreePairHasHalfEnergy) {
+  const ExactVector3 normal = integer_vector(0, 0, 1);
+  const auto unweighted = hinge_mismatch_term(integer_vector(1, 0, 0), normal,
+                                              integer_vector(1, 0, 0), normal,
+                                              integer_vector(1, 1, 0), integer(1));
+  ASSERT_TRUE(unweighted.ok());
+  expect_hinge_term(unweighted.value(), 1, 0, 2, 1);
+
+  const auto weighted = hinge_mismatch_term(integer_vector(1, 0, 0), normal,
+                                            integer_vector(1, 0, 0), normal,
+                                            integer_vector(1, 1, 0), integer(3));
+  ASSERT_TRUE(weighted.ok());
+  expect_hinge_term(weighted.value(), 3, 0, 2, 1);
+}
+
+// Fold hinge e = y with N_f = z (A = 1) and N_g = (1,0,1) (B = 2). AB = 2 is not
+// a square. u = (1,1,0) gives X_u = 1, Y_u = -1; w = (1,1,-1) gives X_w = 1,
+// Y_w = -2. Q_f = 2, Q_g = 6, d = 12. D0 = sqrt2 + 2 and D1 = 2 - sqrt2, so D0 is
+// the nearer branch. Then p = 12 - 4 - 2 = 6, q = -2 * 1 * 1 * (-1)(-2) = -4, and
+// the energy is (6 - 4 sqrt2)/12 = (3 - 2 sqrt2)/6.
+TEST(ExactTangentRayTests, FoldHingeTermMatchesHandDerivedTriple) {
+  const ExactVector3 fNormal = integer_vector(0, 0, 1);
+  const ExactVector3 gNormal = integer_vector(1, 0, 1);
+  const auto term = hinge_mismatch_term(integer_vector(0, 1, 0), fNormal,
+                                        integer_vector(1, 1, 0), gNormal,
+                                        integer_vector(1, 1, -1), integer(1));
+  ASSERT_TRUE(term.ok());
+  expect_hinge_term(term.value(), 6, -4, 12, 2);
+
+  // The radicand is the hinge's AB for any candidate pair on this hinge.
+  const auto other = hinge_mismatch_term(integer_vector(0, 1, 0), fNormal,
+                                         integer_vector(1, 0, 0), gNormal,
+                                         integer_vector(1, 1, -1), integer(1));
+  ASSERT_TRUE(other.ok());
+  EXPECT_TRUE(other.value().radicand == integer(2));
+}
+
+TEST(ExactTangentRayTests, HingeTermRefusesZeroTangentAndNonTangentRay) {
+  const ExactVector3 normal = integer_vector(0, 0, 1);
+  const auto zeroRay = hinge_mismatch_term(integer_vector(1, 0, 0), normal,
+                                           integer_vector(0, 0, 0), normal,
+                                           integer_vector(1, 1, 0), integer(1));
+  EXPECT_FALSE(zeroRay.ok());
+  const auto tilted = hinge_mismatch_term(integer_vector(1, 0, 0), normal,
+                                          integer_vector(1, 0, 1), normal,
+                                          integer_vector(1, 1, 0), integer(1));
+  ASSERT_FALSE(tilted.ok());
+  EXPECT_EQ(tilted.error(), ExactTangentRayErrorCode::NonTangentRay);
+}
+
+// sqrt(8) - 2 sqrt(2) = 0 exactly: the square classes cancel, so the sign is
+// the rational part's, including an exact Zero.
+TEST(ExactTangentRayTests, CancellingRadicalsGiveTheRationalSign) {
+  const std::vector<FieldExactSquareRootTerm> terms{{integer(1), integer(8)},
+                                                    {integer(-2), integer(2)}};
+  EXPECT_EQ(decide_rational_plus_square_root_sum(integer(0), terms).value(),
+            FieldExactSignDecision::Zero);
+  EXPECT_EQ(decide_rational_plus_square_root_sum(integer(1), terms).value(),
+            FieldExactSignDecision::Positive);
+  EXPECT_EQ(decide_rational_plus_square_root_sum(integer(-1), terms).value(),
+            FieldExactSignDecision::Negative);
+}
+
+// Two distinct square classes, decided by enclosures.
+// sqrt2 - sqrt3 < 0 and 1 + sqrt2 - sqrt3 = 0.6795... > 0.
+TEST(ExactTangentRayTests, DistinctSquareClassesAreDecidedByEnclosure) {
+  const std::vector<FieldExactSquareRootTerm> terms{{integer(1), integer(2)},
+                                                    {integer(-1), integer(3)}};
+  EXPECT_EQ(decide_rational_plus_square_root_sum(integer(0), terms).value(),
+            FieldExactSignDecision::Negative);
+  EXPECT_EQ(decide_rational_plus_square_root_sum(integer(1), terms).value(),
+            FieldExactSignDecision::Positive);
+}
+
+// a = 2^2800, N = 2^1400, D = 2N - sqrt(a+1) - sqrt(a-1) is positive and at most
+// 2^-4200. Both operands are 2801 bits wide, so the class check refuses. The
+// enclosures stop at 4096 - 2801 = 1295 fractional bits, which cannot decide D,
+// so the sign is Unresolved. The result is deterministic and is not a decrease.
+TEST(ExactTangentRayTests, NearCancellationAtWidthCapIsUnresolved) {
+  const FieldExactRational a = power_of_two(2800);
+  const std::vector<FieldExactSquareRootTerm> terms{{integer(2), a},
+                                                    {integer(-1), a + integer(1)},
+                                                    {integer(-1), a - integer(1)}};
+  const auto first = decide_rational_plus_square_root_sum(integer(0), terms);
+  ASSERT_TRUE(first.has_value());
+  EXPECT_EQ(*first, FieldExactSignDecision::Unresolved);
+  EXPECT_EQ(decide_rational_plus_square_root_sum(integer(0), terms).value(), *first);
+  EXPECT_FALSE(certified_decrease(*first));
+}
+
+// A radicand of 2^4096 is 4097 bits wide, which is beyond the width cap.
+TEST(ExactTangentRayTests, RadicandBeyondWidthCapIsWidthExceeded) {
+  const std::vector<FieldExactSquareRootTerm> terms{{integer(1), power_of_two(4096)}};
+  EXPECT_EQ(decide_rational_plus_square_root_sum(integer(0), terms).value(),
+            FieldExactSignDecision::WidthExceeded);
+}
+
+TEST(ExactTangentRayTests, OnlyCertifiedNegativeChangeIsADecrease) {
+  EXPECT_TRUE(certified_decrease(FieldExactSignDecision::Negative));
+  EXPECT_FALSE(certified_decrease(FieldExactSignDecision::Zero));
+  EXPECT_FALSE(certified_decrease(FieldExactSignDecision::Positive));
+  EXPECT_FALSE(certified_decrease(FieldExactSignDecision::Unresolved));
+  EXPECT_FALSE(certified_decrease(FieldExactSignDecision::WidthExceeded));
+}
+
+// Unchanged candidates on a fold hinge give an exact Zero delta, and a change
+// across hinges with different radicands is refused.
+TEST(ExactTangentRayTests, UnchangedCandidateHasExactZeroEnergyDelta) {
+  const ExactVector3 fNormal = integer_vector(0, 0, 1);
+  const ExactVector3 gNormal = integer_vector(1, 0, 1);
+  const auto term = hinge_mismatch_term(integer_vector(0, 1, 0), fNormal,
+                                        integer_vector(1, 1, 0), gNormal,
+                                        integer_vector(1, 1, -1), integer(1));
+  ASSERT_TRUE(term.ok());
+  const auto unchanged = certified_energy_delta_sign({{term.value(), term.value()}});
+  ASSERT_TRUE(unchanged.ok());
+  EXPECT_EQ(unchanged.value(), FieldExactSignDecision::Zero);
+
+  const auto other = hinge_mismatch_term(integer_vector(1, 0, 0), integer_vector(0, 0, 1),
+                                         integer_vector(0, 1, 0), integer_vector(0, 0, 1),
+                                         integer_vector(1, 0, 0), integer(1));
+  ASSERT_TRUE(other.ok());
+  const auto mismatched =
+      certified_energy_delta_sign({{term.value(), other.value()}});
+  ASSERT_FALSE(mismatched.ok());
+  EXPECT_EQ(mismatched.error(), ExactTangentRayErrorCode::InvalidHinge);
 }

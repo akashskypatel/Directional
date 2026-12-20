@@ -1272,25 +1272,7 @@ publish_field_aligned_trace_traversal_state(
     FieldAlignedCandidateTrace &trace, FieldAlignedTraceTraversalGuard &guard,
     const FieldAlignedTraceTraversalState &state);
 
-/**
- * @brief Deterministic magnitude policy for exact continuation values.
- *
- * Exact continuation recomputes each parameter from the published direction, so
- * a value's width grows with the number of steps a trace has taken. Measured on
- * the prescribed sphere from the committed fixture, every trace that terminates
- * at a singularity stays under 1500 bits; a circulating trace passes that within
- * a few laps and keeps growing linearly. The bound is set well above the
- * terminating maximum so it never binds on legitimate work, and well below the
- * width at which exact arithmetic stops being affordable.
- *
- * Exceeding it is a typed refusal, never a fallback to inexact arithmetic, so no
- * topological outcome is ever decided by a magnitude. The policy applies to the
- * entry of each continuation step and to the exact exit that step publishes
- * (BranchContinuationExactMagnitudeExceeded), so a wider exit is refused before
- * it becomes a product point. It also applies to the exact parameter of each
- * accepted-boundary trace point (BoundaryParameterMagnitudeExceeded).
- */
-inline constexpr std::size_t kFieldExactContinuationMagnitudeBits = 4096U;
+using authority::kFieldExactContinuationMagnitudeBits;
 
 [[nodiscard]] FieldBranchExitTimeOrdering compare_field_branch_exit_times(
     const authority::FieldExactRational &firstPosition,

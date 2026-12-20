@@ -216,12 +216,17 @@ A library result depends only on its inputs and its request's options. Library c
 
 ### Exact tangent-ray matching and index
 
-Implemented in `authority/ExactTangentRays.h` (no floating point, no square roots computed).
+Implemented in `authority/ExactTangentRays.h` (no floating point; square roots appear only as certified dyadic enclosures in the delta sign below).
 
 - Rays: a nonzero tangent `d` of a face with normal `N = (b-a) x (c-a)` (exact vertex coordinates) gives the cross `d, N x d, -d, -(N x d)`. A raw vector `u` projects to `d = (N.N)u - (N.u)N`; a zero projection or zero normal is refused. Rays are never normalized.
 - Nearest-branch matching across a shared directed edge `e`: the hinge frame `(e, N x e)` identifies the two tangent planes. The label `j` in Z/4 is the branch of the second cross nearest to the first face's representative. Writing `X = u.e`, `Y = u.(N x e)`, `A = N_f.N_f`, `B = N_g.N_g`, the unfolded cosines are proportional to `D0 = X_u X_w sqrt(AB) + Y_u Y_w`, `D1 = -X_u Y_w sqrt(A) + Y_u X_w sqrt(B)` and their negatives. The sign of `D0^2 - D1^2 = (A X_u^2 - Y_u^2)(B X_w^2 - Y_w^2) + 4 X_u X_w Y_u Y_w sqrt(AB)` and the signs of `D0`, `D1` are decided exactly by squaring. The formula is not rational: the unfolded angle depends on the dihedral factor `|N_f||N_g|`.
 - Tie rule: exact equality `|D0| = |D1|` (both nonzero) leaves two labels. The label that is smaller in the canonical direction of the directed adjacency wins; a backward call uses `-j mod 4` as its canonical key, so both calls name the same physical pair. The canonical source-edge key is constant within one edge, so the label decides; the key orders ties across edges only. Reciprocity `r_gf = -r_fg` is an exact check, and an unresolved tie is an internal error.
 - Index: the quarter-turn residue of a positively oriented star (the sum of its labels, mod 4) equals `k mod 4` for the vertex index `k/4` (DESIGN "Index budget"). The integer `k` is not determined by the mod-4 labels, because a half-turn label has two lifts; an integer lift needs the representative's sector data and is not implemented.
+
+- Candidate set (`face_candidate_set`): the three incident edge directions, the caller's rail tangents, and the three medians `3v - (a+b+c)`. Each raw vector is projected to the face tangent plane, and zero projections are skipped. Candidates with equal crosses (one a positive multiple of a ray of the other's cross) collapse to the first in the order edges by sorted endpoint keys, rails by id, medians by vertex key. The result depends only on the physical face.
+- Hinge energy (`hinge_mismatch_term`): for candidates `u` on face `f` and `w` on face `g`, the weighted term is `weight * (1 - D^2 / (Q_f Q_g))`, with `Q_f = X_u^2 A + Y_u^2`, `Q_g = X_w^2 B + Y_w^2` and `D` the nearer branch (`D0` when `D0^2 >= D1^2`, else `D1`). It is stored exactly as `(p + q sqrt(AB)) / d` with rational `p`, `q`, `d`. The radicand `AB` depends only on the hinge.
+- Certified delta (`certified_energy_delta_sign`): changing one face's candidate changes the terms of its incident hinges, so the delta is `R + sum_h c_h sqrt(r_h)`. Square classes that cancel exactly leave the sign of `R`. Otherwise the sign is read from dyadic enclosures refined in doubling stages up to `kFieldExactContinuationMagnitudeBits` minus the widest input. A sign still undecided there is `Unresolved`. An input already at the cap is `WidthExceeded`. Only `Negative` is a certified decrease. `Unresolved` and `WidthExceeded` are not decreases.
+- The square-class collection and the rational-plus-roots sign are in `authority/FieldExactSquareRoots.h`. The arrival-order comparison of the field-aligned trace uses the same collection.
 
 ## Build and toolchain
 
