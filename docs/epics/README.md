@@ -52,7 +52,7 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T08 | Preserve full turn angles | ACCEPTED | f06700634, b67634d73, d11c5d68b |
 | E02-T09 | Assign every topology tolerance an owner | ACCEPTED | 3e400cd67, 55d86f315, a1cdd624e |
 | E02-T10 | Carry exact source points | ACCEPTED | b434cf08d, 13c8deb87, 27ad207c9, 95982e34e, e2fab7001, 9c01ea628, 7f5d0b66a, 28cf9c899 |
-| E02-T11 | Generate a strict mesh-only field without factorization | NOT STARTED |  |
+| E02-T11 | Generate a strict mesh-only field without factorization | IN PROGRESS |  |
 | E02-T12 | Remove floating solves from strict tracing | IN PROGRESS |  |
 | E02-T13 | Check lattice arithmetic before each operation | ACCEPTED | 8e6c5fa7e, e45cc27cc, fb9937f6f |
 | E02-T14 | Audit strict numeric decision sites | NOT STARTED |  |

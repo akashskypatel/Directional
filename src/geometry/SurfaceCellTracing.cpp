@@ -9,6 +9,7 @@
 #include <directional/authority/CanonicalRoute.h>
 #include <directional/authority/GridAutomorphism.h>
 #include <directional/core/TriMesh.h>
+#include <directional/diagnostics/RemeshDiagnostics.h>
 #include <directional/numerics/ExactGeometry.h>
 
 #include <bit>
@@ -7429,6 +7430,8 @@ bool barycentric_derivative(const Eigen::MatrixXd &vertices,
   Eigen::Matrix<double, 3, 2> basis;
   basis.col(0) = (b - a).transpose();
   basis.col(1) = (c - a).transpose();
+  directional::record_floating_solve(
+      directional::FloatingSolveSite::barycentric_derivative_solve);
   const Eigen::Vector2d uv =
       (basis.transpose() * basis).ldlt().solve(basis.transpose() *
                                                direction.transpose());
@@ -13726,6 +13729,8 @@ bool face_barycentric_from_uv(const Eigen::MatrixXd &vertices,
   if (!std::isfinite(determinant) || std::abs(determinant) <= 1.0e-18) {
     return false;
   }
+  directional::record_floating_solve(
+      directional::FloatingSolveSite::face_barycentric_inverse);
   const Eigen::Vector2d coordinates = matrix.inverse() * (uv - a);
   if (!coordinates.allFinite()) {
     return false;
@@ -15802,6 +15807,8 @@ bool chart_barycentric(const PeriodicChartTriangle &triangle,
   if (!std::isfinite(determinant) || std::abs(determinant) <= 1.0e-18) {
     return false;
   }
+  directional::record_floating_solve(
+      directional::FloatingSolveSite::chart_barycentric_inverse);
   const Eigen::Vector2d local = matrix.inverse() * (uv - triangle.uv[0]);
   if (!local.allFinite()) {
     return false;

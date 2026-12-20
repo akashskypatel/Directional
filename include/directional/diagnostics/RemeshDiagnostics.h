@@ -18,6 +18,7 @@
 #include <string>
 #include <vector>
 
+#include <directional/core/Export.h>
 #include <directional/diagnostics/IntegrationDiagnostics.h>
 #include <directional/diagnostics/MesherDiagnostics.h>
 
@@ -770,6 +771,38 @@ struct RemeshDiagnostics {
 
   IntegrationDiagnostics integration;
   MesherDiagnostics mesher;
+};
+
+// Floating-point solves, factorizations and inverses that the strict mesh-only
+// route must not execute (E02-T11, E02-T12). Each site records one call before
+// it runs. The counts are a trap: a strict route records zero, and the current
+// route records the sites listed here until E02-T11 and E02-T12 remove them.
+enum class FloatingSolveSite : std::size_t {
+  power_field_factorization,      // fields: cross-field power system (LDLT)
+  barycentric_derivative_solve,   // geometry: barycentric_derivative (LDLT)
+  face_barycentric_inverse,       // geometry: face_barycentric_from_uv (2x2)
+  chart_barycentric_inverse,      // geometry: chart_barycentric (2x2)
+  count
+};
+
+DIRECTIONAL_API void record_floating_solve(FloatingSolveSite site);
+DIRECTIONAL_API std::uint64_t floating_solve_count(FloatingSolveSite site);
+
+// Counts the floating solves that run while the scope is alive. The counter is
+// process-wide, not per thread, because the strict route runs components on
+// worker threads whose solves must be counted too. Other pipelines running
+// concurrently in the same process would be counted as well.
+class DIRECTIONAL_API FloatingSolveCountScope {
+public:
+  FloatingSolveCountScope();
+
+  std::uint64_t count(FloatingSolveSite site) const;
+  std::uint64_t total() const;
+
+private:
+  std::array<std::uint64_t,
+             static_cast<std::size_t>(FloatingSolveSite::count)>
+      start_{};
 };
 
 } // namespace directional

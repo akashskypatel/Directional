@@ -16,6 +16,7 @@
 
 #include <directional/core/CartesianField.h>
 #include <directional/core/TriMesh.h>
+#include <directional/diagnostics/RemeshDiagnostics.h>
 #include <directional/fields/FieldCombing.h>
 #include <directional/fields/FieldMatching.h>
 #include <directional/fields/PCFaceTangentBundle.h>
@@ -405,6 +406,8 @@ Eigen::VectorXcd solve_power_field(const PCFaceTangentBundle &tangentBundle,
   system.setFromTriplets(triplets.begin(), triplets.end());
 
   Eigen::SimplicialLDLT<ComplexSparseMatrix> solver;
+  directional::record_floating_solve(
+      directional::FloatingSolveSite::power_field_factorization);
   solver.compute(system);
   if (solver.info() != Eigen::Success) {
     throw std::runtime_error(

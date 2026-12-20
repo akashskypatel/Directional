@@ -101,6 +101,8 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Implement the finite rational tangent-ray candidate method from DESIGN.md. Check matching, winding, ports, and hard constraints before tracing.
 - **Test evidence:** Use a plane, a curved two-face mesh, a pinned rail, and an exact candidate tie. Trap the current Eigen factorization call.
 - **Acceptance:** Supported cases return a checked field. A hard conflict returns a typed failure. The strict path records zero forbidden solver calls.
+- **Trap:** `FloatingSolveCountScope` and `record_floating_solve` (`include/directional/diagnostics/RemeshDiagnostics.h`) count the floating power-system, barycentric-derivative and 2x2 inverse solves. `StrictRouteSolverTrap.MeshOnlyRunRecordsPowerFieldFactorizationToday` is the positive control, and `StrictRouteSolverTokens.ForbiddenSolverTokensAreAllowlistedSites` is the source-token allowlist of the strict-route files. The strict-core build target (`docs/ARCHITECTURE.md`) is deferred.
+- **Method:** The card implements the finite rational tangent-ray method in `docs/DESIGN.md` "An exact cross without normalized vectors" (lines 72-83).
 
 ### E02-T12 — Remove floating solves from strict tracing (L)
 
@@ -240,6 +242,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Re-check each listed site against the exact accept path from E02-T28. A site whose outcome that path verifies exactly becomes P: record its verifier and do not replace it. Replace only the sites that remain X. In `src/geometry/SurfaceCellTracing.cpp`, replace the slack ties in `resolve_branch_transition` and `continuation_is_better` with exact comparisons. Replace the `acos` ranking in `resolve_vertex_continuation` with an exact order. Replace the derivative sign tests in `orient_transition_into_face_from_edge`, `direction_enters_face_from_vertex`, and `transport_direction_between_faces` with exact barycentric-derivative signs. In `build_surface_cell_network`, replace the wedge `acos(start·end)` fold with an exact sector test. Scope includes every zero-threshold sign test on a floating value inside these functions.
 - **Test evidence:** Near-tie: two continuations whose turns differ by one binary64 step rank by exact order. Exact tie: two continuations with equal turns fall to the declared index rule. Reflex: a wedge of 240 degrees keeps 240 degrees.
 - **Acceptance:** No replaced rule uses a tolerance. The near-tie witness ranks by exact order. The exact-tie witness follows the declared index rule. The reflex witness keeps its sector. Each listed site is recorded as P with its verifier, or replaced; none stays X by default.
+- **Routed from E02-T11:** `transport_direction_between_faces` in `src/geometry/SurfaceCellTracing.cpp` transports a direction by a floating normal and a Rodrigues rotation. Its result feeds `resolve_branch_transition` and the branch transitions. Replace it with the hinge-frame transport in `docs/DESIGN.md` ("Connection and holonomy").
 
 ### E02-T26 — Make rail-follow, support, and recovery decisions exact (L)
 

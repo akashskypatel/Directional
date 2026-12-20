@@ -74,6 +74,12 @@ include/directional/util/*.h directional_surface_cell_producer_tests SurfaceCell
 src/util/DiagnosticSink.cpp directional_compiled_api_tests DiagnosticSink.*:RequestState.* # the sink implementation: sink, disabled-sink and parallel-sink runs and the source scan (E13-T01)
 include/directional/util/DiagnosticSink.h directional_compiled_api_tests DiagnosticSink.*:RequestState.* # the sink public contract (E13-T01)
 tests/DiagnosticSinkTests.cpp directional_compiled_api_tests DiagnosticSink.*:LibrarySourceScan.* # test file: its own tests run when it changes
+tests/StrictRouteSolverTests.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # test file: the strict-route solver trap and its source scan run when it changes (E02-T11)
+tests/support/SourceText.h directional_compiled_api_tests DiagnosticSink.*:StrictRouteSolverTokens.* # source-scan helper shared by the sink scan and the strict-route token scan
+src/fields/CrossField.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # the cross-field power solve is a trapped site (E02-T11)
+src/geometry/SurfaceCellTracing.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # trapped barycentric and chart solve sites (E02-T11, E02-T12)
+src/**/*.cpp directional_compiled_api_tests StrictRouteSolverTokens.* # every library source: strict-route files must keep their forbidden solver tokens on the allowlist (E02-T11)
+include/directional/diagnostics/RemeshDiagnostics.h directional_compiled_api_tests StrictRouteSolverTrap.* # the floating-solve trap API (E02-T11)
 tests/RequestStateTests.cpp directional_compiled_api_tests RequestState.* # test file: its own tests run when it changes
 src/**/*.cpp directional_compiled_api_tests DiagnosticSink.* # library diagnostics: a change to a library source reruns the sink contract, including the disabled-sink and parallel-sink runs (E13-T01)
 src/**/*.h directional_compiled_api_tests DiagnosticSink.* # library headers under src: the same sink contract (E13-T01)
