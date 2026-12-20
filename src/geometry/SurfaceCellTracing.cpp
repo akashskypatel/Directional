@@ -2449,6 +2449,30 @@ FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
   }
 }
 
+bool field_aligned_queue_event_is_later(
+    const FieldTraceArrivalPriority priority,
+    const FieldAlignedQueueEventOrder &first,
+    const FieldAlignedQueueEventOrder &second) {
+  if (priority == FieldTraceArrivalPriority::ArcLengthFiltered) {
+    const FieldAlignedArrivalOrdering ordering =
+        field_aligned_compare_arrivals(first.arrival, second.arrival);
+    // An inconclusive pair is an exact tie and falls to the index order.
+    if (ordering != FieldAlignedArrivalOrdering::Inconclusive) {
+      return ordering == FieldAlignedArrivalOrdering::Later;
+    }
+  } else if (first.key != second.key) {
+    return first.key > second.key;
+  }
+  if (first.kind != second.kind) return first.kind > second.kind;
+  if (first.sourceFace != second.sourceFace)
+    return first.sourceFace > second.sourceFace;
+  if (first.firstTrace != second.firstTrace)
+    return first.firstTrace > second.firstTrace;
+  if (first.secondTrace != second.secondTrace)
+    return first.secondTrace > second.secondTrace;
+  return first.secondSegment > second.secondSegment;
+}
+
 FieldAlignedSegmentContactClassification
 classify_field_aligned_barycentric_contact(
     const std::array<authority::FieldExactRational, 3> &firstEntry,
@@ -4058,27 +4082,14 @@ double field_aligned_priority_key(
   return arrival.value;
 }
 
-enum class FieldAlignedQueueEventKind : std::uint8_t {
-  Contact = 0,
-  SegmentEnd = 1,
-};
-
-struct FieldAlignedQueueEvent {
+struct FieldAlignedQueueEvent : FieldAlignedQueueEventOrder {
   explicit FieldAlignedQueueEvent(
       const authority::SourceFaceTopologyKey &face)
-      : sourceFace(face) {}
+      : FieldAlignedQueueEventOrder{.sourceFace = face} {}
 
-  FieldAlignedQueueEventKind kind = FieldAlignedQueueEventKind::SegmentEnd;
-  double key = 0.0;
-  std::size_t firstTrace = 0U;
-  std::size_t secondTrace = 0U;
-  std::size_t secondSegment = 0U;
   bool secondIsProposal = false;
   FieldAlignedArrivalOrdering ordering =
       FieldAlignedArrivalOrdering::Inconclusive;
-  // The exact arrival orders ArcLengthFiltered events; `key` orders the others.
-  FieldAlignedArrivalMeasure arrival;
-  authority::SourceFaceTopologyKey sourceFace;
   std::array<authority::FieldExactRational, 3> barycentric{};
   // Set for a contact at both pending segments' shared entry crossing: a
   // terminating trace stops there, before entering its pending segment.
@@ -4090,24 +4101,7 @@ struct FieldAlignedQueueEventLaterFirst {
 
   bool operator()(const FieldAlignedQueueEvent &first,
                   const FieldAlignedQueueEvent &second) const {
-    if (priority == FieldTraceArrivalPriority::ArcLengthFiltered) {
-      const FieldAlignedArrivalOrdering ordering =
-          field_aligned_compare_arrivals(first.arrival, second.arrival);
-      // An inconclusive pair is an exact tie and falls to the index order.
-      if (ordering != FieldAlignedArrivalOrdering::Inconclusive) {
-        return ordering == FieldAlignedArrivalOrdering::Later;
-      }
-    } else if (first.key != second.key) {
-      return first.key > second.key;
-    }
-    if (first.kind != second.kind) return first.kind > second.kind;
-    if (first.sourceFace != second.sourceFace)
-      return first.sourceFace > second.sourceFace;
-    if (first.firstTrace != second.firstTrace)
-      return first.firstTrace > second.firstTrace;
-    if (first.secondTrace != second.secondTrace)
-      return first.secondTrace > second.secondTrace;
-    return first.secondSegment > second.secondSegment;
+    return field_aligned_queue_event_is_later(priority, first, second);
   }
 };
 

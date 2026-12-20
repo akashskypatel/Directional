@@ -14,6 +14,7 @@
 #include <numeric>
 #include <map>
 #include <optional>
+#include <queue>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -17664,6 +17665,65 @@ TEST(TraceTerminationCorrection, ArcLengthOrderOnSumsOfRadicalsIsExact) {
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(none, zero));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(five, zeroAndFive));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(five, none));
+}
+
+TEST(TraceTerminationCorrection, ArcLengthQueueOrdersByExactArrivalBeforeIndex) {
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  const auto isLater = [](const FieldAlignedQueueEventOrder &first,
+                          const FieldAlignedQueueEventOrder &second) {
+    return field_aligned_queue_event_is_later(
+        directional::geometry::FieldTraceArrivalPriority::ArcLengthFiltered,
+        first, second);
+  };
+  const auto makeEvent = [](const FieldAlignedQueueEventKind kind,
+                            const std::size_t firstTrace,
+                            const FieldAlignedArrivalMeasure &arrival) {
+    return FieldAlignedQueueEventOrder{
+        .kind = kind,
+        .key = arrival.value,
+        .firstTrace = firstTrace,
+        .arrival = arrival,
+        .sourceFace = topology_face(0, 1, 2, 4U)};
+  };
+
+  // Both rounded values are 1.0. The exact arcs are sqrt(1) = 1 and
+  // sqrt((1 + 2^-60)^2) = 1 + 2^-60, so the trace-1 arrival is earlier. Index
+  // order disagrees: a SegmentEnd kind sorts after a Contact kind, so the index
+  // fallback would make the earlier arrival the later one.
+  const auto onePlusTiny =
+      exact_integer(1) + exact_ratio(1, std::int64_t{1} << 60);
+  const auto squaredPlusTiny = onePlusTiny * onePlusTiny;
+  const auto earlierArrival = makeEvent(FieldAlignedQueueEventKind::SegmentEnd,
+                                        1U,
+                                        {1.0, 1U, {exact_integer(1)}});
+  const auto laterArrival = makeEvent(FieldAlignedQueueEventKind::Contact, 2U,
+                                      {1.0, 1U, {squaredPlusTiny}});
+  EXPECT_FALSE(isLater(earlierArrival, laterArrival));
+  EXPECT_TRUE(isLater(laterArrival, earlierArrival));
+
+  // A max-heap under `isLater` puts the earliest arrival on top.
+  std::priority_queue<FieldAlignedQueueEventOrder,
+                      std::vector<FieldAlignedQueueEventOrder>,
+                      decltype(isLater)>
+      queue(isLater);
+  queue.push(laterArrival);
+  queue.push(earlierArrival);
+  ASSERT_FALSE(queue.empty());
+  EXPECT_EQ(1U, queue.top().firstTrace);
+  queue.pop();
+  ASSERT_FALSE(queue.empty());
+  EXPECT_EQ(2U, queue.top().firstTrace);
+
+  // sqrt(2) + sqrt(8) = 3 sqrt(2) = sqrt(18) is an exact tie, so the kind
+  // decides. Contact sorts before SegmentEnd, although trace 7 sorts after
+  // trace 2: a trace-index fallback would give the opposite order.
+  const auto twoEight = makeEvent(FieldAlignedQueueEventKind::Contact, 7U,
+                                  {4.242640687119285, 2U,
+                                   {exact_integer(2), exact_integer(8)}});
+  const auto eighteen = makeEvent(FieldAlignedQueueEventKind::SegmentEnd, 2U,
+                                  {4.242640687119285, 1U, {exact_integer(18)}});
+  EXPECT_FALSE(isLater(twoEight, eighteen));
+  EXPECT_TRUE(isLater(eighteen, twoEight));
 }
 
 TEST(TraceTerminationCorrection,

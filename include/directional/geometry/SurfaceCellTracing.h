@@ -907,6 +907,29 @@ field_aligned_production_arrival_priority() noexcept {
     const FieldAlignedArrivalMeasure &first,
     const FieldAlignedArrivalMeasure &second);
 
+enum class FieldAlignedQueueEventKind : std::uint8_t {
+  Contact = 0,
+  SegmentEnd = 1,
+};
+
+// The fields that order a field-aligned queue event. ArcLengthFiltered events
+// order by `arrival`; the other priorities order by `key`. A tie falls to the
+// kind, source face, and trace and segment indices.
+struct FieldAlignedQueueEventOrder {
+  FieldAlignedQueueEventKind kind = FieldAlignedQueueEventKind::SegmentEnd;
+  double key = 0.0;
+  std::size_t firstTrace = 0U;
+  std::size_t secondTrace = 0U;
+  std::size_t secondSegment = 0U;
+  FieldAlignedArrivalMeasure arrival;
+  authority::SourceFaceTopologyKey sourceFace;
+};
+
+// True when `first` is popped later than `second` under `priority`.
+[[nodiscard]] bool field_aligned_queue_event_is_later(
+    FieldTraceArrivalPriority priority, const FieldAlignedQueueEventOrder &first,
+    const FieldAlignedQueueEventOrder &second);
+
 // Exact arc length of the straight segment between two barycentric points on
 // a source face, as a single arrival with one radicand. Callers do not supply a
 // tolerance.
