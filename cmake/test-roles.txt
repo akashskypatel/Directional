@@ -234,6 +234,7 @@ directional_surface_cell_producer_tests contract-required SurfaceCellPhaseFrontF
 directional_surface_cell_producer_tests metamorphic SurfaceCellPhaseFrontFieldChartAuthorityMigration.FaceRowPermutationPreservesTypedPlanarChartAuthority
 directional_surface_cell_producer_tests contract-required SurfaceCellChartSideRoutes.*
 directional_surface_cell_producer_tests contract-required SurfaceCellChartSideCarriers.*
+directional_surface_cell_producer_tests contract-required BoundedDiskChartSolve.* # exact-certificate contract of the bounded-disk chart solve: positive, boundary, budget and typed-refusal cases on constructed inputs; no test corrupts a valid artifact
 directional_surface_cell_producer_tests corpus-nightly UniformPhaseFront/SurfaceCellDesignAcceptance.*
 directional_surface_cell_producer_tests corpus-nightly ProducedGateFixtures/SurfaceCellDesignD4RimCensus.*
 
