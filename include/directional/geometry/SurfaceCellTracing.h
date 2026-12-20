@@ -2224,9 +2224,36 @@ enum class SurfacePhaseFrontFailureReason : int {
   InvalidHardRailRouteCertificate = 67,
   PublishedProductRejected = 68,
   BoundaryParameterMagnitudeExceeded = 69,
+  UncertifiedBoundedDiskChart = 70,
+  BoundedDiskChartWidthExceeded = 71,
 };
 
 namespace surface_cell_tracing_detail {
+// One side of a bounded disk chart boundary. `vertices` are chart keys in
+// boundary order, the first at `start` and the last at `end`. `values[i]` is
+// the value this side assigns to `vertices[i]`; it must equal the stored value.
+struct BoundedDiskBoundarySide {
+  Eigen::Vector2d start;
+  Eigen::Vector2d end;
+  std::vector<int> vertices;
+  std::vector<Eigen::Vector2d> values;
+};
+
+enum class BoundedDiskChartVerdict { Certified, Uncertified, WidthExceeded };
+
+// Places the interior values of a bounded disk chart and certifies them. `uv`
+// holds the boundary values on entry and every chart value on exit. Interior
+// vertices start at the mean boundary value and take synchronous unit-weight
+// Jacobi sweeps over `interiorNeighbors`, summed in the order given. The
+// placement is accepted only at an exact binary64 fixed point of those sweeps
+// reached within `sweepBudget` sweeps, and then only if every triangle
+// certifies. The boundary is certified once before the sweeps. Certification
+// is exact on the stored binary64 values, so no value is rounded after it.
+[[nodiscard]] BoundedDiskChartVerdict solve_bounded_disk_chart(
+    std::map<int, Eigen::Vector2d> &uv, const std::vector<int> &interiorVertices,
+    const std::map<int, std::vector<int>> &interiorNeighbors,
+    const std::vector<std::array<int, 3>> &triangles,
+    const std::vector<BoundedDiskBoundarySide> &sides, int sweepBudget);
 // The accepted-boundary producer's point builder. It returns the same result
 // as accepted_boundary_trace_point, and sets `refusal` to
 // BoundaryParameterMagnitudeExceeded when the exact parameter is wider than the

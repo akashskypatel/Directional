@@ -4259,6 +4259,289 @@ TEST(SurfaceCellsPhase10,
   EXPECT_NE(originalForward->transport, changedForward->transport);
 }
 
+namespace {
+using BoundedDiskSide =
+    directional::geometry::surface_cell_tracing_detail::BoundedDiskBoundarySide;
+using BoundedDiskVerdict =
+    directional::geometry::surface_cell_tracing_detail::BoundedDiskChartVerdict;
+
+Eigen::Vector2d bounded_disk_point(const double x, const double y) {
+  return Eigen::Vector2d(x, y);
+}
+
+// A side whose values are the stored values of its vertices.
+BoundedDiskSide bounded_disk_side(const std::map<int, Eigen::Vector2d> &uv,
+                                  const Eigen::Vector2d &start,
+                                  const Eigen::Vector2d &end,
+                                  const std::vector<int> &vertices) {
+  BoundedDiskSide side{start, end, vertices, {}};
+  for (const int vertex : vertices) side.values.push_back(uv.at(vertex));
+  return side;
+}
+} // namespace
+
+// Corners 0..3 of the square (0,0),(2,0),(2,2),(0,2) bound a fan around the
+// interior vertex 4. Its start value is the boundary mean (1,1), exact in
+// binary64, and every fan triangle has exact orientation 2 > 0 there, so the
+// schedule certifies before sweep 0.
+TEST(BoundedDiskChartSolve, InteriorVertexCertifiesAtBoundaryMean) {
+  std::map<int, Eigen::Vector2d> uv = {
+      {0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(2.0, 0.0)},
+      {2, bounded_disk_point(2.0, 2.0)}, {3, bounded_disk_point(0.0, 2.0)}};
+  const std::vector<BoundedDiskSide> sides = {
+      bounded_disk_side(uv, bounded_disk_point(0.0, 0.0), bounded_disk_point(2.0, 0.0), {0, 1}),
+      bounded_disk_side(uv, bounded_disk_point(2.0, 0.0), bounded_disk_point(2.0, 2.0), {1, 2}),
+      bounded_disk_side(uv, bounded_disk_point(2.0, 2.0), bounded_disk_point(0.0, 2.0), {2, 3}),
+      bounded_disk_side(uv, bounded_disk_point(0.0, 2.0), bounded_disk_point(0.0, 0.0), {3, 0})};
+  const BoundedDiskVerdict verdict =
+      directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+          uv, {4}, {{4, {0, 1, 2, 3}}},
+          {{0, 1, 4}, {1, 2, 4}, {2, 3, 4}, {3, 0, 4}}, sides, 16);
+  EXPECT_EQ(verdict, BoundedDiskVerdict::Certified);
+  ASSERT_EQ(uv.count(4), 1U);
+  EXPECT_EQ(uv.at(4).x(), 1.0);
+  EXPECT_EQ(uv.at(4).y(), 1.0);
+}
+
+// The triangle (0,0),(1,0),(0.5,1e-15) has exact orientation 1e-15 > 0. The
+// retired floating check compared the same area with 1e-14 * max(1, width *
+// height) >= 1e-14, so it rejected this triangle.
+TEST(BoundedDiskChartSolve, CertifiesPositiveSliverBelowRetiredFloatingTolerance) {
+  std::map<int, Eigen::Vector2d> uv = {
+      {0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(1.0, 0.0)},
+      {2, bounded_disk_point(0.5, 1.0e-15)}};
+  const std::vector<BoundedDiskSide> sides = {
+      bounded_disk_side(uv, bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0), {0, 1}),
+      bounded_disk_side(uv, bounded_disk_point(1.0, 0.0), bounded_disk_point(0.5, 1.0e-15), {1, 2}),
+      bounded_disk_side(uv, bounded_disk_point(0.5, 1.0e-15), bounded_disk_point(0.0, 0.0), {2, 0})};
+  const BoundedDiskVerdict verdict =
+      directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+          uv, {}, {}, {{0, 1, 2}}, sides, 0);
+  EXPECT_EQ(verdict, BoundedDiskVerdict::Certified);
+}
+
+// Dart (0,0),(2,3),(4,0),(2,4) with interior vertex 4 fanned to all corners.
+// Its fixed point is the corner mean (2,1.75), which lies below the notch at
+// (2,3). Triangle (0,1,4) has exact orientation -2.5, so no sweep certifies.
+TEST(BoundedDiskChartSolve, InteriorOutsideDartNotchIsUncertified) {
+  std::map<int, Eigen::Vector2d> uv = {
+      {0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(2.0, 3.0)},
+      {2, bounded_disk_point(4.0, 0.0)}, {3, bounded_disk_point(2.0, 4.0)}};
+  const std::vector<BoundedDiskSide> sides = {
+      bounded_disk_side(uv, bounded_disk_point(0.0, 0.0), bounded_disk_point(2.0, 3.0), {0, 1}),
+      bounded_disk_side(uv, bounded_disk_point(2.0, 3.0), bounded_disk_point(4.0, 0.0), {1, 2}),
+      bounded_disk_side(uv, bounded_disk_point(4.0, 0.0), bounded_disk_point(2.0, 4.0), {2, 3}),
+      bounded_disk_side(uv, bounded_disk_point(2.0, 4.0), bounded_disk_point(0.0, 0.0), {3, 0})};
+  const BoundedDiskVerdict verdict =
+      directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+          uv, {4}, {{4, {0, 1, 2, 3}}},
+          {{0, 1, 4}, {1, 2, 4}, {2, 3, 4}, {3, 0, 4}}, sides, 16);
+  EXPECT_EQ(verdict, BoundedDiskVerdict::Uncertified);
+}
+
+// Right triangle (0,0),(2^M,0),(0,2^M). Binary exponent M = 971 is within the
+// 4096-bit bound 2(M + 1076) + 1 = 4095, and M = 972 gives 4097 and is refused
+// before any boundary or triangle test runs.
+TEST(BoundedDiskChartSolve, WidthBoundRefusesExponent972AndCertifiesExponent971) {
+  const auto solve_right_triangle = [](const double scale) {
+    std::map<int, Eigen::Vector2d> uv = {
+        {0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(scale, 0.0)},
+        {2, bounded_disk_point(0.0, scale)}};
+    const std::vector<BoundedDiskSide> sides = {
+        bounded_disk_side(uv, bounded_disk_point(0.0, 0.0), bounded_disk_point(scale, 0.0), {0, 1}),
+        bounded_disk_side(uv, bounded_disk_point(scale, 0.0), bounded_disk_point(0.0, scale), {1, 2}),
+        bounded_disk_side(uv, bounded_disk_point(0.0, scale), bounded_disk_point(0.0, 0.0), {2, 0})};
+    return directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+        uv, {}, {}, {{0, 1, 2}}, sides, 0);
+  };
+  EXPECT_EQ(solve_right_triangle(std::ldexp(1.0, 971)), BoundedDiskVerdict::Certified);
+  EXPECT_EQ(solve_right_triangle(std::ldexp(1.0, 972)),
+            BoundedDiskVerdict::WidthExceeded);
+}
+
+// Vertex 3 is listed on side 0 at (1,1e-300), off the segment from (0,0) to
+// (2,0). Both triangles are positively oriented, so only the exact boundary
+// certificate rejects it.
+TEST(BoundedDiskChartSolve, BoundaryValueOffItsSideIsUncertified) {
+  std::map<int, Eigen::Vector2d> uv = {
+      {0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(2.0, 0.0)},
+      {2, bounded_disk_point(0.0, 2.0)}, {3, bounded_disk_point(1.0, 1.0e-300)}};
+  const std::vector<BoundedDiskSide> sides = {
+      bounded_disk_side(uv, bounded_disk_point(0.0, 0.0), bounded_disk_point(2.0, 0.0), {0, 3, 1}),
+      bounded_disk_side(uv, bounded_disk_point(2.0, 0.0), bounded_disk_point(0.0, 2.0), {1, 2}),
+      bounded_disk_side(uv, bounded_disk_point(0.0, 2.0), bounded_disk_point(0.0, 0.0), {2, 0})};
+  const BoundedDiskVerdict verdict =
+      directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+          uv, {}, {}, {{0, 3, 2}, {3, 1, 2}}, sides, 0);
+  EXPECT_EQ(verdict, BoundedDiskVerdict::Uncertified);
+}
+
+// The fan of the square has a diagonal triangle (0,4,2) with corners
+// (0,0),(1,1),(2,2), exact orientation 0. The fixed point of the fan is the
+// mean (1,1) for every sweep, so the certificate fails at every scheduled check.
+TEST(BoundedDiskChartSolve, ZeroOrientationTriangleIsUncertified) {
+  std::map<int, Eigen::Vector2d> uv = {
+      {0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(2.0, 0.0)},
+      {2, bounded_disk_point(2.0, 2.0)}, {3, bounded_disk_point(0.0, 2.0)}};
+  const std::vector<BoundedDiskSide> sides = {
+      bounded_disk_side(uv, bounded_disk_point(0.0, 0.0), bounded_disk_point(2.0, 0.0), {0, 1}),
+      bounded_disk_side(uv, bounded_disk_point(2.0, 0.0), bounded_disk_point(2.0, 2.0), {1, 2}),
+      bounded_disk_side(uv, bounded_disk_point(2.0, 2.0), bounded_disk_point(0.0, 2.0), {2, 3}),
+      bounded_disk_side(uv, bounded_disk_point(0.0, 2.0), bounded_disk_point(0.0, 0.0), {3, 0})};
+  const BoundedDiskVerdict verdict =
+      directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+          uv, {4}, {{4, {0, 1, 2, 3}}},
+          {{0, 1, 4}, {1, 2, 4}, {2, 3, 4}, {3, 0, 4}, {0, 4, 2}}, sides, 16);
+  EXPECT_EQ(verdict, BoundedDiskVerdict::Uncertified);
+}
+
+// Triangle (0,0),(2,0),(0,2) with corner 1 shared by sides A and B. The stored
+// value of corner 1 is A's (2,0). Side B assigns (1.5,0.5), which lies on B's
+// segment at position 2 of 8, so B's own geometry is valid. The stored boundary
+// is a simple positive loop and the single triangle has orientation 4, so only
+// the requirement that each side's value equal the stored value refuses it.
+TEST(BoundedDiskChartSolve, SharedCornerWithDifferentSideValuesIsUncertified) {
+  std::map<int, Eigen::Vector2d> uv = {
+      {0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(2.0, 0.0)},
+      {2, bounded_disk_point(0.0, 2.0)}};
+  const std::vector<BoundedDiskSide> sides = {
+      {bounded_disk_point(0.0, 0.0), bounded_disk_point(2.0, 0.0), {0, 1},
+       {bounded_disk_point(0.0, 0.0), bounded_disk_point(2.0, 0.0)}},
+      {bounded_disk_point(2.0, 0.0), bounded_disk_point(0.0, 2.0), {1, 2},
+       {bounded_disk_point(1.5, 0.5), bounded_disk_point(0.0, 2.0)}},
+      {bounded_disk_point(0.0, 2.0), bounded_disk_point(0.0, 0.0), {2, 0},
+       {bounded_disk_point(0.0, 2.0), bounded_disk_point(0.0, 0.0)}}};
+  const BoundedDiskVerdict verdict =
+      directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+          uv, {}, {}, {{0, 1, 2}}, sides, 0);
+  EXPECT_EQ(verdict, BoundedDiskVerdict::Uncertified);
+}
+
+// The same triangle with side B assigning the stored value (2,0) to corner 1.
+// Position 0 on B's segment is valid, so the chart certifies.
+TEST(BoundedDiskChartSolve, SharedCornerWithEqualSideValuesIsCertified) {
+  std::map<int, Eigen::Vector2d> uv = {
+      {0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(2.0, 0.0)},
+      {2, bounded_disk_point(0.0, 2.0)}};
+  const std::vector<BoundedDiskSide> sides = {
+      {bounded_disk_point(0.0, 0.0), bounded_disk_point(2.0, 0.0), {0, 1},
+       {bounded_disk_point(0.0, 0.0), bounded_disk_point(2.0, 0.0)}},
+      {bounded_disk_point(2.0, 0.0), bounded_disk_point(0.0, 2.0), {1, 2},
+       {bounded_disk_point(2.0, 0.0), bounded_disk_point(0.0, 2.0)}},
+      {bounded_disk_point(0.0, 2.0), bounded_disk_point(0.0, 0.0), {2, 0},
+       {bounded_disk_point(0.0, 2.0), bounded_disk_point(0.0, 0.0)}}};
+  const BoundedDiskVerdict verdict =
+      directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+          uv, {}, {}, {{0, 1, 2}}, sides, 0);
+  EXPECT_EQ(verdict, BoundedDiskVerdict::Certified);
+}
+
+namespace {
+// Square 0..3 with interior vertices 4 at (0.5,1) and 5 at (1.5,1), split into
+// six positively oriented triangles. Neighbour lists are sorted, as the chart
+// builder supplies them.
+struct TwoInteriorBoundedDisk {
+  std::map<int, Eigen::Vector2d> uv;
+  std::vector<BoundedDiskSide> sides;
+  std::vector<int> interior;
+  std::map<int, std::vector<int>> neighbors;
+  std::vector<std::array<int, 3>> triangles;
+};
+
+TwoInteriorBoundedDisk make_two_interior_bounded_disk() {
+  TwoInteriorBoundedDisk disk;
+  disk.uv = {{0, bounded_disk_point(0.0, 0.0)}, {1, bounded_disk_point(2.0, 0.0)},
+             {2, bounded_disk_point(2.0, 2.0)}, {3, bounded_disk_point(0.0, 2.0)}};
+  disk.sides = {
+      bounded_disk_side(disk.uv, bounded_disk_point(0.0, 0.0), bounded_disk_point(2.0, 0.0), {0, 1}),
+      bounded_disk_side(disk.uv, bounded_disk_point(2.0, 0.0), bounded_disk_point(2.0, 2.0), {1, 2}),
+      bounded_disk_side(disk.uv, bounded_disk_point(2.0, 2.0), bounded_disk_point(0.0, 2.0), {2, 3}),
+      bounded_disk_side(disk.uv, bounded_disk_point(0.0, 2.0), bounded_disk_point(0.0, 0.0), {3, 0})};
+  disk.interior = {4, 5};
+  disk.neighbors = {{4, {0, 1, 3, 5}}, {5, {1, 2, 3, 4}}};
+  disk.triangles = {{0, 1, 4}, {1, 5, 4}, {1, 2, 5}, {2, 3, 5}, {3, 4, 5}, {3, 0, 4}};
+  return disk;
+}
+
+// One synchronous unit-weight sweep, written here rather than taken from the
+// solver: each interior value becomes its neighbours' sum, added in the listed
+// order, divided by the neighbour count. Boundary values are copied unchanged.
+std::map<int, Eigen::Vector2d> bounded_disk_sweep(
+    const std::map<int, Eigen::Vector2d> &uv, const std::vector<int> &interior,
+    const std::map<int, std::vector<int>> &neighbors) {
+  std::map<int, Eigen::Vector2d> next = uv;
+  for (const int vertex : interior) {
+    Eigen::Vector2d sum = Eigen::Vector2d::Zero();
+    for (const int neighbor : neighbors.at(vertex)) sum += uv.at(neighbor);
+    next[vertex] = sum / static_cast<double>(neighbors.at(vertex).size());
+  }
+  return next;
+}
+
+// True when every coordinate of the listed keys has identical binary64 bits.
+bool bounded_disk_bits_equal(const std::map<int, Eigen::Vector2d> &a,
+                             const std::map<int, Eigen::Vector2d> &b,
+                             const std::vector<int> &keys) {
+  for (const int key : keys) {
+    for (const int axis : {0, 1}) {
+      if (std::bit_cast<std::uint64_t>(a.at(key)[axis]) !=
+          std::bit_cast<std::uint64_t>(b.at(key)[axis])) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+} // namespace
+
+// Both interior vertices start at the boundary mean (1,1), which is not a fixed
+// point: one sweep gives 4 = (0.75,0.75) and 5 = (1.25,1.25), and all six
+// triangles certify there. The chart is accepted only at a binary64 fixed point,
+// so the returned values must survive one more sweep bit for bit and must differ
+// from the start, which shows that sweeps ran. The sweep is the test's own.
+TEST(BoundedDiskChartSolve, CertifiesOnlyAtBinary64FixedPoint) {
+  TwoInteriorBoundedDisk disk = make_two_interior_bounded_disk();
+  const BoundedDiskVerdict verdict =
+      directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+          disk.uv, disk.interior, disk.neighbors, disk.triangles, disk.sides, 32);
+  EXPECT_EQ(verdict, BoundedDiskVerdict::Certified);
+  const auto next = bounded_disk_sweep(disk.uv, disk.interior, disk.neighbors);
+  EXPECT_TRUE(bounded_disk_bits_equal(next, disk.uv, disk.interior));
+  EXPECT_FALSE(disk.uv.at(4) == bounded_disk_point(1.0, 1.0));
+  EXPECT_FALSE(disk.uv.at(5) == bounded_disk_point(1.0, 1.0));
+}
+
+// Let k be the number of test-counted sweeps that change some bit before the
+// first sweep that changes none. The solver observes a fixed point only at a
+// sweep that changes none, so it needs k + 1 sweeps. The first sweep changes
+// both interior values, so k >= 1. With budget k every sweep changes a value and
+// the chart is Uncertified. With budget k + 1 it certifies.
+TEST(BoundedDiskChartSolve, BudgetEndingBeforeBinary64FixedPointIsUncertified) {
+  TwoInteriorBoundedDisk counted = make_two_interior_bounded_disk();
+  std::map<int, Eigen::Vector2d> current = counted.uv;
+  for (const int vertex : counted.interior) current[vertex] = bounded_disk_point(1.0, 1.0);
+  int changingSweeps = 0;
+  for (;;) {
+    const auto next = bounded_disk_sweep(current, counted.interior, counted.neighbors);
+    if (bounded_disk_bits_equal(next, current, counted.interior)) break;
+    current = next;
+    ++changingSweeps;
+    ASSERT_LT(changingSweeps, 10000);
+  }
+  ASSERT_GE(changingSweeps, 1);
+
+  TwoInteriorBoundedDisk exhausted = make_two_interior_bounded_disk();
+  EXPECT_EQ(directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+                exhausted.uv, exhausted.interior, exhausted.neighbors, exhausted.triangles,
+                exhausted.sides, changingSweeps),
+            BoundedDiskVerdict::Uncertified);
+  TwoInteriorBoundedDisk observed = make_two_interior_bounded_disk();
+  EXPECT_EQ(directional::geometry::surface_cell_tracing_detail::solve_bounded_disk_chart(
+                observed.uv, observed.interior, observed.neighbors, observed.triangles,
+                observed.sides, changingSweeps + 1),
+            BoundedDiskVerdict::Certified);
+}
+
 TEST(SurfaceCellsPhase10, CurvedBoundedDiskPhaseFrontIsStructurallyApplicable) {
   const CurvedDiskFixture fixture = make_curved_disk_fixture();
   const auto network = directional::geometry::build_surface_cell_network(

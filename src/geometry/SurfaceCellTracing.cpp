@@ -9,7 +9,7 @@
 #include <directional/authority/CanonicalRoute.h>
 #include <directional/authority/GridAutomorphism.h>
 #include <directional/core/TriMesh.h>
-#include <Eigen/SparseCholesky>
+#include <directional/numerics/ExactGeometry.h>
 
 #include <bit>
 #include <cassert>
@@ -18092,6 +18092,179 @@ std::optional<int> exact_boundary_edge_field_branch(
   return static_cast<int>(family) + (along[family] > zero ? 0 : 2);
 }
 
+namespace {
+using ExactPoint2 = std::array<ENumber, 2>;
+
+ExactPoint2 exact_chart_point(const Eigen::Vector2d &point) {
+  return exact_predicates::exact_point(point.x(), point.y());
+}
+
+bool exact_between(const ENumber &x, const ENumber &p, const ENumber &q) {
+  return (!(x < p) && !(q < x)) || (!(x < q) && !(p < x));
+}
+
+bool exact_on_closed_segment(const ExactPoint2 &p, const ExactPoint2 &a,
+                             const ExactPoint2 &b) {
+  return exact_predicates::exact_orient2(a, b, p) == 0 &&
+         exact_between(p[0], a[0], b[0]) && exact_between(p[1], a[1], b[1]);
+}
+
+bool exact_closed_segments_meet(const ExactPoint2 &a, const ExactPoint2 &b,
+                                const ExactPoint2 &c, const ExactPoint2 &d) {
+  const int o1 = exact_predicates::exact_orient2(a, b, c);
+  const int o2 = exact_predicates::exact_orient2(a, b, d);
+  const int o3 = exact_predicates::exact_orient2(c, d, a);
+  const int o4 = exact_predicates::exact_orient2(c, d, b);
+  if (o1 * o2 < 0 && o3 * o4 < 0) return true;
+  return (o1 == 0 && exact_on_closed_segment(c, a, b)) ||
+         (o2 == 0 && exact_on_closed_segment(d, a, b)) ||
+         (o3 == 0 && exact_on_closed_segment(a, c, d)) ||
+         (o4 == 0 && exact_on_closed_segment(b, c, d));
+}
+
+// Exact boundary certificate. Each side's values lie exactly on the side
+// segment in strictly increasing order. The closed boundary cycle then has
+// positive exact area and no two non-adjacent edges meet, so it is a simple
+// loop traversed consistently.
+bool certify_bounded_disk_boundary(
+    const std::map<int, Eigen::Vector2d> &uv,
+    const std::vector<BoundedDiskBoundarySide> &sides) {
+  std::vector<int> cycle;
+  for (const BoundedDiskBoundarySide &side : sides) {
+    if (side.vertices.empty() || side.start == side.end ||
+        side.values.size() != side.vertices.size()) {
+      return false;
+    }
+    const ExactPoint2 start = exact_chart_point(side.start);
+    const ExactPoint2 end = exact_chart_point(side.end);
+    const ENumber dx = end[0] - start[0];
+    const ENumber dy = end[1] - start[1];
+    const ENumber length2 = dx * dx + dy * dy;
+    std::vector<ENumber> positions;
+    for (std::size_t index = 0; index < side.vertices.size(); ++index) {
+      const int key = side.vertices[index];
+      const auto found = uv.find(key);
+      if (found == uv.end()) return false;
+      // Every side that names an occurrence must carry exactly the stored value.
+      if (!(found->second == side.values[index])) return false;
+      const ExactPoint2 point = exact_chart_point(side.values[index]);
+      if (exact_predicates::exact_orient2(start, end, point) != 0) return false;
+      const ENumber position = (point[0] - start[0]) * dx + (point[1] - start[1]) * dy;
+      if (exact_predicates::exact_sign(position) < 0 ||
+          exact_predicates::exact_sign(length2 - position) < 0) {
+        return false;
+      }
+      if (!positions.empty() &&
+          exact_predicates::exact_sign(position - positions.back()) <= 0) {
+        return false;
+      }
+      positions.push_back(position);
+      if (cycle.empty() || cycle.back() != key) cycle.push_back(key);
+    }
+  }
+  if (cycle.size() > 1U && cycle.back() == cycle.front()) cycle.pop_back();
+  const std::size_t count = cycle.size();
+  if (count < 3U) return false;
+  std::vector<ExactPoint2> polygon;
+  polygon.reserve(count);
+  for (const int key : cycle) polygon.push_back(exact_chart_point(uv.at(key)));
+  ENumber area2 = polygon[0][0] * polygon[1][1] - polygon[0][1] * polygon[1][0];
+  for (std::size_t i = 1; i < count; ++i) {
+    const ExactPoint2 &p = polygon[i];
+    const ExactPoint2 &q = polygon[(i + 1U) % count];
+    area2 = area2 + (p[0] * q[1] - p[1] * q[0]);
+  }
+  if (exact_predicates::exact_sign(area2) <= 0) return false;
+  for (std::size_t i = 0; i < count; ++i) {
+    for (std::size_t j = i + 2U; j < count; ++j) {
+      if (i == 0U && j + 1U == count) continue;
+      if (exact_closed_segments_meet(polygon[i], polygon[(i + 1U) % count],
+                                     polygon[j], polygon[(j + 1U) % count])) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+// Exact triangle certificate: every oriented triangle has positive exact
+// orientation on the stored values.
+bool certify_bounded_disk_triangles(
+    const std::map<int, Eigen::Vector2d> &uv,
+    const std::vector<std::array<int, 3>> &triangles) {
+  for (const std::array<int, 3> &triangle : triangles) {
+    std::array<ExactPoint2, 3> corners{};
+    for (std::size_t corner = 0; corner < 3U; ++corner) {
+      const auto found = uv.find(triangle[corner]);
+      if (found == uv.end()) return false;
+      corners[corner] = exact_chart_point(found->second);
+    }
+    if (exact_predicates::exact_orient2(corners[0], corners[1], corners[2]) <= 0) {
+      return false;
+    }
+  }
+  return true;
+}
+} // namespace
+
+BoundedDiskChartVerdict solve_bounded_disk_chart(
+    std::map<int, Eigen::Vector2d> &uv, const std::vector<int> &interiorVertices,
+    const std::map<int, std::vector<int>> &interiorNeighbors,
+    const std::vector<std::array<int, 3>> &triangles,
+    const std::vector<BoundedDiskBoundarySide> &sides, const int sweepBudget) {
+  if (uv.empty()) return BoundedDiskChartVerdict::Uncertified;
+  // Exact dyadic coordinates with binary exponent at most M have differences of
+  // at most M + 1076 bits, and orientation determinants of 2(M + 1076) + 1
+  // bits. Wider values are refused rather than certified.
+  constexpr int kBoundedDiskChartMaxBits = 4096;
+  int magnitudeExponent = 0;
+  for (const auto &entry : uv) {
+    for (const double coordinate : {entry.second.x(), entry.second.y()}) {
+      if (!std::isfinite(coordinate)) return BoundedDiskChartVerdict::Uncertified;
+      if (coordinate != 0.0) {
+        magnitudeExponent = std::max(magnitudeExponent, std::ilogb(coordinate));
+      }
+    }
+  }
+  if (2 * (magnitudeExponent + 1076) + 1 > kBoundedDiskChartMaxBits) {
+    return BoundedDiskChartVerdict::WidthExceeded;
+  }
+  if (!certify_bounded_disk_boundary(uv, sides)) {
+    return BoundedDiskChartVerdict::Uncertified;
+  }
+  Eigen::Vector2d start = Eigen::Vector2d::Zero();
+  for (const auto &entry : uv) start += entry.second;
+  start /= static_cast<double>(uv.size());
+  for (const int vertex : interiorVertices) uv[vertex] = start;
+  bool fixed = interiorVertices.empty();
+  for (int sweep = 0; !fixed && sweep < sweepBudget; ++sweep) {
+    std::vector<Eigen::Vector2d> next;
+    next.reserve(interiorVertices.size());
+    for (const int vertex : interiorVertices) {
+      const auto neighbors = interiorNeighbors.find(vertex);
+      if (neighbors == interiorNeighbors.end() || neighbors->second.empty()) {
+        return BoundedDiskChartVerdict::Uncertified;
+      }
+      Eigen::Vector2d sum = Eigen::Vector2d::Zero();
+      for (const int neighbor : neighbors->second) {
+        const auto found = uv.find(neighbor);
+        if (found == uv.end()) return BoundedDiskChartVerdict::Uncertified;
+        sum += found->second;
+      }
+      next.push_back(sum / static_cast<double>(neighbors->second.size()));
+    }
+    fixed = true;
+    for (std::size_t row = 0; row < interiorVertices.size(); ++row) {
+      if (!(uv[interiorVertices[row]] == next[row])) fixed = false;
+      uv[interiorVertices[row]] = next[row];
+    }
+  }
+  if (!fixed) return BoundedDiskChartVerdict::Uncertified;
+  return certify_bounded_disk_triangles(uv, triangles)
+             ? BoundedDiskChartVerdict::Certified
+             : BoundedDiskChartVerdict::Uncertified;
+}
+
 SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const Eigen::MatrixXd &faceAxisX, const Eigen::MatrixXd &faceAxisY,
@@ -19593,9 +19766,9 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
   const int chartUBranch = phaseRecord.chartUBranch;
 
   std::map<int, Eigen::Vector2d> vertexUv;
+  std::vector<std::vector<Eigen::Vector2d>> runChartValues(phaseRecord.runs.size());
   double width = 0.0;
   double height = 0.0;
-  double chartAreaScale = 1.0;
   if (phaseRecord.rectangular) {
     // Preserve the established four-run rectangle semantics exactly: opposite
     // intrinsic side lengths are averaged before boundary parameterization.
@@ -19641,24 +19814,13 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
                                         0.0, 1.0);
         const Eigen::Vector2d uv = run.chartStart +
                                    alpha * (run.chartEnd - run.chartStart);
-        const int vertex = run.sourceVertices[index];
         const int occurrence =
             runChartVertices[static_cast<std::size_t>(side)][index];
-        const auto existing = vertexUv.find(occurrence);
-        if (existing != vertexUv.end() &&
-            (existing->second - uv).norm() >
-                1.0e-10 * std::max({1.0, width, height})) {
-          result.disposition = SurfaceCellProducerDisposition::Rejected;
-          set_phase_front_failure(
-              result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
-              -1, -1, -1, -1, vertex);
-          return result;
-        }
         vertexUv[occurrence] = uv;
+        runChartValues[static_cast<std::size_t>(side)].push_back(uv);
       }
     }
     phaseRecord.polygonClosed = true;
-    chartAreaScale = std::max(1.0, width * height);
   } else {
     // Develop the source-attached run sequence into its intrinsic orthogonal
     // polygon.  No run is inserted, deleted, split, merged, or length-corrected.
@@ -19692,24 +19854,15 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     phaseRecord.runs.back().chartEnd = polygonCorners.front();
     phaseRecord.polygonClosed = true;
 
-    const auto cross2 = [](const Eigen::Vector2d &a,
-                           const Eigen::Vector2d &b) {
-      return a.x() * b.y() - a.y() * b.x();
-    };
-    double signedDoubleArea = 0.0;
     Eigen::Vector2d minimum = polygonCorners.front();
     Eigen::Vector2d maximum = polygonCorners.front();
     for (std::size_t index = 0; index < phaseRecord.runs.size(); ++index) {
-      signedDoubleArea +=
-          cross2(polygonCorners[index], polygonCorners[index + 1U]);
       minimum = minimum.cwiseMin(polygonCorners[index]);
       maximum = maximum.cwiseMax(polygonCorners[index]);
     }
     width = maximum.x() - minimum.x();
     height = maximum.y() - minimum.y();
-    chartAreaScale = std::max(1.0, width * height);
-    if (!(signedDoubleArea > 1.0e-14 * chartAreaScale) ||
-        !(width > 0.0) || !(height > 0.0) || !std::isfinite(width) ||
+    if (!(width > 0.0) || !(height > 0.0) || !std::isfinite(width) ||
         !std::isfinite(height)) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
@@ -19717,56 +19870,6 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       return result;
     }
 
-    const auto point_on_segment = [&](const Eigen::Vector2d &point,
-                                      const Eigen::Vector2d &a,
-                                      const Eigen::Vector2d &b) {
-      const Eigen::Vector2d ab = b - a;
-      const Eigen::Vector2d ap = point - a;
-      if (std::abs(cross2(ab, ap)) > polygonTolerance) return false;
-      return point.x() >= std::min(a.x(), b.x()) - polygonTolerance &&
-             point.x() <= std::max(a.x(), b.x()) + polygonTolerance &&
-             point.y() >= std::min(a.y(), b.y()) - polygonTolerance &&
-             point.y() <= std::max(a.y(), b.y()) + polygonTolerance;
-    };
-    const auto segments_intersect = [&](const Eigen::Vector2d &a,
-                                        const Eigen::Vector2d &b,
-                                        const Eigen::Vector2d &c,
-                                        const Eigen::Vector2d &d) {
-      const double abC = cross2(b - a, c - a);
-      const double abD = cross2(b - a, d - a);
-      const double cdA = cross2(d - c, a - c);
-      const double cdB = cross2(d - c, b - c);
-      if (((abC > polygonTolerance && abD < -polygonTolerance) ||
-           (abC < -polygonTolerance && abD > polygonTolerance)) &&
-          ((cdA > polygonTolerance && cdB < -polygonTolerance) ||
-           (cdA < -polygonTolerance && cdB > polygonTolerance))) {
-        return true;
-      }
-      return (std::abs(abC) <= polygonTolerance && point_on_segment(c, a, b)) ||
-             (std::abs(abD) <= polygonTolerance && point_on_segment(d, a, b)) ||
-             (std::abs(cdA) <= polygonTolerance && point_on_segment(a, c, d)) ||
-             (std::abs(cdB) <= polygonTolerance && point_on_segment(b, c, d));
-    };
-    for (std::size_t first = 0; first < phaseRecord.runs.size(); ++first) {
-      for (std::size_t second = first + 1U;
-           second < phaseRecord.runs.size(); ++second) {
-        const bool adjacent = second == first + 1U ||
-            (first == 0U && second + 1U == phaseRecord.runs.size());
-        if (adjacent) continue;
-        if (segments_intersect(polygonCorners[first], polygonCorners[first + 1U],
-                               polygonCorners[second],
-                               polygonCorners[second + 1U])) {
-          result.disposition = SurfaceCellProducerDisposition::Rejected;
-          set_phase_front_failure(
-              result.failure,
-              SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
-          return result;
-        }
-      }
-    }
-
-    const double uvTolerance =
-        1.0e-10 * std::max({1.0, width, height});
     for (std::size_t runIndex = 0U; runIndex < phaseRecord.runs.size();
          ++runIndex) {
       auto &run = phaseRecord.runs[runIndex];
@@ -19790,97 +19893,72 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
                                         0.0, 1.0);
         const Eigen::Vector2d uv = run.chartStart +
                                    alpha * (run.chartEnd - run.chartStart);
-        const int vertex = run.sourceVertices[index];
         const int occurrence = runChartVertices[runIndex][index];
-        const auto existing = vertexUv.find(occurrence);
-        if (existing != vertexUv.end() &&
-            (existing->second - uv).norm() > uvTolerance) {
-          result.disposition = SurfaceCellProducerDisposition::Rejected;
-          set_phase_front_failure(
-              result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
-              -1, -1, -1, -1, vertex);
-          return result;
-        }
         vertexUv[occurrence] = uv;
+        runChartValues[runIndex].push_back(uv);
       }
     }
   }
 
+  // Interior placement (E02-T12): the interior is accepted only at an exact
+  // binary64 fixed point of the unit-weight sweeps, which is the discrete
+  // harmonic placement that the former LDLT solve computed in exact arithmetic.
+  // The certificate is exact on the stored values, never rounded after it.
+  constexpr int kBoundedDiskChartSweepsPerInteriorVertex = 16;
   std::vector<int> interiorVertices;
   for (const int vertex : activeVertices) {
     if (boundaryAdjacency.count(vertex) == 0U) interiorVertices.push_back(vertex);
   }
   std::sort(interiorVertices.begin(), interiorVertices.end());
-  if (!interiorVertices.empty()) {
-    std::map<int, int> interiorIndex;
-    for (int row = 0; row < static_cast<int>(interiorVertices.size()); ++row) {
-      interiorIndex[interiorVertices[static_cast<std::size_t>(row)]] = row;
-    }
-    std::vector<Eigen::Triplet<double>> triplets;
-    Eigen::MatrixXd rhs =
-        Eigen::MatrixXd::Zero(static_cast<int>(interiorVertices.size()), 2);
-    for (int row = 0; row < static_cast<int>(interiorVertices.size()); ++row) {
-      const int vertex = interiorVertices[static_cast<std::size_t>(row)];
-      const auto adjacent = vertexAdjacency.find(vertex);
-      if (adjacent == vertexAdjacency.end() || adjacent->second.empty()) {
-        result.disposition = SurfaceCellProducerDisposition::Rejected;
-        set_phase_front_failure(
-            result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
-            -1, -1, -1, -1, source_vertex_for_occurrence(vertex));
-        return result;
-      }
-      double degree = 0.0;
+  std::map<int, std::vector<int>> interiorNeighbors;
+  for (const int vertex : interiorVertices) {
+    std::vector<int> neighbors;
+    const auto adjacent = vertexAdjacency.find(vertex);
+    if (adjacent != vertexAdjacency.end()) {
       for (const int neighbor : adjacent->second) {
-        if (activeVertices.count(neighbor) == 0U) continue;
-        degree += 1.0;
-        const auto interiorNeighbor = interiorIndex.find(neighbor);
-        if (interiorNeighbor != interiorIndex.end()) {
-          triplets.emplace_back(row, interiorNeighbor->second, -1.0);
-        } else {
-          const auto boundaryUv = vertexUv.find(neighbor);
-          if (boundaryUv == vertexUv.end()) {
-            result.disposition = SurfaceCellProducerDisposition::Rejected;
-            set_phase_front_failure(
-                result.failure,
-                SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
-                -1, -1, -1, -1, source_vertex_for_occurrence(neighbor));
-            return result;
-          }
-          rhs.row(row) += boundaryUv->second.transpose();
-        }
+        if (activeVertices.count(neighbor) != 0U) neighbors.push_back(neighbor);
       }
-      if (!(degree > 0.0)) {
-        result.disposition = SurfaceCellProducerDisposition::Rejected;
-        set_phase_front_failure(
-            result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
-            -1, -1, -1, -1, source_vertex_for_occurrence(vertex));
-        return result;
-      }
-      triplets.emplace_back(row, row, degree);
     }
-    Eigen::SparseMatrix<double> laplacian(
-        static_cast<int>(interiorVertices.size()),
-        static_cast<int>(interiorVertices.size()));
-    laplacian.setFromTriplets(triplets.begin(), triplets.end());
-    Eigen::SimplicialLDLT<Eigen::SparseMatrix<double>> solver;
-    solver.compute(laplacian);
-    if (solver.info() != Eigen::Success) {
+    if (neighbors.empty()) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
+          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
+          -1, -1, -1, -1, source_vertex_for_occurrence(vertex));
       return result;
     }
-    const Eigen::MatrixXd solution = solver.solve(rhs);
-    if (solver.info() != Eigen::Success || !solution.allFinite()) {
-      result.disposition = SurfaceCellProducerDisposition::Rejected;
-      set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
-      return result;
+    interiorNeighbors[vertex] = std::move(neighbors);
+  }
+  std::vector<std::array<int, 3>> chartFaces;
+  chartFaces.reserve(activeFaces.size());
+  for (const authority::SourceFaceId faceId : activeFaces) {
+    const auto faceRow = source_face_row(faceId, faces.rows());
+    if (!faceRow.has_value()) return result;
+    std::array<int, 3> corners{};
+    for (std::size_t corner = 0; corner < 3U; ++corner) {
+      corners[corner] = faceCornerOccurrence[
+          static_cast<std::size_t>(*faceRow) * 3U + corner];
     }
-    for (int row = 0; row < static_cast<int>(interiorVertices.size()); ++row) {
-      vertexUv[interiorVertices[static_cast<std::size_t>(row)]] =
-          solution.row(row).transpose();
-    }
+    chartFaces.push_back(corners);
+  }
+  std::vector<BoundedDiskBoundarySide> chartSides;
+  chartSides.reserve(phaseRecord.runs.size());
+  for (std::size_t runIndex = 0; runIndex < phaseRecord.runs.size(); ++runIndex) {
+    const auto &run = phaseRecord.runs[runIndex];
+    chartSides.push_back({run.chartStart, run.chartEnd, runChartVertices[runIndex],
+                          runChartValues[runIndex]});
+  }
+  const BoundedDiskChartVerdict verdict = solve_bounded_disk_chart(
+      vertexUv, interiorVertices, interiorNeighbors, chartFaces, chartSides,
+      kBoundedDiskChartSweepsPerInteriorVertex *
+          static_cast<int>(interiorVertices.size()));
+  if (verdict != BoundedDiskChartVerdict::Certified) {
+    result.disposition = SurfaceCellProducerDisposition::Rejected;
+    set_phase_front_failure(
+        result.failure,
+        verdict == BoundedDiskChartVerdict::WidthExceeded
+            ? SurfacePhaseFrontFailureReason::BoundedDiskChartWidthExceeded
+            : SurfacePhaseFrontFailureReason::UncertifiedBoundedDiskChart);
+    return result;
   }
   if (vertexUv.size() != activeVertices.size()) {
     result.disposition = SurfaceCellProducerDisposition::Rejected;
@@ -19891,7 +19969,6 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
 
   std::vector<PeriodicChartTriangle> chartTriangles;
   chartTriangles.reserve(activeFaces.size());
-  const double chartAreaTolerance = 1.0e-14 * chartAreaScale;
   for (const authority::SourceFaceId faceId : activeFaces) {
     const auto faceRow = source_face_row(faceId, faces.rows());
     if (!faceRow.has_value()) return result;
@@ -19911,17 +19988,6 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         return result;
       }
       triangle.uv[static_cast<std::size_t>(corner)] = found->second;
-    }
-    const Eigen::Vector2d ab = triangle.uv[1] - triangle.uv[0];
-    const Eigen::Vector2d ac = triangle.uv[2] - triangle.uv[0];
-    const double signedDoubleArea = ab.x() * ac.y() - ab.y() * ac.x();
-    if (!(signedDoubleArea > chartAreaTolerance) ||
-        !std::isfinite(signedDoubleArea)) {
-      result.disposition = SurfaceCellProducerDisposition::Rejected;
-      set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
-          -1, -1, face);
-      return result;
     }
     chartTriangles.push_back(std::move(triangle));
   }
@@ -22062,6 +22128,8 @@ const char *surface_phase_front_failure_reason_name(
   case SurfacePhaseFrontFailureReason::InvalidBoundedDiskFrontPairing: return "InvalidBoundedDiskFrontPairing";
   case SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryTurn: return "InvalidBoundedDiskBoundaryTurn";
   case SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryIndex: return "InvalidBoundedDiskBoundaryIndex";
+  case SurfacePhaseFrontFailureReason::UncertifiedBoundedDiskChart: return "UncertifiedBoundedDiskChart";
+  case SurfacePhaseFrontFailureReason::BoundedDiskChartWidthExceeded: return "BoundedDiskChartWidthExceeded";
   case SurfacePhaseFrontFailureReason::InvalidTopologyRegion: return "InvalidTopologyRegion";
   case SurfacePhaseFrontFailureReason::InvalidTopologyRegionTransport: return "InvalidTopologyRegionTransport";
   case SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority: return "InvalidFrontBoundaryAuthority";
