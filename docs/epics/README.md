@@ -54,7 +54,7 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T10 | Carry exact source points | ACCEPTED | b434cf08d, 13c8deb87, 27ad207c9, 95982e34e, e2fab7001, 9c01ea628, 7f5d0b66a, 28cf9c899 |
 | E02-T13 | Check lattice arithmetic before each operation | ACCEPTED | 8e6c5fa7e, e45cc27cc, fb9937f6f |
 | E02-T15 | Decode source coordinates exactly | ACCEPTED | c19533f05, e95797b52 |
-| E02-T17 | Order exact trace events without snapping | IN PROGRESS |  |
+| E02-T17 | Order exact trace events without snapping | IN VERIFICATION | a6a0c20a9, ce75322e1, 460d7cf6f, 7f8653dd8, 644fe5eab, fbdc5586b, 966e5c80a, 7e05bb3c0, 98e75b83d, 3582e99fd |
 | E02-T18 | Order pipeline B arrangement comparators exactly | NOT STARTED |  |
 | E02-T19 | Make pipeline B selections and cyclic starts canonical | NOT STARTED |  |
 | E02-T20 | Derive canonical source keys from exact coordinates | NOT STARTED |  |
