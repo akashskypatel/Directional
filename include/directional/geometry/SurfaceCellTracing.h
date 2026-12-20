@@ -848,9 +848,13 @@ namespace surface_cell_tracing_detail {
 using FieldVertexArrivalMode = directional::geometry::FieldVertexArrivalMode;
 
 struct FieldAlignedArrivalMeasure {
+  // Rounded view of the accumulated arc length. Only the BarycentricTime
+  // priority reads it; ArcLengthFiltered orders by `radicands` alone.
   double value = 0.0;
-  double bound = 0.0;
   std::size_t segmentCount = 0U;
+  // Exact arc length: the arrival is the sum of sqrt(radicand) over its
+  // pieces, each radicand a non-negative exact squared length.
+  std::vector<authority::FieldExactRational> radicands;
 
   auto operator<=>(const FieldAlignedArrivalMeasure &) const = default;
 };
@@ -896,15 +900,18 @@ field_aligned_production_arrival_priority() noexcept {
   return FieldTraceArrivalPriority::ArcLengthFiltered;
 }
 
+// Exact order of two arc-length arrivals: the sign of the difference of their
+// sums of square roots. Equal sums, and sums still overlapping at the local
+// width limit, are Inconclusive; the caller applies the declared tie rule.
 [[nodiscard]] FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
     const FieldAlignedArrivalMeasure &first,
-    const FieldAlignedArrivalMeasure &second) noexcept;
+    const FieldAlignedArrivalMeasure &second);
 
-// Diagnostic contract surface for the production filtered arc-length measure.
-// The returned bound is computed from conversion/operation rounding; callers do
-// not supply a tolerance.
+// Exact arc length of the straight segment between two barycentric points on
+// a source face, as a single arrival with one radicand. Callers do not supply a
+// tolerance.
 [[nodiscard]] std::optional<FieldAlignedArrivalMeasure>
-field_aligned_filtered_arrival_measure(
+field_aligned_exact_arrival_measure(
     const TriMesh &sourceMesh,
     const authority::SourceFaceTopologyKey &sourceFace,
     const std::array<authority::FieldExactRational, 3> &first,

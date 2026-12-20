@@ -17619,6 +17619,53 @@ TEST(TraceTerminationCorrection,
   EXPECT_TRUE(overlap.barycentric.has_value());
 }
 
+TEST(TraceTerminationCorrection, ArcLengthOrderOnSumsOfRadicalsIsExact) {
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  const auto order = field_aligned_compare_arrivals;
+  // Mirrored paths carry the same squared lengths in another order: an exact
+  // tie, decided by the caller's tie rule.
+  const FieldAlignedArrivalMeasure twoThree{
+      3.146264369941973, 2U, {exact_integer(2), exact_integer(3)}};
+  const FieldAlignedArrivalMeasure threeTwo{
+      3.146264369941973, 2U, {exact_integer(3), exact_integer(2)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(twoThree, threeTwo));
+
+  // sqrt(8) = 2 sqrt(2), so sqrt(2) + sqrt(8) = 3 sqrt(2) = sqrt(18) exactly.
+  // The radicand multisets differ, so refinement must find the tie. Equal sums
+  // never separate, so the local limit reports Inconclusive.
+  const FieldAlignedArrivalMeasure twoEight{
+      4.242640687119285, 2U, {exact_integer(2), exact_integer(8)}};
+  const FieldAlignedArrivalMeasure eighteen{
+      4.242640687119285, 1U, {exact_integer(18)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(twoEight, eighteen));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(eighteen, twoEight));
+
+  // sqrt(18 + 2^-100) > sqrt(18) = sqrt(2) + sqrt(8): the sum is earlier.
+  const auto tinyAbove = exact_ratio(1, std::int64_t{1} << 62) *
+                         exact_ratio(1, std::int64_t{1} << 38);
+  const FieldAlignedArrivalMeasure perturbed{
+      4.242640687119285, 1U, {exact_integer(18) + tinyAbove}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier, order(twoEight, perturbed));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(perturbed, twoEight));
+
+  // (sqrt(2) + sqrt(3))^2 = 5 + 2 sqrt(6), and 2 sqrt(6) < 4.9 because 24 < 24.01.
+  // So sqrt(2) + sqrt(3) < sqrt(9.9).
+  const FieldAlignedArrivalMeasure ninePointNine{
+      3.1464265445104547, 1U, {exact_ratio(99, 10)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier, order(twoThree, ninePointNine));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(ninePointNine, twoThree));
+
+  // Zero radicands contribute nothing, so they never decide an order.
+  const FieldAlignedArrivalMeasure none{0.0, 0U, {}};
+  const FieldAlignedArrivalMeasure zero{0.0, 1U, {exact_integer(0)}};
+  const FieldAlignedArrivalMeasure five{2.23606797749979, 1U, {exact_integer(5)}};
+  const FieldAlignedArrivalMeasure zeroAndFive{
+      2.23606797749979, 2U, {exact_integer(0), exact_integer(5)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(none, zero));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive, order(five, zeroAndFive));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(five, none));
+}
+
 TEST(TraceTerminationCorrection,
      ArrivalFilterAndTiePolicyHaveNoSeniorityFallback) {
   using namespace directional::geometry::surface_cell_tracing_detail;
@@ -17633,33 +17680,37 @@ TEST(TraceTerminationCorrection,
       exact_integer(0), exact_integer(1), exact_integer(0)};
   const std::array<directional::authority::FieldExactRational, 3> vertex2{
       exact_integer(0), exact_integer(0), exact_integer(1)};
-  const auto unitMeasure = field_aligned_filtered_arrival_measure(
+  const auto unitMeasure = field_aligned_exact_arrival_measure(
       measureMesh, measureFace, vertex0, vertex1);
-  const auto diagonalMeasure = field_aligned_filtered_arrival_measure(
+  const auto diagonalMeasure = field_aligned_exact_arrival_measure(
       measureMesh, measureFace, vertex0, vertex2);
   ASSERT_TRUE(unitMeasure.has_value());
   ASSERT_TRUE(diagonalMeasure.has_value());
   EXPECT_TRUE(std::isfinite(unitMeasure->value));
-  EXPECT_TRUE(std::isfinite(unitMeasure->bound));
-  EXPECT_GT(unitMeasure->bound, 0.0);
+  EXPECT_EQ(1U, unitMeasure->radicands.size());
   EXPECT_EQ(1U, unitMeasure->segmentCount);
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
             field_aligned_compare_arrivals(*unitMeasure, *diagonalMeasure));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
             field_aligned_compare_arrivals(*unitMeasure, *unitMeasure));
 
-  const FieldAlignedArrivalMeasure early{1.0, 0.01, 2U};
-  const FieldAlignedArrivalMeasure late{2.0, 0.01, 2U};
+  const FieldAlignedArrivalMeasure early{1.0, 2U, {exact_integer(1)}};
+  const FieldAlignedArrivalMeasure late{2.0, 2U, {exact_integer(4)}};
   EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
             field_aligned_compare_arrivals(early, late));
   EXPECT_EQ(FieldAlignedArrivalOrdering::Later,
             field_aligned_compare_arrivals(late, early));
 
-  const FieldAlignedArrivalMeasure overlappingFirst{1.0, 0.2, 3U};
-  const FieldAlignedArrivalMeasure overlappingSecond{1.1, 0.2, 7U};
-  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
-            field_aligned_compare_arrivals(overlappingFirst,
-                                           overlappingSecond));
+  // Near tie: (1 + 2^-60)^2 exceeds 1 by 2^-60, far below the binary64 spacing
+  // at 1. Both rounded views are 1.0, so only the exact order separates them.
+  const auto onePlusTiny = exact_integer(1) + exact_ratio(1, std::int64_t{1} << 60);
+  const FieldAlignedArrivalMeasure nearFirst{1.0, 1U, {exact_integer(1)}};
+  const FieldAlignedArrivalMeasure nearSecond{1.0, 1U, {onePlusTiny * onePlusTiny}};
+  EXPECT_EQ(nearFirst.value, nearSecond.value);
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier,
+            field_aligned_compare_arrivals(nearFirst, nearSecond));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Later,
+            field_aligned_compare_arrivals(nearSecond, nearFirst));
   const auto mutual = field_aligned_contact_termination_decision(
       FieldAlignedArrivalOrdering::Inconclusive, false);
   EXPECT_TRUE(mutual.terminateFirst);
@@ -17758,7 +17809,7 @@ TEST(TraceTerminationCorrection,
   ASSERT_TRUE(sphere.sourceAuthority.has_value()) << sphere.report;
   ASSERT_TRUE(sphere.atlas.has_value()) << sphere.report;
   ASSERT_TRUE(sphere.network.has_value()) << sphere.report;
-  // The tracing loop's head-on mutual termination, witnessed on the traced
+  // The tracing loop's exact-order terminations, witnessed on the traced
   // network before step-7 selection deletes the claimed co-traces.
   const auto traced = FieldAlignedCurveNetwork::diagnose_with_arrival_priority(
       sphere.mesh, *sphere.sourceAuthority, *sphere.atlas, sphere.rails,
@@ -17838,27 +17889,30 @@ TEST(TraceTerminationCorrection,
         EXPECT_EQ(1U, terminalEvents);
       }
     } else {
-      const auto partner = id == 4U ? 6U : id == 6U ? 4U :
-                           id == 15U ? 19U : 15U;
-      // Exact outcome of the independent check: traces 6 and 19 have eight
-      // segments, 4 and 15 have seven. Each struck index names the partner's
-      // segment that the walker's last segment crosses.
-      const std::size_t expectedSegments = id == 6U || id == 19U ? 8U : 7U;
-      const std::size_t expectedStruckIndex =
-          id == 4U ? 7U : id == 6U ? 6U : id == 15U ? 7U : 6U;
+      // Each stop is decided by exact arrival order; only an exact tie stops
+      // both traces, so each crossing stops exactly one of its two traces.
+      const auto partner = id == 4U ? 1U : id == 6U ? 4U :
+                           id == 15U ? 12U : 15U;
+      const std::size_t expectedSegments = 8U;
+      const std::size_t expectedStruckIndex = id == 6U || id == 19U ? 6U : 0U;
       EXPECT_EQ(partner, struck->id.index());
       EXPECT_NE(trace.id, struck->id);
       ASSERT_EQ(expectedSegments, trace.segments.size());
       EXPECT_EQ(expectedStruckIndex, contact.struckSegmentIndex);
       EXPECT_FALSE(contact.carrierLocus.has_value());
-      ASSERT_TRUE(struck->terminalContact.has_value());
-      const auto &other = *struck->terminalContact;
-      EXPECT_EQ(trace.id, other.struckTrace);
-      EXPECT_EQ(trace.segments.size() - 1U, other.struckSegmentIndex);
-      EXPECT_FALSE(other.carrierLocus.has_value());
+      if (id == 4U || id == 15U) {
+        // The struck trace ends at a singularity and has no contact back.
+        EXPECT_TRUE(struck->terminalSingularity.has_value());
+        EXPECT_FALSE(struck->terminalContact.has_value());
+      } else {
+        // The struck trace keeps its own earlier stop, not one at this trace.
+        ASSERT_TRUE(struck->terminalContact.has_value());
+        EXPECT_EQ(id == 6U ? 1U : 12U,
+                  struck->terminalContact->struckTrace.index());
+        EXPECT_NE(trace.id, struck->terminalContact->struckTrace);
+      }
       const auto &last = trace.segments.back();
       EXPECT_EQ(last.sourceFace, contact.sourceFace);
-      EXPECT_EQ(contact.sourceFace, other.sourceFace);
       EXPECT_FALSE(trace.terminalLimitCycle.has_value());
       EXPECT_FALSE(trace.terminalPoint.has_value());
       if (id == 6U) {
@@ -17869,19 +17923,6 @@ TEST(TraceTerminationCorrection,
         EXPECT_EQ(7U, trace.segments.size() - 1U);
         EXPECT_EQ(topology_face(0, 1, 2, vertexExtent), contact.sourceFace);
       }
-      std::size_t mutualEvents = 0U;
-      for (const auto &event : network.events()) {
-        if (event.kind != Kind::TraceIntersection) continue;
-        const auto hasTerminal = [&](const auto &traceId) {
-          return std::count_if(event.incidences.begin(), event.incidences.end(),
-                               [&](const auto &incidence) {
-                                 return incidence.trace == traceId &&
-                                        incidence.role == Role::Terminal;
-                               }) == 1;
-        };
-        if (hasTerminal(trace.id) && hasTerminal(struck->id)) ++mutualEvents;
-      }
-      EXPECT_EQ(1U, mutualEvents);
       EXPECT_TRUE(crossingEnds.insert(id).second);
     }
     EXPECT_EQ(exact_integer(1), contact.barycentric[0] + contact.barycentric[1] +
@@ -17893,7 +17934,7 @@ TEST(TraceTerminationCorrection,
   EXPECT_EQ(4U, carrierNodes.size());
 
   std::size_t correctedIntersections = 0U;
-  bool hasMutualTermination = false;
+  std::size_t mutualTerminations = 0U;
   for (const auto &event : network.events()) {
     if (event.kind != Kind::TraceIntersection) continue;
     ++correctedIntersections;
@@ -17902,11 +17943,11 @@ TEST(TraceTerminationCorrection,
           return incidence.role ==
                  directional::geometry::FieldAlignedTraceEventRole::Terminal;
         }));
-    hasMutualTermination = hasMutualTermination || terminals == 2U;
+    if (terminals == 2U) ++mutualTerminations;
   }
   EXPECT_GT(correctedIntersections, 0U) << sphere.report;
-  EXPECT_TRUE(hasMutualTermination)
-      << "symmetric/inconclusive same-point arrival must terminate both traces";
+  // No crossing in this sphere is an exact tie, so no event stops both traces.
+  EXPECT_EQ(0U, mutualTerminations) << sphere.report;
 }
 
 // Measurement only. The sphere's four slide coincidences (a pending entry on
@@ -22031,15 +22072,15 @@ TEST(FieldAlignedCarrierOccupancy,
                                          ab, ac, std::nullopt);
   wall.edgeTransitEntry = boundary_point(ac, 3, 8);
   wall.edgeTransitExit = boundary_point(ac, 3, 4);
-  const FieldAlignedArrivalMeasure wallStart{2.0, 0.0, 5U};
+  const FieldAlignedArrivalMeasure wallStart{2.0, 5U, {exact_integer(4)}};
   const auto crossingAt = [&](const int numerator, const int denominator) {
     return FieldAlignedCandidateTraceSegment(
         upper, branch, boundary_point(ac, numerator, denominator), ac, ad,
         std::nullopt);
   };
   const auto arcLength = FieldTraceArrivalPriority::ArcLengthFiltered;
-  const FieldAlignedArrivalMeasure late{9.0, 0.0, 3U};
-  const FieldAlignedArrivalMeasure early{1.0, 0.0, 3U};
+  const FieldAlignedArrivalMeasure late{9.0, 3U, {exact_integer(81)}};
+  const FieldAlignedArrivalMeasure early{1.0, 3U, {exact_integer(1)}};
 
   // The shared interior rule: the fraction along the slide in its direction
   // of travel, and nothing at a slide end, outside the slide, or on a point.
@@ -23165,6 +23206,10 @@ TEST(FieldAlignedCarrierOccupancy,
       FieldAlignedArrivalMeasure;
   using directional::geometry::surface_cell_tracing_detail::
       field_aligned_arrival_at_slide_parameter;
+  using directional::geometry::surface_cell_tracing_detail::
+      field_aligned_compare_arrivals;
+  using directional::geometry::surface_cell_tracing_detail::
+      FieldAlignedArrivalOrdering;
   // Face (0,1,2) of the unit square: v0=(0,0), v1=(1,0), v2=(1,1). The
   // carrier (0,2) is the diagonal, of length sqrt(2).
   const TriMesh mesh = make_square_mesh();
@@ -23173,7 +23218,7 @@ TEST(FieldAlignedCarrierOccupancy,
   const auto ac = topology_edge(0, 2, 4U);
   const auto branch = FieldBranch::from_integer(0);
   const double root2 = std::sqrt(2.0);
-  const FieldAlignedArrivalMeasure start{2.0, 0.0, 5U};
+  const FieldAlignedArrivalMeasure start{2.0, 5U, {exact_integer(4)}};
 
   // Entered at (3/4,0), slides from (3/8,3/8) to v2. The face piece is
   // 3*sqrt(2)/8 long; the run to the midpoint (1/2,1/2) adds sqrt(2)/8.
@@ -23185,8 +23230,15 @@ TEST(FieldAlignedCarrierOccupancy,
       mesh, grazing, start, exact_ratio(1, 2));
   ASSERT_TRUE(midpoint.has_value());
   EXPECT_NEAR(2.0 + root2 / 2.0, midpoint->value, 1e-12);
-  EXPECT_GT(midpoint->bound, 0.0);
   EXPECT_EQ(6U, midpoint->segmentCount);
+  // The exact arc is sqrt(4) + 3 sqrt(2)/8 + sqrt(2)/8 = 2 + sqrt(2)/2, which
+  // is the reference below. Refinement cannot separate equal sums, so the
+  // comparison is an exact tie at the local limit.
+  EXPECT_EQ(3U, midpoint->radicands.size());
+  const FieldAlignedArrivalMeasure halfRoot2{
+      2.0 + root2 / 2.0, 6U, {exact_integer(4), exact_ratio(1, 2)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Inconclusive,
+            field_aligned_compare_arrivals(*midpoint, halfRoot2));
   const auto slideStart = field_aligned_arrival_at_slide_parameter(
       mesh, grazing, start, exact_ratio(3, 8));
   ASSERT_TRUE(slideStart.has_value());

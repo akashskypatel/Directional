@@ -2391,14 +2391,62 @@ append_field_aligned_singularity_termination(
 
 FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
     const FieldAlignedArrivalMeasure &first,
-    const FieldAlignedArrivalMeasure &second) noexcept {
-  const double firstUpper = first.value + first.bound;
-  const double firstLower = first.value - first.bound;
-  const double secondUpper = second.value + second.bound;
-  const double secondLower = second.value - second.bound;
-  if (firstUpper < secondLower) return FieldAlignedArrivalOrdering::Earlier;
-  if (secondUpper < firstLower) return FieldAlignedArrivalOrdering::Later;
-  return FieldAlignedArrivalOrdering::Inconclusive;
+    const FieldAlignedArrivalMeasure &second) {
+  // Zero radicands contribute nothing. Shared radicands cancel as multisets,
+  // so an identical sum is an exact tie without any enclosure.
+  const auto nonzeroSorted =
+      [](const std::vector<authority::FieldExactRational> &radicands) {
+        std::vector<authority::FieldExactRational> terms;
+        for (const auto &radicand : radicands) {
+          if (!radicand.is_zero()) terms.push_back(radicand);
+        }
+        std::sort(terms.begin(), terms.end());
+        return terms;
+      };
+  const auto firstTerms = nonzeroSorted(first.radicands);
+  const auto secondTerms = nonzeroSorted(second.radicands);
+  std::vector<authority::FieldExactRational> firstOnly;
+  std::vector<authority::FieldExactRational> secondOnly;
+  std::set_difference(firstTerms.begin(), firstTerms.end(), secondTerms.begin(),
+                      secondTerms.end(), std::back_inserter(firstOnly));
+  std::set_difference(secondTerms.begin(), secondTerms.end(), firstTerms.begin(),
+                      firstTerms.end(), std::back_inserter(secondOnly));
+  if (firstOnly.empty() && secondOnly.empty()) {
+    return FieldAlignedArrivalOrdering::Inconclusive;
+  }
+  if (secondOnly.empty()) return FieldAlignedArrivalOrdering::Later;
+  if (firstOnly.empty()) return FieldAlignedArrivalOrdering::Earlier;
+  // A single radical on each side compares by squaring: sqrt is monotone.
+  if (firstOnly.size() == 1U && secondOnly.size() == 1U) {
+    return firstOnly.front() < secondOnly.front()
+               ? FieldAlignedArrivalOrdering::Earlier
+               : FieldAlignedArrivalOrdering::Later;
+  }
+  // Otherwise the sign of sum(sqrt(a)) - sum(sqrt(b)) is read from certified
+  // dyadic enclosures, refined until the local width limit.
+  const auto zero = authority::FieldExactRational::from_integer(0);
+  for (std::size_t bits = 16U;; bits = std::min(2U * bits,
+                                                kFieldExactContinuationMagnitudeBits)) {
+    authority::FieldExactRational lower = zero;
+    authority::FieldExactRational upper = zero;
+    for (const auto &radicand : firstOnly) {
+      const auto bounds = radicand.sqrt_bounds(bits);
+      if (!bounds.has_value()) return FieldAlignedArrivalOrdering::Inconclusive;
+      lower = lower + bounds->first;
+      upper = upper + bounds->second;
+    }
+    for (const auto &radicand : secondOnly) {
+      const auto bounds = radicand.sqrt_bounds(bits);
+      if (!bounds.has_value()) return FieldAlignedArrivalOrdering::Inconclusive;
+      lower = lower - bounds->second;
+      upper = upper - bounds->first;
+    }
+    if (lower > zero) return FieldAlignedArrivalOrdering::Later;
+    if (upper < zero) return FieldAlignedArrivalOrdering::Earlier;
+    if (bits == kFieldExactContinuationMagnitudeBits) {
+      return FieldAlignedArrivalOrdering::Inconclusive;
+    }
+  }
 }
 
 FieldAlignedSegmentContactClassification
@@ -3054,63 +3102,6 @@ std::optional<authority::NetworkNodeId> field_aligned_append_contact_node(
 }
 
 
-struct FieldAlignedFilteredScalar {
-  double value = 0.0;
-  double bound = 0.0;
-};
-
-double field_aligned_rounding_bound(const double value) noexcept {
-  if (!std::isfinite(value)) return std::numeric_limits<double>::infinity();
-  const double up = std::nextafter(value, std::numeric_limits<double>::infinity());
-  const double down = std::nextafter(value, -std::numeric_limits<double>::infinity());
-  return std::max(std::abs(up - value), std::abs(value - down));
-}
-
-FieldAlignedFilteredScalar field_aligned_filtered_add(
-    const FieldAlignedFilteredScalar first,
-    const FieldAlignedFilteredScalar second) noexcept {
-  const double value = first.value + second.value;
-  return {value, first.bound + second.bound + field_aligned_rounding_bound(value)};
-}
-
-FieldAlignedFilteredScalar field_aligned_filtered_subtract(
-    const FieldAlignedFilteredScalar first,
-    const FieldAlignedFilteredScalar second) noexcept {
-  const double value = first.value - second.value;
-  return {value, first.bound + second.bound + field_aligned_rounding_bound(value)};
-}
-
-FieldAlignedFilteredScalar field_aligned_filtered_multiply(
-    const FieldAlignedFilteredScalar first,
-    const FieldAlignedFilteredScalar second) noexcept {
-  const double value = first.value * second.value;
-  const double propagated = std::abs(first.value) * second.bound +
-                            std::abs(second.value) * first.bound +
-                            first.bound * second.bound;
-  return {value, propagated + field_aligned_rounding_bound(value)};
-}
-
-FieldAlignedFilteredScalar field_aligned_filtered_sqrt(
-    const FieldAlignedFilteredScalar input) noexcept {
-  if (input.value < 0.0 || !std::isfinite(input.value) ||
-      !std::isfinite(input.bound)) {
-    return {std::numeric_limits<double>::infinity(),
-            std::numeric_limits<double>::infinity()};
-  }
-  const double value = std::sqrt(input.value);
-  const double lower = std::sqrt(std::max(0.0, input.value - input.bound));
-  const double upper = std::sqrt(std::max(0.0, input.value + input.bound));
-  const double propagated = std::max(value - lower, upper - value);
-  return {value, propagated + field_aligned_rounding_bound(value)};
-}
-
-FieldAlignedFilteredScalar field_aligned_filtered_exact(
-    const authority::FieldExactRational &value) noexcept {
-  const double converted = static_cast<double>(
-      value.to_double(std::numeric_limits<double>::max_digits10));
-  return {converted, field_aligned_rounding_bound(converted)};
-}
-
 std::optional<authority::FieldBoundaryPoint> field_aligned_segment_exit_point(
     const authority::FieldBranchTopology &topology,
     const FieldAlignedCandidateTraceSegment &segment) {
@@ -3177,57 +3168,64 @@ classify_field_aligned_segment_contact_impl(
       topology, first, second);
 }
 
-std::optional<std::array<FieldAlignedFilteredScalar, 3>>
-field_aligned_filtered_position(
+using FieldAlignedRadicalSum = std::vector<authority::FieldExactRational>;
+
+// Exact position of a barycentric point. Source coordinates are binary64
+// values, and every binary64 value is an exact rational.
+std::optional<std::array<authority::FieldExactRational, 3>>
+field_aligned_exact_position(
     const TriMesh &sourceMesh,
     const authority::SourceFaceTopologyKey &sourceFace,
     const std::array<authority::FieldExactRational, 3> &barycentric) {
-  std::array<FieldAlignedFilteredScalar, 3> position{};
+  std::array<authority::FieldExactRational, 3> position{};
   const auto &vertices = sourceFace.vertices();
   for (std::size_t axis = 0U; axis < 3U; ++axis) {
-    FieldAlignedFilteredScalar coordinate{};
+    authority::FieldExactRational coordinate =
+        authority::FieldExactRational::from_integer(0);
     for (std::size_t corner = 0U; corner < 3U; ++corner) {
       const std::size_t row = vertices[corner].index();
       if (row >= static_cast<std::size_t>(sourceMesh.V.rows())) return std::nullopt;
-      const FieldAlignedFilteredScalar weight =
-          field_aligned_filtered_exact(barycentric[corner]);
-      const FieldAlignedFilteredScalar source{
-          sourceMesh.V(static_cast<int>(row), static_cast<int>(axis)), 0.0};
-      coordinate = field_aligned_filtered_add(
-          coordinate, field_aligned_filtered_multiply(weight, source));
+      const auto source = authority::FieldExactRational::from_double_exact(
+          sourceMesh.V(static_cast<int>(row), static_cast<int>(axis)));
+      if (!source.has_value()) return std::nullopt;
+      coordinate = coordinate + barycentric[corner] * *source;
     }
     position[axis] = coordinate;
   }
   return position;
 }
 
-std::optional<FieldAlignedFilteredScalar> field_aligned_filtered_length(
+// The straight segment between two barycentric points has the arc length
+// sqrt(squared distance). The exact squared distance is its single radicand.
+std::optional<FieldAlignedRadicalSum> field_aligned_exact_arc_length(
     const TriMesh &sourceMesh,
     const authority::SourceFaceTopologyKey &sourceFace,
     const std::array<authority::FieldExactRational, 3> &first,
     const std::array<authority::FieldExactRational, 3> &second) {
   const auto firstPosition =
-      field_aligned_filtered_position(sourceMesh, sourceFace, first);
+      field_aligned_exact_position(sourceMesh, sourceFace, first);
   const auto secondPosition =
-      field_aligned_filtered_position(sourceMesh, sourceFace, second);
+      field_aligned_exact_position(sourceMesh, sourceFace, second);
   if (!firstPosition.has_value() || !secondPosition.has_value()) return std::nullopt;
-  FieldAlignedFilteredScalar squared{};
+  authority::FieldExactRational squared =
+      authority::FieldExactRational::from_integer(0);
   for (std::size_t axis = 0U; axis < 3U; ++axis) {
-    const auto difference = field_aligned_filtered_subtract(
-        (*secondPosition)[axis], (*firstPosition)[axis]);
-    squared = field_aligned_filtered_add(
-        squared, field_aligned_filtered_multiply(difference, difference));
+    const auto difference = (*secondPosition)[axis] - (*firstPosition)[axis];
+    squared = squared + difference * difference;
   }
-  return field_aligned_filtered_sqrt(squared);
+  return FieldAlignedRadicalSum{squared};
 }
 
+// The rounded view is accumulated alongside the exact radicands.
 FieldAlignedArrivalMeasure field_aligned_arrival_advance(
-    const FieldAlignedArrivalMeasure start,
-    const FieldAlignedFilteredScalar length) noexcept {
-  const double value = start.value + length.value;
-  return FieldAlignedArrivalMeasure{
-      value, start.bound + length.bound + field_aligned_rounding_bound(value),
-      start.segmentCount + 1U};
+    FieldAlignedArrivalMeasure start, const FieldAlignedRadicalSum &length) {
+  for (const auto &radicand : length) {
+    start.value += std::sqrt(static_cast<double>(
+        radicand.to_double(std::numeric_limits<double>::max_digits10)));
+  }
+  start.radicands.insert(start.radicands.end(), length.begin(), length.end());
+  start.segmentCount += 1U;
+  return start;
 }
 
 std::optional<FieldAlignedArrivalMeasure> field_aligned_arrival_at_barycentric(
@@ -3238,7 +3236,7 @@ std::optional<FieldAlignedArrivalMeasure> field_aligned_arrival_at_barycentric(
   const auto entry =
       field_boundary_point_barycentric(segment.sourceFace, segment.entryPoint);
   if (!entry.has_value()) return std::nullopt;
-  const auto length = field_aligned_filtered_length(
+  const auto length = field_aligned_exact_arc_length(
       sourceMesh, segment.sourceFace, *entry, point);
   return length.has_value()
              ? std::optional<FieldAlignedArrivalMeasure>{
@@ -3630,7 +3628,7 @@ FieldAlignedTraceProposalResult field_aligned_next_trace_proposal(
         trace.sourceVertex, trace.singularity, std::nullopt,
         decision.outgoingCarrier, runtime.currentFace, runtime.currentBranch));
   }
-  auto segmentLength = field_aligned_filtered_length(
+  auto segmentLength = field_aligned_exact_arc_length(
       sourceMesh, runtime.currentFace, *entryBarycentric, *exitBarycentric);
   if (!segmentLength.has_value()) {
     return traceError(trace_scoped_field_aligned_error(
@@ -3817,7 +3815,7 @@ FieldAlignedTraceProposalResult field_aligned_next_trace_proposal(
           trace.sourceVertex, trace.singularity, edgeTransit.sourceVertex,
           decision.outgoingCarrier, runtime.currentFace, runtime.currentBranch));
     }
-    const auto transitLength = field_aligned_filtered_length(
+    const auto transitLength = field_aligned_exact_arc_length(
         sourceMesh, runtime.currentFace, *exitBarycentric,
         *transitExitBarycentric);
     if (!transitLength.has_value()) {
@@ -3826,7 +3824,8 @@ FieldAlignedTraceProposalResult field_aligned_next_trace_proposal(
           trace.sourceVertex, trace.singularity, edgeTransit.sourceVertex,
           decision.outgoingCarrier, runtime.currentFace, runtime.currentBranch));
     }
-    segmentLength = field_aligned_filtered_add(*segmentLength, *transitLength);
+    segmentLength->insert(segmentLength->end(), transitLength->begin(),
+                          transitLength->end());
 
     const authority::FieldSingularityFact *terminalSingularity =
         field_aligned_singularity_at(
@@ -4019,7 +4018,7 @@ FieldAlignedArrivalOrdering field_aligned_compare_priority_arrivals(
     const FieldAlignedArrivalMeasure &first,
     const FieldAlignedArrivalMeasure &second,
     const std::size_t firstTraceIndex,
-    const std::size_t secondTraceIndex) noexcept {
+    const std::size_t secondTraceIndex) {
   switch (priority) {
   case FieldTraceArrivalPriority::ArcLengthFiltered:
     return field_aligned_compare_arrivals(first, second);
@@ -4077,6 +4076,8 @@ struct FieldAlignedQueueEvent {
   bool secondIsProposal = false;
   FieldAlignedArrivalOrdering ordering =
       FieldAlignedArrivalOrdering::Inconclusive;
+  // The exact arrival orders ArcLengthFiltered events; `key` orders the others.
+  FieldAlignedArrivalMeasure arrival;
   authority::SourceFaceTopologyKey sourceFace;
   std::array<authority::FieldExactRational, 3> barycentric{};
   // Set for a contact at both pending segments' shared entry crossing: a
@@ -4085,9 +4086,20 @@ struct FieldAlignedQueueEvent {
 };
 
 struct FieldAlignedQueueEventLaterFirst {
+  FieldTraceArrivalPriority priority = FieldTraceArrivalPriority::ArcLengthFiltered;
+
   bool operator()(const FieldAlignedQueueEvent &first,
-                  const FieldAlignedQueueEvent &second) const noexcept {
-    if (first.key != second.key) return first.key > second.key;
+                  const FieldAlignedQueueEvent &second) const {
+    if (priority == FieldTraceArrivalPriority::ArcLengthFiltered) {
+      const FieldAlignedArrivalOrdering ordering =
+          field_aligned_compare_arrivals(first.arrival, second.arrival);
+      // An inconclusive pair is an exact tie and falls to the index order.
+      if (ordering != FieldAlignedArrivalOrdering::Inconclusive) {
+        return ordering == FieldAlignedArrivalOrdering::Later;
+      }
+    } else if (first.key != second.key) {
+      return first.key > second.key;
+    }
     if (first.kind != second.kind) return first.kind > second.kind;
     if (first.sourceFace != second.sourceFace)
       return first.sourceFace > second.sourceFace;
@@ -4840,6 +4852,7 @@ canonical_field_aligned_traces_and_events(
     event.secondIsProposal = wallIsProposal;
     event.ordering = FieldAlignedArrivalOrdering::Later;
     event.key = field_aligned_priority_key(priority, moving.arrival, movingIndex);
+    event.arrival = moving.arrival;
     event.carrierLocus = entry->locus;
     return event;
   };
@@ -4855,7 +4868,7 @@ canonical_field_aligned_traces_and_events(
     std::priority_queue<FieldAlignedQueueEvent,
                         std::vector<FieldAlignedQueueEvent>,
                         FieldAlignedQueueEventLaterFirst>
-        queue;
+        queue(FieldAlignedQueueEventLaterFirst{priority});
 
     for (std::size_t traceIndex = 0U; traceIndex < runtimes.size(); ++traceIndex) {
       const auto &runtime = runtimes[traceIndex];
@@ -4864,6 +4877,7 @@ canonical_field_aligned_traces_and_events(
       event.kind = FieldAlignedQueueEventKind::SegmentEnd;
       event.key = field_aligned_priority_key(
           priority, runtime.proposal->endArrival, traceIndex);
+      event.arrival = runtime.proposal->endArrival;
       event.firstTrace = traceIndex;
       event.sourceFace = runtime.proposal->segment.sourceFace;
       queue.push(std::move(event));
@@ -4936,6 +4950,7 @@ canonical_field_aligned_traces_and_events(
                                          firstIndex),
               field_aligned_priority_key(priority, secondRuntime.arrival,
                                          secondIndex));
+          event.arrival = firstRuntime.arrival;
           event.carrierLocus = authority::FieldBoundaryPoint{
               entry->carrier, authority::ExactUnitParameter{entry->parameter}};
           queue.push(std::move(event));
@@ -4980,6 +4995,9 @@ canonical_field_aligned_traces_and_events(
             event.ordering == FieldAlignedArrivalOrdering::Inconclusive
                 ? std::min(firstKey, secondKey)
                 : std::max(firstKey, secondKey);
+        event.arrival = event.ordering == FieldAlignedArrivalOrdering::Earlier
+                            ? *secondArrival
+                            : *firstArrival;
         event.sourceFace = firstRuntime.proposal->segment.sourceFace;
         event.barycentric = *contact.barycentric;
         queue.push(std::move(event));
@@ -5077,6 +5095,7 @@ canonical_field_aligned_traces_and_events(
           event.key = std::max(
               field_aligned_priority_key(priority, *movingArrival, movingIndex),
               field_aligned_priority_key(priority, *wallArrival, wallIndex));
+          event.arrival = *movingArrival;
           event.sourceFace = movingRuntime.proposal->segment.sourceFace;
           event.barycentric = *contact.barycentric;
           queue.push(std::move(event));
@@ -6290,13 +6309,14 @@ field_aligned_arrival_at_slide_parameter(
   if (!entry.has_value() || !slideStart.has_value() || !point.has_value()) {
     return std::nullopt;
   }
-  const auto facePiece = field_aligned_filtered_length(
+  const auto facePiece = field_aligned_exact_arc_length(
       sourceMesh, segment.sourceFace, *entry, *slideStart);
-  const auto slidePiece = field_aligned_filtered_length(
+  const auto slidePiece = field_aligned_exact_arc_length(
       sourceMesh, segment.sourceFace, *slideStart, *point);
   if (!facePiece.has_value() || !slidePiece.has_value()) return std::nullopt;
-  return field_aligned_arrival_advance(
-      start, field_aligned_filtered_add(*facePiece, *slidePiece));
+  FieldAlignedRadicalSum length = *facePiece;
+  length.insert(length.end(), slidePiece->begin(), slidePiece->end());
+  return field_aligned_arrival_advance(start, length);
 }
 
 std::optional<FieldAlignedCarrierContact> first_field_aligned_carrier_contact(
@@ -6393,13 +6413,13 @@ bool field_aligned_slide_entry_stops_moving_trace(
 }
 
 std::optional<FieldAlignedArrivalMeasure>
-field_aligned_filtered_arrival_measure(
+field_aligned_exact_arrival_measure(
     const TriMesh &sourceMesh,
     const authority::SourceFaceTopologyKey &sourceFace,
     const std::array<authority::FieldExactRational, 3> &first,
     const std::array<authority::FieldExactRational, 3> &second) {
   const auto length =
-      field_aligned_filtered_length(sourceMesh, sourceFace, first, second);
+      field_aligned_exact_arc_length(sourceMesh, sourceFace, first, second);
   if (!length.has_value()) return std::nullopt;
   return field_aligned_arrival_advance(FieldAlignedArrivalMeasure{}, *length);
 }
