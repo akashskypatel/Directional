@@ -12455,6 +12455,19 @@ TEST(SurfaceCellAuthorityContractCutover,
   ASSERT_EQ(widthParameter(limit).magnitude_bits(), limit);
   EXPECT_FALSE(accepted_boundary_trace_point(
       faces, 0, 1, 4, widthParameter(limit + 1U), edge));
+  // The producer path records the typed reason; 4096 bits records none.
+  std::optional<directional::geometry::SurfacePhaseFrontFailureReason> refusal;
+  EXPECT_FALSE(accepted_boundary_trace_point_or_refusal(
+      faces, 0, 1, 4, widthParameter(limit + 1U), edge, refusal));
+  ASSERT_TRUE(refusal.has_value());
+  EXPECT_EQ(directional::geometry::SurfacePhaseFrontFailureReason::
+                BoundaryParameterMagnitudeExceeded,
+            *refusal);
+  std::optional<directional::geometry::SurfacePhaseFrontFailureReason>
+      keptRefusal;
+  EXPECT_TRUE(accepted_boundary_trace_point_or_refusal(
+      faces, 0, 1, 4, widthParameter(limit), edge, keptRefusal));
+  EXPECT_FALSE(keptRefusal.has_value());
   const auto atLimit = accepted_boundary_trace_point(
       faces, 0, 1, 4, widthParameter(limit), edge);
   ASSERT_TRUE(atLimit);

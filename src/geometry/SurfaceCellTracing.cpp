@@ -119,6 +119,20 @@ std::optional<SurfaceTracePoint> accepted_boundary_trace_point(
   return point;
 }
 
+std::optional<SurfaceTracePoint> accepted_boundary_trace_point_or_refusal(
+    const Eigen::MatrixXi &faces, const int face, const int firstVertex,
+    const int secondVertex,
+    const authority::FieldExactRational &parameter,
+    const authority::SourceEdgeTopologyKey &edge,
+    std::optional<SurfacePhaseFrontFailureReason> &refusal) {
+  if (parameter.magnitude_bits() > kFieldExactContinuationMagnitudeBits) {
+    refusal = SurfacePhaseFrontFailureReason::BoundaryParameterMagnitudeExceeded;
+    return std::nullopt;
+  }
+  return accepted_boundary_trace_point(faces, face, firstVertex, secondVertex,
+                                       parameter, edge);
+}
+
 // The exact interior-edge witness of a point. A vertex carrier is not an edge
 // witness, so it takes the binary64 path.
 const authority::ExactSourceEdgePoint *
@@ -19836,12 +19850,14 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
   };
   std::array<AcceptedBoundarySubdivision, 4> acceptedBoundary;
 
-  const auto boundary_trace_point = [&faces](
+  // The typed reason of a refused boundary point, if the width limit refused it.
+  std::optional<SurfacePhaseFrontFailureReason> boundaryRefusal;
+  const auto boundary_trace_point = [&faces, &boundaryRefusal](
       const int face, const int firstVertex, const int secondVertex,
       const authority::FieldExactRational &parameter,
       const authority::SourceEdgeTopologyKey &edge) {
-    return surface_cell_tracing_detail::accepted_boundary_trace_point(
-        faces, face, firstVertex, secondVertex, parameter, edge);
+    return surface_cell_tracing_detail::accepted_boundary_trace_point_or_refusal(
+        faces, face, firstVertex, secondVertex, parameter, edge, boundaryRefusal);
   };
 
   if (useAcceptedConformity) {
@@ -20097,7 +20113,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
               result.disposition = SurfaceCellProducerDisposition::Rejected;
               set_phase_front_failure(
                   result.failure,
-                  SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                  boundaryRefusal.value_or(
+                      SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority));
               return result;
             }
           }
@@ -20107,7 +20124,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
               result.disposition = SurfaceCellProducerDisposition::Rejected;
               set_phase_front_failure(
                   result.failure,
-                  SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                  boundaryRefusal.value_or(
+                      SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority));
               return result;
             }
           }
@@ -21968,6 +21986,7 @@ const char *surface_phase_front_failure_reason_name(
   case SurfacePhaseFrontFailureReason::PeriodicActionFirstEndpointMismatch: return "PeriodicActionFirstEndpointMismatch";
   case SurfacePhaseFrontFailureReason::PeriodicActionSecondEndpointMismatch: return "PeriodicActionSecondEndpointMismatch";
   case SurfacePhaseFrontFailureReason::InvalidHardRailRouteCertificate: return "InvalidHardRailRouteCertificate";
+  case SurfacePhaseFrontFailureReason::BoundaryParameterMagnitudeExceeded: return "BoundaryParameterMagnitudeExceeded";
   }
   return "Unknown";
 }

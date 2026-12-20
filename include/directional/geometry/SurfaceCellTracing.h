@@ -1244,11 +1244,12 @@ publish_field_aligned_trace_traversal_state(
  * terminating maximum so it never binds on legitimate work, and well below the
  * width at which exact arithmetic stops being affordable.
  *
- * Exceeding it is a typed rejection, never a fallback to inexact arithmetic: the
- * producer declines to answer rather than answering approximately, so no
+ * Exceeding it is a typed refusal, never a fallback to inexact arithmetic, so no
  * topological outcome is ever decided by a magnitude. The policy applies to the
- * entry of each continuation step and to the exact exit that step publishes, so
- * a wider exit is refused before it becomes a product point.
+ * entry of each continuation step and to the exact exit that step publishes
+ * (BranchContinuationExactMagnitudeExceeded), so a wider exit is refused before
+ * it becomes a product point. It also applies to the exact parameter of each
+ * accepted-boundary trace point (BoundaryParameterMagnitudeExceeded).
  */
 inline constexpr std::size_t kFieldExactContinuationMagnitudeBits = 4096U;
 
@@ -2181,7 +2182,21 @@ enum class SurfacePhaseFrontFailureReason : int {
   PeriodicActionSecondEndpointMismatch = 66,
   InvalidHardRailRouteCertificate = 67,
   PublishedProductRejected = 68,
+  BoundaryParameterMagnitudeExceeded = 69,
 };
+
+namespace surface_cell_tracing_detail {
+// The accepted-boundary producer's point builder. It returns the same result
+// as accepted_boundary_trace_point, and sets `refusal` to
+// BoundaryParameterMagnitudeExceeded when the exact parameter is wider than the
+// local limit.
+[[nodiscard]] std::optional<SurfaceTracePoint>
+accepted_boundary_trace_point_or_refusal(
+    const Eigen::MatrixXi &faces, int face, int firstVertex, int secondVertex,
+    const authority::FieldExactRational &parameter,
+    const authority::SourceEdgeTopologyKey &edge,
+    std::optional<SurfacePhaseFrontFailureReason> &refusal);
+} // namespace surface_cell_tracing_detail
 
 /** First failed producer predicate for an A4 hard-rail route; diagnostic only. */
 enum class SurfaceHardRailRouteFailureLocus : int {
