@@ -247,6 +247,7 @@ endif()
 add_library(
   directional_core ${DIRECTIONAL_LIBRARY_TYPE}
   src/authority/AuthorityKernel.cpp
+  src/authority/ExactTangentRays.cpp
   src/authority/FieldTransportAtlas.cpp
   src/core/Library.cpp
   src/diagnostics/RemeshDiagnostics.cpp

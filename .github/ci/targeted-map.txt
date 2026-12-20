@@ -75,6 +75,8 @@ src/util/DiagnosticSink.cpp directional_compiled_api_tests DiagnosticSink.*:Requ
 include/directional/util/DiagnosticSink.h directional_compiled_api_tests DiagnosticSink.*:RequestState.* # the sink public contract (E13-T01)
 tests/DiagnosticSinkTests.cpp directional_compiled_api_tests DiagnosticSink.*:LibrarySourceScan.* # test file: its own tests run when it changes
 tests/StrictRouteSolverTests.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # test file: the strict-route solver trap and its source scan run when it changes (E02-T11)
+tests/ExactTangentRayTests.cpp directional_compiled_api_tests ExactTangentRayTests.* # test file: exact tangent-ray matching, tie order and residue run when it changes (E02-T11)
+src/authority/ExactTangentRays.cpp directional_compiled_api_tests ExactTangentRayTests.* # exact tangent-ray source (E02-T11)
 tests/support/SourceText.h directional_compiled_api_tests DiagnosticSink.*:StrictRouteSolverTokens.* # source-scan helper shared by the sink scan and the strict-route token scan
 src/fields/CrossField.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # the cross-field power solve is a trapped site (E02-T11)
 src/geometry/SurfaceCellTracing.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # trapped barycentric and chart solve sites (E02-T11, E02-T12)

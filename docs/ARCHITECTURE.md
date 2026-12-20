@@ -214,6 +214,15 @@ Library diagnostics (stage progress, timing, debug dumps and failure reports) go
 
 A library result depends only on its inputs and its request's options. Library code does not read environment variables, and no process-wide value changes a result between runs. A setting that a caller may change belongs in an options struct. Counts that tests read (such as source-authority binding checks) are charged only to the `SourceAuthorityWorkTally` that the caller scopes on the thread, so runs do not accumulate into each other. The source scan `LibrarySourceScan.LibrarySourcesReadNoEnvironment` fails on any environment read under `src/` or `include/`. The applications under `src/cli`, `src/gui` and `src/bench` are exempt.
 
+### Exact tangent-ray matching and index
+
+Implemented in `authority/ExactTangentRays.h` (no floating point, no square roots computed).
+
+- Rays: a nonzero tangent `d` of a face with normal `N = (b-a) x (c-a)` (exact vertex coordinates) gives the cross `d, N x d, -d, -(N x d)`. A raw vector `u` projects to `d = (N.N)u - (N.u)N`; a zero projection or zero normal is refused. Rays are never normalized.
+- Nearest-branch matching across a shared directed edge `e`: the hinge frame `(e, N x e)` identifies the two tangent planes. The label `j` in Z/4 is the branch of the second cross nearest to the first face's representative. Writing `X = u.e`, `Y = u.(N x e)`, `A = N_f.N_f`, `B = N_g.N_g`, the unfolded cosines are proportional to `D0 = X_u X_w sqrt(AB) + Y_u Y_w`, `D1 = -X_u Y_w sqrt(A) + Y_u X_w sqrt(B)` and their negatives. The sign of `D0^2 - D1^2 = (A X_u^2 - Y_u^2)(B X_w^2 - Y_w^2) + 4 X_u X_w Y_u Y_w sqrt(AB)` and the signs of `D0`, `D1` are decided exactly by squaring. The formula is not rational: the unfolded angle depends on the dihedral factor `|N_f||N_g|`.
+- Tie rule: exact equality `|D0| = |D1|` (both nonzero) leaves two labels. The label that is smaller in the canonical direction of the directed adjacency wins; a backward call uses `-j mod 4` as its canonical key, so both calls name the same physical pair. The canonical source-edge key is constant within one edge, so the label decides; the key orders ties across edges only. Reciprocity `r_gf = -r_fg` is an exact check, and an unresolved tie is an internal error.
+- Index: the quarter-turn residue of a positively oriented star (the sum of its labels, mod 4) equals `k mod 4` for the vertex index `k/4` (DESIGN "Index budget"). The integer `k` is not determined by the mod-4 labels, because a half-turn label has two lifts; an integer lift needs the representative's sector data and is not implemented.
+
 ## Build and toolchain
 
 - CMake 3.22 minimum with language CXX (OBJCXX only for the macOS GUI). Core and pipeline targets require C++20 (`CMakeLists.txt:1-8, 265, 302`).
