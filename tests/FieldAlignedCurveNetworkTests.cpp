@@ -17768,6 +17768,100 @@ TEST(TraceTerminationCorrection, ArcLengthQueueOrdersByExactArrivalBeforeIndex) 
   EXPECT_TRUE(isLater(eighteen, twoEight));
 }
 
+// Vertex hit on the face (0,1,2) of make_square_mesh, with corners
+// P0 = (0,0), P1 = (1,0), P2 = (1,1). The entry is corner P2 and the vertex is
+// corner P0, so the production arc from entry to vertex is |P2 - P0| = sqrt(2),
+// radicand 2. The near point is the barycentric point (1 - t, 0, t) with
+// t = 2^-60: its position is (t, t), and the arc from the entry is
+// |P2 - (t, t)| = sqrt(2) (1 - t), radicand 2 (1 - t)^2. The tie path reaches
+// the vertex through the midpoint M = (1/2, 1/2) of the same segment: the two
+// halves have radicands 1/2 and 1/2, and sqrt(1/2) + sqrt(1/2) = sqrt(2).
+TEST(TraceTerminationCorrection,
+     VertexHitArcLengthOrdersExactlyAgainstNearPointAndTie) {
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  const auto order = field_aligned_compare_arrivals;
+  const auto isLater = [](const FieldAlignedQueueEventOrder &first,
+                          const FieldAlignedQueueEventOrder &second) {
+    return field_aligned_queue_event_is_later(
+        directional::geometry::FieldTraceArrivalPriority::ArcLengthFiltered,
+        first, second);
+  };
+  const auto makeEvent = [](const FieldAlignedQueueEventKind kind,
+                            const std::size_t firstTrace,
+                            const FieldAlignedArrivalMeasure &arrival) {
+    return FieldAlignedQueueEventOrder{
+        .kind = kind,
+        .key = 0U,
+        .firstTrace = firstTrace,
+        .secondTrace = 0U,
+        .secondSegment = 0U,
+        .arrival = arrival,
+        .sourceFace = topology_face(0, 1, 2, 4U)};
+  };
+
+  const TriMesh mesh = make_square_mesh();
+  const auto face = topology_face(0, 1, 2, 4U);
+  using Barycentric = std::array<directional::authority::FieldExactRational, 3>;
+  const auto tiny = exact_ratio(1, std::int64_t{1} << 60);
+  const Barycentric entry{exact_integer(0), exact_integer(0), exact_integer(1)};
+  const Barycentric vertex{exact_integer(1), exact_integer(0), exact_integer(0)};
+  const Barycentric nearPoint{exact_integer(1) - tiny, exact_integer(0), tiny};
+  const Barycentric midpoint{exact_ratio(1, 2), exact_integer(0),
+                             exact_ratio(1, 2)};
+
+  const auto vertexHit = field_aligned_exact_arrival_measure(mesh, face, entry,
+                                                             vertex);
+  const auto nearVertex = field_aligned_exact_arrival_measure(mesh, face, entry,
+                                                              nearPoint);
+  const auto toMidpoint = field_aligned_exact_arrival_measure(mesh, face, entry,
+                                                              midpoint);
+  const auto fromMidpoint = field_aligned_exact_arrival_measure(mesh, face,
+                                                                midpoint, vertex);
+  ASSERT_TRUE(vertexHit.has_value());
+  ASSERT_TRUE(nearVertex.has_value());
+  ASSERT_TRUE(toMidpoint.has_value());
+  ASSERT_TRUE(fromMidpoint.has_value());
+  FieldAlignedArrivalMeasure viaMidpoint = *toMidpoint;
+  viaMidpoint.segmentCount += 1U;
+  viaMidpoint.radicands.insert(viaMidpoint.radicands.end(),
+                               fromMidpoint->radicands.begin(),
+                               fromMidpoint->radicands.end());
+
+  // Hand-derived radicands: 2 for the vertex arc, 2 (1 - t)^2 for the near arc,
+  // and 1/2 + 1/2 through the midpoint.
+  const auto oneMinusTiny = exact_integer(1) - tiny;
+  const FieldAlignedArrivalMeasure expectedVertex{1U, {exact_integer(2)}};
+  const FieldAlignedArrivalMeasure expectedNear{
+      1U, {exact_integer(2) * oneMinusTiny * oneMinusTiny}};
+  const FieldAlignedArrivalMeasure expectedViaMidpoint{
+      2U, {exact_ratio(1, 2), exact_ratio(1, 2)}};
+  EXPECT_EQ(expectedVertex, *vertexHit);
+  EXPECT_EQ(expectedNear, *nearVertex);
+  EXPECT_EQ(expectedViaMidpoint, viaMidpoint);
+
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier, order(*nearVertex, *vertexHit));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(*vertexHit, *nearVertex));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie, order(*vertexHit, viaMidpoint));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie, order(viaMidpoint, *vertexHit));
+
+  // Trace 2 sorts after trace 1 by index, so the index fallback would invert the
+  // near-point order. The tie at the vertex is decided by kind before index.
+  EXPECT_FALSE(isLater(makeEvent(FieldAlignedQueueEventKind::SegmentEnd, 2U,
+                                 *nearVertex),
+                       makeEvent(FieldAlignedQueueEventKind::SegmentEnd, 1U,
+                                 *vertexHit)));
+  EXPECT_TRUE(isLater(makeEvent(FieldAlignedQueueEventKind::SegmentEnd, 1U,
+                                *vertexHit),
+                      makeEvent(FieldAlignedQueueEventKind::SegmentEnd, 2U,
+                                *nearVertex)));
+  EXPECT_TRUE(isLater(
+      makeEvent(FieldAlignedQueueEventKind::SegmentEnd, 1U, *vertexHit),
+      makeEvent(FieldAlignedQueueEventKind::Contact, 7U, viaMidpoint)));
+  EXPECT_FALSE(isLater(
+      makeEvent(FieldAlignedQueueEventKind::Contact, 7U, viaMidpoint),
+      makeEvent(FieldAlignedQueueEventKind::SegmentEnd, 1U, *vertexHit)));
+}
+
 TEST(TraceTerminationCorrection,
      ArrivalFilterAndTiePolicyHaveNoSeniorityFallback) {
   using namespace directional::geometry::surface_cell_tracing_detail;
