@@ -4085,7 +4085,14 @@ double field_aligned_priority_key(
 struct FieldAlignedQueueEvent : FieldAlignedQueueEventOrder {
   explicit FieldAlignedQueueEvent(
       const authority::SourceFaceTopologyKey &face)
-      : FieldAlignedQueueEventOrder{.sourceFace = face} {}
+      : FieldAlignedQueueEventOrder{
+            .kind = FieldAlignedQueueEventKind::SegmentEnd,
+            .key = 0.0,
+            .firstTrace = 0U,
+            .secondTrace = 0U,
+            .secondSegment = 0U,
+            .arrival = {},
+            .sourceFace = face} {}
 
   bool secondIsProposal = false;
   FieldAlignedArrivalOrdering ordering =
