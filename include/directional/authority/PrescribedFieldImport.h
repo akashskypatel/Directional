@@ -2,6 +2,7 @@
 
 #include <directional/authority/ExactCrossIndex.h>
 #include <directional/authority/ExactTangentRays.h>
+#include <directional/fields/CrossField.h>
 #include <directional/numerics/ENumberGMP.h>
 
 #include <array>
@@ -195,11 +196,90 @@ private:
  * representatives (one exact tangent ray d per face), or generates them exactly when the
  * input record is absent. A supplied record is preserved only if it equals the exact value;
  * nothing is overwritten. An interior vertex's index is 0 unless listed. Poincare-Hopf is
- * checked on a mesh without boundary edges. Each refusal names its edge or vertex.
+ * checked on each closed component (see prescribed_field_import_detail). Each refusal names its
+ * edge or vertex.
  */
 [[nodiscard]] PrescribedRecordResult
 import_prescribed_records(const TriMesh &mesh, const std::vector<ExactVector3> &faceRepresentatives,
                           const std::optional<std::vector<PrescribedEdgeMatching>> &matchings,
                           const std::optional<std::vector<PrescribedVertexIndex>> &singularities);
+
+namespace prescribed_field_import_detail {
+
+/**
+ * Poincare-Hopf per closed connected component, exposed for tests. Each component with no
+ * boundary edge must have an index sum of 4 (V - E + F) over its vertices; open components are
+ * skipped. A refusal names the smallest vertex row of the first failing component. Any closed
+ * component with an unindexed vertex is refused as NotClosedSurface.
+ */
+std::optional<PrescribedRecordFailure>
+check_closed_components(const TriMesh &mesh, const ExactVertexIndexNumerators &indices);
+
+} // namespace prescribed_field_import_detail
+
+enum class StrictCrossFieldErrorCode : std::uint8_t {
+  MissingMatching,       ///< the result has no computed matching (the pipeline's MissingMatching)
+  MissingSingularities,  ///< the result has no computed singularities (the pipeline's MissingSingularities)
+  InvalidResultShape,    ///< a result array, or the supplied rays, do not match the mesh
+  RepresentativeRefused, ///< a hand-set representative is zero, not tangent, or too wide to compare; face names it
+  InvalidRays,           ///< the ray import refused; field names it
+  InvalidRecords,        ///< the record import refused; record names it
+};
+
+/** A refusal. Exactly one of field and record is set for InvalidRays and InvalidRecords. */
+struct StrictCrossFieldFailure {
+  StrictCrossFieldErrorCode code;
+  std::optional<std::size_t> face;
+  std::optional<PrescribedFieldFailure> field;
+  std::optional<PrescribedRecordFailure> record;
+};
+
+struct StrictCrossFieldImport {
+  /// Representatives (CrossFieldResult::exactFaceRepresentatives type), published rays, discrepancies.
+  PrescribedFieldImport field;
+  /// Edge labels, index numerators and their provenance.
+  PrescribedRecordImport records;
+};
+
+class StrictCrossFieldResult {
+public:
+  StrictCrossFieldResult(StrictCrossFieldImport import) : outcome_(std::move(import)) {}
+  StrictCrossFieldResult(StrictCrossFieldFailure failure) : outcome_(std::move(failure)) {}
+
+  [[nodiscard]] bool ok() const {
+    return std::holds_alternative<StrictCrossFieldImport>(outcome_);
+  }
+  [[nodiscard]] const StrictCrossFieldImport &value() const {
+    return std::get<StrictCrossFieldImport>(outcome_);
+  }
+  [[nodiscard]] const StrictCrossFieldFailure &failure() const {
+    return std::get<StrictCrossFieldFailure>(outcome_);
+  }
+
+private:
+  std::variant<StrictCrossFieldImport, StrictCrossFieldFailure> outcome_;
+};
+
+/**
+ * The one strict entry for a cross field on a triangle mesh.
+ *
+ * Raw route (supplied == nullptr): the rays are imported in SampledPrimary mode and the
+ * matching and singularities are generated exactly from the representatives.
+ *
+ * Result route (supplied != nullptr): rays must be the rows of supplied->rawField. The
+ * supplied matching and singularities are checked as Prescribed (preserved or refused, never
+ * generated), and a missing matching or singularity record is refused with the same codes as
+ * the pipeline's validation. When supplied->exactFaceRepresentativesComputed is set, the
+ * representatives are hand-set: each must be nonzero, exactly tangent to its face, and is then
+ * used as given. Otherwise the representatives are the exact projections of the rays.
+ *
+ * The published rays are the supplied bytes. The discrepancy report compares them with the
+ * exact projection of ray 0, or, with hand-set representatives, with each representative and
+ * its cross N x d. The sign rule on the supplied rays always uses the projection of ray 0.
+ * Poincare-Hopf is checked on each closed component; open components are not checked.
+ */
+[[nodiscard]] StrictCrossFieldResult
+import_strict_cross_field(const TriMesh &mesh, const std::vector<std::array<double, 12>> &rays,
+                          const fields::CrossFieldResult *supplied);
 
 } // namespace directional::authority

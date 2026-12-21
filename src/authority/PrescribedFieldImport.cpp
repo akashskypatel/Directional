@@ -3,8 +3,11 @@
 #include <directional/authority/FieldTransportAtlas.h>
 #include <directional/core/TriMesh.h>
 
+#include <bit>
 #include <cstddef>
+#include <cstdint>
 #include <utility>
+#include <vector>
 
 namespace directional::authority {
 namespace {
@@ -57,6 +60,18 @@ std::optional<PrescribedRayDiscrepancy> compare_ray(const ExactVector3 &supplied
   return PrescribedRayDiscrepancy{squaredSineNumerator, squaredSineDenominator, alignmentSign};
 }
 
+/** The four supplied rays against a representative d, its cross N x d, and their negatives. */
+std::optional<PrescribedFaceDiscrepancy> face_discrepancy(const ExactVector3 &representative,
+                                                          const ExactVector3 &reconstructed,
+                                                          const std::array<ExactVector3, 4> &rays) {
+  const auto primaryRay = compare_ray(rays[0], representative);
+  const auto crossRay = compare_ray(rays[1], reconstructed);
+  const auto negatedPrimaryRay = compare_ray(rays[2], negate(representative));
+  const auto negatedCrossRay = compare_ray(rays[3], negate(reconstructed));
+  if (!primaryRay || !crossRay || !negatedPrimaryRay || !negatedCrossRay) return std::nullopt;
+  return PrescribedFaceDiscrepancy{*primaryRay, *crossRay, *negatedPrimaryRay, *negatedCrossRay};
+}
+
 struct FaceImport {
   ExactVector3 representative;
   std::optional<PrescribedFaceDiscrepancy> discrepancy;
@@ -105,16 +120,20 @@ FaceOutcome import_sampled_face(const ExactVector3 &normal, const std::array<Exa
     return PrescribedFieldErrorCode::SignRuleViolated;
   }
 
-  const auto primaryRay = compare_ray(rays[0], representative);
-  const auto crossRay = compare_ray(rays[1], reconstructed);
-  const auto negatedPrimaryRay = compare_ray(rays[2], negate(representative));
-  const auto negatedCrossRay = compare_ray(rays[3], negate(reconstructed));
-  if (!primaryRay || !crossRay || !negatedPrimaryRay || !negatedCrossRay) {
-    return PrescribedFieldErrorCode::MagnitudeExceeded;
+  const auto discrepancy = face_discrepancy(representative, reconstructed, rays);
+  if (!discrepancy) return PrescribedFieldErrorCode::MagnitudeExceeded;
+  return FaceImport{representative, *discrepancy};
+}
+
+/** The four supplied rays, exact; nullopt if a value is not finite. */
+std::optional<std::array<ExactVector3, 4>> exact_rays_of(const std::array<double, 12> &row) {
+  std::array<ExactVector3, 4> rays{};
+  for (std::size_t ray = 0; ray < 4; ++ray) {
+    const auto point = exact_point({row[3 * ray], row[3 * ray + 1], row[3 * ray + 2]});
+    if (!point) return std::nullopt;
+    rays[ray] = *point;
   }
-  return FaceImport{representative,
-                    PrescribedFaceDiscrepancy{*primaryRay, *crossRay, *negatedPrimaryRay,
-                                              *negatedCrossRay}};
+  return rays;
 }
 
 FaceOutcome import_face(const TriMesh &mesh, const std::size_t face,
@@ -126,19 +145,15 @@ FaceOutcome import_face(const TriMesh &mesh, const std::size_t face,
     if (!point) return PrescribedFieldErrorCode::NonFiniteInput;
     corners[corner] = *point;
   }
-  std::array<ExactVector3, 4> rays{};
-  for (std::size_t ray = 0; ray < 4; ++ray) {
-    const auto point = exact_point({row[3 * ray], row[3 * ray + 1], row[3 * ray + 2]});
-    if (!point) return PrescribedFieldErrorCode::NonFiniteInput;
-    rays[ray] = *point;
-  }
+  const auto rays = exact_rays_of(row);
+  if (!rays) return PrescribedFieldErrorCode::NonFiniteInput;
 
   const auto normal = exact_face_normal(corners[0], corners[1], corners[2]);
   if (!normal.ok()) return PrescribedFieldErrorCode::DegenerateFace;
   if (!within_magnitude(normal.value())) return PrescribedFieldErrorCode::MagnitudeExceeded;
 
-  return mode == PrescribedRayMode::ExactRays ? import_exact_face(normal.value(), rays)
-                                              : import_sampled_face(normal.value(), rays);
+  return mode == PrescribedRayMode::ExactRays ? import_exact_face(normal.value(), *rays)
+                                              : import_sampled_face(normal.value(), *rays);
 }
 
 PrescribedFieldImportResult refuse(const PrescribedFieldErrorCode code,
@@ -168,6 +183,87 @@ PrescribedFieldImportResult import_prescribed_rays(const TriMesh &mesh,
   }
   return PrescribedFieldImportResult(std::move(field));
 }
+
+namespace prescribed_field_import_detail {
+
+/**
+ * Poincare-Hopf on each closed connected component (one with no boundary edge): the index
+ * sum over its vertices must equal 4 (V - E + F) of that component. Open components are not
+ * checked. A refusal names the component's smallest vertex row.
+ */
+std::optional<PrescribedRecordFailure>
+check_closed_components(const TriMesh &mesh, const ExactVertexIndexNumerators &indices) {
+  const auto vertexCount = static_cast<std::size_t>(mesh.V.rows());
+  const auto edgeCount = static_cast<std::size_t>(mesh.EV.rows());
+  const auto faceCount = static_cast<std::size_t>(mesh.F.rows());
+
+  std::vector<std::size_t> parent(vertexCount);
+  for (std::size_t v = 0; v < vertexCount; ++v) parent[v] = v;
+  const auto root = [&parent](std::size_t v) {
+    while (parent[v] != v) {
+      parent[v] = parent[parent[v]];
+      v = parent[v];
+    }
+    return v;
+  };
+  std::vector<bool> used(vertexCount, false);
+  for (std::size_t e = 0; e < edgeCount; ++e) {
+    const auto row = static_cast<Eigen::Index>(e);
+    const auto a = static_cast<std::size_t>(mesh.EV(row, 0));
+    const auto b = static_cast<std::size_t>(mesh.EV(row, 1));
+    used[a] = true;
+    used[b] = true;
+    parent[root(a)] = root(b);
+  }
+
+  // Counts and sums are stored at each component's root.
+  std::vector<std::int64_t> vertexTotal(vertexCount, 0);
+  std::vector<std::int64_t> edgeTotal(vertexCount, 0);
+  std::vector<std::int64_t> faceTotal(vertexCount, 0);
+  std::vector<std::int64_t> indexTotal(vertexCount, 0);
+  std::vector<bool> open(vertexCount, false);
+  std::vector<bool> unindexed(vertexCount, false);
+  std::vector<std::size_t> smallest(vertexCount, vertexCount);
+  for (std::size_t e = 0; e < edgeCount; ++e) {
+    const auto row = static_cast<Eigen::Index>(e);
+    const std::size_t r = root(static_cast<std::size_t>(mesh.EV(row, 0)));
+    ++edgeTotal[r];
+    if (mesh.EF(row, 1) < 0) open[r] = true;
+  }
+  for (std::size_t f = 0; f < faceCount; ++f) {
+    ++faceTotal[root(static_cast<std::size_t>(mesh.F(static_cast<Eigen::Index>(f), 0)))];
+  }
+  for (std::size_t v = 0; v < vertexCount; ++v) {
+    if (!used[v]) continue;
+    const std::size_t r = root(v);
+    ++vertexTotal[r];
+    if (smallest[r] == vertexCount) smallest[r] = v;
+    if (indices[v]) {
+      indexTotal[r] += *indices[v];
+    } else {
+      unindexed[r] = true;
+    }
+  }
+
+  for (std::size_t r = 0; r < vertexCount; ++r) {
+    if (edgeTotal[r] == 0 || open[r]) continue;
+    PrescribedRecordFailure failure{};
+    failure.code = PrescribedRecordErrorCode::IndexRefused;
+    failure.vertex = smallest[r];
+    if (unindexed[r]) {
+      failure.indexCode = ExactCrossIndexErrorCode::NotClosedSurface;
+      return failure;
+    }
+    const std::int64_t chi = vertexTotal[r] - edgeTotal[r] + faceTotal[r];
+    if (indexTotal[r] != 4 * chi) {
+      failure.indexCode = ExactCrossIndexErrorCode::IndexSumMismatch;
+      return failure;
+    }
+  }
+  return std::nullopt;
+}
+
+} // namespace prescribed_field_import_detail
 
 namespace {
 
@@ -344,17 +440,8 @@ import_prescribed_records(const TriMesh &mesh, const std::vector<ExactVector3> &
     }
   }
 
-  bool closed = true;
-  for (std::size_t e = 0; e < edgeCount && closed; ++e) {
-    closed = mesh.EF(static_cast<Eigen::Index>(e), 1) >= 0;
-  }
-  if (closed) {
-    if (const auto sum = check_poincare_hopf_index_sum(mesh, exactIndices)) {
-      PrescribedRecordFailure failure{};
-      failure.code = PrescribedRecordErrorCode::IndexRefused;
-      failure.indexCode = sum->code;
-      return failure;
-    }
+  if (const auto failure = prescribed_field_import_detail::check_closed_components(mesh, exactIndices)) {
+    return *failure;
   }
 
   PrescribedRecordImport record;
@@ -366,6 +453,152 @@ import_prescribed_records(const TriMesh &mesh, const std::vector<ExactVector3> &
   record.singularityProvenance =
       singularities ? FieldRecordProvenance::Prescribed : FieldRecordProvenance::Generated;
   return record;
+}
+
+namespace {
+
+std::optional<ExactVector3> exact_from_enumber(const std::array<ENumber, 3> &value) {
+  ExactVector3 out;
+  for (std::size_t k = 0; k < 3; ++k) {
+    const auto component =
+        FieldExactRational::from_exact_fraction(enumber_num(value[k]), enumber_den(value[k]));
+    if (!component) return std::nullopt;
+    out[k] = *component;
+  }
+  return out;
+}
+
+std::optional<ExactVector3> exact_normal_of_face(const TriMesh &mesh, const std::size_t face) {
+  std::array<ExactVector3, 3> corners{};
+  for (std::size_t k = 0; k < 3; ++k) {
+    const auto vertex = static_cast<Eigen::Index>(
+        mesh.F(static_cast<Eigen::Index>(face), static_cast<Eigen::Index>(k)));
+    const auto point = exact_point({mesh.V(vertex, 0), mesh.V(vertex, 1), mesh.V(vertex, 2)});
+    if (!point) return std::nullopt;
+    corners[k] = *point;
+  }
+  const auto normal = exact_face_normal(corners[0], corners[1], corners[2]);
+  if (!normal.ok()) return std::nullopt;
+  return normal.value();
+}
+
+/** Bit-exact match of the supplied rows with the raw field of a result. */
+bool rays_match_raw_field(const std::vector<std::array<double, 12>> &rays,
+                          const Eigen::MatrixXd &rawField) {
+  for (std::size_t f = 0; f < rays.size(); ++f) {
+    for (std::size_t k = 0; k < 12; ++k) {
+      const auto value = rawField(static_cast<Eigen::Index>(f), static_cast<Eigen::Index>(k));
+      if (std::bit_cast<std::uint64_t>(rays[f][k]) != std::bit_cast<std::uint64_t>(value)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+StrictCrossFieldFailure strict_failure(const StrictCrossFieldErrorCode code) {
+  StrictCrossFieldFailure failure{};
+  failure.code = code;
+  return failure;
+}
+
+} // namespace
+
+StrictCrossFieldResult import_strict_cross_field(const TriMesh &mesh,
+                                                 const std::vector<std::array<double, 12>> &rays,
+                                                 const fields::CrossFieldResult *supplied) {
+  const auto faceCount = static_cast<std::size_t>(mesh.F.rows());
+  const auto edgeCount = static_cast<std::size_t>(mesh.EV.rows());
+
+  if (supplied != nullptr) {
+    if (!supplied->matchingComputed || supplied->matching.size() == 0) {
+      return strict_failure(StrictCrossFieldErrorCode::MissingMatching);
+    }
+    if (!supplied->singularitiesComputed) {
+      return strict_failure(StrictCrossFieldErrorCode::MissingSingularities);
+    }
+    if (static_cast<std::size_t>(supplied->matching.size()) != edgeCount ||
+        supplied->singularCycles.size() != supplied->singularIndices.size() ||
+        rays.size() != faceCount || supplied->rawField.rows() != static_cast<Eigen::Index>(faceCount) ||
+        supplied->rawField.cols() != 12 || !rays_match_raw_field(rays, supplied->rawField)) {
+      return strict_failure(StrictCrossFieldErrorCode::InvalidResultShape);
+    }
+  }
+
+  const auto fieldImport = import_prescribed_rays(mesh, rays, PrescribedRayMode::SampledPrimary);
+  if (!fieldImport.ok()) {
+    StrictCrossFieldFailure failure = strict_failure(StrictCrossFieldErrorCode::InvalidRays);
+    failure.face = fieldImport.failure().face;
+    failure.field = fieldImport.failure();
+    return failure;
+  }
+  StrictCrossFieldImport imported;
+  imported.field = fieldImport.value();
+
+  if (supplied != nullptr && supplied->exactFaceRepresentativesComputed) {
+    if (supplied->exactFaceRepresentatives.size() != faceCount) {
+      return strict_failure(StrictCrossFieldErrorCode::InvalidResultShape);
+    }
+    imported.field.exactFaceRepresentatives = supplied->exactFaceRepresentatives;
+  }
+
+  // Every representative, supplied or derived, must be exactly nonzero and tangent to its face.
+  // With hand-set representatives the discrepancy report is recomputed against each one and its
+  // cross, so a representative that contradicts its rays is visible in the report.
+  const bool handSet = supplied != nullptr && supplied->exactFaceRepresentativesComputed;
+  std::vector<ExactVector3> representatives(faceCount);
+  for (std::size_t f = 0; f < faceCount; ++f) {
+    const auto representative = exact_from_enumber(imported.field.exactFaceRepresentatives[f]);
+    const auto normal = exact_normal_of_face(mesh, f);
+    if (!representative || !normal || is_zero_vector(*representative) ||
+        !dot(*normal, *representative).is_zero()) {
+      StrictCrossFieldFailure failure = strict_failure(StrictCrossFieldErrorCode::RepresentativeRefused);
+      failure.face = f;
+      return failure;
+    }
+    representatives[f] = *representative;
+    if (handSet) {
+      const auto rays4 = exact_rays_of(rays[f]);
+      const auto discrepancy =
+          rays4 ? face_discrepancy(*representative, cross(*normal, *representative), *rays4)
+                : std::nullopt;
+      if (!discrepancy) {
+        StrictCrossFieldFailure failure = strict_failure(StrictCrossFieldErrorCode::RepresentativeRefused);
+        failure.face = f;
+        return failure;
+      }
+      imported.field.discrepancies[f] = *discrepancy;
+    }
+  }
+
+  std::optional<std::vector<PrescribedEdgeMatching>> matchings;
+  std::optional<std::vector<PrescribedVertexIndex>> singularities;
+  if (supplied != nullptr) {
+    std::vector<PrescribedEdgeMatching> edgeRecords;
+    for (std::size_t e = 0; e < edgeCount; ++e) {
+      const auto row = static_cast<Eigen::Index>(e);
+      if (mesh.EF(row, 1) < 0) continue;
+      const int label = ((supplied->matching(row) % 4) + 4) % 4;
+      edgeRecords.push_back({e, static_cast<std::size_t>(mesh.EF(row, 0)),
+                             static_cast<std::size_t>(mesh.EF(row, 1)), label});
+    }
+    matchings = std::move(edgeRecords);
+    std::vector<PrescribedVertexIndex> vertexRecords;
+    for (Eigen::Index i = 0; i < supplied->singularCycles.size(); ++i) {
+      vertexRecords.push_back({static_cast<std::size_t>(supplied->singularCycles(i)),
+                               static_cast<int>(supplied->singularIndices(i))});
+    }
+    singularities = std::move(vertexRecords);
+  }
+
+  const auto records = import_prescribed_records(mesh, representatives, matchings, singularities);
+  if (!records.ok()) {
+    StrictCrossFieldFailure failure = strict_failure(StrictCrossFieldErrorCode::InvalidRecords);
+    failure.record = records.failure();
+    return failure;
+  }
+  imported.records = records.value();
+  return imported;
 }
 
 } // namespace directional::authority
