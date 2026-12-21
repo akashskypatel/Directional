@@ -13577,6 +13577,13 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       }
       authority::apply_strict_cross_field_import(meshWhole, strict.value(),
                                                  crossFieldProduct);
+      // The applied field is a changed product, so it passes the same checks again.
+      const SurfaceCellFailureCode importedFailure =
+          validate_surface_cell_cross_field(meshWhole, crossFieldProduct,
+                                            options.surfaceCells);
+      if (importedFailure != SurfaceCellFailureCode::None) {
+        return fail_surface_cells(importedFailure, "cross-field-import-validation");
+      }
       // The exact representatives stay in the import product and are not published downstream:
       // binary64 flow-rep arcs of sub-resolution exact nodes are zero-length, so publishing them
       // waits for the exact flow-rep predicates.

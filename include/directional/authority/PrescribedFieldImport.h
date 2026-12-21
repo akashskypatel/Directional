@@ -75,6 +75,8 @@ struct PrescribedFaceDiscrepancy {
 };
 
 struct PrescribedFieldImport {
+  /// The mode the rays were imported in; the strict entry always uses SampledPrimary.
+  PrescribedRayMode mode;
   /// Exact representative d per face (ExactRays: d = u0). Same type as CrossFieldResult::exactFaceRepresentatives.
   std::vector<std::array<ENumber, 3>> exactFaceRepresentatives;
   /// The supplied rows, bit for bit. Each row is u0, u1, u2, u3 with three binary64 components each.

@@ -170,6 +170,7 @@ PrescribedFieldImportResult import_prescribed_rays(const TriMesh &mesh,
   if (rays.size() != faceCount) return refuse(PrescribedFieldErrorCode::InvalidShape);
 
   PrescribedFieldImport field;
+  field.mode = mode;
   field.publishedRays = rays;
   field.exactFaceRepresentatives.reserve(faceCount);
   for (std::size_t face = 0; face < faceCount; ++face) {

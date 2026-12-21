@@ -389,6 +389,59 @@ TEST(PrescribedFieldImport, SwappedFacesOfAMatchingAreRefusedAtItsEdge) {
   EXPECT_EQ(*result.failure().edge, interior_edge(mesh));
 }
 
+TEST(PrescribedFieldImport, MatchingLabelOutsideZeroToThreeIsRefusedAtItsEdge) {
+  const TriMesh mesh = square_mesh();
+  for (const int label : {4, -1}) {
+    const std::vector<PrescribedEdgeMatching> matchings = {diagonal_record(mesh, label)};
+    const PrescribedRecordResult result =
+        import_prescribed_records(mesh, square_representatives(), matchings, std::nullopt);
+    ASSERT_FALSE(result.ok()) << "label " << label;
+    EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::InvalidMatchingLabel) << "label " << label;
+    ASSERT_TRUE(result.failure().edge.has_value());
+    EXPECT_EQ(*result.failure().edge, interior_edge(mesh));
+  }
+}
+
+TEST(PrescribedFieldImport, MatchingRecordOnBoundaryEdgeIsRefused) {
+  const TriMesh mesh = square_mesh();
+  std::size_t boundary = 0;
+  while (mesh.EF(static_cast<Eigen::Index>(boundary), 1) >= 0) ++boundary;
+  const auto b = static_cast<Eigen::Index>(boundary);
+  const PrescribedEdgeMatching onBoundary = {boundary, static_cast<std::size_t>(mesh.EF(b, 0)),
+                                             static_cast<std::size_t>(mesh.EF(b, 0)), 0};
+  const std::vector<PrescribedEdgeMatching> matchings = {
+      diagonal_record(mesh, diagonal_label_in_first_face_order(mesh)), onBoundary};
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, square_representatives(), matchings, std::nullopt);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::UnexpectedMatchingRecord);
+  ASSERT_TRUE(result.failure().edge.has_value());
+  EXPECT_EQ(*result.failure().edge, boundary);
+}
+
+TEST(PrescribedFieldImport, DuplicateMatchingRecordIsRefusedAtItsEdge) {
+  const TriMesh mesh = square_mesh();
+  const PrescribedEdgeMatching record = diagonal_record(mesh, diagonal_label_in_first_face_order(mesh));
+  const std::vector<PrescribedEdgeMatching> matchings = {record, record};
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, square_representatives(), matchings, std::nullopt);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::DuplicateMatchingRecord);
+  ASSERT_TRUE(result.failure().edge.has_value());
+  EXPECT_EQ(*result.failure().edge, interior_edge(mesh));
+}
+
+TEST(PrescribedFieldImport, DuplicateSingularityRecordIsRefusedAtItsVertex) {
+  const TriMesh mesh = flat_fan_mesh();
+  const std::vector<PrescribedVertexIndex> singularities = {{0, 1}, {0, 1}};
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, fan_representatives(), std::nullopt, singularities);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::DuplicateSingularityRecord);
+  ASSERT_TRUE(result.failure().vertex.has_value());
+  EXPECT_EQ(*result.failure().vertex, 0U);
+}
+
 TEST(PrescribedFieldImport, AbsentMatchingIsGeneratedExactlyAndMarked) {
   const TriMesh mesh = square_mesh();
   const PrescribedRecordResult result =

@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -197,6 +198,16 @@ TEST(StrictCrossFieldImport, RawRouteGeneratesMatchingAndSingularitiesWithProven
   }
 }
 
+TEST(StrictCrossFieldImport, ResultRouteRaysOneBitFromRawFieldAreInvalidResultShape) {
+  const TriMesh mesh = square_mesh();
+  const CrossFieldResult result = square_result(0);
+  std::vector<Row> rays = rows_of(result.rawField);
+  rays[1][4] = std::nextafter(rays[1][4], 2.0);
+  const StrictCrossFieldResult refused = import_strict_cross_field(mesh, rays, &result);
+  ASSERT_FALSE(refused.ok());
+  EXPECT_EQ(refused.failure().code, StrictCrossFieldErrorCode::InvalidResultShape);
+}
+
 TEST(StrictCrossFieldImport, ResultRouteAcceptsFinalizedConsistentResult) {
   const TriMesh mesh = square_mesh();
   Eigen::MatrixXd raw(2, 12);
@@ -261,6 +272,27 @@ TEST(StrictCrossFieldImport, HandSetNonTangentOrZeroRepresentativeRefusesItsFace
   ASSERT_FALSE(refusedZero.ok());
   EXPECT_EQ(refusedZero.failure().code, StrictCrossFieldErrorCode::RepresentativeRefused);
   EXPECT_EQ(refusedZero.failure().face, std::optional<std::size_t>(0));
+}
+
+// 2 squared 13 times: 2^8192, tangent to face 0 and 8193 bits wide (the limit is 4096 bits).
+ENumber wide_tangent_representative() {
+  EInt power(2LL);
+  for (int k = 0; k < 13; ++k) power = power * power;
+  return ENumber(power);
+}
+
+TEST(StrictCrossFieldImport, HandSetRepresentativeWiderThanTheExactLimitIsRefusedAtItsFace) {
+  const TriMesh mesh = square_mesh();
+  CrossFieldResult result = square_result(0);
+  result.exactFaceRepresentativesComputed = true;
+  result.exactFaceRepresentatives = {
+      {wide_tangent_representative(), value_of(0), value_of(0)},
+      {value_of(1), value_of(0), value_of(0)}};
+  const StrictCrossFieldResult refused =
+      import_strict_cross_field(mesh, rows_of(result.rawField), &result);
+  ASSERT_FALSE(refused.ok());
+  EXPECT_EQ(refused.failure().code, StrictCrossFieldErrorCode::RepresentativeRefused);
+  EXPECT_EQ(refused.failure().face, std::optional<std::size_t>(0));
 }
 
 TEST(StrictCrossFieldImport, HandSetValidRepresentativesAreKeptAsGiven) {

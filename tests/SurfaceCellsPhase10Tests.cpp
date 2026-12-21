@@ -18045,6 +18045,7 @@ TEST(SurfaceCellsPhase10, RawRouteImportsCrossFieldExactlyWithoutPublishingRepre
   EXPECT_EQ(directional::authority::FieldRecordProvenance::Generated,
             imported.records.matchingProvenance);
   EXPECT_EQ(2U, imported.field.exactFaceRepresentatives.size());
+  EXPECT_EQ(directional::authority::PrescribedRayMode::SampledPrimary, imported.field.mode);
   int interiorEdges = 0;
   for (const int label : imported.records.edgeLabels) {
     if (label == directional::authority::kNoEdgeMatchingLabel) {
@@ -18057,6 +18058,40 @@ TEST(SurfaceCellsPhase10, RawRouteImportsCrossFieldExactlyWithoutPublishingRepre
   EXPECT_TRUE(snapshots.crossField.matchingComputed);
   EXPECT_FALSE(snapshots.crossField.exactFaceRepresentativesComputed);
   EXPECT_TRUE(snapshots.crossField.exactFaceRepresentatives.empty());
+}
+
+// Face 1 rays sit exactly 45 degrees from face 0's rays, so the floating principal matching
+// breaks the tie by candidate index (matching 0). The strict import resolves the same tie by
+// the exact positive-turn rule, label 1 relative to the forward face, which is matching 3
+// relative to EF(edge, 0). The downstream matching must carry the exact label.
+TEST(SurfaceCellsPhase10, RawRouteExactTieMatchingFollowsStrictImportNotFloatingPrincipalMatching) {
+  Eigen::MatrixXd raw = planar_square_raw_field();
+  raw.row(1) << 1.0, 1.0, 0.0, -1.0, 1.0, 0.0, -1.0, -1.0, 0.0, 1.0, -1.0, 0.0;
+  directional::TriMesh mesh;
+  mesh.set_mesh(planar_square_vertices(), planar_square_faces());
+  Eigen::Index interior = -1;
+  for (Eigen::Index e = 0; e < mesh.EF.rows(); ++e) {
+    if (mesh.EF(e, 1) >= 0) {
+      interior = e;
+    }
+  }
+  ASSERT_GE(interior, 0);
+  const auto floating =
+      directional::pipeline::finalize_surface_cell_raw_cross_field(mesh, raw);
+  ASSERT_EQ(0, floating.matching(interior));
+
+  const auto result = directional::pipeline::remesh_from_raw_cross_field(
+      planar_square_vertices(), planar_square_faces(), raw,
+      planar_square_strict_options());
+
+  // The fixture is refused later, at tracing; the stage products before it are checked.
+  EXPECT_NE("cross-field-import", result.diagnostics.terminalFailureStage);
+  const auto &snapshots = result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.crossFieldImport);
+  EXPECT_EQ(1, snapshots.crossFieldImport->records.edgeLabels[interior]);
+  EXPECT_EQ(mesh.EF(interior, 1),
+            snapshots.crossFieldImport->records.edgeLabelForwardFaces[interior]);
+  EXPECT_EQ(3, snapshots.crossField.matching(interior));
 }
 
 // A caller's matching that contradicts the exact sweep is refused at the named edge.
