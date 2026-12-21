@@ -67,8 +67,6 @@ constexpr const char *kBarycentricDerivativeSolve =
     "E02-T12 S2 removes: barycentric_derivative normal-equation LDLT solve";
 constexpr const char *kFaceBarycentricInverse =
     "E02-T12 S2 removes: face_barycentric_from_uv 2x2 Eigen inverse";
-constexpr const char *kChartBarycentricInverse =
-    "E02-T12 S2 removes: chart_barycentric 2x2 Eigen inverse";
 constexpr const char *kQuarterTurnInverse =
     "integer QuarterTurn inverse: a group element of the quarter-turn "
     "transport, not a floating solve; stays allowed";
@@ -128,9 +126,6 @@ constexpr AllowedSite kAllowedSites[] = {
     {"src/geometry/SurfaceCellTracing.cpp",
      R"strict(const Eigen::Vector2d coordinates = matrix.inverse() * (uv - a);)strict",
      kFaceBarycentricInverse},
-    {"src/geometry/SurfaceCellTracing.cpp",
-     R"strict(const Eigen::Vector2d local = matrix.inverse() * (uv - triangle.uv[0]);)strict",
-     kChartBarycentricInverse},
     {"src/geometry/SurfaceCellTracing.cpp",
      R"strict(probeCarrier->firstToSecond.inverse()})strict",
      kQuarterTurnInverse},
@@ -232,13 +227,13 @@ TEST(StrictRouteSolverTrap, NonStrictMeshOnlyRunRecordsPowerFieldFactorization) 
 
 TEST(StrictRouteSolverTrap, CountScopeCountsOnlySolvesRecordedWhileAlive) {
   directional::record_floating_solve(
-      FloatingSolveSite::chart_barycentric_inverse);
+      FloatingSolveSite::barycentric_derivative_solve);
   const FloatingSolveCountScope scope;
   directional::record_floating_solve(FloatingSolveSite::face_barycentric_inverse);
   directional::record_floating_solve(FloatingSolveSite::face_barycentric_inverse);
 
   EXPECT_EQ(scope.count(FloatingSolveSite::face_barycentric_inverse), 2U);
-  EXPECT_EQ(scope.count(FloatingSolveSite::chart_barycentric_inverse), 0U);
+  EXPECT_EQ(scope.count(FloatingSolveSite::barycentric_derivative_solve), 0U);
   EXPECT_EQ(scope.total(), 2U);
 }
 

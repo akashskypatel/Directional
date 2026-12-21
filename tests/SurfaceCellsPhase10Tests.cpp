@@ -4725,6 +4725,23 @@ TEST(BoundedDiskChartLocate, ProjectsExactBarycentricToNearestBinary64) {
   EXPECT_EQ(point.barycentric(2), 0.1);
 }
 
+// Triangle (0,0),(3,0),(0,3) has exact orientation 9. The node (1,1) has exact
+// barycentrics (1/3, 1/3, 1/3). Each published value is the nearest binary64 of
+// 1/3. A floating 2x2 inverse of the chart matrix gives 0.3333333333333334 as the
+// third coordinate (1 - x - x with x = 3 * (1/9)), which this test refuses.
+TEST(BoundedDiskChartLocate, ThirdsAreNearestBinary64OfExactRationals) {
+  const std::vector<BoundedDiskLocatorTriangle> triangles = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(3.0, 0.0),
+                      bounded_disk_point(0.0, 3.0)}}};
+  directional::geometry::SurfaceTracePoint point;
+  ASSERT_EQ(locate_in_chart(triangles, bounded_disk_point(1.0, 1.0), point),
+            BoundedDiskLocation::Located);
+  const double third = exact_fraction(1, 3).nearest_binary64();
+  EXPECT_EQ(point.barycentric(0), third);
+  EXPECT_EQ(point.barycentric(1), third);
+  EXPECT_EQ(point.barycentric(2), third);
+}
+
 // Triangle (0,0),(1,0),(0,1e19) has exact orientation 1e19, which is exact in
 // binary64. The node (0.5,1) has third barycentric exactly 10^-19, which is kept
 // nonzero and rounds to the literal 1e-19. The first is 1/2 - 10^-19, which rounds
@@ -17407,31 +17424,6 @@ TEST(PeriodicChartExactLocation, StrictCylinderPeriodicNodesCarryExactPoints) {
   RecordProperty("periodicExactEdgeCorners", static_cast<int>(edgeCorners));
   RecordProperty("periodicExactVertexCorners", static_cast<int>(vertexCorners));
   EXPECT_GT(faceCorners + edgeCorners + vertexCorners, 0U);
-}
-
-TEST(PeriodicChartExactSegment, StrictCylinderRecordsNoChartBarycentricSolve) {
-  const auto meshPath = directional::tests::benchmark_fixture_path(
-      "milestone-g/cylinder.obj");
-  const auto fieldPath = directional::tests::benchmark_fixture_path(
-      "milestone-g/cylinder.rawfield");
-  directional::TriMesh mesh;
-  ASSERT_TRUE(directional::readOBJ(meshPath.string(), mesh));
-  const Eigen::MatrixXd rawField = read_rawfield_fixture(fieldPath, mesh.F.rows());
-  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
-      mesh, rawField);
-  const Eigen::VectorXd targetSize =
-      Eigen::VectorXd::Constant(mesh.V.rows(), 0.25);
-  directional::geometry::SurfaceCellTracingOptions options;
-  options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
-  options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
-  const directional::FloatingSolveCountScope scope;
-  const auto network = build_phase10_with_source_atlas(
-      mesh, crossField, targetSize, options);
-  ASSERT_TRUE(network.phaseFront.is_produced());
-  RecordProperty("chartBarycentricSolves",
-                 static_cast<int>(scope.count(
-                     directional::FloatingSolveSite::chart_barycentric_inverse)));
-  EXPECT_EQ(0U, scope.count(directional::FloatingSolveSite::chart_barycentric_inverse));
 }
 
 namespace periodic_exact_segment_fixture {

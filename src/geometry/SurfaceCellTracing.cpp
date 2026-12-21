@@ -16259,26 +16259,6 @@ bool face_contains_only(const Eigen::MatrixXi &faces, const int face,
   return true;
 }
 
-bool chart_barycentric(const PeriodicChartTriangle &triangle,
-                       const Eigen::Vector2d &uv,
-                       Eigen::RowVector3d &barycentric) {
-  Eigen::Matrix2d matrix;
-  matrix.col(0) = triangle.uv[1] - triangle.uv[0];
-  matrix.col(1) = triangle.uv[2] - triangle.uv[0];
-  const double determinant = matrix.determinant();
-  if (!std::isfinite(determinant) || std::abs(determinant) <= 1.0e-18) {
-    return false;
-  }
-  directional::record_floating_solve(
-      directional::FloatingSolveSite::chart_barycentric_inverse);
-  const Eigen::Vector2d local = matrix.inverse() * (uv - triangle.uv[0]);
-  if (!local.allFinite()) {
-    return false;
-  }
-  barycentric << 1.0 - local.x() - local.y(), local.x(), local.y();
-  return barycentric.allFinite();
-}
-
 // Exact barycentric coordinates of `uv` in the chart triangle with corner values
 // `corner`, by Cramer's rule on binary64 dyadics. A determinant beyond the bound
 // of solve_bounded_disk_chart returns WidthExceeded. A triangle whose exact
@@ -17811,9 +17791,7 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
     }
   }
   if (periodicCoordinates.size() !=
-          static_cast<std::size_t>(result.gridU + 1) ||
-      std::abs(periodicCoordinates.back() - period) >
-          1.0e-12 * std::max(1.0, period)) {
+      static_cast<std::size_t>(result.gridU + 1)) {
     result.disposition = SurfaceCellProducerDisposition::Rejected;
     set_phase_front_failure(result.failure,
                             SurfacePhaseFrontFailureReason::InvalidPeriodicChart);
@@ -21377,8 +21355,12 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
                  << uv.y() << std::defaultfloat << ";SampledFace="
                  << sampledFace << ";PublishedFace=" << published.face;
         for (const auto &triangle : chartTriangles) {
+          // The chart was certified positively oriented above, so the exact
+          // barycentrics are located; the evidence prints their nearest binary64.
           Eigen::RowVector3d raw;
-          const bool inverted = chart_barycentric(triangle, uv, raw);
+          const bool inverted =
+              nearest_chart_barycentric(triangle.uv, uv, raw) ==
+              BoundedDiskPointLocation::Located;
           const bool passes = inverted &&
               raw.minCoeff() >= -kPeriodicChartCoverageTolerance &&
               raw.maxCoeff() <= 1.0 + kPeriodicChartCoverageTolerance;
