@@ -24,7 +24,8 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 **Depends on:** E04-T03, E07 production dispatch, E10-T01.  
 **Test evidence:** Force every strict producer to return NotApplicable or Rejected.  
-**Accept:** NotApplicable permits the next declared producer. Rejected ends strict dispatch. The run returns a typed refusal or a permitted extended result. No legacy whole-surface trace runs inside SurfaceCells.
+**Accept:** NotApplicable permits the next declared producer. Rejected ends strict dispatch. The run returns a typed refusal or a permitted extended result. No legacy whole-surface trace runs inside SurfaceCells.  
+**Admission discrepancy (from E02-T12):** The strict route admits the whole-surface tracer when the input has no hard-feature edges (`src/pipeline/RemeshPipeline.cpp` ~14187-14213). `docs/ARCHITECTURE.md` requires a domain and plan-consumption proof before strict admission. Add that proof, or stop the admission.
 
 ### E10-T04 — Decide chained rim schedule support
 
