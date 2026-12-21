@@ -78,6 +78,7 @@ add_executable(
   tests/ExactCrossSweepTests.cpp
   tests/ExactCrossIndexTests.cpp
   tests/ExactCrossFieldImportTests.cpp
+  tests/PrescribedFieldImportTests.cpp
   tests/FieldCombingTests.cpp
   tests/ExactTangentRayTests.cpp
   tests/ExactBarycentricDerivativeTests.cpp

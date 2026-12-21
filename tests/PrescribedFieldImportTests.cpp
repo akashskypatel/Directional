@@ -1,0 +1,264 @@
+#include <directional/authority/PrescribedFieldImport.h>
+#include <directional/core/TriMesh.h>
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <bit>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <vector>
+
+#include <Eigen/Core>
+
+namespace {
+
+using directional::TriMesh;
+using directional::authority::FieldExactRational;
+using directional::authority::import_prescribed_rays;
+using directional::authority::PrescribedFieldErrorCode;
+using directional::authority::PrescribedFieldImportResult;
+using directional::authority::PrescribedRayDiscrepancy;
+using directional::authority::PrescribedRayMode;
+using Point = std::array<double, 3>;
+using Row = std::array<double, 12>;
+
+TriMesh make_mesh(const std::vector<Point> &vertices,
+                  const std::vector<std::array<int, 3>> &faces) {
+  Eigen::MatrixXd V(static_cast<Eigen::Index>(vertices.size()), 3);
+  for (std::size_t v = 0; v < vertices.size(); ++v) {
+    V.row(static_cast<Eigen::Index>(v)) << vertices[v][0], vertices[v][1], vertices[v][2];
+  }
+  Eigen::MatrixXi F(static_cast<Eigen::Index>(faces.size()), 3);
+  for (std::size_t f = 0; f < faces.size(); ++f) {
+    F.row(static_cast<Eigen::Index>(f)) << faces[f][0], faces[f][1], faces[f][2];
+  }
+  TriMesh mesh;
+  mesh.set_mesh(V, F);
+  return mesh;
+}
+
+Row row(const Point &u0, const Point &u1, const Point &u2, const Point &u3) {
+  return {u0[0], u0[1], u0[2], u1[0], u1[1], u1[2], u2[0], u2[1], u2[2], u3[0], u3[1], u3[2]};
+}
+
+// Two triangles sharing the edge (0,0,0)-(1,0,0) with opposite directions, so the mesh is
+// consistently oriented. Face 0 lies in the plane z = 0 with normal (0, 0, 1). Face 1 has
+// corners (1,0,0), (0,0,0), (0,1,1) with normal (0, 1, -1).
+TriMesh two_face_mesh() {
+  return make_mesh({{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 1, 1}}, {{0, 1, 2}, {1, 0, 3}});
+}
+
+// A quad patch whose faces have the given corner tuples; face 0 is the first triangle.
+TriMesh patch_mesh(const Point &a, const Point &b, const Point &c, const Point &d) {
+  return make_mesh({a, b, c, d}, {{0, 1, 2}, {1, 0, 3}});
+}
+
+// Exact cross of face 0: d = (1, 0, 0), N x d = (0, 1, 0), so the rays are plane.rawfield's row.
+Row axis_cross_row() { return row({1, 0, 0}, {0, 1, 0}, {-1, 0, 0}, {0, -1, 0}); }
+
+// Exact cross of face 1: u0 = (2, 0, 0), N x u0 = (0, -2, -2), so u1 = (1/2)(N x u0),
+// u2 = -(3/2) u0 and u3 = -(1/2)(N x u0).
+Row tilted_cross_row() { return row({2, 0, 0}, {0, -1, -1}, {-3, 0, 0}, {0, 1, 1}); }
+
+ENumber exact_value(const std::int64_t numerator, const std::int64_t denominator) {
+  const FieldExactRational value = *FieldExactRational::from_ratio(numerator, denominator);
+  return ENumber(value.exact_numerator(), value.exact_denominator(), true);
+}
+
+FieldExactRational rational(const std::int64_t numerator, const std::int64_t denominator) {
+  return *FieldExactRational::from_ratio(numerator, denominator);
+}
+
+void expect_discrepancy(const PrescribedRayDiscrepancy &actual,
+                        const FieldExactRational &squaredSineNumerator,
+                        const FieldExactRational &squaredSineDenominator, const int alignmentSign) {
+  EXPECT_TRUE(actual.squaredSineNumerator == squaredSineNumerator);
+  EXPECT_TRUE(actual.squaredSineDenominator == squaredSineDenominator);
+  EXPECT_EQ(actual.alignmentSign, alignmentSign);
+}
+
+bool same_bits(const Row &a, const Row &b) {
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    if (std::bit_cast<std::uint64_t>(a[i]) != std::bit_cast<std::uint64_t>(b[i])) return false;
+  }
+  return true;
+}
+
+void expect_refused(const PrescribedFieldImportResult &result,
+                    const PrescribedFieldErrorCode code, const std::size_t face) {
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, code);
+  ASSERT_TRUE(result.failure().face.has_value());
+  EXPECT_EQ(*result.failure().face, face);
+}
+
+const double kNaN = std::numeric_limits<double>::quiet_NaN();
+const double kInf = std::numeric_limits<double>::infinity();
+
+} // namespace
+
+TEST(PrescribedFieldImport, ExactRaysKeepRepresentativeAndSuppliedBytes) {
+  const TriMesh mesh = two_face_mesh();
+  const std::vector<Row> rows = {axis_cross_row(), tilted_cross_row()};
+
+  const auto result = import_prescribed_rays(mesh, rows, PrescribedRayMode::ExactRays);
+
+  ASSERT_TRUE(result.ok());
+  const auto &field = result.value();
+  ASSERT_EQ(field.exactFaceRepresentatives.size(), 2U);
+  // d = u0 exactly, including the scale of the tilted face's primary ray.
+  EXPECT_TRUE(field.exactFaceRepresentatives[0] ==
+              (std::array<ENumber, 3>{exact_value(1, 1), exact_value(0, 1), exact_value(0, 1)}));
+  EXPECT_TRUE(field.exactFaceRepresentatives[1] ==
+              (std::array<ENumber, 3>{exact_value(2, 1), exact_value(0, 1), exact_value(0, 1)}));
+  ASSERT_EQ(field.publishedRays.size(), 2U);
+  EXPECT_TRUE(same_bits(field.publishedRays[0], rows[0]));
+  EXPECT_TRUE(same_bits(field.publishedRays[1], rows[1]));
+  EXPECT_TRUE(field.discrepancies.empty());
+}
+
+TEST(PrescribedFieldImport, SampledPrimaryReconstructsFromExactProjection) {
+  // Face 1 carries an exact cross, so the mesh has both kinds of face.
+  const TriMesh mesh = two_face_mesh();
+  // Face 0 has N = (0, 0, 1), so d = (N.N)u0 - (N.u0)N = (3, 1/16, 0) and w = N x d =
+  // (-1/16, 3, 0). The reconstructed rays are d, w, -d and -w. The supplied rays are
+  // u0 = (3, 1/16, 1/8), u1 = (-1/16, 3, 1/16), u2 = (6, 1/8, 0) = 2d and u3 = (1/16, -3, -1/16).
+  // Derivations, with |u|^2 |r|^2 as the denominator and u x r as the numerator:
+  //  u0 vs d:  u0 x d = (-1/128, 3/8, 0), so |u0 x d|^2 = 2305/16384. |u0|^2 = 2309/256 and
+  //            |d|^2 = 2305/256, so the denominator is 5322245/65536 and sin^2 = 4/2309.
+  //            u0 . d = 2305/256 > 0, so the sign is +1.
+  //  u1 vs w:  u1 x w = (-3/16, -1/256, 0), so the numerator is 2305/65536. |u1|^2 = 2306/256 and
+  //            |w|^2 = 2305/256, so the denominator is 5315330/65536 and sin^2 = 1/2306.
+  //            u1 . w = 2305/256 > 0, so the sign is +1.
+  //  u2 vs -d: u2 = -2(-d), so the numerator is 0. |u2|^2 = 2305/64 and |d|^2 = 2305/256, so the
+  //            denominator is 5313025/16384. u2 . (-d) = -2305/128 < 0, so the sign is -1.
+  //  u3 vs -w: u3 = (1/16, -3, -1/16) and -w = (1/16, -3, 0). u3 x (-w) = (-3/16, -1/256, 0), so
+  //            the numerator is 2305/65536. The denominator is 5315330/65536, so sin^2 = 1/2306.
+  //            u3 . (-w) = 2305/256 > 0, so the sign is +1.
+  const Row sampled = row({3, 0.0625, 0.125}, {-0.0625, 3, 0.0625}, {6, 0.125, 0},
+                          {0.0625, -3, -0.0625});
+  const auto result = import_prescribed_rays(mesh, {sampled, tilted_cross_row()},
+                                             PrescribedRayMode::SampledPrimary);
+
+  ASSERT_TRUE(result.ok());
+  const auto &field = result.value();
+  ASSERT_EQ(field.exactFaceRepresentatives.size(), 2U);
+  EXPECT_TRUE(field.exactFaceRepresentatives[0] ==
+              (std::array<ENumber, 3>{exact_value(3, 1), exact_value(1, 16), exact_value(0, 1)}));
+  EXPECT_TRUE(same_bits(field.publishedRays[0], sampled));
+
+  ASSERT_EQ(field.discrepancies.size(), 2U);
+  const auto &face0 = field.discrepancies[0];
+  expect_discrepancy(face0.primaryRay, rational(2305, 16384), rational(5322245, 65536), 1);
+  expect_discrepancy(face0.crossRay, rational(2305, 65536), rational(5315330, 65536), 1);
+  expect_discrepancy(face0.negatedPrimaryRay, rational(0, 1), rational(5313025, 16384), -1);
+  expect_discrepancy(face0.negatedCrossRay, rational(2305, 65536), rational(5315330, 65536), 1);
+  EXPECT_TRUE(face0.primaryRay.squaredSineNumerator / face0.primaryRay.squaredSineDenominator ==
+              rational(4, 2309));
+  EXPECT_TRUE(face0.crossRay.squaredSineNumerator / face0.crossRay.squaredSineDenominator ==
+              rational(1, 2306));
+  EXPECT_TRUE(face0.negatedCrossRay.squaredSineNumerator /
+                  face0.negatedCrossRay.squaredSineDenominator ==
+              rational(1, 2306));
+
+  // Face 1 has N = (0, 1, -1) with N.N = 2, so d = 2u0 = (4, 0, 0) and w = N x d = (0, -4, -4).
+  // Every supplied ray is a positive multiple of its reconstruction: the numerators are 0 and the
+  // signs are +1. The denominators are |u0|^2|d|^2 = 64, |u1|^2|w|^2 = 2 * 32 = 64,
+  // |u2|^2|d|^2 = 9 * 16 = 144 and |u3|^2|w|^2 = 2 * 32 = 64.
+  const auto &face1 = field.discrepancies[1];
+  expect_discrepancy(face1.primaryRay, rational(0, 1), rational(64, 1), 1);
+  expect_discrepancy(face1.crossRay, rational(0, 1), rational(64, 1), 1);
+  expect_discrepancy(face1.negatedPrimaryRay, rational(0, 1), rational(144, 1), 1);
+  expect_discrepancy(face1.negatedCrossRay, rational(0, 1), rational(64, 1), 1);
+}
+
+TEST(PrescribedFieldImport, ExactRaysRefuseSampledPrimaryWithFaceIndex) {
+  const TriMesh mesh = two_face_mesh();
+  // On face 1, N = (0, 1, -1) and N . u0 = 1/16 - 1/8 = -1/16, so u0 is not tangent.
+  const Row sampledFace1 = row({3, 0.0625, 0.125}, {-0.0625, 3, 0.0625}, {-3, 0, 0}, {0, 0, 0});
+  expect_refused(import_prescribed_rays(mesh, {axis_cross_row(), sampledFace1},
+                                        PrescribedRayMode::ExactRays),
+                 PrescribedFieldErrorCode::NonTangentRay, 1);
+}
+
+TEST(PrescribedFieldImport, ZeroTangentProjectionRefusesItsFace) {
+  const TriMesh mesh = two_face_mesh();
+  // u0 = (0, 2, -2) is parallel to N = (0, 1, -1), so its projection is zero.
+  const Row parallel = row({0, 2, -2}, {0, -1, -1}, {0, 0, 0}, {0, 0, 0});
+  expect_refused(import_prescribed_rays(mesh, {axis_cross_row(), parallel},
+                                        PrescribedRayMode::SampledPrimary),
+                 PrescribedFieldErrorCode::ZeroProjection, 1);
+  // In ExactRays the same ray is not tangent, because N . u0 = 4.
+  expect_refused(import_prescribed_rays(mesh, {axis_cross_row(), parallel},
+                                        PrescribedRayMode::ExactRays),
+                 PrescribedFieldErrorCode::NonTangentRay, 1);
+}
+
+TEST(PrescribedFieldImport, ZeroPrimaryRayIsRefusedInExactRays) {
+  const TriMesh mesh = two_face_mesh();
+  const Row zero = row({0, 0, 0}, {0, 1, 1}, {0, 0, 0}, {0, 0, 0});
+  expect_refused(import_prescribed_rays(mesh, {axis_cross_row(), zero},
+                                        PrescribedRayMode::ExactRays),
+                 PrescribedFieldErrorCode::ZeroRay, 1);
+}
+
+TEST(PrescribedFieldImport, ReversedRayOrderIsRefused) {
+  const TriMesh mesh = two_face_mesh();
+  // u1 = -(N x u0) reverses the cyclic order of the exact cross; u2 and u3 stay exact.
+  const Row reversed = row({2, 0, 0}, {0, 1, 1}, {-3, 0, 0}, {0, 1, 1});
+  expect_refused(import_prescribed_rays(mesh, {axis_cross_row(), reversed},
+                                        PrescribedRayMode::ExactRays),
+                 PrescribedFieldErrorCode::RayOrderInvalid, 1);
+  // The same reversed ray 1 points against N x d in SampledPrimary.
+  expect_refused(import_prescribed_rays(mesh, {axis_cross_row(), reversed},
+                                        PrescribedRayMode::SampledPrimary),
+                 PrescribedFieldErrorCode::SignRuleViolated, 1);
+}
+
+TEST(PrescribedFieldImport, NonPositiveScaleIsRefused) {
+  const TriMesh mesh = two_face_mesh();
+  // u2 = +u0 has scale +1 where the exact cross needs a negative multiple of u0.
+  const Row samePrimary = row({2, 0, 0}, {0, -1, -1}, {2, 0, 0}, {0, 1, 1});
+  expect_refused(import_prescribed_rays(mesh, {axis_cross_row(), samePrimary},
+                                        PrescribedRayMode::ExactRays),
+                 PrescribedFieldErrorCode::RayOrderInvalid, 1);
+}
+
+TEST(PrescribedFieldImport, NonFiniteInputIsRefusedWithItsFace) {
+  const TriMesh mesh = two_face_mesh();
+  const Row nanPrimary = row({kNaN, 0, 0}, {0, -1, -1}, {-3, 0, 0}, {0, 1, 1});
+  expect_refused(import_prescribed_rays(mesh, {axis_cross_row(), nanPrimary},
+                                        PrescribedRayMode::ExactRays),
+                 PrescribedFieldErrorCode::NonFiniteInput, 1);
+  const Row infinite = row({2, 0, 0}, {0, -1, -1}, {-3, 0, 0}, {0, -kInf, 1});
+  expect_refused(import_prescribed_rays(mesh, {axis_cross_row(), infinite},
+                                        PrescribedRayMode::SampledPrimary),
+                 PrescribedFieldErrorCode::NonFiniteInput, 1);
+}
+
+TEST(PrescribedFieldImport, WidthBeyondTheExactLimitIsRefused) {
+  // With t = 2^-1050 the normal is (0, 0, t^2) = (0, 0, 2^-2100) and N . N = 2^-4200.
+  // The projection d = (2^-4200, 0, 0) is 4201 bits wide, above the 4096-bit limit.
+  const double t = std::ldexp(1.0, -1050);
+  const TriMesh mesh = patch_mesh({0, 0, 0}, {t, 0, 0}, {0, t, 0}, {t, -t, 0});
+  const Row unit = row({1, 0, 0}, {0, 1, 0}, {-1, 0, 0}, {0, -1, 0});
+  expect_refused(import_prescribed_rays(mesh, {unit, unit}, PrescribedRayMode::SampledPrimary),
+                 PrescribedFieldErrorCode::MagnitudeExceeded, 0);
+}
+
+TEST(PrescribedFieldImport, DegenerateFaceAndShapeAreRefused) {
+  // Face 0 has collinear corners; face 1 is an ordinary triangle.
+  const TriMesh collinear = patch_mesh({0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {0, 1, 0});
+  expect_refused(import_prescribed_rays(collinear, {axis_cross_row(), tilted_cross_row()},
+                                        PrescribedRayMode::SampledPrimary),
+                 PrescribedFieldErrorCode::DegenerateFace, 0);
+
+  const auto shape = import_prescribed_rays(two_face_mesh(), {axis_cross_row()},
+                                            PrescribedRayMode::ExactRays);
+  ASSERT_FALSE(shape.ok());
+  EXPECT_EQ(shape.failure().code, PrescribedFieldErrorCode::InvalidShape);
+  EXPECT_FALSE(shape.failure().face.has_value());
+}

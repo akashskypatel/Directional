@@ -165,11 +165,13 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Test evidence:** Test positive and negative zero, subnormal values, the largest finite value, NaN and infinity on each public entry, a face-row permutation, the exact binary64 value of a decimal coordinate (0.1), a TriFlow position, and the provenance record of a decimal-text import.
 - **Acceptance:** Finite values keep their exact binary64 value and row maps. Non-finite values return a typed refusal. The decoder does not snap an input value. A decimal-text import is admitted as its binary64 value with the conversion recorded in the certificate. The legacy route records no provenance; that gap is owned by E09 and E10.
 
-### E02-T16 — Import and check prescribed fields (M)
+### E02-T16 — Import and check prescribed fields (L)
 
 - **Purpose:** A supplied field must not gain invented rays, matchings, or singularities.
 - **Depends:** E02-T02 and E02-T15.
 - **Output / action:** Keep four exact rays or record the import policy for a sampled primary ray. Check tangent projection, positive ray scale, cyclic order, reciprocal matching, and supplied singularity data.
+- **Import policy (decided, T16a):** `import_prescribed_rays` takes a caller-declared mode. `ExactRays` checks the four supplied rays exactly against one cross (tangent `u0`, `u2 = -mu u0`, `u1` and `u3` on `N x u0` with `u1` positive and `u3` negative, no tolerance) and uses `d = u0`. `SampledPrimary` uses the declared projection `d = (N.N)u0 - (N.u0)N` (zero refused), requires `u1 . (N x d) > 0`, and reports every supplied ray against its reconstruction (`u0` against `d`, `u1` against `N x d`, `u2` against `-d`, `u3` against `-(N x d)`) as an exact squared-sine pair plus the sign of the dot product, without a threshold and without refusal. Published rays are the supplied binary64 bytes, unchanged. Values wider than `kFieldExactContinuationMagnitudeBits` are refused. Generated-versus-prescribed provenance labelling follows in later slices.
+- **Size change:** M to L, because pipeline wiring (T16c) is in scope.
 - **Test evidence:** Test one exact cross, one valid sampled frame, zero tangent projection, reversed ray order, missing inverse matching, and a wrong singularity record.
 - **Acceptance:** Valid declared data keeps its identity. Invalid data returns a typed refusal with the face or edge. Import does not infer missing records.
 

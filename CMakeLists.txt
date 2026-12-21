@@ -250,6 +250,7 @@ add_library(
   src/authority/ExactCrossSweep.cpp
   src/authority/ExactCrossIndex.cpp
   src/authority/ExactCrossFieldImport.cpp
+  src/authority/PrescribedFieldImport.cpp
   src/authority/ExactTangentRays.cpp
   src/authority/FieldExactSquareRoots.cpp
   src/authority/FieldTransportAtlas.cpp

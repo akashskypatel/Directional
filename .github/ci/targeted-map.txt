@@ -85,6 +85,9 @@ src/authority/ExactCrossIndex.cpp directional_compiled_api_tests ExactCrossIndex
 tests/ExactCrossFieldImportTests.cpp directional_compiled_api_tests ExactCrossFieldImport.* # test file: exact cross carried in CrossFieldResult (E02-T11)
 src/authority/ExactCrossFieldImport.cpp directional_compiled_api_tests ExactCrossFieldImport.* # exact cross to CrossFieldResult import and agreement (E02-T11)
 include/directional/authority/ExactCrossFieldImport.h directional_compiled_api_tests ExactCrossFieldImport.* # exact cross to CrossFieldResult import and agreement (E02-T11)
+tests/PrescribedFieldImportTests.cpp directional_compiled_api_tests PrescribedFieldImport.* # test file: exact import of prescribed per-face rays (E02-T16)
+src/authority/PrescribedFieldImport.cpp directional_compiled_api_tests PrescribedFieldImport.* # exact import of prescribed per-face rays (E02-T16)
+include/directional/authority/PrescribedFieldImport.h directional_compiled_api_tests PrescribedFieldImport.* # exact import of prescribed per-face rays (E02-T16)
 src/authority/FieldExactSquareRoots.cpp directional_compiled_api_tests ExactTangentRayTests.* # exact square-root sign and square classes shared with the E02-T17 arrival order (E02-T11)
 tests/support/SourceText.h directional_compiled_api_tests DiagnosticSink.*:StrictRouteSolverTokens.* # source-scan helper shared by the sink scan and the strict-route token scan
 src/fields/CrossField.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # the cross-field power solve is a trapped site (E02-T11)
