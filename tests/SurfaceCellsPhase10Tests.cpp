@@ -12852,6 +12852,32 @@ TEST(SurfaceCellAuthorityContractCutover,
 }
 
 TEST(SurfaceCellAuthorityContractCutover,
+     AcceptedBoundaryPublishesNearestBinary64ForRoundingUpParameter) {
+  using namespace directional;
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  Eigen::MatrixXi faces(4, 3);
+  faces << 0, 1, 4,
+           0, 1, 7,
+           0, 4, 7,
+           1, 7, 4;
+  const auto edge = test_source_edge_topology(1, 4);
+  // 5/6 = 1.101010...b * 2^-1. The bits after the 52nd fraction bit are 2/3 of
+  // an ulp, so the nearest binary64 rounds up to 0x1.aaaaaaaaaaaabp-1 while
+  // truncation keeps 0x1.aaaaaaaaaaaaap-1.
+  const auto parameter = authority::FieldExactRational::from_ratio(5, 6);
+  ASSERT_TRUE(parameter);
+  const auto forward = accepted_boundary_trace_point(
+      faces, 0, 1, 4, *parameter, edge);
+  ASSERT_TRUE(forward);
+  const auto same_bits = [](double a, double b) {
+    return std::bit_cast<std::uint64_t>(a) ==
+           std::bit_cast<std::uint64_t>(b);
+  };
+  EXPECT_TRUE(same_bits(forward->barycentric[2], 0x1.aaaaaaaaaaaabp-1));
+  EXPECT_FALSE(same_bits(forward->barycentric[2], 0x1.aaaaaaaaaaaaap-1));
+}
+
+TEST(SurfaceCellAuthorityContractCutover,
      ExactInteriorWitnessBindsOnlyItsOwnRounding) {
   using namespace directional;
   using namespace directional::geometry::surface_cell_tracing_detail;

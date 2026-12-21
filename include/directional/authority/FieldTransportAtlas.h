@@ -519,6 +519,10 @@ public:
   [[nodiscard]] EInt exact_denominator() const { return enumber_den(value_); }
 
   [[nodiscard]] bool is_zero() const { return value_ == ENumber(EInt(0)); }
+  /**
+   * Truncates toward zero under GMP (mpq_get_d); maxDigits only affects the
+   * non-GMP fallback. Published binary64 values use nearest_binary64().
+   */
   [[nodiscard]] long double to_double(const int maxDigits = 18) const {
     return value_.to_double(maxDigits);
   }

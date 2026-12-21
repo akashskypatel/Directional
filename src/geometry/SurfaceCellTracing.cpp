@@ -80,8 +80,7 @@ std::optional<SurfaceTracePoint> accepted_boundary_trace_point(
       kFieldExactContinuationMagnitudeBits) {
     return std::nullopt;
   }
-  const double canonical =
-      static_cast<double>(canonicalParameter.to_double());
+  const double canonical = canonicalParameter.nearest_binary64();
   if (!std::isfinite(canonical)) return std::nullopt;
   const auto firstId = authority::SourceVertexId::from_index(
       static_cast<std::int64_t>(firstVertex), source_vertex_extent(faces));
