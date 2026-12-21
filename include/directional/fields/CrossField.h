@@ -10,6 +10,7 @@
 #ifndef DIRECTIONAL_FIELDS_CROSS_FIELD_H
 #define DIRECTIONAL_FIELDS_CROSS_FIELD_H
 
+#include <array>
 #include <compare>
 #include <vector>
 
@@ -18,6 +19,12 @@
 #include <directional/authority/AuthorityIds.h>
 #include <directional/core/Export.h>
 #include <directional/util/Progress.h>
+
+#ifdef USE_GMP_ENABLED
+#include <directional/numerics/ENumberGMP.h>
+#else
+#include <directional/numerics/ExactNumber.h>
+#endif
 
 namespace directional {
 
@@ -84,6 +91,11 @@ struct CrossFieldResult {
   bool sourceBoundaryCyclesComputed = false;
   bool confidenceComputed = false;
   bool uncoveredFacePolicyApplied = false;
+  /// Exact representative d of each face's cross, as rationals, not normalized.
+  /// The four exact rays of the face are d, N x d, -d and -(N x d). Empty unless
+  /// exactFaceRepresentativesComputed is set by the exact import.
+  std::vector<std::array<ENumber, 3>> exactFaceRepresentatives;
+  bool exactFaceRepresentativesComputed = false;
 };
 
 /** @brief Populates source-edge transition records from a Cartesian field. */

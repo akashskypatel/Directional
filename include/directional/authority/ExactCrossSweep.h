@@ -74,6 +74,9 @@ struct ExactSweptCrossField {
   /// Per edge row: Z/4 label of the nearest-branch matching in the canonical
   /// edge direction, or kNoEdgeMatchingLabel on a boundary edge.
   std::vector<int> edgeLabels;
+  /// Per edge row: the face whose branches the label is counted from (the
+  /// lower-rank face of the canonical order), or -1 on a boundary edge.
+  std::vector<int> edgeLabelForwardFaces;
   std::size_t sweepsRun = 0;
   std::size_t movesMade = 0;
   bool converged = false;

@@ -77,6 +77,7 @@ add_executable(
   tests/SourceRegionDisplayTests.cpp
   tests/ExactCrossSweepTests.cpp
   tests/ExactCrossIndexTests.cpp
+  tests/ExactCrossFieldImportTests.cpp
   tests/ExactTangentRayTests.cpp
   tests/StrictRouteSolverTests.cpp
   tests/SurfaceCellTracingDisplayTests.cpp

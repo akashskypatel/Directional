@@ -272,6 +272,7 @@ ExactCrossSweepResult sweep_exact_cross_field(const TriMesh &mesh,
 
   // Labels on every interior edge, in the canonical (lower face rank first) order.
   field.edgeLabels.assign(edgeCount, kNoEdgeMatchingLabel);
+  field.edgeLabelForwardFaces.assign(edgeCount, -1);
   for (const std::size_t e : interiorEdges) {
     const auto a = static_cast<std::size_t>(mesh.EF(e, 0));
     const auto b = static_cast<std::size_t>(mesh.EF(e, 1));
@@ -286,6 +287,7 @@ ExactCrossSweepResult sweep_exact_cross_field(const TriMesh &mesh,
     const auto reciprocal = check_reciprocal_labels(forwardLabel.value(), backwardLabel.value());
     if (!reciprocal.ok()) return tangent_ray_refusal(reciprocal.error(), forward, e);
     field.edgeLabels[e] = reciprocal.value();
+    field.edgeLabelForwardFaces[e] = static_cast<int>(forward);
   }
 
   field.faceRays = rep;
