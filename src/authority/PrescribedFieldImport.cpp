@@ -169,4 +169,203 @@ PrescribedFieldImportResult import_prescribed_rays(const TriMesh &mesh,
   return PrescribedFieldImportResult(std::move(field));
 }
 
+namespace {
+
+PrescribedRecordResult record_refusal(const PrescribedRecordErrorCode code) {
+  PrescribedRecordFailure failure{};
+  failure.code = code;
+  return failure;
+}
+
+PrescribedRecordResult record_refusal(const PrescribedRecordErrorCode code,
+                                      const std::size_t edge) {
+  PrescribedRecordFailure failure{};
+  failure.code = code;
+  failure.edge = edge;
+  return failure;
+}
+
+PrescribedRecordResult record_refusal(const PrescribedRecordErrorCode code,
+                                      const std::size_t edge,
+                                      const ExactEdgeLabelFailure &labelFailure,
+                                      const std::size_t face) {
+  PrescribedRecordFailure failure{};
+  failure.code = code;
+  failure.face = face;
+  failure.edge = edge;
+  failure.tangentRayCode = labelFailure.code;
+  return failure;
+}
+
+} // namespace
+
+PrescribedRecordResult
+import_prescribed_records(const TriMesh &mesh, const std::vector<ExactVector3> &faceRepresentatives,
+                          const std::optional<std::vector<PrescribedEdgeMatching>> &matchings,
+                          const std::optional<std::vector<PrescribedVertexIndex>> &singularities) {
+  const auto faceCount = static_cast<std::size_t>(mesh.F.rows());
+  const auto edgeCount = static_cast<std::size_t>(mesh.EV.rows());
+  const auto vertexCount = static_cast<std::size_t>(mesh.V.rows());
+  if (faceRepresentatives.size() != faceCount) {
+    return record_refusal(PrescribedRecordErrorCode::InvalidShape);
+  }
+
+  std::vector<ExactVector3> vertexPoints(vertexCount);
+  for (std::size_t v = 0; v < vertexCount; ++v) {
+    const auto row = static_cast<Eigen::Index>(v);
+    const auto point = exact_point({mesh.V(row, 0), mesh.V(row, 1), mesh.V(row, 2)});
+    if (!point) {
+      PrescribedRecordFailure failure{};
+      failure.code = PrescribedRecordErrorCode::NonFiniteVertex;
+      failure.vertex = v;
+      return failure;
+    }
+    vertexPoints[v] = *point;
+  }
+
+  std::vector<std::array<ExactVector3, 3>> corners(faceCount);
+  std::vector<ExactVector3> normals(faceCount);
+  for (std::size_t f = 0; f < faceCount; ++f) {
+    const auto row = static_cast<Eigen::Index>(f);
+    for (std::size_t k = 0; k < 3; ++k) {
+      corners[f][k] = vertexPoints[static_cast<std::size_t>(mesh.F(row, static_cast<Eigen::Index>(k)))];
+    }
+    const auto normal = exact_face_normal(corners[f][0], corners[f][1], corners[f][2]);
+    if (!normal.ok()) {
+      PrescribedRecordFailure failure{};
+      failure.code = PrescribedRecordErrorCode::TangentRayRefused;
+      failure.face = f;
+      failure.tangentRayCode = normal.error();
+      return failure;
+    }
+    normals[f] = normal.value();
+  }
+  const std::vector<std::size_t> faceOrder = canonical_face_order(corners);
+  std::vector<std::size_t> rank(faceCount);
+  for (std::size_t position = 0; position < faceCount; ++position) {
+    rank[faceOrder[position]] = position;
+  }
+
+  // Supplied matchings: one record per interior edge, none for a boundary edge.
+  std::vector<const PrescribedEdgeMatching *> recordOfEdge(edgeCount, nullptr);
+  if (matchings) {
+    for (const PrescribedEdgeMatching &record : *matchings) {
+      const bool interior = record.edge < edgeCount &&
+                            mesh.EF(static_cast<Eigen::Index>(record.edge), 1) >= 0;
+      if (!interior) return record_refusal(PrescribedRecordErrorCode::UnexpectedMatchingRecord, record.edge);
+      if (recordOfEdge[record.edge]) {
+        return record_refusal(PrescribedRecordErrorCode::DuplicateMatchingRecord, record.edge);
+      }
+      recordOfEdge[record.edge] = &record;
+    }
+  }
+
+  // Interior edges in row order: exact canonical label, then the supplied record, if any.
+  ExactSweptCrossField field;
+  field.faceRays = faceRepresentatives;
+  field.edgeLabels.assign(edgeCount, kNoEdgeMatchingLabel);
+  field.edgeLabelForwardFaces.assign(edgeCount, -1);
+  for (std::size_t e = 0; e < edgeCount; ++e) {
+    const auto row = static_cast<Eigen::Index>(e);
+    if (mesh.EF(row, 1) < 0) continue;
+    const auto first = static_cast<std::size_t>(mesh.EF(row, 0));
+    const auto second = static_cast<std::size_t>(mesh.EF(row, 1));
+    const std::size_t forward = rank[first] < rank[second] ? first : second;
+    const std::size_t backward = forward == first ? second : first;
+    const ExactVector3 hinge =
+        canonical_edge_hinge(vertexPoints[static_cast<std::size_t>(mesh.EV(row, 0))],
+                             vertexPoints[static_cast<std::size_t>(mesh.EV(row, 1))]);
+    const auto exact = exact_interior_edge_label(hinge, normals[forward],
+                                                 faceRepresentatives[forward], normals[backward],
+                                                 faceRepresentatives[backward]);
+    if (!exact.ok()) {
+      const std::size_t refusedFace =
+          exact.failure().source == ExactEdgeLabelSource::BackwardRay ? backward : forward;
+      return record_refusal(PrescribedRecordErrorCode::TangentRayRefused, e, exact.failure(),
+                            refusedFace);
+    }
+    const int label = exact.value();
+    if (matchings) {
+      const PrescribedEdgeMatching *record = recordOfEdge[e];
+      if (record == nullptr) return record_refusal(PrescribedRecordErrorCode::MissingMatchingRecord, e);
+      if (record->firstFace != first || record->secondFace != second) {
+        return record_refusal(PrescribedRecordErrorCode::MatchingFaceMismatch, e);
+      }
+      if (record->label < 0 || record->label > 3) {
+        return record_refusal(PrescribedRecordErrorCode::InvalidMatchingLabel, e);
+      }
+      // The record is relative to EF(e,0); the exact label is relative to the forward face.
+      const int relativeToForward = forward == first ? record->label : (4 - record->label) % 4;
+      if (relativeToForward != label) {
+        return record_refusal(PrescribedRecordErrorCode::PrescribedMatchingMismatch, e);
+      }
+    }
+    field.edgeLabels[e] = label;
+    field.edgeLabelForwardFaces[e] = static_cast<int>(forward);
+  }
+
+  const auto indexed = exact_vertex_index_numerators(mesh, field);
+  if (!indexed.ok()) {
+    PrescribedRecordFailure failure{};
+    failure.code = PrescribedRecordErrorCode::IndexRefused;
+    failure.face = indexed.failure().face;
+    failure.vertex = indexed.failure().vertex;
+    failure.indexCode = indexed.failure().code;
+    return failure;
+  }
+  const ExactVertexIndexNumerators &exactIndices = indexed.value();
+
+  if (singularities) {
+    std::vector<const PrescribedVertexIndex *> recordOfVertex(vertexCount, nullptr);
+    for (const PrescribedVertexIndex &record : *singularities) {
+      if (record.vertex >= vertexCount || !exactIndices[record.vertex]) {
+        PrescribedRecordFailure failure{};
+        failure.code = PrescribedRecordErrorCode::UnexpectedSingularityRecord;
+        failure.vertex = record.vertex;
+        return failure;
+      }
+      if (recordOfVertex[record.vertex]) {
+        PrescribedRecordFailure failure{};
+        failure.code = PrescribedRecordErrorCode::DuplicateSingularityRecord;
+        failure.vertex = record.vertex;
+        return failure;
+      }
+      recordOfVertex[record.vertex] = &record;
+    }
+    for (std::size_t v = 0; v < vertexCount; ++v) {
+      if (!exactIndices[v]) continue;
+      const int supplied = recordOfVertex[v] ? recordOfVertex[v]->numerator : 0;
+      if (supplied != *exactIndices[v]) {
+        PrescribedRecordFailure failure{};
+        failure.code = PrescribedRecordErrorCode::PrescribedSingularityMismatch;
+        failure.vertex = v;
+        return failure;
+      }
+    }
+  }
+
+  bool closed = true;
+  for (std::size_t e = 0; e < edgeCount && closed; ++e) {
+    closed = mesh.EF(static_cast<Eigen::Index>(e), 1) >= 0;
+  }
+  if (closed) {
+    if (const auto sum = check_poincare_hopf_index_sum(mesh, exactIndices)) {
+      PrescribedRecordFailure failure{};
+      failure.code = PrescribedRecordErrorCode::IndexRefused;
+      failure.indexCode = sum->code;
+      return failure;
+    }
+  }
+
+  PrescribedRecordImport record;
+  record.edgeLabels = field.edgeLabels;
+  record.edgeLabelForwardFaces = field.edgeLabelForwardFaces;
+  record.matchingProvenance =
+      matchings ? FieldRecordProvenance::Prescribed : FieldRecordProvenance::Generated;
+  record.vertexIndices = exactIndices;
+  record.singularityProvenance =
+      singularities ? FieldRecordProvenance::Prescribed : FieldRecordProvenance::Generated;
+  return record;
+}
+
 } // namespace directional::authority

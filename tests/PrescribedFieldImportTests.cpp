@@ -9,6 +9,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include <Eigen/Core>
@@ -261,4 +263,225 @@ TEST(PrescribedFieldImport, DegenerateFaceAndShapeAreRefused) {
   ASSERT_FALSE(shape.ok());
   EXPECT_EQ(shape.failure().code, PrescribedFieldErrorCode::InvalidShape);
   EXPECT_FALSE(shape.failure().face.has_value());
+}
+
+// Matching and singularity records (import_prescribed_records).
+//
+// Square (0,0),(1,0),(1,1),(0,1) split along the diagonal into face 0 = (0,1,2) and
+// face 1 = (0,2,3); both normals are +z and the diagonal is the only interior edge.
+// Sorted corners: face 0 = {(0,0,0),(1,0,0),(1,1,0)}, face 1 = {(0,0,0),(0,1,0),(1,1,0)};
+// face 1 sorts first, so face 1 is the forward face. With representatives d1 = (1,0,0)
+// and d0 = (0,1,0) the cross of face 1 is [(1,0,0),(0,1,0),(-1,0,0),(0,-1,0)] and the
+// cross of face 0 is [(0,1,0),(-1,0,0),(0,-1,0),(1,0,0)]. The forward label pairs
+// (1,0,0) of face 1 with index 3 of face 0, so the forward label is 3. The backward label
+// pairs (0,1,0) of face 0 with index 1 of face 1, so it is 1; 3 + 1 = 0 mod 4.
+// A record names EF(e,0) first, so its label is 3 when EF(e,0) is face 1 and 1 otherwise.
+
+using directional::authority::ExactVector3;
+using directional::authority::FieldExactRational;
+using directional::authority::FieldRecordProvenance;
+using directional::authority::import_prescribed_records;
+using directional::authority::PrescribedEdgeMatching;
+using directional::authority::PrescribedRecordErrorCode;
+using directional::authority::PrescribedRecordResult;
+using directional::authority::PrescribedVertexIndex;
+
+ExactVector3 exact_vec(const int x, const int y, const int z) {
+  return {FieldExactRational::from_integer(x), FieldExactRational::from_integer(y),
+          FieldExactRational::from_integer(z)};
+}
+
+TriMesh square_mesh() {
+  return make_mesh({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}}, {{0, 1, 2}, {0, 2, 3}});
+}
+
+// Flat fan of four right-angle triangles around vertex 0 (the E02-T11 fixture). The
+// exact index of vertex 0 is +1 (ExactCrossIndexTests.FlatFanTurningPlusQuarterTurnHasIndexPlusOne).
+TriMesh flat_fan_mesh() {
+  return make_mesh({{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {-1, 0, 0}, {0, -1, 0}},
+                   {{0, 1, 2}, {0, 2, 3}, {0, 3, 4}, {0, 4, 1}});
+}
+
+// Closed axis-aligned cube (the E02-T11 fixture) with the axis rays of its faces. Every
+// corner has exact index +1 (ClosedCubeCornersHaveIndexOneAndSumToFourChi).
+TriMesh closed_cube_mesh() {
+  return make_mesh({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}, {0, 1, 1}},
+                   {{0, 2, 1}, {0, 3, 2}, {4, 5, 6}, {4, 6, 7}, {0, 1, 5}, {0, 5, 4},
+                    {3, 7, 6}, {3, 6, 2}, {0, 4, 7}, {0, 7, 3}, {1, 6, 5}, {1, 2, 6}});
+}
+
+std::size_t interior_edge(const TriMesh &mesh) {
+  for (Eigen::Index e = 0; e < mesh.EV.rows(); ++e) {
+    if (mesh.EF(e, 1) >= 0) return static_cast<std::size_t>(e);
+  }
+  return 0;
+}
+
+// The label the record of the diagonal must carry, relative to EF(e,0): 3 if EF(e,0) is the
+// forward face 1, otherwise its reciprocal 1.
+int diagonal_label_in_first_face_order(const TriMesh &mesh) {
+  return mesh.EF(static_cast<Eigen::Index>(interior_edge(mesh)), 0) == 1 ? 3 : 1;
+}
+
+std::vector<ExactVector3> square_representatives() { return {exact_vec(0, 1, 0), exact_vec(1, 0, 0)}; }
+
+std::vector<ExactVector3> fan_representatives() {
+  return {exact_vec(1, 0, 0), exact_vec(2, 1, 0), exact_vec(1, 1, 0), exact_vec(1, 2, 0)};
+}
+
+PrescribedEdgeMatching diagonal_record(const TriMesh &mesh, const int label) {
+  const auto e = static_cast<Eigen::Index>(interior_edge(mesh));
+  return {interior_edge(mesh), static_cast<std::size_t>(mesh.EF(e, 0)),
+          static_cast<std::size_t>(mesh.EF(e, 1)), label};
+}
+
+TEST(PrescribedFieldImport, MatchingEqualToExactLabelIsPrescribed) {
+  const TriMesh mesh = square_mesh();
+  const std::vector<PrescribedEdgeMatching> matchings = {
+      diagonal_record(mesh, diagonal_label_in_first_face_order(mesh))};
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, square_representatives(), matchings, std::nullopt);
+  ASSERT_TRUE(result.ok());
+  const auto e = interior_edge(mesh);
+  EXPECT_EQ(result.value().matchingProvenance, FieldRecordProvenance::Prescribed);
+  EXPECT_EQ(result.value().edgeLabels[e], 3);
+  EXPECT_EQ(result.value().edgeLabelForwardFaces[e], 1);
+  for (Eigen::Index b = 0; b < mesh.EV.rows(); ++b) {
+    if (mesh.EF(b, 1) < 0) {
+      EXPECT_EQ(result.value().edgeLabels[static_cast<std::size_t>(b)], -1) << "boundary edge " << b;
+    }
+  }
+}
+
+TEST(PrescribedFieldImport, WrongMatchingLabelIsRefusedAtItsEdge) {
+  const TriMesh mesh = square_mesh();
+  const int wrong = (diagonal_label_in_first_face_order(mesh) + 1) % 4;
+  const std::vector<PrescribedEdgeMatching> matchings = {diagonal_record(mesh, wrong)};
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, square_representatives(), matchings, std::nullopt);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::PrescribedMatchingMismatch);
+  ASSERT_TRUE(result.failure().edge.has_value());
+  EXPECT_EQ(*result.failure().edge, interior_edge(mesh));
+}
+
+TEST(PrescribedFieldImport, MissingInverseMatchingIsRefusedAtItsEdge) {
+  const TriMesh mesh = square_mesh();
+  const std::vector<PrescribedEdgeMatching> matchings;
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, square_representatives(), matchings, std::nullopt);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::MissingMatchingRecord);
+  ASSERT_TRUE(result.failure().edge.has_value());
+  EXPECT_EQ(*result.failure().edge, interior_edge(mesh));
+}
+
+TEST(PrescribedFieldImport, SwappedFacesOfAMatchingAreRefusedAtItsEdge) {
+  const TriMesh mesh = square_mesh();
+  PrescribedEdgeMatching swapped = diagonal_record(mesh, diagonal_label_in_first_face_order(mesh));
+  std::swap(swapped.firstFace, swapped.secondFace);
+  const std::vector<PrescribedEdgeMatching> matchings = {swapped};
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, square_representatives(), matchings, std::nullopt);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::MatchingFaceMismatch);
+  ASSERT_TRUE(result.failure().edge.has_value());
+  EXPECT_EQ(*result.failure().edge, interior_edge(mesh));
+}
+
+TEST(PrescribedFieldImport, AbsentMatchingIsGeneratedExactlyAndMarked) {
+  const TriMesh mesh = square_mesh();
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, square_representatives(), std::nullopt, std::nullopt);
+  ASSERT_TRUE(result.ok());
+  const auto e = interior_edge(mesh);
+  EXPECT_EQ(result.value().matchingProvenance, FieldRecordProvenance::Generated);
+  EXPECT_EQ(result.value().edgeLabels[e], 3);
+  EXPECT_EQ(result.value().edgeLabelForwardFaces[e], 1);
+}
+
+TEST(PrescribedFieldImport, CorrectSingularityOfFanIsPrescribed) {
+  const TriMesh mesh = flat_fan_mesh();
+  const std::vector<PrescribedVertexIndex> singularities = {{0, 1}};
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, fan_representatives(), std::nullopt, singularities);
+  ASSERT_TRUE(result.ok());
+  EXPECT_EQ(result.value().singularityProvenance, FieldRecordProvenance::Prescribed);
+  EXPECT_EQ(result.value().matchingProvenance, FieldRecordProvenance::Generated);
+  ASSERT_TRUE(result.value().vertexIndices[0].has_value());
+  EXPECT_EQ(*result.value().vertexIndices[0], 1);
+}
+
+TEST(PrescribedFieldImport, WrongSingularityValueIsRefusedAtItsVertex) {
+  const TriMesh mesh = flat_fan_mesh();
+  const std::vector<PrescribedVertexIndex> singularities = {{0, -1}};
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, fan_representatives(), std::nullopt, singularities);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::PrescribedSingularityMismatch);
+  ASSERT_TRUE(result.failure().vertex.has_value());
+  EXPECT_EQ(*result.failure().vertex, 0u);
+}
+
+TEST(PrescribedFieldImport, UnlistedInteriorIndexIsRefusedAsZero) {
+  const TriMesh mesh = flat_fan_mesh();
+  const std::vector<PrescribedVertexIndex> singularities;
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, fan_representatives(), std::nullopt, singularities);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::PrescribedSingularityMismatch);
+  ASSERT_TRUE(result.failure().vertex.has_value());
+  EXPECT_EQ(*result.failure().vertex, 0u);
+}
+
+TEST(PrescribedFieldImport, SingularityOnBoundaryVertexIsRefused) {
+  const TriMesh mesh = flat_fan_mesh();
+  const std::vector<PrescribedVertexIndex> singularities = {{0, 1}, {1, 0}};
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, fan_representatives(), std::nullopt, singularities);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::UnexpectedSingularityRecord);
+  ASSERT_TRUE(result.failure().vertex.has_value());
+  EXPECT_EQ(*result.failure().vertex, 1u);
+}
+
+TEST(PrescribedFieldImport, AbsentSingularitiesOfClosedCubeAreGeneratedAndSumToFourChi) {
+  const TriMesh mesh = closed_cube_mesh();
+  const auto point = [&](const int vertex) {
+    return directional::authority::exact_point(
+               {mesh.V(vertex, 0), mesh.V(vertex, 1), mesh.V(vertex, 2)})
+        .value();
+  };
+  // Axis ray of each face: an axis tangent to the face, as in the E02-T11 fixture.
+  std::vector<ExactVector3> rays;
+  for (Eigen::Index f = 0; f < mesh.F.rows(); ++f) {
+    const auto normal = directional::authority::exact_face_normal(
+        point(mesh.F(f, 0)), point(mesh.F(f, 1)), point(mesh.F(f, 2)));
+    ASSERT_TRUE(normal.ok()) << "face " << f;
+    const ExactVector3 &n = normal.value();
+    if (n[0] != FieldExactRational::from_integer(0)) {
+      rays.push_back(exact_vec(0, 1, 0));
+    } else if (n[1] != FieldExactRational::from_integer(0)) {
+      rays.push_back(exact_vec(0, 0, 1));
+    } else {
+      rays.push_back(exact_vec(1, 0, 0));
+    }
+  }
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, rays, std::nullopt, std::nullopt);
+  ASSERT_TRUE(result.ok()) << "refused with code " << static_cast<int>(result.failure().code);
+  EXPECT_EQ(result.value().singularityProvenance, FieldRecordProvenance::Generated);
+  ASSERT_EQ(result.value().vertexIndices.size(), 8u);
+  for (std::size_t v = 0; v < result.value().vertexIndices.size(); ++v) {
+    ASSERT_TRUE(result.value().vertexIndices[v].has_value()) << "vertex " << v;
+    EXPECT_EQ(*result.value().vertexIndices[v], 1) << "vertex " << v;
+  }
+}
+
+TEST(PrescribedFieldImport, RepresentativeCountMustMatchFaces) {
+  const TriMesh mesh = square_mesh();
+  const PrescribedRecordResult result =
+      import_prescribed_records(mesh, {exact_vec(1, 0, 0)}, std::nullopt, std::nullopt);
+  ASSERT_FALSE(result.ok());
+  EXPECT_EQ(result.failure().code, PrescribedRecordErrorCode::InvalidShape);
 }

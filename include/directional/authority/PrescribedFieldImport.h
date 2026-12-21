@@ -1,5 +1,6 @@
 #pragma once
 
+#include <directional/authority/ExactCrossIndex.h>
 #include <directional/authority/ExactTangentRays.h>
 #include <directional/numerics/ENumberGMP.h>
 
@@ -109,5 +110,96 @@ private:
 [[nodiscard]] PrescribedFieldImportResult
 import_prescribed_rays(const TriMesh &mesh, const std::vector<std::array<double, 12>> &rays,
                        PrescribedRayMode mode);
+
+/// Whether a matching or singularity record was supplied or generated from the representatives.
+enum class FieldRecordProvenance : std::uint8_t {
+  Prescribed, ///< supplied by the caller and equal to the exact value
+  Generated,  ///< absent from the input; computed exactly from the representatives
+};
+
+/**
+ * One supplied matching of an interior edge, as a Z/4 label. Ray i of firstFace pairs with
+ * ray (i + label) mod 4 of secondFace. firstFace and secondFace must be EF(edge,0) and
+ * EF(edge,1) in that order; the inverse matching is implied by reciprocity.
+ */
+struct PrescribedEdgeMatching {
+  std::size_t edge;
+  std::size_t firstFace;
+  std::size_t secondFace;
+  int label;
+};
+
+/** One supplied singularity: the index numerator k of an interior vertex (index k / 4). */
+struct PrescribedVertexIndex {
+  std::size_t vertex;
+  int numerator;
+};
+
+enum class PrescribedRecordErrorCode : std::uint8_t {
+  InvalidShape,                  ///< the number of representatives differs from the number of faces
+  NonFiniteVertex,               ///< a mesh coordinate is NaN or infinite
+  TangentRayRefused,             ///< an exact face normal or label refused; tangentRayCode names it
+  MissingMatchingRecord,         ///< an interior edge has no supplied matching
+  DuplicateMatchingRecord,       ///< an interior edge has two supplied matchings
+  UnexpectedMatchingRecord,      ///< a supplied matching names a boundary or out-of-range edge
+  MatchingFaceMismatch,          ///< firstFace and secondFace are not EF(edge,0) and EF(edge,1)
+  InvalidMatchingLabel,          ///< a supplied label is outside 0..3
+  PrescribedMatchingMismatch,    ///< a supplied label differs from the exact label of the edge
+  DuplicateSingularityRecord,    ///< a vertex has two supplied indices
+  UnexpectedSingularityRecord,   ///< a supplied index names an out-of-range or boundary vertex
+  PrescribedSingularityMismatch, ///< an interior vertex's index (0 when unlisted) differs from the exact index
+  IndexRefused,                  ///< exact index numerators or Poincare-Hopf refused; indexCode names it
+};
+
+/** A refusal. Each field names the affected row when one applies. */
+struct PrescribedRecordFailure {
+  PrescribedRecordErrorCode code;
+  std::optional<std::size_t> face;
+  std::optional<std::size_t> edge;
+  std::optional<std::size_t> vertex;
+  std::optional<ExactTangentRayErrorCode> tangentRayCode;
+  std::optional<ExactCrossIndexErrorCode> indexCode;
+};
+
+struct PrescribedRecordImport {
+  /// Per edge row: the Z/4 label in the canonical forward direction (as ExactSweptCrossField::edgeLabels),
+  /// kNoEdgeMatchingLabel on a boundary edge.
+  std::vector<int> edgeLabels;
+  /// Per edge row: the forward face of the canonical direction, -1 on a boundary edge.
+  std::vector<int> edgeLabelForwardFaces;
+  FieldRecordProvenance matchingProvenance = FieldRecordProvenance::Generated;
+  /// Per vertex row: the index numerator, nullopt on a boundary vertex.
+  ExactVertexIndexNumerators vertexIndices;
+  FieldRecordProvenance singularityProvenance = FieldRecordProvenance::Generated;
+};
+
+class PrescribedRecordResult {
+public:
+  PrescribedRecordResult(PrescribedRecordImport record) : outcome_(std::move(record)) {}
+  PrescribedRecordResult(PrescribedRecordFailure failure) : outcome_(std::move(failure)) {}
+
+  [[nodiscard]] bool ok() const { return std::holds_alternative<PrescribedRecordImport>(outcome_); }
+  [[nodiscard]] const PrescribedRecordImport &value() const {
+    return std::get<PrescribedRecordImport>(outcome_);
+  }
+  [[nodiscard]] const PrescribedRecordFailure &failure() const {
+    return std::get<PrescribedRecordFailure>(outcome_);
+  }
+
+private:
+  std::variant<PrescribedRecordImport, PrescribedRecordFailure> outcome_;
+};
+
+/**
+ * Checks supplied matchings and singularities against the exact values of the face
+ * representatives (one exact tangent ray d per face), or generates them exactly when the
+ * input record is absent. A supplied record is preserved only if it equals the exact value;
+ * nothing is overwritten. An interior vertex's index is 0 unless listed. Poincare-Hopf is
+ * checked on a mesh without boundary edges. Each refusal names its edge or vertex.
+ */
+[[nodiscard]] PrescribedRecordResult
+import_prescribed_records(const TriMesh &mesh, const std::vector<ExactVector3> &faceRepresentatives,
+                          const std::optional<std::vector<PrescribedEdgeMatching>> &matchings,
+                          const std::optional<std::vector<PrescribedVertexIndex>> &singularities);
 
 } // namespace directional::authority

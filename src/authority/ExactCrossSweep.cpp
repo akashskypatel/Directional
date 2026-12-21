@@ -122,7 +122,6 @@ ExactCrossSweepResult sweep_exact_cross_field(const TriMesh &mesh,
   // Faces: corners, normals, and the canonical order by sorted exact corners.
   std::vector<Corners> corners(faceCount);
   std::vector<ExactVector3> normals(faceCount);
-  std::vector<Corners> sortedKeys(faceCount);
   for (std::size_t f = 0; f < faceCount; ++f) {
     for (std::size_t k = 0; k < 3; ++k) {
       corners[f][k] = vertexPoints[static_cast<std::size_t>(mesh.F(f, k))];
@@ -130,14 +129,8 @@ ExactCrossSweepResult sweep_exact_cross_field(const TriMesh &mesh,
     const auto normal = exact_face_normal(corners[f][0], corners[f][1], corners[f][2]);
     if (!normal.ok()) return tangent_ray_refusal(normal.error(), f, std::nullopt);
     normals[f] = normal.value();
-    sortedKeys[f] = corners[f];
-    std::sort(sortedKeys[f].begin(), sortedKeys[f].end());
   }
-  std::vector<std::size_t> faceOrder(faceCount);
-  std::iota(faceOrder.begin(), faceOrder.end(), std::size_t{0});
-  std::stable_sort(faceOrder.begin(), faceOrder.end(), [&](std::size_t left, std::size_t right) {
-    return sortedKeys[left] < sortedKeys[right];
-  });
+  const std::vector<std::size_t> faceOrder = canonical_face_order(corners);
   std::vector<std::size_t> rank(faceCount);
   for (std::size_t position = 0; position < faceCount; ++position) {
     rank[faceOrder[position]] = position;
@@ -150,9 +143,7 @@ ExactCrossSweepResult sweep_exact_cross_field(const TriMesh &mesh,
   for (std::size_t e = 0; e < edgeCount; ++e) {
     const auto v0 = static_cast<std::size_t>(mesh.EV(e, 0));
     const auto v1 = static_cast<std::size_t>(mesh.EV(e, 1));
-    const bool ordered = vertexPoints[v1] < vertexPoints[v0];
-    hinge[e] = ordered ? difference(vertexPoints[v0], vertexPoints[v1])
-                       : difference(vertexPoints[v1], vertexPoints[v0]);
+    hinge[e] = canonical_edge_hinge(vertexPoints[v0], vertexPoints[v1]);
     if (mesh.EF(e, 1) >= 0) interiorEdges.push_back(e);
   }
 
@@ -278,15 +269,14 @@ ExactCrossSweepResult sweep_exact_cross_field(const TriMesh &mesh,
     const auto b = static_cast<std::size_t>(mesh.EF(e, 1));
     const std::size_t forward = rank[a] < rank[b] ? a : b;
     const std::size_t backward = forward == a ? b : a;
-    const auto forwardLabel = nearest_branch_label(hinge[e], normals[forward], rep[forward],
-                                                   normals[backward], rep[backward], true);
-    const auto backwardLabel = nearest_branch_label(hinge[e], normals[backward], rep[backward],
-                                                    normals[forward], rep[forward], false);
-    if (!forwardLabel.ok()) return tangent_ray_refusal(forwardLabel.error(), forward, e);
-    if (!backwardLabel.ok()) return tangent_ray_refusal(backwardLabel.error(), backward, e);
-    const auto reciprocal = check_reciprocal_labels(forwardLabel.value(), backwardLabel.value());
-    if (!reciprocal.ok()) return tangent_ray_refusal(reciprocal.error(), forward, e);
-    field.edgeLabels[e] = reciprocal.value();
+    const auto label = exact_interior_edge_label(hinge[e], normals[forward], rep[forward],
+                                                 normals[backward], rep[backward]);
+    if (!label.ok()) {
+      const std::size_t refusedFace =
+          label.failure().source == ExactEdgeLabelSource::BackwardRay ? backward : forward;
+      return tangent_ray_refusal(label.failure().code, refusedFace, e);
+    }
+    field.edgeLabels[e] = label.value();
     field.edgeLabelForwardFaces[e] = static_cast<int>(forward);
   }
 

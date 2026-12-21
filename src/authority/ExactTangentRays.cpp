@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <numeric>
 #include <utility>
 
 namespace directional::authority {
@@ -345,6 +346,44 @@ ExactTangentRayResult<int> check_reciprocal_labels(int forwardLabel, int backwar
     return {ExactTangentRayErrorCode::NonReciprocalMatching};
   }
   return {forward};
+}
+
+std::vector<std::size_t>
+canonical_face_order(const std::vector<std::array<ExactVector3, 3>> &faceCorners) {
+  std::vector<std::array<ExactVector3, 3>> sortedKeys(faceCorners);
+  for (auto &keys : sortedKeys) std::sort(keys.begin(), keys.end());
+  std::vector<std::size_t> order(faceCorners.size());
+  std::iota(order.begin(), order.end(), std::size_t{0});
+  std::stable_sort(order.begin(), order.end(), [&](std::size_t left, std::size_t right) {
+    return sortedKeys[left] < sortedKeys[right];
+  });
+  return order;
+}
+
+ExactVector3 canonical_edge_hinge(const ExactVector3 &first, const ExactVector3 &second) {
+  return second < first ? subtract(first, second) : subtract(second, first);
+}
+
+ExactEdgeLabelResult exact_interior_edge_label(const ExactVector3 &hinge,
+                                               const ExactVector3 &forwardNormal,
+                                               const ExactVector3 &forwardRay,
+                                               const ExactVector3 &backwardNormal,
+                                               const ExactVector3 &backwardRay) {
+  const auto forwardLabel =
+      nearest_branch_label(hinge, forwardNormal, forwardRay, backwardNormal, backwardRay, true);
+  const auto backwardLabel =
+      nearest_branch_label(hinge, backwardNormal, backwardRay, forwardNormal, forwardRay, false);
+  if (!forwardLabel.ok()) {
+    return ExactEdgeLabelFailure{forwardLabel.error(), ExactEdgeLabelSource::ForwardRay};
+  }
+  if (!backwardLabel.ok()) {
+    return ExactEdgeLabelFailure{backwardLabel.error(), ExactEdgeLabelSource::BackwardRay};
+  }
+  const auto reciprocal = check_reciprocal_labels(forwardLabel.value(), backwardLabel.value());
+  if (!reciprocal.ok()) {
+    return ExactEdgeLabelFailure{reciprocal.error(), ExactEdgeLabelSource::Reciprocity};
+  }
+  return reciprocal.value();
 }
 
 int quarter_turn_residue(const std::vector<int> &starLabels) {

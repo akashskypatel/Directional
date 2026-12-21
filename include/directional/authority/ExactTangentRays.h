@@ -4,6 +4,7 @@
 #include <directional/authority/FieldTransportAtlas.h>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <variant>
@@ -148,6 +149,51 @@ certified_energy_delta_sign(const std::vector<ExactHingeCandidateChange> &change
 /** Checks r_gf == -r_fg in Z/4 for a reciprocal pair of matchings. */
 [[nodiscard]] ExactTangentRayResult<int> check_reciprocal_labels(int forwardLabel,
                                                                  int backwardLabel);
+
+/** Face rows in the canonical order: sorted by their sorted exact corners (stable). */
+[[nodiscard]] std::vector<std::size_t>
+canonical_face_order(const std::vector<std::array<ExactVector3, 3>> &faceCorners);
+
+/** Canonical hinge vector of an edge: the difference of its endpoints, from the lower exact endpoint. */
+[[nodiscard]] ExactVector3 canonical_edge_hinge(const ExactVector3 &first,
+                                                const ExactVector3 &second);
+
+/** The call of an interior edge's matching that refused. */
+enum class ExactEdgeLabelSource : std::uint8_t {
+  ForwardRay,  ///< nearest branch of the forward face
+  BackwardRay, ///< nearest branch of the backward face
+  Reciprocity, ///< the two labels do not reciprocate
+};
+
+struct ExactEdgeLabelFailure {
+  ExactTangentRayErrorCode code;
+  ExactEdgeLabelSource source;
+};
+
+class ExactEdgeLabelResult {
+public:
+  ExactEdgeLabelResult(int forwardLabel) : outcome_(forwardLabel) {}
+  ExactEdgeLabelResult(ExactEdgeLabelFailure failure) : outcome_(failure) {}
+
+  [[nodiscard]] bool ok() const { return std::holds_alternative<int>(outcome_); }
+  [[nodiscard]] int value() const { return std::get<int>(outcome_); }
+  [[nodiscard]] const ExactEdgeLabelFailure &failure() const {
+    return std::get<ExactEdgeLabelFailure>(outcome_);
+  }
+
+private:
+  std::variant<int, ExactEdgeLabelFailure> outcome_;
+};
+
+/**
+ * Z/4 matching label of an interior edge in the canonical direction: the nearest
+ * branch of the forward face, checked for reciprocity against the backward face's
+ * nearest branch. The caller names the forward face (the lower canonical rank).
+ */
+[[nodiscard]] ExactEdgeLabelResult
+exact_interior_edge_label(const ExactVector3 &hinge, const ExactVector3 &forwardNormal,
+                          const ExactVector3 &forwardRay, const ExactVector3 &backwardNormal,
+                          const ExactVector3 &backwardRay);
 
 /**
  * Quarter-turn residue of a positively oriented star: the sum of its matching
