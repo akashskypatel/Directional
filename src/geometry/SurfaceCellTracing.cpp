@@ -12635,12 +12635,14 @@ std::vector<SurfaceTraceSegment> extract_proposal_flowline_path(
         return {};
       }
       segment.startBarycentric = startPoint.barycentric;
+      segment.startExactPoint.reset();
     }
     if (index == lastIndex) {
       if (segment.face != endPoint.face) {
         return {};
       }
       segment.endBarycentric = endPoint.barycentric;
+      segment.endExactPoint.reset();
     }
     if ((segment.endBarycentric - segment.startBarycentric).norm() >
         1.0e-12) {
@@ -13191,6 +13193,7 @@ SurfaceTraceResult trace_surface_field(
                        vertices, faces, capture))
                 .norm() <= options.captureRadius) {
           result.segments.back().endBarycentric = capture.barycentric;
+          result.segments.back().endExactPoint.reset();
           result.termination = TraceTerminationReason::Captured;
           return result;
         }
@@ -13621,6 +13624,7 @@ SurfaceCellProposal make_surface_cell_proposal(
     std::vector<SurfaceTraceSegment> closedPath = side.trace.segments;
     if (!closedPath.empty() && closedPath.back().face == endCorner.face) {
       closedPath.back().endBarycentric = endCorner.barycentric;
+      closedPath.back().endExactPoint.reset();
     }
     proposal.boundaryPaths[static_cast<std::size_t>(sideIndex)] = closedPath;
     proposal.sides.insert(proposal.sides.end(), closedPath.begin(),

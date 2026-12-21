@@ -18173,3 +18173,122 @@ TEST(SurfaceCellsPhase10, MeshOnlyExactChainDoesNotImportCrossFieldAgain) {
   EXPECT_TRUE(snapshots.crossField.exactFaceRepresentativesComputed);
   EXPECT_FALSE(snapshots.crossFieldImport);
 }
+
+// Flow-rep arcs copy the exact endpoints of the proposal segments they are
+// built from, in the segment's own orientation. The first cell of the exact
+// phase front is published as one accepted proposal for these checks.
+namespace {
+
+directional::geometry::SurfaceCellNetwork
+network_with_first_phase_cell_as_proposal(
+    const directional::TriMesh &mesh,
+    const std::array<std::vector<directional::geometry::SurfaceTraceSegment>, 4>
+        &boundaryPaths) {
+  directional::geometry::SurfaceCellNetwork network =
+      build_unit_grid_network(mesh, true);
+  network.proposals.clear();
+  directional::geometry::SurfaceCellProposal proposal;
+  proposal.accepted = true;
+  proposal.boundaryPaths = boundaryPaths;
+  network.proposals.push_back(proposal);
+  return network;
+}
+
+} // namespace
+
+TEST(UniformPhaseExactLocation, FlowRepArcsCarryTheExactEndpointsOfTheirSegments) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto source = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(source.phaseFront.is_produced());
+  const auto &cells = source.phaseFront.product().cells();
+  ASSERT_FALSE(cells.empty());
+  const auto &paths = cells.front().boundaryPaths;
+  const auto network = network_with_first_phase_cell_as_proposal(mesh, paths);
+  const auto arcs = directional::geometry::build_flow_rep_arcs_from_network(
+      mesh.V, mesh.F, network);
+  std::size_t checked = 0;
+  for (const auto &arc : arcs) {
+    ASSERT_EQ(arc.proposalId, 0);
+    const auto &segment = paths[static_cast<std::size_t>(arc.proposalSide)]
+        [static_cast<std::size_t>(arc.proposalBoundarySegment)];
+    ASSERT_TRUE(segment.startExactPoint.has_value());
+    ASSERT_TRUE(segment.endExactPoint.has_value());
+    EXPECT_TRUE(arc.startExactPoint == segment.startExactPoint);
+    EXPECT_TRUE(arc.endExactPoint == segment.endExactPoint);
+    ++checked;
+  }
+  EXPECT_GT(checked, 0U);
+}
+
+TEST(UniformPhaseExactLocation, ReversedFlowRepArcsCarryTheExactEndpointsOfTheReversedSegment) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto source = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(source.phaseFront.is_produced());
+  const auto &cells = source.phaseFront.product().cells();
+  ASSERT_FALSE(cells.empty());
+  std::array<std::vector<directional::geometry::SurfaceTraceSegment>, 4> reversed;
+  for (std::size_t side = 0; side < 4; ++side) {
+    const auto &path = cells.front().boundaryPaths[side];
+    for (auto segment = path.rbegin(); segment != path.rend(); ++segment) {
+      reversed[side].push_back(
+          directional::geometry::surface_cell_tracing_detail::reversed_trace_segment(
+              *segment));
+    }
+  }
+  const auto network = network_with_first_phase_cell_as_proposal(mesh, reversed);
+  const auto arcs = directional::geometry::build_flow_rep_arcs_from_network(
+      mesh.V, mesh.F, network);
+  std::size_t checked = 0;
+  for (const auto &arc : arcs) {
+    const auto &segment = reversed[static_cast<std::size_t>(arc.proposalSide)]
+        [static_cast<std::size_t>(arc.proposalBoundarySegment)];
+    ASSERT_TRUE(segment.startExactPoint.has_value());
+    EXPECT_TRUE(arc.startExactPoint == segment.startExactPoint);
+    EXPECT_TRUE(arc.endExactPoint == segment.endExactPoint);
+    ++checked;
+  }
+  EXPECT_GT(checked, 0U);
+}
+
+TEST(UniformPhaseExactLocation, FloatingOnlyFlowRepArcsHaveNoExactEndpoints) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto source = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(source.phaseFront.is_produced());
+  const auto &cells = source.phaseFront.product().cells();
+  ASSERT_FALSE(cells.empty());
+  std::array<std::vector<directional::geometry::SurfaceTraceSegment>, 4> floating =
+      cells.front().boundaryPaths;
+  for (auto &path : floating) {
+    for (auto &segment : path) {
+      segment.startExactPoint.reset();
+      segment.endExactPoint.reset();
+    }
+  }
+  const auto network = network_with_first_phase_cell_as_proposal(mesh, floating);
+  const auto arcs = directional::geometry::build_flow_rep_arcs_from_network(
+      mesh.V, mesh.F, network);
+  ASSERT_FALSE(arcs.empty());
+  for (const auto &arc : arcs) {
+    EXPECT_FALSE(arc.startExactPoint.has_value());
+    EXPECT_FALSE(arc.endExactPoint.has_value());
+  }
+}
+
+TEST(UniformPhaseExactLocation, MovedFlowRepEndpointsDoNotKeepExactCarriers) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto source = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(source.phaseFront.is_produced());
+  const auto &cells = source.phaseFront.product().cells();
+  ASSERT_FALSE(cells.empty());
+  const auto &arcSource = cells.front().boundaryPaths[0];
+  ASSERT_FALSE(arcSource.empty());
+  directional::geometry::FlowRepArc arc;
+  arc.startExactPoint = arcSource.front().startExactPoint;
+  arc.endExactPoint = arcSource.front().endExactPoint;
+  ASSERT_TRUE(arc.startExactPoint.has_value());
+  ASSERT_TRUE(arc.endExactPoint.has_value());
+  const directional::geometry::FlowRepArc projected =
+      directional::geometry::flow_rep_detail::predicate_arc(arc);
+  EXPECT_FALSE(projected.startExactPoint.has_value());
+  EXPECT_FALSE(projected.endExactPoint.has_value());
+}

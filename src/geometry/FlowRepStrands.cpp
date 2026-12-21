@@ -115,6 +115,8 @@ FlowRepArc predicate_arc(const FlowRepArc &arc) {
   FlowRepArc projected = arc;
   projected.start = predicate_start(arc);
   projected.end = predicate_end(arc);
+  projected.startExactPoint.reset();
+  projected.endExactPoint.reset();
   return projected;
 }
 
@@ -521,6 +523,8 @@ std::vector<FlowRepArc> build_flow_rep_arcs_from_network(
     arc.sourceFace = segment.face;
     arc.startBarycentric = segment.startBarycentric;
     arc.endBarycentric = segment.endBarycentric;
+    arc.startExactPoint = segment.startExactPoint;
+    arc.endExactPoint = segment.endExactPoint;
     const auto sourceScope = network_source_scope(network, segment.face);
     arc.sourceTopologyRegion =
         sourceScope.has_value()
@@ -1182,6 +1186,7 @@ FlowRepSelectionInput build_flow_rep_selection_input(
               .initiallyActive = false;
         }
         continuation.start = singularPosition;
+        continuation.startExactPoint.reset();
         continuation.startBarycentric = Eigen::RowVector3d::Zero();
         continuation.startBarycentric[singularCorner] = 1.0;
         continuation.startEmbeddedAnchor = true;
@@ -1293,9 +1298,11 @@ FlowRepSelectionInput build_flow_rep_selection_input(
     FlowRepArc spoke = firstSupport;
     spoke.id = static_cast<int>(input.arcs.size());
     spoke.start = singularPosition;
+    spoke.startExactPoint.reset();
     spoke.end = surface_cell_tracing_detail::point_position(
         vertices, faces,
         SurfaceTracePoint{separatrix.initialFace, ringBarycentric, {}});
+    spoke.endExactPoint.reset();
     spoke.sourceFace = separatrix.initialFace;
     spoke.startBarycentric = vertexBarycentric;
     spoke.endBarycentric = ringBarycentric;
@@ -3127,10 +3134,12 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
         }
         if (endpoint.start) {
           arc.start = vertices.row(sourceVertex);
+          arc.startExactPoint.reset();
           arc.startBarycentric = barycentric;
           arc.startEmbeddedAnchor = true;
         } else {
           arc.end = vertices.row(sourceVertex);
+          arc.endExactPoint.reset();
           arc.endBarycentric = barycentric;
           arc.endEmbeddedAnchor = true;
         }
@@ -3687,6 +3696,7 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
       }
       if (std::isfinite(earliestIntersection.traceParameter)) {
         segment.endBarycentric = earliestIntersection.targetBarycentric;
+        segment.endExactPoint.reset();
         reachedNetwork = true;
         committedNetworkIntersection = earliestIntersection;
         hasCommittedNetworkIntersection = true;
@@ -3705,6 +3715,8 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
       arc.sourceFace = segment.face;
       arc.startBarycentric = segment.startBarycentric;
       arc.endBarycentric = segment.endBarycentric;
+      arc.startExactPoint = segment.startExactPoint;
+      arc.endExactPoint = segment.endExactPoint;
       const auto segmentScope =
           tracing_source_scope(tracingOptions, segment.face);
       arc.sourceTopologyRegion =
@@ -3772,10 +3784,12 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
             }
             if (endpoint.start) {
               source.start = arc.end;
+              source.startExactPoint = arc.endExactPoint;
               source.startBarycentric = arc.endBarycentric;
               source.startEmbeddedAnchor = true;
             } else {
               source.end = arc.end;
+              source.endExactPoint = arc.endExactPoint;
               source.endBarycentric = arc.endBarycentric;
               source.endEmbeddedAnchor = true;
             }

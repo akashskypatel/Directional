@@ -78,6 +78,11 @@ struct FlowRepArc {
   int sourceFace = -1;
   Eigen::RowVector3d startBarycentric = Eigen::RowVector3d::Zero();
   Eigen::RowVector3d endBarycentric = Eigen::RowVector3d::Zero();
+  /// Exact source point of each endpoint, as in SurfaceTraceSegment. Empty
+  /// unless the endpoint was copied from a producer that holds it, and cleared
+  /// whenever an endpoint is moved without an exact value.
+  std::optional<authority::ExactSourcePoint> startExactPoint;
+  std::optional<authority::ExactSourcePoint> endExactPoint;
   /// Canonical intrinsic endpoint identities mirror arrangement node keys.
   /// They prevent close but distinct surface points from being welded by a
   /// world-space tolerance while still identifying one source-edge point in
