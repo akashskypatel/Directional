@@ -2296,6 +2296,29 @@ enum class PeriodicChartVerdict { Positive, Reversed, Uncertified };
     const std::array<authority::FieldExactRational, 2> &node,
     std::size_t sourceVertexExtent, std::size_t &selected, SurfaceTracePoint &point);
 
+// One exact piece of a periodic side: its locator triangle index, its exact
+// parameter interval on the side, and the nearest binary64 projections of the exact
+// barycentric coordinates at its start and end, in face corner order.
+struct PeriodicSidePiece {
+  std::size_t triangle = 0;
+  authority::FieldExactRational startParameter;
+  authority::FieldExactRational endParameter;
+  Eigen::RowVector3d startBarycentric = Eigen::RowVector3d::Zero();
+  Eigen::RowVector3d endBarycentric = Eigen::RowVector3d::Zero();
+};
+
+// Clips the exact side from `start` to `end` against a chart certified by
+// certify_periodic_chart_orientation; `reversed` is its Reversed flag. Breakpoints
+// are exact parameters where a barycentric coordinate of a triangle crosses zero.
+// Each piece belongs to the least sorted vertex key among the triangles that contain
+// its midpoint. Pieces are in increasing parameter order, and a piece whose exact
+// endpoints coincide is dropped. Refusals are those of locate_periodic_chart_node.
+[[nodiscard]] SurfacePhaseFrontFailureReason clip_periodic_chart_side(
+    const std::vector<PeriodicLocatorTriangle> &triangles, bool reversed,
+    const std::array<authority::FieldExactRational, 2> &start,
+    const std::array<authority::FieldExactRational, 2> &end,
+    std::vector<PeriodicSidePiece> &pieces);
+
 enum class BoundedDiskSideVerdict { Clipped, Refused, WidthExceeded };
 
 // One piece of a bounded-disk side: the certified triangle's source face row and

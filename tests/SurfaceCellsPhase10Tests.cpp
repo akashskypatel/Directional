@@ -17408,3 +17408,258 @@ TEST(PeriodicChartExactLocation, StrictCylinderPeriodicNodesCarryExactPoints) {
   RecordProperty("periodicExactVertexCorners", static_cast<int>(vertexCorners));
   EXPECT_GT(faceCorners + edgeCorners + vertexCorners, 0U);
 }
+
+TEST(PeriodicChartExactSegment, StrictCylinderRecordsNoChartBarycentricSolve) {
+  const auto meshPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.obj");
+  const auto fieldPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.rawfield");
+  directional::TriMesh mesh;
+  ASSERT_TRUE(directional::readOBJ(meshPath.string(), mesh));
+  const Eigen::MatrixXd rawField = read_rawfield_fixture(fieldPath, mesh.F.rows());
+  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, rawField);
+  const Eigen::VectorXd targetSize =
+      Eigen::VectorXd::Constant(mesh.V.rows(), 0.25);
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  const directional::FloatingSolveCountScope scope;
+  const auto network = build_phase10_with_source_atlas(
+      mesh, crossField, targetSize, options);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  RecordProperty("chartBarycentricSolves",
+                 static_cast<int>(scope.count(
+                     directional::FloatingSolveSite::chart_barycentric_inverse)));
+  EXPECT_EQ(0U, scope.count(directional::FloatingSolveSite::chart_barycentric_inverse));
+}
+
+namespace periodic_exact_segment_fixture {
+using directional::geometry::SurfacePhaseFrontFailureReason;
+using directional::geometry::surface_cell_tracing_detail::PeriodicChartVerdict;
+using directional::geometry::surface_cell_tracing_detail::PeriodicLocatorTriangle;
+using directional::geometry::surface_cell_tracing_detail::PeriodicSidePiece;
+using directional::geometry::surface_cell_tracing_detail::certify_periodic_chart_orientation;
+using directional::geometry::surface_cell_tracing_detail::clip_periodic_chart_side;
+// Four positive triangles around the centre (1/2, 1/2) of the unit square.
+const PeriodicLocatorTriangle kFanBottom{
+    0, {0, 1, 4}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(1, 0), Eigen::Vector2d(0.5, 0.5)}};
+const PeriodicLocatorTriangle kFanRight{
+    1, {1, 2, 4}, {Eigen::Vector2d(1, 0), Eigen::Vector2d(1, 1), Eigen::Vector2d(0.5, 0.5)}};
+const PeriodicLocatorTriangle kFanTop{
+    2, {2, 3, 4}, {Eigen::Vector2d(1, 1), Eigen::Vector2d(0, 1), Eigen::Vector2d(0.5, 0.5)}};
+const PeriodicLocatorTriangle kFanLeft{
+    3, {3, 0, 4}, {Eigen::Vector2d(0, 1), Eigen::Vector2d(0, 0), Eigen::Vector2d(0.5, 0.5)}};
+// One positive triangle (0,0), (1,0), (0,1).
+const PeriodicLocatorTriangle kCorner{
+    0, {0, 1, 2}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(1, 0), Eigen::Vector2d(0, 1)}};
+
+void expect_row(const Eigen::RowVector3d &row, const double a, const double b,
+                const double c) {
+  EXPECT_EQ(a, row[0]);
+  EXPECT_EQ(b, row[1]);
+  EXPECT_EQ(c, row[2]);
+}
+
+void expect_same_row(const Eigen::RowVector3d &row, const Eigen::RowVector3d &other) {
+  EXPECT_EQ(other[0], row[0]);
+  EXPECT_EQ(other[1], row[1]);
+  EXPECT_EQ(other[2], row[2]);
+}
+} // namespace periodic_exact_segment_fixture
+
+TEST(PeriodicChartExactSegment, SideCrossingAnEdgeSplitsAtExactRationalParameter) {
+  using namespace periodic_exact_segment_fixture;
+  using namespace periodic_exact_location_fixture;
+  using directional::authority::FieldExactRational;
+  const std::vector<PeriodicLocatorTriangle> chart{kPositiveT0, kPositiveT1};
+  // (1/4, 1/2) + t (1/2, -1/4) meets the diagonal y = x at t = 1/3.
+  std::vector<PeriodicSidePiece> pieces;
+  ASSERT_EQ(SurfacePhaseFrontFailureReason::None,
+            clip_periodic_chart_side(chart, false, exact_node(1, 4, 1, 2),
+                                     exact_node(3, 4, 1, 4), pieces));
+  ASSERT_EQ(2U, pieces.size());
+  EXPECT_EQ(1U, pieces[0].triangle);
+  EXPECT_EQ(0U, pieces[1].triangle);
+  EXPECT_TRUE(pieces[0].startParameter.is_zero());
+  EXPECT_TRUE(pieces[0].endParameter == FieldExactRational::from_ratio(1, 3).value());
+  EXPECT_TRUE(pieces[1].startParameter == FieldExactRational::from_ratio(1, 3).value());
+  EXPECT_TRUE(pieces[1].endParameter == FieldExactRational::from_integer(1));
+  // Piece 0 is in corner order (0,0), (1,1), (0,1): (1/2, 1/4, 1/4) to (7/12, 5/12, 0).
+  expect_row(pieces[0].startBarycentric, 0.5, 0.25, 0.25);
+  expect_row(pieces[0].endBarycentric, 7.0 / 12.0, 5.0 / 12.0, 0.0);
+  // Piece 1 is in corner order (0,0), (1,0), (1,1): (7/12, 0, 5/12) to (1/4, 1/2, 1/4).
+  expect_row(pieces[1].startBarycentric, 7.0 / 12.0, 0.0, 5.0 / 12.0);
+  expect_row(pieces[1].endBarycentric, 0.25, 0.5, 0.25);
+}
+
+TEST(PeriodicChartExactSegment, SideThroughChartVertexSplitsAtTheVertex) {
+  using namespace periodic_exact_location_fixture;
+  using namespace periodic_exact_segment_fixture;
+  using directional::authority::FieldExactRational;
+  const std::vector<PeriodicLocatorTriangle> fan{kFanBottom, kFanRight, kFanTop, kFanLeft};
+  // (1/4, 0) + t (1/2, 1) passes the centre (1/2, 1/2) at t = 1/2.
+  std::vector<PeriodicSidePiece> pieces;
+  ASSERT_EQ(SurfacePhaseFrontFailureReason::None,
+            clip_periodic_chart_side(fan, false, exact_node(1, 4, 0, 1),
+                                     exact_node(3, 4, 1, 1), pieces));
+  ASSERT_EQ(2U, pieces.size());
+  EXPECT_EQ(0U, pieces[0].triangle);
+  EXPECT_EQ(2U, pieces[1].triangle);
+  EXPECT_TRUE(pieces[0].endParameter == FieldExactRational::from_ratio(1, 2).value());
+  EXPECT_TRUE(pieces[1].startParameter == FieldExactRational::from_ratio(1, 2).value());
+  // The centre is corner 2 of both triangles, so its barycentric is exactly (0, 0, 1).
+  expect_row(pieces[0].startBarycentric, 0.75, 0.25, 0.0);
+  expect_row(pieces[0].endBarycentric, 0.0, 0.0, 1.0);
+  expect_row(pieces[1].startBarycentric, 0.0, 0.0, 1.0);
+  expect_row(pieces[1].endBarycentric, 0.75, 0.25, 0.0);
+}
+
+TEST(PeriodicChartExactSegment, SideLyingOnSharedEdgeTakesLeastSortedVertexKey) {
+  using namespace periodic_exact_segment_fixture;
+  using namespace periodic_exact_location_fixture;
+  // The diagonal is the shared edge of kPositiveT0 {0,1,2} and kPositiveT1 {0,2,3}.
+  // Both contain the whole side; the least sorted key {0,1,2} wins in either order.
+  const std::vector<PeriodicLocatorTriangle> forward{kPositiveT0, kPositiveT1};
+  const std::vector<PeriodicLocatorTriangle> backward{kPositiveT1, kPositiveT0};
+  for (const auto &chart : {forward, backward}) {
+    const std::size_t t0Index = chart[0].vertices == kPositiveT0.vertices ? 0U : 1U;
+    std::vector<PeriodicSidePiece> pieces;
+    ASSERT_EQ(SurfacePhaseFrontFailureReason::None,
+              clip_periodic_chart_side(chart, false, exact_node(0, 1, 0, 1),
+                                       exact_node(1, 1, 1, 1), pieces));
+    ASSERT_EQ(1U, pieces.size());
+    EXPECT_EQ(t0Index, pieces[0].triangle);
+    expect_row(pieces[0].startBarycentric, 1.0, 0.0, 0.0);
+    expect_row(pieces[0].endBarycentric, 0.0, 0.0, 1.0);
+  }
+}
+
+TEST(PeriodicChartExactSegment, SeamEndpointSideSplitsAtExactDiagonalCrossing) {
+  using namespace periodic_exact_segment_fixture;
+  using namespace periodic_exact_location_fixture;
+  const std::vector<PeriodicLocatorTriangle> chart{kSeamS0, kSeamS1};
+  // (3/4, 3/4) to (1, 1/4) crosses the diagonal (1/2, 0)-(1, 1) at t = 1/4, at (13/16, 5/8).
+  // The end lies on the seam x = 1, a stored corner column.
+  std::vector<PeriodicSidePiece> pieces;
+  ASSERT_EQ(SurfacePhaseFrontFailureReason::None,
+            clip_periodic_chart_side(chart, false, exact_node(3, 4, 3, 4),
+                                     exact_node(1, 1, 1, 4), pieces));
+  ASSERT_EQ(2U, pieces.size());
+  EXPECT_EQ(1U, pieces[0].triangle);
+  EXPECT_EQ(0U, pieces[1].triangle);
+  EXPECT_TRUE(pieces[0].endParameter ==
+              directional::authority::FieldExactRational::from_ratio(1, 4).value());
+  expect_row(pieces[0].startBarycentric, 0.25, 0.5, 0.25);
+  expect_row(pieces[0].endBarycentric, 0.375, 0.625, 0.0);
+  expect_row(pieces[1].startBarycentric, 0.375, 0.0, 0.625);
+  expect_row(pieces[1].endBarycentric, 0.0, 0.75, 0.25);
+}
+
+TEST(PeriodicChartExactSegment, ReversedChartGivesThePositiveMirrorPieces) {
+  using namespace periodic_exact_segment_fixture;
+  using namespace periodic_exact_location_fixture;
+  using directional::authority::FieldExactRational;
+  const std::vector<PeriodicLocatorTriangle> positive{kPositiveT0, kPositiveT1};
+  const std::vector<PeriodicLocatorTriangle> reflected{kReflectedT0, kReflectedT1};
+  std::size_t offending = 99;
+  ASSERT_EQ(PeriodicChartVerdict::Reversed,
+            certify_periodic_chart_orientation(reflected, offending));
+  std::vector<PeriodicSidePiece> expected;
+  std::vector<PeriodicSidePiece> mirror;
+  ASSERT_EQ(SurfacePhaseFrontFailureReason::None,
+            clip_periodic_chart_side(positive, false, exact_node(1, 4, 1, 2),
+                                     exact_node(3, 4, 1, 4), expected));
+  ASSERT_EQ(SurfacePhaseFrontFailureReason::None,
+            clip_periodic_chart_side(reflected, true, exact_node(-1, 4, 1, 2),
+                                     exact_node(-3, 4, 1, 4), mirror));
+  ASSERT_EQ(expected.size(), mirror.size());
+  for (std::size_t index = 0; index < expected.size(); ++index) {
+    EXPECT_EQ(expected[index].triangle, mirror[index].triangle);
+    EXPECT_TRUE(expected[index].startParameter == mirror[index].startParameter);
+    EXPECT_TRUE(expected[index].endParameter == mirror[index].endParameter);
+    expect_same_row(mirror[index].startBarycentric, expected[index].startBarycentric);
+    expect_same_row(mirror[index].endBarycentric, expected[index].endBarycentric);
+  }
+  EXPECT_TRUE(mirror[0].endParameter == FieldExactRational::from_ratio(1, 3).value());
+}
+
+TEST(PeriodicChartExactSegment, EndpointRoundingToOneIsRefusedNotSnapped) {
+  using namespace periodic_exact_location_fixture;
+  using namespace periodic_exact_segment_fixture;
+  using directional::authority::FieldExactRational;
+  const std::vector<PeriodicLocatorTriangle> chart{kCorner};
+  // The start (1 - 2^-60, 0) has exact weight 1 - 2^-60 on corner (1,0). It rounds to 1.0.
+  const std::array<FieldExactRational, 2> start{
+      FieldExactRational::from_ratio((1LL << 60) - 1, 1LL << 60).value(),
+      FieldExactRational::from_integer(0)};
+  std::vector<PeriodicSidePiece> pieces;
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern,
+            clip_periodic_chart_side(chart, false, start, exact_node(1, 2, 0, 1),
+                                     pieces));
+  EXPECT_TRUE(pieces.empty());
+}
+
+TEST(PeriodicChartExactSegment, WideExactEndpointIsWidthExceeded) {
+  using namespace periodic_exact_segment_fixture;
+  using namespace periodic_exact_location_fixture;
+  using directional::authority::FieldExactRational;
+  const std::vector<PeriodicLocatorTriangle> chart{kPositiveT0, kPositiveT1};
+  // (2^-1000)^5 = 2^-5000 has 5001 denominator bits, beyond the 4096-bit bound.
+  const FieldExactRational tiny =
+      FieldExactRational::from_double_exact(std::ldexp(1.0, -1000)).value();
+  const FieldExactRational wide = tiny * tiny * tiny * tiny * tiny;
+  const std::array<FieldExactRational, 2> start{wide, FieldExactRational::from_integer(0)};
+  std::vector<PeriodicSidePiece> pieces;
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded,
+            clip_periodic_chart_side(chart, false, start, exact_node(1, 2, 1, 2),
+                                     pieces));
+}
+
+TEST(PeriodicChartExactSegment, StrictCylinderSideEndpointsMatchCornerNodesExactly) {
+  using namespace periodic_exact_segment_fixture;
+  const auto meshPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.obj");
+  const auto fieldPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.rawfield");
+  directional::TriMesh mesh;
+  ASSERT_TRUE(directional::readOBJ(meshPath.string(), mesh));
+  const Eigen::MatrixXd rawField = read_rawfield_fixture(fieldPath, mesh.F.rows());
+  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, rawField);
+  const Eigen::VectorXd targetSize =
+      Eigen::VectorXd::Constant(mesh.V.rows(), 0.25);
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  const auto network = build_phase10_with_source_atlas(
+      mesh, crossField, targetSize, options);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  // A side endpoint and the corner node it starts or ends at are the same exact point.
+  // Within one face the barycentric coordinates are unique, so they must agree exactly.
+  std::size_t matched = 0;
+  std::size_t otherFace = 0;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (std::size_t side = 0; side < 4; ++side) {
+      const auto &path = cell.boundaryPaths[side];
+      ASSERT_FALSE(path.empty());
+      const auto &startCorner = cell.corners[side];
+      const auto &endCorner = cell.corners[(side + 1) % 4];
+      if (path.front().face == startCorner.face) {
+        expect_same_row(path.front().startBarycentric, startCorner.barycentric);
+        ++matched;
+      } else {
+        ++otherFace;
+      }
+      if (path.back().face == endCorner.face) {
+        expect_same_row(path.back().endBarycentric, endCorner.barycentric);
+        ++matched;
+      } else {
+        ++otherFace;
+      }
+    }
+  }
+  RecordProperty("periodicSideEndpointsMatched", static_cast<int>(matched));
+  RecordProperty("periodicSideEndpointsOtherFace", static_cast<int>(otherFace));
+  EXPECT_GT(matched, 0U);
+}

@@ -16457,95 +16457,13 @@ BoundedDiskPointLocation exact_periodic_barycentric(
 
 std::vector<SurfaceTraceSegment> periodic_chart_segment(
     const std::vector<PeriodicChartTriangle> &triangles,
+    const std::vector<PeriodicSidePiece> &pieces,
     const SourceChartTransitionGraph &sourceCharts,
-    const int sourceFaceCount,
-    const Eigen::Vector2d &start, const Eigen::Vector2d &end,
-    const int family, const int sign,
+    const int sourceFaceCount, const int family, const int sign,
     const std::vector<int> &axialFaceBranches) {
-  struct Interval {
-    double lo = 0.0;
-    double hi = 0.0;
-    const PeriodicChartTriangle *triangle = nullptr;
-  };
-  std::vector<Interval> intervals;
-  std::vector<double> breaks{0.0, 1.0};
-  constexpr double tolerance = kPeriodicChartCoverageTolerance;
-  for (const PeriodicChartTriangle &triangle : triangles) {
-    Eigen::RowVector3d b0;
-    Eigen::RowVector3d b1;
-    if (!chart_barycentric(triangle, start, b0) ||
-        !chart_barycentric(triangle, end, b1)) {
-      continue;
-    }
-    double lo = 0.0;
-    double hi = 1.0;
-    bool valid = true;
-    for (int coordinate = 0; coordinate < 3; ++coordinate) {
-      const double a = b0[coordinate];
-      const double d = b1[coordinate] - b0[coordinate];
-      if (std::abs(d) <= 1.0e-15) {
-        if (a < -tolerance) valid = false;
-        continue;
-      }
-
-      // Coverage may extend by tolerance so a segment exactly on a source
-      // triangle boundary remains owned.  Emitted geometry must not inherit
-      // that expansion: exact zero-barycentric crossings are the canonical
-      // chart breakpoints.
-      const double coverageBound = (-tolerance - a) / d;
-      if (d > 0.0) {
-        lo = std::max(lo, coverageBound);
-      } else {
-        hi = std::min(hi, coverageBound);
-      }
-      double exactBound = -a / d;
-      if (exactBound >= -tolerance && exactBound <= 1.0 + tolerance) {
-        exactBound = std::clamp(exactBound, 0.0, 1.0);
-        breaks.push_back(exactBound);
-      }
-    }
-    lo = std::clamp(lo, 0.0, 1.0);
-    hi = std::clamp(hi, 0.0, 1.0);
-    if (valid && hi - lo > 1.0e-12) {
-      intervals.push_back({lo, hi, &triangle});
-    }
-  }
-  std::sort(breaks.begin(), breaks.end());
-  breaks.erase(std::unique(breaks.begin(), breaks.end(), [](double a, double b) {
-                 return std::abs(a - b) <= 1.0e-10;
-               }),
-               breaks.end());
   std::vector<SurfaceTraceSegment> path;
-  for (std::size_t index = 0; index + 1U < breaks.size(); ++index) {
-    const double lo = breaks[index];
-    const double hi = breaks[index + 1U];
-    if (hi - lo <= 1.0e-12) continue;
-    const double mid = 0.5 * (lo + hi);
-    const PeriodicChartTriangle *selected = nullptr;
-    for (const Interval &interval : intervals) {
-      if (mid < interval.lo - tolerance || mid > interval.hi + tolerance) {
-        continue;
-      }
-      if (selected == nullptr || interval.triangle->vertices < selected->vertices) {
-        selected = interval.triangle;
-      }
-    }
-    if (selected == nullptr) {
-      return {};
-    }
-    const Eigen::Vector2d uv0 = start + lo * (end - start);
-    const Eigen::Vector2d uv1 = start + hi * (end - start);
-    Eigen::RowVector3d bary0;
-    Eigen::RowVector3d bary1;
-    if (!chart_barycentric(*selected, uv0, bary0) ||
-        !chart_barycentric(*selected, uv1, bary1) ||
-        !canonicalize_periodic_chart_barycentric(bary0) ||
-        !canonicalize_periodic_chart_barycentric(bary1)) {
-      return {};
-    }
-    if ((bary1 - bary0).cwiseAbs().maxCoeff() <= 1.0e-12) {
-      continue;
-    }
+  for (const PeriodicSidePiece &piece : pieces) {
+    const PeriodicChartTriangle *selected = &triangles[piece.triangle];
     const auto selectedFaceRow =
         source_face_row(selected->sourceFace, sourceFaceCount);
     if (!selectedFaceRow.has_value() ||
@@ -16557,8 +16475,8 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
     }
     SurfaceTraceSegment segment;
     segment.face = *selectedFaceRow;
-    segment.startBarycentric = bary0;
-    segment.endBarycentric = bary1;
+    segment.startBarycentric = piece.startBarycentric;
+    segment.endBarycentric = piece.endBarycentric;
     const int localBranch =
         axialFaceBranches[static_cast<std::size_t>(*selectedFaceRow)] +
         selected->sourceWinding * (branch_from_family_sign(family, sign) - 1);
@@ -18373,11 +18291,18 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
           node_index(u + 1, v + 1), node_index(u, v + 1)};
       const double u0 = periodicCoordinates[static_cast<std::size_t>(u)];
       const double u1 = periodicCoordinates[static_cast<std::size_t>(u + 1)];
-      const std::array<Eigen::Vector2d, 4> uv{
-          Eigen::Vector2d(u0, stepV * v),
-          Eigen::Vector2d(u1, stepV * v),
-          Eigen::Vector2d(u1, stepV * (v + 1)),
-          Eigen::Vector2d(u0, stepV * (v + 1))};
+      // Side endpoints are the exact periodic nodes of the cell corners.
+      const auto exactU = [&exactCoordinates](const int index) -> const authority::FieldExactRational & {
+        return exactCoordinates[static_cast<std::size_t>(index)];
+      };
+      const auto exactV = [&exactRows](const int index) -> const authority::FieldExactRational & {
+        return exactRows[static_cast<std::size_t>(index)];
+      };
+      const std::array<std::array<authority::FieldExactRational, 2>, 4> cellUv{{
+          {exactU(u), exactV(v)},
+          {exactU(u + 1), exactV(v)},
+          {exactU(u + 1), exactV(v + 1)},
+          {exactU(u), exactV(v + 1)}}};
       const auto cellId = phase_front_cell_id_from_lattice(
           u, v, result.gridU, result.gridV);
       if (!cellId) {
@@ -18431,10 +18356,19 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
         }
         const int family = delta.x != 0 ? 0 : 1;
         const int sign = deltaTotal.value() >= 0 ? 1 : -1;
+        std::vector<PeriodicSidePiece> pieces;
+        const SurfacePhaseFrontFailureReason clip = clip_periodic_chart_side(
+            locatorTriangles, chartReversed,
+            cellUv[static_cast<std::size_t>(side)],
+            cellUv[static_cast<std::size_t>((side + 1) % 4)], pieces);
+        if (clip != SurfacePhaseFrontFailureReason::None) {
+          set_phase_front_failure(result.failure, clip,
+                                  static_cast<int>(cell.id.index()), side);
+          return result;
+        }
         cell.boundaryPaths[static_cast<std::size_t>(side)] = periodic_chart_segment(
-            chartTriangles, canonicalSourceCharts, static_cast<int>(faces.rows()),
-            uv[static_cast<std::size_t>(side)],
-            uv[static_cast<std::size_t>((side + 1) % 4)], family, sign,
+            chartTriangles, pieces, canonicalSourceCharts,
+            static_cast<int>(faces.rows()), family, sign,
             result.faceBranchRotation);
         if (cell.boundaryPaths[static_cast<std::size_t>(side)].empty()) {
           set_phase_front_failure(result.failure,
@@ -19094,6 +19028,139 @@ SurfacePhaseFrontFailureReason locate_periodic_chart_node(
   point.barycentric = barycentric;
   point.exactPoint = exact.value();
   selected = bestIndex;
+  return SurfacePhaseFrontFailureReason::None;
+}
+
+SurfacePhaseFrontFailureReason clip_periodic_chart_side(
+    const std::vector<PeriodicLocatorTriangle> &triangles, const bool reversed,
+    const std::array<authority::FieldExactRational, 2> &start,
+    const std::array<authority::FieldExactRational, 2> &end,
+    std::vector<PeriodicSidePiece> &pieces) {
+  using Exact = authority::FieldExactRational;
+  const Exact zero = Exact::from_integer(0);
+  const Exact one = Exact::from_integer(1);
+  const Exact two = Exact::from_integer(2);
+  const auto wide = [](const Exact &value) {
+    return value.magnitude_bits() >
+           authority::kFieldExactContinuationMagnitudeBits;
+  };
+  // Along the side, a triangle's barycentric coordinates are affine in the
+  // parameter t: b(t) = startBarycentric + t (endBarycentric - startBarycentric).
+  struct Interval {
+    Exact lo;
+    Exact hi;
+    std::size_t triangle;
+    std::array<Exact, 3> startBarycentric;
+    std::array<Exact, 3> endBarycentric;
+  };
+  const auto sorted_key = [&triangles](const std::size_t index) {
+    std::array<int, 3> key = triangles[index].vertices;
+    std::sort(key.begin(), key.end());
+    return key;
+  };
+  std::vector<Interval> intervals;
+  std::vector<Exact> breaks{zero, one};
+  for (std::size_t index = 0; index < triangles.size(); ++index) {
+    // The chart is certified in one orientation; a reversed chart is located
+    // with the corners swapped, as in locate_periodic_chart_node.
+    std::array<Eigen::Vector2d, 3> corner = triangles[index].uv;
+    if (reversed) std::swap(corner[1], corner[2]);
+    std::array<Exact, 3> b0;
+    std::array<Exact, 3> b1;
+    const BoundedDiskPointLocation startLocation =
+        exact_periodic_barycentric(corner, start, b0);
+    const BoundedDiskPointLocation endLocation =
+        exact_periodic_barycentric(corner, end, b1);
+    if (startLocation == BoundedDiskPointLocation::WidthExceeded ||
+        endLocation == BoundedDiskPointLocation::WidthExceeded) {
+      return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
+    }
+    if (startLocation != BoundedDiskPointLocation::Located ||
+        endLocation != BoundedDiskPointLocation::Located) {
+      return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+    }
+    Exact lo = zero;
+    Exact hi = one;
+    bool outside = false;
+    for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
+      const Exact delta = b1[coordinate] - b0[coordinate];
+      if (delta == zero) {
+        if (b0[coordinate] < zero) outside = true;
+        continue;
+      }
+      // The parameter where this coordinate crosses zero.
+      const Exact bound = -b0[coordinate] / delta;
+      if (wide(bound)) {
+        return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
+      }
+      if (zero < delta) {
+        lo = std::max(lo, bound);
+      } else {
+        hi = std::min(hi, bound);
+      }
+      if (zero <= bound && bound <= one) breaks.push_back(bound);
+    }
+    if (!outside && lo < hi) {
+      intervals.push_back({lo, hi, index, b0, b1});
+    }
+  }
+  std::sort(breaks.begin(), breaks.end());
+  breaks.erase(std::unique(breaks.begin(), breaks.end()), breaks.end());
+
+  const auto publish = [&](const std::array<Exact, 3> &exact,
+                           Eigen::RowVector3d &barycentric) {
+    for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
+      const double projected = exact[coordinate].nearest_binary64();
+      // Edge and vertex membership is decided by exact zeros and ones. A
+      // projection that would change that pattern is refused, not snapped.
+      if ((exact[coordinate] == zero) != (projected == 0.0) ||
+          (exact[coordinate] == one) != (projected == 1.0)) {
+        return false;
+      }
+      barycentric[static_cast<int>(coordinate)] = projected;
+    }
+    return true;
+  };
+  pieces.clear();
+  for (std::size_t k = 0; k + 1U < breaks.size(); ++k) {
+    const Exact &lo = breaks[k];
+    const Exact &hi = breaks[k + 1U];
+    const Exact mid = (lo + hi) / two;
+    const Interval *selected = nullptr;
+    for (const Interval &interval : intervals) {
+      if (mid < interval.lo || interval.hi < mid) continue;
+      if (selected == nullptr ||
+          sorted_key(interval.triangle) < sorted_key(selected->triangle)) {
+        selected = &interval;
+      }
+    }
+    if (selected == nullptr) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+    std::array<Exact, 3> first{};
+    std::array<Exact, 3> second{};
+    for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
+      const Exact span =
+          selected->endBarycentric[coordinate] - selected->startBarycentric[coordinate];
+      first[coordinate] = selected->startBarycentric[coordinate] + lo * span;
+      second[coordinate] = selected->startBarycentric[coordinate] + hi * span;
+      if (wide(first[coordinate]) || wide(second[coordinate])) {
+        return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
+      }
+    }
+    if (first == second) continue;
+    if (reversed) {
+      std::swap(first[1], first[2]);
+      std::swap(second[1], second[2]);
+    }
+    PeriodicSidePiece piece;
+    piece.triangle = selected->triangle;
+    piece.startParameter = lo;
+    piece.endParameter = hi;
+    if (!publish(first, piece.startBarycentric) ||
+        !publish(second, piece.endBarycentric)) {
+      return SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern;
+    }
+    pieces.push_back(piece);
+  }
   return SurfacePhaseFrontFailureReason::None;
 }
 

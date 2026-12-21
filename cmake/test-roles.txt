@@ -248,6 +248,7 @@ directional_surface_cell_producer_tests contract-required BoundedDiskSideClip.* 
 directional_surface_cell_producer_tests contract-required UniformPhaseExactFrame.*
 directional_surface_cell_producer_tests contract-required UniformPhaseExactLocation.* # exact point location of uniform phase-front nodes, edges and faces: vertex, edge parameter, interior barycentrics, binary64 rounding, translation, solve-free exact path
 directional_surface_cell_producer_tests contract-required PeriodicChartExactLocation.* # exact node location on the stored periodic chart: global orientation certificate (fold, degenerate, reversed), shared-edge key tie, seam-crossing chart, strict cylinder exact points
+directional_surface_cell_producer_tests contract-required PeriodicChartExactSegment.* # exact periodic side clipping on the stored chart: rational breakpoints, vertex and edge splits, seam endpoint, reversed mirror, zero/one refusal, width, strict cylinder endpoints and zero floating chart solves
 directional_surface_cell_producer_tests contract-required UniformPhaseExactLatticeCount.* # exact lattice counts of uniform phase-front axes: half-away rounding of the exact metric width, exact target mean, clamp, perfect-square and non-square root boundaries
 directional_surface_cell_producer_tests corpus-nightly UniformPhaseFront/SurfaceCellDesignAcceptance.*
 directional_surface_cell_producer_tests corpus-nightly ProducedGateFixtures/SurfaceCellDesignD4RimCensus.*
