@@ -1587,6 +1587,13 @@ struct SurfaceTraceSegment {
   /// The binary64 barycentrics are rounded views of the exact barycentrics.
   std::optional<authority::ExactSourcePoint> startExactPoint;
   std::optional<authority::ExactSourcePoint> endExactPoint;
+  /// Exact barycentric of each endpoint in the corner order of `face` (the
+  /// order of its vertices in the face list). Set with the exact points above
+  /// and empty when they are; the local order is what makes it face-relative.
+  std::optional<std::array<authority::FieldExactRational, 3>>
+      startExactBarycentric;
+  std::optional<std::array<authority::FieldExactRational, 3>>
+      endExactBarycentric;
 };
 
 /**

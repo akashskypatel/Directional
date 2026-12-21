@@ -18213,8 +18213,12 @@ TEST(UniformPhaseExactLocation, FlowRepArcsCarryTheExactEndpointsOfTheirSegments
         [static_cast<std::size_t>(arc.proposalBoundarySegment)];
     ASSERT_TRUE(segment.startExactPoint.has_value());
     ASSERT_TRUE(segment.endExactPoint.has_value());
+    ASSERT_TRUE(segment.startExactBarycentric.has_value());
+    ASSERT_TRUE(segment.endExactBarycentric.has_value());
     EXPECT_TRUE(arc.startExactPoint == segment.startExactPoint);
     EXPECT_TRUE(arc.endExactPoint == segment.endExactPoint);
+    EXPECT_TRUE(arc.startExactBarycentric == segment.startExactBarycentric);
+    EXPECT_TRUE(arc.endExactBarycentric == segment.endExactBarycentric);
     ++checked;
   }
   EXPECT_GT(checked, 0U);
@@ -18243,8 +18247,12 @@ TEST(UniformPhaseExactLocation, ReversedFlowRepArcsCarryTheExactEndpointsOfTheRe
     const auto &segment = reversed[static_cast<std::size_t>(arc.proposalSide)]
         [static_cast<std::size_t>(arc.proposalBoundarySegment)];
     ASSERT_TRUE(segment.startExactPoint.has_value());
+    ASSERT_TRUE(segment.startExactBarycentric.has_value());
+    ASSERT_TRUE(segment.endExactBarycentric.has_value());
     EXPECT_TRUE(arc.startExactPoint == segment.startExactPoint);
     EXPECT_TRUE(arc.endExactPoint == segment.endExactPoint);
+    EXPECT_TRUE(arc.startExactBarycentric == segment.startExactBarycentric);
+    EXPECT_TRUE(arc.endExactBarycentric == segment.endExactBarycentric);
     ++checked;
   }
   EXPECT_GT(checked, 0U);
@@ -18262,6 +18270,8 @@ TEST(UniformPhaseExactLocation, FloatingOnlyFlowRepArcsHaveNoExactEndpoints) {
     for (auto &segment : path) {
       segment.startExactPoint.reset();
       segment.endExactPoint.reset();
+      segment.startExactBarycentric.reset();
+      segment.endExactBarycentric.reset();
     }
   }
   const auto network = network_with_first_phase_cell_as_proposal(mesh, floating);
@@ -18271,6 +18281,8 @@ TEST(UniformPhaseExactLocation, FloatingOnlyFlowRepArcsHaveNoExactEndpoints) {
   for (const auto &arc : arcs) {
     EXPECT_FALSE(arc.startExactPoint.has_value());
     EXPECT_FALSE(arc.endExactPoint.has_value());
+    EXPECT_FALSE(arc.startExactBarycentric.has_value());
+    EXPECT_FALSE(arc.endExactBarycentric.has_value());
   }
 }
 
@@ -18285,10 +18297,124 @@ TEST(UniformPhaseExactLocation, MovedFlowRepEndpointsDoNotKeepExactCarriers) {
   directional::geometry::FlowRepArc arc;
   arc.startExactPoint = arcSource.front().startExactPoint;
   arc.endExactPoint = arcSource.front().endExactPoint;
+  arc.startExactBarycentric = arcSource.front().startExactBarycentric;
+  arc.endExactBarycentric = arcSource.front().endExactBarycentric;
   ASSERT_TRUE(arc.startExactPoint.has_value());
   ASSERT_TRUE(arc.endExactPoint.has_value());
+  ASSERT_TRUE(arc.startExactBarycentric.has_value());
+  ASSERT_TRUE(arc.endExactBarycentric.has_value());
   const directional::geometry::FlowRepArc projected =
       directional::geometry::flow_rep_detail::predicate_arc(arc);
   EXPECT_FALSE(projected.startExactPoint.has_value());
   EXPECT_FALSE(projected.endExactPoint.has_value());
+  EXPECT_FALSE(projected.startExactBarycentric.has_value());
+  EXPECT_FALSE(projected.endExactBarycentric.has_value());
+}
+
+// Each endpoint's exact barycentric, in the corner order of its face, sums to
+// one exactly, rounds to the published binary64 barycentric of its exact point,
+// and is an exact unit vector when the point is a source vertex.
+void expect_exact_local_barycentric(
+    const directional::authority::ExactSourcePoint &point,
+    const std::array<directional::authority::FieldExactRational, 3> &exact,
+    const Eigen::RowVector3d &published,
+    const std::array<std::size_t, 3> &vertices) {
+  using directional::authority::FieldExactRational;
+  using directional::authority::SourceVertexId;
+  const FieldExactRational zero = FieldExactRational::from_integer(0);
+  const FieldExactRational one = FieldExactRational::from_integer(1);
+  const auto expected = nearest_binary64_face_barycentric(point, vertices);
+  EXPECT_TRUE(one - exact[0] - exact[1] - exact[2] == zero);
+  for (std::size_t c = 0; c < 3; ++c) {
+    EXPECT_EQ(exact[c].nearest_binary64(), published[static_cast<int>(c)]);
+    EXPECT_EQ(exact[c].nearest_binary64(), expected[c]);
+  }
+  if (const auto *vertex = std::get_if<SourceVertexId>(&point)) {
+    for (std::size_t c = 0; c < 3; ++c) {
+      EXPECT_TRUE(exact[c] == (vertex->index() == vertices[c] ? one : zero));
+    }
+  }
+}
+
+TEST(UniformPhaseExactLocation, SegmentEndpointsCarryExactLocalBarycentrics) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto network = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  std::size_t checked = 0;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &path : cell.boundaryPaths) {
+      for (const auto &segment : path) {
+        ASSERT_TRUE(segment.startExactPoint.has_value());
+        ASSERT_TRUE(segment.endExactPoint.has_value());
+        ASSERT_TRUE(segment.startExactBarycentric.has_value());
+        ASSERT_TRUE(segment.endExactBarycentric.has_value());
+        const auto vertices = face_vertex_indices(mesh, segment.face);
+        expect_exact_local_barycentric(*segment.startExactPoint,
+                                       *segment.startExactBarycentric,
+                                       segment.startBarycentric, vertices);
+        expect_exact_local_barycentric(*segment.endExactPoint,
+                                       *segment.endExactBarycentric,
+                                       segment.endBarycentric, vertices);
+        ++checked;
+      }
+    }
+  }
+  EXPECT_GT(checked, 0U);
+}
+
+TEST(PeriodicChartExactSegment, StrictCylinderSideEndpointsCarryExactLocalBarycentrics) {
+  const auto meshPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.obj");
+  const auto fieldPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.rawfield");
+  directional::TriMesh mesh;
+  ASSERT_TRUE(directional::readOBJ(meshPath.string(), mesh));
+  const Eigen::MatrixXd rawField = read_rawfield_fixture(fieldPath, mesh.F.rows());
+  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, rawField);
+  const Eigen::VectorXd targetSize =
+      Eigen::VectorXd::Constant(mesh.V.rows(), 0.25);
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  const auto network = build_phase10_with_source_atlas(
+      mesh, crossField, targetSize, options);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  std::size_t checked = 0;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &path : cell.boundaryPaths) {
+      for (const auto &segment : path) {
+        ASSERT_TRUE(segment.startExactPoint.has_value());
+        ASSERT_TRUE(segment.endExactPoint.has_value());
+        ASSERT_TRUE(segment.startExactBarycentric.has_value());
+        ASSERT_TRUE(segment.endExactBarycentric.has_value());
+        const auto vertices = face_vertex_indices(mesh, segment.face);
+        expect_exact_local_barycentric(*segment.startExactPoint,
+                                       *segment.startExactBarycentric,
+                                       segment.startBarycentric, vertices);
+        expect_exact_local_barycentric(*segment.endExactPoint,
+                                       *segment.endExactBarycentric,
+                                       segment.endBarycentric, vertices);
+        ++checked;
+      }
+    }
+  }
+  EXPECT_GT(checked, 0U);
+}
+
+TEST(UniformPhaseExactLocation, ReversedTraceSegmentExchangesExactBarycentrics) {
+  using directional::authority::FieldExactRational;
+  const FieldExactRational zero = FieldExactRational::from_integer(0);
+  const FieldExactRational one = FieldExactRational::from_integer(1);
+  const std::array<FieldExactRational, 3> first{one, zero, zero};
+  const std::array<FieldExactRational, 3> second{zero, one, zero};
+  directional::geometry::SurfaceTraceSegment segment;
+  segment.startExactBarycentric = first;
+  segment.endExactBarycentric = second;
+  const auto reversed =
+      directional::geometry::surface_cell_tracing_detail::reversed_trace_segment(segment);
+  ASSERT_TRUE(reversed.startExactBarycentric.has_value());
+  ASSERT_TRUE(reversed.endExactBarycentric.has_value());
+  EXPECT_TRUE(*reversed.startExactBarycentric == second);
+  EXPECT_TRUE(*reversed.endExactBarycentric == first);
 }

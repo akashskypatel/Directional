@@ -12451,6 +12451,7 @@ struct ProposalFlowlineIntersection {
 SurfaceTraceSegment reversed_trace_segment(SurfaceTraceSegment segment) {
   std::swap(segment.startBarycentric, segment.endBarycentric);
   std::swap(segment.startExactPoint, segment.endExactPoint);
+  std::swap(segment.startExactBarycentric, segment.endExactBarycentric);
   std::swap(segment.entryEdge, segment.exitEdge);
   std::swap(segment.railT0, segment.railT1);
   segment.sign = -segment.sign;
@@ -12636,6 +12637,7 @@ std::vector<SurfaceTraceSegment> extract_proposal_flowline_path(
       }
       segment.startBarycentric = startPoint.barycentric;
       segment.startExactPoint.reset();
+      segment.startExactBarycentric.reset();
     }
     if (index == lastIndex) {
       if (segment.face != endPoint.face) {
@@ -12643,6 +12645,7 @@ std::vector<SurfaceTraceSegment> extract_proposal_flowline_path(
       }
       segment.endBarycentric = endPoint.barycentric;
       segment.endExactPoint.reset();
+      segment.endExactBarycentric.reset();
     }
     if ((segment.endBarycentric - segment.startBarycentric).norm() >
         1.0e-12) {
@@ -13194,6 +13197,7 @@ SurfaceTraceResult trace_surface_field(
                 .norm() <= options.captureRadius) {
           result.segments.back().endBarycentric = capture.barycentric;
           result.segments.back().endExactPoint.reset();
+          result.segments.back().endExactBarycentric.reset();
           result.termination = TraceTerminationReason::Captured;
           return result;
         }
@@ -13625,6 +13629,7 @@ SurfaceCellProposal make_surface_cell_proposal(
     if (!closedPath.empty() && closedPath.back().face == endCorner.face) {
       closedPath.back().endBarycentric = endCorner.barycentric;
       closedPath.back().endExactPoint.reset();
+      closedPath.back().endExactBarycentric.reset();
     }
     proposal.boundaryPaths[static_cast<std::size_t>(sideIndex)] = closedPath;
     proposal.sides.insert(proposal.sides.end(), closedPath.begin(),
@@ -14024,6 +14029,7 @@ bool segment_on_source_exact(
         *previousEnd == *exact0) {
       segments.back().endBarycentric = bary1;
       segments.back().endExactPoint = endPoint;
+      segments.back().endExactBarycentric = *exact1;
       previousEnd = *exact1;
       continue;
     }
@@ -14033,6 +14039,8 @@ bool segment_on_source_exact(
     segment.endBarycentric = bary1;
     segment.startExactPoint = startPoint;
     segment.endExactPoint = endPoint;
+    segment.startExactBarycentric = *exact0;
+    segment.endExactBarycentric = *exact1;
     segment.family = family;
     segment.sign = sign;
     segment.sourceChart =
@@ -16600,6 +16608,8 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
     segment.endBarycentric = piece.endBarycentric;
     segment.startExactPoint = startExact;
     segment.endExactPoint = endExact;
+    segment.startExactBarycentric = piece.startExact;
+    segment.endExactBarycentric = piece.endExact;
     const int localBranch =
         axialFaceBranches[static_cast<std::size_t>(*selectedFaceRow)] +
         selected->sourceWinding * (branch_from_family_sign(family, sign) - 1);
@@ -16612,6 +16622,7 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
     if (!path.empty() && path.back().face == segment.face) {
       path.back().endBarycentric = segment.endBarycentric;
       path.back().endExactPoint = segment.endExactPoint;
+      path.back().endExactBarycentric = segment.endExactBarycentric;
       continue;
     }
     path.push_back(std::move(segment));
@@ -16696,6 +16707,17 @@ bool bind_cell_interior_side_carriers(
     if (selected == segment.face) continue;
     Eigen::RowVector3d startBarycentric = Eigen::RowVector3d::Zero();
     Eigen::RowVector3d endBarycentric = Eigen::RowVector3d::Zero();
+    // The exact barycentric follows the same corner map. It is kept only when
+    // the opposite corner is exactly zero, as the binary64 test requires.
+    using ExactBarycentric = std::array<authority::FieldExactRational, 3>;
+    const std::size_t exactOpposite = static_cast<std::size_t>(oppositeCorner);
+    const bool exactCarried =
+        segment.startExactBarycentric.has_value() &&
+        segment.endExactBarycentric.has_value() &&
+        (*segment.startExactBarycentric)[exactOpposite].is_zero() &&
+        (*segment.endExactBarycentric)[exactOpposite].is_zero();
+    ExactBarycentric startExact{};
+    ExactBarycentric endExact{};
     for (int corner = 0; corner < 3; ++corner) {
       if (corner == oppositeCorner) continue;
       int reboundCorner = -1;
@@ -16720,6 +16742,12 @@ bool bind_cell_interior_side_carriers(
       }
       startBarycentric[reboundCorner] = segment.startBarycentric[corner];
       endBarycentric[reboundCorner] = segment.endBarycentric[corner];
+      if (exactCarried) {
+        const std::size_t source = static_cast<std::size_t>(corner);
+        const std::size_t target = static_cast<std::size_t>(reboundCorner);
+        startExact[target] = (*segment.startExactBarycentric)[source];
+        endExact[target] = (*segment.endExactBarycentric)[source];
+      }
     }
     const int branch = normalized_branch(
         branch_from_family_sign(segment.family, segment.sign) -
@@ -16728,6 +16756,13 @@ bool bind_cell_interior_side_carriers(
     segment.face = selected;
     segment.startBarycentric = startBarycentric;
     segment.endBarycentric = endBarycentric;
+    if (exactCarried) {
+      segment.startExactBarycentric = startExact;
+      segment.endExactBarycentric = endExact;
+    } else {
+      segment.startExactBarycentric.reset();
+      segment.endExactBarycentric.reset();
+    }
     family_sign_from_branch(branch, segment.family, segment.sign);
     segment.sourceChart = chart->chart;
   }

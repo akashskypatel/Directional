@@ -83,6 +83,12 @@ struct FlowRepArc {
   /// whenever an endpoint is moved without an exact value.
   std::optional<authority::ExactSourcePoint> startExactPoint;
   std::optional<authority::ExactSourcePoint> endExactPoint;
+  /// Exact barycentric of each endpoint in the corner order of sourceFace, as
+  /// in SurfaceTraceSegment. Travels with the exact point and is cleared with it.
+  std::optional<std::array<authority::FieldExactRational, 3>>
+      startExactBarycentric;
+  std::optional<std::array<authority::FieldExactRational, 3>>
+      endExactBarycentric;
   /// Canonical intrinsic endpoint identities mirror arrangement node keys.
   /// They prevent close but distinct surface points from being welded by a
   /// world-space tolerance while still identifying one source-edge point in
