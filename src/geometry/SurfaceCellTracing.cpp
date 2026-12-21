@@ -10165,7 +10165,8 @@ SurfacePhaseFrontProduct::ConstructionResult SurfacePhaseFrontProduct::make(
     std::vector<SurfaceHardRailRouteCertificate> hardRailRouteCertificates,
     SurfaceHardRailTerminalContacts hardRailTerminalContacts,
     SurfaceHardRailClosedChains hardRailClosedChains,
-    SurfaceHardRailOpenChains hardRailOpenChains) {
+    SurfaceHardRailOpenChains hardRailOpenChains,
+    std::vector<UniformPhaseExactFrame> uniformExactFrames) {
   SurfacePhaseFrontProductError error;
   // RA-40: a commuting square is gauge-invariant; it cannot authenticate
   // either nonrail phi or hard-carrier chi. Bind a genuinely produced A3 atlas
@@ -11351,7 +11352,8 @@ SurfacePhaseFrontProduct::ConstructionResult SurfacePhaseFrontProduct::make(
       std::move(sourceFaceBranchRotations),
       std::move(hardRailFieldTransitions),
       std::move(hardRailRouteCertificates), std::move(hardRailTerminalContacts),
-      std::move(hardRailClosedChains), std::move(hardRailOpenChains));
+      std::move(hardRailClosedChains), std::move(hardRailOpenChains),
+      std::move(uniformExactFrames));
 }
 
 SurfaceA3CoverageSummary summarize_a3_span_coverage(
@@ -13649,6 +13651,8 @@ struct UniformPhaseFrame {
   /// Canonical full-source chart authority for each selected source face.
   /// Field branch orientation remains separately owned by faceBranchRotation.
   std::vector<std::optional<authority::FieldChartId>> faceChart;
+  /// Exact reference frame; present only when exact representatives are supplied.
+  std::optional<UniformPhaseExactFrame> exactFrame;
 };
 
 bool phase_front_cells_have_field_chart_authority(
@@ -13742,6 +13746,36 @@ bool source_edge_provenance(
     const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions,
     int &sourceEdge);
 
+// Exact counterpart of the binary64 reference frame: d is the reference face's
+// exact cross representative and e = N x d, with N = (b-a) x (c-a) the exact
+// face normal. Neither vector is normalised; metric lengths are never taken.
+// An exactly zero normal (a reference face degenerate under exact arithmetic)
+// has no frame, so the result is empty.
+std::optional<UniformPhaseExactFrame> exact_reference_frame(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    int referenceFace, const std::array<ENumber, 3> &representative,
+    const Eigen::RowVector3d &binaryAxisU, const Eigen::RowVector3d &binaryAxisV) {
+  const auto corner = [&](int c) {
+    return exact_predicates::exact_point(
+        Eigen::Vector3d(row3(vertices, faces(referenceFace, c)).transpose()));
+  };
+  const exact_predicates::ExactPoint3 a = corner(0);
+  const exact_predicates::ExactPoint3 b = corner(1);
+  const exact_predicates::ExactPoint3 c = corner(2);
+  const exact_predicates::ExactPoint3 normal = exact_predicates::exact_cross(
+      exact_predicates::exact_sub(b, a), exact_predicates::exact_sub(c, a));
+  if (exact_predicates::exact_is_zero(normal)) {
+    return std::nullopt;
+  }
+  UniformPhaseExactFrame frame;
+  frame.referenceFaceRow = referenceFace;
+  frame.axisU = representative;
+  frame.axisV = exact_predicates::exact_cross(normal, representative);
+  frame.binaryAxisU = binaryAxisU;
+  frame.binaryAxisV = binaryAxisV;
+  return frame;
+}
+
 bool build_planar_phase_frame(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const Eigen::MatrixXd &faceAxisX, const Eigen::MatrixXd &faceAxisY,
@@ -13752,10 +13786,13 @@ bool build_planar_phase_frame(
     const Eigen::VectorXi *edgeMatching, const Eigen::VectorXd *edgeEffort,
     const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions,
     const SurfaceCellTracingOptions *tracingOptions,
-    SurfacePhaseFrontFailure &failure, UniformPhaseFrame &frame) {
+    SurfacePhaseFrontFailure &failure, UniformPhaseFrame &frame,
+    const std::vector<std::array<ENumber, 3>> *exactRepresentatives) {
   if (vertices.rows() < 3 || faces.rows() < 1 || faces.cols() != 3 ||
       faceAxisX.rows() != faces.rows() || faceAxisY.rows() != faces.rows() ||
-      activeFaces.empty()) {
+      activeFaces.empty() ||
+      (exactRepresentatives != nullptr &&
+       exactRepresentatives->size() != static_cast<std::size_t>(faces.rows()))) {
     set_phase_front_failure(failure, SurfacePhaseFrontFailureReason::InvalidInput);
     return false;
   }
@@ -13788,6 +13825,17 @@ bool build_planar_phase_frame(
   frame.axisV.normalize();
   if (cross3(frame.axisU, frame.axisV).dot(frame.normal) < 0.0) {
     frame.axisV *= -1.0;
+  }
+  if (exactRepresentatives != nullptr) {
+    std::optional<UniformPhaseExactFrame> exactFrame = exact_reference_frame(
+        vertices, faces, referenceFace,
+        (*exactRepresentatives)[static_cast<std::size_t>(referenceFace)],
+        frame.axisU, frame.axisV);
+    if (!exactFrame) {
+      set_phase_front_failure(failure, SurfacePhaseFrontFailureReason::InvalidInput);
+      return false;
+    }
+    frame.exactFrame = std::move(*exactFrame);
   }
 
   std::set<int> activeVertices;
@@ -15222,6 +15270,8 @@ struct SurfacePhaseFrontBuildState {
   std::vector<SurfaceFrontEdge> edges;
   std::vector<SurfaceFrontEvent> events;
   std::vector<SurfacePhaseFrontCell> cells;
+  /// One exact reference frame per produced uniform region.
+  std::vector<UniformPhaseExactFrame> uniformExactFrames;
 };
 
 SurfacePhaseFrontResult publish_phase_front_result(
@@ -15275,7 +15325,8 @@ SurfacePhaseFrontResult publish_phase_front_result(
       std::move(state.faceBranchRotation),
       std::move(state.hardRailFieldTransitions),
       std::move(state.hardRailRouteCertificates), hardRailTerminalContacts,
-      hardRailClosedChains, hardRailOpenChains);
+      hardRailClosedChains, hardRailOpenChains,
+      std::move(state.uniformExactFrames));
   if (auto *value = std::get_if<SurfacePhaseFrontProduct>(&product)) {
     return SurfacePhaseFrontResult::produced(std::move(*value));
   }
@@ -15302,7 +15353,8 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
     const std::map<authority::SourceEdgeTopologyKey, int> &sourceMatchingIndices,
     const Eigen::VectorXi *edgeMatching,
     const Eigen::VectorXd *edgeEffort,
-    const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions) {
+    const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions,
+    const std::vector<std::array<ENumber, 3>> *exactRepresentatives) {
   SurfacePhaseFrontBuildState result;
   result.attempted = options.enableUniformPhaseFront;
   if (!result.attempted) {
@@ -15358,7 +15410,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
                                 activeFaces, sourceAuthority, sourceEdgeFaces,
                                 sourceMatchingIndices, nullptr, nullptr,
                                 nullptr, &options, applicabilityFailure,
-                                applicabilityFrame)) {
+                                applicabilityFrame, exactRepresentatives)) {
     switch (applicabilityFailure.reason) {
     case SurfacePhaseFrontFailureReason::InvalidInput:
     case SurfacePhaseFrontFailureReason::DegenerateReferenceFrame:
@@ -15380,8 +15432,11 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
                                 activeFaces, sourceAuthority, sourceEdgeFaces,
                                 sourceMatchingIndices, edgeMatching, edgeEffort,
                                 edgeTransitions, &options, result.failure,
-                                frame)) {
+                                frame, exactRepresentatives)) {
     return result;
+  }
+  if (frame.exactFrame.has_value()) {
+    result.uniformExactFrames.push_back(*frame.exactFrame);
   }
   double target = options.defaultTargetSize;
   if (targetSize.size() > 0 && targetSize.allFinite() &&
@@ -21174,7 +21229,8 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
     const SourceTopologyRegions &sourceAuthority,
     const SurfaceCellTracingOptions &options,
     const Eigen::VectorXi *edgeMatching, const Eigen::VectorXd *edgeEffort,
-    const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions) {
+    const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions,
+    const std::vector<std::array<ENumber, 3>> *exactRepresentatives) {
   SurfacePhaseFrontBuildState result;
   result.attempted = options.enableUniformPhaseFront;
   if (!result.attempted) return result;
@@ -21342,7 +21398,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
     SurfacePhaseFrontBuildState local = build_uniform_phase_front_for_faces(
         vertices, faces, faceAxisX, faceAxisY, targetSize, work.sourceRows,
         region, *result.sourceTopologyRegions, options, sourceEdgeFaces, sourceMatchingIndices, edgeMatching,
-        edgeEffort, edgeTransitions);
+        edgeEffort, edgeTransitions, exactRepresentatives);
     if (local.disposition == SurfaceCellProducerDisposition::NotApplicable) {
       local = build_periodic_annulus_phase_front_for_faces(
           vertices, faces, faceAxisX, faceAxisY, targetSize, work.sourceRows,
@@ -21381,6 +21437,9 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
         return result;
       }
       anyProduced = true;
+      for (UniformPhaseExactFrame &exactFrame : local.uniformExactFrames) {
+        result.uniformExactFrames.push_back(std::move(exactFrame));
+      }
       result.gridU = std::max(result.gridU, local.gridU);
       result.gridV = std::max(result.gridV, local.gridV);
       if (local.faceBranchRotation.size() !=
@@ -22330,7 +22389,8 @@ SurfaceCellNetwork build_surface_cell_network(
     const SurfaceCellTracingOptions &options,
     const Eigen::VectorXi *edgeMatching,
     const Eigen::VectorXd *edgeEffort,
-    const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions) {
+    const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions,
+    const std::vector<std::array<ENumber, 3>> *exactRepresentatives) {
   SurfaceCellNetwork network;
   network.authoritativeRails = options.authoritativeRails;
   network.reliefRootVertices = options.reliefRootVertices;
@@ -22413,7 +22473,7 @@ SurfaceCellNetwork build_surface_cell_network(
       surface_cell_tracing_detail::build_uniform_phase_front_state(
           vertices, faces, faceAxisX, faceAxisY, targetSize,
           *network.sourceTopologyRegions, authoritativeOptions, edgeMatching,
-          edgeEffort, edgeTransitions);
+          edgeEffort, edgeTransitions, exactRepresentatives);
   const auto sourceEdges = surface_cell_tracing_detail::edge_faces(faces);
   // edge_faces retains at most two incident face rows. Do not let that
   // lossy representation certify a nonmanifold junction spoke: A4's
@@ -23273,7 +23333,8 @@ SurfaceCellNetwork build_surface_cell_network(
                 vertices, faces, faceAxisX, faceAxisY, activeFaces,
                 *network.sourceTopologyRegions, sourceEdges,
                 sourceMatchingIndices, edgeMatching, edgeEffort,
-                edgeTransitions, &authoritativeOptions, probeFailure, frame)) {
+                edgeTransitions, &authoritativeOptions, probeFailure, frame,
+                nullptr)) {
           endpointEvidence << ";a2bProbe" << label
                            << "Frame=not-planar";
           return;
@@ -24215,17 +24276,22 @@ SurfaceCellNetwork build_surface_cell_network(
   Eigen::MatrixXd faceAxisX;
   Eigen::MatrixXd faceAxisY;
   cross_field_axes(crossField, faceAxisX, faceAxisY);
+  const std::vector<std::array<ENumber, 3>> *exactRepresentatives =
+      crossField.exactFaceRepresentativesComputed
+          ? &crossField.exactFaceRepresentatives
+          : nullptr;
   if (options.fieldTransportAtlas != nullptr) {
     return build_surface_cell_network(vertices, faces, faceAxisX, faceAxisY,
                                       targetSize, options, nullptr, nullptr,
-                                      nullptr);
+                                      nullptr, exactRepresentatives);
   }
   // Explicit legacy/test ingress. Production callers publish an atlas in the
   // options above and never reconstruct branch authority from raw containers.
   return build_surface_cell_network(vertices, faces, faceAxisX, faceAxisY,
                                     targetSize, options, &crossField.matching,
                                     &crossField.effort,
-                                    &crossField.edgeTransitions);
+                                    &crossField.edgeTransitions,
+                                    exactRepresentatives);
 }
 
 std::vector<authority::SourceVertexId> derive_annulus_rim_stop_vertices(

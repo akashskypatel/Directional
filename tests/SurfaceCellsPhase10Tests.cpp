@@ -3,6 +3,7 @@
 #include <directional/meshing/NFunctionMesher.h>
 #include <directional/meshing/PatchQuadrangulator.h>
 #include <directional/geometry/SurfaceCellTracing.h>
+#include <directional/numerics/ExactGeometry.h>
 #include <directional/pipeline/RemeshPipeline.h>
 
 #include <Eigen/Eigenvalues>
@@ -16352,4 +16353,195 @@ TEST(SurfaceCellChartSideRoutes, PeriodicChartRejectsCrossedEmbeddedBarrier) {
   }
 }
 
+}
+
+namespace {
+
+using UniformExactVector = std::array<ENumber, 3>;
+
+UniformExactVector uniform_exact_row(const Eigen::MatrixXd &vertices, int row) {
+  return {directional::exact_predicates::exact_binary64(vertices(row, 0)),
+          directional::exact_predicates::exact_binary64(vertices(row, 1)),
+          directional::exact_predicates::exact_binary64(vertices(row, 2))};
+}
+
+UniformExactVector uniform_exact_minus(const UniformExactVector &a,
+                                       const UniformExactVector &b) {
+  return {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+}
+
+UniformExactVector uniform_exact_cross(const UniformExactVector &a,
+                                       const UniformExactVector &b) {
+  return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0]};
+}
+
+ENumber uniform_exact_dot(const UniformExactVector &a,
+                          const UniformExactVector &b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+UniformExactVector uniform_exact_from_binary64(const Eigen::RowVector3d &v) {
+  return {directional::exact_predicates::exact_binary64(v(0)),
+          directional::exact_predicates::exact_binary64(v(1)),
+          directional::exact_predicates::exact_binary64(v(2))};
+}
+
+directional::authority::FieldTransportAtlasBuildResult
+uniform_plane_atlas(const directional::TriMesh &mesh,
+                    const directional::fields::CrossFieldResult &sourceField) {
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  const auto sourceAuthority =
+      directional::geometry::surface_cell_tracing_detail::
+          build_source_topology_regions(mesh.F, options);
+  if (!sourceAuthority) {
+    throw std::runtime_error("uniform plane fixture source A2 unavailable");
+  }
+  return directional::authority::FieldTransportAtlas::make(
+      mesh, *sourceAuthority, options.hardFeatureEdges, sourceField);
+}
+
+directional::geometry::SurfaceCellNetwork build_uniform_plane_network(
+    const directional::TriMesh &mesh,
+    const directional::fields::CrossFieldResult &crossField,
+    const directional::authority::FieldTransportAtlas &atlas) {
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.fieldTransportAtlas = &atlas;
+  const Eigen::VectorXd targetSize =
+      Eigen::VectorXd::Constant(mesh.V.rows(), 0.125);
+  return directional::geometry::build_surface_cell_network(
+      mesh.V, mesh.F, crossField, targetSize, options);
+}
+
+} // namespace
+
+// This test calls the network builder directly, with a field whose exact
+// representatives are set. The fan plane carries the constant xy field, and its
+// exact representatives are (f mod 3 + 1) times +x for face f: unnormalised, so
+// the frame must keep the scale. The frame is (d, N x d) of the reference face,
+// with N its exact normal, and the binary64 frame that drives location must
+// point the same way.
+TEST(UniformPhaseExactFrame, PlanePhaseFrontCarriesExactReferenceFrameOfItsReferenceFace) {
+  const directional::TriMesh mesh = make_vertex_fan_plane_mesh();
+  const auto sourceField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, constant_xy_raw_field(mesh.F.rows()));
+  auto crossField = sourceField;
+  crossField.exactFaceRepresentatives.clear();
+  for (Eigen::Index face = 0; face < mesh.F.rows(); ++face) {
+    const int scale = static_cast<int>(face % 3 + 1);
+    crossField.exactFaceRepresentatives.push_back(
+        UniformExactVector{ENumber(EInt(scale)), ENumber(EInt(0)), ENumber(EInt(0))});
+  }
+  crossField.exactFaceRepresentativesComputed = true;
+
+  const auto atlas = uniform_plane_atlas(mesh, sourceField);
+  ASSERT_TRUE(atlas.has_value());
+  const auto network = build_uniform_plane_network(mesh, crossField, atlas.value());
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  const auto &frames = network.phaseFront.product().uniformExactFrames();
+  ASSERT_EQ(frames.size(), 1U);
+  const auto &frame = frames.front();
+  const int row = frame.referenceFaceRow;
+  ASSERT_GE(row, 0);
+  ASSERT_LT(row, mesh.F.rows());
+
+  const UniformExactVector &d =
+      crossField.exactFaceRepresentatives[static_cast<std::size_t>(row)];
+  const UniformExactVector a = uniform_exact_row(mesh.V, mesh.F(row, 0));
+  const UniformExactVector b = uniform_exact_row(mesh.V, mesh.F(row, 1));
+  const UniformExactVector c = uniform_exact_row(mesh.V, mesh.F(row, 2));
+  const UniformExactVector normal =
+      uniform_exact_cross(uniform_exact_minus(b, a), uniform_exact_minus(c, a));
+  const UniformExactVector e = uniform_exact_cross(normal, d);
+
+  EXPECT_TRUE(frame.axisU == d);
+  EXPECT_TRUE(frame.axisV == e);
+  EXPECT_TRUE(uniform_exact_dot(d, e) == ENumber(EInt(0)));
+  EXPECT_TRUE(uniform_exact_dot(d, normal) == ENumber(EInt(0)));
+  EXPECT_GT(directional::exact_predicates::exact_sign(uniform_exact_dot(
+                uniform_exact_from_binary64(frame.binaryAxisU), d)),
+            0);
+  EXPECT_GT(directional::exact_predicates::exact_sign(uniform_exact_dot(
+                uniform_exact_from_binary64(frame.binaryAxisV), e)),
+            0);
+}
+
+// Without exact representatives the uniform front is produced exactly as before,
+// and it carries no exact frame.
+TEST(UniformPhaseExactFrame, FieldWithoutExactRepresentativesProducesNoExactFrame) {
+  const directional::TriMesh mesh = make_vertex_fan_plane_mesh();
+  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, constant_xy_raw_field(mesh.F.rows()));
+  ASSERT_FALSE(crossField.exactFaceRepresentativesComputed);
+
+  const auto atlas = uniform_plane_atlas(mesh, crossField);
+  ASSERT_TRUE(atlas.has_value());
+  const auto network = build_uniform_plane_network(mesh, crossField, atlas.value());
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  EXPECT_TRUE(network.phaseFront.product().uniformExactFrames().empty());
+}
+
+// End to end: a strict remesh of a planar 2x2 grid retains a phase front whose
+// uniform exact frames are the exact representative of their reference face (the
+// retained cross field) and the exact normal cross product of that face.
+TEST(UniformPhaseExactFrame, StrictRemeshRetainsExactFrameOfReferenceFace) {
+  Eigen::MatrixXd vertices(9, 3);
+  for (int y = 0; y < 3; ++y) {
+    for (int x = 0; x < 3; ++x) {
+      vertices.row(y * 3 + x) << x / 2.0, y / 2.0, 0.0;
+    }
+  }
+  Eigen::MatrixXi faces(8, 3);
+  int face = 0;
+  for (int y = 0; y < 2; ++y) {
+    for (int x = 0; x < 2; ++x) {
+      const int v00 = y * 3 + x;
+      const int v01 = (y + 1) * 3 + x;
+      faces.row(face++) << v00, v00 + 1, v01 + 1;
+      faces.row(face++) << v00, v01 + 1, v01;
+    }
+  }
+
+  directional::pipeline::RemeshOptions options;
+  options.lengthRatio = 0.2;
+  options.integralSeamless = false;
+  options.roundSeams = false;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.surfaceCells.retainIntermediateGeometry = true;
+  options.parallelizeComponents = false;
+
+  const auto result = directional::pipeline::remesh_from_mesh(vertices, faces, options);
+  EXPECT_EQ("Produced",
+            result.diagnostics.surfaceCellAuthoritativeProducerDisposition);
+  ASSERT_TRUE(result.surfaceCellContext.hasTraceNetwork);
+  const auto &snapshots = result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.hasCrossField);
+  ASSERT_TRUE(snapshots.crossField.exactFaceRepresentativesComputed);
+  const auto &network = snapshots.traceNetwork;
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  const auto &frames = network.phaseFront.product().uniformExactFrames();
+  ASSERT_FALSE(frames.empty());
+
+  for (const auto &frame : frames) {
+    const int row = frame.referenceFaceRow;
+    ASSERT_GE(row, 0);
+    ASSERT_LT(row, faces.rows());
+    const UniformExactVector &d =
+        snapshots.crossField.exactFaceRepresentatives[static_cast<std::size_t>(row)];
+    const UniformExactVector a = uniform_exact_row(vertices, faces(row, 0));
+    const UniformExactVector b = uniform_exact_row(vertices, faces(row, 1));
+    const UniformExactVector c = uniform_exact_row(vertices, faces(row, 2));
+    const UniformExactVector normal =
+        uniform_exact_cross(uniform_exact_minus(b, a), uniform_exact_minus(c, a));
+    EXPECT_TRUE(frame.axisU == d);
+    EXPECT_TRUE(frame.axisV == uniform_exact_cross(normal, d));
+  }
 }

@@ -245,6 +245,7 @@ directional_surface_cell_producer_tests contract-required SurfaceCellChartSideCa
 directional_surface_cell_producer_tests contract-required BoundedDiskChartSolve.* # exact-certificate contract of the bounded-disk chart solve: positive, boundary, budget and typed-refusal cases on constructed inputs; no test corrupts a valid artifact
 directional_surface_cell_producer_tests contract-required BoundedDiskChartLocate.* # exact location of bounded-disk chart nodes: sliver containment, shared edge and vertex ownership, determinant width bound and outside refusal, on constructed chart triangles
 directional_surface_cell_producer_tests contract-required BoundedDiskSideClip.* # exact barycentric side clip of bounded-disk chart segments: sliver chord, nearest projection, boundary parameter rounding and width refusal, on constructed chart triangles
+directional_surface_cell_producer_tests contract-required UniformPhaseExactFrame.*
 directional_surface_cell_producer_tests corpus-nightly UniformPhaseFront/SurfaceCellDesignAcceptance.*
 directional_surface_cell_producer_tests corpus-nightly ProducedGateFixtures/SurfaceCellDesignD4RimCensus.*
 

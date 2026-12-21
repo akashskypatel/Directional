@@ -2400,6 +2400,21 @@ struct SurfacePhaseFrontProductError {
   std::string sourceAuthoritySite;
 };
 
+/**
+ * Exact reference frame of one produced uniform phase-front region. axisU is
+ * the reference face's exact cross representative d and axisV is N x d for the
+ * exact face normal N; both are unnormalised.
+ */
+struct UniformPhaseExactFrame {
+  int referenceFaceRow = 0;
+  std::array<ENumber, 3> axisU = {};
+  std::array<ENumber, 3> axisV = {};
+  /// the binary64 axes that drive location
+  Eigen::RowVector3d binaryAxisU = Eigen::RowVector3d::Zero();
+  /// the binary64 axes that drive location
+  Eigen::RowVector3d binaryAxisV = Eigen::RowVector3d::Zero();
+};
+
 class SurfacePhaseFrontProduct {
 public:
   using ConstructionResult =
@@ -2424,10 +2439,15 @@ public:
        std::vector<SurfaceHardRailRouteCertificate> hardRailRouteCertificates = {},
        SurfaceHardRailTerminalContacts hardRailTerminalContacts = {},
        SurfaceHardRailClosedChains hardRailClosedChains = {},
-       SurfaceHardRailOpenChains hardRailOpenChains = {});
+       SurfaceHardRailOpenChains hardRailOpenChains = {},
+       std::vector<UniformPhaseExactFrame> uniformExactFrames = {});
 
   [[nodiscard]] int gridU() const noexcept { return gridU_; }
   [[nodiscard]] int gridV() const noexcept { return gridV_; }
+  [[nodiscard]] const std::vector<UniformPhaseExactFrame> &
+  uniformExactFrames() const noexcept {
+    return uniformExactFrames_;
+  }
   [[nodiscard]] const SourceTopologyRegions &sourceTopologyRegions() const noexcept {
     return sourceTopologyRegions_;
   }
@@ -2495,7 +2515,8 @@ private:
       std::vector<SurfaceHardRailRouteCertificate> hardRailRouteCertificates,
       SurfaceHardRailTerminalContacts hardRailTerminalContacts,
       SurfaceHardRailClosedChains hardRailClosedChains,
-      SurfaceHardRailOpenChains hardRailOpenChains)
+      SurfaceHardRailOpenChains hardRailOpenChains,
+      std::vector<UniformPhaseExactFrame> uniformExactFrames)
       : gridU_(gridU), gridV_(gridV),
         sourceTopologyRegions_(std::move(sourceTopologyRegions)),
         isolationSeamTransportCertificates_(
@@ -2511,7 +2532,8 @@ private:
         hardRailRouteCertificates_(std::move(hardRailRouteCertificates)),
         hardRailTerminalContacts_(std::move(hardRailTerminalContacts)),
         hardRailClosedChains_(std::move(hardRailClosedChains)),
-        hardRailOpenChains_(std::move(hardRailOpenChains)) {}
+        hardRailOpenChains_(std::move(hardRailOpenChains)),
+        uniformExactFrames_(std::move(uniformExactFrames)) {}
 
   int gridU_ = 0;
   int gridV_ = 0;
@@ -2531,6 +2553,7 @@ private:
   SurfaceHardRailTerminalContacts hardRailTerminalContacts_;
   SurfaceHardRailClosedChains hardRailClosedChains_;
   SurfaceHardRailOpenChains hardRailOpenChains_;
+  std::vector<UniformPhaseExactFrame> uniformExactFrames_;
 };
 
 /** Report-only A3 consumption recorded for one scheduled span (RA-214 D4). */
@@ -3431,7 +3454,8 @@ SurfaceCellNetwork build_surface_cell_network(
     const Eigen::VectorXi *edgeMatching = nullptr,
     const Eigen::VectorXd *edgeEffort = nullptr,
     const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions =
-        nullptr);
+        nullptr,
+    const std::vector<std::array<ENumber, 3>> *exactRepresentatives = nullptr);
 
 SurfaceCellNetwork build_surface_cell_network(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
