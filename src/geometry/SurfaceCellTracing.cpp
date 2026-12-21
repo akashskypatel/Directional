@@ -13801,6 +13801,57 @@ exact_face_barycentric(const Eigen::MatrixXd &vertices,
                                  weightB, weightC};
 }
 
+// Whether the exact frame point `uv` lies in the closed `face`. Unlike
+// locate_exact_point, every face is tested rather than the first match.
+bool exact_uv_in_face(const Eigen::MatrixXd &vertices,
+                      const Eigen::MatrixXi &faces,
+                      const UniformPhaseFrame &frame, const int face,
+                      const ExactPhaseUv &uv) {
+  using Rational = authority::FieldExactRational;
+  const auto barycentric = exact_face_barycentric(vertices, faces, frame, face, uv);
+  if (!barycentric) return false;
+  const Rational zero = Rational::from_integer(0);
+  const Rational one = Rational::from_integer(1);
+  return std::all_of(barycentric->begin(), barycentric->end(),
+                     [&](const Rational &value) {
+                       return !(value < zero) && !(one < value);
+                     });
+}
+
+// Exact frame coordinates of a published point from its exact source support.
+// Empty when the producer holds no exact value for the point.
+std::optional<ExactPhaseUv> exact_source_point_uv(
+    const Eigen::MatrixXd &vertices, const UniformPhaseFrame &frame,
+    const SurfaceTracePoint &point) {
+  using Rational = authority::FieldExactRational;
+  if (!point.exactPoint) return std::nullopt;
+  const auto vertex_uv = [&](const authority::SourceVertexId vertex) {
+    return exact_phase_uv(frame, vertices, static_cast<int>(vertex.index()));
+  };
+  if (const auto *vertex =
+          std::get_if<authority::SourceVertexId>(&*point.exactPoint)) {
+    return vertex_uv(*vertex);
+  }
+  if (const auto *edge =
+          std::get_if<authority::ExactSourceEdgePoint>(&*point.exactPoint)) {
+    const Rational one = Rational::from_integer(1);
+    const ExactPhaseUv first = vertex_uv(edge->edge.first());
+    const ExactPhaseUv second = vertex_uv(edge->edge.second());
+    const Rational &t = edge->parameter;
+    return ExactPhaseUv{(one - t) * first[0] + t * second[0],
+                        (one - t) * first[1] + t * second[1]};
+  }
+  const auto &facePoint =
+      std::get<authority::ExactSourceFacePoint>(*point.exactPoint);
+  ExactPhaseUv uv{Rational::from_integer(0), Rational::from_integer(0)};
+  for (std::size_t corner = 0; corner < 3; ++corner) {
+    const ExactPhaseUv cornerUv = vertex_uv(facePoint.face.vertices()[corner]);
+    uv[0] = uv[0] + facePoint.barycentric[corner] * cornerUv[0];
+    uv[1] = uv[1] + facePoint.barycentric[corner] * cornerUv[1];
+  }
+  return uv;
+}
+
 // Canonical exact source point of a face point with exact barycentric
 // coordinates in the corner order of `vertices` (source vertex indices). Empty
 // when a vertex index is outside the extent or the weights are not a point.
@@ -24110,7 +24161,7 @@ SurfaceCellNetwork build_surface_cell_network(
                 *network.sourceTopologyRegions, sourceEdges,
                 sourceMatchingIndices, edgeMatching, edgeEffort,
                 edgeTransitions, &authoritativeOptions, probeFailure, frame,
-                nullptr)) {
+                exactRepresentatives)) {
           endpointEvidence << ";a2bProbe" << label
                            << "Frame=not-planar";
           return;
@@ -24122,17 +24173,37 @@ SurfaceCellNetwork build_surface_cell_network(
           // Use the actual published source point, not a reconstructed
           // lattice coordinate: bounded-disk sides may use separately
           // prescribed conforming boundary subdivision positions.
-          const Eigen::Vector2d uv = surface_cell_tracing_detail::phase_uv(
-              frame, surface_cell_tracing_detail::point_position(
-                         vertices, faces, point));
           bool firstFace = true;
-          for (const auto face : activeFaces) {
-            SurfaceTracePoint candidate;
-            if (!surface_cell_tracing_detail::point_on_source(
-                    vertices, faces, frame, {face}, uv, candidate)) continue;
-            if (!firstFace) endpointEvidence << ',';
-            endpointEvidence << face.index();
-            firstFace = false;
+          if (frame.exactFrame.has_value()) {
+            const auto exactUv = surface_cell_tracing_detail::exact_source_point_uv(
+                vertices, frame, point);
+            if (!exactUv) {
+              endpointEvidence << "no-exact-point";
+              return;
+            }
+            for (const auto face : activeFaces) {
+              const auto faceRow =
+                  surface_cell_tracing_detail::source_face_row(face, faces.rows());
+              if (!faceRow || !surface_cell_tracing_detail::exact_uv_in_face(
+                                  vertices, faces, frame, *faceRow, *exactUv)) {
+                continue;
+              }
+              if (!firstFace) endpointEvidence << ',';
+              endpointEvidence << face.index();
+              firstFace = false;
+            }
+          } else {
+            const Eigen::Vector2d uv = surface_cell_tracing_detail::phase_uv(
+                frame, surface_cell_tracing_detail::point_position(
+                           vertices, faces, point));
+            for (const auto face : activeFaces) {
+              SurfaceTracePoint candidate;
+              if (!surface_cell_tracing_detail::point_on_source(
+                      vertices, faces, frame, {face}, uv, candidate)) continue;
+              if (!firstFace) endpointEvidence << ',';
+              endpointEvidence << face.index();
+              firstFace = false;
+            }
           }
           if (firstFace) endpointEvidence << "none";
         };

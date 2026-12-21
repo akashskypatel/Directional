@@ -10949,6 +10949,109 @@ TEST(SurfaceCellAuthorityContractCutover,
                 "a2bProbeFailure=ambiguous-terminal-contact"));
 }
 
+// The foreign-source fixture of the test above, with exact representatives
+// supplied. The rectangular field is the constant +x field, so every face's exact
+// representative is (1,0,0), the binary64 field exactly. The probed endpoints are
+// exact grid points: v1 = (1,0), and q = (1,1/4) on the hard edge 1-4, which
+// left face 0 and right face 3 share. The first front edge runs v1 to q in the
+// left region, so its endpoints are admissible in face 0 only. The second runs q
+// to v1 in the right region: q is admissible in face 3 only, and v1 in faces 2
+// and 3. The rejection must be unchanged, and no floating inverse may run.
+TEST(SurfaceCellAuthorityContractCutover,
+     ForeignSourceTerminalProbeLocatesExactlyWithExactRepresentatives) {
+  const auto fixture = build_rectangular_hard_rail_phase_front();
+  ASSERT_EQ(directional::geometry::SurfaceCellProducerDisposition::Produced,
+            fixture.network.phaseFront.disposition())
+      << hard_rail_first_failure_detail(fixture.network);
+  const auto &front = fixture.network.phaseFront.product();
+  ASSERT_FALSE(front.hardRailRouteCertificates().empty());
+  const auto &firstRoute = front.hardRailRouteCertificates().front();
+  ASSERT_TRUE(firstRoute.endpoints[0].terminalVertex.has_value());
+  auto contacts = front.hardRailTerminalContacts();
+  auto contact = contacts.find(firstRoute.rail);
+  ASSERT_NE(contact, contacts.end());
+  const auto terminal = *firstRoute.endpoints[0].terminalVertex;
+  ASSERT_NE(contact->second.endpoints[0], contact->second.endpoints[1]);
+
+  std::optional<directional::authority::SourceVertexId> foreign;
+  for (int i = 0; i < fixture.mesh.V.rows(); ++i) {
+    const auto candidate = directional::authority::SourceVertexId::from_index(
+        i, static_cast<std::size_t>(fixture.mesh.V.rows()));
+    ASSERT_TRUE(candidate.has_value());
+    if (candidate.value() != contact->second.endpoints[0] &&
+        candidate.value() != contact->second.endpoints[1]) {
+      foreign = candidate.value();
+      break;
+    }
+  }
+  ASSERT_TRUE(foreign.has_value());
+  if (contact->second.endpoints[0] == terminal) {
+    contact->second.endpoints[0] = *foreign;
+  } else {
+    ASSERT_EQ(contact->second.endpoints[1], terminal);
+    contact->second.endpoints[1] = *foreign;
+  }
+
+  std::optional<directional::geometry::SurfaceHardRailRouteFailureLocus> legacyLocus;
+  std::uint64_t legacyFloatingSolves = 0;
+  {
+    directional::FloatingSolveCountScope legacyScope;
+    const auto legacy = build_fixed_plan_rectangular_hard_rail_network(
+        fixture, 1.0, &contacts);
+    legacyFloatingSolves =
+        legacyScope.count(directional::FloatingSolveSite::face_barycentric_inverse);
+    ASSERT_EQ(directional::geometry::SurfaceCellProducerDisposition::Rejected,
+              legacy.phaseFront.disposition());
+    ASSERT_NE(legacy.phaseFront.rejection(), nullptr);
+    legacyLocus = legacy.phaseFront.rejection()->hardRailRouteLocus;
+  }
+  // Without representatives the probe keeps the floating inverse, so the count
+  // above is a real signal for the exact run below.
+  EXPECT_GT(legacyFloatingSolves, 0U);
+
+  auto withReps = fixture;
+  withReps.crossField.exactFaceRepresentatives.assign(
+      static_cast<std::size_t>(fixture.mesh.F.rows()),
+      std::array<ENumber, 3>{ENumber(EInt(1)), ENumber(EInt(0)), ENumber(EInt(0))});
+  withReps.crossField.exactFaceRepresentativesComputed = true;
+  directional::FloatingSolveCountScope exactScope;
+  const auto exact = build_fixed_plan_rectangular_hard_rail_network(
+      withReps, 1.0, &contacts);
+  EXPECT_EQ(0U, exactScope.count(directional::FloatingSolveSite::face_barycentric_inverse));
+
+  ASSERT_EQ(directional::geometry::SurfaceCellProducerDisposition::Rejected,
+            exact.phaseFront.disposition());
+  EXPECT_EQ(directional::geometry::SurfacePhaseFrontFailureReason::
+                InvalidHardRailRouteCertificate,
+            exact.phaseFront.rejection_reason());
+  const auto *failure = exact.phaseFront.rejection();
+  ASSERT_NE(failure, nullptr);
+  EXPECT_EQ(legacyLocus, failure->hardRailRouteLocus);
+  EXPECT_EQ(directional::geometry::SurfaceHardRailRouteFailureLocus::
+                EndpointAttachment,
+            failure->hardRailRouteLocus);
+
+  const auto has_evidence_token = [&](const std::string &token) {
+    std::istringstream stream(failure->hardRailRouteDiagnostic);
+    std::string item;
+    while (std::getline(stream, item, ';')) {
+      if (item == token) return true;
+    }
+    return false;
+  };
+  EXPECT_TRUE(has_evidence_token("a2bProbeFailure=no-exact-terminal-corner"))
+      << failure->hardRailRouteDiagnostic;
+  EXPECT_FALSE(has_evidence_token("a2bProbeFailure=ambiguous-terminal-contact"));
+  EXPECT_TRUE(has_evidence_token("a2bProbeFirstFromAdmissibleFaces=0"))
+      << failure->hardRailRouteDiagnostic;
+  EXPECT_TRUE(has_evidence_token("a2bProbeFirstToAdmissibleFaces=0"))
+      << failure->hardRailRouteDiagnostic;
+  EXPECT_TRUE(has_evidence_token("a2bProbeSecondFromAdmissibleFaces=3"))
+      << failure->hardRailRouteDiagnostic;
+  EXPECT_TRUE(has_evidence_token("a2bProbeSecondToAdmissibleFaces=2,3"))
+      << failure->hardRailRouteDiagnostic;
+}
+
 // RA-169 C1: a hard-feature edge outside every published rail chain is a
 // torn A2b set. Network ingress rejects it before any A4 consumer reads it;
 // the same full provenance without the orphan still produces.
