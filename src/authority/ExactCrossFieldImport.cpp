@@ -3,6 +3,8 @@
 #include <directional/authority/FieldTransportAtlas.h>
 #include <directional/core/CartesianField.h>
 #include <directional/core/TriMesh.h>
+#include <directional/fields/FieldCombing.h>
+#include <directional/fields/FieldMatching.h>
 #include <directional/fields/PCFaceTangentBundle.h>
 
 #include <cstddef>
@@ -51,6 +53,47 @@ std::optional<ExactVector3> exact_corner(const TriMesh &mesh, const int vertex) 
   return exact_point({mesh.V(vertex, 0), mesh.V(vertex, 1), mesh.V(vertex, 2)});
 }
 
+/**
+ * The exact branch that the combed primary direction names. Branches are the
+ * raw layout [d, N x d, -d, -(N x d)], so a quarter turn t selects the t-th.
+ */
+ExactVector3 quarter_turn_branch(const ExactVector3 &ray, const ExactVector3 &perpendicular,
+                                 const int turn) {
+  switch (turn) {
+  case 0: return ray;
+  case 1: return perpendicular;
+  case 2: return {-ray[0], -ray[1], -ray[2]};
+  default: return {-perpendicular[0], -perpendicular[1], -perpendicular[2]};
+  }
+}
+
+/**
+ * Quarter turn applied to each face by combing. Combing copies the intrinsic row
+ * of face f shifted by 2t columns (combed(f, j) = raw(f, (j + 2t) mod 2N)), so
+ * the copied values identify t exactly, with no floating comparison. Refuses a
+ * face whose combed row matches no shift.
+ */
+bool derive_combing_turns(const CartesianField &raw, const CartesianField &combed,
+                          std::vector<int> &turns) {
+  const Eigen::Index columns = raw.intField.cols();
+  for (Eigen::Index face = 0; face < raw.intField.rows(); ++face) {
+    bool found = false;
+    for (int turn = 0; turn < raw.N && !found; ++turn) {
+      bool same = true;
+      for (Eigen::Index column = 0; same && column < columns; ++column) {
+        same = combed.intField(face, column) ==
+               raw.intField(face, (column + 2 * turn) % columns);
+      }
+      if (same) {
+        turns[static_cast<std::size_t>(face)] = turn;
+        found = true;
+      }
+    }
+    if (!found) return false;
+  }
+  return true;
+}
+
 ExactCrossImportResult refuse(const ExactCrossImportErrorCode code) {
   return ExactCrossImportResult(
       ExactCrossImportFailure{code, std::nullopt, std::nullopt});
@@ -83,7 +126,8 @@ std::optional<std::array<double, 3>> round_unit_vector(const ExactVector3 &v) {
 
 ExactCrossImportResult import_exact_cross_field(const TriMesh &mesh,
                                                 const ExactSweptCrossField &field,
-                                                const ExactVertexIndexNumerators &indices) {
+                                                const ExactVertexIndexNumerators &indices,
+                                                const bool combDirections) {
   const auto faceCount = static_cast<std::size_t>(mesh.F.rows());
   const auto edgeCount = static_cast<std::size_t>(mesh.EV.rows());
   const auto vertexCount = static_cast<std::size_t>(mesh.V.rows());
@@ -101,8 +145,8 @@ ExactCrossImportResult import_exact_cross_field(const TriMesh &mesh,
 
   // Exact representatives, and their binary64 unit directions in the raw layout
   // [d, N x d, -d, -(N x d)] of the four branches.
-  std::vector<std::array<ENumber, 3>> representatives;
-  representatives.reserve(faceCount);
+  std::vector<ExactVector3> perpendiculars;
+  perpendiculars.reserve(faceCount);
   Eigen::MatrixXd rawDirections(static_cast<Eigen::Index>(faceCount), 12);
   for (std::size_t f = 0; f < faceCount; ++f) {
     const ExactVector3 &d = field.faceRays[f];
@@ -113,6 +157,7 @@ ExactCrossImportResult import_exact_cross_field(const TriMesh &mesh,
     const auto normal = exact_face_normal(*a, *b, *c);
     if (!normal.ok() || is_zero_vector(d)) return refuse(ExactCrossImportErrorCode::InvalidField);
     const ExactVector3 perpendicular = cross(normal.value(), d);
+    perpendiculars.push_back(perpendicular);
     const auto primary = round_unit_vector(d);
     const auto secondary = round_unit_vector(perpendicular);
     if (!primary || !secondary) return refuse(ExactCrossImportErrorCode::RoundingUnresolved);
@@ -123,11 +168,13 @@ ExactCrossImportResult import_exact_cross_field(const TriMesh &mesh,
       rawDirections(row, 6 + k) = -(*primary)[static_cast<std::size_t>(k)];
       rawDirections(row, 9 + k) = -(*secondary)[static_cast<std::size_t>(k)];
     }
-    representatives.push_back(to_enumber(d));
   }
 
   // The binary64 import path: the rounded directions become an extrinsic field,
   // then principal matching and singularity extraction as for any imported field.
+  // The combed mode combs that field with the existing combing code first, so
+  // its branch order is the strict route's; the turns it applies are kept.
+  std::vector<int> turns(faceCount, 0);
   fields::CrossFieldResult result;
   try {
     PCFaceTangentBundle bundle;
@@ -135,7 +182,29 @@ ExactCrossImportResult import_exact_cross_field(const TriMesh &mesh,
     CartesianField imported;
     imported.init(bundle, fieldTypeEnum::RAW_FIELD, fields::kCrossFieldDegree);
     imported.set_extrinsic_field(rawDirections);
-    result = fields::finalize_cross_field_result(imported, false, true);
+    if (combDirections) {
+      principal_matching(imported);
+      CartesianField combed;
+      directional::combing(imported, combed);
+      if (!derive_combing_turns(imported, combed, turns)) {
+        return refuse(ExactCrossImportErrorCode::ImportPathRefused);
+      }
+      // The combed extrinsic field is the rounded branches cyclically shifted by
+      // each face's turn, not a round trip through the intrinsic coordinates, so
+      // each primary is the nearest binary64 of its carrier. The intrinsic field
+      // stays the exact combed copy that matching and singularities read.
+      Eigen::MatrixXd combedDirections(rawDirections.rows(), rawDirections.cols());
+      for (Eigen::Index f = 0; f < rawDirections.rows(); ++f) {
+        for (Eigen::Index c = 0; c < rawDirections.cols(); ++c) {
+          combedDirections(f, c) = rawDirections(
+              f, (c + 3 * turns[static_cast<std::size_t>(f)]) % rawDirections.cols());
+        }
+      }
+      combed.extField = combedDirections;
+      result = fields::finalize_cross_field_result(combed, false, true);
+    } else {
+      result = fields::finalize_cross_field_result(imported, false, true);
+    }
   } catch (const std::runtime_error &) {
     return refuse(ExactCrossImportErrorCode::ImportPathRefused);
   }
@@ -152,7 +221,19 @@ ExactCrossImportResult import_exact_cross_field(const TriMesh &mesh,
     const int label = field.edgeLabels[e];
     if (label == kNoEdgeMatchingLabel) continue;
     const bool forwardIsFirst = field.edgeLabelForwardFaces[e] == mesh.EF(e, 0);
-    const int expected = ((forwardIsFirst ? label : -label) % 4 + 4) % 4;
+    int expected = ((forwardIsFirst ? label : -label) % 4 + 4) % 4;
+    if (combDirections) {
+      // Combing shifts each face's branches by its turn, so the combed matching
+      // is the uncombed one plus the turn of EF(e, 0) minus the turn of EF(e, 1).
+      const int firstFace = mesh.EF(e, 0);
+      const int secondFace = mesh.EF(e, 1);
+      if (firstFace < 0 || secondFace < 0) return refuse(ExactCrossImportErrorCode::InvalidField);
+      expected = ((expected + turns[static_cast<std::size_t>(firstFace)] -
+                   turns[static_cast<std::size_t>(secondFace)]) %
+                      4 +
+                  4) %
+                 4;
+    }
     const int actual = ((result.matching(static_cast<Eigen::Index>(e)) % 4) + 4) % 4;
     if (expected != actual) return refuse_edge(e);
   }
@@ -177,6 +258,13 @@ ExactCrossImportResult import_exact_cross_field(const TriMesh &mesh,
     if (importedIndex[v] != *indices[v]) return refuse_vertex(v);
   }
 
+  // Each face's carrier is the exact branch that its combed primary names.
+  std::vector<std::array<ENumber, 3>> representatives;
+  representatives.reserve(faceCount);
+  for (std::size_t f = 0; f < faceCount; ++f) {
+    representatives.push_back(to_enumber(
+        quarter_turn_branch(field.faceRays[f], perpendiculars[f], turns[f])));
+  }
   result.exactFaceRepresentatives = std::move(representatives);
   result.exactFaceRepresentativesComputed = true;
   return ExactCrossImportResult(std::move(result));

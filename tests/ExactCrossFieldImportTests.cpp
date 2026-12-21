@@ -1,6 +1,7 @@
 #include <directional/authority/ExactCrossFieldImport.h>
 #include <directional/authority/ExactCrossIndex.h>
 #include <directional/authority/ExactCrossSweep.h>
+#include <directional/authority/ExactTangentRays.h>
 #include <directional/authority/FieldTransportAtlas.h>
 #include <directional/core/TriMesh.h>
 #include <directional/geometry/SurfaceCellTracing.h>
@@ -119,6 +120,134 @@ void expect_carries_exact_rays(const ExactSweptCrossField &field,
       const auto &ray = field.faceRays[f][k];
       const ENumber expected(ray.exact_numerator(), ray.exact_denominator(), true);
       EXPECT_TRUE(result.exactFaceRepresentatives[f][k] == expected)
+          << "face " << f << " component " << k;
+    }
+  }
+}
+
+ExactVector3 cross_product(const ExactVector3 &a, const ExactVector3 &b) {
+  return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+}
+
+// Branch t of a face's cross in the layout [d, N x d, -d, -(N x d)] that the
+// import uses, with N x d taken against the exact normal of the face's corners.
+ExactVector3 branch_of(const TriMesh &mesh, const int face, const ExactVector3 &ray, const int turn) {
+  const auto corner = [&](const int c) {
+    const int v = mesh.F(face, c);
+    return *directional::authority::exact_point({mesh.V(v, 0), mesh.V(v, 1), mesh.V(v, 2)});
+  };
+  const ExactVector3 normal =
+      directional::authority::exact_face_normal(corner(0), corner(1), corner(2)).value();
+  const ExactVector3 perpendicular = cross_product(normal, ray);
+  const ExactVector3 negatedRay = {R(0) - ray[0], R(0) - ray[1], R(0) - ray[2]};
+  const ExactVector3 negatedPerpendicular = {R(0) - perpendicular[0], R(0) - perpendicular[1],
+                                             R(0) - perpendicular[2]};
+  switch (turn) {
+  case 0: return ray;
+  case 1: return perpendicular;
+  case 2: return negatedRay;
+  default: return negatedPerpendicular;
+  }
+}
+
+// The same physical cross field with face f's representative replaced by its
+// branch gauge[f]. A labelled edge's label moves by s * (gauge[EF0] - gauge[EF1])
+// mod 4, with s = +1 when its forward face is EF0 and -1 otherwise: the matching
+// of the new representatives is the old matching plus that shift, and the labels
+// stay the exact matchings of the new representatives.
+ExactSweptCrossField regauged(const TriMesh &mesh, const ExactSweptCrossField &base,
+                              const std::vector<int> &gauge) {
+  ExactSweptCrossField field = base;
+  for (std::size_t f = 0; f < base.faceRays.size(); ++f) {
+    field.faceRays[f] = branch_of(mesh, static_cast<int>(f), base.faceRays[f], gauge[f]);
+  }
+  for (Eigen::Index e = 0; e < mesh.EV.rows(); ++e) {
+    const auto edge = static_cast<std::size_t>(e);
+    if (base.edgeLabels[edge] == kNoEdgeMatchingLabel) continue;
+    const int firstFace = mesh.EF(e, 0);
+    const int secondFace = mesh.EF(e, 1);
+    const int sign = base.edgeLabelForwardFaces[edge] == firstFace ? 1 : -1;
+    const int shift = sign * (gauge[static_cast<std::size_t>(firstFace)] -
+                              gauge[static_cast<std::size_t>(secondFace)]);
+    field.edgeLabels[edge] = ((base.edgeLabels[edge] + shift) % 4 + 4) % 4;
+  }
+  return field;
+}
+
+// Constant cross field on the flat grid: every face carries (1, 0, 0), every
+// interior edge label is 0 (identical branches match with shift 0), and every
+// boundary edge is unlabelled.
+ExactSweptCrossField constant_flat_field(const TriMesh &mesh) {
+  ExactSweptCrossField field;
+  field.faceRays.assign(static_cast<std::size_t>(mesh.F.rows()), vec(1, 0, 0));
+  const auto edgeCount = static_cast<std::size_t>(mesh.EV.rows());
+  field.edgeLabels.assign(edgeCount, 0);
+  field.edgeLabelForwardFaces.assign(edgeCount, -1);
+  for (Eigen::Index e = 0; e < mesh.EV.rows(); ++e) {
+    const auto edge = static_cast<std::size_t>(e);
+    if (mesh.EF(e, 0) < 0 || mesh.EF(e, 1) < 0) {
+      field.edgeLabels[edge] = kNoEdgeMatchingLabel;
+    } else {
+      field.edgeLabelForwardFaces[edge] = mesh.EF(e, 0);
+    }
+  }
+  return field;
+}
+
+bool carries(const directional::fields::CrossFieldResult &result, const std::size_t face,
+             const ExactVector3 &ray) {
+  for (std::size_t k = 0; k < 3; ++k) {
+    const ENumber expected(ray[k].exact_numerator(), ray[k].exact_denominator(), true);
+    if (!(result.exactFaceRepresentatives[face][k] == expected)) return false;
+  }
+  return true;
+}
+
+// Each combed carrier is one exact branch of the face's base ray, and that
+// face's primary direction is the nearest binary64 unit vector of the carrier.
+void expect_primaries_round_carriers(const TriMesh &mesh, const ExactSweptCrossField &base,
+                                     const directional::fields::CrossFieldResult &result) {
+  ASSERT_EQ(result.exactFaceRepresentatives.size(), static_cast<std::size_t>(mesh.F.rows()));
+  for (std::size_t f = 0; f < base.faceRays.size(); ++f) {
+    bool matched = false;
+    for (int turn = 0; turn < 4; ++turn) {
+      const ExactVector3 branch = branch_of(mesh, static_cast<int>(f), base.faceRays[f], turn);
+      if (!carries(result, f, branch)) continue;
+      matched = true;
+      const auto rounded = round_unit_vector(branch);
+      ASSERT_TRUE(rounded.has_value());
+      for (Eigen::Index k = 0; k < 3; ++k) {
+        EXPECT_EQ(result.primaryDirections(static_cast<Eigen::Index>(f), k),
+                  (*rounded)[static_cast<std::size_t>(k)])
+            << "face " << f << " component " << k;
+      }
+    }
+    EXPECT_TRUE(matched) << "face " << f << " carries no branch of its base ray";
+  }
+}
+
+void expect_same_combed(const directional::fields::CrossFieldResult &a,
+                        const directional::fields::CrossFieldResult &b) {
+  ASSERT_EQ(a.primaryDirections.rows(), b.primaryDirections.rows());
+  ASSERT_EQ(a.matching.size(), b.matching.size());
+  ASSERT_EQ(a.singularCycles.size(), b.singularCycles.size());
+  ASSERT_EQ(a.singularIndices.size(), b.singularIndices.size());
+  ASSERT_EQ(a.exactFaceRepresentatives.size(), b.exactFaceRepresentatives.size());
+  for (Eigen::Index f = 0; f < a.primaryDirections.rows(); ++f) {
+    for (Eigen::Index k = 0; k < 3; ++k) {
+      EXPECT_EQ(a.primaryDirections(f, k), b.primaryDirections(f, k));
+    }
+  }
+  for (Eigen::Index e = 0; e < a.matching.size(); ++e) {
+    EXPECT_EQ(a.matching(e), b.matching(e));
+  }
+  for (Eigen::Index i = 0; i < a.singularCycles.size(); ++i) {
+    EXPECT_EQ(a.singularCycles(i), b.singularCycles(i));
+    EXPECT_EQ(a.singularIndices(i), b.singularIndices(i));
+  }
+  for (std::size_t f = 0; f < a.exactFaceRepresentatives.size(); ++f) {
+    for (std::size_t k = 0; k < 3; ++k) {
+      EXPECT_TRUE(a.exactFaceRepresentatives[f][k] == b.exactFaceRepresentatives[f][k])
           << "face " << f << " component " << k;
     }
   }
@@ -265,4 +394,69 @@ TEST(ExactCrossFieldImport, AtlasAcceptsImportedClosedCube) {
   const auto authority = source_authority(mesh);
   const auto atlas = FieldTransportAtlas::make(mesh, authority, {}, imported.value());
   EXPECT_TRUE(atlas) << "atlas refused the imported closed cube";
+}
+
+TEST(ExactCrossFieldImport, CombedFlatGridCarriesTheBranchesCombingSelects) {
+  const TriMesh mesh = flat_grid();
+  const ExactSweptCrossField base = constant_flat_field(mesh);
+  // Representatives rotated by gauge[f] quarter turns. Face 0 is the combing seed
+  // and keeps turn 0, so the carriers of the gauged field are (1, 0, 0) everywhere.
+  const std::vector<int> gauge = {0, 1, 2, 3, 0, 1, 2, 3};
+  const ExactSweptCrossField field = regauged(mesh, base, gauge);
+  const ExactVertexIndexNumerators indices = numerators(mesh, field);
+
+  // The gauged labels are the exact matchings of the gauged representatives.
+  const ExactCrossImportResult uncombed = import_exact_cross_field(mesh, field, indices);
+  ASSERT_TRUE(uncombed.ok());
+  const ExactCrossImportResult combed = import_exact_cross_field(mesh, field, indices, true);
+  ASSERT_TRUE(combed.ok());
+  const auto &result = combed.value();
+
+  // Hand-derived: the combing turn of face f is -gauge[f] mod 4, so its carrier
+  // is the base ray (1, 0, 0). Combed primaries are then (1, 0, 0) everywhere.
+  ASSERT_EQ(result.primaryDirections.rows(), mesh.F.rows());
+  for (Eigen::Index face = 0; face < mesh.F.rows(); ++face) {
+    EXPECT_TRUE(carries(result, static_cast<std::size_t>(face), vec(1, 0, 0))) << "face " << face;
+    EXPECT_EQ(result.primaryDirections(face, 0), 1.0);
+    EXPECT_EQ(result.primaryDirections(face, 1), 0.0);
+    EXPECT_EQ(result.primaryDirections(face, 2), 0.0);
+  }
+  expect_primaries_round_carriers(mesh, base, result);
+
+  // Hand-derived: the combed field is constant, so every interior edge matches
+  // with shift 0 and every boundary edge is unmatched (-1).
+  ASSERT_EQ(result.matching.size(), mesh.EV.rows());
+  for (Eigen::Index e = 0; e < mesh.EV.rows(); ++e) {
+    EXPECT_EQ(result.matching(e), (mesh.EF(e, 0) < 0 || mesh.EF(e, 1) < 0) ? -1 : 0) << "edge " << e;
+  }
+
+  // Singularities are gauge-free: the combed run reports those of the uncombed
+  // import of the same gauged field, and the combed result of the base field
+  // is the same in full.
+  ASSERT_EQ(result.singularCycles.size(), uncombed.value().singularCycles.size());
+  ASSERT_EQ(result.singularIndices.size(), uncombed.value().singularIndices.size());
+  for (Eigen::Index i = 0; i < result.singularCycles.size(); ++i) {
+    EXPECT_EQ(result.singularCycles(i), uncombed.value().singularCycles(i));
+    EXPECT_EQ(result.singularIndices(i), uncombed.value().singularIndices(i));
+  }
+  expect_same_combed(result, import_exact_cross_field(mesh, base, numerators(mesh, base), true).value());
+}
+
+TEST(ExactCrossFieldImport, CombedCubeGaugeDoesNotChangeTheCombedResult) {
+  const TriMesh mesh = closed_cube();
+  const ExactSweptCrossField base = sweep(mesh);
+  const ExactVertexIndexNumerators indices = numerators(mesh, base);
+  // Face 0 is the combing seed, so its representative keeps turn 0.
+  const std::vector<int> gauge = {0, 1, 0, 3, 2, 0, 1, 0, 3, 2, 1, 0};
+  const ExactSweptCrossField field = regauged(mesh, base, gauge);
+
+  const ExactCrossImportResult baseCombed = import_exact_cross_field(mesh, base, indices, true);
+  ASSERT_TRUE(baseCombed.ok());
+  ASSERT_TRUE(import_exact_cross_field(mesh, field, indices).ok());
+  const ExactCrossImportResult gaugedCombed = import_exact_cross_field(mesh, field, indices, true);
+  ASSERT_TRUE(gaugedCombed.ok());
+
+  expect_same_combed(baseCombed.value(), gaugedCombed.value());
+  expect_primaries_round_carriers(mesh, base, gaugedCombed.value());
+  EXPECT_EQ(gaugedCombed.value().singularCycles.size(), 8);
 }

@@ -67,9 +67,15 @@ round_unit_vector(const ExactVector3 &v);
  * exact index numerators per vertex; any disagreement is refused, not overridden.
  * Boundary edges and boundary vertices are not compared: the exact field defines
  * no label or index there.
+ *
+ * With combDirections, the imported field is combed by the existing combing
+ * code, as the strict route combs its field. Each carrier is then the exact
+ * branch named by the face's quarter turn, and the matching is checked in the
+ * combed gauge. The default imports the uncombed field.
  */
 [[nodiscard]] ExactCrossImportResult
 import_exact_cross_field(const TriMesh &mesh, const ExactSweptCrossField &field,
-                         const ExactVertexIndexNumerators &indices);
+                         const ExactVertexIndexNumerators &indices,
+                         bool combDirections = false);
 
 } // namespace directional::authority
