@@ -40,6 +40,16 @@ void make_hinge_pair(Eigen::MatrixXd &vertices, Eigen::MatrixXi &faces) {
   faces << 0, 1, 2, 1, 3, 2;
 }
 
+// Regular tetrahedron with integer corners and outward faces. Every edge is a
+// sharp crease, so every edge becomes a hard feature rail. Two edges of one face
+// meet at 60 degrees, which no 90-degree cross can carry at once.
+void make_regular_tetrahedron(Eigen::MatrixXd &vertices, Eigen::MatrixXi &faces) {
+  vertices.resize(4, 3);
+  vertices << 1.0, 1.0, 1.0, 1.0, -1.0, -1.0, -1.0, 1.0, -1.0, -1.0, -1.0, 1.0;
+  faces.resize(4, 3);
+  faces << 0, 1, 2, 0, 3, 1, 0, 2, 3, 1, 3, 2;
+}
+
 std::string trim(const std::string &text) {
   const auto first = text.find_first_not_of(" \t\r");
   if (first == std::string::npos) {
@@ -179,10 +189,11 @@ constexpr AllowedSite kAllowedSites[] = {
 
 } // namespace
 
-// Positive control for the floating-solve trap. A mesh-only SurfaceCells run
-// records the cross-field power factorization today. The strict-path target is
-// zero (cards E02-T11 and E02-T12); E02-T11 S4 flips this assertion to zero.
-TEST(StrictRouteSolverTrap, MeshOnlyRunRecordsPowerFieldFactorizationToday) {
+// Floating-solve trap for the strict SurfaceCells route. The mesh-only strict run
+// must reach zero floating solves at every site: the field comes from the exact
+// chain, and the rest of the strict route is solver-free. The positive control
+// below keeps the trap honest by showing the counter does record a solve.
+TEST(StrictRouteSolverTrap, StrictMeshOnlyRunRecordsNoFloatingSolveAtAnySite) {
   Eigen::MatrixXd vertices;
   Eigen::MatrixXi faces;
   make_hinge_pair(vertices, faces);
@@ -193,6 +204,25 @@ TEST(StrictRouteSolverTrap, MeshOnlyRunRecordsPowerFieldFactorizationToday) {
       directional::pipeline::SurfaceCellFallbackPolicy::Fail;
   options.surfaceCells.allowSourceGridRecovery = false;
   options.parallelizeComponents = false;
+  options.lengthRatio = 0.2;
+
+  const FloatingSolveCountScope scope;
+  (void)directional::pipeline::remesh_from_mesh(vertices, faces, options);
+  EXPECT_EQ(scope.total(), 0U);
+  for (std::size_t site = 0;
+       site < static_cast<std::size_t>(FloatingSolveSite::count); ++site) {
+    EXPECT_EQ(scope.count(static_cast<FloatingSolveSite>(site)), 0U)
+        << "site " << site;
+  }
+}
+
+TEST(StrictRouteSolverTrap, NonStrictMeshOnlyRunRecordsPowerFieldFactorization) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  make_hinge_pair(vertices, faces);
+  directional::pipeline::RemeshOptions options;
+  options.backend = directional::pipeline::RemeshBackend::Legacy;
+  options.surfaceCells.enabled = false;
   options.lengthRatio = 0.2;
 
   const FloatingSolveCountScope scope;
@@ -416,4 +446,282 @@ TEST(StrictRouteSurfaceCellRails, ComponentRemapCarriesExactRepresentativesOfIts
           sourceMesh, component, componentMesh, source);
   EXPECT_FALSE(unflagged.exactFaceRepresentativesComputed);
   EXPECT_TRUE(unflagged.exactFaceRepresentatives.empty());
+}
+
+// The strict route's field is the exact chain. Its product keeps the exact face
+// representatives, which only the exact import sets.
+TEST(StrictRouteExactField, StrictRunKeepsExactFaceRepresentatives) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  make_hinge_pair(vertices, faces);
+  directional::pipeline::RemeshOptions options;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.parallelizeComponents = false;
+  options.lengthRatio = 0.2;
+
+  const auto result = directional::pipeline::remesh_from_mesh(vertices, faces, options);
+  ASSERT_TRUE(result.surfaceCellContext.productSnapshots.hasCrossField);
+  const auto &field = result.surfaceCellContext.productSnapshots.crossField;
+  EXPECT_TRUE(field.exactFaceRepresentativesComputed);
+  EXPECT_EQ(field.exactFaceRepresentatives.size(), static_cast<std::size_t>(faces.rows()));
+}
+
+// normalizeDirections=false has no exact counterpart, so the strict route refuses
+// it. The legacy route still accepts it.
+TEST(StrictRouteExactField, NonNormalizedDirectionsAreRefusedOnStrictRouteOnly) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  make_hinge_pair(vertices, faces);
+  directional::pipeline::RemeshOptions strictOptions;
+  strictOptions.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  strictOptions.surfaceCells.enabled = true;
+  strictOptions.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  strictOptions.surfaceCells.allowSourceGridRecovery = false;
+  strictOptions.parallelizeComponents = false;
+  strictOptions.lengthRatio = 0.2;
+  strictOptions.normalizeDirections = false;
+
+  const auto strict = directional::pipeline::remesh_from_mesh(vertices, faces, strictOptions);
+  ASSERT_TRUE(strict.is_rejected());
+  ASSERT_NE(strict.rejection(), nullptr);
+  EXPECT_EQ(strict.rejection()->surfaceCellFailure,
+            directional::pipeline::SurfaceCellFailureCode::UnsupportedInput);
+
+  directional::pipeline::RemeshOptions legacyOptions;
+  legacyOptions.lengthRatio = 0.2;
+  legacyOptions.normalizeDirections = false;
+  const auto legacy = directional::pipeline::remesh_from_mesh(vertices, faces, legacyOptions);
+  EXPECT_TRUE(legacy.is_produced());
+}
+
+namespace {
+
+using ExactVector = std::array<ENumber, 3>;
+
+ExactVector exact_vertex(const Eigen::MatrixXd &vertices, int row) {
+  return ExactVector{ENumber(vertices(row, 0)), ENumber(vertices(row, 1)),
+                     ENumber(vertices(row, 2))};
+}
+
+ExactVector exact_difference(const ExactVector &to, const ExactVector &from) {
+  return ExactVector{to[0] - from[0], to[1] - from[1], to[2] - from[2]};
+}
+
+ExactVector exact_cross(const ExactVector &a, const ExactVector &b) {
+  return ExactVector{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
+                     a[0] * b[1] - a[1] * b[0]};
+}
+
+ENumber exact_dot(const ExactVector &a, const ExactVector &b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+bool exact_zero(const ExactVector &v) {
+  return v[0] == ENumber(0) && v[1] == ENumber(0) && v[2] == ENumber(0);
+}
+
+} // namespace
+
+// Two non-equivalent rail crosses on one face cannot both hold, so the exact
+// sweep refuses the strict route and names the face in the diagnostics.
+TEST(StrictRouteExactField, TwoNonEquivalentHardRailsOnOneFaceAreRefused) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  make_regular_tetrahedron(vertices, faces);
+  directional::pipeline::RemeshOptions options;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.parallelizeComponents = false;
+  options.lengthRatio = 0.2;
+
+  const auto result = directional::pipeline::remesh_from_mesh(vertices, faces, options);
+  ASSERT_TRUE(result.is_rejected());
+  ASSERT_NE(result.rejection(), nullptr);
+  EXPECT_EQ(result.rejection()->surfaceCellFailure,
+            directional::pipeline::SurfaceCellFailureCode::ExactCrossFieldRefused);
+  EXPECT_EQ(result.rejection()->stage, "cross-field-exact");
+  EXPECT_EQ(result.diagnostics.terminalFailureCode,
+            directional::pipeline::surface_cell_failure_code_name(
+                directional::pipeline::SurfaceCellFailureCode::ExactCrossFieldRefused));
+  const auto &locus = result.diagnostics.terminalFailureLocus;
+  ASSERT_TRUE(locus.sourceFace.has_value());
+  bool namesAFace = false;
+  for (int row = 0; row < faces.rows(); ++row) {
+    namesAFace = namesAFace ||
+                 ((*locus.sourceFace)[0] == static_cast<std::size_t>(faces(row, 0)) &&
+                  (*locus.sourceFace)[1] == static_cast<std::size_t>(faces(row, 1)) &&
+                  (*locus.sourceFace)[2] == static_cast<std::size_t>(faces(row, 2)));
+  }
+  EXPECT_TRUE(namesAFace) << "the named face must be a face of the mesh";
+}
+
+// The hinge edge is a hard rail. Each face on it must carry a cross with that
+// direction, so the representative is parallel or perpendicular to the edge.
+// The check is exact: cross products and dot products are zero.
+TEST(StrictRouteExactField, HardRailDirectionIsCarriedByEveryIncidentFace) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  make_hinge_pair(vertices, faces);
+  directional::pipeline::RemeshOptions options;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.parallelizeComponents = false;
+  options.lengthRatio = 0.2;
+
+  const auto result = directional::pipeline::remesh_from_mesh(vertices, faces, options);
+  ASSERT_TRUE(result.surfaceCellContext.productSnapshots.hasAuthoritativeRails);
+  const auto &snapshots = result.surfaceCellContext.productSnapshots;
+  const directional::geometry::SurfaceCellRail *hard = nullptr;
+  for (const auto &rail : snapshots.authoritativeRails) {
+    if (rail.kind == directional::geometry::SurfaceCellRailKind::HardFeature) {
+      hard = &rail;
+    }
+  }
+  ASSERT_NE(hard, nullptr) << "the hinge fixture must carry a hard feature rail";
+  ASSERT_EQ(hard->sourceVertices.size(), 2U);
+  const int first = hard->sourceVertices[0];
+  const int second = hard->sourceVertices[1];
+  const ExactVector direction =
+      exact_difference(exact_vertex(vertices, second), exact_vertex(vertices, first));
+
+  const auto &field = snapshots.crossField;
+  ASSERT_TRUE(field.exactFaceRepresentativesComputed);
+  std::size_t incident = 0;
+  for (int row = 0; row < faces.rows(); ++row) {
+    const bool holdsEdge =
+        (faces(row, 0) == first || faces(row, 1) == first || faces(row, 2) == first) &&
+        (faces(row, 0) == second || faces(row, 1) == second || faces(row, 2) == second);
+    if (!holdsEdge) {
+      continue;
+    }
+    ++incident;
+    const ExactVector representative{
+        field.exactFaceRepresentatives[static_cast<std::size_t>(row)][0],
+        field.exactFaceRepresentatives[static_cast<std::size_t>(row)][1],
+        field.exactFaceRepresentatives[static_cast<std::size_t>(row)][2]};
+    const bool parallel = exact_zero(exact_cross(representative, direction));
+    const bool perpendicular = exact_dot(representative, direction) == ENumber(0);
+    EXPECT_TRUE(parallel || perpendicular) << "face row " << row;
+  }
+  EXPECT_EQ(incident, 2U);
+}
+
+// A boundary rail is not a hard constraint on the strict field. The flat
+// parallelogram has boundary corners at 45 and 135 degrees: if its boundary rails
+// were hard, they would conflict on a face, and the exact sweep would refuse.
+TEST(StrictRouteExactField, BoundaryRailsDoNotConstrainTheStrictField) {
+  Eigen::MatrixXd vertices(4, 3);
+  vertices << 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 3.0, 1.0, 0.0, 1.0, 1.0, 0.0;
+  Eigen::MatrixXi faces(2, 3);
+  faces << 0, 1, 2, 0, 2, 3;
+  directional::pipeline::RemeshOptions options;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.parallelizeComponents = false;
+  options.lengthRatio = 0.2;
+
+  const auto result = directional::pipeline::remesh_from_mesh(vertices, faces, options);
+  const auto &snapshots = result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.hasAuthoritativeRails);
+  ASSERT_TRUE(std::any_of(snapshots.authoritativeRails.begin(),
+                          snapshots.authoritativeRails.end(), [](const auto &rail) {
+                            return rail.kind ==
+                                   directional::geometry::SurfaceCellRailKind::Boundary;
+                          })) << "the triangle must carry boundary rails";
+  EXPECT_FALSE(std::any_of(snapshots.authoritativeRails.begin(),
+                           snapshots.authoritativeRails.end(), [](const auto &rail) {
+                             return rail.kind ==
+                                    directional::geometry::SurfaceCellRailKind::HardFeature;
+                           }));
+  EXPECT_TRUE(snapshots.hasCrossField) << "the exact chain must produce the field";
+  EXPECT_TRUE(snapshots.crossField.exactFaceRepresentativesComputed);
+}
+
+namespace {
+
+// Copy of make_grid_mesh(2) in tests/BoundedMeshPreconditionerTests.cpp: the unit
+// square as a 2x2 grid of squares, each cut along its v00-v11 diagonal.
+void make_two_by_two_grid(Eigen::MatrixXd &vertices, Eigen::MatrixXi &faces) {
+  constexpr int n = 2;
+  vertices.resize((n + 1) * (n + 1), 3);
+  for (int y = 0; y <= n; ++y) {
+    for (int x = 0; x <= n; ++x) {
+      vertices.row(y * (n + 1) + x) << static_cast<double>(x) / n,
+          static_cast<double>(y) / n, 0.0;
+    }
+  }
+  faces.resize(2 * n * n, 3);
+  int face = 0;
+  for (int y = 0; y < n; ++y) {
+    for (int x = 0; x < n; ++x) {
+      const int v00 = y * (n + 1) + x;
+      const int v10 = v00 + 1;
+      const int v01 = (y + 1) * (n + 1) + x;
+      const int v11 = v01 + 1;
+      faces.row(face++) << v00, v10, v11;
+      faces.row(face++) << v00, v11, v01;
+    }
+  }
+}
+
+} // namespace
+
+// The 2x2 grid is flat, and its only interior vertex (the centre) carries no
+// singularity. Combing along a spanning tree of the faces makes every tree-edge
+// matching 0. With no holonomy around any cycle of faces (no singular interior
+// vertex, so every enclosed index is 0), each remaining interior matching is 0 too.
+// So the combed strict field has matching 0 on all 8 interior edges. Without the
+// comb, the exact labels leave nonzero matchings on interior edges, so the test
+// fails.
+TEST(StrictRouteExactField, CombedFlatGridHasZeroMatchingOnEveryInteriorEdge) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  make_two_by_two_grid(vertices, faces);
+  directional::pipeline::RemeshOptions options;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.parallelizeComponents = false;
+  options.lengthRatio = 0.2;
+
+  const auto result = directional::pipeline::remesh_from_mesh(vertices, faces, options);
+  ASSERT_TRUE(result.surfaceCellContext.productSnapshots.hasCrossField);
+  const auto &field = result.surfaceCellContext.productSnapshots.crossField;
+  ASSERT_TRUE(field.matchingComputed);
+  ASSERT_TRUE(field.singularitiesComputed);
+  // Premise: the centre vertex (y=1, x=1 in the 3x3 vertex grid, id 4) carries no
+  // nonzero index. It is either absent from singularCycles or listed with index 0.
+  constexpr int centre = 1 * (2 + 1) + 1;
+  for (Eigen::Index i = 0; i < field.singularCycles.size(); ++i) {
+    if (field.singularCycles(i) == centre) {
+      EXPECT_EQ(field.singularIndices(i), 0) << "premise: centre vertex is not singular";
+    }
+  }
+  ASSERT_EQ(field.edgeTransitions.size(), 16U);
+
+  std::size_t interior = 0;
+  for (const auto &transition : field.edgeTransitions) {
+    if (transition.secondFace < 0) {
+      continue;
+    }
+    ++interior;
+    EXPECT_EQ(transition.matching, 0) << "interior source edge " << transition.sourceEdge;
+  }
+  EXPECT_EQ(interior, 8U);
 }

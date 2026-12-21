@@ -4,6 +4,9 @@
 #include <directional/pipeline/StageDigest.h>
 #include <directional/geometry/GeneralGraphMatching.h>
 #include <directional/geometry/SourceChartTransitions.h>
+#include <directional/authority/ExactCrossFieldImport.h>
+#include <directional/authority/ExactCrossIndex.h>
+#include <directional/authority/ExactCrossSweep.h>
 
 #include <exception>
 #include <iterator>
@@ -12987,6 +12990,164 @@ build_surface_cell_feature_rail_stage(const TriMesh &meshWhole,
   return stage;
 }
 
+SurfaceCellFailureLocusDiagnostics
+exact_field_locus(const TriMesh &meshWhole, std::optional<std::size_t> face,
+                  std::optional<std::size_t> edge,
+                  std::optional<std::size_t> vertex) {
+  SurfaceCellFailureLocusDiagnostics locus;
+  if (face) {
+    locus.sourceFace = std::array<std::size_t, 3>{
+        static_cast<std::size_t>(meshWhole.F(*face, 0)),
+        static_cast<std::size_t>(meshWhole.F(*face, 1)),
+        static_cast<std::size_t>(meshWhole.F(*face, 2))};
+  }
+  if (edge) {
+    locus.sourceEdge = std::array<std::size_t, 2>{
+        static_cast<std::size_t>(meshWhole.EV(*edge, 0)),
+        static_cast<std::size_t>(meshWhole.EV(*edge, 1))};
+  }
+  locus.sourceVertex = vertex;
+  return locus;
+}
+
+// Field of the strict SurfaceCells route, from the exact chain: the sweep over
+// the HardFeature rails, the vertex index numerators, then the import with
+// combing. Boundary rails and soft features are not passed to the sweep, so they
+// do not constrain this field. A failed rail stage passes no hard rails; the
+// stage that reads it then reports the same rail failure as before.
+struct ExactSurfaceCellFieldOutcome {
+  std::optional<fields::CrossFieldResult> field;
+  SurfaceCellFailureCode refusal = SurfaceCellFailureCode::None;
+  SurfaceCellFailureLocusDiagnostics locus;
+};
+
+ExactSurfaceCellFieldOutcome
+extract_exact_surface_cell_cross_field(const TriMesh &meshWhole,
+                                       const SurfaceCellFeatureRailStage &stage) {
+  ExactSurfaceCellFieldOutcome outcome;
+  authority::ExactCrossSweepConstraints constraints;
+  if (!stage.featureMapError && stage.railBuild) {
+    if (const SurfaceCellRailBuildProduct *product =
+            stage.railBuild->produced_product()) {
+      for (const geometry::SurfaceCellRail &rail : product->rails) {
+        if (rail.kind == geometry::SurfaceCellRailKind::HardFeature) {
+          constraints.hardRails.push_back(
+              authority::ExactHardRail{rail.id, rail.sourceEdges});
+        }
+      }
+    }
+  }
+
+  const authority::ExactCrossSweepResult sweep =
+      authority::sweep_exact_cross_field(meshWhole, constraints,
+                                         authority::ExactCrossSweepOptions{});
+  if (!sweep.ok()) {
+    const authority::ExactCrossSweepFailure &failure = sweep.failure();
+    outcome.refusal =
+        failure.code == authority::ExactCrossSweepErrorCode::HardRailEdgeNotInMesh
+            ? SurfaceCellFailureCode::InvalidRailTopology
+            : SurfaceCellFailureCode::ExactCrossFieldRefused;
+    outcome.locus = exact_field_locus(meshWhole, failure.face, failure.edge,
+                                      failure.vertex);
+    return outcome;
+  }
+
+  const authority::ExactVertexIndexResult indices =
+      authority::exact_vertex_index_numerators(meshWhole, sweep.value());
+  if (!indices.ok()) {
+    const authority::ExactCrossIndexFailure &failure = indices.failure();
+    outcome.refusal = SurfaceCellFailureCode::ExactCrossFieldRefused;
+    outcome.locus = exact_field_locus(meshWhole, failure.face, std::nullopt,
+                                      failure.vertex);
+    return outcome;
+  }
+
+  const authority::ExactCrossImportResult imported =
+      authority::import_exact_cross_field(meshWhole, sweep.value(),
+                                          indices.value(), true);
+  if (!imported.ok()) {
+    const authority::ExactCrossImportFailure &failure = imported.failure();
+    outcome.refusal =
+        failure.code == authority::ExactCrossImportErrorCode::ExactImportDisagreement
+            ? SurfaceCellFailureCode::ExactCrossFieldDisagreement
+            : SurfaceCellFailureCode::ExactCrossFieldRefused;
+    outcome.locus = exact_field_locus(meshWhole, std::nullopt, failure.edge,
+                                      failure.vertex);
+    return outcome;
+  }
+  outcome.field = imported.value();
+  return outcome;
+}
+
+// The one way to build a surface-cell refusal: it records the terminal failure
+// and, when none is recorded yet, the original failure, then applies the
+// fallback policy (input mesh, or a rejected result).
+RemeshResult finish_surface_cell_refusal(
+    RemeshResultBuilder &result, const TriMesh &meshWhole,
+    const RemeshOptions &options, const SurfaceCellFailureCode code,
+    const std::string &stage, const std::string &detailCode,
+    const SurfaceCellFailureLocusDiagnostics &locus, const bool crossFieldAccepted) {
+  const std::string failureCode = surface_cell_failure_code_name(code);
+  const std::string backend = remesh_backend_name(RemeshBackend::SurfaceCells);
+  result.diagnostics.remeshBackend = backend;
+  result.diagnostics.requestedBackend = backend;
+  result.diagnostics.executedBackend = backend;
+  result.diagnostics.terminalFailureCode = failureCode;
+  result.diagnostics.terminalFailureStage = stage;
+  result.diagnostics.terminalFailureDetailCode = detailCode;
+  result.diagnostics.terminalFailureLocus = locus;
+  const std::string noneFailure = surface_cell_failure_code_name(
+      SurfaceCellFailureCode::None);
+  if (result.diagnostics.originalSurfaceCellFailureCode.empty() ||
+      result.diagnostics.originalSurfaceCellFailureCode == noneFailure) {
+    result.diagnostics.originalSurfaceCellFailureCode = failureCode;
+    result.diagnostics.originalSurfaceCellFailureStage = stage;
+    result.diagnostics.originalSurfaceCellFailureDetailCode = detailCode;
+    result.diagnostics.originalSurfaceCellFailureLocus = locus;
+  }
+
+  if (options.surfaceCells.fallbackPolicy ==
+      SurfaceCellFallbackPolicy::ReturnInputMesh) {
+    result.vertices = meshWhole.V;
+    result.faces = meshWhole.F;
+    result.degrees =
+        Eigen::VectorXi::Constant(meshWhole.F.rows(), static_cast<int>(meshWhole.F.cols()));
+    result.diagnostics.executedBackend = "InputMesh";
+    result.diagnostics.remeshBackend = result.diagnostics.executedBackend;
+    result.diagnostics.surfaceCellFallbackAttempted = true;
+    result.diagnostics.surfaceCellFallbackCause = failureCode;
+    result.diagnostics.surfaceCellReturnedInputMeshFallback = true;
+    result.diagnostics.surfaceCellOutputOrigin =
+        SurfaceCellOutputOrigin::InputMeshFallback;
+    result.diagnostics.terminalFailureCode =
+        surface_cell_failure_code_name(SurfaceCellFailureCode::None);
+    result.diagnostics.terminalFailureStage.clear();
+    result.diagnostics.terminalFailureDetailCode = "None";
+    result.diagnostics.terminalFailureLocus = {};
+    result.diagnostics.surfaceCellRemeshOccurred = false;
+    record_face_degree_histogram(result);
+    return std::move(result).finish_produced(RemeshProductKind::InputMeshFallback,
+                                             crossFieldAccepted);
+  }
+
+  RemeshFailure failure;
+  failure.kind = RemeshFailureKind::SurfaceCellRejected;
+  failure.surfaceCellFailure = code;
+  failure.stage = stage;
+  failure.crossFieldAccepted = crossFieldAccepted;
+  return std::move(result).finish_rejected(std::move(failure));
+}
+
+// Refusal of the strict route before any stage ran.
+RemeshResult reject_surface_cells_before_stages(
+    const TriMesh &meshWhole, const RemeshOptions &options,
+    const SurfaceCellFailureCode code, const std::string &stage,
+    const SurfaceCellFailureLocusDiagnostics &locus) {
+  RemeshResultBuilder result;
+  return finish_surface_cell_refusal(result, meshWhole, options, code, stage,
+                                     "None", locus, false);
+}
+
 } // namespace
 
 RemeshResult
@@ -13126,25 +13287,6 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       result.outputVertexLineage.clear();
       result.outputQuadLineage.clear();
 
-      result.diagnostics.remeshBackend =
-          remesh_backend_name(RemeshBackend::SurfaceCells);
-      result.diagnostics.requestedBackend =
-          remesh_backend_name(RemeshBackend::SurfaceCells);
-      result.diagnostics.executedBackend =
-          remesh_backend_name(RemeshBackend::SurfaceCells);
-      result.diagnostics.terminalFailureCode = failureCode;
-      result.diagnostics.terminalFailureStage = stage;
-      result.diagnostics.terminalFailureDetailCode = detailCode;
-      result.diagnostics.terminalFailureLocus = locus;
-      const std::string noneFailure = surface_cell_failure_code_name(
-          SurfaceCellFailureCode::None);
-      if (result.diagnostics.originalSurfaceCellFailureCode.empty() ||
-          result.diagnostics.originalSurfaceCellFailureCode == noneFailure) {
-        result.diagnostics.originalSurfaceCellFailureCode = failureCode;
-        result.diagnostics.originalSurfaceCellFailureStage = stage;
-        result.diagnostics.originalSurfaceCellFailureDetailCode = detailCode;
-        result.diagnostics.originalSurfaceCellFailureLocus = locus;
-      }
       result.diagnostics.surfaceCellFallbackCause.clear();
       result.diagnostics.surfaceCellFallbackAttempted = false;
       result.diagnostics.surfaceCellUsedLegacyFallback = false;
@@ -13165,39 +13307,8 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       preserve_completed_debug_artifacts();
       update_overall_pipeline_time();
       clear_unrequested_intermediate_context();
-
-      if (options.surfaceCells.fallbackPolicy ==
-          SurfaceCellFallbackPolicy::ReturnInputMesh) {
-        result.vertices = meshWhole.V;
-        result.faces = meshWhole.F;
-        result.degrees =
-            Eigen::VectorXi::Constant(meshWhole.F.rows(), static_cast<int>(meshWhole.F.cols()));
-        result.diagnostics.executedBackend = "InputMesh";
-        result.diagnostics.remeshBackend =
-            result.diagnostics.executedBackend;
-        result.diagnostics.surfaceCellFallbackAttempted = true;
-        result.diagnostics.surfaceCellFallbackCause = failureCode;
-        result.diagnostics.surfaceCellReturnedInputMeshFallback = true;
-        result.diagnostics.surfaceCellOutputOrigin =
-            SurfaceCellOutputOrigin::InputMeshFallback;
-        result.diagnostics.terminalFailureCode =
-            surface_cell_failure_code_name(SurfaceCellFailureCode::None);
-        result.diagnostics.terminalFailureStage.clear();
-        result.diagnostics.terminalFailureDetailCode = "None";
-        result.diagnostics.terminalFailureLocus = {};
-        result.diagnostics.surfaceCellRemeshOccurred = false;
-        record_face_degree_histogram(result);
-        update_overall_pipeline_time();
-        return std::move(result).finish_produced(
-            RemeshProductKind::InputMeshFallback, crossFieldAccepted);
-      }
-
-      RemeshFailure failure;
-      failure.kind = RemeshFailureKind::SurfaceCellRejected;
-      failure.surfaceCellFailure = code;
-      failure.stage = stage;
-      failure.crossFieldAccepted = crossFieldAccepted;
-      return std::move(result).finish_rejected(std::move(failure));
+      return finish_surface_cell_refusal(result, meshWhole, options, code, stage,
+                                         detailCode, locus, crossFieldAccepted);
     };
     if (authoritativeCrossField != nullptr) {
       crossFieldProduct = *authoritativeCrossField;
@@ -20849,19 +20960,36 @@ remesh_from_mesh(const Eigen::MatrixXd &vertices,
     return result;
   }
 
-  // The component path builds its feature map per component, so only the
-  // whole-mesh strict route builds the stage here, before field extraction.
+  // The strict route's field is the exact chain, which needs the whole-mesh
+  // rails, so the stage is built here once. The component path takes the field
+  // from this same extraction but keeps building its feature map per component.
   std::optional<SurfaceCellFeatureRailStage> prebuiltStage;
-  if (surfaceCellsRequested && !options.parallelizeComponents) {
-    prebuiltStage = build_surface_cell_feature_rail_stage(meshWhole, options);
-  }
-
   report_progress(options.progress, 10, 110, "Extracting source cross field");
-  fields::CrossFieldOptions crossFieldOptions;
-  crossFieldOptions.normalizeDirections = options.normalizeDirections;
-  crossFieldOptions.computeMatching = true;
-  const fields::CrossFieldResult crossField =
-      fields::extract_cross_field(meshWhole, crossFieldOptions);
+  fields::CrossFieldResult crossField;
+  if (surfaceCellsRequested) {
+    if (!options.normalizeDirections) {
+      RemeshResult rejected = reject_surface_cells_before_stages(
+          meshWhole, options, SurfaceCellFailureCode::UnsupportedInput,
+          "cross-field-exact", {});
+      set_overall_pipeline_time(rejected, pipelineStart);
+      return rejected;
+    }
+    prebuiltStage = build_surface_cell_feature_rail_stage(meshWhole, options);
+    ExactSurfaceCellFieldOutcome exact =
+        extract_exact_surface_cell_cross_field(meshWhole, *prebuiltStage);
+    if (exact.refusal != SurfaceCellFailureCode::None) {
+      RemeshResult rejected = reject_surface_cells_before_stages(
+          meshWhole, options, exact.refusal, "cross-field-exact", exact.locus);
+      set_overall_pipeline_time(rejected, pipelineStart);
+      return rejected;
+    }
+    crossField = std::move(*exact.field);
+  } else {
+    fields::CrossFieldOptions crossFieldOptions;
+    crossFieldOptions.normalizeDirections = options.normalizeDirections;
+    crossFieldOptions.computeMatching = true;
+    crossField = fields::extract_cross_field(meshWhole, crossFieldOptions);
+  }
 
   RemeshOptions remeshOptions = options;
   remeshOptions.progress =
