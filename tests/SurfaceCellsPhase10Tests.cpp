@@ -5,6 +5,7 @@
 #include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/numerics/ExactGeometry.h>
 #include <directional/pipeline/RemeshPipeline.h>
+#include <directional/diagnostics/RemeshDiagnostics.h>
 
 #include <Eigen/Eigenvalues>
 #include <gmpxx.h>
@@ -16406,13 +16407,14 @@ uniform_plane_atlas(const directional::TriMesh &mesh,
 directional::geometry::SurfaceCellNetwork build_uniform_plane_network(
     const directional::TriMesh &mesh,
     const directional::fields::CrossFieldResult &crossField,
-    const directional::authority::FieldTransportAtlas &atlas) {
+    const directional::authority::FieldTransportAtlas &atlas,
+    const double target = 0.125) {
   directional::geometry::SurfaceCellTracingOptions options;
   options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
   options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
   options.fieldTransportAtlas = &atlas;
   const Eigen::VectorXd targetSize =
-      Eigen::VectorXd::Constant(mesh.V.rows(), 0.125);
+      Eigen::VectorXd::Constant(mesh.V.rows(), target);
   return directional::geometry::build_surface_cell_network(
       mesh.V, mesh.F, crossField, targetSize, options);
 }
@@ -16544,4 +16546,387 @@ TEST(UniformPhaseExactFrame, StrictRemeshRetainsExactFrameOfReferenceFace) {
     EXPECT_TRUE(frame.axisU == d);
     EXPECT_TRUE(frame.axisV == uniform_exact_cross(normal, d));
   }
+}
+
+namespace {
+
+// Planar 2x2 grid over the unit square: vertex y * 3 + x sits at (x / 2, y / 2)
+// shifted by offset. Faces are the strict remesh fixture's; face row 0 is
+// (0, 1, 4) with corners (0,0), (1/2,0), (1/2,1/2).
+directional::TriMesh make_unit_grid_mesh(const Eigen::Vector3d &offset) {
+  Eigen::MatrixXd vertices(9, 3);
+  for (int y = 0; y < 3; ++y) {
+    for (int x = 0; x < 3; ++x) {
+      vertices.row(y * 3 + x) << x / 2.0 + offset(0), y / 2.0 + offset(1), offset(2);
+    }
+  }
+  Eigen::MatrixXi faces(8, 3);
+  int face = 0;
+  for (int y = 0; y < 2; ++y) {
+    for (int x = 0; x < 2; ++x) {
+      const int v00 = y * 3 + x;
+      const int v01 = (y + 1) * 3 + x;
+      faces.row(face++) << v00, v00 + 1, v01 + 1;
+      faces.row(face++) << v00, v01 + 1, v01;
+    }
+  }
+  directional::TriMesh mesh;
+  mesh.set_mesh(vertices, faces);
+  return mesh;
+}
+
+// Network of the unit grid built by the network builder directly. With exact
+// representatives every face carries the exact unit +x vector.
+directional::geometry::SurfaceCellNetwork
+build_unit_grid_network(const directional::TriMesh &mesh,
+                        const bool exactRepresentatives,
+                        const double target = 0.125) {
+  const auto sourceField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, constant_xy_raw_field(mesh.F.rows()));
+  auto crossField = sourceField;
+  if (exactRepresentatives) {
+    crossField.exactFaceRepresentatives.clear();
+    for (Eigen::Index face = 0; face < mesh.F.rows(); ++face) {
+      crossField.exactFaceRepresentatives.push_back(
+          UniformExactVector{ENumber(EInt(1)), ENumber(EInt(0)), ENumber(EInt(0))});
+    }
+    crossField.exactFaceRepresentativesComputed = true;
+  }
+  const auto atlas = uniform_plane_atlas(mesh, sourceField);
+  if (!atlas) throw std::runtime_error("unit grid fixture atlas unavailable");
+  return build_uniform_plane_network(mesh, crossField, atlas.value(), target);
+}
+
+// Binary64 position of a node. The fixture values are dyadic, so the rounding
+// of each exact value and of each product is exact.
+template <typename Corner>
+Eigen::RowVector3d unit_grid_node_position(const directional::TriMesh &mesh,
+                                           const Corner &corner) {
+  using directional::authority::ExactSourceEdgePoint;
+  using directional::authority::SourceVertexId;
+  const auto &exact = *corner.exactPoint;
+  if (const auto *vertex = std::get_if<SourceVertexId>(&exact)) {
+    return mesh.V.row(static_cast<Eigen::Index>(vertex->index()));
+  }
+  if (const auto *edge = std::get_if<ExactSourceEdgePoint>(&exact)) {
+    const double p = edge->parameter.nearest_binary64();
+    const Eigen::RowVector3d first =
+        mesh.V.row(static_cast<Eigen::Index>(edge->edge.first().index()));
+    const Eigen::RowVector3d second =
+        mesh.V.row(static_cast<Eigen::Index>(edge->edge.second().index()));
+    return (1.0 - p) * first + p * second;
+  }
+  Eigen::RowVector3d position = Eigen::RowVector3d::Zero();
+  for (int c = 0; c < 3; ++c) {
+    position += corner.barycentric[c] * mesh.V.row(mesh.F(corner.face, c));
+  }
+  return position;
+}
+
+} // namespace
+
+// Lattice nodes at k/8 (k = 0..8) of the unit square. A node at a source vertex
+// (0, 0), (1/2, 0), (1, 0), ... publishes that vertex, and its binary64
+// barycentric is the unit vector of that corner in its face's corner order.
+TEST(UniformPhaseExactLocation, VertexNodesPublishTheirSourceVertex) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto network = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  std::set<std::size_t> vertices;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &corner : cell.corners) {
+      ASSERT_TRUE(corner.exactPoint.has_value());
+      const auto *vertex =
+          std::get_if<directional::authority::SourceVertexId>(&*corner.exactPoint);
+      if (vertex == nullptr) continue;
+      int ones = 0;
+      int unitCorner = -1;
+      for (int c = 0; c < 3; ++c) {
+        if (corner.barycentric[c] == 1.0) {
+          ++ones;
+          unitCorner = c;
+        }
+      }
+      EXPECT_EQ(ones, 1);
+      if (unitCorner >= 0) {
+        EXPECT_EQ(static_cast<std::size_t>(mesh.F(corner.face, unitCorner)),
+                  vertex->index());
+      }
+      vertices.insert(vertex->index());
+    }
+  }
+  // The 9 vertices sit at lattice nodes (k/8, l/8) with k, l in {0, 4, 8}.
+  EXPECT_EQ(vertices.size(), 9U);
+}
+
+// The node (1/4, 0) is the midpoint of the boundary edge (0,0)-(1/2,0), so it
+// publishes that canonical edge point with parameter exactly 1/2. Every edge
+// point parameter lies strictly inside (0, 1).
+TEST(UniformPhaseExactLocation, EdgeMidpointNodePublishesParameterOneHalf) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto network = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  const auto half = directional::authority::FieldExactRational::from_integer(1) /
+                    directional::authority::FieldExactRational::from_integer(2);
+  bool midpointFound = false;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &corner : cell.corners) {
+      EXPECT_TRUE(corner.exactPoint.has_value());
+      if (!corner.exactPoint) continue;
+      const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(
+          &*corner.exactPoint);
+      if (edge == nullptr) continue;
+      const auto zero = directional::authority::FieldExactRational::from_integer(0);
+      const auto one = directional::authority::FieldExactRational::from_integer(1);
+      EXPECT_TRUE(zero < edge->parameter);
+      EXPECT_TRUE(edge->parameter < one);
+      if (edge->parameter == half &&
+          edge->edge.first().index() + edge->edge.second().index() == 1U) {
+        midpointFound = true;
+      }
+    }
+  }
+  EXPECT_TRUE(midpointFound);
+}
+
+// Consecutive corners of a cell are adjacent lattice nodes, one step (1/8) apart
+// along one axis. This checks the positions of edge points (which need the
+// correct parameter direction) as well as vertex and interior points.
+TEST(UniformPhaseExactLocation, AdjacentNodesOfEveryCellAreOneLatticeStepApart) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto network = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  ASSERT_EQ(network.phaseFront.product().gridU(), 8);
+  ASSERT_EQ(network.phaseFront.product().gridV(), 8);
+  ASSERT_FALSE(network.phaseFront.product().cells().empty());
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (std::size_t c = 0; c < 4; ++c) {
+      ASSERT_TRUE(cell.corners[c].exactPoint.has_value());
+      const Eigen::RowVector3d here = unit_grid_node_position(mesh, cell.corners[c]);
+      const Eigen::RowVector3d next =
+          unit_grid_node_position(mesh, cell.corners[(c + 1) % 4]);
+      const Eigen::RowVector3d step = (next - here).cwiseAbs();
+      EXPECT_EQ(step(0) + step(1), 0.125);
+      EXPECT_EQ(step(2), 0.0);
+    }
+  }
+}
+
+// The node (1/4, 1/8) is strictly inside face row 0 = (0, 1, 4): it equals
+// 1/2 * (0,0) + 1/4 * (1/2,0) + 1/4 * (1/2,1/2) = (1/4, 1/8). Its exact face point
+// has barycentrics (1/2, 1/4, 1/4), all positive and summing to exactly 1.
+TEST(UniformPhaseExactLocation, InteriorNodePublishesExactFacePointWithPositiveBarycentrics) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto network = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  bool interiorFound = false;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &corner : cell.corners) {
+      if (!std::holds_alternative<directional::authority::ExactSourceFacePoint>(
+              *corner.exactPoint)) {
+        continue;
+      }
+      EXPECT_GT(corner.barycentric.minCoeff(), 0.0);
+      EXPECT_EQ(corner.barycentric.sum(), 1.0);
+      if (corner.face == 0 && corner.barycentric[0] == 0.5 &&
+          corner.barycentric[1] == 0.25 && corner.barycentric[2] == 0.25) {
+        interiorFound = true;
+      }
+    }
+  }
+  EXPECT_TRUE(interiorFound);
+}
+
+// Every binary64 barycentric of a face point is the nearest binary64 of the exact
+// barycentric it was produced from, read in the face's corner order. (The keys
+// store their vertices in canonical order, so the exact coordinate is matched by
+// its vertex id.)
+TEST(UniformPhaseExactLocation, PublishedBarycentricIsNearestBinary64OfItsExactValue) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto network = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  const std::size_t extent = static_cast<std::size_t>(mesh.V.rows());
+  std::size_t checked = 0;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &corner : cell.corners) {
+      const auto *face = std::get_if<directional::authority::ExactSourceFacePoint>(
+          &*corner.exactPoint);
+      if (face == nullptr) continue;
+      const auto &keyVertices = face->face.vertices();
+      for (int c = 0; c < 3; ++c) {
+        const auto id = directional::authority::SourceVertexId::from_index(
+            static_cast<std::int64_t>(mesh.F(corner.face, c)), extent);
+        ASSERT_TRUE(id.has_value());
+        const auto found = std::find(keyVertices.begin(), keyVertices.end(), id.value());
+        ASSERT_NE(found, keyVertices.end());
+        const auto key = static_cast<std::size_t>(std::distance(keyVertices.begin(), found));
+        EXPECT_EQ(corner.barycentric[c], face->barycentric[key].nearest_binary64());
+        ++checked;
+      }
+    }
+  }
+  EXPECT_GT(checked, 0U);
+}
+
+// Translating the mesh by 2^20 in x and y leaves the exact frame coordinates,
+// lattice, faces and exact barycentrics unchanged: the exact path depends only on
+// differences of exact dyadic positions, which are the same in both copies.
+TEST(UniformPhaseExactLocation, TranslatedDyadicMeshGivesIdenticalExactLattice) {
+  const double offset = 1048576.0;  // 2^20
+  const directional::TriMesh origin = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const directional::TriMesh shifted =
+      make_unit_grid_mesh(Eigen::Vector3d(offset, offset, 0.0));
+  const auto first = build_unit_grid_network(origin, true);
+  const auto second = build_unit_grid_network(shifted, true);
+  ASSERT_TRUE(first.phaseFront.is_produced());
+  ASSERT_TRUE(second.phaseFront.is_produced());
+  const auto &firstProduct = first.phaseFront.product();
+  const auto &secondProduct = second.phaseFront.product();
+  EXPECT_EQ(firstProduct.gridU(), secondProduct.gridU());
+  EXPECT_EQ(firstProduct.gridV(), secondProduct.gridV());
+  ASSERT_EQ(firstProduct.cells().size(), secondProduct.cells().size());
+  for (std::size_t index = 0; index < firstProduct.cells().size(); ++index) {
+    const auto &a = firstProduct.cells()[index];
+    const auto &b = secondProduct.cells()[index];
+    for (std::size_t c = 0; c < 4; ++c) {
+      EXPECT_EQ(a.corners[c].face, b.corners[c].face);
+      EXPECT_TRUE(a.corners[c].exactPoint == b.corners[c].exactPoint);
+      EXPECT_TRUE(a.corners[c].barycentric == b.corners[c].barycentric);
+    }
+  }
+}
+
+// On the exact path no face_barycentric_from_uv solve runs. A run without exact
+// representatives takes the floating inverse, so the counter does see that site.
+TEST(UniformPhaseExactLocation, ExactPathRecordsNoFaceBarycentricInverseSolve) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  {
+    directional::FloatingSolveCountScope exactScope;
+    const auto exact = build_unit_grid_network(mesh, true);
+    EXPECT_TRUE(exact.phaseFront.is_produced());
+    EXPECT_EQ(exactScope.count(directional::FloatingSolveSite::face_barycentric_inverse),
+              0U);
+  }
+  {
+    directional::FloatingSolveCountScope floatingScope;
+    const auto floating = build_unit_grid_network(mesh, false);
+    EXPECT_TRUE(floating.phaseFront.is_produced());
+    EXPECT_GT(floatingScope.count(directional::FloatingSolveSite::face_barycentric_inverse),
+              0U);
+  }
+}
+
+// End to end: a strict remesh of the unit grid publishes its uniform phase front
+// through the exact chain, so the floating 2x2 face inverse is never solved.
+TEST(UniformPhaseExactLocation, StrictRemeshSolvesNoFaceBarycentricInverse) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  directional::pipeline::RemeshOptions options;
+  options.lengthRatio = 0.2;
+  options.integralSeamless = false;
+  options.roundSeams = false;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.surfaceCells.retainIntermediateGeometry = true;
+  options.parallelizeComponents = false;
+
+  directional::FloatingSolveCountScope solveScope;
+  const auto result = directional::pipeline::remesh_from_mesh(mesh.V, mesh.F, options);
+  EXPECT_EQ("Produced",
+            result.diagnostics.surfaceCellAuthoritativeProducerDisposition);
+  EXPECT_EQ(solveScope.count(directional::FloatingSolveSite::face_barycentric_inverse),
+            0U);
+}
+
+// Target 1/3 gives gridU = gridV = 3, because llround(1 / (1/3)) = 3. The nodes
+// k/3 are not binary64 values, so every published parameter and barycentric is
+// the exact rational. Node (1/3, 0) lies on edge (0, 1) of parameter 2/3 from
+// vertex 0 at (0,0), since (1/3, 0) = (1 - 2/3) (0,0) + 2/3 (1/2, 0). Node
+// (2/3, 0) lies on edge (1, 2) of parameter 1/3 from vertex 1 at (1/2, 0).
+// Node (2/3, 1/3) is the centroid of face row 3 = (1/2,0), (1,1/2), (1/2,1/2),
+// with exact barycentrics (1/3, 1/3, 1/3). Every parameter is 1/3 or 2/3 here.
+TEST(UniformPhaseExactLocation, ThirdsLatticePublishesExactParametersAndBarycentrics) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto network = build_unit_grid_network(mesh, true, 1.0 / 3.0);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  ASSERT_EQ(network.phaseFront.product().gridU(), 3);
+  ASSERT_EQ(network.phaseFront.product().gridV(), 3);
+  using Rational = directional::authority::FieldExactRational;
+  const Rational one = Rational::from_integer(1);
+  const Rational third = Rational::from_integer(1) / Rational::from_integer(3);
+  const Rational twoThirds = Rational::from_integer(2) / Rational::from_integer(3);
+  bool bottomLeftFound = false;
+  bool bottomRightFound = false;
+  bool centroidFound = false;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &corner : cell.corners) {
+      ASSERT_TRUE(corner.exactPoint.has_value());
+      if (const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(
+              &*corner.exactPoint)) {
+        EXPECT_TRUE(edge->parameter == third || edge->parameter == twoThirds);
+        const auto first = edge->edge.first().index();
+        const auto second = edge->edge.second().index();
+        if (first == 0 && second == 1) {
+          EXPECT_TRUE(edge->parameter == twoThirds);
+          bottomLeftFound = true;
+        }
+        if (first == 1 && second == 2) {
+          EXPECT_TRUE(edge->parameter == third);
+          bottomRightFound = true;
+        }
+      }
+      if (const auto *face = std::get_if<directional::authority::ExactSourceFacePoint>(
+              &*corner.exactPoint)) {
+        EXPECT_TRUE(face->barycentric[0] + face->barycentric[1] + face->barycentric[2] == one);
+        if (face->barycentric[0] == third && face->barycentric[1] == third &&
+            face->barycentric[2] == third) {
+          centroidFound = true;
+        }
+      }
+    }
+  }
+  EXPECT_TRUE(bottomLeftFound);
+  EXPECT_TRUE(bottomRightFound);
+  EXPECT_TRUE(centroidFound);
+}
+
+// Rounding refusal. The binary64 value p of 1/3 lies below 1/3. The lattice node
+// (1/3, 0) lies on the bottom edge from vertex p to vertex (1, 0), at exact
+// barycentric (1/3 - p) / (1 - p) = 1 / (2^55 + 1) for vertex (1, 0). The
+// barycentric of vertex p is 1 - 1 / (2^55 + 1), within 2^-54 of 1, so it rounds
+// to exactly 1.0 in binary64 while the exact value is not 1. The producer must
+// refuse with the typed rounding reason.
+TEST(UniformPhaseExactLocation, RoundingPatternRefusesNodeNearVertexWithinBinary64Gap) {
+  const double third = 1.0 / 3.0;
+  Eigen::MatrixXd vertices(5, 3);
+  vertices << 0.0, 0.0, 0.0,
+              third, 0.0, 0.0,
+              1.0, 0.0, 0.0,
+              1.0, 1.0, 0.0,
+              0.0, 1.0, 0.0;
+  Eigen::MatrixXi faces(3, 3);
+  faces << 0, 1, 4,
+           1, 2, 3,
+           1, 3, 4;
+  directional::TriMesh mesh;
+  mesh.set_mesh(vertices, faces);
+  const auto sourceField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, constant_xy_raw_field(mesh.F.rows()));
+  auto crossField = sourceField;
+  crossField.exactFaceRepresentatives.clear();
+  for (Eigen::Index face = 0; face < mesh.F.rows(); ++face) {
+    crossField.exactFaceRepresentatives.push_back(
+        UniformExactVector{ENumber(EInt(1)), ENumber(EInt(0)), ENumber(EInt(0))});
+  }
+  crossField.exactFaceRepresentativesComputed = true;
+
+  const auto atlas = uniform_plane_atlas(mesh, sourceField);
+  ASSERT_TRUE(atlas.has_value());
+  const auto network = build_uniform_plane_network(mesh, crossField, atlas.value(), third);
+  ASSERT_TRUE(network.phaseFront.is_rejected());
+  EXPECT_EQ(network.phaseFront.rejection_reason(),
+            directional::geometry::SurfacePhaseFrontFailureReason::
+                ExactBarycentricRoundingChangedPattern);
 }

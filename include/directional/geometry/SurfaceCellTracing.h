@@ -2208,6 +2208,8 @@ enum class SurfacePhaseFrontFailureReason : int {
   BoundaryParameterMagnitudeExceeded = 69,
   UncertifiedBoundedDiskChart = 70,
   BoundedDiskChartWidthExceeded = 71,
+  UniformLatticeMagnitudeExceeded = 72,
+  ExactBarycentricRoundingChangedPattern = 73,
 };
 
 namespace surface_cell_tracing_detail {

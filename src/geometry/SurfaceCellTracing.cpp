@@ -13637,6 +13637,9 @@ void set_phase_front_failure(
   failure.secondarySourceEdge = secondarySourceEdge;
 }
 
+// Exact frame coordinates (p - origin).d and (p - origin).e of a point.
+using ExactPhaseUv = std::array<authority::FieldExactRational, 2>;
+
 struct UniformPhaseFrame {
   Eigen::RowVector3d origin = Eigen::RowVector3d::Zero();
   Eigen::RowVector3d axisU = Eigen::RowVector3d::Zero();
@@ -13653,6 +13656,10 @@ struct UniformPhaseFrame {
   std::vector<std::optional<authority::FieldChartId>> faceChart;
   /// Exact reference frame; present only when exact representatives are supplied.
   std::optional<UniformPhaseExactFrame> exactFrame;
+  /// Exact lattice extents over the same vertices as minU..maxV; present
+  /// exactly when exactFrame is.
+  std::optional<ExactPhaseUv> exactMin;
+  std::optional<ExactPhaseUv> exactMax;
 };
 
 bool phase_front_cells_have_field_chart_authority(
@@ -13700,6 +13707,282 @@ bool face_barycentric_from_uv(const Eigen::MatrixXd &vertices,
   barycentric << 1.0 - coordinates.x() - coordinates.y(), coordinates.x(),
       coordinates.y();
   return barycentric.allFinite();
+}
+
+// Exact frame coordinates of a source vertex. The origin is the binary64 frame
+// origin, an exact dyadic point, so the coordinates are exact rationals.
+ExactPhaseUv exact_phase_uv(const UniformPhaseFrame &frame,
+                            const Eigen::MatrixXd &vertices, const int vertex) {
+  using exact_predicates::exact_dot;
+  using exact_predicates::exact_point;
+  using exact_predicates::exact_sub;
+  const exact_predicates::ExactPoint3 offset = exact_sub(
+      exact_point(Eigen::Vector3d(row3(vertices, vertex).transpose())),
+      exact_point(Eigen::Vector3d(frame.origin.transpose())));
+  const auto rational = [](const ENumber &value) {
+    return *authority::FieldExactRational::from_exact_fraction(
+        enumber_num(value), enumber_den(value));
+  };
+  return {rational(exact_dot(offset, frame.exactFrame->axisU)),
+          rational(exact_dot(offset, frame.exactFrame->axisV))};
+}
+
+// Exact barycentric coordinates of an exact frame point in a face, by Cramer's
+// rule. Empty when the face projects to a line in the exact frame.
+std::optional<std::array<authority::FieldExactRational, 3>>
+exact_face_barycentric(const Eigen::MatrixXd &vertices,
+                       const Eigen::MatrixXi &faces,
+                       const UniformPhaseFrame &frame, const int face,
+                       const ExactPhaseUv &uv) {
+  using Rational = authority::FieldExactRational;
+  const ExactPhaseUv a = exact_phase_uv(frame, vertices, faces(face, 0));
+  const ExactPhaseUv b = exact_phase_uv(frame, vertices, faces(face, 1));
+  const ExactPhaseUv c = exact_phase_uv(frame, vertices, faces(face, 2));
+  const Rational bx = b[0] - a[0];
+  const Rational by = b[1] - a[1];
+  const Rational cx = c[0] - a[0];
+  const Rational cy = c[1] - a[1];
+  const Rational px = uv[0] - a[0];
+  const Rational py = uv[1] - a[1];
+  const Rational determinant = bx * cy - by * cx;
+  if (determinant.is_zero()) return std::nullopt;
+  const Rational weightB = (px * cy - py * cx) / determinant;
+  const Rational weightC = (bx * py - by * px) / determinant;
+  return std::array<Rational, 3>{Rational::from_integer(1) - weightB - weightC,
+                                 weightB, weightC};
+}
+
+// Exact counterpart of segment_on_source for an exact frame. The segment's
+// breakpoints are exact rationals where a barycentric coordinate of a face
+// vanishes, so the interval clipping, face choice and merging are exact.
+bool segment_on_source_exact(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    const UniformPhaseFrame &frame,
+    const std::vector<authority::SourceFaceId> &activeFaces,
+    const ExactPhaseUv &start, const ExactPhaseUv &end, const int globalBranch,
+    const int cellId, const int sideId, SurfacePhaseFrontFailure &failure,
+    std::vector<SurfaceTraceSegment> &segments) {
+  using Rational = authority::FieldExactRational;
+  using Barycentric = std::array<Rational, 3>;
+  struct Interval {
+    Rational begin;
+    Rational end;
+    int face = -1;
+  };
+  const Rational zero = Rational::from_integer(0);
+  const Rational one = Rational::from_integer(1);
+  std::vector<Rational> breaks{zero, one};
+  std::vector<Interval> intervals;
+  for (const authority::SourceFaceId faceId : activeFaces) {
+    const auto faceRow = source_face_row(faceId, faces.rows());
+    if (!faceRow.has_value()) return false;
+    const int face = *faceRow;
+    const auto baryStart = exact_face_barycentric(vertices, faces, frame, face, start);
+    const auto baryEnd = exact_face_barycentric(vertices, faces, frame, face, end);
+    if (!baryStart || !baryEnd) continue;
+    Rational low = zero;
+    Rational high = one;
+    for (std::size_t corner = 0; corner < 3U; ++corner) {
+      const Rational value = (*baryStart)[corner];
+      const Rational slope = (*baryEnd)[corner] - value;
+      if (slope.is_zero()) {
+        if (value < zero) {
+          low = one;
+          high = zero;
+          break;
+        }
+        continue;
+      }
+      const Rational root = -value / slope;
+      if (zero < slope) {
+        if (low < root) low = root;
+      } else if (root < high) {
+        high = root;
+      }
+    }
+    if (low < zero) low = zero;
+    if (one < low) low = one;
+    if (high < zero) high = zero;
+    if (one < high) high = one;
+    if (low < high) {
+      intervals.push_back({low, high, face});
+      breaks.push_back(low);
+      breaks.push_back(high);
+    }
+  }
+  std::sort(breaks.begin(), breaks.end());
+  breaks.erase(std::unique(breaks.begin(), breaks.end()), breaks.end());
+  segments.clear();
+  std::optional<Barycentric> previousEnd;
+  const Rational two = Rational::from_integer(2);
+  for (std::size_t index = 0; index + 1U < breaks.size(); ++index) {
+    const Rational &low = breaks[index];
+    const Rational &high = breaks[index + 1U];
+    const Rational middle = (low + high) / two;
+    int selectedFace = -1;
+    for (const Interval &interval : intervals) {
+      if (!(middle < interval.begin) && !(interval.end < middle) &&
+          (selectedFace < 0 || interval.face < selectedFace)) {
+        selectedFace = interval.face;
+      }
+    }
+    if (selectedFace < 0) {
+      set_phase_front_failure(failure,
+                              SurfacePhaseFrontFailureReason::MissingSegmentCoverage,
+                              cellId, sideId);
+      return false;
+    }
+    if (selectedFace >= static_cast<int>(frame.faceBranchRotation.size()) ||
+        frame.faceBranchRotation[static_cast<std::size_t>(selectedFace)] < 0 ||
+        selectedFace >= static_cast<int>(frame.faceChart.size()) ||
+        !frame.faceChart[static_cast<std::size_t>(selectedFace)].has_value()) {
+      set_phase_front_failure(failure,
+                              SurfacePhaseFrontFailureReason::MissingFaceState,
+                              cellId, sideId, selectedFace);
+      return false;
+    }
+    const ExactPhaseUv uv0{start[0] + low * (end[0] - start[0]),
+                           start[1] + low * (end[1] - start[1])};
+    const ExactPhaseUv uv1{start[0] + high * (end[0] - start[0]),
+                           start[1] + high * (end[1] - start[1])};
+    const auto exact0 = exact_face_barycentric(vertices, faces, frame, selectedFace, uv0);
+    const auto exact1 = exact_face_barycentric(vertices, faces, frame, selectedFace, uv1);
+    if (!exact0 || !exact1) {
+      set_phase_front_failure(failure,
+                              SurfacePhaseFrontFailureReason::PointProjectionFailure,
+                              cellId, sideId, selectedFace);
+      return false;
+    }
+    Eigen::RowVector3d bary0;
+    Eigen::RowVector3d bary1;
+    for (int corner = 0; corner < 3; ++corner) {
+      const Rational &value0 = (*exact0)[static_cast<std::size_t>(corner)];
+      const Rational &value1 = (*exact1)[static_cast<std::size_t>(corner)];
+      bary0[corner] = value0.nearest_binary64();
+      bary1[corner] = value1.nearest_binary64();
+      if (((value0 == zero) != (bary0[corner] == 0.0)) ||
+          ((value0 == one) != (bary0[corner] == 1.0)) ||
+          ((value1 == zero) != (bary1[corner] == 0.0)) ||
+          ((value1 == one) != (bary1[corner] == 1.0))) {
+        set_phase_front_failure(
+            failure, SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern,
+            cellId, sideId, selectedFace);
+        return false;
+      }
+    }
+    const int localBranch = normalized_branch(
+        frame.faceBranchRotation[static_cast<std::size_t>(selectedFace)] +
+        globalBranch);
+    int family = 0;
+    int sign = 1;
+    family_sign_from_branch(localBranch, family, sign);
+    if (!segments.empty() && previousEnd.has_value() &&
+        segments.back().face == selectedFace &&
+        segments.back().family == family && segments.back().sign == sign &&
+        *previousEnd == *exact0) {
+      segments.back().endBarycentric = bary1;
+      previousEnd = *exact1;
+      continue;
+    }
+    SurfaceTraceSegment segment;
+    segment.face = selectedFace;
+    segment.startBarycentric = bary0;
+    segment.endBarycentric = bary1;
+    segment.family = family;
+    segment.sign = sign;
+    segment.sourceChart =
+        frame.faceChart[static_cast<std::size_t>(selectedFace)];
+    segments.push_back(std::move(segment));
+    previousEnd = *exact1;
+  }
+  if (segments.empty()) {
+    set_phase_front_failure(failure,
+                            SurfacePhaseFrontFailureReason::MissingSegmentCoverage,
+                            cellId, sideId);
+    return false;
+  }
+  return true;
+}
+
+// Exact lattice coordinates low + k (high - low) / count for k = 0..count.
+// Empty when a coordinate is wider than the exact continuation limit.
+std::optional<std::vector<authority::FieldExactRational>>
+exact_lattice_coordinates(const authority::FieldExactRational &low,
+                          const authority::FieldExactRational &high,
+                          const int count) {
+  using Rational = authority::FieldExactRational;
+  const Rational step = (high - low) / Rational::from_integer(count);
+  if (step.magnitude_bits() > kFieldExactContinuationMagnitudeBits) {
+    return std::nullopt;
+  }
+  std::vector<Rational> coordinates;
+  coordinates.reserve(static_cast<std::size_t>(count) + 1U);
+  for (int index = 0; index <= count; ++index) {
+    const Rational coordinate = low + step * Rational::from_integer(index);
+    if (coordinate.magnitude_bits() > kFieldExactContinuationMagnitudeBits) {
+      return std::nullopt;
+    }
+    coordinates.push_back(coordinate);
+  }
+  return coordinates;
+}
+
+// Exact location of a frame point on the first active face (activeFaces order)
+// whose exact barycentrics all lie in [0, 1]. The exact carrier is the canonical
+// source point; the binary64 barycentrics are the nearest binary64 values, and
+// the point is refused when rounding changes which coordinates are exactly zero
+// or one.
+bool locate_exact_point(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    const UniformPhaseFrame &frame,
+    const std::vector<authority::SourceFaceId> &activeFaces,
+    const ExactPhaseUv &uv, SurfaceTracePoint &point,
+    std::optional<SurfacePhaseFrontFailureReason> &refusal) {
+  using Rational = authority::FieldExactRational;
+  const Rational zero = Rational::from_integer(0);
+  const Rational one = Rational::from_integer(1);
+  for (const authority::SourceFaceId faceId : activeFaces) {
+    const auto faceRow = source_face_row(faceId, faces.rows());
+    if (!faceRow.has_value()) return false;
+    const int face = *faceRow;
+    const auto exact = exact_face_barycentric(vertices, faces, frame, face, uv);
+    if (!exact) continue;
+    const bool inside = std::all_of(
+        exact->begin(), exact->end(),
+        [&](const Rational &value) { return !(value < zero) && !(one < value); });
+    if (!inside) continue;
+    Eigen::RowVector3d barycentric;
+    for (int corner = 0; corner < 3; ++corner) {
+      const Rational &value = (*exact)[static_cast<std::size_t>(corner)];
+      barycentric[corner] = value.nearest_binary64();
+      if ((value == zero) != (barycentric[corner] == 0.0) ||
+          (value == one) != (barycentric[corner] == 1.0)) {
+        refusal = SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern;
+        return false;
+      }
+    }
+    const std::size_t extent = source_vertex_extent(faces);
+    const auto first = authority::SourceVertexId::from_index(
+        static_cast<std::int64_t>(faces(face, 0)), extent);
+    const auto second = authority::SourceVertexId::from_index(
+        static_cast<std::int64_t>(faces(face, 1)), extent);
+    const auto third = authority::SourceVertexId::from_index(
+        static_cast<std::int64_t>(faces(face, 2)), extent);
+    if (!first || !second || !third) return false;
+    const std::array<authority::SourceVertexId, 3> corners{
+        first.value(), second.value(), third.value()};
+    const auto key = authority::SourceFaceTopologyKey::make(corners);
+    if (!key) return false;
+    const auto canonical =
+        authority::canonical_exact_source_face_point_in_corner_order(
+            key.value(), corners, *exact);
+    if (!canonical) return false;
+    point.face = face;
+    point.barycentric = barycentric;
+    point.exactPoint = canonical.value();
+    return true;
+  }
+  return false;
 }
 
 bool point_on_source(const Eigen::MatrixXd &vertices,
@@ -14032,6 +14315,24 @@ bool build_planar_phase_frame(
     frame.maxU = std::max(frame.maxU, uv.x());
     frame.minV = std::min(frame.minV, uv.y());
     frame.maxV = std::max(frame.maxV, uv.y());
+  }
+  if (frame.exactFrame.has_value()) {
+    std::optional<ExactPhaseUv> low;
+    std::optional<ExactPhaseUv> high;
+    for (const int vertex : activeVertices) {
+      const ExactPhaseUv uv = exact_phase_uv(frame, vertices, vertex);
+      if (!low.has_value()) {
+        low = uv;
+        high = uv;
+        continue;
+      }
+      for (std::size_t axis = 0; axis < 2U; ++axis) {
+        if (uv[axis] < (*low)[axis]) (*low)[axis] = uv[axis];
+        if ((*high)[axis] < uv[axis]) (*high)[axis] = uv[axis];
+      }
+    }
+    frame.exactMin = low;
+    frame.exactMax = high;
   }
   const double width = frame.maxU - frame.minU;
   const double height = frame.maxV - frame.minV;
@@ -15458,6 +15759,23 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
     return result;
   }
 
+  // With an exact frame the lattice nodes are exact rationals over the exact
+  // extents; the counts above stay binary64 proposals.
+  std::optional<std::vector<authority::FieldExactRational>> exactU;
+  std::optional<std::vector<authority::FieldExactRational>> exactV;
+  if (frame.exactFrame.has_value()) {
+    if (!frame.exactMin.has_value() || !frame.exactMax.has_value()) {
+      set_phase_front_failure(result.failure, SurfacePhaseFrontFailureReason::InvalidInput);
+      return result;
+    }
+    exactU = exact_lattice_coordinates((*frame.exactMin)[0], (*frame.exactMax)[0], result.gridU);
+    exactV = exact_lattice_coordinates((*frame.exactMin)[1], (*frame.exactMax)[1], result.gridV);
+    if (!exactU.has_value() || !exactV.has_value()) {
+      set_phase_front_failure(result.failure, SurfacePhaseFrontFailureReason::UniformLatticeMagnitudeExceeded);
+      return result;
+    }
+  }
+
   const int nodeColumns = result.gridU + 1;
   const int nodeRows = result.gridV + 1;
   std::vector<SurfaceTracePoint> points(
@@ -15469,9 +15787,19 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
     for (int u = 0; u < nodeColumns; ++u) {
       const Eigen::Vector2d uv(frame.minU + stepU * u,
                                frame.minV + stepV * v);
-      if (!point_on_source(vertices, faces, frame, activeFaces, uv,
-                           points[static_cast<std::size_t>(node_index(u, v))])) {
-        set_phase_front_failure(result.failure, SurfacePhaseFrontFailureReason::PointProjectionFailure);
+      std::optional<SurfacePhaseFrontFailureReason> refusal;
+      SurfaceTracePoint &located = points[static_cast<std::size_t>(node_index(u, v))];
+      const bool isLocated =
+          exactU.has_value()
+              ? locate_exact_point(vertices, faces, frame, activeFaces,
+                                   ExactPhaseUv{(*exactU)[static_cast<std::size_t>(u)],
+                                                (*exactV)[static_cast<std::size_t>(v)]},
+                                   located, refusal)
+              : point_on_source(vertices, faces, frame, activeFaces, uv, located);
+      if (!isLocated) {
+        set_phase_front_failure(
+            result.failure,
+            refusal.value_or(SurfacePhaseFrontFailureReason::PointProjectionFailure));
         return result;
       }
 
@@ -15503,11 +15831,29 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
         for (const auto faceId : activeFaces) {
           const int face = static_cast<int>(faceId.index());
           Eigen::RowVector3d raw;
-          const bool inverted = face_barycentric_from_uv(
-              vertices, faces, frame, face, uv, raw);
           SurfaceTracePoint candidate;
-          const bool passes = point_on_source(
-              vertices, faces, frame, {faceId}, uv, candidate);
+          bool inverted = false;
+          bool passes = false;
+          if (exactU.has_value()) {
+            const ExactPhaseUv exactUv{(*exactU)[static_cast<std::size_t>(u)],
+                                       (*exactV)[static_cast<std::size_t>(v)]};
+            const auto exactRaw =
+                exact_face_barycentric(vertices, faces, frame, face, exactUv);
+            inverted = exactRaw.has_value();
+            if (inverted) {
+              for (int corner = 0; corner < 3; ++corner) {
+                raw[corner] = (*exactRaw)[static_cast<std::size_t>(corner)].nearest_binary64();
+              }
+            }
+            std::optional<SurfacePhaseFrontFailureReason> ignored;
+            passes = locate_exact_point(vertices, faces, frame, {faceId},
+                                        exactUv, candidate, ignored);
+          } else {
+            inverted = face_barycentric_from_uv(
+                vertices, faces, frame, face, uv, raw);
+            passes = point_on_source(
+                vertices, faces, frame, {faceId}, uv, candidate);
+          }
           evidence << "|" << face << ':';
           if (inverted) {
             evidence << std::hexfloat << raw[0] << ',' << raw[1] << ','
@@ -15574,15 +15920,30 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
       cell.lattice[2].latticeCoordinate = {u + 1, v + 1};
       cell.lattice[3].latticeCoordinate = {u, v + 1};
       const std::array<int, 4> globalBranches{0, 1, 2, 3};
+      const std::array<int, 4> cornerU{u, u + 1, u + 1, u};
+      const std::array<int, 4> cornerV{v, v, v + 1, v + 1};
       for (int side = 0; side < 4; ++side) {
-        if (!segment_on_source(
-                vertices, faces, frame, activeFaces, uv[side],
-                uv[(side + 1) % 4],
-                globalBranches[static_cast<std::size_t>(side)], faceAxisX,
-                faceAxisY, sourceEdgeFaces, sourceMatchingIndices,
-                edgeMatching, edgeEffort, edgeTransitions, options,
-                static_cast<int>(cell.id.index()), side, result.failure,
-                cell.boundaryPaths[static_cast<std::size_t>(side)])) {
+        const std::size_t next = static_cast<std::size_t>((side + 1) % 4);
+        const bool sideLocated =
+            exactU.has_value()
+                ? segment_on_source_exact(
+                      vertices, faces, frame, activeFaces,
+                      ExactPhaseUv{(*exactU)[static_cast<std::size_t>(cornerU[static_cast<std::size_t>(side)])],
+                                   (*exactV)[static_cast<std::size_t>(cornerV[static_cast<std::size_t>(side)])]},
+                      ExactPhaseUv{(*exactU)[static_cast<std::size_t>(cornerU[next])],
+                                   (*exactV)[static_cast<std::size_t>(cornerV[next])]},
+                      globalBranches[static_cast<std::size_t>(side)],
+                      static_cast<int>(cell.id.index()), side, result.failure,
+                      cell.boundaryPaths[static_cast<std::size_t>(side)])
+                : segment_on_source(
+                      vertices, faces, frame, activeFaces, uv[side],
+                      uv[(side + 1) % 4],
+                      globalBranches[static_cast<std::size_t>(side)], faceAxisX,
+                      faceAxisY, sourceEdgeFaces, sourceMatchingIndices,
+                      edgeMatching, edgeEffort, edgeTransitions, options,
+                      static_cast<int>(cell.id.index()), side, result.failure,
+                      cell.boundaryPaths[static_cast<std::size_t>(side)]);
+        if (!sideLocated) {
           return result;
         }
       }
@@ -22378,6 +22739,8 @@ const char *surface_phase_front_failure_reason_name(
   case SurfacePhaseFrontFailureReason::PeriodicActionSecondEndpointMismatch: return "PeriodicActionSecondEndpointMismatch";
   case SurfacePhaseFrontFailureReason::InvalidHardRailRouteCertificate: return "InvalidHardRailRouteCertificate";
   case SurfacePhaseFrontFailureReason::BoundaryParameterMagnitudeExceeded: return "BoundaryParameterMagnitudeExceeded";
+  case SurfacePhaseFrontFailureReason::UniformLatticeMagnitudeExceeded: return "UniformLatticeMagnitudeExceeded";
+  case SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern: return "ExactBarycentricRoundingChangedPattern";
   }
   return "Unknown";
 }
