@@ -16666,6 +16666,57 @@ Eigen::RowVector3d unit_grid_node_position(const directional::TriMesh &mesh,
   return position;
 }
 
+std::array<std::size_t, 3> face_vertex_indices(const directional::TriMesh &mesh,
+                                               const int face) {
+  return {static_cast<std::size_t>(mesh.F(face, 0)),
+          static_cast<std::size_t>(mesh.F(face, 1)),
+          static_cast<std::size_t>(mesh.F(face, 2))};
+}
+
+// Exact barycentric of an exact source point in the corner order of the face
+// with source vertex indices `faceVertices`, rounded to binary64 as the producers
+// publish it. A vertex or edge point has zero weight on the corners it does not
+// touch. A face point not on the face yields NaN, which fails the comparison.
+std::array<double, 3> nearest_binary64_face_barycentric(
+    const directional::authority::ExactSourcePoint &point,
+    const std::array<std::size_t, 3> &faceVertices) {
+  using directional::authority::ExactSourceEdgePoint;
+  using directional::authority::ExactSourceFacePoint;
+  using directional::authority::FieldExactRational;
+  using directional::authority::SourceVertexId;
+  std::array<double, 3> expected{0.0, 0.0, 0.0};
+  if (const auto *vertex = std::get_if<SourceVertexId>(&point)) {
+    for (std::size_t c = 0; c < 3; ++c) {
+      expected[c] = vertex->index() == faceVertices[c] ? 1.0 : 0.0;
+    }
+  } else if (const auto *edge = std::get_if<ExactSourceEdgePoint>(&point)) {
+    const FieldExactRational one = FieldExactRational::from_integer(1);
+    for (std::size_t c = 0; c < 3; ++c) {
+      if (edge->edge.first().index() == faceVertices[c]) {
+        expected[c] = (one - edge->parameter).nearest_binary64();
+      } else if (edge->edge.second().index() == faceVertices[c]) {
+        expected[c] = edge->parameter.nearest_binary64();
+      }
+    }
+  } else {
+    const auto &face = std::get<ExactSourceFacePoint>(point);
+    const auto &keyVertices = face.face.vertices();
+    for (std::size_t c = 0; c < 3; ++c) {
+      const auto found = std::find_if(
+          keyVertices.begin(), keyVertices.end(), [&](const SourceVertexId &id) {
+            return id.index() == faceVertices[c];
+          });
+      if (found == keyVertices.end()) {
+        expected[c] = std::nan("");
+        continue;
+      }
+      const auto key = static_cast<std::size_t>(std::distance(keyVertices.begin(), found));
+      expected[c] = face.barycentric[key].nearest_binary64();
+    }
+  }
+  return expected;
+}
+
 } // namespace
 
 // Lattice nodes at k/8 (k = 0..8) of the unit square. A node at a source vertex
@@ -16809,6 +16860,108 @@ TEST(UniformPhaseExactLocation, PublishedBarycentricIsNearestBinary64OfItsExactV
     }
   }
   EXPECT_GT(checked, 0U);
+}
+
+// Each side of a cell starts at its first corner and ends at its second, and
+// consecutive segments of a side share their breakpoint. Every endpoint carries
+// the exact point of the node or breakpoint it touches.
+TEST(UniformPhaseExactLocation, SegmentEndpointsCarryTheExactPointsOfTheirNodes) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto network = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  std::size_t endpoints = 0;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (std::size_t side = 0; side < 4; ++side) {
+      const auto &path = cell.boundaryPaths[side];
+      const auto &startCorner = cell.corners[side];
+      const auto &endCorner = cell.corners[(side + 1) % 4];
+      ASSERT_FALSE(path.empty());
+      ASSERT_TRUE(startCorner.exactPoint.has_value());
+      ASSERT_TRUE(endCorner.exactPoint.has_value());
+      ASSERT_TRUE(path.front().startExactPoint.has_value());
+      EXPECT_TRUE(*path.front().startExactPoint == *startCorner.exactPoint);
+      ASSERT_TRUE(path.back().endExactPoint.has_value());
+      EXPECT_TRUE(*path.back().endExactPoint == *endCorner.exactPoint);
+      for (std::size_t i = 0; i < path.size(); ++i) {
+        ASSERT_TRUE(path[i].startExactPoint.has_value());
+        ASSERT_TRUE(path[i].endExactPoint.has_value());
+        ++endpoints;
+        if (i > 0) {
+          EXPECT_TRUE(*path[i - 1].endExactPoint == *path[i].startExactPoint);
+        }
+      }
+    }
+  }
+  EXPECT_GT(endpoints, 0U);
+}
+
+// Reversing a segment exchanges its exact endpoint carriers, so the reversed
+// segment starts on the exact point it ended on and ends on the one it started on.
+TEST(UniformPhaseExactLocation, ReversedTraceSegmentExchangesExactEndpointCarriers) {
+  using directional::authority::ExactSourcePoint;
+  using directional::authority::SourceVertexId;
+  const ExactSourcePoint first{SourceVertexId::from_index(1, 32U).value()};
+  const ExactSourcePoint second{SourceVertexId::from_index(2, 32U).value()};
+  directional::geometry::SurfaceTraceSegment segment;
+  segment.startExactPoint = first;
+  segment.endExactPoint = second;
+  const auto reversed =
+      directional::geometry::surface_cell_tracing_detail::reversed_trace_segment(segment);
+  ASSERT_TRUE(reversed.startExactPoint.has_value());
+  ASSERT_TRUE(reversed.endExactPoint.has_value());
+  EXPECT_TRUE(*reversed.startExactPoint == second);
+  EXPECT_TRUE(*reversed.endExactPoint == first);
+}
+
+// The published binary64 barycentric of each uniform segment endpoint is the
+// nearest binary64 of the exact barycentric of its exact point, in its face.
+TEST(UniformPhaseExactLocation, SegmentEndpointBarycentricsAreNearestBinary64OfTheirExactPoints) {
+  const directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  const auto network = build_unit_grid_network(mesh, true);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  std::size_t checked = 0;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &path : cell.boundaryPaths) {
+      for (const auto &segment : path) {
+        ASSERT_TRUE(segment.startExactPoint.has_value());
+        ASSERT_TRUE(segment.endExactPoint.has_value());
+        const auto vertices = face_vertex_indices(mesh, segment.face);
+        const auto start =
+            nearest_binary64_face_barycentric(*segment.startExactPoint, vertices);
+        const auto end = nearest_binary64_face_barycentric(*segment.endExactPoint, vertices);
+        for (int c = 0; c < 3; ++c) {
+          EXPECT_EQ(segment.startBarycentric[c], start[static_cast<std::size_t>(c)]);
+          EXPECT_EQ(segment.endBarycentric[c], end[static_cast<std::size_t>(c)]);
+        }
+        ++checked;
+      }
+    }
+  }
+  EXPECT_GT(checked, 0U);
+}
+
+// Without an exact frame the uniform producer publishes no exact points, so its
+// segment endpoints carry none.
+TEST(UniformPhaseExactLocation, LegacyFieldWithoutExactRepresentativesLeavesEndpointsEmpty) {
+  const directional::TriMesh mesh = make_vertex_fan_plane_mesh();
+  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, constant_xy_raw_field(mesh.F.rows()));
+  ASSERT_FALSE(crossField.exactFaceRepresentativesComputed);
+  const auto atlas = uniform_plane_atlas(mesh, crossField);
+  ASSERT_TRUE(atlas.has_value());
+  const auto network = build_uniform_plane_network(mesh, crossField, atlas.value());
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  std::size_t endpoints = 0;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &path : cell.boundaryPaths) {
+      for (const auto &segment : path) {
+        EXPECT_FALSE(segment.startExactPoint.has_value());
+        EXPECT_FALSE(segment.endExactPoint.has_value());
+        ++endpoints;
+      }
+    }
+  }
+  EXPECT_GT(endpoints, 0U);
 }
 
 // Translating the mesh by 2^20 in x and y leaves the exact frame coordinates,
@@ -17663,6 +17816,16 @@ TEST(PeriodicChartExactSegment, StrictCylinderSideEndpointsMatchCornerNodesExact
       ASSERT_FALSE(path.empty());
       const auto &startCorner = cell.corners[side];
       const auto &endCorner = cell.corners[(side + 1) % 4];
+      // Every endpoint carries the exact point of its corner node. Exact source
+      // points are canonical (a vertex, an edge point at its canonical parameter,
+      // or a face interior point), so equal carriers name the same exact point in
+      // any face that contains it, including across a shared edge.
+      ASSERT_TRUE(path.front().startExactPoint.has_value());
+      ASSERT_TRUE(startCorner.exactPoint.has_value());
+      EXPECT_TRUE(*path.front().startExactPoint == *startCorner.exactPoint);
+      ASSERT_TRUE(path.back().endExactPoint.has_value());
+      ASSERT_TRUE(endCorner.exactPoint.has_value());
+      EXPECT_TRUE(*path.back().endExactPoint == *endCorner.exactPoint);
       if (path.front().face == startCorner.face) {
         expect_same_row(path.front().startBarycentric, startCorner.barycentric);
         ++matched;
@@ -17680,4 +17843,46 @@ TEST(PeriodicChartExactSegment, StrictCylinderSideEndpointsMatchCornerNodesExact
   RecordProperty("periodicSideEndpointsMatched", static_cast<int>(matched));
   RecordProperty("periodicSideEndpointsOtherFace", static_cast<int>(otherFace));
   EXPECT_GT(matched, 0U);
+  EXPECT_EQ(matched + otherFace, 2U * 4U * network.phaseFront.product().cells().size());
+}
+
+// The published binary64 barycentric of each periodic segment endpoint is the
+// nearest binary64 of the exact barycentric of its exact point, in its face.
+TEST(PeriodicChartExactSegment, StrictCylinderSideEndpointBarycentricsAreNearestBinary64OfTheirExactPoints) {
+  const auto meshPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.obj");
+  const auto fieldPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.rawfield");
+  directional::TriMesh mesh;
+  ASSERT_TRUE(directional::readOBJ(meshPath.string(), mesh));
+  const Eigen::MatrixXd rawField = read_rawfield_fixture(fieldPath, mesh.F.rows());
+  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, rawField);
+  const Eigen::VectorXd targetSize =
+      Eigen::VectorXd::Constant(mesh.V.rows(), 0.25);
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  const auto network = build_phase10_with_source_atlas(
+      mesh, crossField, targetSize, options);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  std::size_t checked = 0;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &path : cell.boundaryPaths) {
+      for (const auto &segment : path) {
+        ASSERT_TRUE(segment.startExactPoint.has_value());
+        ASSERT_TRUE(segment.endExactPoint.has_value());
+        const auto vertices = face_vertex_indices(mesh, segment.face);
+        const auto start =
+            nearest_binary64_face_barycentric(*segment.startExactPoint, vertices);
+        const auto end = nearest_binary64_face_barycentric(*segment.endExactPoint, vertices);
+        for (int c = 0; c < 3; ++c) {
+          EXPECT_EQ(segment.startBarycentric[c], start[static_cast<std::size_t>(c)]);
+          EXPECT_EQ(segment.endBarycentric[c], end[static_cast<std::size_t>(c)]);
+        }
+        ++checked;
+      }
+    }
+  }
+  EXPECT_GT(checked, 0U);
 }

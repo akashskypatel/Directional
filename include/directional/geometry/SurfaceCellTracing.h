@@ -1581,6 +1581,12 @@ struct SurfaceTraceSegment {
   int railSideSign = 0;
   double railT0 = 0.0;
   double railT1 = 0.0;
+  /// Exact source point of each endpoint, in the representation of
+  /// SurfaceTracePoint::exactPoint. Set only by a producer that holds the exact
+  /// endpoint (the uniform and periodic phase-front producers); empty otherwise.
+  /// The binary64 barycentrics are rounded views of the exact barycentrics.
+  std::optional<authority::ExactSourcePoint> startExactPoint;
+  std::optional<authority::ExactSourcePoint> endExactPoint;
 };
 
 /**
@@ -2305,6 +2311,10 @@ struct PeriodicSidePiece {
   authority::FieldExactRational endParameter;
   Eigen::RowVector3d startBarycentric = Eigen::RowVector3d::Zero();
   Eigen::RowVector3d endBarycentric = Eigen::RowVector3d::Zero();
+  // The exact barycentric coordinates behind the two projections above, in the
+  // same face corner order.
+  std::array<authority::FieldExactRational, 3> startExact{};
+  std::array<authority::FieldExactRational, 3> endExact{};
 };
 
 // Clips the exact side from `start` to `end` against a chart certified by
@@ -2360,6 +2370,10 @@ accepted_boundary_trace_point_or_refusal(
     const authority::FieldExactRational &parameter,
     const authority::SourceEdgeTopologyKey &edge,
     std::optional<SurfacePhaseFrontFailureReason> &refusal);
+// The segment traversed in the opposite direction: its start and end, entry and
+// exit edges, exact endpoint carriers, rails, sign and matching are exchanged or
+// inverted together.
+[[nodiscard]] SurfaceTraceSegment reversed_trace_segment(SurfaceTraceSegment segment);
 } // namespace surface_cell_tracing_detail
 
 /** First failed producer predicate for an A4 hard-rail route; diagnostic only. */

@@ -12450,6 +12450,7 @@ struct ProposalFlowlineIntersection {
 
 SurfaceTraceSegment reversed_trace_segment(SurfaceTraceSegment segment) {
   std::swap(segment.startBarycentric, segment.endBarycentric);
+  std::swap(segment.startExactPoint, segment.endExactPoint);
   std::swap(segment.entryEdge, segment.exitEdge);
   std::swap(segment.railT0, segment.railT1);
   segment.sign = -segment.sign;
@@ -13800,6 +13801,31 @@ exact_face_barycentric(const Eigen::MatrixXd &vertices,
                                  weightB, weightC};
 }
 
+// Canonical exact source point of a face point with exact barycentric
+// coordinates in the corner order of `vertices` (source vertex indices). Empty
+// when a vertex index is outside the extent or the weights are not a point.
+std::optional<authority::ExactSourcePoint> canonical_corner_source_point(
+    const std::array<int, 3> &vertices, const std::size_t sourceVertexExtent,
+    const std::array<authority::FieldExactRational, 3> &barycentric) {
+  const auto vertexId = [sourceVertexExtent](const int index) {
+    return authority::SourceVertexId::from_index(static_cast<std::int64_t>(index),
+                                                 sourceVertexExtent);
+  };
+  const auto first = vertexId(vertices[0]);
+  const auto second = vertexId(vertices[1]);
+  const auto third = vertexId(vertices[2]);
+  if (!first || !second || !third) return std::nullopt;
+  const std::array<authority::SourceVertexId, 3> corners{
+      first.value(), second.value(), third.value()};
+  const auto key = authority::SourceFaceTopologyKey::make(corners);
+  if (!key) return std::nullopt;
+  const auto canonical =
+      authority::canonical_exact_source_face_point_in_corner_order(
+          key.value(), corners, barycentric);
+  if (!canonical) return std::nullopt;
+  return canonical.value();
+}
+
 // Exact counterpart of segment_on_source for an exact frame. The segment's
 // breakpoints are exact rationals where a barycentric coordinate of a face
 // vanishes, so the interval clipping, face choice and merging are exact.
@@ -13918,6 +13944,19 @@ bool segment_on_source_exact(
         return false;
       }
     }
+    const std::array<int, 3> faceVertices{faces(selectedFace, 0),
+                                          faces(selectedFace, 1),
+                                          faces(selectedFace, 2)};
+    const auto startPoint = canonical_corner_source_point(
+        faceVertices, source_vertex_extent(faces), *exact0);
+    const auto endPoint = canonical_corner_source_point(
+        faceVertices, source_vertex_extent(faces), *exact1);
+    if (!startPoint || !endPoint) {
+      set_phase_front_failure(failure,
+                              SurfacePhaseFrontFailureReason::PointProjectionFailure,
+                              cellId, sideId, selectedFace);
+      return false;
+    }
     const int localBranch = normalized_branch(
         frame.faceBranchRotation[static_cast<std::size_t>(selectedFace)] +
         globalBranch);
@@ -13929,6 +13968,7 @@ bool segment_on_source_exact(
         segments.back().family == family && segments.back().sign == sign &&
         *previousEnd == *exact0) {
       segments.back().endBarycentric = bary1;
+      segments.back().endExactPoint = endPoint;
       previousEnd = *exact1;
       continue;
     }
@@ -13936,6 +13976,8 @@ bool segment_on_source_exact(
     segment.face = selectedFace;
     segment.startBarycentric = bary0;
     segment.endBarycentric = bary1;
+    segment.startExactPoint = startPoint;
+    segment.endExactPoint = endPoint;
     segment.family = family;
     segment.sign = sign;
     segment.sourceChart =
@@ -14077,25 +14119,13 @@ bool locate_exact_point(
         return false;
       }
     }
-    const std::size_t extent = source_vertex_extent(faces);
-    const auto first = authority::SourceVertexId::from_index(
-        static_cast<std::int64_t>(faces(face, 0)), extent);
-    const auto second = authority::SourceVertexId::from_index(
-        static_cast<std::int64_t>(faces(face, 1)), extent);
-    const auto third = authority::SourceVertexId::from_index(
-        static_cast<std::int64_t>(faces(face, 2)), extent);
-    if (!first || !second || !third) return false;
-    const std::array<authority::SourceVertexId, 3> corners{
-        first.value(), second.value(), third.value()};
-    const auto key = authority::SourceFaceTopologyKey::make(corners);
-    if (!key) return false;
-    const auto canonical =
-        authority::canonical_exact_source_face_point_in_corner_order(
-            key.value(), corners, *exact);
+    const auto canonical = canonical_corner_source_point(
+        {faces(face, 0), faces(face, 1), faces(face, 2)},
+        source_vertex_extent(faces), *exact);
     if (!canonical) return false;
     point.face = face;
     point.barycentric = barycentric;
-    point.exactPoint = canonical.value();
+    point.exactPoint = *canonical;
     return true;
   }
   return false;
@@ -16487,7 +16517,8 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
     const std::vector<PeriodicChartTriangle> &triangles,
     const std::vector<PeriodicSidePiece> &pieces,
     const SourceChartTransitionGraph &sourceCharts,
-    const int sourceFaceCount, const int family, const int sign,
+    const int sourceFaceCount, const std::size_t sourceVertexExtent,
+    const int family, const int sign,
     const std::vector<int> &axialFaceBranches) {
   std::vector<SurfaceTraceSegment> path;
   for (const PeriodicSidePiece &piece : pieces) {
@@ -16501,10 +16532,19 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
         (selected->sourceWinding != -1 && selected->sourceWinding != 1)) {
       return {};
     }
+    const auto startExact = canonical_corner_source_point(
+        selected->cornerVertices, sourceVertexExtent, piece.startExact);
+    const auto endExact = canonical_corner_source_point(
+        selected->cornerVertices, sourceVertexExtent, piece.endExact);
+    if (!startExact || !endExact) {
+      return {};
+    }
     SurfaceTraceSegment segment;
     segment.face = *selectedFaceRow;
     segment.startBarycentric = piece.startBarycentric;
     segment.endBarycentric = piece.endBarycentric;
+    segment.startExactPoint = startExact;
+    segment.endExactPoint = endExact;
     const int localBranch =
         axialFaceBranches[static_cast<std::size_t>(*selectedFaceRow)] +
         selected->sourceWinding * (branch_from_family_sign(family, sign) - 1);
@@ -16516,6 +16556,7 @@ std::vector<SurfaceTraceSegment> periodic_chart_segment(
     segment.sourceChart = canonicalChart->chart;
     if (!path.empty() && path.back().face == segment.face) {
       path.back().endBarycentric = segment.endBarycentric;
+      path.back().endExactPoint = segment.endExactPoint;
       continue;
     }
     path.push_back(std::move(segment));
@@ -18394,8 +18435,8 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
         }
         cell.boundaryPaths[static_cast<std::size_t>(side)] = periodic_chart_segment(
             chartTriangles, pieces, canonicalSourceCharts,
-            static_cast<int>(faces.rows()), family, sign,
-            result.faceBranchRotation);
+            static_cast<int>(faces.rows()), source_vertex_extent(faces), family,
+            sign, result.faceBranchRotation);
         if (cell.boundaryPaths[static_cast<std::size_t>(side)].empty()) {
           set_phase_front_failure(result.failure,
                                   SurfacePhaseFrontFailureReason::InvalidPeriodicChart,
@@ -19181,6 +19222,8 @@ SurfacePhaseFrontFailureReason clip_periodic_chart_side(
     piece.triangle = selected->triangle;
     piece.startParameter = lo;
     piece.endParameter = hi;
+    piece.startExact = first;
+    piece.endExact = second;
     if (!publish(first, piece.startBarycentric) ||
         !publish(second, piece.endBarycentric)) {
       return SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern;
