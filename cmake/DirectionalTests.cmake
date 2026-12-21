@@ -76,6 +76,7 @@ add_executable(
   tests/SourceCoordinateDecodeTests.cpp
   tests/SourceRegionDisplayTests.cpp
   tests/ExactCrossSweepTests.cpp
+  tests/ExactCrossIndexTests.cpp
   tests/ExactTangentRayTests.cpp
   tests/StrictRouteSolverTests.cpp
   tests/SurfaceCellTracingDisplayTests.cpp

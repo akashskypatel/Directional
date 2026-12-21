@@ -248,6 +248,7 @@ add_library(
   directional_core ${DIRECTIONAL_LIBRARY_TYPE}
   src/authority/AuthorityKernel.cpp
   src/authority/ExactCrossSweep.cpp
+  src/authority/ExactCrossIndex.cpp
   src/authority/ExactTangentRays.cpp
   src/authority/FieldExactSquareRoots.cpp
   src/authority/FieldTransportAtlas.cpp

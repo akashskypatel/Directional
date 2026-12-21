@@ -106,6 +106,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Exact ray API:** `authority/ExactTangentRays.h` provides the exact rays, nearest-branch matching with the declared tie order, and the quarter-turn residue; the mesh-only producer (next slice) uses it. The integer index lift remains open.
 - **Candidate scoring:** `authority/ExactTangentRays.h` provides the finite per-face candidate set with equivalent crosses reduced, the exact per-hinge squared-sine term in the form `(p + q sqrt(AB)) / d`, and the certified sign of a local energy delta, where `Unresolved` is not a decrease. The sweep that uses them is the next slice.
 - **Mesh-only sweep:** `authority/ExactCrossSweep.h` provides `sweep_exact_cross_field`: seeds from the declared candidate order and hard-rail edges, bounded certified sweeps, per-edge reciprocal labels, and typed refusals for conflicting rails, pins and soft features. The strict route does not call it yet (strict dispatch and the integer index are the next slice).
+- **Integer index:** `authority/ExactCrossIndex.h` provides `exact_vertex_index_numerators`, the integer index numerator `k(v)` of each interior vertex of a swept field from the representatives alone (half-open spoke-crossing count, exact sign tests), checked against the star residue of the edge labels; boundary vertices have no index; `check_poincare_hopf_index_sum` checks the closed-surface sum `4 chi`. Nothing on the strict route calls it yet.
 
 ### E02-T12 — Remove floating solves from strict tracing (L)
 
