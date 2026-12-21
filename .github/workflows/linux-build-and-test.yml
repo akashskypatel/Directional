@@ -26,8 +26,6 @@ jobs:
     timeout-minutes: 30
     env:
       GMP_ROOT: /usr
-      # Compiler cache (ccache). The directory lives outside the checkout and the build tree.
-      CCACHE_DIR: ${{ runner.temp }}/ccache
       # Rewrites paths under the checkout to relative ones before hashing, so objects from the same
       # source tree match across runs even if the checkout location changes.
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -74,6 +72,9 @@ jobs:
       - name: Compute the compiler cache key
         id: ccache-key
         run: |
+          # The compiler cache directory lives outside the checkout and the build tree. runner.temp is not
+          # available in jobs.<job_id>.env, so the directory is set here and later steps read it from GITHUB_ENV.
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           # The C++ compiler's version banner identifies the toolchain. A new toolchain starts a new cache
           # lineage; ccache also hashes the compiler binary itself, so an old lineage cannot give a wrong object.
           toolchain="$(c++ --version | sha256sum | cut -c1-12)"
