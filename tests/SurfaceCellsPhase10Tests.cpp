@@ -16930,3 +16930,207 @@ TEST(UniformPhaseExactLocation, RoundingPatternRefusesNodeNearVertexWithinBinary
             directional::geometry::SurfacePhaseFrontFailureReason::
                 ExactBarycentricRoundingChangedPattern);
 }
+
+namespace {
+
+// build_uniform_plane_network with one binary64 target size per vertex.
+directional::geometry::SurfaceCellNetwork build_uniform_plane_network_with_targets(
+    const directional::TriMesh &mesh,
+    const directional::fields::CrossFieldResult &crossField,
+    const directional::authority::FieldTransportAtlas &atlas,
+    const Eigen::VectorXd &targetSize) {
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.fieldTransportAtlas = &atlas;
+  return directional::geometry::build_surface_cell_network(
+      mesh.V, mesh.F, crossField, targetSize, options);
+}
+
+// The unit grid with its x and y coordinates scaled by sx and sy; the scales
+// are powers of two or exact binary64 values whose products are exact.
+directional::TriMesh make_scaled_unit_grid_mesh(const double sx, const double sy) {
+  directional::TriMesh mesh = make_unit_grid_mesh(Eigen::Vector3d::Zero());
+  mesh.V.col(0) *= sx;
+  mesh.V.col(1) *= sy;
+  return mesh;
+}
+
+// The constant xy cross field turned by the angle with cosine c and sine s, so
+// its binary64 frame points along the exact direction (c, s, 0) of an exact
+// representative.
+Eigen::MatrixXd turned_xy_raw_field(const Eigen::Index faceCount, const double c,
+                                    const double s) {
+  Eigen::MatrixXd field(faceCount, 12);
+  for (Eigen::Index face = 0; face < faceCount; ++face) {
+    field.row(face) << c, s, 0.0, -s, c, 0.0, -c, -s, 0.0, s, -c, 0.0;
+  }
+  return field;
+}
+
+// Network of the grid whose every face carries the exact representative rep,
+// with the given binary64 raw field and target sizes.
+directional::geometry::SurfaceCellNetwork
+build_lattice_count_network(const directional::TriMesh &mesh,
+                            const Eigen::MatrixXd &rawField,
+                            const UniformExactVector &rep,
+                            const Eigen::VectorXd &targetSize) {
+  const auto sourceField =
+      directional::pipeline::finalize_surface_cell_raw_cross_field(mesh, rawField);
+  auto crossField = sourceField;
+  crossField.exactFaceRepresentatives.assign(
+      static_cast<std::size_t>(mesh.F.rows()), rep);
+  crossField.exactFaceRepresentativesComputed = true;
+  const auto atlas = uniform_plane_atlas(mesh, sourceField);
+  if (!atlas) throw std::runtime_error("lattice count fixture atlas unavailable");
+  return build_uniform_plane_network_with_targets(mesh, crossField, atlas.value(),
+                                                  targetSize);
+}
+
+} // namespace
+
+// Exact lattice counts of the uniform producer. The count is llround of the
+// metric width over the target, decided exactly: halves round away from zero,
+// the target is the exact mean of the binary64 target sizes, and the metric
+// length of an axis is the length of its exact vector.
+TEST(UniformPhaseExactLatticeCount, HalfWayTieRoundsAwayFromZero) {
+  // Width 5/2 over target 1: the exact ratio is the tie 5/2, which rounds to 3.
+  const directional::TriMesh mesh = make_scaled_unit_grid_mesh(5.0 / 2.0, 1.0);
+  const auto network = build_lattice_count_network(
+      mesh, constant_xy_raw_field(mesh.F.rows()), UniformExactVector{ENumber(EInt(1)), ENumber(EInt(0)), ENumber(EInt(0))},
+      Eigen::VectorXd::Constant(mesh.V.rows(), 1.0));
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  EXPECT_EQ(network.phaseFront.product().gridU(), 3);
+  EXPECT_EQ(network.phaseFront.product().gridV(), 1);
+}
+
+// sx = 5/2 + 2^-51 over target 1 + 2^-52: the exact ratio is 5/2 - 2^-53 /
+// (1 + 2^-52), just below the tie, so the exact count is 2. Binary64 division
+// rounds that ratio onto the tie, and its llround gives 3.
+TEST(UniformPhaseExactLatticeCount, BelowTieExactCountIsTwoWhereBinary64RoundsOntoTie) {
+  const double sx = 2.5 + std::ldexp(1.0, -51);
+  const double target = 1.0 + std::ldexp(1.0, -52);
+  const directional::TriMesh mesh = make_scaled_unit_grid_mesh(sx, 1.0);
+  const auto network = build_lattice_count_network(
+      mesh, constant_xy_raw_field(mesh.F.rows()), UniformExactVector{ENumber(EInt(1)), ENumber(EInt(0)), ENumber(EInt(0))},
+      Eigen::VectorXd::Constant(mesh.V.rows(), target));
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  EXPECT_EQ(network.phaseFront.product().gridU(), 2);
+  EXPECT_EQ(network.phaseFront.product().gridV(), 1);
+}
+
+// The targets 1 + 2^-52 and eight 1s have exact mean 1 + 2^-52 / 9, so the
+// exact ratio 5/2 / (1 + 2^-52 / 9) is below the tie and the count is 2. The
+// binary64 mean of these targets is exactly 1, whose llround of 5/2 is 3.
+TEST(UniformPhaseExactLatticeCount, ExactMeanTargetDiffersFromBinary64Mean) {
+  const directional::TriMesh mesh = make_scaled_unit_grid_mesh(5.0 / 2.0, 1.0);
+  Eigen::VectorXd targets = Eigen::VectorXd::Ones(mesh.V.rows());
+  targets(0) = 1.0 + std::ldexp(1.0, -52);
+  const auto network = build_lattice_count_network(
+      mesh, constant_xy_raw_field(mesh.F.rows()), UniformExactVector{ENumber(EInt(1)), ENumber(EInt(0)), ENumber(EInt(0))},
+      targets);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  EXPECT_EQ(network.phaseFront.product().gridU(), 2);
+  EXPECT_EQ(network.phaseFront.product().gridV(), 1);
+}
+
+// Rotated integer square with corner o = (0, 0, 0) and side vectors d = (3, 4, 0)
+// and e = (-4, 3, 0), so its metric side is 5, split into two triangles. The
+// binary64 frame is the nearest binary64 values of the unit vectors d/5 = (3/5,
+// 4/5, 0) and N x d/5 = (-4/5, 3/5, 0), which are the literals 0.6, 0.8 and -0.8,
+// 0.6. With the exact representative d, the lattice extent along d is 25 (vertex
+// projections 0, 25, 0, 25) and along N x d = 25 e it is 625, so the metric width
+// on both axes is 5 and the count at target 1/2 is 10 (no tie: sqrt(R) = 20).
+// The representative 2d gives the same count.
+TEST(UniformPhaseExactLatticeCount, RotatedSquareCountIsScaleInvariant) {
+  directional::TriMesh mesh;
+  Eigen::MatrixXd vertices(4, 3);
+  vertices << 0.0, 0.0, 0.0, 3.0, 4.0, 0.0, -4.0, 3.0, 0.0, -1.0, 7.0, 0.0;
+  Eigen::MatrixXi faces(2, 3);
+  faces << 0, 1, 3, 0, 3, 2;
+  mesh.set_mesh(vertices, faces);
+  const Eigen::VectorXd targets = Eigen::VectorXd::Constant(mesh.V.rows(), 0.5);
+  const Eigen::MatrixXd field = turned_xy_raw_field(mesh.F.rows(), 0.6, 0.8);
+  const auto unit = build_lattice_count_network(
+      mesh, field, UniformExactVector{ENumber(EInt(3)), ENumber(EInt(4)), ENumber(EInt(0))},
+      targets);
+  ASSERT_TRUE(unit.phaseFront.is_produced());
+  EXPECT_EQ(unit.phaseFront.product().gridU(), 10);
+  EXPECT_EQ(unit.phaseFront.product().gridV(), 10);
+  const auto doubled = build_lattice_count_network(
+      mesh, field, UniformExactVector{ENumber(EInt(6)), ENumber(EInt(8)), ENumber(EInt(0))},
+      targets);
+  ASSERT_TRUE(doubled.phaseFront.is_produced());
+  EXPECT_EQ(doubled.phaseFront.product().gridU(), 10);
+  EXPECT_EQ(doubled.phaseFront.product().gridV(), 10);
+}
+
+// A width of 1/4 over target 1 rounds to zero cells; the count is clamped to one.
+TEST(UniformPhaseExactLatticeCount, ClampKeepsOneLatticeCell) {
+  const directional::TriMesh mesh = make_scaled_unit_grid_mesh(0.25, 0.25);
+  const auto network = build_lattice_count_network(
+      mesh, constant_xy_raw_field(mesh.F.rows()), UniformExactVector{ENumber(EInt(1)), ENumber(EInt(0)), ENumber(EInt(0))},
+      Eigen::VectorXd::Constant(mesh.V.rows(), 1.0));
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  EXPECT_EQ(network.phaseFront.product().gridU(), 1);
+  EXPECT_EQ(network.phaseFront.product().gridV(), 1);
+}
+
+// The count takes n = sqrt_bounds(0).first as floor(sqrt(R)); this checks that
+// integer root at the boundaries where it changes: R = 9 is a perfect square,
+// 9 - 2^-40 is just below it and 9 + 2^-40 just above.
+TEST(UniformPhaseExactLatticeCount, IntegerRootIsFloorSqrtAtSquareBoundaries) {
+  using Rational = directional::authority::FieldExactRational;
+  const auto below = Rational::from_exact_fraction(EInt(9895604649983LL), EInt(1099511627776LL));
+  const auto above = Rational::from_exact_fraction(EInt(9895604649985LL), EInt(1099511627776LL));
+  ASSERT_TRUE(below.has_value());
+  ASSERT_TRUE(above.has_value());
+  EXPECT_EQ(Rational::from_integer(9).sqrt_bounds(0).value().first, Rational::from_integer(3));
+  EXPECT_EQ(below->sqrt_bounds(0).value().first, Rational::from_integer(2));
+  EXPECT_EQ(above->sqrt_bounds(0).value().first, Rational::from_integer(3));
+}
+
+// Width 3/2 over target 1: R = 4 (3/2)^2 = 9 is a perfect square, n = 3, so the
+// count is floor((3 + 1) / 2) = 2. The short axis has R = 4, n = 2, count 1.
+TEST(UniformPhaseExactLatticeCount, PerfectSquareRatioCountsTwo) {
+  const directional::TriMesh mesh = make_scaled_unit_grid_mesh(1.5, 1.0);
+  const auto network = build_lattice_count_network(
+      mesh, constant_xy_raw_field(mesh.F.rows()), UniformExactVector{ENumber(EInt(1)), ENumber(EInt(0)), ENumber(EInt(0))},
+      Eigen::VectorXd::Constant(mesh.V.rows(), 1.0));
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  EXPECT_EQ(network.phaseFront.product().gridU(), 2);
+  EXPECT_EQ(network.phaseFront.product().gridV(), 1);
+}
+
+// Rectangle with corner at the origin and side vectors (p, p, 0) and (-1, 1, 0),
+// split into two triangles. With the representative (1, 1, 0) (norm2 2) and
+// target 1, the U ratio is R = 8 p^2 and the V ratio is 8.
+directional::TriMesh make_diagonal_rectangle_mesh(const double p) {
+  Eigen::MatrixXd vertices(4, 3);
+  vertices << 0.0, 0.0, 0.0, p, p, 0.0, p - 1.0, p + 1.0, 0.0, -1.0, 1.0, 0.0;
+  Eigen::MatrixXi faces(2, 3);
+  faces << 0, 1, 2, 0, 2, 3;
+  directional::TriMesh mesh;
+  mesh.set_mesh(vertices, faces);
+  return mesh;
+}
+
+// Just below and just above the square boundary of R = 9: p = 135/128 gives
+// R = 8 (135/128)^2 = 8.8989... (n = 2, count 1) and p = 17/16 gives
+// R = 8 (17/16)^2 = 9.03125 (n = 3, count 2). Both are exact dyadic inputs.
+TEST(UniformPhaseExactLatticeCount, NonSquareRatioAroundNineCountsByFloorRoot) {
+  const Eigen::MatrixXd field = turned_xy_raw_field(2, 0.70710678118654752440, 0.70710678118654752440);
+  const UniformExactVector diagonal{ENumber(EInt(1)), ENumber(EInt(1)), ENumber(EInt(0))};
+  const auto below = build_lattice_count_network(
+      make_diagonal_rectangle_mesh(135.0 / 128.0), field, diagonal,
+      Eigen::VectorXd::Constant(4, 1.0));
+  ASSERT_TRUE(below.phaseFront.is_produced());
+  EXPECT_EQ(below.phaseFront.product().gridU(), 1);
+  EXPECT_EQ(below.phaseFront.product().gridV(), 1);
+  const auto above = build_lattice_count_network(
+      make_diagonal_rectangle_mesh(17.0 / 16.0), field, diagonal,
+      Eigen::VectorXd::Constant(4, 1.0));
+  ASSERT_TRUE(above.phaseFront.is_produced());
+  EXPECT_EQ(above.phaseFront.product().gridU(), 2);
+  EXPECT_EQ(above.phaseFront.product().gridV(), 1);
+}

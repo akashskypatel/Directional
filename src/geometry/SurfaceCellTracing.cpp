@@ -13927,6 +13927,74 @@ exact_lattice_coordinates(const authority::FieldExactRational &low,
   return coordinates;
 }
 
+// The binary64 target is the mean of the target sizes exactly when this holds;
+// otherwise the default target is used.
+bool uniform_target_uses_mean(const Eigen::VectorXd &targetSize) {
+  return targetSize.size() > 0 && targetSize.allFinite() &&
+         targetSize.minCoeff() > 0.0;
+}
+
+// Exact target of the uniform lattice: the exact mean of the binary64 target
+// sizes where uniform_target_uses_mean holds, else the exact default. Empty when
+// a target value is not finite.
+std::optional<authority::FieldExactRational>
+exact_uniform_target(const Eigen::VectorXd &targetSize,
+                     const double defaultTargetSize) {
+  using Rational = authority::FieldExactRational;
+  if (!uniform_target_uses_mean(targetSize)) {
+    return Rational::from_double_exact(defaultTargetSize);
+  }
+  Rational sum = Rational::from_integer(0);
+  for (Eigen::Index index = 0; index < targetSize.size(); ++index) {
+    const auto value = Rational::from_double_exact(targetSize(index));
+    if (!value.has_value()) return std::nullopt;
+    sum = sum + *value;
+  }
+  return sum / Rational::from_integer(static_cast<std::int64_t>(targetSize.size()));
+}
+
+// Exact lattice count of one exact-frame axis (0 = U, 1 = V): the rounding of
+// W / (t sqrt(norm2)), where W is the lattice extent over the axis, t the exact
+// target and norm2 the squared length of the exact axis vector. With
+// s = sqrt(R), R = 4 W^2 / (t^2 norm2), llround(s / 2) = floor((s + 1) / 2) =
+// floor((n + 1) / 2) for n = floor(s), so halves round away from zero as
+// llround does. floor(s) = floor(sqrt(floor(R))) is the integer square root,
+// which sqrt_bounds(0) returns exactly. Refuses with UniformLatticeMagnitudeExceeded
+// when W, R or the count leave the exact continuation limits, and with InvalidInput
+// when the axis vector is zero.
+bool exact_uniform_axis_count(const UniformPhaseFrame &frame,
+                              const std::size_t axis,
+                              const authority::FieldExactRational &target,
+                              int &count, SurfacePhaseFrontFailure &failure) {
+  using Rational = authority::FieldExactRational;
+  const std::array<ENumber, 3> &axisVector =
+      axis == 0U ? frame.exactFrame->axisU : frame.exactFrame->axisV;
+  const ENumber norm2Value = exact_predicates::exact_dot(axisVector, axisVector);
+  const Rational norm2 = *Rational::from_exact_fraction(
+      enumber_num(norm2Value), enumber_den(norm2Value));
+  if (norm2.is_zero()) {
+    set_phase_front_failure(failure, SurfacePhaseFrontFailureReason::InvalidInput);
+    return false;
+  }
+  const Rational extent = (*frame.exactMax)[axis] - (*frame.exactMin)[axis];
+  const Rational ratio = Rational::from_integer(4) * extent * extent /
+                         (target * target * norm2);
+  if (extent.magnitude_bits() > kFieldExactContinuationMagnitudeBits ||
+      ratio.magnitude_bits() > kFieldExactContinuationMagnitudeBits) {
+    set_phase_front_failure(failure, SurfacePhaseFrontFailureReason::UniformLatticeMagnitudeExceeded);
+    return false;
+  }
+  // ratio is non-negative, so the root bounds exist.
+  const EInt root = ratio.sqrt_bounds(0).value().first.exact_numerator();
+  const EInt rounded = (root + EInt(1)) / EInt(2);
+  if (rounded > EInt(std::numeric_limits<int>::max())) {
+    set_phase_front_failure(failure, SurfacePhaseFrontFailureReason::UniformLatticeMagnitudeExceeded);
+    return false;
+  }
+  count = static_cast<int>(rounded.convert());
+  return true;
+}
+
 // Exact location of a frame point on the first active face (activeFaces order)
 // whose exact barycentrics all lie in [0, 1]. The exact carrier is the canonical
 // source point; the binary64 barycentrics are the nearest binary64 values, and
@@ -15740,8 +15808,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
     result.uniformExactFrames.push_back(*frame.exactFrame);
   }
   double target = options.defaultTargetSize;
-  if (targetSize.size() > 0 && targetSize.allFinite() &&
-      targetSize.minCoeff() > 0.0) {
+  if (uniform_target_uses_mean(targetSize)) {
     target = targetSize.mean();
   }
   if (!(target > 0.0) || !std::isfinite(target)) {
@@ -15750,8 +15817,31 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
   }
   const double width = frame.maxU - frame.minU;
   const double height = frame.maxV - frame.minV;
-  result.gridU = std::max(1, static_cast<int>(std::llround(width / target)));
-  result.gridV = std::max(1, static_cast<int>(std::llround(height / target)));
+  // With an exact frame the counts are decided exactly; the binary64 counts
+  // below remain the legacy rule for a frame without exact representatives.
+  if (frame.exactFrame.has_value()) {
+    if (!frame.exactMin.has_value() || !frame.exactMax.has_value()) {
+      set_phase_front_failure(result.failure, SurfacePhaseFrontFailureReason::InvalidInput);
+      return result;
+    }
+    const auto exactTarget = exact_uniform_target(targetSize, options.defaultTargetSize);
+    if (!exactTarget.has_value() ||
+        !(*exactTarget > authority::FieldExactRational::from_integer(0))) {
+      set_phase_front_failure(result.failure, SurfacePhaseFrontFailureReason::InvalidTargetSize);
+      return result;
+    }
+    int countU = 0;
+    int countV = 0;
+    if (!exact_uniform_axis_count(frame, 0U, *exactTarget, countU, result.failure) ||
+        !exact_uniform_axis_count(frame, 1U, *exactTarget, countV, result.failure)) {
+      return result;
+    }
+    result.gridU = std::max(1, countU);
+    result.gridV = std::max(1, countV);
+  } else {
+    result.gridU = std::max(1, static_cast<int>(std::llround(width / target)));
+    result.gridV = std::max(1, static_cast<int>(std::llround(height / target)));
+  }
   const double stepU = width / static_cast<double>(result.gridU);
   const double stepV = height / static_cast<double>(result.gridV);
   if (!(stepU > 0.0) || !(stepV > 0.0)) {
@@ -15760,14 +15850,10 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
   }
 
   // With an exact frame the lattice nodes are exact rationals over the exact
-  // extents; the counts above stay binary64 proposals.
+  // extents, with the exact counts above.
   std::optional<std::vector<authority::FieldExactRational>> exactU;
   std::optional<std::vector<authority::FieldExactRational>> exactV;
   if (frame.exactFrame.has_value()) {
-    if (!frame.exactMin.has_value() || !frame.exactMax.has_value()) {
-      set_phase_front_failure(result.failure, SurfacePhaseFrontFailureReason::InvalidInput);
-      return result;
-    }
     exactU = exact_lattice_coordinates((*frame.exactMin)[0], (*frame.exactMax)[0], result.gridU);
     exactV = exact_lattice_coordinates((*frame.exactMin)[1], (*frame.exactMax)[1], result.gridV);
     if (!exactU.has_value() || !exactV.has_value()) {
