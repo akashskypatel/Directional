@@ -101,6 +101,7 @@ directional_compiled_api_tests contract-required StrictRouteSolverTrap.*:StrictR
 directional_compiled_api_tests contract-required StrictRouteSurfaceCellRails.* # strict-route surface-cell rails: the prebuilt feature map and rails match the field-stage build, and the component remap carries exact face representatives (E02-T11)
 directional_compiled_api_tests contract-required StrictRouteExactField.* # strict-route field from the exact chain (E02-T11): exact representatives kept, normalizeDirections=false refused
 directional_compiled_api_tests contract-required ExactTangentRayTests.* # exact tangent-ray algebra, nearest-branch tie order and quarter-turn residue (E02-T11)
+directional_compiled_api_tests contract-required ExactBarycentricDerivative.* # exact barycentric derivative: unit and sliver witnesses, non-dyadic nearest rounding, normal projection, degenerate and non-finite refusal (E02-T12)
 directional_compiled_api_tests contract-required ExactCrossSweepTests.* # mesh-only exact cross by certified local sweeps: seeds, hard rails, typed refusals, strict decrease, reciprocity (E02-T11)
 directional_compiled_api_tests contract-required ExactCrossIndexTests.* # exact integer vertex index numerators, Poincare-Hopf sum, residue and gauge invariance (E02-T11)
 directional_compiled_api_tests contract-required ExactCrossFieldImport.* # exact cross carried in CrossFieldResult: correctly rounded directions, import agreement, atlas acceptance (E02-T11)

@@ -63,8 +63,6 @@ std::string trim(const std::string &text) {
 constexpr const char *kPowerSolve =
     "E02-T11 S4 removes: cross-field power system, Eigen SimplicialLDLT "
     "factorization and solve (CrossField.cpp)";
-constexpr const char *kBarycentricDerivativeSolve =
-    "E02-T12 S2 removes: barycentric_derivative normal-equation LDLT solve";
 constexpr const char *kFaceBarycentricInverse =
     "E02-T12 S2 removes: face_barycentric_from_uv 2x2 Eigen inverse";
 constexpr const char *kQuarterTurnInverse =
@@ -102,9 +100,6 @@ constexpr AllowedSite kAllowedSites[] = {
     {"src/fields/CrossField.cpp",
      R"strict(power.tail(faceCount - 1) = solver.solve(rhs);)strict",
      kPowerSolve},
-    {"src/geometry/SurfaceCellTracing.cpp",
-     R"strict((basis.transpose() * basis).ldlt().solve(basis.transpose() *)strict",
-     kBarycentricDerivativeSolve},
     {"src/geometry/SurfaceCellTracing.cpp",
      R"strict(authority::QuarterTurn::from_integer(segment.matching).inverse().value());)strict",
      kQuarterTurnInverse},
@@ -227,13 +222,13 @@ TEST(StrictRouteSolverTrap, NonStrictMeshOnlyRunRecordsPowerFieldFactorization) 
 
 TEST(StrictRouteSolverTrap, CountScopeCountsOnlySolvesRecordedWhileAlive) {
   directional::record_floating_solve(
-      FloatingSolveSite::barycentric_derivative_solve);
+      FloatingSolveSite::power_field_factorization);
   const FloatingSolveCountScope scope;
   directional::record_floating_solve(FloatingSolveSite::face_barycentric_inverse);
   directional::record_floating_solve(FloatingSolveSite::face_barycentric_inverse);
 
   EXPECT_EQ(scope.count(FloatingSolveSite::face_barycentric_inverse), 2U);
-  EXPECT_EQ(scope.count(FloatingSolveSite::barycentric_derivative_solve), 0U);
+  EXPECT_EQ(scope.count(FloatingSolveSite::power_field_factorization), 0U);
   EXPECT_EQ(scope.total(), 2U);
 }
 

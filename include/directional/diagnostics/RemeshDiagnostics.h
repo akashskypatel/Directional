@@ -779,7 +779,6 @@ struct RemeshDiagnostics {
 // route records the sites listed here until E02-T11 and E02-T12 remove them.
 enum class FloatingSolveSite : std::size_t {
   power_field_factorization,      // fields: cross-field power system (LDLT)
-  barycentric_derivative_solve,   // geometry: barycentric_derivative (LDLT)
   face_barycentric_inverse,       // geometry: face_barycentric_from_uv (2x2)
   count
 };

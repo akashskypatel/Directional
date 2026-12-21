@@ -76,6 +76,7 @@ include/directional/util/DiagnosticSink.h directional_compiled_api_tests Diagnos
 tests/DiagnosticSinkTests.cpp directional_compiled_api_tests DiagnosticSink.*:LibrarySourceScan.* # test file: its own tests run when it changes
 tests/StrictRouteSolverTests.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.*:StrictRouteSurfaceCellRails.*:StrictRouteExactField.* # test file: the strict-route solver trap, its source scan and the surface-cell rails run when it changes (E02-T11)
 tests/ExactTangentRayTests.cpp directional_compiled_api_tests ExactTangentRayTests.* # test file: exact tangent-ray matching, tie order and residue run when it changes (E02-T11)
+tests/ExactBarycentricDerivativeTests.cpp directional_compiled_api_tests ExactBarycentricDerivative.* # test file: exact barycentric derivative, run when it changes (E02-T12)
 src/authority/ExactTangentRays.cpp directional_compiled_api_tests ExactTangentRayTests.* # exact tangent-ray source (E02-T11)
 tests/ExactCrossSweepTests.cpp directional_compiled_api_tests ExactCrossSweepTests.* # test file: mesh-only exact cross by certified local sweeps (E02-T11)
 src/authority/ExactCrossSweep.cpp directional_compiled_api_tests ExactCrossSweepTests.* # mesh-only exact cross by certified local sweeps (E02-T11)
@@ -90,6 +91,7 @@ src/fields/CrossField.cpp directional_compiled_api_tests StrictRouteSolverTrap.*
 src/fields/FieldCombing.cpp directional_compiled_api_tests FieldCombingTests.* # combing of every connected component (E02-T11)
 tests/FieldCombingTests.cpp directional_compiled_api_tests FieldCombingTests.* # test file: combing of every connected component (E02-T11)
 src/geometry/SurfaceCellTracing.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # trapped barycentric and chart solve sites (E02-T11, E02-T12)
+src/geometry/SurfaceCellTracing.cpp directional_compiled_api_tests ExactBarycentricDerivative.* # barycentric derivative: exact cross-product form published as nearest binary64 (E02-T12)
 src/**/*.cpp directional_compiled_api_tests StrictRouteSolverTokens.* # every library source: strict-route files must keep their forbidden solver tokens on the allowlist (E02-T11)
 include/directional/diagnostics/RemeshDiagnostics.h directional_compiled_api_tests StrictRouteSolverTrap.* # the floating-solve trap API (E02-T11)
 tests/RequestStateTests.cpp directional_compiled_api_tests RequestState.* # test file: its own tests run when it changes

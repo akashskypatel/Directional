@@ -7377,26 +7377,75 @@ Eigen::RowVector3d remap_barycentric_to_neighbor(
 
 namespace directional::geometry::surface_cell_tracing_detail {
 
+namespace {
+
+using ExactTriple = std::array<authority::FieldExactRational, 3>;
+
+std::optional<ExactTriple>
+exact_binary64_triple(const Eigen::RowVector3d &value) {
+  ExactTriple result;
+  for (int coordinate = 0; coordinate < 3; ++coordinate) {
+    const auto exact =
+        authority::FieldExactRational::from_double_exact(value[coordinate]);
+    if (!exact) return std::nullopt;
+    result[static_cast<std::size_t>(coordinate)] = *exact;
+  }
+  return result;
+}
+
+ExactTriple exact_triple_difference(const ExactTriple &first,
+                                    const ExactTriple &second) {
+  return {first[0] - second[0], first[1] - second[1], first[2] - second[2]};
+}
+
+ExactTriple exact_triple_cross(const ExactTriple &first,
+                               const ExactTriple &second) {
+  return {first[1] * second[2] - first[2] * second[1],
+          first[2] * second[0] - first[0] * second[2],
+          first[0] * second[1] - first[1] * second[0]};
+}
+
+authority::FieldExactRational exact_triple_dot(const ExactTriple &first,
+                                               const ExactTriple &second) {
+  return first[0] * second[0] + first[1] * second[1] + first[2] * second[2];
+}
+
+} // namespace
+
+// The barycentric derivative of direction d on face (a, b, c), with u = b - a,
+// v = c - a and N = u x v, is the least-squares solution of d = x u + y v,
+// dbary = (-x - y, x, y). Because N is orthogonal to the face plane, its normal
+// component of d drops out of both dot products, so the cross-product forms
+//   x = ((d x v) . N) / (N . N),   y = ((u x d) . N) / (N . N)
+// give the same solution for any d. The values are exact over the binary64
+// inputs and each component is published as its nearest binary64 value. A
+// degenerate face (N = 0) has no barycentric derivative and is refused.
 bool barycentric_derivative(const Eigen::MatrixXd &vertices,
                                    const Eigen::MatrixXi &faces,
                                    const int face,
                                    const Eigen::RowVector3d &direction,
                                    Eigen::RowVector3d &dbary) {
-  const Eigen::RowVector3d a = row3(vertices, faces(face, 0));
-  const Eigen::RowVector3d b = row3(vertices, faces(face, 1));
-  const Eigen::RowVector3d c = row3(vertices, faces(face, 2));
-  Eigen::Matrix<double, 3, 2> basis;
-  basis.col(0) = (b - a).transpose();
-  basis.col(1) = (c - a).transpose();
-  directional::record_floating_solve(
-      directional::FloatingSolveSite::barycentric_derivative_solve);
-  const Eigen::Vector2d uv =
-      (basis.transpose() * basis).ldlt().solve(basis.transpose() *
-                                               direction.transpose());
-  if (!uv.allFinite()) {
+  const auto a = exact_binary64_triple(row3(vertices, faces(face, 0)));
+  const auto b = exact_binary64_triple(row3(vertices, faces(face, 1)));
+  const auto c = exact_binary64_triple(row3(vertices, faces(face, 2)));
+  const auto d = exact_binary64_triple(direction);
+  if (!a || !b || !c || !d) {
     return false;
   }
-  dbary << -uv[0] - uv[1], uv[0], uv[1];
+  const ExactTriple u = exact_triple_difference(*b, *a);
+  const ExactTriple v = exact_triple_difference(*c, *a);
+  const ExactTriple normal = exact_triple_cross(u, v);
+  const authority::FieldExactRational normalSquared =
+      exact_triple_dot(normal, normal);
+  if (normalSquared.is_zero()) {
+    return false;
+  }
+  const authority::FieldExactRational x =
+      exact_triple_dot(exact_triple_cross(*d, v), normal) / normalSquared;
+  const authority::FieldExactRational y =
+      exact_triple_dot(exact_triple_cross(u, *d), normal) / normalSquared;
+  dbary << (-(x + y)).nearest_binary64(), x.nearest_binary64(),
+      y.nearest_binary64();
   return dbary.allFinite() && dbary.squaredNorm() > 0.0;
 }
 
