@@ -3303,3 +3303,92 @@ TEST(FlowRepExactProvenance, ExactFaceWeightSumOffOneIsRefused) {
   arc.endExactPoint = ExactSourceFacePoint{face.value(), {half, half, tiny}};
   EXPECT_FALSE(directional::geometry::flow_rep_detail::arc_has_complete_provenance(arc));
 }
+
+namespace {
+
+// Same-face arc whose chart points (x, y) are the exact binary64 values of the
+// given coordinates; barycentric is (1 - x - y, x, y) in corner order.
+FlowRepArc exact_chart_crossing_arc(const double x0, const double y0,
+                                    const double x1, const double y1) {
+  const auto exact_bary = [](const double x, const double y) {
+    const FieldExactRational one = FieldExactRational::from_integer(1);
+    return std::array<FieldExactRational, 3>{
+        one - exact_binary64_value(x) - exact_binary64_value(y),
+        exact_binary64_value(x), exact_binary64_value(y)};
+  };
+  FlowRepArc arc = exact_provenance_arc({1.0 - x0 - y0, x0, y0},
+                                        {1.0 - x1 - y1, x1, y1});
+  arc.startExactBarycentric = exact_bary(x0, y0);
+  arc.endExactBarycentric = exact_bary(x1, y1);
+  return arc;
+}
+
+// The same arc with exact carriers removed, so the binary64 rule decides.
+FlowRepArc without_exact_carriers(FlowRepArc arc) {
+  arc.startExactBarycentric.reset();
+  arc.endExactBarycentric.reset();
+  return arc;
+}
+
+} // namespace
+
+TEST(FlowRepExactProvenance, ExactChartCrossingIsDetectedWhereBinary64Misses) {
+  // b crosses a at x = 0.2 + 1e-9, which is 2.5e-9 along a. The binary64 rule
+  // uses a 1e-8 parameter band and misses it; the exact chart does not.
+  const FlowRepArc a = exact_chart_crossing_arc(0.2, 0.2, 0.6, 0.2);
+  const FlowRepArc b = exact_chart_crossing_arc(0.2 + 1.0e-9, 0.1,
+                                                0.2 + 1.0e-9, 0.3);
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(
+      without_exact_carriers(a), without_exact_carriers(b)));
+  EXPECT_TRUE(directional::geometry::flow_rep_detail::segments_cross_2d(a, b));
+  EXPECT_TRUE(directional::geometry::flow_rep_detail::segments_cross_2d(b, a));
+  EXPECT_TRUE(directional::geometry::flow_rep_detail::segments_cross_2d(a, b, true));
+}
+
+TEST(FlowRepExactProvenance, ExactChartCrossingNearEndpointIsDetected) {
+  // b straddles a at y = 0.2 - 1e-9 to 0.5 near x = 0.4: an interior crossing
+  // whose parameter on b, about 3.3e-9, lies inside the binary64 1e-8 band.
+  const FlowRepArc a = exact_chart_crossing_arc(0.2, 0.2, 0.6, 0.2);
+  const FlowRepArc b = exact_chart_crossing_arc(0.4, 0.2 - 1.0e-9, 0.4, 0.5);
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(
+      without_exact_carriers(a), without_exact_carriers(b)));
+  EXPECT_TRUE(directional::geometry::flow_rep_detail::segments_cross_2d(a, b));
+}
+
+TEST(FlowRepExactProvenance, ExactTJunctionIsNotACrossing) {
+  // Interior endpoint of b lies exactly on a: not a proper crossing.
+  const FlowRepArc a = exact_chart_crossing_arc(0.2, 0.2, 0.6, 0.2);
+  const FlowRepArc b = exact_chart_crossing_arc(0.4, 0.2, 0.4, 0.5);
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(a, b));
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(a, b, true));
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(b, a));
+}
+
+TEST(FlowRepExactProvenance, ExactCollinearSharedEndpointFollowsCountFlag) {
+  // Touching at the shared endpoint 0.4: excluded by the shared-endpoint guard
+  // when shared endpoints are not counted, and a closed-segment contact when
+  // they are.
+  const FlowRepArc a = exact_chart_crossing_arc(0.2, 0.2, 0.4, 0.2);
+  const FlowRepArc b = exact_chart_crossing_arc(0.4, 0.2, 0.6, 0.2);
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(a, b, false));
+  EXPECT_TRUE(directional::geometry::flow_rep_detail::segments_cross_2d(a, b, true));
+}
+
+TEST(FlowRepExactProvenance, ExactCollinearOverlapAndGapAreClassified) {
+  const FlowRepArc a = exact_chart_crossing_arc(0.2, 0.2, 0.6, 0.2);
+  const FlowRepArc overlap = exact_chart_crossing_arc(0.4, 0.2, 0.8, 0.2);
+  const FlowRepArc gap = exact_chart_crossing_arc(0.7, 0.2, 0.9, 0.2);
+  const FlowRepArc parallel = exact_chart_crossing_arc(0.2, 0.3, 0.6, 0.3);
+  EXPECT_TRUE(directional::geometry::flow_rep_detail::segments_cross_2d(a, overlap));
+  EXPECT_TRUE(directional::geometry::flow_rep_detail::segments_cross_2d(a, overlap, true));
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(a, gap));
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(a, parallel));
+}
+
+TEST(FlowRepExactProvenance, MixedCarriedPairUsesBinary64Rule) {
+  // Only one arc carries exact barycentrics: the pair keeps the binary64 rule.
+  const FlowRepArc a = exact_chart_crossing_arc(0.2, 0.2, 0.6, 0.2);
+  const FlowRepArc b = without_exact_carriers(exact_chart_crossing_arc(
+      0.2 + 1.0e-9, 0.1, 0.2 + 1.0e-9, 0.3));
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(a, b));
+}

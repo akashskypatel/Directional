@@ -1,5 +1,6 @@
 #include <directional/geometry/FlowRepStrands.h>
 #include <directional/geometry/SurfaceArrangement.h>
+#include <directional/numerics/ExactGeometry.h>
 
 namespace directional::geometry {
 
@@ -141,11 +142,86 @@ bool point_on_segment_2d(const Eigen::RowVector3d &p,
 } // namespace directional::geometry::flow_rep_detail
 
 namespace directional::geometry::flow_rep_detail {
+namespace {
+ENumber exact_coordinate(const authority::FieldExactRational &value) {
+  return ENumber(value.exact_numerator(), value.exact_denominator(), true);
+}
+
+// Chart point (b1, b2) of an exact barycentric in the corner order of the face.
+std::array<ENumber, 2>
+exact_chart_point(const std::array<authority::FieldExactRational, 3> &bary) {
+  return {exact_coordinate(bary[1]), exact_coordinate(bary[2])};
+}
+
+bool exact_same_chart_point(const std::array<ENumber, 2> &p,
+                            const std::array<ENumber, 2> &q) {
+  return p[0] == q[0] && p[1] == q[1];
+}
+
+// x lies in the closed interval spanned by p and q.
+bool exact_between(const ENumber &x, const ENumber &p, const ENumber &q) {
+  return (!(x < p) && !(q < x)) || (!(x < q) && !(p < x));
+}
+
+bool exact_point_on_closed_segment(const std::array<ENumber, 2> &p,
+                                   const std::array<ENumber, 2> &a,
+                                   const std::array<ENumber, 2> &b) {
+  return exact_predicates::exact_orient2(a, b, p) == 0 &&
+         exact_between(p[0], a[0], b[0]) && exact_between(p[1], a[1], b[1]);
+}
+
+bool has_exact_chart_carriers(const FlowRepArc &a, const FlowRepArc &b) {
+  return a.sourceFace >= 0 && a.sourceFace == b.sourceFace &&
+         a.startExactBarycentric.has_value() &&
+         a.endExactBarycentric.has_value() &&
+         b.startExactBarycentric.has_value() &&
+         b.endExactBarycentric.has_value();
+}
+
+// Same classification as the binary64 rule below, decided on exact chart
+// points: proper crossings need strict opposite orientations, so T-junctions
+// and shared endpoints are not crossings; collinear pairs cross when an
+// endpoint of one lies on the closed other segment.
+bool exact_segments_cross_2d(const FlowRepArc &a, const FlowRepArc &b,
+                             const bool countSharedEndpoints) {
+  const std::array<ENumber, 2> a0 = exact_chart_point(*a.startExactBarycentric);
+  const std::array<ENumber, 2> a1 = exact_chart_point(*a.endExactBarycentric);
+  const std::array<ENumber, 2> b0 = exact_chart_point(*b.startExactBarycentric);
+  const std::array<ENumber, 2> b1 = exact_chart_point(*b.endExactBarycentric);
+  if (!countSharedEndpoints &&
+      (exact_same_chart_point(a0, b0) || exact_same_chart_point(a0, b1) ||
+       exact_same_chart_point(a1, b0) || exact_same_chart_point(a1, b1))) {
+    return false;
+  }
+  const int o1 = exact_predicates::exact_orient2(a0, a1, b0);
+  const int o2 = exact_predicates::exact_orient2(a0, a1, b1);
+  const int o3 = exact_predicates::exact_orient2(b0, b1, a0);
+  const int o4 = exact_predicates::exact_orient2(b0, b1, a1);
+  if (o1 * o2 < 0 && o3 * o4 < 0) {
+    return true;
+  }
+  if (o1 != 0 || o2 != 0) {
+    return false;
+  }
+  return exact_point_on_closed_segment(a0, b0, b1) ||
+         exact_point_on_closed_segment(a1, b0, b1) ||
+         exact_point_on_closed_segment(b0, a0, a1) ||
+         exact_point_on_closed_segment(b1, a0, a1);
+}
+
+} // namespace
+} // namespace directional::geometry::flow_rep_detail
+
+namespace directional::geometry::flow_rep_detail {
 
 bool segments_cross_2d(const FlowRepArc &a, const FlowRepArc &b,
                               const bool countSharedEndpoints) {
   if (a.sourceFace >= 0 && b.sourceFace >= 0 && a.sourceFace != b.sourceFace) {
     return false;
+  }
+  // Exact carriers decide before predicate_arc, which clears them.
+  if (has_exact_chart_carriers(a, b)) {
+    return exact_segments_cross_2d(a, b, countSharedEndpoints);
   }
   const FlowRepArc aa = predicate_arc(a);
   const FlowRepArc bb = predicate_arc(b);
