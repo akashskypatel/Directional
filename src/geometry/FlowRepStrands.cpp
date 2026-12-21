@@ -1562,11 +1562,89 @@ FlowRepSelectionInput build_flow_rep_selection_input(
 
 } // namespace directional::geometry
 
-namespace directional::geometry {
+namespace directional::geometry::flow_rep_detail {
+namespace {
 
-FlowRepAffinity compute_flow_rep_affinity(
-    const FlowRepArc &a, const FlowRepArc &b,
-    const FlowRepSparseOptions &options) {
+using exact_predicates::ExactPoint3;
+using exact_predicates::exact_dot;
+using exact_predicates::exact_sign;
+
+// Exact world tangents of the two arcs: the exact difference of their
+// endpoints, each the exact barycentric combination of the corners of the
+// arc's sourceFace. Nullopt unless both arcs carry exact barycentrics.
+std::optional<std::pair<ExactPoint3, ExactPoint3>>
+exact_world_tangents(const FlowRepArc &a, const FlowRepArc &b,
+                     const Eigen::MatrixXd &vertices,
+                     const Eigen::MatrixXi &faces) {
+  const auto tangent = [&](const FlowRepArc &arc)
+      -> std::optional<ExactPoint3> {
+    if (arc.sourceFace < 0 || !arc.startExactBarycentric.has_value() ||
+        !arc.endExactBarycentric.has_value()) {
+      return std::nullopt;
+    }
+    ExactPoint3 difference{ENumber(EInt(0LL)), ENumber(EInt(0LL)),
+                           ENumber(EInt(0LL))};
+    for (int corner = 0; corner < 3; ++corner) {
+      const ENumber weight =
+          exact_coordinate((*arc.endExactBarycentric)[corner]) -
+          exact_coordinate((*arc.startExactBarycentric)[corner]);
+      for (int axis = 0; axis < 3; ++axis) {
+        const auto coordinate =
+            authority::FieldExactRational::from_double_exact(
+                vertices(faces(arc.sourceFace, corner), axis));
+        if (!coordinate.has_value()) {
+          return std::nullopt;
+        }
+        difference[axis] =
+            difference[axis] + weight * exact_coordinate(*coordinate);
+      }
+    }
+    return difference;
+  };
+  const auto ta = tangent(a);
+  const auto tb = tangent(b);
+  if (!ta.has_value() || !tb.has_value()) {
+    return std::nullopt;
+  }
+  return std::make_pair(*ta, *tb);
+}
+
+// Sign of |ta . tb| - c, exactly, for a binary64 threshold c; nullopt when c is
+// not finite. A zero tangent has parallelism 0, as in the binary64 rule.
+std::optional<int>
+exact_parallel_sign(const std::pair<ExactPoint3, ExactPoint3> &tangents,
+                    const double threshold) {
+  const auto c = authority::FieldExactRational::from_double_exact(threshold);
+  if (!c.has_value()) {
+    return std::nullopt;
+  }
+  const ENumber limit = exact_coordinate(*c);
+  const ENumber zero(EInt(0LL));
+  const ENumber normA = exact_dot(tangents.first, tangents.first);
+  const ENumber normB = exact_dot(tangents.second, tangents.second);
+  if (normA == zero || normB == zero) {
+    return -exact_sign(limit);
+  }
+  if (limit < zero) {
+    return 1;
+  }
+  // Both sides are non-negative, so comparing squares decides the sign.
+  const ENumber dot = exact_dot(tangents.first, tangents.second);
+  const ENumber lhs = dot * dot;
+  const ENumber rhs = limit * limit * normA * normB;
+  return exact_sign(lhs - rhs);
+}
+
+} // namespace
+} // namespace directional::geometry::flow_rep_detail
+
+namespace directional::geometry {
+namespace {
+
+// vertices and faces may be null, which keeps the binary64 rule for every pair.
+FlowRepAffinity compute_flow_rep_affinity_with_mesh(
+    const FlowRepArc &a, const FlowRepArc &b, const Eigen::MatrixXd *vertices,
+    const Eigen::MatrixXi *faces, const FlowRepSparseOptions &options) {
   FlowRepAffinity affinity;
   affinity.firstArc = a.id;
   affinity.secondArc = b.id;
@@ -1587,6 +1665,28 @@ FlowRepAffinity compute_flow_rep_affinity(
       flow_rep_detail::arcs_adjacent(a, b, options.adjacentDistance);
   const double parallel =
       std::abs(flow_rep_detail::arc_tangent(a).dot(flow_rep_detail::arc_tangent(b)));
+  // The threshold comparisons decide on exact world tangents when both arcs
+  // carry exact barycentrics and a mesh is given; the binary64 value otherwise.
+  const std::optional<std::pair<exact_predicates::ExactPoint3,
+                                exact_predicates::ExactPoint3>>
+      exactTangents =
+          adjacent && vertices != nullptr
+              ? flow_rep_detail::exact_world_tangents(a, b, *vertices, *faces)
+              : std::nullopt;
+  const auto parallel_below = [&](const double threshold) {
+    const std::optional<int> sign =
+        exactTangents
+            ? flow_rep_detail::exact_parallel_sign(*exactTangents, threshold)
+            : std::nullopt;
+    return sign.has_value() ? *sign < 0 : parallel < threshold;
+  };
+  const auto parallel_at_least = [&](const double threshold) {
+    const std::optional<int> sign =
+        exactTangents
+            ? flow_rep_detail::exact_parallel_sign(*exactTangents, threshold)
+            : std::nullopt;
+    return sign.has_value() ? *sign >= 0 : parallel >= threshold;
+  };
   if (adjacent && a.railId.has_value() && b.railId.has_value() &&
       a.railId == b.railId) {
     affinity.score = 0.75 + parallel;
@@ -1598,17 +1698,18 @@ FlowRepAffinity compute_flow_rep_affinity(
     affinity.cue = FlowRepAffinityCue::JunctionContinuation;
     return affinity;
   }
-  if (adjacent && a.family != b.family && parallel < 0.25) {
+  if (adjacent && a.family != b.family && parallel_below(0.25)) {
     affinity.score = options.orthogonalPenalty;
     affinity.cue = FlowRepAffinityCue::OrthogonalJunction;
     return affinity;
   }
-  if (adjacent && a.family == b.family && parallel >= options.parallelDotThreshold) {
+  if (adjacent && a.family == b.family &&
+      parallel_at_least(options.parallelDotThreshold)) {
     affinity.score = 1.0 + parallel;
     affinity.cue = FlowRepAffinityCue::ParallelAdjacent;
     return affinity;
   }
-  if (adjacent && parallel >= options.parallelDotThreshold) {
+  if (adjacent && parallel_at_least(options.parallelDotThreshold)) {
     affinity.score = 0.5 + parallel;
     affinity.cue = FlowRepAffinityCue::JunctionContinuation;
     return affinity;
@@ -1619,25 +1720,48 @@ FlowRepAffinity compute_flow_rep_affinity(
   return affinity;
 }
 
-} // namespace directional::geometry
-
-namespace directional::geometry {
-
-std::vector<FlowRepAffinity> compute_flow_rep_affinities(
-    const std::vector<FlowRepArc> &arcs,
-    const FlowRepSparseOptions &options) {
+std::vector<FlowRepAffinity> compute_flow_rep_affinities_with_mesh(
+    const std::vector<FlowRepArc> &arcs, const Eigen::MatrixXd *vertices,
+    const Eigen::MatrixXi *faces, const FlowRepSparseOptions &options) {
   std::vector<FlowRepAffinity> affinities;
   for (int i = 0; i < static_cast<int>(arcs.size()); ++i) {
     for (int j = i + 1; j < static_cast<int>(arcs.size()); ++j) {
-      FlowRepAffinity affinity =
-          compute_flow_rep_affinity(arcs[static_cast<std::size_t>(i)],
-                                    arcs[static_cast<std::size_t>(j)], options);
+      FlowRepAffinity affinity = compute_flow_rep_affinity_with_mesh(
+          arcs[static_cast<std::size_t>(i)],
+          arcs[static_cast<std::size_t>(j)], vertices, faces, options);
       if (affinity.score != 0.0) {
         affinities.push_back(affinity);
       }
     }
   }
   return affinities;
+}
+
+} // namespace
+
+FlowRepAffinity compute_flow_rep_affinity(const FlowRepArc &a,
+                                          const FlowRepArc &b,
+                                          const FlowRepSparseOptions &options) {
+  return compute_flow_rep_affinity_with_mesh(a, b, nullptr, nullptr, options);
+}
+
+FlowRepAffinity compute_flow_rep_affinity(const FlowRepArc &a,
+                                          const FlowRepArc &b,
+                                          const Eigen::MatrixXd &vertices,
+                                          const Eigen::MatrixXi &faces,
+                                          const FlowRepSparseOptions &options) {
+  return compute_flow_rep_affinity_with_mesh(a, b, &vertices, &faces, options);
+}
+
+std::vector<FlowRepAffinity> compute_flow_rep_affinities(
+    const std::vector<FlowRepArc> &arcs, const FlowRepSparseOptions &options) {
+  return compute_flow_rep_affinities_with_mesh(arcs, nullptr, nullptr, options);
+}
+
+std::vector<FlowRepAffinity> compute_flow_rep_affinities(
+    const std::vector<FlowRepArc> &arcs, const Eigen::MatrixXd &vertices,
+    const Eigen::MatrixXi &faces, const FlowRepSparseOptions &options) {
+  return compute_flow_rep_affinities_with_mesh(arcs, &vertices, &faces, options);
 }
 
 } // namespace directional::geometry
@@ -1672,9 +1796,11 @@ bool strand_merge_is_simple(const std::vector<FlowRepArc> &arcs,
 
 namespace directional::geometry {
 
-std::vector<FlowRepStrand> cluster_flow_rep_strands(
-    const std::vector<FlowRepArc> &arcs,
-    const FlowRepSparseOptions &options) {
+namespace {
+
+std::vector<FlowRepStrand> cluster_flow_rep_strands_with_mesh(
+    const std::vector<FlowRepArc> &arcs, const Eigen::MatrixXd *vertices,
+    const Eigen::MatrixXi *faces, const FlowRepSparseOptions &options) {
   std::vector<std::vector<int>> clusters;
   clusters.reserve(arcs.size());
   for (const FlowRepArc &arc : arcs) {
@@ -1705,9 +1831,10 @@ std::vector<FlowRepStrand> cluster_flow_rep_strands(
         for (const int arcA : clusters[static_cast<std::size_t>(a)]) {
           for (const int arcB : clusters[static_cast<std::size_t>(b)]) {
             const FlowRepAffinity affinity =
-                compute_flow_rep_affinity(arcs[static_cast<std::size_t>(arcA)],
-                                          arcs[static_cast<std::size_t>(arcB)],
-                                          options);
+                compute_flow_rep_affinity_with_mesh(
+                    arcs[static_cast<std::size_t>(arcA)],
+                    arcs[static_cast<std::size_t>(arcB)], vertices, faces,
+                    options);
             if (affinity.score < 0.0) {
               blocked = true;
             }
@@ -1779,6 +1906,19 @@ std::vector<FlowRepStrand> cluster_flow_rep_strands(
     strands[static_cast<std::size_t>(index)].id = index;
   }
   return strands;
+}
+
+} // namespace
+
+std::vector<FlowRepStrand> cluster_flow_rep_strands(
+    const std::vector<FlowRepArc> &arcs, const FlowRepSparseOptions &options) {
+  return cluster_flow_rep_strands_with_mesh(arcs, nullptr, nullptr, options);
+}
+
+std::vector<FlowRepStrand> cluster_flow_rep_strands(
+    const std::vector<FlowRepArc> &arcs, const Eigen::MatrixXd &vertices,
+    const Eigen::MatrixXi &faces, const FlowRepSparseOptions &options) {
+  return cluster_flow_rep_strands_with_mesh(arcs, &vertices, &faces, options);
 }
 
 } // namespace directional::geometry

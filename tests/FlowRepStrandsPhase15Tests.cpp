@@ -3392,3 +3392,184 @@ TEST(FlowRepExactProvenance, MixedCarriedPairUsesBinary64Rule) {
       0.2 + 1.0e-9, 0.1, 0.2 + 1.0e-9, 0.3));
   EXPECT_FALSE(directional::geometry::flow_rep_detail::segments_cross_2d(a, b));
 }
+
+namespace {
+
+using directional::geometry::FlowRepAffinityCue;
+
+// Faces 0 = (origin, a, c0) and 1 = (origin, b, c1). An arc from corner 0 to
+// corner 1 of a face has exact world tangent a on face 0 and b on face 1.
+struct TangentPairMesh {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+};
+
+TangentPairMesh tangent_pair_mesh(const std::array<double, 3> &a,
+                                  const std::array<double, 3> &b) {
+  TangentPairMesh mesh;
+  mesh.vertices.resize(5, 3);
+  mesh.vertices << 0.0, 0.0, 0.0, a[0], a[1], a[2], 0.0, 0.0, 1.0, b[0], b[1],
+      b[2], 1.0, 0.0, 0.0;
+  mesh.faces.resize(2, 3);
+  mesh.faces << 0, 1, 2, 0, 3, 4;
+  return mesh;
+}
+
+// Arc from corner 0 to corner 1 of a tangent-pair face, ending at the binary64
+// point end, with exact barycentrics (1, 0, 0) and (0, 1, 0).
+FlowRepArc tangent_pair_arc(const int id, const int face, const int family,
+                            const std::array<double, 3> &end) {
+  const FieldExactRational zero = FieldExactRational::from_integer(0);
+  const FieldExactRational one = FieldExactRational::from_integer(1);
+  FlowRepArc arc;
+  arc.id = id;
+  arc.sourceFace = face;
+  arc.family = family;
+  arc.start = Eigen::RowVector3d::Zero();
+  arc.end = Eigen::RowVector3d(end[0], end[1], end[2]);
+  arc.startBarycentric = Eigen::RowVector3d(1.0, 0.0, 0.0);
+  arc.endBarycentric = Eigen::RowVector3d(0.0, 1.0, 0.0);
+  arc.startExactBarycentric =
+      std::array<FieldExactRational, 3>{one, zero, zero};
+  arc.endExactBarycentric = std::array<FieldExactRational, 3>{zero, one, zero};
+  return arc;
+}
+
+} // namespace
+
+// The exact tie at 1/4 cannot occur for nonzero tangents: 16 (a.b)^2 = |a|^2 |b|^2
+// would give |a x b|^2 = 15 (a.b)^2, and 15 k^2 is never a sum of three
+// integer squares. The 1/4 tests therefore use pairs one exact step either side.
+
+TEST(FlowRepExactProvenance, ExactQuarterThresholdOneStepBelowIsOrthogonal) {
+  // |a|^2 = 13, |b|^2 = 5, a.b = 2: 16 * 2^2 - 13 * 5 = -1, so |cos| < 1/4.
+  const TangentPairMesh mesh =
+      tangent_pair_mesh({-3.0, -2.0, 0.0}, {0.0, -1.0, -2.0});
+  const FlowRepArc a = tangent_pair_arc(0, 0, 0, {-3.0, -2.0, 0.0});
+  const FlowRepArc b = tangent_pair_arc(1, 1, 1, {0.0, -1.0, -2.0});
+  const auto affinity = directional::geometry::compute_flow_rep_affinity(
+      a, b, mesh.vertices, mesh.faces);
+  EXPECT_EQ(FlowRepAffinityCue::OrthogonalJunction, affinity.cue);
+  EXPECT_DOUBLE_EQ(-2.0, affinity.score);
+}
+
+TEST(FlowRepExactProvenance, ExactQuarterThresholdOneStepAboveIsNotOrthogonal) {
+  // |a|^2 = 13, |b|^2 = 11, a.b = -3: 16 * 3^2 - 13 * 11 = +1, so |cos| > 1/4.
+  const TangentPairMesh mesh =
+      tangent_pair_mesh({-3.0, -2.0, 0.0}, {-1.0, 3.0, -1.0});
+  const FlowRepArc a = tangent_pair_arc(0, 0, 0, {-3.0, -2.0, 0.0});
+  const FlowRepArc b = tangent_pair_arc(1, 1, 1, {-1.0, 3.0, -1.0});
+  const auto affinity = directional::geometry::compute_flow_rep_affinity(
+      a, b, mesh.vertices, mesh.faces);
+  EXPECT_EQ(FlowRepAffinityCue::None, affinity.cue);
+  EXPECT_DOUBLE_EQ(0.0, affinity.score);
+}
+
+TEST(FlowRepExactProvenance, FloatingOnlyQuarterTieIsNotOrthogonal) {
+  // Without exact carriers the binary64 rule decides. The computed parallelism
+  // of (1, 0, 0) and (1, sqrt(15) rounded, 0) is exactly 0.25, which is not
+  // below 0.25.
+  FlowRepArc a;
+  a.id = 0;
+  a.family = 0;
+  a.end = Eigen::RowVector3d(1.0, 0.0, 0.0);
+  FlowRepArc b;
+  b.id = 1;
+  b.family = 1;
+  b.end = Eigen::RowVector3d(1.0, 3.872983346207417, 0.0);
+  EXPECT_EQ(FlowRepAffinityCue::None,
+            directional::geometry::compute_flow_rep_affinity(a, b).cue);
+}
+
+TEST(FlowRepExactProvenance, ExactHalfThresholdTieIsParallel) {
+  // a = (-4, -4, 0), b = (-4, 0, -4): |a|^2 = |b|^2 = 32, a.b = 16, so
+  // 4 * 16^2 = 32 * 32 and |cos| is exactly 1/2, the threshold. The binary64
+  // value is 0.4999999999999999, below the threshold: the exact decision
+  // differs from the binary64 rule (see MixedCarriedTangentPairUsesBinary64Rule).
+  const TangentPairMesh mesh =
+      tangent_pair_mesh({-4.0, -4.0, 0.0}, {-4.0, 0.0, -4.0});
+  const FlowRepArc a = tangent_pair_arc(0, 0, 0, {-4.0, -4.0, 0.0});
+  const FlowRepArc b = tangent_pair_arc(1, 1, 0, {-4.0, 0.0, -4.0});
+  directional::geometry::FlowRepSparseOptions options;
+  options.parallelDotThreshold = 0.5;
+  const auto affinity = directional::geometry::compute_flow_rep_affinity(
+      a, b, mesh.vertices, mesh.faces, options);
+  EXPECT_EQ(FlowRepAffinityCue::ParallelAdjacent, affinity.cue);
+  EXPECT_NEAR(1.5, affinity.score, 1.0e-12);
+}
+
+TEST(FlowRepExactProvenance, ExactHalfThresholdOneStepAboveIsParallel) {
+  // a = (-1, -1, -1), b = (-1, 0, 0): |a|^2 = 3, |b|^2 = 1, a.b = 1:
+  // 4 * 1^2 - 3 * 1 = +1, so |cos| > 1/2.
+  const TangentPairMesh mesh =
+      tangent_pair_mesh({-1.0, -1.0, -1.0}, {-1.0, 0.0, 0.0});
+  const FlowRepArc a = tangent_pair_arc(0, 0, 0, {-1.0, -1.0, -1.0});
+  const FlowRepArc b = tangent_pair_arc(1, 1, 0, {-1.0, 0.0, 0.0});
+  directional::geometry::FlowRepSparseOptions options;
+  options.parallelDotThreshold = 0.5;
+  EXPECT_EQ(FlowRepAffinityCue::ParallelAdjacent,
+            directional::geometry::compute_flow_rep_affinity(
+                a, b, mesh.vertices, mesh.faces, options)
+                .cue);
+}
+
+TEST(FlowRepExactProvenance, ExactHalfThresholdOneStepBelowIsNotParallel) {
+  // a = (-2, -1, 0), b = (0, -1, 0): |a|^2 = 5, |b|^2 = 1, a.b = 1:
+  // 4 * 1^2 - 5 * 1 = -1, so |cos| < 1/2.
+  const TangentPairMesh mesh =
+      tangent_pair_mesh({-2.0, -1.0, 0.0}, {0.0, -1.0, 0.0});
+  const FlowRepArc a = tangent_pair_arc(0, 0, 0, {-2.0, -1.0, 0.0});
+  const FlowRepArc b = tangent_pair_arc(1, 1, 0, {0.0, -1.0, 0.0});
+  directional::geometry::FlowRepSparseOptions options;
+  options.parallelDotThreshold = 0.5;
+  EXPECT_EQ(FlowRepAffinityCue::None,
+            directional::geometry::compute_flow_rep_affinity(
+                a, b, mesh.vertices, mesh.faces, options)
+                .cue);
+}
+
+TEST(FlowRepExactProvenance, MixedCarriedTangentPairUsesBinary64Rule) {
+  // Only the first arc carries exact barycentrics, so the binary64 value
+  // 0.4999999999999999 decides and is below 1/2.
+  const TangentPairMesh mesh =
+      tangent_pair_mesh({-4.0, -4.0, 0.0}, {-4.0, 0.0, -4.0});
+  const FlowRepArc a = tangent_pair_arc(0, 0, 0, {-4.0, -4.0, 0.0});
+  const FlowRepArc b =
+      without_exact_carriers(tangent_pair_arc(1, 1, 0, {-4.0, 0.0, -4.0}));
+  directional::geometry::FlowRepSparseOptions options;
+  options.parallelDotThreshold = 0.5;
+  EXPECT_EQ(FlowRepAffinityCue::None,
+            directional::geometry::compute_flow_rep_affinity(
+                a, b, mesh.vertices, mesh.faces, options)
+                .cue);
+}
+
+TEST(FlowRepExactProvenance, ExactZeroTangentKeepsZeroParallelism) {
+  // The first arc's endpoints share one exact barycentric, so its exact tangent
+  // is zero. Its parallelism is 0, which is below 1/4 as in the binary64 rule.
+  const TangentPairMesh mesh = tangent_pair_mesh({1.0, 0.0, 0.0}, {0.0, 0.0, 1.0});
+  FlowRepArc a = tangent_pair_arc(0, 0, 0, {0.0, 0.0, 0.0});
+  a.endBarycentric = Eigen::RowVector3d(1.0, 0.0, 0.0);
+  a.endExactBarycentric = std::array<FieldExactRational, 3>{
+      FieldExactRational::from_integer(1), FieldExactRational::from_integer(0),
+      FieldExactRational::from_integer(0)};
+  const FlowRepArc b = tangent_pair_arc(1, 1, 1, {0.0, 0.0, 1.0});
+  EXPECT_EQ(FlowRepAffinityCue::OrthogonalJunction,
+            directional::geometry::compute_flow_rep_affinity(
+                a, b, mesh.vertices, mesh.faces)
+                .cue);
+}
+
+TEST(FlowRepExactProvenance, AllPairsOverloadDecidesThresholdsExactly) {
+  const TangentPairMesh mesh =
+      tangent_pair_mesh({-4.0, -4.0, 0.0}, {-4.0, 0.0, -4.0});
+  const std::vector<FlowRepArc> arcs = {
+      tangent_pair_arc(0, 0, 0, {-4.0, -4.0, 0.0}),
+      tangent_pair_arc(1, 1, 0, {-4.0, 0.0, -4.0})};
+  directional::geometry::FlowRepSparseOptions options;
+  options.parallelDotThreshold = 0.5;
+  const auto affinities = directional::geometry::compute_flow_rep_affinities(
+      arcs, mesh.vertices, mesh.faces, options);
+  ASSERT_EQ(1U, affinities.size());
+  EXPECT_EQ(FlowRepAffinityCue::ParallelAdjacent, affinities[0].cue);
+}

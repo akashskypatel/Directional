@@ -489,13 +489,25 @@ FlowRepSelectionInput build_flow_rep_selection_input(
     const Eigen::VectorXd &targetSize, const SurfaceCellNetwork &network,
     const double defaultTargetSize = 1.0);
 
+/// Mesh-less overloads apply the binary64 rule to every pair. The mesh
+/// overloads decide the orthogonal and parallel threshold comparisons exactly
+/// on the world tangents of arcs that carry exact local barycentrics; the
+/// binary64 value still provides the scores.
 FlowRepAffinity compute_flow_rep_affinity(
     const FlowRepArc &a, const FlowRepArc &b,
     const FlowRepSparseOptions &options = {});
 
+FlowRepAffinity compute_flow_rep_affinity(
+    const FlowRepArc &a, const FlowRepArc &b, const Eigen::MatrixXd &vertices,
+    const Eigen::MatrixXi &faces, const FlowRepSparseOptions &options = {});
+
 std::vector<FlowRepAffinity> compute_flow_rep_affinities(
     const std::vector<FlowRepArc> &arcs,
     const FlowRepSparseOptions &options = {});
+
+std::vector<FlowRepAffinity> compute_flow_rep_affinities(
+    const std::vector<FlowRepArc> &arcs, const Eigen::MatrixXd &vertices,
+    const Eigen::MatrixXi &faces, const FlowRepSparseOptions &options = {});
 
 bool strand_merge_is_simple(const std::vector<FlowRepArc> &arcs,
                                    const std::vector<int> &clusterA,
@@ -504,6 +516,10 @@ bool strand_merge_is_simple(const std::vector<FlowRepArc> &arcs,
 std::vector<FlowRepStrand> cluster_flow_rep_strands(
     const std::vector<FlowRepArc> &arcs,
     const FlowRepSparseOptions &options = {});
+
+std::vector<FlowRepStrand> cluster_flow_rep_strands(
+    const std::vector<FlowRepArc> &arcs, const Eigen::MatrixXd &vertices,
+    const Eigen::MatrixXi &faces, const FlowRepSparseOptions &options = {});
 
 std::vector<FlowRepFlowline> extract_flow_rep_flowlines(
     const std::vector<FlowRepArc> &arcs,
