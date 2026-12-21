@@ -119,7 +119,9 @@ enum class SurfaceCellFailureCode {
   IncompleteFlowRepCycleCoverage,
   FlowRepMandatoryRailLoss,
   InjectedStageFailure,
-  NotProductionReady
+  NotProductionReady,
+  ExactCrossFieldRefused,
+  ExactCrossFieldDisagreement
 };
 
 std::string remesh_backend_name(const RemeshBackend backend);

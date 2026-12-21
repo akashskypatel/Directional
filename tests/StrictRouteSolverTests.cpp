@@ -1,4 +1,9 @@
+#include <directional/core/TriMesh.h>
 #include <directional/diagnostics/RemeshDiagnostics.h>
+#include <directional/fields/CrossField.h>
+#include <directional/geometry/AdaptiveFeatureMap.h>
+#include <directional/geometry/MeshComponents.h>
+#include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/pipeline/RemeshPipeline.h>
 
 #include "support/SourceText.h"
@@ -7,6 +12,8 @@
 
 #include <Eigen/Core>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -258,4 +265,155 @@ TEST(StrictRouteSolverTokens, ForbiddenSolverTokensAreAllowlistedSites) {
     report += violation + "\n";
   }
   EXPECT_TRUE(violations.empty()) << report;
+}
+
+namespace {
+
+void expect_same_feature_map(
+    const directional::geometry::AdaptiveFeatureMap &expected,
+    const directional::geometry::AdaptiveFeatureMap &actual) {
+  ASSERT_EQ(expected.edges.size(), actual.edges.size());
+  for (std::size_t index = 0; index < expected.edges.size(); ++index) {
+    const auto &want = expected.edges[index];
+    const auto &got = actual.edges[index];
+    EXPECT_EQ(want.vertices, got.vertices) << "edge " << index;
+    EXPECT_EQ(want.incidentFaces, got.incidentFaces) << "edge " << index;
+    EXPECT_EQ(want.component, got.component) << "edge " << index;
+    EXPECT_EQ(want.curve, got.curve) << "edge " << index;
+    EXPECT_EQ(want.angleRadians, got.angleRadians) << "edge " << index;
+    EXPECT_EQ(want.strength, got.strength) << "edge " << index;
+    EXPECT_EQ(want.ridgeValleyConfidence, got.ridgeValleyConfidence)
+        << "edge " << index;
+    EXPECT_EQ(want.length, got.length) << "edge " << index;
+    EXPECT_EQ(want.edgeClass, got.edgeClass) << "edge " << index;
+    EXPECT_EQ(want.userTagged, got.userTagged) << "edge " << index;
+  }
+  EXPECT_TRUE(expected.edgeIndex == actual.edgeIndex);
+  EXPECT_EQ(expected.componentStats.size(), actual.componentStats.size());
+  EXPECT_EQ(expected.curves.size(), actual.curves.size());
+  ASSERT_EQ(expected.vertexDensity.size(), actual.vertexDensity.size());
+  EXPECT_TRUE(expected.vertexDensity == actual.vertexDensity);
+  EXPECT_EQ(expected.hasNonManifold, actual.hasNonManifold);
+  EXPECT_EQ(expected.tangentRejectedEdges, actual.tangentRejectedEdges);
+  EXPECT_EQ(expected.indexedLookupCount, actual.indexedLookupCount);
+}
+
+void expect_same_rails(
+    const std::vector<directional::geometry::SurfaceCellRail> &expected,
+    const std::vector<directional::geometry::SurfaceCellRail> &actual) {
+  ASSERT_EQ(expected.size(), actual.size());
+  for (std::size_t index = 0; index < expected.size(); ++index) {
+    const auto &want = expected[index];
+    const auto &got = actual[index];
+    EXPECT_TRUE(want.id == got.id) << "rail " << index;
+    EXPECT_EQ(want.kind, got.kind) << "rail " << index;
+    EXPECT_EQ(want.curveId, got.curveId) << "rail " << index;
+    EXPECT_EQ(want.component, got.component) << "rail " << index;
+    EXPECT_EQ(want.closed, got.closed) << "rail " << index;
+    EXPECT_EQ(want.sourceVertices, got.sourceVertices) << "rail " << index;
+    EXPECT_TRUE(want.sourceEdges == got.sourceEdges) << "rail " << index;
+    ASSERT_EQ(want.samples.size(), got.samples.size()) << "rail " << index;
+    for (std::size_t sample = 0; sample < want.samples.size(); ++sample) {
+      const auto &wantSample = want.samples[sample];
+      const auto &gotSample = got.samples[sample];
+      EXPECT_EQ(wantSample.sourceFace, gotSample.sourceFace);
+      EXPECT_EQ(wantSample.sourceEdge, gotSample.sourceEdge);
+      EXPECT_EQ(wantSample.parameter, gotSample.parameter);
+      EXPECT_EQ(wantSample.railParameter, gotSample.railParameter);
+      EXPECT_TRUE(wantSample.barycentric == gotSample.barycentric);
+      EXPECT_TRUE(wantSample.position == gotSample.position);
+    }
+  }
+}
+
+} // namespace
+
+// The strict route builds the feature map and authoritative rails before field
+// extraction and reuses them in the field stage. The public cross-field entry
+// point builds them inside the field stage. Both must agree field by field.
+TEST(StrictRouteSurfaceCellRails, PrebuiltFeatureMapAndRailsMatchFieldStageBuild) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  make_hinge_pair(vertices, faces);
+  directional::pipeline::RemeshOptions options;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.parallelizeComponents = false;
+  options.lengthRatio = 0.2;
+
+  directional::TriMesh mesh;
+  mesh.set_mesh(vertices, faces);
+  directional::fields::CrossFieldOptions crossFieldOptions;
+  crossFieldOptions.normalizeDirections = options.normalizeDirections;
+  crossFieldOptions.computeMatching = true;
+  const directional::fields::CrossFieldResult crossField =
+      directional::fields::extract_cross_field(mesh, crossFieldOptions);
+
+  const directional::pipeline::RemeshResult prebuilt =
+      directional::pipeline::remesh_from_mesh(vertices, faces, options);
+  const directional::pipeline::RemeshResult fieldStage =
+      directional::pipeline::remesh_from_cross_field_result(vertices, faces,
+                                                            crossField, options);
+
+  ASSERT_TRUE(prebuilt.surfaceCellContext.hasFeatureMap);
+  ASSERT_TRUE(fieldStage.surfaceCellContext.hasFeatureMap);
+  ASSERT_TRUE(prebuilt.surfaceCellContext.productSnapshots.hasAuthoritativeRails);
+  ASSERT_TRUE(fieldStage.surfaceCellContext.productSnapshots.hasAuthoritativeRails);
+  const auto &rails =
+      prebuilt.surfaceCellContext.productSnapshots.authoritativeRails;
+  EXPECT_TRUE(std::any_of(rails.begin(), rails.end(), [](const auto &rail) {
+    return rail.kind == directional::geometry::SurfaceCellRailKind::HardFeature;
+  })) << "the hinge fixture must carry a hard feature rail";
+  expect_same_feature_map(prebuilt.surfaceCellContext.featureMap,
+                          fieldStage.surfaceCellContext.featureMap);
+  expect_same_rails(
+      rails, fieldStage.surfaceCellContext.productSnapshots.authoritativeRails);
+}
+
+// The component remap keeps each component's exact representatives truthful:
+// the rows follow the component's faces, and the flag follows the source flag.
+TEST(StrictRouteSurfaceCellRails, ComponentRemapCarriesExactRepresentativesOfItsFaces) {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  make_hinge_pair(vertices, faces);
+  directional::TriMesh sourceMesh;
+  sourceMesh.set_mesh(vertices, faces);
+  directional::fields::CrossFieldOptions crossFieldOptions;
+  crossFieldOptions.computeMatching = true;
+  directional::fields::CrossFieldResult source =
+      directional::fields::extract_cross_field(sourceMesh, crossFieldOptions);
+  source.exactFaceRepresentatives = {
+      std::array<ENumber, 3>{ENumber(EInt(1)), ENumber(EInt(2)), ENumber(EInt(3))},
+      std::array<ENumber, 3>{ENumber(EInt(4)), ENumber(EInt(5)), ENumber(EInt(6))}};
+  source.exactFaceRepresentativesComputed = true;
+
+  // The component keeps every vertex but lists its faces in reverse order, so
+  // local face k is source face originalFaces[k].
+  directional::geometry::FaceComponent component;
+  component.originalFaces = {1, 0};
+  component.originalVertices = {0, 1, 2, 3};
+  Eigen::MatrixXi componentFaces(2, 3);
+  componentFaces << faces.row(1), faces.row(0);
+  directional::TriMesh componentMesh;
+  componentMesh.set_mesh(vertices, componentFaces);
+
+  const directional::fields::CrossFieldResult flagged =
+      directional::pipeline::remap_surface_cell_cross_field_component(
+          sourceMesh, component, componentMesh, source);
+  EXPECT_TRUE(flagged.exactFaceRepresentativesComputed);
+  ASSERT_EQ(flagged.exactFaceRepresentatives.size(), 2U);
+  EXPECT_TRUE(flagged.exactFaceRepresentatives[0] ==
+              source.exactFaceRepresentatives[1]);
+  EXPECT_TRUE(flagged.exactFaceRepresentatives[1] ==
+              source.exactFaceRepresentatives[0]);
+
+  source.exactFaceRepresentativesComputed = false;
+  const directional::fields::CrossFieldResult unflagged =
+      directional::pipeline::remap_surface_cell_cross_field_component(
+          sourceMesh, component, componentMesh, source);
+  EXPECT_FALSE(unflagged.exactFaceRepresentativesComputed);
+  EXPECT_TRUE(unflagged.exactFaceRepresentatives.empty());
 }

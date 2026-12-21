@@ -5,6 +5,7 @@
 #include <directional/geometry/GeneralGraphMatching.h>
 #include <directional/geometry/SourceChartTransitions.h>
 
+#include <exception>
 #include <iterator>
 
 namespace directional::pipeline {
@@ -85,6 +86,10 @@ surface_cell_failure_code_name(const SurfaceCellFailureCode code) {
     return "InjectedStageFailure";
   case SurfaceCellFailureCode::NotProductionReady:
     return "NotProductionReady";
+  case SurfaceCellFailureCode::ExactCrossFieldRefused:
+    return "ExactCrossFieldRefused";
+  case SurfaceCellFailureCode::ExactCrossFieldDisagreement:
+    return "ExactCrossFieldDisagreement";
   }
   return "Unknown";
 }
@@ -12947,6 +12952,41 @@ const SurfaceCellFailureLocusDiagnostics &no_surface_cell_failure_locus() {
   return none;
 }
 
+// Feature map and authoritative rails of one whole mesh. The strict SurfaceCells
+// route builds them before field extraction and hands them to the stage that
+// used to build them. A feature-map exception is held here and rethrown, and a
+// rail rejection is read there, both at that stage, so failure order is kept.
+struct SurfaceCellFeatureRailStage {
+  std::exception_ptr featureMapError;
+  geometry::AdaptiveFeatureMap featureMap;
+  double featureSeconds = 0.0;
+  // Set whenever featureMapError is not set.
+  std::optional<SurfaceCellRailBuildResult> railBuild;
+};
+
+SurfaceCellFeatureRailStage
+build_surface_cell_feature_rail_stage(const TriMesh &meshWhole,
+                                      const RemeshOptions &options) {
+  SurfaceCellFeatureRailStage stage;
+  const auto featureStart = RemeshPipelineClock::now();
+  try {
+    stage.featureMap = geometry::AdaptiveFeatureMapBuilder::build(
+        meshWhole.V, meshWhole.F,
+        options.featureAlign ? options.featureMap
+                             : options.surfaceCells.featureMap);
+  } catch (...) {
+    stage.featureMapError = std::current_exception();
+    return stage;
+  }
+  stage.featureSeconds =
+      static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
+          RemeshPipelineClock::now() - featureStart)
+          .count()) /
+      1.0e6;
+  stage.railBuild = build_authoritative_surface_cell_rails(meshWhole, stage.featureMap);
+  return stage;
+}
+
 } // namespace
 
 RemeshResult
@@ -12954,7 +12994,8 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     const TriMesh &meshWhole, const Eigen::MatrixXd &rawCrossField,
     const RemeshOptions &options,
     const fields::CrossFieldResult *authoritativeCrossField,
-    SurfaceCellComponentStageProducts *componentProducts) {
+    SurfaceCellComponentStageProducts *componentProducts,
+    const SurfaceCellFeatureRailStage *prebuiltStage) {
   using Clock = RemeshPipelineClock;
   const auto pipelineStart = Clock::now();
   auto phaseStart = pipelineStart;
@@ -13292,17 +13333,20 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     }
     crossFieldAccepted = true;
 
-    const auto featureStart = Clock::now();
-    const geometry::AdaptiveFeatureMap featureMap =
-        geometry::AdaptiveFeatureMapBuilder::build(
-            meshWhole.V, meshWhole.F,
-            options.featureAlign ? options.featureMap
-                                 : options.surfaceCells.featureMap);
+    SurfaceCellFeatureRailStage ownFeatureRailStage;
+    if (prebuiltStage == nullptr) {
+      ownFeatureRailStage =
+          build_surface_cell_feature_rail_stage(meshWhole, options);
+    }
+    const SurfaceCellFeatureRailStage &featureRailStage =
+        prebuiltStage != nullptr ? *prebuiltStage : ownFeatureRailStage;
+    if (featureRailStage.featureMapError) {
+      std::rethrow_exception(featureRailStage.featureMapError);
+    }
+    const geometry::AdaptiveFeatureMap &featureMap =
+        featureRailStage.featureMap;
     result.diagnostics.surfaceCellFeatureSeconds =
-        static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
-            Clock::now() - featureStart)
-            .count()) /
-        1.0e6;
+        featureRailStage.featureSeconds;
     result.diagnostics.adaptiveFeatureMapSeconds =
         result.diagnostics.surfaceCellFeatureSeconds;
     result.diagnostics.surfaceCellFeatureCount = featureMap.edges.size();
@@ -13317,8 +13361,7 @@ remesh_from_raw_cross_field_impl_with_stage_products(
                               result.diagnostics.surfaceCellFeatureSeconds);
     set_last_semantic_digest(stage_digest_feature(featureMap));
     completedSurfaceCellStages.push_back("feature");
-    const SurfaceCellRailBuildResult railBuild =
-        build_authoritative_surface_cell_rails(meshWhole, featureMap);
+    const SurfaceCellRailBuildResult &railBuild = *featureRailStage.railBuild;
     if (railBuild.is_rejected()) {
       return fail_surface_cells(SurfaceCellFailureCode::InvalidRailTopology,
                                 "feature");
@@ -16218,7 +16261,8 @@ remesh_from_raw_cross_field_impl(const TriMesh &meshWhole,
                                  const RemeshOptions &options,
                                  const fields::CrossFieldResult *authoritativeCrossField) {
   return remesh_from_raw_cross_field_impl_with_stage_products(
-      meshWhole, rawCrossField, options, authoritativeCrossField, nullptr);
+      meshWhole, rawCrossField, options, authoritativeCrossField, nullptr,
+      nullptr);
 }
 
 namespace {
@@ -16226,9 +16270,11 @@ namespace {
 RemeshResult remesh_surface_cells_from_cross_field_with_stage_products(
     const TriMesh &meshWhole, const fields::CrossFieldResult &crossField,
     const RemeshOptions &options,
-    SurfaceCellComponentStageProducts *componentProducts) {
+    SurfaceCellComponentStageProducts *componentProducts,
+    const SurfaceCellFeatureRailStage *prebuiltStage) {
   return remesh_from_raw_cross_field_impl_with_stage_products(
-      meshWhole, crossField.rawField, options, &crossField, componentProducts);
+      meshWhole, crossField.rawField, options, &crossField, componentProducts,
+      prebuiltStage);
 }
 
 } // namespace
@@ -16237,7 +16283,7 @@ RemeshResult remesh_surface_cells_from_cross_field_impl(
     const TriMesh &meshWhole, const fields::CrossFieldResult &crossField,
     const RemeshOptions &options) {
   return remesh_surface_cells_from_cross_field_with_stage_products(
-      meshWhole, crossField, options, nullptr);
+      meshWhole, crossField, options, nullptr, nullptr);
 }
 
 } // namespace directional::pipeline
@@ -16295,6 +16341,19 @@ fields::CrossFieldResult remap_surface_cell_cross_field_component(
           sourceCrossField.confidence(
               component.originalFaces[static_cast<std::size_t>(localFace)]);
     }
+  }
+
+  if (sourceCrossField.exactFaceRepresentativesComputed &&
+      sourceCrossField.exactFaceRepresentatives.size() ==
+          static_cast<std::size_t>(sourceMesh.F.rows())) {
+    local.exactFaceRepresentatives.reserve(
+        static_cast<std::size_t>(localFaceCount));
+    for (Eigen::Index localFace = 0; localFace < localFaceCount; ++localFace) {
+      local.exactFaceRepresentatives.push_back(
+          sourceCrossField.exactFaceRepresentatives[static_cast<std::size_t>(
+              component.originalFaces[static_cast<std::size_t>(localFace)])]);
+    }
+    local.exactFaceRepresentativesComputed = true;
   }
 
   std::map<int, int> localFaceByOriginal;
@@ -18385,7 +18444,7 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
 
       run.result = remesh_surface_cells_from_cross_field_with_stage_products(
           componentMesh, componentCrossField, componentOptions,
-          &run.stageProducts);
+          &run.stageProducts, nullptr);
       captureFinalValidationAuthority(component, run);
     } catch (const std::exception &) {
       RemeshResultBuilder rejected;
@@ -20517,11 +20576,12 @@ RemeshResult remesh_from_raw_cross_field(
 
 namespace directional::pipeline {
 
-RemeshResult
-remesh_from_cross_field_result(const Eigen::MatrixXd &vertices,
-                               const Eigen::MatrixXi &faces,
-                               const fields::CrossFieldResult &crossField,
-                               const RemeshOptions &options) {
+namespace {
+
+RemeshResult remesh_from_cross_field_result_with_stage(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    const fields::CrossFieldResult &crossField, const RemeshOptions &options,
+    const SurfaceCellFeatureRailStage *prebuiltStage) {
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
   const bool surfaceCellsRequested =
@@ -20585,8 +20645,14 @@ remesh_from_cross_field_result(const Eigen::MatrixXd &vertices,
   } else if (surfaceCellsRequested) {
     TriMesh meshWhole;
     meshWhole.set_mesh(*sourceVertices, *sourceFaces);
-    result = remesh_surface_cells_from_cross_field_impl(
-        meshWhole, conditionedCrossField, options);
+    // The prebuilt stage describes the input mesh, so it is reused only when
+    // conditioning returned that same mesh unchanged.
+    const bool prebuiltDescribesSource =
+        prebuiltStage != nullptr && *sourceVertices == vertices &&
+        *sourceFaces == faces;
+    result = remesh_surface_cells_from_cross_field_with_stage_products(
+        meshWhole, conditionedCrossField, options, nullptr,
+        prebuiltDescribesSource ? prebuiltStage : nullptr);
   } else {
     result = remesh_from_raw_cross_field(vertices, faces, crossField.rawField,
                                          options);
@@ -20615,6 +20681,17 @@ remesh_from_cross_field_result(const Eigen::MatrixXd &vertices,
   }
   set_overall_pipeline_time(result, pipelineStart);
   return result;
+}
+
+} // namespace
+
+RemeshResult
+remesh_from_cross_field_result(const Eigen::MatrixXd &vertices,
+                               const Eigen::MatrixXi &faces,
+                               const fields::CrossFieldResult &crossField,
+                               const RemeshOptions &options) {
+  return remesh_from_cross_field_result_with_stage(vertices, faces, crossField,
+                                                   options, nullptr);
 }
 
 } // namespace directional::pipeline
@@ -20772,6 +20849,13 @@ remesh_from_mesh(const Eigen::MatrixXd &vertices,
     return result;
   }
 
+  // The component path builds its feature map per component, so only the
+  // whole-mesh strict route builds the stage here, before field extraction.
+  std::optional<SurfaceCellFeatureRailStage> prebuiltStage;
+  if (surfaceCellsRequested && !options.parallelizeComponents) {
+    prebuiltStage = build_surface_cell_feature_rail_stage(meshWhole, options);
+  }
+
   report_progress(options.progress, 10, 110, "Extracting source cross field");
   fields::CrossFieldOptions crossFieldOptions;
   crossFieldOptions.normalizeDirections = options.normalizeDirections;
@@ -20792,8 +20876,9 @@ remesh_from_mesh(const Eigen::MatrixXd &vertices,
         report_progress(callback, std::min<std::size_t>(mapped, 110), 110,
                         task);
       };
-  RemeshResult result = remesh_from_cross_field_result(
-      meshWhole.V, meshWhole.F, crossField, remeshOptions);
+  RemeshResult result = remesh_from_cross_field_result_with_stage(
+      meshWhole.V, meshWhole.F, crossField, remeshOptions,
+      prebuiltStage ? &*prebuiltStage : nullptr);
   set_overall_pipeline_time(result, pipelineStart);
   return result;
 }
