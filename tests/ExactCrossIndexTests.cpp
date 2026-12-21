@@ -251,6 +251,34 @@ TEST(ExactCrossIndexTests, FlatFanTurningMinusQuarterTurnHasIndexMinusOne) {
   EXPECT_EQ(*numerators[0], -1);
 }
 
+// Each face's representative is rotated by 0 to 3 quarter turns, 256 gauges in all.
+// The first face (1,-1,0) and the other three (1,0,0) meet at exact 45-degree
+// hinge ties (the first face against the second and the fourth), so the
+// hinge choice at those ties must not change the interior index.
+TEST(ExactCrossIndexTests, ExactHingeTieIndexIsGaugeInvariant) {
+  const TriMesh fan = flat_fan();
+  const std::array<ExactVector3, 4> base = {vec(1, -1, 0), vec(1, 0, 0), vec(1, 0, 0), vec(1, 0, 0)};
+  const auto quarterTurn = [](const ExactVector3 &v) { return ExactVector3{-v[1], v[0], v[2]}; };
+  const auto reference = numerators_or_fail(exact_vertex_index_numerators(
+      fan, field_from_rays(fan, {base[0], base[1], base[2], base[3]})));
+  ASSERT_EQ(reference.size(), 5u);
+  ASSERT_TRUE(reference[0].has_value());
+  for (int gauge = 0; gauge < 256; ++gauge) {
+    std::vector<ExactVector3> rays;
+    int remaining = gauge;
+    for (const ExactVector3 &representative : base) {
+      ExactVector3 rotated = representative;
+      for (int turns = remaining % 4; turns > 0; --turns) rotated = quarterTurn(rotated);
+      rays.push_back(rotated);
+      remaining /= 4;
+    }
+    const auto numerators = numerators_or_fail(exact_vertex_index_numerators(fan, field_from_rays(fan, rays)));
+    ASSERT_EQ(numerators.size(), 5u) << "gauge " << gauge;
+    ASSERT_TRUE(numerators[0].has_value()) << "gauge " << gauge;
+    EXPECT_EQ(*numerators[0], *reference[0]) << "gauge " << gauge;
+  }
+}
+
 // Replacing representatives by N x d or -d names the same cross, so k is unchanged.
 TEST(ExactCrossIndexTests, RepresentativeGaugeDoesNotChangeIndex) {
   const TriMesh fan = flat_fan();

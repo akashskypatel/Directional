@@ -199,16 +199,21 @@ nearest_branch_label(const ExactVector3 &hinge, const ExactVector3 &fNormal,
     return {labelFromSign(signD1, 1, 3)};
   }
 
-  // Exact tie: |D0| = |D1| with both nonzero, so one candidate from {0,2} and
-  // one from {1,3} attain the maximum. The smaller canonical label wins; the
-  // backward call maps labels through negation so both name the same pair.
+  // Exact tie: |D0| = |D1| with both nonzero. The two maximal candidates are
+  // mirror images about the first ray, so one turns positively (counterclockwise
+  // about the canonical face's normal, in the frame (e, N x e)) and one negatively.
+  // The positive one is chosen, so the physical turn does not depend on the
+  // representative gauge. The turn is read from signs without roots, using
+  // P x (R Q) = P.Q for the quarter turn R with R^2 = -1: the cross of P with the
+  // candidates is D0 for label 1, -D0 for label 3, -D1 for label 0 and D1 for
+  // label 2. So the odd candidate turns positively iff sign(D0) sign(D1) > 0.
+  // A backward call has the canonical face as the candidate, so it takes the
+  // negative turn from its fixed ray, which is the positive turn from the
+  // canonical face. That names the reciprocal pair, so r_gf = -r_fg holds.
   if (signD0 == 0 || signD1 == 0) return {ExactTangentRayErrorCode::UnresolvedTie};
-  const int tiedEven = labelFromSign(signD0, 0, 2);
-  const int tiedOdd = labelFromSign(signD1, 1, 3);
-  const auto canonicalKey = [forwardIsCanonical](int label) {
-    return forwardIsCanonical ? label : normalized_label(-label);
-  };
-  return {canonicalKey(tiedEven) < canonicalKey(tiedOdd) ? tiedEven : tiedOdd};
+  const bool oddTurnsPositively = signD0 * signD1 > 0;
+  if (oddTurnsPositively == forwardIsCanonical) return {signD1 > 0 ? 1 : 3};
+  return {signD0 > 0 ? 0 : 2};
 }
 
 ExactTangentRayResult<std::vector<ExactFaceCandidate>>

@@ -137,24 +137,56 @@ TEST(ExactTangentRayTests, FoldHingeMatchingFollowsHingeRotation) {
   EXPECT_TRUE(check_reciprocal_labels(forward.value(), backward.value()).ok());
 }
 
-// Exact tie on a flat hinge e = x. For u = (1,-1,0) and w = (1,0,0) the
-// unfolded cosines are equal: D0 = 1 for w, and D1 = -1 for the rotated ray
-// N x w = y, so |D0| = |D1| = 1 and the candidates are labels 0 and 3. The
-// canonical order picks label 0. Picking label 3 would violate the declared
-// order.
-TEST(ExactTangentRayTests, ExactTieResolvedByCanonicalLabel) {
+// Exact tie on a flat hinge e = x. For u = (1,-1,0) (angle -45 degrees) and
+// w = x: D0 = u.w = 1 and D1 = -1, so |D0| = |D1| and the two maximal
+// candidates are labels 0 (w, turn +45 degrees) and 3 (-N x w = -y, turn -45
+// degrees). The rule takes the positive turn, label 0. Forward: sign D0 = +,
+// sign D1 = -, product negative, so the even label wins with sign D0 > 0.
+// Backward (fixed x, candidate u): D0 = 1 and D1 = +1, product positive. The odd
+// candidate would be the forward choice, so the backward call flips it and takes
+// the even candidate, sign D0 > 0, label 0.
+// The expectations equal the old label-order values; the reason is now the
+// positive turn, not the smaller label.
+TEST(ExactTangentRayTests, ExactTieResolvedByPositiveTurn) {
   const ExactVector3 n = vec(0, 0, 1);
   const ExactVector3 hinge = vec(1, 0, 0);
   const auto forward = nearest_branch_label(hinge, n, vec(1, -1, 0), n, vec(1, 0, 0), true);
   ASSERT_TRUE(forward.ok());
   EXPECT_EQ(forward.value(), 0);
 
-  // The backward call names the same physical pair: the tie set is {0,1}
-  // in its own labels, and the canonical key picks 0 again.
   const auto backward = nearest_branch_label(hinge, n, vec(1, 0, 0), n, vec(1, -1, 0), false);
   ASSERT_TRUE(backward.ok());
   EXPECT_EQ(backward.value(), 0);
   EXPECT_TRUE(check_reciprocal_labels(forward.value(), backward.value()).ok());
+}
+
+// Same flat hinge and the same ray u = (1,-1,0) on the first face. The second
+// face keeps its cross but its representative is each of x, y, -x, -y. The
+// rule must pick the +45 degree candidate, the ray x, in every gauge.
+// Forward labels are then 0, 3, 2, 1 (x is label 0 of x's cross, 3 of y's
+// cross {y,-x,-y,x}, 2 of -x's cross {-x,-y,x,y}, 1 of -y's cross {-y,x,y,-x}).
+// Backward labels are the reciprocals -k mod 4: 0, 1, 2, 3.
+TEST(ExactTangentRayTests, ExactTieChoosesSamePhysicalTurnInEveryGauge) {
+  const ExactVector3 n = vec(0, 0, 1);
+  const ExactVector3 hinge = vec(1, 0, 0);
+  const ExactVector3 u = vec(1, -1, 0);
+  const std::array<ExactVector3, 4> representatives = {vec(1, 0, 0), vec(0, 1, 0), vec(-1, 0, 0),
+                                                       vec(0, -1, 0)};
+  const std::array<int, 4> forwardLabels = {0, 3, 2, 1};
+  const std::array<int, 4> backwardLabels = {0, 1, 2, 3};
+  for (std::size_t gauge = 0; gauge < representatives.size(); ++gauge) {
+    const ExactVector3 &w = representatives[gauge];
+    const auto forward = nearest_branch_label(hinge, n, u, n, w, true);
+    ASSERT_TRUE(forward.ok()) << "gauge " << gauge;
+    EXPECT_EQ(forward.value(), forwardLabels[gauge]) << "gauge " << gauge;
+    EXPECT_TRUE(same(face_cross_rays(n, w)[static_cast<std::size_t>(forward.value())], vec(1, 0, 0)))
+        << "gauge " << gauge;
+
+    const auto backward = nearest_branch_label(hinge, n, w, n, u, false);
+    ASSERT_TRUE(backward.ok()) << "gauge " << gauge;
+    EXPECT_EQ(backward.value(), backwardLabels[gauge]) << "gauge " << gauge;
+    EXPECT_TRUE(check_reciprocal_labels(forward.value(), backward.value()).ok()) << "gauge " << gauge;
+  }
 }
 
 // Cube corner v = 0 with three triangles in consistent orientation:
