@@ -67,6 +67,14 @@ struct ExactCrossSweepFailure {
 /** Label of a boundary edge, which has no matching. */
 inline constexpr int kNoEdgeMatchingLabel = -1;
 
+/**
+ * The Z/4 label counted from EF(edge, 0). A canonical label counts from the forward face of the
+ * edge; it is negated when that face is EF(edge, 1) (reciprocity).
+ */
+inline int first_face_matching_label(const int canonicalLabel, const bool forwardIsFirst) {
+  return ((forwardIsFirst ? canonicalLabel : -canonicalLabel) % 4 + 4) % 4;
+}
+
 /** Output of a completed sweep. The representatives are exact; there is no floating value. */
 struct ExactSweptCrossField {
   /// Per face row: an exact tangent ray whose cross is the face's cross.

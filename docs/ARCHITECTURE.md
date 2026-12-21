@@ -249,6 +249,7 @@ Implemented in `authority/ExactTangentRays.h` (no floating point; square roots a
 - Matching mapping: the exact label is counted from the lower-rank face (`ExactSweptCrossField::edgeLabelForwardFaces`). The import counts from `EF(e, 0)`, so the expected import matching is the label when that face is `EF(e, 0)`, and its negation mod 4 otherwise.
 - Singularity mapping: `singularCycles` are vertex ids and `singularIndices` the numerator `k(v)` (index `k/4`), 0 where none is listed. Boundary vertices are not compared, since the exact field defines no index there.
 - Agreement: the import's matching and singularities must equal the exact field on every interior edge and every vertex. A difference is `ExactImportDisagreement` naming the edge or vertex. Neither side overrides the other.
+- Raw and caller-result routes: the strict pipeline imports the cross field after validation (`apply_strict_cross_field_import`). The exact matching, edge transitions and singularities replace the floating values downstream, and the import product keeps the exact representatives (`productSnapshots.crossFieldImport`); the representatives are not published to tracing until E02-T29 resolves the binary64 flow-rep arcs, and the exact mesh chain is not imported again.
 
 ## Build and toolchain
 

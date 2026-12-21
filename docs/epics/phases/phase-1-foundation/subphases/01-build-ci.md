@@ -156,3 +156,5 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 **Accept:** Each unbuilt test file is either migrated with a named intent or deleted. No unbuilt test file lacks a recorded disposition.
 
 **Known breakage:** `tests/MilestoneGP24Tests.cpp` does not compile after E02-T28: it calls the removed bool-parameter signatures of `surface_cell_validation_failure_count` and `hash_surface_cell_validation`, and asserts the withdrawn timing gate. Triage decides whether to delete it or update it.
+
+**Known breakage (T16c2):** `tests/SurfaceCellPipelinePhase20Tests.cpp` `LiveTracingUsesFamilySwapMatchingAcrossSourceEdge` supplies matching 1 where its rays give the exact label 3, and `ConnectedCloseSheetsKeepDistinctLocalSheetLabels` supplies rays normal to its vertical sheets; the strict route now refuses both inputs (matching mismatch; zero projection), so triage must fix their data or record them as refusal contracts. The file has not compiled at HEAD, so neither case has been run.

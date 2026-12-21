@@ -282,4 +282,13 @@ private:
 import_strict_cross_field(const TriMesh &mesh, const std::vector<std::array<double, 12>> &rays,
                           const fields::CrossFieldResult *supplied);
 
+/**
+ * Writes the exact matching (EF(edge,0) convention, also in edgeTransitions) and singularities
+ * (interior vertices with a nonzero exact numerator) of an imported strict cross field into a
+ * CrossFieldResult. The representatives, the published rays and the boundary matching values are
+ * left as they are; the representatives remain in the StrictCrossFieldImport.
+ */
+void apply_strict_cross_field_import(const TriMesh &mesh, const StrictCrossFieldImport &imported,
+                                     fields::CrossFieldResult &result);
+
 } // namespace directional::authority

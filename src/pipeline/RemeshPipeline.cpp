@@ -7,6 +7,7 @@
 #include <directional/authority/ExactCrossFieldImport.h>
 #include <directional/authority/ExactCrossIndex.h>
 #include <directional/authority/ExactCrossSweep.h>
+#include <directional/authority/PrescribedFieldImport.h>
 
 #include <exception>
 #include <iterator>
@@ -13148,6 +13149,104 @@ RemeshResult reject_surface_cells_before_stages(
                                      "None", locus, false);
 }
 
+enum class CrossFieldOrigin : std::uint8_t {
+  /// Rays finalized internally from a raw cross field. Records are generated exactly.
+  RawRays,
+  /// A caller's CrossFieldResult. Its matching and singularities are checked, never generated.
+  CallerResult,
+  /// Exact field already imported by extract_exact_surface_cell_cross_field. Not imported again.
+  ExactMeshChain,
+};
+
+const char *prescribed_field_code_name(const authority::PrescribedFieldErrorCode code) {
+  switch (code) {
+  case authority::PrescribedFieldErrorCode::InvalidShape: return "InvalidShape";
+  case authority::PrescribedFieldErrorCode::NonFiniteInput: return "NonFiniteInput";
+  case authority::PrescribedFieldErrorCode::DegenerateFace: return "DegenerateFace";
+  case authority::PrescribedFieldErrorCode::ZeroRay: return "ZeroRay";
+  case authority::PrescribedFieldErrorCode::NonTangentRay: return "NonTangentRay";
+  case authority::PrescribedFieldErrorCode::ZeroProjection: return "ZeroProjection";
+  case authority::PrescribedFieldErrorCode::RayOrderInvalid: return "RayOrderInvalid";
+  case authority::PrescribedFieldErrorCode::SignRuleViolated: return "SignRuleViolated";
+  case authority::PrescribedFieldErrorCode::MagnitudeExceeded: return "MagnitudeExceeded";
+  }
+  return "UnknownFieldCode";
+}
+
+const char *prescribed_record_code_name(const authority::PrescribedRecordErrorCode code) {
+  switch (code) {
+  case authority::PrescribedRecordErrorCode::InvalidShape: return "InvalidShape";
+  case authority::PrescribedRecordErrorCode::NonFiniteVertex: return "NonFiniteVertex";
+  case authority::PrescribedRecordErrorCode::TangentRayRefused: return "TangentRayRefused";
+  case authority::PrescribedRecordErrorCode::MissingMatchingRecord: return "MissingMatchingRecord";
+  case authority::PrescribedRecordErrorCode::DuplicateMatchingRecord: return "DuplicateMatchingRecord";
+  case authority::PrescribedRecordErrorCode::UnexpectedMatchingRecord: return "UnexpectedMatchingRecord";
+  case authority::PrescribedRecordErrorCode::MatchingFaceMismatch: return "MatchingFaceMismatch";
+  case authority::PrescribedRecordErrorCode::InvalidMatchingLabel: return "InvalidMatchingLabel";
+  case authority::PrescribedRecordErrorCode::PrescribedMatchingMismatch: return "PrescribedMatchingMismatch";
+  case authority::PrescribedRecordErrorCode::DuplicateSingularityRecord: return "DuplicateSingularityRecord";
+  case authority::PrescribedRecordErrorCode::UnexpectedSingularityRecord: return "UnexpectedSingularityRecord";
+  case authority::PrescribedRecordErrorCode::PrescribedSingularityMismatch: return "PrescribedSingularityMismatch";
+  case authority::PrescribedRecordErrorCode::IndexRefused: return "IndexRefused";
+  }
+  return "UnknownRecordCode";
+}
+
+/** A strict import refusal as the pipeline's failure code, a detail string and the refused rows. */
+struct StrictCrossFieldRefusal {
+  SurfaceCellFailureCode code = SurfaceCellFailureCode::ExactCrossFieldRefused;
+  std::string detail;
+  std::optional<std::size_t> face;
+  std::optional<std::size_t> edge;
+  std::optional<std::size_t> vertex;
+};
+
+StrictCrossFieldRefusal
+strict_cross_field_refusal(const authority::StrictCrossFieldFailure &failure) {
+  StrictCrossFieldRefusal refusal;
+  refusal.face = failure.face;
+  std::string name;
+  switch (failure.code) {
+  case authority::StrictCrossFieldErrorCode::MissingMatching:
+    refusal.code = SurfaceCellFailureCode::MissingMatching;
+    name = "MissingMatching";
+    break;
+  case authority::StrictCrossFieldErrorCode::MissingSingularities:
+    refusal.code = SurfaceCellFailureCode::MissingSingularities;
+    name = "MissingSingularities";
+    break;
+  case authority::StrictCrossFieldErrorCode::InvalidResultShape:
+    name = "InvalidResultShape";
+    break;
+  case authority::StrictCrossFieldErrorCode::RepresentativeRefused:
+    name = "RepresentativeRefused";
+    break;
+  case authority::StrictCrossFieldErrorCode::InvalidRays:
+    name = "InvalidRays";
+    if (failure.field) {
+      name += "/";
+      name += prescribed_field_code_name(failure.field->code);
+      refusal.face = failure.field->face;
+    }
+    break;
+  case authority::StrictCrossFieldErrorCode::InvalidRecords:
+    name = "InvalidRecords";
+    if (failure.record) {
+      name += "/";
+      name += prescribed_record_code_name(failure.record->code);
+      refusal.face = failure.record->face;
+      refusal.edge = failure.record->edge;
+      refusal.vertex = failure.record->vertex;
+    }
+    break;
+  }
+  refusal.detail = "strict-import " + name;
+  if (refusal.face) refusal.detail += " face " + std::to_string(*refusal.face);
+  if (refusal.edge) refusal.detail += " edge " + std::to_string(*refusal.edge);
+  if (refusal.vertex) refusal.detail += " vertex " + std::to_string(*refusal.vertex);
+  return refusal;
+}
+
 } // namespace
 
 RemeshResult
@@ -13156,7 +13255,8 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     const RemeshOptions &options,
     const fields::CrossFieldResult *authoritativeCrossField,
     SurfaceCellComponentStageProducts *componentProducts,
-    const SurfaceCellFeatureRailStage *prebuiltStage) {
+    const SurfaceCellFeatureRailStage *prebuiltStage,
+    const CrossFieldOrigin origin) {
   using Clock = RemeshPipelineClock;
   const auto pipelineStart = Clock::now();
   auto phaseStart = pipelineStart;
@@ -13326,19 +13426,6 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       }
     }
     normalize_surface_cell_cross_field_directions(crossFieldProduct);
-    result.surfaceCellContext.productSnapshots.crossField = crossFieldProduct;
-    result.surfaceCellContext.productSnapshots.hasCrossField = true;
-    result.surfaceCellContext.crossFieldHasMatching =
-        crossFieldProduct.matchingComputed;
-    result.surfaceCellContext.crossFieldHasSingularities =
-        crossFieldProduct.singularitiesComputed;
-    result.rawCrossField = crossFieldProduct.rawField;
-    result.crossFieldMatching = crossFieldProduct.matching;
-    result.crossFieldEffort = crossFieldProduct.effort;
-    result.crossFieldSingularCycles =
-        crossFieldProduct.singularCycles;
-    result.crossFieldSingularIndices =
-        crossFieldProduct.singularIndices;
     auto make_identity = [](const std::string &type,
                             const std::uint64_t hash,
                             const std::size_t count) {
@@ -13395,46 +13482,69 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     record_surface_cell_context_product(
         result.surfaceCellContext, "source", sourceIdentity, true,
         stage_digest_source(meshWhole.V, meshWhole.F));
-    std::uint64_t crossFieldHash = structural_hash_seed("cross-field");
-    hash_matrix(crossFieldHash, crossFieldProduct.rawField);
-    hash_vector(crossFieldHash, crossFieldProduct.matching);
-    hash_vector(crossFieldHash, crossFieldProduct.effort);
-    hash_combine_u64(
-        crossFieldHash,
-        crossFieldProduct.edgeTransitions.size());
-    for (const fields::CrossFieldEdgeTransition &transition :
-         crossFieldProduct.edgeTransitions) {
-      hash_combine_i64(crossFieldHash, transition.sourceEdge);
-      hash_combine_i64(crossFieldHash, transition.sourceVertex0);
-      hash_combine_i64(crossFieldHash, transition.sourceVertex1);
-      hash_combine_i64(crossFieldHash, transition.firstFace);
-      hash_combine_i64(crossFieldHash, transition.secondFace);
-      hash_combine_i64(crossFieldHash, transition.matching);
-      hash_combine_double(crossFieldHash, transition.effort);
-    }
-    hash_vector(crossFieldHash,
-                crossFieldProduct.singularCycles);
-    hash_vector(crossFieldHash,
-                crossFieldProduct.singularIndices);
-    hash_vector(crossFieldHash, crossFieldProduct.confidence);
-    hash_vector(crossFieldHash,
-                crossFieldProduct.uncoveredFaces);
-    hash_combine_i64(crossFieldHash,
-                     crossFieldProduct.matchingComputed ? 1 : 0);
-    hash_combine_i64(
-        crossFieldHash,
-        crossFieldProduct.singularitiesComputed ? 1 : 0);
-    hash_combine_i64(crossFieldHash,
-                     crossFieldProduct.confidenceComputed ? 1 : 0);
-    hash_combine_i64(
-        crossFieldHash,
-        crossFieldProduct.uncoveredFacePolicyApplied ? 1 : 0);
-    record_surface_cell_context_product(
-        result.surfaceCellContext, "cross-field",
-        make_identity("cross-field", crossFieldHash,
-                      static_cast<std::size_t>(
-                          crossFieldProduct.rawField.rows())),
-        true);
+    auto record_cross_field_lineage = [&]() {
+      result.surfaceCellContext.productSnapshots.crossField = crossFieldProduct;
+      result.surfaceCellContext.productSnapshots.hasCrossField = true;
+      result.surfaceCellContext.crossFieldHasMatching =
+          crossFieldProduct.matchingComputed;
+      result.surfaceCellContext.crossFieldHasSingularities =
+          crossFieldProduct.singularitiesComputed;
+      result.rawCrossField = crossFieldProduct.rawField;
+      result.crossFieldMatching = crossFieldProduct.matching;
+      result.crossFieldEffort = crossFieldProduct.effort;
+      result.crossFieldSingularCycles =
+          crossFieldProduct.singularCycles;
+      result.crossFieldSingularIndices =
+          crossFieldProduct.singularIndices;
+      std::uint64_t crossFieldHash = structural_hash_seed("cross-field");
+      hash_matrix(crossFieldHash, crossFieldProduct.rawField);
+      hash_vector(crossFieldHash, crossFieldProduct.matching);
+      hash_vector(crossFieldHash, crossFieldProduct.effort);
+      hash_combine_u64(
+          crossFieldHash,
+          crossFieldProduct.edgeTransitions.size());
+      for (const fields::CrossFieldEdgeTransition &transition :
+           crossFieldProduct.edgeTransitions) {
+        hash_combine_i64(crossFieldHash, transition.sourceEdge);
+        hash_combine_i64(crossFieldHash, transition.sourceVertex0);
+        hash_combine_i64(crossFieldHash, transition.sourceVertex1);
+        hash_combine_i64(crossFieldHash, transition.firstFace);
+        hash_combine_i64(crossFieldHash, transition.secondFace);
+        hash_combine_i64(crossFieldHash, transition.matching);
+        hash_combine_double(crossFieldHash, transition.effort);
+      }
+      hash_vector(crossFieldHash,
+                  crossFieldProduct.singularCycles);
+      hash_vector(crossFieldHash,
+                  crossFieldProduct.singularIndices);
+      hash_vector(crossFieldHash, crossFieldProduct.confidence);
+      hash_vector(crossFieldHash,
+                  crossFieldProduct.uncoveredFaces);
+      hash_combine_i64(crossFieldHash,
+                       crossFieldProduct.matchingComputed ? 1 : 0);
+      hash_combine_i64(
+          crossFieldHash,
+          crossFieldProduct.singularitiesComputed ? 1 : 0);
+      hash_combine_i64(crossFieldHash,
+                       crossFieldProduct.confidenceComputed ? 1 : 0);
+      hash_combine_i64(
+          crossFieldHash,
+          crossFieldProduct.uncoveredFacePolicyApplied ? 1 : 0);
+      auto &debugProducts = result.surfaceCellContext.debugProducts;
+      debugProducts.erase(
+          std::remove_if(debugProducts.begin(), debugProducts.end(),
+                         [](const SurfaceCellContextProductDebug &product) {
+                           return product.name == "cross-field";
+                         }),
+          debugProducts.end());
+      record_surface_cell_context_product(
+          result.surfaceCellContext, "cross-field",
+          make_identity("cross-field", crossFieldHash,
+                        static_cast<std::size_t>(
+                            crossFieldProduct.rawField.rows())),
+          true);
+    };
+    record_cross_field_lineage();
     const SurfaceCellFailureCode crossFieldFailure =
         validate_surface_cell_cross_field(
             meshWhole, crossFieldProduct,
@@ -13443,6 +13553,37 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       return fail_surface_cells(crossFieldFailure, "cross-field-validation");
     }
     crossFieldAccepted = true;
+    if (origin != CrossFieldOrigin::ExactMeshChain) {
+      std::vector<std::array<double, 12>> rays(
+          static_cast<std::size_t>(rawCrossField.rows()));
+      for (Eigen::Index row = 0; row < rawCrossField.rows(); ++row) {
+        for (Eigen::Index column = 0; column < 12; ++column) {
+          rays[static_cast<std::size_t>(row)][static_cast<std::size_t>(column)] =
+              rawCrossField(row, column);
+        }
+      }
+      const authority::StrictCrossFieldResult strict =
+          authority::import_strict_cross_field(
+              meshWhole, rays,
+              origin == CrossFieldOrigin::CallerResult ? &crossFieldProduct
+                                                       : nullptr);
+      if (!strict.ok()) {
+        const StrictCrossFieldRefusal refusal =
+            strict_cross_field_refusal(strict.failure());
+        return fail_surface_cells(
+            refusal.code, "cross-field-import", refusal.detail,
+            exact_field_locus(meshWhole, refusal.face, refusal.edge,
+                              refusal.vertex));
+      }
+      authority::apply_strict_cross_field_import(meshWhole, strict.value(),
+                                                 crossFieldProduct);
+      // The exact representatives stay in the import product and are not published downstream:
+      // binary64 flow-rep arcs of sub-resolution exact nodes are zero-length, so publishing them
+      // waits for the exact flow-rep predicates.
+      result.surfaceCellContext.productSnapshots.crossFieldImport =
+          std::make_shared<const authority::StrictCrossFieldImport>(strict.value());
+      record_cross_field_lineage();
+    }
 
     SurfaceCellFeatureRailStage ownFeatureRailStage;
     if (prebuiltStage == nullptr) {
@@ -16373,7 +16514,9 @@ remesh_from_raw_cross_field_impl(const TriMesh &meshWhole,
                                  const fields::CrossFieldResult *authoritativeCrossField) {
   return remesh_from_raw_cross_field_impl_with_stage_products(
       meshWhole, rawCrossField, options, authoritativeCrossField, nullptr,
-      nullptr);
+      nullptr,
+      authoritativeCrossField == nullptr ? CrossFieldOrigin::RawRays
+                                         : CrossFieldOrigin::CallerResult);
 }
 
 namespace {
@@ -16382,10 +16525,11 @@ RemeshResult remesh_surface_cells_from_cross_field_with_stage_products(
     const TriMesh &meshWhole, const fields::CrossFieldResult &crossField,
     const RemeshOptions &options,
     SurfaceCellComponentStageProducts *componentProducts,
-    const SurfaceCellFeatureRailStage *prebuiltStage) {
+    const SurfaceCellFeatureRailStage *prebuiltStage,
+    const CrossFieldOrigin origin) {
   return remesh_from_raw_cross_field_impl_with_stage_products(
       meshWhole, crossField.rawField, options, &crossField, componentProducts,
-      prebuiltStage);
+      prebuiltStage, origin);
 }
 
 } // namespace
@@ -16394,7 +16538,8 @@ RemeshResult remesh_surface_cells_from_cross_field_impl(
     const TriMesh &meshWhole, const fields::CrossFieldResult &crossField,
     const RemeshOptions &options) {
   return remesh_surface_cells_from_cross_field_with_stage_products(
-      meshWhole, crossField, options, nullptr, nullptr);
+      meshWhole, crossField, options, nullptr, nullptr,
+      CrossFieldOrigin::CallerResult);
 }
 
 } // namespace directional::pipeline
@@ -18324,7 +18469,8 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
     const remesh_pipeline_detail::ComponentAggregationInputMutator
         *beforeAggregation,
     const remesh_pipeline_detail::FinalAggregateValidationAuthorityMutator
-        *beforeFinalValidation) {
+        *beforeFinalValidation,
+    const CrossFieldOrigin origin) {
   using Clock = RemeshPipelineClock;
   const auto pipelineStart = Clock::now();
   if (const auto refusal = nonfinite_input_refusal(
@@ -18347,8 +18493,9 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
       validate_surface_cell_cross_field(sourceMesh, sourceCrossField,
                                         options.surfaceCells);
   if (globalFieldFailure != SurfaceCellFailureCode::None) {
-    RemeshResult result = remesh_surface_cells_from_cross_field_impl(
-        sourceMesh, sourceCrossField, sequentialOptions);
+    RemeshResult result = remesh_surface_cells_from_cross_field_with_stage_products(
+        sourceMesh, sourceCrossField, sequentialOptions, nullptr, nullptr,
+        origin);
     set_overall_pipeline_time(result, pipelineStart);
     return result;
   }
@@ -18359,8 +18506,9 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
                                         &sourceCrossField.rawField);
   const double splitSeconds = remesh_elapsed_seconds(splitStart);
   if (components.size() <= 1U) {
-    RemeshResult result = remesh_surface_cells_from_cross_field_impl(
-        sourceMesh, sourceCrossField, sequentialOptions);
+    RemeshResult result = remesh_surface_cells_from_cross_field_with_stage_products(
+        sourceMesh, sourceCrossField, sequentialOptions, nullptr, nullptr,
+        origin);
     result.diagnostics.componentSplitSeconds = splitSeconds;
     result.diagnostics.componentCount =
         std::max<std::size_t>(1U, components.size());
@@ -18555,7 +18703,7 @@ RemeshResult remesh_surface_cell_components_from_cross_field_aggregate_impl(
 
       run.result = remesh_surface_cells_from_cross_field_with_stage_products(
           componentMesh, componentCrossField, componentOptions,
-          &run.stageProducts, nullptr);
+          &run.stageProducts, nullptr, origin);
       captureFinalValidationAuthority(component, run);
     } catch (const std::exception &) {
       RemeshResultBuilder rejected;
@@ -20316,7 +20464,8 @@ RemeshResult remesh_surface_cell_components_from_cross_field(
     const RemeshOptions &options) {
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   return remesh_surface_cell_components_from_cross_field_aggregate_impl(
-      vertices, faces, authoritativeCrossField, options, nullptr, nullptr);
+      vertices, faces, authoritativeCrossField, options, nullptr, nullptr,
+      CrossFieldOrigin::CallerResult);
 }
 
 } // namespace directional::pipeline
@@ -20331,7 +20480,7 @@ RemeshResult remesh_surface_cell_components_from_cross_field_counterfactual(
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   return remesh_surface_cell_components_from_cross_field_aggregate_impl(
       vertices, faces, authoritativeCrossField, options, &beforeAggregation,
-      nullptr);
+      nullptr, CrossFieldOrigin::CallerResult);
 }
 
 RemeshResult
@@ -20343,7 +20492,7 @@ remesh_surface_cell_components_from_cross_field_final_validation_counterfactual(
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   return remesh_surface_cell_components_from_cross_field_aggregate_impl(
       vertices, faces, authoritativeCrossField, options, nullptr,
-      &beforeFinalValidation);
+      &beforeFinalValidation, CrossFieldOrigin::CallerResult);
 }
 
 } // namespace directional::pipeline::remesh_pipeline_detail
@@ -20377,8 +20526,9 @@ RemeshResult remesh_components_from_raw_cross_field(
     meshWhole.set_mesh(vertices, faces);
     const fields::CrossFieldResult crossField =
         finalize_surface_cell_raw_cross_field(meshWhole, rawCrossField);
-    RemeshResult result = remesh_surface_cells_from_cross_field_impl(
-        meshWhole, crossField, sequentialOptions);
+    RemeshResult result = remesh_surface_cells_from_cross_field_with_stage_products(
+        meshWhole, crossField, sequentialOptions, nullptr, nullptr,
+        CrossFieldOrigin::RawRays);
     set_overall_pipeline_time(result, pipelineStart);
     return result;
   }
@@ -20453,8 +20603,9 @@ RemeshResult remesh_components_from_raw_cross_field(
                                            componentOptions);
       const fields::CrossFieldResult crossField =
           finalize_surface_cell_raw_cross_field(componentMesh, component.rawField);
-      run.result = remesh_surface_cells_from_cross_field_impl(
-          componentMesh, crossField, componentOptions);
+      run.result = remesh_surface_cells_from_cross_field_with_stage_products(
+          componentMesh, crossField, componentOptions, nullptr, nullptr,
+          CrossFieldOrigin::RawRays);
     } catch (const std::exception &exception) {
       run.threw = true;
       run.error = exception.what();
@@ -20662,8 +20813,9 @@ RemeshResult remesh_from_raw_cross_field(
     try {
       const fields::CrossFieldResult crossField =
           finalize_surface_cell_raw_cross_field(meshWhole, *sourceRawCrossField);
-      result = remesh_surface_cell_components_from_cross_field(
-          *sourceVertices, *sourceFaces, crossField, options);
+      result = remesh_surface_cell_components_from_cross_field_aggregate_impl(
+          *sourceVertices, *sourceFaces, crossField, options, nullptr, nullptr,
+          CrossFieldOrigin::RawRays);
     } catch (...) {
       RemeshOptions sequentialOptions = options;
       sequentialOptions.parallelizeComponents = false;
@@ -20692,7 +20844,8 @@ namespace {
 RemeshResult remesh_from_cross_field_result_with_stage(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const fields::CrossFieldResult &crossField, const RemeshOptions &options,
-    const SurfaceCellFeatureRailStage *prebuiltStage) {
+    const SurfaceCellFeatureRailStage *prebuiltStage,
+    const CrossFieldOrigin origin) {
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
   const auto pipelineStart = RemeshPipelineClock::now();
   const bool surfaceCellsRequested =
@@ -20751,8 +20904,9 @@ RemeshResult remesh_from_cross_field_result_with_stage(
 
   RemeshResult result;
   if (surfaceCellsRequested && options.parallelizeComponents) {
-    result = remesh_surface_cell_components_from_cross_field(
-        *sourceVertices, *sourceFaces, conditionedCrossField, options);
+    result = remesh_surface_cell_components_from_cross_field_aggregate_impl(
+        *sourceVertices, *sourceFaces, conditionedCrossField, options, nullptr,
+        nullptr, origin);
   } else if (surfaceCellsRequested) {
     TriMesh meshWhole;
     meshWhole.set_mesh(*sourceVertices, *sourceFaces);
@@ -20763,7 +20917,7 @@ RemeshResult remesh_from_cross_field_result_with_stage(
         *sourceFaces == faces;
     result = remesh_surface_cells_from_cross_field_with_stage_products(
         meshWhole, conditionedCrossField, options, nullptr,
-        prebuiltDescribesSource ? prebuiltStage : nullptr);
+        prebuiltDescribesSource ? prebuiltStage : nullptr, origin);
   } else {
     result = remesh_from_raw_cross_field(vertices, faces, crossField.rawField,
                                          options);
@@ -20801,8 +20955,8 @@ remesh_from_cross_field_result(const Eigen::MatrixXd &vertices,
                                const Eigen::MatrixXi &faces,
                                const fields::CrossFieldResult &crossField,
                                const RemeshOptions &options) {
-  return remesh_from_cross_field_result_with_stage(vertices, faces, crossField,
-                                                   options, nullptr);
+  return remesh_from_cross_field_result_with_stage(
+      vertices, faces, crossField, options, nullptr, CrossFieldOrigin::CallerResult);
 }
 
 } // namespace directional::pipeline
@@ -21006,7 +21160,9 @@ remesh_from_mesh(const Eigen::MatrixXd &vertices,
       };
   RemeshResult result = remesh_from_cross_field_result_with_stage(
       meshWhole.V, meshWhole.F, crossField, remeshOptions,
-      prebuiltStage ? &*prebuiltStage : nullptr);
+      prebuiltStage ? &*prebuiltStage : nullptr,
+      surfaceCellsRequested ? CrossFieldOrigin::ExactMeshChain
+                            : CrossFieldOrigin::RawRays);
   set_overall_pipeline_time(result, pipelineStart);
   return result;
 }

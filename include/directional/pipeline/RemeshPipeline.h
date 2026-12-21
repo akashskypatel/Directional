@@ -81,6 +81,10 @@
  * Exposes convenience functions that convert mesh vertices, faces, and cross-field directions into a remeshed output by running tangent-bundle construction, matching, combing, integration, and meshing.
  */
 
+namespace directional::authority {
+struct StrictCrossFieldImport;
+}
+
 namespace directional::pipeline {
 
 enum class RemeshBackend {
@@ -333,6 +337,8 @@ struct SurfaceCellContextProductDebug {
 struct SurfaceCellDiagnosticProductSnapshots {
   fields::CrossFieldResult crossField;
   bool hasCrossField = false;
+  /// Strict import product of a cross field: exact representatives, records and their provenance.
+  std::shared_ptr<const authority::StrictCrossFieldImport> crossFieldImport;
 
   std::optional<authority::FieldTransportAtlas> fieldTransportAtlas;
   std::optional<authority::FieldAtlasBuildError> fieldTransportAtlasError;

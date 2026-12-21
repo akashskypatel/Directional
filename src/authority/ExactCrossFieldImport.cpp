@@ -221,7 +221,7 @@ ExactCrossImportResult import_exact_cross_field(const TriMesh &mesh,
     const int label = field.edgeLabels[e];
     if (label == kNoEdgeMatchingLabel) continue;
     const bool forwardIsFirst = field.edgeLabelForwardFaces[e] == mesh.EF(e, 0);
-    int expected = ((forwardIsFirst ? label : -label) % 4 + 4) % 4;
+    int expected = first_face_matching_label(label, forwardIsFirst);
     if (combDirections) {
       // Combing shifts each face's branches by its turn, so the combed matching
       // is the uncombed one plus the turn of EF(e, 0) minus the turn of EF(e, 1).

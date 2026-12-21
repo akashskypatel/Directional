@@ -601,4 +601,35 @@ StrictCrossFieldResult import_strict_cross_field(const TriMesh &mesh,
   return imported;
 }
 
+void apply_strict_cross_field_import(const TriMesh &mesh, const StrictCrossFieldImport &imported,
+                                     fields::CrossFieldResult &result) {
+  const auto edgeCount = static_cast<std::size_t>(mesh.EV.rows());
+  const auto &records = imported.records;
+  if (static_cast<std::size_t>(result.matching.size()) != edgeCount) {
+    result.matching = Eigen::VectorXi::Zero(static_cast<Eigen::Index>(edgeCount));
+  }
+  for (std::size_t e = 0; e < edgeCount; ++e) {
+    const int label = records.edgeLabels[e];
+    if (label == kNoEdgeMatchingLabel) continue;
+    result.matching(static_cast<Eigen::Index>(e)) = first_face_matching_label(
+        label, records.edgeLabelForwardFaces[e] == mesh.EF(static_cast<int>(e), 0));
+  }
+  for (auto &transition : result.edgeTransitions) {
+    transition.matching = result.matching(static_cast<Eigen::Index>(transition.sourceEdge));
+  }
+  result.matchingComputed = true;
+
+  std::vector<int> cycles;
+  std::vector<int> indices;
+  for (std::size_t v = 0; v < records.vertexIndices.size(); ++v) {
+    const auto &numerator = records.vertexIndices[v];
+    if (!numerator || *numerator == 0) continue;
+    cycles.push_back(static_cast<int>(v));
+    indices.push_back(*numerator);
+  }
+  result.singularCycles = Eigen::Map<const Eigen::VectorXi>(cycles.data(), static_cast<Eigen::Index>(cycles.size()));
+  result.singularIndices = Eigen::Map<const Eigen::VectorXi>(indices.data(), static_cast<Eigen::Index>(indices.size()));
+  result.singularitiesComputed = true;
+}
+
 } // namespace directional::authority

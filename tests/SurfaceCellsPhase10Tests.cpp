@@ -5,6 +5,7 @@
 #include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/numerics/ExactGeometry.h>
 #include <directional/pipeline/RemeshPipeline.h>
+#include <directional/authority/PrescribedFieldImport.h>
 #include <directional/diagnostics/RemeshDiagnostics.h>
 
 #include <Eigen/Eigenvalues>
@@ -17988,4 +17989,152 @@ TEST(PeriodicChartExactSegment, StrictCylinderSideEndpointBarycentricsAreNearest
     }
   }
   EXPECT_GT(checked, 0U);
+}
+
+namespace {
+
+// Two triangles of the unit square in the z = 0 plane, with one interior diagonal edge.
+// Both faces carry the same in-plane rays, so the interior edge has matching 0.
+Eigen::MatrixXd planar_square_vertices() {
+  Eigen::MatrixXd vertices(4, 3);
+  vertices << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  return vertices;
+}
+
+Eigen::MatrixXi planar_square_faces() {
+  Eigen::MatrixXi faces(2, 3);
+  faces << 0, 1, 2, 0, 2, 3;
+  return faces;
+}
+
+Eigen::MatrixXd planar_square_raw_field() {
+  Eigen::MatrixXd raw(2, 12);
+  raw << 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0,
+      1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0;
+  return raw;
+}
+
+directional::pipeline::RemeshOptions planar_square_strict_options() {
+  directional::pipeline::RemeshOptions options;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.lengthRatio = 0.2;
+  return options;
+}
+
+directional::fields::CrossFieldResult planar_square_finalized_field() {
+  directional::TriMesh mesh;
+  mesh.set_mesh(planar_square_vertices(), planar_square_faces());
+  return directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, planar_square_raw_field());
+}
+
+} // namespace
+
+// The raw route imports its cross field after validation. The import product keeps the
+// exact representatives, while the downstream cross field stays floating.
+TEST(SurfaceCellsPhase10, RawRouteImportsCrossFieldExactlyWithoutPublishingRepresentatives) {
+  const auto result = directional::pipeline::remesh_from_raw_cross_field(
+      planar_square_vertices(), planar_square_faces(), planar_square_raw_field(),
+      planar_square_strict_options());
+
+  ASSERT_TRUE(result.is_produced());
+  const auto &snapshots = result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.crossFieldImport);
+  const auto &imported = *snapshots.crossFieldImport;
+  EXPECT_EQ(directional::authority::FieldRecordProvenance::Generated,
+            imported.records.matchingProvenance);
+  EXPECT_EQ(2U, imported.field.exactFaceRepresentatives.size());
+  int interiorEdges = 0;
+  for (const int label : imported.records.edgeLabels) {
+    if (label == directional::authority::kNoEdgeMatchingLabel) {
+      continue;
+    }
+    ++interiorEdges;
+    EXPECT_EQ(0, label);
+  }
+  EXPECT_EQ(1, interiorEdges);
+  EXPECT_TRUE(snapshots.crossField.matchingComputed);
+  EXPECT_FALSE(snapshots.crossField.exactFaceRepresentativesComputed);
+  EXPECT_TRUE(snapshots.crossField.exactFaceRepresentatives.empty());
+}
+
+// A caller's matching that contradicts the exact sweep is refused at the named edge.
+TEST(SurfaceCellsPhase10, CrossFieldResultRefusesContradictingMatchingAtItsEdge) {
+  directional::TriMesh mesh;
+  mesh.set_mesh(planar_square_vertices(), planar_square_faces());
+  directional::fields::CrossFieldResult field = planar_square_finalized_field();
+  ASSERT_TRUE(field.matchingComputed);
+  Eigen::Index interior = -1;
+  for (Eigen::Index e = 0; e < field.matching.size(); ++e) {
+    if (mesh.EF(e, 1) >= 0) {
+      interior = e;
+      break;
+    }
+  }
+  ASSERT_GE(interior, 0);
+  // Change the label and its transition together, so the result stays self-consistent.
+  const int contradicting = (field.matching(interior) + 2) % 4;
+  field.matching(interior) = contradicting;
+  for (auto &transition : field.edgeTransitions) {
+    if (transition.sourceEdge == interior) {
+      transition.matching = contradicting;
+    }
+  }
+
+  const auto result = directional::pipeline::remesh_from_cross_field_result(
+      planar_square_vertices(), planar_square_faces(), field,
+      planar_square_strict_options());
+
+  EXPECT_FALSE(result.is_produced());
+  EXPECT_EQ("ExactCrossFieldRefused", result.diagnostics.terminalFailureCode);
+  EXPECT_EQ("cross-field-import", result.diagnostics.terminalFailureStage);
+  EXPECT_EQ("strict-import InvalidRecords/PrescribedMatchingMismatch edge " +
+                std::to_string(interior),
+            result.diagnostics.terminalFailureDetailCode);
+}
+
+// A hand-set representative that leaves its face's plane is refused at that face.
+TEST(SurfaceCellsPhase10, CrossFieldResultRefusesHandSetNonTangentRepresentativeAtItsFace) {
+  directional::fields::CrossFieldResult field = planar_square_finalized_field();
+  field.exactFaceRepresentatives = {
+      std::array<ENumber, 3>{exact_number("1"), exact_number("0"), exact_number("0")},
+      std::array<ENumber, 3>{exact_number("0"), exact_number("0"), exact_number("1")}};
+  field.exactFaceRepresentativesComputed = true;
+
+  const auto result = directional::pipeline::remesh_from_cross_field_result(
+      planar_square_vertices(), planar_square_faces(), field,
+      planar_square_strict_options());
+
+  EXPECT_FALSE(result.is_produced());
+  EXPECT_EQ("ExactCrossFieldRefused", result.diagnostics.terminalFailureCode);
+  EXPECT_EQ("cross-field-import", result.diagnostics.terminalFailureStage);
+  EXPECT_EQ("strict-import RepresentativeRefused face 1",
+            result.diagnostics.terminalFailureDetailCode);
+}
+
+// A cross field without matching is refused by validation before any import runs.
+TEST(SurfaceCellsPhase10, CrossFieldResultWithoutMatchingIsRefusedBeforeImport) {
+  directional::fields::CrossFieldResult field = planar_square_finalized_field();
+  field.matchingComputed = false;
+
+  const auto result = directional::pipeline::remesh_from_cross_field_result(
+      planar_square_vertices(), planar_square_faces(), field,
+      planar_square_strict_options());
+
+  EXPECT_FALSE(result.is_produced());
+  EXPECT_EQ("MissingMatching", result.diagnostics.terminalFailureCode);
+  EXPECT_EQ("cross-field-validation", result.diagnostics.terminalFailureStage);
+  EXPECT_FALSE(result.surfaceCellContext.productSnapshots.crossFieldImport);
+}
+
+// The mesh-only exact chain already holds its exact field, so the pipeline records no import.
+TEST(SurfaceCellsPhase10, MeshOnlyExactChainDoesNotImportCrossFieldAgain) {
+  const auto result = directional::pipeline::remesh_from_mesh(
+      planar_square_vertices(), planar_square_faces(), planar_square_strict_options());
+
+  const auto &snapshots = result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.hasCrossField);
+  EXPECT_TRUE(snapshots.crossField.exactFaceRepresentativesComputed);
+  EXPECT_FALSE(snapshots.crossFieldImport);
 }
