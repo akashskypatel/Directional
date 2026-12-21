@@ -26,6 +26,19 @@ jobs:
     timeout-minutes: 30
     env:
       GMP_ROOT: /usr
+      # Compiler cache (ccache). The directory lives outside the checkout and the build tree.
+      CCACHE_DIR: ${{ runner.temp }}/ccache
+      # Rewrites paths under the checkout to relative ones before hashing, so objects from the same
+      # source tree match across runs even if the checkout location changes.
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      # Keeps the working directory out of the hash. Hosted runners use fixed paths for the checkout and
+      # the build tree, so this does not change hit rates here; it stops a relocated build from missing.
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPRESS: "true"
+      # Each run saves one entry into the repository's 10 GB Actions cache, shared with other workflows,
+      # which evicts the least recently used entries. 1.5 GB per entry leaves room for several entries
+      # and other workflows' caches. Tune it from the cleanup count in the statistics if objects are evicted.
+      CCACHE_MAXSIZE: 1500M
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -38,10 +51,10 @@ jobs:
       - name: Fetch the test submodules
         run: git submodule update --init --depth 1 external/eigen external/googletest
 
-      - name: Install GMP and Ninja
+      - name: Install GMP, Ninja and ccache
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build
+          sudo apt-get install -y --no-install-recommends libgmp-dev ninja-build ccache
 
       - name: Check the test selection rules
         run: python3 .github/scripts/test_ci_selection.py
@@ -58,13 +71,39 @@ jobs:
             --base="$BEFORE_SHA" --base-override="$BASE_OVERRIDE" --head "$GITHUB_SHA" \
             --out "$RUNNER_TEMP/test-reports/selection"
 
+      - name: Compute the compiler cache key
+        id: ccache-key
+        run: |
+          # The C++ compiler's version banner identifies the toolchain. A new toolchain starts a new cache
+          # lineage; ccache also hashes the compiler binary itself, so an old lineage cannot give a wrong object.
+          toolchain="$(c++ --version | sha256sum | cut -c1-12)"
+          lineage="ccache-linux-build-and-test-${RUNNER_OS}-Release-${toolchain}"
+          echo "lineage=$lineage" >> "$GITHUB_OUTPUT"
+          # The run id and attempt make the key unique, so the save after the build never finds it already stored.
+          echo "key=$lineage-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the compiler cache
+        # The unique key always misses, so the restore takes the newest entry of this toolchain, then of any
+        # toolchain on this OS and build type.
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ${{ steps.ccache-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.ccache-key.outputs.lineage }}-
+            ccache-linux-build-and-test-${{ runner.os }}-Release-
+
       - name: Configure with GMP and tests enabled
         run: |
+          # The launchers route each compile through ccache. CMake does not write the launcher into
+          # compile_commands.json, so the contraction policy check below reads the same flags.
           cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DDIRECTIONAL_BUILD_TESTS=ON \
             -DDIRECTIONAL_ENABLE_GMP=ON \
-            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Check the floating-point contraction policy
         run: |
@@ -74,8 +113,23 @@ jobs:
 
       - name: Build the selected test executables
         run: |
+          ccache --zero-stats
           cmake --build "$RUNNER_TEMP/build" --parallel "$(nproc)" \
             --target $(cat "$RUNNER_TEMP/test-reports/selection/executables.txt") -- -k 0
+
+      - name: Save the compiler cache
+        # Runs right after the build, so a timeout in the test steps does not lose the compiled objects. always()
+        # also saves after a failed or cancelled build: ccache writes each object atomically, so a partial cache
+        # is valid and warms the next run.
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ${{ steps.ccache-key.outputs.key }}
+
+      - name: Show the compiler cache statistics
+        if: always()
+        run: ccache --show-stats
 
       - name: Check the test role labels
         run: |
@@ -96,11 +150,13 @@ jobs:
           # Each selected executable runs once, in parallel with the others. The gate
           # enforces the ratchet for the selected tests only.
           SEL="$RUNNER_TEMP/test-reports/selection"
-          # The budget keeps the test step within about 10 minutes on this runner; selected tests
-          # beyond it are named as a residual in the report, not run.
+          # The budget keeps the test step within about 7.5 minutes on this runner, so a cold-cache build
+          # (about 20 minutes) plus the tests (about 8) and setup (about 1.5) fits the 30-minute timeout;
+          # a warm compiler cache shortens the build. Selected tests beyond the budget are named as a
+          # residual in the report, not run.
           python3 "$GITHUB_WORKSPACE/.github/scripts/ci_selection.py" expand \
             --out "$SEL" --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY" \
-            --budget-seconds 600 --duration-column linux --jobs "$(nproc)"
+            --budget-seconds 450 --duration-column linux --jobs "$(nproc)"
           python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
             --build-dir "$RUNNER_TEMP/build" \
             --known "$GITHUB_WORKSPACE/cmake/linux-pr-gate-known-failures.txt" \
