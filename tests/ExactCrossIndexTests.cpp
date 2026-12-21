@@ -186,7 +186,9 @@ TEST(ExactCrossIndexTests, FlatInteriorVertexOfAxisGridHasIndexZero) {
   ASSERT_TRUE(numerators[4].has_value());
   EXPECT_EQ(*numerators[4], 0);
   for (std::size_t v = 0; v < numerators.size(); ++v) {
-    if (v != 4) EXPECT_FALSE(numerators[v].has_value()) << "boundary vertex " << v;
+    if (v != 4) {
+      EXPECT_FALSE(numerators[v].has_value()) << "boundary vertex " << v;
+    }
   }
 }
 
