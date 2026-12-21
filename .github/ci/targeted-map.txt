@@ -87,6 +87,8 @@ include/directional/authority/ExactCrossFieldImport.h directional_compiled_api_t
 src/authority/FieldExactSquareRoots.cpp directional_compiled_api_tests ExactTangentRayTests.* # exact square-root sign and square classes shared with the E02-T17 arrival order (E02-T11)
 tests/support/SourceText.h directional_compiled_api_tests DiagnosticSink.*:StrictRouteSolverTokens.* # source-scan helper shared by the sink scan and the strict-route token scan
 src/fields/CrossField.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # the cross-field power solve is a trapped site (E02-T11)
+src/fields/FieldCombing.cpp directional_compiled_api_tests FieldCombingTests.* # combing of every connected component (E02-T11)
+tests/FieldCombingTests.cpp directional_compiled_api_tests FieldCombingTests.* # test file: combing of every connected component (E02-T11)
 src/geometry/SurfaceCellTracing.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.* # trapped barycentric and chart solve sites (E02-T11, E02-T12)
 src/**/*.cpp directional_compiled_api_tests StrictRouteSolverTokens.* # every library source: strict-route files must keep their forbidden solver tokens on the allowlist (E02-T11)
 include/directional/diagnostics/RemeshDiagnostics.h directional_compiled_api_tests StrictRouteSolverTrap.* # the floating-solve trap API (E02-T11)
