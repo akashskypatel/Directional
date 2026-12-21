@@ -260,12 +260,54 @@ bool valid_barycentric(const Eigen::RowVector3d &value,
 
 namespace directional::geometry::flow_rep_detail {
 
+/** Canonical exact source points are judged by the same rules that built them:
+ * a face point needs nonnegative weights with exact sum one, an edge point a
+ * parameter in [0, 1]. */
+bool exact_source_point_is_valid(const authority::ExactSourcePoint &point) {
+  if (const auto *face = std::get_if<authority::ExactSourceFacePoint>(&point)) {
+    return authority::canonical_exact_source_face_point(face->face,
+                                                        face->barycentric)
+        .has_value();
+  }
+  if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+    return authority::canonical_exact_source_edge_point(edge->edge,
+                                                        edge->parameter)
+        .has_value();
+  }
+  return true;
+}
+
+/** An endpoint that carries its exact source point is judged exactly. A
+ * floating-only endpoint keeps the binary64 rule. */
+bool endpoint_barycentric_is_valid(const FlowRepArc &arc, const bool start) {
+  const auto &exact = start ? arc.startExactPoint : arc.endExactPoint;
+  const auto &barycentric = start ? arc.startBarycentric : arc.endBarycentric;
+  if (exact.has_value()) {
+    return finite_row3(barycentric) && exact_source_point_is_valid(*exact);
+  }
+  return valid_barycentric(barycentric);
+}
+
+/** Two exact source points are distinct when they differ as canonical values,
+ * so one edge point seen from both faces is one point. Floating-only arcs are
+ * distinct when a binary64 coordinate differs, with no norm and no tolerance. */
+bool endpoints_are_distinct(const FlowRepArc &arc) {
+  if (arc.startExactPoint.has_value() && arc.endExactPoint.has_value()) {
+    return *arc.startExactPoint != *arc.endExactPoint;
+  }
+  return (arc.start.array() != arc.end.array()).any();
+}
+
+} // namespace directional::geometry::flow_rep_detail
+
+namespace directional::geometry::flow_rep_detail {
+
 bool arc_has_complete_provenance(const FlowRepArc &arc) {
   if (arc.sourceFace < 0 || !arc.sourceTopologyRegion.has_value() ||
       !arc.sourceIsolationSheet.has_value() ||
-      !valid_barycentric(arc.startBarycentric) ||
-      !valid_barycentric(arc.endBarycentric) || !finite_row3(arc.start) ||
-      !finite_row3(arc.end) || arc_length(arc) <= 0.0) {
+      !endpoint_barycentric_is_valid(arc, true) ||
+      !endpoint_barycentric_is_valid(arc, false) || !finite_row3(arc.start) ||
+      !finite_row3(arc.end) || !endpoints_are_distinct(arc)) {
     return false;
   }
   if (arc.mandatoryRail) {

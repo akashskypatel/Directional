@@ -3,7 +3,9 @@
 #include <directional/pipeline/RemeshPipeline.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <queue>
@@ -3188,4 +3190,116 @@ TEST(FlowRepStrandsPhase15,
   EXPECT_EQ(4 * stars, network.attemptedStrandTransactions);
   EXPECT_EQ(3 * stars, network.rejectedStrandTransactions);
   EXPECT_LT(seconds, 2.0);
+}
+
+namespace {
+
+using directional::authority::ExactSourceEdgePoint;
+using directional::authority::ExactSourceFacePoint;
+using directional::authority::ExactSourcePoint;
+using directional::authority::FieldExactRational;
+
+ExactSourcePoint exact_provenance_edge_point(const int first, const int second,
+                                             const FieldExactRational &parameter) {
+  const std::size_t extent = 16U;
+  const auto a = directional::authority::SourceVertexId::from_index(first, extent);
+  const auto b = directional::authority::SourceVertexId::from_index(second, extent);
+  return ExactSourceEdgePoint{
+      directional::authority::SourceEdgeTopologyKey::make(a.value(), b.value())
+          .value(),
+      parameter};
+}
+
+FieldExactRational exact_ratio(const std::int64_t numerator,
+                               const std::int64_t denominator) {
+  return FieldExactRational::from_ratio(numerator, denominator).value();
+}
+
+FieldExactRational exact_binary64_value(const double value) {
+  return FieldExactRational::from_double_exact(value).value();
+}
+
+FlowRepArc exact_provenance_arc(const Eigen::RowVector3d &startBarycentric,
+                                const Eigen::RowVector3d &endBarycentric) {
+  FlowRepArc arc;
+  arc.id = 0;
+  arc.sourceFace = 9;
+  arc.sourceTopologyRegion = test_topology_region_id(3);
+  arc.sourceIsolationSheet = test_isolation_sheet_id(5);
+  arc.proposalId = 0;
+  arc.proposalSide = 0;
+  arc.proposalBoundarySegment = 0;
+  arc.startBarycentric = startBarycentric;
+  arc.endBarycentric = endBarycentric;
+  return arc;
+}
+
+} // namespace
+
+TEST(FlowRepExactProvenance, NearZeroExactDistinctEndpointsAreValid) {
+  // Edge points 3 * 2^-55 apart whose binary64 positions are identical.
+  FlowRepArc arc = exact_provenance_arc({0.5, 0.5, 0.0}, {0.5, 0.5, 0.0});
+  arc.start = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  arc.end = arc.start;
+  const FieldExactRational half = exact_ratio(1, 2);
+  const FieldExactRational nudged =
+      half + exact_binary64_value(std::ldexp(3.0, -55));
+  arc.startExactPoint = exact_provenance_edge_point(3, 10, half);
+  arc.endExactPoint = exact_provenance_edge_point(3, 10, nudged);
+  ASSERT_NE(*arc.startExactPoint, *arc.endExactPoint);
+  EXPECT_TRUE(directional::geometry::flow_rep_detail::arc_has_complete_provenance(arc));
+}
+
+TEST(FlowRepExactProvenance, TrulyCoincidentExactEndpointsAreRefused) {
+  // Both exact points are the same edge point. The binary64 positions differ,
+  // so only the exact comparison can refuse the arc.
+  FlowRepArc arc = exact_provenance_arc({0.5, 0.5, 0.0}, {0.4, 0.6, 0.0});
+  arc.start = Eigen::RowVector3d(0.0, 0.0, 0.0);
+  arc.end = Eigen::RowVector3d(1.0, 0.0, 0.0);
+  arc.startExactPoint = exact_provenance_edge_point(3, 10, exact_ratio(1, 2));
+  arc.endExactPoint = exact_provenance_edge_point(3, 10, exact_ratio(1, 2));
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::arc_has_complete_provenance(arc));
+}
+
+TEST(FlowRepExactProvenance, FloatingOnlyCoincidentEndpointsAreRefused) {
+  FlowRepArc arc = exact_provenance_arc({0.5, 0.5, 0.0}, {0.5, 0.5, 0.0});
+  arc.start = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  arc.end = arc.start;
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::arc_has_complete_provenance(arc));
+}
+
+TEST(FlowRepExactProvenance, FloatingOnlyEndpointsOneUlpApartAreValid) {
+  const double next = std::nextafter(0.5, 1.0);
+  FlowRepArc arc = exact_provenance_arc({0.5, 0.5, 0.0}, {next, 0.5, 0.0});
+  arc.start = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  arc.end = Eigen::RowVector3d(next, 0.5, 0.0);
+  EXPECT_TRUE(directional::geometry::flow_rep_detail::arc_has_complete_provenance(arc));
+}
+
+TEST(FlowRepExactProvenance, ExactEdgeParameterOutsideRangeIsRefused) {
+  // The binary64 barycentric of the end point is valid. Only the exact
+  // parameter 3/2 lies outside the edge, so only the exact check can refuse.
+  FlowRepArc arc = exact_provenance_arc({0.5, 0.5, 0.0}, {0.0, 1.0, 0.0});
+  arc.start = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  arc.end = Eigen::RowVector3d(0.0, 1.0, 0.0);
+  arc.startExactPoint = exact_provenance_edge_point(3, 10, exact_ratio(1, 2));
+  arc.endExactPoint = exact_provenance_edge_point(3, 10, exact_ratio(3, 2));
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::arc_has_complete_provenance(arc));
+}
+
+TEST(FlowRepExactProvenance, ExactFaceWeightSumOffOneIsRefused) {
+  // The binary64 weights sum to one, but the exact weights sum to 1 + 2^-60.
+  const auto face = directional::authority::SourceFaceTopologyKey::make(
+      {directional::authority::SourceVertexId::from_index(3, 16U).value(),
+       directional::authority::SourceVertexId::from_index(10, 16U).value(),
+       directional::authority::SourceVertexId::from_index(11, 16U).value()});
+  const FieldExactRational half = exact_ratio(1, 2);
+  const FieldExactRational tiny = exact_binary64_value(std::ldexp(1.0, -60));
+  FlowRepArc arc = exact_provenance_arc({0.5, 0.5, 0.0},
+                                        {0.5, 0.5, std::ldexp(1.0, -60)});
+  arc.start = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  arc.end = arc.start;
+  arc.startExactPoint = exact_provenance_edge_point(3, 10, half);
+  arc.endExactPoint = ExactSourceFacePoint{face.value(), {half, half, tiny}};
+  EXPECT_FALSE(directional::geometry::flow_rep_detail::arc_has_complete_provenance(arc));
 }
