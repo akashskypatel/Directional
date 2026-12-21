@@ -17134,3 +17134,277 @@ TEST(UniformPhaseExactLatticeCount, NonSquareRatioAroundNineCountsByFloorRoot) {
   EXPECT_EQ(above.phaseFront.product().gridU(), 2);
   EXPECT_EQ(above.phaseFront.product().gridV(), 1);
 }
+
+// Hand-derived stored periodic charts. Corners 0..3 of the unit square are
+// (0,0), (1,0), (1,1), (0,1). The diagonal from corner 0 to corner 2 splits it into
+// T0 = (0,1,2) and T1 = (0,2,3), both counterclockwise. Every expected barycentric
+// below is derived by hand in face corner order.
+namespace periodic_exact_location_fixture {
+using directional::authority::FieldExactRational;
+using directional::geometry::SurfaceTracePoint;
+using directional::geometry::SurfacePhaseFrontFailureReason;
+using directional::geometry::surface_cell_tracing_detail::PeriodicChartVerdict;
+using directional::geometry::surface_cell_tracing_detail::PeriodicLocatorTriangle;
+using directional::geometry::surface_cell_tracing_detail::certify_periodic_chart_orientation;
+using directional::geometry::surface_cell_tracing_detail::locate_periodic_chart_node;
+
+std::array<FieldExactRational, 2> exact_node(const std::int64_t xNumerator,
+                                             const std::int64_t xDenominator,
+                                             const std::int64_t yNumerator,
+                                             const std::int64_t yDenominator) {
+  return {FieldExactRational::from_ratio(xNumerator, xDenominator).value(),
+          FieldExactRational::from_ratio(yNumerator, yDenominator).value()};
+}
+
+const PeriodicLocatorTriangle kPositiveT0{
+    0, {0, 1, 2}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(1, 0), Eigen::Vector2d(1, 1)}};
+const PeriodicLocatorTriangle kPositiveT1{
+    1, {0, 2, 3}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(1, 1), Eigen::Vector2d(0, 1)}};
+// The same chart reflected by s -> -s: every determinant becomes negative.
+const PeriodicLocatorTriangle kReflectedT0{
+    0, {0, 1, 2}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(-1, 0), Eigen::Vector2d(-1, 1)}};
+const PeriodicLocatorTriangle kReflectedT1{
+    1, {0, 2, 3}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(-1, 1), Eigen::Vector2d(0, 1)}};
+// T1 reflected alone: the sign differs from T0.
+const PeriodicLocatorTriangle kFoldedT1{
+    1, {0, 2, 3}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(-1, 1), Eigen::Vector2d(0, 1)}};
+// Collinear corners: determinant zero.
+const PeriodicLocatorTriangle kDegenerateT1{
+    1, {0, 2, 3}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(1, 1), Eigen::Vector2d(2, 2)}};
+// Seam-crossing pair: corner 1 of each triangle sits at x = period = 1.
+const PeriodicLocatorTriangle kSeamS0{
+    0, {0, 1, 2}, {Eigen::Vector2d(0.5, 0), Eigen::Vector2d(1, 0), Eigen::Vector2d(1, 1)}};
+const PeriodicLocatorTriangle kSeamS1{
+    1, {0, 2, 3}, {Eigen::Vector2d(0.5, 0), Eigen::Vector2d(1, 1), Eigen::Vector2d(0.5, 1)}};
+} // namespace periodic_exact_location_fixture
+
+TEST(PeriodicChartExactLocation, PositiveChartCertifiesAndLocatesUpperTriangleNode) {
+  using namespace periodic_exact_location_fixture;
+  const std::vector<PeriodicLocatorTriangle> chart{kPositiveT0, kPositiveT1};
+  std::size_t offending = 99;
+  EXPECT_EQ(PeriodicChartVerdict::Positive,
+            certify_periodic_chart_orientation(chart, offending));
+  EXPECT_EQ(99U, offending);
+  // (1/4, 1/2) = 1/2 * (0,0) + 1/4 * (1,1) + 1/4 * (0,1): face 1, corner order (0,2,3).
+  std::size_t selected = 99;
+  SurfaceTracePoint point;
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
+            locate_periodic_chart_node(chart, false, exact_node(1, 4, 1, 2), 4,
+                                       selected, point));
+  EXPECT_EQ(1U, selected);
+  EXPECT_EQ(1, point.face);
+  EXPECT_DOUBLE_EQ(0.5, point.barycentric[0]);
+  EXPECT_DOUBLE_EQ(0.25, point.barycentric[1]);
+  EXPECT_DOUBLE_EQ(0.25, point.barycentric[2]);
+  EXPECT_TRUE(point.exactPoint.has_value());
+}
+
+TEST(PeriodicChartExactLocation, GloballyReversedChartIsAcceptedAndLocatesSameBarycentrics) {
+  using namespace periodic_exact_location_fixture;
+  const std::vector<PeriodicLocatorTriangle> chart{kReflectedT0, kReflectedT1};
+  std::size_t offending = 99;
+  EXPECT_EQ(PeriodicChartVerdict::Reversed,
+            certify_periodic_chart_orientation(chart, offending));
+  // The reflected node (-1/4, 1/2) reproduces the positive chart's face and its
+  // barycentrics in face corner order.
+  std::size_t selected = 99;
+  SurfaceTracePoint upper;
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
+            locate_periodic_chart_node(chart, true, exact_node(-1, 4, 1, 2), 4,
+                                       selected, upper));
+  EXPECT_EQ(1U, selected);
+  EXPECT_EQ(1, upper.face);
+  EXPECT_DOUBLE_EQ(0.5, upper.barycentric[0]);
+  EXPECT_DOUBLE_EQ(0.25, upper.barycentric[1]);
+  EXPECT_DOUBLE_EQ(0.25, upper.barycentric[2]);
+  // The reflected node (-3/4, 1/4) lies in T0 with barycentric (1/4, 1/2, 1/4).
+  SurfaceTracePoint lower;
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
+            locate_periodic_chart_node(chart, true, exact_node(-3, 4, 1, 4), 4,
+                                       selected, lower));
+  EXPECT_EQ(0U, selected);
+  EXPECT_EQ(0, lower.face);
+  EXPECT_DOUBLE_EQ(0.25, lower.barycentric[0]);
+  EXPECT_DOUBLE_EQ(0.5, lower.barycentric[1]);
+  EXPECT_DOUBLE_EQ(0.25, lower.barycentric[2]);
+}
+
+TEST(PeriodicChartExactLocation, FoldedTriangleIsUncertifiedAtItsIndex) {
+  using namespace periodic_exact_location_fixture;
+  const std::vector<PeriodicLocatorTriangle> chart{kPositiveT0, kFoldedT1};
+  std::size_t offending = 99;
+  EXPECT_EQ(PeriodicChartVerdict::Uncertified,
+            certify_periodic_chart_orientation(chart, offending));
+  EXPECT_EQ(1U, offending);
+}
+
+TEST(PeriodicChartExactLocation, DegenerateTriangleIsUncertifiedAtItsIndex) {
+  using namespace periodic_exact_location_fixture;
+  const std::vector<PeriodicLocatorTriangle> chart{kPositiveT0, kDegenerateT1};
+  std::size_t offending = 99;
+  EXPECT_EQ(PeriodicChartVerdict::Uncertified,
+            certify_periodic_chart_orientation(chart, offending));
+  EXPECT_EQ(1U, offending);
+}
+
+TEST(PeriodicChartExactLocation, SharedEdgeNodeTakesLeastSortedVertexKeyNotVectorOrder) {
+  using namespace periodic_exact_location_fixture;
+  // (1/2, 1/2) lies on the shared diagonal. Sorted keys: T0 = (0,1,2) < T1 = (0,2,3).
+  // T0 barycentric in corner order is (1/2, 0, 1/2); T1 would be (1/2, 1/2, 0).
+  const std::array<FieldExactRational, 2> onDiagonal = exact_node(1, 2, 1, 2);
+  for (const bool t0First : {true, false}) {
+    const std::vector<PeriodicLocatorTriangle> chart =
+        t0First ? std::vector<PeriodicLocatorTriangle>{kPositiveT0, kPositiveT1}
+                : std::vector<PeriodicLocatorTriangle>{kPositiveT1, kPositiveT0};
+    std::size_t selected = 99;
+    SurfaceTracePoint point;
+    EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
+              locate_periodic_chart_node(chart, false, onDiagonal, 4, selected, point));
+    EXPECT_EQ(t0First ? 0U : 1U, selected);
+    EXPECT_EQ(0, point.face);
+    EXPECT_DOUBLE_EQ(0.5, point.barycentric[0]);
+    EXPECT_DOUBLE_EQ(0.0, point.barycentric[1]);
+    EXPECT_DOUBLE_EQ(0.5, point.barycentric[2]);
+  }
+}
+
+TEST(PeriodicChartExactLocation, SeamCrossingChartIsCertifiedAndLocatesNodeNearSeam) {
+  using namespace periodic_exact_location_fixture;
+  const std::vector<PeriodicLocatorTriangle> chart{kSeamS0, kSeamS1};
+  std::size_t offending = 99;
+  EXPECT_EQ(PeriodicChartVerdict::Positive,
+            certify_periodic_chart_orientation(chart, offending));
+  // (7/8, 1/4) = 1/4 * (1/2,0) + 1/2 * (1,0) + 1/4 * (1,1): face 0, corner order (0,1,2).
+  std::size_t selected = 99;
+  SurfaceTracePoint point;
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
+            locate_periodic_chart_node(chart, false, exact_node(7, 8, 1, 4), 4,
+                                       selected, point));
+  EXPECT_EQ(0U, selected);
+  EXPECT_EQ(0, point.face);
+  EXPECT_DOUBLE_EQ(0.25, point.barycentric[0]);
+  EXPECT_DOUBLE_EQ(0.5, point.barycentric[1]);
+  EXPECT_DOUBLE_EQ(0.25, point.barycentric[2]);
+}
+
+TEST(PeriodicChartExactLocation, NonDyadicNodeKeepsExactThirdsAndRoundsPublishedBarycentrics) {
+  using namespace periodic_exact_location_fixture;
+  using directional::authority::ExactSourceFacePoint;
+  using directional::authority::FieldExactRational;
+  // (2/3, 1/3) is the centroid of T0 = (0,0),(1,0),(1,1): exact barycentrics (1/3, 1/3, 1/3).
+  // Its weight on T1 = (0,0),(1,1),(0,1) is -1/3 for corner (1,1), so T1 is not selected.
+  const std::vector<PeriodicLocatorTriangle> chart{kPositiveT0, kPositiveT1};
+  std::size_t selected = 99;
+  SurfaceTracePoint point;
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
+            locate_periodic_chart_node(chart, false, exact_node(2, 3, 1, 3), 4,
+                                       selected, point));
+  EXPECT_EQ(0U, selected);
+  EXPECT_EQ(0, point.face);
+  ASSERT_TRUE(point.exactPoint.has_value());
+  const auto *face = std::get_if<ExactSourceFacePoint>(&*point.exactPoint);
+  ASSERT_NE(nullptr, face);
+  // Face key order is (0,1,2), the same as corner order for T0.
+  const FieldExactRational third = FieldExactRational::from_ratio(1, 3).value();
+  for (std::size_t k = 0; k < 3; ++k) {
+    EXPECT_TRUE(face->barycentric[k] == third);
+    EXPECT_EQ(std::bit_cast<std::uint64_t>(third.nearest_binary64()),
+              std::bit_cast<std::uint64_t>(point.barycentric[k]));
+  }
+}
+
+TEST(PeriodicChartExactLocation, NodeWhoseBarycentricRoundsToOneIsRefused) {
+  using namespace periodic_exact_location_fixture;
+  // d = binary64(1/3) = (2^54 - 1) / (3 * 2^54) < 1/3, so V = (d, 0) sits on the bottom edge.
+  // The node N = (1/3, 0) lies on edge V-B with B = (1,0), inside T1 = (V,B,C), C = (1,1).
+  // Its exact weights in (V,B,C) are (2^55/(2^55+1), 1/(2^55+1), 0). The weight on V is
+  // 1 - eps with eps = 1/(2^55+1) < 2^-54, so it rounds to 1.0 in binary64 but is not 1.
+  // T0 = (0,V,D) and T2 = (V,C,D) with D = (0,1) give N a negative weight.
+  const double third = 1.0 / 3.0;
+  const std::vector<PeriodicLocatorTriangle> chart{
+      {0, {0, 4, 3}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(third, 0), Eigen::Vector2d(0, 1)}},
+      {1, {4, 1, 2}, {Eigen::Vector2d(third, 0), Eigen::Vector2d(1, 0), Eigen::Vector2d(1, 1)}},
+      {2, {4, 2, 3}, {Eigen::Vector2d(third, 0), Eigen::Vector2d(1, 1), Eigen::Vector2d(0, 1)}}};
+  std::size_t offending = 99;
+  EXPECT_EQ(PeriodicChartVerdict::Positive,
+            certify_periodic_chart_orientation(chart, offending));
+  EXPECT_EQ(99U, offending);
+  std::size_t selected = 99;
+  SurfaceTracePoint point;
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern,
+            locate_periodic_chart_node(chart, false, exact_node(1, 3, 0, 1), 5,
+                                       selected, point));
+  EXPECT_EQ(99U, selected);
+}
+
+TEST(PeriodicChartExactLocation, StrictCylinderPeriodicNodesCarryExactPoints) {
+  const auto meshPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.obj");
+  const auto fieldPath = directional::tests::benchmark_fixture_path(
+      "milestone-g/cylinder.rawfield");
+  directional::TriMesh mesh;
+  ASSERT_TRUE(directional::readOBJ(meshPath.string(), mesh));
+  const Eigen::MatrixXd rawField = read_rawfield_fixture(fieldPath, mesh.F.rows());
+  const auto crossField = directional::pipeline::finalize_surface_cell_raw_cross_field(
+      mesh, rawField);
+  const Eigen::VectorXd targetSize =
+      Eigen::VectorXd::Constant(mesh.V.rows(), 0.25);
+  directional::geometry::SurfaceCellTracingOptions options;
+  options.sourceFaceComponents.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  options.sourceFaceSheets.assign(static_cast<std::size_t>(mesh.F.rows()), 0);
+  const auto network = build_phase10_with_source_atlas(
+      mesh, crossField, targetSize, options);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  using directional::authority::ExactSourceEdgePoint;
+  using directional::authority::ExactSourceFacePoint;
+  using directional::authority::FieldExactRational;
+  using directional::authority::SourceVertexId;
+  const std::size_t extent = static_cast<std::size_t>(mesh.V.rows());
+  const FieldExactRational one = FieldExactRational::from_integer(1);
+  std::size_t faceCorners = 0;
+  std::size_t edgeCorners = 0;
+  std::size_t vertexCorners = 0;
+  for (const auto &cell : network.phaseFront.product().cells()) {
+    for (const auto &corner : cell.corners) {
+      // Every periodic node carries its exact source point.
+      ASSERT_TRUE(corner.exactPoint.has_value());
+      std::array<double, 3> expected{0.0, 0.0, 0.0};
+      for (int c = 0; c < 3; ++c) {
+        const auto id = SourceVertexId::from_index(
+            static_cast<std::int64_t>(mesh.F(corner.face, c)), extent);
+        ASSERT_TRUE(id.has_value());
+        const auto cornerIndex = static_cast<std::size_t>(c);
+        if (const auto *face = std::get_if<ExactSourceFacePoint>(&*corner.exactPoint)) {
+          const auto &keyVertices = face->face.vertices();
+          const auto found = std::find(keyVertices.begin(), keyVertices.end(), id.value());
+          ASSERT_NE(found, keyVertices.end());
+          const auto key = static_cast<std::size_t>(std::distance(keyVertices.begin(), found));
+          expected[cornerIndex] = face->barycentric[key].nearest_binary64();
+        } else if (const auto *vertex = std::get_if<SourceVertexId>(&*corner.exactPoint)) {
+          expected[cornerIndex] = vertex->index() == id.value().index() ? 1.0 : 0.0;
+        } else if (const auto *edge = std::get_if<ExactSourceEdgePoint>(&*corner.exactPoint)) {
+          // Parameter p runs from the edge's first vertex to its second.
+          if (id.value().index() == edge->edge.first().index()) {
+            expected[cornerIndex] = (one - edge->parameter).nearest_binary64();
+          } else if (id.value().index() == edge->edge.second().index()) {
+            expected[cornerIndex] = edge->parameter.nearest_binary64();
+          }
+        }
+      }
+      if (std::holds_alternative<ExactSourceFacePoint>(*corner.exactPoint)) {
+        ++faceCorners;
+      } else if (std::holds_alternative<SourceVertexId>(*corner.exactPoint)) {
+        ++vertexCorners;
+      } else {
+        ++edgeCorners;
+      }
+      for (int c = 0; c < 3; ++c) {
+        EXPECT_EQ(corner.barycentric[c], expected[static_cast<std::size_t>(c)]);
+      }
+    }
+  }
+  RecordProperty("periodicExactFaceCorners", static_cast<int>(faceCorners));
+  RecordProperty("periodicExactEdgeCorners", static_cast<int>(edgeCorners));
+  RecordProperty("periodicExactVertexCorners", static_cast<int>(vertexCorners));
+  EXPECT_GT(faceCorners + edgeCorners + vertexCorners, 0U);
+}

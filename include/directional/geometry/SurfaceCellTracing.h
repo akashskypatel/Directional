@@ -2210,6 +2210,8 @@ enum class SurfacePhaseFrontFailureReason : int {
   BoundedDiskChartWidthExceeded = 71,
   UniformLatticeMagnitudeExceeded = 72,
   ExactBarycentricRoundingChangedPattern = 73,
+  UncertifiedPeriodicChart = 74,
+  PeriodicChartWidthExceeded = 75,
 };
 
 namespace surface_cell_tracing_detail {
@@ -2261,6 +2263,38 @@ enum class BoundedDiskPointLocation { Located, NotLocated, WidthExceeded };
     const std::vector<BoundedDiskLocatorTriangle> &triangles,
     std::size_t sourceVertexExtent, const Eigen::Vector2d &uv,
     SurfaceTracePoint &point);
+
+// One stored periodic chart triangle as the periodic locator reads it: its source
+// face row, the source vertex of each corner and the stored binary64 chart value
+// of each corner, all in face corner order.
+struct PeriodicLocatorTriangle {
+  int face;
+  std::array<int, 3> vertices;
+  std::array<Eigen::Vector2d, 3> uv;
+};
+
+enum class PeriodicChartVerdict { Positive, Reversed, Uncertified };
+
+// Certifies the orientation of every stored periodic chart triangle exactly. All
+// triangles must share one strict sign. A chart negative everywhere is Reversed
+// and is located with a global corner swap; no triangle is reoriented alone. A
+// zero or mixed sign is Uncertified, and `offending` names the first triangle
+// that breaks the sign (the triangle count when no sign exists).
+[[nodiscard]] PeriodicChartVerdict certify_periodic_chart_orientation(
+    const std::vector<PeriodicLocatorTriangle> &triangles, std::size_t &offending);
+
+// Locates an exact periodic node on a chart certified by
+// certify_periodic_chart_orientation; `reversed` is its Reversed flag. Containment
+// is exact. A node in several triangles takes the least sorted vertex key. On
+// success `selected` is the triangle index, `point` holds the face row, the exact
+// source point and the nearest binary64 barycentric coordinates in face corner
+// order. Returns None, PeriodicChartWidthExceeded when an exact value exceeds the
+// locator bound, ExactBarycentricRoundingChangedPattern when a projection would
+// change the exact zero/one pattern, and InvalidPeriodicChart otherwise.
+[[nodiscard]] SurfacePhaseFrontFailureReason locate_periodic_chart_node(
+    const std::vector<PeriodicLocatorTriangle> &triangles, bool reversed,
+    const std::array<authority::FieldExactRational, 2> &node,
+    std::size_t sourceVertexExtent, std::size_t &selected, SurfaceTracePoint &point);
 
 enum class BoundedDiskSideVerdict { Clipped, Refused, WidthExceeded };
 
