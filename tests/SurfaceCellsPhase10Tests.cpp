@@ -18087,6 +18087,43 @@ TEST(SurfaceCellsPhase10, CallerResultWithoutRepresentativesPublishesVerifiedRep
             published.exactFaceRepresentatives);
 }
 
+// A caller's hand-set representative that is exactly zero is refused at its face by the strict
+// import before tracing starts.
+TEST(SurfaceCellsPhase10, CallerResultWithZeroRepresentativeIsRefusedAtItsFace) {
+  auto caller = planar_square_finalized_field();
+  caller.exactFaceRepresentativesComputed = true;
+  caller.exactFaceRepresentatives = {
+      {ENumber(1.0), ENumber(0.0), ENumber(0.0)}, {ENumber(0.0), ENumber(0.0), ENumber(0.0)}};
+  const auto result = directional::pipeline::remesh_from_cross_field_result(
+      planar_square_vertices(), planar_square_faces(), caller, planar_square_strict_options());
+
+  ASSERT_TRUE(result.is_rejected());
+  ASSERT_NE(result.rejection(), nullptr);
+  EXPECT_EQ(directional::pipeline::SurfaceCellFailureCode::ExactCrossFieldRefused,
+            result.rejection()->surfaceCellFailure);
+  EXPECT_EQ("cross-field-import", result.rejection()->stage);
+  EXPECT_EQ("strict-import RepresentativeRefused face 1",
+            result.diagnostics.terminalFailureDetailCode);
+}
+
+// A hand-set representative with a normal component is refused at its face the same way.
+TEST(SurfaceCellsPhase10, CallerResultWithNonTangentRepresentativeIsRefusedAtItsFace) {
+  auto caller = planar_square_finalized_field();
+  caller.exactFaceRepresentativesComputed = true;
+  caller.exactFaceRepresentatives = {
+      {ENumber(0.0), ENumber(0.0), ENumber(1.0)}, {ENumber(1.0), ENumber(0.0), ENumber(0.0)}};
+  const auto result = directional::pipeline::remesh_from_cross_field_result(
+      planar_square_vertices(), planar_square_faces(), caller, planar_square_strict_options());
+
+  ASSERT_TRUE(result.is_rejected());
+  ASSERT_NE(result.rejection(), nullptr);
+  EXPECT_EQ(directional::pipeline::SurfaceCellFailureCode::ExactCrossFieldRefused,
+            result.rejection()->surfaceCellFailure);
+  EXPECT_EQ("cross-field-import", result.rejection()->stage);
+  EXPECT_EQ("strict-import RepresentativeRefused face 0",
+            result.diagnostics.terminalFailureDetailCode);
+}
+
 // Face 1 rays sit exactly 45 degrees from face 0's rays, so the floating principal matching
 // breaks the tie by candidate index (matching 0). The strict import resolves the same tie by
 // the exact positive-turn rule, label 1 relative to the forward face, which is matching 3

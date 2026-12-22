@@ -24,6 +24,7 @@ using directional::TriMesh;
 using directional::authority::FieldExactRational;
 using directional::authority::FieldRecordProvenance;
 using directional::authority::import_prescribed_records;
+using directional::authority::check_exact_face_representatives;
 using directional::authority::import_strict_cross_field;
 using directional::authority::PrescribedRecordErrorCode;
 using directional::authority::PrescribedVertexIndex;
@@ -272,6 +273,60 @@ TEST(StrictCrossFieldImport, HandSetNonTangentOrZeroRepresentativeRefusesItsFace
   ASSERT_FALSE(refusedZero.ok());
   EXPECT_EQ(refusedZero.failure().code, StrictCrossFieldErrorCode::RepresentativeRefused);
   EXPECT_EQ(refusedZero.failure().face, std::optional<std::size_t>(0));
+}
+
+// The trace's trust check. The import verifies representatives before tracing, so these cases reach
+// the check only when a cross field is built without that verification.
+TEST(StrictCrossFieldImport, RepresentativeGuardRefusesAbsentAndMiscountedRepresentatives) {
+  const TriMesh mesh = square_mesh();
+  CrossFieldResult absent = square_result(0);
+  absent.exactFaceRepresentatives = {
+      {value_of(1), value_of(0), value_of(0)}, {value_of(1), value_of(0), value_of(0)}};
+  const auto refusedAbsent = check_exact_face_representatives(mesh, absent);
+  ASSERT_TRUE(refusedAbsent.has_value());
+  EXPECT_EQ(refusedAbsent->code, "RepresentativesAbsent");
+  EXPECT_FALSE(refusedAbsent->face.has_value());
+
+  CrossFieldResult miscounted = square_result(0);
+  miscounted.exactFaceRepresentativesComputed = true;
+  miscounted.exactFaceRepresentatives = {{value_of(1), value_of(0), value_of(0)}};
+  const auto refusedCount = check_exact_face_representatives(mesh, miscounted);
+  ASSERT_TRUE(refusedCount.has_value());
+  EXPECT_EQ(refusedCount->code, "RepresentativeCountMismatch");
+  EXPECT_FALSE(refusedCount->face.has_value());
+}
+
+TEST(StrictCrossFieldImport, RepresentativeGuardRefusesZeroAndNonTangentAtTheirFace) {
+  const TriMesh mesh = square_mesh();
+  // Face normal is (0,0,1): a zero representative and one with a normal component are refused.
+  CrossFieldResult zero = square_result(0);
+  zero.exactFaceRepresentativesComputed = true;
+  zero.exactFaceRepresentatives = {
+      {value_of(1), value_of(0), value_of(0)}, {value_of(0), value_of(0), value_of(0)}};
+  const auto refusedZero = check_exact_face_representatives(mesh, zero);
+  ASSERT_TRUE(refusedZero.has_value());
+  EXPECT_EQ(refusedZero->code, "RepresentativeRefused");
+  EXPECT_EQ(refusedZero->face, std::optional<std::size_t>(1));
+
+  CrossFieldResult nonTangent = square_result(0);
+  nonTangent.exactFaceRepresentativesComputed = true;
+  nonTangent.exactFaceRepresentatives = {
+      {value_of(1), value_of(0), value_of(0)}, {value_of(0), value_of(0), value_of(1)}};
+  const auto refusedTangent = check_exact_face_representatives(mesh, nonTangent);
+  ASSERT_TRUE(refusedTangent.has_value());
+  EXPECT_EQ(refusedTangent->code, "RepresentativeRefused");
+  EXPECT_EQ(refusedTangent->face, std::optional<std::size_t>(1));
+}
+
+TEST(StrictCrossFieldImport, RepresentativeGuardAcceptsTheImportedRepresentatives) {
+  const TriMesh mesh = square_mesh();
+  const std::vector<Row> rays = {square_row(), square_row()};
+  const StrictCrossFieldResult imported = import_strict_cross_field(mesh, rays, nullptr);
+  ASSERT_TRUE(imported.ok());
+  CrossFieldResult field = square_result(0);
+  field.exactFaceRepresentativesComputed = true;
+  field.exactFaceRepresentatives = imported.value().field.exactFaceRepresentatives;
+  EXPECT_FALSE(check_exact_face_representatives(mesh, field).has_value());
 }
 
 // 2 squared 13 times: 2^8192, tangent to face 0 and 8193 bits wide (the limit is 4096 bits).

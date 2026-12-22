@@ -13601,6 +13601,18 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       record_cross_field_lineage();
     }
 
+    // Backstop for every origin, the exact mesh chain included: tracing reads representatives
+    // that are present, one per face, and exactly tangent. The import verifies the ones it
+    // derives or receives, so this refuses a cross field that reached tracing unverified.
+    if (const auto representativeRefusal =
+            authority::check_exact_face_representatives(meshWhole, crossFieldProduct)) {
+      return fail_surface_cells(
+          SurfaceCellFailureCode::ExactCrossFieldRefused,
+          "cross-field-representatives", representativeRefusal->code,
+          exact_field_locus(meshWhole, representativeRefusal->face, std::nullopt,
+                            std::nullopt));
+    }
+
     SurfaceCellFeatureRailStage ownFeatureRailStage;
     if (prebuiltStage == nullptr) {
       ownFeatureRailStage =

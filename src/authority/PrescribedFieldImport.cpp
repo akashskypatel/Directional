@@ -602,6 +602,26 @@ StrictCrossFieldResult import_strict_cross_field(const TriMesh &mesh,
   return imported;
 }
 
+std::optional<ExactRepresentativeRefusal>
+check_exact_face_representatives(const TriMesh &mesh, const fields::CrossFieldResult &field) {
+  if (!field.exactFaceRepresentativesComputed) {
+    return ExactRepresentativeRefusal{"RepresentativesAbsent", std::nullopt};
+  }
+  const auto faceCount = static_cast<std::size_t>(mesh.F.rows());
+  if (field.exactFaceRepresentatives.size() != faceCount) {
+    return ExactRepresentativeRefusal{"RepresentativeCountMismatch", std::nullopt};
+  }
+  for (std::size_t f = 0; f < faceCount; ++f) {
+    const auto representative = exact_from_enumber(field.exactFaceRepresentatives[f]);
+    const auto normal = exact_normal_of_face(mesh, f);
+    if (!representative || !normal || is_zero_vector(*representative) ||
+        !dot(*normal, *representative).is_zero()) {
+      return ExactRepresentativeRefusal{"RepresentativeRefused", f};
+    }
+  }
+  return std::nullopt;
+}
+
 void apply_strict_cross_field_import(const TriMesh &mesh, const StrictCrossFieldImport &imported,
                                      fields::CrossFieldResult &result) {
   const auto edgeCount = static_cast<std::size_t>(mesh.EV.rows());

@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -292,5 +293,21 @@ import_strict_cross_field(const TriMesh &mesh, const std::vector<std::array<doub
  */
 void apply_strict_cross_field_import(const TriMesh &mesh, const StrictCrossFieldImport &imported,
                                      fields::CrossFieldResult &result);
+
+/** The first representative of a cross field that the strict trace must not use. */
+struct ExactRepresentativeRefusal {
+  /// RepresentativesAbsent, RepresentativeCountMismatch, or RepresentativeRefused.
+  std::string code;
+  /// The refused face for RepresentativeRefused; empty otherwise.
+  std::optional<std::size_t> face;
+};
+
+/**
+ * Trust check on the exact representatives a strict trace reads. They must be present, one per
+ * face, and each exactly nonzero and tangent to its face (its dot with the exact face normal is
+ * zero). Returns the first refusal, or nullopt when every representative passes.
+ */
+[[nodiscard]] std::optional<ExactRepresentativeRefusal>
+check_exact_face_representatives(const TriMesh &mesh, const fields::CrossFieldResult &field);
 
 } // namespace directional::authority
