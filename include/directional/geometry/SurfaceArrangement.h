@@ -73,6 +73,7 @@ enum class SurfaceArrangementIncidenceFailure : int {
   BoundaryRotationalSystemConflict = 22,
   BoundaryFanSectorCoverConflict = 23,
   AmbiguousPrimaryProvenance = 24,
+  AmbiguousProposalOccurrence = 25,
 };
 
 inline const char *surface_arrangement_incidence_failure_name(
@@ -128,6 +129,8 @@ inline const char *surface_arrangement_incidence_failure_name(
     return "BoundaryFanSectorCoverConflict";
   case SurfaceArrangementIncidenceFailure::AmbiguousPrimaryProvenance:
     return "AmbiguousPrimaryProvenance";
+  case SurfaceArrangementIncidenceFailure::AmbiguousProposalOccurrence:
+    return "AmbiguousProposalOccurrence";
   }
   return "Unknown";
 }
@@ -1011,6 +1014,31 @@ bool same_provenance_entry(const SurfaceArrangementProvenance &existing,
          existing.sourceT0 == value.sourceT0 &&
          existing.sourceT1 == value.sourceT1 &&
          existing.railT0 == value.railT0 && existing.railT1 == value.railT1;
+}
+
+/** Order of the boundary occurrences of one proposal: side, boundary segment,
+ *  then the exact source interval. The halfedge id is emission order and is
+ *  not part of the key. */
+template <typename Occurrence>
+auto proposal_occurrence_order_key(const Occurrence &value) {
+  return std::make_tuple(value.side, value.segment, value.sourceT0,
+                         value.sourceT1);
+}
+
+/** True when two occurrences tie on the proposal order key but come from
+ *  different halfedges. The successor of a proposal cycle is then not
+ *  determined by the published order, and the caller refuses. */
+template <typename Occurrence>
+bool proposal_occurrence_tie_is_ambiguous(
+    const std::vector<Occurrence> &sorted) {
+  return has_ambiguous_neighbour(
+      sorted,
+      [](const Occurrence &value) {
+        return proposal_occurrence_order_key(value);
+      },
+      [](const Occurrence &lhs, const Occurrence &rhs) {
+        return lhs.halfedge == rhs.halfedge;
+      });
 }
 
 } // namespace surface_arrangement_detail

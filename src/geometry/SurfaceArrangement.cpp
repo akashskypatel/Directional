@@ -2709,11 +2709,15 @@ SurfaceCellComplex build_surface_cell_complex(
       std::sort(occurrences.begin(), occurrences.end(),
                 [](const ProposalOccurrence &lhs,
                    const ProposalOccurrence &rhs) {
-                  return std::tie(lhs.side, lhs.segment, lhs.sourceT0,
-                                  lhs.sourceT1, lhs.halfedge) <
-                         std::tie(rhs.side, rhs.segment, rhs.sourceT0,
-                                  rhs.sourceT1, rhs.halfedge);
+                  return proposal_occurrence_order_key(lhs) <
+                         proposal_occurrence_order_key(rhs);
                 });
+      if (proposal_occurrence_tie_is_ambiguous(occurrences)) {
+        record_incidence_failure(
+            SurfaceArrangementIncidenceFailure::AmbiguousProposalOccurrence,
+            -1, occurrences.front().halfedge, -1, -1);
+        break;
+      }
       occurrences.erase(
           std::unique(occurrences.begin(), occurrences.end(),
                       [](const ProposalOccurrence &lhs,

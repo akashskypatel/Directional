@@ -31,6 +31,10 @@ using directional::geometry::surface_arrangement_detail::
 using directional::geometry::surface_arrangement_detail::
     same_provenance_entry;
 using directional::geometry::surface_arrangement_detail::
+    proposal_occurrence_order_key;
+using directional::geometry::surface_arrangement_detail::
+    proposal_occurrence_tie_is_ambiguous;
+using directional::geometry::surface_arrangement_detail::
     provenance_order_key;
 using directional::geometry::surface_arrangement_detail::
     order_face_interior_rays;
@@ -341,6 +345,70 @@ TEST(SurfaceArrangementOrdering, ProvenanceEntryMergesOnFaceKeyNotRow) {
       value, provenance_at(2, 1, -1, 0.2, 0.5), triple_of_row));
   EXPECT_FALSE(same_provenance_entry(
       value, provenance_at(3, 1, -1, 0.2, 0.5), triple_of_row));
+}
+
+// Proposal boundary occurrence: the halfedge that carries it.
+struct SyntheticOccurrence {
+  int halfedge = -1;
+  int side = -1;
+  int segment = -1;
+  double sourceT0 = 0.0;
+  double sourceT1 = 0.0;
+};
+
+// Sorts the occurrences into proposal order and reports the tie check.
+bool sorted_tie_is_ambiguous(std::vector<SyntheticOccurrence> entries) {
+  std::sort(entries.begin(), entries.end(),
+            [](const SyntheticOccurrence &a, const SyntheticOccurrence &b) {
+              return proposal_occurrence_order_key(a) <
+                     proposal_occurrence_order_key(b);
+            });
+  return proposal_occurrence_tie_is_ambiguous(entries);
+}
+
+TEST(SurfaceArrangementOrdering,
+     ProposalOccurrenceTieOnDistinctHalfedgesRefuses) {
+  // Two halfedges claim the same side, segment and interval. The order cannot
+  // say which one is the successor, so the tie is refused in every input order.
+  const std::vector<SyntheticOccurrence> records = {
+      {4, 0, 2, 0.2, 0.5}, {7, 0, 2, 0.2, 0.5}};
+  for_each_permutation(
+      records.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<SyntheticOccurrence> entries;
+        for (const std::size_t index : order) {
+          entries.push_back(records[index]);
+        }
+        EXPECT_TRUE(sorted_tie_is_ambiguous(entries));
+      });
+}
+
+TEST(SurfaceArrangementOrdering, ProposalOccurrenceSameHalfedgeDoesNotRefuse) {
+  // A repeated record of one halfedge is removed by the caller, not refused.
+  const std::vector<SyntheticOccurrence> records = {
+      {4, 0, 2, 0.2, 0.5}, {4, 0, 2, 0.2, 0.5}};
+  EXPECT_FALSE(sorted_tie_is_ambiguous(records));
+}
+
+TEST(SurfaceArrangementOrdering, ProposalOccurrenceIntervalComparesExactly) {
+  // Intervals 1e-13 apart are not a tie: the earlier interval orders first in
+  // every input order, whichever halfedge carries it.
+  const std::vector<SyntheticOccurrence> records = {
+      {4, 0, 2, 0.2, 0.5}, {7, 0, 2, 0.2 + 1.0e-13, 0.5}};
+  for_each_permutation(
+      records.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<SyntheticOccurrence> entries;
+        for (const std::size_t index : order) {
+          entries.push_back(records[index]);
+        }
+        EXPECT_FALSE(sorted_tie_is_ambiguous(entries));
+        std::sort(entries.begin(), entries.end(),
+                  [](const SyntheticOccurrence &a,
+                     const SyntheticOccurrence &b) {
+                    return proposal_occurrence_order_key(a) <
+                           proposal_occurrence_order_key(b);
+                  });
+        EXPECT_EQ(entries.front().halfedge, 4);
+      });
 }
 
 } // namespace
