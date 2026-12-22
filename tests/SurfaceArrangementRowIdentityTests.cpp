@@ -820,4 +820,168 @@ TEST(SurfaceArrangementPhase16,
   }
 }
 
+TEST(SurfaceArrangementPhase16, ArcEmissionOrderPreservesRowFreeOutput) {
+  // Grids of the row permutation test. Source rows stay fixed and only the
+  // order in which arcs are emitted changes, which reassigns halfedge ids.
+  for (const auto [n, k] :
+       {std::pair<int, int>{3, 2}, {3, 3}, {4, 3}, {4, 4}}) {
+    SCOPED_TRACE("grid " + std::to_string(n) + " lines " + std::to_string(k));
+    const GridLineFixture fixture = grid_line_fixture(n, k);
+    const std::vector<int> components(
+        static_cast<std::size_t>(fixture.faces.rows()), 0);
+    const std::vector<int> sheets(
+        static_cast<std::size_t>(fixture.faces.rows()), 0);
+    const int rows = static_cast<int>(fixture.faces.rows());
+    std::vector<int> identity(static_cast<std::size_t>(rows));
+    std::iota(identity.begin(), identity.end(), 0);
+
+    const RowFreeOutput baseline = build_row_free_output(
+        fixture.vertices,
+        permute_source_rows(fixture.faces, components, sheets, fixture.arcs,
+                            identity));
+    ASSERT_TRUE(!baseline.cells.empty());
+
+    for (const std::uint32_t seed : {1U, 2U, 3U, 4U}) {
+      SCOPED_TRACE("seed " + std::to_string(seed));
+      RowPermutedInput emitted = permute_source_rows(
+          fixture.faces, components, sheets, fixture.arcs, identity);
+      std::mt19937 generator(seed);
+      std::shuffle(emitted.arcs.begin(), emitted.arcs.end(), generator);
+      const RowFreeOutput permuted =
+          build_row_free_output(fixture.vertices, emitted);
+      expect_same_row_free_output(baseline, permuted);
+    }
+  }
+}
+
+TEST(SurfaceArrangementPhase16,
+     InteriorNodePositionIsVertexAttachedAndCornerFree) {
+  namespace sad = directional::geometry::surface_arrangement_detail;
+  // Row 1 lists the triangle's corners rotated. Weights are attached to vertex
+  // ids, so the same point has the same position in either row.
+  Eigen::MatrixXi faces(2, 3);
+  faces << 0, 1, 2, 2, 0, 1;
+  const Eigen::RowVector3d onRowZero(0.3, 0.5, 0.2);
+  const Eigen::RowVector3d onRowOne(0.2, 0.3, 0.5);
+  EXPECT_EQ(sad::surface_node_position(faces, {{0, onRowZero}}),
+            sad::surface_node_position(faces, {{1, onRowOne}}));
+
+  // Same face, weights swapped between two vertices: a distinct point.
+  const Eigen::RowVector3d swapped(0.2, 0.5, 0.3);
+  EXPECT_NE(sad::surface_node_position(faces, {{0, onRowZero}}),
+            sad::surface_node_position(faces, {{0, swapped}}));
+}
+
+TEST(SurfaceArrangementPhase16, CycleSequenceIsRotationAndOccurrenceOrderFree) {
+  namespace sad = directional::geometry::surface_arrangement_detail;
+  Eigen::MatrixXi faces(1, 3);
+  faces << 0, 1, 2;
+  using Occurrences = sad::SurfaceNodeOccurrences;
+  const Occurrences a{{0, Eigen::RowVector3d(0.3, 0.5, 0.2)}};
+  const Occurrences b{{0, Eigen::RowVector3d(0.2, 0.5, 0.3)}};
+  const Occurrences c{{0, Eigen::RowVector3d(0.6, 0.2, 0.2)}};
+  // Two occurrences of one node, given in both orders.
+  const Occurrences aTwice{{0, Eigen::RowVector3d(0.3, 0.5, 0.2)},
+                           {0, Eigen::RowVector3d(0.3, 0.5, 0.2)}};
+  const Occurrences aTwiceReversed{aTwice[1], aTwice[0]};
+
+  const auto canonical = sad::surface_cycle_sequence(faces, {{a, b, c}});
+  EXPECT_EQ(canonical, sad::surface_cycle_sequence(faces, {{b, c, a}}));
+  EXPECT_EQ(canonical, sad::surface_cycle_sequence(faces, {{c, a, b}}));
+  EXPECT_EQ(sad::surface_cycle_sequence(faces, {{a, b, c}}),
+            sad::surface_cycle_sequence(faces, {{aTwice, b, c}}));
+  EXPECT_EQ(sad::surface_cycle_sequence(faces, {{aTwice, b, c}}),
+            sad::surface_cycle_sequence(faces, {{aTwiceReversed, b, c}}));
+  EXPECT_NE(canonical, sad::surface_cycle_sequence(faces, {{a, c, b}}))
+      << "reversing the cycle is a different directed boundary";
+
+  // Two cells whose boundaries differ only in the barycentric order of an
+  // interior node get a strict, input-independent order.
+  const auto withA = sad::surface_cycle_sequence(faces, {{a, c}});
+  const auto withB = sad::surface_cycle_sequence(faces, {{b, c}});
+  EXPECT_TRUE((withA < withB) != (withB < withA));
+  EXPECT_EQ(withA < withB,
+            sad::surface_cycle_sequence(faces, {{c, a}}) <
+                sad::surface_cycle_sequence(faces, {{c, b}}));
+}
+
+namespace {
+
+using PendingRecord = directional::geometry::surface_arrangement_detail::
+    PendingCellOrderRecord<int>;
+
+std::vector<std::size_t>
+pending_order(std::vector<PendingRecord> records) {
+  std::sort(records.begin(), records.end(),
+            [](const PendingRecord &lhs, const PendingRecord &rhs) {
+              return directional::geometry::surface_arrangement_detail::
+                  pending_cell_order_less(lhs, rhs);
+            });
+  std::vector<std::size_t> order;
+  order.reserve(records.size());
+  for (const PendingRecord &record : records) {
+    order.push_back(record.index);
+  }
+  return order;
+}
+
+} // namespace
+
+TEST(SurfaceArrangementPhase16, PendingCellOrderUsesPositionOnPrimaryTies) {
+  namespace sad = directional::geometry::surface_arrangement_detail;
+  Eigen::MatrixXi faces(1, 3);
+  faces << 0, 1, 2;
+  const sad::SurfaceNodeOccurrences low{{0, Eigen::RowVector3d(0.3, 0.5, 0.2)}};
+  const sad::SurfaceNodeOccurrences high{
+      {0, Eigen::RowVector3d(0.6, 0.2, 0.2)}};
+  const auto lowPosition = sad::surface_cycle_sequence(faces, {{low}});
+  const auto highPosition = sad::surface_cycle_sequence(faces, {{high}});
+  ASSERT_TRUE(lowPosition < highPosition);
+
+  // Equal primary keys: the position decides, even when the halfedge ids point
+  // the other way.
+  EXPECT_EQ(pending_order({PendingRecord{0, highPosition, {1}, 0},
+                           PendingRecord{0, lowPosition, {9}, 1}}),
+            (std::vector<std::size_t>{1, 0}));
+  EXPECT_EQ(pending_order({PendingRecord{0, lowPosition, {9}, 1},
+                           PendingRecord{0, highPosition, {1}, 0}}),
+            (std::vector<std::size_t>{1, 0}));
+
+  // A differing primary key decides before any position: the lower primary
+  // comes first even though its position is the greater one.
+  EXPECT_EQ(pending_order({PendingRecord{1, lowPosition, {3}, 1},
+                           PendingRecord{0, highPosition, {5}, 0}}),
+            (std::vector<std::size_t>{0, 1}));
+
+  // Halfedge ids decide only a full tie of primary and position.
+  EXPECT_EQ(pending_order({PendingRecord{0, lowPosition, {7}, 0},
+                           PendingRecord{0, lowPosition, {2}, 1}}),
+            (std::vector<std::size_t>{1, 0}));
+}
+
+TEST(SurfaceArrangementPhase16, PendingCellOrderIsInputOrderIndependent) {
+  namespace sad = directional::geometry::surface_arrangement_detail;
+  Eigen::MatrixXi faces(1, 3);
+  faces << 0, 1, 2;
+  const sad::SurfaceNodeOccurrences low{{0, Eigen::RowVector3d(0.3, 0.5, 0.2)}};
+  const sad::SurfaceNodeOccurrences high{
+      {0, Eigen::RowVector3d(0.6, 0.2, 0.2)}};
+  const auto lowPosition = sad::surface_cycle_sequence(faces, {{low}});
+  const auto highPosition = sad::surface_cycle_sequence(faces, {{high}});
+  const std::vector<PendingRecord> records{
+      PendingRecord{0, highPosition, {4}, 0},
+      PendingRecord{0, lowPosition, {8}, 1},
+      PendingRecord{0, lowPosition, {3}, 2},
+      PendingRecord{1, lowPosition, {1}, 3}};
+
+  std::vector<std::size_t> permutation{0, 1, 2, 3};
+  do {
+    std::vector<PendingRecord> shuffled;
+    for (const std::size_t i : permutation) {
+      shuffled.push_back(records[i]);
+    }
+    EXPECT_EQ(pending_order(shuffled), (std::vector<std::size_t>{2, 1, 0, 3}));
+  } while (std::next_permutation(permutation.begin(), permutation.end()));
+}
+
 } // namespace

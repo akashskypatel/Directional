@@ -1300,6 +1300,108 @@ inline bool source_projection_chart_scope_less(
   return lhsRow < rhsRow;
 }
 
+/** Row-free value of one surface point: its barycentric weights attached to
+ * source vertex ids and sorted by vertex id. The face is identified by its
+ * vertex set and corner order does not enter, so neither the source-face row
+ * nor the corner order of that row can change the value. */
+using SurfacePointRepresentation = std::vector<std::pair<int, double>>;
+
+/** Position of one arrangement node: the sorted, de-duplicated representations
+ * of every (source face, barycentric) occurrence of the node. Rows with no
+ * valid face are skipped. */
+using SurfaceNodePosition = std::vector<SurfacePointRepresentation>;
+
+/** Secondary cell-order key (E02-T18): every directed boundary cycle as the
+ * sequence of its node positions, each cycle rotated to its least start and
+ * the cycles sorted. Cycle starts, cycle order and row order do not enter. */
+using SurfaceCycleSequence = std::vector<std::vector<SurfaceNodePosition>>;
+
+/** One node's occurrences as (source face row, barycentric) pairs. */
+using SurfaceNodeOccurrences =
+    std::vector<std::pair<int, Eigen::RowVector3d>>;
+
+inline SurfaceNodePosition surface_node_position(
+    const Eigen::MatrixXi &faces, const SurfaceNodeOccurrences &occurrences) {
+  SurfaceNodePosition position;
+  for (const auto &[face, barycentric] : occurrences) {
+    if (face < 0 || face >= faces.rows()) {
+      continue;
+    }
+    SurfacePointRepresentation representation;
+    representation.reserve(3);
+    for (int corner = 0; corner < 3; ++corner) {
+      representation.emplace_back(faces(face, corner), barycentric(corner));
+    }
+    std::sort(representation.begin(), representation.end());
+    position.push_back(std::move(representation));
+  }
+  std::sort(position.begin(), position.end());
+  position.erase(std::unique(position.begin(), position.end()), position.end());
+  return position;
+}
+
+inline SurfaceCycleSequence surface_cycle_sequence(
+    const Eigen::MatrixXi &faces,
+    const std::vector<std::vector<SurfaceNodeOccurrences>> &cycles) {
+  SurfaceCycleSequence sequence;
+  sequence.reserve(cycles.size());
+  for (const auto &cycle : cycles) {
+    std::vector<SurfaceNodePosition> positions;
+    positions.reserve(cycle.size());
+    for (const SurfaceNodeOccurrences &node : cycle) {
+      positions.push_back(surface_node_position(faces, node));
+    }
+    // Least rotation by index, so no rotated copy is built per start.
+    const std::size_t length = positions.size();
+    std::size_t best = 0;
+    for (std::size_t start = 1; start < length; ++start) {
+      for (std::size_t offset = 0; offset < length; ++offset) {
+        const SurfaceNodePosition &candidate =
+            positions[(start + offset) % length];
+        const SurfaceNodePosition &current =
+            positions[(best + offset) % length];
+        if (candidate != current) {
+          if (candidate < current) {
+            best = start;
+          }
+          break;
+        }
+      }
+    }
+    std::rotate(positions.begin(),
+                positions.begin() + static_cast<std::ptrdiff_t>(best),
+                positions.end());
+    sequence.push_back(std::move(positions));
+  }
+  std::sort(sequence.begin(), sequence.end());
+  return sequence;
+}
+
+/** Sort record of one pending cell (E02-T18 site 27). `primary` is the cycle
+ * key, `positions` the secondary key and `halfedges` the final tie-break.
+ * `index` is the cell's slot before sorting and does not enter the order. */
+template <typename PrimaryKey> struct PendingCellOrderRecord {
+  PrimaryKey primary;
+  SurfaceCycleSequence positions;
+  std::vector<int> halfedges;
+  std::size_t index = 0;
+};
+
+/** Pending-cell order: primary key, then secondary position key, then
+ * halfedge ids. Halfedge ids decide only a full tie of the first two. */
+template <typename PrimaryKey>
+inline bool pending_cell_order_less(
+    const PendingCellOrderRecord<PrimaryKey> &lhs,
+    const PendingCellOrderRecord<PrimaryKey> &rhs) {
+  if (lhs.primary != rhs.primary) {
+    return lhs.primary < rhs.primary;
+  }
+  if (lhs.positions != rhs.positions) {
+    return lhs.positions < rhs.positions;
+  }
+  return lhs.halfedges < rhs.halfedges;
+}
+
 } // namespace surface_arrangement_detail
 
 

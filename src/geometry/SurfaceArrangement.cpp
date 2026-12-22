@@ -6780,19 +6780,71 @@ SurfaceCellComplex build_surface_cell_complex(
         cell.boundaryComponentCount, sourceFaces, edges,
         cell.halfedges.size());
   };
-  std::sort(pendingCells.begin(), pendingCells.end(),
-            [&](const SurfaceArrangementCell &lhs,
-                const SurfaceArrangementCell &rhs) {
-              // Distinct cells can share a cycle key. Their halfedge ids
-              // break the tie, so cell ids never depend on std::sort's
-              // unspecified order for equal keys (O30).
-              const auto lhsKey = cell_cycle_key(lhs);
-              const auto rhsKey = cell_cycle_key(rhs);
-              if (lhsKey != rhsKey) {
-                return lhsKey < rhsKey;
-              }
-              return lhs.halfedges < rhs.halfedges;
+  // The cycle key ties when distinct cells share canonical node identities
+  // (every interior node of one face resolves to the same face entity). The
+  // secondary key orders such cells by their boundary cycles as row-free node
+  // positions, so cell ids do not depend on halfedge ids. Halfedge ids decide
+  // only a full tie of both keys: two cells with identical boundary geometry
+  // and flags, which a valid arrangement does not publish twice.
+  const auto cell_position_cycles = [&](const SurfaceArrangementCell &cell) {
+    const std::set<int> members(cell.halfedges.begin(), cell.halfedges.end());
+    const auto node_occurrences = [&](const int nodeId) {
+      SurfaceNodeOccurrences occurrences;
+      if (nodeId < 0 || nodeId >= static_cast<int>(complex.nodes.size())) {
+        return occurrences;
+      }
+      const SurfaceArrangementNode &node =
+          complex.nodes[static_cast<std::size_t>(nodeId)];
+      occurrences.emplace_back(node.sourceFace, node.barycentric);
+      for (const SurfaceArrangementNodeOccurrence &occurrence :
+           node.occurrences) {
+        occurrences.emplace_back(occurrence.sourceFace, occurrence.barycentric);
+      }
+      return occurrences;
+    };
+    std::set<int> visited;
+    std::vector<std::vector<SurfaceNodeOccurrences>> cycles;
+    for (const int start : cell.halfedges) {
+      if (visited.count(start) != 0U) {
+        continue;
+      }
+      std::vector<SurfaceNodeOccurrences> cycle;
+      int current = start;
+      while (members.count(current) != 0U && visited.insert(current).second) {
+        const SurfaceArrangementHalfedge &halfedge =
+            complex.halfedges[static_cast<std::size_t>(current)];
+        cycle.push_back(node_occurrences(halfedge.from));
+        current = halfedge.next;
+      }
+      cycles.push_back(std::move(cycle));
+    }
+    return surface_cycle_sequence(faces, cycles);
+  };
+  // Each cell's keys are computed once, then the records are sorted and the
+  // cells follow their records.
+  using PendingCellPrimaryKey =
+      decltype(cell_cycle_key(std::declval<const SurfaceArrangementCell &>()));
+  using PendingCellSortRecord =
+      surface_arrangement_detail::PendingCellOrderRecord<PendingCellPrimaryKey>;
+  std::vector<PendingCellSortRecord> orderRecords;
+  orderRecords.reserve(pendingCells.size());
+  for (std::size_t index = 0; index < pendingCells.size(); ++index) {
+    const SurfaceArrangementCell &cell = pendingCells[index];
+    orderRecords.push_back({cell_cycle_key(cell), cell_position_cycles(cell),
+                            cell.halfedges, index});
+  }
+  std::sort(orderRecords.begin(), orderRecords.end(),
+            [](const PendingCellSortRecord &lhs,
+               const PendingCellSortRecord &rhs) {
+              return surface_arrangement_detail::pending_cell_order_less(lhs,
+                                                                         rhs);
             });
+  std::vector<SurfaceArrangementCell> orderedCells;
+  orderedCells.reserve(pendingCells.size());
+  for (const PendingCellSortRecord &record : orderRecords) {
+    orderedCells.push_back(std::move(pendingCells[record.index]));
+  }
+  pendingCells = std::move(orderedCells);
   complex.cells.clear();
   complex.cells.reserve(pendingCells.size());
   for (SurfaceArrangementCell &cell : pendingCells) {
