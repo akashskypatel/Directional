@@ -2137,47 +2137,31 @@ SurfaceCellComplex build_surface_cell_complex(
       const double railParameter =
           segment.railT0 + segmentParameter *
                                (segment.railT1 - segment.railT0);
-      const bool occurrenceExists =
-          std::any_of(node.occurrences.begin(), node.occurrences.end(),
-                      [&](const SurfaceArrangementNodeOccurrence &occurrence) {
-                        return occurrence.sourceFace == face &&
-                               occurrence.sourceTopologyRegion ==
-                                   segment.sourceTopologyRegion &&
-                               occurrence.sourceChart == segment.sourceChart &&
-                               occurrence.sourceArc == segment.sourceArc &&
-                               occurrence.provenance == segment.provenance &&
-                               (occurrence.barycentric - bary).norm() <= 1.0e-12;
-                      });
+      SurfaceArrangementNodeOccurrence occurrence;
+      occurrence.sourceFace = face;
+      occurrence.barycentric = bary;
+      occurrence.sourceTopologyRegion = segment.sourceTopologyRegion;
+      occurrence.sourceChart = segment.sourceChart;
+      occurrence.sourceArc = segment.sourceArc;
+      occurrence.provenance = segment.provenance;
+      occurrence.railId = segment.railId;
+      occurrence.curveId = segment.curveId;
+      occurrence.sourceT0 = sourceParameter;
+      occurrence.sourceT1 = sourceParameter;
+      occurrence.railT0 = railParameter;
+      occurrence.railT1 = railParameter;
+      const bool occurrenceExists = std::any_of(
+          node.occurrences.begin(), node.occurrences.end(),
+          [&](const SurfaceArrangementNodeOccurrence &existing) {
+            return same_node_occurrence(existing, occurrence, face_key);
+          });
       if (!occurrenceExists) {
-        SurfaceArrangementNodeOccurrence occurrence;
-        occurrence.sourceFace = face;
-        occurrence.barycentric = bary;
-        occurrence.sourceTopologyRegion = segment.sourceTopologyRegion;
-        occurrence.sourceChart = segment.sourceChart;
-        occurrence.sourceArc = segment.sourceArc;
-        occurrence.provenance = segment.provenance;
-        occurrence.railId = segment.railId;
-        occurrence.curveId = segment.curveId;
-        occurrence.sourceT0 = sourceParameter;
-        occurrence.sourceT1 = sourceParameter;
-        occurrence.railT0 = railParameter;
-        occurrence.railT1 = railParameter;
         node.occurrences.push_back(std::move(occurrence));
         std::sort(node.occurrences.begin(), node.occurrences.end(),
-                  [](const SurfaceArrangementNodeOccurrence &a,
-                     const SurfaceArrangementNodeOccurrence &b) {
-                    return std::tie(
-                               a.sourceTopologyRegion, a.sourceChart,
-                               a.sourceFace, a.sourceArc, a.provenance,
-                               a.railId, a.curveId, a.sourceT0, a.sourceT1,
-                               a.railT0, a.railT1, a.barycentric[0],
-                               a.barycentric[1], a.barycentric[2]) <
-                           std::tie(
-                               b.sourceTopologyRegion, b.sourceChart,
-                               b.sourceFace, b.sourceArc, b.provenance,
-                               b.railId, b.curveId, b.sourceT0, b.sourceT1,
-                               b.railT0, b.railT1, b.barycentric[0],
-                               b.barycentric[1], b.barycentric[2]);
+                  [&](const SurfaceArrangementNodeOccurrence &a,
+                      const SurfaceArrangementNodeOccurrence &b) {
+                    return node_occurrence_order_key(a, face_key) <
+                           node_occurrence_order_key(b, face_key);
                   });
       }
       return found->second;
@@ -2225,9 +2209,10 @@ SurfaceCellComplex build_surface_cell_complex(
 
   std::map<std::pair<int, int>, int> halfedgeByUndirectedNodes;
   const auto append_provenance =
-      [](SurfaceArrangementHalfedge &halfedge, const Segment2 &segment,
-         const double sourceT0, const double sourceT1, const double railT0,
-         const double railT1) {
+      [&face_key](SurfaceArrangementHalfedge &halfedge,
+                  const Segment2 &segment, const double sourceT0,
+                  const double sourceT1, const double railT0,
+                  const double railT1) {
         SurfaceArrangementProvenance value;
         value.sourceArc = segment.sourceArc;
         value.provenance = segment.provenance;
@@ -2251,28 +2236,7 @@ SurfaceCellComplex build_surface_cell_complex(
         value.railT0 = railT0;
         value.railT1 = railT1;
         const auto same = [&](const SurfaceArrangementProvenance &existing) {
-          return existing.sourceArc == value.sourceArc &&
-                 existing.provenance == value.provenance &&
-                 existing.sourceFace == value.sourceFace &&
-                 existing.family == value.family &&
-                 existing.strand == value.strand &&
-                 existing.featureClass == value.featureClass &&
-                 existing.hardFeature == value.hardFeature &&
-                 existing.layoutSupport == value.layoutSupport &&
-                 existing.singularitySupport == value.singularitySupport &&
-                 existing.railId == value.railId &&
-                 existing.curveId == value.curveId &&
-                 existing.sourceTopologyRegion == value.sourceTopologyRegion &&
-                 existing.sourceChart == value.sourceChart &&
-                 existing.proposalId == value.proposalId &&
-                 existing.proposalSeedId == value.proposalSeedId &&
-                 existing.proposalSide == value.proposalSide &&
-                 existing.proposalBoundarySegment ==
-                     value.proposalBoundarySegment &&
-                 std::abs(existing.sourceT0 - value.sourceT0) <= 1.0e-12 &&
-                 std::abs(existing.sourceT1 - value.sourceT1) <= 1.0e-12 &&
-                 std::abs(existing.railT0 - value.railT0) <= 1.0e-12 &&
-                 std::abs(existing.railT1 - value.railT1) <= 1.0e-12;
+          return same_provenance_entry(existing, value, face_key);
         };
         if (std::none_of(halfedge.provenance.begin(), halfedge.provenance.end(),
                          same)) {

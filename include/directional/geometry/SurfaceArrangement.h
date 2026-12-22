@@ -960,6 +960,59 @@ int halfedge_rail_primary_index(
       });
 }
 
+/** Two node occurrences are the same occurrence when they lie on faces with
+ *  equal row-free keys, in the same region, chart, arc and provenance, at
+ *  exactly equal barycentric coordinates. Distinct stored points stay distinct
+ *  however close they are. */
+template <typename FaceKeyOf>
+bool same_node_occurrence(const SurfaceArrangementNodeOccurrence &a,
+                          const SurfaceArrangementNodeOccurrence &b,
+                          const FaceKeyOf &faceKeyOf) {
+  return faceKeyOf(a.sourceFace) == faceKeyOf(b.sourceFace) &&
+         a.sourceTopologyRegion == b.sourceTopologyRegion &&
+         a.sourceChart == b.sourceChart && a.sourceArc == b.sourceArc &&
+         a.provenance == b.provenance && a.barycentric == b.barycentric;
+}
+
+/** Order of the occurrences of one node. The face is compared by its
+ *  row-free key, so a permutation of face rows does not change the order. */
+template <typename FaceKeyOf>
+auto node_occurrence_order_key(const SurfaceArrangementNodeOccurrence &value,
+                               const FaceKeyOf &faceKeyOf) {
+  return std::make_tuple(
+      value.sourceTopologyRegion, value.sourceChart,
+      faceKeyOf(value.sourceFace), value.sourceArc, value.provenance,
+      value.railId, value.curveId, value.sourceT0, value.sourceT1,
+      value.railT0, value.railT1, value.barycentric[0], value.barycentric[1],
+      value.barycentric[2]);
+}
+
+/** Two provenance entries of one halfedge merge when every published field
+ *  is equal: stored doubles compare exactly, the face by its row-free key. */
+template <typename FaceKeyOf>
+bool same_provenance_entry(const SurfaceArrangementProvenance &existing,
+                           const SurfaceArrangementProvenance &value,
+                           const FaceKeyOf &faceKeyOf) {
+  return existing.sourceArc == value.sourceArc &&
+         existing.provenance == value.provenance &&
+         faceKeyOf(existing.sourceFace) == faceKeyOf(value.sourceFace) &&
+         existing.family == value.family && existing.strand == value.strand &&
+         existing.featureClass == value.featureClass &&
+         existing.hardFeature == value.hardFeature &&
+         existing.layoutSupport == value.layoutSupport &&
+         existing.singularitySupport == value.singularitySupport &&
+         existing.railId == value.railId && existing.curveId == value.curveId &&
+         existing.sourceTopologyRegion == value.sourceTopologyRegion &&
+         existing.sourceChart == value.sourceChart &&
+         existing.proposalId == value.proposalId &&
+         existing.proposalSeedId == value.proposalSeedId &&
+         existing.proposalSide == value.proposalSide &&
+         existing.proposalBoundarySegment == value.proposalBoundarySegment &&
+         existing.sourceT0 == value.sourceT0 &&
+         existing.sourceT1 == value.sourceT1 &&
+         existing.railT0 == value.railT0 && existing.railT1 == value.railT1;
+}
+
 } // namespace surface_arrangement_detail
 
 

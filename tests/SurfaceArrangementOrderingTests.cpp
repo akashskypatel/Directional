@@ -12,6 +12,7 @@ namespace {
 
 using directional::exact_predicates::exact_point;
 using directional::exact_predicates::ExactPoint2;
+using directional::geometry::SurfaceArrangementNodeOccurrence;
 using directional::geometry::SurfaceArrangementProvenance;
 using directional::geometry::surface_arrangement_detail::
     cell_primary_published_equal;
@@ -23,6 +24,12 @@ using directional::geometry::surface_arrangement_detail::
     has_ambiguous_neighbour;
 using directional::geometry::surface_arrangement_detail::
     order_boundary_segments;
+using directional::geometry::surface_arrangement_detail::
+    node_occurrence_order_key;
+using directional::geometry::surface_arrangement_detail::
+    same_node_occurrence;
+using directional::geometry::surface_arrangement_detail::
+    same_provenance_entry;
 using directional::geometry::surface_arrangement_detail::
     provenance_order_key;
 using directional::geometry::surface_arrangement_detail::
@@ -248,6 +255,92 @@ TEST(SurfaceArrangementOrdering,
   const SurfaceArrangementProvenance b = provenance_at(0, 1, -1, 0.5, 0.2);
   EXPECT_FALSE(cell_primary_published_equal(a, b, false));
   EXPECT_TRUE(cell_primary_published_equal(a, b, true));
+}
+
+// Node occurrence on the given face row at the given barycentric coordinates.
+SurfaceArrangementNodeOccurrence occurrence_at(const int row, const int arc,
+                                               const Eigen::RowVector3d &bary) {
+  SurfaceArrangementNodeOccurrence value;
+  value.sourceFace = row;
+  value.sourceArc = arc;
+  value.barycentric = bary;
+  return value;
+}
+
+TEST(SurfaceArrangementOrdering, NodeOccurrenceBarycentricComparesExactly) {
+  // Barycentric coordinates 1e-13 apart are two stored points, not one.
+  const auto base = occurrence_at(0, 1, Eigen::RowVector3d(0.2, 0.3, 0.5));
+  const auto near = occurrence_at(
+      0, 1, Eigen::RowVector3d(0.2 + 1.0e-13, 0.3, 0.5 - 1.0e-13));
+  EXPECT_FALSE(same_node_occurrence(base, near, row_key));
+  EXPECT_FALSE(same_node_occurrence(near, base, row_key));
+  EXPECT_TRUE(same_node_occurrence(base, base, row_key));
+}
+
+TEST(SurfaceArrangementOrdering, NodeOccurrenceOrderIgnoresFaceRow) {
+  // Rows 0 and 1 swap which vertex triple they hold. The occurrence on the
+  // smaller triple {1,2,3} (arc 1) orders first in every input order.
+  for (const bool swapped : {false, true}) {
+    const int rowLow = swapped ? 1 : 0;
+    const int rowHigh = 1 - rowLow;
+    const auto triple_of_row = [&](const int row) {
+      return row == rowLow ? std::array<int, 3>{1, 2, 3}
+                           : std::array<int, 3>{5, 6, 7};
+    };
+    const Eigen::RowVector3d bary(0.2, 0.3, 0.5);
+    const std::vector<SurfaceArrangementNodeOccurrence> records = {
+        occurrence_at(rowLow, 1, bary), occurrence_at(rowHigh, 2, bary)};
+    for_each_permutation(
+        records.size(), [&](const std::vector<std::size_t> &order) {
+          std::vector<SurfaceArrangementNodeOccurrence> entries;
+          for (const std::size_t index : order) {
+            entries.push_back(records[index]);
+          }
+          std::sort(entries.begin(), entries.end(),
+                    [&](const SurfaceArrangementNodeOccurrence &a,
+                        const SurfaceArrangementNodeOccurrence &b) {
+                      return node_occurrence_order_key(a, triple_of_row) <
+                             node_occurrence_order_key(b, triple_of_row);
+                    });
+          EXPECT_EQ(entries.front().sourceArc, 1);
+        });
+  }
+}
+
+TEST(SurfaceArrangementOrdering, ProvenanceEntryParametersComparesExactly) {
+  // Each stored source or rail parameter 1e-13 apart makes a distinct entry,
+  // so both entries survive. provenance_at sets only the rail parameters, so
+  // the source parameters are set here.
+  SurfaceArrangementProvenance base = provenance_at(0, 1, -1, 0.2, 0.5);
+  base.sourceT0 = 0.2;
+  base.sourceT1 = 0.5;
+  const auto shifted = [&](double SurfaceArrangementProvenance::*field) {
+    SurfaceArrangementProvenance value = base;
+    value.*field += 1.0e-13;
+    return value;
+  };
+  for (double SurfaceArrangementProvenance::*const field :
+       {&SurfaceArrangementProvenance::sourceT0,
+        &SurfaceArrangementProvenance::sourceT1,
+        &SurfaceArrangementProvenance::railT0,
+        &SurfaceArrangementProvenance::railT1}) {
+    EXPECT_FALSE(same_provenance_entry(base, shifted(field), row_key));
+    EXPECT_FALSE(same_provenance_entry(shifted(field), base, row_key));
+  }
+  EXPECT_TRUE(same_provenance_entry(base, base, row_key));
+}
+
+TEST(SurfaceArrangementOrdering, ProvenanceEntryMergesOnFaceKeyNotRow) {
+  // Rows 0 and 2 hold the same vertex triple, so entries on them merge. The
+  // entry on row 3 holds another triple and stays distinct.
+  const auto triple_of_row = [](const int row) {
+    return row == 3 ? std::array<int, 3>{5, 6, 7} : std::array<int, 3>{1, 2, 3};
+  };
+  const SurfaceArrangementProvenance value = provenance_at(0, 1, -1, 0.2, 0.5);
+  EXPECT_TRUE(same_provenance_entry(
+      value, provenance_at(2, 1, -1, 0.2, 0.5), triple_of_row));
+  EXPECT_FALSE(same_provenance_entry(
+      value, provenance_at(3, 1, -1, 0.2, 0.5), triple_of_row));
 }
 
 } // namespace
