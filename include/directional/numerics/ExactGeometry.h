@@ -414,6 +414,34 @@ inline int exact_orient2(const ExactPoint2 &a, const ExactPoint2 &b,
   return exact_sign(ux * vy - uy * vx);
 }
 
+/** Three-way order of two nonzero planar directions by counterclockwise angle
+ *  from the positive x-axis, over [0, 2*pi). Returns -1 if a comes first, +1
+ *  if b comes first, and 0 if a and b have the same direction. Uses only exact
+ *  signs of coordinates and of the planar cross product, so it has no
+ *  tolerance and no roots. The upper half-plane (y > 0, or y == 0 and x > 0)
+ *  comes before the lower one. Opposite directions always lie in different
+ *  half-planes, so two directions in one half-plane are equal exactly when
+ *  they are collinear. A zero vector has no direction and is a precondition
+ *  violation. */
+inline int exact_direction_compare(const ExactPoint2 &a, const ExactPoint2 &b) {
+  const auto half_plane = [](const ExactPoint2 &v) {
+    const int ySign = exact_sign(v[1]);
+    if (ySign != 0) {
+      return ySign > 0 ? 0 : 1;
+    }
+    assert(exact_sign(v[0]) != 0 && "zero vector has no direction");
+    return exact_sign(v[0]) > 0 ? 0 : 1;
+  };
+  const int halfA = half_plane(a);
+  const int halfB = half_plane(b);
+  if (halfA != halfB) {
+    return halfA < halfB ? -1 : 1;
+  }
+  const ExactPoint2 origin{ENumber(EInt(0LL)), ENumber(EInt(0LL))};
+  // A positive turn from a to b means b is counterclockwise of a, so a first.
+  return -exact_orient2(origin, a, b);
+}
+
 /** Sign of the orientation of a, b, c seen with respect to the exact normal
  *  `normal`. Equals the planar orientation after an orthogonal projection onto
  *  the plane of `normal` for points in that plane. */

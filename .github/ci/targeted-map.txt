@@ -76,6 +76,7 @@ include/directional/util/DiagnosticSink.h directional_compiled_api_tests Diagnos
 tests/DiagnosticSinkTests.cpp directional_compiled_api_tests DiagnosticSink.*:LibrarySourceScan.* # test file: its own tests run when it changes
 tests/StrictRouteSolverTests.cpp directional_compiled_api_tests StrictRouteSolverTrap.*:StrictRouteSolverTokens.*:StrictRouteSurfaceCellRails.*:StrictRouteExactField.* # test file: the strict-route solver trap, its source scan and the surface-cell rails run when it changes (E02-T11)
 tests/ExactTangentRayTests.cpp directional_compiled_api_tests ExactTangentRayTests.* # test file: exact tangent-ray matching, tie order and residue run when it changes (E02-T11)
+tests/ExactAngularComparatorTests.cpp directional_compiled_api_tests ExactAngularComparator.* # test file: exact angular comparator runs when it changes (E02-T18)
 tests/ExactBarycentricDerivativeTests.cpp directional_compiled_api_tests ExactBarycentricDerivative.* # test file: exact barycentric derivative, run when it changes (E02-T12)
 src/authority/ExactTangentRays.cpp directional_compiled_api_tests ExactTangentRayTests.* # exact tangent-ray source (E02-T11)
 tests/ExactCrossSweepTests.cpp directional_compiled_api_tests ExactCrossSweepTests.* # test file: mesh-only exact cross by certified local sweeps (E02-T11)

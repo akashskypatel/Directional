@@ -83,6 +83,7 @@ add_executable(
   tests/FieldCombingTests.cpp
   tests/ExactTangentRayTests.cpp
   tests/ExactBarycentricDerivativeTests.cpp
+  tests/ExactAngularComparatorTests.cpp
   tests/StrictRouteSolverTests.cpp
   tests/SurfaceCellTracingDisplayTests.cpp
   tests/TargetSizeDisplayTests.cpp)
