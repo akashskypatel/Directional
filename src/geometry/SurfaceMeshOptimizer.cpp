@@ -2801,10 +2801,11 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
         evaluate_surface_quad_quality(vertices, quads, face, sourceNormal);
     const std::optional<directional::exact_predicates::ExactPoint3> reference =
         exact_source_face_normal(constraints, faceSource);
+    // Without a source reference the exact convexity test cannot run; the quad
+    // is refused rather than judged by the floating convexity check.
     const bool convex =
-        reference.has_value()
-            ? exact_quad_corners_convex(vertices, quads, face, *reference)
-            : quality.convex;
+        reference.has_value() &&
+        exact_quad_corners_convex(vertices, quads, face, *reference);
     if (!convex) {
       ++report.nonConvex;
     }

@@ -223,6 +223,35 @@ TEST(SurfaceMeshOptimizerPhase21,
 }
 
 TEST(SurfaceMeshOptimizerPhase21,
+     QuadWithoutSourceReferenceIsRefusedNotJudgedByFloatingConvexity) {
+  // A convex unit square in the source plane. Without a source reference for
+  // its corners the exact convexity test cannot run, so the quad must count as
+  // non-convex rather than pass the floating check.
+  Eigen::MatrixXd vertices(4, 3);
+  vertices << 0.0, 0.0, 0.0,
+      1.0, 0.0, 0.0,
+      1.0, 1.0, 0.0,
+      0.0, 1.0, 0.0;
+  Eigen::MatrixXi sourceFaces(2, 3);
+  sourceFaces << 0, 1, 2,
+      0, 2, 3;
+  const auto constraints = make_constraints(
+      vertices, sourceFaces, Eigen::RowVector3d(0.0, 0.0, 1.0));
+  auto optimization =
+      directional::geometry::optimize_projected_surface_mesh(
+          vertices, one_quad(), constraints);
+  const auto referenced = directional::geometry::validate_final_surface_mesh(
+      vertices, one_quad(), constraints, optimization);
+  EXPECT_EQ(referenced.nonConvex, 0);
+
+  optimization.vertexProvenance.assign(4, directional::geometry::SurfacePoint{});
+  const auto unreferenced = directional::geometry::validate_final_surface_mesh(
+      vertices, one_quad(), constraints, optimization);
+  EXPECT_EQ(unreferenced.nonConvex, 1);
+  EXPECT_FALSE(unreferenced.accepted);
+}
+
+TEST(SurfaceMeshOptimizerPhase21,
      BidirectionalSamplingDetectsSourceCoverageHole) {
   Eigen::MatrixXd source(4, 3);
   source << 0.0, 0.0, 0.0,
