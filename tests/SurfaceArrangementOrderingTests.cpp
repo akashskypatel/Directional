@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <vector>
@@ -647,6 +648,130 @@ TEST(SurfaceArrangementOrdering,
   const auto agreement = agree_fan_candidates(fans);
   EXPECT_FALSE(agreement.scoreConflict);
   EXPECT_EQ(agreement.agreeing.size(), 2U);
+}
+
+namespace detail = directional::geometry::surface_arrangement_detail;
+
+struct VertexRay {
+  int halfedge = -1;
+  int fanOrder = 0;
+  ExactPoint2 exactDirection;
+};
+
+// A ray at barycentric corner coefficients (start, end) of face `order` in a
+// fan of `faceCount` faces, with its canonical key applied.
+VertexRay fan_ray(const int halfedge, const int order, const int faceCount,
+                  const bool closed, const double start, const double end) {
+  const detail::VertexFanKey key = detail::canonical_vertex_fan_key(
+      order, faceCount, closed,
+      detail::vertex_corner_exact_direction(start, end));
+  return {halfedge, key.fanOrder, key.corner};
+}
+
+std::vector<int> sorted_halfedges(std::vector<VertexRay> rays,
+                                  std::vector<std::size_t> *ties = nullptr) {
+  const std::vector<std::size_t> tied =
+      detail::order_exact_vertex_fan_rays(rays);
+  if (ties != nullptr) {
+    *ties = tied;
+  }
+  std::vector<int> halfedges;
+  for (const VertexRay &ray : rays) {
+    halfedges.push_back(ray.halfedge);
+  }
+  return halfedges;
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanWithinCornerNearDirectionsOrder) {
+  std::vector<std::size_t> ties;
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 0, 3, false, 1.0, 2.0e-11),
+      fan_ray(1, 0, 3, false, 1.0, 1.0e-11)};
+  EXPECT_EQ(sorted_halfedges(rays, &ties), (std::vector<int>{1, 0}));
+  EXPECT_TRUE(ties.empty());
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanOneUlpApartOrdersWithoutTie) {
+  std::vector<std::size_t> ties;
+  const double base = 0.5;
+  const double next = std::nextafter(base, 1.0);
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 0, 3, false, 1.0, next), fan_ray(1, 0, 3, false, 1.0, base)};
+  EXPECT_EQ(sorted_halfedges(rays, &ties), (std::vector<int>{1, 0}));
+  EXPECT_TRUE(ties.empty());
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanStartCoefficientBelowQuantumOrders) {
+  // The start coefficients differ by 2e-11, so both round to the same 1e-10
+  // grid point. The larger start has the smaller corner angle and comes first.
+  std::vector<std::size_t> ties;
+  const double start = 0.5;
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 0, 3, false, start, 0.5),
+      fan_ray(1, 0, 3, false, start + 2.0e-11, 0.5)};
+  EXPECT_EQ(sorted_halfedges(rays, &ties), (std::vector<int>{1, 0}));
+  EXPECT_TRUE(ties.empty());
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanOrderDominatesCornerDirection) {
+  std::vector<std::size_t> ties;
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 1, 3, false, 1.0, 0.0),
+      fan_ray(1, 0, 3, false, 0.2, 0.9)};
+  EXPECT_EQ(sorted_halfedges(rays, &ties), (std::vector<int>{1, 0}));
+  EXPECT_TRUE(ties.empty());
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanSharedEdgeFromBothSidesIsOneKey) {
+  // Face 0 reaches the shared edge through its end edge; face 1 through its
+  // start edge. Both must carry the key of face 1's start edge.
+  std::vector<std::size_t> ties;
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 0, 3, false, 0.0, 0.5), fan_ray(1, 1, 3, false, 1.0, 0.0)};
+  sorted_halfedges(rays, &ties);
+  EXPECT_EQ(ties.size(), 1U);
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanNegativeCoefficientClampsToSharedEdge) {
+  std::vector<std::size_t> ties;
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 0, 3, false, -1.0e-17, 0.5), fan_ray(1, 1, 3, false, 1.0, 0.0)};
+  sorted_halfedges(rays, &ties);
+  EXPECT_EQ(ties.size(), 1U);
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanSharedEdgeOrdersBeforeNextFaceInterior) {
+  std::vector<std::size_t> ties;
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 1, 3, false, 1.0, 1.0e-11), fan_ray(1, 0, 3, false, 0.0, 0.5)};
+  EXPECT_EQ(sorted_halfedges(rays, &ties), (std::vector<int>{1, 0}));
+  EXPECT_TRUE(ties.empty());
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanClosedLastEdgeWrapsToFirstFace) {
+  std::vector<std::size_t> ties;
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 2, 3, true, 0.0, 0.5), fan_ray(1, 0, 3, true, 1.0, 0.0)};
+  sorted_halfedges(rays, &ties);
+  EXPECT_EQ(ties.size(), 1U);
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanOpenLastEdgeStaysLast) {
+  std::vector<std::size_t> ties;
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 2, 3, false, 0.0, 0.5), fan_ray(1, 1, 3, false, 0.0, 0.5)};
+  EXPECT_EQ(rays[0].fanOrder, 2);
+  EXPECT_EQ(rays[1].fanOrder, 2);
+  EXPECT_EQ(sorted_halfedges(rays, &ties), (std::vector<int>{1, 0}));
+  EXPECT_TRUE(ties.empty());
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanExactDirectionTieRefuses) {
+  std::vector<std::size_t> ties;
+  const std::vector<VertexRay> rays = {
+      fan_ray(0, 1, 3, false, 1.0, 0.5), fan_ray(1, 1, 3, false, 1.0, 0.5)};
+  sorted_halfedges(rays, &ties);
+  EXPECT_EQ(ties.size(), 1U);
 }
 
 } // namespace

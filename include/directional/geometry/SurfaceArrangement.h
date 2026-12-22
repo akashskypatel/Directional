@@ -764,6 +764,81 @@ std::vector<std::size_t> order_exact_wedge_rays(std::vector<Ray> &rays) {
   return tiedIndices;
 }
 
+/** Exact key of a source-vertex wedge ray. `fanOrder` is the position of the
+ *  incident face in the fan around the vertex. `corner` is the direction inside
+ *  that face's corner, given by the barycentric coefficients of the corner's
+ *  start edge (vertex to next vertex) and end edge (vertex to the vertex after
+ *  next). Both are nonnegative and not both zero. */
+struct VertexFanKey {
+  int fanOrder = 0;
+  exact_predicates::ExactPoint2 corner;
+};
+
+/** Corner direction from the two barycentric coefficients of a point. A
+ *  negative coefficient, which the accepted tolerance admits, is clamped to
+ *  zero as in the parameter path. */
+inline exact_predicates::ExactPoint2
+vertex_corner_exact_direction(const double startCoefficient,
+                              const double endCoefficient) {
+  using namespace exact_predicates;
+  const ENumber zero(EInt(0LL));
+  ENumber start = exact_binary64(startCoefficient);
+  ENumber end = exact_binary64(endCoefficient);
+  if (exact_sign(start) < 0) {
+    start = zero;
+  }
+  if (exact_sign(end) < 0) {
+    end = zero;
+  }
+  return {start, end};
+}
+
+/** Canonical fan key. A direction exactly on the end edge of a face belongs to
+ *  the start edge of the next face, so both sides of a shared fan edge give one
+ *  key. On a closed fan the next face after the last one is face 0. On an open
+ *  fan the last face keeps its end edge, which stays last. */
+inline VertexFanKey canonical_vertex_fan_key(
+    const int fanOrder, const int faceCount, const bool closed,
+    const exact_predicates::ExactPoint2 &corner) {
+  using namespace exact_predicates;
+  const ENumber zero(EInt(0LL));
+  const ENumber one(EInt(1LL));
+  if (exact_sign(corner[0]) == 0) {
+    if (closed && faceCount > 0) {
+      return {(fanOrder + 1) % faceCount, {one, zero}};
+    }
+    if (!closed && fanOrder + 1 < faceCount) {
+      return {fanOrder + 1, {one, zero}};
+    }
+  }
+  return {fanOrder, corner};
+}
+
+/** Sort source-vertex wedge rays by fan order, then by exact corner direction.
+ *  Equal keys are not broken. Returns the sorted index of every ray whose key
+ *  equals its predecessor's; the caller refuses the wedge for each one. Each
+ *  Ray needs `fanOrder` and `exactDirection` members. */
+template <typename Ray>
+std::vector<std::size_t> order_exact_vertex_fan_rays(std::vector<Ray> &rays) {
+  const auto compare = [](const Ray &lhs, const Ray &rhs) {
+    if (lhs.fanOrder != rhs.fanOrder) {
+      return lhs.fanOrder < rhs.fanOrder ? -1 : 1;
+    }
+    return exact_predicates::exact_direction_compare(lhs.exactDirection,
+                                                     rhs.exactDirection);
+  };
+  std::sort(rays.begin(), rays.end(), [&](const Ray &lhs, const Ray &rhs) {
+    return compare(lhs, rhs) < 0;
+  });
+  std::vector<std::size_t> tiedIndices;
+  for (std::size_t index = 1; index < rays.size(); ++index) {
+    if (compare(rays[index], rays[index - 1U]) == 0) {
+      tiedIndices.push_back(index);
+    }
+  }
+  return tiedIndices;
+}
+
 /** Exact planar direction of a chart halfedge in the frame of a source edge.
  *  `displacement` is the exact 3D displacement of the halfedge inside the face,
  *  and `third` is the face vertex off the edge `low`-`high`. The x axis is the

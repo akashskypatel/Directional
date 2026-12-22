@@ -766,7 +766,7 @@ bool intrinsic_vertex_outgoing_parameter(
     const VertexFanWedges &wedges,
     const std::vector<SurfaceArrangementNode> &nodes,
     const SurfaceArrangementHalfedge &halfedge, const int sourceVertex,
-    double &parameter) {
+    double &parameter, VertexFanKey &fanKey) {
   if (halfedge.from < 0 || halfedge.to < 0 ||
       halfedge.from >= static_cast<int>(nodes.size()) ||
       halfedge.to >= static_cast<int>(nodes.size()) ||
@@ -814,6 +814,15 @@ bool intrinsic_vertex_outgoing_parameter(
   if (localAngle < -1.0e-10 || localAngle > cornerAngle + 1.0e-10) {
     return false;
   }
+  const auto cornerKey = vertex_corner_exact_direction(
+      toBarycentric[(corner + 1) % 3], toBarycentric[(corner + 2) % 3]);
+  if (exact_predicates::exact_sign(cornerKey[0]) == 0 &&
+      exact_predicates::exact_sign(cornerKey[1]) == 0) {
+    return false;
+  }
+  fanKey = canonical_vertex_fan_key(found->second.order,
+                                    found->second.faceCount,
+                                    found->second.closed, cornerKey);
   const double localFraction =
       std::clamp(localAngle / cornerAngle, 0.0, 1.0);
   parameter = static_cast<double>(found->second.order) + localFraction;
@@ -2422,13 +2431,16 @@ SurfaceCellComplex build_surface_cell_complex(
     double localParameter = 0.0;
     double leftScore = 0.0;
     // Exact planar direction of the halfedge in the chart's uv frame, decoded
-    // from the stored binary64 barycentric endpoints.
+    // from the stored binary64 barycentric endpoints. For a source vertex it is
+    // the corner key instead, with fanOrder (see VertexFanKey).
     exact_predicates::ExactPoint2 exactDirection;
+    int fanOrder = 0;
   };
   struct DirectedWedgeRay {
     int halfedge = -1;
     double parameter = 0.0;
     exact_predicates::ExactPoint2 exactDirection;
+    int fanOrder = 0;
     std::vector<DirectedWedgeWitness> witnesses;
   };
 
@@ -2534,7 +2546,7 @@ SurfaceCellComplex build_surface_cell_complex(
       [&](const SurfaceArrangementHalfedge &halfedge,
           const SourceChartScope &chart, const ResolvedSourceEntity &entity,
           double &parameter, double &leftScore,
-          exact_predicates::ExactPoint2 &exactDirection) {
+          exact_predicates::ExactPoint2 &exactDirection, int &fanOrder) {
         SurfacePoint fromPoint;
         SurfacePoint toPoint;
         if (!node_point_on_chart(halfedge.from, chart, fromPoint) ||
@@ -2569,9 +2581,16 @@ SurfaceCellComplex build_surface_cell_complex(
           SurfaceArrangementHalfedge chartHalfedge = halfedge;
           chartHalfedge.sourceFace = chart_source_face(chart);
           chartHalfedge.sourceChart = chart.chart;
-          return intrinsic_vertex_outgoing_parameter(
-              vertices, faces, vertexFanWedges, complex.nodes, chartHalfedge,
-              static_cast<int>(vertexSupport->vertex.index()), parameter);
+          VertexFanKey fanKey;
+          if (!intrinsic_vertex_outgoing_parameter(
+                  vertices, faces, vertexFanWedges, complex.nodes, chartHalfedge,
+                  static_cast<int>(vertexSupport->vertex.index()), parameter,
+                  fanKey)) {
+            return false;
+          }
+          fanOrder = fanKey.fanOrder;
+          exactDirection = fanKey.corner;
+          return true;
         }
         if (entity.kind() == SourceEntityKind::SourceEdge) {
           const auto *edgeSupport =
@@ -2872,8 +2891,9 @@ SurfaceCellComplex build_surface_cell_complex(
       double parameter = 0.0;
       double leftScore = 0.0;
       exact_predicates::ExactPoint2 exactDirection;
+      int fanOrder = 0;
       if (!directed_chart_parameter(halfedge, chart, *entity, parameter,
-                                    leftScore, exactDirection)) {
+                                    leftScore, exactDirection, fanOrder)) {
         continue;
       }
       DirectedWedgeWitness witness;
@@ -2883,6 +2903,7 @@ SurfaceCellComplex build_surface_cell_complex(
       witness.localParameter = parameter;
       witness.leftScore = leftScore;
       witness.exactDirection = exactDirection;
+      witness.fanOrder = fanOrder;
       wedgeWitnesses[static_cast<std::size_t>(halfedge.from)][*entity]
                     [halfedge.id]
                         .push_back(std::move(witness));
@@ -2984,6 +3005,7 @@ SurfaceCellComplex build_surface_cell_complex(
         ray.halfedge = halfedgeId;
         ray.parameter = canonicalParameter;
         ray.exactDirection = witnesses.front().exactDirection;
+        ray.fanOrder = witnesses.front().fanOrder;
         ray.witnesses = witnesses;
         rays.push_back(std::move(ray));
         halfedgeWedges[static_cast<std::size_t>(halfedgeId)].push_back(
@@ -2994,20 +3016,8 @@ SurfaceCellComplex build_surface_cell_complex(
           wedgeKind == SourceEntityKind::SourceEdge) {
         tiedIndices = surface_arrangement_detail::order_exact_wedge_rays(rays);
       } else {
-        std::sort(rays.begin(), rays.end(), [&](const DirectedWedgeRay &lhs,
-                                                const DirectedWedgeRay &rhs) {
-          if (std::abs(lhs.parameter - rhs.parameter) > parameterTolerance) {
-            return lhs.parameter < rhs.parameter;
-          }
-          return lhs.halfedge < rhs.halfedge;
-        });
-        for (std::size_t index = 1; index < rays.size(); ++index) {
-          if (std::abs(rays[index].parameter - rays[index - 1U].parameter) <=
-                  parameterTolerance &&
-              rays[index].halfedge != rays[index - 1U].halfedge) {
-            tiedIndices.push_back(index);
-          }
-        }
+        tiedIndices = surface_arrangement_detail::order_exact_vertex_fan_rays(
+            rays);
       }
       for (const std::size_t index : tiedIndices) {
         ++complex.diagnostics.successorAmbiguityCount;
