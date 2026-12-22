@@ -1877,6 +1877,8 @@ SurfaceCellComplex build_surface_cell_complex(
     segment.sourceFace = arc.sourceFace;
     segment.start = bary_to_uv(arc.startBarycentric);
     segment.end = bary_to_uv(arc.endBarycentric);
+    segment.startExactPoint = arc.startExactPoint;
+    segment.endExactPoint = arc.endExactPoint;
     segment.family = arc.family;
     segment.strand = arc.strand;
     segment.featureClass = arc.featureClass;
@@ -1897,8 +1899,16 @@ SurfaceCellComplex build_surface_cell_complex(
       embeddingValid = false;
       continue;
     }
+    const Eigen::Vector2d unclippedStart = segment.start;
+    const Eigen::Vector2d unclippedEnd = segment.end;
     if (clip_to_triangle(segment.start, segment.end, segment.sourceT0,
                          segment.sourceT1)) {
+      if (segment.start != unclippedStart) {
+        segment.startExactPoint.reset();
+      }
+      if (segment.end != unclippedEnd) {
+        segment.endExactPoint.reset();
+      }
       segments.push_back(segment);
     }
   }

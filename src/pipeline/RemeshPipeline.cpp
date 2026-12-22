@@ -11718,6 +11718,10 @@ surface_arrangement_arcs_from_flow_rep(
     arrangementArc.sourceFace = arc.sourceFace;
     arrangementArc.startBarycentric = arc.startBarycentric;
     arrangementArc.endBarycentric = arc.endBarycentric;
+    arrangementArc.startExactPoint = arc.startExactPoint;
+    arrangementArc.endExactPoint = arc.endExactPoint;
+    arrangementArc.startExactBarycentric = arc.startExactBarycentric;
+    arrangementArc.endExactBarycentric = arc.endExactBarycentric;
     arrangementArc.family = arc.family;
     arrangementArc.strand = arc.strandProvenance;
     arrangementArc.featureClass = arc.featureClass;

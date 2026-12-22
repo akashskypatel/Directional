@@ -255,6 +255,14 @@ struct SurfaceArrangementArc {
   int sourceFace = -1;
   Eigen::RowVector3d startBarycentric = Eigen::RowVector3d::Zero();
   Eigen::RowVector3d endBarycentric = Eigen::RowVector3d::Zero();
+  // Exact endpoint carriers, as in FlowRepArc. Empty unless the producer holds
+  // the exact value; cleared whenever an endpoint moves without one.
+  std::optional<authority::ExactSourcePoint> startExactPoint;
+  std::optional<authority::ExactSourcePoint> endExactPoint;
+  std::optional<std::array<authority::FieldExactRational, 3>>
+      startExactBarycentric;
+  std::optional<std::array<authority::FieldExactRational, 3>>
+      endExactBarycentric;
   int family = 0;
   int strand = -1;
   int featureClass = 0;
@@ -573,6 +581,10 @@ struct Segment2 {
   int sourceFace = -1;
   Eigen::Vector2d start = Eigen::Vector2d::Zero();
   Eigen::Vector2d end = Eigen::Vector2d::Zero();
+  // Exact endpoint points of the input arc, cleared when clipping moves the
+  // endpoint.
+  std::optional<authority::ExactSourcePoint> startExactPoint;
+  std::optional<authority::ExactSourcePoint> endExactPoint;
   int family = -1;
   int strand = -1;
   int featureClass = 0;
