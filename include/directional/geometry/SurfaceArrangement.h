@@ -1041,6 +1041,38 @@ bool proposal_occurrence_tie_is_ambiguous(
       });
 }
 
+/** Order of the boundary subsegment witnesses of one halfedge. Every field
+ *  that the output publishes is in the key, and the parameters compare as
+ *  stored binary64 values. The source face and source edge are not in the
+ *  key: nothing reads them after selection, so witnesses that differ only in
+ *  those fields are the same record. */
+template <typename Witness>
+auto boundary_witness_order_key(const Witness &value) {
+  return std::make_tuple(value.loop, value.edgeOrder, value.sourceEdgeKey,
+                         value.sourceTopologyRegion, value.sourceChart,
+                         value.side, value.parameter0, value.parameter1);
+}
+
+/** Sorts the witnesses of one halfedge by the exact key and merges the exact
+ *  ties. Returns the number of distinct witnesses; the caller refuses unless
+ *  it is one. */
+template <typename Witness>
+std::size_t merge_exact_boundary_witnesses(std::vector<Witness> &candidates) {
+  std::sort(candidates.begin(), candidates.end(),
+            [](const Witness &lhs, const Witness &rhs) {
+              return boundary_witness_order_key(lhs) <
+                     boundary_witness_order_key(rhs);
+            });
+  candidates.erase(
+      std::unique(candidates.begin(), candidates.end(),
+                  [](const Witness &lhs, const Witness &rhs) {
+                    return boundary_witness_order_key(lhs) ==
+                           boundary_witness_order_key(rhs);
+                  }),
+      candidates.end());
+  return candidates.size();
+}
+
 } // namespace surface_arrangement_detail
 
 

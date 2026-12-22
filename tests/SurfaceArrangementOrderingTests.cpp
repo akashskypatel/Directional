@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 namespace {
@@ -38,6 +39,8 @@ using directional::geometry::surface_arrangement_detail::
     provenance_order_key;
 using directional::geometry::surface_arrangement_detail::
     order_face_interior_rays;
+using directional::geometry::surface_arrangement_detail::
+    merge_exact_boundary_witnesses;
 
 // Synthetic records with the members the ordering functions read.
 struct SyntheticRay {
@@ -409,6 +412,83 @@ TEST(SurfaceArrangementOrdering, ProposalOccurrenceIntervalComparesExactly) {
                   });
         EXPECT_EQ(entries.front().halfedge, 4);
       });
+}
+
+// Boundary witness of one halfedge with the fields the merge reads.
+struct SyntheticBoundaryWitness {
+  int loop = -1;
+  int edgeOrder = -1;
+  std::optional<int> sourceEdgeKey;
+  std::optional<int> sourceTopologyRegion;
+  std::optional<int> sourceChart;
+  int side = 0;
+  int sourceFace = -1;
+  double parameter0 = 0.0;
+  double parameter1 = 0.0;
+};
+
+SyntheticBoundaryWitness boundary_witness(const int sourceFace,
+                                          const double parameter0,
+                                          const double parameter1) {
+  SyntheticBoundaryWitness value;
+  value.loop = 2;
+  value.edgeOrder = 1;
+  value.sourceEdgeKey = 7;
+  value.sourceTopologyRegion = 0;
+  value.sourceChart = 3;
+  value.side = 1;
+  value.sourceFace = sourceFace;
+  value.parameter0 = parameter0;
+  value.parameter1 = parameter1;
+  return value;
+}
+
+std::size_t merged_boundary_witness_count(
+    const std::vector<SyntheticBoundaryWitness> &records,
+    const std::vector<std::size_t> &order) {
+  std::vector<SyntheticBoundaryWitness> entries;
+  for (const std::size_t index : order) {
+    entries.push_back(records[index]);
+  }
+  return merge_exact_boundary_witnesses(entries);
+}
+
+TEST(SurfaceArrangementOrdering, BoundaryWitnessParametersComparesExactly) {
+  // Parameters 1e-13 apart are two witnesses in every input order. A 1e12
+  // quantized key would merge them and hide the contradiction.
+  const std::vector<SyntheticBoundaryWitness> records = {
+      boundary_witness(4, 0.25, 0.5), boundary_witness(9, 0.25 + 1.0e-13, 0.5)};
+  for_each_permutation(records.size(),
+                       [&](const std::vector<std::size_t> &order) {
+                         EXPECT_EQ(merged_boundary_witness_count(records, order),
+                                   2U);
+                       });
+}
+
+TEST(SurfaceArrangementOrdering, BoundaryWitnessExactTieMergesWithoutRefusal) {
+  // Witnesses that differ only in the source face are one record: nothing
+  // reads that field after selection, so the merge must not refuse.
+  const std::vector<SyntheticBoundaryWitness> records = {
+      boundary_witness(4, 0.25, 0.5), boundary_witness(9, 0.25, 0.5)};
+  for_each_permutation(records.size(),
+                       [&](const std::vector<std::size_t> &order) {
+                         EXPECT_EQ(merged_boundary_witness_count(records, order),
+                                   1U);
+                       });
+}
+
+TEST(SurfaceArrangementOrdering, BoundaryWitnessSideDifferenceStaysDistinct) {
+  // A published difference (the side) keeps two witnesses apart in every
+  // input order, so the caller refuses ContradictoryBoundarySide.
+  SyntheticBoundaryWitness other = boundary_witness(9, 0.25, 0.5);
+  other.side = -1;
+  const std::vector<SyntheticBoundaryWitness> records = {
+      boundary_witness(4, 0.25, 0.5), other};
+  for_each_permutation(records.size(),
+                       [&](const std::vector<std::size_t> &order) {
+                         EXPECT_EQ(merged_boundary_witness_count(records, order),
+                                   2U);
+                       });
 }
 
 } // namespace

@@ -3152,14 +3152,6 @@ SurfaceCellComplex build_surface_cell_complex(
       const auto quantized_parameter = [](const double value) {
         return static_cast<std::int64_t>(std::llround(value * 1.0e12));
       };
-      const auto witness_key = [&](const BoundarySubsegmentWitness &witness) {
-        return std::make_tuple(
-            witness.loop, witness.edgeOrder, witness.sourceEdgeKey,
-            witness.sourceTopologyRegion, witness.sourceChart, witness.side,
-            quantized_parameter(witness.parameter0),
-            quantized_parameter(witness.parameter1));
-      };
-
       for (const SurfaceArrangementHalfedge &halfedge : complex.halfedges) {
         std::vector<BoundarySubsegmentWitness> candidates;
         for (const SurfaceArrangementProvenance &entry : halfedge.provenance) {
@@ -3270,18 +3262,7 @@ SurfaceCellComplex build_surface_cell_complex(
         if (candidates.empty()) {
           continue;
         }
-        std::sort(candidates.begin(), candidates.end(),
-                  [&](const BoundarySubsegmentWitness &lhs,
-                      const BoundarySubsegmentWitness &rhs) {
-                    return witness_key(lhs) < witness_key(rhs);
-                  });
-        candidates.erase(
-            std::unique(candidates.begin(), candidates.end(),
-                        [&](const BoundarySubsegmentWitness &lhs,
-                            const BoundarySubsegmentWitness &rhs) {
-                          return witness_key(lhs) == witness_key(rhs);
-                        }),
-            candidates.end());
+        surface_arrangement_detail::merge_exact_boundary_witnesses(candidates);
         if (candidates.size() != 1U) {
           record_incidence_failure(
               SurfaceArrangementIncidenceFailure::ContradictoryBoundarySide,
