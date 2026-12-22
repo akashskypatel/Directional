@@ -820,6 +820,74 @@ TEST(SurfaceArrangementPhase16,
   }
 }
 
+// A fan of `sides` source triangles around an interior centre vertex, with one
+// median arc per triangle from the centre to the midpoint of its rim edge. The
+// medians meet at the centre (an even fan has straight crossing pairs through
+// it) and end on the source boundary, so the fan exercises vertex wedge
+// sectors and boundary edge intervals.
+GridLineFixture star_median_fixture(const int sides) {
+  GridLineFixture fixture;
+  const double pi = std::acos(-1.0);
+  fixture.vertices.resize(sides + 1, 3);
+  for (int i = 0; i < sides; ++i) {
+    const double angle = 2.0 * pi * i / sides;
+    fixture.vertices.row(i) << std::cos(angle), std::sin(angle), 0.0;
+  }
+  fixture.vertices.row(sides) << 0.0, 0.0, 0.0;
+  fixture.faces.resize(sides, 3);
+  for (int i = 0; i < sides; ++i) {
+    fixture.faces.row(i) << i, (i + 1) % sides, sides;
+    auto arc = wedge_test_arc(i, i, Eigen::RowVector3d(0.0, 0.0, 1.0),
+                              Eigen::RowVector3d(0.5, 0.5, 0.0));
+    arc.strand = i;
+    fixture.arcs.push_back(arc);
+  }
+  return fixture;
+}
+
+TEST(SurfaceArrangementPhase16,
+     SourceFaceRowPermutationPreservesFanSectorOutput) {
+  for (const int sides : {5, 6}) {
+    SCOPED_TRACE("fan sides " + std::to_string(sides));
+    const GridLineFixture fixture = star_median_fixture(sides);
+    const int rows = static_cast<int>(fixture.faces.rows());
+    const std::vector<int> components(static_cast<std::size_t>(rows), 0);
+    const std::vector<int> sheets(static_cast<std::size_t>(rows), 0);
+    std::vector<int> identity(static_cast<std::size_t>(rows));
+    std::iota(identity.begin(), identity.end(), 0);
+
+    // The fan must reach the interior sector and boundary fan paths that the
+    // signature covers; otherwise the permutation check is vacuous here.
+    directional::geometry::SurfaceArrangementOptions options;
+    options.sourceAuthority =
+        row_identity_source_authority(fixture.faces, components, sheets);
+    const auto complex = directional::geometry::build_surface_cell_complex(
+        fixture.vertices, fixture.faces, fixture.arcs, options);
+    ASSERT_TRUE(complex.diagnostics.incidenceValid)
+        << directional::geometry::surface_arrangement_incidence_failure_name(
+               complex.diagnostics.incidenceFailure);
+    EXPECT_EQ(directional::geometry::SurfaceArrangementBoundaryFanConflict::None,
+              complex.diagnostics.boundaryFanConflict);
+    EXPECT_GT(complex.diagnostics.boundaryInteriorSectorCount, 0);
+    EXPECT_GT(complex.diagnostics.boundaryFanSectorNodeCount, 0);
+
+    const RowFreeOutput baseline = build_row_free_output(
+        fixture.vertices,
+        permute_source_rows(fixture.faces, components, sheets, fixture.arcs,
+                            identity));
+    for (const std::uint32_t seed : {1U, 2U, 3U, 4U, 5U, 6U}) {
+      SCOPED_TRACE("seed " + std::to_string(seed));
+      const auto newRow = seeded_row_permutation(rows, seed);
+      ASSERT_NE(identity, newRow) << "permutation must move source rows";
+      const RowFreeOutput permuted = build_row_free_output(
+          fixture.vertices,
+          permute_source_rows(fixture.faces, components, sheets, fixture.arcs,
+                              newRow));
+      expect_same_row_free_output(baseline, permuted);
+    }
+  }
+}
+
 TEST(SurfaceArrangementPhase16, ArcEmissionOrderPreservesRowFreeOutput) {
   // Grids of the row permutation test. Source rows stay fixed and only the
   // order in which arcs are emitted changes, which reassigns halfedge ids.
