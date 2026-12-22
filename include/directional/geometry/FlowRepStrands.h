@@ -449,6 +449,11 @@ std::uint64_t point_key(const Eigen::RowVector3d &p);
 
 std::uint64_t endpoint_key(const FlowRepArc &arc, const bool start);
 
+// Endpoint identity for a pair: exact equality when both endpoints carry their
+// exact point, otherwise the endpoint_key rule.
+bool endpoints_meet(const FlowRepArc &a, const bool aStart,
+                    const FlowRepArc &b, const bool bStart);
+
 double percentile(std::vector<double> values, const double p);
 
 double point_segment_distance(const Eigen::RowVector3d &p,

@@ -70,10 +70,28 @@ bool close_points(const Eigen::RowVector3d &a,
 
 namespace directional::geometry::flow_rep_detail {
 
+// Two endpoints whose arcs both carry the exact point meet on exact equality,
+// with no distance. A pair with a floating-only or mixed endpoint keeps the
+// binary64 distance rule.
+namespace {
+bool endpoints_adjacent(const FlowRepArc &a, const bool aStart,
+                        const FlowRepArc &b, const bool bStart,
+                        const double eps) {
+  const auto &exactA = aStart ? a.startExactPoint : a.endExactPoint;
+  const auto &exactB = bStart ? b.startExactPoint : b.endExactPoint;
+  if (exactA.has_value() && exactB.has_value()) {
+    return *exactA == *exactB;
+  }
+  return close_points(aStart ? a.start : a.end, bStart ? b.start : b.end, eps);
+}
+} // namespace
+
 bool arcs_adjacent(const FlowRepArc &a, const FlowRepArc &b,
                           const double eps) {
-  return close_points(a.start, b.start, eps) || close_points(a.start, b.end, eps) ||
-         close_points(a.end, b.start, eps) || close_points(a.end, b.end, eps);
+  return endpoints_adjacent(a, true, b, true, eps) ||
+         endpoints_adjacent(a, true, b, false, eps) ||
+         endpoints_adjacent(a, false, b, true, eps) ||
+         endpoints_adjacent(a, false, b, false, eps);
 }
 
 } // namespace directional::geometry::flow_rep_detail
@@ -283,6 +301,16 @@ std::uint64_t endpoint_key(const FlowRepArc &arc, const bool start) {
     mix(static_cast<std::int64_t>(std::llround(bary[i] * 1.0e9)));
   }
   return h;
+}
+
+bool endpoints_meet(const FlowRepArc &a, const bool aStart,
+                    const FlowRepArc &b, const bool bStart) {
+  const auto &exactA = aStart ? a.startExactPoint : a.endExactPoint;
+  const auto &exactB = bStart ? b.startExactPoint : b.endExactPoint;
+  if (exactA.has_value() && exactB.has_value()) {
+    return *exactA == *exactB;
+  }
+  return endpoint_key(a, aStart) == endpoint_key(b, bStart);
 }
 
 } // namespace directional::geometry::flow_rep_detail
@@ -1777,10 +1805,10 @@ bool strand_merge_is_simple(const std::vector<FlowRepArc> &arcs,
     for (int j = i + 1; j < static_cast<int>(merged.size()); ++j) {
       const FlowRepArc &a = arcs[static_cast<std::size_t>(merged[i])];
       const FlowRepArc &b = arcs[static_cast<std::size_t>(merged[j])];
-      if (flow_rep_detail::endpoint_key(a, true) == flow_rep_detail::endpoint_key(b, true) ||
-          flow_rep_detail::endpoint_key(a, true) == flow_rep_detail::endpoint_key(b, false) ||
-          flow_rep_detail::endpoint_key(a, false) == flow_rep_detail::endpoint_key(b, true) ||
-          flow_rep_detail::endpoint_key(a, false) == flow_rep_detail::endpoint_key(b, false) ||
+      if (flow_rep_detail::endpoints_meet(a, true, b, true) ||
+          flow_rep_detail::endpoints_meet(a, true, b, false) ||
+          flow_rep_detail::endpoints_meet(a, false, b, true) ||
+          flow_rep_detail::endpoints_meet(a, false, b, false) ||
           flow_rep_detail::arcs_adjacent(a, b, 1.0e-8)) {
         continue;
       }

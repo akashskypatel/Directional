@@ -3573,3 +3573,113 @@ TEST(FlowRepExactProvenance, AllPairsOverloadDecidesThresholdsExactly) {
   ASSERT_EQ(1U, affinities.size());
   EXPECT_EQ(FlowRepAffinityCue::ParallelAdjacent, affinities[0].cue);
 }
+
+namespace {
+
+// An arc whose endpoints carry exact points; the binary64 coordinates are the
+// given start coordinate and an end at x = 1.
+FlowRepArc endpoint_identity_arc(const ExactSourcePoint &start,
+                                 const ExactSourcePoint &end,
+                                 const double startCoordinate,
+                                 const int sourceFace) {
+  FlowRepArc arc = exact_provenance_arc(Eigen::RowVector3d(0.5, 0.5, 0.0),
+                                        Eigen::RowVector3d(0.0, 0.5, 0.5));
+  arc.sourceFace = sourceFace;
+  arc.start = Eigen::RowVector3d(startCoordinate, 0.0, 0.0);
+  arc.end = Eigen::RowVector3d(1.0, 0.0, 0.0);
+  arc.startExactPoint = start;
+  arc.endExactPoint = end;
+  return arc;
+}
+
+} // namespace
+
+TEST(FlowRepExactProvenance, ThreeExactNodesWithIdenticalBinary64StayDistinctEndpoints) {
+  using directional::geometry::flow_rep_detail::arcs_adjacent;
+  using directional::geometry::flow_rep_detail::endpoints_meet;
+  // 0.5 - 2^-55, 0.5 and 0.5 + 2^-54 are pairwise 2^-55 and 2^-54 apart and all
+  // round to the same binary64 value 0.5.
+  ASSERT_EQ(0.5, 0.5 - std::ldexp(1.0, -55));
+  ASSERT_EQ(0.5, 0.5 + std::ldexp(1.0, -54));
+  const FieldExactRational center = exact_binary64_value(0.5);
+  const FlowRepArc low = endpoint_identity_arc(
+      exact_provenance_edge_point(3, 10, center - exact_ratio(1, 1LL << 55)),
+      exact_provenance_edge_point(12, 13, exact_ratio(1, 8)), 0.5, 9);
+  const FlowRepArc mid = endpoint_identity_arc(
+      exact_provenance_edge_point(3, 10, center),
+      exact_provenance_edge_point(12, 13, exact_ratio(1, 4)), 0.5, 9);
+  const FlowRepArc high = endpoint_identity_arc(
+      exact_provenance_edge_point(3, 10, center + exact_ratio(1, 1LL << 54)),
+      exact_provenance_edge_point(12, 13, exact_ratio(1, 2)), 0.5, 9);
+  EXPECT_FALSE(endpoints_meet(low, true, mid, true));
+  EXPECT_FALSE(endpoints_meet(mid, true, high, true));
+  EXPECT_FALSE(endpoints_meet(low, true, high, true));
+  EXPECT_FALSE(arcs_adjacent(low, mid, 1.0e-8));
+  EXPECT_FALSE(arcs_adjacent(mid, high, 1.0e-8));
+  EXPECT_FALSE(arcs_adjacent(low, high, 1.0e-8));
+  EXPECT_TRUE(endpoints_meet(mid, true, mid, true));
+}
+
+TEST(FlowRepExactProvenance, SameEdgePointFromTwoFacesIsOneEndpointWithoutDistance) {
+  using directional::geometry::flow_rep_detail::arcs_adjacent;
+  using directional::geometry::flow_rep_detail::endpoints_meet;
+  // The starts are 1e-6 apart in binary64 but are the same exact edge point
+  // reached from two faces: one endpoint, no distance threshold.
+  const ExactSourcePoint shared = exact_provenance_edge_point(3, 10, exact_ratio(1, 3));
+  const FlowRepArc a = endpoint_identity_arc(
+      shared, exact_provenance_edge_point(12, 13, exact_ratio(1, 8)), 0.3333, 9);
+  const FlowRepArc b = endpoint_identity_arc(
+      shared, exact_provenance_edge_point(12, 13, exact_ratio(1, 4)), 0.3333 + 1.0e-6, 10);
+  // Far binary64 ends: the end pair cannot supply the adjacency.
+  FlowRepArc farEnd = b;
+  farEnd.end = Eigen::RowVector3d(5.0, 0.0, 0.0);
+  EXPECT_TRUE(endpoints_meet(a, true, farEnd, true));
+  EXPECT_TRUE(arcs_adjacent(a, farEnd, 1.0e-8));
+  EXPECT_TRUE(endpoints_meet(a, true, b, true));
+  EXPECT_TRUE(arcs_adjacent(a, b, 1.0e-8));
+}
+
+TEST(FlowRepExactProvenance, ExactlyDistinctCarriedEndpointsWithinDistanceAreNotAdjacent) {
+  using directional::geometry::flow_rep_detail::arcs_adjacent;
+  using directional::geometry::flow_rep_detail::endpoints_meet;
+  // Exactly 1e-9 apart: inside the 1e-8 distance rule, but exactly distinct.
+  const FlowRepArc a = endpoint_identity_arc(
+      exact_provenance_edge_point(3, 10, exact_ratio(1, 3)),
+      exact_provenance_edge_point(12, 13, exact_ratio(1, 8)), 0.3333333333, 9);
+  const FlowRepArc b = endpoint_identity_arc(
+      exact_provenance_edge_point(3, 10,
+                                  exact_ratio(1, 3) + exact_ratio(1, 1000000000)),
+      exact_provenance_edge_point(12, 13, exact_ratio(1, 4)), 0.3333333343, 9);
+  EXPECT_FALSE(endpoints_meet(a, true, b, true));
+  EXPECT_FALSE(arcs_adjacent(a, b, 1.0e-8));
+}
+
+TEST(FlowRepExactProvenance, FloatingOnlyEndpointsKeepTheDistanceRule) {
+  using directional::geometry::flow_rep_detail::arcs_adjacent;
+  FlowRepArc a = exact_provenance_arc(Eigen::RowVector3d(0.5, 0.5, 0.0),
+                                      Eigen::RowVector3d(0.0, 0.5, 0.5));
+  a.start = Eigen::RowVector3d(0.3, 0.0, 0.0);
+  a.end = Eigen::RowVector3d(1.0, 0.0, 0.0);
+  FlowRepArc near = a;
+  near.start = Eigen::RowVector3d(0.3 + 1.0e-9, 0.0, 0.0);
+  FlowRepArc far = a;
+  far.start = Eigen::RowVector3d(0.3 + 1.0e-6, 0.0, 0.0);
+  far.end = Eigen::RowVector3d(5.0, 0.0, 0.0);
+  EXPECT_TRUE(arcs_adjacent(a, near, 1.0e-8));
+  EXPECT_FALSE(arcs_adjacent(a, far, 1.0e-8));
+}
+
+TEST(FlowRepExactProvenance, MixedCarriedEndpointPairKeepsTheDistanceRule) {
+  using directional::geometry::flow_rep_detail::arcs_adjacent;
+  const FlowRepArc carried = endpoint_identity_arc(
+      exact_provenance_edge_point(3, 10, exact_ratio(1, 3)),
+      exact_provenance_edge_point(12, 13, exact_ratio(1, 8)), 0.3333, 9);
+  FlowRepArc floating = exact_provenance_arc(Eigen::RowVector3d(0.5, 0.5, 0.0),
+                                             Eigen::RowVector3d(0.0, 0.5, 0.5));
+  floating.start = Eigen::RowVector3d(0.3333 + 1.0e-9, 0.0, 0.0);
+  floating.end = Eigen::RowVector3d(5.0, 0.0, 0.0);
+  FlowRepArc farFloating = floating;
+  farFloating.start = Eigen::RowVector3d(0.3333 + 1.0e-6, 0.0, 0.0);
+  EXPECT_TRUE(arcs_adjacent(carried, floating, 1.0e-8));
+  EXPECT_FALSE(arcs_adjacent(carried, farFloating, 1.0e-8));
+}
