@@ -25,6 +25,7 @@
 
 #include <Eigen/Dense>
 
+#include <directional/geometry/SourceChartTransitions.h>
 #include <directional/geometry/SurfaceCellOwnership.h>
 #include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/numerics/ExactGeometry.h>
@@ -814,6 +815,27 @@ inline VertexFanKey canonical_vertex_fan_key(
   return {fanOrder, corner};
 }
 
+/** Exact identity of two source-vertex wedge witnesses: the canonical fan order
+ *  and the exact corner direction, i.e. the VertexFanKey. Local parameters are
+ *  not compared. Each witness needs `fanOrder` and `exactDirection` members. */
+template <typename Witness>
+bool same_vertex_fan_key(const Witness &lhs, const Witness &rhs) {
+  return lhs.fanOrder == rhs.fanOrder &&
+         exact_predicates::exact_direction_compare(lhs.exactDirection,
+                                                   rhs.exactDirection) == 0;
+}
+
+/** Position identity of two directed wedge witnesses of one wedge identity.
+ *  Source-vertex witnesses compare by exact fan key. The other kinds keep the
+ *  binary64 local parameter comparison (routed to E02-T27). */
+template <typename Witness>
+bool same_directed_wedge_position(const Witness &lhs, const Witness &rhs) {
+  if (lhs.kind == SourceEntityKind::SourceVertex) {
+    return same_vertex_fan_key(lhs, rhs);
+  }
+  return std::abs(lhs.localParameter - rhs.localParameter) <= 1.0e-10;
+}
+
 /** Sort source-vertex wedge rays by fan order, then by exact corner direction.
  *  Equal keys are not broken. Returns the sorted index of every ray whose key
  *  equals its predecessor's; the caller refuses the wedge for each one. Each
@@ -1221,6 +1243,24 @@ std::size_t merge_exact_boundary_witnesses(std::vector<Witness> &candidates) {
                   }),
       candidates.end());
   return candidates.size();
+}
+
+/** Bucket order of the boundary subsegment witnesses of one source-edge side:
+ *  the exact (low, high) interval. The halfedge id is emission order and is not
+ *  part of the key. */
+template <typename Witness>
+auto boundary_bucket_order_key(const Witness &value) {
+  return std::make_tuple(value.low, value.high);
+}
+
+/** True when two witnesses of one bucket tie exactly on (low, high) and differ
+ *  in a published field (boundary_witness_order_key). Such a tie has no
+ *  published order, so the caller refuses. Witnesses that agree on every
+ *  published field are the same record and are not refused. */
+template <typename Witness>
+bool boundary_bucket_tie_is_ambiguous(const Witness &lhs, const Witness &rhs) {
+  return boundary_bucket_order_key(lhs) == boundary_bucket_order_key(rhs) &&
+         boundary_witness_order_key(lhs) != boundary_witness_order_key(rhs);
 }
 
 /** Orders source-chart scopes by their published projection chart (field chart

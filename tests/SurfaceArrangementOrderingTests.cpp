@@ -48,6 +48,14 @@ using directional::geometry::surface_arrangement_detail::
     agree_fan_candidates;
 using directional::geometry::surface_arrangement_detail::
     source_edge_exact_direction;
+using directional::geometry::surface_arrangement_detail::
+    boundary_bucket_order_key;
+using directional::geometry::surface_arrangement_detail::
+    boundary_bucket_tie_is_ambiguous;
+using directional::geometry::surface_arrangement_detail::
+    same_vertex_fan_key;
+using directional::geometry::surface_arrangement_detail::
+    same_directed_wedge_position;
 
 // Synthetic records with the members the ordering functions read.
 struct SyntheticRay {
@@ -809,6 +817,123 @@ TEST(SurfaceArrangementOrdering, SourceChartOrderTiesByRowOnlyForSameChart) {
   EXPECT_TRUE(source_projection_chart_scope_less(1, chart, 2, chart));
   EXPECT_FALSE(source_projection_chart_scope_less(2, chart, 1, chart));
   EXPECT_FALSE(source_projection_chart_scope_less(1, chart, 1, chart));
+}
+
+
+// Mirrors the fields that the boundary bucket keys read from a witness.
+struct BucketWitness {
+  int halfedge = -1;
+  int loop = 0;
+  int edgeOrder = 0;
+  std::optional<int> sourceEdgeKey;
+  std::optional<int> sourceTopologyRegion;
+  std::optional<int> sourceChart;
+  int side = 0;
+  double parameter0 = 0.0;
+  double parameter1 = 0.0;
+  double low = 0.0;
+  double high = 0.0;
+};
+
+BucketWitness bucket_at(const int halfedge, const double high,
+                        const double parameter1) {
+  BucketWitness value;
+  value.halfedge = halfedge;
+  value.low = 0.25;
+  value.high = high;
+  value.parameter1 = parameter1;
+  return value;
+}
+
+TEST(SurfaceArrangementOrdering, BoundaryBucketTieDifferingInPublishedFieldRefuses) {
+  // Same exact (low, high) interval, different published parameter1: the
+  // tie has no published order in either argument order.
+  const BucketWitness a = bucket_at(1, 0.5, 0.5);
+  const BucketWitness b = bucket_at(2, 0.5, 0.7);
+  EXPECT_TRUE(boundary_bucket_tie_is_ambiguous(a, b));
+  EXPECT_TRUE(boundary_bucket_tie_is_ambiguous(b, a));
+}
+
+TEST(SurfaceArrangementOrdering, BoundaryBucketTieOnSameRecordDoesNotRefuse) {
+  // Records that differ only in the halfedge id are one published record:
+  // the halfedge id is not part of the bucket key and never refuses.
+  const BucketWitness a = bucket_at(1, 0.5, 0.5);
+  const BucketWitness b = bucket_at(2, 0.5, 0.5);
+  EXPECT_EQ(boundary_bucket_order_key(a), boundary_bucket_order_key(b));
+  EXPECT_FALSE(boundary_bucket_tie_is_ambiguous(a, b));
+  EXPECT_FALSE(boundary_bucket_tie_is_ambiguous(b, a));
+}
+
+TEST(SurfaceArrangementOrdering, BoundaryBucketIntervalDifferenceIsNotATie) {
+  // Different high values are ordered by the interval, not refused as a tie.
+  const BucketWitness a = bucket_at(1, 0.5, 0.5);
+  const BucketWitness b = bucket_at(2, 0.6, 0.7);
+  EXPECT_FALSE(boundary_bucket_tie_is_ambiguous(a, b));
+}
+
+TEST(SurfaceArrangementOrdering, BoundaryBucketAdjacentCheckFindsAmbiguityInEveryOrder) {
+  // One ambiguous record among an identical pair: sorted by the bucket key,
+  // the mixed pair is adjacent in every input order.
+  const std::vector<BucketWitness> records = {
+      bucket_at(1, 0.5, 0.5), bucket_at(2, 0.5, 0.5), bucket_at(3, 0.5, 0.7)};
+  for_each_permutation(
+      records.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<BucketWitness> bucket;
+        for (const std::size_t index : order) {
+          bucket.push_back(records[index]);
+        }
+        std::sort(bucket.begin(), bucket.end(),
+                  [](const BucketWitness &lhs, const BucketWitness &rhs) {
+                    return boundary_bucket_order_key(lhs) <
+                           boundary_bucket_order_key(rhs);
+                  });
+        bool ambiguous = false;
+        for (std::size_t index = 1; index < bucket.size(); ++index) {
+          ambiguous = ambiguous ||
+                      boundary_bucket_tie_is_ambiguous(bucket[index - 1U],
+                                                       bucket[index]);
+        }
+        EXPECT_TRUE(ambiguous);
+      });
+}
+
+struct VertexWitness {
+  int fanOrder = 0;
+  directional::exact_predicates::ExactPoint2 exactDirection =
+      exact_point(0.5, 0.5);
+  double localParameter = 0.0;
+  directional::geometry::SourceEntityKind kind =
+      directional::geometry::SourceEntityKind::SourceVertex;
+};
+
+TEST(SurfaceArrangementOrdering, VertexFanKeyIgnoresLocalParameter) {
+  // Same fan order and exact corner: the witnesses are one fan position even
+  // though their local parameters differ.
+  VertexWitness a;
+  a.exactDirection = exact_point(0.25, 0.75);
+  a.localParameter = 0.3;
+  VertexWitness b = a;
+  b.localParameter = 0.8;
+  EXPECT_TRUE(same_vertex_fan_key(a, b));
+  EXPECT_TRUE(same_directed_wedge_position(a, b));
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanKeyRefusesCornerBelowParameterTolerance) {
+  // The corners differ by 1e-13, far below the old 1e-10 parameter tolerance,
+  // yet the exact fan keys differ and the witnesses are not the same position.
+  VertexWitness a;
+  a.exactDirection = exact_point(0.25, 0.75);
+  VertexWitness b = a;
+  b.exactDirection = exact_point(0.25 + 1.0e-13, 0.75 - 1.0e-13);
+  EXPECT_FALSE(same_vertex_fan_key(a, b));
+  EXPECT_FALSE(same_directed_wedge_position(a, b));
+}
+
+TEST(SurfaceArrangementOrdering, VertexFanKeyDiffersByFanOrder) {
+  VertexWitness a;
+  VertexWitness b = a;
+  b.fanOrder = 1;
+  EXPECT_FALSE(same_vertex_fan_key(a, b));
 }
 
 } // namespace

@@ -2930,7 +2930,6 @@ SurfaceCellComplex build_surface_cell_complex(
   std::vector<std::vector<ResolvedSourceEntity>>
       halfedgeWedges(complex.halfedges.size());
   constexpr double twoPi = 6.283185307179586476925286766559;
-  constexpr double parameterTolerance = 1.0e-10;
   for (int nodeId = 0; nodeId < static_cast<int>(wedgeWitnesses.size());
        ++nodeId) {
     for (auto &[wedgeIdentity, raysByHalfedge] :
@@ -2997,9 +2996,9 @@ SurfaceCellComplex build_surface_cell_complex(
             }
           }
         } else {
-          for (const double parameter : parameters) {
-            const double difference = std::abs(parameter - canonicalParameter);
-            if (difference > parameterTolerance) {
+          for (const DirectedWedgeWitness &witness : witnesses) {
+            if (!surface_arrangement_detail::same_vertex_fan_key(
+                    witnesses.front(), witness)) {
               ++complex.diagnostics.successorAmbiguityCount;
               record_incidence_failure(
                   SurfaceArrangementIncidenceFailure::AmbiguousRayOrder, nodeId,
@@ -3346,9 +3345,21 @@ SurfaceCellComplex build_surface_cell_complex(
                   boundaryWitnesses[static_cast<std::size_t>(lhs)];
               const BoundarySubsegmentWitness &b =
                   boundaryWitnesses[static_cast<std::size_t>(rhs)];
-              return std::tie(a.low, a.high, a.halfedge) <
-                     std::tie(b.low, b.high, b.halfedge);
+              return surface_arrangement_detail::boundary_bucket_order_key(a) <
+                     surface_arrangement_detail::boundary_bucket_order_key(b);
             });
+            for (std::size_t index = 1; index < bucket.size(); ++index) {
+              if (surface_arrangement_detail::boundary_bucket_tie_is_ambiguous(
+                      boundaryWitnesses[static_cast<std::size_t>(
+                          bucket[index - 1U])],
+                      boundaryWitnesses[static_cast<std::size_t>(
+                          bucket[index])])) {
+                record_incidence_failure(
+                    SurfaceArrangementIncidenceFailure::BoundaryCoverageOverlap,
+                    -1, -1, -1, loop);
+                return false;
+              }
+            }
             double covered = 0.0;
             for (const int halfedgeId : bucket) {
               const BoundarySubsegmentWitness &witness =
@@ -4720,8 +4731,8 @@ SurfaceCellComplex build_surface_cell_complex(
                   }
                   if (selectedWitness != nullptr &&
                       (selectedWitness->kind != witness.kind ||
-                       std::abs(selectedWitness->localParameter -
-                                witness.localParameter) > 1.0e-10 ||
+                       !surface_arrangement_detail::same_directed_wedge_position(
+                           *selectedWitness, witness) ||
                        std::abs(selectedWitness->leftScore -
                                 witness.leftScore) > 1.0e-10)) {
                     record_pair_interval_failure(
@@ -4786,8 +4797,8 @@ SurfaceCellComplex build_surface_cell_complex(
                       found->second.witness;
                   if (existing.kind != witness.kind ||
                       existing.chart != witness.chart ||
-                      std::abs(existing.localParameter -
-                               witness.localParameter) > 1.0e-10 ||
+                      !surface_arrangement_detail::same_directed_wedge_position(
+                          existing, witness) ||
                       std::abs(existing.leftScore - witness.leftScore) >
                           1.0e-10) {
                     context.identity = diagnostic_source_entity_identity(evidence.identity);
