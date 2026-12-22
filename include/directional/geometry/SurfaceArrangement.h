@@ -615,7 +615,9 @@ struct Segment2 {
 
 struct NodeKey {
   int kind = 2;
-  int face = -1;
+  // Row-free face identity (sorted vertex indices) for kind 2; {-1,-1,-1}
+  // otherwise. A face row is only a locator, so it never enters node identity.
+  std::array<int, 3> face{-1, -1, -1};
   std::optional<authority::SourceEdgeTopologyKey> edge;
   std::int64_t edgeT = -1;
   int vertex = -1;
@@ -628,6 +630,9 @@ struct NodeKey {
                     other.face, other.u, other.v);
   }
 };
+
+NodeKey make_node_key(const Eigen::MatrixXi &faces, int face,
+                      const Eigen::Vector2d &uv);
 
 double cross2(const Eigen::Vector2d &a, const Eigen::Vector2d &b);
 
@@ -1047,6 +1052,25 @@ auto provenance_order_key(const SurfaceArrangementProvenance &value,
       value.proposalId, value.proposalSeedId, value.proposalSide,
       value.proposalBoundarySegment, value.sourceT0, value.sourceT1,
       value.railT0, value.railT1);
+}
+
+/** Total order of pre-split arrangement segments. The source face is compared
+ *  by its row-free key, stored endpoints and exact carriers compare exactly
+ *  (no rounding), and every other published field follows. Segments are
+ *  equivalent only when all published fields are equal, so the order never
+ *  depends on the input order of equivalent records. */
+template <typename FaceKeyOf>
+auto segment_order_key(const Segment2 &value, const FaceKeyOf &faceKeyOf) {
+  return std::make_tuple(
+      faceKeyOf(value.sourceFace), value.start.x(), value.start.y(),
+      value.end.x(), value.end.y(), value.startExactPoint,
+      value.endExactPoint, value.family, value.strand, value.featureClass,
+      value.hardFeature, value.sourceArc, value.provenance,
+      value.layoutSupport, value.singularitySupport, value.railId,
+      value.curveId, value.sourceTopologyRegion, value.sourceChart,
+      value.proposalId, value.proposalSeedId, value.proposalSide,
+      value.proposalBoundarySegment, value.railT0, value.railT1,
+      value.sourceT0, value.sourceT1);
 }
 
 template <typename FaceKeyOf>

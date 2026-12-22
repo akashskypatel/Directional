@@ -936,4 +936,126 @@ TEST(SurfaceArrangementOrdering, VertexFanKeyDiffersByFanOrder) {
   EXPECT_FALSE(same_vertex_fan_key(a, b));
 }
 
+detail::Segment2 segment_on(const int row, const int arc, const double startX) {
+  detail::Segment2 segment;
+  segment.sourceFace = row;
+  segment.sourceArc = arc;
+  segment.start = Eigen::Vector2d(startX, 0.25);
+  segment.end = Eigen::Vector2d(0.75, 0.25);
+  return segment;
+}
+
+TEST(SurfaceArrangementOrdering, SegmentOrderIgnoresFaceRow) {
+  // Rows 0 and 1 swap which vertex triple they hold. The segment on the
+  // smaller triple {1,2,3} (arc 1) orders first in every input order.
+  for (const bool swapped : {false, true}) {
+    const int rowLow = swapped ? 1 : 0;
+    const int rowHigh = 1 - rowLow;
+    const auto triple_of_row = [&](const int row) {
+      return row == rowLow ? std::array<int, 3>{1, 2, 3}
+                           : std::array<int, 3>{5, 6, 7};
+    };
+    const std::vector<detail::Segment2> records = {
+        segment_on(rowLow, 1, 0.1), segment_on(rowHigh, 2, 0.1)};
+    for_each_permutation(
+        records.size(), [&](const std::vector<std::size_t> &order) {
+          std::vector<detail::Segment2> entries;
+          for (const std::size_t index : order) {
+            entries.push_back(records[index]);
+          }
+          std::sort(entries.begin(), entries.end(),
+                    [&](const detail::Segment2 &a, const detail::Segment2 &b) {
+                      return detail::segment_order_key(a, triple_of_row) <
+                             detail::segment_order_key(b, triple_of_row);
+                    });
+          EXPECT_EQ(entries.front().sourceArc, 1);
+        });
+  }
+}
+
+TEST(SurfaceArrangementOrdering, SegmentOrderComparesEndpointsExactly) {
+  // The starts differ by 1e-11, which rounds to the same 1e-10 step, so a
+  // quantized comparison would tie and fall through to the arc index. The
+  // smaller exact start carries the larger arc index, so only an exact
+  // comparison orders it first.
+  const auto identity = [](const int) { return std::array<int, 3>{1, 2, 3}; };
+  const std::vector<detail::Segment2> records = {
+      segment_on(0, 1, 0.5 + 1.0e-11), segment_on(0, 2, 0.5)};
+  for_each_permutation(
+      records.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<detail::Segment2> entries;
+        for (const std::size_t index : order) {
+          entries.push_back(records[index]);
+        }
+        std::sort(entries.begin(), entries.end(),
+                  [&](const detail::Segment2 &a, const detail::Segment2 &b) {
+                    return detail::segment_order_key(a, identity) <
+                           detail::segment_order_key(b, identity);
+                  });
+        EXPECT_EQ(entries.front().sourceArc, 2);
+      });
+}
+
+TEST(SurfaceArrangementOrdering, SegmentOrderUsesExactCarrierBeforeArc) {
+  // Equal stored endpoints: the segment with no exact start carrier orders
+  // before the carried one even though its arc index is larger.
+  const auto identity = [](const int) { return std::array<int, 3>{1, 2, 3}; };
+  detail::Segment2 bare = segment_on(0, 2, 0.5);
+  detail::Segment2 carried = segment_on(0, 1, 0.5);
+  carried.startExactPoint =
+      directional::authority::SourceVertexId::from_index(4, 32U).value();
+  const std::vector<detail::Segment2> records = {bare, carried};
+  for_each_permutation(
+      records.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<detail::Segment2> entries;
+        for (const std::size_t index : order) {
+          entries.push_back(records[index]);
+        }
+        std::sort(entries.begin(), entries.end(),
+                  [&](const detail::Segment2 &a, const detail::Segment2 &b) {
+                    return detail::segment_order_key(a, identity) <
+                           detail::segment_order_key(b, identity);
+                  });
+        EXPECT_EQ(entries.front().sourceArc, 2);
+      });
+}
+
+TEST(SurfaceArrangementOrdering, SegmentOrderTotalOverPublishedFields) {
+  // Records equal in every field up to sourceArc differ only in railT0. That
+  // published field decides the order in every input order.
+  const auto identity = [](const int) { return std::array<int, 3>{1, 2, 3}; };
+  detail::Segment2 low = segment_on(0, 1, 0.5);
+  low.railT0 = 0.25;
+  detail::Segment2 high = segment_on(0, 1, 0.5);
+  high.railT0 = 0.75;
+  const std::vector<detail::Segment2> records = {high, low};
+  for_each_permutation(
+      records.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<detail::Segment2> entries;
+        for (const std::size_t index : order) {
+          entries.push_back(records[index]);
+        }
+        std::sort(entries.begin(), entries.end(),
+                  [&](const detail::Segment2 &a, const detail::Segment2 &b) {
+                    return detail::segment_order_key(a, identity) <
+                           detail::segment_order_key(b, identity);
+                  });
+        EXPECT_DOUBLE_EQ(entries.front().railT0, 0.25);
+      });
+}
+
+TEST(SurfaceArrangementOrdering, NodeKeyFaceIgnoresFaceRow) {
+  // An interior point of the face on row 0 equals the same point of the face
+  // on row 1 when the two rows swap their vertex triples.
+  Eigen::MatrixXi facesA(2, 3);
+  facesA << 1, 2, 3, 5, 6, 7;
+  Eigen::MatrixXi facesB(2, 3);
+  facesB << 5, 6, 7, 1, 2, 3;
+  const Eigen::Vector2d uv(0.2, 0.3);
+  const detail::NodeKey onRowZero = detail::make_node_key(facesA, 0, uv);
+  const detail::NodeKey onRowOne = detail::make_node_key(facesB, 1, uv);
+  ASSERT_EQ(onRowZero.kind, 2);
+  EXPECT_TRUE(!(onRowZero < onRowOne) && !(onRowOne < onRowZero));
+}
+
 } // namespace

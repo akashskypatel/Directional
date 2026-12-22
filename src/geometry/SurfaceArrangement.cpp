@@ -489,6 +489,16 @@ int source_vertex(const Eigen::RowVector3d &bary,
 
 namespace directional::geometry::surface_arrangement_detail {
 
+std::array<int, 3> row_free_face_key(const Eigen::MatrixXi &faces,
+                                     const int row) {
+  std::array<int, 3> key{-1, -1, -1};
+  if (row >= 0 && row < faces.rows()) {
+    key = {faces(row, 0), faces(row, 1), faces(row, 2)};
+    std::sort(key.begin(), key.end());
+  }
+  return key;
+}
+
 NodeKey make_node_key(const Eigen::MatrixXi &faces, const int face,
                              const Eigen::Vector2d &uv) {
   const Eigen::RowVector3d bary = canonicalize_barycentric(uv_to_bary(uv));
@@ -510,8 +520,8 @@ NodeKey make_node_key(const Eigen::MatrixXi &faces, const int face,
     return key;
   }
   key.kind = 2;
-  key.face = face;
-  key.u = static_cast<std::int64_t>(std::llround(canonicalUv.x() * 1.0e10));
+  key.face = row_free_face_key(faces, face);
+  key.u =static_cast<std::int64_t>(std::llround(canonicalUv.x() * 1.0e10));
   key.v = static_cast<std::int64_t>(std::llround(canonicalUv.y() * 1.0e10));
   return key;
 }
@@ -1676,12 +1686,7 @@ SurfaceCellComplex build_surface_cell_complex(
   }
   using namespace surface_arrangement_detail;
   const auto face_key = [&faces](const int row) {
-    std::array<int, 3> key{-1, -1, -1};
-    if (row >= 0 && row < faces.rows()) {
-      key = {faces(row, 0), faces(row, 1), faces(row, 2)};
-      std::sort(key.begin(), key.end());
-    }
-    return key;
+    return row_free_face_key(faces, row);
   };
   SurfaceCellComplex complex;
   bool embeddingValid = true;
@@ -1930,18 +1935,11 @@ SurfaceCellComplex build_surface_cell_complex(
       segments.push_back(segment);
     }
   }
-  std::sort(segments.begin(), segments.end(), [](const Segment2 &a,
-                                                 const Segment2 &b) {
-    const auto qa = [](const double value) {
-      return static_cast<std::int64_t>(std::llround(value * 1.0e10));
-    };
-    return std::make_tuple(a.sourceFace, qa(a.start.x()), qa(a.start.y()),
-                           qa(a.end.x()), qa(a.end.y()), a.family, a.strand,
-                           a.featureClass, a.hardFeature ? 1 : 0, a.sourceArc) <
-           std::make_tuple(b.sourceFace, qa(b.start.x()), qa(b.start.y()),
-                           qa(b.end.x()), qa(b.end.y()), b.family, b.strand,
-                           b.featureClass, b.hardFeature ? 1 : 0, b.sourceArc);
-  });
+  std::sort(segments.begin(), segments.end(),
+            [&face_key](const Segment2 &a, const Segment2 &b) {
+              return segment_order_key(a, face_key) <
+                     segment_order_key(b, face_key);
+            });
 
   complex.diagnostics.peakSegmentsPerFace = 0;
   for (int face = 0; face < faces.rows(); ++face) {

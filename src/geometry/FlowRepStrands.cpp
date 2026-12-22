@@ -2672,7 +2672,9 @@ void assign_intrinsic_endpoint_keys(FlowRepArc &arc,
       hash *= 1099511628211ULL;
     };
     mix(node.kind);
-    mix(node.face);
+    for (const int faceVertex : node.face) {
+      mix(faceVertex);
+    }
     mix(node.edge.has_value() ? node.edge->first().index() : -1);
     mix(node.edge.has_value() ? node.edge->second().index() : -1);
     mix(node.edgeT);
