@@ -18066,6 +18066,27 @@ TEST(SurfaceCellsPhase10, RawRouteImportsCrossFieldExactlyAndPublishesRepresenta
             snapshots.crossField.exactFaceRepresentatives);
 }
 
+// A caller's result without exact representatives gets the representatives the strict import
+// verified for it, the same ones the raw route publishes for the same field.
+TEST(SurfaceCellsPhase10, CallerResultWithoutRepresentativesPublishesVerifiedRepresentatives) {
+  const auto caller = planar_square_finalized_field();
+  ASSERT_FALSE(caller.exactFaceRepresentativesComputed);
+  const auto result = directional::pipeline::remesh_from_cross_field_result(
+      planar_square_vertices(), planar_square_faces(), caller,
+      planar_square_strict_options());
+  const auto raw = directional::pipeline::remesh_from_raw_cross_field(
+      planar_square_vertices(), planar_square_faces(), planar_square_raw_field(),
+      planar_square_strict_options());
+
+  ASSERT_TRUE(result.is_produced());
+  ASSERT_TRUE(raw.is_produced());
+  const auto &published = result.surfaceCellContext.productSnapshots.crossField;
+  EXPECT_TRUE(published.exactFaceRepresentativesComputed);
+  EXPECT_EQ(2U, published.exactFaceRepresentatives.size());
+  EXPECT_EQ(raw.surfaceCellContext.productSnapshots.crossField.exactFaceRepresentatives,
+            published.exactFaceRepresentatives);
+}
+
 // Face 1 rays sit exactly 45 degrees from face 0's rays, so the floating principal matching
 // breaks the tie by candidate index (matching 0). The strict import resolves the same tie by
 // the exact positive-turn rule, label 1 relative to the forward face, which is matching 3

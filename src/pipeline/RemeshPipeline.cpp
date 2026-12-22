@@ -13588,9 +13588,10 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       if (importedFailure != SurfaceCellFailureCode::None) {
         return fail_surface_cells(importedFailure, "cross-field-import-validation");
       }
-      // The raw route publishes its exact representatives to tracing. A caller's result keeps
-      // the representatives the caller supplied, so none are added to it here.
-      if (origin == CrossFieldOrigin::RawRays) {
+      // The strict import verified every representative. Tracing gets them unless the caller
+      // supplied its own (those were verified as given and stay as supplied).
+      if (origin == CrossFieldOrigin::RawRays ||
+          !crossFieldProduct.exactFaceRepresentativesComputed) {
         crossFieldProduct.exactFaceRepresentatives =
             strict.value().field.exactFaceRepresentatives;
         crossFieldProduct.exactFaceRepresentativesComputed = true;
@@ -20951,6 +20952,18 @@ RemeshResult remesh_from_cross_field_result_with_stage(
   if (surfaceCellsRequested && crossFieldWasAccepted) {
     fields::CrossFieldResult diagnosticCrossField = conditionedCrossField;
     normalize_surface_cell_cross_field_directions(diagnosticCrossField);
+    // The traced field carries the representatives the strict route published. This copy is
+    // taken from the caller's field, so it takes them from the traced one when it has them.
+    const fields::CrossFieldResult &tracedCrossField =
+        result.surfaceCellContext.productSnapshots.crossField;
+    if (!diagnosticCrossField.exactFaceRepresentativesComputed &&
+        tracedCrossField.exactFaceRepresentativesComputed &&
+        static_cast<Eigen::Index>(tracedCrossField.exactFaceRepresentatives.size()) ==
+            diagnosticCrossField.rawField.rows()) {
+      diagnosticCrossField.exactFaceRepresentatives =
+          tracedCrossField.exactFaceRepresentatives;
+      diagnosticCrossField.exactFaceRepresentativesComputed = true;
+    }
     result.surfaceCellContext.crossFieldHasMatching =
         diagnosticCrossField.matchingComputed;
     result.surfaceCellContext.crossFieldHasSingularities =
