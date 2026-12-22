@@ -1067,6 +1067,20 @@ void deactivate_unmet_support_chords(std::vector<FlowRepArc> &arcs,
     return std::set<int>{};
   };
 
+  std::vector<int> allArcIds;
+  allArcIds.reserve(arcs.size());
+  for (int index = 0; index < static_cast<int>(arcs.size()); ++index) {
+    allArcIds.push_back(index);
+  }
+  flow_rep_detail::FlowRepNodeKeys nodeKeys;
+  if (flow_rep_detail::resolve_flow_rep_node_keys(
+          arcs, allArcIds, flow_rep_detail::embedded_endpoint_key, nodeKeys) !=
+      FlowRepSelectionFailureCode::None) {
+    // select() refuses this arc set with InvalidArcIdentity before it reads
+    // any activity flag, so no chord is decided here.
+    return;
+  }
+
   std::vector<int> unmetChordArcs;
   for (const auto &[traceId, arcIds] : supportArcsByTrace) {
     const FlowRepArc &first = arcs[static_cast<std::size_t>(arcIds.front())];
@@ -1079,9 +1093,9 @@ void deactivate_unmet_support_chords(std::vector<FlowRepArc> &arcs,
     if (!returnsToRail) {
       continue;
     }
-    const std::set<std::uint64_t> ends{
-        flow_rep_detail::embedded_endpoint_key(first, true),
-        flow_rep_detail::embedded_endpoint_key(last, false)};
+    const std::set<flow_rep_detail::FlowRepNodeKey> ends{
+        nodeKeys.at({arcIds.front(), true}),
+        nodeKeys.at({arcIds.back(), false})};
     bool met = false;
     for (const int arcId : arcIds) {
       const FlowRepArc &arc = arcs[static_cast<std::size_t>(arcId)];
@@ -1093,8 +1107,7 @@ void deactivate_unmet_support_chords(std::vector<FlowRepArc> &arcs,
         met = met || flow_rep_detail::segments_cross_2d(arc, other);
         for (const bool start : {true, false}) {
           met = met ||
-                (ends.count(flow_rep_detail::embedded_endpoint_key(
-                     other, start)) == 0U &&
+                (ends.count(nodeKeys.at({otherId, start})) == 0U &&
                  flow_rep_detail::point_on_segment_2d(
                      start ? flow_rep_detail::predicate_start(other)
                            : flow_rep_detail::predicate_end(other),
