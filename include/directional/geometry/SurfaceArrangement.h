@@ -17,14 +17,17 @@
 #include <limits>
 #include <map>
 #include <numeric>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <tuple>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 #include <Eigen/Dense>
 
+#include <directional/authority/SourceCanonicalOrder.h>
 #include <directional/geometry/SourceChartTransitions.h>
 #include <directional/geometry/SurfaceCellOwnership.h>
 #include <directional/geometry/SurfaceCellTracing.h>
@@ -75,6 +78,7 @@ enum class SurfaceArrangementIncidenceFailure : int {
   BoundaryFanSectorCoverConflict = 23,
   AmbiguousPrimaryProvenance = 24,
   AmbiguousProposalOccurrence = 25,
+  SourceCanonicalOrderRefused = 26,
 };
 
 inline const char *surface_arrangement_incidence_failure_name(
@@ -132,6 +136,8 @@ inline const char *surface_arrangement_incidence_failure_name(
     return "AmbiguousPrimaryProvenance";
   case SurfaceArrangementIncidenceFailure::AmbiguousProposalOccurrence:
     return "AmbiguousProposalOccurrence";
+  case SurfaceArrangementIncidenceFailure::SourceCanonicalOrderRefused:
+    return "SourceCanonicalOrderRefused";
   }
   return "Unknown";
 }
@@ -615,24 +621,33 @@ struct Segment2 {
 
 struct NodeKey {
   int kind = 2;
-  // Row-free face identity (sorted vertex indices) for kind 2; {-1,-1,-1}
-  // otherwise. A face row is only a locator, so it never enters node identity.
-  std::array<int, 3> face{-1, -1, -1};
-  std::optional<authority::SourceEdgeTopologyKey> edge;
+  // Canonical identity (E02-T20): vertex, edge and face are ordered by rank,
+  // never by source row. Ranks come from the build's SourceCanonicalOrder; the
+  // order-free make_node_key overload ranks by row instead.
+  std::int64_t vertexRank = -1;                   // kind 0
+  std::array<std::int64_t, 2> edgeRank{-1, -1};   // kind 1, sorted endpoints
+  std::array<std::int64_t, 3> face{-1, -1, -1};   // kind 2, sorted vertices
   std::int64_t edgeT = -1;
-  int vertex = -1;
   std::int64_t u = 0;
   std::int64_t v = 0;
+  // Row locators for lookups and diagnostic projections only (vertex fan scope
+  // lookup, node.sourceEdge). They never enter the ordering.
+  int vertex = -1;
+  std::optional<authority::SourceEdgeTopologyKey> edge;
 
   bool operator<(const NodeKey &other) const {
-    return std::tie(kind, vertex, edge, edgeT, face, u, v) <
-           std::tie(other.kind, other.vertex, other.edge, other.edgeT,
+    return std::tie(kind, vertexRank, edgeRank, edgeT, face, u, v) <
+           std::tie(other.kind, other.vertexRank, other.edgeRank, other.edgeT,
                     other.face, other.u, other.v);
   }
 };
 
 NodeKey make_node_key(const Eigen::MatrixXi &faces, int face,
                       const Eigen::Vector2d &uv);
+
+NodeKey make_node_key(const Eigen::MatrixXi &faces, int face,
+                      const Eigen::Vector2d &uv,
+                      const authority::SourceCanonicalOrder &order);
 
 double cross2(const Eigen::Vector2d &a, const Eigen::Vector2d &b);
 
@@ -685,9 +700,11 @@ Eigen::RowVector3d canonicalize_barycentric(
 
 double local_edge_parameter(const Eigen::Vector2d &uv, const int edge);
 
-double canonical_edge_parameter(const Eigen::MatrixXi &faces,
-                                       const int face, const int edge,
-                                       const Eigen::Vector2d &uv);
+// The parameter runs from the lower-ranked endpoint. A null order ranks by row.
+double canonical_edge_parameter(
+    const Eigen::MatrixXi &faces, const int face, const int edge,
+    const Eigen::Vector2d &uv,
+    const authority::SourceCanonicalOrder *order = nullptr);
 
 authority::SourceEdgeTopologyKey source_edge_key(
     const Eigen::MatrixXi &faces, const int face, const int edge);
@@ -1036,6 +1053,27 @@ inline bool cell_rail_published_equal(const SurfaceArrangementProvenance &a,
          a.railT1 == b.railT1;
 }
 
+/** Order of an optional projection chart. The chart's source simplex is ordered
+ *  by its face key (sorted vertex ranks through a rank functor), so vertex rows
+ *  never enter the order (E02-T20). A functor that maps only face rows cannot
+ *  rank a source simplex, and the chart then compares as stored. */
+template <typename FaceKeyOf>
+auto chart_order_key(const std::optional<SourceProjectionChart> &chart,
+                     const FaceKeyOf &faceKeyOf) {
+  if constexpr (std::is_invocable_v<const FaceKeyOf &,
+                                    const authority::SourceFaceTopologyKey &>) {
+    using FaceOrder = std::invoke_result_t<
+        const FaceKeyOf &, const authority::SourceFaceTopologyKey &>;
+    using ChartOrder = std::optional<std::pair<authority::FieldChartId, FaceOrder>>;
+    if (!chart.has_value()) {
+      return ChartOrder{};
+    }
+    return ChartOrder(std::in_place, chart->chart, faceKeyOf(chart->face));
+  } else {
+    return chart;
+  }
+}
+
 /** Keys for provenance primary selection. `faceKeyOf(row)` replaces the face
  *  row with a row-free identity (the face's sorted vertex indices), so a
  *  permutation of face rows does not change the order. Parameters compare
@@ -1048,7 +1086,7 @@ auto provenance_order_key(const SurfaceArrangementProvenance &value,
       value.layoutSupport ? 0 : 1, value.singularitySupport ? 0 : 1,
       faceKeyOf(value.sourceFace), value.sourceArc, value.provenance,
       value.family, value.strand, value.featureClass, value.railId,
-      value.curveId, value.sourceTopologyRegion, value.sourceChart,
+      value.curveId, value.sourceTopologyRegion, chart_order_key(value.sourceChart, faceKeyOf),
       value.proposalId, value.proposalSeedId, value.proposalSide,
       value.proposalBoundarySegment, value.sourceT0, value.sourceT1,
       value.railT0, value.railT1);
@@ -1067,7 +1105,7 @@ auto segment_order_key(const Segment2 &value, const FaceKeyOf &faceKeyOf) {
       value.endExactPoint, value.family, value.strand, value.featureClass,
       value.hardFeature, value.sourceArc, value.provenance,
       value.layoutSupport, value.singularitySupport, value.railId,
-      value.curveId, value.sourceTopologyRegion, value.sourceChart,
+      value.curveId, value.sourceTopologyRegion, chart_order_key(value.sourceChart, faceKeyOf),
       value.proposalId, value.proposalSeedId, value.proposalSide,
       value.proposalBoundarySegment, value.railT0, value.railT1,
       value.sourceT0, value.sourceT1);
@@ -1078,7 +1116,7 @@ auto provenance_rail_key(const SurfaceArrangementProvenance &value,
                          const FaceKeyOf &faceKeyOf) {
   return std::make_tuple(
       value.railId.has_value() ? 0 : 1, value.hardFeature ? 0 : 1, value.railId,
-      value.curveId, value.sourceTopologyRegion, value.sourceChart,
+      value.curveId, value.sourceTopologyRegion, chart_order_key(value.sourceChart, faceKeyOf),
       faceKeyOf(value.sourceFace), std::min(value.railT0, value.railT1),
       std::max(value.railT0, value.railT1));
 }
@@ -1089,7 +1127,7 @@ auto provenance_cell_key(const SurfaceArrangementProvenance &value,
   return std::make_tuple(
       value.railId.has_value() ? 1 : 0, inCellFaces ? 0 : 1,
       faceKeyOf(value.sourceFace), value.sourceTopologyRegion,
-      value.sourceChart, value.sourceArc, value.provenance, value.family,
+      chart_order_key(value.sourceChart, faceKeyOf), value.sourceArc, value.provenance, value.family,
       value.strand, value.featureClass, value.railId, value.curveId,
       value.sourceT0, value.sourceT1);
 }
@@ -1179,7 +1217,7 @@ template <typename FaceKeyOf>
 auto node_occurrence_order_key(const SurfaceArrangementNodeOccurrence &value,
                                const FaceKeyOf &faceKeyOf) {
   return std::make_tuple(
-      value.sourceTopologyRegion, value.sourceChart,
+      value.sourceTopologyRegion, chart_order_key(value.sourceChart, faceKeyOf),
       faceKeyOf(value.sourceFace), value.sourceArc, value.provenance,
       value.railId, value.curveId, value.sourceT0, value.sourceT1,
       value.railT0, value.railT1, value.barycentric[0], value.barycentric[1],

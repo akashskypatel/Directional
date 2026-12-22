@@ -17,9 +17,13 @@
 
 #include <gtest/gtest.h>
 
+#include <directional/authority/SourceCanonicalOrder.h>
+#include <directional/core/TriMesh.h>
+
 namespace directional::geometry::surface_arrangement_detail {
 SurfaceCellCanonicalIdentity diagnostic_source_entity_identity(
-    const ResolvedSourceEntity &entity);
+    const ResolvedSourceEntity &entity,
+    const directional::authority::SourceCanonicalOrder &order);
 }
 
 namespace {
@@ -76,9 +80,20 @@ TEST(SurfaceArrangementPhase16,
   ASSERT_TRUE(distinctChart.has_value());
   EXPECT_NE(firstChart.value(), distinctChart.value());
 
+  Eigen::MatrixXd vertices(4, 3);
+  vertices << 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0;
+  directional::TriMesh orderMesh;
+  orderMesh.V = vertices;
+  orderMesh.F = faces;
+  const auto orderResult =
+      directional::authority::compute_source_canonical_order(orderMesh);
+  ASSERT_TRUE(std::holds_alternative<directional::authority::SourceCanonicalOrder>(
+      orderResult));
+  const auto &order =
+      std::get<directional::authority::SourceCanonicalOrder>(orderResult);
   const auto firstIdentity =
       directional::geometry::surface_arrangement_detail::
-          diagnostic_source_entity_identity(firstEntity);
+          diagnostic_source_entity_identity(firstEntity, order);
   ASSERT_TRUE(firstIdentity.valid);
 
   Eigen::MatrixXi reorderedFaces = faces;
@@ -106,7 +121,7 @@ TEST(SurfaceArrangementPhase16,
   EXPECT_EQ(firstEntity.support, reorderedEntity.support);
   const auto reorderedIdentity =
       directional::geometry::surface_arrangement_detail::
-          diagnostic_source_entity_identity(reorderedEntity);
+          diagnostic_source_entity_identity(reorderedEntity, order);
   ASSERT_TRUE(reorderedIdentity.valid);
   EXPECT_EQ(firstIdentity, reorderedIdentity);
 
@@ -121,7 +136,7 @@ TEST(SurfaceArrangementPhase16,
             distinctEntity.kind());
   const auto distinctIdentity =
       directional::geometry::surface_arrangement_detail::
-          diagnostic_source_entity_identity(distinctEntity);
+          diagnostic_source_entity_identity(distinctEntity, order);
   ASSERT_TRUE(distinctIdentity.valid);
   EXPECT_NE(firstEntity.support, distinctEntity.support);
   EXPECT_NE(firstIdentity, distinctIdentity);
@@ -391,33 +406,39 @@ public:
                const std::vector<SurfaceArrangementArc> &arcs)
       : vertices_(vertices), faces_(faces), arcs_(arcs) {}
 
+  // Vertices are named by their exact coordinates, not by row, so that a
+  // vertex row permutation leaves every name unchanged.
+  std::string vertex(const int row) const {
+    return "V" + quantized(vertices_(row, 0)) + "," +
+           quantized(vertices_(row, 1)) + "," + quantized(vertices_(row, 2));
+  }
+
   std::string face(const int row) const {
-    std::array<int, 3> v = {faces_(row, 0), faces_(row, 1), faces_(row, 2)};
+    std::array<std::string, 3> v = {vertex(faces_(row, 0)), vertex(faces_(row, 1)),
+                                    vertex(faces_(row, 2))};
     std::sort(v.begin(), v.end());
-    return "F" + std::to_string(v[0]) + "." + std::to_string(v[1]) + "." +
-           std::to_string(v[2]);
+    return "F" + v[0] + "/" + v[1] + "/" + v[2];
   }
 
   std::string face(const SourceFaceTopologyKey &key) const {
-    std::array<int, 3> v = {
-        static_cast<int>(key.vertices()[0].index()),
-        static_cast<int>(key.vertices()[1].index()),
-        static_cast<int>(key.vertices()[2].index())};
+    std::array<std::string, 3> v = {
+        vertex(static_cast<int>(key.vertices()[0].index())),
+        vertex(static_cast<int>(key.vertices()[1].index())),
+        vertex(static_cast<int>(key.vertices()[2].index()))};
     std::sort(v.begin(), v.end());
-    return "F" + std::to_string(v[0]) + "." + std::to_string(v[1]) + "." +
-           std::to_string(v[2]);
+    return "F" + v[0] + "/" + v[1] + "/" + v[2];
   }
 
   std::string barycentric(const int row,
                           const Eigen::RowVector3d &weights) const {
-    std::array<std::pair<int, double>, 3> corners;
+    std::array<std::pair<std::string, double>, 3> corners;
     for (int c = 0; c < 3; ++c) {
-      corners[c] = {faces_(row, c), weights(c)};
+      corners[c] = {vertex(faces_(row, c)), weights(c)};
     }
     std::sort(corners.begin(), corners.end());
     std::string out = "B";
-    for (const auto &[vertex, weight] : corners) {
-      out += std::to_string(vertex) + ":" + quantized(weight) + ",";
+    for (const auto &[name, weight] : corners) {
+      out += name + ":" + quantized(weight) + ",";
     }
     return out;
   }
@@ -429,6 +450,21 @@ public:
     }
     return "P" + quantized(point(0)) + "," + quantized(point(1)) + "," +
            quantized(point(2));
+  }
+
+  // A node on a source edge lies on the edge opposite its zero-weight corner.
+  // node.sourceEdge is a row locator (the larger endpoint row), so the edge is
+  // named by both endpoint coordinates instead.
+  std::string edge(const int row, const Eigen::RowVector3d &weights) const {
+    int corner = 0;
+    for (int c = 1; c < 3; ++c) {
+      if (weights(c) < weights(corner)) corner = c;
+    }
+    std::array<std::string, 2> ends = {
+        vertex(faces_(row, (corner + 1) % 3)),
+        vertex(faces_(row, (corner + 2) % 3))};
+    std::sort(ends.begin(), ends.end());
+    return "E" + ends[0] + "/" + ends[1];
   }
 
   std::string chart(const SourceProjectionChart &value) const {
@@ -516,7 +552,9 @@ RowFreeOutput row_free_output(const SurfaceCellComplex &complex,
         region_key(node.sourceTopologyRegion) + " chart " +
         canon.optional_chart(node.sourceChart) + " barrier " +
         std::to_string(node.hardBarrierCrossing) + " edge " +
-        std::to_string(node.sourceEdge) + " edgeParameter " +
+        (node.sourceEdge < 0 ? std::string("-")
+                             : canon.edge(node.sourceFace, node.barycentric)) +
+        " edgeParameter " +
         quantized(node.sourceEdgeParameter) + " occurrences " +
         joined(occurrences);
     nodeKeys.push_back(key);
@@ -776,6 +814,30 @@ RowFreeOutput build_row_free_output(
   return row_free_output(complex, canon);
 }
 
+struct VertexPermutedInput {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+};
+
+// newRow[old] is the row a source vertex moves to. Faces are remapped so that
+// each corner names the same vertex point as before.
+VertexPermutedInput permute_vertex_rows(const Eigen::MatrixXd &vertices,
+                                        const Eigen::MatrixXi &faces,
+                                        const std::vector<int> &newRow) {
+  VertexPermutedInput out;
+  out.vertices.resize(vertices.rows(), vertices.cols());
+  for (int old = 0; old < vertices.rows(); ++old) {
+    out.vertices.row(newRow[static_cast<std::size_t>(old)]) = vertices.row(old);
+  }
+  out.faces.resize(faces.rows(), faces.cols());
+  for (int face = 0; face < faces.rows(); ++face) {
+    for (int c = 0; c < faces.cols(); ++c) {
+      out.faces(face, c) = newRow[static_cast<std::size_t>(faces(face, c))];
+    }
+  }
+  return out;
+}
+
 void expect_same_row_free_output(const RowFreeOutput &expected,
                                  const RowFreeOutput &actual) {
   EXPECT_EQ(expected.nodes, actual.nodes);
@@ -816,6 +878,26 @@ TEST(SurfaceArrangementPhase16,
         fixture.vertices,
         permute_source_rows(fixture.faces, components, sheets, fixture.arcs,
                             newRow));
+    expect_same_row_free_output(baseline, permuted);
+  }
+
+  // Vertex rows move under a seeded permutation. Faces are remapped to the new
+  // vertex rows; arcs keep their face rows and corner barycentrics, which a
+  // vertex permutation does not change.
+  const int vertexRows = static_cast<int>(fixture.vertices.rows());
+  std::vector<int> vertexIdentity(static_cast<std::size_t>(vertexRows));
+  std::iota(vertexIdentity.begin(), vertexIdentity.end(), 0);
+  for (const std::uint32_t seed : {11U, 12U, 13U, 14U, 15U, 16U}) {
+    SCOPED_TRACE("vertex seed " + std::to_string(seed));
+    const auto newVertexRow = seeded_row_permutation(vertexRows, seed);
+    ASSERT_NE(vertexIdentity, newVertexRow)
+        << "permutation must move vertex rows";
+    const VertexPermutedInput moved =
+        permute_vertex_rows(fixture.vertices, fixture.faces, newVertexRow);
+    const RowFreeOutput permuted = build_row_free_output(
+        moved.vertices,
+        permute_source_rows(moved.faces, components, sheets, fixture.arcs,
+                            identity));
     expect_same_row_free_output(baseline, permuted);
   }
 }

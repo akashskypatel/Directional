@@ -1,7 +1,10 @@
+#include <directional/authority/SourceCanonicalOrder.h>
+#include <directional/core/TriMesh.h>
 #include <directional/geometry/SurfaceArrangement.h>
 #include <directional/geometry/SourceChartTransitions.h>
 #include <directional/numerics/ExactGeometry.h>
 
+#include <algorithm>
 #include <functional>
 #include <iterator>
 
@@ -24,26 +27,36 @@ struct SourceChartScope {
 };
 
 
+// Identity values carry canonical vertex ranks, never source vertex rows
+// (E02-T20). The ranks come from the order computed once per build.
 SurfaceCellCanonicalIdentity diagnostic_source_entity_identity(
-    const ResolvedSourceEntity &entity) {
+    const ResolvedSourceEntity &entity,
+    const authority::SourceCanonicalOrder &order) {
   SurfaceCellCanonicalIdentity identity;
   if (!entity.valid()) return identity;
   identity.valid = true;
   identity.values.push_back(static_cast<std::int64_t>(entity.kind()));
   if (const auto *vertex =
           std::get_if<authority::SourceVertexSupport>(&entity.support)) {
-    identity.values.push_back(static_cast<std::int64_t>(vertex->vertex.index()));
+    identity.values.push_back(static_cast<std::int64_t>(order.vertex_rank(vertex->vertex)));
     identity.values.push_back(entity.vertexFan.has_value()
                                   ? static_cast<std::int64_t>(entity.vertexFan->index())
                                   : -1);
   } else if (const auto *edge =
                  std::get_if<authority::SourceEdgeSupport>(&entity.support)) {
-    identity.values.push_back(static_cast<std::int64_t>(edge->edge.first().index()));
-    identity.values.push_back(static_cast<std::int64_t>(edge->edge.second().index()));
+    const authority::SourceEdgeKey key = order.edge_key(edge->edge);
+    identity.values.push_back(static_cast<std::int64_t>(key[0]));
+    identity.values.push_back(static_cast<std::int64_t>(key[1]));
   } else if (const auto *face =
                  std::get_if<authority::SourceFaceInteriorSupport>(&entity.support)) {
+    authority::SourceFaceKey key{};
+    std::size_t corner = 0;
     for (const authority::SourceVertexId faceVertex : face->face.vertices()) {
-      identity.values.push_back(static_cast<std::int64_t>(faceVertex.index()));
+      key[corner++] = order.vertex_rank(faceVertex);
+    }
+    std::sort(key.begin(), key.end());
+    for (const std::size_t rank : key) {
+      identity.values.push_back(static_cast<std::int64_t>(rank));
     }
   }
   return identity;
@@ -449,13 +462,25 @@ double local_edge_parameter(const Eigen::Vector2d &uv, const int edge) {
 
 namespace directional::geometry::surface_arrangement_detail {
 
+// Canonical vertex rank of a source row (E02-T20). A null order keeps the row.
+std::int64_t canonical_vertex_rank(const int row,
+                                   const authority::SourceCanonicalOrder *order) {
+  if (order == nullptr) return row;
+  return static_cast<std::int64_t>(order->vertex_rank(
+      authority::SourceVertexId::from_index(row, order->vertex_count()).value()));
+}
+
 double canonical_edge_parameter(const Eigen::MatrixXi &faces,
-                                       const int face, const int edge,
-                                       const Eigen::Vector2d &uv) {
+                                const int face, const int edge,
+                                const Eigen::Vector2d &uv,
+                                const authority::SourceCanonicalOrder *order) {
   const int localStart = faces(face, (edge + 1) % 3);
   const int localEnd = faces(face, (edge + 2) % 3);
   const double local = local_edge_parameter(uv, edge);
-  return localStart <= localEnd ? local : 1.0 - local;
+  return canonical_vertex_rank(localStart, order) <=
+                 canonical_vertex_rank(localEnd, order)
+             ? local
+             : 1.0 - local;
 }
 
 } // namespace directional::geometry::surface_arrangement_detail
@@ -489,41 +514,92 @@ int source_vertex(const Eigen::RowVector3d &bary,
 
 namespace directional::geometry::surface_arrangement_detail {
 
-std::array<int, 3> row_free_face_key(const Eigen::MatrixXi &faces,
-                                     const int row) {
-  std::array<int, 3> key{-1, -1, -1};
+std::array<std::int64_t, 3> canonical_face_key(
+    const Eigen::MatrixXi &faces, const int row,
+    const authority::SourceCanonicalOrder *order) {
+  std::array<std::int64_t, 3> key{-1, -1, -1};
   if (row >= 0 && row < faces.rows()) {
-    key = {faces(row, 0), faces(row, 1), faces(row, 2)};
+    key = {canonical_vertex_rank(faces(row, 0), order),
+           canonical_vertex_rank(faces(row, 1), order),
+           canonical_vertex_rank(faces(row, 2), order)};
     std::sort(key.begin(), key.end());
   }
   return key;
 }
 
-NodeKey make_node_key(const Eigen::MatrixXi &faces, const int face,
-                             const Eigen::Vector2d &uv) {
+// Face key functor of the order keys: a face row, or a source face topology
+// key, maps to its sorted vertex-rank triple (E02-T20).
+struct CanonicalFaceKeys {
+  const Eigen::MatrixXi *faces = nullptr;
+  const authority::SourceCanonicalOrder *order = nullptr;
+
+  std::array<std::int64_t, 3> operator()(const int row) const {
+    return canonical_face_key(*faces, row, order);
+  }
+
+  std::array<std::int64_t, 3> operator()(
+      const authority::SourceFaceTopologyKey &key) const {
+    std::array<std::int64_t, 3> ranks{};
+    for (std::size_t corner = 0; corner < 3; ++corner) {
+      ranks[corner] = static_cast<std::int64_t>(
+          order->vertex_rank(key.vertices()[corner]));
+    }
+    std::sort(ranks.begin(), ranks.end());
+    return ranks;
+  }
+};
+
+std::array<std::int64_t, 2> canonical_edge_rank(
+    const authority::SourceEdgeTopologyKey &edge,
+    const authority::SourceCanonicalOrder *order) {
+  if (order == nullptr) {
+    return {static_cast<std::int64_t>(edge.first().index()),
+            static_cast<std::int64_t>(edge.second().index())};
+  }
+  const authority::SourceEdgeKey key = order->edge_key(edge);
+  return {static_cast<std::int64_t>(key[0]), static_cast<std::int64_t>(key[1])};
+}
+
+NodeKey make_node_key_ordered(const Eigen::MatrixXi &faces, const int face,
+                              const Eigen::Vector2d &uv,
+                              const authority::SourceCanonicalOrder *order) {
   const Eigen::RowVector3d bary = canonicalize_barycentric(uv_to_bary(uv));
   const Eigen::Vector2d canonicalUv = bary_to_uv(bary);
   const int edge = source_edge(canonicalUv);
-  const double t =
-      edge >= 0 ? canonical_edge_parameter(faces, face, edge, canonicalUv) : -1.0;
+  const double t = edge >= 0 ? canonical_edge_parameter(faces, face, edge,
+                                                        canonicalUv, order)
+                             : -1.0;
   const int vertexCorner = source_vertex(bary);
   NodeKey key;
   if (vertexCorner >= 0) {
     key.kind = 0;
     key.vertex = faces(face, vertexCorner);
+    key.vertexRank = canonical_vertex_rank(key.vertex, order);
     return key;
   }
   if (edge >= 0) {
     key.kind = 1;
     key.edge = source_edge_key(faces, face, edge);
+    key.edgeRank = canonical_edge_rank(*key.edge, order);
     key.edgeT = static_cast<std::int64_t>(std::llround(t * 1.0e10));
     return key;
   }
   key.kind = 2;
-  key.face = row_free_face_key(faces, face);
+  key.face = canonical_face_key(faces, face, order);
   key.u =static_cast<std::int64_t>(std::llround(canonicalUv.x() * 1.0e10));
   key.v = static_cast<std::int64_t>(std::llround(canonicalUv.y() * 1.0e10));
   return key;
+}
+
+NodeKey make_node_key(const Eigen::MatrixXi &faces, const int face,
+                      const Eigen::Vector2d &uv) {
+  return make_node_key_ordered(faces, face, uv, nullptr);
+}
+
+NodeKey make_node_key(const Eigen::MatrixXi &faces, const int face,
+                      const Eigen::Vector2d &uv,
+                      const authority::SourceCanonicalOrder &order) {
+  return make_node_key_ordered(faces, face, uv, &order);
 }
 
 } // namespace directional::geometry::surface_arrangement_detail
@@ -617,8 +693,9 @@ NodeAuthorityScope canonical_node_authority_scope(
 ScopedNodeKey make_scoped_node_key(
     const Eigen::MatrixXi &faces, const Segment2 &segment,
     const Eigen::Vector2d &uv, const VertexFanScopes &vertexFanScopes,
-    const SurfaceArrangementOptions &options) {
-  const NodeKey key = make_node_key(faces, segment.sourceFace, uv);
+    const SurfaceArrangementOptions &options,
+    const authority::SourceCanonicalOrder &order) {
+  const NodeKey key = make_node_key(faces, segment.sourceFace, uv, order);
   return {key, segment.sourceTopologyRegion.value(),
           canonical_node_authority_scope(key, segment.sourceFace,
                                          vertexFanScopes, options)};
@@ -1168,7 +1245,8 @@ struct BoundarySubsegmentWitness {
 
 SourceBoundaryTopology build_source_boundary_topology(
     const Eigen::MatrixXi &faces,
-    const std::map<authority::SourceEdgeTopologyKey, std::array<int, 2>> &edgeFaces) {
+    const std::map<authority::SourceEdgeTopologyKey, std::array<int, 2>> &edgeFaces,
+    const authority::SourceCanonicalOrder &order) {
   SourceBoundaryTopology topology;
   std::map<authority::SourceEdgeTopologyKey, SourceBoundaryEdgeRecord> boundaryEdges;
   for (int face = 0; face < faces.rows(); ++face) {
@@ -1220,7 +1298,14 @@ SourceBoundaryTopology build_source_boundary_topology(
     }
   }
 
-  std::set<authority::SourceEdgeTopologyKey> unvisited;
+  // Loops start from the least edge in canonical rank order, so the start edge
+  // and the edge rotation of each loop never depend on vertex rows (E02-T20).
+  const auto canonical_edge_less = [&order](const authority::SourceEdgeTopologyKey &a,
+                                            const authority::SourceEdgeTopologyKey &b) {
+    return order.edge_key(a) < order.edge_key(b);
+  };
+  std::set<authority::SourceEdgeTopologyKey, decltype(canonical_edge_less)>
+      unvisited(canonical_edge_less);
   for (const auto &[key, edge] : boundaryEdges) {
     (void)edge;
     unvisited.insert(key);
@@ -1255,23 +1340,23 @@ SourceBoundaryTopology build_source_boundary_topology(
       topology.valid = false;
       return topology;
     }
-    std::vector<authority::SourceEdgeTopologyKey> canonicalEdges;
+    std::vector<authority::SourceEdgeKey> canonicalEdges;
     canonicalEdges.reserve(loop.edges.size());
     for (const SourceBoundaryEdgeRecord &edge : loop.edges) {
       if (!edge.key.has_value()) {
         topology.valid = false;
         return topology;
       }
-      canonicalEdges.push_back(*edge.key);
+      canonicalEdges.push_back(order.edge_key(*edge.key));
     }
     std::sort(canonicalEdges.begin(), canonicalEdges.end());
     loop.canonicalIdentity.valid = true;
     loop.canonicalIdentity.values = {
         0x424f554e44415259LL,
         static_cast<std::int64_t>(canonicalEdges.size())};
-    for (const authority::SourceEdgeTopologyKey &key : canonicalEdges) {
-      loop.canonicalIdentity.values.push_back(key.first().index());
-      loop.canonicalIdentity.values.push_back(key.second().index());
+    for (const authority::SourceEdgeKey &key : canonicalEdges) {
+      loop.canonicalIdentity.values.push_back(static_cast<std::int64_t>(key[0]));
+      loop.canonicalIdentity.values.push_back(static_cast<std::int64_t>(key[1]));
     }
     topology.loops.push_back(std::move(loop));
   }
@@ -1685,9 +1770,6 @@ SurfaceCellComplex build_surface_cell_complex(
     throw std::invalid_argument("surface arrangement requires triangle mesh.");
   }
   using namespace surface_arrangement_detail;
-  const auto face_key = [&faces](const int row) {
-    return row_free_face_key(faces, row);
-  };
   SurfaceCellComplex complex;
   bool embeddingValid = true;
   std::uint64_t peakOwnedBytes = 0;
@@ -1739,8 +1821,34 @@ SurfaceCellComplex build_surface_cell_complex(
     }
     return complex;
   }
+  // Canonical vertex and face ranks are computed once from V and F. Identity
+  // values read these ranks, never source rows (E02-T20).
+  TriMesh canonicalMesh;
+  canonicalMesh.V = vertices;
+  canonicalMesh.F = faces;
+  const authority::SourceCanonicalOrderResult canonicalOrderResult =
+      authority::compute_source_canonical_order(canonicalMesh);
+  if (std::holds_alternative<authority::SourceCanonicalOrderFailure>(
+          canonicalOrderResult)) {
+    complex.diagnostics.incidenceFailure =
+        SurfaceArrangementIncidenceFailure::SourceCanonicalOrderRefused;
+    complex.diagnostics.incidenceValid = false;
+    complex.diagnostics.embeddingValid = false;
+    complex.diagnostics.orientationValid = false;
+    complex.diagnostics.cellsDiskValid = false;
+    complex.diagnostics.boundaryLoopsValid = false;
+    complex.diagnostics.eulerCharacteristicValid = false;
+    complex.diagnostics.topologyValid = false;
+    return complex;
+  }
+  const authority::SourceCanonicalOrder &sourceOrder =
+      std::get<authority::SourceCanonicalOrder>(canonicalOrderResult);
+  const CanonicalFaceKeys face_key{&faces, &sourceOrder};
+  const auto entity_identity = [&sourceOrder](const ResolvedSourceEntity &entity) {
+    return diagnostic_source_entity_identity(entity, sourceOrder);
+  };
   const SourceBoundaryTopology sourceBoundaryTopology =
-      build_source_boundary_topology(faces, edgeFaces);
+      build_source_boundary_topology(faces, edgeFaces, sourceOrder);
 
   if (options.sourceAuthority == nullptr ||
       !options.sourceAuthority->matches_source_faces(faces)) {
@@ -2001,12 +2109,12 @@ SurfaceCellComplex build_surface_cell_complex(
                 segments[static_cast<std::size_t>(j)], ti, tj)) {
           hardBarrierCrossingKeys.insert(make_scoped_node_key(
               faces, segments[static_cast<std::size_t>(i)], p,
-              vertexFanScopes, resolvedOptions));
+              vertexFanScopes, resolvedOptions, sourceOrder));
         }
       }
       intersectionKeys.insert(make_scoped_node_key(
           faces, segments[static_cast<std::size_t>(i)], p,
-          vertexFanScopes, resolvedOptions));
+          vertexFanScopes, resolvedOptions, sourceOrder));
     }
   }
   // A source edge is represented in both incident triangle charts.  If an
@@ -2042,9 +2150,9 @@ SurfaceCellComplex build_surface_cell_complex(
       continue;
     }
     const double canonicalStart = canonical_edge_parameter(
-        faces, segment.sourceFace, localEdge, segment.start);
+        faces, segment.sourceFace, localEdge, segment.start, &sourceOrder);
     const double canonicalEnd = canonical_edge_parameter(
-        faces, segment.sourceFace, localEdge, segment.end);
+        faces, segment.sourceFace, localEdge, segment.end, &sourceOrder);
     if (!std::isfinite(canonicalStart) || !std::isfinite(canonicalEnd) ||
         std::abs(canonicalEnd - canonicalStart) <= 1.0e-14) {
       continue;
@@ -2070,7 +2178,7 @@ SurfaceCellComplex build_surface_cell_complex(
         const Eigen::Vector2d point =
             segment.start + parameter * (segment.end - segment.start);
         canonicalSplits.push_back(canonical_edge_parameter(
-            faces, segment.sourceFace, reference.localEdge, point));
+            faces, segment.sourceFace, reference.localEdge, point, &sourceOrder));
       }
     }
     std::sort(canonicalSplits.begin(), canonicalSplits.end());
@@ -2121,7 +2229,8 @@ SurfaceCellComplex build_surface_cell_complex(
         canonicalize_barycentric(uv_to_bary(rawUv));
     const Eigen::Vector2d uv = bary_to_uv(bary);
     const ScopedNodeKey scopedKey =
-        make_scoped_node_key(faces, segment, uv, vertexFanScopes, resolvedOptions);
+        make_scoped_node_key(faces, segment, uv, vertexFanScopes, resolvedOptions,
+                             sourceOrder);
     const NodeKey &key = std::get<0>(scopedKey);
     auto found = nodeByKey.find(scopedKey);
     if (found != nodeByKey.end()) {
@@ -3161,7 +3270,7 @@ SurfaceCellComplex build_surface_cell_complex(
     }
     candidateNext[static_cast<std::size_t>(halfedge.id)] = next;
     successorWedge[static_cast<std::size_t>(halfedge.id)] =
-        diagnostic_source_entity_identity(*selectedWedge);
+        entity_identity(*selectedWedge);
   }
 
   // Source-boundary exterior continuation is authoritative source topology,
@@ -3235,9 +3344,9 @@ SurfaceCellComplex build_surface_cell_complex(
             continue;
           }
           double parameter0 = canonical_edge_parameter(
-              faces, entry.sourceFace, sourceEdge, bary_to_uv(fromBary));
+              faces, entry.sourceFace, sourceEdge, bary_to_uv(fromBary), &sourceOrder);
           double parameter1 = canonical_edge_parameter(
-              faces, entry.sourceFace, sourceEdge, bary_to_uv(toBary));
+              faces, entry.sourceFace, sourceEdge, bary_to_uv(toBary), &sourceOrder);
           if (parameter0 < -boundaryParameterTolerance ||
               parameter0 > 1.0 + boundaryParameterTolerance ||
               parameter1 < -boundaryParameterTolerance ||
@@ -3256,7 +3365,8 @@ SurfaceCellComplex build_surface_cell_complex(
                   .loops[static_cast<std::size_t>(loopFound->second)]
                   .edges[static_cast<std::size_t>(orderFound->second)];
           const bool loopDirectionIncreasesCanonicalParameter =
-              loopEdge.fromVertex < loopEdge.toVertex;
+              canonical_vertex_rank(loopEdge.fromVertex, &sourceOrder) <
+              canonical_vertex_rank(loopEdge.toVertex, &sourceOrder);
           const bool halfedgeIncreasesCanonicalParameter =
               parameter1 > parameter0;
           BoundarySubsegmentWitness witness;
@@ -3471,7 +3581,8 @@ SurfaceCellComplex build_surface_cell_complex(
           const SourceBoundaryEdgeRecord &loopEdge =
               loopRecord.edges[static_cast<std::size_t>(reverseIndex)];
           const bool exteriorIncreasesCanonicalParameter =
-              loopEdge.fromVertex > loopEdge.toVertex;
+              canonical_vertex_rank(loopEdge.fromVertex, &sourceOrder) >
+              canonical_vertex_rank(loopEdge.toVertex, &sourceOrder);
           std::vector<int> edgeSegments =
               boundaryByLoopEdge[static_cast<std::size_t>(loop)]
                                 [static_cast<std::size_t>(reverseIndex)][0];
@@ -3754,9 +3865,9 @@ SurfaceCellComplex build_surface_cell_complex(
           candidateNext[static_cast<std::size_t>(complementaryIncoming)] =
               exteriorTwin;
           successorWedge[static_cast<std::size_t>(exteriorIncoming)] =
-              diagnostic_source_entity_identity(rotationIdentity);
+              entity_identity(rotationIdentity);
           successorWedge[static_cast<std::size_t>(complementaryIncoming)] =
-              diagnostic_source_entity_identity(rotationIdentity);
+              entity_identity(rotationIdentity);
           localIncoming.insert(exteriorIncoming);
           localIncoming.insert(complementaryIncoming);
           ++localTargetCount[exteriorOutgoing];
@@ -3925,7 +4036,7 @@ SurfaceCellComplex build_surface_cell_complex(
                     node, key.incoming, key.sourceRay, key.target);
               };
           const auto combined_pair_fan_identity =
-              [](const std::vector<ResolvedSourceEntity> &identities) {
+              [&entity_identity](const std::vector<ResolvedSourceEntity> &identities) {
                 SurfaceCellCanonicalIdentity combined;
                 if (identities.empty()) {
                   return combined;
@@ -3936,7 +4047,7 @@ SurfaceCellComplex build_surface_cell_complex(
                     static_cast<std::int64_t>(identities.size()));
                 for (const ResolvedSourceEntity &entity : identities) {
                   const SurfaceCellCanonicalIdentity identity =
-                      diagnostic_source_entity_identity(entity);
+                      entity_identity(entity);
                   combined.values.push_back(
                       static_cast<std::int64_t>(identity.values.size()));
                   combined.values.insert(combined.values.end(),
@@ -4517,7 +4628,7 @@ SurfaceCellComplex build_surface_cell_complex(
             context.canonicalEntityKey =
                 record.fanIdentities.empty()
                     ? std::vector<std::int64_t>{}
-                    : diagnostic_source_entity_identity(
+                    : entity_identity(
                           record.fanIdentities.front()).values;
             context.transitionRoot = record.transitionRoot;
             context.identityCount =
@@ -4536,7 +4647,7 @@ SurfaceCellComplex build_surface_cell_complex(
 
             for (const ResolvedSourceEntity &identity :
                  record.fanIdentities) {
-              context.identity = diagnostic_source_entity_identity(identity);
+              context.identity = entity_identity(identity);
               if (!identity.valid()) {
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::MissingFanIdentity,
@@ -4799,7 +4910,7 @@ SurfaceCellComplex build_surface_cell_complex(
                           existing, witness) ||
                       std::abs(existing.leftScore - witness.leftScore) >
                           1.0e-10) {
-                    context.identity = diagnostic_source_entity_identity(evidence.identity);
+                    context.identity = entity_identity(evidence.identity);
                     record_pair_interval_failure(
                         SurfaceArrangementIntervalFailure::
                             IdentityIntervalConflict,
@@ -4936,7 +5047,7 @@ SurfaceCellComplex build_surface_cell_complex(
                 context.intrudingIdentity =
                     rayEvidence.identities.empty()
                         ? SurfaceCellCanonicalIdentity{}
-                        : diagnostic_source_entity_identity(
+                        : entity_identity(
                               rayEvidence.identities.front());
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::MissingChartWitness,
@@ -4951,7 +5062,7 @@ SurfaceCellComplex build_surface_cell_complex(
                 context.intrudingIdentity =
                     rayEvidence.identities.empty()
                         ? SurfaceCellCanonicalIdentity{}
-                        : diagnostic_source_entity_identity(
+                        : entity_identity(
                               rayEvidence.identities.front());
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::MissingChartWitness,
@@ -4988,7 +5099,7 @@ SurfaceCellComplex build_surface_cell_complex(
                 context.intrudingIdentity =
                     rayEvidence.identities.empty()
                         ? SurfaceCellCanonicalIdentity{}
-                        : diagnostic_source_entity_identity(
+                        : entity_identity(
                               rayEvidence.identities.front());
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::NonIntegralLiftTurn,
@@ -5000,7 +5111,7 @@ SurfaceCellComplex build_surface_cell_complex(
                 context.intrudingIdentity =
                     rayEvidence.identities.empty()
                         ? SurfaceCellCanonicalIdentity{}
-                        : diagnostic_source_entity_identity(
+                        : entity_identity(
                               rayEvidence.identities.front());
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::NoAdmissibleLift, key,
@@ -5012,7 +5123,7 @@ SurfaceCellComplex build_surface_cell_complex(
                 context.intrudingIdentity =
                     rayEvidence.identities.empty()
                         ? SurfaceCellCanonicalIdentity{}
-                        : diagnostic_source_entity_identity(
+                        : entity_identity(
                               rayEvidence.identities.front());
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::
@@ -5055,7 +5166,7 @@ SurfaceCellComplex build_surface_cell_complex(
                 context.intrudingIdentity =
                     chartRays[index].fanIdentities.empty()
                         ? SurfaceCellCanonicalIdentity{}
-                        : diagnostic_source_entity_identity(
+                        : entity_identity(
                               chartRays[index].fanIdentities.front());
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::DuplicateLiftedAngle,
@@ -5081,7 +5192,7 @@ SurfaceCellComplex build_surface_cell_complex(
                 context.intrudingIdentity =
                     chartRays[index].fanIdentities.empty()
                         ? SurfaceCellCanonicalIdentity{}
-                        : diagnostic_source_entity_identity(
+                        : entity_identity(
                               chartRays[index].fanIdentities.front());
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::
@@ -5148,7 +5259,7 @@ SurfaceCellComplex build_surface_cell_complex(
                 context.intrudingIdentity =
                     intruder.fanIdentities.empty()
                         ? SurfaceCellCanonicalIdentity{}
-                        : diagnostic_source_entity_identity(
+                        : entity_identity(
                               intruder.fanIdentities.front());
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::ThirdRayIntrusion, key,
@@ -5198,7 +5309,7 @@ SurfaceCellComplex build_surface_cell_complex(
                 context.intrudingIdentity =
                     other.fanIdentities.empty()
                         ? SurfaceCellCanonicalIdentity{}
-                        : diagnostic_source_entity_identity(
+                        : entity_identity(
                               other.fanIdentities.front());
                 record_pair_interval_failure(
                     SurfaceArrangementIntervalFailure::ThirdRayIntrusion, key,
@@ -5271,7 +5382,7 @@ SurfaceCellComplex build_surface_cell_complex(
               context.canonicalEntityKey =
                 record.fanIdentities.empty()
                     ? std::vector<std::int64_t>{}
-                    : diagnostic_source_entity_identity(
+                    : entity_identity(
                           record.fanIdentities.front()).values;
               context.transitionRoot = record.transitionRoot;
               context.identityCount =
@@ -5286,7 +5397,7 @@ SurfaceCellComplex build_surface_cell_complex(
               context.canonicalEntityKey =
                 record.fanIdentities.empty()
                     ? std::vector<std::int64_t>{}
-                    : diagnostic_source_entity_identity(
+                    : entity_identity(
                           record.fanIdentities.front()).values;
               context.transitionRoot = record.transitionRoot;
               context.identityCount =
@@ -5788,7 +5899,7 @@ SurfaceCellComplex build_surface_cell_complex(
     identity.values.push_back(static_cast<std::int64_t>(entities.size()));
     for (const ResolvedSourceEntity &entity : entities) {
       const SurfaceCellCanonicalIdentity encoded =
-          diagnostic_source_entity_identity(entity);
+          entity_identity(entity);
       identity.values.push_back(
           static_cast<std::int64_t>(encoded.values.size()));
       identity.values.insert(identity.values.end(), encoded.values.begin(),
@@ -7396,7 +7507,8 @@ SurfaceCellComplex build_surface_cell_complex(
       if (segment_intersection_params(a, b, ta, tb, p) && ta > 1.0e-8 &&
           ta < 1.0 - 1.0e-8 && tb > 1.0e-8 && tb < 1.0 - 1.0e-8) {
         const ScopedNodeKey key =
-            make_scoped_node_key(faces, a, p, vertexFanScopes, resolvedOptions);
+            make_scoped_node_key(faces, a, p, vertexFanScopes, resolvedOptions,
+                                 sourceOrder);
         if (nodeByKey.count(key) == 0) {
           ++complex.diagnostics.unsplitCrossings;
         }
@@ -7429,7 +7541,7 @@ SurfaceCellComplex build_surface_cell_complex(
         }
         if (!pointScope) {
           pointScope = canonical_node_authority_scope(
-              make_node_key(faces, occurrence.sourceFace, point),
+              make_node_key(faces, occurrence.sourceFace, point, sourceOrder),
               occurrence.sourceFace, vertexFanScopes, resolvedOptions);
         }
         const auto &expectedScope =
