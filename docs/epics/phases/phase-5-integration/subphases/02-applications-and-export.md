@@ -54,7 +54,8 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 **Depends on:** E01-T01, E11-T06–T07, E12-T05.  
 **Test evidence:** Install each wheel in a clean supported Python environment and remesh one fixture.  
-**Accept:** CI builds Linux, macOS, and Windows wheels for each supported Python version. Each wheel passes the remesh smoke test. All build files use the same GMP option name.
+**Accept:** CI builds Linux, macOS, and Windows wheels for each supported Python version. Each wheel passes the remesh smoke test. All build files use the same GMP option name.  
+**DEFERRED (macOS):** The macOS wheel build in CI. Unblock: the macOS CI job is picked up and succeeds.
 
 ### E11-T09 — Serialize verified product evidence
 

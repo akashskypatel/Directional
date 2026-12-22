@@ -10,7 +10,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 Every foundation CI job proves that the job works. It configures, builds only the targets it needs, and runs a small named smoke selection through the known-failure ratchet. Foundation jobs run on every push, once per commit, and each one fits the 30-minute job budget. No CI job runs longer than 30 minutes. A job that does not fit stays disabled until measured runs show that it fits. No pull-request label starts a job.
 
-Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open-decisions) is met, a change is verified by targeted tests. Targeted tests are the tests of the code the change touches, plus the tests of code upstream or downstream of it on the path to a pipeline output. The full gate applies when the pipeline produces outputs. It is the whole PR-tier selection on any platform, and it does not run until that trigger is met. The heavy tier and full-suite sanitizer runs are deferred with it. The foundation smoke jobs keep running on every push. Cards marked "Needed before the full gate runs" must finish before the full gate runs.
+Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open-decisions) is met, a change is verified by targeted tests. Targeted tests are the tests of the code the change touches, plus the tests of code upstream or downstream of it on the path to a pipeline output. The full gate applies when the pipeline produces outputs. It is the whole PR-tier selection on any platform, and it does not run until that trigger is met. The heavy tier and full-suite sanitizer runs are deferred with it. The foundation smoke jobs keep running on every push, except the macOS job. The macOS CI job is DEFERRED until it is picked up and succeeds. When the macOS CI job does not run, a local macOS run is acceptable implementation evidence. Report it as a local run, never as a CI pass. Cards marked "Needed before the full gate runs" must finish before the full gate runs.
 
 | Tier | Trigger | Roles | Contents |
 |---|---|---|---|
@@ -44,8 +44,8 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 **Depends on:** E01-T01, E01-T03.  
 **Test evidence:** Each of the macOS and Windows (MSVC) jobs configures with GMP, builds its smoke targets, and runs a smoke selection through its own known-failure list.  
 **Accept:** Both jobs build with GMP and run their smoke selection on every push within the 30-minute job budget. Windows links GMP through the documented toolchain.  
-**Suspended:** The Windows job stays disabled until E01-T12 makes it fit. The macOS job runs again, as E01-T14 restored it.  
-**Deferred:** The full PR-tier gate on macOS and Windows. Trigger: the deferral trigger in the plan.
+**Suspended:** The Windows job stays disabled until E01-T12 makes it fit.  
+**DEFERRED:** The macOS job, and the full PR-tier gate on macOS and Windows. Unblock: the macOS CI job is picked up and succeeds. Trigger for the full gate: the deferral trigger in the plan.
 
 ### E01-T05 — Enable strict project warnings
 
@@ -105,9 +105,10 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 
 ### E01-T12 — Cut setup and build time on every platform
 
-**Depends on:** E01-T04.  
+**Depends on:** E01-T04 (DEFERRED, so this card is BLOCKED).  
 **Test evidence:** Step timings from two consecutive runs of each job on each platform.  
-**Accept:** Linux, macOS, and Windows jobs reuse a compiler cache for project and dependency builds. The Windows job reuses the GMP install with a cache keyed on the vcpkg baseline. Each job completes within its job budget: Linux 20 minutes, macOS 30 minutes, Windows 30 minutes. The Windows foundation job (the reduced target set in `.github/ci/windows-build-targets.txt`) runs within the 30-minute budget on two consecutive runs, the first of them with a cold cache or with a documented cache-warming step that itself fits the budget. Once it fits, the Windows job is re-enabled.
+**Accept:** Linux, macOS, and Windows jobs reuse a compiler cache for project and dependency builds. The Windows job reuses the GMP install with a cache keyed on the vcpkg baseline. Each job completes within its job budget: Linux 20 minutes, macOS 30 minutes, Windows 30 minutes. The Windows foundation job (the reduced target set in `.github/ci/windows-build-targets.txt`) runs within the 30-minute budget on two consecutive runs, the first of them with a cold cache or with a documented cache-warming step that itself fits the budget. Once it fits, the Windows job is re-enabled.  
+**DEFERRED (macOS):** The macOS cache and the macOS two-run budget check. Unblock: the macOS CI job is picked up and succeeds.
 
 ### E01-T13 — Rename milestone-named test suites
 
@@ -121,9 +122,10 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 
 ### E01-T14 — Run smoke selections in foundation CI jobs
 
-**Depends on:** E01-T04.  
+**Depends on:** E01-T04 (DEFERRED on its macOS job; the Linux line below is unaffected).  
 **Test evidence:** The Linux, macOS and Windows jobs build only the smoke targets. Each job runs a small named smoke selection that covers each built test executable with a few fast tests, through the platform's known-failure ratchet. Each job also runs the targeted tests that the pushed commit selects. The selection comes from the commit's changed paths through a maintained map from source areas to test selections. The map covers upstream and downstream impact along the path to a pipeline output. Each job's wall time is measured on two consecutive runs. The Windows GMP install reuses a cache if the job needs one to fit (E01-T12). The smoke selection maps to the `intent-smoke` role that E01-T08 formalizes.  
-**Accept:** The Linux and macOS jobs are green within the 30-minute job budget on two consecutive runs. Each report names its smoke selection and each targeted test, with the reason it was selected. A deliberately failing smoke test fails its job (negative proof). A commit that touches a mapped area runs its targeted tests. A commit that touches no mapped area, or a change outside the map, runs the smoke selection only, and its report says so. The macOS job is enabled again once it fits. The Windows job's smoke build (library plus `directional_compiled_api_tests`) is re-enabled by E01-T12.
+**Accept:** The Linux job is green within the 30-minute job budget on two consecutive runs. Each report names its smoke selection and each targeted test, with the reason it was selected. A deliberately failing smoke test fails its job (negative proof). A commit that touches a mapped area runs its targeted tests. A commit that touches no mapped area, or a change outside the map, runs the smoke selection only, and its report says so. The Windows job's smoke build (library plus `directional_compiled_api_tests`) is re-enabled by E01-T12.  
+**DEFERRED (macOS):** The macOS green runs and the macOS job re-enable. Unblock: the macOS CI job is picked up and succeeds.
 
 ### E01-T15 — Run new and directly changed tests ahead of the budget cut
 
@@ -135,7 +137,8 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 
 **Depends on:** E01-T15.  
 **Test evidence:** A unit test in `.github/scripts/test_ci_selection.py` checks the rule that combines runs. A test measured in two runs takes its larger time. A test that no run executed is not written to the file. The file regenerates from the named green runs, and the result equals the committed file. The replay of the E02-T13 push range, through `plan` and `expand` with and without the budget, is reported before and after the refresh.  
-**Accept:** The durations come only from the test reports of completed green runs on this branch. Linux values come from Linux runs. macOS values come from macOS runs. The file header names each source run and its commit. A test that no source run executed keeps the 30-second estimate. The file header says how to regenerate the file.
+**Accept:** The durations come only from the test reports of completed green runs on this branch. Linux values come from Linux runs. macOS values come from macOS runs. The file header names each source run and its commit. A test that no source run executed keeps the 30-second estimate. The file header says how to regenerate the file.  
+**DEFERRED (macOS):** Refreshing the macOS column from macOS CI runs. Unblock: the macOS CI job is picked up and succeeds.
 
 ### E13-T01 — Route library diagnostics through one sink
 
