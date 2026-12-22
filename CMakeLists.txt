@@ -254,6 +254,7 @@ add_library(
   src/authority/ExactTangentRays.cpp
   src/authority/FieldExactSquareRoots.cpp
   src/authority/FieldTransportAtlas.cpp
+  src/authority/SourceCanonicalOrder.cpp
   src/core/Library.cpp
   src/diagnostics/RemeshDiagnostics.cpp
   src/fields/CompareCrossFields.cpp

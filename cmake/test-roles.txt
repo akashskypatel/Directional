@@ -106,6 +106,7 @@ directional_compiled_api_tests contract-required SurfaceArrangementOrdering.* # 
 directional_compiled_api_tests contract-required ExactBarycentricDerivative.* # exact barycentric derivative: unit and sliver witnesses, non-dyadic nearest rounding, normal projection, degenerate and non-finite refusal (E02-T12)
 directional_compiled_api_tests contract-required ExactCrossSweepTests.* # mesh-only exact cross by certified local sweeps: seeds, hard rails, typed refusals, strict decrease, reciprocity (E02-T11)
 directional_compiled_api_tests contract-required ExactCrossIndexTests.* # exact integer vertex index numerators, Poincare-Hopf sum, residue and gauge invariance (E02-T11)
+directional_compiled_api_tests contract-required SourceCanonicalOrderTests.* # canonical source vertex and face order from exact coordinates: row-permutation invariance, typed refusals of ambiguous vertex order and duplicate faces (E02-T20)
 directional_compiled_api_tests contract-required ExactCrossFieldImport.* # exact cross carried in CrossFieldResult: correctly rounded directions, import agreement, atlas acceptance (E02-T11)
 directional_compiled_api_tests contract-required PrescribedFieldImport.* # exact import of prescribed per-face rays: exact cross, sampled primary policy, typed refusals (E02-T16)
 directional_compiled_api_tests contract-required StrictCrossFieldImport.* # strict cross-field entry: raw route generates, result route preserves or refuses, hand-set representatives verified (E02-T16)

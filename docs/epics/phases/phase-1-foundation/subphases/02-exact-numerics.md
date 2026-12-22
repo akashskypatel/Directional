@@ -235,6 +235,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Order source vertices and faces by exact coordinates and topology. Keep distinct source bindings distinct under the E02-T07 rule. Refuse a contradictory coincidence.
 - **Test evidence:** Permute source rows for fixed seeds and compare the canonical output. Include coincident vertices with distinct bindings. Row permutation through field-aligned tracing with exactly tied arrivals must leave the event order and the contact outcome unchanged.
 - **Acceptance:** Row permutation leaves the semantic output unchanged. Contradictory coincident points refuse.
+- **Slice status (S1, canonical order authority):** Done as a pure addition. `directional::authority::compute_source_canonical_order` (`include/directional/authority/SourceCanonicalOrder.h`) ranks source vertices by exact binary64 coordinates, refined by incident-face signatures, and derives face and edge keys from the ranks. It refuses with `AmbiguousSourceVertexOrder` on an unbroken tie and `DuplicateSourceFace` on a repeated vertex triple. Tests: suite `SourceCanonicalOrderTests`. No pipeline consumer uses it yet; the decision sites and the bindings keyed by row remain for later slices.
 
 ### E02-T21 — Canonicalize output numbering or carry a transported identity map (M)
 

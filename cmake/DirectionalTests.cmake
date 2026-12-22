@@ -77,6 +77,7 @@ add_executable(
   tests/SourceRegionDisplayTests.cpp
   tests/ExactCrossSweepTests.cpp
   tests/ExactCrossIndexTests.cpp
+  tests/SourceCanonicalOrderTests.cpp
   tests/ExactCrossFieldImportTests.cpp
   tests/PrescribedFieldImportTests.cpp
   tests/StrictCrossFieldImportTests.cpp
