@@ -611,6 +611,11 @@ FlowRepLogicalStrandKey logical_strand_key(const FlowRepArc &arc);
 std::uint64_t embedded_endpoint_key(const FlowRepArc &arc,
                                     const bool start);
 
+// Source edge on which both endpoints of an arc lie, or -1. Exact zero
+// barycentric decides when both endpoints carry exact barycentrics; otherwise
+// the binary64 rule with a 1e-10 tolerance on canonical barycentrics applies.
+int hard_rail_local_edge(const FlowRepArc &arc);
+
 void assign_intrinsic_endpoint_keys(FlowRepArc &arc,
                                     const Eigen::MatrixXi &faces);
 

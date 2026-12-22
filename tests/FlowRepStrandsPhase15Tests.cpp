@@ -3693,6 +3693,43 @@ TEST(FlowRepExactProvenance, MixedCarriedEndpointPairKeepsTheDistanceRule) {
   EXPECT_FALSE(arcs_adjacent(carried, farFloating, 1.0e-8));
 }
 
+TEST(FlowRepExactProvenance, ExactNonzeroBarycentricIsNotOnEdgeAtBinary64Zero) {
+  using directional::geometry::flow_rep_detail::hard_rail_local_edge;
+  // The start's edge-0 barycentric is exactly 2^-60, which binary64 stores as
+  // 0.0 and the tolerance rule would classify as on edge 0.
+  FlowRepArc arc = exact_provenance_arc(Eigen::RowVector3d(0.0, 0.5, 0.5),
+                                        Eigen::RowVector3d(0.0, 0.25, 0.75));
+  const FieldExactRational half = exact_binary64_value(0.5);
+  arc.startExactBarycentric = std::array<FieldExactRational, 3>{
+      exact_ratio(1, 1LL << 60), half, half - exact_ratio(1, 1LL << 60)};
+  arc.endExactBarycentric = std::array<FieldExactRational, 3>{
+      exact_ratio(0, 1), exact_ratio(1, 4), exact_ratio(3, 4)};
+  EXPECT_EQ(-1, hard_rail_local_edge(arc));
+}
+
+TEST(FlowRepExactProvenance, ExactZeroBarycentricIsOnEdgeAboveBinary64Tolerance) {
+  using directional::geometry::flow_rep_detail::hard_rail_local_edge;
+  // Edge-1 barycentrics are exactly zero at both ends, but the binary64 start
+  // value 1e-8 is beyond the 1e-10 tolerance rule.
+  FlowRepArc arc = exact_provenance_arc(Eigen::RowVector3d(0.5, 1.0e-8, 0.5 - 1.0e-8),
+                                        Eigen::RowVector3d(0.5, 0.0, 0.5));
+  const FieldExactRational half = exact_binary64_value(0.5);
+  arc.startExactBarycentric = std::array<FieldExactRational, 3>{
+      half, exact_ratio(0, 1), half};
+  arc.endExactBarycentric = std::array<FieldExactRational, 3>{
+      half, exact_ratio(0, 1), half};
+  EXPECT_EQ(1, hard_rail_local_edge(arc));
+}
+
+TEST(FlowRepExactProvenance, FloatingOnlyLocalEdgeKeepsTheToleranceRule) {
+  using directional::geometry::flow_rep_detail::hard_rail_local_edge;
+  FlowRepArc arc = exact_provenance_arc(Eigen::RowVector3d(1.0e-11, 0.5, 0.5),
+                                        Eigen::RowVector3d(0.0, 0.25, 0.75));
+  EXPECT_EQ(0, hard_rail_local_edge(arc));
+  arc.startBarycentric = Eigen::RowVector3d(1.0e-9, 0.5, 0.5 - 1.0e-9);
+  EXPECT_EQ(-1, hard_rail_local_edge(arc));
+}
+
 namespace {
 
 using directional::geometry::FlowRepSelectionFailureCode;

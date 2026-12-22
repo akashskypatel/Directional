@@ -2393,6 +2393,27 @@ FlowRepLogicalStrandKey logical_strand_key(const FlowRepArc &arc) {
 
 namespace directional::geometry::flow_rep_detail {
 
+int hard_rail_local_edge(const FlowRepArc &arc) {
+  const bool exactCarried = arc.startExactBarycentric.has_value() &&
+                            arc.endExactBarycentric.has_value();
+  const Eigen::RowVector3d startBarycentric =
+      surface_arrangement_detail::canonicalize_barycentric(arc.startBarycentric);
+  const Eigen::RowVector3d endBarycentric =
+      surface_arrangement_detail::canonicalize_barycentric(arc.endBarycentric);
+  for (int edge = 0; edge < 3; ++edge) {
+    const bool onEdge =
+        exactCarried
+            ? (*arc.startExactBarycentric)[edge].is_zero() &&
+                  (*arc.endExactBarycentric)[edge].is_zero()
+            : std::abs(startBarycentric[edge]) <= 1.0e-10 &&
+                  std::abs(endBarycentric[edge]) <= 1.0e-10;
+    if (onEdge) {
+      return edge;
+    }
+  }
+  return -1;
+}
+
 std::uint64_t embedded_endpoint_key(const FlowRepArc &arc,
                                     const bool start) {
   const bool intrinsicValid =
@@ -3547,14 +3568,7 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
         const Eigen::RowVector3d endBarycentric =
             surface_arrangement_detail::canonicalize_barycentric(
                 arc.endBarycentric);
-        int localEdge = -1;
-        for (int edge = 0; edge < 3; ++edge) {
-          if (std::abs(startBarycentric[edge]) <= 1.0e-10 &&
-              std::abs(endBarycentric[edge]) <= 1.0e-10) {
-            localEdge = edge;
-            break;
-          }
-        }
+        const int localEdge = flow_rep_detail::hard_rail_local_edge(arc);
         if (localEdge >= 0) {
           const Eigen::Vector2d startUv =
               surface_arrangement_detail::bary_to_uv(startBarycentric);
