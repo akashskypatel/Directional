@@ -6814,7 +6814,13 @@ SurfaceCellComplex build_surface_cell_complex(
   // component, sheet, and face identity are queried from the published source
   // authority; raw classifier values never participate in ownership.
   using SourceChart = SourceChartScope;
-  std::set<SourceChart> allCharts;
+  struct SourceChartOrder {
+    bool operator()(const SourceChart &lhs, const SourceChart &rhs) const {
+      return source_projection_chart_scope_less(lhs.sourceFace, lhs.chart.value(),
+                                                rhs.sourceFace, rhs.chart.value());
+    }
+  };
+  std::set<SourceChart, SourceChartOrder> allCharts;
   const auto addChart = [&](const int face,
                             const std::optional<SourceProjectionChart> &chart) {
     if (face < 0 || face >= faces.rows() || !chart.has_value()) {

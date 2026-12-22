@@ -21,6 +21,8 @@ using directional::geometry::surface_arrangement_detail::
 using directional::geometry::surface_arrangement_detail::
     halfedge_primary_published_equal;
 using directional::geometry::surface_arrangement_detail::
+    source_projection_chart_scope_less;
+using directional::geometry::surface_arrangement_detail::
     halfedge_rail_primary_index;
 using directional::geometry::surface_arrangement_detail::
     has_ambiguous_neighbour;
@@ -772,6 +774,41 @@ TEST(SurfaceArrangementOrdering, VertexFanExactDirectionTieRefuses) {
       fan_ray(0, 1, 3, false, 1.0, 0.5), fan_ray(1, 1, 3, false, 1.0, 0.5)};
   sorted_halfedges(rays, &ties);
   EXPECT_EQ(ties.size(), 1U);
+}
+
+directional::geometry::SourceProjectionChart projection_chart(
+    const std::int64_t chartIndex, const std::int64_t a, const std::int64_t b,
+    const std::int64_t c) {
+  const auto vertex = [](const std::int64_t index) {
+    return directional::authority::SourceVertexId::from_index(index, 32U)
+        .value();
+  };
+  return directional::geometry::SourceProjectionChart(
+      directional::authority::FieldChartId::from_index(chartIndex, 8U).value(),
+      directional::authority::SourceFaceTopologyKey::make(
+          {vertex(a), vertex(b), vertex(c)})
+          .value());
+}
+
+TEST(SurfaceArrangementOrdering, SourceChartOrderIgnoresRowNumbering) {
+  const auto lowerChart = projection_chart(0, 0, 1, 2);
+  const auto higherChart = projection_chart(1, 3, 4, 5);
+  EXPECT_TRUE(source_projection_chart_scope_less(7, lowerChart, 2, higherChart));
+  EXPECT_FALSE(source_projection_chart_scope_less(2, higherChart, 7, lowerChart));
+}
+
+TEST(SurfaceArrangementOrdering, SourceChartOrderUsesFaceTopologyNotRow) {
+  const auto lowerFace = projection_chart(0, 0, 1, 2);
+  const auto higherFace = projection_chart(0, 0, 1, 3);
+  EXPECT_TRUE(source_projection_chart_scope_less(7, lowerFace, 2, higherFace));
+  EXPECT_FALSE(source_projection_chart_scope_less(2, higherFace, 7, lowerFace));
+}
+
+TEST(SurfaceArrangementOrdering, SourceChartOrderTiesByRowOnlyForSameChart) {
+  const auto chart = projection_chart(0, 0, 1, 2);
+  EXPECT_TRUE(source_projection_chart_scope_less(1, chart, 2, chart));
+  EXPECT_FALSE(source_projection_chart_scope_less(2, chart, 1, chart));
+  EXPECT_FALSE(source_projection_chart_scope_less(1, chart, 1, chart));
 }
 
 } // namespace

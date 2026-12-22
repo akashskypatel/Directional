@@ -1223,6 +1223,19 @@ std::size_t merge_exact_boundary_witnesses(std::vector<Witness> &candidates) {
   return candidates.size();
 }
 
+/** Orders source-chart scopes by their published projection chart (field chart
+ * and source-face topology key). The source-face row is a matrix locator, so it
+ * only breaks ties between distinct rows that publish the same chart; row
+ * numbering never orders distinct source topology (DESIGN, identity). */
+inline bool source_projection_chart_scope_less(
+    const int lhsRow, const SourceProjectionChart &lhsChart, const int rhsRow,
+    const SourceProjectionChart &rhsChart) {
+  if (lhsChart != rhsChart) {
+    return lhsChart < rhsChart;
+  }
+  return lhsRow < rhsRow;
+}
+
 } // namespace surface_arrangement_detail
 
 
