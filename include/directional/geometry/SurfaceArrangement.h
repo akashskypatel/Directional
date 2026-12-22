@@ -744,12 +744,12 @@ bool same_logical_side(
     const std::vector<SurfaceArrangementNode> &nodes,
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces);
 
-/** Sort FaceInterior wedge rays by exact planar direction. Equal directions are
- *  not broken. Returns the sorted index of every ray whose direction is exactly
- *  equal to its predecessor's; the caller refuses the wedge for each one. Each
- *  Ray needs an `exactDirection` member holding a nonzero direction. */
+/** Sort wedge rays by exact planar direction. Equal directions are not broken.
+ *  Returns the sorted index of every ray whose direction is exactly equal to
+ *  its predecessor's; the caller refuses the wedge for each one. Each Ray needs
+ *  an `exactDirection` member holding a nonzero direction. */
 template <typename Ray>
-std::vector<std::size_t> order_face_interior_rays(std::vector<Ray> &rays) {
+std::vector<std::size_t> order_exact_wedge_rays(std::vector<Ray> &rays) {
   std::sort(rays.begin(), rays.end(), [](const Ray &lhs, const Ray &rhs) {
     return exact_predicates::exact_direction_compare(lhs.exactDirection,
                                                      rhs.exactDirection) < 0;
@@ -762,6 +762,81 @@ std::vector<std::size_t> order_face_interior_rays(std::vector<Ray> &rays) {
     }
   }
   return tiedIndices;
+}
+
+/** Exact planar direction of a chart halfedge in the frame of a source edge.
+ *  `displacement` is the exact 3D displacement of the halfedge inside the face,
+ *  and `third` is the face vertex off the edge `low`-`high`. The x axis is the
+ *  edge direction and the y axis is N x e, with N = e x (third - low), so y
+ *  points toward `third` and the angle equals the parameter's atan2(y, x) up to
+ *  a positive scale. A negative y is clamped to zero as in the parameter path.
+ *  The face that does not traverse low to high takes the clockwise complement,
+ *  which is the reflection y -> -y. */
+inline exact_predicates::ExactPoint2 source_edge_exact_direction(
+    const exact_predicates::ExactPoint3 &displacement,
+    const exact_predicates::ExactPoint3 &low,
+    const exact_predicates::ExactPoint3 &high,
+    const exact_predicates::ExactPoint3 &third, const bool lowToHigh) {
+  using namespace exact_predicates;
+  const ExactPoint3 edge = exact_sub(high, low);
+  const ExactPoint3 normal = exact_cross(edge, exact_sub(third, low));
+  const ENumber zero(EInt(0LL));
+  const ENumber x = exact_dot(displacement, edge);
+  ENumber y = exact_dot(displacement, exact_cross(normal, edge));
+  if (exact_sign(y) < 0) {
+    y = zero;
+  }
+  if (!lowToHigh) {
+    y = zero - y;
+  }
+  return {x, y};
+}
+
+/** Result of agree_fan_candidates. `scoreConflict` is set when two candidates
+ *  with one identity have left scores that differ by more than 1e-10; the
+ *  candidates merged before that point are kept in `agreeing`. */
+template <typename Candidate> struct FanCandidateAgreement {
+  std::vector<Candidate> agreeing;
+  bool scoreConflict = false;
+};
+
+/** Order fan candidates by their identity fields, then by their stored angles,
+ *  and merge adjacent candidates with one identity. Angles only fix the order
+ *  inside an identity group: near-equal angles agree and never refuse on their
+ *  own, because the angles are not published. Candidates need the members
+ *  incoming, sourceRay, target, chart, chartRoot, sourceLeftScore,
+ *  targetLeftScore, targetAngle, sourceAngle and cyclicWrap. */
+template <typename Candidate>
+FanCandidateAgreement<Candidate>
+agree_fan_candidates(std::vector<Candidate> candidates) {
+  const auto identity_key = [](const Candidate &candidate) {
+    return std::make_tuple(candidate.incoming, candidate.sourceRay,
+                           candidate.target, candidate.chart,
+                           candidate.chartRoot);
+  };
+  std::sort(candidates.begin(), candidates.end(),
+            [&](const Candidate &lhs, const Candidate &rhs) {
+              return std::make_tuple(identity_key(lhs), lhs.targetAngle,
+                                     lhs.sourceAngle) <
+                     std::make_tuple(identity_key(rhs), rhs.targetAngle,
+                                     rhs.sourceAngle);
+            });
+  FanCandidateAgreement<Candidate> result;
+  for (const Candidate &candidate : candidates) {
+    if (!result.agreeing.empty() &&
+        identity_key(result.agreeing.back()) == identity_key(candidate)) {
+      Candidate &kept = result.agreeing.back();
+      if (std::abs(kept.sourceLeftScore - candidate.sourceLeftScore) > 1.0e-10 ||
+          std::abs(kept.targetLeftScore - candidate.targetLeftScore) > 1.0e-10) {
+        result.scoreConflict = true;
+        return result;
+      }
+      kept.cyclicWrap = kept.cyclicWrap || candidate.cyclicWrap;
+      continue;
+    }
+    result.agreeing.push_back(candidate);
+  }
+  return result;
 }
 
 /** Sort boundary subsegments of one source edge by their start parameter in

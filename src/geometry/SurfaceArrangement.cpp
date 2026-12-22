@@ -2641,6 +2641,30 @@ SurfaceCellComplex build_surface_cell_complex(
           if (!lowToHigh && parameter > 0.0) {
             parameter = 6.283185307179586476925286766559 - parameter;
           }
+          // Exact edge-frame direction from the stored barycentric endpoints:
+          // the exact face displacement, the exact edge vertices, and the
+          // complement convention above.
+          const auto exact_vertex = [&](const int index) {
+            const Eigen::RowVector3d position = vertices.row(index);
+            return exact_predicates::exact_point(position.transpose());
+          };
+          exact_predicates::ExactPoint3 displacement{
+              exact_predicates::exact_binary64(0.0),
+              exact_predicates::exact_binary64(0.0),
+              exact_predicates::exact_binary64(0.0)};
+          for (int corner = 0; corner < 3; ++corner) {
+            const exact_predicates::ExactPoint3 cornerPosition =
+                exact_vertex(faces(chartFace, corner));
+            const ENumber weight =
+                exact_predicates::exact_binary64(toBary[corner]) -
+                exact_predicates::exact_binary64(fromBary[corner]);
+            displacement = exact_predicates::exact_add(
+                displacement,
+                exact_predicates::exact_scale(weight, cornerPosition));
+          }
+          exactDirection = surface_arrangement_detail::source_edge_exact_direction(
+              displacement, exact_vertex(lowVertex), exact_vertex(highVertex),
+              exact_vertex(thirdVertex), lowToHigh);
           return std::isfinite(parameter);
         }
         if (entity.kind() == SourceEntityKind::FaceInterior) {
@@ -2929,7 +2953,8 @@ SurfaceCellComplex build_surface_cell_complex(
         }
         std::sort(parameters.begin(), parameters.end());
         double canonicalParameter = parameters.front();
-        if (wedgeKind == SourceEntityKind::FaceInterior) {
+        if (wedgeKind == SourceEntityKind::FaceInterior ||
+            wedgeKind == SourceEntityKind::SourceEdge) {
           for (const DirectedWedgeWitness &witness : witnesses) {
             if (exact_predicates::exact_direction_compare(
                     witnesses.front().exactDirection,
@@ -2944,10 +2969,7 @@ SurfaceCellComplex build_surface_cell_complex(
           }
         } else {
           for (const double parameter : parameters) {
-            double difference = std::abs(parameter - canonicalParameter);
-            if (wedgeKind == SourceEntityKind::SourceEdge) {
-              difference = std::min(difference, std::abs(twoPi - difference));
-            }
+            const double difference = std::abs(parameter - canonicalParameter);
             if (difference > parameterTolerance) {
               ++complex.diagnostics.successorAmbiguityCount;
               record_incidence_failure(
@@ -2968,8 +2990,9 @@ SurfaceCellComplex build_surface_cell_complex(
             wedgeIdentity);
       }
       std::vector<std::size_t> tiedIndices;
-      if (wedgeKind == SourceEntityKind::FaceInterior) {
-        tiedIndices = surface_arrangement_detail::order_face_interior_rays(rays);
+      if (wedgeKind == SourceEntityKind::FaceInterior ||
+          wedgeKind == SourceEntityKind::SourceEdge) {
+        tiedIndices = surface_arrangement_detail::order_exact_wedge_rays(rays);
       } else {
         std::sort(rays.begin(), rays.end(), [&](const DirectedWedgeRay &lhs,
                                                 const DirectedWedgeRay &rhs) {
@@ -5201,45 +5224,18 @@ SurfaceCellComplex build_surface_cell_complex(
               continue;
             }
 
-            auto candidates = candidatesByPair[key];
-            const auto quantized_angle = [](const double value) {
-              return static_cast<std::int64_t>(
-                  std::llround(value * 1.0e12));
-            };
-            const auto fan_witness_key = [&](const BoundaryFanSector &sector) {
-              return std::make_tuple(
-                  sector.incoming, sector.sourceRay, sector.target,
-                  sector.chart, sector.chartRoot,
-                  quantized_angle(sector.targetAngle),
-                  quantized_angle(sector.sourceAngle));
-            };
-            std::sort(candidates.begin(), candidates.end(),
-                      [&](const BoundaryFanSector &lhs,
-                          const BoundaryFanSector &rhs) {
-                        return fan_witness_key(lhs) < fan_witness_key(rhs);
-                      });
-            std::vector<BoundaryFanSector> agreeingCandidates;
-            for (const BoundaryFanSector &candidate : candidates) {
-              if (!agreeingCandidates.empty() &&
-                  fan_witness_key(agreeingCandidates.back()) ==
-                      fan_witness_key(candidate)) {
-                if (std::abs(agreeingCandidates.back().sourceLeftScore -
-                             candidate.sourceLeftScore) > 1.0e-10 ||
-                    std::abs(agreeingCandidates.back().targetLeftScore -
-                             candidate.targetLeftScore) > 1.0e-10) {
-                  record_boundary_fan_conflict(
-                      SurfaceArrangementBoundaryFanConflict::
-                          ConflictingDuplicateWitnessScores,
-                      node, key.incoming, key.sourceRay, key.target);
-                  break;
-                }
-                agreeingCandidates.back().cyclicWrap =
-                    agreeingCandidates.back().cyclicWrap ||
-                    candidate.cyclicWrap;
-                continue;
-              }
-              agreeingCandidates.push_back(candidate);
+            const surface_arrangement_detail::FanCandidateAgreement<
+                BoundaryFanSector>
+                agreement = surface_arrangement_detail::agree_fan_candidates(
+                    candidatesByPair[key]);
+            if (agreement.scoreConflict) {
+              record_boundary_fan_conflict(
+                  SurfaceArrangementBoundaryFanConflict::
+                      ConflictingDuplicateWitnessScores,
+                  node, key.incoming, key.sourceRay, key.target);
             }
+            const std::vector<BoundaryFanSector> &agreeingCandidates =
+                agreement.agreeing;
             if (!directedIncidenceValid) {
               break;
             }

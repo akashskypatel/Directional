@@ -38,14 +38,31 @@ using directional::geometry::surface_arrangement_detail::
 using directional::geometry::surface_arrangement_detail::
     provenance_order_key;
 using directional::geometry::surface_arrangement_detail::
-    order_face_interior_rays;
+    order_exact_wedge_rays;
 using directional::geometry::surface_arrangement_detail::
     merge_exact_boundary_witnesses;
+using directional::geometry::surface_arrangement_detail::
+    agree_fan_candidates;
+using directional::geometry::surface_arrangement_detail::
+    source_edge_exact_direction;
 
 // Synthetic records with the members the ordering functions read.
 struct SyntheticRay {
   int halfedge = -1;
   ExactPoint2 exactDirection;
+};
+
+struct SyntheticFan {
+  int incoming = -1;
+  int sourceRay = -1;
+  int target = -1;
+  int chart = -1;
+  int chartRoot = -1;
+  double sourceLeftScore = 0.0;
+  double targetLeftScore = 0.0;
+  double targetAngle = 0.0;
+  double sourceAngle = 0.0;
+  bool cyclicWrap = false;
 };
 
 struct SyntheticWitness {
@@ -78,7 +95,7 @@ TEST(SurfaceArrangementOrdering,
                          for (const std::size_t index : order) {
                            rays.push_back(canonical[index]);
                          }
-                         EXPECT_TRUE(order_face_interior_rays(rays).empty());
+                         EXPECT_TRUE(order_exact_wedge_rays(rays).empty());
                          ASSERT_EQ(rays.size(), 3U);
                          EXPECT_EQ(rays[0].halfedge, 2);
                          EXPECT_EQ(rays[1].halfedge, 1);
@@ -98,7 +115,7 @@ TEST(SurfaceArrangementOrdering,
         for (const std::size_t index : order) {
           rays.push_back(canonical[index]);
         }
-        const std::vector<std::size_t> tied = order_face_interior_rays(rays);
+        const std::vector<std::size_t> tied = order_exact_wedge_rays(rays);
         ASSERT_EQ(tied.size(), 1U);
         EXPECT_EQ(tied[0], 1U);
         ASSERT_EQ(rays.size(), 3U);
@@ -489,6 +506,147 @@ TEST(SurfaceArrangementOrdering, BoundaryWitnessSideDifferenceStaysDistinct) {
                          EXPECT_EQ(merged_boundary_witness_count(records, order),
                                    2U);
                        });
+}
+
+// Source-edge frame: the edge runs from (0,0,0) to (1,0,0) and its face's
+// third vertex is (0,1,0), so the stored displacement (x, y, 0) has edge-frame
+// direction (x, y).
+using directional::exact_predicates::ExactPoint3;
+
+ExactPoint3 edge_displacement(const double x, const double y) {
+  return exact_point(Eigen::Vector3d(x, y, 0.0));
+}
+
+ExactPoint2 source_edge_direction(const double x, const double y,
+                                  const bool lowToHigh) {
+  return source_edge_exact_direction(
+      edge_displacement(x, y), exact_point(Eigen::Vector3d(0.0, 0.0, 0.0)),
+      exact_point(Eigen::Vector3d(1.0, 0.0, 0.0)),
+      exact_point(Eigen::Vector3d(0.0, 1.0, 0.0)), lowToHigh);
+}
+
+TEST(SurfaceArrangementOrdering,
+     SourceEdgeRaysOneEleventhRadApartOrderInEveryInputPermutation) {
+  // Halfedge ids run opposite to the angular order.
+  const std::vector<SyntheticRay> canonical = {
+      {0, source_edge_direction(1.0, 2.0e-11, true)},
+      {1, source_edge_direction(1.0, 1.0e-11, true)},
+      {2, source_edge_direction(1.0, 0.0, true)}};
+  for_each_permutation(canonical.size(),
+                       [&](const std::vector<std::size_t> &order) {
+                         std::vector<SyntheticRay> rays;
+                         for (const std::size_t index : order) {
+                           rays.push_back(canonical[index]);
+                         }
+                         EXPECT_TRUE(order_exact_wedge_rays(rays).empty());
+                         ASSERT_EQ(rays.size(), 3U);
+                         EXPECT_EQ(rays[0].halfedge, 2);
+                         EXPECT_EQ(rays[1].halfedge, 1);
+                         EXPECT_EQ(rays[2].halfedge, 0);
+                       });
+}
+
+TEST(SurfaceArrangementOrdering,
+     SourceEdgeComplementFaceReflectsTheAngularOrder) {
+  // On the face that does not traverse low to high the angle is the clockwise
+  // complement, so the same directions order by their reflections.
+  const std::vector<SyntheticRay> canonical = {
+      {0, source_edge_direction(1.0, 2.0e-11, false)},
+      {1, source_edge_direction(1.0, 1.0e-11, false)},
+      {2, source_edge_direction(1.0, 0.0, false)}};
+  for_each_permutation(canonical.size(),
+                       [&](const std::vector<std::size_t> &order) {
+                         std::vector<SyntheticRay> rays;
+                         for (const std::size_t index : order) {
+                           rays.push_back(canonical[index]);
+                         }
+                         EXPECT_TRUE(order_exact_wedge_rays(rays).empty());
+                         ASSERT_EQ(rays.size(), 3U);
+                         EXPECT_EQ(rays[0].halfedge, 2);
+                         EXPECT_EQ(rays[1].halfedge, 0);
+                         EXPECT_EQ(rays[2].halfedge, 1);
+                       });
+}
+
+TEST(SurfaceArrangementOrdering,
+     SourceEdgeRaysWithExactlyEqualDirectionsReportTheTie) {
+  // (1, 1) and (2, 2) have the same exact direction at different magnitudes.
+  const std::vector<SyntheticRay> canonical = {
+      {4, source_edge_direction(1.0, 1.0, true)},
+      {5, source_edge_direction(2.0, 2.0, true)},
+      {6, source_edge_direction(-1.0, 0.0, true)}};
+  for_each_permutation(
+      canonical.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<SyntheticRay> rays;
+        for (const std::size_t index : order) {
+          rays.push_back(canonical[index]);
+        }
+        const std::vector<std::size_t> tied = order_exact_wedge_rays(rays);
+        ASSERT_EQ(tied.size(), 1U);
+        EXPECT_EQ(tied[0], 1U);
+        ASSERT_EQ(rays.size(), 3U);
+        EXPECT_EQ(rays[2].halfedge, 6);
+      });
+}
+
+SyntheticFan fan_candidate(const int chart, const double targetAngle,
+                           const double sourceAngle,
+                           const double sourceLeftScore) {
+  SyntheticFan fan;
+  fan.incoming = 1;
+  fan.sourceRay = 2;
+  fan.target = 3;
+  fan.chart = chart;
+  fan.chartRoot = 5;
+  fan.targetAngle = targetAngle;
+  fan.sourceAngle = sourceAngle;
+  fan.sourceLeftScore = sourceLeftScore;
+  fan.targetLeftScore = 0.25;
+  return fan;
+}
+
+TEST(SurfaceArrangementOrdering,
+     FanCandidatesOneIdentityWithNearEqualAnglesAgreeWithoutRefusal) {
+  // The angles are not published, so a 1e-13 difference merges silently and
+  // the smaller angle fixes the order in every input permutation.
+  const std::vector<SyntheticFan> canonical = {
+      fan_candidate(4, 1.0 + 1.0e-13, 2.0, 0.5),
+      fan_candidate(4, 1.0, 2.0, 0.5)};
+  for_each_permutation(canonical.size(),
+                       [&](const std::vector<std::size_t> &order) {
+                         std::vector<SyntheticFan> fans;
+                         for (const std::size_t index : order) {
+                           fans.push_back(canonical[index]);
+                         }
+                         const auto agreement = agree_fan_candidates(fans);
+                         EXPECT_FALSE(agreement.scoreConflict);
+                         ASSERT_EQ(agreement.agreeing.size(), 1U);
+                         EXPECT_EQ(agreement.agreeing.front().targetAngle,
+                                   1.0);
+                       });
+}
+
+TEST(SurfaceArrangementOrdering,
+     FanCandidatesOneIdentityWithScoresApartByMoreThanTheToleranceConflict) {
+  const std::vector<SyntheticFan> canonical = {
+      fan_candidate(4, 1.0, 2.0, 0.5), fan_candidate(4, 1.0, 2.0, 0.5 + 1.0e-8)};
+  for_each_permutation(canonical.size(),
+                       [&](const std::vector<std::size_t> &order) {
+                         std::vector<SyntheticFan> fans;
+                         for (const std::size_t index : order) {
+                           fans.push_back(canonical[index]);
+                         }
+                         EXPECT_TRUE(agree_fan_candidates(fans).scoreConflict);
+                       });
+}
+
+TEST(SurfaceArrangementOrdering,
+     FanCandidatesWithDifferentChartsStayDistinct) {
+  const std::vector<SyntheticFan> fans = {
+      fan_candidate(4, 1.0, 2.0, 0.5), fan_candidate(7, 1.0, 2.0, 0.5)};
+  const auto agreement = agree_fan_candidates(fans);
+  EXPECT_FALSE(agreement.scoreConflict);
+  EXPECT_EQ(agreement.agreeing.size(), 2U);
 }
 
 } // namespace
