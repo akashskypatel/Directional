@@ -25461,3 +25461,103 @@ TEST(FieldAlignedCurveNetwork, PrescribedSphereClaimedCoTraceDeletionRejectsInad
                      "kept trace ends on deleted trace");
   }
 }
+
+
+namespace {
+
+namespace tracing_detail = directional::geometry::surface_cell_tracing_detail;
+
+// Two coplanar triangles in the XY plane sharing the diagonal (0, 2).
+Eigen::MatrixXd exact_tie_square_vertices() {
+  Eigen::MatrixXd vertices(4, 3);
+  vertices << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  return vertices;
+}
+
+Eigen::MatrixXi exact_tie_square_faces() {
+  Eigen::MatrixXi faces(2, 3);
+  faces << 0, 1, 2, 0, 2, 3;
+  return faces;
+}
+
+tracing_detail::VertexContinuationResult continuation_with(const double turn,
+                                                   const double effort,
+                                                   const int face) {
+  tracing_detail::VertexContinuationResult result;
+  result.status = tracing_detail::VertexContinuationStatus::Found;
+  result.turnAngle = turn;
+  result.matchingEffort = effort;
+  result.face = face;
+  return result;
+}
+
+} // namespace
+
+TEST(SurfaceCellTracingExactTies, ContinuationTurnOneBinary64StepDecidesExactly) {
+  // The candidate turn is one binary64 step smaller, so it wins before the
+  // effort is read, even though it has the larger effort and face index.
+  const tracing_detail::VertexContinuationResult best = continuation_with(0.5, 1.0, 1);
+  const tracing_detail::VertexContinuationResult candidate =
+      continuation_with(std::nextafter(0.5, 0.0), 2.0, 3);
+  EXPECT_TRUE(tracing_detail::continuation_is_better(candidate, best));
+  EXPECT_FALSE(tracing_detail::continuation_is_better(best, candidate));
+}
+
+TEST(SurfaceCellTracingExactTies, ContinuationEffortOneBinary64StepDecidesExactly) {
+  // Equal turns: the candidate effort is one binary64 step smaller, so it wins
+  // before the face index is read.
+  const tracing_detail::VertexContinuationResult best = continuation_with(0.5, 1.0, 1);
+  const tracing_detail::VertexContinuationResult candidate =
+      continuation_with(0.5, std::nextafter(1.0, 0.0), 3);
+  EXPECT_TRUE(tracing_detail::continuation_is_better(candidate, best));
+  EXPECT_FALSE(tracing_detail::continuation_is_better(best, candidate));
+}
+
+TEST(SurfaceCellTracingExactTies, BranchTransitionTurnOneBinary64StepDecidesExactly) {
+  // Direction d is 45 degrees to the face axes up to one binary64 step: its
+  // turn to +Y is one step below its turn to +X, so +Y (branch 1) must win.
+  const Eigen::MatrixXd vertices = exact_tie_square_vertices();
+  const Eigen::MatrixXi faces = exact_tie_square_faces();
+  const Eigen::MatrixXd faceAxisX = Eigen::RowVector3d(1.0, 0.0, 0.0).replicate(2, 1);
+  const Eigen::MatrixXd faceAxisY = Eigen::RowVector3d(0.0, 1.0, 0.0).replicate(2, 1);
+  const auto edgeFaces = tracing_detail::edge_faces(faces);
+  const auto shared = std::find_if(
+      edgeFaces.begin(), edgeFaces.end(), [](const auto &entry) {
+        return entry.second[0] == 0 && entry.second[1] == 1;
+      });
+  ASSERT_NE(shared, edgeFaces.end());
+  const Eigen::RowVector3d direction(0.7071067811865475, 0.7071067811865476, 0.0);
+  const tracing_detail::BranchTransitionResult result = tracing_detail::resolve_branch_transition(
+      vertices, faces, faceAxisX, faceAxisY, edgeFaces, {}, {}, shared->first, 0,
+      1, 0, 1, direction, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(result.valid);
+  EXPECT_EQ(result.family, 1);
+  EXPECT_EQ(result.sign, 1);
+  EXPECT_DOUBLE_EQ(result.direction.x(), 0.0);
+  EXPECT_DOUBLE_EQ(result.direction.y(), 1.0);
+}
+
+TEST(SurfaceCellTracingExactTies, BranchTransitionExactTieKeepsLowerBranchIndex) {
+  // Direction at exactly 45 degrees: the turns to +X and +Y are equal, so the
+  // lower branch index (+X, branch 0) wins.
+  const Eigen::MatrixXd vertices = exact_tie_square_vertices();
+  const Eigen::MatrixXi faces = exact_tie_square_faces();
+  const Eigen::MatrixXd faceAxisX = Eigen::RowVector3d(1.0, 0.0, 0.0).replicate(2, 1);
+  const Eigen::MatrixXd faceAxisY = Eigen::RowVector3d(0.0, 1.0, 0.0).replicate(2, 1);
+  const auto edgeFaces = tracing_detail::edge_faces(faces);
+  const auto shared = std::find_if(
+      edgeFaces.begin(), edgeFaces.end(), [](const auto &entry) {
+        return entry.second[0] == 0 && entry.second[1] == 1;
+      });
+  ASSERT_NE(shared, edgeFaces.end());
+  const double s = 0.7071067811865476;
+  const Eigen::RowVector3d direction(s, s, 0.0);
+  const tracing_detail::BranchTransitionResult result = tracing_detail::resolve_branch_transition(
+      vertices, faces, faceAxisX, faceAxisY, edgeFaces, {}, {}, shared->first, 0,
+      1, 0, 1, direction, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(result.valid);
+  EXPECT_EQ(result.family, 0);
+  EXPECT_EQ(result.sign, 1);
+  EXPECT_DOUBLE_EQ(result.direction.x(), 1.0);
+  EXPECT_DOUBLE_EQ(result.direction.y(), 0.0);
+}

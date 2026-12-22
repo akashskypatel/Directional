@@ -8590,8 +8590,9 @@ BranchTransitionResult resolve_branch_transition(
       }
       const double turn = std::acos(std::clamp(
           result.transportedInput.dot(candidate), -1.0, 1.0));
-      if (turn < bestTurn - 1.0e-14 ||
-          (std::abs(turn - bestTurn) <= 1.0e-14 && branch < bestBranch)) {
+      // Turns are binary64 values of floating inputs, compared exactly. The
+      // branches ascend, so an exact tie keeps the lower branch index.
+      if (turn < bestTurn) {
         bestTurn = turn;
         bestBranch = branch;
       }
@@ -8693,16 +8694,17 @@ namespace directional::geometry::surface_cell_tracing_detail {
 
 bool continuation_is_better(const VertexContinuationResult &candidate,
                                    const VertexContinuationResult &best) {
-  if (candidate.turnAngle < best.turnAngle - 1.0e-14) {
+  // Turns and efforts are binary64 values of floating inputs, compared exactly.
+  if (candidate.turnAngle < best.turnAngle) {
     return true;
   }
-  if (std::abs(candidate.turnAngle - best.turnAngle) > 1.0e-14) {
+  if (candidate.turnAngle > best.turnAngle) {
     return false;
   }
-  if (candidate.matchingEffort < best.matchingEffort - 1.0e-14) {
+  if (candidate.matchingEffort < best.matchingEffort) {
     return true;
   }
-  if (std::abs(candidate.matchingEffort - best.matchingEffort) > 1.0e-14) {
+  if (candidate.matchingEffort > best.matchingEffort) {
     return false;
   }
   if (candidate.face != best.face) {

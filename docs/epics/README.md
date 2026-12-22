@@ -66,7 +66,7 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T22 | Verify address and hash containers are never ordered | NOT STARTED |  |
 | E02-T23 | Stop legacy arrangement crashes under row permutation | ACCEPTED | 20f3ffcc1, 97129b659, 928a7af3f |
 | E02-T24 | Subdivide triangle sides under coincident pencil lines | ACCEPTED | 7205070b8, 261476dc5 |
-| E02-T25 | Decide trace branches and continuations exactly | NOT STARTED |  |
+| E02-T25 | Decide trace branches and continuations exactly | IN PROGRESS |  |
 | E02-T26 | Make rail-follow, support, and recovery decisions exact | NOT STARTED |  |
 | E02-T27 | Make arrangement, phase-front, and incidence predicates exact | NOT STARTED |  |
 | E02-T28 | Make the accept path exact and timing-free | ACCEPTED | 57506a45e, 8051647d7, 1a533b28c |
