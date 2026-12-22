@@ -18033,7 +18033,7 @@ directional::fields::CrossFieldResult planar_square_finalized_field() {
 
 // The raw route imports its cross field after validation. The import product keeps the
 // exact representatives, while the downstream cross field stays floating.
-TEST(SurfaceCellsPhase10, RawRouteImportsCrossFieldExactlyAndPublishesRepresentatives) {
+TEST(SurfaceCellsPhase10, RawRouteImportsCrossFieldExactlyWithoutPublishingRepresentatives) {
   const auto result = directional::pipeline::remesh_from_raw_cross_field(
       planar_square_vertices(), planar_square_faces(), planar_square_raw_field(),
       planar_square_strict_options());
@@ -18056,9 +18056,8 @@ TEST(SurfaceCellsPhase10, RawRouteImportsCrossFieldExactlyAndPublishesRepresenta
   }
   EXPECT_EQ(1, interiorEdges);
   EXPECT_TRUE(snapshots.crossField.matchingComputed);
-  EXPECT_TRUE(snapshots.crossField.exactFaceRepresentativesComputed);
-  EXPECT_EQ(imported.field.exactFaceRepresentatives,
-            snapshots.crossField.exactFaceRepresentatives);
+  EXPECT_FALSE(snapshots.crossField.exactFaceRepresentativesComputed);
+  EXPECT_TRUE(snapshots.crossField.exactFaceRepresentatives.empty());
 }
 
 // Face 1 rays sit exactly 45 degrees from face 0's rays, so the floating principal matching
