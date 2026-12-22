@@ -3730,6 +3730,47 @@ TEST(FlowRepExactProvenance, FloatingOnlyLocalEdgeKeepsTheToleranceRule) {
   EXPECT_EQ(-1, hard_rail_local_edge(arc));
 }
 
+TEST(FlowRepExactProvenance, ExactlyDistinctEndpointsWithEqualBinary64AreNotDegenerate) {
+  using directional::geometry::flow_rep_detail::arc_endpoints_degenerate;
+  // One triangle with corners (0,0,0), (1,0,0), (0,1,0). The two exact
+  // barycentrics differ by 2^-60 along the edge, far below the 1e-8 tolerance,
+  // and their binary64 positions are identical.
+  const Eigen::MatrixXi faces = (Eigen::MatrixXi(1, 3) << 0, 1, 2).finished();
+  const Eigen::MatrixXd vertices =
+      (Eigen::MatrixXd(3, 3) << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+          .finished();
+  FlowRepArc arc = exact_provenance_arc(Eigen::RowVector3d(0.5, 0.5, 0.0),
+                                        Eigen::RowVector3d(0.5, 0.5, 0.0));
+  arc.sourceFace = 0;
+  arc.start = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  arc.end = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  const FieldExactRational half = exact_binary64_value(0.5);
+  const FieldExactRational sliver = exact_ratio(1, 1LL << 60);
+  arc.startExactBarycentric = std::array<FieldExactRational, 3>{
+      half, half, exact_ratio(0, 1)};
+  arc.endExactBarycentric = std::array<FieldExactRational, 3>{
+      half, half - sliver, sliver};
+  EXPECT_FALSE(arc_endpoints_degenerate(arc, faces, vertices, 1.0e-8));
+  arc.endExactBarycentric = arc.startExactBarycentric;
+  EXPECT_TRUE(arc_endpoints_degenerate(arc, faces, vertices, 1.0e-8));
+}
+
+TEST(FlowRepExactProvenance, FloatingOnlyEndpointsKeepTheToleranceDegeneracy) {
+  using directional::geometry::flow_rep_detail::arc_endpoints_degenerate;
+  const Eigen::MatrixXi faces = (Eigen::MatrixXi(1, 3) << 0, 1, 2).finished();
+  const Eigen::MatrixXd vertices =
+      (Eigen::MatrixXd(3, 3) << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+          .finished();
+  FlowRepArc arc = exact_provenance_arc(Eigen::RowVector3d(0.5, 0.5, 0.0),
+                                        Eigen::RowVector3d(0.5, 0.5, 0.0));
+  arc.sourceFace = 0;
+  arc.start = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  arc.end = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  EXPECT_TRUE(arc_endpoints_degenerate(arc, faces, vertices, 1.0e-8));
+  arc.end = Eigen::RowVector3d(0.5 + 1.0e-6, 0.5, 0.0);
+  EXPECT_FALSE(arc_endpoints_degenerate(arc, faces, vertices, 1.0e-8));
+}
+
 namespace {
 
 using directional::geometry::FlowRepSelectionFailureCode;

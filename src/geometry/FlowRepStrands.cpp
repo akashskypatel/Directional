@@ -2393,6 +2393,47 @@ FlowRepLogicalStrandKey logical_strand_key(const FlowRepArc &arc) {
 
 namespace directional::geometry::flow_rep_detail {
 
+// Exact world point of a barycentric in the corner order of a source face.
+std::optional<exact_predicates::ExactPoint3>
+exact_face_point(const std::array<authority::FieldExactRational, 3> &bary,
+                 const Eigen::MatrixXi &faces, const int face,
+                 const Eigen::MatrixXd &vertices) {
+  exact_predicates::ExactPoint3 point{ENumber(EInt(0LL)), ENumber(EInt(0LL)),
+                                      ENumber(EInt(0LL))};
+  for (int corner = 0; corner < 3; ++corner) {
+    const ENumber weight = exact_coordinate(bary[corner]);
+    for (int axis = 0; axis < 3; ++axis) {
+      const auto coordinate =
+          authority::FieldExactRational::from_double_exact(
+              vertices(faces(face, corner), axis));
+      if (!coordinate.has_value()) {
+        return std::nullopt;
+      }
+      point[axis] = point[axis] + weight * exact_coordinate(*coordinate);
+    }
+  }
+  return point;
+}
+
+bool arc_endpoints_degenerate(const FlowRepArc &arc,
+                              const Eigen::MatrixXi &faces,
+                              const Eigen::MatrixXd &vertices,
+                              const double tolerance) {
+  if (arc.sourceFace >= 0 && arc.sourceFace < faces.rows() &&
+      arc.startExactBarycentric.has_value() &&
+      arc.endExactBarycentric.has_value()) {
+    const auto start = exact_face_point(*arc.startExactBarycentric, faces,
+                                        arc.sourceFace, vertices);
+    const auto end = exact_face_point(*arc.endExactBarycentric, faces,
+                                      arc.sourceFace, vertices);
+    if (start.has_value() && end.has_value()) {
+      return (*start)[0] == (*end)[0] && (*start)[1] == (*end)[1] &&
+             (*start)[2] == (*end)[2];
+    }
+  }
+  return (arc.end - arc.start).norm() <= tolerance;
+}
+
 int hard_rail_local_edge(const FlowRepArc &arc) {
   const bool exactCarried = arc.startExactBarycentric.has_value() &&
                             arc.endExactBarycentric.has_value();
@@ -4171,7 +4212,8 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
         reachedNetwork = true;
         reachedIntrinsicNode = true;
       }
-      if ((arc.end - arc.start).norm() <= options.intersectionTolerance) {
+      if (flow_rep_detail::arc_endpoints_degenerate(
+              arc, faces, vertices, options.intersectionTolerance)) {
         ++skippedDegenerateSegments;
         if (reachedNetwork) {
           // A retained-network capture can occur within the spatial tolerance

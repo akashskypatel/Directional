@@ -616,6 +616,14 @@ std::uint64_t embedded_endpoint_key(const FlowRepArc &arc,
 // the binary64 rule with a 1e-10 tolerance on canonical barycentrics applies.
 int hard_rail_local_edge(const FlowRepArc &arc);
 
+// Whether an arc's endpoints are one point: exact equality of the exact world
+// points when both endpoints carry exact barycentrics on the source face,
+// otherwise the binary64 distance within tolerance.
+bool arc_endpoints_degenerate(const FlowRepArc &arc,
+                              const Eigen::MatrixXi &faces,
+                              const Eigen::MatrixXd &vertices,
+                              double tolerance);
+
 void assign_intrinsic_endpoint_keys(FlowRepArc &arc,
                                     const Eigen::MatrixXi &faces);
 
