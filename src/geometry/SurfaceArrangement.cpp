@@ -1,5 +1,6 @@
 #include <directional/geometry/SurfaceArrangement.h>
 #include <directional/geometry/SourceChartTransitions.h>
+#include <directional/numerics/ExactGeometry.h>
 
 #include <functional>
 #include <iterator>
@@ -2452,10 +2453,14 @@ SurfaceCellComplex build_surface_cell_complex(
     SourceEntityKind kind = SourceEntityKind::Invalid;
     double localParameter = 0.0;
     double leftScore = 0.0;
+    // Exact planar direction of the halfedge in the chart's uv frame, decoded
+    // from the stored binary64 barycentric endpoints.
+    exact_predicates::ExactPoint2 exactDirection;
   };
   struct DirectedWedgeRay {
     int halfedge = -1;
     double parameter = 0.0;
+    exact_predicates::ExactPoint2 exactDirection;
     std::vector<DirectedWedgeWitness> witnesses;
   };
 
@@ -2575,7 +2580,8 @@ SurfaceCellComplex build_surface_cell_complex(
   const auto directed_chart_parameter =
       [&](const SurfaceArrangementHalfedge &halfedge,
           const SourceChartScope &chart, const ResolvedSourceEntity &entity,
-          double &parameter, double &leftScore) {
+          double &parameter, double &leftScore,
+          exact_predicates::ExactPoint2 &exactDirection) {
         SurfacePoint fromPoint;
         SurfacePoint toPoint;
         if (!node_point_on_chart(halfedge.from, chart, fromPoint) ||
@@ -2591,6 +2597,14 @@ SurfaceCellComplex build_surface_cell_complex(
             !directionUv.allFinite()) {
           return false;
         }
+        // uv is the stored barycentric pair (bary[1], bary[2]), so the exact
+        // difference of the decoded binary64 endpoints is nonzero whenever
+        // the rounded difference above is nonzero.
+        exactDirection = {
+            exact_predicates::exact_binary64(toBary[1]) -
+                exact_predicates::exact_binary64(fromBary[1]),
+            exact_predicates::exact_binary64(toBary[2]) -
+                exact_predicates::exact_binary64(fromBary[2])};
         const Eigen::Vector2d triangleCentroid(1.0 / 3.0, 1.0 / 3.0);
         leftScore = cross2(directionUv,
                            triangleCentroid - 0.5 * (fromUv + toUv));
@@ -2876,8 +2890,9 @@ SurfaceCellComplex build_surface_cell_complex(
       }
       double parameter = 0.0;
       double leftScore = 0.0;
+      exact_predicates::ExactPoint2 exactDirection;
       if (!directed_chart_parameter(halfedge, chart, *entity, parameter,
-                                    leftScore)) {
+                                    leftScore, exactDirection)) {
         continue;
       }
       DirectedWedgeWitness witness;
@@ -2886,6 +2901,7 @@ SurfaceCellComplex build_surface_cell_complex(
       witness.kind = entity->kind();
       witness.localParameter = parameter;
       witness.leftScore = leftScore;
+      witness.exactDirection = exactDirection;
       wedgeWitnesses[static_cast<std::size_t>(halfedge.from)][*entity]
                     [halfedge.id]
                         .push_back(std::move(witness));
@@ -2956,47 +2972,71 @@ SurfaceCellComplex build_surface_cell_complex(
         }
         std::sort(parameters.begin(), parameters.end());
         double canonicalParameter = parameters.front();
-        for (const double parameter : parameters) {
-          double difference = std::abs(parameter - canonicalParameter);
-          if (wedgeKind == SourceEntityKind::SourceEdge) {
-            difference = std::min(difference, std::abs(twoPi - difference));
+        if (wedgeKind == SourceEntityKind::FaceInterior) {
+          for (const DirectedWedgeWitness &witness : witnesses) {
+            if (exact_predicates::exact_direction_compare(
+                    witnesses.front().exactDirection,
+                    witness.exactDirection) != 0) {
+              ++complex.diagnostics.successorAmbiguityCount;
+              record_incidence_failure(
+                  SurfaceArrangementIncidenceFailure::AmbiguousRayOrder, nodeId,
+                  halfedgeId,
+                  complex.halfedges[static_cast<std::size_t>(halfedgeId)].twin,
+                  -1);
+            }
           }
-          if (difference > parameterTolerance) {
-            ++complex.diagnostics.successorAmbiguityCount;
-            record_incidence_failure(
-                SurfaceArrangementIncidenceFailure::AmbiguousRayOrder, nodeId,
-                halfedgeId,
-                complex.halfedges[static_cast<std::size_t>(halfedgeId)].twin,
-                -1);
+        } else {
+          for (const double parameter : parameters) {
+            double difference = std::abs(parameter - canonicalParameter);
+            if (wedgeKind == SourceEntityKind::SourceEdge) {
+              difference = std::min(difference, std::abs(twoPi - difference));
+            }
+            if (difference > parameterTolerance) {
+              ++complex.diagnostics.successorAmbiguityCount;
+              record_incidence_failure(
+                  SurfaceArrangementIncidenceFailure::AmbiguousRayOrder, nodeId,
+                  halfedgeId,
+                  complex.halfedges[static_cast<std::size_t>(halfedgeId)].twin,
+                  -1);
+            }
           }
         }
         DirectedWedgeRay ray;
         ray.halfedge = halfedgeId;
         ray.parameter = canonicalParameter;
+        ray.exactDirection = witnesses.front().exactDirection;
         ray.witnesses = witnesses;
         rays.push_back(std::move(ray));
         halfedgeWedges[static_cast<std::size_t>(halfedgeId)].push_back(
             wedgeIdentity);
       }
-      std::sort(rays.begin(), rays.end(), [&](const DirectedWedgeRay &lhs,
-                                              const DirectedWedgeRay &rhs) {
-        if (std::abs(lhs.parameter - rhs.parameter) > parameterTolerance) {
-          return lhs.parameter < rhs.parameter;
+      std::vector<std::size_t> tiedIndices;
+      if (wedgeKind == SourceEntityKind::FaceInterior) {
+        tiedIndices = surface_arrangement_detail::order_face_interior_rays(rays);
+      } else {
+        std::sort(rays.begin(), rays.end(), [&](const DirectedWedgeRay &lhs,
+                                                const DirectedWedgeRay &rhs) {
+          if (std::abs(lhs.parameter - rhs.parameter) > parameterTolerance) {
+            return lhs.parameter < rhs.parameter;
+          }
+          return lhs.halfedge < rhs.halfedge;
+        });
+        for (std::size_t index = 1; index < rays.size(); ++index) {
+          if (std::abs(rays[index].parameter - rays[index - 1U].parameter) <=
+                  parameterTolerance &&
+              rays[index].halfedge != rays[index - 1U].halfedge) {
+            tiedIndices.push_back(index);
+          }
         }
-        return lhs.halfedge < rhs.halfedge;
-      });
-      for (std::size_t index = 1; index < rays.size(); ++index) {
-        if (std::abs(rays[index].parameter - rays[index - 1U].parameter) <=
-            parameterTolerance &&
-            rays[index].halfedge != rays[index - 1U].halfedge) {
-          ++complex.diagnostics.successorAmbiguityCount;
-          record_incidence_failure(
-              SurfaceArrangementIncidenceFailure::AmbiguousRayOrder, nodeId,
-              rays[index].halfedge,
-              complex.halfedges[static_cast<std::size_t>(rays[index].halfedge)]
-                  .twin,
-              rays[index - 1U].halfedge);
-        }
+      }
+      for (const std::size_t index : tiedIndices) {
+        ++complex.diagnostics.successorAmbiguityCount;
+        record_incidence_failure(
+            SurfaceArrangementIncidenceFailure::AmbiguousRayOrder, nodeId,
+            rays[index].halfedge,
+            complex.halfedges[static_cast<std::size_t>(rays[index].halfedge)]
+                .twin,
+            rays[index - 1U].halfedge);
       }
       orderedWedges[static_cast<std::size_t>(nodeId)].emplace(
           wedgeIdentity, std::move(rays));
@@ -3447,20 +3487,19 @@ SurfaceCellComplex build_surface_cell_complex(
           std::vector<int> edgeSegments =
               boundaryByLoopEdge[static_cast<std::size_t>(loop)]
                                 [static_cast<std::size_t>(reverseIndex)][0];
-          std::sort(edgeSegments.begin(), edgeSegments.end(),
-                    [&](const int lhs, const int rhs) {
-                      const BoundarySubsegmentWitness &a =
-                          boundaryWitnesses[static_cast<std::size_t>(lhs)];
-                      const BoundarySubsegmentWitness &b =
-                          boundaryWitnesses[static_cast<std::size_t>(rhs)];
-                      if (std::abs(a.parameter0 - b.parameter0) >
-                          boundaryParameterTolerance) {
-                        return exteriorIncreasesCanonicalParameter
-                                   ? a.parameter0 < b.parameter0
-                                   : a.parameter0 > b.parameter0;
-                      }
-                      return a.halfedge < b.halfedge;
-                    });
+          const int tiedSegment =
+              surface_arrangement_detail::order_boundary_segments(
+                  edgeSegments, boundaryWitnesses,
+                  exteriorIncreasesCanonicalParameter);
+          if (tiedSegment >= 0) {
+            record_incidence_failure(
+                SurfaceArrangementIncidenceFailure::BoundaryCoverageOverlap,
+                complex.halfedges[static_cast<std::size_t>(tiedSegment)].from,
+                tiedSegment,
+                complex.halfedges[static_cast<std::size_t>(tiedSegment)].twin,
+                -1);
+            break;
+          }
           for (const int halfedgeId : edgeSegments) {
             const BoundarySubsegmentWitness &witness =
                 boundaryWitnesses[static_cast<std::size_t>(halfedgeId)];

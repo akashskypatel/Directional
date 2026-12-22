@@ -27,6 +27,7 @@
 
 #include <directional/geometry/SurfaceCellOwnership.h>
 #include <directional/geometry/SurfaceCellTracing.h>
+#include <directional/numerics/ExactGeometry.h>
 
 namespace directional::geometry {
 
@@ -736,6 +737,55 @@ bool same_logical_side(
     const SurfaceArrangementHalfedge &b,
     const std::vector<SurfaceArrangementNode> &nodes,
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces);
+
+/** Sort FaceInterior wedge rays by exact planar direction. Equal directions are
+ *  not broken. Returns the sorted index of every ray whose direction is exactly
+ *  equal to its predecessor's; the caller refuses the wedge for each one. Each
+ *  Ray needs an `exactDirection` member holding a nonzero direction. */
+template <typename Ray>
+std::vector<std::size_t> order_face_interior_rays(std::vector<Ray> &rays) {
+  std::sort(rays.begin(), rays.end(), [](const Ray &lhs, const Ray &rhs) {
+    return exact_predicates::exact_direction_compare(lhs.exactDirection,
+                                                     rhs.exactDirection) < 0;
+  });
+  std::vector<std::size_t> tiedIndices;
+  for (std::size_t index = 1; index < rays.size(); ++index) {
+    if (exact_predicates::exact_direction_compare(
+            rays[index].exactDirection, rays[index - 1U].exactDirection) == 0) {
+      tiedIndices.push_back(index);
+    }
+  }
+  return tiedIndices;
+}
+
+/** Sort boundary subsegments of one source edge by their start parameter in
+ *  the given direction, ties broken by halfedge id. Segments index `witnesses`,
+ *  whose elements need `halfedge` and `parameter0` members. Returns the first
+ *  segment whose start parameter is exactly equal to its predecessor's, or -1
+ *  when there is none; the caller refuses the edge in that case. */
+template <typename Witness>
+int order_boundary_segments(std::vector<int> &segments,
+                            const std::vector<Witness> &witnesses,
+                            const bool increasing) {
+  const auto witness = [&](const int segment) -> const Witness & {
+    return witnesses[static_cast<std::size_t>(segment)];
+  };
+  std::sort(segments.begin(), segments.end(),
+            [&](const int lhs, const int rhs) {
+              if (witness(lhs).parameter0 != witness(rhs).parameter0) {
+                return increasing ? witness(lhs).parameter0 <
+                                        witness(rhs).parameter0
+                                  : witness(lhs).parameter0 >
+                                        witness(rhs).parameter0;
+              }
+              return witness(lhs).halfedge < witness(rhs).halfedge;
+            });
+  const auto tied = std::adjacent_find(
+      segments.begin(), segments.end(), [&](const int lhs, const int rhs) {
+        return witness(lhs).parameter0 == witness(rhs).parameter0;
+      });
+  return tied == segments.end() ? -1 : *tied;
+}
 
 } // namespace surface_arrangement_detail
 

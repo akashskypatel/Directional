@@ -102,6 +102,7 @@ directional_compiled_api_tests contract-required StrictRouteSurfaceCellRails.* #
 directional_compiled_api_tests contract-required StrictRouteExactField.* # strict-route field from the exact chain (E02-T11): exact representatives kept, normalizeDirections=false refused
 directional_compiled_api_tests contract-required ExactTangentRayTests.* # exact tangent-ray algebra, nearest-branch tie order and quarter-turn residue (E02-T11)
 directional_compiled_api_tests contract-required ExactAngularComparator.* # exact angular order of planar directions and strict weak order (E02-T18)
+directional_compiled_api_tests contract-required SurfaceArrangementOrdering.* # exact order of face-interior wedge rays and boundary segments, exact ties refused (E02-T18)
 directional_compiled_api_tests contract-required ExactBarycentricDerivative.* # exact barycentric derivative: unit and sliver witnesses, non-dyadic nearest rounding, normal projection, degenerate and non-finite refusal (E02-T12)
 directional_compiled_api_tests contract-required ExactCrossSweepTests.* # mesh-only exact cross by certified local sweeps: seeds, hard rails, typed refusals, strict decrease, reciprocity (E02-T11)
 directional_compiled_api_tests contract-required ExactCrossIndexTests.* # exact integer vertex index numerators, Poincare-Hopf sum, residue and gauge invariance (E02-T11)
