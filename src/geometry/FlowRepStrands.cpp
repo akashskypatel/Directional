@@ -2393,6 +2393,22 @@ FlowRepLogicalStrandKey logical_strand_key(const FlowRepArc &arc) {
 
 namespace directional::geometry::flow_rep_detail {
 
+// Exact position of a mesh vertex, from its binary64 coordinates.
+std::optional<exact_predicates::ExactPoint3>
+exact_vertex_point(const int vertex, const Eigen::MatrixXd &vertices) {
+  exact_predicates::ExactPoint3 point{ENumber(EInt(0LL)), ENumber(EInt(0LL)),
+                                      ENumber(EInt(0LL))};
+  for (int axis = 0; axis < 3; ++axis) {
+    const auto coordinate = authority::FieldExactRational::from_double_exact(
+        vertices(vertex, axis));
+    if (!coordinate.has_value()) {
+      return std::nullopt;
+    }
+    point[axis] = exact_coordinate(*coordinate);
+  }
+  return point;
+}
+
 // Exact world point of a barycentric in the corner order of a source face.
 std::optional<exact_predicates::ExactPoint3>
 exact_face_point(const std::array<authority::FieldExactRational, 3> &bary,
@@ -2401,18 +2417,89 @@ exact_face_point(const std::array<authority::FieldExactRational, 3> &bary,
   exact_predicates::ExactPoint3 point{ENumber(EInt(0LL)), ENumber(EInt(0LL)),
                                       ENumber(EInt(0LL))};
   for (int corner = 0; corner < 3; ++corner) {
+    const auto corner_point = exact_vertex_point(faces(face, corner), vertices);
+    if (!corner_point.has_value()) {
+      return std::nullopt;
+    }
     const ENumber weight = exact_coordinate(bary[corner]);
     for (int axis = 0; axis < 3; ++axis) {
-      const auto coordinate =
-          authority::FieldExactRational::from_double_exact(
-              vertices(faces(face, corner), axis));
-      if (!coordinate.has_value()) {
-        return std::nullopt;
-      }
-      point[axis] = point[axis] + weight * exact_coordinate(*coordinate);
+      point[axis] = point[axis] + weight * (*corner_point)[axis];
     }
   }
   return point;
+}
+
+// Corner of the arc's source face nearest to an endpoint within tolerance, or
+// -1. Where the endpoint carries an exact barycentric, the squared distance to
+// the exact corner positions decides exactly against the exact tolerance
+// squared, and exact ties go to the smaller exact corner coordinates in
+// lexicographic order. Otherwise the binary64 rule applies: the first corner
+// with the strictly smallest distance, within tolerance.
+int nearest_face_corner_vertex(const FlowRepArc &arc, const bool start,
+                               const Eigen::MatrixXi &faces,
+                               const Eigen::MatrixXd &vertices,
+                               const double tolerance) {
+  if (arc.sourceFace < 0 || arc.sourceFace >= faces.rows()) {
+    return -1;
+  }
+  const auto &exactBarycentric =
+      start ? arc.startExactBarycentric : arc.endExactBarycentric;
+  if (exactBarycentric.has_value()) {
+    const auto position = exact_face_point(*exactBarycentric, faces,
+                                           arc.sourceFace, vertices);
+    const auto limit = authority::FieldExactRational::from_double_exact(tolerance);
+    if (position.has_value() && limit.has_value()) {
+      const ENumber limitSquared =
+          exact_coordinate(*limit) * exact_coordinate(*limit);
+      const auto lexicographicallyLess = [](const exact_predicates::ExactPoint3 &a,
+                                            const exact_predicates::ExactPoint3 &b) {
+        for (int axis = 0; axis < 3; ++axis) {
+          if (a[axis] < b[axis]) {
+            return true;
+          }
+          if (b[axis] < a[axis]) {
+            return false;
+          }
+        }
+        return false;
+      };
+      int nearest = -1;
+      ENumber nearestSquared(EInt(0LL));
+      std::optional<exact_predicates::ExactPoint3> nearestCorner;
+      for (int corner = 0; corner < 3; ++corner) {
+        const int vertex = faces(arc.sourceFace, corner);
+        const auto cornerPoint = exact_vertex_point(vertex, vertices);
+        if (!cornerPoint.has_value()) {
+          return -1;
+        }
+        ENumber squared(EInt(0LL));
+        for (int axis = 0; axis < 3; ++axis) {
+          const ENumber delta = (*position)[axis] - (*cornerPoint)[axis];
+          squared = squared + delta * delta;
+        }
+        if (nearest < 0 || squared < nearestSquared ||
+            (squared == nearestSquared &&
+             lexicographicallyLess(*cornerPoint, *nearestCorner))) {
+          nearest = vertex;
+          nearestSquared = squared;
+          nearestCorner = *cornerPoint;
+        }
+      }
+      return limitSquared < nearestSquared ? -1 : nearest;
+    }
+  }
+  const Eigen::RowVector3d position = start ? arc.start : arc.end;
+  int nearestVertex = -1;
+  double nearestDistance = std::numeric_limits<double>::infinity();
+  for (int corner = 0; corner < 3; ++corner) {
+    const int vertex = faces(arc.sourceFace, corner);
+    const double distance = (position - vertices.row(vertex)).norm();
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestVertex = vertex;
+    }
+  }
+  return nearestVertex >= 0 && nearestDistance <= tolerance ? nearestVertex : -1;
 }
 
 bool arc_endpoints_degenerate(const FlowRepArc &arc,
@@ -3480,19 +3567,9 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
       if (!position.allFinite()) {
         continue;
       }
-      int nearestVertex = -1;
-      double nearestDistance = std::numeric_limits<double>::infinity();
-      for (int corner = 0; corner < 3; ++corner) {
-        const int vertex = faces(arc.sourceFace, corner);
-        const double distance =
-            (position - vertices.row(vertex)).norm();
-        if (distance < nearestDistance) {
-          nearestDistance = distance;
-          nearestVertex = vertex;
-        }
-      }
-      if (nearestVertex >= 0 &&
-          nearestDistance <= options.intersectionTolerance) {
+      const int nearestVertex = flow_rep_detail::nearest_face_corner_vertex(
+          arc, start, faces, vertices, options.intersectionTolerance);
+      if (nearestVertex >= 0) {
         nearVertexEndpoints[{nearestVertex, arc.sourceTopologyRegion}].push_back(
             {arcId, start, arc.sourceFace, nearestVertex,
              arc.sourceTopologyRegion});

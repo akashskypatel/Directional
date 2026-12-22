@@ -624,6 +624,15 @@ bool arc_endpoints_degenerate(const FlowRepArc &arc,
                               const Eigen::MatrixXd &vertices,
                               double tolerance);
 
+// Corner of the arc's source face nearest to an endpoint within tolerance, or
+// -1. Exact squared distances decide when the endpoint carries an exact
+// barycentric (ties go to the smaller exact corner coordinates); otherwise the
+// binary64 distance rule applies.
+int nearest_face_corner_vertex(const FlowRepArc &arc, bool start,
+                               const Eigen::MatrixXi &faces,
+                               const Eigen::MatrixXd &vertices,
+                               double tolerance);
+
 void assign_intrinsic_endpoint_keys(FlowRepArc &arc,
                                     const Eigen::MatrixXi &faces);
 

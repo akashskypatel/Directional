@@ -3771,6 +3771,52 @@ TEST(FlowRepExactProvenance, FloatingOnlyEndpointsKeepTheToleranceDegeneracy) {
   EXPECT_FALSE(arc_endpoints_degenerate(arc, faces, vertices, 1.0e-8));
 }
 
+TEST(FlowRepExactProvenance, ExactDistanceBeyondToleranceIsNotNearVertex) {
+  using directional::geometry::flow_rep_detail::nearest_face_corner_vertex;
+  // Corners (0,0,0), (1,0,0), (0,1,0). The exact endpoint (tolerance + 2^-90,
+  // 0, 0) is beyond the tolerance, while its binary64 position (tolerance, 0,
+  // 0) lies exactly on it.
+  const Eigen::MatrixXi faces = (Eigen::MatrixXi(1, 3) << 0, 1, 2).finished();
+  const Eigen::MatrixXd vertices =
+      (Eigen::MatrixXd(3, 3) << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+          .finished();
+  const double tolerance = 1.0e-8;
+  FlowRepArc arc = exact_provenance_arc(Eigen::RowVector3d(1.0 - tolerance, tolerance, 0.0),
+                                        Eigen::RowVector3d(0.5, 0.5, 0.0));
+  arc.sourceFace = 0;
+  arc.start = Eigen::RowVector3d(tolerance, 0.0, 0.0);
+  const FieldExactRational edge =
+      exact_binary64_value(tolerance) + exact_binary64_value(std::ldexp(1.0, -90));
+  arc.startExactBarycentric = std::array<FieldExactRational, 3>{
+      exact_ratio(1, 1) - edge, edge, exact_ratio(0, 1)};
+  EXPECT_EQ(-1, nearest_face_corner_vertex(arc, true, faces, vertices, tolerance));
+  // Exactly at the tolerance the gate is inclusive.
+  const FieldExactRational onTolerance = exact_binary64_value(tolerance);
+  arc.startExactBarycentric = std::array<FieldExactRational, 3>{
+      exact_ratio(1, 1) - onTolerance, onTolerance, exact_ratio(0, 1)};
+  EXPECT_EQ(0, nearest_face_corner_vertex(arc, true, faces, vertices, tolerance));
+}
+
+TEST(FlowRepExactProvenance, ExactDistanceTieGoesToSmallerExactCorner) {
+  using directional::geometry::flow_rep_detail::nearest_face_corner_vertex;
+  // The midpoint (0.5, 0.5, 0) is exactly equidistant from corners 1 (1,0,0)
+  // and 2 (0,1,0). Binary64 keeps the first corner in numbering order (1); the
+  // exact tie goes to the smaller exact corner coordinates, (0,1,0), vertex 2.
+  const Eigen::MatrixXi faces = (Eigen::MatrixXi(1, 3) << 0, 1, 2).finished();
+  const Eigen::MatrixXd vertices =
+      (Eigen::MatrixXd(3, 3) << 5.0, 5.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+          .finished();
+  FlowRepArc arc = exact_provenance_arc(Eigen::RowVector3d(0.0, 0.5, 0.5),
+                                        Eigen::RowVector3d(0.0, 0.5, 0.5));
+  arc.sourceFace = 0;
+  arc.start = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  arc.startExactBarycentric = std::array<FieldExactRational, 3>{
+      exact_ratio(0, 1), exact_ratio(1, 2), exact_ratio(1, 2)};
+  EXPECT_EQ(2, nearest_face_corner_vertex(arc, true, faces, vertices, 1.0));
+  arc.startExactBarycentric.reset();
+  EXPECT_EQ(1, nearest_face_corner_vertex(arc, true, faces, vertices, 1.0));
+}
+
 namespace {
 
 using directional::geometry::FlowRepSelectionFailureCode;
