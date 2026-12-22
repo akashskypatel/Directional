@@ -349,6 +349,100 @@ FlowRepSelectionFailureCode resolve_flow_rep_node_keys(
   return FlowRepSelectionFailureCode::None;
 }
 
+FlowRepEndpointOccurrence endpoint_occurrence(const FlowRepArc &arc,
+                                              const bool start) {
+  FlowRepEndpointOccurrence occurrence;
+  occurrence.legacy = embedded_endpoint_key(arc, start);
+  occurrence.exact = start ? arc.startExactPoint : arc.endExactPoint;
+  return occurrence;
+}
+
+// Adds (sign +1) or removes (sign -1) the degree a bucket lends to the node its
+// uncarried occurrences resolve to.
+void FlowRepEndpointNodeTable::link(const std::uint64_t legacy,
+                                    const Bucket &bucket, const int sign) {
+  if (bucket.carried.empty()) {
+    legacyDegree_[legacy] += sign * bucket.uncarried;
+  } else if (bucket.carried.size() == 1U) {
+    exactDegree_[bucket.carried.begin()->first] += sign * bucket.uncarried;
+  } else if (bucket.uncarried > 0) {
+    ambiguousBuckets_ += sign;
+  }
+}
+
+void FlowRepEndpointNodeTable::update(
+    const FlowRepEndpointOccurrence &occurrence, const int delta) {
+  Bucket &bucket = buckets_[occurrence.legacy];
+  link(occurrence.legacy, bucket, -1);
+  if (occurrence.exact.has_value()) {
+    const auto entry = bucket.carried.try_emplace(*occurrence.exact, 0).first;
+    entry->second += delta;
+    exactDegree_[*occurrence.exact] += delta;
+    if (entry->second == 0) {
+      bucket.carried.erase(entry);
+    }
+  } else {
+    bucket.uncarried += delta;
+  }
+  link(occurrence.legacy, bucket, +1);
+  if (bucket.carried.empty() && bucket.uncarried == 0) {
+    buckets_.erase(occurrence.legacy);
+  }
+}
+
+void FlowRepEndpointNodeTable::add(const FlowRepEndpointOccurrence &occurrence) {
+  update(occurrence, 1);
+}
+
+void FlowRepEndpointNodeTable::remove(
+    const FlowRepEndpointOccurrence &occurrence) {
+  update(occurrence, -1);
+}
+
+FlowRepSelectionFailureCode FlowRepEndpointNodeTable::node(
+    const FlowRepEndpointOccurrence &occurrence, FlowRepNodeKey &key) const {
+  key = FlowRepNodeKey{};
+  if (ambiguousBuckets_ > 0) {
+    return FlowRepSelectionFailureCode::InvalidArcIdentity;
+  }
+  if (occurrence.exact.has_value()) {
+    key.exact = *occurrence.exact;
+    return FlowRepSelectionFailureCode::None;
+  }
+  const auto found = buckets_.find(occurrence.legacy);
+  if (found == buckets_.end() || found->second.carried.empty()) {
+    key.legacy = occurrence.legacy;
+    return FlowRepSelectionFailureCode::None;
+  }
+  if (found->second.carried.size() == 1U) {
+    key.exact = found->second.carried.begin()->first;
+    return FlowRepSelectionFailureCode::None;
+  }
+  return FlowRepSelectionFailureCode::InvalidArcIdentity;
+}
+
+FlowRepSelectionFailureCode FlowRepEndpointNodeTable::degree(
+    const FlowRepEndpointOccurrence &occurrence, int &count) const {
+  count = 0;
+  FlowRepNodeKey key;
+  const FlowRepSelectionFailureCode code = node(occurrence, key);
+  if (code != FlowRepSelectionFailureCode::None) {
+    return code;
+  }
+  if (key.exact.has_value()) {
+    const auto found = exactDegree_.find(*key.exact);
+    if (found != exactDegree_.end()) {
+      count = found->second;
+    }
+  } else {
+    const auto found = legacyDegree_.find(key.legacy);
+    if (found != legacyDegree_.end()) {
+      count = found->second;
+    }
+  }
+  return FlowRepSelectionFailureCode::None;
+}
+
 } // namespace directional::geometry::flow_rep_detail
 
 namespace directional::geometry::flow_rep_detail {
@@ -3506,7 +3600,7 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
   const auto edgeFaces = surface_cell_tracing_detail::edge_faces(faces);
   std::vector<std::vector<int>> activeArcsByFace(
       static_cast<std::size_t>(faces.rows()));
-  std::map<std::uint64_t, int> endpointDegree;
+  flow_rep_detail::FlowRepEndpointNodeTable endpointNodes;
   struct RetainedFeatureRailInterval {
     double t0 = 0.0;
     double t1 = 0.0;
@@ -3747,13 +3841,13 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
         }
       }
     }
-    ++endpointDegree[flow_rep_detail::embedded_endpoint_key(arc, true)];
-    ++endpointDegree[flow_rep_detail::embedded_endpoint_key(arc, false)];
+    endpointNodes.add(flow_rep_detail::endpoint_occurrence(arc, true));
+    endpointNodes.add(flow_rep_detail::endpoint_occurrence(arc, false));
   }
   struct OpenEndpoint {
     int arcId = -1;
     bool start = false;
-    std::uint64_t key = 0U;
+    flow_rep_detail::FlowRepEndpointOccurrence occurrence;
   };
   std::vector<OpenEndpoint> openEndpoints;
   for (const int arcId : result.retainedArcIds) {
@@ -3767,12 +3861,19 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
       continue;
     }
     for (const bool start : {true, false}) {
-      const std::uint64_t key =
-          flow_rep_detail::embedded_endpoint_key(arc, start);
+      const auto occurrence = flow_rep_detail::endpoint_occurrence(arc, start);
       const bool embeddedAnchor =
           start ? arc.startEmbeddedAnchor : arc.endEmbeddedAnchor;
-      if (!embeddedAnchor && endpointDegree[key] == 1) {
-        openEndpoints.push_back({arcId, start, key});
+      int degree = 0;
+      if (!embeddedAnchor &&
+          endpointNodes.degree(occurrence, degree) !=
+              FlowRepSelectionFailureCode::None) {
+        result.failureKind = FlowRepEndpointCompletionFailureKind::InvalidRetainedArcIdentity;
+        result.failure = "InvalidRetainedArcIdentity";
+        return close_flow_rep_endpoint_completion(std::move(result));
+      }
+      if (!embeddedAnchor && degree == 1) {
+        openEndpoints.push_back({arcId, start, occurrence});
       }
     }
   }
@@ -4102,7 +4203,14 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
     const int sourceArcId = endpoint.arcId;
     FlowRepArc &source =
         result.arcs[static_cast<std::size_t>(sourceArcId)];
-    if (endpointDegree[endpoint.key] != 1) {
+    int endpointCount = 0;
+    if (endpointNodes.degree(endpoint.occurrence, endpointCount) !=
+        FlowRepSelectionFailureCode::None) {
+      result.failureKind = FlowRepEndpointCompletionFailureKind::InvalidRetainedArcIdentity;
+      result.failure = "InvalidRetainedArcIdentity";
+      return close_flow_rep_endpoint_completion(std::move(result));
+    }
+    if (endpointCount != 1) {
       ++result.resolvedEndpoints;
       record_diagnostic(endpoint, source, source.family, 0, nullptr,
                         nullptr, nullptr, {}, -1, nullptr, 0,
@@ -4263,14 +4371,28 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
       arc.supportSegment = segmentIndex;
       arc.sameStrandHint = supportTraceId;
       flow_rep_detail::assign_intrinsic_endpoint_keys(arc, faces);
-      const std::uint64_t terminalKey =
-          flow_rep_detail::embedded_endpoint_key(arc, false);
+      const auto terminalOccurrence =
+          flow_rep_detail::endpoint_occurrence(arc, false);
       terminalTraceArc = arc;
       hasTerminalTraceArc = true;
-      if (!reachedNetwork && terminalKey != endpoint.key &&
-          endpointDegree[terminalKey] > 0) {
-        reachedNetwork = true;
-        reachedIntrinsicNode = true;
+      if (!reachedNetwork) {
+        flow_rep_detail::FlowRepNodeKey terminalNode;
+        flow_rep_detail::FlowRepNodeKey endpointNode;
+        int terminalCount = 0;
+        if (endpointNodes.node(terminalOccurrence, terminalNode) !=
+                FlowRepSelectionFailureCode::None ||
+            endpointNodes.node(endpoint.occurrence, endpointNode) !=
+                FlowRepSelectionFailureCode::None ||
+            endpointNodes.degree(terminalOccurrence, terminalCount) !=
+                FlowRepSelectionFailureCode::None) {
+          result.failureKind = FlowRepEndpointCompletionFailureKind::InvalidRetainedArcIdentity;
+          result.failure = "InvalidRetainedArcIdentity";
+          return close_flow_rep_endpoint_completion(std::move(result));
+        }
+        if (terminalNode != endpointNode && terminalCount > 0) {
+          reachedNetwork = true;
+          reachedIntrinsicNode = true;
+        }
       }
       if (!reachedNetwork &&
           trace.termination == TraceTerminationReason::Feature &&
@@ -4301,10 +4423,7 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
           // This is a topology-preserving snap, not synthetic completion: the
           // target was already verified on the same source component/sheet.
           if (appended.empty()) {
-            auto foundDegree = endpointDegree.find(endpoint.key);
-            if (foundDegree != endpointDegree.end() && foundDegree->second > 0) {
-              --foundDegree->second;
-            }
+            endpointNodes.remove(endpoint.occurrence);
             if (endpoint.start) {
               source.start = arc.end;
               source.startExactPoint = arc.endExactPoint;
@@ -4319,8 +4438,8 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
               source.endEmbeddedAnchor = true;
             }
             flow_rep_detail::assign_intrinsic_endpoint_keys(source, faces);
-            ++endpointDegree[flow_rep_detail::embedded_endpoint_key(
-                source, endpoint.start)];
+            endpointNodes.add(
+                flow_rep_detail::endpoint_occurrence(source, endpoint.start));
             reconciledSourceEndpoint = true;
           }
           break;
@@ -4393,10 +4512,10 @@ FlowRepEndpointCompletionResult complete_flow_rep_endpoints(
       activeArcsByFace[static_cast<std::size_t>(
           result.arcs[static_cast<std::size_t>(arcId)].sourceFace)]
           .push_back(arcId);
-      ++endpointDegree[flow_rep_detail::embedded_endpoint_key(
-          result.arcs[static_cast<std::size_t>(arcId)], true)];
-      ++endpointDegree[flow_rep_detail::embedded_endpoint_key(
-          result.arcs[static_cast<std::size_t>(arcId)], false)];
+      endpointNodes.add(flow_rep_detail::endpoint_occurrence(
+          result.arcs[static_cast<std::size_t>(arcId)], true));
+      endpointNodes.add(flow_rep_detail::endpoint_occurrence(
+          result.arcs[static_cast<std::size_t>(arcId)], false));
       ++result.addedArcs;
     }
     ++result.resolvedEndpoints;

@@ -486,6 +486,46 @@ FlowRepSelectionFailureCode resolve_flow_rep_node_keys(
     const std::vector<FlowRepArc> &arcs, const std::vector<int> &arcIds,
     FlowRepEndpointKeyFn legacyKey, FlowRepNodeKeys &keys);
 
+// One endpoint of one arc as the endpoint node table counts it: its legacy key
+// and, when it carries one, its exact source point.
+struct FlowRepEndpointOccurrence {
+  std::uint64_t legacy = 0;
+  std::optional<authority::ExactSourcePoint> exact;
+};
+
+FlowRepEndpointOccurrence endpoint_occurrence(const FlowRepArc &arc,
+                                              const bool start);
+
+// Incremental endpoint degrees with the resolve_flow_rep_node_keys identity.
+// Occurrences are counted by class (exact point, or legacy key when uncarried),
+// so a node's degree does not depend on insertion order. While a legacy key
+// holds several carried exact points and an uncarried occurrence, every query
+// refuses with InvalidArcIdentity, as resolve_flow_rep_node_keys refuses the
+// whole pass.
+class FlowRepEndpointNodeTable {
+public:
+  void add(const FlowRepEndpointOccurrence &occurrence);
+  // occurrence must have been added and not removed since.
+  void remove(const FlowRepEndpointOccurrence &occurrence);
+  FlowRepSelectionFailureCode node(const FlowRepEndpointOccurrence &occurrence,
+                                   FlowRepNodeKey &key) const;
+  FlowRepSelectionFailureCode degree(const FlowRepEndpointOccurrence &occurrence,
+                                     int &degree) const;
+
+private:
+  struct Bucket {
+    std::map<authority::ExactSourcePoint, int> carried;
+    int uncarried = 0;
+  };
+  void update(const FlowRepEndpointOccurrence &occurrence, int delta);
+  void link(std::uint64_t legacy, const Bucket &bucket, int sign);
+
+  std::map<std::uint64_t, Bucket> buckets_;
+  std::map<authority::ExactSourcePoint, int> exactDegree_;
+  std::map<std::uint64_t, int> legacyDegree_;
+  int ambiguousBuckets_ = 0;
+};
+
 double percentile(std::vector<double> values, const double p);
 
 double point_segment_distance(const Eigen::RowVector3d &p,

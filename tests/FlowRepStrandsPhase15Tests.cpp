@@ -3824,6 +3824,8 @@ using directional::geometry::flow_rep_detail::FlowRepNodeKey;
 using directional::geometry::flow_rep_detail::FlowRepNodeKeys;
 using directional::geometry::flow_rep_detail::embedded_endpoint_key;
 using directional::geometry::flow_rep_detail::resolve_flow_rep_node_keys;
+using directional::geometry::flow_rep_detail::endpoint_occurrence;
+using directional::geometry::flow_rep_detail::FlowRepEndpointNodeTable;
 
 // Arc whose binary64 start is (0.5, 0.5, 0) for every arc of a test, so the
 // legacy endpoint key is shared and only the exact points can tell nodes apart.
@@ -3901,4 +3903,125 @@ TEST(FlowRepExactProvenance, UncarriedEndpointAtTwoCarriedNodesIsRefused) {
   EXPECT_EQ(FlowRepSelectionFailureCode::InvalidArcIdentity,
             resolve_flow_rep_node_keys(arcs, {0, 1, 2}, embedded_endpoint_key,
                                        keys));
+}
+
+namespace {
+
+FlowRepArc identity_arc(const int id,
+                        const std::optional<ExactSourcePoint> &startExact) {
+  FlowRepArc arc = exact_node_arc(id, 9);
+  arc.startExactPoint = startExact;
+  return arc;
+}
+
+} // namespace
+
+TEST(FlowRepExactProvenance, ExactNodesThreeTimesTwoToMinus55ApartHaveSeparateDegrees) {
+  // The two starts share one binary64 position and legacy key but are distinct
+  // exact nodes, so each has degree one. The shared exact end has degree two.
+  std::vector<FlowRepArc> arcs = {identity_arc(0, exact_node_point(0.0)),
+                                  identity_arc(1, exact_node_point(3.0))};
+  for (FlowRepArc &arc : arcs) {
+    arc.endExactPoint = exact_provenance_edge_point(7, 12, exact_ratio(1, 4));
+  }
+  FlowRepEndpointNodeTable table;
+  for (const FlowRepArc &arc : arcs) {
+    table.add(endpoint_occurrence(arc, true));
+    table.add(endpoint_occurrence(arc, false));
+  }
+  int degree = -1;
+  ASSERT_EQ(FlowRepSelectionFailureCode::None,
+            table.degree(endpoint_occurrence(arcs[0], true), degree));
+  EXPECT_EQ(1, degree);
+  ASSERT_EQ(FlowRepSelectionFailureCode::None,
+            table.degree(endpoint_occurrence(arcs[1], true), degree));
+  EXPECT_EQ(1, degree);
+  ASSERT_EQ(FlowRepSelectionFailureCode::None,
+            table.degree(endpoint_occurrence(arcs[0], false), degree));
+  EXPECT_EQ(2, degree);
+}
+
+TEST(FlowRepExactProvenance, CarriedAndUncarriedEndpointJoinInEitherOrder) {
+  // The uncarried start has the carried start's legacy key and joins its node
+  // whichever occurrence is inserted first.
+  for (const auto &order :
+       {std::vector<int>{0, 1}, std::vector<int>{1, 0}}) {
+    const std::vector<FlowRepArc> arcs = {identity_arc(0, exact_node_point(0.0)),
+                                          identity_arc(1, std::nullopt)};
+    FlowRepEndpointNodeTable table;
+    for (const int index : order) {
+      table.add(endpoint_occurrence(arcs[static_cast<std::size_t>(index)], true));
+    }
+    FlowRepNodeKey carriedNode;
+    FlowRepNodeKey uncarriedNode;
+    ASSERT_EQ(FlowRepSelectionFailureCode::None,
+              table.node(endpoint_occurrence(arcs[0], true), carriedNode));
+    ASSERT_EQ(FlowRepSelectionFailureCode::None,
+              table.node(endpoint_occurrence(arcs[1], true), uncarriedNode));
+    EXPECT_TRUE(uncarriedNode.exact.has_value());
+    EXPECT_EQ(carriedNode, uncarriedNode);
+    int carriedDegree = -1;
+    int uncarriedDegree = -1;
+    ASSERT_EQ(FlowRepSelectionFailureCode::None,
+              table.degree(endpoint_occurrence(arcs[0], true), carriedDegree));
+    ASSERT_EQ(FlowRepSelectionFailureCode::None,
+              table.degree(endpoint_occurrence(arcs[1], true), uncarriedDegree));
+    EXPECT_EQ(2, carriedDegree);
+    EXPECT_EQ(2, uncarriedDegree);
+  }
+}
+
+TEST(FlowRepExactProvenance, TwoCarriedAndOneUncarriedEndpointIsRefusedInEveryOrder) {
+  // The uncarried start cannot join either of two exact nodes behind one legacy
+  // key, so every query refuses whatever the insertion order.
+  std::vector<int> order = {0, 1, 2};
+  do {
+    const std::vector<FlowRepArc> arcs = {identity_arc(0, exact_node_point(0.0)),
+                                          identity_arc(1, exact_node_point(3.0)),
+                                          identity_arc(2, std::nullopt)};
+    FlowRepEndpointNodeTable table;
+    for (const int index : order) {
+      table.add(endpoint_occurrence(arcs[static_cast<std::size_t>(index)], true));
+    }
+    for (const FlowRepArc &arc : arcs) {
+      FlowRepNodeKey key;
+      int count = -1;
+      EXPECT_EQ(FlowRepSelectionFailureCode::InvalidArcIdentity,
+                table.node(endpoint_occurrence(arc, true), key));
+      EXPECT_EQ(FlowRepSelectionFailureCode::InvalidArcIdentity,
+                table.degree(endpoint_occurrence(arc, true), count));
+    }
+  } while (std::next_permutation(order.begin(), order.end()));
+}
+
+TEST(FlowRepExactProvenance, UncarriedOnlyDegreesMatchLegacyCounting) {
+  // Three starts share one legacy key and the fourth starts elsewhere; all four
+  // ends share one legacy key. Hand-derived: start degrees 3, 3, 3, 1 and end
+  // degree 4, which the legacy per-key count also gives.
+  std::vector<FlowRepArc> arcs = {identity_arc(0, std::nullopt),
+                                  identity_arc(1, std::nullopt),
+                                  identity_arc(2, std::nullopt),
+                                  identity_arc(3, std::nullopt)};
+  arcs[3].start = Eigen::RowVector3d(0.1, 0.2, 0.7);
+  std::map<std::uint64_t, int> legacyCount;
+  FlowRepEndpointNodeTable table;
+  for (const FlowRepArc &arc : arcs) {
+    for (const bool start : {true, false}) {
+      ++legacyCount[embedded_endpoint_key(arc, start)];
+      table.add(endpoint_occurrence(arc, start));
+    }
+  }
+  const std::vector<int> expectedStartDegrees = {3, 3, 3, 1};
+  for (std::size_t index = 0; index < arcs.size(); ++index) {
+    int startDegree = -1;
+    ASSERT_EQ(FlowRepSelectionFailureCode::None,
+              table.degree(endpoint_occurrence(arcs[index], true), startDegree));
+    EXPECT_EQ(expectedStartDegrees[index], startDegree);
+    EXPECT_EQ(legacyCount.at(embedded_endpoint_key(arcs[index], true)),
+              startDegree);
+    int endDegree = -1;
+    ASSERT_EQ(FlowRepSelectionFailureCode::None,
+              table.degree(endpoint_occurrence(arcs[index], false), endDegree));
+    EXPECT_EQ(4, endDegree);
+  }
 }
