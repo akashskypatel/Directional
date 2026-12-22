@@ -51,7 +51,7 @@ This table is updated as cards change state. Cards not listed here are not start
 | E02-T07 | Refuse conflicting point witnesses | ACCEPTED | f5ed53e42, 2f45f33c0, ae95328cf, 99e556f23, 8892c95dd, ef8eb324d |
 | E02-T08 | Preserve full turn angles | ACCEPTED | f06700634, b67634d73, d11c5d68b |
 | E02-T09 | Assign every topology tolerance an owner | ACCEPTED | 3e400cd67, 55d86f315, a1cdd624e |
-| E02-T10 | Carry trace exits with bounded precision and exact collisions | IN PROGRESS | b434cf08d, 13c8deb87, 27ad207c9, 95982e34e, e2fab7001, 9c01ea628, 7f5d0b66a, 28cf9c899 |
+| E02-T10 | Carry exact trace exits | IN PROGRESS | b434cf08d, 13c8deb87, 27ad207c9, 95982e34e, e2fab7001, 9c01ea628, 7f5d0b66a, 28cf9c899 |
 | E02-T11 | Generate a strict mesh-only field without factorization | ACCEPTED | e7361d945, ed76c7b4c, 9270601da, 0dfdd8bd8, 3ac481043, d4708471b, f848098ef, ed9b44a70, 78a0ba96b, ed1ee1ce9, af62133c8, 500c76a51 |
 | E02-T12 | Keep floating solves as checked proposals in strict tracing | IN PROGRESS |  |
 | E02-T13 | Check lattice arithmetic before each operation | ACCEPTED | 8e6c5fa7e, e45cc27cc, fb9937f6f |
@@ -349,7 +349,7 @@ This table maps source stories to canonical task IDs. Epic context remains here.
 - File splits and cleanup remain secondary to behavior. They must preserve the product report and must not change a passing mesh without a reviewed design change.
 - The plan uses the source backlog's case list and adds any case required by the revised design's representative matrix.
 - Exactness follows the Exactness policy in DESIGN.md. Exact decisions protect validity. Bounded values need a declared error bound. Deferred checks are diagnostics until Phase 7. Owners set each work and time budget from measurements. The plan does not set those numbers.
-- Trace exits are bounded grid values, except that two exits on one edge that collide keep their exact order (E02-T10 follow-up). The 2^52 snap is rejected because it merged two sphere exits and changed the trace topology. The 2^30 work limit still applies. E02-T10 is not ACCEPTED while its four regression tests fail.
+- Trace exits are exact rationals. The 2^52 snap is rejected because it merged two sphere exits and changed the trace topology. A bounded exit grid is rejected because its collision rule depends on publication order; it is reconsidered only on a measured trigger (E14-T05). The 2^30 work limit still applies. E02-T10 is not ACCEPTED while its four regression tests fail.
 - E02-T30 keeps the bounded floating orientation check for a quad whose corner has no source lineage, under a declared margin. It adds no refusal. The convexity refusal that commit 67c092220 added for the same case is a code follow-up. The count of quads decided by a bounded lineage-free check is reported per strict case.
 
 ## Glossary

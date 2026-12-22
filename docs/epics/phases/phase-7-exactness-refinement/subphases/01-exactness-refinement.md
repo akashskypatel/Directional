@@ -53,10 +53,10 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes. The r
 - **Status:** DEFERRED. Bounded sites stay bounded until a witness names a defect (exactness policy, E02-T25 to E02-T31).
 - **Purpose:** Replace one bounded comparison with an exact rule, only where a witness shows that its wrong outcome changes a valid output. This covers the arrangement key and the predicate tolerances of E02-T18 and E02-T27, and the event and rail tests of E02-T25 and E02-T26.
 - **Depends:** E02-T28 (the exact accept path that checks the result).
-- **Output / action:** Replace the named site with an exact comparison, or with a bounded enclosure that refines only when two values overlap. Charge refinement to the request budget. Refuse a value that stays undecided at the local limit. Never snap an event to a grid unless the collision rule of E02-T10 holds.
+- **Output / action:** Replace the named site with an exact comparison, or with a bounded enclosure that refines only when two values overlap. Charge refinement to the request budget. Refuse a value that stays undecided at the local limit. Never snap an event to a grid.
 - **Test evidence:** The witness that names the defect, which must fail before the change and pass after it. The sphere witness of E02-T10 is one example, and it is run only on a site that it names.
 - **Acceptance:** The witness passes. The final verifier gives the same verdict on the strict cases. No other site changes.
-- **Trigger:** A witness test shows an invalid or merged output at a named site. Without a witness this card does not start.
+- **Trigger:** A witness test shows an invalid or merged output at a named site. Without a witness this card does not start. A bounded trace exit grid (E02-T10) starts only when a measured exit cost on a named strict case exceeds its declared budget, and only with a collision rule that does not depend on publication order.
 
 ### E14-T06 — Replace the bounded orientation of a lineage-less quad (M)
 

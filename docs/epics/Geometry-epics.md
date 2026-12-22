@@ -84,7 +84,7 @@ These findings guide the tasks. They do not report test results.
 | Area | Current evidence | Plan consequence |
 | --- | --- | --- |
 | Trace point | SurfaceTracePoint stores double barycentrics and an optional exact edge point in SurfaceCellTracing.h:91-95 | Carry exact vertex, edge, and face-interior points |
-| Trace exit | The same header set a 4096-bit cap and a 2^52 dyadic exit grid at lines 1246-1268. The grid was removed in 7f5d0b66a. The cap stays | Bounded grid exit, with exact order where two exits on one edge collide (E02-T10 follow-up) |
+| Trace exit | The same header set a 4096-bit cap and a 2^52 dyadic exit grid at lines 1246-1268. The grid was removed in 7f5d0b66a. The cap stays | Exact exit. The 4096-bit cap stays. A bounded grid is an E14 trigger only (E02-T10, E14-T05) |
 | Point support | SurfacePointSupport.h:101-168 uses a 1e-8 default tolerance | Replace tolerance decisions with exact zero sets and typed keys |
 | Point insertion | SurfaceCellTracing.cpp:19883-19904 uses UV proximity and clears a conflicting exact witness | Preserve distinct nearby points. Refuse only conflicting witnesses for the same binding |
 | Turn detection | AdaptiveFeatureMap.h:778-804 uses acos(abs(dot)) | Preserve the full oriented turn |
