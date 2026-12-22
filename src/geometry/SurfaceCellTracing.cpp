@@ -13737,6 +13737,12 @@ void set_phase_front_failure(
 // Exact frame coordinates (p - origin).d and (p - origin).e of a point.
 using ExactPhaseUv = std::array<authority::FieldExactRational, 2>;
 
+// Exact frame coordinates of a source vertex with their binary64 nearest values.
+struct ExactVertexUv {
+  ExactPhaseUv exact;
+  std::array<double, 2> approx{};
+};
+
 struct UniformPhaseFrame {
   Eigen::RowVector3d origin = Eigen::RowVector3d::Zero();
   Eigen::RowVector3d axisU = Eigen::RowVector3d::Zero();
@@ -13757,6 +13763,12 @@ struct UniformPhaseFrame {
   /// exactly when exactFrame is.
   std::optional<ExactPhaseUv> exactMin;
   std::optional<ExactPhaseUv> exactMax;
+  /// Exact frame coordinates of the active source vertices, indexed by vertex
+  /// row; present exactly when exactFrame is, empty for inactive vertices.
+  std::vector<std::optional<ExactVertexUv>> exactVertexUv;
+  /// Largest absolute binary64 coordinate of the cached vertices; every exact
+  /// frame point of the active domain lies within this bound (scaled).
+  double exactVertexUvBound = 0.0;
 };
 
 bool phase_front_cells_have_field_chart_authority(
@@ -13824,6 +13836,19 @@ ExactPhaseUv exact_phase_uv(const UniformPhaseFrame &frame,
           rational(exact_dot(offset, frame.exactFrame->axisV))};
 }
 
+// The exact frame coordinates of a source vertex: the value the frame cached
+// when it was built, otherwise computed into `scratch`.
+const ExactPhaseUv &exact_vertex_uv(const UniformPhaseFrame &frame,
+                                    const Eigen::MatrixXd &vertices,
+                                    const int vertex, ExactPhaseUv &scratch) {
+  const auto index = static_cast<std::size_t>(vertex);
+  if (index < frame.exactVertexUv.size() && frame.exactVertexUv[index]) {
+    return frame.exactVertexUv[index]->exact;
+  }
+  scratch = exact_phase_uv(frame, vertices, vertex);
+  return scratch;
+}
+
 // Exact barycentric coordinates of an exact frame point in a face, by Cramer's
 // rule. Empty when the face projects to a line in the exact frame.
 std::optional<std::array<authority::FieldExactRational, 3>>
@@ -13832,9 +13857,15 @@ exact_face_barycentric(const Eigen::MatrixXd &vertices,
                        const UniformPhaseFrame &frame, const int face,
                        const ExactPhaseUv &uv) {
   using Rational = authority::FieldExactRational;
-  const ExactPhaseUv a = exact_phase_uv(frame, vertices, faces(face, 0));
-  const ExactPhaseUv b = exact_phase_uv(frame, vertices, faces(face, 1));
-  const ExactPhaseUv c = exact_phase_uv(frame, vertices, faces(face, 2));
+  ExactPhaseUv scratchA;
+  ExactPhaseUv scratchB;
+  ExactPhaseUv scratchC;
+  const ExactPhaseUv &a =
+      exact_vertex_uv(frame, vertices, faces(face, 0), scratchA);
+  const ExactPhaseUv &b =
+      exact_vertex_uv(frame, vertices, faces(face, 1), scratchB);
+  const ExactPhaseUv &c =
+      exact_vertex_uv(frame, vertices, faces(face, 2), scratchC);
   const Rational bx = b[0] - a[0];
   const Rational by = b[1] - a[1];
   const Rational cx = c[0] - a[0];
@@ -13847,6 +13878,52 @@ exact_face_barycentric(const Eigen::MatrixXd &vertices,
   const Rational weightC = (bx * py - by * px) / determinant;
   return std::array<Rational, 3>{Rational::from_integer(1) - weightB - weightC,
                                  weightB, weightC};
+}
+
+// Certified binary64 filter for segment_on_source_exact. True only when the
+// exact segment from `start` to `end` has a strictly negative barycentric
+// coordinate at one corner of `face` at both endpoints. Then the exact clipping
+// yields no interval on that face, so the face may be skipped. The filter
+// answers false whenever its binary64 signs are not certain.
+bool exact_segment_certainly_misses_face(
+    const UniformPhaseFrame &frame, const Eigen::MatrixXi &faces, const int face,
+    const std::array<double, 2> &start, const std::array<double, 2> &end) {
+  using Point = std::array<double, 2>;
+  std::array<const Point *, 3> corner{};
+  for (std::size_t k = 0; k < 3; ++k) {
+    const auto index = static_cast<std::size_t>(faces(face, static_cast<int>(k)));
+    if (index >= frame.exactVertexUv.size() || !frame.exactVertexUv[index]) {
+      return false;
+    }
+    corner[k] = &frame.exactVertexUv[index]->approx;
+  }
+  // Each binary64 coordinate is within 2^-53 of its exact value and all exact
+  // coordinates are within the bound, so the computed cross products below are
+  // within 2^-47 * bound^2 of the exact ones (factor 2^7 below the threshold).
+  const double bound = frame.exactVertexUvBound * (1.0 + 0x1p-30);
+  const double errorBound = 0x1p-40 * bound * bound;
+  const auto orient = [](const Point &p, const Point &q, const Point &r) {
+    return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  };
+  const Point &a = *corner[0];
+  const Point &b = *corner[1];
+  const Point &c = *corner[2];
+  const double determinant = orient(a, b, c);
+  if (!(std::abs(determinant) > errorBound)) return false;
+  const double sign = determinant > 0.0 ? 1.0 : -1.0;
+  // Barycentric coordinate at corner k of a point p is orient(...) / determinant.
+  const auto negative_at_corner = [&](const Point &p, const std::size_t k) {
+    const double value = k == 0   ? orient(p, b, c)
+                         : k == 1 ? orient(a, p, c)
+                                  : orient(a, b, p);
+    return value * sign < -errorBound;
+  };
+  for (std::size_t k = 0; k < 3; ++k) {
+    if (negative_at_corner(start, k) && negative_at_corner(end, k)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // Whether the exact frame point `uv` lies in the closed `face`. Unlike
@@ -13946,10 +14023,18 @@ bool segment_on_source_exact(
   const Rational one = Rational::from_integer(1);
   std::vector<Rational> breaks{zero, one};
   std::vector<Interval> intervals;
+  const std::array<double, 2> startApprox{start[0].nearest_binary64(),
+                                          start[1].nearest_binary64()};
+  const std::array<double, 2> endApprox{end[0].nearest_binary64(),
+                                        end[1].nearest_binary64()};
   for (const authority::SourceFaceId faceId : activeFaces) {
     const auto faceRow = source_face_row(faceId, faces.rows());
     if (!faceRow.has_value()) return false;
     const int face = *faceRow;
+    if (exact_segment_certainly_misses_face(frame, faces, face, startApprox,
+                                            endApprox)) {
+      continue;
+    }
     const auto baryStart = exact_face_barycentric(vertices, faces, frame, face, start);
     const auto baryEnd = exact_face_barycentric(vertices, faces, frame, face, end);
     if (!baryStart || !baryEnd) continue;
@@ -14565,10 +14650,20 @@ bool build_planar_phase_frame(
     frame.maxV = std::max(frame.maxV, uv.y());
   }
   if (frame.exactFrame.has_value()) {
+    frame.exactVertexUv.assign(static_cast<std::size_t>(vertices.rows()),
+                               std::nullopt);
     std::optional<ExactPhaseUv> low;
     std::optional<ExactPhaseUv> high;
     for (const int vertex : activeVertices) {
-      const ExactPhaseUv uv = exact_phase_uv(frame, vertices, vertex);
+      ExactVertexUv &cached =
+          frame.exactVertexUv[static_cast<std::size_t>(vertex)].emplace();
+      cached.exact = exact_phase_uv(frame, vertices, vertex);
+      cached.approx = {cached.exact[0].nearest_binary64(),
+                       cached.exact[1].nearest_binary64()};
+      frame.exactVertexUvBound =
+          std::max({frame.exactVertexUvBound, std::abs(cached.approx[0]),
+                    std::abs(cached.approx[1])});
+      const ExactPhaseUv &uv = cached.exact;
       if (!low.has_value()) {
         low = uv;
         high = uv;
