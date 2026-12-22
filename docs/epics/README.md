@@ -34,15 +34,15 @@ This table is updated as cards change state. Cards not listed here are not start
 | E01-T01 | Require GMP at configure time | ACCEPTED | 78248a6f7, 797c505b0 |
 | E01-T02 | Read one version value | ACCEPTED | 1c36b8699 |
 | E01-T03 | Add Linux pull-request CI | ACCEPTED | Through efbddb6c1; GMP check selection fixed in ec8e04e1b |
-| E01-T04 | Add macOS and Windows pull-request CI | DEFERRED | 359a591a8, 1074aee61, 13296947e, 745120eac, 2247ef8a3, ec8e04e1b, 2226b567c, 7bdc0e4f2, e82f9f1ee, 368235690, c57d74d09 |
+| E01-T04 | Add macOS and Windows pull-request CI | ACCEPTED | 359a591a8, 1074aee61, 13296947e, 745120eac, 2247ef8a3, ec8e04e1b, 2226b567c, 7bdc0e4f2, e82f9f1ee, 368235690, c57d74d09 |
 | E01-T05 | Enable strict project warnings | ACCEPTED | 2e1f8fc2d, 0afcde802, 4edd7122f, 5ae84fcda, 0bc066ac8 |
 | E01-T06 | Add sanitizer jobs | ACCEPTED | 7b2b0c843, bf3ed04a2, 01be1f575, 16ab45289, d1d21d1bf |
 | E01-T07 | Add input fuzz targets | ACCEPTED | e1b682465, 5003399ad, 8322652cf, e028c8d9d |
 | E01-T08 | Match CTest labels to the test plan | ACCEPTED | 6d15c9a73, 576baa128, a306a3951 |
-| E01-T12 | Cut setup and build time on every platform | BLOCKED by E01-T04 | |
-| E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED; macOS line DEFERRED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d, 961ec07d9, 91e65fc7d |
+| E01-T12 | Cut setup and build time on every platform | NOT STARTED; macOS line DEFERRED | |
+| E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d, 961ec07d9, 91e65fc7d |
 | E01-T15 | Run new and directly changed tests ahead of the budget cut | ACCEPTED | b3dcac0df, a5f1d7395, dbf6a490e |
-| E01-T16 | Refresh measured test durations from CI reports | ACCEPTED; macOS line DEFERRED | 8e4bdc2b3, 9ee90e88a, 6f86d646f |
+| E01-T16 | Refresh measured test durations from CI reports | ACCEPTED | 8e4bdc2b3, 9ee90e88a, 6f86d646f |
 | E02-T01 | Set the floating-point contraction policy | ACCEPTED | 49a9a9486, d640dbc8c, 8a9a9e538, 97a278f53 |
 | E02-T02 | Define total tie-break rules | ACCEPTED | 2cbbae48f |
 | E02-T03 | Compare stage digests across platforms | ACCEPTED | 4be3ee649, f04f2f1bc, 1b4944250, ddb46baf3 |
@@ -159,8 +159,8 @@ Tasks may proceed in parallel when their dependencies pass. A later phase cannot
 ### Dependency map
 
 - E01 enables E02, E03, and early E11/E12 work.
-- Within E01: E01-T03 enables E01-T04, E01-T06, E01-T07, E01-T08, and E01-T11. E01-T04 enables E01-T12 and E01-T14. E01-T04 is DEFERRED until the macOS CI job is picked up and succeeds, so E01-T12 is BLOCKED. E01-T14 keeps its accepted Linux line. E02-T01, E02-T03, and E02-T04 also name E01-T04. They keep their accepted state, and their macOS evidence is local. E01-T14 enables E01-T15. E01-T15 enables E01-T16. E01-T08 enables E01-T09 and E13-T07. E01-T09 enables E01-T10 and E01-T13.
-- Order of work: E01-T14, E01-T15, E01-T16, then E01-T06, E01-T07, E01-T08, E13-T01, E13-T02, and E02. The full-gate cards (E01-T09, E01-T10, E01-T11, E01-T13) come before the deferral trigger. E01-T14 restores the macOS job as a smoke run, DEFERRED until the macOS CI job runs. E01-T04 keeps the Windows job disabled until E01-T12 makes its reduced smoke build fit the budget.
+- Within E01: E01-T03 enables E01-T04, E01-T06, E01-T07, E01-T08, and E01-T11. E01-T04 enables E01-T12 and E01-T14. E01-T14 enables E01-T15. E01-T15 enables E01-T16. E01-T08 enables E01-T09 and E13-T07. E01-T09 enables E01-T10 and E01-T13.
+- Order of work: E01-T14, E01-T15, E01-T16, then E01-T06, E01-T07, E01-T08, E13-T01, E13-T02, and E02. The full-gate cards (E01-T09, E01-T10, E01-T11, E01-T13) come before the deferral trigger. E01-T14 restores the macOS job as a smoke run. E01-T04 keeps the Windows job disabled until E01-T12 makes its reduced smoke build fit the budget.
 - E03 defines measures and oracle checks before E04 uses them. E04 types and hard checks can proceed before threshold calibration. D0 stays blocked until required limits have valid data and approval.
 - E02 enables E05. E05 enables E06.
 - E02-T19, E02-T20 (rest), and E02-T21 are deferred to E14. E02-T19 depends on E02-T20, and both are deferred, so no active card waits on them. E02-T18 keeps its validity sites, and its status stays IN PROGRESS until site 24 is inspected. Its vertex-row acceptance waits on E14-T01.
@@ -202,7 +202,7 @@ Each task card appears in one phase subdocument. This page keeps epic context an
 
 **Depends on:** None. E02 and E03 start after the build foundation passes.
 
-**Epic exit:** CI checks Linux, macOS, and Windows. GMP cannot be disabled. Warnings, foundation smoke runs on each platform, sanitizer smoke runs, and saved-crash replays run on every push. The full gate, heavy tests, full-suite sanitizer runs, scheduled fuzzing, and corpus runs are deferred. One file supplies the version. Product corpus cases can still refuse at this stage. The macOS CI checks are DEFERRED until the macOS CI job is picked up and succeeds.
+**Epic exit:** CI checks Linux, macOS, and Windows. GMP cannot be disabled. Warnings, foundation smoke runs on each platform, sanitizer smoke runs, and saved-crash replays run on every push. The full gate, heavy tests, full-suite sanitizer runs, scheduled fuzzing, and corpus runs are deferred. One file supplies the version. Product corpus cases can still refuse at this stage.
 
 ### E03 — Quality definition and measurement
 
