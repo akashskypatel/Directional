@@ -6385,7 +6385,8 @@ SurfaceCellComplex build_surface_cell_complex(
     for (const int halfedgeId : cell.halfedges) {
       const auto &halfedge =
           complex.halfedges[static_cast<std::size_t>(halfedgeId)];
-      if (cell.sourceFace < 0) {
+      if (cell.sourceFace < 0 ||
+          face_key(halfedge.sourceFace) < face_key(cell.sourceFace)) {
         cell.sourceFace = halfedge.sourceFace;
       }
     }
@@ -7303,7 +7304,14 @@ SurfaceCellComplex build_surface_cell_complex(
     }
     cell.sourceTopologyRegion = selectedRegion;
     cell.sourceFaces.assign(selectedFaces.begin(), selectedFaces.end());
-    cell.sourceFace = cell.sourceFaces.empty() ? -1 : cell.sourceFaces.front();
+    // The representative is the lowest row-free face key among the same
+    // selected set that fills sourceFaces, so it does not depend on row order.
+    cell.sourceFace = -1;
+    for (const int face : selectedFaces) {
+      if (cell.sourceFace < 0 || face_key(face) < face_key(cell.sourceFace)) {
+        cell.sourceFace = face;
+      }
+    }
   }
 
   // Multiply connected bounded cells were assembled transactionally from the

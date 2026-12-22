@@ -617,7 +617,9 @@ RowFreeOutput row_free_output(const SurfaceCellComplex &complex,
       sideCounts.push_back(std::to_string(count));
     }
     out.cells.push_back(
-        "region " + region_key(cell.sourceTopologyRegion) + " ownership " +
+        "region " + region_key(cell.sourceTopologyRegion) + " sourceFace " +
+        (cell.sourceFace < 0 ? std::string("-") : canon.face(cell.sourceFace)) +
+        " ownership " +
         (record == nullptr
              ? std::string("-")
              : region_key(record->sourceTopologyRegion) + " " +
