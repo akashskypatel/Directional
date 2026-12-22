@@ -3140,22 +3140,31 @@ TEST(FlowRepStrandsPhase15,
       arc(0, 0.0, 0.0, 1.0, 0.0), arc(1, 0.0, 0.0, 0.0, 1.0),
       arc(2, 0.0, 0.0, -1.0, 0.0), arc(3, 2.0, 2.0, 3.0, 2.0),
       arc(4, 0.0, 0.0, 1.0, 0.0)};
-  const auto protectedDegrees =
-      directional::geometry::flow_rep_detail::protected_endpoint_degrees(
-          arcs, {0, 1, 2, 3});
-  ASSERT_EQ(1U, protectedDegrees.size());
+  using directional::geometry::flow_rep_detail::FlowRepNodeKeys;
+  using directional::geometry::flow_rep_detail::
+      resolve_flow_rep_node_keys;
   using directional::geometry::flow_rep_detail::
       transaction_keeps_protected_endpoint_degrees;
+  FlowRepNodeKeys nodeKeys;
+  ASSERT_EQ(directional::geometry::FlowRepSelectionFailureCode::None,
+            resolve_flow_rep_node_keys(
+                arcs, {0, 1, 2, 3, 4},
+                directional::geometry::flow_rep_detail::embedded_endpoint_key,
+                nodeKeys));
+  const auto protectedDegrees =
+      directional::geometry::flow_rep_detail::protected_endpoint_degrees(
+          arcs, {0, 1, 2, 3}, nodeKeys);
+  ASSERT_EQ(1U, protectedDegrees.size());
   EXPECT_FALSE(transaction_keeps_protected_endpoint_degrees(
-      arcs, {0}, {}, protectedDegrees));
+      {0}, {}, protectedDegrees, nodeKeys));
   EXPECT_TRUE(transaction_keeps_protected_endpoint_degrees(
-      arcs, {3}, {}, protectedDegrees));
+      {3}, {}, protectedDegrees, nodeKeys));
   EXPECT_TRUE(transaction_keeps_protected_endpoint_degrees(
-      arcs, {0}, {4}, protectedDegrees));
+      {0}, {4}, protectedDegrees, nodeKeys));
   EXPECT_FALSE(transaction_keeps_protected_endpoint_degrees(
-      arcs, {}, {4}, protectedDegrees));
+      {}, {4}, protectedDegrees, nodeKeys));
   EXPECT_FALSE(transaction_keeps_protected_endpoint_degrees(
-      arcs, {3}, {4}, protectedDegrees));
+      {3}, {4}, protectedDegrees, nodeKeys));
 }
 
 TEST(FlowRepStrandsPhase15,
@@ -3682,4 +3691,90 @@ TEST(FlowRepExactProvenance, MixedCarriedEndpointPairKeepsTheDistanceRule) {
   farFloating.start = Eigen::RowVector3d(0.3333 + 1.0e-6, 0.0, 0.0);
   EXPECT_TRUE(arcs_adjacent(carried, floating, 1.0e-8));
   EXPECT_FALSE(arcs_adjacent(carried, farFloating, 1.0e-8));
+}
+
+namespace {
+
+using directional::geometry::FlowRepSelectionFailureCode;
+using directional::geometry::flow_rep_detail::FlowRepNodeKey;
+using directional::geometry::flow_rep_detail::FlowRepNodeKeys;
+using directional::geometry::flow_rep_detail::embedded_endpoint_key;
+using directional::geometry::flow_rep_detail::resolve_flow_rep_node_keys;
+
+// Arc whose binary64 start is (0.5, 0.5, 0) for every arc of a test, so the
+// legacy endpoint key is shared and only the exact points can tell nodes apart.
+FlowRepArc exact_node_arc(const int id, const int face) {
+  FlowRepArc arc = exact_provenance_arc({0.5, 0.5, 0.0}, {0.25, 0.75, 0.0});
+  arc.id = id;
+  arc.sourceFace = face;
+  arc.start = Eigen::RowVector3d(0.5, 0.5, 0.0);
+  arc.end = Eigen::RowVector3d(0.25, 0.75, 0.0);
+  return arc;
+}
+
+ExactSourcePoint exact_node_point(const double offsetUnits) {
+  return exact_provenance_edge_point(
+      3, 10,
+      exact_ratio(1, 2) +
+          exact_binary64_value(std::ldexp(offsetUnits, -55)));
+}
+
+} // namespace
+
+TEST(FlowRepExactProvenance, ExactNodesThreeTimesTwoToMinus55ApartStayDistinct) {
+  // Start points at offsets 0, 3 * 2^-55 and 6 * 2^-55 share one binary64
+  // position. Their common end point is one exact node.
+  std::vector<FlowRepArc> arcs;
+  for (int index = 0; index < 3; ++index) {
+    arcs.push_back(exact_node_arc(index, 9));
+    arcs.back().startExactPoint = exact_node_point(3.0 * index);
+    arcs.back().endExactPoint = exact_provenance_edge_point(7, 12, exact_ratio(1, 4));
+  }
+  FlowRepNodeKeys keys;
+  ASSERT_EQ(FlowRepSelectionFailureCode::None,
+            resolve_flow_rep_node_keys(arcs, {0, 1, 2}, embedded_endpoint_key,
+                                       keys));
+  std::set<FlowRepNodeKey> starts;
+  for (int index = 0; index < 3; ++index) {
+    starts.insert(keys.at({index, true}));
+    EXPECT_EQ(keys.at({0, false}), keys.at({index, false}));
+  }
+  EXPECT_EQ(3U, starts.size());
+}
+
+TEST(FlowRepExactProvenance, SameEdgePointFromTwoFacesIsOneNode) {
+  std::vector<FlowRepArc> arcs = {exact_node_arc(0, 9), exact_node_arc(1, 4)};
+  for (FlowRepArc &arc : arcs) {
+    arc.startExactPoint = exact_node_point(0.0);
+    arc.endExactPoint = exact_provenance_edge_point(7, 12, exact_ratio(1, 4));
+  }
+  FlowRepNodeKeys keys;
+  ASSERT_EQ(FlowRepSelectionFailureCode::None,
+            resolve_flow_rep_node_keys(arcs, {0, 1}, embedded_endpoint_key,
+                                       keys));
+  EXPECT_EQ(keys.at({0, true}), keys.at({1, true}));
+}
+
+TEST(FlowRepExactProvenance, UncarriedEndpointJoinsTheOnlyCarriedNodeAtItsKey) {
+  std::vector<FlowRepArc> arcs = {exact_node_arc(0, 9), exact_node_arc(1, 9)};
+  arcs[0].startExactPoint = exact_node_point(0.0);
+  FlowRepNodeKeys keys;
+  ASSERT_EQ(FlowRepSelectionFailureCode::None,
+            resolve_flow_rep_node_keys(arcs, {0, 1}, embedded_endpoint_key,
+                                       keys));
+  EXPECT_EQ(keys.at({0, true}), keys.at({1, true}));
+  EXPECT_TRUE(keys.at({1, true}).exact.has_value());
+}
+
+TEST(FlowRepExactProvenance, UncarriedEndpointAtTwoCarriedNodesIsRefused) {
+  // Two distinct exact nodes share the uncarried endpoint's legacy key, so the
+  // uncarried endpoint cannot be assigned to either one.
+  std::vector<FlowRepArc> arcs = {exact_node_arc(0, 9), exact_node_arc(1, 9),
+                                  exact_node_arc(2, 9)};
+  arcs[0].startExactPoint = exact_node_point(0.0);
+  arcs[1].startExactPoint = exact_node_point(3.0);
+  FlowRepNodeKeys keys;
+  EXPECT_EQ(FlowRepSelectionFailureCode::InvalidArcIdentity,
+            resolve_flow_rep_node_keys(arcs, {0, 1, 2}, embedded_endpoint_key,
+                                       keys));
 }

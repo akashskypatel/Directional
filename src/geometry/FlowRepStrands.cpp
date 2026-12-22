@@ -313,6 +313,42 @@ bool endpoints_meet(const FlowRepArc &a, const bool aStart,
   return endpoint_key(a, aStart) == endpoint_key(b, bStart);
 }
 
+FlowRepSelectionFailureCode resolve_flow_rep_node_keys(
+    const std::vector<FlowRepArc> &arcs, const std::vector<int> &arcIds,
+    const FlowRepEndpointKeyFn legacyKey, FlowRepNodeKeys &keys) {
+  std::map<std::uint64_t, std::set<authority::ExactSourcePoint>> carried;
+  for (const int arcId : arcIds) {
+    const FlowRepArc &arc = arcs[static_cast<std::size_t>(arcId)];
+    for (const bool start : {true, false}) {
+      const auto &exact = start ? arc.startExactPoint : arc.endExactPoint;
+      if (exact.has_value()) {
+        carried[legacyKey(arc, start)].insert(*exact);
+      }
+    }
+  }
+  keys.clear();
+  for (const int arcId : arcIds) {
+    const FlowRepArc &arc = arcs[static_cast<std::size_t>(arcId)];
+    for (const bool start : {true, false}) {
+      const auto &exact = start ? arc.startExactPoint : arc.endExactPoint;
+      const std::uint64_t legacy = legacyKey(arc, start);
+      FlowRepNodeKey key;
+      const auto found = carried.find(legacy);
+      if (exact.has_value()) {
+        key.exact = *exact;
+      } else if (found == carried.end()) {
+        key.legacy = legacy;
+      } else if (found->second.size() == 1U) {
+        key.exact = *found->second.begin();
+      } else {
+        return FlowRepSelectionFailureCode::InvalidArcIdentity;
+      }
+      keys[{arcId, start}] = key;
+    }
+  }
+  return FlowRepSelectionFailureCode::None;
+}
+
 } // namespace directional::geometry::flow_rep_detail
 
 namespace directional::geometry::flow_rep_detail {
@@ -1905,11 +1941,19 @@ std::vector<FlowRepStrand> cluster_flow_rep_strands_with_mesh(
     FlowRepStrand strand;
     strand.id = static_cast<int>(strands.size());
     strand.arcIds = cluster;
-    std::map<std::uint64_t, int> endpointCounts;
+    flow_rep_detail::FlowRepNodeKeys nodeKeys;
+    const FlowRepSelectionFailureCode identity =
+        flow_rep_detail::resolve_flow_rep_node_keys(
+            arcs, cluster, flow_rep_detail::endpoint_key, nodeKeys);
+    if (identity != FlowRepSelectionFailureCode::None) {
+      throw std::invalid_argument(std::string("FlowRep strand refused: ") +
+                                  flow_rep_selection_failure_name(identity));
+    }
+    std::map<flow_rep_detail::FlowRepNodeKey, int> endpointCounts;
     for (const int arcId : cluster) {
       const FlowRepArc &arc = arcs[static_cast<std::size_t>(arcId)];
-      ++endpointCounts[flow_rep_detail::endpoint_key(arc, true)];
-      ++endpointCounts[flow_rep_detail::endpoint_key(arc, false)];
+      ++endpointCounts[nodeKeys.at({arcId, true})];
+      ++endpointCounts[nodeKeys.at({arcId, false})];
       strand.length += flow_rep_detail::arc_length(arc);
       strand.mandatory = strand.mandatory || arc.mandatoryRail;
     }
@@ -1958,14 +2002,21 @@ std::vector<FlowRepFlowline> extract_flow_rep_flowlines(
     const std::vector<FlowRepStrand> &strands) {
   std::vector<FlowRepFlowline> flowlines;
   for (const FlowRepStrand &strand : strands) {
-    std::map<std::uint64_t, std::vector<int>> incident;
+    flow_rep_detail::FlowRepNodeKeys nodeKeys;
+    const FlowRepSelectionFailureCode identity =
+        flow_rep_detail::resolve_flow_rep_node_keys(
+            arcs, strand.arcIds, flow_rep_detail::endpoint_key, nodeKeys);
+    if (identity != FlowRepSelectionFailureCode::None) {
+      throw std::invalid_argument(std::string("FlowRep strand refused: ") +
+                                  flow_rep_selection_failure_name(identity));
+    }
+    std::map<flow_rep_detail::FlowRepNodeKey, std::vector<int>> incident;
     for (const int arcId : strand.arcIds) {
-      const FlowRepArc &arc = arcs[static_cast<std::size_t>(arcId)];
-      incident[flow_rep_detail::endpoint_key(arc, true)].push_back(arcId);
-      incident[flow_rep_detail::endpoint_key(arc, false)].push_back(arcId);
+      incident[nodeKeys.at({arcId, true})].push_back(arcId);
+      incident[nodeKeys.at({arcId, false})].push_back(arcId);
     }
     std::set<int> visited;
-    const auto endpoint_degree = [&](const std::uint64_t key) {
+    const auto endpoint_degree = [&](const flow_rep_detail::FlowRepNodeKey &key) {
       const auto found = incident.find(key);
       return found == incident.end() ? 0 : static_cast<int>(found->second.size());
     };
@@ -1989,22 +2040,21 @@ std::vector<FlowRepFlowline> extract_flow_rep_flowlines(
       if (visited.count(seedArc) != 0) {
         continue;
       }
-      const FlowRepArc &seed = arcs[static_cast<std::size_t>(seedArc)];
-      const std::uint64_t s0 = flow_rep_detail::endpoint_key(seed, true);
-      const std::uint64_t s1 = flow_rep_detail::endpoint_key(seed, false);
+      const auto s0 = nodeKeys.at({seedArc, true});
+      const auto s1 = nodeKeys.at({seedArc, false});
       const bool startsAtJunction = endpoint_degree(s0) != 2 || endpoint_degree(s1) != 2;
       if (!startsAtJunction && strand.closed) {
         continue;
       }
       std::vector<int> chain;
       int currentArc = seedArc;
-      std::uint64_t previousEndpoint = endpoint_degree(s0) == 1 ? s0 : s1;
+      flow_rep_detail::FlowRepNodeKey previousEndpoint =
+          endpoint_degree(s0) == 1 ? s0 : s1;
       while (currentArc >= 0 && visited.insert(currentArc).second) {
         chain.push_back(currentArc);
-        const FlowRepArc &arc = arcs[static_cast<std::size_t>(currentArc)];
-        const std::uint64_t a0 = flow_rep_detail::endpoint_key(arc, true);
-        const std::uint64_t a1 = flow_rep_detail::endpoint_key(arc, false);
-        const std::uint64_t nextEndpoint = previousEndpoint == a0 ? a1 : a0;
+        const auto a0 = nodeKeys.at({currentArc, true});
+        const auto a1 = nodeKeys.at({currentArc, false});
+        const auto nextEndpoint = previousEndpoint == a0 ? a1 : a0;
         if (endpoint_degree(nextEndpoint) != 2) {
           break;
         }
@@ -2025,15 +2075,13 @@ std::vector<FlowRepFlowline> extract_flow_rep_flowlines(
       }
       std::vector<int> cycle;
       int currentArc = seedArc;
-      std::uint64_t previousEndpoint =
-          flow_rep_detail::endpoint_key(arcs[static_cast<std::size_t>(seedArc)],
-                                        true);
+      flow_rep_detail::FlowRepNodeKey previousEndpoint =
+          nodeKeys.at({seedArc, true});
       while (currentArc >= 0 && visited.insert(currentArc).second) {
         cycle.push_back(currentArc);
-        const FlowRepArc &arc = arcs[static_cast<std::size_t>(currentArc)];
-        const std::uint64_t a0 = flow_rep_detail::endpoint_key(arc, true);
-        const std::uint64_t a1 = flow_rep_detail::endpoint_key(arc, false);
-        const std::uint64_t nextEndpoint = previousEndpoint == a0 ? a1 : a0;
+        const auto a0 = nodeKeys.at({currentArc, true});
+        const auto a1 = nodeKeys.at({currentArc, false});
+        const auto nextEndpoint = previousEndpoint == a0 ? a1 : a0;
         currentArc = -1;
         for (const int candidate : incident[nextEndpoint]) {
           if (visited.count(candidate) == 0) {
@@ -2405,8 +2453,16 @@ namespace directional::geometry::flow_rep_detail {
 std::vector<FlowRepFlowline> extract_transactional_flowlines(
     const std::vector<FlowRepArc> &arcs,
     const std::vector<int> &activeArcIds) {
-  using IncidenceKey = std::pair<FlowRepLogicalStrandKey, std::uint64_t>;
-  std::map<std::uint64_t, std::vector<int>> globalIncident;
+  using IncidenceKey = std::pair<FlowRepLogicalStrandKey, flow_rep_detail::FlowRepNodeKey>;
+  flow_rep_detail::FlowRepNodeKeys nodeKeys;
+  const FlowRepSelectionFailureCode identity =
+      flow_rep_detail::resolve_flow_rep_node_keys(
+          arcs, activeArcIds, embedded_endpoint_key, nodeKeys);
+  if (identity != FlowRepSelectionFailureCode::None) {
+    throw std::invalid_argument(std::string("FlowRep flowline refused: ") +
+                                flow_rep_selection_failure_name(identity));
+  }
+  std::map<flow_rep_detail::FlowRepNodeKey, std::vector<int>> globalIncident;
   std::map<IncidenceKey, std::vector<int>> logicalIncident;
   std::map<FlowRepLogicalStrandKey, std::vector<int>> logicalArcs;
 
@@ -2415,7 +2471,7 @@ std::vector<FlowRepFlowline> extract_transactional_flowlines(
     const FlowRepLogicalStrandKey key = logical_strand_key(arc);
     logicalArcs[key].push_back(arcId);
     for (const bool start : {true, false}) {
-      const std::uint64_t endpoint = embedded_endpoint_key(arc, start);
+      const auto endpoint = nodeKeys.at({arcId, start});
       globalIncident[endpoint].push_back(arcId);
       logicalIncident[{key, endpoint}].push_back(arcId);
     }
@@ -2432,13 +2488,13 @@ std::vector<FlowRepFlowline> extract_transactional_flowlines(
   std::vector<FlowRepFlowline> result;
   std::set<int> visited;
   const auto logical_degree = [&](const FlowRepLogicalStrandKey &key,
-                                  const std::uint64_t endpoint) {
+                                  const flow_rep_detail::FlowRepNodeKey &endpoint) {
     const auto found = logicalIncident.find({key, endpoint});
     return found == logicalIncident.end()
                ? 0
                : static_cast<int>(found->second.size());
   };
-  const auto global_degree = [&](const std::uint64_t endpoint) {
+  const auto global_degree = [&](const flow_rep_detail::FlowRepNodeKey &endpoint) {
     const auto found = globalIncident.find(endpoint);
     return found == globalIncident.end()
                ? 0
@@ -2466,17 +2522,16 @@ std::vector<FlowRepFlowline> extract_transactional_flowlines(
   for (auto &[key, ids] : logicalArcs) {
     std::sort(ids.begin(), ids.end());
     const auto trace_from = [&](const int seedArc,
-                                const std::uint64_t initialEndpoint,
+                                const flow_rep_detail::FlowRepNodeKey &initialEndpoint,
                                 const bool closed) {
       std::vector<int> chain;
       int currentArc = seedArc;
-      std::uint64_t previousEndpoint = initialEndpoint;
+      flow_rep_detail::FlowRepNodeKey previousEndpoint = initialEndpoint;
       while (currentArc >= 0 && visited.insert(currentArc).second) {
         chain.push_back(currentArc);
-        const FlowRepArc &arc = arcs[static_cast<std::size_t>(currentArc)];
-        const std::uint64_t a0 = embedded_endpoint_key(arc, true);
-        const std::uint64_t a1 = embedded_endpoint_key(arc, false);
-        const std::uint64_t nextEndpoint = previousEndpoint == a0 ? a1 : a0;
+        const auto a0 = nodeKeys.at({currentArc, true});
+        const auto a1 = nodeKeys.at({currentArc, false});
+        const auto nextEndpoint = previousEndpoint == a0 ? a1 : a0;
         if (!closed &&
             (global_degree(nextEndpoint) != 2 ||
              logical_degree(key, nextEndpoint) != 2)) {
@@ -2501,9 +2556,8 @@ std::vector<FlowRepFlowline> extract_transactional_flowlines(
       if (visited.count(seedArc) != 0) {
         continue;
       }
-      const FlowRepArc &arc = arcs[static_cast<std::size_t>(seedArc)];
-      const std::uint64_t a0 = embedded_endpoint_key(arc, true);
-      const std::uint64_t a1 = embedded_endpoint_key(arc, false);
+      const auto a0 = nodeKeys.at({seedArc, true});
+      const auto a1 = nodeKeys.at({seedArc, false});
       const bool endpoint0 = global_degree(a0) != 2 || logical_degree(key, a0) != 2;
       const bool endpoint1 = global_degree(a1) != 2 || logical_degree(key, a1) != 2;
       if (endpoint0 || endpoint1) {
@@ -2514,9 +2568,7 @@ std::vector<FlowRepFlowline> extract_transactional_flowlines(
       if (visited.count(seedArc) != 0) {
         continue;
       }
-      trace_from(seedArc, embedded_endpoint_key(
-                              arcs[static_cast<std::size_t>(seedArc)], true),
-                 true);
+      trace_from(seedArc, nodeKeys.at({seedArc, true}), true);
     }
   }
 
@@ -2537,15 +2589,16 @@ std::vector<FlowRepFlowline> extract_transactional_flowlines(
 
 namespace directional::geometry::flow_rep_detail {
 
-std::map<std::uint64_t, int> protected_endpoint_degrees(
+std::map<FlowRepNodeKey, int> protected_endpoint_degrees(
     const std::vector<FlowRepArc> &arcs,
-    const std::vector<int> &activeArcIds) {
-  std::map<std::uint64_t, int> degrees;
-  std::set<std::uint64_t> protectedEndpoints;
+    const std::vector<int> &activeArcIds,
+    const FlowRepNodeKeys &nodeKeys) {
+  std::map<FlowRepNodeKey, int> degrees;
+  std::set<FlowRepNodeKey> protectedEndpoints;
   for (const int arcId : activeArcIds) {
     const FlowRepArc &arc = arcs[static_cast<std::size_t>(arcId)];
     for (const bool start : {true, false}) {
-      const std::uint64_t key = embedded_endpoint_key(arc, start);
+      const FlowRepNodeKey key = nodeKeys.at({arcId, start});
       ++degrees[key];
       if (arc.boundaryRail || arc.hardFeatureRail || arc.mandatoryRail ||
           arc.singularitySupport) {
@@ -2573,20 +2626,18 @@ std::map<std::uint64_t, int> protected_endpoint_degrees(
 namespace directional::geometry::flow_rep_detail {
 
 bool transaction_keeps_protected_endpoint_degrees(
-    const std::vector<FlowRepArc> &arcs,
     const std::vector<int> &removedArcIds,
     const std::vector<int> &addedArcIds,
-    const std::map<std::uint64_t, int> &protectedDegrees) {
-  std::map<std::uint64_t, int> change;
+    const std::map<FlowRepNodeKey, int> &protectedDegrees,
+    const FlowRepNodeKeys &nodeKeys) {
+  std::map<FlowRepNodeKey, int> change;
   for (const int arcId : removedArcIds) {
-    const FlowRepArc &arc = arcs[static_cast<std::size_t>(arcId)];
-    --change[embedded_endpoint_key(arc, true)];
-    --change[embedded_endpoint_key(arc, false)];
+    --change[nodeKeys.at({arcId, true})];
+    --change[nodeKeys.at({arcId, false})];
   }
   for (const int arcId : addedArcIds) {
-    const FlowRepArc &arc = arcs[static_cast<std::size_t>(arcId)];
-    ++change[embedded_endpoint_key(arc, true)];
-    ++change[embedded_endpoint_key(arc, false)];
+    ++change[nodeKeys.at({arcId, true})];
+    ++change[nodeKeys.at({arcId, false})];
   }
   for (const auto &[key, delta] : change) {
     if (delta != 0 && protectedDegrees.count(key) != 0U) {
@@ -2604,7 +2655,7 @@ int count_closed_boundary_cycles(
     const std::vector<FlowRepArc> &arcs,
     const std::vector<int> &activeArcIds) {
   std::vector<int> boundaryArcIds;
-  std::map<std::uint64_t, std::vector<int>> incidentByEndpoint;
+  std::map<flow_rep_detail::FlowRepNodeKey, std::vector<int>> incidentByEndpoint;
   for (const int arcId : activeArcIds) {
     if (arcId < 0 || arcId >= static_cast<int>(arcs.size())) {
       continue;
@@ -2614,8 +2665,18 @@ int count_closed_boundary_cycles(
       continue;
     }
     boundaryArcIds.push_back(arcId);
-    incidentByEndpoint[embedded_endpoint_key(arc, true)].push_back(arcId);
-    incidentByEndpoint[embedded_endpoint_key(arc, false)].push_back(arcId);
+  }
+  flow_rep_detail::FlowRepNodeKeys nodeKeys;
+  const FlowRepSelectionFailureCode identity =
+      flow_rep_detail::resolve_flow_rep_node_keys(
+          arcs, boundaryArcIds, embedded_endpoint_key, nodeKeys);
+  if (identity != FlowRepSelectionFailureCode::None) {
+    throw std::invalid_argument(std::string("FlowRep boundary refused: ") +
+                                flow_rep_selection_failure_name(identity));
+  }
+  for (const int arcId : boundaryArcIds) {
+    incidentByEndpoint[nodeKeys.at({arcId, true})].push_back(arcId);
+    incidentByEndpoint[nodeKeys.at({arcId, false})].push_back(arcId);
   }
 
   std::set<int> visited;
@@ -2627,7 +2688,7 @@ int count_closed_boundary_cycles(
 
     std::vector<int> pending{seedArcId};
     std::set<int> componentArcs;
-    std::set<std::uint64_t> componentEndpoints;
+    std::set<flow_rep_detail::FlowRepNodeKey> componentEndpoints;
     while (!pending.empty()) {
       const int arcId = pending.back();
       pending.pop_back();
@@ -2635,9 +2696,8 @@ int count_closed_boundary_cycles(
         continue;
       }
       componentArcs.insert(arcId);
-      const FlowRepArc &arc = arcs[static_cast<std::size_t>(arcId)];
       for (const bool start : {true, false}) {
-        const std::uint64_t endpoint = embedded_endpoint_key(arc, start);
+        const auto endpoint = nodeKeys.at({arcId, start});
         componentEndpoints.insert(endpoint);
         const auto found = incidentByEndpoint.find(endpoint);
         if (found == incidentByEndpoint.end()) {
@@ -2653,7 +2713,7 @@ int count_closed_boundary_cycles(
 
     bool closed = componentArcs.size() >= 3U &&
                   componentEndpoints.size() >= 3U;
-    for (const std::uint64_t endpoint : componentEndpoints) {
+    for (const auto &endpoint : componentEndpoints) {
       int degree = 0;
       const auto found = incidentByEndpoint.find(endpoint);
       if (found != incidentByEndpoint.end()) {
@@ -2752,6 +2812,23 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     }
     return network;
   };
+
+  // One node table for every endpoint-degree check and grouping below: it covers
+  // every arc any transaction can activate, remove or add, so each pass sees
+  // the same endpoint identity and no grouping below can throw.
+  std::vector<int> allArcIds;
+  allArcIds.reserve(arcs.size());
+  for (int index = 0; index < static_cast<int>(arcs.size()); ++index) {
+    allArcIds.push_back(index);
+  }
+  flow_rep_detail::FlowRepNodeKeys endpointNodeKeys;
+  const FlowRepSelectionFailureCode endpointIdentity =
+      flow_rep_detail::resolve_flow_rep_node_keys(
+          arcs, allArcIds, flow_rep_detail::embedded_endpoint_key,
+          endpointNodeKeys);
+  if (endpointIdentity != FlowRepSelectionFailureCode::None) {
+    return finish_failure(endpointIdentity);
+  }
 
   if (denseArcIds.empty()) {
     return finish_failure(FlowRepSelectionFailureCode::EmptyNetwork);
@@ -2980,8 +3057,9 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
   // transactions that keep these degrees, so it always has them: a
   // transaction keeps them iff its net change at each protected endpoint is
   // zero (Amendment 34).
-  const std::map<std::uint64_t, int> protectedEndpointDegrees =
-      flow_rep_detail::protected_endpoint_degrees(arcs, denseArcIds);
+  const std::map<flow_rep_detail::FlowRepNodeKey, int>
+      protectedEndpointDegrees = flow_rep_detail::protected_endpoint_degrees(
+          arcs, denseArcIds, endpointNodeKeys);
 
   std::vector<int> removableFlowlines;
   for (const FlowRepFlowline &flowline : denseFlowlines) {
@@ -3039,7 +3117,7 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     (void)trialCoverage;
     const bool endpointsAccepted =
         flow_rep_detail::transaction_keeps_protected_endpoint_degrees(
-            arcs, flowline.arcIds, {}, protectedEndpointDegrees);
+            flowline.arcIds, {}, protectedEndpointDegrees, endpointNodeKeys);
     if (!evidenceAccepted || !endpointsAccepted) {
       for (const int arcId : flowline.arcIds) {
         active[static_cast<std::size_t>(arcId)] = static_cast<unsigned char>(1);
@@ -3130,7 +3208,8 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     (void)trialCoverage;
     const bool endpointsAccepted =
         flow_rep_detail::transaction_keeps_protected_endpoint_degrees(
-            arcs, flowline.arcIds, substitutes, protectedEndpointDegrees);
+            flowline.arcIds, substitutes, protectedEndpointDegrees,
+            endpointNodeKeys);
     if (!evidenceAccepted || !endpointsAccepted) {
       for (const int arcId : flowline.arcIds) {
         active[static_cast<std::size_t>(arcId)] = static_cast<unsigned char>(1);

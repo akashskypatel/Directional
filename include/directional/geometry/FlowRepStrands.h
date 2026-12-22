@@ -454,6 +454,38 @@ std::uint64_t endpoint_key(const FlowRepArc &arc, const bool start);
 bool endpoints_meet(const FlowRepArc &a, const bool aStart,
                     const FlowRepArc &b, const bool bStart);
 
+// Node identity of one endpoint within a grouping pass: the exact source point
+// when the endpoint carries one, otherwise the rounded legacy key.
+struct FlowRepNodeKey {
+  std::optional<authority::ExactSourcePoint> exact;
+  std::uint64_t legacy = 0;
+
+  friend bool operator==(const FlowRepNodeKey &a, const FlowRepNodeKey &b) {
+    return a.exact == b.exact && a.legacy == b.legacy;
+  }
+  friend bool operator<(const FlowRepNodeKey &a, const FlowRepNodeKey &b) {
+    if (a.exact.has_value() != b.exact.has_value()) {
+      return !a.exact.has_value();
+    }
+    if (a.exact.has_value()) {
+      return *a.exact < *b.exact;
+    }
+    return a.legacy < b.legacy;
+  }
+};
+
+using FlowRepEndpointKeyFn = std::uint64_t (*)(const FlowRepArc &arc,
+                                               const bool start);
+using FlowRepNodeKeys = std::map<std::pair<int, bool>, FlowRepNodeKey>;
+
+// Resolves the node identity of both endpoints of arcIds for one grouping
+// pass. An uncarried endpoint joins the carried node with the same legacy key
+// only when exactly one such node exists; several refuse with
+// InvalidArcIdentity.
+FlowRepSelectionFailureCode resolve_flow_rep_node_keys(
+    const std::vector<FlowRepArc> &arcs, const std::vector<int> &arcIds,
+    FlowRepEndpointKeyFn legacyKey, FlowRepNodeKeys &keys);
+
 double percentile(std::vector<double> values, const double p);
 
 double point_segment_distance(const Eigen::RowVector3d &p,
@@ -518,6 +550,8 @@ bool strand_merge_is_simple(const std::vector<FlowRepArc> &arcs,
                                    const std::vector<int> &clusterA,
                                    const std::vector<int> &clusterB);
 
+// Vector-returning: no failure channel. Throws std::invalid_argument when an
+// endpoint identity is refused (InvalidArcIdentity). No production caller.
 std::vector<FlowRepStrand> cluster_flow_rep_strands(
     const std::vector<FlowRepArc> &arcs,
     const FlowRepSparseOptions &options = {});
@@ -526,6 +560,9 @@ std::vector<FlowRepStrand> cluster_flow_rep_strands(
     const std::vector<FlowRepArc> &arcs, const Eigen::MatrixXd &vertices,
     const Eigen::MatrixXi &faces, const FlowRepSparseOptions &options = {});
 
+// Vector-returning: no failure channel. Throws std::invalid_argument when a
+// strand's endpoint identity is refused (InvalidArcIdentity). No production
+// caller.
 std::vector<FlowRepFlowline> extract_flow_rep_flowlines(
     const std::vector<FlowRepArc> &arcs,
     const std::vector<FlowRepStrand> &strands);
@@ -581,18 +618,21 @@ std::vector<FlowRepFlowline> extract_transactional_flowlines(
     const std::vector<FlowRepArc> &arcs,
     const std::vector<int> &activeArcIds);
 
-std::map<std::uint64_t, int> protected_endpoint_degrees(
+// Both functions take the same node table, built once over every arc that any
+// transaction can activate, remove or add, so one endpoint has one identity.
+std::map<FlowRepNodeKey, int> protected_endpoint_degrees(
     const std::vector<FlowRepArc> &arcs,
-    const std::vector<int> &activeArcIds);
+    const std::vector<int> &activeArcIds,
+    const FlowRepNodeKeys &nodeKeys);
 
 // Whether removing removedArcIds and adding addedArcIds leaves every
 // protected endpoint degree unchanged: the net endpoint change at each
 // protected endpoint is zero.
 bool transaction_keeps_protected_endpoint_degrees(
-    const std::vector<FlowRepArc> &arcs,
     const std::vector<int> &removedArcIds,
     const std::vector<int> &addedArcIds,
-    const std::map<std::uint64_t, int> &protectedDegrees);
+    const std::map<FlowRepNodeKey, int> &protectedDegrees,
+    const FlowRepNodeKeys &nodeKeys);
 
 int count_closed_boundary_cycles(
     const std::vector<FlowRepArc> &arcs,
