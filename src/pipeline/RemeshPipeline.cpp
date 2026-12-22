@@ -13588,9 +13588,13 @@ remesh_from_raw_cross_field_impl_with_stage_products(
       if (importedFailure != SurfaceCellFailureCode::None) {
         return fail_surface_cells(importedFailure, "cross-field-import-validation");
       }
-      // The exact representatives stay in the import product and are not published downstream:
-      // binary64 flow-rep arcs of sub-resolution exact nodes are zero-length, so publishing them
-      // waits for the exact flow-rep predicates.
+      // The raw route publishes its exact representatives to tracing. A caller's result keeps
+      // the representatives the caller supplied, so none are added to it here.
+      if (origin == CrossFieldOrigin::RawRays) {
+        crossFieldProduct.exactFaceRepresentatives =
+            strict.value().field.exactFaceRepresentatives;
+        crossFieldProduct.exactFaceRepresentativesComputed = true;
+      }
       result.surfaceCellContext.productSnapshots.crossFieldImport =
           std::make_shared<const authority::StrictCrossFieldImport>(strict.value());
       record_cross_field_lineage();
