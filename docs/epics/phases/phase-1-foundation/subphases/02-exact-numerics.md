@@ -204,6 +204,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Output / action:** Replace tolerance-equivalence comparators with exact comparisons, and make each membership key the full canonical tuple. Refuse exact ties with the existing ambiguity failures.
 - **Test evidence:** Permute source face and vertex rows of a fixed-seed arrangement fixture. Include one exact tie per comparator.
 - **Acceptance:** Permuted inputs give the same semantic arrangement. A tie refuses with the existing ambiguity failure and no partial product.
+- **Scope note (E02-T18 slices):** Face-row permutation acceptance belongs to this card and keys faces by `SourceFaceTopologyKey`. Vertex-row permutation acceptance waits for E02-T20, because `SourceVertexId` stays a row locator until E02-T20 derives keys from exact coordinates. "Exact" means exact over the stored binary64 values, plus the exact carriers where present (arc endpoints). Rational witnesses through the arrangement are not in this card (see E02-T27). Predicate thresholds stay with E02-T27.
 
 ### E02-T19 — Make pipeline B selections and cyclic starts canonical (M)
 
@@ -293,6 +294,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Reciprocal isolation evidence:** `reciprocal_isolation_evidence` in `src/pipeline/RemeshPipeline.cpp` depends on the bounded-disk chart being the harmonic placement rather than any certified chart. DESIGN accepts any certified chart, so this check must become independent of the placement.
 - **Bounded-disk side clip:** An exact side clip, without the coverage, merge, and snap tolerances of `clip_bounded_disk_side`, is parked. Exact segment endpoint carriers now exist (`SurfaceTraceSegment::startExactPoint` and `endExactPoint`). The remaining prerequisite is exact downstream classification of near-vertex piece ends: a piece end whose exact barycentric is 1 - eps publishes 1.0 as its binary64 value, so the exact clip must neither snap it nor refuse it. The parked exact clip refused the torus quotient fixture (`MultiplePeriodicRelationsSurviveRelationReorderingByExplicitOwner`) with `InvalidBoundedDiskChart`; the 1 - eps cause is inferred from its zero/one refusal and is not yet confirmed by a side dump. `ExactHardRailCounterpartsStitchAcrossTopologyRegions` (hard-rail fixture) passes with the latest exact clip attempt.
 - **Routed from E02-T29 (shared crossings):** Each source-edge crossing is produced once in the exact frame and shared by both faces. Then arrangement node identity moves to exact points. Rail and layout-support arcs also get exact carriers.
+- **Routed from E02-T18:** Rational point and path witnesses through the arrangement (events and the cut arrangement, DESIGN's exact witnesses) are not in E02-T18. Arrangement nodes and halfedge parameters stay binary64 until this card adds exact carriers for them.
 
 ### E02-T29 — Decide feature sharpness, relief ties, and flow-rep affinity exactly (L)
 
