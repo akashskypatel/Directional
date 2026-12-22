@@ -12,7 +12,7 @@ The integrated plan is [Implementation plan](README.md). The current source and 
 
 | Epic | Owns | Depends on |
 | --- | --- | --- |
-| E02 | Exact decisions, deterministic ordering, and numeric limits on strict geometry paths | E01-T01, E01-T03, and E01-T04 |
+| E02 | Exact or checked decisions, same-input determinism, and numeric limits on strict geometry paths | E01-T01, E01-T03, and E01-T04 |
 | E05 | Exact routes, trace events, periodic paths, and cut-disk certificates | E02-T02, E02-T10, E02-T13, and E02-T17 |
 | E06 | Typed semantic identity, occurrence and quotient records, and lineage checks | E02-T06, E05-T04, E05-T09, and E04-T07 |
 | E07 local | Fill-domain admission, region construction, and shared schedules | E04-T02, E05-T09, E06-T07, and E06-T08 |
@@ -65,7 +65,7 @@ The target path resolves the request before field generation or backend dispatch
 | Current path | Target path | Geometry work |
 | --- | --- | --- |
 | Mesh-only field extraction may run before backend selection | Resolve strict SurfaceCells before field extraction | E02-T11 through E02-T14 supply geometry. E10 owns selector order |
-| Trace points use double barycentrics with an optional exact edge witness | Keep exact source points and event order through tracing | E02-T10, E02-T15, and E02-T17 |
+| Trace points use double barycentrics with an optional exact edge witness | Carry bounded source points through tracing, with exact order where two events on one edge collide | E02-T10, E02-T15, and E02-T17 |
 | Route reversal assigns a reversed route to the same segment | Move each entry route to the adjacent reversed interval | E05-T03 |
 | Periodic products exist and one cylinder test checks a non-empty route | Prove each route, event, owner, and declared monodromy | E05-T01 through E05-T14 |
 | Occurrence and quotient products exist, but lineage can trust stored records and hashes | Derive expected identities from source and cell authority | E06-T01 through E06-T09 |
@@ -84,7 +84,7 @@ These findings guide the tasks. They do not report test results.
 | Area | Current evidence | Plan consequence |
 | --- | --- | --- |
 | Trace point | SurfaceTracePoint stores double barycentrics and an optional exact edge point in SurfaceCellTracing.h:91-95 | Carry exact vertex, edge, and face-interior points |
-| Trace exit | The same header sets a 4096-bit cap and a 2^52 dyadic exit grid at lines 1246-1268 | Keep exact points until a declared budget requires typed refusal |
+| Trace exit | The same header set a 4096-bit cap and a 2^52 dyadic exit grid at lines 1246-1268. The grid was removed in 7f5d0b66a. The cap stays | Bounded grid exit, with exact order where two exits on one edge collide (E02-T10 follow-up) |
 | Point support | SurfacePointSupport.h:101-168 uses a 1e-8 default tolerance | Replace tolerance decisions with exact zero sets and typed keys |
 | Point insertion | SurfaceCellTracing.cpp:19883-19904 uses UV proximity and clears a conflicting exact witness | Preserve distinct nearby points. Refuse only conflicting witnesses for the same binding |
 | Turn detection | AdaptiveFeatureMap.h:778-804 uses acos(abs(dot)) | Preserve the full oriented turn |
@@ -102,9 +102,9 @@ These findings guide the tasks. They do not report test results.
 
 | Phase | Work | Exit condition | Handoff |
 | --- | --- | --- | --- |
-| G1. Exact numerics | E02-T01 through E02-T17 | Strict topology uses exact data or returns a typed limit | E05 consumes exact point, event, and ordering APIs |
+| G1. Exact numerics | E02-T01 through E02-T17. E02-T18 through E02-T31 close under the same policy | Strict topology decisions are exact or checked by the accept path. A finite limit returns a typed refusal | E05 consumes exact point, event, and ordering APIs |
 | G2. Routes and cuts | E05-T01 through E05-T14 | Route, event, monodromy, index, port, termination, and cut-disk checks pass positive and tamper cases | E06 and E07 consume immutable products |
-| G3. Identity and lineage | E06-T01 through E06-T09 | Typed identities survive permutations and current producers pass source-derived checks | E07 uses one identity and validation contract |
+| G3. Identity and lineage | E06-T01 through E06-T09 | Identity keys do not depend on row order. Current producers pass source-derived checks | E07 uses one identity and validation contract |
 | G4. Region geometry | E07-T01 through E07-T10, E07-T14 through E07-T18, and E07-T20 through E07-T24 | The chain solves counts, fills disks, orients and assembles candidates, then checks them | Local work uses the Phase 2 contracts |
 | G5. Pipeline integration | E07-T11 and E07-T19 | The opt-in chain and optional improvement use strict routing and shared checks | E07-T11 waits for E04-T01, E04-T07 through E04-T10, E06-T08/T09, and E09-T03/T04. E07-T19 also waits for E09-T03/T04 |
 | G6. Degraded product | E07-T12 and E07-T13 | One bounded D2 producer preserves the fixed plan and never receives D0 | E04 assigns the disposition |
@@ -113,9 +113,9 @@ Complete G1 before E05 route fixes. Complete G2 before E06 producer identity cha
 
 ## Epic E02 — Deterministic and exact numerics
 
-**Goal.** Make every strict geometry decision exact, deterministic, and bounded. Keep approximate values as proposals or view data.
+**Goal.** Make every validity decision on the strict geometry path exact, or check it with the exact accept path before publication. Keep bounded-precision values as proposals, soft measures, or view data. Keep same-input determinism and bounded work.
 
-**Current-to-target change.** Some exact types and event checks exist. Strict tracing still uses floating barycentrics, proximity rules, tolerance decisions, and a dyadic exit grid. Mesh-only field generation and local placement also use numerical factorization. This epic closes those paths and preserves typed failure when exact work reaches its bound.
+**Current-to-target change.** Some exact types and event checks exist. Strict tracing still uses floating barycentrics, proximity rules, and tolerance decisions. The dyadic exit grid was removed in 7f5d0b66a. Mesh-only field generation and local placement also use numerical factorization. This epic closes those paths and preserves typed failure when exact work reaches its bound.
 
 The linked phase files hold the canonical task cards. Each card gives its purpose, dependencies, action, test evidence, and acceptance.
 
@@ -141,11 +141,11 @@ The linked phase files hold the canonical task cards. Each card gives its purpos
 
 ### E02
 
-**Epic exit.** Every strict topological decision uses exact inputs and declared ties. A finite resource limit returns a typed refusal. E03 and E04 still own quality and disposition approval.
+**Epic exit.** Every strict topological decision is exact, or the exact accept path checks it and refuses a wrong outcome. Each declared tie has a total rule. A finite resource limit returns a typed refusal. Row-permutation and cross-platform bit identity are deferred to Phase 7. E03 and E04 still own quality and disposition approval.
 
 ### E05
 
-**Epic exit.** Every expected route and event has one owner and one exact path. Cut disks pass topology checks. An incomplete trace never claims field infeasibility.
+**Epic exit.** Every expected route and event has one owner and one exact or checked path. Cut disks pass topology checks. An incomplete trace never claims field infeasibility.
 
 ### E06
 
@@ -160,14 +160,14 @@ The linked phase files hold the canonical task cards. Each card gives its purpos
 | Backlog story | Plan task | Revised disposition |
 | --- | --- | --- |
 | E02-S01 | E02-T01 | Keep one compiler-wide contraction policy |
-| E02-S02 | E02-T03 | Compare semantic stage digests on three platforms |
+| E02-S02 | E02-T03 | Compare semantic stage digests on three platforms. Cross-platform equality is deferred to E14-T04 |
 | E02-S03 | E02-T01, E02-T05 | Add relief tie coverage and preserve the FMA policy |
 | E02-S04 | E02-T04 | Reproduce the legacy failure before changing code |
-| E02-S05 | E02-T02, E02-T14 | Rebuild after row permutations and cover each tie |
+| E02-S05 | E02-T02, E02-T14 | Cover each tie. Row-permutation rebuilds are deferred to E14-T03 |
 | E02-S06 | E02-T06 | Replace tolerance-based support selection |
 | E02-S07 | E02-T07 | Refuse conflicting exact witnesses |
 | E02-S08 | E02-T08 | Measure the full turn and define threshold equality |
-| E02-S09 | E02-T09, E02-T10, E02-T12, E02-T17 | Inventory topology tolerances and implement exact replacements |
+| E02-S09 | E02-T09, E02-T10, E02-T12, E02-T17 | Inventory topology tolerances; replace a tolerance with an exact rule only on a named defect |
 | E05-S01 | E05-T01 | Keep a full receiver-side periodic route regression |
 | E05-S02 | E05-T02 | Use separate codes for route faults |
 | E05-S03 | E05-T03 | Move reversed entry routes to adjacent intervals |

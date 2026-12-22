@@ -37,7 +37,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Purpose:** Rail identity must not depend on feature-map row numbers.
 - **Depends:** E02-T02 and E05-T09.
 - **Output / action:** Replace raw feature-map integers in rail fields with SourceEdgeTopologyKey values.
-- **Test evidence:** Rebuild a rail after a face-row permutation. Add a wrong-owner key.
+- **Test evidence:** Rebuild a rail after a face-row permutation (a diagnostic until E14-T03). Add a wrong-owner key.
 - **Acceptance:** Permuted builds have equal typed keys. The wrong owner refuses. No rail identity field stores a raw feature-map integer.
 
 ### E06-T05 — Include seams and occurrences in source-grid eligibility (S)
@@ -72,10 +72,10 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Test evidence:** Check one valid product per current producer. Tamper with one support, cycle, origin, and hash.
 - **Acceptance:** Valid products pass. Each semantic tamper refuses. A matching hash cannot hide a wrong identity.
 
-### E06-T09 — Prove identity under full input permutation (M)
+### E06-T09 — Check identity keys ignore row order (M)
 
 - **Purpose:** Reindexing a finished complex does not test identity construction.
 - **Depends:** E06-T01 through E06-T08.
-- **Output / action:** Rebuild each arrangement after fixed-seed face and vertex permutations. Compare typed products and output correspondence.
+- **Output / action:** Check each identity key and relation against fixed-seed permutations of its key fields. Full arrangement rebuilds after permutation move to E14-T03.
 - **Test evidence:** Use Plane, MultiFaceSeam, CloseSheets, and two coincident but unrelated sheets.
-- **Acceptance:** Semantic identities and relations stay equal after permutation. Unrelated sheets stay distinct. Row or position dependence fails the oracle.
+- **Acceptance:** Semantic identities and relations stay equal after permutation. Unrelated sheets stay distinct. Row or position dependence in an identity key fails the oracle.

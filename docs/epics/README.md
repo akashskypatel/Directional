@@ -27,7 +27,7 @@ The implementation evidence file records current source facts and older records.
 
 ## Status
 
-This table is updated as cards change state. Every other card is not started.
+This table is updated as cards change state. Cards not listed here are not started. DEFERRED cards are later refinements. They do not gate a phase (see [Phase 7](phases/phase-7-exactness-refinement/README.md)).
 
 | Card | Title | State | Commits |
 | --- | --- | --- | --- |
@@ -51,30 +51,37 @@ This table is updated as cards change state. Every other card is not started.
 | E02-T07 | Refuse conflicting point witnesses | ACCEPTED | f5ed53e42, 2f45f33c0, ae95328cf, 99e556f23, 8892c95dd, ef8eb324d |
 | E02-T08 | Preserve full turn angles | ACCEPTED | f06700634, b67634d73, d11c5d68b |
 | E02-T09 | Assign every topology tolerance an owner | ACCEPTED | 3e400cd67, 55d86f315, a1cdd624e |
-| E02-T10 | Carry exact source points | IN PROGRESS | b434cf08d, 13c8deb87, 27ad207c9, 95982e34e, e2fab7001, 9c01ea628, 7f5d0b66a, 28cf9c899 |
+| E02-T10 | Carry trace exits with bounded precision and exact collisions | IN PROGRESS | b434cf08d, 13c8deb87, 27ad207c9, 95982e34e, e2fab7001, 9c01ea628, 7f5d0b66a, 28cf9c899 |
 | E02-T11 | Generate a strict mesh-only field without factorization | ACCEPTED | e7361d945, ed76c7b4c, 9270601da, 0dfdd8bd8, 3ac481043, d4708471b, f848098ef, ed9b44a70, 78a0ba96b, ed1ee1ce9, af62133c8, 500c76a51 |
-| E02-T12 | Remove floating solves from strict tracing | IN PROGRESS |  |
+| E02-T12 | Keep floating solves as checked proposals in strict tracing | IN PROGRESS |  |
 | E02-T13 | Check lattice arithmetic before each operation | ACCEPTED | 8e6c5fa7e, e45cc27cc, fb9937f6f |
 | E02-T14 | Audit strict numeric decision sites | NOT STARTED |  |
 | E02-T15 | Decode source coordinates exactly | ACCEPTED | c19533f05, e95797b52 |
 | E02-T16 | Import and check prescribed fields | ACCEPTED | 4b9fbd5b6, e8e1efdf1, fbfee8a77, 983802174, bbf55c2ab |
 | E02-T17 | Order exact trace events without snapping | ACCEPTED | a6a0c20a9, ce75322e1, 460d7cf6f, 7f8653dd8, 644fe5eab, fbdc5586b, 966e5c80a, 7e05bb3c0, 98e75b83d, 3582e99fd, da5cc9796 |
-| E02-T18 | Order pipeline B arrangement comparators exactly | IN PROGRESS |  |
-| E02-T19 | Make pipeline B selections and cyclic starts canonical | NOT STARTED |  |
-| E02-T20 | Derive canonical source keys from exact coordinates | IN PROGRESS |  |
-| E02-T21 | Canonicalize output numbering or carry a transported identity map | NOT STARTED |  |
+| E02-T18 | Order pipeline B arrangement comparators with declared bounds | IN PROGRESS |  |
+| E02-T19 | Make pipeline B selections and cyclic starts canonical | DEFERRED | Moved to E14-T01 |
+| E02-T20 | Derive canonical source keys from exact coordinates | DEFERRED | Slices S1-S3 merged; rest moved to E14-T01 |
+| E02-T21 | Canonicalize output numbering or carry a transported identity map | DEFERRED | Moved to E14-T02 |
 | E02-T22 | Verify address and hash containers are never ordered | NOT STARTED |  |
 | E02-T23 | Stop legacy arrangement crashes under row permutation | ACCEPTED | 20f3ffcc1, 97129b659, 928a7af3f |
 | E02-T24 | Subdivide triangle sides under coincident pencil lines | ACCEPTED | 7205070b8, 261476dc5 |
-| E02-T25 | Decide trace branches and continuations exactly | IN PROGRESS |  |
-| E02-T26 | Make rail-follow, support, and recovery decisions exact | NOT STARTED |  |
-| E02-T27 | Make arrangement, phase-front, and incidence predicates exact | NOT STARTED |  |
+| E02-T25 | Decide trace branches and continuations with declared bounds | IN PROGRESS |  |
+| E02-T26 | Make rail-follow, support, and recovery decisions with declared bounds | NOT STARTED |  |
+| E02-T27 | Make arrangement and phase-front predicates use declared bounds | NOT STARTED |  |
 | E02-T28 | Make the accept path exact and timing-free | ACCEPTED | 57506a45e, 8051647d7, 1a533b28c |
-| E02-T29 | Decide feature sharpness, relief ties, and flow-rep affinity exactly | IN PROGRESS |  |
-| E02-T30 | Check source position and ownership exactly with exact carriers | IN PROGRESS |  |
-| E02-T31 | Decide walk predicates and keys on exact walk points | NOT STARTED |  |
+| E02-T29 | Decide feature sharpness, relief ties, and flow-rep affinity with declared bounds | IN PROGRESS |  |
+| E02-T30 | Check source position and ownership, with bounded lineage-free checks | IN PROGRESS |  |
+| E02-T31 | Decide walk predicates with declared bounds and keep identity keys exact | NOT STARTED |  |
 | E13-T01 | Route library diagnostics through one sink | ACCEPTED | d7a7c7c97, f09fd7993, 323990f3d |
 | E13-T02 | Move request state into explicit options | ACCEPTED | b4dd81554, 9f6ab9d96, 609d36036 |
+| E14-T01 | Make semantic selections and source order row-free | DEFERRED | |
+| E14-T02 | Canonicalize output numbering or carry an identity map | DEFERRED | |
+| E14-T03 | Check full-route permutation invariance | DEFERRED | |
+| E14-T04 | Compare products and digests bit for bit across platforms | DEFERRED | |
+| E14-T05 | Replace a tolerance site on a named defect | DEFERRED | |
+| E14-T06 | Replace the bounded orientation of a lineage-less quad | DEFERRED | |
+| E14-T07 | Compute quality measures in exact arithmetic | DEFERRED | |
 
 ## Product contract
 
@@ -93,6 +100,7 @@ Apply the target rules in docs/DESIGN.md:
 - Preserve the admitted input. Do not weld, perturb, or remove it without an explicit conversion contract. Preserve its source coordinates and components.
 - Keep source points, paths, identity, topology, field, size, lineage, and verification evidence bound to the output.
 - Use exact values for decisions that affect topology, identity, order, or acceptance.
+- Bounded-precision values, with a declared error bound, may shape proposals and soft quality measures. They never decide topology, identity, order, or acceptance alone. See the Exactness policy in DESIGN.md.
 - Keep hard constraints outside quality waivers. Report unsupported inputs and infeasible hard requirements with witnesses.
 - Let only NotApplicable advance strict producer dispatch. Produced must pass verification. Rejected ends strict dispatch.
 - Permit one bounded regional substitute only in the extended disposition layer. Keep the schedule unchanged and recheck every hard gate.
@@ -107,12 +115,13 @@ Tasks may proceed in parallel when their dependencies pass. A later phase cannot
 
 | Phase | Epics | Entry | Test set | Exit |
 | --- | --- | --- | --- | --- |
-| 1. Build and exactness | E01, E02. Start E13-T01 and E13-T02 after E01-T03. | Use the revised documents and the evidence report at the named commit. | CMake with GMP present, absent, and disabled. Linux, macOS, and Windows build jobs. Foundation smoke runs on every push: build, smoke selection, and sanitizer smoke on each platform. The full gate and heavy tests are deferred. Small exact-arithmetic, field, permutation, branch-relabel, and thread-count fixtures. | CI checks the required build and test roles. Exactness tests pass on their declared fixtures. Current remesh failures remain recorded. No product-corpus case must pass in this phase. Deferred checks do not block this phase. |
+| 1. Build and exactness | E01, E02. Start E13-T01 and E13-T02 after E01-T03. | Use the revised documents and the evidence report at the named commit. | CMake with GMP present, absent, and disabled. Linux, macOS, and Windows build jobs. Foundation smoke runs on every push: build, smoke selection, and sanitizer smoke on each platform. The full gate and heavy tests are deferred. Small exact-arithmetic, field, branch-relabel, thread-count, and repeat-run fixtures. Row-permutation and cross-platform identity fixtures are deferred to Phase 7. | CI checks the required build and test roles. Exactness tests pass on their declared fixtures. Current remesh failures remain recorded. No product-corpus case must pass in this phase. Deferred checks do not block this phase. |
 | 2. Quality and result contract | E03-T01–T07, E03-T09, and E04-T01–T09. Start early E11 and E12 tasks after E01. Run E03-T08–T12 and E04-T10 after valid data and policy exist. | Phase 1 passes. The corpus and test roles have owners. | Hand-calculated quality fixtures. Independent field-label, overlay, topology, and embedding fixtures. Raw runs that preserve refusals and missing measures. Controlled verifier mutations. | Early reports mark thresholds uncalibrated when valid data is not available. E04 types and hard checks are ready. D0 stays blocked until every required limit has an approved source. A strict refusal publishes no mesh.
 | 3. Trace and local mesh construction | E05, E06, local E07. Continue E03 calibration and E04 tier work when candidates provide valid data. Schedule E13 file splits between related changes. | Phase 2 hard-check tests pass. | Plane, MultiFaceSeam, CloseSheets, and Cylinder trace tests. Reversed and clipped paths. Matching and mismatched periodic actions. Isolated region-chain fixtures. | Hard-valid candidates pass trace, topology, and lineage checks. Use their measures to calibrate thresholds. Keep any unsupported limit uncalibrated and keep D0 blocked. Keep E07 production dispatch and D2 inactive until E09-T03 and E09-T04 pass.
 | 4. General input, budget, and production dispatch | E08, E09, finish E03-T08–T12, E04-T11/T12, then E04-T10. Finish E07 production activation. | Phase 3 passes. Owners approve tiers and resource limits. Every quality gate for D0 has valid data or an approved external basis. | Six strict cases on Linux, macOS, and Windows: Plane, MultiFaceSeam, CloseSheets, Cylinder, BunnyRandom, and Vase. Torus, sphere chain, genus-2, noisy scans, and large meshes. Keep defective inputs and mismatches in a separate negative-control suite. | Each strict case returns D0 in three clean runs on every supported platform. A refusal, D1–D4 result, timeout, fallback, skip, or missing run fails. Other cases reach their approved tier. E07 dispatch and D2 use checked shared budgets.
 | 5. Applications and backend switch | E10, E11. E11 can start after E01 and E04. | Phase 4 passes for the six strict cases. The C++ install consumer and application option tests pass. | CLI commands and JSON round trips. GUI success, refusal, cancellation, and export. Python option and certificate tests. Forbidden-call traps on every public route, including failure and fallback paths. Installed C++ consumer and wheel tests. Backend comparison report. | SurfaceCells becomes the default only after forbidden-call checks, app bindings, evidence serialization, and package checks pass. Each app shows the same outcome. Geometry-only exports disclose lost evidence. LegacyInteger stays available for the approved migration period.
 | 6. Release | E12 and remaining E13 work. | Phase 5 passes. The release owner accepts API, license, and platform decisions. | Tagged release workflow. External C++ consumer. Wheel install and remesh on each supported platform. Clean-checkout tutorials. | A tagged release installs for external users. Packages include required notices. Guides and tutorials work from a clean checkout. |
+| 7. Exactness refinement (deferred) | E14. Starts after Phase 6. It does not gate any earlier phase or the release. | Phase 6 passes. Each card names its trigger. | Permutation oracles on full routes. Cross-platform digest comparison. Measured-budget tests for any bounded carrier that a trigger activates. | Each card records its result or its trigger status. The release does not depend on this phase. |
 
 
 ## Phase pages
@@ -125,6 +134,7 @@ Tasks may proceed in parallel when their dependencies pass. A later phase cannot
 | 4. Robustness and scale | [Phase page](phases/phase-4-robustness-scale/README.md) |
 | 5. Integration | [Phase page](phases/phase-5-integration/README.md) |
 | 6. Release | [Phase page](phases/phase-6-release/README.md) |
+| 7. Exactness refinement (deferred) | [Phase page](phases/phase-7-exactness-refinement/README.md) |
 
 ## Epic card locations
 
@@ -143,6 +153,7 @@ Tasks may proceed in parallel when their dependencies pass. A later phase cannot
 | E11 | [5.2 Applications and export](phases/phase-5-integration/subphases/02-applications-and-export.md) |
 | E12 | [5.3 Package prerequisites for the switch](phases/phase-5-integration/subphases/03-package-switch-prerequisites.md), [6.1 API, package, and release](phases/phase-6-release/subphases/01-api-package-release.md) |
 | E13 | [1.1 Build and CI](phases/phase-1-foundation/subphases/01-build-ci.md), [3.5 Maintainability file splits](phases/phase-3-construction/subphases/05-maintainability-file-splits.md), [6.2 Maintainability closeout](phases/phase-6-release/subphases/02-maintainability-closeout.md) |
+| E14 | [7.1 Exactness refinement](phases/phase-7-exactness-refinement/subphases/01-exactness-refinement.md) |
 
 ### Dependency map
 
@@ -151,6 +162,7 @@ Tasks may proceed in parallel when their dependencies pass. A later phase cannot
 - Order of work: E01-T14, E01-T15, E01-T16, then E01-T06, E01-T07, E01-T08, E13-T01, E13-T02, and E02. The full-gate cards (E01-T09, E01-T10, E01-T11, E01-T13) come before the deferral trigger. E01-T14 restores the macOS job as a smoke run. E01-T04 keeps the Windows job disabled until E01-T12 makes its reduced smoke build fit the budget.
 - E03 defines measures and oracle checks before E04 uses them. E04 types and hard checks can proceed before threshold calibration. D0 stays blocked until required limits have valid data and approval.
 - E02 enables E05. E05 enables E06.
+- E02-T19, E02-T20 (rest), and E02-T21 are deferred to E14. E02-T19 depends on E02-T20, and both are deferred, so no active card waits on them. E02-T18 keeps its validity sites, and its status stays IN PROGRESS until site 24 is inspected. Its vertex-row acceptance waits on E14-T01.
 - E02-T09 classifies every tolerance. E02-T28 (the exact accept path) comes first among E02-T25 through E02-T29: it certifies the P sites, and each other card re-checks its sites against it before replacing any X. E02-T28 depends only on E02-T15. E02-T10 precedes E02-T25 through E02-T29.
 - E04 and E06 enable local E07 construction.
 - E03 raw data enables E09-T01 through E09-T04. Those tasks define the budget interface and admission checks.
@@ -168,7 +180,7 @@ E13 is a cross-phase workstream. Do not split tracing or pipeline files during a
 A release owner must record one result for each gate. Missing evidence means the gate stays open.
 
 1. **Build gate:** Required targets build with GMP on Linux, macOS, and Windows. CI reports zero project warnings. Required sanitizer jobs report no defect.
-2. **Exactness gate:** Each strict route follows its declared exact input and field policy. Tests cover row permutations, branch relabels, thread counts, and retained intermediate data.
+2. **Exactness gate:** Each strict route follows its declared exact input and field policy. Validity decisions are exact, or the accept path refuses them. Tests cover branch relabels, thread counts, retained intermediate data, and repeat runs on one platform. Row-permutation invariance and cross-platform bit identity are deferred to Phase 7 and do not gate release. Each platform must give the same publish or refuse verdict.
 3. **Product gate:** The independent verifier recomputes source coverage, topology, embedding, field labels, hard rails, quality, and lineage. It rejects each injected fault. For D3, it checks the induced retained domain and every omission record. Strict refusal produces no mesh.
 4. **Corpus gate:** Each fixture has a license, hash, and approved expected tier. Each case completes within its approved resource limits on every supported platform. No skip, timeout, stale report, or helper-only result passes this gate.
 5. **Application gate:** CLI, GUI, and Python tests check success, refusal, tier, location, cancellation, and output files. A caller can read the same disposition through each supported interface. JSON evidence round-trips without loss. OBJ and OFF exports disclose that they do not store the full certificate.
@@ -271,6 +283,16 @@ Each task card appears in one phase subdocument. This page keeps epic context an
 
 **Epic exit:** Core files have clear stage ownership. Library diagnostics use one sink. Hidden process state does not change a run. Architecture notes report verified behavior.
 
+### E14 — Exactness refinement (deferred)
+
+**User value:** Users get stronger reproducibility checks when the team has time for them.
+
+**Goal:** Carry out the exactness work that the release does not need. Each card starts only when its trigger holds.
+
+**Depends on:** Phase 6 release. Each card names its own inputs.
+
+**Epic exit:** Each card records its result or its trigger status. No release gate depends on this epic.
+
 ## Source backlog crosswalk
 
 This table maps source stories to canonical task IDs. Epic context remains here. Task cards live in the linked phase files. E11-T09 and E11-T10 add evidence export tasks from the revised design. The Geometry index holds the E02 and E05–E07 crosswalk.
@@ -326,6 +348,9 @@ This table maps source stories to canonical task IDs. Epic context remains here.
 - Deferred checks (the full gate, the heavy tier, full-suite sanitizer runs, the `corpus-nightly` role, scheduled fuzzing, and the scheduled census workflow) start when Pipeline B produces outputs, and the full gate applies at the same point. The trigger is met when the independent verifier assigns a product to at least one committed matrix case. The start mechanism for deferred runs is chosen when the trigger is met. See [DESIGN.md](../DESIGN.md) (Pipeline B target contract, line 3) and [the testing strategy](../../tests/TESTING_STRATEGY.md) (§1 and §4).
 - File splits and cleanup remain secondary to behavior. They must preserve the product report and must not change a passing mesh without a reviewed design change.
 - The plan uses the source backlog's case list and adds any case required by the revised design's representative matrix.
+- Exactness follows the Exactness policy in DESIGN.md. Exact decisions protect validity. Bounded values need a declared error bound. Deferred checks are diagnostics until Phase 7. Owners set each work and time budget from measurements. The plan does not set those numbers.
+- Trace exits are bounded grid values, except that two exits on one edge that collide keep their exact order (E02-T10 follow-up). The 2^52 snap is rejected because it merged two sphere exits and changed the trace topology. The 2^30 work limit still applies. E02-T10 is not ACCEPTED while its four regression tests fail.
+- E02-T30 keeps the bounded floating orientation check for a quad whose corner has no source lineage, under a declared margin. It adds no refusal. The convexity refusal that commit 67c092220 added for the same case is a code follow-up. The count of quads decided by a bounded lineage-free check is reported per strict case.
 
 ## Glossary
 
@@ -342,6 +367,9 @@ This table maps source stories to canonical task IDs. Epic context remains here.
 | Strict run | A request that accepts D0 only and publishes no mesh after refusal. |
 | Extended run | A request that can accept D1, D2, or D3 when the caller permits that tier. |
 | Work budget | The request-wide limits for operations, memory, exact-number width, and output size. |
+| Exactness class | Exact, Bounded, or Deferred. Each rule belongs to one class. See the Exactness policy in DESIGN.md. |
+| Declared bound | A named, scale-relative error limit on a bounded value. The product records it. |
+| Accept path | The exact checks (E02-T28) that verify an output before publication. |
 
 
 

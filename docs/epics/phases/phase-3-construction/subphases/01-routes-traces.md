@@ -13,7 +13,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 - **Purpose:** A periodic product needs one complete route on each paired side.
 - **Depends:** E02-T02, E02-T10, E02-T16, and E02-T17.
 - **Output / action:** Build a route-selection manifest from the periodic producer. Check both directions and every selection.
-- **Test evidence:** Use the cylinder fixture, source-face permutations, and every manifest row.
+- **Test evidence:** Use the cylinder fixture and every manifest row. Source-face permutation runs are a diagnostic until E14-T03.
 - **Acceptance:** Every periodic edge has one relation owner and a non-empty reciprocal route. The product has two rim loops and cylinder topology. A missing route or duplicate owner refuses.
 
 ### E05-T02 — Give bad periodic routes distinct refusals (S)

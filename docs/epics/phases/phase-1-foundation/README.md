@@ -10,7 +10,7 @@ Use the revised documents and the evidence report at the named commit.
 
 ## Test set
 
-CMake with GMP present, absent, and disabled. Linux, macOS, and Windows build jobs. Foundation smoke jobs run on every push: build, smoke selection, and sanitizer smoke on each platform, each within the 30-minute job budget. The full gate, the heavy tier, and full-suite sanitizer runs are deferred. Small exact-arithmetic, field, permutation, branch-relabel, and thread-count fixtures are PR-tier tests. A new test stays on the PR tier unless it is measurement-only. Each PR-tier test step stays within its time budget.
+CMake with GMP present, absent, and disabled. Linux, macOS, and Windows build jobs. Foundation smoke jobs run on every push: build, smoke selection, and sanitizer smoke on each platform, each within the 30-minute job budget. The full gate, the heavy tier, and full-suite sanitizer runs are deferred. Small exact-arithmetic, field, branch-relabel, thread-count, and repeat-run fixtures are PR-tier tests. Row-permutation and cross-platform identity fixtures are deferred to Phase 7. A new test stays on the PR tier unless it is measurement-only. Each PR-tier test step stays within its time budget.
 
 ## Order of work
 
