@@ -2172,6 +2172,14 @@ SurfaceCellComplex build_surface_cell_complex(
                     return node_occurrence_order_key(a, face_key) <
                            node_occurrence_order_key(b, face_key);
                   });
+        // The representative is the first occurrence in row-free order, taken
+        // as one record so its face, barycentric and chart always agree.
+        const SurfaceArrangementNodeOccurrence &representative =
+            node.occurrences.front();
+        node.sourceFace = representative.sourceFace;
+        node.barycentric = representative.barycentric;
+        node.sourceTopologyRegion = representative.sourceTopologyRegion;
+        node.sourceChart = representative.sourceChart;
       }
       return found->second;
     }

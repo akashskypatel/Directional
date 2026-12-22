@@ -3,10 +3,16 @@
 #include <directional/geometry/SurfaceCellTracing.h>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <numeric>
+#include <optional>
+#include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -307,6 +313,509 @@ TEST(SurfaceArrangementPhase16,
   EXPECT_EQ(faceLocalVisits,
             complex.diagnostics.geometricTJunctionHalfedgeVisits);
   EXPECT_GT(faceLocalVisits, 0U);
+}
+
+// Source-face row permutation (E02-T18). Source-face rows are an input
+// ordering with no geometric meaning. Permuting them (vertex rows fixed, arc
+// source faces remapped) must leave every published field that is not a row,
+// id, or allocation-order artifact unchanged. The signature below keeps only
+// row-free content:
+//  - faces by sorted vertex triple (SourceFaceTopologyKey for chart faces);
+//  - points by quantized 3D position and corner-sorted barycentric weights;
+//  - nodes, halfedges, cells and provenance by their structure: cycles are
+//    rotation-canonical sequences of halfedge keys, lists are sorted.
+// Excluded, with reasons: node/halfedge/cell/arc/ownership-class ids and the
+// incidence-failure node/halfedge/twin/next indices (allocation order; a cell
+// ownership class is compared by the content of its registry record instead);
+// directedIncidenceHash (hashes ids); the boundaryFanInterval* row, component,
+// sheet, and index fields (rows and ids; only meaningful at a failure site);
+// memory and timing diagnostics (capacity dependent). Weights and areas are
+// quantized to 1e-10 to absorb ULP-level summation-order differences caused
+// by corner order inside a face, which the row permutation does not change.
+namespace authority = directional::authority;
+using directional::authority::SourceFaceTopologyKey;
+using directional::geometry::SourceProjectionChart;
+using directional::geometry::SurfaceArrangementArc;
+using directional::geometry::SurfaceArrangementNodeOccurrence;
+using directional::geometry::SurfaceArrangementProvenance;
+using directional::geometry::SurfaceCellComplex;
+
+struct RowFreeOutput {
+  std::vector<std::string> nodes;
+  std::vector<std::string> halfedges;
+  std::vector<std::string> halfedgeProvenance;
+  std::vector<std::string> cycles;
+  std::vector<std::string> cells;
+  std::vector<std::string> ownershipRegistry;
+  std::vector<std::string> diagnostics;
+};
+
+std::string quantized(double value) {
+  if (std::isnan(value)) {
+    return "nan";
+  }
+  if (!std::isfinite(value)) {
+    return value > 0.0 ? "inf" : "-inf";
+  }
+  return std::to_string(std::llround(value * 1.0e10));
+}
+
+std::string joined(std::vector<std::string> parts) {
+  std::sort(parts.begin(), parts.end());
+  std::string out;
+  for (const auto &part : parts) {
+    out += part + ";";
+  }
+  return out;
+}
+
+std::string index_or_dash(const std::optional<std::size_t> &index) {
+  return index.has_value() ? std::to_string(*index) : "-";
+}
+
+std::string rail_key(const std::optional<authority::HardRailId> &rail) {
+  return index_or_dash(rail.has_value()
+                           ? std::optional<std::size_t>(rail->index())
+                           : std::nullopt);
+}
+
+std::string region_key(const std::optional<authority::TopologyRegionId> &region) {
+  return index_or_dash(region.has_value()
+                           ? std::optional<std::size_t>(region->index())
+                           : std::nullopt);
+}
+
+class RowFreeCanon {
+public:
+  RowFreeCanon(const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+               const std::vector<SurfaceArrangementArc> &arcs)
+      : vertices_(vertices), faces_(faces), arcs_(arcs) {}
+
+  std::string face(const int row) const {
+    std::array<int, 3> v = {faces_(row, 0), faces_(row, 1), faces_(row, 2)};
+    std::sort(v.begin(), v.end());
+    return "F" + std::to_string(v[0]) + "." + std::to_string(v[1]) + "." +
+           std::to_string(v[2]);
+  }
+
+  std::string face(const SourceFaceTopologyKey &key) const {
+    std::array<int, 3> v = {
+        static_cast<int>(key.vertices()[0].index()),
+        static_cast<int>(key.vertices()[1].index()),
+        static_cast<int>(key.vertices()[2].index())};
+    std::sort(v.begin(), v.end());
+    return "F" + std::to_string(v[0]) + "." + std::to_string(v[1]) + "." +
+           std::to_string(v[2]);
+  }
+
+  std::string barycentric(const int row,
+                          const Eigen::RowVector3d &weights) const {
+    std::array<std::pair<int, double>, 3> corners;
+    for (int c = 0; c < 3; ++c) {
+      corners[c] = {faces_(row, c), weights(c)};
+    }
+    std::sort(corners.begin(), corners.end());
+    std::string out = "B";
+    for (const auto &[vertex, weight] : corners) {
+      out += std::to_string(vertex) + ":" + quantized(weight) + ",";
+    }
+    return out;
+  }
+
+  std::string position(const int row, const Eigen::RowVector3d &weights) const {
+    Eigen::RowVector3d point = Eigen::RowVector3d::Zero();
+    for (int c = 0; c < 3; ++c) {
+      point += weights(c) * vertices_.row(faces_(row, c));
+    }
+    return "P" + quantized(point(0)) + "," + quantized(point(1)) + "," +
+           quantized(point(2));
+  }
+
+  std::string chart(const SourceProjectionChart &value) const {
+    return "K" + std::to_string(value.chart.index()) + "@" + face(value.face);
+  }
+
+  std::string optional_chart(
+      const std::optional<SourceProjectionChart> &value) const {
+    return value.has_value() ? chart(*value) : "-";
+  }
+
+  std::string arc(const int id) const {
+    for (const auto &candidate : arcs_) {
+      if (candidate.id != id) {
+        continue;
+      }
+      return "A" + std::to_string(candidate.id) + "/" +
+             std::to_string(candidate.provenance) + "/" +
+             std::to_string(candidate.family) + "/" +
+             std::to_string(candidate.strand) + "/" +
+             std::to_string(candidate.featureClass) + "/" +
+             std::to_string(candidate.hardFeature) + "/" +
+             std::to_string(candidate.layoutSupport) + "/" +
+             std::to_string(candidate.singularitySupport) + "/" +
+             rail_key(candidate.railId) + "/" +
+             std::to_string(candidate.curveId) + "/" +
+             face(candidate.sourceFace) + "/" +
+             barycentric(candidate.sourceFace, candidate.startBarycentric) +
+             "/" +
+             barycentric(candidate.sourceFace, candidate.endBarycentric);
+    }
+    return "A?" + std::to_string(id);
+  }
+
+private:
+  const Eigen::MatrixXd &vertices_;
+  const Eigen::MatrixXi &faces_;
+  const std::vector<SurfaceArrangementArc> &arcs_;
+};
+
+std::string provenance_key(const RowFreeCanon &canon,
+                           const SurfaceArrangementProvenance &value) {
+  return "V" + canon.arc(value.sourceArc) + "/" +
+         std::to_string(value.provenance) + "/" + canon.face(value.sourceFace) +
+         "/" + std::to_string(value.family) + "/" +
+         std::to_string(value.strand) + "/" +
+         std::to_string(value.featureClass) + "/" +
+         std::to_string(value.hardFeature) + "/" +
+         std::to_string(value.layoutSupport) + "/" +
+         std::to_string(value.singularitySupport) + "/" + rail_key(value.railId) +
+         "/" + std::to_string(value.curveId) + "/" +
+         region_key(value.sourceTopologyRegion) + "/" +
+         canon.optional_chart(value.sourceChart) + "/" +
+         std::to_string(value.proposalId) + "/" +
+         std::to_string(value.proposalSeedId) + "/" +
+         std::to_string(value.proposalSide) + "/" +
+         std::to_string(value.proposalBoundarySegment);
+}
+
+std::string occurrence_key(const RowFreeCanon &canon,
+                           const SurfaceArrangementNodeOccurrence &value) {
+  return "O" + canon.face(value.sourceFace) + "/" +
+         canon.barycentric(value.sourceFace, value.barycentric) + "/" +
+         region_key(value.sourceTopologyRegion) + "/" +
+         canon.optional_chart(value.sourceChart) + "/" +
+         canon.arc(value.sourceArc) + "/" + std::to_string(value.provenance) +
+         "/" + rail_key(value.railId) + "/" + std::to_string(value.curveId) +
+         "/" + quantized(value.sourceT0) + "/" + quantized(value.sourceT1) +
+         "/" + quantized(value.railT0) + "/" + quantized(value.railT1);
+}
+
+RowFreeOutput row_free_output(const SurfaceCellComplex &complex,
+                              const RowFreeCanon &canon) {
+  RowFreeOutput out;
+  std::vector<std::string> nodeKeys;
+  for (const auto &node : complex.nodes) {
+    std::vector<std::string> occurrences;
+    for (const auto &occurrence : node.occurrences) {
+      occurrences.push_back(occurrence_key(canon, occurrence));
+    }
+    const std::string key =
+        canon.position(node.sourceFace, node.barycentric) + " face " +
+        canon.face(node.sourceFace) + " " +
+        canon.barycentric(node.sourceFace, node.barycentric) + " region " +
+        region_key(node.sourceTopologyRegion) + " chart " +
+        canon.optional_chart(node.sourceChart) + " barrier " +
+        std::to_string(node.hardBarrierCrossing) + " edge " +
+        std::to_string(node.sourceEdge) + " edgeParameter " +
+        quantized(node.sourceEdgeParameter) + " occurrences " +
+        joined(occurrences);
+    nodeKeys.push_back(key);
+    out.nodes.push_back(key);
+  }
+
+  std::vector<std::string> halfedgeKeys;
+  for (const auto &halfedge : complex.halfedges) {
+    halfedgeKeys.push_back(
+        "from " + nodeKeys.at(halfedge.from) + " to " +
+        nodeKeys.at(halfedge.to) + " arc " + canon.arc(halfedge.sourceArc) +
+        " face " + canon.face(halfedge.sourceFace) + " family " +
+        std::to_string(halfedge.family) + " strand " +
+        std::to_string(halfedge.strand) + " feature " +
+        std::to_string(halfedge.featureClass) + " hard " +
+        std::to_string(halfedge.hardFeature) + " layout " +
+        std::to_string(halfedge.layoutSupport) + " singular " +
+        std::to_string(halfedge.singularitySupport) + " rail " +
+        rail_key(halfedge.railId) + " curve " +
+        std::to_string(halfedge.curveId) + " region " +
+        region_key(halfedge.sourceTopologyRegion) + " chart " +
+        canon.optional_chart(halfedge.sourceChart) + " proposal " +
+        std::to_string(halfedge.proposalId) + "/" +
+        std::to_string(halfedge.proposalSeedId) + "/" +
+        std::to_string(halfedge.proposalSide) + "/" +
+        std::to_string(halfedge.proposalBoundarySegment) +
+        " chartRoot " + std::to_string(halfedge.authoritativeChartRoot) +
+        " sourceT " + quantized(halfedge.sourceT0) + "/" +
+        quantized(halfedge.sourceT1) + " railT " +
+        quantized(halfedge.railT0) + "/" + quantized(halfedge.railT1));
+  }
+  for (std::size_t h = 0; h < complex.halfedges.size(); ++h) {
+    const auto &halfedge = complex.halfedges[h];
+    const std::string twin =
+        halfedge.twin >= 0 && halfedge.twin < static_cast<int>(halfedgeKeys.size())
+            ? halfedgeKeys[halfedge.twin]
+            : "-";
+    out.halfedges.push_back(halfedgeKeys[h] + " twin " + twin);
+    std::vector<std::string> provenance;
+    for (const auto &value : halfedge.provenance) {
+      provenance.push_back(provenance_key(canon, value));
+    }
+    out.halfedgeProvenance.push_back(halfedgeKeys[h] + " provenance " +
+                                     joined(provenance));
+  }
+
+  for (const auto &cell : complex.cells) {
+    // Each directed boundary cycle is a cyclic sequence of halfedge keys; it
+    // is rotated to its lexicographically least start so the start halfedge
+    // (an id-order artifact) is not compared.
+    std::vector<std::string> cycleKeys;
+    const std::vector<int> offsets = cell.boundaryCycleOffsets.empty()
+                                         ? std::vector<int>{0}
+                                         : cell.boundaryCycleOffsets;
+    for (std::size_t c = 0; c < offsets.size(); ++c) {
+      const int begin = offsets[c];
+      const int end = c + 1 < offsets.size()
+                          ? offsets[c + 1]
+                          : static_cast<int>(cell.halfedges.size());
+      std::vector<std::string> sequence;
+      for (int i = begin; i < end; ++i) {
+        sequence.push_back(halfedgeKeys.at(cell.halfedges.at(i)));
+      }
+      std::string least;
+      for (std::size_t start = 0; start < sequence.size(); ++start) {
+        std::string rotated;
+        for (std::size_t k = 0; k < sequence.size(); ++k) {
+          rotated += sequence[(start + k) % sequence.size()] + " | ";
+        }
+        if (start == 0 || rotated < least) {
+          least = rotated;
+        }
+      }
+      cycleKeys.push_back(least);
+    }
+    out.cycles.push_back(joined(cycleKeys));
+
+    const auto *record = directional::geometry::find_surface_cell_ownership_class(
+        complex, cell.sourceTopologyRegion, cell.sourceOwnershipClass);
+    std::vector<std::string> faces;
+    for (const int row : cell.sourceFaces) {
+      faces.push_back(canon.face(row));
+    }
+    std::vector<std::string> charts;
+    for (const auto &value : cell.sourceCharts) {
+      charts.push_back(canon.chart(value));
+    }
+    std::vector<std::string> loops;
+    for (const int loop : cell.sourceBoundaryLoopIds) {
+      loops.push_back(std::to_string(loop));
+    }
+    std::vector<std::string> families;
+    for (const int family : cell.sideFamilies) {
+      families.push_back(std::to_string(family));
+    }
+    std::vector<std::string> sideCounts;
+    for (const int count : cell.sideEdgeCounts) {
+      sideCounts.push_back(std::to_string(count));
+    }
+    out.cells.push_back(
+        "region " + region_key(cell.sourceTopologyRegion) + " ownership " +
+        (record == nullptr
+             ? std::string("-")
+             : region_key(record->sourceTopologyRegion) + " " +
+                   joined([&] {
+                     std::vector<std::string> keys;
+                     for (const auto &value : record->exactCharts) {
+                       keys.push_back(canon.chart(value));
+                     }
+                     return keys;
+                   }())) +
+        " faces " + joined(faces) + " charts " + joined(charts) + " loops " +
+        joined(loops) + " sideFamilies " + joined(families) + " sideCounts " +
+        joined(sideCounts) + " boundarySide " +
+        std::to_string(cell.sourceBoundarySide) + " components " +
+        std::to_string(cell.boundaryComponentCount) + " euler " +
+        std::to_string(cell.eulerCharacteristic) + " flags " +
+        std::to_string(cell.boundaryCycle) + std::to_string(cell.closed) +
+        std::to_string(cell.disk) + std::to_string(cell.cutCellDisk) +
+        std::to_string(cell.bridgeExcursion) +
+        std::to_string(cell.supportOnlyCycle) +
+        std::to_string(cell.quadReady) + " signedArea " +
+        quantized(cell.signedArea) + " area " + quantized(cell.area));
+  }
+
+  for (const auto &record : complex.sourceOwnershipRegistry) {
+    std::vector<std::string> keys;
+    for (const auto &value : record.exactCharts) {
+      keys.push_back(canon.chart(value));
+    }
+    out.ownershipRegistry.push_back(region_key(record.sourceTopologyRegion) +
+                                    " " + joined(keys));
+  }
+
+  const auto &d = complex.diagnostics;
+  auto add = [&out](const std::string &name, const std::string &value) {
+    out.diagnostics.push_back(name + "=" + value);
+  };
+  add("incidenceValid", std::to_string(d.incidenceValid));
+  add("embeddingValid", std::to_string(d.embeddingValid));
+  add("orientationValid", std::to_string(d.orientationValid));
+  add("cellsDiskValid", std::to_string(d.cellsDiskValid));
+  add("boundaryLoopsValid", std::to_string(d.boundaryLoopsValid));
+  add("eulerCharacteristicValid", std::to_string(d.eulerCharacteristicValid));
+  add("topologyValid", std::to_string(d.topologyValid));
+  add("incidenceFailure",
+      directional::geometry::surface_arrangement_incidence_failure_name(
+          d.incidenceFailure));
+  add("boundaryFanConflict", std::to_string(static_cast<int>(d.boundaryFanConflict)));
+  add("boundaryFanIntervalFailure",
+      std::to_string(static_cast<int>(d.boundaryFanIntervalFailure)));
+  add("plantedIntersections", std::to_string(d.plantedIntersections));
+  add("uniqueIntersections", std::to_string(d.uniqueIntersections));
+  add("unsplitCrossings", std::to_string(d.unsplitCrossings));
+  add("geometricTJunctions", std::to_string(d.geometricTJunctions));
+  add("geometricTJunctionHalfedgeVisits",
+      std::to_string(d.geometricTJunctionHalfedgeVisits));
+  add("incompleteArcChains", std::to_string(d.incompleteArcChains));
+  add("hardBarrierCrossings", std::to_string(d.hardBarrierCrossings));
+  add("eulerCharacteristic", std::to_string(d.eulerCharacteristic));
+  add("sourceEulerCharacteristic", std::to_string(d.sourceEulerCharacteristic));
+  add("connectedComponentCount", std::to_string(d.connectedComponentCount));
+  add("sourceConnectedComponentCount",
+      std::to_string(d.sourceConnectedComponentCount));
+  add("boundaryLoopCount", std::to_string(d.boundaryLoopCount));
+  add("sourceBoundaryLoopCount", std::to_string(d.sourceBoundaryLoopCount));
+  add("directedWedgeCount", std::to_string(d.directedWedgeCount));
+  add("successorMissingCount", std::to_string(d.successorMissingCount));
+  add("successorAmbiguityCount", std::to_string(d.successorAmbiguityCount));
+  add("predecessorMultiplicityFailureCount",
+      std::to_string(d.predecessorMultiplicityFailureCount));
+  add("repeatedNodeCycleCount", std::to_string(d.repeatedNodeCycleCount));
+  add("repeatedEdgeCycleCount", std::to_string(d.repeatedEdgeCycleCount));
+  add("boundaryRotationalNodeCount",
+      std::to_string(d.boundaryRotationalNodeCount));
+  add("boundaryDegreeTwoRotationalNodeCount",
+      std::to_string(d.boundaryDegreeTwoRotationalNodeCount));
+  add("boundaryFanSectorNodeCount", std::to_string(d.boundaryFanSectorNodeCount));
+  add("boundaryCanonicalFanPairCount",
+      std::to_string(d.boundaryCanonicalFanPairCount));
+  add("boundaryExteriorSectorExclusionCount",
+      std::to_string(d.boundaryExteriorSectorExclusionCount));
+  add("boundaryInteriorSectorCount", std::to_string(d.boundaryInteriorSectorCount));
+  add("boundaryHardRailSeparatorCount",
+      std::to_string(d.boundaryHardRailSeparatorCount));
+  add("boundaryCyclicWrapInteriorSectorCount",
+      std::to_string(d.boundaryCyclicWrapInteriorSectorCount));
+  add("boundaryHardRailSidePairCount",
+      std::to_string(d.boundaryHardRailSidePairCount));
+  add("supportedArea", quantized(d.supportedArea));
+  add("extractedArea", quantized(d.extractedArea));
+  add("relativeAreaError", quantized(d.relativeAreaError));
+  // Element order follows node, halfedge and cell ids, which are allocation
+  // order artifacts; every list is compared as a sorted multiset.
+  for (auto *list : {&out.nodes, &out.halfedges, &out.halfedgeProvenance,
+                     &out.cycles, &out.cells, &out.ownershipRegistry,
+                     &out.diagnostics}) {
+    std::sort(list->begin(), list->end());
+  }
+  return out;
+}
+
+// Fixed-seed Fisher-Yates over mt19937 output. Standard-library shuffle and
+// distribution algorithms are implementation-defined, so they are not used.
+std::vector<int> seeded_row_permutation(const int rows, const std::uint32_t seed) {
+  std::vector<int> rowOf(static_cast<std::size_t>(rows));
+  std::iota(rowOf.begin(), rowOf.end(), 0);
+  std::mt19937 generator(seed);
+  for (int i = rows - 1; i > 0; --i) {
+    const int j = static_cast<int>(generator() % static_cast<std::uint32_t>(i + 1));
+    std::swap(rowOf[static_cast<std::size_t>(i)], rowOf[static_cast<std::size_t>(j)]);
+  }
+  return rowOf;
+}
+
+struct RowPermutedInput {
+  Eigen::MatrixXi faces;
+  std::vector<int> components;
+  std::vector<int> sheets;
+  std::vector<SurfaceArrangementArc> arcs;
+};
+
+// newRow[old] is the row a source face moves to. Vertex rows are unchanged.
+RowPermutedInput permute_source_rows(const Eigen::MatrixXi &faces,
+                                     const std::vector<int> &components,
+                                     const std::vector<int> &sheets,
+                                     const std::vector<SurfaceArrangementArc> &arcs,
+                                     const std::vector<int> &newRow) {
+  RowPermutedInput out;
+  out.faces.resize(faces.rows(), faces.cols());
+  out.components.resize(components.size());
+  out.sheets.resize(sheets.size());
+  for (int old = 0; old < faces.rows(); ++old) {
+    const auto target = static_cast<std::size_t>(newRow[old]);
+    out.faces.row(newRow[old]) = faces.row(old);
+    out.components[target] = components[static_cast<std::size_t>(old)];
+    out.sheets[target] = sheets[static_cast<std::size_t>(old)];
+  }
+  for (auto arc : arcs) {
+    arc.sourceFace = newRow[static_cast<std::size_t>(arc.sourceFace)];
+    out.arcs.push_back(arc);
+  }
+  return out;
+}
+
+RowFreeOutput build_row_free_output(
+    const Eigen::MatrixXd &vertices, const RowPermutedInput &input) {
+  const auto *authority =
+      row_identity_source_authority(input.faces, input.components, input.sheets);
+  directional::geometry::SurfaceArrangementOptions options;
+  options.sourceAuthority = authority;
+  const auto complex = directional::geometry::build_surface_cell_complex(
+      vertices, input.faces, input.arcs, options);
+  const RowFreeCanon canon(vertices, input.faces, input.arcs);
+  return row_free_output(complex, canon);
+}
+
+void expect_same_row_free_output(const RowFreeOutput &expected,
+                                 const RowFreeOutput &actual) {
+  EXPECT_EQ(expected.nodes, actual.nodes);
+  EXPECT_EQ(expected.halfedges, actual.halfedges);
+  EXPECT_EQ(expected.halfedgeProvenance, actual.halfedgeProvenance);
+  EXPECT_EQ(expected.cycles, actual.cycles);
+  EXPECT_EQ(expected.cells, actual.cells);
+  EXPECT_EQ(expected.ownershipRegistry, actual.ownershipRegistry);
+  EXPECT_EQ(expected.diagnostics, actual.diagnostics);
+}
+
+TEST(SurfaceArrangementPhase16,
+     SourceFaceRowPermutationPreservesRowFreeOutput) {
+  // Grid of 18 source triangles, two horizontal and two vertical lines, all
+  // arcs edge to edge. The square boundary is a source boundary, so boundary
+  // cells and loops are published.
+  const GridLineFixture fixture = grid_line_fixture(3, 2);
+  const std::vector<int> components(
+      static_cast<std::size_t>(fixture.faces.rows()), 0);
+  const std::vector<int> sheets(static_cast<std::size_t>(fixture.faces.rows()),
+                                0);
+  const int rows = static_cast<int>(fixture.faces.rows());
+  std::vector<int> identity(static_cast<std::size_t>(rows));
+  std::iota(identity.begin(), identity.end(), 0);
+
+  const RowFreeOutput baseline = build_row_free_output(
+      fixture.vertices,
+      permute_source_rows(fixture.faces, components, sheets, fixture.arcs,
+                          identity));
+  ASSERT_TRUE(!baseline.cells.empty());
+  EXPECT_NE(std::string::npos, joined(baseline.diagnostics).find("incidenceValid=1"));
+
+  for (const std::uint32_t seed : {1U, 2U, 3U, 4U, 5U, 6U}) {
+    SCOPED_TRACE("seed " + std::to_string(seed));
+    const auto newRow = seeded_row_permutation(rows, seed);
+    ASSERT_NE(identity, newRow) << "permutation must move source rows";
+    const RowFreeOutput permuted = build_row_free_output(
+        fixture.vertices,
+        permute_source_rows(fixture.faces, components, sheets, fixture.arcs,
+                            newRow));
+    expect_same_row_free_output(baseline, permuted);
+  }
 }
 
 } // namespace
