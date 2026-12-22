@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <vector>
 
@@ -11,8 +12,19 @@ namespace {
 
 using directional::exact_predicates::exact_point;
 using directional::exact_predicates::ExactPoint2;
+using directional::geometry::SurfaceArrangementProvenance;
+using directional::geometry::surface_arrangement_detail::
+    cell_primary_published_equal;
+using directional::geometry::surface_arrangement_detail::
+    halfedge_primary_published_equal;
+using directional::geometry::surface_arrangement_detail::
+    halfedge_rail_primary_index;
+using directional::geometry::surface_arrangement_detail::
+    has_ambiguous_neighbour;
 using directional::geometry::surface_arrangement_detail::
     order_boundary_segments;
+using directional::geometry::surface_arrangement_detail::
+    provenance_order_key;
 using directional::geometry::surface_arrangement_detail::
     order_face_interior_rays;
 
@@ -113,6 +125,129 @@ TEST(SurfaceArrangementOrdering,
         // The first tied segment in sorted order is halfedge 3 (witness 0).
         EXPECT_EQ(order_boundary_segments(segments, witnesses, true), 0);
       });
+}
+
+// Provenance record with the members primary selection reads. rail < 0 means
+// the record has no rail.
+SurfaceArrangementProvenance provenance_at(const int row, const int arc,
+                                           const int rail, const double t0,
+                                           const double t1) {
+  SurfaceArrangementProvenance value;
+  value.sourceFace = row;
+  value.sourceArc = arc;
+  if (rail >= 0) {
+    value.railId =
+        directional::authority::HardRailId::from_index(rail, 1000).value();
+  }
+  value.railT0 = t0;
+  value.railT1 = t1;
+  return value;
+}
+
+// Face key of a row: distinct rows have distinct keys.
+std::array<int, 3> row_key(const int row) { return {row, row, row}; }
+
+// Face key that maps rows 2 and 3 to one vertex triple (duplicate faces).
+std::array<int, 3> duplicate_key(const int row) {
+  return row < 2 ? row_key(row) : std::array<int, 3>{1, 2, 3};
+}
+
+TEST(SurfaceArrangementOrdering, RailLessTieDoesNotRefuse) {
+  // Rail-less minima copy nothing from a rail record, so no tie is refused.
+  const std::vector<SurfaceArrangementProvenance> records = {
+      provenance_at(0, 1, -1, 0.2, 0.5), provenance_at(0, 2, -1, 0.5, 0.2)};
+  for_each_permutation(
+      records.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<SurfaceArrangementProvenance> entries;
+        for (const std::size_t index : order) {
+          entries.push_back(records[index]);
+        }
+        EXPECT_GE(halfedge_rail_primary_index(entries, row_key), 0);
+      });
+}
+
+TEST(SurfaceArrangementOrdering, RailTieDifferingInRailParameterRefuses) {
+  // Both records carry rail 4 and swap railT0/railT1. The published rail
+  // parameters differ, so the tie is refused in every input order.
+  const std::vector<SurfaceArrangementProvenance> records = {
+      provenance_at(0, 1, 4, 0.2, 0.5), provenance_at(0, 2, 4, 0.5, 0.2)};
+  for_each_permutation(
+      records.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<SurfaceArrangementProvenance> entries;
+        for (const std::size_t index : order) {
+          entries.push_back(records[index]);
+        }
+        EXPECT_EQ(halfedge_rail_primary_index(entries, row_key), -1);
+      });
+}
+
+TEST(SurfaceArrangementOrdering,
+     RailTieWithIdenticalPublishedFieldsDoesNotRefuse) {
+  // Duplicate faces (rows 2 and 3) with equal rail fields and different arcs.
+  // The rail copies agree, so either record gives the same published rail.
+  const std::vector<SurfaceArrangementProvenance> records = {
+      provenance_at(2, 1, 4, 0.2, 0.5), provenance_at(3, 9, 4, 0.2, 0.5)};
+  for_each_permutation(
+      records.size(), [&](const std::vector<std::size_t> &order) {
+        std::vector<SurfaceArrangementProvenance> entries;
+        for (const std::size_t index : order) {
+          entries.push_back(records[index]);
+        }
+        EXPECT_GE(halfedge_rail_primary_index(entries, duplicate_key), 0);
+      });
+}
+
+TEST(SurfaceArrangementOrdering, FaceRowPermutationPicksSameRecord) {
+  // The vertex triple {1,2,3} is the smaller face. Whichever row holds it, the
+  // rail primary is its record (arc 1), in every input order.
+  for (const bool swapped : {false, true}) {
+    const int rowLow = swapped ? 1 : 0;
+    const int rowHigh = 1 - rowLow;
+    const auto triple_of_row = [&](const int row) {
+      return row == rowLow ? std::array<int, 3>{1, 2, 3}
+                           : std::array<int, 3>{5, 6, 7};
+    };
+    const std::vector<SurfaceArrangementProvenance> records = {
+        provenance_at(rowLow, 1, 4, 0.2, 0.5),
+        provenance_at(rowHigh, 2, 4, 0.3, 0.6)};
+    for_each_permutation(
+        records.size(), [&](const std::vector<std::size_t> &order) {
+          std::vector<SurfaceArrangementProvenance> entries;
+          for (const std::size_t index : order) {
+            entries.push_back(records[index]);
+          }
+          const int primary =
+              halfedge_rail_primary_index(entries, triple_of_row);
+          ASSERT_GE(primary, 0);
+          EXPECT_EQ(entries[static_cast<std::size_t>(primary)].sourceArc, 1);
+        });
+  }
+}
+
+TEST(SurfaceArrangementOrdering, HalfedgePrimaryTieRefusesOnPublishedFace) {
+  // sourceFace is published from the halfedge primary, so two duplicate-face
+  // records that tie on the key are refused. A record tied with itself is not.
+  const SurfaceArrangementProvenance first = provenance_at(2, 9, -1, 0.2, 0.5);
+  const SurfaceArrangementProvenance second = provenance_at(3, 9, -1, 0.2, 0.5);
+  const auto key = [](const SurfaceArrangementProvenance &value) {
+    return provenance_order_key(value, duplicate_key);
+  };
+  EXPECT_TRUE(has_ambiguous_neighbour(
+      std::vector<SurfaceArrangementProvenance>{first, second}, key,
+      halfedge_primary_published_equal));
+  EXPECT_FALSE(has_ambiguous_neighbour(
+      std::vector<SurfaceArrangementProvenance>{first, first}, key,
+      halfedge_primary_published_equal));
+}
+
+TEST(SurfaceArrangementOrdering,
+     CellPrimaryRailParametersPublishedOnlyWithoutRail) {
+  // A cell edge copies railT0/railT1 from its primary only when it has no rail
+  // record, so the same pair is refused without a rail and not with one.
+  const SurfaceArrangementProvenance a = provenance_at(0, 1, -1, 0.2, 0.5);
+  const SurfaceArrangementProvenance b = provenance_at(0, 1, -1, 0.5, 0.2);
+  EXPECT_FALSE(cell_primary_published_equal(a, b, false));
+  EXPECT_TRUE(cell_primary_published_equal(a, b, true));
 }
 
 } // namespace

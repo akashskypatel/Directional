@@ -1666,6 +1666,14 @@ SurfaceCellComplex build_surface_cell_complex(
     throw std::invalid_argument("surface arrangement requires triangle mesh.");
   }
   using namespace surface_arrangement_detail;
+  const auto face_key = [&faces](const int row) {
+    std::array<int, 3> key{-1, -1, -1};
+    if (row >= 0 && row < faces.rows()) {
+      key = {faces(row, 0), faces(row, 1), faces(row, 2)};
+      std::sort(key.begin(), key.end());
+    }
+    return key;
+  };
   SurfaceCellComplex complex;
   bool embeddingValid = true;
   std::uint64_t peakOwnedBytes = 0;
@@ -2347,60 +2355,56 @@ SurfaceCellComplex build_surface_cell_complex(
     }
   }
 
+  bool directedIncidenceValid = transitionGraph.available();
+  const auto record_incidence_failure =
+      [&](const SurfaceArrangementIncidenceFailure failure, const int node,
+          const int halfedge, const int twin, const int next) {
+        directedIncidenceValid = false;
+        embeddingValid = false;
+        if (complex.diagnostics.incidenceFailure ==
+            SurfaceArrangementIncidenceFailure::None) {
+          complex.diagnostics.incidenceFailure = failure;
+          complex.diagnostics.incidenceFailureNode = node;
+          complex.diagnostics.incidenceFailureHalfedge = halfedge;
+          complex.diagnostics.incidenceFailureTwin = twin;
+          complex.diagnostics.incidenceFailureNext = next;
+        }
+      };
+
   for (SurfaceArrangementHalfedge &halfedge : complex.halfedges) {
-    std::sort(
-        halfedge.provenance.begin(), halfedge.provenance.end(),
-        [](const SurfaceArrangementProvenance &a,
-           const SurfaceArrangementProvenance &b) {
-          const auto key = [](const SurfaceArrangementProvenance &value) {
-            return std::make_tuple(
-                value.sourceArc >= 0 ? 0 : 1, value.hardFeature ? 0 : 1,
-                value.layoutSupport ? 0 : 1,
-                value.singularitySupport ? 0 : 1,
-                value.sourceFace, value.sourceArc, value.provenance,
-                value.family, value.strand, value.featureClass, value.railId,
-                value.curveId, value.sourceTopologyRegion, value.sourceChart,
-                value.proposalId, value.proposalSeedId, value.proposalSide,
-                value.proposalBoundarySegment,
-                static_cast<std::int64_t>(
-                    std::llround(value.sourceT0 * 1.0e10)),
-                static_cast<std::int64_t>(
-                    std::llround(value.sourceT1 * 1.0e10)),
-                static_cast<std::int64_t>(
-                    std::llround(value.railT0 * 1.0e10)),
-                static_cast<std::int64_t>(
-                    std::llround(value.railT1 * 1.0e10)));
-          };
-          return key(a) < key(b);
-        });
+    std::sort(halfedge.provenance.begin(), halfedge.provenance.end(),
+              [&](const SurfaceArrangementProvenance &a,
+                  const SurfaceArrangementProvenance &b) {
+                return provenance_order_key(a, face_key) <
+                       provenance_order_key(b, face_key);
+              });
     if (halfedge.provenance.empty()) {
       continue;
     }
+    if (has_ambiguous_neighbour(
+            halfedge.provenance,
+            [&](const SurfaceArrangementProvenance &value) {
+              return provenance_order_key(value, face_key);
+            },
+            halfedge_primary_published_equal)) {
+      record_incidence_failure(
+          SurfaceArrangementIncidenceFailure::AmbiguousPrimaryProvenance,
+          halfedge.to, halfedge.id, -1, -1);
+      continue;
+    }
     const SurfaceArrangementProvenance &primary = halfedge.provenance.front();
-    const auto railPrimary = std::min_element(
-        halfedge.provenance.begin(), halfedge.provenance.end(),
-        [](const SurfaceArrangementProvenance &lhs,
-           const SurfaceArrangementProvenance &rhs) {
-          const auto key = [](const SurfaceArrangementProvenance &value) {
-            return std::make_tuple(
-                value.railId.has_value() ? 0 : 1,
-                value.hardFeature ? 0 : 1,
-                value.railId, value.curveId, value.sourceTopologyRegion,
-                value.sourceChart, value.sourceFace,
-                static_cast<std::int64_t>(
-                    std::llround(std::min(value.railT0, value.railT1) *
-                                 1.0e10)),
-                static_cast<std::int64_t>(
-                    std::llround(std::max(value.railT0, value.railT1) *
-                                 1.0e10)));
-          };
-          return key(lhs) < key(rhs);
-        });
+    const int railIndex =
+        halfedge_rail_primary_index(halfedge.provenance, face_key);
+    if (railIndex < 0) {
+      record_incidence_failure(
+          SurfaceArrangementIncidenceFailure::AmbiguousPrimaryProvenance,
+          halfedge.to, halfedge.id, -1, -1);
+      continue;
+    }
+    const SurfaceArrangementProvenance &railPrimary =
+        halfedge.provenance[static_cast<std::size_t>(railIndex)];
     const SurfaceArrangementProvenance *authoritativeRail =
-        railPrimary != halfedge.provenance.end() &&
-                railPrimary->railId.has_value()
-            ? &*railPrimary
-            : nullptr;
+        railPrimary.railId.has_value() ? &railPrimary : nullptr;
     halfedge.sourceArc = primary.sourceArc;
     halfedge.family = primary.family;
     halfedge.strand = primary.strand;
@@ -2464,21 +2468,6 @@ SurfaceCellComplex build_surface_cell_complex(
     std::vector<DirectedWedgeWitness> witnesses;
   };
 
-  bool directedIncidenceValid = transitionGraph.available();
-  const auto record_incidence_failure =
-      [&](const SurfaceArrangementIncidenceFailure failure, const int node,
-          const int halfedge, const int twin, const int next) {
-        directedIncidenceValid = false;
-        embeddingValid = false;
-        if (complex.diagnostics.incidenceFailure ==
-            SurfaceArrangementIncidenceFailure::None) {
-          complex.diagnostics.incidenceFailure = failure;
-          complex.diagnostics.incidenceFailureNode = node;
-          complex.diagnostics.incidenceFailureHalfedge = halfedge;
-          complex.diagnostics.incidenceFailureTwin = twin;
-          complex.diagnostics.incidenceFailureNext = next;
-        }
-      };
 
   const auto record_boundary_fan_conflict =
       [&](const SurfaceArrangementBoundaryFanConflict conflict,
@@ -7167,41 +7156,45 @@ SurfaceCellComplex build_surface_cell_complex(
         embeddingValid = false;
         continue;
       }
-      const auto key = [&](const SurfaceArrangementProvenance *value) {
-        return std::make_tuple(
-            value->railId.has_value() ? 1 : 0,
-            cellFaces.count(value->sourceFace) != 0U ? 0 : 1,
-            value->sourceFace, value->sourceTopologyRegion, value->sourceChart,
-            value->sourceArc, value->provenance, value->family, value->strand,
-            value->featureClass, value->railId, value->curveId,
-            static_cast<std::int64_t>(
-                std::llround(value->sourceT0 * 1.0e10)),
-            static_cast<std::int64_t>(
-                std::llround(value->sourceT1 * 1.0e10)));
+      const auto cell_key = [&](const SurfaceArrangementProvenance *value) {
+        return provenance_cell_key(*value,
+                                   cellFaces.count(value->sourceFace) != 0U,
+                                   face_key);
       };
-      const SurfaceArrangementProvenance &primary = **std::min_element(
-          compatible.begin(), compatible.end(),
-          [&](const auto *lhs, const auto *rhs) { return key(lhs) < key(rhs); });
-      const auto railEntry = std::min_element(
-          edge.provenance.begin(), edge.provenance.end(),
+      const int railIndex = exact_minimum_index(
+          edge.provenance,
+          [&](const SurfaceArrangementProvenance &value) {
+            return provenance_cell_rail_key(value, face_key);
+          },
           [](const SurfaceArrangementProvenance &lhs,
              const SurfaceArrangementProvenance &rhs) {
-            const auto railKey = [](const SurfaceArrangementProvenance &value) {
-              return std::make_tuple(
-                  value.railId.has_value() ? 0 : 1,
-                  value.hardFeature ? 0 : 1, value.railId, value.curveId,
-                  value.sourceArc, value.sourceFace,
-                  static_cast<std::int64_t>(
-                      std::llround(value.railT0 * 1.0e10)),
-                  static_cast<std::int64_t>(
-                      std::llround(value.railT1 * 1.0e10)));
-            };
-            return railKey(lhs) < railKey(rhs);
+            return cell_rail_published_equal(lhs, rhs);
           });
+      if (railIndex < 0) {
+        record_incidence_failure(
+            SurfaceArrangementIncidenceFailure::AmbiguousPrimaryProvenance,
+            edge.to, edge.id, -1, -1);
+        continue;
+      }
+      const SurfaceArrangementProvenance *railEntry =
+          &edge.provenance[static_cast<std::size_t>(railIndex)];
+      const bool railPresent = railEntry->railId.has_value();
+      const int primaryIndex = exact_minimum_index(
+          compatible, cell_key,
+          [railPresent](const SurfaceArrangementProvenance *lhs,
+                        const SurfaceArrangementProvenance *rhs) {
+            return cell_primary_published_equal(*lhs, *rhs, railPresent);
+          });
+      if (primaryIndex < 0) {
+        record_incidence_failure(
+            SurfaceArrangementIncidenceFailure::AmbiguousPrimaryProvenance,
+            edge.to, edge.id, -1, -1);
+        continue;
+      }
+      const SurfaceArrangementProvenance &primary =
+          *compatible[static_cast<std::size_t>(primaryIndex)];
       const SurfaceArrangementProvenance *authoritativeRail =
-          railEntry != edge.provenance.end() && railEntry->railId.has_value()
-              ? &*railEntry
-              : nullptr;
+          railPresent ? railEntry : nullptr;
       edge.sourceArc = primary.sourceArc;
       edge.family = primary.family;
       edge.strand = primary.strand;

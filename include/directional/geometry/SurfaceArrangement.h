@@ -72,6 +72,7 @@ enum class SurfaceArrangementIncidenceFailure : int {
   BoundaryLocalPermutationConflict = 21,
   BoundaryRotationalSystemConflict = 22,
   BoundaryFanSectorCoverConflict = 23,
+  AmbiguousPrimaryProvenance = 24,
 };
 
 inline const char *surface_arrangement_incidence_failure_name(
@@ -125,6 +126,8 @@ inline const char *surface_arrangement_incidence_failure_name(
     return "BoundaryRotationalSystemConflict";
   case SurfaceArrangementIncidenceFailure::BoundaryFanSectorCoverConflict:
     return "BoundaryFanSectorCoverConflict";
+  case SurfaceArrangementIncidenceFailure::AmbiguousPrimaryProvenance:
+    return "AmbiguousPrimaryProvenance";
   }
   return "Unknown";
 }
@@ -785,6 +788,176 @@ int order_boundary_segments(std::vector<int> &segments,
         return witness(lhs).parameter0 == witness(rhs).parameter0;
       });
   return tied == segments.end() ? -1 : *tied;
+}
+
+/** Two records tied on the halfedge primary key agree on every field the
+ *  halfedge copies from its primary record (provenance.front()). The rail
+ *  fields it copies from the primary, when the minimum has no rail, are not
+ *  compared: the primary key compares them raw, so ties already agree. */
+inline bool halfedge_primary_published_equal(
+    const SurfaceArrangementProvenance &a,
+    const SurfaceArrangementProvenance &b) {
+  return a.sourceArc == b.sourceArc && a.family == b.family &&
+         a.strand == b.strand && a.featureClass == b.featureClass &&
+         a.sourceFace == b.sourceFace && a.sourceT0 == b.sourceT0 &&
+         a.sourceT1 == b.sourceT1 && a.proposalId == b.proposalId &&
+         a.proposalSeedId == b.proposalSeedId &&
+         a.proposalSide == b.proposalSide &&
+         a.proposalBoundarySegment == b.proposalBoundarySegment;
+}
+
+/** Two rail-minimal records agree on every field the halfedge copies from
+ *  its rail record. A rail-less minimum copies nothing from the rail record,
+ *  so any two rail-less records agree. */
+inline bool halfedge_rail_published_equal(const SurfaceArrangementProvenance &a,
+                                          const SurfaceArrangementProvenance &b) {
+  if (!a.railId.has_value() && !b.railId.has_value()) {
+    return true;
+  }
+  return a.railId == b.railId && a.curveId == b.curveId &&
+         a.sourceTopologyRegion == b.sourceTopologyRegion &&
+         a.sourceChart == b.sourceChart && a.railT0 == b.railT0 &&
+         a.railT1 == b.railT1;
+}
+
+/** Two cell-edge records agree on every field the cell edge copies from its
+ *  primary record. The rail fields are copied from the primary only when the
+ *  edge has no rail record (`railPresent` false). */
+inline bool cell_primary_published_equal(const SurfaceArrangementProvenance &a,
+                                         const SurfaceArrangementProvenance &b,
+                                         const bool railPresent) {
+  const bool base = a.sourceArc == b.sourceArc && a.family == b.family &&
+                    a.strand == b.strand && a.sourceFace == b.sourceFace &&
+                    a.sourceTopologyRegion == b.sourceTopologyRegion &&
+                    a.sourceChart == b.sourceChart &&
+                    a.sourceT0 == b.sourceT0 && a.sourceT1 == b.sourceT1 &&
+                    a.proposalId == b.proposalId &&
+                    a.proposalSeedId == b.proposalSeedId &&
+                    a.proposalSide == b.proposalSide &&
+                    a.proposalBoundarySegment == b.proposalBoundarySegment &&
+                    a.provenance == b.provenance;
+  if (railPresent) {
+    return base;
+  }
+  return base && a.featureClass == b.featureClass && a.railId == b.railId &&
+         a.curveId == b.curveId && a.railT0 == b.railT0 &&
+         a.railT1 == b.railT1;
+}
+
+/** Two cell-edge rail-minimal records agree on every field the cell edge
+ *  copies from its rail record. A rail-less minimum copies nothing from it. */
+inline bool cell_rail_published_equal(const SurfaceArrangementProvenance &a,
+                                      const SurfaceArrangementProvenance &b) {
+  if (!a.railId.has_value() && !b.railId.has_value()) {
+    return true;
+  }
+  return a.featureClass == b.featureClass && a.railId == b.railId &&
+         a.curveId == b.curveId && a.railT0 == b.railT0 &&
+         a.railT1 == b.railT1;
+}
+
+/** Keys for provenance primary selection. `faceKeyOf(row)` replaces the face
+ *  row with a row-free identity (the face's sorted vertex indices), so a
+ *  permutation of face rows does not change the order. Parameters compare
+ *  exactly, with no rounding. */
+template <typename FaceKeyOf>
+auto provenance_order_key(const SurfaceArrangementProvenance &value,
+                          const FaceKeyOf &faceKeyOf) {
+  return std::make_tuple(
+      value.sourceArc >= 0 ? 0 : 1, value.hardFeature ? 0 : 1,
+      value.layoutSupport ? 0 : 1, value.singularitySupport ? 0 : 1,
+      faceKeyOf(value.sourceFace), value.sourceArc, value.provenance,
+      value.family, value.strand, value.featureClass, value.railId,
+      value.curveId, value.sourceTopologyRegion, value.sourceChart,
+      value.proposalId, value.proposalSeedId, value.proposalSide,
+      value.proposalBoundarySegment, value.sourceT0, value.sourceT1,
+      value.railT0, value.railT1);
+}
+
+template <typename FaceKeyOf>
+auto provenance_rail_key(const SurfaceArrangementProvenance &value,
+                         const FaceKeyOf &faceKeyOf) {
+  return std::make_tuple(
+      value.railId.has_value() ? 0 : 1, value.hardFeature ? 0 : 1, value.railId,
+      value.curveId, value.sourceTopologyRegion, value.sourceChart,
+      faceKeyOf(value.sourceFace), std::min(value.railT0, value.railT1),
+      std::max(value.railT0, value.railT1));
+}
+
+template <typename FaceKeyOf>
+auto provenance_cell_key(const SurfaceArrangementProvenance &value,
+                         const bool inCellFaces, const FaceKeyOf &faceKeyOf) {
+  return std::make_tuple(
+      value.railId.has_value() ? 1 : 0, inCellFaces ? 0 : 1,
+      faceKeyOf(value.sourceFace), value.sourceTopologyRegion,
+      value.sourceChart, value.sourceArc, value.provenance, value.family,
+      value.strand, value.featureClass, value.railId, value.curveId,
+      value.sourceT0, value.sourceT1);
+}
+
+template <typename FaceKeyOf>
+auto provenance_cell_rail_key(const SurfaceArrangementProvenance &value,
+                              const FaceKeyOf &faceKeyOf) {
+  return std::make_tuple(
+      value.railId.has_value() ? 0 : 1, value.hardFeature ? 0 : 1, value.railId,
+      value.curveId, value.sourceArc, faceKeyOf(value.sourceFace),
+      value.railT0, value.railT1);
+}
+
+/** True when two neighbours of a sorted range tie on `key` but are not the
+ *  same record. The caller refuses with AmbiguousPrimaryProvenance. */
+template <typename Item, typename Key, typename Same>
+bool has_ambiguous_neighbour(const std::vector<Item> &sorted, const Key &key,
+                             const Same &same) {
+  for (std::size_t index = 1; index < sorted.size(); ++index) {
+    const Item &lhs = sorted[index - 1U];
+    const Item &rhs = sorted[index];
+    if (!(key(lhs) < key(rhs)) && !(key(rhs) < key(lhs)) && !same(lhs, rhs)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Index of the item minimal under `key`, or -1 when a different record
+ *  (not `same`) ties with it. The caller refuses in that case. */
+template <typename Item, typename Key, typename Same>
+int exact_minimum_index(const std::vector<Item> &items, const Key &key,
+                        const Same &same) {
+  if (items.empty()) {
+    return -1;
+  }
+  std::size_t best = 0U;
+  for (std::size_t index = 1; index < items.size(); ++index) {
+    if (key(items[index]) < key(items[best])) {
+      best = index;
+    }
+  }
+  for (std::size_t index = 0; index < items.size(); ++index) {
+    if (index != best && !(key(items[best]) < key(items[index])) &&
+        !(key(items[index]) < key(items[best])) &&
+        !same(items[index], items[best])) {
+      return -1;
+    }
+  }
+  return static_cast<int>(best);
+}
+
+/** Index of the record that supplies a halfedge's rail, or -1 when the
+ *  minimum is tied with a record that differs in a published rail field. */
+template <typename FaceKeyOf>
+int halfedge_rail_primary_index(
+    const std::vector<SurfaceArrangementProvenance> &records,
+    const FaceKeyOf &faceKeyOf) {
+  return exact_minimum_index(
+      records,
+      [&](const SurfaceArrangementProvenance &value) {
+        return provenance_rail_key(value, faceKeyOf);
+      },
+      [](const SurfaceArrangementProvenance &lhs,
+         const SurfaceArrangementProvenance &rhs) {
+        return halfedge_rail_published_equal(lhs, rhs);
+      });
 }
 
 } // namespace surface_arrangement_detail
