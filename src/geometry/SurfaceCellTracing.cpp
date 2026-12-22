@@ -9,6 +9,7 @@
 #include <directional/authority/CanonicalRoute.h>
 #include <directional/authority/FieldExactSquareRoots.h>
 #include <directional/authority/GridAutomorphism.h>
+#include <directional/authority/SourceCanonicalOrder.h>
 #include <directional/core/TriMesh.h>
 #include <directional/diagnostics/RemeshDiagnostics.h>
 #include <directional/numerics/ExactGeometry.h>
@@ -2489,12 +2490,12 @@ bool field_aligned_queue_event_is_later(
     return first.key > second.key;
   }
   if (first.kind != second.kind) return first.kind > second.kind;
-  if (first.sourceFace != second.sourceFace)
-    return first.sourceFace > second.sourceFace;
-  if (first.firstTrace != second.firstTrace)
-    return first.firstTrace > second.firstTrace;
-  if (first.secondTrace != second.secondTrace)
-    return first.secondTrace > second.secondTrace;
+  if (first.sourceFaceRanks != second.sourceFaceRanks)
+    return first.sourceFaceRanks > second.sourceFaceRanks;
+  if (first.firstTraceRank != second.firstTraceRank)
+    return first.firstTraceRank > second.firstTraceRank;
+  if (first.secondTraceRank != second.secondTraceRank)
+    return first.secondTraceRank > second.secondTraceRank;
   return first.secondSegment > second.secondSegment;
 }
 
@@ -4608,6 +4609,37 @@ canonical_field_aligned_traces_and_events(
     const bool stopAtLaterSlideEntry, const bool deleteClaimedCoTraces) {
   const authority::FieldBranchTopology &topology =
       fieldTransportAtlas.branch_topology();
+  // Tie keys are row-free: they read canonical vertex ranks, never source rows
+  // (E02-T20). A source that the canonical order refuses has no row-free tie
+  // order, so the producer refuses it with its typed source-binding error.
+  const authority::SourceCanonicalOrderResult canonicalResult =
+      authority::compute_source_canonical_order(sourceMesh);
+  if (std::holds_alternative<authority::SourceCanonicalOrderFailure>(
+          canonicalResult)) {
+    return field_aligned_error(
+        FieldAlignedCurveNetworkErrorCode::InvalidSourceBinding);
+  }
+  const auto &canonicalOrder =
+      std::get<authority::SourceCanonicalOrder>(canonicalResult);
+  // Trace index i is the port at candidate.singularityPorts[i].
+  const auto stamp_canonical_keys = [&](FieldAlignedQueueEvent &event) {
+    std::array<std::size_t, 3> faceRanks{};
+    const auto vertices = event.sourceFace.vertices();
+    for (std::size_t corner = 0U; corner < faceRanks.size(); ++corner) {
+      faceRanks[corner] = canonicalOrder.vertex_rank(vertices[corner]);
+    }
+    std::sort(faceRanks.begin(), faceRanks.end());
+    const auto traceRank = [&](const std::size_t traceIndex) {
+      const FieldAlignedSingularityPort &port =
+          candidate.singularityPorts[traceIndex];
+      return std::array<std::size_t, 2>{
+          canonicalOrder.vertex_rank(port.sourceVertex),
+          static_cast<std::size_t>(port.ordinal)};
+    };
+    event.sourceFaceRanks = faceRanks;
+    event.firstTraceRank = traceRank(event.firstTrace);
+    event.secondTraceRank = traceRank(event.secondTrace);
+  };
   candidate.arrivalPriority = priority;
   candidate.candidateTraces.clear();
   candidate.candidateTraces.reserve(candidate.singularityPorts.size());
@@ -4872,6 +4904,7 @@ canonical_field_aligned_traces_and_events(
     event.key = field_aligned_priority_key(priority, moving.arrival);
     event.arrival = moving.arrival;
     event.carrierLocus = entry->locus;
+    stamp_canonical_keys(event);
     return event;
   };
 
@@ -4898,6 +4931,7 @@ canonical_field_aligned_traces_and_events(
       event.arrival = runtime.proposal->endArrival;
       event.firstTrace = traceIndex;
       event.sourceFace = runtime.proposal->segment.sourceFace;
+      stamp_canonical_keys(event);
       queue.push(std::move(event));
     }
 
@@ -4977,6 +5011,7 @@ canonical_field_aligned_traces_and_events(
             event.arrival = firstRuntime.arrival;
             event.carrierLocus = authority::FieldBoundaryPoint{
                 entry->carrier, authority::ExactUnitParameter{entry->parameter}};
+            stamp_canonical_keys(event);
             queue.push(std::move(event));
             continue;
           }
@@ -5029,6 +5064,7 @@ canonical_field_aligned_traces_and_events(
                             : *firstArrival;
         event.sourceFace = firstRuntime.proposal->segment.sourceFace;
         event.barycentric = *contact.barycentric;
+        stamp_canonical_keys(event);
         queue.push(std::move(event));
       }
     }
@@ -5136,6 +5172,7 @@ canonical_field_aligned_traces_and_events(
           event.arrival = *movingArrival;
           event.sourceFace = movingRuntime.proposal->segment.sourceFace;
           event.barycentric = *contact.barycentric;
+          stamp_canonical_keys(event);
           queue.push(std::move(event));
         }
       }

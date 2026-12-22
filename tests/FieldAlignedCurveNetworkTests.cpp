@@ -17768,6 +17768,65 @@ TEST(TraceTerminationCorrection, ArcLengthQueueOrdersByExactArrivalBeforeIndex) 
   EXPECT_TRUE(isLater(eighteen, twoEight));
 }
 
+// Exact arrivals tie, so the queue falls to the row-free keys. A source row
+// permutation relabels faces and traces but keeps their canonical ranks, so the
+// same events must order the same way under it (E02-T20).
+TEST(TraceTerminationCorrection, ExactTieOrderIsRowFreeUnderSourceRowPermutation) {
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  const auto isLater = [](const FieldAlignedQueueEventOrder &first,
+                          const FieldAlignedQueueEventOrder &second) {
+    return field_aligned_queue_event_is_later(
+        directional::geometry::FieldTraceArrivalPriority::ArcLengthFiltered,
+        first, second);
+  };
+  // Both arrivals are sqrt(2), an exact tie.
+  const FieldAlignedArrivalMeasure tie{1U, {exact_integer(2)}};
+  const auto makeEvent = [&tie](const SourceFaceTopologyKey &face,
+                                const std::array<std::size_t, 3> &faceRanks,
+                                const std::size_t firstTrace,
+                                const std::array<std::size_t, 2> &traceRank) {
+    return FieldAlignedQueueEventOrder{
+        .kind = FieldAlignedQueueEventKind::Contact,
+        .key = 0U,
+        .firstTrace = firstTrace,
+        .secondTrace = 0U,
+        .secondSegment = 0U,
+        .arrival = tie,
+        .sourceFace = face,
+        .sourceFaceRanks = faceRanks,
+        .firstTraceRank = traceRank,
+        .secondTraceRank = {0U, 0U}};
+  };
+
+  // Faces: rows 0..2 hold canonical ranks {0,1,2}, rows 3..5 hold {3,4,5}.
+  // The permuted build swaps the two row blocks and keeps every rank.
+  const auto lowFace = topology_face(0, 1, 2, 6U);
+  const auto highFace = topology_face(3, 4, 5, 6U);
+  const auto lowFacePermuted = topology_face(3, 4, 5, 6U);
+  const auto highFacePermuted = topology_face(0, 1, 2, 6U);
+  const auto lowRanks = std::array<std::size_t, 3>{0U, 1U, 2U};
+  const auto highRanks = std::array<std::size_t, 3>{3U, 4U, 5U};
+  const auto low = makeEvent(lowFace, lowRanks, 0U, {0U, 0U});
+  const auto high = makeEvent(highFace, highRanks, 0U, {0U, 0U});
+  const auto lowPermuted = makeEvent(lowFacePermuted, lowRanks, 0U, {0U, 0U});
+  const auto highPermuted = makeEvent(highFacePermuted, highRanks, 0U, {0U, 0U});
+  EXPECT_TRUE(isLater(high, low));
+  EXPECT_FALSE(isLater(low, high));
+  EXPECT_TRUE(isLater(highPermuted, lowPermuted));
+  EXPECT_FALSE(isLater(lowPermuted, highPermuted));
+
+  // Traces: on one face, trace rows 1 and 2 hold ranks {(2,0)} and {(1,0)}.
+  // The permuted build swaps the trace rows and keeps both ranks.
+  const auto byTraceRow1 = makeEvent(lowFace, lowRanks, 1U, {2U, 0U});
+  const auto byTraceRow2 = makeEvent(lowFace, lowRanks, 2U, {1U, 0U});
+  const auto byTraceRow1Permuted = makeEvent(lowFace, lowRanks, 2U, {2U, 0U});
+  const auto byTraceRow2Permuted = makeEvent(lowFace, lowRanks, 1U, {1U, 0U});
+  EXPECT_TRUE(isLater(byTraceRow1, byTraceRow2));
+  EXPECT_FALSE(isLater(byTraceRow2, byTraceRow1));
+  EXPECT_TRUE(isLater(byTraceRow1Permuted, byTraceRow2Permuted));
+  EXPECT_FALSE(isLater(byTraceRow2Permuted, byTraceRow1Permuted));
+}
+
 // Vertex hit on the face (0,1,2) of make_square_mesh, with corners
 // P0 = (0,0), P1 = (1,0), P2 = (1,1). The entry is corner P2 and the vertex is
 // corner P0, so the production arc from entry to vertex is |P2 - P0| = sqrt(2),

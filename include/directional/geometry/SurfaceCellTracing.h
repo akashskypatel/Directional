@@ -923,7 +923,9 @@ enum class FieldAlignedQueueEventKind : std::uint8_t {
 
 // The fields that order a field-aligned queue event. ArcLengthFiltered events
 // order by `arrival`; StepCount orders by `key`, the exact step count. A tie
-// falls to the kind, source face, and trace and segment indices.
+// falls to the kind, the canonical source face, the canonical trace keys, and
+// the segment index. The trace and face keys are row-free (E02-T20); the trace
+// indices and `sourceFace` stay as locators.
 struct FieldAlignedQueueEventOrder {
   FieldAlignedQueueEventKind kind = FieldAlignedQueueEventKind::SegmentEnd;
   std::size_t key = 0U;
@@ -932,6 +934,11 @@ struct FieldAlignedQueueEventOrder {
   std::size_t secondSegment = 0U;
   FieldAlignedArrivalMeasure arrival;
   authority::SourceFaceTopologyKey sourceFace;
+  // Sorted canonical vertex ranks of sourceFace.
+  std::array<std::size_t, 3> sourceFaceRanks{};
+  // (canonical vertex rank, port ordinal) of the first and second trace.
+  std::array<std::size_t, 2> firstTraceRank{};
+  std::array<std::size_t, 2> secondTraceRank{};
 };
 
 // True when `first` is popped later than `second` under `priority`.
