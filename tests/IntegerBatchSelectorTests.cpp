@@ -90,7 +90,8 @@ directional::pipeline::RemeshResult run_batching_integration(
       directional::IntegrationSolveStrategy::DirectOnly;
   options.integerBatching.strategy = strategy;
   return directional::pipeline::remesh_from_raw_cross_field(
-      mesh.vertices, mesh.faces, make_axis_raw_field(mesh.faces.rows()),
+      mesh.vertices, mesh.faces,
+      make_axis_raw_field(static_cast<int>(mesh.faces.rows())),
       options);
 }
 

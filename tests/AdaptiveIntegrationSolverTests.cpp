@@ -231,7 +231,8 @@ TEST(AdaptiveIntegrationSolverPhase01, AdaptiveSolverRejectsNonFiniteCandidate) 
 TEST(AdaptiveIntegrationSolverPhase01,
      AdaptiveAndDirectProduceEquivalentIntegrationQuality) {
   const SyntheticMesh mesh = make_grid_mesh(2);
-  const Eigen::MatrixXd rawField = make_axis_raw_field(mesh.faces.rows());
+  const Eigen::MatrixXd rawField =
+      make_axis_raw_field(static_cast<int>(mesh.faces.rows()));
 
   directional::pipeline::RemeshOptions directOptions;
   directOptions.lengthRatio = 0.2;
@@ -267,7 +268,8 @@ TEST(AdaptiveIntegrationSolverPhase01,
 TEST(AdaptiveIntegrationSolverPhase01,
      AdaptiveAndDirectProduceEquivalentRemeshTopologySignature) {
   const SyntheticMesh mesh = make_grid_mesh(2);
-  const Eigen::MatrixXd rawField = make_axis_raw_field(mesh.faces.rows());
+  const Eigen::MatrixXd rawField =
+      make_axis_raw_field(static_cast<int>(mesh.faces.rows()));
 
   directional::pipeline::RemeshOptions directOptions;
   directOptions.lengthRatio = 0.2;
