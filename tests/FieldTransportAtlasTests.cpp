@@ -3901,6 +3901,79 @@ TEST(FieldTransportAtlas, PublishesEdgeSupportedPortFromFaceObtuseAtVertex) {
   }
 }
 
+// Fan of six unit rays at 0, 60, 130, 200, 260 and 320 degrees, so the ray to
+// vertex 0 lies on the x-axis and the field direction can match it exactly.
+// Face (lower, upper) carries field angle offset - (lower + upper) / 8 degrees.
+TEST(FieldTransportAtlas, PublishesEdgeSupportedPortForSeparatrixOnRadialRay) {
+  const std::array<double, 6> rays{0.0, 60.0, 130.0, 200.0, 260.0, 320.0};
+  const std::array<double, 6> radii{1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
+  const TriMesh mesh = make_planar_saddle_fan(rays, radii);
+  const auto sourceAuthority = make_source_authority(mesh);
+  ASSERT_TRUE(sourceAuthority.has_value());
+  const auto vertex = [](const int index) {
+    return SourceVertexId::from_index(index, 7U).value();
+  };
+  const auto face = [&](const int a, const int b, const int c) {
+    return SourceFaceTopologyKey::make({vertex(a), vertex(b), vertex(c)})
+        .value();
+  };
+  const auto edge = [](const int a, const int b) {
+    return SourceEdgeTopologyKey::from_indices(a, b, 7U).value();
+  };
+
+  // Field angles 77.5, 61.25, 43.75, 27.5, 12.5 and 0 degrees. The separatrices
+  // inside the wedges sit at 61.25, 133.75, 207.5 and 282.5 degrees. The
+  // separatrix at 0 degrees lies exactly on the ray to vertex 0, so the index
+  // -1 centre has four wedge classes and one edge-supported port.
+  CrossFieldResult field;
+  ASSERT_NO_FATAL_FAILURE(make_planar_saddle_field(mesh, 85.0, field, rays));
+  const auto built = FieldTransportAtlas::make(mesh, *sourceAuthority, {}, field);
+  ASSERT_TRUE(built) << describe_field_atlas_build_error(built.error());
+  std::vector<FieldSingularityPortAttachment> ports;
+  for (const FieldSingularityFact &singularity : built.value().singularities()) {
+    if (singularity.sourceVertex != vertex(6)) continue;
+    EXPECT_EQ(-1, singularity.indexNumerator);
+    for (const auto &attachment :
+         built.value().branch_topology().singularity_port_attachments()) {
+      if (attachment.singularity == singularity.id) ports.push_back(attachment);
+    }
+  }
+  ASSERT_EQ(5U, ports.size());
+  const auto onRay = std::count_if(
+      ports.begin(), ports.end(), [&](const FieldSingularityPortAttachment &port) {
+        return port.firstOutgoingCarrier == edge(0, 6) &&
+               (port.startFace == face(5, 0, 6) ||
+                port.startFace == face(0, 1, 6));
+      });
+  EXPECT_EQ(1, onRay);
+}
+
+// Same ray as the test above, but the field angle 0 degrees now sits in face
+// (0, 60) rather than face (320, 0). The separatrix on the ray must still be
+// counted exactly once, so the atlas publishes five ports and builds.
+TEST(FieldTransportAtlas, CountsSeparatrixOnRadialRayOnceFromEitherFace) {
+  const std::array<double, 6> rays{0.0, 60.0, 130.0, 200.0, 260.0, 320.0};
+  const std::array<double, 6> radii{1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
+  const TriMesh mesh = make_planar_saddle_fan(rays, radii);
+  const auto sourceAuthority = make_source_authority(mesh);
+  ASSERT_TRUE(sourceAuthority.has_value());
+  CrossFieldResult field;
+  ASSERT_NO_FATAL_FAILURE(make_planar_saddle_field(mesh, 7.5, field, rays));
+  const auto built = FieldTransportAtlas::make(mesh, *sourceAuthority, {}, field);
+  ASSERT_TRUE(built) << describe_field_atlas_build_error(built.error());
+  std::size_t ports = 0U;
+  for (const FieldSingularityFact &singularity : built.value().singularities()) {
+    if (singularity.sourceVertex != SourceVertexId::from_index(6, 7U).value()) {
+      continue;
+    }
+    for (const auto &attachment :
+         built.value().branch_topology().singularity_port_attachments()) {
+      if (attachment.singularity == singularity.id) ++ports;
+    }
+  }
+  EXPECT_EQ(5U, ports);
+}
+
 TEST(FieldTransportAtlas, BranchTopologyIsInvariantToEquivalentZ4Relabeling) {
   const TriMesh mesh = make_skew_four_triangle_fan();
   const auto sourceAuthority = make_source_authority(mesh);

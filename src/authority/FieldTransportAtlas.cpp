@@ -976,8 +976,12 @@ build_singularity_attachments(
           const auto short_of = weight(nextFace, target->direction, shared);
           const auto ahead =
               weight(nextFace, target->direction, nextFace.nextVertex);
+          // ahead == 0 is a branch exactly on the shared radial ray in the next
+          // face. Its in-sector test needs ahead > 0 and this face's needs
+          // behind >= 0, so a straddle with behind < 0 and ahead <= 0 is never
+          // also an in-sector incidence on either side.
           if (past && behind && short_of && ahead && *past > zero &&
-              *behind < zero && *short_of > zero && *ahead < zero) {
+              *behind < zero && *short_of > zero && *ahead <= zero) {
             ++straddles;
             listed << " (" << fanIndex << ','
                    << static_cast<int>(pairing.branch.value()) << ','
