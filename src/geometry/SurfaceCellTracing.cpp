@@ -16664,50 +16664,105 @@ bool canonicalize_periodic_chart_barycentric(
   return barycentric.allFinite();
 }
 
-// Exact barycentric coordinates of an exact node in the stored chart triangle
-// with corner values `corner`, by Cramer's rule. Orientation is certified before
-// location, so a non-positive determinant is not a chart triangle: NotLocated.
-BoundedDiskPointLocation exact_periodic_barycentric(
-    const std::array<Eigen::Vector2d, 3> &corner,
-    const std::array<authority::FieldExactRational, 2> &node,
-    std::array<authority::FieldExactRational, 3> &barycentric) {
+bool periodic_exact_wide(const authority::FieldExactRational &value) {
+  return value.magnitude_bits() > authority::kFieldExactContinuationMagnitudeBits;
+}
+
+// Converts the corners of one chart triangle (already in chart orientation). The
+// corner refusals come first, then the determinant refusals, as in a node location.
+PeriodicExactTriangle make_periodic_exact_triangle(
+    const std::array<Eigen::Vector2d, 3> &corner) {
   using Exact = authority::FieldExactRational;
-  const auto wide = [](const Exact &value) {
-    return value.magnitude_bits() >
-           authority::kFieldExactContinuationMagnitudeBits;
-  };
+  PeriodicExactTriangle exact;
   std::array<std::array<Exact, 2>, 3> a{};
   for (std::size_t vertex = 0; vertex < 3U; ++vertex) {
     const auto x = Exact::from_double_exact(corner[vertex].x());
     const auto y = Exact::from_double_exact(corner[vertex].y());
-    if (!x || !y) return BoundedDiskPointLocation::NotLocated;
+    if (!x || !y) {
+      exact.cornerStatus = BoundedDiskPointLocation::NotLocated;
+      return exact;
+    }
     a[vertex] = {*x, *y};
-    if (wide(a[vertex][0]) || wide(a[vertex][1])) {
-      return BoundedDiskPointLocation::WidthExceeded;
+    if (periodic_exact_wide(a[vertex][0]) || periodic_exact_wide(a[vertex][1])) {
+      exact.cornerStatus = BoundedDiskPointLocation::WidthExceeded;
+      return exact;
     }
   }
-  if (wide(node[0]) || wide(node[1])) {
+  exact.cornerStatus = BoundedDiskPointLocation::Located;
+  exact.origin = a[0];
+  exact.edgeU = {a[1][0] - a[0][0], a[1][1] - a[0][1]};
+  exact.edgeV = {a[2][0] - a[0][0], a[2][1] - a[0][1]};
+  exact.determinant = exact.edgeU[0] * exact.edgeV[1] - exact.edgeU[1] * exact.edgeV[0];
+  if (periodic_exact_wide(exact.determinant)) {
+    exact.determinantStatus = BoundedDiskPointLocation::WidthExceeded;
+  } else if (!(Exact::from_integer(0) < exact.determinant)) {
+    exact.determinantStatus = BoundedDiskPointLocation::NotLocated;
+  } else {
+    exact.determinantStatus = BoundedDiskPointLocation::Located;
+  }
+  return exact;
+}
+
+// Exact barycentric coordinates of an exact node in a converted chart triangle, by
+// Cramer's rule. Orientation is certified before location, so a non-positive
+// determinant is not a chart triangle: NotLocated.
+BoundedDiskPointLocation locate_periodic_exact_node(
+    const PeriodicExactTriangle &triangle,
+    const std::array<authority::FieldExactRational, 2> &node,
+    std::array<authority::FieldExactRational, 3> &barycentric) {
+  using Exact = authority::FieldExactRational;
+  if (triangle.cornerStatus != BoundedDiskPointLocation::Located) {
+    return triangle.cornerStatus;
+  }
+  if (periodic_exact_wide(node[0]) || periodic_exact_wide(node[1])) {
     return BoundedDiskPointLocation::WidthExceeded;
   }
-  const Exact ux = a[1][0] - a[0][0];
-  const Exact uy = a[1][1] - a[0][1];
-  const Exact vx = a[2][0] - a[0][0];
-  const Exact vy = a[2][1] - a[0][1];
-  const Exact determinant = ux * vy - uy * vx;
-  if (wide(determinant)) return BoundedDiskPointLocation::WidthExceeded;
-  if (!(Exact::from_integer(0) < determinant)) {
-    return BoundedDiskPointLocation::NotLocated;
+  if (triangle.determinantStatus != BoundedDiskPointLocation::Located) {
+    return triangle.determinantStatus;
   }
-  const Exact px = node[0] - a[0][0];
-  const Exact py = node[1] - a[0][1];
+  const Exact &ux = triangle.edgeU[0];
+  const Exact &uy = triangle.edgeU[1];
+  const Exact &vx = triangle.edgeV[0];
+  const Exact &vy = triangle.edgeV[1];
+  const Exact &determinant = triangle.determinant;
+  const Exact px = node[0] - triangle.origin[0];
+  const Exact py = node[1] - triangle.origin[1];
   const Exact x = (px * vy - vx * py) / determinant;
   const Exact y = (ux * py - uy * px) / determinant;
   const Exact w = Exact::from_integer(1) - x - y;
-  if (wide(x) || wide(y) || wide(w)) {
+  if (periodic_exact_wide(x) || periodic_exact_wide(y) || periodic_exact_wide(w)) {
     return BoundedDiskPointLocation::WidthExceeded;
   }
   barycentric = {w, x, y};
   return BoundedDiskPointLocation::Located;
+}
+
+// Exact barycentric coordinates of an exact node in the stored chart triangle
+// with corner values `corner`. Converts the corners on each call; callers that
+// test many nodes against one chart use make_periodic_exact_triangle once.
+BoundedDiskPointLocation exact_periodic_barycentric(
+    const std::array<Eigen::Vector2d, 3> &corner,
+    const std::array<authority::FieldExactRational, 2> &node,
+    std::array<authority::FieldExactRational, 3> &barycentric) {
+  return locate_periodic_exact_node(make_periodic_exact_triangle(corner), node,
+                                    barycentric);
+}
+
+// Converts every triangle of a chart, with the corners swapped for a reversed chart
+// as in locate_periodic_chart_node. Sorted vertex keys are kept for piece ownership.
+std::vector<PeriodicExactTriangle> make_periodic_exact_triangles(
+    const std::vector<PeriodicLocatorTriangle> &triangles, const bool reversed) {
+  std::vector<PeriodicExactTriangle> exact;
+  exact.reserve(triangles.size());
+  for (const PeriodicLocatorTriangle &triangle : triangles) {
+    std::array<Eigen::Vector2d, 3> corner = triangle.uv;
+    if (reversed) std::swap(corner[1], corner[2]);
+    PeriodicExactTriangle converted = make_periodic_exact_triangle(corner);
+    converted.sortedVertices = triangle.vertices;
+    std::sort(converted.sortedVertices.begin(), converted.sortedVertices.end());
+    exact.push_back(std::move(converted));
+  }
+  return exact;
 }
 
 std::vector<SurfaceTraceSegment> periodic_chart_segment(
@@ -18224,6 +18279,10 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
     return result;
   }
   const bool chartReversed = verdict == PeriodicChartVerdict::Reversed;
+  // Each side clip tests every chart triangle, so the exact corners are converted
+  // once here rather than on every side.
+  const std::vector<PeriodicExactTriangle> exactLocatorTriangles =
+      make_periodic_exact_triangles(locatorTriangles, chartReversed);
 
   // Derive one complete periodic source route from the first topological strip.
   // Face-cycle ownership stays typed; only matrix/transition calls receive a
@@ -18649,7 +18708,7 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
         const int sign = deltaTotal.value() >= 0 ? 1 : -1;
         std::vector<PeriodicSidePiece> pieces;
         const SurfacePhaseFrontFailureReason clip = clip_periodic_chart_side(
-            locatorTriangles, chartReversed,
+            exactLocatorTriangles, chartReversed,
             cellUv[static_cast<std::size_t>(side)],
             cellUv[static_cast<std::size_t>((side + 1) % 4)], pieces);
         if (clip != SurfacePhaseFrontFailureReason::None) {
@@ -19327,6 +19386,15 @@ SurfacePhaseFrontFailureReason clip_periodic_chart_side(
     const std::array<authority::FieldExactRational, 2> &start,
     const std::array<authority::FieldExactRational, 2> &end,
     std::vector<PeriodicSidePiece> &pieces) {
+  return clip_periodic_chart_side(make_periodic_exact_triangles(triangles, reversed),
+                                  reversed, start, end, pieces);
+}
+
+SurfacePhaseFrontFailureReason clip_periodic_chart_side(
+    const std::vector<PeriodicExactTriangle> &triangles, const bool reversed,
+    const std::array<authority::FieldExactRational, 2> &start,
+    const std::array<authority::FieldExactRational, 2> &end,
+    std::vector<PeriodicSidePiece> &pieces) {
   using Exact = authority::FieldExactRational;
   const Exact zero = Exact::from_integer(0);
   const Exact one = Exact::from_integer(1);
@@ -19345,23 +19413,19 @@ SurfacePhaseFrontFailureReason clip_periodic_chart_side(
     std::array<Exact, 3> endBarycentric;
   };
   const auto sorted_key = [&triangles](const std::size_t index) {
-    std::array<int, 3> key = triangles[index].vertices;
-    std::sort(key.begin(), key.end());
-    return key;
+    return triangles[index].sortedVertices;
   };
   std::vector<Interval> intervals;
   std::vector<Exact> breaks{zero, one};
   for (std::size_t index = 0; index < triangles.size(); ++index) {
-    // The chart is certified in one orientation; a reversed chart is located
-    // with the corners swapped, as in locate_periodic_chart_node.
-    std::array<Eigen::Vector2d, 3> corner = triangles[index].uv;
-    if (reversed) std::swap(corner[1], corner[2]);
+    // The triangles were converted with the corners swapped for a reversed chart,
+    // as in locate_periodic_chart_node.
     std::array<Exact, 3> b0;
     std::array<Exact, 3> b1;
     const BoundedDiskPointLocation startLocation =
-        exact_periodic_barycentric(corner, start, b0);
+        locate_periodic_exact_node(triangles[index], start, b0);
     const BoundedDiskPointLocation endLocation =
-        exact_periodic_barycentric(corner, end, b1);
+        locate_periodic_exact_node(triangles[index], end, b1);
     if (startLocation == BoundedDiskPointLocation::WidthExceeded ||
         endLocation == BoundedDiskPointLocation::WidthExceeded) {
       return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;

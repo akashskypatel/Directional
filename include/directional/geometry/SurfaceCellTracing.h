@@ -2293,6 +2293,20 @@ struct PeriodicLocatorTriangle {
   std::array<Eigen::Vector2d, 3> uv;
 };
 
+// Exact form of one periodic locator triangle, converted once per chart with its
+// corners in chart orientation. The two statuses are the refusals that depend on
+// the triangle alone, in the order a node location meets them; Located means the
+// stage passed.
+struct PeriodicExactTriangle {
+  BoundedDiskPointLocation cornerStatus = BoundedDiskPointLocation::NotLocated;
+  BoundedDiskPointLocation determinantStatus = BoundedDiskPointLocation::NotLocated;
+  std::array<int, 3> sortedVertices{};
+  std::array<authority::FieldExactRational, 2> origin;
+  std::array<authority::FieldExactRational, 2> edgeU;
+  std::array<authority::FieldExactRational, 2> edgeV;
+  authority::FieldExactRational determinant;
+};
+
 enum class PeriodicChartVerdict { Positive, Reversed, Uncertified };
 
 // Certifies the orientation of every stored periodic chart triangle exactly. All
@@ -2339,6 +2353,14 @@ struct PeriodicSidePiece {
 // endpoints coincide is dropped. Refusals are those of locate_periodic_chart_node.
 [[nodiscard]] SurfacePhaseFrontFailureReason clip_periodic_chart_side(
     const std::vector<PeriodicLocatorTriangle> &triangles, bool reversed,
+    const std::array<authority::FieldExactRational, 2> &start,
+    const std::array<authority::FieldExactRational, 2> &end,
+    std::vector<PeriodicSidePiece> &pieces);
+
+// The same clip for triangles already converted by their chart, which callers that
+// clip many sides of one chart use to avoid converting the corners on every call.
+[[nodiscard]] SurfacePhaseFrontFailureReason clip_periodic_chart_side(
+    const std::vector<PeriodicExactTriangle> &triangles, bool reversed,
     const std::array<authority::FieldExactRational, 2> &start,
     const std::array<authority::FieldExactRational, 2> &end,
     std::vector<PeriodicSidePiece> &pieces);
