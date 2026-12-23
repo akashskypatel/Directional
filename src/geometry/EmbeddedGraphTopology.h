@@ -696,17 +696,3 @@ using CandidateResult =
     S4ExecutionDiagnostics *diagnostics = nullptr);
 
 } // namespace directional::geometry::surface_cut_graph_test_detail
-
-namespace directional::geometry::surface_cut_graph_detail {
-
-/**
- * Removes non-fixed cut arcs that end at a degree-one vertex of the
- * fixed-plus-kept graph, repeating until none remains. Fixed arcs are never
- * removed; an arc in both sets counts as fixed.
- */
-[[nodiscard]] std::set<authority::SourceEdgeTopologyKey>
-prune_dead_end_cut_arcs(
-    const std::set<authority::SourceEdgeTopologyKey> &cutSet,
-    const std::set<authority::SourceEdgeTopologyKey> &fixedArcs);
-
-} // namespace directional::geometry::surface_cut_graph_detail

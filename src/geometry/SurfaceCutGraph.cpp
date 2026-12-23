@@ -1087,18 +1087,6 @@ CandidateResult canonical_candidate(
   }
   const auto mandatory=mandatory_source_edges(network); for(const auto &edge:mandatory)if(topology->incidentFaces.count(edge)==0U){auto failure=cut_error(SurfaceCutGraphErrorCode::InvalidNetworkBinding);failure.sourceEdge=edge;return failure;}
   const auto crossedBuild=trace_crossed_source_edges(*topology,network);if(const auto *failure=std::get_if<SurfaceCutGraphError>(&crossedBuild))return *failure;const auto &traceCrossed=std::get<std::set<authority::SourceEdgeTopologyKey>>(crossedBuild);const auto slideCarriers=trace_slide_carrier_source_edges(network);
-  // Arcs no pruning may remove: mandatory, trace-crossed, slide carriers, and
-  // every carrier or terminal edge of a candidate trace.
-  std::set<authority::SourceEdgeTopologyKey> fixedArcs = mandatory;
-  fixedArcs.insert(traceCrossed.begin(), traceCrossed.end());
-  fixedArcs.insert(slideCarriers.begin(), slideCarriers.end());
-  for (const auto &trace : network.candidate_traces()) {
-    for (const auto &segment : trace.segments) {
-      if (segment.incomingCarrier.has_value()) fixedArcs.insert(*segment.incomingCarrier);
-      fixedArcs.insert(segment.outgoingCarrier);
-    }
-    if (trace.terminalPoint.has_value()) fixedArcs.insert(trace.terminalPoint->edge);
-  }
   std::set<authority::SourceEdgeTopologyKey> cuts;
   bool saturationUsed=false;std::optional<authority::SourceFaceTopologyKey> saturationLocus;std::size_t saturationPromotedEdgeCount=0U;
   std::size_t certificationAttemptIndex = 0U;
@@ -1154,36 +1142,8 @@ CandidateResult canonical_candidate(
         certificate.saturationUsed = saturationUsed;
         certificate.saturationLocus = saturationLocus;
         certificate.saturationPromotedEdgeCount = saturationPromotedEdgeCount;
-        std::vector<authority::SourceEdgeTopologyKey> publishedCuts = cutVector;
-        const auto prunedCuts =
-            surface_cut_graph_detail::prune_dead_end_cut_arcs(cuts, fixedArcs);
-        if (prunedCuts.size() != cuts.size()) {
-          const std::vector<authority::SourceEdgeTopologyKey> prunedVector(
-              prunedCuts.begin(), prunedCuts.end());
-          const auto prunedEvidence = classify_cut_candidates(
-              *topology, mandatory, traceCrossed, slideCarriers, prunedCuts);
-          const auto prunedBuild = build_embedded_graph_topology(
-              sourceFaces, sourceVertexCount, sourceAuthority, network,
-              prunedVector);
-          if (const auto *prunedEmbedded =
-                  std::get_if<EmbeddedGraphTopology>(&prunedBuild)) {
-            const auto prunedCertificateBuild = certify_actual_embedded_topology(
-                *prunedEmbedded, network, prunedVector, prunedEvidence);
-            if (const auto *prunedCertificate =
-                    std::get_if<SurfaceCutGraphCellularityCertificate>(
-                        &prunedCertificateBuild);
-                prunedCertificate != nullptr &&
-                prunedCertificate->proves_embedded_cellularity()) {
-              publishedCuts = prunedVector;
-              certificate = *prunedCertificate;
-              certificate.saturationUsed = saturationUsed;
-              certificate.saturationLocus = saturationLocus;
-              certificate.saturationPromotedEdgeCount = saturationPromotedEdgeCount;
-            }
-          }
-        }
         SurfaceCutGraphCandidate result;
-        result.cutEdges = publishedCuts;
+        result.cutEdges = cutVector;
         result.certificate = std::move(certificate);
         result.sourceDigest = network.source_digest();
         result.atlasDigest = network.atlas_digest();
@@ -1291,43 +1251,6 @@ CandidateResult canonical_candidate_without_s4_for_test(
 }
 
 } // namespace surface_cut_graph_test_detail
-
-namespace surface_cut_graph_detail {
-
-std::set<authority::SourceEdgeTopologyKey> prune_dead_end_cut_arcs(
-    const std::set<authority::SourceEdgeTopologyKey> &cutSet,
-    const std::set<authority::SourceEdgeTopologyKey> &fixedArcs) {
-  std::set<authority::SourceEdgeTopologyKey> kept = cutSet;
-  bool changed = true;
-  while (changed) {
-    changed = false;
-    std::map<authority::SourceVertexId, std::size_t> degree;
-    for (const auto &arc : fixedArcs) {
-      ++degree[arc.first()];
-      ++degree[arc.second()];
-    }
-    for (const auto &arc : kept) {
-      if (fixedArcs.count(arc) != 0U) continue;
-      ++degree[arc.first()];
-      ++degree[arc.second()];
-    }
-    for (auto it = kept.begin(); it != kept.end();) {
-      if (fixedArcs.count(*it) == 0U &&
-          (degree[it->first()] == 1U || degree[it->second()] == 1U)) {
-        const auto doomed = *it;
-        it = kept.erase(it);
-        --degree[doomed.first()];
-        --degree[doomed.second()];
-        changed = true;
-      } else {
-        ++it;
-      }
-    }
-  }
-  return kept;
-}
-
-} // namespace surface_cut_graph_detail
 
 SurfaceCutGraphBuildResult SurfaceCutGraph::make(
     const Eigen::MatrixXi &sourceFaces, const std::size_t sourceVertexCount,
