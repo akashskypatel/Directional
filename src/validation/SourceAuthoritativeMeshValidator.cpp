@@ -1,5 +1,6 @@
 #include <directional/validation/SourceAuthoritativeMeshValidator.h>
 
+#include <directional/numerics/CertifiedSignFilter.h>
 #include <directional/numerics/ExactGeometry.h>
 
 namespace directional::validation::source_authoritative_detail {
@@ -181,18 +182,38 @@ std::size_t quad_fan_corner(const Eigen::MatrixXd &vertices,
       })) {
     return 0U;
   }
-  std::array<exact_predicates::ExactPoint3, 4> p;
+  // Reflex when the turn at the corner opposes the polygon normal. The
+  // certified filter decides each sign when its bound allows; the exact
+  // rational normal and corners are built only when some sign is undecided.
+  std::array<Eigen::Vector3d, 4> corners;
   for (std::size_t corner = 0; corner < 4U; ++corner) {
-    p[corner] = exact_vertex(vertices, quad[corner]);
+    corners[corner] = vertices.row(quad[corner]).transpose();
   }
-  const exact_predicates::ExactPoint3 normal =
-      exact_predicates::exact_polygon_normal(
-          std::vector<exact_predicates::ExactPoint3>(p.begin(), p.end()));
-  // Reflex when the turn at the corner opposes the exact polygon normal.
+  numerics::certified_sign::CrossCycleSum normal;
+  normal.add_cycle(corners.data(), corners.size());
+  std::array<exact_predicates::ExactPoint3, 4> p;
+  exact_predicates::ExactPoint3 exactNormal;
+  bool exactReady = false;
   for (std::size_t corner = 0; corner < 4U; ++corner) {
-    if (exact_predicates::exact_orient_on_normal(
-            p[(corner + 3U) % 4U], p[corner], p[(corner + 1U) % 4U], normal) <
-        0) {
+    // The turn cross(b - a, c - a) equals the cycle sum a x b + b x c + c x a.
+    const std::array<Eigen::Vector3d, 3> turnCycle = {
+        corners[(corner + 3U) % 4U], corners[corner], corners[(corner + 1U) % 4U]};
+    numerics::certified_sign::CrossCycleSum turn;
+    turn.add_cycle(turnCycle.data(), turnCycle.size());
+    int orientation = numerics::certified_sign::certified_dot_sign(turn, normal);
+    if (orientation == 0) {
+      if (!exactReady) {
+        for (std::size_t index = 0; index < 4U; ++index) {
+          p[index] = exact_vertex(vertices, quad[index]);
+        }
+        exactNormal = exact_predicates::exact_polygon_normal(
+            std::vector<exact_predicates::ExactPoint3>(p.begin(), p.end()));
+        exactReady = true;
+      }
+      orientation = exact_predicates::exact_orient_on_normal(
+          p[(corner + 3U) % 4U], p[corner], p[(corner + 1U) % 4U], exactNormal);
+    }
+    if (orientation < 0) {
       return corner;
     }
   }
@@ -1083,15 +1104,6 @@ validate_source_authoritative_surface_mesh(
                    invalidVertex, -1, -1, face});
     }
 
-    std::vector<exact_predicates::ExactPoint3> outputCorners;
-    outputCorners.reserve(polygon.size());
-    for (const int vertex : polygon) {
-      outputCorners.push_back(exact_vertex(vertices, vertex));
-    }
-    const exact_predicates::ExactPoint3 outputNormal =
-        exact_predicates::exact_polygon_normal(outputCorners);
-    exact_predicates::ExactPoint3 sourceNormal =
-        exact_predicates::exact_point(Eigen::Vector3d::Zero());
     int authoritativeSourceFace = -1;
     if (options.outputQuadSourceFaces != nullptr && face >= 0 &&
         face < static_cast<int>(options.outputQuadSourceFaces->size())) {
@@ -1107,48 +1119,89 @@ validate_source_authoritative_surface_mesh(
         authoritativeSourceFace = -1;
       }
     }
-    const auto accumulate_source_normal = [&](const int sourceFace) {
-      if (sourceFace < 0 || sourceFace >= options.sourceFaces->rows()) {
-        return;
-      }
-      const auto source_corner = [&](const int corner) {
-        return exact_vertex(*options.sourceVertices,
-                            (*options.sourceFaces)(sourceFace, corner));
-      };
-      const exact_predicates::ExactPoint3 sa = source_corner(0);
-      const exact_predicates::ExactPoint3 sb = source_corner(1);
-      const exact_predicates::ExactPoint3 sc = source_corner(2);
-      sourceNormal = exact_predicates::exact_add(
-          sourceNormal, exact_predicates::exact_cross(
-                            exact_predicates::exact_sub(sb, sa),
-                            exact_predicates::exact_sub(sc, sa)));
-    };
+    // Source faces whose cycles sum to the source normal (duplicates kept).
+    std::vector<int> normalSourceFaces;
     if (authoritativeSourceFace >= 0) {
-      accumulate_source_normal(authoritativeSourceFace);
+      normalSourceFaces.push_back(authoritativeSourceFace);
     } else if (faceChart.valid()) {
       std::set<int> exactFaceAuthority;
       for (const std::vector<int> &pointFaces : faceChart.pointFaces) {
         exactFaceAuthority.insert(pointFaces.begin(), pointFaces.end());
       }
-      for (const int sourceFace : exactFaceAuthority) {
-        accumulate_source_normal(sourceFace);
-      }
+      normalSourceFaces.assign(exactFaceAuthority.begin(),
+                               exactFaceAuthority.end());
     } else {
       for (const int vertex : polygon) {
         if (vertex < 0 ||
             static_cast<std::size_t>(vertex) >= provenance.size()) {
           continue;
         }
-        accumulate_source_normal(
+        normalSourceFaces.push_back(
             provenance[static_cast<std::size_t>(vertex)].face);
       }
     }
-    if (!exact_predicates::exact_is_zero(outputNormal) &&
-        !exact_predicates::exact_is_zero(sourceNormal) &&
-        exact_predicates::exact_sign(
-            exact_predicates::exact_dot(outputNormal, sourceNormal)) <= 0) {
+    // The flip test needs the sign of dot(outputNormal, sourceNormal) when
+    // both normals are nonzero. A certified nonzero sign decides it; the
+    // exact rational normals decide only when the filter is undecided.
+    std::vector<Eigen::Vector3d> outputPoints;
+    outputPoints.reserve(polygon.size());
+    for (const int vertex : polygon) {
+      outputPoints.push_back(vertices.row(vertex).transpose());
+    }
+    numerics::certified_sign::CrossCycleSum outputSum;
+    outputSum.add_cycle(outputPoints.data(), outputPoints.size());
+    numerics::certified_sign::CrossCycleSum sourceSum;
+    for (const int sourceFace : normalSourceFaces) {
+      if (sourceFace < 0 || sourceFace >= options.sourceFaces->rows()) {
+        continue;
+      }
+      const std::array<Eigen::Vector3d, 3> sourceCycle = {
+          options.sourceVertices->row((*options.sourceFaces)(sourceFace, 0))
+              .transpose(),
+          options.sourceVertices->row((*options.sourceFaces)(sourceFace, 1))
+              .transpose(),
+          options.sourceVertices->row((*options.sourceFaces)(sourceFace, 2))
+              .transpose()};
+      sourceSum.add_cycle(sourceCycle.data(), sourceCycle.size());
+    }
+    const int flipSign =
+        numerics::certified_sign::certified_dot_sign(outputSum, sourceSum);
+    if (flipSign < 0) {
       result.fail({MeshValidationFailureCode::FlippedFace, -1, -1, -1,
                    face});
+    } else if (flipSign == 0) {
+      std::vector<exact_predicates::ExactPoint3> outputCorners;
+      outputCorners.reserve(polygon.size());
+      for (const int vertex : polygon) {
+        outputCorners.push_back(exact_vertex(vertices, vertex));
+      }
+      const exact_predicates::ExactPoint3 outputNormal =
+          exact_predicates::exact_polygon_normal(outputCorners);
+      exact_predicates::ExactPoint3 sourceNormal =
+          exact_predicates::exact_point(Eigen::Vector3d::Zero());
+      for (const int sourceFace : normalSourceFaces) {
+        if (sourceFace < 0 || sourceFace >= options.sourceFaces->rows()) {
+          continue;
+        }
+        const auto source_corner = [&](const int corner) {
+          return exact_vertex(*options.sourceVertices,
+                              (*options.sourceFaces)(sourceFace, corner));
+        };
+        const exact_predicates::ExactPoint3 sa = source_corner(0);
+        const exact_predicates::ExactPoint3 sb = source_corner(1);
+        const exact_predicates::ExactPoint3 sc = source_corner(2);
+        sourceNormal = exact_predicates::exact_add(
+            sourceNormal, exact_predicates::exact_cross(
+                              exact_predicates::exact_sub(sb, sa),
+                              exact_predicates::exact_sub(sc, sa)));
+      }
+      if (!exact_predicates::exact_is_zero(outputNormal) &&
+          !exact_predicates::exact_is_zero(sourceNormal) &&
+          exact_predicates::exact_sign(
+              exact_predicates::exact_dot(outputNormal, sourceNormal)) <= 0) {
+        result.fail({MeshValidationFailureCode::FlippedFace, -1, -1, -1,
+                     face});
+      }
     }
   }
 

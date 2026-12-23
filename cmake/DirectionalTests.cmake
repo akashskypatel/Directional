@@ -552,6 +552,7 @@ directional_configure_test_target(directional_surface_cell_completion_tests)
 # Default gate 3: source-constrained optimization and authoritative validation.
 add_executable(
   directional_surface_cell_validation_tests
+  tests/CertifiedSignFilterTests.cpp
   tests/SourceAuthoritativeMeshValidatorPhase22Tests.cpp
   tests/SurfaceMeshOptimizerPhase19Tests.cpp
   tests/SurfaceMeshOptimizerPhase20Tests.cpp
