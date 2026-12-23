@@ -8335,6 +8335,121 @@ const Cp4cProductionFixture &cp4c_torus_fixture() {
   return fixture;
 }
 
+namespace run_edge = directional::geometry::surface_cell_tracing_detail;
+using directional::authority::NetworkArcId;
+using directional::authority::NetworkNodeId;
+using directional::geometry::GlobalTopologyArc;
+using directional::geometry::GlobalTopologyArcKind;
+
+// S1 synthetic checks of which plan arc keys a bounded-disk run edge. A Cut arc
+// is keyed by its cut edge; a Mandatory arc by its mandatory edge. Each expected
+// answer is derived by hand from the arc's kind and key. The baseline span count
+// and orientation are not built here (the baseline plan has no public builder).
+TEST(SurfaceCellRetainedCutRunEdge, CutArcIsKeyedByItsCutEdge) {
+  const auto cutEdge = topology_edge(0, 1, 5U);
+  const GlobalTopologyArc cut{
+      NetworkArcId::from_index(0U, 4U).value(), GlobalTopologyArcKind::Cut,
+      NetworkNodeId::from_index(0U, 2U).value(),
+      NetworkNodeId::from_index(1U, 2U).value(), std::nullopt, std::nullopt,
+      cutEdge, 0U, 1U, {}, {}, {}};
+  EXPECT_TRUE(run_edge::arc_supplies_run_edge_schedule(cut, std::nullopt,
+                                                       cutEdge));
+  EXPECT_TRUE(run_edge::run_edge_has_schedule_key(false, &cut, cutEdge));
+}
+
+TEST(SurfaceCellRetainedCutRunEdge, CutArcNeverKeysAnotherEdgeOrAMandatoryEdge) {
+  const auto cutEdge = topology_edge(0, 1, 5U);
+  const GlobalTopologyArc cut{
+      NetworkArcId::from_index(0U, 4U).value(), GlobalTopologyArcKind::Cut,
+      NetworkNodeId::from_index(0U, 2U).value(),
+      NetworkNodeId::from_index(1U, 2U).value(), std::nullopt, std::nullopt,
+      cutEdge, 0U, 1U, {}, {}, {}};
+  const auto otherEdge = topology_edge(1, 2, 5U);
+  EXPECT_FALSE(run_edge::arc_supplies_run_edge_schedule(cut, std::nullopt,
+                                                        otherEdge));
+  EXPECT_FALSE(run_edge::run_edge_has_schedule_key(false, &cut, otherEdge));
+  // A cut edge that also carries a mandatory edge is refused, not read as cut.
+  EXPECT_FALSE(run_edge::arc_supplies_run_edge_schedule(
+      cut, directional::authority::NetworkEdgeId::from_index(7U, 8U).value(),
+      cutEdge));
+}
+
+TEST(SurfaceCellRetainedCutRunEdge, MandatoryArcIsKeyedByItsMandatoryEdgeOnly) {
+  const auto edge = topology_edge(0, 1, 5U);
+  const auto mandatoryEdge =
+      directional::authority::NetworkEdgeId::from_index(7U, 8U).value();
+  const GlobalTopologyArc mandatory{
+      NetworkArcId::from_index(0U, 4U).value(),
+      GlobalTopologyArcKind::Mandatory, NetworkNodeId::from_index(0U, 2U).value(),
+      NetworkNodeId::from_index(1U, 2U).value(), mandatoryEdge, std::nullopt,
+      std::nullopt, 0U, 1U, {}, {}, {}};
+  EXPECT_TRUE(
+      run_edge::arc_supplies_run_edge_schedule(mandatory, mandatoryEdge, edge));
+  EXPECT_FALSE(run_edge::arc_supplies_run_edge_schedule(
+      mandatory,
+      directional::authority::NetworkEdgeId::from_index(8U, 9U).value(), edge));
+  // A Mandatory arc in an accepted segment never keys an edge without a
+  // mandatory edge, and an edge with one passes the precheck.
+  EXPECT_FALSE(run_edge::arc_supplies_run_edge_schedule(mandatory, std::nullopt,
+                                                        edge));
+  EXPECT_FALSE(run_edge::run_edge_has_schedule_key(false, &mandatory, edge));
+  EXPECT_TRUE(run_edge::run_edge_has_schedule_key(true, nullptr, edge));
+}
+
+TEST(SurfaceCellRetainedCutRunEdge, EdgeWithNeitherKeyIsNotKeyed) {
+  const auto edge = topology_edge(2, 3, 5U);
+  const GlobalTopologyArc cut{
+      NetworkArcId::from_index(0U, 4U).value(), GlobalTopologyArcKind::Cut,
+      NetworkNodeId::from_index(0U, 2U).value(),
+      NetworkNodeId::from_index(1U, 2U).value(), std::nullopt, std::nullopt,
+      topology_edge(0, 1, 5U), 0U, 1U, {}, {}, {}};
+  const GlobalTopologyArc trace{
+      NetworkArcId::from_index(1U, 4U).value(), GlobalTopologyArcKind::Trace,
+      NetworkNodeId::from_index(0U, 2U).value(),
+      NetworkNodeId::from_index(1U, 2U).value(), std::nullopt,
+      std::nullopt, std::nullopt, 0U, 1U, {}, {}, {}};
+  const auto mandatoryEdge =
+      directional::authority::NetworkEdgeId::from_index(7U, 8U).value();
+  EXPECT_FALSE(run_edge::run_edge_has_schedule_key(false, nullptr, edge));
+  EXPECT_FALSE(run_edge::run_edge_has_schedule_key(false, &cut, edge));
+  EXPECT_FALSE(run_edge::run_edge_has_schedule_key(false, &trace, edge));
+  EXPECT_FALSE(
+      run_edge::arc_supplies_run_edge_schedule(trace, std::nullopt, edge));
+  EXPECT_FALSE(
+      run_edge::arc_supplies_run_edge_schedule(trace, mandatoryEdge, edge));
+}
+
+TEST(SurfaceCellRetainedCutRunEdge, CutAndMandatoryOnDifferentEdgesAreNotConfused) {
+  const auto cutEdge = topology_edge(0, 1, 5U);
+  const auto mandatoryEdgeSource = topology_edge(2, 3, 5U);
+  const auto mandatoryEdge =
+      directional::authority::NetworkEdgeId::from_index(7U, 8U).value();
+  const GlobalTopologyArc cut{
+      NetworkArcId::from_index(0U, 4U).value(), GlobalTopologyArcKind::Cut,
+      NetworkNodeId::from_index(0U, 2U).value(),
+      NetworkNodeId::from_index(1U, 2U).value(), std::nullopt, std::nullopt,
+      cutEdge, 0U, 1U, {}, {}, {}};
+  const GlobalTopologyArc mandatory{
+      NetworkArcId::from_index(1U, 4U).value(),
+      GlobalTopologyArcKind::Mandatory, NetworkNodeId::from_index(2U, 4U).value(),
+      NetworkNodeId::from_index(3U, 4U).value(), mandatoryEdge, std::nullopt,
+      std::nullopt, 0U, 1U, {}, {}, {}};
+  // The cut arc does not key the mandatory edge's source edge.
+  EXPECT_FALSE(run_edge::arc_supplies_run_edge_schedule(cut, std::nullopt,
+                                                        mandatoryEdgeSource));
+  EXPECT_FALSE(run_edge::run_edge_has_schedule_key(false, &cut,
+                                                   mandatoryEdgeSource));
+  // The mandatory arc does not key the cut edge.
+  EXPECT_FALSE(run_edge::arc_supplies_run_edge_schedule(mandatory, std::nullopt,
+                                                        cutEdge));
+  EXPECT_FALSE(run_edge::run_edge_has_schedule_key(false, &mandatory, cutEdge));
+  // Each arc still keys its own edge.
+  EXPECT_TRUE(run_edge::arc_supplies_run_edge_schedule(cut, std::nullopt,
+                                                       cutEdge));
+  EXPECT_TRUE(run_edge::arc_supplies_run_edge_schedule(mandatory, mandatoryEdge,
+                                                       mandatoryEdgeSource));
+}
+
 // The committed torus's production source authority holds a topology region
 // spanning two isolation sheets with an internal isolation seam. Sheets bound
 // neither regions nor arcs, so the seam is no arc of the plan; its genus-one

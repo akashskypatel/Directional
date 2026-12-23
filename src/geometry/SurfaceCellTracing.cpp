@@ -13713,6 +13713,29 @@ SurfaceCellProposal make_surface_cell_proposal(
 
 namespace directional::geometry::surface_cell_tracing_detail {
 
+// S1: a Mandatory arc is keyed by its field-aligned mandatory edge; a Cut arc
+// is keyed by its own cut edge and never by a mandatory edge.
+bool arc_supplies_run_edge_schedule(
+    const GlobalTopologyArc &arc,
+    const std::optional<authority::NetworkEdgeId> &mandatoryEdge,
+    const authority::SourceEdgeTopologyKey &edge) {
+  if (arc.kind == GlobalTopologyArcKind::Cut) {
+    return !mandatoryEdge.has_value() && arc.cutEdge.has_value() &&
+           *arc.cutEdge == edge;
+  }
+  return arc.kind == GlobalTopologyArcKind::Mandatory &&
+         arc.mandatoryEdge.has_value() && mandatoryEdge.has_value() &&
+         *arc.mandatoryEdge == *mandatoryEdge;
+}
+
+bool run_edge_has_schedule_key(
+    const bool hasMandatoryEdge, const GlobalTopologyArc *acceptedCutArc,
+    const authority::SourceEdgeTopologyKey &edge) {
+  if (hasMandatoryEdge) return true;
+  return acceptedCutArc != nullptr &&
+         arc_supplies_run_edge_schedule(*acceptedCutArc, std::nullopt, edge);
+}
+
 namespace {
 
 void set_phase_front_failure(
@@ -15707,9 +15730,9 @@ std::optional<std::size_t> exact_count_to_size(const EInt &value) {
   return converted;
 }
 
-// D4/D5 (RA-228): one Mandatory arc read on its source edge from the plan:
-// its bound span and the span breakpoints that lie on it. Every producer that
-// reads a source edge from A3 reads it through this.
+// D4/D5 (RA-228): one plan arc read on its source edge from the plan: its bound
+// span and the span breakpoints that lie on it. Every producer that reads a
+// source edge from A3 reads it through this.
 struct EdgeArcSchedule {
   const GlobalTopologyArc *arc = nullptr;
   const BaselineConformityArcBinding *binding = nullptr;
@@ -15722,15 +15745,14 @@ struct EdgeArcSchedule {
 using SpanBreakpointLocations =
     std::map<ConformitySpanId, std::vector<ConformityBreakpointLocation>>;
 
-// Nothing unless `arc` is one piece of `edge` on `mandatoryEdge` and its span
-// locates every ordinal.
+// Nothing unless `arc` supplies `edge` (see arc_supplies_run_edge_schedule), is
+// one piece of `edge`, and its span locates every ordinal.
 std::optional<EdgeArcSchedule> edge_arc_schedule(
     const GlobalConformityBaselinePlan &baseline, const GlobalTopologyArc &arc,
-    const authority::NetworkEdgeId mandatoryEdge,
+    const std::optional<authority::NetworkEdgeId> mandatoryEdge,
     const authority::SourceEdgeTopologyKey &edge,
     SpanBreakpointLocations &spanBreakpoints) {
-  if (arc.kind != GlobalTopologyArcKind::Mandatory ||
-      !arc.mandatoryEdge.has_value() || *arc.mandatoryEdge != mandatoryEdge ||
+  if (!arc_supplies_run_edge_schedule(arc, mandatoryEdge, edge) ||
       arc.sourcePath.size() != 1U) {
     return std::nullopt;
   }
@@ -15763,7 +15785,7 @@ std::optional<EdgeArcSchedule> edge_arc_schedule(
     located = spanBreakpoints.emplace(span, std::move(*locations)).first;
   }
   const std::vector<ConformityBreakpointLocation> &locations = located->second;
-  // A Mandatory arc is one piece of its span's support.
+  // The arc is one piece of its span's support.
   const std::size_t piece = binding.firstSupportPiece;
   const auto before_piece = [](const ConformityBreakpointLocation &location,
                                const std::size_t value) {
@@ -21320,7 +21342,22 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             run.sourceEdgeTopology[edgeIndex];
         const FieldAlignedMandatoryEdge *mandatory =
             options.fieldAlignedNetwork->find_mandatory_edge(edge);
-        if (mandatory == nullptr || edgeIndex >= run.sourceFaces.size() ||
+        // S1: an accepted segment's plan arc, which keys a retained cut run edge
+        // by its cut edge when the edge has no mandatory edge.
+        const GlobalTopologyArc *acceptedArc = nullptr;
+        if (useAcceptedCutDomain &&
+            static_cast<std::size_t>(side) < runAcceptedSegments.size() &&
+            edgeIndex <
+                runAcceptedSegments[static_cast<std::size_t>(side)].size() &&
+            runAcceptedSegments[static_cast<std::size_t>(side)][edgeIndex]
+                .has_value()) {
+          acceptedArc = topology.find_arc(
+              runAcceptedSegments[static_cast<std::size_t>(side)][edgeIndex]
+                  ->arc);
+        }
+        if (!surface_cell_tracing_detail::run_edge_has_schedule_key(
+                mandatory != nullptr, acceptedArc, edge) ||
+            edgeIndex >= run.sourceFaces.size() ||
             edgeIndex + 1U >= run.sourceVertices.size()) {
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
@@ -21345,11 +21382,14 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           }
           const AcceptedCutBoundarySegment &accepted =
               *runAcceptedSegments[static_cast<std::size_t>(side)][edgeIndex];
-          const GlobalTopologyArc *arc = topology.find_arc(accepted.arc);
           std::optional<EdgeArcSchedule> read;
-          if (arc != nullptr && accepted.edge == edge) {
-            read = edge_arc_schedule(baseline, *arc, mandatory->id, edge,
-                                     spanBreakpoints);
+          if (acceptedArc != nullptr && accepted.edge == edge) {
+            read = edge_arc_schedule(
+                baseline, *acceptedArc,
+                mandatory != nullptr
+                    ? std::optional<authority::NetworkEdgeId>{mandatory->id}
+                    : std::nullopt,
+                edge, spanBreakpoints);
           }
           if (!read) {
             result.disposition = SurfaceCellProducerDisposition::Rejected;

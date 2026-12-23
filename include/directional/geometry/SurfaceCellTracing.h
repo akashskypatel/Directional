@@ -45,6 +45,7 @@ class TriMesh;
 namespace directional::geometry {
 
 class GlobalTopologyPlan;
+struct GlobalTopologyArc;
 class GlobalConformityBaselinePlan;
 
 enum class SurfaceSeedProvenance : int {
@@ -1969,6 +1970,28 @@ namespace surface_cell_tracing_detail {
     const SurfaceHardRailClosedChains &closedChains,
     const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
     const SourceTopologyRegions &sourceTopologyRegions);
+} // namespace surface_cell_tracing_detail
+
+namespace surface_cell_tracing_detail {
+/**
+ * Whether plan arc `arc` supplies the schedule of bounded-disk run edge `edge`.
+ * A Mandatory arc supplies it for the field-aligned mandatory edge
+ * `mandatoryEdge`. A Cut arc supplies it for its own cut edge, and only when no
+ * mandatory edge is given. Every other pairing is refused.
+ */
+[[nodiscard]] bool arc_supplies_run_edge_schedule(
+    const GlobalTopologyArc &arc,
+    const std::optional<authority::NetworkEdgeId> &mandatoryEdge,
+    const authority::SourceEdgeTopologyKey &edge);
+
+/**
+ * Run-loop precheck for one bounded-disk run edge: true when the edge has a
+ * mandatory edge, or when its accepted boundary segment reads a Cut arc keyed by
+ * the edge (`acceptedCutArc`, nullptr when the edge has no accepted segment).
+ */
+[[nodiscard]] bool run_edge_has_schedule_key(
+    bool hasMandatoryEdge, const GlobalTopologyArc *acceptedCutArc,
+    const authority::SourceEdgeTopologyKey &edge);
 } // namespace surface_cell_tracing_detail
 
 struct SurfaceFrontEdge {
