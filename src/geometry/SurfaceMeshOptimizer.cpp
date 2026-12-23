@@ -1144,7 +1144,8 @@ SurfacePoint quad_reference_surface_point(
     const int face, const SurfaceOptimizationConstraints &constraints,
     const std::vector<SurfacePoint> &provenance,
     SourceProjectionCache *projectionCache,
-    const validation::source_authoritative_detail::SourcePointLabelSupport *lentSupport) {
+    const validation::source_authoritative_detail::SourcePointLabelSupport *lentSupport,
+    const validation::source_authoritative_detail::PreparedChartAuthority *preparedAuthority) {
   Eigen::RowVector3d centroid = Eigen::RowVector3d::Zero();
   for (int corner = 0; corner < 4; ++corner) {
     centroid += 0.25 * vertices.row(quads(face, corner));
@@ -1169,11 +1170,14 @@ SurfacePoint quad_reference_surface_point(
   const FaceChartAuthorityView authority = quad_chart_authority(
       quads, face, constraints, provenance.size());
   const auto resolution =
-      authority.valid
+      !authority.valid
+          ? validation::source_authoritative_detail::SourceChartCompatibility{}
+      : preparedAuthority != nullptr
           ? labelSupport.resolve_compatible_chart(
+                points, authority.vertices, *preparedAuthority)
+          : labelSupport.resolve_compatible_chart(
                 points, authority.vertices, &provenance,
-                &constraints.vertexChartAuthority)
-          : validation::source_authoritative_detail::SourceChartCompatibility{};
+                &constraints.vertexChartAuthority);
   const std::vector<int> &chartFaces = resolution.chartFaces;
   std::optional<SourceProjectionCache> localCache;
   SourceProjectionCache *cache =
@@ -1843,6 +1847,17 @@ bool local_orientation_valid(
     labelSupport.emplace(&constraints->sourceFaces, constraints->sourceAuthority,
                          &constraints->sourceHardFeatureEdges);
   }
+  // The authority pass reads only this call's provenance and vertex chart
+  // authority, so it is prepared once here rather than once per quad face.
+  // Unpaired inputs keep the per-face path.
+  std::optional<validation::source_authoritative_detail::PreparedChartAuthority>
+      preparedChartAuthority;
+  if (constraints != nullptr && authoritativeProvenance != nullptr &&
+      labelSupport->available() &&
+      constraints->vertexChartAuthority.size() == authoritativeProvenance->size()) {
+    preparedChartAuthority = labelSupport->prepare_chart_authority(
+        authoritativeProvenance, &constraints->vertexChartAuthority);
+  }
   for (int f = 0; f < quads.rows(); ++f) {
     Eigen::RowVector3d normal(0.0, 0.0, 1.0);
     if (constraints != nullptr) {
@@ -1851,7 +1866,8 @@ bool local_orientation_valid(
               ? surface_optimizer_detail::quad_reference_surface_point(
                     vertices, quads, f, *constraints,
                     *authoritativeProvenance, projectionCache,
-                    &*labelSupport)
+                    &*labelSupport,
+                    preparedChartAuthority ? &*preparedChartAuthority : nullptr)
               : SurfacePoint{};
       normal = surface_optimizer_detail::local_source_normal(
           *constraints, reference, f);

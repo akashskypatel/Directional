@@ -642,7 +642,9 @@ SurfacePoint quad_reference_surface_point(
     const std::vector<SurfacePoint> &provenance,
     SourceProjectionCache *projectionCache = nullptr,
     const validation::source_authoritative_detail::SourcePointLabelSupport
-        *labelSupport = nullptr);
+        *labelSupport = nullptr,
+    const validation::source_authoritative_detail::PreparedChartAuthority
+        *preparedAuthority = nullptr);
 
 Eigen::RowVector3d quad_bilinear_sample(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &quads,
