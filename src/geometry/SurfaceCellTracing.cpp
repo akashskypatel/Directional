@@ -14122,21 +14122,23 @@ bool segment_on_source_exact(
   }
   breaks = std::move(mergedBreaks);
   // A break taken from a neighbouring face can sit outside this face by
-  // rounding. Snap such a coordinate to the boundary and take the excess from
-  // the largest coordinate, so the sum stays one and the point stays in the face.
+  // rounding, and a corner or edge point can sit a rounding off its boundary.
+  // Snap a coordinate within the bound of zero to zero, positive or negative,
+  // and take its value from the largest coordinate, so the sum stays one and
+  // the point stays in the face.
   const auto snap_to_face = [&](Barycentric &value) {
-    Rational deficit = zero;
+    Rational moved = zero;
     for (Rational &coordinate : value) {
-      if (coordinate < zero && !(roundingBound < zero - coordinate)) {
-        deficit = deficit + coordinate;
+      if (!(roundingBound < coordinate) && !(roundingBound < zero - coordinate)) {
+        moved = moved + coordinate;
         coordinate = zero;
       }
     }
-    if (deficit < zero) {
+    if (moved != zero) {
       Rational &largest = *std::max_element(
           value.begin(), value.end(),
           [](const Rational &a, const Rational &b) { return a < b; });
-      largest = largest + deficit;
+      largest = largest + moved;
     }
   };
   segments.clear();

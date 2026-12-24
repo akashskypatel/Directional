@@ -328,3 +328,20 @@ TEST(RemeshBoundedRetry, PlaneWithHoleDoesNotRefuseFlowRepArcProvenance) {
   EXPECT_NE("IncompleteFlowRepProvenance", result.diagnostics.terminalFailureCode);
   EXPECT_NE("IncompleteFlowRepProvenance", result.diagnostics.originalSurfaceCellFailureCode);
 }
+
+// The milestone-g plane scaled by 0.01 is the same surface at a smaller absolute size. The mesh
+// route must produce it: a corner of the phase-front lattice sits a binary64 rounding away from its
+// source vertex and must still be that vertex, not an edge point beside it.
+TEST(RemeshBoundedRetry, ScaledPlaneMeshRouteProducesWithoutArcIdentityRefusal) {
+  directional::TriMesh mesh;
+  ASSERT_TRUE(directional::readOBJ(
+      directional::tests::benchmark_fixture_path("milestone-g/plane.obj").string(), mesh));
+  const Eigen::MatrixXd vertices = 0.01 * mesh.V;
+  RemeshResult result =
+      directional::pipeline::remesh_from_mesh(vertices, mesh.F, surface_cell_options(0.2));
+  EXPECT_TRUE(result.is_produced())
+      << "terminal failure: " << result.diagnostics.terminalFailureCode;
+  if (result.is_produced()) {
+    EXPECT_GT(result.product().faces.rows(), 0);
+  }
+}
