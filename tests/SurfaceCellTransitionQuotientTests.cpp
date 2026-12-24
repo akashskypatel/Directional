@@ -8638,6 +8638,98 @@ TEST(M5CP3, PeriodicRelationRotationUsesBothAcceptedOccurrenceGauges) {
   EXPECT_EQ(relationRotation, reverseState->relationRotation);
 }
 
+namespace {
+
+struct HalfTurnPairEndpoints {
+  directional::geometry::SurfacePeriodicRelationEndpointState firstFrom;
+  directional::geometry::SurfacePeriodicRelationEndpointState firstTo;
+  directional::geometry::SurfacePeriodicRelationEndpointState secondFrom;
+  directional::geometry::SurfacePeriodicRelationEndpointState secondTo;
+};
+
+// The half turn with shift (5, -3) maps first-from (1, 2) to second-to (4, -5)
+// and first-to (2, 2) to second-from (3, -5). Forward endpoints lie on occurrence
+// zero, reverse endpoints on occurrence one, and every endpoint carries the half turn
+// as its relation rotation.
+HalfTurnPairEndpoints make_half_turn_pair_endpoints() {
+  const auto region =
+      directional::authority::NetworkRegionId::from_index(0U, 1U).value();
+  const auto chart =
+      directional::authority::FieldChartId::from_index(0U, 2U).value();
+  const auto half = directional::authority::QuarterTurn::from_integer(2);
+  const auto none = directional::authority::QuarterTurn::from_integer(0);
+  const auto localFace =
+      directional::authority::SourceFaceId::from_index(0U, 4U).value();
+  const auto occurrenceFace =
+      directional::authority::SourceFaceId::from_index(1U, 4U).value();
+  const directional::geometry::SurfaceBoundaryOccurrenceId forward{region, 0U};
+  const directional::geometry::SurfaceBoundaryOccurrenceId reverse{region, 1U};
+  const auto endpoint =
+      [&](const directional::authority::LatticeTranslation lattice,
+          const directional::authority::QuarterTurn branchRotation,
+          const directional::geometry::SurfaceBoundaryOccurrenceId occurrence,
+          const directional::authority::Orientation orientation) {
+        return directional::geometry::SurfacePeriodicRelationEndpointState{
+            .latticeCoordinate = lattice,
+            .branchRotation = branchRotation,
+            .sourceChart = chart,
+            .branchAuthority = {localFace, none, occurrenceFace, none},
+            .boundaryOccurrence = occurrence,
+            .occurrenceOrientation = orientation,
+            .relationRotation = half};
+      };
+  return {endpoint({1, 2}, none, forward,
+                   directional::authority::Orientation::Forward),
+          endpoint({2, 2}, none, forward,
+                   directional::authority::Orientation::Forward),
+          endpoint({3, -5}, half, reverse,
+                   directional::authority::Orientation::Reverse),
+          endpoint({4, -5}, half, reverse,
+                   directional::authority::Orientation::Reverse)};
+}
+
+} // namespace
+
+TEST(PeriodicActionForPair, AlignedPairYieldsTheHandDerivedHalfTurnAction) {
+  const auto endpoints = make_half_turn_pair_endpoints();
+  const auto result = directional::geometry::periodic_action_for_pair(
+      endpoints.firstFrom, endpoints.firstTo, endpoints.secondFrom,
+      endpoints.secondTo, directional::authority::QuarterTurn::from_integer(2));
+  ASSERT_TRUE(result.action.has_value());
+  EXPECT_EQ(directional::geometry::SurfacePhaseFrontFailureReason::None,
+            result.failureReason);
+  EXPECT_EQ(directional::authority::QuarterTurn::from_integer(2),
+            result.action->rotation);
+  EXPECT_EQ((directional::authority::LatticeTranslation{5, -3}),
+            result.action->shift);
+}
+
+TEST(PeriodicActionForPair, RefusesOccurrenceOrientationMismatch) {
+  auto endpoints = make_half_turn_pair_endpoints();
+  endpoints.firstFrom.occurrenceOrientation =
+      directional::authority::Orientation::Reverse;
+  const auto result = directional::geometry::periodic_action_for_pair(
+      endpoints.firstFrom, endpoints.firstTo, endpoints.secondFrom,
+      endpoints.secondTo, directional::authority::QuarterTurn::from_integer(2));
+  EXPECT_FALSE(result.action.has_value());
+  EXPECT_EQ(directional::geometry::SurfacePhaseFrontFailureReason::
+                PeriodicActionOccurrenceOrientationMismatch,
+            result.failureReason);
+}
+
+TEST(PeriodicActionForPair, RefusesRelationRotationMismatch) {
+  auto endpoints = make_half_turn_pair_endpoints();
+  endpoints.secondTo.relationRotation =
+      directional::authority::QuarterTurn::from_integer(0);
+  const auto result = directional::geometry::periodic_action_for_pair(
+      endpoints.firstFrom, endpoints.firstTo, endpoints.secondFrom,
+      endpoints.secondTo, directional::authority::QuarterTurn::from_integer(2));
+  EXPECT_FALSE(result.action.has_value());
+  EXPECT_EQ(directional::geometry::SurfacePhaseFrontFailureReason::
+                PeriodicActionRelationRotationMismatch,
+            result.failureReason);
+}
+
 TEST(M5CP3, StorageCanonicalPeriodicRelationResolvesSemanticForwardReverse) {
   const auto &fixture = torus_fixture();
   const auto &product = fixture.network.phaseFront.product();

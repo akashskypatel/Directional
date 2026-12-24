@@ -10016,6 +10016,104 @@ make_periodic_relation_endpoint_state(
       interval.orientation, relationRotation};
 }
 
+PeriodicActionForPairResult periodic_action_for_pair(
+    const SurfacePeriodicRelationEndpointState &firstFrom,
+    const SurfacePeriodicRelationEndpointState &firstTo,
+    const SurfacePeriodicRelationEndpointState &secondFrom,
+    const SurfacePeriodicRelationEndpointState &secondTo,
+    const authority::QuarterTurn rotation) {
+  const auto reject = [](const SurfacePhaseFrontFailureReason reason) {
+    return PeriodicActionForPairResult{std::nullopt, reason};
+  };
+  if (firstFrom.occurrenceOrientation != authority::Orientation::Forward ||
+      firstTo.occurrenceOrientation != authority::Orientation::Forward ||
+      secondFrom.occurrenceOrientation != authority::Orientation::Reverse ||
+      secondTo.occurrenceOrientation != authority::Orientation::Reverse) {
+    return reject(SurfacePhaseFrontFailureReason::
+                      PeriodicActionOccurrenceOrientationMismatch);
+  }
+  if (firstFrom.relationRotation != rotation ||
+      firstTo.relationRotation != rotation ||
+      secondFrom.relationRotation != rotation ||
+      secondTo.relationRotation != rotation) {
+    return reject(SurfacePhaseFrontFailureReason::
+                      PeriodicActionRelationRotationMismatch);
+  }
+  if (firstFrom.sourceChart != firstTo.sourceChart ||
+      secondFrom.sourceChart != secondTo.sourceChart) {
+    return reject(
+        SurfacePhaseFrontFailureReason::PeriodicActionSourceChartMismatch);
+  }
+  if (firstFrom.boundaryOccurrence != firstTo.boundaryOccurrence ||
+      secondFrom.boundaryOccurrence != secondTo.boundaryOccurrence ||
+      firstFrom.boundaryOccurrence == secondFrom.boundaryOccurrence) {
+    return reject(SurfacePhaseFrontFailureReason::
+                      PeriodicActionBoundaryOccurrenceMismatch);
+  }
+  if (firstFrom.scaleLevel != secondTo.scaleLevel ||
+      firstTo.scaleLevel != secondFrom.scaleLevel) {
+    return reject(
+        SurfacePhaseFrontFailureReason::PeriodicActionScaleMismatch);
+  }
+  if (compose(rotation, firstFrom.branchRotation) !=
+      secondTo.branchRotation) {
+    return reject(
+        SurfacePhaseFrontFailureReason::PeriodicActionFirstBranchMismatch);
+  }
+  if (compose(rotation, firstTo.branchRotation) !=
+      secondFrom.branchRotation) {
+    return reject(
+        SurfacePhaseFrontFailureReason::PeriodicActionSecondBranchMismatch);
+  }
+
+  // A value outside the signed 64-bit range cannot match a stored one, so it
+  // is refused with the reason of the step that could not be represented.
+  const auto firstDelta =
+      authority::checked_subtract(firstTo.latticeCoordinate, firstFrom.latticeCoordinate);
+  const auto secondDelta =
+      authority::checked_subtract(secondTo.latticeCoordinate, secondFrom.latticeCoordinate);
+  if (!firstDelta.has_value() || !secondDelta.has_value()) {
+    return reject(SurfacePhaseFrontFailureReason::
+                      PeriodicActionTransportedDeltaMismatch);
+  }
+  const auto transportedFirst =
+      authority::checked_rotate(rotation, firstDelta.value());
+  const auto negatedSecond = authority::checked_negate(secondDelta.value());
+  if (!transportedFirst.has_value() || !negatedSecond.has_value() ||
+      transportedFirst.value() != negatedSecond.value()) {
+    return reject(SurfacePhaseFrontFailureReason::
+                      PeriodicActionTransportedDeltaMismatch);
+  }
+
+  const auto rotatedFirstFrom =
+      authority::checked_rotate(rotation, firstFrom.latticeCoordinate);
+  if (!rotatedFirstFrom.has_value()) {
+    return reject(SurfacePhaseFrontFailureReason::
+                      PeriodicActionFirstEndpointMismatch);
+  }
+  const auto shift = authority::checked_subtract(secondTo.latticeCoordinate,
+                                                 rotatedFirstFrom.value());
+  if (!shift.has_value()) {
+    return reject(SurfacePhaseFrontFailureReason::
+                      PeriodicActionFirstEndpointMismatch);
+  }
+  authority::GridAutomorphism action{rotation, shift.value()};
+  const auto firstImage = action.checked_apply(firstFrom.latticeCoordinate);
+  if (!firstImage.has_value() ||
+      firstImage.value() != secondTo.latticeCoordinate) {
+    return reject(SurfacePhaseFrontFailureReason::
+                      PeriodicActionFirstEndpointMismatch);
+  }
+  const auto secondImage = action.checked_apply(firstTo.latticeCoordinate);
+  if (!secondImage.has_value() ||
+      secondImage.value() != secondFrom.latticeCoordinate) {
+    return reject(SurfacePhaseFrontFailureReason::
+                      PeriodicActionSecondEndpointMismatch);
+  }
+  return PeriodicActionForPairResult{action,
+                                     SurfacePhaseFrontFailureReason::None};
+}
+
 std::optional<authority::GridAutomorphism>
 resolve_periodic_relation_semantic_action(
     const SurfacePeriodicHolonomy &storedRelation,
@@ -15951,6 +16049,306 @@ struct AcceptedCutBoundaryFaceAuthorityKey {
 
   auto operator<=>(const AcceptedCutBoundaryFaceAuthorityKey &) const = default;
 };
+
+namespace {
+
+// Inputs shared by the same-region periodic helpers. `faceBranchRotation` is the
+// face gauge of the pair's region and is nullptr when that region has no build;
+// `sourceTopologyRegions` is nullptr when the producer has none.
+struct PeriodicRelationContext {
+  const SurfaceCellTracingOptions &options;
+  const std::map<authority::SourceEdgeTopologyKey, int> &sourceMatchingIndices;
+  const std::map<authority::SourceEdgeTopologyKey, std::array<int, 2>>
+      &sourceEdgeFaces;
+  const std::map<AcceptedCutBoundaryFaceAuthorityKey, authority::SourceFaceId>
+      &acceptedCutBoundaryFaceAuthority;
+  const SourceTopologyRegions *sourceTopologyRegions;
+  const std::vector<int> *faceBranchRotation;
+  Eigen::Index faceRows;
+};
+
+std::optional<authority::SourceFaceId> accepted_occurrence_face_for_carrier(
+    const PeriodicRelationContext &context,
+    const SurfaceBoundaryOccurrenceId &occurrence,
+    const authority::NetworkArcId span,
+    const authority::SourceEdgeTopologyKey &carrier) {
+  const auto accepted = context.acceptedCutBoundaryFaceAuthority.find(
+      AcceptedCutBoundaryFaceAuthorityKey{occurrence, span, carrier});
+  if (accepted == context.acceptedCutBoundaryFaceAuthority.end()) {
+    return std::nullopt;
+  }
+  const auto incidentFaces = context.sourceEdgeFaces.find(carrier);
+  if (incidentFaces == context.sourceEdgeFaces.end()) return std::nullopt;
+  const auto firstIncidentFace =
+      source_face_id(incidentFaces->second[0], context.faceRows);
+  const auto secondIncidentFace =
+      source_face_id(incidentFaces->second[1], context.faceRows);
+  if (!firstIncidentFace.has_value() || !secondIncidentFace.has_value() ||
+      firstIncidentFace == secondIncidentFace ||
+      (accepted->second != *firstIncidentFace &&
+       accepted->second != *secondIncidentFace)) {
+    return std::nullopt;
+  }
+  return accepted->second;
+}
+
+// The generator of a span is the span's own single step across its carrier
+// edge, carrying the field transport between the two accepted occurrence faces.
+std::optional<authority::CanonicalRoute> generator_route_for_span(
+    const PeriodicRelationContext &context, const authority::NetworkArcId span,
+    const SurfaceBoundaryOccurrenceId &fromOccurrence,
+    const SurfaceBoundaryOccurrenceId &toOccurrence) {
+  const SurfaceCellTracingOptions &options = context.options;
+  if (options.globalTopologyPlan == nullptr ||
+      options.fieldTransportAtlas == nullptr) {
+    return std::nullopt;
+  }
+  const GlobalTopologyArc *arc = options.globalTopologyPlan->find_arc(span);
+  if (arc == nullptr || arc->kind != GlobalTopologyArcKind::Mandatory ||
+      arc->sourcePath.size() != 1U ||
+      !authority::exact_source_path_is_canonical(arc->sourcePath)) {
+    return std::nullopt;
+  }
+  std::vector<authority::TransitionStep> steps;
+  steps.reserve(arc->sourcePath.size());
+  for (const authority::ExactSourceSupportPiece &piece : arc->sourcePath) {
+    const auto *carrier =
+        std::get_if<authority::SourceEdgeSupport>(&piece.carrier);
+    if (carrier == nullptr) return std::nullopt;
+
+    const auto firstParameter = exact_edge_parameter(piece.first, carrier->edge);
+    const auto secondParameter =
+        exact_edge_parameter(piece.second, carrier->edge);
+    if (!firstParameter.has_value() || !secondParameter.has_value() ||
+        *firstParameter == *secondParameter) {
+      return std::nullopt;
+    }
+    const authority::Orientation orientation =
+        *firstParameter < *secondParameter ? authority::Orientation::Forward
+                                           : authority::Orientation::Reverse;
+
+    const auto transitionIndex =
+        context.sourceMatchingIndices.find(carrier->edge);
+    if (transitionIndex == context.sourceMatchingIndices.end()) {
+      return std::nullopt;
+    }
+    const auto transition = authority::InteriorTransitionId::from_index(
+        transitionIndex->second, context.sourceMatchingIndices.size());
+    if (!transition) return std::nullopt;
+
+    const auto fromFaceAuthority = accepted_occurrence_face_for_carrier(
+        context, fromOccurrence, span, carrier->edge);
+    const auto toFaceAuthority = accepted_occurrence_face_for_carrier(
+        context, toOccurrence, span, carrier->edge);
+    if (!fromFaceAuthority.has_value() || !toFaceAuthority.has_value() ||
+        *fromFaceAuthority == *toFaceAuthority) {
+      return std::nullopt;
+    }
+    const auto incidentFaces = context.sourceEdgeFaces.find(carrier->edge);
+    if (incidentFaces == context.sourceEdgeFaces.end()) return std::nullopt;
+    const auto firstIncidentFace =
+        source_face_id(incidentFaces->second[0], context.faceRows);
+    const auto secondIncidentFace =
+        source_face_id(incidentFaces->second[1], context.faceRows);
+    if (!firstIncidentFace.has_value() || !secondIncidentFace.has_value() ||
+        firstIncidentFace == secondIncidentFace) {
+      return std::nullopt;
+    }
+    const std::array<authority::SourceFaceId, 2> resolvedFaces{
+        *fromFaceAuthority, *toFaceAuthority};
+    const std::array<authority::SourceFaceId, 2> carrierFaces{
+        *firstIncidentFace, *secondIncidentFace};
+    if (!((resolvedFaces[0] == carrierFaces[0] &&
+           resolvedFaces[1] == carrierFaces[1]) ||
+          (resolvedFaces[0] == carrierFaces[1] &&
+           resolvedFaces[1] == carrierFaces[0]))) {
+      return std::nullopt;
+    }
+
+    const auto transitionValue = options.fieldTransportAtlas->transition_value(
+        carrier->edge, *fromFaceAuthority, *toFaceAuthority);
+    if (!transitionValue.has_value()) return std::nullopt;
+
+    authority::GridAutomorphism transport =
+        authority::GridAutomorphism::identity();
+    transport.rotation = transitionValue->transport;
+    const auto step = authority::TransitionStep::interior(
+        carrier->edge, transition.value(), transport, orientation);
+    if (!step) return std::nullopt;
+    steps.push_back(step.value());
+  }
+  authority::CanonicalRoute route =
+      authority::CanonicalRoute::from_observed_steps(std::move(steps));
+  return route.empty() ? std::nullopt
+                       : std::optional<authority::CanonicalRoute>{route};
+}
+
+std::optional<SurfacePeriodicRelationEndpointBranchAuthority>
+periodic_endpoint_branch_authority(
+    const PeriodicRelationContext &context,
+    const authority::TopologyRegionId edgeRegion, const SurfaceTracePoint &point,
+    const std::optional<authority::SourceFaceId> &occurrenceFace) {
+  if (!occurrenceFace.has_value() || context.sourceTopologyRegions == nullptr ||
+      context.faceBranchRotation == nullptr) {
+    return std::nullopt;
+  }
+  const auto localFace = source_face_id(point.face, context.faceRows);
+  if (!localFace.has_value() ||
+      context.sourceTopologyRegions->region_for_row(*localFace) != edgeRegion ||
+      context.sourceTopologyRegions->region_for_row(*occurrenceFace) !=
+          edgeRegion) {
+    return std::nullopt;
+  }
+  const std::vector<int> &gauge = *context.faceBranchRotation;
+  if (localFace->index() >= gauge.size() ||
+      occurrenceFace->index() >= gauge.size()) {
+    return std::nullopt;
+  }
+  const int localFaceBranch = gauge[static_cast<std::size_t>(localFace->index())];
+  const int occurrenceFaceBranch =
+      gauge[static_cast<std::size_t>(occurrenceFace->index())];
+  if (localFaceBranch < 0 || occurrenceFaceBranch < 0) return std::nullopt;
+  return SurfacePeriodicRelationEndpointBranchAuthority{
+      *localFace, authority::QuarterTurn::from_integer(localFaceBranch),
+      *occurrenceFace,
+      authority::QuarterTurn::from_integer(occurrenceFaceBranch)};
+}
+
+// Welds the two banks of one same-region interval into a PeriodicCut pair.
+// `directedFirst` reads the span Forward and `directedSecond` Reverse. On
+// success both banks carry the relation owner and endpoint states, and the
+// relation is inserted into `relations`. Returns the refusal reason otherwise.
+SurfacePhaseFrontFailureReason weld_same_region_periodic_pair(
+    const PeriodicRelationContext &context, SurfaceFrontEdge &directedFirst,
+    SurfaceFrontEdge &directedSecond,
+    std::vector<SurfacePeriodicHolonomy> &relations) {
+  const SurfaceSharedBoundaryInterval &firstInterval =
+      *directedFirst.sharedBoundaryInterval;
+  const SurfaceSharedBoundaryInterval &secondInterval =
+      *directedSecond.sharedBoundaryInterval;
+  const auto generatorRoute = generator_route_for_span(
+      context, firstInterval.span, *firstInterval.boundaryOccurrence,
+      *secondInterval.boundaryOccurrence);
+  if (!generatorRoute.has_value() || generatorRoute->steps().size() != 1U) {
+    return SurfacePhaseFrontFailureReason::PeriodicGeneratorRouteUnavailable;
+  }
+  const authority::SourceEdgeTopologyKey &generatorCarrier =
+      generatorRoute->steps().front().topology();
+  const auto firstOccurrenceFace = accepted_occurrence_face_for_carrier(
+      context, *firstInterval.boundaryOccurrence, firstInterval.span,
+      generatorCarrier);
+  const auto secondOccurrenceFace = accepted_occurrence_face_for_carrier(
+      context, *secondInterval.boundaryOccurrence, secondInterval.span,
+      generatorCarrier);
+
+  const auto firstFromBranchAuthority = periodic_endpoint_branch_authority(
+      context, directedFirst.sourceTopologyRegion, directedFirst.from,
+      firstOccurrenceFace);
+  const auto firstToBranchAuthority = periodic_endpoint_branch_authority(
+      context, directedFirst.sourceTopologyRegion, directedFirst.to,
+      firstOccurrenceFace);
+  const auto secondFromBranchAuthority = periodic_endpoint_branch_authority(
+      context, directedSecond.sourceTopologyRegion, directedSecond.from,
+      secondOccurrenceFace);
+  const auto secondToBranchAuthority = periodic_endpoint_branch_authority(
+      context, directedSecond.sourceTopologyRegion, directedSecond.to,
+      secondOccurrenceFace);
+
+  // A generator transport outside the signed 64-bit range forms no relation
+  // rotation, so the pair is refused by the missing-state check below.
+  const auto generatorTransport = generatorRoute->composed_transport();
+  const authority::QuarterTurn sourceTransport =
+      generatorTransport.has_value() ? generatorTransport.value().rotation
+                                     : authority::QuarterTurn{};
+  const std::optional<authority::QuarterTurn> relationRotation =
+      generatorTransport.has_value() && firstFromBranchAuthority.has_value() &&
+              secondFromBranchAuthority.has_value()
+          ? std::optional<authority::QuarterTurn>{periodic_relation_rotation(
+                sourceTransport,
+                firstFromBranchAuthority->occurrenceCarrierFaceBranchRotation,
+                secondFromBranchAuthority->occurrenceCarrierFaceBranchRotation)}
+          : std::nullopt;
+  const auto firstFromState =
+      firstFromBranchAuthority.has_value() && relationRotation.has_value()
+          ? make_periodic_relation_endpoint_state(
+                directedFirst.fromLattice, firstInterval, *relationRotation,
+                *firstFromBranchAuthority)
+          : std::nullopt;
+  const auto firstToState =
+      firstToBranchAuthority.has_value() && relationRotation.has_value()
+          ? make_periodic_relation_endpoint_state(
+                directedFirst.toLattice, firstInterval, *relationRotation,
+                *firstToBranchAuthority)
+          : std::nullopt;
+  const auto secondFromState =
+      secondFromBranchAuthority.has_value() && relationRotation.has_value()
+          ? make_periodic_relation_endpoint_state(
+                directedSecond.fromLattice, secondInterval, *relationRotation,
+                *secondFromBranchAuthority)
+          : std::nullopt;
+  const auto secondToState =
+      secondToBranchAuthority.has_value() && relationRotation.has_value()
+          ? make_periodic_relation_endpoint_state(
+                directedSecond.toLattice, secondInterval, *relationRotation,
+                *secondToBranchAuthority)
+          : std::nullopt;
+  PeriodicActionForPairResult actionResult;
+  if (!firstFromState.has_value() || !firstToState.has_value() ||
+      !secondFromState.has_value() || !secondToState.has_value() ||
+      !relationRotation.has_value()) {
+    actionResult.failureReason =
+        SurfacePhaseFrontFailureReason::PeriodicActionEndpointStateUnavailable;
+  } else {
+    actionResult = periodic_action_for_pair(
+        *firstFromState, *firstToState, *secondFromState, *secondToState,
+        *relationRotation);
+  }
+  if (!actionResult.action.has_value() || !relationRotation.has_value() ||
+      *relationRotation != actionResult.action->rotation) {
+    return actionResult.failureReason != SurfacePhaseFrontFailureReason::None
+               ? actionResult.failureReason
+               : SurfacePhaseFrontFailureReason::
+                     PeriodicActionRelationRotationMismatch;
+  }
+  const authority::GridAutomorphism &action = *actionResult.action;
+  auto construction = SurfacePeriodicHolonomy::make(
+      directedFirst.sourceTopologyRegion, action, *generatorRoute,
+      directedFirst.route);
+  auto *relation = std::get_if<SurfacePeriodicHolonomy>(&construction);
+  if (relation == nullptr) {
+    const auto &error = std::get<SurfacePeriodicHolonomyError>(construction);
+    switch (error.code) {
+    case SurfacePeriodicHolonomyErrorCode::ZeroTranslation:
+      return SurfacePhaseFrontFailureReason::PeriodicHolonomyZeroTranslation;
+    case SurfacePeriodicHolonomyErrorCode::MissingRoute:
+      return SurfacePhaseFrontFailureReason::
+          PeriodicHolonomyMissingGeneratorRoute;
+    case SurfacePeriodicHolonomyErrorCode::MissingCutRoute:
+      return SurfacePhaseFrontFailureReason::PeriodicHolonomyMissingCutRoute;
+    case SurfacePeriodicHolonomyErrorCode::InvalidRelationIdentity:
+      return SurfacePhaseFrontFailureReason::
+          PeriodicHolonomyInvalidRelationIdentity;
+    }
+    return SurfacePhaseFrontFailureReason::PeriodicHolonomyMismatch;
+  }
+  const authority::PeriodicRelationId relationId = relation->id();
+  const auto insertion =
+      insert_periodic_holonomy(relations, std::move(*relation));
+  if (insertion == SurfacePeriodicHolonomyInsertStatus::Incompatible) {
+    return SurfacePhaseFrontFailureReason::IncompatiblePeriodicRelation;
+  }
+  directedFirst.periodicFromLattice = *firstFromState;
+  directedFirst.periodicToLattice = *firstToState;
+  directedSecond.periodicFromLattice = *secondFromState;
+  directedSecond.periodicToLattice = *secondToState;
+  directedFirst.boundaryKind = SurfaceFrontBoundaryKind::PeriodicCut;
+  directedSecond.boundaryKind = SurfaceFrontBoundaryKind::PeriodicCut;
+  directedFirst.periodicRelation = relationId;
+  directedSecond.periodicRelation = relationId;
+  return SurfacePhaseFrontFailureReason::None;
+}
+
+} // namespace
 
 struct SurfacePhaseFrontBuildState {
   SurfaceCellProducerDisposition disposition =
@@ -23024,224 +23422,6 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
     return &result.sourceTopologyRegions->region(id);
   };
 
-  const auto accepted_occurrence_face_for_carrier = [&](
-      const SurfaceBoundaryOccurrenceId &occurrence,
-      const authority::NetworkArcId span,
-      const authority::SourceEdgeTopologyKey &carrier)
-      -> std::optional<authority::SourceFaceId> {
-    const auto accepted = result.acceptedCutBoundaryFaceAuthority.find(
-        AcceptedCutBoundaryFaceAuthorityKey{occurrence, span, carrier});
-    if (accepted == result.acceptedCutBoundaryFaceAuthority.end()) {
-      return std::nullopt;
-    }
-    const auto incidentFaces = sourceEdgeFaces.find(carrier);
-    if (incidentFaces == sourceEdgeFaces.end()) return std::nullopt;
-    const auto firstIncidentFace =
-        source_face_id(incidentFaces->second[0], faces.rows());
-    const auto secondIncidentFace =
-        source_face_id(incidentFaces->second[1], faces.rows());
-    if (!firstIncidentFace.has_value() || !secondIncidentFace.has_value() ||
-        firstIncidentFace == secondIncidentFace ||
-        (accepted->second != *firstIncidentFace &&
-         accepted->second != *secondIncidentFace)) {
-      return std::nullopt;
-    }
-    return accepted->second;
-  };
-
-  const auto generator_route_for_span = [&](
-      const authority::NetworkArcId span,
-      const SurfaceBoundaryOccurrenceId &fromOccurrence,
-      const SurfaceBoundaryOccurrenceId &toOccurrence)
-      -> std::optional<authority::CanonicalRoute> {
-    if (options.globalTopologyPlan == nullptr ||
-        options.fieldTransportAtlas == nullptr) {
-      return std::nullopt;
-    }
-    const GlobalTopologyArc *arc = options.globalTopologyPlan->find_arc(span);
-    if (arc == nullptr || arc->kind != GlobalTopologyArcKind::Mandatory ||
-        arc->sourcePath.size() != 1U ||
-        !authority::exact_source_path_is_canonical(arc->sourcePath)) {
-      return std::nullopt;
-    }
-    std::vector<authority::TransitionStep> steps;
-    steps.reserve(arc->sourcePath.size());
-    for (const authority::ExactSourceSupportPiece &piece : arc->sourcePath) {
-      const auto *carrier =
-          std::get_if<authority::SourceEdgeSupport>(&piece.carrier);
-      if (carrier == nullptr) return std::nullopt;
-
-      const auto firstParameter =
-          exact_edge_parameter(piece.first, carrier->edge);
-      const auto secondParameter =
-          exact_edge_parameter(piece.second, carrier->edge);
-      if (!firstParameter.has_value() || !secondParameter.has_value() ||
-          *firstParameter == *secondParameter) {
-        return std::nullopt;
-      }
-      const authority::Orientation orientation =
-          *firstParameter < *secondParameter ? authority::Orientation::Forward
-                                             : authority::Orientation::Reverse;
-
-      const auto transitionIndex = sourceMatchingIndices.find(carrier->edge);
-      if (transitionIndex == sourceMatchingIndices.end()) {
-        return std::nullopt;
-      }
-      const auto transition = authority::InteriorTransitionId::from_index(
-          transitionIndex->second, sourceMatchingIndices.size());
-      if (!transition) return std::nullopt;
-
-      const auto fromFaceAuthority = accepted_occurrence_face_for_carrier(
-          fromOccurrence, span, carrier->edge);
-      const auto toFaceAuthority = accepted_occurrence_face_for_carrier(
-          toOccurrence, span, carrier->edge);
-      if (!fromFaceAuthority.has_value() || !toFaceAuthority.has_value() ||
-          *fromFaceAuthority == *toFaceAuthority) {
-        return std::nullopt;
-      }
-      const auto incidentFaces = sourceEdgeFaces.find(carrier->edge);
-      if (incidentFaces == sourceEdgeFaces.end()) return std::nullopt;
-      const auto firstIncidentFace =
-          source_face_id(incidentFaces->second[0], faces.rows());
-      const auto secondIncidentFace =
-          source_face_id(incidentFaces->second[1], faces.rows());
-      if (!firstIncidentFace.has_value() || !secondIncidentFace.has_value() ||
-          firstIncidentFace == secondIncidentFace) {
-        return std::nullopt;
-      }
-      const std::array<authority::SourceFaceId, 2> resolvedFaces{
-          *fromFaceAuthority, *toFaceAuthority};
-      const std::array<authority::SourceFaceId, 2> carrierFaces{
-          *firstIncidentFace, *secondIncidentFace};
-      if (!((resolvedFaces[0] == carrierFaces[0] &&
-             resolvedFaces[1] == carrierFaces[1]) ||
-            (resolvedFaces[0] == carrierFaces[1] &&
-             resolvedFaces[1] == carrierFaces[0]))) {
-        return std::nullopt;
-      }
-
-      const auto transitionValue = options.fieldTransportAtlas->transition_value(
-          carrier->edge, *fromFaceAuthority, *toFaceAuthority);
-      if (!transitionValue.has_value()) return std::nullopt;
-
-      authority::GridAutomorphism transport =
-          authority::GridAutomorphism::identity();
-      transport.rotation = transitionValue->transport;
-      const auto step = authority::TransitionStep::interior(
-          carrier->edge, transition.value(), transport, orientation);
-      if (!step) return std::nullopt;
-      steps.push_back(step.value());
-    }
-    authority::CanonicalRoute route =
-        authority::CanonicalRoute::from_observed_steps(std::move(steps));
-    return route.empty() ? std::nullopt
-                         : std::optional<authority::CanonicalRoute>{route};
-  };
-
-  struct PeriodicActionForPairResult {
-    std::optional<authority::GridAutomorphism> action;
-    SurfacePhaseFrontFailureReason failureReason =
-        SurfacePhaseFrontFailureReason::None;
-  };
-
-  const auto periodic_action_for_pair = [&](
-      const SurfacePeriodicRelationEndpointState &firstFrom,
-      const SurfacePeriodicRelationEndpointState &firstTo,
-      const SurfacePeriodicRelationEndpointState &secondFrom,
-      const SurfacePeriodicRelationEndpointState &secondTo,
-      const authority::QuarterTurn rotation) -> PeriodicActionForPairResult {
-    const auto reject = [](const SurfacePhaseFrontFailureReason reason) {
-      return PeriodicActionForPairResult{std::nullopt, reason};
-    };
-    if (firstFrom.occurrenceOrientation != authority::Orientation::Forward ||
-        firstTo.occurrenceOrientation != authority::Orientation::Forward ||
-        secondFrom.occurrenceOrientation != authority::Orientation::Reverse ||
-        secondTo.occurrenceOrientation != authority::Orientation::Reverse) {
-      return reject(SurfacePhaseFrontFailureReason::
-                        PeriodicActionOccurrenceOrientationMismatch);
-    }
-    if (firstFrom.relationRotation != rotation ||
-        firstTo.relationRotation != rotation ||
-        secondFrom.relationRotation != rotation ||
-        secondTo.relationRotation != rotation) {
-      return reject(SurfacePhaseFrontFailureReason::
-                        PeriodicActionRelationRotationMismatch);
-    }
-    if (firstFrom.sourceChart != firstTo.sourceChart ||
-        secondFrom.sourceChart != secondTo.sourceChart) {
-      return reject(
-          SurfacePhaseFrontFailureReason::PeriodicActionSourceChartMismatch);
-    }
-    if (firstFrom.boundaryOccurrence != firstTo.boundaryOccurrence ||
-        secondFrom.boundaryOccurrence != secondTo.boundaryOccurrence ||
-        firstFrom.boundaryOccurrence == secondFrom.boundaryOccurrence) {
-      return reject(SurfacePhaseFrontFailureReason::
-                        PeriodicActionBoundaryOccurrenceMismatch);
-    }
-    if (firstFrom.scaleLevel != secondTo.scaleLevel ||
-        firstTo.scaleLevel != secondFrom.scaleLevel) {
-      return reject(
-          SurfacePhaseFrontFailureReason::PeriodicActionScaleMismatch);
-    }
-    if (compose(rotation, firstFrom.branchRotation) !=
-        secondTo.branchRotation) {
-      return reject(
-          SurfacePhaseFrontFailureReason::PeriodicActionFirstBranchMismatch);
-    }
-    if (compose(rotation, firstTo.branchRotation) !=
-        secondFrom.branchRotation) {
-      return reject(
-          SurfacePhaseFrontFailureReason::PeriodicActionSecondBranchMismatch);
-    }
-
-    // A value outside the signed 64-bit range cannot match a stored one, so it
-    // is refused with the reason of the step that could not be represented.
-    const auto firstDelta =
-        authority::checked_subtract(firstTo.latticeCoordinate, firstFrom.latticeCoordinate);
-    const auto secondDelta =
-        authority::checked_subtract(secondTo.latticeCoordinate, secondFrom.latticeCoordinate);
-    if (!firstDelta.has_value() || !secondDelta.has_value()) {
-      return reject(SurfacePhaseFrontFailureReason::
-                        PeriodicActionTransportedDeltaMismatch);
-    }
-    const auto transportedFirst =
-        authority::checked_rotate(rotation, firstDelta.value());
-    const auto negatedSecond = authority::checked_negate(secondDelta.value());
-    if (!transportedFirst.has_value() || !negatedSecond.has_value() ||
-        transportedFirst.value() != negatedSecond.value()) {
-      return reject(SurfacePhaseFrontFailureReason::
-                        PeriodicActionTransportedDeltaMismatch);
-    }
-
-    const auto rotatedFirstFrom =
-        authority::checked_rotate(rotation, firstFrom.latticeCoordinate);
-    if (!rotatedFirstFrom.has_value()) {
-      return reject(SurfacePhaseFrontFailureReason::
-                        PeriodicActionFirstEndpointMismatch);
-    }
-    const auto shift = authority::checked_subtract(secondTo.latticeCoordinate,
-                                                   rotatedFirstFrom.value());
-    if (!shift.has_value()) {
-      return reject(SurfacePhaseFrontFailureReason::
-                        PeriodicActionFirstEndpointMismatch);
-    }
-    authority::GridAutomorphism action{rotation, shift.value()};
-    const auto firstImage = action.checked_apply(firstFrom.latticeCoordinate);
-    if (!firstImage.has_value() ||
-        firstImage.value() != secondTo.latticeCoordinate) {
-      return reject(SurfacePhaseFrontFailureReason::
-                        PeriodicActionFirstEndpointMismatch);
-    }
-    const auto secondImage = action.checked_apply(firstTo.latticeCoordinate);
-    if (!secondImage.has_value() ||
-        secondImage.value() != secondFrom.latticeCoordinate) {
-      return reject(SurfacePhaseFrontFailureReason::
-                        PeriodicActionSecondEndpointMismatch);
-    }
-    return PeriodicActionForPairResult{action,
-                                       SurfacePhaseFrontFailureReason::None};
-  };
-
   std::map<HardRailPairKey, std::vector<int>> hardRailGroups;
   for (int edgeIndex = 0; edgeIndex < static_cast<int>(result.edges.size());
        ++edgeIndex) {
@@ -23363,207 +23543,35 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
         return result;
       }
 
-      const auto generatorRoute = generator_route_for_span(
-          directedFirst->sharedBoundaryInterval->span,
-          *directedFirst->sharedBoundaryInterval->boundaryOccurrence,
-          *directedSecond->sharedBoundaryInterval->boundaryOccurrence);
-      if (!generatorRoute.has_value()) {
+      const auto regionalBuild = std::find_if(
+          regionBuilds.begin(), regionBuilds.end(),
+          [&](const RegionBuild &build) {
+            return build.work != nullptr && build.work->region != nullptr &&
+                   build.work->region->id() == first.sourceTopologyRegion;
+          });
+      const PeriodicRelationContext periodicContext{
+          options,
+          sourceMatchingIndices,
+          sourceEdgeFaces,
+          result.acceptedCutBoundaryFaceAuthority,
+          result.sourceTopologyRegions.has_value()
+              ? &*result.sourceTopologyRegions
+              : nullptr,
+          regionalBuild == regionBuilds.end()
+              ? nullptr
+              : &regionalBuild->result.faceBranchRotation,
+          faces.rows()};
+      const SurfacePhaseFrontFailureReason welding =
+          weld_same_region_periodic_pair(periodicContext, *directedFirst,
+                                         *directedSecond,
+                                         result.periodicHolonomies);
+      if (welding != SurfacePhaseFrontFailureReason::None) {
         result.disposition = SurfaceCellProducerDisposition::Rejected;
-        set_phase_front_failure(
-            result.failure,
-            SurfacePhaseFrontFailureReason::PeriodicGeneratorRouteUnavailable,
-            static_cast<int>(first.filledCell.index()), first.filledSide);
+        set_phase_front_failure(result.failure, welding,
+                                static_cast<int>(first.filledCell.index()),
+                                first.filledSide);
         return result;
       }
-      if (generatorRoute->steps().size() != 1U) {
-        result.disposition = SurfaceCellProducerDisposition::Rejected;
-        set_phase_front_failure(
-            result.failure,
-            SurfacePhaseFrontFailureReason::PeriodicGeneratorRouteUnavailable,
-            static_cast<int>(first.filledCell.index()), first.filledSide);
-        return result;
-      }
-      const authority::SourceEdgeTopologyKey &generatorCarrier =
-          generatorRoute->steps().front().topology();
-      const auto firstOccurrenceFace = accepted_occurrence_face_for_carrier(
-          *directedFirst->sharedBoundaryInterval->boundaryOccurrence,
-          directedFirst->sharedBoundaryInterval->span, generatorCarrier);
-      const auto secondOccurrenceFace = accepted_occurrence_face_for_carrier(
-          *directedSecond->sharedBoundaryInterval->boundaryOccurrence,
-          directedSecond->sharedBoundaryInterval->span, generatorCarrier);
-
-      const auto endpoint_branch_authority = [&](
-          const SurfaceFrontEdge &edge, const SurfaceTracePoint &point,
-          const std::optional<authority::SourceFaceId> &occurrenceFace)
-          -> std::optional<SurfacePeriodicRelationEndpointBranchAuthority> {
-        if (!occurrenceFace.has_value() ||
-            !result.sourceTopologyRegions.has_value()) {
-          return std::nullopt;
-        }
-        const auto localFace = source_face_id(point.face, faces.rows());
-        if (!localFace.has_value() ||
-            result.sourceTopologyRegions->region_for_row(*localFace) !=
-                edge.sourceTopologyRegion ||
-            result.sourceTopologyRegions->region_for_row(*occurrenceFace) !=
-                edge.sourceTopologyRegion) {
-          return std::nullopt;
-        }
-        const auto regionalBuild = std::find_if(
-            regionBuilds.begin(), regionBuilds.end(),
-            [&](const RegionBuild &build) {
-              return build.work != nullptr && build.work->region != nullptr &&
-                     build.work->region->id() == edge.sourceTopologyRegion;
-            });
-        if (regionalBuild == regionBuilds.end() ||
-            localFace->index() >=
-                regionalBuild->result.faceBranchRotation.size() ||
-            occurrenceFace->index() >=
-                regionalBuild->result.faceBranchRotation.size()) {
-          return std::nullopt;
-        }
-        const int localFaceBranch = regionalBuild->result.faceBranchRotation[
-            static_cast<std::size_t>(localFace->index())];
-        const int occurrenceFaceBranch =
-            regionalBuild->result.faceBranchRotation[
-                static_cast<std::size_t>(occurrenceFace->index())];
-        if (localFaceBranch < 0 || occurrenceFaceBranch < 0) {
-          return std::nullopt;
-        }
-        return SurfacePeriodicRelationEndpointBranchAuthority{
-            *localFace,
-            authority::QuarterTurn::from_integer(localFaceBranch),
-            *occurrenceFace,
-            authority::QuarterTurn::from_integer(occurrenceFaceBranch)};
-      };
-
-      const auto firstFromBranchAuthority = endpoint_branch_authority(
-          *directedFirst, directedFirst->from, firstOccurrenceFace);
-      const auto firstToBranchAuthority = endpoint_branch_authority(
-          *directedFirst, directedFirst->to, firstOccurrenceFace);
-      const auto secondFromBranchAuthority = endpoint_branch_authority(
-          *directedSecond, directedSecond->from, secondOccurrenceFace);
-      const auto secondToBranchAuthority = endpoint_branch_authority(
-          *directedSecond, directedSecond->to, secondOccurrenceFace);
-
-      // A generator transport outside the signed 64-bit range forms no relation
-      // rotation, so the pair is refused by the missing-state check below.
-      const auto generatorTransport = generatorRoute->composed_transport();
-      const authority::QuarterTurn sourceTransport =
-          generatorTransport.has_value() ? generatorTransport.value().rotation
-                                         : authority::QuarterTurn{};
-      const std::optional<authority::QuarterTurn> relationRotation =
-          generatorTransport.has_value() &&
-                  firstFromBranchAuthority.has_value() &&
-                  secondFromBranchAuthority.has_value()
-              ? std::optional<authority::QuarterTurn>{periodic_relation_rotation(
-                    sourceTransport,
-                    firstFromBranchAuthority
-                        ->occurrenceCarrierFaceBranchRotation,
-                    secondFromBranchAuthority
-                        ->occurrenceCarrierFaceBranchRotation)}
-              : std::nullopt;
-      const auto firstFromState =
-          firstFromBranchAuthority.has_value() && relationRotation.has_value()
-              ? make_periodic_relation_endpoint_state(
-                    directedFirst->fromLattice,
-                    *directedFirst->sharedBoundaryInterval, *relationRotation,
-                    *firstFromBranchAuthority)
-              : std::nullopt;
-      const auto firstToState =
-          firstToBranchAuthority.has_value() && relationRotation.has_value()
-              ? make_periodic_relation_endpoint_state(
-                    directedFirst->toLattice,
-                    *directedFirst->sharedBoundaryInterval, *relationRotation,
-                    *firstToBranchAuthority)
-              : std::nullopt;
-      const auto secondFromState =
-          secondFromBranchAuthority.has_value() && relationRotation.has_value()
-              ? make_periodic_relation_endpoint_state(
-                    directedSecond->fromLattice,
-                    *directedSecond->sharedBoundaryInterval, *relationRotation,
-                    *secondFromBranchAuthority)
-              : std::nullopt;
-      const auto secondToState =
-          secondToBranchAuthority.has_value() && relationRotation.has_value()
-              ? make_periodic_relation_endpoint_state(
-                    directedSecond->toLattice,
-                    *directedSecond->sharedBoundaryInterval, *relationRotation,
-                    *secondToBranchAuthority)
-              : std::nullopt;
-      PeriodicActionForPairResult actionResult;
-      if (!firstFromState.has_value() || !firstToState.has_value() ||
-          !secondFromState.has_value() || !secondToState.has_value() ||
-          !relationRotation.has_value()) {
-        actionResult.failureReason = SurfacePhaseFrontFailureReason::
-            PeriodicActionEndpointStateUnavailable;
-      } else {
-        actionResult = periodic_action_for_pair(
-            *firstFromState, *firstToState, *secondFromState, *secondToState,
-            *relationRotation);
-      }
-      if (!actionResult.action.has_value() || !relationRotation.has_value() ||
-          *relationRotation != actionResult.action->rotation) {
-        result.disposition = SurfaceCellProducerDisposition::Rejected;
-        const SurfacePhaseFrontFailureReason reason =
-            actionResult.failureReason != SurfacePhaseFrontFailureReason::None
-                ? actionResult.failureReason
-                : SurfacePhaseFrontFailureReason::
-                      PeriodicActionRelationRotationMismatch;
-        set_phase_front_failure(
-            result.failure, reason,
-            static_cast<int>(first.filledCell.index()), first.filledSide);
-        return result;
-      }
-      const authority::GridAutomorphism &action = *actionResult.action;
-      auto construction = SurfacePeriodicHolonomy::make(
-          directedFirst->sourceTopologyRegion, action, *generatorRoute,
-          directedFirst->route);
-      auto *relation = std::get_if<SurfacePeriodicHolonomy>(&construction);
-      if (relation == nullptr) {
-        const auto &error = std::get<SurfacePeriodicHolonomyError>(construction);
-        SurfacePhaseFrontFailureReason reason =
-            SurfacePhaseFrontFailureReason::PeriodicHolonomyMismatch;
-        switch (error.code) {
-        case SurfacePeriodicHolonomyErrorCode::ZeroTranslation:
-          reason = SurfacePhaseFrontFailureReason::PeriodicHolonomyZeroTranslation;
-          break;
-        case SurfacePeriodicHolonomyErrorCode::MissingRoute:
-          reason =
-              SurfacePhaseFrontFailureReason::PeriodicHolonomyMissingGeneratorRoute;
-          break;
-        case SurfacePeriodicHolonomyErrorCode::MissingCutRoute:
-          reason = SurfacePhaseFrontFailureReason::PeriodicHolonomyMissingCutRoute;
-          break;
-        case SurfacePeriodicHolonomyErrorCode::InvalidRelationIdentity:
-          reason =
-              SurfacePhaseFrontFailureReason::PeriodicHolonomyInvalidRelationIdentity;
-          break;
-        }
-        result.disposition = SurfaceCellProducerDisposition::Rejected;
-        set_phase_front_failure(
-            result.failure, reason,
-            static_cast<int>(first.filledCell.index()), first.filledSide);
-        return result;
-      }
-      const authority::PeriodicRelationId relationId = relation->id();
-      const auto insertion = insert_periodic_holonomy(
-          result.periodicHolonomies, std::move(*relation));
-      if (insertion == SurfacePeriodicHolonomyInsertStatus::Incompatible) {
-        result.disposition = SurfaceCellProducerDisposition::Rejected;
-        set_phase_front_failure(
-            result.failure,
-            SurfacePhaseFrontFailureReason::IncompatiblePeriodicRelation,
-            static_cast<int>(first.filledCell.index()), first.filledSide);
-        return result;
-      }
-      directedFirst->periodicFromLattice = *firstFromState;
-      directedFirst->periodicToLattice = *firstToState;
-      directedSecond->periodicFromLattice = *secondFromState;
-      directedSecond->periodicToLattice = *secondToState;
-      first.boundaryKind = SurfaceFrontBoundaryKind::PeriodicCut;
-      second.boundaryKind = SurfaceFrontBoundaryKind::PeriodicCut;
-      first.periodicRelation = relationId;
-      second.periodicRelation = relationId;
       mergeKind = SurfaceFrontEventKind::PeriodicFrontMerge;
     }
     result.events.push_back({mergeKind, pair[0], pair[1]});

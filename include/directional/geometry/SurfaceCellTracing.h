@@ -2257,6 +2257,27 @@ enum class SurfacePhaseFrontFailureReason : int {
   PeriodicChartWidthExceeded = 75,
 };
 
+/** Exact action of one same-region periodic pair, or the reason it is refused. */
+struct PeriodicActionForPairResult {
+  std::optional<authority::GridAutomorphism> action;
+  SurfacePhaseFrontFailureReason failureReason =
+      SurfacePhaseFrontFailureReason::None;
+};
+
+/**
+ * Exact action that maps the forward bank's endpoints onto the reverse bank's for
+ * a same-region periodic pair, given the relation rotation. The forward bank's
+ * endpoints are Forward and the reverse bank's are Reverse, every endpoint carries
+ * `rotation`, and each bank lies on one boundary occurrence. Refuses with the
+ * reason of the first failed check.
+ */
+[[nodiscard]] PeriodicActionForPairResult periodic_action_for_pair(
+    const SurfacePeriodicRelationEndpointState &firstFrom,
+    const SurfacePeriodicRelationEndpointState &firstTo,
+    const SurfacePeriodicRelationEndpointState &secondFrom,
+    const SurfacePeriodicRelationEndpointState &secondTo,
+    authority::QuarterTurn rotation);
+
 namespace surface_cell_tracing_detail {
 // One side of a bounded disk chart boundary. `vertices` are chart keys in
 // boundary order, the first at `start` and the last at `end`. `values[i]` is
