@@ -8570,6 +8570,26 @@ SeamTorus seam_torus_quarter_turned(SeamTorus torus) {
   return torus;
 }
 
+// The same field with the raw labels of the faces in row j = 0 or column i = 0
+// relabelled by a quarter turn: branch m of each such face takes the vector that
+// branch m - 1 held. The four vectors are unchanged, so the field is the same,
+// but the field transport across the edges of the band is a quarter turn.
+SeamTorus seam_torus_band_relabeled(SeamTorus torus) {
+  for (Eigen::Index i = 0; i < kSeamTorusU; ++i) {
+    for (Eigen::Index j = 0; j < kSeamTorusV; ++j) {
+      if (i != 0 && j != 0) continue;
+      for (Eigen::Index k = 0; k < 2; ++k) {
+        const Eigen::Index f = 2 * (i * kSeamTorusV + j) + k;
+        const Eigen::Matrix<double, 1, 12> old = torus.raw.row(f);
+        for (Eigen::Index m = 0; m < 4; ++m) {
+          torus.raw.block<1, 3>(f, 3 * m) = old.segment<3>(3 * ((m + 3) % 4));
+        }
+      }
+    }
+  }
+  return torus;
+}
+
 directional::pipeline::RemeshResult run_seam_torus(const SeamTorus &torus) {
   directional::pipeline::RemeshOptions options;
   options.lengthRatio = 0.16;
@@ -8741,6 +8761,37 @@ TEST(SurfaceCellRetainedCutPeriodicPairing, HolonomyInvariantToRotationScale) {
       EXPECT_EQ(census, reference) << name;
     }
   }
+}
+
+// Gauge invariance: relabelling one band of faces by a quarter turn moves the
+// field transport across the band's cut edges by a quarter turn but leaves the
+// field unchanged. A relation rotation is the branch mismatch of that field across
+// its cut, so it stays 0 and the shifts are those of the aligned torus. A rotation
+// that dropped the cut gauges, or inverted the forward gauge, would not be 0.
+TEST(SurfaceCellRetainedCutPeriodicPairing, RotationIsInvariantUnderQuarterTurnRelabeling) {
+  const auto result = run_seam_torus(seam_torus_band_relabeled(make_seam_torus()));
+  ASSERT_TRUE(result.surfaceCellContext.hasTraceNetwork);
+  const auto &phaseFront =
+      result.surfaceCellContext.productSnapshots.traceNetwork.phaseFront;
+  ASSERT_TRUE(phaseFront.is_produced())
+      << "phase front rejected: "
+      << directional::geometry::surface_phase_front_failure_reason_name(
+             phaseFront.rejection_reason());
+  const auto census = holonomy_census(phaseFront.product());
+  std::size_t alongU = 0;
+  std::size_t alongV = 0;
+  for (const auto &[rotation, x, y] : census) {
+    EXPECT_EQ(rotation, 0);
+    if (x == 2 * kSeamTorusU && y == 0) {
+      ++alongU;
+    } else if (x == 0 && y == 2 * kSeamTorusV) {
+      ++alongV;
+    } else {
+      ADD_FAILURE() << "unexpected holonomy shift (" << x << ", " << y << ")";
+    }
+  }
+  EXPECT_EQ(alongU, static_cast<std::size_t>(kSeamTorusV));
+  EXPECT_EQ(alongV, static_cast<std::size_t>(kSeamTorusU));
 }
 
 // S2 gate: a region without a hard feature admits none of its retained cut
