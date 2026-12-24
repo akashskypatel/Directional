@@ -628,13 +628,18 @@ FaceChartAuthorityView quad_chart_authority(
 
 // A caller that checks many quads after its stage's source binding check
 // lends one label support (Amendment 27). It is used only when it borrows
-// exactly these constraints' faces, authority and hard-edge set.
+// exactly these constraints' faces, authority and hard-edge set. A caller that
+// also lends the authority pass prepared from that support for these
+// constraints' provenance and vertex chart authority shares it; the pass is
+// then not repeated per quad.
 std::optional<SourceProjectionScope> consistent_source_scope(
     const Eigen::MatrixXi &quads, const int face,
     const std::vector<SurfacePoint> &provenance,
     const SurfaceOptimizationConstraints *constraints = nullptr,
     const validation::source_authoritative_detail::SourcePointLabelSupport
-        *labelSupport = nullptr);
+        *labelSupport = nullptr,
+    const validation::source_authoritative_detail::PreparedChartAuthority
+        *preparedAuthority = nullptr);
 
 SurfacePoint quad_reference_surface_point(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &quads,
@@ -676,12 +681,23 @@ struct OutputProjectionCache {
         constraints->sourceAuthority->matches_source_faces(
             constraints->sourceFaces,
             static_cast<std::size_t>(constraints->sourceVertices.rows()));
+    // The authority pass reads only provenance and vertex chart authority, so
+    // it is prepared once for every face. The default refuses, as the
+    // per-call pass would for an unbound or unavailable support.
+    const validation::source_authoritative_detail::PreparedChartAuthority
+        preparedAuthority =
+            sourceBound && labelSupport.available()
+                ? labelSupport.prepare_chart_authority(
+                      &provenance, &constraints->vertexChartAuthority)
+                : validation::source_authoritative_detail::
+                      PreparedChartAuthority{};
     for (int face = 0; face < quads.rows(); ++face) {
       triangles.row(2 * face) << quads(face, 0), quads(face, 1), quads(face, 2);
       triangles.row(2 * face + 1) << quads(face, 0), quads(face, 2), quads(face, 3);
-      const auto fallbackScope =
-          consistent_source_scope(quads, face, provenance, constraints,
-                                  sourceBound ? &labelSupport : nullptr);
+      const auto fallbackScope = consistent_source_scope(
+          quads, face, provenance, constraints,
+          sourceBound ? &labelSupport : nullptr,
+          sourceBound ? &preparedAuthority : nullptr);
       std::set<SourceProjectionScope> scopes;
       if (sourceBound && labelSupport.available()) {
         std::vector<const SurfacePoint *> points;
@@ -698,9 +714,9 @@ struct OutputProjectionCache {
             quad_chart_authority(quads, face, *constraints,
                                  provenance.size());
         if (authority.valid) {
-          const std::vector<int> chartFaces = labelSupport.compatible_chart_faces(
-              points, authority.vertices, &provenance,
-              &constraints->vertexChartAuthority);
+          const std::vector<int> chartFaces =
+              labelSupport.compatible_chart_faces(points, authority.vertices,
+                                                  preparedAuthority);
           for (const int sourceFace : chartFaces) {
             const auto scope = bound_source_face_scope(
                 *constraints->sourceAuthority, sourceFace);

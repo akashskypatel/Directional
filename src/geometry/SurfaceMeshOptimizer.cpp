@@ -1060,7 +1060,8 @@ std::optional<SourceProjectionScope> consistent_source_scope(
     const Eigen::MatrixXi &quads, const int face,
     const std::vector<SurfacePoint> &provenance,
     const SurfaceOptimizationConstraints *constraints,
-    const validation::source_authoritative_detail::SourcePointLabelSupport *lentSupport) {
+    const validation::source_authoritative_detail::SourcePointLabelSupport *lentSupport,
+    const validation::source_authoritative_detail::PreparedChartAuthority *preparedAuthority) {
   if (constraints == nullptr) {
     return std::nullopt;
   }
@@ -1077,6 +1078,8 @@ std::optional<SourceProjectionScope> consistent_source_scope(
     lentSupport = &localSupport.emplace(&constraints->sourceFaces,
                                         constraints->sourceAuthority,
                                         &constraints->sourceHardFeatureEdges);
+    // A prepared pass belongs to the support that prepared it, not to this one.
+    preparedAuthority = nullptr;
   }
   const auto &labelSupport = *lentSupport;
   if (!labelSupport.available()) {
@@ -1102,9 +1105,13 @@ std::optional<SourceProjectionScope> consistent_source_scope(
   if (!authority.valid) {
     return std::nullopt;
   }
-  const auto resolution = labelSupport.resolve_compatible_chart(
-      points, authority.vertices, &provenance,
-      &constraints->vertexChartAuthority);
+  const auto resolution =
+      preparedAuthority != nullptr
+          ? labelSupport.resolve_compatible_chart(points, authority.vertices,
+                                                  *preparedAuthority)
+          : labelSupport.resolve_compatible_chart(
+                points, authority.vertices, &provenance,
+                &constraints->vertexChartAuthority);
   if (!resolution.valid()) {
     return std::nullopt;
   }
@@ -2676,6 +2683,11 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
   constexpr std::array<double, 3> quadSamples = {0.0, 0.5, 1.0};
   if (constraints.sourceVertices.rows() > 0 &&
       constraints.sourceFaces.rows() > 0) {
+  // The authority pass reads only provenance and vertex chart authority, so it
+  // is prepared once for every output face.
+  const validation::source_authoritative_detail::PreparedChartAuthority
+      preparedAuthority = sourceLabelSupport.prepare_chart_authority(
+          &provenance, &constraints.vertexChartAuthority);
   for (int face = 0; face < quads.rows(); ++face) {
     std::vector<const SurfacePoint *> facePoints;
     facePoints.reserve(4);
@@ -2693,12 +2705,11 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
         authority.valid
             ? sourceLabelSupport.compatible_chart_faces(facePoints,
                                                         authority.vertices,
-                                                        &provenance,
-                                                        &constraints.vertexChartAuthority)
+                                                        preparedAuthority)
             : std::vector<int>{};
     const auto sourceScope =
         consistent_source_scope(quads, face, provenance, &constraints,
-                                &sourceLabelSupport);
+                                &sourceLabelSupport, &preparedAuthority);
     for (const double u : quadSamples) {
       for (const double v : quadSamples) {
         const Eigen::RowVector3d sample =

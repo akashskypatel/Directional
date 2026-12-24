@@ -523,6 +523,13 @@ struct SourcePointLabelSupport {
         .chartFaces;
   }
 
+  [[nodiscard]] std::vector<int> compatible_chart_faces(
+      const std::vector<const geometry::SurfacePoint *> &points,
+      const std::vector<const SourceVertexChartAuthority *> &authorities,
+      const PreparedChartAuthority &prepared) const {
+    return resolve_compatible_chart(points, authorities, prepared).chartFaces;
+  }
+
   [[nodiscard]] std::set<SourceScopeLabel> chart_labels(
       const std::vector<int> &chartFaces) const {
     std::set<SourceScopeLabel> labels;

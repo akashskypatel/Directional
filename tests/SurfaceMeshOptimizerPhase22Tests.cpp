@@ -1841,6 +1841,86 @@ TEST(SurfaceMeshOptimizerPhase22,
 }
 
 TEST(SurfaceMeshOptimizerPhase22,
+     PreparedAuthorityAnswersMatchPerCallAnswersOnPairedAndUnpairedInputs) {
+  // The authority pass is prepared once and shared by every quad of a
+  // validation or an output projection. Each shared answer must equal the
+  // answer of the per-call pass for the same quad. Provenance with a missing
+  // record refuses in the shared pass, and no chart authority takes the
+  // scalar path, in both forms.
+  using directional::validation::source_authoritative_detail::
+      PreparedChartAuthority;
+  using directional::validation::source_authoritative_detail::
+      SourcePointLabelSupport;
+  namespace detail = directional::geometry::surface_optimizer_detail;
+  const HardRailValidationFixture fixture = make_hard_rail_validation_fixture();
+  const SurfaceOptimizationConstraints paired = hard_rail_constraints(fixture);
+  SurfaceOptimizationConstraints unpaired = paired;
+  unpaired.vertexChartAuthority.pop_back();
+  SurfaceOptimizationConstraints cleared = paired;
+  cleared.vertexChartAuthority.clear();
+  const SourcePointLabelSupport labels(&paired.sourceFaces, paired.sourceAuthority,
+                                       &paired.sourceHardFeatureEdges);
+  ASSERT_TRUE(labels.available());
+
+  const SurfaceOptimizationConstraints *const variants[] = {&paired, &unpaired,
+                                                           &cleared};
+  for (const SurfaceOptimizationConstraints *constraints : variants) {
+    const bool isPaired = constraints == &paired;
+    const PreparedChartAuthority prepared = labels.prepare_chart_authority(
+        &fixture.provenance, &constraints->vertexChartAuthority);
+    EXPECT_EQ(prepared.accepted, isPaired);
+    const detail::OutputProjectionCache cache(fixture.vertices, fixture.quads,
+                                              fixture.provenance, constraints);
+    ASSERT_EQ(static_cast<std::size_t>(2 * fixture.quads.rows()),
+              cache.faceScopes.size());
+    for (int face = 0; face < fixture.quads.rows(); ++face) {
+      const auto perCall = detail::consistent_source_scope(
+          fixture.quads, face, fixture.provenance, constraints, &labels);
+      EXPECT_EQ(detail::consistent_source_scope(fixture.quads, face,
+                                                fixture.provenance, constraints,
+                                                &labels, &prepared),
+                perCall);
+
+      const detail::FaceChartAuthorityView authority =
+          detail::quad_chart_authority(fixture.quads, face, *constraints,
+                                       fixture.provenance.size());
+      std::vector<const SurfacePoint *> points;
+      for (int corner = 0; corner < 4; ++corner) {
+        points.push_back(&fixture.provenance[static_cast<std::size_t>(
+            fixture.quads(face, corner))]);
+      }
+      std::vector<int> chartFaces;
+      if (authority.valid) {
+        chartFaces = labels.compatible_chart_faces(
+            points, authority.vertices, &fixture.provenance,
+            &constraints->vertexChartAuthority);
+        EXPECT_EQ(labels.compatible_chart_faces(points, authority.vertices,
+                                                prepared),
+                  chartFaces);
+      }
+
+      // The cache binds the scopes of valid chart faces. A quad with none
+      // takes the consistent scope of its corners.
+      std::set<detail::SourceProjectionScope> expected;
+      for (const int sourceFace : chartFaces) {
+        if (const auto scope = detail::bound_source_face_scope(
+                *constraints->sourceAuthority, sourceFace)) {
+          expected.insert(*scope);
+        }
+      }
+      if (expected.empty() && perCall.has_value()) expected.insert(*perCall);
+      EXPECT_EQ(cache.faceScopes[static_cast<std::size_t>(2 * face)], expected);
+      EXPECT_EQ(cache.faceScopes[static_cast<std::size_t>(2 * face + 1)],
+                expected);
+      if (isPaired) {
+        EXPECT_TRUE(perCall.has_value());
+        EXPECT_FALSE(chartFaces.empty());
+      }
+    }
+  }
+}
+
+TEST(SurfaceMeshOptimizerPhase22,
      OutputProjectionLendsOneLabelSupportToEveryQuad) {
   // 20,000 source faces and up to 1,600 output quads. The work claim is
   // counted, not timed: one label support (with its chart graph) is built and
