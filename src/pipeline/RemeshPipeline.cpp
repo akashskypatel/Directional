@@ -13811,6 +13811,7 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     tracingOptions.reliefRegionLabels = reliefRootSelection.labels;
     tracingOptions.reliefBarrierEdges = reliefBarrierEdges;
     tracingOptions.reliefBarriersEmbedded = false;
+    tracingOptions.boundedNumericRetry = options.surfaceCells.boundedNumericRetry;
     if (!geometry::surface_cell_tracing_detail::
             source_surface_classifier_options_valid(
                 options.surfaceCells.sourceClassifier)) {

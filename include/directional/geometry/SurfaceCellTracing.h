@@ -2969,6 +2969,9 @@ struct SurfaceCellTracingOptions {
   /// producer that reads the plan builds it. Off by default until the
   /// production switch.
   bool declinePlannedUniformRegions = false;
+  /// Set by the bounded numeric retry only. Periodic phase-front sides are then clipped
+  /// in binary64, as before the exact side clip. Callers leave it false.
+  bool boundedNumericRetry = false;
   [[nodiscard]] bool has_legacy_raw_singularity_ingress() const noexcept {
     return !singularityVertices.empty() || !singularityIndexNumerators.empty();
   }

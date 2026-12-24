@@ -65,6 +65,9 @@ constexpr const char *kPowerSolve =
     "factorization and solve (CrossField.cpp)";
 constexpr const char *kFaceBarycentricInverse =
     "E02-T12 S2 removes: face_barycentric_from_uv 2x2 Eigen inverse";
+constexpr const char *kBoundedRetryChartBarycentric =
+    "bounded numeric retry only: binary64 2x2 Eigen inverse of a periodic chart "
+    "triangle in the retry's side clip, reached only when boundedNumericRetry is set";
 constexpr const char *kQuarterTurnInverse =
     "integer QuarterTurn inverse: a group element of the quarter-turn "
     "transport, not a floating solve; stays allowed";
@@ -121,6 +124,9 @@ constexpr AllowedSite kAllowedSites[] = {
     {"src/geometry/SurfaceCellTracing.cpp",
      R"strict(const Eigen::Vector2d coordinates = matrix.inverse() * (uv - a);)strict",
      kFaceBarycentricInverse},
+    {"src/geometry/SurfaceCellTracing.cpp",
+     R"strict(const Eigen::Vector2d local = matrix.inverse() * (uv - triangle.uv[0]);)strict",
+     kBoundedRetryChartBarycentric},
     {"src/geometry/SurfaceCellTracing.cpp",
      R"strict(probeCarrier->firstToSecond.inverse()})strict",
      kQuarterTurnInverse},

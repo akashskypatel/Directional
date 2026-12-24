@@ -8,10 +8,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <numbers>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -25,65 +27,130 @@ using directional::pipeline::RemeshProduct;
 using directional::pipeline::RemeshResult;
 using directional::pipeline::SurfaceCellFallbackPolicy;
 
-// The milestone-g plane is the rectangle [0, 1/4] x [0, 1/3] in z = 0, split into 4 x 3 cells.
-// Its bounding-box diagonal is sqrt((1/4)^2 + (1/3)^2) = 5/12, a 3-4-5 triangle scaled by 1/12.
-// lengthRatio multiplies that diagonal: ratio 0.2 targets 1/12, ratio 0.3 targets 1/8.
-constexpr Eigen::Index kPlaneFaces = 24;
 // Relative tolerance of the quad-area sum against the area of the input triangles. The quads
 // must tile the plane, so the sums agree up to the boundary and planarity error of the output.
 constexpr double kAreaRelativeTolerance = 1.0e-3;
 
-struct PlaneInput {
+struct SurfaceInput {
   Eigen::MatrixXd vertices;
   Eigen::MatrixXi faces;
   // Four 3-vectors per face, in the rawfield layout: columns 3k..3k+2 hold direction k.
   Eigen::MatrixXd rawField;
 };
 
-Eigen::MatrixXd read_plane_rawfield(const std::filesystem::path &path) {
+Eigen::MatrixXd read_rawfield(const std::filesystem::path &path, const Eigen::Index expectedFaces) {
   std::ifstream stream(path);
   int degree = 0;
   int faceCount = 0;
   if (!stream || !(stream >> degree >> faceCount) || degree != 4 ||
-      faceCount != kPlaneFaces) {
-    throw std::runtime_error("Invalid plane rawfield header: " + path.string());
+      faceCount != expectedFaces) {
+    throw std::runtime_error("Invalid rawfield header: " + path.string());
   }
   Eigen::MatrixXd field(faceCount, 3 * degree);
   for (Eigen::Index face = 0; face < faceCount; ++face) {
     for (Eigen::Index column = 0; column < field.cols(); ++column) {
       if (!(stream >> field(face, column))) {
-        throw std::runtime_error("Invalid plane rawfield payload: " + path.string());
+        throw std::runtime_error("Invalid rawfield payload: " + path.string());
       }
     }
   }
   return field;
 }
 
-// Rotates the fixture plane rigidly. The field is rotated with the geometry, so it stays a
-// valid field of the rotated surface.
-PlaneInput load_plane(const Eigen::Matrix3d &rotation) {
+// Rotates a surface rigidly. The field is rotated with the geometry, so it stays a valid field
+// of the rotated surface.
+SurfaceInput rotate_input(SurfaceInput input, const Eigen::Matrix3d &rotation) {
+  input.vertices = input.vertices * rotation.transpose();
+  for (Eigen::Index vector = 0; vector < 4; ++vector) {
+    input.rawField.middleCols<3>(3 * vector) =
+        input.rawField.middleCols<3>(3 * vector) * rotation.transpose();
+  }
+  return input;
+}
+
+SurfaceInput load_fixture(const std::string &name) {
   directional::TriMesh mesh;
   if (!directional::readOBJ(
-          directional::tests::benchmark_fixture_path("milestone-g/plane.obj").string(),
+          directional::tests::benchmark_fixture_path("milestone-g/" + name + ".obj").string(),
           mesh)) {
-    throw std::runtime_error("Failed to read the milestone-g plane fixture");
+    throw std::runtime_error("Failed to read the milestone-g " + name + " fixture");
   }
-  PlaneInput plane;
-  plane.vertices = mesh.V * rotation.transpose();
-  plane.faces = mesh.F;
-  plane.rawField = read_plane_rawfield(
-      directional::tests::benchmark_fixture_path("milestone-g/plane.rawfield"));
-  for (Eigen::Index vector = 0; vector < 4; ++vector) {
-    plane.rawField.middleCols<3>(3 * vector) =
-        plane.rawField.middleCols<3>(3 * vector) * rotation.transpose();
+  SurfaceInput input;
+  input.vertices = mesh.V;
+  input.faces = mesh.F;
+  input.rawField = read_rawfield(
+      directional::tests::benchmark_fixture_path("milestone-g/" + name + ".rawfield"),
+      mesh.F.rows());
+  return input;
+}
+
+// The milestone-g plane is the rectangle [0, 1/4] x [0, 1/3] in z = 0, split into 4 x 3 cells.
+// Its bounding-box diagonal is sqrt((1/4)^2 + (1/3)^2) = 5/12, a 3-4-5 triangle scaled by 1/12.
+// lengthRatio multiplies that diagonal: ratio 0.2 targets 1/12, ratio 0.3 targets 1/8.
+SurfaceInput load_plane(const Eigen::Matrix3d &rotation) {
+  return rotate_input(load_fixture("plane"), rotation);
+}
+
+// A tube of unit radius and height 1 with 16 segments and 4 height rings, open at both rims. Its
+// 128 triangles carry the axial and circumferential directions at their angular centres.
+SurfaceInput make_tube() {
+  constexpr Eigen::Index segments = 16;
+  constexpr Eigen::Index heights = 4;
+  constexpr double pi = std::numbers::pi;
+  SurfaceInput tube;
+  tube.vertices.resize((heights + 1) * segments, 3);
+  for (Eigen::Index height = 0; height <= heights; ++height) {
+    for (Eigen::Index segment = 0; segment < segments; ++segment) {
+      const double angle = 2.0 * pi * static_cast<double>(segment) / static_cast<double>(segments);
+      tube.vertices.row(height * segments + segment) <<
+          std::cos(angle), std::sin(angle),
+          static_cast<double>(height) / static_cast<double>(heights);
+    }
   }
-  return plane;
+  tube.faces.resize(2 * segments * heights, 3);
+  tube.rawField.resize(tube.faces.rows(), 12);
+  const auto vertex = [&](const Eigen::Index segment, const Eigen::Index height) {
+    return static_cast<int>(height * segments + (segment % segments));
+  };
+  const Eigen::Vector3d axial(0.0, 0.0, 1.0);
+  Eigen::Index face = 0;
+  for (Eigen::Index height = 0; height < heights; ++height) {
+    for (Eigen::Index segment = 0; segment < segments; ++segment) {
+      const int a = vertex(segment, height);
+      const int b = vertex(segment + 1, height);
+      const int c = vertex(segment + 1, height + 1);
+      const int d = vertex(segment, height + 1);
+      const double centre =
+          2.0 * pi * (static_cast<double>(segment) + 0.5) / static_cast<double>(segments);
+      const Eigen::Vector3d circumferential(-std::sin(centre), std::cos(centre), 0.0);
+      for (const Eigen::RowVector3i triangle : {Eigen::RowVector3i(a, b, c),
+                                                Eigen::RowVector3i(a, c, d)}) {
+        tube.faces.row(face) = triangle;
+        tube.rawField.row(face) << circumferential.transpose(), axial.transpose(),
+            -circumferential.transpose(), -axial.transpose();
+        ++face;
+      }
+    }
+  }
+  return tube;
+}
+
+// The tube rotated by cylinder_rotation is refused on the exact path at lengthRatio 0.16.
+SurfaceInput load_cylinder(const Eigen::Matrix3d &rotation) {
+  return rotate_input(make_tube(), rotation);
 }
 
 // A rotation about (1, 2, 3), which is not a coordinate axis, by 37 degrees.
 Eigen::Matrix3d non_axis_rotation() {
   return Eigen::AngleAxisd(37.0 * std::numbers::pi / 180.0,
                            Eigen::Vector3d(1.0, 2.0, 3.0).normalized())
+      .toRotationMatrix();
+}
+
+// A rotation about (0.3, -1, 0.5), which is not a coordinate axis, by 71 degrees.
+Eigen::Matrix3d cylinder_rotation() {
+  return Eigen::AngleAxisd(71.0 * std::numbers::pi / 180.0,
+                           Eigen::Vector3d(0.3, -1.0, 0.5).normalized())
       .toRotationMatrix();
 }
 
@@ -100,13 +167,13 @@ RemeshOptions surface_cell_options(double lengthRatio) {
   return options;
 }
 
-// Area of the input triangles. Rigid motion preserves it, so it is the area of the plane.
-double input_area(const PlaneInput &plane) {
+// Area of the input triangles. Rigid motion preserves it, so it is the area of the input surface.
+double input_area(const SurfaceInput &input) {
   double area = 0.0;
-  for (Eigen::Index face = 0; face < plane.faces.rows(); ++face) {
-    const Eigen::Vector3d a = plane.vertices.row(plane.faces(face, 0)).transpose();
-    const Eigen::Vector3d b = plane.vertices.row(plane.faces(face, 1)).transpose();
-    const Eigen::Vector3d c = plane.vertices.row(plane.faces(face, 2)).transpose();
+  for (Eigen::Index face = 0; face < input.faces.rows(); ++face) {
+    const Eigen::Vector3d a = input.vertices.row(input.faces(face, 0)).transpose();
+    const Eigen::Vector3d b = input.vertices.row(input.faces(face, 1)).transpose();
+    const Eigen::Vector3d c = input.vertices.row(input.faces(face, 2)).transpose();
     area += 0.5 * (b - a).cross(c - a).norm();
   }
   return area;
@@ -148,13 +215,51 @@ void expect_edge_manifold(const Eigen::MatrixXi &faces, Eigen::Index vertexCount
   }
 }
 
-RemeshResult remesh_raw(const PlaneInput &plane, const RemeshOptions &options) {
-  return directional::pipeline::remesh_from_raw_cross_field(plane.vertices, plane.faces,
-                                                            plane.rawField, options);
+// Counts the closed loops of the boundary. Every boundary vertex lies on exactly two boundary
+// edges, so the loops are the connected components of the boundary edges.
+int count_boundary_loops(const Eigen::MatrixXi &faces) {
+  std::map<std::pair<int, int>, int> uses;
+  for (Eigen::Index face = 0; face < faces.rows(); ++face) {
+    for (Eigen::Index corner = 0; corner < 4; ++corner) {
+      const int from = faces(face, corner);
+      const int to = faces(face, (corner + 1) % 4);
+      ++uses[{std::min(from, to), std::max(from, to)}];
+    }
+  }
+  std::map<int, std::vector<int>> neighbours;
+  for (const auto &[edge, count] : uses) {
+    if (count != 1) continue;
+    neighbours[edge.first].push_back(edge.second);
+    neighbours[edge.second].push_back(edge.first);
+  }
+  for (const auto &[vertex, adjacent] : neighbours) {
+    EXPECT_EQ(2U, adjacent.size()) << "boundary vertex " << vertex
+                                   << " is not on exactly two boundary edges";
+  }
+  int loops = 0;
+  std::set<int> visited;
+  for (const auto &[start, adjacent] : neighbours) {
+    if (!visited.insert(start).second) continue;
+    ++loops;
+    std::vector<int> pending{start};
+    while (!pending.empty()) {
+      const int vertex = pending.back();
+      pending.pop_back();
+      for (const int next : neighbours[vertex]) {
+        if (visited.insert(next).second) pending.push_back(next);
+      }
+    }
+  }
+  return loops;
 }
 
-// The result is a produced quad mesh of the plane's area, reached on the given numeric path.
-void expect_quad_mesh_of_plane(RemeshResult &result, const PlaneInput &plane,
+RemeshResult remesh_raw(const SurfaceInput &input, const RemeshOptions &options) {
+  return directional::pipeline::remesh_from_raw_cross_field(input.vertices, input.faces,
+                                                            input.rawField, options);
+}
+
+// The result is a produced quad mesh of the input's area, reached on the given numeric path.
+void expect_quad_mesh_of_input(RemeshResult &result, const SurfaceInput &input,
                                const std::string &expectedPath) {
   ASSERT_TRUE(result.is_produced())
       << "numeric path: " << result.diagnostics.surfaceCellNumericPath;
@@ -165,32 +270,32 @@ void expect_quad_mesh_of_plane(RemeshResult &result, const PlaneInput &plane,
   ASSERT_EQ(product.faces.rows(), product.degrees.size());
   EXPECT_TRUE((product.degrees.array() == 4).all());
   expect_edge_manifold(product.faces, product.vertices.rows());
-  const double expectedArea = input_area(plane);
+  const double expectedArea = input_area(input);
   EXPECT_NEAR(expectedArea, quad_area_sum(product), kAreaRelativeTolerance * expectedArea);
 }
 
 } // namespace
 
 TEST(RemeshBoundedRetry, UnrotatedPlaneStaysOnTheExactPath) {
-  const PlaneInput plane = load_plane(Eigen::Matrix3d::Identity());
+  const SurfaceInput plane = load_plane(Eigen::Matrix3d::Identity());
   RemeshResult result = remesh_raw(plane, surface_cell_options(0.2));
-  expect_quad_mesh_of_plane(result, plane, "Exact");
+  expect_quad_mesh_of_input(result, plane, "Exact");
 }
 
 // The target is lengthRatio times the bounding-box diagonal of the input. The exact path
 // refuses this rotated input, and the bounded retry produces its quads.
 TEST(RemeshBoundedRetry, RotatedPlaneAboutNonAxisDirectionProducesItsQuadsOnTheBoundedRetry) {
-  const PlaneInput plane = load_plane(non_axis_rotation());
+  const SurfaceInput plane = load_plane(non_axis_rotation());
   RemeshResult result = remesh_raw(plane, surface_cell_options(0.2));
-  expect_quad_mesh_of_plane(result, plane, "BoundedRetry");
+  expect_quad_mesh_of_input(result, plane, "BoundedRetry");
 }
 
 // Ratio 0.3 targets 0.3 * 5/12 = 1/8. The exact path refuses the plane rotated about a non-axis
 // direction at this size, and the bounded retry produces its quads.
 TEST(RemeshBoundedRetry, PlaneAtRatioThatRefusedOnTheExactPathProducesOnTheBoundedRetry) {
-  const PlaneInput plane = load_plane(non_axis_rotation());
+  const SurfaceInput plane = load_plane(non_axis_rotation());
   RemeshResult result = remesh_raw(plane, surface_cell_options(0.3));
-  expect_quad_mesh_of_plane(result, plane, "BoundedRetry");
+  expect_quad_mesh_of_input(result, plane, "BoundedRetry");
 }
 
 namespace {
@@ -198,7 +303,7 @@ namespace {
 // The unit-square 6 x 6 grid in z = 0 with its top-right 3 x 3 block of cells removed, an
 // L-shaped outline with one reflex corner. Unused vertices are dropped and the rest are
 // renumbered in grid order. The cross field is the constant planar frame of holed_plane().
-PlaneInput l_shaped_plane() {
+SurfaceInput l_shaped_plane() {
   constexpr int cells = 6;
   constexpr int removedBegin = 3;
   constexpr int stride = cells + 1;
@@ -227,7 +332,7 @@ PlaneInput l_shaped_plane() {
       gridVertices.push_back(static_cast<int>(vertex));
     }
   }
-  PlaneInput plane;
+  SurfaceInput plane;
   plane.vertices.resize(static_cast<Eigen::Index>(gridVertices.size()), 3);
   for (std::size_t i = 0; i < gridVertices.size(); ++i) {
     plane.vertices.row(static_cast<Eigen::Index>(i))
@@ -251,7 +356,7 @@ PlaneInput l_shaped_plane() {
 // The L-shaped plane is refused on the exact path and on the bounded retry. The result must
 // report the exact path's refusal, not the retry's.
 TEST(RemeshBoundedRetry, RefusedOnBothPathsReportsTheExactPathRefusal) {
-  const PlaneInput plane = l_shaped_plane();
+  const SurfaceInput plane = l_shaped_plane();
   RemeshResult result = remesh_raw(plane, surface_cell_options(0.2));
   ASSERT_TRUE(result.is_rejected());
   EXPECT_EQ("ExactRefusedBoundedRetryRefused",
@@ -268,7 +373,7 @@ namespace {
 // removed, leaving an outer boundary and one square hole. Unused vertices are dropped and the
 // rest are renumbered in grid order. The cross field is the constant planar frame of the
 // milestone-g plane.
-PlaneInput holed_plane() {
+SurfaceInput holed_plane() {
   constexpr int cells = 8;
   constexpr int holeBegin = 3;
   constexpr int holeEnd = 5;
@@ -298,7 +403,7 @@ PlaneInput holed_plane() {
       gridVertices.push_back(static_cast<int>(vertex));
     }
   }
-  PlaneInput plane;
+  SurfaceInput plane;
   plane.vertices.resize(static_cast<Eigen::Index>(gridVertices.size()), 3);
   for (std::size_t i = 0; i < gridVertices.size(); ++i) {
     plane.vertices.row(static_cast<Eigen::Index>(i))
@@ -323,7 +428,7 @@ PlaneInput holed_plane() {
 // zero-length proposal arcs used to fail that check at the strands stage. The test pins the
 // refusal reason only, so a later refusal by another stage does not fail it.
 TEST(RemeshBoundedRetry, PlaneWithHoleDoesNotRefuseFlowRepArcProvenance) {
-  const PlaneInput plane = holed_plane();
+  const SurfaceInput plane = holed_plane();
   RemeshResult result = remesh_raw(plane, surface_cell_options(0.2));
   EXPECT_NE("IncompleteFlowRepProvenance", result.diagnostics.terminalFailureCode);
   EXPECT_NE("IncompleteFlowRepProvenance", result.diagnostics.originalSurfaceCellFailureCode);
@@ -344,4 +449,14 @@ TEST(RemeshBoundedRetry, ScaledPlaneMeshRouteProducesWithoutArcIdentityRefusal) 
   if (result.is_produced()) {
     EXPECT_GT(result.product().faces.rows(), 0);
   }
+}
+
+// The tube rotated by cylinder_rotation is refused on the exact path at lengthRatio 0.16. The
+// bounded retry produces its quads, a tube whose two boundary loops are its rims.
+TEST(RemeshBoundedRetry, RotatedCylinderProducesItsQuadsOnTheBoundedRetry) {
+  const SurfaceInput cylinder = load_cylinder(cylinder_rotation());
+  RemeshResult result = remesh_raw(cylinder, surface_cell_options(0.16));
+  expect_quad_mesh_of_input(result, cylinder, "BoundedRetry");
+  ASSERT_TRUE(result.is_produced());
+  EXPECT_EQ(2, count_boundary_loops(result.product().faces));
 }
