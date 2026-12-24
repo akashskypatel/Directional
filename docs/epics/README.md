@@ -39,7 +39,7 @@ This table is updated as cards change state. Cards not listed here are not start
 | E01-T06 | Add sanitizer jobs | ACCEPTED | 7b2b0c843, bf3ed04a2, 01be1f575, 16ab45289, d1d21d1bf |
 | E01-T07 | Add input fuzz targets | ACCEPTED | e1b682465, 5003399ad, 8322652cf, e028c8d9d |
 | E01-T08 | Match CTest labels to the test plan | ACCEPTED | 6d15c9a73, 576baa128, a306a3951 |
-| E01-T12 | Cut setup and build time on every platform | NOT STARTED; macOS line DEFERRED | |
+| E01-T12 | Cut setup and build time on every platform | IN PROGRESS; macOS cache added, acceptance waits for two CI runs | |
 | E01-T14 | Run smoke selections in foundation CI jobs | ACCEPTED | 6a79e5131, acbb5909d, f2f28675a, 9686353c2, 3c264670d, 961ec07d9, 91e65fc7d |
 | E01-T15 | Run new and directly changed tests ahead of the budget cut | ACCEPTED | b3dcac0df, a5f1d7395, dbf6a490e |
 | E01-T16 | Refresh measured test durations from CI reports | ACCEPTED | 8e4bdc2b3, 9ee90e88a, 6f86d646f |

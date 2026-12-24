@@ -24,6 +24,18 @@ jobs:
     name: Build and test (macOS)
     runs-on: macos-latest
     timeout-minutes: 30
+    env:
+      # Rewrites paths under the checkout to relative ones before hashing, so objects from the same
+      # source tree match across runs even if the checkout location changes.
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      # Keeps the working directory out of the hash. Hosted runners use fixed paths for the checkout and
+      # the build tree, so this does not change hit rates here; it stops a relocated build from missing.
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPRESS: "true"
+      # Each run saves one entry into the repository's 10 GB Actions cache, shared with other workflows,
+      # which evicts the least recently used entries. 1.5 GB per entry leaves room for several entries
+      # and other workflows' caches. Tune it from the cleanup count in the statistics if objects are evicted.
+      CCACHE_MAXSIZE: 1500M
 
     steps:
       - name: Check out source without the polyscope submodule
@@ -36,8 +48,8 @@ jobs:
       - name: Fetch the test submodules
         run: git submodule update --init --depth 1 external/eigen external/googletest
 
-      - name: Install GMP and Ninja
-        run: brew install gmp ninja
+      - name: Install GMP, Ninja and ccache
+        run: brew install gmp ninja ccache
 
       - name: Set up Python with setuptools for the version check
         uses: actions/setup-python@v5
@@ -59,14 +71,43 @@ jobs:
             --base="$BEFORE_SHA" --base-override="$BASE_OVERRIDE" --head "$GITHUB_SHA" \
             --out "$RUNNER_TEMP/test-reports/selection"
 
+      - name: Compute the compiler cache key
+        id: ccache-key
+        run: |
+          # The compiler cache directory lives outside the checkout and the build tree. runner.temp is not
+          # available in jobs.<job_id>.env, so the directory is set here and later steps read it from GITHUB_ENV.
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          # The C++ compiler's version banner identifies the toolchain. A new toolchain starts a new cache
+          # lineage; ccache also hashes the compiler binary itself, so an old lineage cannot give a wrong object.
+          toolchain="$(c++ --version | shasum -a 256 | cut -c1-12)"
+          lineage="ccache-macos-build-and-test-${RUNNER_OS}-Release-${toolchain}"
+          echo "lineage=$lineage" >> "$GITHUB_OUTPUT"
+          # The run id and attempt make the key unique, so the save after the build never finds it already stored.
+          echo "key=$lineage-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the compiler cache
+        # The unique key always misses, so the restore takes the newest entry of this toolchain, then of any
+        # toolchain on this OS and build type.
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ${{ steps.ccache-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.ccache-key.outputs.lineage }}-
+            ccache-macos-build-and-test-${{ runner.os }}-Release-
+
       - name: Configure with GMP and tests enabled
         run: |
+          # The launchers route each compile through ccache. CMake does not write the launcher into
+          # compile_commands.json, so the contraction policy check below reads the same flags.
           cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DDIRECTIONAL_BUILD_TESTS=ON \
             -DDIRECTIONAL_ENABLE_GMP=ON \
             -DGMP_ROOT="$(brew --prefix gmp)" \
-            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Check the floating-point contraction policy
         run: |
@@ -76,8 +117,23 @@ jobs:
 
       - name: Build the selected test executables
         run: |
+          ccache --zero-stats
           cmake --build "$RUNNER_TEMP/build" --parallel "$(sysctl -n hw.ncpu)" \
             --target $(cat "$RUNNER_TEMP/test-reports/selection/executables.txt") -- -k 0
+
+      - name: Save the compiler cache
+        # Runs right after the build, so a failure or timeout in the test steps does not lose the compiled objects.
+        # always() also saves after a failed or cancelled build: ccache writes each object atomically, so a partial
+        # cache is valid and warms the next run.
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ${{ steps.ccache-key.outputs.key }}
+
+      - name: Show the compiler cache statistics
+        if: always()
+        run: ccache --show-stats
 
       - name: Run CMake configure and version checks
         run: |
