@@ -6115,24 +6115,11 @@ std::uint64_t field_aligned_candidate_digest(
   return hash;
 }
 
-std::optional<FieldAlignedCurveNetworkError> validate_field_aligned_candidate(
-    const TriMesh &sourceMesh,
-    const SourceTopologyRegions &sourceAuthority,
-    const authority::FieldTransportAtlas &fieldTransportAtlas,
-    const std::vector<SurfaceCellRail> &authoritativeRails,
+// The rules a candidate network must satisfy against the canonical derivation of
+// the same inputs. The rules sort the candidate's own lists before they compare.
+std::optional<FieldAlignedCurveNetworkError> field_aligned_candidate_rule_error(
     FieldAlignedCurveNetworkCandidate candidate,
-    const bool deleteClaimedCoTraces = true) {
-  const FieldAlignedCandidateResult canonical = canonical_field_aligned_candidate(
-      sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails,
-      nullptr, FieldTraceArrivalPriority::ArcLengthFiltered, nullptr, true,
-      deleteClaimedCoTraces);
-  if (const auto *error =
-          std::get_if<FieldAlignedCurveNetworkError>(&canonical)) {
-    return *error;
-  }
-  const FieldAlignedCurveNetworkCandidate &expected =
-      std::get<FieldAlignedCurveNetworkCandidate>(canonical);
-
+    const FieldAlignedCurveNetworkCandidate &expected) {
   if (candidate.sourceDigest != expected.sourceDigest) {
     return field_aligned_error(
         FieldAlignedCurveNetworkErrorCode::InvalidSourceBinding);
@@ -6289,6 +6276,25 @@ std::optional<FieldAlignedCurveNetworkError> validate_field_aligned_candidate(
     }
   }
   return std::nullopt;
+}
+
+std::optional<FieldAlignedCurveNetworkError> validate_field_aligned_candidate(
+    const TriMesh &sourceMesh,
+    const SourceTopologyRegions &sourceAuthority,
+    const authority::FieldTransportAtlas &fieldTransportAtlas,
+    const std::vector<SurfaceCellRail> &authoritativeRails,
+    FieldAlignedCurveNetworkCandidate candidate,
+    const bool deleteClaimedCoTraces = true) {
+  const FieldAlignedCandidateResult canonical = canonical_field_aligned_candidate(
+      sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails,
+      nullptr, FieldTraceArrivalPriority::ArcLengthFiltered, nullptr, true,
+      deleteClaimedCoTraces);
+  if (const auto *error =
+          std::get_if<FieldAlignedCurveNetworkError>(&canonical)) {
+    return *error;
+  }
+  return field_aligned_candidate_rule_error(
+      std::move(candidate), std::get<FieldAlignedCurveNetworkCandidate>(canonical));
 }
 
 } // namespace
@@ -6698,12 +6704,7 @@ FieldAlignedCurveNetwork::make_from_candidate(
     const std::vector<SurfaceCellRail> &authoritativeRails,
     FieldAlignedCurveNetworkCandidate candidate,
     const bool deleteClaimedCoTraces) {
-  const auto error = surface_cell_tracing_detail::validate_field_aligned_candidate(
-      sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails,
-      candidate, deleteClaimedCoTraces);
-  if (error.has_value()) return FieldAlignedCurveNetworkBuildResult(*error);
-
-  const auto canonical =
+  auto canonical =
       surface_cell_tracing_detail::canonical_field_aligned_candidate(
           sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails,
           nullptr, FieldTraceArrivalPriority::ArcLengthFiltered, nullptr, true,
@@ -6712,8 +6713,13 @@ FieldAlignedCurveNetwork::make_from_candidate(
           std::get_if<FieldAlignedCurveNetworkError>(&canonical)) {
     return FieldAlignedCurveNetworkBuildResult(*canonicalError);
   }
-  FieldAlignedCurveNetworkCandidate published =
+  FieldAlignedCurveNetworkCandidate &published =
       std::get<FieldAlignedCurveNetworkCandidate>(canonical);
+  if (const auto error =
+          surface_cell_tracing_detail::field_aligned_candidate_rule_error(
+              std::move(candidate), published)) {
+    return FieldAlignedCurveNetworkBuildResult(*error);
+  }
   const std::uint64_t sourceDigest =
       fieldTransportAtlas.quadrangulability().source_digest();
   const std::uint64_t atlasDigest =
