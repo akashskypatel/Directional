@@ -369,15 +369,13 @@ TEST(RemeshBoundedRetry, RefusedOnBothPathsReportsTheExactPathRefusal) {
 
 namespace {
 
-// The unit-spaced 8 x 8 grid of the z = 0 plane with its central two-by-two block of cells
-// removed, leaving an outer boundary and one square hole. Unused vertices are dropped and the
-// rest are renumbered in grid order. The cross field is the constant planar frame of the
-// milestone-g plane.
-SurfaceInput holed_plane() {
-  constexpr int cells = 8;
-  constexpr int holeBegin = 3;
-  constexpr int holeEnd = 5;
-  constexpr int stride = cells + 1;
+// The unit-spaced cells x cells grid of the z = 0 plane with the block of cells whose indices lie in
+// [holeBegin, holeEnd) in both directions removed. The block must stay inside the grid, away from its
+// outer edge, so the result has an outer boundary and one hole. Unused vertices are dropped and the
+// rest are renumbered in grid order. The cross field is the constant planar frame of the milestone-g
+// plane.
+SurfaceInput holed_grid_plane(int cells, int holeBegin, int holeEnd) {
+  const int stride = cells + 1;
   std::vector<std::array<int, 3>> triangles;
   for (int y = 0; y < cells; ++y) {
     for (int x = 0; x < cells; ++x) {
@@ -422,6 +420,45 @@ SurfaceInput holed_plane() {
   return plane;
 }
 
+SurfaceInput holed_plane() { return holed_grid_plane(8, 3, 5); }
+
+SurfaceInput scaled(SurfaceInput input, double factor) {
+  input.vertices *= factor;
+  return input;
+}
+
+// The same surface with its vertices and faces in reverse order: every vertex index is renumbered
+// and every face row, with its field row, moves.
+SurfaceInput reversed_rows(const SurfaceInput &input) {
+  SurfaceInput result = input;
+  const Eigen::Index vertexCount = input.vertices.rows();
+  const Eigen::Index faceCount = input.faces.rows();
+  for (Eigen::Index vertex = 0; vertex < vertexCount; ++vertex) {
+    result.vertices.row(vertex) = input.vertices.row(vertexCount - 1 - vertex);
+  }
+  for (Eigen::Index face = 0; face < faceCount; ++face) {
+    const Eigen::Index source = faceCount - 1 - face;
+    for (int corner = 0; corner < 3; ++corner) {
+      result.faces(face, corner) =
+          static_cast<int>(vertexCount - 1) - input.faces(source, corner);
+    }
+    result.rawField.row(face) = input.rawField.row(source);
+  }
+  return result;
+}
+
+// A region with two boundary loops has no bounded producer, and the whole-surface tracer's arrangement
+// of it does not complete to a valid quad decomposition. The refusal is the typed unsupported-topology
+// reason at tracing, so completion never builds quads for the region.
+void expect_unsupported_topology_refusal(const RemeshResult &result) {
+  ASSERT_TRUE(result.is_rejected())
+      << "numeric path: " << result.diagnostics.surfaceCellNumericPath;
+  ASSERT_NE(nullptr, result.rejection());
+  EXPECT_EQ("tracing", result.rejection()->stage);
+  EXPECT_EQ("UnsupportedSourceSheetTopology",
+            result.diagnostics.surfaceCellFirstInvalidProducerReason);
+}
+
 } // namespace
 
 // A plane with a hole has complete endpoint provenance on every flow-representation arc. Its
@@ -432,6 +469,36 @@ TEST(RemeshBoundedRetry, PlaneWithHoleDoesNotRefuseFlowRepArcProvenance) {
   RemeshResult result = remesh_raw(plane, surface_cell_options(0.2));
   EXPECT_NE("IncompleteFlowRepProvenance", result.diagnostics.terminalFailureCode);
   EXPECT_NE("IncompleteFlowRepProvenance", result.diagnostics.originalSurfaceCellFailureCode);
+}
+
+// The plane with a hole has two boundary loops and no bounded producer. Its refusal is the typed
+// unsupported-topology reason at tracing. Before it, completion built 3305 quads from the
+// whole-surface tracer's arrangement and then refused them.
+TEST(RemeshBoundedRetry, PlaneWithHoleRawRouteRefusesAtTracingAsUnsupportedTopology) {
+  expect_unsupported_topology_refusal(remesh_raw(holed_plane(), surface_cell_options(0.2)));
+}
+
+TEST(RemeshBoundedRetry, PlaneWithHoleMeshRouteRefusesAtTracingAsUnsupportedTopology) {
+  const SurfaceInput plane = holed_plane();
+  expect_unsupported_topology_refusal(directional::pipeline::remesh_from_mesh(
+      plane.vertices, plane.faces, surface_cell_options(0.2)));
+}
+
+// The refusal does not depend on rigid motion, uniform scale, the order of vertices and faces, or
+// where the hole is. Every variant is the same planar region with two boundary loops.
+TEST(RemeshBoundedRetry, PlaneWithHoleRefusalIsInvariantToMotionScaleOrderAndHolePosition) {
+  const std::vector<SurfaceInput> variants = {
+      rotate_input(holed_plane(), non_axis_rotation()),
+      scaled(holed_plane(), 3.0),
+      scaled(holed_plane(), 0.01),
+      reversed_rows(holed_plane()),
+      holed_grid_plane(8, 1, 3),
+      holed_grid_plane(8, 4, 6),
+  };
+  for (std::size_t variant = 0; variant < variants.size(); ++variant) {
+    SCOPED_TRACE(variant);
+    expect_unsupported_topology_refusal(remesh_raw(variants[variant], surface_cell_options(0.2)));
+  }
 }
 
 // The milestone-g plane scaled by 0.01 is the same surface at a smaller absolute size. The mesh

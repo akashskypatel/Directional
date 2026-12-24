@@ -23486,16 +23486,21 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
   if (firstUnsupportedRegion >= 0) {
     // Reaching firstUnsupportedRegion means the uniform, periodic-annulus, and
     // curved bounded-disk producers all returned NotApplicable for that exact
-    // topology region. Ordinary no-feature inputs retain the historical
-    // NotApplicable fallback when no authoritative region was produced. Once
-    // hard-feature authority is present, however, falling back would discard a
-    // mandatory topology barrier; publish the existing typed unsupported
+    // topology region. Ordinary no-feature inputs of at most one boundary loop
+    // retain the historical NotApplicable fallback when no authoritative region
+    // was produced. Once hard-feature authority is present, falling back would
+    // discard a mandatory topology barrier; a region with two or more boundary
+    // loops would be completed from a whole-surface arrangement that is not a
+    // valid quad decomposition. Both publish the existing typed unsupported
     // outcome instead.
-    if (!anyProduced && options.hardFeatureEdges.empty()) return result;
-    result.disposition = SurfaceCellProducerDisposition::Rejected;
     const SurfaceTopologyRegion &unsupported =
         *regionBuilds[static_cast<std::size_t>(firstUnsupportedRegion)]
              .work->region;
+    if (!anyProduced && options.hardFeatureEdges.empty() &&
+        unsupported.boundary_loop_count() < 2) {
+      return result;
+    }
+    result.disposition = SurfaceCellProducerDisposition::Rejected;
     int canonicalFace = -1;
     if (!unsupported.faces().empty()) {
       const auto row = result.sourceTopologyRegions->row_for_topology(
