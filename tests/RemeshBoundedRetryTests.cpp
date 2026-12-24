@@ -7,6 +7,7 @@
 #include "TestFixturePaths.h"
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -14,6 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -204,4 +206,71 @@ TEST(RemeshBoundedRetry, RefusedOnBothPathsReportsTheExactPathRefusal) {
   EXPECT_EQ("InvalidFieldTransportAtlas",
             directional::pipeline::surface_cell_failure_code_name(
                 result.rejection()->surfaceCellFailure));
+}
+
+namespace {
+
+// The unit-spaced 8 x 8 grid of the z = 0 plane with its central two-by-two block of cells
+// removed, leaving an outer boundary and one square hole. Unused vertices are dropped and the
+// rest are renumbered in grid order. The cross field is the constant planar frame of the
+// milestone-g plane.
+PlaneInput holed_plane() {
+  constexpr int cells = 8;
+  constexpr int holeBegin = 3;
+  constexpr int holeEnd = 5;
+  constexpr int stride = cells + 1;
+  std::vector<std::array<int, 3>> triangles;
+  for (int y = 0; y < cells; ++y) {
+    for (int x = 0; x < cells; ++x) {
+      if (holeBegin <= x && x < holeEnd && holeBegin <= y && y < holeEnd) {
+        continue;
+      }
+      const int v00 = y * stride + x;
+      triangles.push_back({v00, v00 + 1, v00 + stride + 1});
+      triangles.push_back({v00, v00 + stride + 1, v00 + stride});
+    }
+  }
+  std::vector<char> used(static_cast<std::size_t>(stride * stride), 0);
+  for (const auto &triangle : triangles) {
+    for (const int vertex : triangle) {
+      used[static_cast<std::size_t>(vertex)] = 1;
+    }
+  }
+  std::vector<int> renumbered(used.size(), -1);
+  std::vector<int> gridVertices;
+  for (std::size_t vertex = 0; vertex < used.size(); ++vertex) {
+    if (used[vertex] != 0) {
+      renumbered[vertex] = static_cast<int>(gridVertices.size());
+      gridVertices.push_back(static_cast<int>(vertex));
+    }
+  }
+  PlaneInput plane;
+  plane.vertices.resize(static_cast<Eigen::Index>(gridVertices.size()), 3);
+  for (std::size_t i = 0; i < gridVertices.size(); ++i) {
+    plane.vertices.row(static_cast<Eigen::Index>(i))
+        << static_cast<double>(gridVertices[i] % stride),
+        static_cast<double>(gridVertices[i] / stride), 0.0;
+  }
+  plane.faces.resize(static_cast<Eigen::Index>(triangles.size()), 3);
+  plane.rawField.resize(static_cast<Eigen::Index>(triangles.size()), 12);
+  for (std::size_t face = 0; face < triangles.size(); ++face) {
+    const auto row = static_cast<Eigen::Index>(face);
+    plane.faces.row(row) << renumbered[static_cast<std::size_t>(triangles[face][0])],
+        renumbered[static_cast<std::size_t>(triangles[face][1])],
+        renumbered[static_cast<std::size_t>(triangles[face][2])];
+    plane.rawField.row(row) << 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0;
+  }
+  return plane;
+}
+
+} // namespace
+
+// A plane with a hole has complete endpoint provenance on every flow-representation arc. Its
+// zero-length proposal arcs used to fail that check at the strands stage. The test pins the
+// refusal reason only, so a later refusal by another stage does not fail it.
+TEST(RemeshBoundedRetry, PlaneWithHoleDoesNotRefuseFlowRepArcProvenance) {
+  const PlaneInput plane = holed_plane();
+  RemeshResult result = remesh_raw(plane, surface_cell_options(0.2));
+  EXPECT_NE("IncompleteFlowRepProvenance", result.diagnostics.terminalFailureCode);
+  EXPECT_NE("IncompleteFlowRepProvenance", result.diagnostics.originalSurfaceCellFailureCode);
 }

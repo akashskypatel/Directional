@@ -13670,6 +13670,17 @@ SurfaceCellProposal make_surface_cell_proposal(
       closedPath.back().endExactPoint.reset();
       closedPath.back().endExactBarycentric.reset();
     }
+    // Closing at the corner can leave a traced segment with no extent. Such
+    // an arc has no endpoint identity, so it is dropped here, as
+    // extract_proposal_flowline_path drops it.
+    closedPath.erase(
+        std::remove_if(closedPath.begin(), closedPath.end(),
+                       [](const SurfaceTraceSegment &segment) {
+                         return !((segment.endBarycentric -
+                                   segment.startBarycentric)
+                                      .norm() > 1.0e-12);
+                       }),
+        closedPath.end());
     proposal.boundaryPaths[static_cast<std::size_t>(sideIndex)] = closedPath;
     proposal.sides.insert(proposal.sides.end(), closedPath.begin(),
                           closedPath.end());
