@@ -525,6 +525,10 @@ struct RemeshDiagnostics {
   std::string terminalFailureDetailCode = "None";
   SurfaceCellFailureLocusDiagnostics terminalFailureLocus;
   bool surfaceCellFallbackAttempted = false;
+  /// Numeric path that produced the raw-cross-field surface-cell result: "Exact", "BoundedRetry"
+  /// (exact path refused, bounded retry produced), or "ExactRefusedBoundedRetryRefused"
+  /// (both refused; the exact refusal is reported). Empty for other entry points.
+  std::string surfaceCellNumericPath;
   bool surfaceCellUsedLegacyFallback = false;
   bool surfaceCellReturnedInputMeshFallback = false;
   bool surfaceCellRemeshOccurred = false;

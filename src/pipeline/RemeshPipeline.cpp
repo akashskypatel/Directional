@@ -13589,9 +13589,11 @@ remesh_from_raw_cross_field_impl_with_stage_products(
         return fail_surface_cells(importedFailure, "cross-field-import-validation");
       }
       // The strict import verified every representative. Tracing gets them unless the caller
-      // supplied its own (those were verified as given and stay as supplied).
-      if (origin == CrossFieldOrigin::RawRays ||
-          !crossFieldProduct.exactFaceRepresentativesComputed) {
+      // supplied its own (those were verified as given and stay as supplied). A bounded retry
+      // publishes none, so tracing takes the binary64 inverse.
+      if (!options.surfaceCells.boundedNumericRetry &&
+          (origin == CrossFieldOrigin::RawRays ||
+           !crossFieldProduct.exactFaceRepresentativesComputed)) {
         crossFieldProduct.exactFaceRepresentatives =
             strict.value().field.exactFaceRepresentatives;
         crossFieldProduct.exactFaceRepresentativesComputed = true;
@@ -13604,8 +13606,13 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     // Backstop for every origin, the exact mesh chain included: tracing reads representatives
     // that are present, one per face, and exactly tangent. The import verifies the ones it
     // derives or receives, so this refuses a cross field that reached tracing unverified.
-    if (const auto representativeRefusal =
-            authority::check_exact_face_representatives(meshWhole, crossFieldProduct)) {
+    // A bounded retry without representatives has nothing to check here.
+    const auto representativeRefusal =
+        options.surfaceCells.boundedNumericRetry &&
+                !crossFieldProduct.exactFaceRepresentativesComputed
+            ? std::nullopt
+            : authority::check_exact_face_representatives(meshWhole, crossFieldProduct);
+    if (representativeRefusal) {
       return fail_surface_cells(
           SurfaceCellFailureCode::ExactCrossFieldRefused,
           "cross-field-representatives", representativeRefusal->code,
@@ -20784,7 +20791,42 @@ RemeshResult remesh_components_from_raw_cross_field(
 
 namespace directional::pipeline {
 
-RemeshResult remesh_from_raw_cross_field(
+namespace {
+
+bool surface_cells_route_requested(const RemeshOptions &options) {
+  return options.backend == RemeshBackend::SurfaceCells ||
+         options.surfaceCells.enabled;
+}
+
+// Exact first, bounded once (DESIGN "Exactness policy"). The exact path runs first. Only a
+// refusal of that path (a typed rejection, or the input-mesh fallback it caused) runs `attempt`
+// again with boundedNumericRetry set, which uses the binary64 producers. The retry's product
+// passes the same final checks. If the retry is refused too, the original refusal is reported.
+template <typename Attempt>
+RemeshResult with_bounded_numeric_retry(const RemeshOptions &options, Attempt attempt) {
+  if (!surface_cells_route_requested(options) ||
+      options.surfaceCells.boundedNumericRetry) {
+    return attempt(options);
+  }
+  RemeshResult exact = attempt(options);
+  const bool exactRefused =
+      exact.is_rejected() || exact.diagnostics.surfaceCellReturnedInputMeshFallback;
+  if (!exactRefused) {
+    exact.diagnostics.surfaceCellNumericPath = "Exact";
+    return exact;
+  }
+  RemeshOptions retryOptions = options;
+  retryOptions.surfaceCells.boundedNumericRetry = true;
+  RemeshResult retried = attempt(retryOptions);
+  if (retried.is_produced() && !retried.diagnostics.surfaceCellReturnedInputMeshFallback) {
+    retried.diagnostics.surfaceCellNumericPath = "BoundedRetry";
+    return retried;
+  }
+  exact.diagnostics.surfaceCellNumericPath = "ExactRefusedBoundedRetryRefused";
+  return exact;
+}
+
+RemeshResult remesh_from_raw_cross_field_one_path(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const Eigen::MatrixXd &rawCrossField, const RemeshOptions &options) {
   const RequestDiagnosticSinkScope requestSink(options.diagnosticSink);
@@ -20861,6 +20903,18 @@ RemeshResult remesh_from_raw_cross_field(
   }
   set_overall_pipeline_time(result, pipelineStart);
   return result;
+}
+
+} // namespace
+
+RemeshResult remesh_from_raw_cross_field(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    const Eigen::MatrixXd &rawCrossField, const RemeshOptions &options) {
+  return with_bounded_numeric_retry(
+      options, [&](const RemeshOptions &attemptOptions) {
+        return remesh_from_raw_cross_field_one_path(vertices, faces, rawCrossField,
+                                                    attemptOptions);
+      });
 }
 
 } // namespace directional::pipeline

@@ -185,6 +185,10 @@ struct SurfaceCellOptions {
   int optimizerMaxIterations = 32;
   int optimizerMaxLineSearchTrials = 24;
   SurfaceCellFallbackPolicy fallbackPolicy = SurfaceCellFallbackPolicy::Fail;
+  /// Set by the bounded retry only. The exact path runs first; when it ends in a
+  /// typed refusal the pipeline runs once more with this set, which uses the binary64
+  /// producers that stood before the exact replacements. Callers leave it false.
+  bool boundedNumericRetry = false;
   int injectFailureAfterStage = -1;
   /// Optional component-local injection target used by deterministic
   /// component-execution tests. -1 applies the injection to every component.
