@@ -111,6 +111,7 @@ set(DIRECTIONAL_SURFACE_CELL_PRODUCER_TEST_SOURCES
   tests/InputConditionerTests.cpp
   tests/RegularizedCurvaturePhase1Tests.cpp
   tests/RemeshBoundedRetryTests.cpp
+  tests/RemeshScaleInvarianceTests.cpp
   tests/support/SurfaceCellProductOracle.cpp
   tests/SourceGridRecoveryAuthorityTests.cpp
   tests/StageDigestTests.cpp

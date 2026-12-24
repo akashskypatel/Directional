@@ -42,6 +42,10 @@ int normalized_quarter_turn(const int value) {
 }
 
 constexpr double kBranchTopologyTolerance = 1.0e-10;
+// Degeneracy of a source triangle, relative to |e1|^2 |e2|^2 (the squared sine of the corner
+// angle at the first vertex, dimensionless), so the bound does not depend on the triangle's
+// size. The binary64 determinant has absolute error of order 2^-52 |e1|^2 |e2|^2.
+constexpr double kTriangleDegeneracyRelativeTolerance = 1.0e-12;
 
 std::optional<SourceFaceId> row_for_topology(
     const std::vector<SourceFaceTopologyKey> &rowTopology,
@@ -167,7 +171,8 @@ std::optional<FieldBranchBoundaryPairing> build_boundary_pairing(
   const double b = e1.dot(e2);
   const double c = e2.dot(e2);
   const double det = a * c - b * b;
-  if (!std::isfinite(det) || det <= kBranchTopologyTolerance) {
+  if (!std::isfinite(det) ||
+      det <= kTriangleDegeneracyRelativeTolerance * a * c) {
     error = FieldAtlasBuildError{
         .code = FieldAtlasBuildErrorCode::InvalidBranchBoundaryBasis,
         .sourceEdge = std::nullopt, .sourceFace = sourceFace,
@@ -295,7 +300,10 @@ std::optional<BuiltFaceBranchFrame> build_face_branch_frame(
       static_cast<int>(vertices[2].index())).transpose();
   Eigen::Vector3d normal = (p1 - p0).cross(p2 - p0);
   const double normalNorm = normal.norm();
-  if (!std::isfinite(normalNorm) || normalNorm <= kBranchTopologyTolerance) {
+  if (!std::isfinite(normalNorm) ||
+      normalNorm * normalNorm <=
+          kTriangleDegeneracyRelativeTolerance * (p1 - p0).squaredNorm() *
+              (p2 - p0).squaredNorm()) {
     error = FieldAtlasBuildError{
         .code = FieldAtlasBuildErrorCode::InvalidBranchTopology,
         .sourceEdge = std::nullopt, .sourceFace = row,

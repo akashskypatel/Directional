@@ -154,6 +154,7 @@ directional_surface_cell_producer_tests quality-benchmark TraceTerminationCorrec
 directional_surface_cell_producer_tests oracle-mutation TraceTerminationCorrection.TerminalContactTamperIsRejectedAtExactLocusBinding
 directional_surface_cell_producer_tests contract-required RemeshPipeline.*
 directional_surface_cell_producer_tests contract-required RemeshBoundedRetry.* # exact-then-bounded retry: path field, quad counts, and the exact refusal kept when the retry refuses
+directional_surface_cell_producer_tests contract-required RemeshScaleInvariance.* # uniform scaling of the plane keeps its quad and vertex counts (raw route)
 directional_surface_cell_producer_tests contract-required TestFixturePaths.*
 directional_surface_cell_producer_tests contract-required MandatoryEdgeTerminalInventory.*
 directional_surface_cell_producer_tests contract-required MandatoryEdgeTerminalSplit.*
