@@ -138,6 +138,11 @@ namespace adaptive_feature_detail {
 
 constexpr double pi = 3.141592653589793238462643383279502884;
 
+// Dihedral angles are acos values of rounded normal dot products. A regular
+// polygon's exact threshold (45 degrees for an octagon) can land a few ulp
+// above it, so the strict tail comparison allows this much slack.
+constexpr double angle_tie_tolerance_degrees = 1e-9;
+
 double radians_to_degrees(const double radians);
 
 double degrees_to_radians(const double degrees);
@@ -329,8 +334,9 @@ private:
       stats.p95Degrees = adaptive_feature_detail::percentile(values, 0.95);
       stats.p98Degrees = adaptive_feature_detail::percentile(values, 0.98);
       stats.maxDegrees = adaptive_feature_detail::percentile(values, 1.00);
-      const bool sharpTail = stats.p95Degrees > options.cadP95Degrees ||
-                             stats.p98Degrees > options.cadP98Degrees;
+      const double tie = adaptive_feature_detail::angle_tie_tolerance_degrees;
+      const bool sharpTail = stats.p95Degrees > options.cadP95Degrees + tie ||
+                             stats.p98Degrees > options.cadP98Degrees + tie;
       const bool structuredDistribution =
           stats.p50Degrees <= options.cadMedianCeilingDegrees ||
           stats.p75Degrees >= options.cadUpperQuartileFloorDegrees;

@@ -824,4 +824,56 @@ TEST(AdaptiveFeatureMapPhase11, GentleTurnOf10DegreesIsNotCornerAt45) {
   expect_apex_corner(make_apex_triangle_with_turn(10.0), 45.0, false);
 }
 
+// Open cylinder with eight segments around and `rows` quad rows.
+MeshFixture make_regular_octagonal_cylinder(const int rows,
+                                            const double rotationRadians,
+                                            const double scale) {
+  constexpr int segments = 8;
+  constexpr double twoPi = 2.0 * 3.141592653589793238462643383279502884;
+  MeshFixture mesh;
+  mesh.vertices.resize(segments * (rows + 1), 3);
+  for (int ring = 0; ring <= rows; ++ring) {
+    for (int k = 0; k < segments; ++k) {
+      const double theta =
+          rotationRadians + twoPi * static_cast<double>(k) / segments;
+      mesh.vertices.row(ring * segments + k)
+          << scale * std::cos(theta), scale * std::sin(theta),
+          scale * static_cast<double>(ring);
+    }
+  }
+  mesh.faces.resize(2 * segments * rows, 3);
+  int face = 0;
+  for (int ring = 0; ring < rows; ++ring) {
+    for (int k = 0; k < segments; ++k) {
+      const int a = ring * segments + k;
+      const int b = ring * segments + (k + 1) % segments;
+      const int c = a + segments;
+      const int d = b + segments;
+      mesh.faces.row(face++) << a, b, d;
+      mesh.faces.row(face++) << a, d, c;
+    }
+  }
+  return mesh;
+}
+
+TEST(AdaptiveFeatureMapPhase11, RegularOctagonCreasesAreNotCadTail) {
+  // Hand derivation: adjacent faces of a regular octagon meet at exactly 45
+  // degrees. The CAD tail test is strict (p95 > 45), so an exact tie is not a
+  // sharp tail and the component is not CAD-like. The creases form two-edge
+  // curves, below organicMinimumHardCurveEdges (5), so none stays Hard.
+  for (const auto [rotation, scale] :
+       {std::pair{0.0, 1.0}, std::pair{0.3, 1.0}, std::pair{0.0, 2.5}}) {
+    const MeshFixture mesh = make_regular_octagonal_cylinder(2, rotation, scale);
+    const auto map = AdaptiveFeatureMapBuilder::build(mesh.vertices, mesh.faces);
+
+    ASSERT_EQ(map.componentStats.size(), 1U);
+    EXPECT_FALSE(map.componentStats.front().cadLike);
+    std::size_t hardEdges = 0;
+    for (const auto &featureEdge : map.edges) {
+      if (featureEdge.edgeClass == AdaptiveFeatureClass::Hard) ++hardEdges;
+    }
+    EXPECT_EQ(hardEdges, 0U);
+  }
+}
+
 } // namespace
