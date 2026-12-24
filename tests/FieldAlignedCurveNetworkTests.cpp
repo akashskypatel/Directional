@@ -18204,6 +18204,34 @@ TEST(TraceTerminationCorrection,
   EXPECT_TRUE(overlap.barycentric.has_value());
 }
 
+TEST(TraceTerminationCorrection, ArcLengthOrderSeparatedByCoarseEnclosureOrTied) {
+  using namespace directional::geometry::surface_cell_tracing_detail;
+  const auto order = field_aligned_compare_arrivals;
+  // sqrt(12) + sqrt(3) = 3 sqrt(3) = sqrt(27) exactly. Equal sums are never
+  // separated by an enclosure, so this stays a tie in both orders.
+  const FieldAlignedArrivalMeasure twelveThree{
+      2U, {exact_integer(12), exact_integer(3)}};
+  const FieldAlignedArrivalMeasure twentySeven{1U, {exact_integer(27)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie, order(twelveThree, twentySeven));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::ExactTie, order(twentySeven, twelveThree));
+
+  // sqrt(2) + sqrt(8) = 4.24... > sqrt(17) = 4.12..., separated at the coarsest
+  // enclosure. Both orders must agree with the exact values.
+  const FieldAlignedArrivalMeasure twoEight{
+      2U, {exact_integer(2), exact_integer(8)}};
+  const FieldAlignedArrivalMeasure seventeen{1U, {exact_integer(17)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(twoEight, seventeen));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier, order(seventeen, twoEight));
+
+  // sqrt(2) + sqrt(3) = 3.14... > sqrt(5) = 2.23..., with one radical on the
+  // second side and two on the first.
+  const FieldAlignedArrivalMeasure twoThree{
+      2U, {exact_integer(2), exact_integer(3)}};
+  const FieldAlignedArrivalMeasure five{1U, {exact_integer(5)}};
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Later, order(twoThree, five));
+  EXPECT_EQ(FieldAlignedArrivalOrdering::Earlier, order(five, twoThree));
+}
+
 TEST(TraceTerminationCorrection, ArcLengthOrderOnSumsOfRadicalsIsExact) {
   using namespace directional::geometry::surface_cell_tracing_detail;
   const auto order = field_aligned_compare_arrivals;

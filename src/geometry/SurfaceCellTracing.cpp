@@ -2406,6 +2406,33 @@ static std::optional<bool> field_aligned_square_root_sums_equal(
   return classes->empty();
 }
 
+// The certified enclosure of sum(sqrt(firstOnly)) - sum(sqrt(secondOnly)) at
+// `bits` precision, as lower and upper ends. Nullopt when a radicand exceeds
+// the width limit.
+static std::optional<std::pair<authority::FieldExactRational,
+                               authority::FieldExactRational>>
+field_aligned_square_root_difference_bounds(
+    const std::vector<authority::FieldExactRational> &firstOnly,
+    const std::vector<authority::FieldExactRational> &secondOnly,
+    const std::size_t bits) {
+  authority::FieldExactRational lower =
+      authority::FieldExactRational::from_integer(0);
+  authority::FieldExactRational upper = lower;
+  for (const auto &radicand : firstOnly) {
+    const auto bounds = radicand.sqrt_bounds(bits);
+    if (!bounds.has_value()) return std::nullopt;
+    lower = lower + bounds->first;
+    upper = upper + bounds->second;
+  }
+  for (const auto &radicand : secondOnly) {
+    const auto bounds = radicand.sqrt_bounds(bits);
+    if (!bounds.has_value()) return std::nullopt;
+    lower = lower - bounds->second;
+    upper = upper - bounds->first;
+  }
+  return std::make_pair(lower, upper);
+}
+
 FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
     const FieldAlignedArrivalMeasure &first,
     const FieldAlignedArrivalMeasure &second) {
@@ -2441,32 +2468,32 @@ FieldAlignedArrivalOrdering field_aligned_compare_arrivals(
                ? FieldAlignedArrivalOrdering::Earlier
                : FieldAlignedArrivalOrdering::Later;
   }
-  // Equal sums never separate, so a pair proven equal by square class is an
-  // exact tie without refining enclosures. A pair proven unequal, or refused on
-  // width, is decided by the enclosures below.
+  // An enclosure that excludes zero proves the sums unequal, so the square-class
+  // test below could not return a tie for them. Taking the coarsest enclosure
+  // first gives the same order without collecting square classes.
+  const auto zero = authority::FieldExactRational::from_integer(0);
+  const auto coarse =
+      field_aligned_square_root_difference_bounds(firstOnly, secondOnly, 16U);
+  if (coarse.has_value()) {
+    if (coarse->first > zero) return FieldAlignedArrivalOrdering::Later;
+    if (coarse->second < zero) return FieldAlignedArrivalOrdering::Earlier;
+  }
+  // A pair proven equal by square class is an exact tie without refining
+  // enclosures. A pair proven unequal, or refused on width, is decided by the
+  // enclosures below.
   const auto equal = field_aligned_square_root_sums_equal(firstOnly, secondOnly);
   if (equal.value_or(false)) return FieldAlignedArrivalOrdering::ExactTie;
   // The sign of sum(sqrt(a)) - sum(sqrt(b)) is read from certified dyadic
   // enclosures, refined until the local width limit.
-  const auto zero = authority::FieldExactRational::from_integer(0);
   for (std::size_t bits = 16U;; bits = std::min(2U * bits,
                                                 kFieldExactContinuationMagnitudeBits)) {
-    authority::FieldExactRational lower = zero;
-    authority::FieldExactRational upper = zero;
-    for (const auto &radicand : firstOnly) {
-      const auto bounds = radicand.sqrt_bounds(bits);
-      if (!bounds.has_value()) return FieldAlignedArrivalOrdering::Unresolved;
-      lower = lower + bounds->first;
-      upper = upper + bounds->second;
-    }
-    for (const auto &radicand : secondOnly) {
-      const auto bounds = radicand.sqrt_bounds(bits);
-      if (!bounds.has_value()) return FieldAlignedArrivalOrdering::Unresolved;
-      lower = lower - bounds->second;
-      upper = upper - bounds->first;
-    }
-    if (lower > zero) return FieldAlignedArrivalOrdering::Later;
-    if (upper < zero) return FieldAlignedArrivalOrdering::Earlier;
+    const auto bounds =
+        bits == 16U ? coarse
+                    : field_aligned_square_root_difference_bounds(firstOnly,
+                                                                  secondOnly, bits);
+    if (!bounds.has_value()) return FieldAlignedArrivalOrdering::Unresolved;
+    if (bounds->first > zero) return FieldAlignedArrivalOrdering::Later;
+    if (bounds->second < zero) return FieldAlignedArrivalOrdering::Earlier;
     if (bits == kFieldExactContinuationMagnitudeBits) break;
   }
   // Undecided at the width limit and not proven equal: Unresolved.
