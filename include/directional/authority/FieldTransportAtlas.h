@@ -479,7 +479,7 @@ public:
     const int exponent = exponentBits == 0U
                              ? -1074
                              : static_cast<int>(exponentBits) - 1023 - 52;
-    EInt numerator = integer_from_unsigned(mantissa);
+    EInt numerator(static_cast<long long>(mantissa));
     EInt denominator(1);
     if (exponent > 0) {
       numerator = numerator * power_of_two(exponent);
@@ -491,13 +491,7 @@ public:
   }
 
   [[nodiscard]] static FieldExactRational from_integer(const std::int64_t value) {
-    const bool negative = value < 0;
-    const std::uint64_t magnitude =
-        negative ? static_cast<std::uint64_t>(-(value + 1)) + 1U
-                 : static_cast<std::uint64_t>(value);
-    EInt integer = integer_from_unsigned(magnitude);
-    if (negative) integer = -integer;
-    return FieldExactRational(ENumber(integer));
+    return FieldExactRational(ENumber(EInt(static_cast<long long>(value))));
   }
 
   [[nodiscard]] static std::optional<FieldExactRational>
@@ -661,20 +655,9 @@ public:
   }
 
 private:
-  explicit FieldExactRational(const ENumber &value)
-      : value_(ENumber(enumber_num(value), enumber_den(value), true)) {}
-
-  [[nodiscard]] static EInt integer_from_unsigned(std::uint64_t value) {
-    EInt result(0);
-    EInt two(2);
-    for (int bit = 63; bit >= 0; --bit) {
-      result = result * two;
-      if (((value >> static_cast<unsigned>(bit)) & 1U) != 0U) {
-        result = result + EInt(1);
-      }
-    }
-    return result;
-  }
+  // Every caller passes a canonical value: an ENumber built with simplification
+  // or the result of rational arithmetic, which is canonical already.
+  explicit FieldExactRational(const ENumber &value) : value_(value) {}
 
   [[nodiscard]] static EInt power_of_two(int exponent) {
     EInt result(1);

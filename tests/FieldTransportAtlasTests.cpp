@@ -4220,4 +4220,51 @@ TEST(FieldTransportAtlas, NearestBinary64SaturatesToInfinityBeyondBinary64Range)
             std::numeric_limits<double>::infinity());
 }
 
+// Expected numerators and denominators are decimal text or EInt products built
+// here, never values from the conversions under test. Each expected pair is the
+// canonical reduced fraction, so a conversion that keeps a wrong sign, an
+// unreduced pair or a truncated mantissa fails.
+TEST(FieldTransportAtlas, ExactRationalConversionsMatchIndependentDecimalValues) {
+  using directional::authority::FieldExactRational;
+  const auto expect_exact = [](const FieldExactRational &value,
+                               const std::string &numerator,
+                               const std::string &denominator) {
+    EXPECT_EQ(value.exact_numerator().to_string(), numerator);
+    EXPECT_EQ(value.exact_denominator().to_string(), denominator);
+  };
+  const auto power_of_two = [](const int exponent) {
+    EInt result(1);
+    for (int i = 0; i < exponent; ++i) result = result * EInt(2);
+    return result;
+  };
+  expect_exact(FieldExactRational::from_integer(std::numeric_limits<std::int64_t>::min()),
+               "-9223372036854775808", "1");
+  expect_exact(FieldExactRational::from_integer(std::numeric_limits<std::int64_t>::max()),
+               "9223372036854775807", "1");
+  expect_exact(FieldExactRational::from_integer(0), "0", "1");
+  // 0.1 is 3602879701896397 / 2^55 exactly; the mantissa is odd, so nothing reduces.
+  expect_exact(FieldExactRational::from_double_exact(0.1).value(), "3602879701896397",
+               "36028797018963968");
+  expect_exact(FieldExactRational::from_double_exact(-0.1).value(), "-3602879701896397",
+               "36028797018963968");
+  expect_exact(FieldExactRational::from_double_exact(-0.0).value(), "0", "1");
+  expect_exact(FieldExactRational::from_double_exact(-1.5).value(), "-3", "2");
+  expect_exact(FieldExactRational::from_double_exact(
+                   std::numeric_limits<double>::denorm_min())
+                   .value(),
+               "1", power_of_two(1074).to_string());
+  expect_exact(FieldExactRational::from_double_exact(std::numeric_limits<double>::max()).value(),
+               (EInt(9007199254740991LL) * power_of_two(971)).to_string(), "1");
+  expect_exact(FieldExactRational::from_ratio(6, -4).value(), "-3", "2");
+  expect_exact(FieldExactRational::from_ratio(-6, -4).value(), "3", "2");
+  expect_exact(FieldExactRational::from_ratio(0, -7).value(), "0", "1");
+  expect_exact(FieldExactRational::from_exact_fraction(EInt(6), EInt(-4)).value(), "-3", "2");
+  const auto oneThird = FieldExactRational::from_ratio(1, 3).value();
+  const auto oneSixth = FieldExactRational::from_ratio(1, 6).value();
+  expect_exact(oneThird + oneSixth, "1", "2");
+  expect_exact(oneThird * FieldExactRational::from_ratio(3, 4).value(), "1", "4");
+  expect_exact(-oneThird, "-1", "3");
+  expect_exact(oneThird / FieldExactRational::from_ratio(-1, 6).value(), "-2", "1");
+}
+
 } // namespace
