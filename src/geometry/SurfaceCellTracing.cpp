@@ -17042,6 +17042,21 @@ bool face_contains_only(const Eigen::MatrixXi &faces, const int face,
   return true;
 }
 
+// The determinant bound of solve_bounded_disk_chart: a binary exponent M gives
+// determinants of 2(M + 1076) + 1 bits. Checked before any exact arithmetic on
+// a candidate triangle.
+bool chart_width_exceeded(const std::array<Eigen::Vector2d, 3> &corner,
+                          const Eigen::Vector2d &uv) {
+  int exponent = 0;
+  for (const Eigen::Vector2d &value : {uv, corner[0], corner[1], corner[2]}) {
+    for (const double coordinate : {value.x(), value.y()}) {
+      if (coordinate != 0.0) exponent = std::max(exponent, std::ilogb(coordinate));
+    }
+  }
+  return 2 * (exponent + 1076) + 1 >
+         static_cast<int>(kFieldExactContinuationMagnitudeBits);
+}
+
 // Exact barycentric coordinates of `uv` in the chart triangle with corner values
 // `corner`, by Cramer's rule on binary64 dyadics. A determinant beyond the bound
 // of solve_bounded_disk_chart returns WidthExceeded. A triangle whose exact
@@ -17057,17 +17072,7 @@ BoundedDiskPointLocation exact_chart_barycentric(
     if (!x || !y) return std::nullopt;
     return Dyadic{*x, *y};
   };
-  // The determinant bound of solve_bounded_disk_chart: a binary exponent M
-  // gives determinants of 2(M + 1076) + 1 bits. Checked before any exact
-  // arithmetic on this candidate.
-  int exponent = 0;
-  for (const Eigen::Vector2d &value : {uv, corner[0], corner[1], corner[2]}) {
-    for (const double coordinate : {value.x(), value.y()}) {
-      if (coordinate != 0.0) exponent = std::max(exponent, std::ilogb(coordinate));
-    }
-  }
-  if (2 * (exponent + 1076) + 1 >
-      static_cast<int>(kFieldExactContinuationMagnitudeBits)) {
+  if (chart_width_exceeded(corner, uv)) {
     return BoundedDiskPointLocation::WidthExceeded;
   }
   const auto node = dyadic(uv);
@@ -17105,6 +17110,168 @@ BoundedDiskPointLocation nearest_chart_barycentric(
     barycentric[static_cast<int>(coordinate)] = exact[coordinate].nearest_binary64();
   }
   return location;
+}
+
+// Certified binary64 barycentrics of the bounded-disk side clip. The determinant
+// and numerators are unevaluated sums hi + lo formed by error-free transforms
+// (Knuth, Dekker). A coordinate is returned only when its exact value lies strictly
+// inside the rounding interval of its binary64 value, so it is the nearest binary64
+// value that nearest_chart_barycentric gives for the exact barycentric. Anything the
+// filter cannot certify (a sliver, a far point, a zero coordinate, a coordinate
+// outside [2^-400, 2^400]) takes the exact path.
+struct ChartUnevaluatedSum {
+  double hi;
+  double lo;
+};
+
+ChartUnevaluatedSum chart_two_sum(const double a, const double b) {
+  const double sum = a + b;
+  const double bVirtual = sum - a;
+  return {sum, (a - (sum - bVirtual)) + (b - bVirtual)};
+}
+
+ChartUnevaluatedSum chart_normalize(const ChartUnevaluatedSum value) {
+  const double sum = value.hi + value.lo;
+  return {sum, value.lo - (sum - value.hi)};
+}
+
+ChartUnevaluatedSum chart_add(const ChartUnevaluatedSum a,
+                              const ChartUnevaluatedSum b) {
+  ChartUnevaluatedSum head = chart_two_sum(a.hi, b.hi);
+  const ChartUnevaluatedSum tail = chart_two_sum(a.lo, b.lo);
+  head.lo += tail.hi;
+  head = chart_normalize(head);
+  head.lo += tail.lo;
+  return chart_normalize(head);
+}
+
+ChartUnevaluatedSum chart_multiply(const ChartUnevaluatedSum a,
+                                   const ChartUnevaluatedSum b) {
+  const double product = a.hi * b.hi;
+  const double error = std::fma(a.hi, b.hi, -product);
+  return chart_normalize({product, error + (a.hi * b.lo + a.lo * b.hi)});
+}
+
+ChartUnevaluatedSum chart_divide(const ChartUnevaluatedSum numerator,
+                                 const ChartUnevaluatedSum denominator) {
+  const double leading = numerator.hi / denominator.hi;
+  const ChartUnevaluatedSum residual =
+      chart_add(numerator, chart_multiply({-leading, 0.0}, denominator));
+  return chart_normalize({leading, residual.hi / denominator.hi});
+}
+
+// Each filter error bound is this constant times the magnitudes of the terms it
+// sums. The transforms err by about 2^-104 of those magnitudes, so the bounds are
+// loose by a factor of about 2^18.
+constexpr double kChartFilterRoundoff = 0x1.0p-86;
+
+// Whether every value within `bound` of value.hi + value.lo rounds to value.hi.
+// The comparison keeps a margin of 2^-40, so its own rounding cannot pass a value
+// that does not round.
+bool chart_rounds_to(const ChartUnevaluatedSum value, const double bound) {
+  if (!(std::abs(value.hi) >= 0x1.0p-900)) return false;
+  const double up =
+      std::nextafter(value.hi, std::numeric_limits<double>::infinity()) - value.hi;
+  const double down =
+      value.hi -
+      std::nextafter(value.hi, -std::numeric_limits<double>::infinity());
+  return std::abs(value.lo) + bound <
+         0.5 * std::min(up, down) * (1.0 - 0x1.0p-40);
+}
+
+// Certified binary64 barycentrics of `uv` in `corner`, or false when the filter
+// cannot certify them. Products of the coordinates neither overflow nor underflow
+// inside [2^-400, 2^400], which keeps the error-free transforms exact.
+bool filter_chart_barycentric(const std::array<Eigen::Vector2d, 3> &corner,
+                              const Eigen::Vector2d &uv,
+                              Eigen::RowVector3d &barycentric) {
+  for (const Eigen::Vector2d &point : {uv, corner[0], corner[1], corner[2]}) {
+    for (const double coordinate : {point.x(), point.y()}) {
+      if (coordinate != 0.0 && !(std::abs(coordinate) >= 0x1.0p-400 &&
+                                 std::abs(coordinate) <= 0x1.0p400)) {
+        return false;
+      }
+    }
+  }
+  const auto difference = [](const double a, const double b) {
+    return chart_two_sum(a, -b);
+  };
+  const auto negate = [](const ChartUnevaluatedSum value) {
+    return ChartUnevaluatedSum{-value.hi, -value.lo};
+  };
+  const auto magnitude = [](const ChartUnevaluatedSum value) {
+    return std::abs(value.hi) + std::abs(value.lo);
+  };
+  // Cramer's rule for uv - corner[0] = x (corner[1] - corner[0]) +
+  // y (corner[2] - corner[0]), as in exact_chart_barycentric.
+  const ChartUnevaluatedSum ux = difference(corner[1].x(), corner[0].x());
+  const ChartUnevaluatedSum uy = difference(corner[1].y(), corner[0].y());
+  const ChartUnevaluatedSum vx = difference(corner[2].x(), corner[0].x());
+  const ChartUnevaluatedSum vy = difference(corner[2].y(), corner[0].y());
+  const ChartUnevaluatedSum px = difference(uv.x(), corner[0].x());
+  const ChartUnevaluatedSum py = difference(uv.y(), corner[0].y());
+  const double determinantTerms =
+      magnitude(ux) * magnitude(vy) + magnitude(uy) * magnitude(vx);
+  const ChartUnevaluatedSum determinant =
+      chart_add(chart_multiply(ux, vy), chart_multiply(negate(uy), vx));
+  // The exact determinant exceeds this floor, so it is positive.
+  const double determinantFloor = determinant.hi - std::abs(determinant.lo) -
+                                  kChartFilterRoundoff * determinantTerms;
+  if (!(determinantFloor > 0.0)) return false;
+  // A point at a corner has exact barycentrics that are unit vectors.
+  for (int cornerIndex = 0; cornerIndex < 3; ++cornerIndex) {
+    if (uv == corner[cornerIndex]) {
+      barycentric = Eigen::RowVector3d::Zero();
+      barycentric[cornerIndex] = 1.0;
+      return true;
+    }
+  }
+  const ChartUnevaluatedSum xNumerator =
+      chart_add(chart_multiply(px, vy), chart_multiply(negate(vx), py));
+  const ChartUnevaluatedSum yNumerator =
+      chart_add(chart_multiply(ux, py), chart_multiply(negate(uy), px));
+  const ChartUnevaluatedSum x = chart_divide(xNumerator, determinant);
+  const ChartUnevaluatedSum y = chart_divide(yNumerator, determinant);
+  const double xNumeratorTerms =
+      magnitude(px) * magnitude(vy) + magnitude(vx) * magnitude(py);
+  const double yNumeratorTerms =
+      magnitude(ux) * magnitude(py) + magnitude(uy) * magnitude(px);
+  const double xBound =
+      2.0 * kChartFilterRoundoff *
+      ((xNumeratorTerms + std::abs(x.hi) * determinantTerms) /
+           determinantFloor +
+       std::abs(x.hi));
+  const double yBound =
+      2.0 * kChartFilterRoundoff *
+      ((yNumeratorTerms + std::abs(y.hi) * determinantTerms) /
+           determinantFloor +
+       std::abs(y.hi));
+  const ChartUnevaluatedSum w =
+      chart_add(chart_add({1.0, 0.0}, negate(x)), negate(y));
+  const double wBound = xBound + yBound +
+                        2.0 * kChartFilterRoundoff *
+                            (1.0 + std::abs(x.hi) + std::abs(y.hi));
+  if (!chart_rounds_to(w, wBound) || !chart_rounds_to(x, xBound) ||
+      !chart_rounds_to(y, yBound)) {
+    return false;
+  }
+  barycentric = Eigen::RowVector3d(w.hi, x.hi, y.hi);
+  return true;
+}
+
+// The barycentrics of the bounded-disk side clip, to binary64: the certified
+// filter when it applies, otherwise the exact value rounded to nearest. Refusals
+// are those of exact_chart_barycentric.
+BoundedDiskPointLocation clip_chart_barycentric(
+    const std::array<Eigen::Vector2d, 3> &corner, const Eigen::Vector2d &uv,
+    Eigen::RowVector3d &barycentric) {
+  if (chart_width_exceeded(corner, uv)) {
+    return BoundedDiskPointLocation::WidthExceeded;
+  }
+  if (filter_chart_barycentric(corner, uv, barycentric)) {
+    return BoundedDiskPointLocation::Located;
+  }
+  return nearest_chart_barycentric(corner, uv, barycentric);
 }
 
 constexpr double kPeriodicChartCoverageTolerance = 1.0e-10;
@@ -17851,12 +18018,12 @@ BoundedDiskSideClip clip_bounded_disk_side(
     Eigen::RowVector3d b0;
     Eigen::RowVector3d b1;
     const BoundedDiskPointLocation startLocation =
-        nearest_chart_barycentric(triangle.uv, start, b0);
+        clip_chart_barycentric(triangle.uv, start, b0);
     if (startLocation == BoundedDiskPointLocation::WidthExceeded) {
       return {BoundedDiskSideVerdict::WidthExceeded, {}};
     }
     const BoundedDiskPointLocation endLocation =
-        nearest_chart_barycentric(triangle.uv, end, b1);
+        clip_chart_barycentric(triangle.uv, end, b1);
     if (endLocation == BoundedDiskPointLocation::WidthExceeded) {
       return {BoundedDiskSideVerdict::WidthExceeded, {}};
     }
@@ -17920,9 +18087,9 @@ BoundedDiskSideClip clip_bounded_disk_side(
     BoundedDiskSidePiece piece;
     piece.face = selected->face;
     const BoundedDiskPointLocation startPoint =
-        nearest_chart_barycentric(selected->uv, uv0, piece.startBarycentric);
+        clip_chart_barycentric(selected->uv, uv0, piece.startBarycentric);
     const BoundedDiskPointLocation endPoint =
-        nearest_chart_barycentric(selected->uv, uv1, piece.endBarycentric);
+        clip_chart_barycentric(selected->uv, uv1, piece.endBarycentric);
     if (startPoint == BoundedDiskPointLocation::WidthExceeded ||
         endPoint == BoundedDiskPointLocation::WidthExceeded) {
       return {BoundedDiskSideVerdict::WidthExceeded, {}};
