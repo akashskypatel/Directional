@@ -1840,8 +1840,7 @@ TEST(SurfaceMeshOptimizerPhase22,
   }
 }
 
-TEST(SurfaceMeshOptimizerPhase22,
-     PreparedAuthorityAnswersMatchPerCallAnswersOnPairedAndUnpairedInputs) {
+TEST(SurfaceMeshOptimizerPhase22, PreparedAuthorityAnswersMatchPerCallAnswersOnPairedAndUnpairedInputs) {
   // The authority pass is prepared once and shared by every quad of a
   // validation or an output projection. Each shared answer must equal the
   // answer of the per-call pass for the same quad. Provenance with a missing
