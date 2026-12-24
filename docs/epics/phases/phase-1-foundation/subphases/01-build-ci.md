@@ -108,7 +108,7 @@ Until the deferral trigger in [the plan](../../../README.md#assumptions-and-open
 **Depends on:** E01-T04.  
 **Test evidence:** Step timings from two consecutive runs of each job on each platform.  
 **Accept:** Linux, macOS, and Windows jobs reuse a compiler cache for project and dependency builds. The Windows job reuses the GMP install with a cache keyed on the vcpkg baseline. Each job completes within its job budget: Linux 20 minutes, macOS 30 minutes, Windows 30 minutes. The Windows foundation job (the reduced target set in `.github/ci/windows-build-targets.txt`) runs within the 30-minute budget on two consecutive runs, the first of them with a cold cache or with a documented cache-warming step that itself fits the budget. Once it fits, the Windows job is re-enabled.  
-**macOS (cache added, not accepted):** The macOS job now restores and saves a compiler cache (ccache with GitHub cache storage, same pattern as the Linux job). Acceptance of the macOS line waits for two CI runs of the job that show its wall time within the 30-minute budget with the cache warm after the first run.
+**macOS (accepted):** The macOS job restores and saves a compiler cache (ccache with GitHub cache storage, same pattern as the Linux job). Runs 51522436904 (commit 943f7e566, cold cache) and 51533809610 (commit 1bad23e9a, cache restored) took 25 min 09 s and 16 min 51 s of job wall time, both within the 30-minute budget. The Linux job of run 51533809610 took 17 min 21 s. The card stays open: the Windows job is disabled (`if: false`) and its acceptance criteria are unmet.
 
 ### E01-T13 — Rename milestone-named test suites
 
