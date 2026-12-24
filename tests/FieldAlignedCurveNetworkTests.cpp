@@ -8743,6 +8743,21 @@ TEST(SurfaceCellRetainedCutPeriodicPairing, HolonomyInvariantToRotationScale) {
   }
 }
 
+// S2 gate: a region without a hard feature admits none of its retained cut
+// edges, so its cut segments refuse. No real input reaches that refusal (the
+// curved route accepts a cut arc only in a hard-feature region), so the gate is
+// pinned through the seam that selects the admitted set.
+TEST(SurfaceCellRetainedCutPeriodicPairing, CutSegmentsNeedAHardFeatureRegion) {
+  const std::set<SourceEdgeTopologyKey> accepted{topology_edge(0, 1),
+                                                 topology_edge(1, 2)};
+  EXPECT_TRUE(directional::geometry::surface_cell_tracing_detail::
+                  retained_cut_edges_for_region(false, accepted)
+                      .empty());
+  EXPECT_EQ(directional::geometry::surface_cell_tracing_detail::
+                retained_cut_edges_for_region(true, accepted),
+            accepted);
+}
+
 // A cut arc that is not fixed (not mandatory, not trace-classified, not a trace
 // carrier or terminal edge) and that ends at a vertex of degree one in the
 // fixed-plus-cut graph is a dead-end spur. Publishing it adds no cellularity,

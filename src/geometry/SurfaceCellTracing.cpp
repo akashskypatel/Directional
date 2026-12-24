@@ -13845,6 +13845,13 @@ bool run_edge_has_schedule_key(
          arc_supplies_run_edge_schedule(*acceptedCutArc, std::nullopt, edge);
 }
 
+std::set<authority::SourceEdgeTopologyKey> retained_cut_edges_for_region(
+    const bool useAcceptedCutDomain,
+    const std::set<authority::SourceEdgeTopologyKey> &acceptedCutEdges) {
+  if (!useAcceptedCutDomain) return {};
+  return acceptedCutEdges;
+}
+
 namespace {
 
 void set_phase_front_failure(
@@ -20269,9 +20276,6 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
   std::map<int, std::vector<int>> boundaryAdjacency;
   std::map<authority::SourceEdgeTopologyKey, authority::SourceFaceId> boundaryFace;
   std::set<authority::SourceEdgeTopologyKey> acceptedCutEdges;
-  // Cut segments pair as PeriodicCut only in a region with a hard feature
-  // (useAcceptedCutDomain); elsewhere an empty set keeps them refused.
-  const std::set<authority::SourceEdgeTopologyKey> noRetainedCutEdges;
   std::vector<int> occurrenceSourceVertex;
   std::vector<int> faceCornerOccurrence(
       static_cast<std::size_t>(faces.rows()) * 3U, -1);
@@ -22729,7 +22733,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     const auto boundaryReason = assign_open_front_boundary_authority(
         vertices, faces, options, sourceEdgeFaces, sourceMatchingIndices,
         cell.boundaryPaths[static_cast<std::size_t>(side)], edge,
-        useAcceptedCutDomain ? acceptedCutEdges : noRetainedCutEdges);
+        surface_cell_tracing_detail::retained_cut_edges_for_region(
+            useAcceptedCutDomain, acceptedCutEdges));
     if (boundaryReason != SurfacePhaseFrontFailureReason::None) {
       set_phase_front_failure(result.failure, boundaryReason,
                               static_cast<int>(edge.filledCell.index()), side);

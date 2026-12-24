@@ -1992,6 +1992,16 @@ namespace surface_cell_tracing_detail {
 [[nodiscard]] bool run_edge_has_schedule_key(
     bool hasMandatoryEdge, const GlobalTopologyArc *acceptedCutArc,
     const authority::SourceEdgeTopologyKey &edge);
+
+/**
+ * Retained-cut edges a bounded disk may pair as PeriodicCut. Only a region with
+ * a hard feature (`useAcceptedCutDomain`) admits its accepted cut edges; any
+ * other region admits none, so its cut segments refuse.
+ */
+[[nodiscard]] std::set<authority::SourceEdgeTopologyKey>
+retained_cut_edges_for_region(
+    bool useAcceptedCutDomain,
+    const std::set<authority::SourceEdgeTopologyKey> &acceptedCutEdges);
 } // namespace surface_cell_tracing_detail
 
 struct SurfaceFrontEdge {
