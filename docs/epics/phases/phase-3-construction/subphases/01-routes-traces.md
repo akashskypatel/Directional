@@ -116,6 +116,6 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 - **Purpose:** A cut must open a region without changing its physical boundary or feature authority.
 - **Depends:** E02-T10, E02-T17, E05-T08, and E05-T13.
-- **Output / action:** Store both ordered banks of each artificial cut and the exact restoration map. Keep cut carriers distinct from hard rails and periodic carriers.
+- **Output / action:** Store both ordered banks of each artificial cut and the exact restoration map. Keep cut carriers distinct from hard rails. A paired cut is a PeriodicCut bank whose owner is a periodic relation with the reversed twin as its cut route; carrier identity, not relation kind, keeps it distinct.
 - **Test evidence:** Cut an annulus, open one handle, and use one nonseparating path in a single region. Tamper with a reverse bank and a source interval.
 - **Acceptance:** Each paired cut restores the source exactly. A one-sided physical boundary stays unpaired. Missing or nonreciprocal cut evidence refuses.

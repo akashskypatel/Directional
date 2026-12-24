@@ -15571,7 +15571,8 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
     const SurfaceCellTracingOptions &options,
     const std::map<authority::SourceEdgeTopologyKey, std::array<int, 2>> &sourceEdgeFaces,
     const std::map<authority::SourceEdgeTopologyKey, int> &sourceMatchingIndices,
-    const std::vector<SurfaceTraceSegment> &path, SurfaceFrontEdge &edge) {
+    const std::vector<SurfaceTraceSegment> &path, SurfaceFrontEdge &edge,
+    const std::set<authority::SourceEdgeTopologyKey> &retainedCutEdges = {}) {
   if (faces.cols() != 3 || path.empty() || !edge.route.empty()) {
     return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
   }
@@ -15712,6 +15713,11 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
         return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
       }
       segmentKind = SurfaceFrontBoundaryKind::EmbeddedReliefCut;
+    } else if (retainedCutEdges.count(topology) != 0U) {
+      if (foundIndex == sourceEdgeIndices.end()) {
+        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+      }
+      segmentKind = SurfaceFrontBoundaryKind::PeriodicCut;
     } else {
       return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
     }
@@ -16104,7 +16110,9 @@ std::optional<authority::CanonicalRoute> generator_route_for_span(
     return std::nullopt;
   }
   const GlobalTopologyArc *arc = options.globalTopologyPlan->find_arc(span);
-  if (arc == nullptr || arc->kind != GlobalTopologyArcKind::Mandatory ||
+  if (arc == nullptr ||
+      (arc->kind != GlobalTopologyArcKind::Mandatory &&
+       arc->kind != GlobalTopologyArcKind::Cut) ||
       arc->sourcePath.size() != 1U ||
       !authority::exact_source_path_is_canonical(arc->sourcePath)) {
     return std::nullopt;
@@ -16115,6 +16123,10 @@ std::optional<authority::CanonicalRoute> generator_route_for_span(
     const auto *carrier =
         std::get_if<authority::SourceEdgeSupport>(&piece.carrier);
     if (carrier == nullptr) return std::nullopt;
+    if (arc->kind == GlobalTopologyArcKind::Cut &&
+        (!arc->cutEdge.has_value() || *arc->cutEdge != carrier->edge)) {
+      return std::nullopt;
+    }
 
     const auto firstParameter = exact_edge_parameter(piece.first, carrier->edge);
     const auto secondParameter =
@@ -16346,6 +16358,25 @@ SurfacePhaseFrontFailureReason weld_same_region_periodic_pair(
   directedFirst.periodicRelation = relationId;
   directedSecond.periodicRelation = relationId;
   return SurfacePhaseFrontFailureReason::None;
+}
+
+// Two retained cut banks are twins when they are the two sides of one span's
+// unit interval: same source region, same span, reversed ordinals, opposite
+// orientation, distinct boundary occurrences and reversed routes.
+bool cut_banks_are_twins(const SurfaceFrontEdge &first,
+                         const SurfaceFrontEdge &second) {
+  if (!first.sharedBoundaryInterval.has_value() ||
+      !second.sharedBoundaryInterval.has_value()) {
+    return false;
+  }
+  const SurfaceSharedBoundaryInterval &a = *first.sharedBoundaryInterval;
+  const SurfaceSharedBoundaryInterval &b = *second.sharedBoundaryInterval;
+  return first.sourceTopologyRegion == second.sourceTopologyRegion &&
+         a.span == b.span && a.firstOrdinal == b.secondOrdinal &&
+         a.secondOrdinal == b.firstOrdinal && a.orientation != b.orientation &&
+         a.boundaryOccurrence.has_value() && b.boundaryOccurrence.has_value() &&
+         a.boundaryOccurrence != b.boundaryOccurrence &&
+         first.route == second.route.reversed();
 }
 
 } // namespace
@@ -20238,6 +20269,9 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
   std::map<int, std::vector<int>> boundaryAdjacency;
   std::map<authority::SourceEdgeTopologyKey, authority::SourceFaceId> boundaryFace;
   std::set<authority::SourceEdgeTopologyKey> acceptedCutEdges;
+  // Cut segments pair as PeriodicCut only in a region with a hard feature
+  // (useAcceptedCutDomain); elsewhere an empty set keeps them refused.
+  const std::set<authority::SourceEdgeTopologyKey> noRetainedCutEdges;
   std::vector<int> occurrenceSourceVertex;
   std::vector<int> faceCornerOccurrence(
       static_cast<std::size_t>(faces.rows()) * 3U, -1);
@@ -22121,8 +22155,11 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           subdivision.uv.push_back(uv);
           return true;
         };
-        const bool recordedA3 = run.edgeAuthority[edgeIndex].hardFeature ||
-                                run.edgeAuthority[edgeIndex].sourceBoundary;
+        const bool recordedA3 =
+            run.edgeAuthority[edgeIndex].hardFeature ||
+            run.edgeAuthority[edgeIndex].sourceBoundary ||
+            (useAcceptedCutDomain &&
+             acceptedCutEdges.count(run.sourceEdgeTopology[edgeIndex]) != 0U);
 
         // D5 (RA-220): emit the span's breakpoints that lie on this arc, in
         // walk order. Two consecutive breakpoints of one span bound a unit
@@ -22691,7 +22728,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     }
     const auto boundaryReason = assign_open_front_boundary_authority(
         vertices, faces, options, sourceEdgeFaces, sourceMatchingIndices,
-        cell.boundaryPaths[static_cast<std::size_t>(side)], edge);
+        cell.boundaryPaths[static_cast<std::size_t>(side)], edge,
+        useAcceptedCutDomain ? acceptedCutEdges : noRetainedCutEdges);
     if (boundaryReason != SurfacePhaseFrontFailureReason::None) {
       set_phase_front_failure(result.failure, boundaryReason,
                               static_cast<int>(edge.filledCell.index()), side);
@@ -22724,7 +22762,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       }
       edge.sharedBoundaryInterval = std::move(acceptedInterval);
       if ((edge.boundaryKind == SurfaceFrontBoundaryKind::HardRail ||
-           edge.boundaryKind == SurfaceFrontBoundaryKind::GenuineSourceBoundary) !=
+           edge.boundaryKind == SurfaceFrontBoundaryKind::GenuineSourceBoundary ||
+           edge.boundaryKind == SurfaceFrontBoundaryKind::PeriodicCut) !=
           edge.sharedBoundaryInterval.has_value()) {
         set_phase_front_failure(
             result.failure,
@@ -22739,6 +22778,74 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     event.kind = SurfaceFrontEventKind::BoundaryTermination;
     event.firstEdge = owner.edge;
     result.events.push_back(event);
+  }
+
+  {
+    const PeriodicRelationContext periodicContext{
+        options, sourceMatchingIndices, sourceEdgeFaces,
+        result.acceptedCutBoundaryFaceAuthority, &sourceAuthority,
+        &faceBranchRotation, faces.rows()};
+    std::set<int> pairedCutBanks;
+    for (int first = 0; first < static_cast<int>(result.edges.size()); ++first) {
+      if (result.edges[static_cast<std::size_t>(first)].boundaryKind !=
+              SurfaceFrontBoundaryKind::PeriodicCut ||
+          pairedCutBanks.count(first) != 0U) {
+        continue;
+      }
+      std::vector<int> twins;
+      for (int second = first + 1;
+           second < static_cast<int>(result.edges.size()); ++second) {
+        if (result.edges[static_cast<std::size_t>(second)].boundaryKind ==
+                SurfaceFrontBoundaryKind::PeriodicCut &&
+            pairedCutBanks.count(second) == 0U &&
+            cut_banks_are_twins(result.edges[static_cast<std::size_t>(first)],
+                                result.edges[static_cast<std::size_t>(second)])) {
+          twins.push_back(second);
+        }
+      }
+      SurfaceFrontEdge &bank = result.edges[static_cast<std::size_t>(first)];
+      if (twins.size() != 1U) {
+        set_phase_front_failure(
+            result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskFrontPairing,
+            static_cast<int>(bank.filledCell.index()), bank.filledSide);
+        return result;
+      }
+      const int second = twins.front();
+      SurfaceFrontEdge &twin = result.edges[static_cast<std::size_t>(second)];
+      const bool firstIsForward =
+          bank.sharedBoundaryInterval->orientation == authority::Orientation::Forward;
+      const SurfacePhaseFrontFailureReason welding =
+          firstIsForward
+              ? weld_same_region_periodic_pair(periodicContext, bank, twin,
+                                               result.periodicHolonomies)
+              : weld_same_region_periodic_pair(periodicContext, twin, bank,
+                                               result.periodicHolonomies);
+      if (welding != SurfacePhaseFrontFailureReason::None) {
+        set_phase_front_failure(result.failure, welding,
+                                static_cast<int>(bank.filledCell.index()),
+                                bank.filledSide);
+        return result;
+      }
+      bank.oppositeEdge = second;
+      twin.oppositeEdge = first;
+      bank.exterior = false;
+      twin.exterior = false;
+      pairedCutBanks.insert(first);
+      pairedCutBanks.insert(second);
+      SurfaceFrontEvent merge;
+      merge.kind = SurfaceFrontEventKind::PeriodicFrontMerge;
+      merge.firstEdge = first;
+      merge.secondEdge = second;
+      result.events.push_back(merge);
+    }
+    result.events.erase(
+        std::remove_if(result.events.begin(), result.events.end(),
+                       [&](const SurfaceFrontEvent &event) {
+                         return event.kind ==
+                                    SurfaceFrontEventKind::BoundaryTermination &&
+                                pairedCutBanks.count(event.firstEdge) != 0U;
+                       }),
+        result.events.end());
   }
 
   for (int edgeIndex = 0; edgeIndex < static_cast<int>(result.edges.size()); ++edgeIndex) {

@@ -8450,6 +8450,299 @@ TEST(SurfaceCellRetainedCutRunEdge, CutAndMandatoryOnDifferentEdgesAreNotConfuse
                                                        mandatoryEdgeSource));
 }
 
+namespace {
+
+// S2 synthetic fixture for same-region cut-bank pairing: a parametric torus with
+// kSeamTorusU quads around the major circle (radius 2) and kSeamTorusV quads
+// around the tube (radius 1). The user hard edges are the tube meridian at u = 0,
+// automatic feature detection is off, and the field on every face is the pair of
+// parametric tangents (u, v), so the field is aligned with the grid and transport
+// across every seam is the identity.
+//
+// Expected values are derived by hand, not read from the output. The torus is
+// made a disk by cutting one u loop (kSeamTorusU edges) and one v loop
+// (kSeamTorusV edges). Each source edge is split into two unit intervals, so each
+// retained span carries two unit pairs, that is four banks. A u-loop cut joins
+// the disk's top and bottom, which are kSeamTorusV cells = 2 * kSeamTorusV units
+// apart, so its holonomy translates by (0, 12). A v-loop cut joins the left and
+// right, 2 * kSeamTorusU = 24 units apart, so it translates by (24, 0). Both
+// rotations are 0 because the field is aligned.
+constexpr int kSeamTorusU = 12;
+constexpr int kSeamTorusV = 6;
+constexpr int kSeamTorusVertices = kSeamTorusU * kSeamTorusV;
+constexpr std::size_t kSeamCutSpans = kSeamTorusU + kSeamTorusV;
+constexpr std::size_t kSeamBanksPerSpan = 4U;
+
+using SeamVec = std::array<double, 3>;
+
+SeamVec seam_sub(const SeamVec &a, const SeamVec &b) {
+  return {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+}
+double seam_dot(const SeamVec &a, const SeamVec &b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+SeamVec seam_cross(const SeamVec &a, const SeamVec &b) {
+  return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0]};
+}
+SeamVec seam_unit(const SeamVec &a) {
+  const double norm = std::sqrt(seam_dot(a, a));
+  return {a[0] / norm, a[1] / norm, a[2] / norm};
+}
+
+int seam_vertex(int i, int j) {
+  return (i % kSeamTorusU) * kSeamTorusV + (j % kSeamTorusV);
+}
+
+SeamVec seam_point(double u, double v) {
+  const double rho = 2.0 + std::cos(v);
+  return {rho * std::cos(u), rho * std::sin(u), std::sin(v)};
+}
+
+struct SeamTorus {
+  Eigen::MatrixXd V;
+  Eigen::MatrixXi F;
+  // Per face: t1, t2, -t1, -t2 as three coordinates each (the raw field layout).
+  Eigen::MatrixXd raw;
+};
+
+SeamTorus make_seam_torus() {
+  constexpr double kTwoPi = 2.0 * std::numbers::pi;
+  SeamTorus torus;
+  torus.V.resize(kSeamTorusVertices, 3);
+  for (int i = 0; i < kSeamTorusU; ++i) {
+    for (int j = 0; j < kSeamTorusV; ++j) {
+      const SeamVec p =
+          seam_point(kTwoPi * i / kSeamTorusU, kTwoPi * j / kSeamTorusV);
+      torus.V.row(seam_vertex(i, j)) << p[0], p[1], p[2];
+    }
+  }
+  torus.F.resize(2 * kSeamTorusVertices, 3);
+  torus.raw.resize(2 * kSeamTorusVertices, 12);
+  for (int i = 0; i < kSeamTorusU; ++i) {
+    for (int j = 0; j < kSeamTorusV; ++j) {
+      const std::array<std::array<int, 3>, 2> triangles{
+          {{seam_vertex(i, j), seam_vertex(i + 1, j), seam_vertex(i + 1, j + 1)},
+           {seam_vertex(i, j), seam_vertex(i + 1, j + 1), seam_vertex(i, j + 1)}}};
+      // The u tangent at the quad centre, projected onto each face's plane.
+      const double uc = kTwoPi * (i + 0.5) / kSeamTorusU;
+      const double vc = kTwoPi * (j + 0.5) / kSeamTorusV;
+      const double rho = 2.0 + std::cos(vc);
+      const SeamVec du{-rho * std::sin(uc), rho * std::cos(uc), 0.0};
+      for (int k = 0; k < 2; ++k) {
+        const int f = 2 * (i * kSeamTorusV + j) + k;
+        const auto &t = triangles[static_cast<std::size_t>(k)];
+        torus.F.row(f) << t[0], t[1], t[2];
+        const auto corner = [&torus](int vertex) {
+          return SeamVec{torus.V(vertex, 0), torus.V(vertex, 1),
+                         torus.V(vertex, 2)};
+        };
+        const SeamVec normal = seam_unit(
+            seam_cross(seam_sub(corner(t[1]), corner(t[0])),
+                       seam_sub(corner(t[2]), corner(t[0]))));
+        const double along = seam_dot(du, normal);
+        const SeamVec t1 = seam_unit(
+            seam_sub(du, SeamVec{along * normal[0], along * normal[1],
+                                 along * normal[2]}));
+        const SeamVec t2 = seam_cross(normal, t1);
+        torus.raw.row(f) << t1[0], t1[1], t1[2], t2[0], t2[1], t2[2], -t1[0],
+            -t1[1], -t1[2], -t2[0], -t2[1], -t2[2];
+      }
+    }
+  }
+  return torus;
+}
+
+// The same torus rotated a quarter turn about z, with every field vector rotated.
+SeamTorus seam_torus_quarter_turned(SeamTorus torus) {
+  for (Eigen::Index r = 0; r < torus.V.rows(); ++r) {
+    const double x = torus.V(r, 0);
+    torus.V(r, 0) = -torus.V(r, 1);
+    torus.V(r, 1) = x;
+  }
+  for (Eigen::Index f = 0; f < torus.raw.rows(); ++f) {
+    for (int k = 0; k < 4; ++k) {
+      const double x = torus.raw(f, 3 * k);
+      torus.raw(f, 3 * k) = -torus.raw(f, 3 * k + 1);
+      torus.raw(f, 3 * k + 1) = x;
+    }
+  }
+  return torus;
+}
+
+directional::pipeline::RemeshResult run_seam_torus(const SeamTorus &torus) {
+  directional::pipeline::RemeshOptions options;
+  options.lengthRatio = 0.16;
+  options.integralSeamless = false;
+  options.roundSeams = false;
+  options.parallelizeComponents = false;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.surfaceCells.retainIntermediateGeometry = true;
+  options.surfaceCells.featureMap.cadAbsoluteLowDegrees = 179.0;
+  options.surfaceCells.featureMap.cadAbsoluteHighDegrees = 180.0;
+  options.surfaceCells.featureMap.organicAbsoluteLowDegrees = 179.0;
+  options.surfaceCells.featureMap.organicAbsoluteHighDegrees = 180.0;
+  for (int j = 0; j < kSeamTorusV; ++j) {
+    const int a = seam_vertex(0, j);
+    const int b = seam_vertex(0, j + 1);
+    options.surfaceCells.featureMap.userHardEdges.insert(
+        {std::min(a, b), std::max(a, b)});
+  }
+  return directional::pipeline::remesh_from_raw_cross_field(
+      torus.V, torus.F, torus.raw, options);
+}
+
+// Sorted (rotation, shift x, shift y) of every periodic relation of the front.
+std::vector<std::tuple<int, long long, long long>> holonomy_census(
+    const directional::geometry::SurfacePhaseFrontProduct &product) {
+  std::vector<std::tuple<int, long long, long long>> census;
+  for (const auto &relation : product.periodicHolonomies()) {
+    const auto &action = relation.action();
+    census.emplace_back(static_cast<int>(action.rotation.value()),
+                        static_cast<long long>(action.shift.x),
+                        static_cast<long long>(action.shift.y));
+  }
+  std::sort(census.begin(), census.end());
+  return census;
+}
+
+} // namespace
+
+// S2: each retained cut span is one PeriodicCut pair per unit interval, with both
+// banks in the same region, reciprocal opposite edges, one shared relation, and
+// reversed interval ordinals, orientation and route. Derived counts: 18 spans,
+// 2 unit pairs per span, so 72 PeriodicCut banks and 18 relations.
+TEST(SurfaceCellRetainedCutPeriodicPairing, CutBanksPairAcrossTheirSpan) {
+  const auto result = run_seam_torus(make_seam_torus());
+  ASSERT_TRUE(result.surfaceCellContext.hasTraceNetwork);
+  const auto &phaseFront =
+      result.surfaceCellContext.productSnapshots.traceNetwork.phaseFront;
+  ASSERT_TRUE(phaseFront.is_produced())
+      << "phase front rejected: "
+      << directional::geometry::surface_phase_front_failure_reason_name(
+             phaseFront.rejection_reason());
+  const auto &product = phaseFront.product();
+  const auto &edges = product.edges();
+  std::size_t banks = 0;
+  for (std::size_t e = 0; e < edges.size(); ++e) {
+    const auto &edge = edges[e];
+    if (edge.boundaryKind != directional::geometry::SurfaceFrontBoundaryKind::PeriodicCut) {
+      continue;
+    }
+    ++banks;
+    ASSERT_GE(edge.oppositeEdge, 0);
+    const auto &twin = edges[static_cast<std::size_t>(edge.oppositeEdge)];
+    EXPECT_EQ(twin.oppositeEdge, static_cast<int>(e));
+    EXPECT_EQ(twin.boundaryKind,
+              directional::geometry::SurfaceFrontBoundaryKind::PeriodicCut);
+    EXPECT_FALSE(edge.exterior);
+    EXPECT_FALSE(twin.exterior);
+    EXPECT_EQ(edge.sourceTopologyRegion, twin.sourceTopologyRegion);
+    ASSERT_TRUE(edge.periodicRelation.has_value());
+    EXPECT_EQ(edge.periodicRelation, twin.periodicRelation);
+    ASSERT_TRUE(edge.sharedBoundaryInterval.has_value());
+    ASSERT_TRUE(twin.sharedBoundaryInterval.has_value());
+    const auto &interval = *edge.sharedBoundaryInterval;
+    const auto &twinInterval = *twin.sharedBoundaryInterval;
+    EXPECT_EQ(interval.span, twinInterval.span);
+    EXPECT_EQ(interval.firstOrdinal, twinInterval.secondOrdinal);
+    EXPECT_EQ(interval.secondOrdinal, twinInterval.firstOrdinal);
+    EXPECT_NE(interval.orientation, twinInterval.orientation);
+    EXPECT_EQ(edge.route, twin.route.reversed());
+  }
+  EXPECT_EQ(banks, kSeamCutSpans * kSeamBanksPerSpan);
+  const auto &relations = product.periodicHolonomies();
+  EXPECT_EQ(relations.size(), kSeamCutSpans);
+  for (const auto &relation : relations) {
+    std::size_t owned = 0;
+    for (const auto &edge : edges) {
+      if (edge.periodicRelation == relation.id()) ++owned;
+    }
+    EXPECT_EQ(owned, kSeamBanksPerSpan);
+  }
+  std::size_t merges = 0;
+  for (const auto &event : product.events()) {
+    if (event.kind == directional::geometry::SurfaceFrontEventKind::PeriodicFrontMerge) {
+      ++merges;
+    }
+    if (event.kind == directional::geometry::SurfaceFrontEventKind::BoundaryTermination &&
+        event.firstEdge >= 0 &&
+        edges[static_cast<std::size_t>(event.firstEdge)].boundaryKind ==
+            directional::geometry::SurfaceFrontBoundaryKind::PeriodicCut) {
+      ADD_FAILURE() << "paired cut bank " << event.firstEdge
+                    << " still terminates a boundary";
+    }
+  }
+  EXPECT_EQ(merges, banks / 2U);
+}
+
+// S2: the aligned field makes every holonomy a rotation of 0. The translation is
+// the disk extent across the cut: a u-loop cut (12 edges) translates by
+// (0, 2 * 6) and a v-loop cut (6 edges) by (2 * 12, 0).
+TEST(SurfaceCellRetainedCutPeriodicPairing, HolonomyIsCutNormalExtent) {
+  const auto result = run_seam_torus(make_seam_torus());
+  ASSERT_TRUE(result.surfaceCellContext.hasTraceNetwork);
+  const auto &phaseFront =
+      result.surfaceCellContext.productSnapshots.traceNetwork.phaseFront;
+  ASSERT_TRUE(phaseFront.is_produced())
+      << "phase front rejected: "
+      << directional::geometry::surface_phase_front_failure_reason_name(
+             phaseFront.rejection_reason());
+  const auto census = holonomy_census(phaseFront.product());
+  std::size_t alongU = 0;
+  std::size_t alongV = 0;
+  for (const auto &[rotation, x, y] : census) {
+    EXPECT_EQ(rotation, 0);
+    if (x == 2 * kSeamTorusU && y == 0) {
+      ++alongU;
+    } else if (x == 0 && y == 2 * kSeamTorusV) {
+      ++alongV;
+    } else {
+      ADD_FAILURE() << "unexpected holonomy shift (" << x << ", " << y << ")";
+    }
+  }
+  EXPECT_EQ(alongU, static_cast<std::size_t>(kSeamTorusV));
+  EXPECT_EQ(alongV, static_cast<std::size_t>(kSeamTorusU));
+}
+
+// S2: rotating the torus and scaling its coordinates move the coordinates but
+// not the lattice, so the holonomy census must be identical in both variants.
+// Row reordering is not part of this test: the bounded-disk chart certificate
+// refuses a reordered copy (UncertifiedBoundedDiskChart), a separate refusal
+// that also occurs before this change.
+TEST(SurfaceCellRetainedCutPeriodicPairing, HolonomyInvariantToRotationScale) {
+  const SeamTorus base = make_seam_torus();
+  SeamTorus scaled = base;
+  scaled.V *= 2.5;
+  const std::vector<std::pair<const char *, SeamTorus>> variants{
+      {"base", base},
+      {"quarter-turned", seam_torus_quarter_turned(base)},
+      {"scaled", scaled},
+  };
+  std::vector<std::tuple<int, long long, long long>> reference;
+  for (const auto &[name, torus] : variants) {
+    const auto result = run_seam_torus(torus);
+    ASSERT_TRUE(result.surfaceCellContext.hasTraceNetwork) << name;
+    const auto &phaseFront =
+        result.surfaceCellContext.productSnapshots.traceNetwork.phaseFront;
+    ASSERT_TRUE(phaseFront.is_produced())
+        << name << " phase front rejected: "
+        << directional::geometry::surface_phase_front_failure_reason_name(
+               phaseFront.rejection_reason());
+    const auto census = holonomy_census(phaseFront.product());
+    EXPECT_EQ(census.size(), kSeamCutSpans) << name;
+    if (reference.empty()) {
+      reference = census;
+    } else {
+      EXPECT_EQ(census, reference) << name;
+    }
+  }
+}
+
 // A cut arc that is not fixed (not mandatory, not trace-classified, not a trace
 // carrier or terminal edge) and that ends at a vertex of degree one in the
 // fixed-plus-cut graph is a dead-end spur. Publishing it adds no cellularity,
