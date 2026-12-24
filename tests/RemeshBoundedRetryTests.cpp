@@ -185,10 +185,10 @@ TEST(RemeshBoundedRetry, RotatedPlaneAboutNonAxisDirectionProducesItsQuadsOnTheB
   expect_quad_mesh_of_plane(result, plane, "BoundedRetry");
 }
 
-// Ratio 0.3 targets 0.3 * 5/12 = 1/8. The exact path refuses this size, and the bounded retry
-// produces its quads.
+// Ratio 0.3 targets 0.3 * 5/12 = 1/8. The exact path refuses the plane rotated about a non-axis
+// direction at this size, and the bounded retry produces its quads.
 TEST(RemeshBoundedRetry, PlaneAtRatioThatRefusedOnTheExactPathProducesOnTheBoundedRetry) {
-  const PlaneInput plane = load_plane(Eigen::Matrix3d::Identity());
+  const PlaneInput plane = load_plane(non_axis_rotation());
   RemeshResult result = remesh_raw(plane, surface_cell_options(0.3));
   expect_quad_mesh_of_plane(result, plane, "BoundedRetry");
 }

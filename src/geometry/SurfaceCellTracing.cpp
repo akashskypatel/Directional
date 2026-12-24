@@ -14104,6 +14104,41 @@ bool segment_on_source_exact(
   }
   std::sort(breaks.begin(), breaks.end());
   breaks.erase(std::unique(breaks.begin(), breaks.end()), breaks.end());
+  // Each face clips the side in its own chart, so one exit seen from two faces
+  // can differ by rounding alone and leave a piece of rounding size. This
+  // dimensionless bound (barycentric and side parameter) decides when two
+  // breaks are one exit, and when a coordinate that is negative by rounding is
+  // the face boundary. Breaks within it merge to the first, or to the side end
+  // 0 or 1, so both neighbouring pieces share one break.
+  const Rational roundingBound = one / Rational::from_integer(1000000000000);
+  std::vector<Rational> mergedBreaks;
+  for (const Rational &breakValue : breaks) {
+    if (!mergedBreaks.empty() &&
+        !(roundingBound < breakValue - mergedBreaks.back())) {
+      if (breakValue == one) mergedBreaks.back() = breakValue;
+      continue;
+    }
+    mergedBreaks.push_back(breakValue);
+  }
+  breaks = std::move(mergedBreaks);
+  // A break taken from a neighbouring face can sit outside this face by
+  // rounding. Snap such a coordinate to the boundary and take the excess from
+  // the largest coordinate, so the sum stays one and the point stays in the face.
+  const auto snap_to_face = [&](Barycentric &value) {
+    Rational deficit = zero;
+    for (Rational &coordinate : value) {
+      if (coordinate < zero && !(roundingBound < zero - coordinate)) {
+        deficit = deficit + coordinate;
+        coordinate = zero;
+      }
+    }
+    if (deficit < zero) {
+      Rational &largest = *std::max_element(
+          value.begin(), value.end(),
+          [](const Rational &a, const Rational &b) { return a < b; });
+      largest = largest + deficit;
+    }
+  };
   segments.clear();
   std::optional<Barycentric> previousEnd;
   const Rational two = Rational::from_integer(2);
@@ -14137,14 +14172,16 @@ bool segment_on_source_exact(
                            start[1] + low * (end[1] - start[1])};
     const ExactPhaseUv uv1{start[0] + high * (end[0] - start[0]),
                            start[1] + high * (end[1] - start[1])};
-    const auto exact0 = exact_face_barycentric(vertices, faces, frame, selectedFace, uv0);
-    const auto exact1 = exact_face_barycentric(vertices, faces, frame, selectedFace, uv1);
+    auto exact0 = exact_face_barycentric(vertices, faces, frame, selectedFace, uv0);
+    auto exact1 = exact_face_barycentric(vertices, faces, frame, selectedFace, uv1);
     if (!exact0 || !exact1) {
       set_phase_front_failure(failure,
                               SurfacePhaseFrontFailureReason::PointProjectionFailure,
                               cellId, sideId, selectedFace);
       return false;
     }
+    snap_to_face(*exact0);
+    snap_to_face(*exact1);
     Eigen::RowVector3d bary0;
     Eigen::RowVector3d bary1;
     for (int corner = 0; corner < 3; ++corner) {

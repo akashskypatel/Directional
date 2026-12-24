@@ -6,8 +6,11 @@
 
 #include "TestFixturePaths.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <set>
 #include <stdexcept>
 
 namespace {
@@ -106,6 +109,73 @@ TEST(RemeshScaleInvariance, UniformlyScaledRawPlaneMatchesUnscaledQuadAndVertexC
     EXPECT_EQ(reference.vertices.rows(), product.vertices.rows());
     expect_quad_indices_in_range(product);
   }
+}
+
+// Rounding-size pieces where a traced side meets a face edge used to refuse the mesh route here
+// as an invalid wedge occurrence.
+constexpr double kRoundingSensitiveLengthRatio = 0.3;
+
+double triangle_area(const Eigen::RowVector3d &a, const Eigen::RowVector3d &b,
+                     const Eigen::RowVector3d &c) {
+  return 0.5 * (b - a).cross(c - a).norm();
+}
+
+// Every undirected edge is shared by at most two quads, and no quad repeats a corner.
+void expect_manifold_quads(const RemeshProduct &product) {
+  std::map<std::pair<int, int>, int> uses;
+  int repeatedCornerFaces = 0;
+  for (Eigen::Index face = 0; face < product.faces.rows(); ++face) {
+    std::set<int> corners;
+    for (int corner = 0; corner < 4; ++corner) {
+      const int from = product.faces(face, corner);
+      const int to = product.faces(face, (corner + 1) % 4);
+      corners.insert(from);
+      ++uses[{std::min(from, to), std::max(from, to)}];
+    }
+    if (corners.size() != 4U) ++repeatedCornerFaces;
+  }
+  EXPECT_EQ(0, repeatedCornerFaces);
+  int overusedEdges = 0;
+  for (const auto &entry : uses) {
+    if (entry.second > 2) ++overusedEdges;
+  }
+  EXPECT_EQ(0, overusedEdges);
+}
+
+double total_triangle_area(const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces) {
+  double area = 0.0;
+  for (Eigen::Index face = 0; face < faces.rows(); ++face) {
+    area += triangle_area(vertices.row(faces(face, 0)), vertices.row(faces(face, 1)),
+                          vertices.row(faces(face, 2)));
+  }
+  return area;
+}
+
+double total_quad_area(const RemeshProduct &product) {
+  double area = 0.0;
+  for (Eigen::Index face = 0; face < product.faces.rows(); ++face) {
+    const Eigen::RowVector3d a = product.vertices.row(product.faces(face, 0));
+    const Eigen::RowVector3d b = product.vertices.row(product.faces(face, 1));
+    const Eigen::RowVector3d c = product.vertices.row(product.faces(face, 2));
+    const Eigen::RowVector3d d = product.vertices.row(product.faces(face, 3));
+    area += triangle_area(a, b, c) + triangle_area(a, c, d);
+  }
+  return area;
+}
+
+TEST(RemeshScaleInvariance, MeshRoutePlaneAtRoundingSensitiveLengthRatioProducesValidQuads) {
+  const ScaledPlane plane = load_scaled_plane(1.0);
+  RemeshOptions options = surface_cell_options();
+  options.lengthRatio = kRoundingSensitiveLengthRatio;
+  const RemeshResult result =
+      directional::pipeline::remesh_from_mesh(plane.vertices, plane.faces, options);
+  ASSERT_TRUE(result.is_produced()) << "plane must produce on the mesh route";
+  const RemeshProduct &product = result.product();
+  ASSERT_GT(product.faces.rows(), 0);
+  expect_quad_indices_in_range(product);
+  expect_manifold_quads(product);
+  const double inputArea = total_triangle_area(plane.vertices, plane.faces);
+  EXPECT_NEAR(inputArea, total_quad_area(product), 1.0e-9 * inputArea);
 }
 
 } // namespace
