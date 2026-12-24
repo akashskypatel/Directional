@@ -899,9 +899,22 @@ inline exact_predicates::ExactPoint2 source_edge_exact_direction(
   using namespace exact_predicates;
   const ExactPoint3 edge = exact_sub(high, low);
   const ExactPoint3 normal = exact_cross(edge, exact_sub(third, low));
+  const ExactPoint3 inward = exact_cross(normal, edge);
   const ENumber zero(EInt(0LL));
   const ENumber x = exact_dot(displacement, edge);
-  ENumber y = exact_dot(displacement, exact_cross(normal, edge));
+  ENumber y = exact_dot(displacement, inward);
+  // The two faces sharing a source edge decode one halfedge's endpoints with
+  // their own binary64 rounding, so the offset from the edge line can be a
+  // rounding-size value of either sign. The declared bound 1e-12 is the same
+  // dimensionless bound as the segment path: |y| <= bound * |displacement| *
+  // |inward| is the sine of the displacement's angle to the edge.
+  const ENumber bound = ENumber(EInt(1LL)) / ENumber(EInt(1000000000000LL));
+  const ENumber squaredLimit =
+      bound * bound * exact_dot(displacement, displacement) *
+      exact_dot(inward, inward);
+  if (exact_sign(squaredLimit - y * y) >= 0) {
+    y = zero;
+  }
   if (exact_sign(y) < 0) {
     y = zero;
   }

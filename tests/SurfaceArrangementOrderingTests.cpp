@@ -536,6 +536,25 @@ ExactPoint2 source_edge_direction(const double x, const double y,
       exact_point(Eigen::Vector3d(0.0, 1.0, 0.0)), lowToHigh);
 }
 
+TEST(SurfaceArrangementOrdering, SourceEdgeRoundingOffsetIsTheEdgeDirection) {
+  // The two faces sharing a source edge decode one halfedge's endpoints with
+  // different binary64 rounding. The offset from the edge line is then a
+  // rounding-size positive value in one face and zero in the other, and the
+  // two directions must agree. The values are from a holed-plane run.
+  const ExactPoint2 fromFirstFace = source_edge_direction(
+      -2.0526695296636949e-3, 1.3552527156068805e-20, true);
+  const ExactPoint2 fromSecondFace =
+      source_edge_direction(-2.0526695296636897e-3, 0.0, true);
+  EXPECT_EQ(directional::exact_predicates::exact_direction_compare(
+                fromFirstFace, fromSecondFace),
+            0);
+  // An offset far above the rounding bound is a real direction.
+  const ExactPoint2 offPlane = source_edge_direction(-2.0e-3, 1.0e-9, true);
+  EXPECT_NE(directional::exact_predicates::exact_direction_compare(
+                offPlane, fromSecondFace),
+            0);
+}
+
 TEST(SurfaceArrangementOrdering,
      SourceEdgeRaysOneEleventhRadApartOrderInEveryInputPermutation) {
   // Halfedge ids run opposite to the angular order.
