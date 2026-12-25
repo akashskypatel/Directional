@@ -626,6 +626,48 @@ void expect_aligned_l_shape_lattice(const RemeshProduct &product, const int side
   EXPECT_EQ(0, unexpected);
 }
 
+// Cells of the unit square with cellsPerSide cells per side: each node is a point k / cellsPerSide,
+// and each quad is a square of side 1 / cellsPerSide, so its edges have that length and its corners
+// are right angles. These expectations follow from the lattice, not from the producer output.
+void expect_unit_lattice_cells(const RemeshProduct &product, const int cellsPerSide) {
+  constexpr double tolerance = 1.0e-9;
+  const double side = 1.0 / static_cast<double>(cellsPerSide);
+  double worstNodeOffset = 0.0;
+  for (Eigen::Index vertex = 0; vertex < product.vertices.rows(); ++vertex) {
+    for (Eigen::Index axis = 0; axis < 2; ++axis) {
+      const double node = product.vertices(vertex, axis) * cellsPerSide;
+      worstNodeOffset = std::max(worstNodeOffset, std::abs(node - std::round(node)));
+    }
+  }
+  double worstEdgeError = 0.0;
+  double worstCornerCosine = 0.0;
+  for (Eigen::Index face = 0; face < product.faces.rows(); ++face) {
+    for (Eigen::Index corner = 0; corner < 4; ++corner) {
+      const Eigen::RowVector3d previous =
+          product.vertices.row(product.faces(face, (corner + 3) % 4));
+      const Eigen::RowVector3d current = product.vertices.row(product.faces(face, corner));
+      const Eigen::RowVector3d next = product.vertices.row(product.faces(face, (corner + 1) % 4));
+      worstEdgeError = std::max(worstEdgeError, std::abs((next - current).norm() - side));
+      worstCornerCosine = std::max(
+          worstCornerCosine, std::abs((previous - current).dot(next - current)) / (side * side));
+    }
+  }
+  EXPECT_LE(worstNodeOffset, tolerance) << "largest offset of a node coordinate from k / cells";
+  EXPECT_LE(worstEdgeError, tolerance) << "largest edge length error against the cell side";
+  EXPECT_LE(worstCornerCosine, tolerance) << "largest corner cosine; a right angle gives 0";
+}
+
+// A square lattice of the unit square with n cells per side has n * n quads and (n + 1) * (n + 1)
+// nodes, so the quad count gives n.
+void expect_unit_square_lattice(const RemeshProduct &product) {
+  const auto quads = static_cast<int>(product.faces.rows());
+  ASSERT_GT(quads, 0);
+  const int cellsPerSide = static_cast<int>(std::lround(std::sqrt(static_cast<double>(quads))));
+  ASSERT_EQ(quads, cellsPerSide * cellsPerSide);
+  EXPECT_EQ((cellsPerSide + 1) * (cellsPerSide + 1), product.vertices.rows());
+  expect_unit_lattice_cells(product, cellsPerSide);
+}
+
 } // namespace
 
 // The L-shape is the 6 x 6 cell grid of l_shaped_plane() without its top-right 3 x 3 cells. At
@@ -637,6 +679,7 @@ TEST(AlignedLatticeRegion, RawRouteProducesTheLatticeCellsOfTheLShape) {
       << "numeric path: " << result.diagnostics.surfaceCellNumericPath;
   expect_quad_mesh_of_input(result, plane, "Exact");
   expect_aligned_l_shape_lattice(result.product(), 8, 4);
+  expect_unit_lattice_cells(result.product(), 8);
 }
 
 TEST(AlignedLatticeRegion, MeshRouteProducesTheLatticeCellsOfTheLShape) {
@@ -646,6 +689,26 @@ TEST(AlignedLatticeRegion, MeshRouteProducesTheLatticeCellsOfTheLShape) {
   ASSERT_TRUE(result.is_produced())
       << "terminal failure: " << result.diagnostics.terminalFailureCode;
   expect_aligned_l_shape_lattice(result.product(), 8, 4);
+  expect_unit_lattice_cells(result.product(), 8);
+}
+
+// The milestone-g plane is the unit square. At lengthRatio 0.15 the producer lattice is a square
+// n x n grid of cells, and every cell must be exact: right angles and equal edges.
+TEST(AlignedLatticeRegion, RawRouteProducesTheSquareLatticeOfTheUnitSquare) {
+  const SurfaceInput plane = load_plane(Eigen::Matrix3d::Identity());
+  RemeshResult result = remesh_raw(plane, surface_cell_options(0.15));
+  ASSERT_TRUE(result.is_produced())
+      << "numeric path: " << result.diagnostics.surfaceCellNumericPath;
+  expect_unit_square_lattice(result.product());
+}
+
+TEST(AlignedLatticeRegion, MeshRouteProducesTheSquareLatticeOfTheUnitSquare) {
+  const SurfaceInput plane = load_plane(Eigen::Matrix3d::Identity());
+  RemeshResult result =
+      directional::pipeline::remesh_from_mesh(plane.vertices, plane.faces, surface_cell_options(0.15));
+  ASSERT_TRUE(result.is_produced())
+      << "terminal failure: " << result.diagnostics.terminalFailureCode;
+  expect_unit_square_lattice(result.product());
 }
 
 // The notch at 0.41 is on no lattice the producer can choose, so both routes refuse the region.

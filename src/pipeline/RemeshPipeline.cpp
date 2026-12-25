@@ -14489,6 +14489,11 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     }
     // The typed source authority has already been copied into its declared
     // stage product. Do not retain a pointer into the mutable trace product.
+    // The size-target choice below needs one fact of the phase front, so it is
+    // recorded before the pointer is dropped.
+    const bool boundedDiskPhaseFront =
+        phaseFrontProduct != nullptr &&
+        !phaseFrontProduct->boundedDiskBoundaryPhases().empty();
     phaseFrontProduct = nullptr;
     const geometry::SourceTopologyRegions *retainedSourceAuthority =
         sourceTopologyRegionsProduct.has_value()
@@ -15904,7 +15909,18 @@ remesh_from_raw_cross_field_impl_with_stage_products(
           }
         }
       }
-      constraints.localTargetSize = targetSize.targetSize;
+      // The uniform and periodic phase-front producers lay their lattices at
+      // tracingOptions.defaultTargetSize, the mean of the per-vertex field,
+      // which is also the global optimization target below. A per-vertex size
+      // term would pull such a lattice toward a graded spacing it cannot take,
+      // so those products keep the optimizer on the global target. Bounded-disk
+      // products keep the per-vertex term: there the global target changes the
+      // output only negligibly and costs extra optimizer iterations.
+      const bool latticeOnGlobalTarget =
+          useAuthoritativePhaseFront && !boundedDiskPhaseFront;
+      if (!latticeOnGlobalTarget) {
+        constraints.localTargetSize = targetSize.targetSize;
+      }
       constexpr double kSourceGridRecoverySubdivisionScale = 0.5;
       double effectiveOptimizationTargetSize = tracingOptions.defaultTargetSize;
       if (sourceGridRecoveryUsedProduct) {
