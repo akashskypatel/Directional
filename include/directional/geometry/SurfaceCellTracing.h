@@ -2325,14 +2325,15 @@ struct BoundedDiskLocatorTriangle {
 
 enum class BoundedDiskPointLocation { Located, NotLocated, WidthExceeded };
 
-// Locates `uv` exactly in the certified bounded-disk triangles. Chart values and
-// `uv` are binary64 dyadics, so containment and barycentric coordinates are exact
-// rationals, and a point on a shared edge or vertex is decided exactly. A point in
-// several triangles takes the one with the smallest sorted vertex key. On success
-// `point` holds the exact source point in `exactPoint` and the nearest binary64
-// projection of its barycentric coordinates. A candidate whose exact determinants
-// exceed the bound of solve_bounded_disk_chart returns WidthExceeded. A point whose
-// projection would change the exact zero/one pattern returns NotLocated.
+// Locates `uv` in the certified bounded-disk triangles. Containment is exact, after
+// `uv` is published on the coincidence snap: a point within the coincidence threshold of
+// a source vertex or edge is published on that feature, so a point within rounding of
+// a shared edge or vertex is located as on it (docs/DESIGN.md, Exactness policy). A
+// point in several triangles takes the one with the smallest sorted vertex key. On
+// success `point` holds the exact published source point in `exactPoint` and the
+// nearest binary64 projection of its barycentric coordinates. A candidate whose exact
+// determinants exceed the bound of solve_bounded_disk_chart returns WidthExceeded. A
+// point that no triangle contains after publication returns NotLocated.
 [[nodiscard]] BoundedDiskPointLocation locate_bounded_disk_point(
     const std::vector<BoundedDiskLocatorTriangle> &triangles,
     std::size_t sourceVertexExtent, const Eigen::Vector2d &uv,
@@ -2354,6 +2355,9 @@ struct PeriodicLocatorTriangle {
 struct PeriodicExactTriangle {
   BoundedDiskPointLocation cornerStatus = BoundedDiskPointLocation::NotLocated;
   BoundedDiskPointLocation determinantStatus = BoundedDiskPointLocation::NotLocated;
+  int face = -1;
+  /// Source vertex rows in face corner order, the order of the published barycentric coordinates.
+  std::array<int, 3> vertices{};
   std::array<int, 3> sortedVertices{};
   std::array<authority::FieldExactRational, 2> origin;
   std::array<authority::FieldExactRational, 2> edgeU;
@@ -2372,13 +2376,15 @@ enum class PeriodicChartVerdict { Positive, Reversed, Uncertified };
     const std::vector<PeriodicLocatorTriangle> &triangles, std::size_t &offending);
 
 // Locates an exact periodic node on a chart certified by
-// certify_periodic_chart_orientation; `reversed` is its Reversed flag. Containment
-// is exact. A node in several triangles takes the least sorted vertex key. On
-// success `selected` is the triangle index, `point` holds the face row, the exact
-// source point and the nearest binary64 barycentric coordinates in face corner
-// order. Returns None, PeriodicChartWidthExceeded when an exact value exceeds the
-// locator bound, ExactBarycentricRoundingChangedPattern when a projection would
-// change the exact zero/one pattern, and InvalidPeriodicChart otherwise.
+// certify_periodic_chart_orientation; `reversed` is its Reversed flag. The node is
+// published on the coincidence snap first (see locate_bounded_disk_point), and
+// containment of the published point is exact. A node in several triangles takes the
+// least sorted vertex key. On success `selected` is the triangle index, `point` holds
+// the face row, the exact published source point and the nearest binary64 barycentric
+// coordinates in face corner order. Returns None, PeriodicChartWidthExceeded when an
+// exact value exceeds the locator bound, ExactBarycentricRoundingChangedPattern when a
+// published projection would change the exact zero/one pattern (an invariant that only
+// sliver triangles can reach), and InvalidPeriodicChart otherwise.
 [[nodiscard]] SurfacePhaseFrontFailureReason locate_periodic_chart_node(
     const std::vector<PeriodicLocatorTriangle> &triangles, bool reversed,
     const std::array<authority::FieldExactRational, 2> &node,
@@ -2399,12 +2405,15 @@ struct PeriodicSidePiece {
   std::array<authority::FieldExactRational, 3> endExact{};
 };
 
-// Clips the exact side from `start` to `end` against a chart certified by
+// Clips the side from `start` to `end` against a chart certified by
 // certify_periodic_chart_orientation; `reversed` is its Reversed flag. Breakpoints
 // are exact parameters where a barycentric coordinate of a triangle crosses zero.
-// Each piece belongs to the least sorted vertex key among the triangles that contain
-// its midpoint. Pieces are in increasing parameter order, and a piece whose exact
-// endpoints coincide is dropped. Refusals are those of locate_periodic_chart_node.
+// Breakpoints whose side parameters differ by at most the rounding unit are one exit,
+// and the side ends publish the coincidence-snapped corners, as in
+// locate_periodic_chart_node. Each piece belongs to the least sorted vertex key among
+// the triangles that contain its midpoint. Pieces are in increasing parameter order,
+// and a piece whose published endpoints coincide is dropped. Refusals are those of
+// locate_periodic_chart_node.
 [[nodiscard]] SurfacePhaseFrontFailureReason clip_periodic_chart_side(
     const std::vector<PeriodicLocatorTriangle> &triangles, bool reversed,
     const std::array<authority::FieldExactRational, 2> &start,

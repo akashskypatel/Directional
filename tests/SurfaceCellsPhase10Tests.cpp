@@ -4685,9 +4685,15 @@ TEST(BoundedDiskChartLocate, WidthBoundRefusesExponent972AndLocatesExponent971) 
                 directional::authority::ExactSourceFacePoint{
                     key, {exact_fraction(1, 2), exact_fraction(1, 4), exact_fraction(1, 4)}}));
   // The node (1,1) has exact barycentrics (1 - 2^-970, 2^-971, 2^-971) on this
-  // triangle. Its first component is not one but rounds to 1.0, so it is refused.
-  EXPECT_EQ(locate_in_chart(below, bounded_disk_point(node, node), point),
-            BoundedDiskLocation::NotLocated);
+  // triangle. Its first component rounds to 1.0, and the node is sqrt(2) from vertex 0, far
+  // inside that vertex's threshold, so it is published on vertex 0.
+  ASSERT_EQ(locate_in_chart(below, bounded_disk_point(node, node), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 1.0);
+  EXPECT_EQ(point.barycentric(1), 0.0);
+  EXPECT_EQ(point.barycentric(2), 0.0);
+  ASSERT_TRUE(point.exactPoint.has_value());
+  EXPECT_EQ(*point.exactPoint, directional::authority::ExactSourcePoint(source_vertex(0)));
 
   const std::vector<BoundedDiskLocatorTriangle> above = {
       {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0),
@@ -4761,27 +4767,44 @@ TEST(BoundedDiskChartLocate, KeepsTinyExactBarycentricNonzeroAndNearest) {
 
 // Triangle (0,0),(1,0),(0,4) has exact orientation 4. The node (0.5, 2^-1074) has
 // exact third barycentric 2^-1076: nonzero, but it rounds to 0.0. The projection
-// would place the node on edge 0-1, so the node is refused.
-TEST(BoundedDiskChartLocate, RefusesNonzeroBarycentricThatRoundsToZero) {
+// lies 2^-1074 from edge 0-1 and far inside the edge threshold, so the node is published on that
+// edge at its exact parameter 1/2.
+TEST(BoundedDiskChartLocate, SnapsNonzeroBarycentricThatRoundsToZeroToEdge) {
   const std::vector<BoundedDiskLocatorTriangle> triangles = {
       {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
                       bounded_disk_point(0.0, 4.0)}}};
   directional::geometry::SurfaceTracePoint point;
-  EXPECT_EQ(locate_in_chart(triangles, bounded_disk_point(0.5, std::ldexp(1.0, -1074)), point),
-            BoundedDiskLocation::NotLocated);
+  ASSERT_EQ(locate_in_chart(triangles, bounded_disk_point(0.5, std::ldexp(1.0, -1074)), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 0.5);
+  EXPECT_EQ(point.barycentric(1), 0.5);
+  EXPECT_EQ(point.barycentric(2), 0.0);
+  const auto edge = directional::authority::SourceEdgeTopologyKey::make(
+                        source_vertex(0), source_vertex(1))
+                        .value();
+  ASSERT_TRUE(point.exactPoint.has_value());
+  EXPECT_EQ(*point.exactPoint,
+            directional::authority::ExactSourcePoint(
+                directional::authority::ExactSourceEdgePoint{edge, exact_fraction(1, 2)}));
 }
 
 // Triangle (0,0),(2^30,0),(0,2^30) has exact orientation 2^60. The node (2^-30,0)
 // lies on edge 0-1 with exact barycentrics (1 - 2^-60, 2^-60, 0). The first is not
-// one but rounds to 1.0, which would place the node at vertex 0, so it is refused.
-TEST(BoundedDiskChartLocate, RefusesBarycentricBelowOneThatRoundsToOne) {
+// one but rounds to 1.0. The node is 2^-30 from vertex 0, far inside that vertex's threshold,
+// so it is published on vertex 0.
+TEST(BoundedDiskChartLocate, SnapsBarycentricBelowOneThatRoundsToOneToVertex) {
   const double thirtyBits = std::ldexp(1.0, 30);
   const std::vector<BoundedDiskLocatorTriangle> triangles = {
       {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(thirtyBits, 0.0),
                       bounded_disk_point(0.0, thirtyBits)}}};
   directional::geometry::SurfaceTracePoint point;
-  EXPECT_EQ(locate_in_chart(triangles, bounded_disk_point(std::ldexp(1.0, -30), 0.0), point),
-            BoundedDiskLocation::NotLocated);
+  ASSERT_EQ(locate_in_chart(triangles, bounded_disk_point(std::ldexp(1.0, -30), 0.0), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 1.0);
+  EXPECT_EQ(point.barycentric(1), 0.0);
+  EXPECT_EQ(point.barycentric(2), 0.0);
+  ASSERT_TRUE(point.exactPoint.has_value());
+  EXPECT_EQ(*point.exactPoint, directional::authority::ExactSourcePoint(source_vertex(0)));
 }
 
 namespace {
@@ -17201,9 +17224,9 @@ TEST(UniformPhaseExactLocation, ThirdsLatticePublishesExactParametersAndBarycent
 // (1/3, 0) lies on the bottom edge from vertex p to vertex (1, 0), at exact
 // barycentric (1/3 - p) / (1 - p) = 1 / (2^55 + 1) for vertex (1, 0). The
 // barycentric of vertex p is 1 - 1 / (2^55 + 1), within 2^-54 of 1, so it rounds
-// to exactly 1.0 in binary64 while the exact value is not 1. The producer must
-// refuse with the typed rounding reason.
-TEST(UniformPhaseExactLocation, RoundingPatternRefusesNodeNearVertexWithinBinary64Gap) {
+// to exactly 1.0 in binary64 while the exact value is not 1. The node is 2^-54 from vertex p, far
+// inside its threshold, so the producer publishes the node on vertex p and the network is produced.
+TEST(UniformPhaseExactLocation, RoundingPatternPublishesNodeNearVertexWithinBinary64Gap) {
   const double third = 1.0 / 3.0;
   Eigen::MatrixXd vertices(5, 3);
   vertices << 0.0, 0.0, 0.0,
@@ -17230,10 +17253,25 @@ TEST(UniformPhaseExactLocation, RoundingPatternRefusesNodeNearVertexWithinBinary
   const auto atlas = uniform_plane_atlas(mesh, sourceField);
   ASSERT_TRUE(atlas.has_value());
   const auto network = build_uniform_plane_network(mesh, crossField, atlas.value(), third);
-  ASSERT_TRUE(network.phaseFront.is_rejected());
-  EXPECT_EQ(network.phaseFront.rejection_reason(),
-            directional::geometry::SurfacePhaseFrontFailureReason::
-                ExactBarycentricRoundingChangedPattern);
+  ASSERT_TRUE(network.phaseFront.is_produced());
+  const auto *product = network.phaseFront.produced_product();
+  ASSERT_NE(nullptr, product);
+  // Every front endpoint at lattice node (1,0) is the exact point (1/3, 0), which is source
+  // vertex 1 (binary64 1/3) within rounding. Each such endpoint must carry vertex 1.
+  std::size_t endpoints = 0;
+  const auto check_endpoint = [&endpoints](const auto &lattice, const auto &trace) {
+    if (lattice.latticeCoordinate != directional::authority::LatticeTranslation{1, 0}) return;
+    ++endpoints;
+    ASSERT_TRUE(trace.exactPoint.has_value());
+    const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&*trace.exactPoint);
+    ASSERT_NE(nullptr, vertex);
+    EXPECT_EQ(1U, vertex->index());
+  };
+  for (const auto &edge : product->edges()) {
+    check_endpoint(edge.fromLattice, edge.from);
+    check_endpoint(edge.toLattice, edge.to);
+  }
+  EXPECT_GT(endpoints, 0U);
 }
 
 namespace {
@@ -17618,7 +17656,7 @@ TEST(PeriodicChartExactLocation, NonDyadicNodeKeepsExactThirdsAndRoundsPublished
   }
 }
 
-TEST(PeriodicChartExactLocation, NodeWhoseBarycentricRoundsToOneIsRefused) {
+TEST(PeriodicChartExactLocation, NodeWhoseBarycentricRoundsToOnePublishesVertex) {
   using namespace periodic_exact_location_fixture;
   // d = binary64(1/3) = (2^54 - 1) / (3 * 2^54) < 1/3, so V = (d, 0) sits on the bottom edge.
   // The node N = (1/3, 0) lies on edge V-B with B = (1,0), inside T1 = (V,B,C), C = (1,1).
@@ -17636,10 +17674,18 @@ TEST(PeriodicChartExactLocation, NodeWhoseBarycentricRoundsToOneIsRefused) {
   EXPECT_EQ(99U, offending);
   std::size_t selected = 99;
   SurfaceTracePoint point;
-  EXPECT_EQ(SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern,
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
             locate_periodic_chart_node(chart, false, exact_node(1, 3, 0, 1), 5,
                                        selected, point));
-  EXPECT_EQ(99U, selected);
+  EXPECT_EQ(0U, selected);
+  EXPECT_EQ(0, point.face);
+  EXPECT_EQ(0.0, point.barycentric(0));
+  EXPECT_EQ(1.0, point.barycentric(1));
+  EXPECT_EQ(0.0, point.barycentric(2));
+  ASSERT_TRUE(point.exactPoint.has_value());
+  const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&*point.exactPoint);
+  ASSERT_NE(nullptr, vertex);
+  EXPECT_EQ(4U, vertex->index());
 }
 
 TEST(PeriodicChartExactLocation, StrictCylinderPeriodicNodesCarryExactPoints) {
@@ -17864,7 +17910,7 @@ TEST(PeriodicChartExactSegment, ReversedChartGivesThePositiveMirrorPieces) {
   EXPECT_TRUE(mirror[0].endParameter == FieldExactRational::from_ratio(1, 3).value());
 }
 
-TEST(PeriodicChartExactSegment, EndpointRoundingToOneIsRefusedNotSnapped) {
+TEST(PeriodicChartExactSegment, EndpointRoundingToOneSnapsToCorner) {
   using namespace periodic_exact_location_fixture;
   using namespace periodic_exact_segment_fixture;
   using directional::authority::FieldExactRational;
@@ -17874,10 +17920,19 @@ TEST(PeriodicChartExactSegment, EndpointRoundingToOneIsRefusedNotSnapped) {
       FieldExactRational::from_ratio((1LL << 60) - 1, 1LL << 60).value(),
       FieldExactRational::from_integer(0)};
   std::vector<PeriodicSidePiece> pieces;
-  EXPECT_EQ(SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern,
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
             clip_periodic_chart_side(chart, false, start, exact_node(1, 2, 0, 1),
                                      pieces));
-  EXPECT_TRUE(pieces.empty());
+  ASSERT_EQ(1U, pieces.size());
+  EXPECT_EQ(0U, pieces[0].triangle);
+  EXPECT_TRUE(pieces[0].startParameter == FieldExactRational::from_integer(0));
+  EXPECT_TRUE(pieces[0].endParameter == FieldExactRational::from_integer(1));
+  EXPECT_EQ(0.0, pieces[0].startBarycentric(0));
+  EXPECT_EQ(1.0, pieces[0].startBarycentric(1));
+  EXPECT_EQ(0.0, pieces[0].startBarycentric(2));
+  EXPECT_EQ(0.5, pieces[0].endBarycentric(0));
+  EXPECT_EQ(0.5, pieces[0].endBarycentric(1));
+  EXPECT_EQ(0.0, pieces[0].endBarycentric(2));
 }
 
 TEST(PeriodicChartExactSegment, WideExactEndpointIsWidthExceeded) {
@@ -18481,4 +18536,135 @@ TEST(UniformPhaseExactLocation, ReversedTraceSegmentExchangesExactBarycentrics) 
   ASSERT_TRUE(reversed.endExactBarycentric.has_value());
   EXPECT_TRUE(*reversed.startExactBarycentric == second);
   EXPECT_TRUE(*reversed.endExactBarycentric == first);
+}
+
+// Coincidence within floating-point rounding (docs/DESIGN.md, "Coincidence within rounding").
+// Expected values are derived by hand from the chart: binary64(1/3) = 1/3 - 2^-54 / 3, and the
+// vertex threshold is 2^-38 times the longest edge (about 4.4e-12 here), far above the offset.
+TEST(PeriodicChartExactLocation, NodeWithinRoundingOfVertexPublishesThatVertexAtAnyScale) {
+  using namespace periodic_exact_location_fixture;
+  struct ScaledNode {
+    double scale;
+    std::int64_t numerator;
+    std::int64_t denominator;
+  };
+  // Scales are powers of two, so every binary64 chart value scales exactly.
+  for (const ScaledNode scaled : {ScaledNode{1.0, 1, 3}, ScaledNode{1024.0, 1024, 3},
+                                  ScaledNode{1.0 / 128.0, 1, 384}}) {
+    const double third = scaled.scale * (1.0 / 3.0);
+    const std::vector<directional::geometry::surface_cell_tracing_detail::PeriodicLocatorTriangle>
+        chart{{0, {0, 4, 3},
+                {Eigen::Vector2d(0, 0), Eigen::Vector2d(third, 0),
+                 Eigen::Vector2d(0, scaled.scale)}},
+              {1, {4, 1, 2},
+               {Eigen::Vector2d(third, 0), Eigen::Vector2d(scaled.scale, 0),
+                Eigen::Vector2d(scaled.scale, scaled.scale)}},
+              {2, {4, 2, 3},
+               {Eigen::Vector2d(third, 0), Eigen::Vector2d(scaled.scale, scaled.scale),
+                Eigen::Vector2d(0, scaled.scale)}}};
+    std::size_t selected = 99;
+    SurfaceTracePoint point;
+    // The node is V + scale/(3 * 2^54), inside the threshold of V, so it publishes on V. V is
+    // corner 1 of triangle 0, the least sorted key among the triangles that contain V.
+    EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
+              directional::geometry::surface_cell_tracing_detail::locate_periodic_chart_node(
+                  chart, false, exact_node(scaled.numerator, scaled.denominator, 0, 1), 5,
+                  selected, point))
+        << "scale " << scaled.scale;
+    EXPECT_EQ(0U, selected);
+    EXPECT_EQ(0, point.face);
+    EXPECT_EQ(0.0, point.barycentric(0));
+    EXPECT_EQ(1.0, point.barycentric(1));
+    EXPECT_EQ(0.0, point.barycentric(2));
+    ASSERT_TRUE(point.exactPoint.has_value());
+    const auto *vertex =
+        std::get_if<directional::authority::SourceVertexId>(&*point.exactPoint);
+    ASSERT_NE(nullptr, vertex);
+    EXPECT_EQ(4U, vertex->index());
+  }
+}
+
+// The same chart with the node 2^-28 to the right of V. The vertex threshold is about 4.4e-12, so
+// the node is about 850 thresholds from V and keeps its exact position on the bottom edge V-B,
+// inside triangle 1 only.
+TEST(PeriodicChartExactLocation, NodeBeyondCoincidenceThresholdKeepsItsEdgePosition) {
+  using namespace periodic_exact_location_fixture;
+  const double third = 1.0 / 3.0;
+  const std::vector<directional::geometry::surface_cell_tracing_detail::PeriodicLocatorTriangle>
+      chart{{0, {0, 4, 3}, {Eigen::Vector2d(0, 0), Eigen::Vector2d(third, 0), Eigen::Vector2d(0, 1)}},
+            {1, {4, 1, 2}, {Eigen::Vector2d(third, 0), Eigen::Vector2d(1, 0), Eigen::Vector2d(1, 1)}},
+            {2, {4, 2, 3}, {Eigen::Vector2d(third, 0), Eigen::Vector2d(1, 1), Eigen::Vector2d(0, 1)}}};
+  const std::array<directional::authority::FieldExactRational, 2> node{
+      directional::authority::FieldExactRational::from_double_exact(third).value() +
+          directional::authority::FieldExactRational::from_ratio(1, std::int64_t{1} << 28).value(),
+      directional::authority::FieldExactRational::from_integer(0)};
+  std::size_t selected = 99;
+  SurfaceTracePoint point;
+  EXPECT_EQ(SurfacePhaseFrontFailureReason::None,
+            directional::geometry::surface_cell_tracing_detail::locate_periodic_chart_node(
+                chart, false, node, 5, selected, point));
+  EXPECT_EQ(1U, selected);
+  EXPECT_EQ(1, point.face);
+  // Weights of the node in triangle 1 (V, B, C): t on B with t = 3 * 2^26 / (2^55 + 1), about
+  // 3 * 2^-29, and 1 - t on V; the weight on C is exactly zero.
+  EXPECT_NEAR(3.0 * std::ldexp(1.0, -29), point.barycentric(1), 1.0e-20);
+  EXPECT_NEAR(1.0 - 3.0 * std::ldexp(1.0, -29), point.barycentric(0), 1.0e-15);
+  EXPECT_EQ(0.0, point.barycentric(2));
+}
+
+// The triangle with legs 2^971 puts the node (1,1) about 2^-971 of its size from vertex (0,0), far
+// inside that vertex's threshold, so the node publishes on the vertex: barycentric (1,0,0).
+TEST(BoundedDiskChartLocate, NodeWithinRoundingOfVertexPublishesThatVertex) {
+  const std::vector<BoundedDiskLocatorTriangle> below = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0),
+                      bounded_disk_point(std::ldexp(1.0, 971), 0.0),
+                      bounded_disk_point(0.0, std::ldexp(1.0, 971))}}};
+  directional::geometry::SurfaceTracePoint point;
+  ASSERT_EQ(locate_in_chart(below, bounded_disk_point(1.0, 1.0), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 1.0);
+  EXPECT_EQ(point.barycentric(1), 0.0);
+  EXPECT_EQ(point.barycentric(2), 0.0);
+  ASSERT_TRUE(point.exactPoint.has_value());
+  EXPECT_EQ(*point.exactPoint,
+            directional::authority::ExactSourcePoint(source_vertex(0)));
+}
+
+// The unit triangle with the node 2^-28 from vertex (0,0) along the bottom edge. The vertex
+// threshold is 2^-38 sqrt(2), so the node is about 720 thresholds away and keeps its exact edge
+// position, with weights (1 - 2^-28, 2^-28, 0), all exactly representable in binary64.
+TEST(BoundedDiskChartLocate, NodeBeyondCoincidenceThresholdKeepsItsEdgePosition) {
+  const std::vector<BoundedDiskLocatorTriangle> unit = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.0, 1.0)}}};
+  directional::geometry::SurfaceTracePoint point;
+  const double offset = std::ldexp(1.0, -28);
+  ASSERT_EQ(locate_in_chart(unit, bounded_disk_point(offset, 0.0), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 1.0 - offset);
+  EXPECT_EQ(point.barycentric(1), offset);
+  EXPECT_EQ(point.barycentric(2), 0.0);
+}
+
+// A thin triangle (0,0), (1,0), (0,1e6). Its smallest altitude is 1 (to the hypotenuse) and its
+// longest edge is about 1e6, so the rounding term 2^-38 * 1e6 (about 3.6e-6) exceeds the cap
+// 2^-20 * 1 (about 9.5e-7). A node 2^-19 (about 1.9e-6) from the long leg lies between the two:
+// it keeps its exact position with weights (1/2 - 2^-19, 2^-19, 1/2), where without the cap it
+// would snap onto the leg with weights (1/2, 0, 1/2). A node 2^-24 from the leg is inside the cap
+// and snaps onto the leg.
+TEST(BoundedDiskChartLocate, ThinTriangleCapKeepsNodeBetweenCapAndRoundingTermExact) {
+  const std::vector<BoundedDiskLocatorTriangle> thin = {
+      {0, {0, 1, 2}, {bounded_disk_point(0.0, 0.0), bounded_disk_point(1.0, 0.0),
+                      bounded_disk_point(0.0, 1.0e6)}}};
+  directional::geometry::SurfaceTracePoint point;
+  ASSERT_EQ(locate_in_chart(thin, bounded_disk_point(std::ldexp(1.0, -19), 5.0e5), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 0.5 - std::ldexp(1.0, -19));
+  EXPECT_EQ(point.barycentric(1), std::ldexp(1.0, -19));
+  EXPECT_EQ(point.barycentric(2), 0.5);
+  ASSERT_EQ(locate_in_chart(thin, bounded_disk_point(std::ldexp(1.0, -24), 5.0e5), point),
+            BoundedDiskLocation::Located);
+  EXPECT_EQ(point.barycentric(0), 0.5);
+  EXPECT_EQ(point.barycentric(1), 0.0);
+  EXPECT_EQ(point.barycentric(2), 0.5);
 }

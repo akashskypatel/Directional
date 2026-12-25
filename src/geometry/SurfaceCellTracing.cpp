@@ -14022,6 +14022,343 @@ const ExactPhaseUv &exact_vertex_uv(const UniformPhaseFrame &frame,
   return scratch;
 }
 
+// Coincidence within rounding (docs/DESIGN.md, "Coincidence within rounding"). A chart point within
+// the threshold of a source vertex or edge is published on that feature. The threshold is
+//   min(2^14 DBL_EPSILON L + 4 DBL_EPSILON |x|, 2^-20 h),
+// with L the largest longest edge and h the smallest altitude of the candidate triangles that contain
+// the feature, and |x| the largest source coordinate norm of the feature. The first term is the local
+// rounding unit, which covers the earlier 1e-12 clamp; the second is the input rounding of the
+// coordinates; the third keeps a snap within a sliver's width. A threshold depends only on the feature
+// and its containing triangles, so the triangles that share a feature agree on it.
+constexpr double kCoincidenceRoundingScale = 16384.0 * std::numeric_limits<double>::epsilon();
+constexpr double kCoincidenceInputScale = 4.0 * std::numeric_limits<double>::epsilon();
+constexpr double kCoincidenceHeightScale = 0x1p-20;
+
+// The terms of a feature's threshold, combined over the candidate triangles that contain it.
+// Maximum and minimum do not depend on the order of the triangles.
+struct CoincidenceTerms {
+  double length = 0.0;
+  double height = std::numeric_limits<double>::infinity();
+  double magnitude = 0.0;
+};
+
+void merge_coincidence_terms(CoincidenceTerms &into, const CoincidenceTerms &from) {
+  into.length = std::max(into.length, from.length);
+  into.height = std::min(into.height, from.height);
+  into.magnitude = std::max(into.magnitude, from.magnitude);
+}
+
+double coincidence_threshold(const CoincidenceTerms &terms) {
+  return std::min(kCoincidenceRoundingScale * terms.length +
+                      kCoincidenceInputScale * terms.magnitude,
+                  kCoincidenceHeightScale * terms.height);
+}
+
+// One triangle of a chart as the coincidence snap reads it. The exact corners, the source
+// vertex rows and the barycentric coordinates of a snap share one corner order.
+struct ChartSnapCandidate {
+  std::array<std::array<authority::FieldExactRational, 2>, 3> corner;
+  std::array<int, 3> vertex{};
+  int face = -1;
+  // binary64 bounding box (minU, maxU, minV, maxV) of the corners. It only skips candidates
+  // that cannot reach the point, so it never changes a decision.
+  std::array<double, 4> box{};
+  // Among the candidates that contain the published point, the least rank is selected.
+  std::array<int, 3> rank{};
+  // Position of the triangle in its chart (the chart's triangle list, or the active face order).
+  std::size_t triangle = 0;
+};
+
+// The point published by a snap, and its barycentric coordinates in the corner order of
+// candidate `candidate`.
+struct ChartSnap {
+  std::size_t candidate = 0;
+  std::array<authority::FieldExactRational, 2> point;
+  std::array<authority::FieldExactRational, 3> barycentric;
+};
+
+std::array<double, 2>
+chart_point_approx(const std::array<authority::FieldExactRational, 2> &point) {
+  return {point[0].nearest_binary64(), point[1].nearest_binary64()};
+}
+
+std::array<double, 4> chart_candidate_box(
+    const std::array<std::array<authority::FieldExactRational, 2>, 3> &corner) {
+  const double inf = std::numeric_limits<double>::infinity();
+  std::array<double, 4> box{inf, -inf, inf, -inf};
+  for (const auto &point : corner) {
+    const std::array<double, 2> approx = chart_point_approx(point);
+    box[0] = std::min(box[0], approx[0]);
+    box[1] = std::max(box[1], approx[0]);
+    box[2] = std::min(box[2], approx[1]);
+    box[3] = std::max(box[3], approx[1]);
+  }
+  return box;
+}
+
+// The candidates of one chart with the exact squared thresholds of their features.
+struct ChartSnapSet {
+  std::vector<ChartSnapCandidate> candidates;
+  // Keyed by source vertex row, and by the sorted pair of source vertex rows of an edge.
+  std::map<int, authority::FieldExactRational> vertexBound2;
+  std::map<std::array<int, 2>, authority::FieldExactRational> edgeBound2;
+  // A candidate whose binary64 box lies beyond this window from the point is skipped. The window
+  // is twice the largest threshold, so every feature the point can snap to lies inside it, plus
+  // 16 DBL_EPSILON of the chart magnitude, which covers the binary64 rounding of the corners and of
+  // the point (each at most DBL_EPSILON / 2 of its magnitude). It sizes the search; no decision
+  // depends on it.
+  double window = 0.0;
+  // Snap results by exact point. A point's snap depends only on the point and the chart, and the
+  // node and side loops of one chart revisit the same chart corners, so each point is snapped once.
+  mutable std::map<std::array<authority::FieldExactRational, 2>, std::optional<ChartSnap>>
+      snapMemo;
+};
+
+// Builds the snap set of a chart. `vertices` gives the source coordinates for the input term of
+// the thresholds; without them that term is zero (chart-only tests).
+ChartSnapSet make_chart_snap_set(std::vector<ChartSnapCandidate> candidates,
+                                 const Eigen::MatrixXd *vertices) {
+  using Exact = authority::FieldExactRational;
+  std::map<int, CoincidenceTerms> vertexTerms;
+  std::map<std::array<int, 2>, CoincidenceTerms> edgeTerms;
+  double magnitude = 0.0;
+  for (const ChartSnapCandidate &candidate : candidates) {
+    std::array<double, 3> norm{};
+    for (std::size_t k = 0; k < 3U; ++k) {
+      const std::array<double, 2> approx = chart_point_approx(candidate.corner[k]);
+      magnitude = std::max({magnitude, std::abs(approx[0]), std::abs(approx[1])});
+      if (vertices != nullptr) norm[k] = row3(*vertices, candidate.vertex[k]).norm();
+    }
+    // The squared edge lengths are exact. The longest edge's length is a binary64 hypot of exact
+    // differences, and the smallest altitude is h = |2A| / L (the altitude to the longest edge),
+    // taken as the exact ratio |2A| / L^2, which is at most one, times L. No intermediate value
+    // overflows, however large the coordinates.
+    std::array<Exact, 3> length2{};
+    std::array<double, 3> edgeLength{};
+    std::size_t longest = 0;
+    for (std::size_t k = 0; k < 3U; ++k) {
+      const std::size_t next = (k + 1U) % 3U;
+      const Exact dx = candidate.corner[next][0] - candidate.corner[k][0];
+      const Exact dy = candidate.corner[next][1] - candidate.corner[k][1];
+      length2[k] = dx * dx + dy * dy;
+      edgeLength[k] = std::hypot(dx.nearest_binary64(), dy.nearest_binary64());
+      if (length2[longest] < length2[k]) longest = k;
+    }
+    const Exact bx = candidate.corner[1][0] - candidate.corner[0][0];
+    const Exact by = candidate.corner[1][1] - candidate.corner[0][1];
+    const Exact cx = candidate.corner[2][0] - candidate.corner[0][0];
+    const Exact cy = candidate.corner[2][1] - candidate.corner[0][1];
+    const Exact doubledArea = bx * cy - by * cx;
+    CoincidenceTerms triangle;
+    triangle.length = edgeLength[longest];
+    if (doubledArea != Exact::from_integer(0)) {
+      const Exact absolute = doubledArea < Exact::from_integer(0)
+                                 ? Exact::from_integer(0) - doubledArea
+                                 : doubledArea;
+      triangle.height = (absolute / length2[longest]).nearest_binary64() * triangle.length;
+    }
+    for (std::size_t k = 0; k < 3U; ++k) {
+      const std::size_t next = (k + 1U) % 3U;
+      CoincidenceTerms vertexTerm = triangle;
+      vertexTerm.magnitude = norm[k];
+      merge_coincidence_terms(vertexTerms[candidate.vertex[k]], vertexTerm);
+      const int first = candidate.vertex[k];
+      const int second = candidate.vertex[next];
+      CoincidenceTerms edgeTerm = triangle;
+      edgeTerm.magnitude = std::max(norm[k], norm[next]);
+      merge_coincidence_terms(
+          edgeTerms[first < second ? std::array<int, 2>{first, second}
+                                   : std::array<int, 2>{second, first}],
+          edgeTerm);
+    }
+  }
+  ChartSnapSet set;
+  double reach = 0.0;
+  const auto squared_threshold = [&reach](const CoincidenceTerms &terms) {
+    const double threshold = coincidence_threshold(terms);
+    reach = std::max(reach, threshold);
+    const Exact exact = Exact::from_double_exact(threshold).value_or(Exact::from_integer(0));
+    return exact * exact;
+  };
+  for (const auto &[vertex, terms] : vertexTerms) {
+    set.vertexBound2.emplace(vertex, squared_threshold(terms));
+  }
+  for (const auto &[edge, terms] : edgeTerms) {
+    set.edgeBound2.emplace(edge, squared_threshold(terms));
+  }
+  set.window = 2.0 * reach + 16.0 * std::numeric_limits<double>::epsilon() * magnitude;
+  set.candidates = std::move(candidates);
+  return set;
+}
+
+// Snaps an exact chart point onto the source features of the chart within their thresholds, then
+// returns the candidate that contains the published point. The result depends only on the point,
+// the thresholds and the candidate geometry, never on the order in which faces are visited, so
+// every consumer of one point publishes the same canonical point.
+//  A. A candidate vertex within its threshold publishes the nearest one (ties: lowest source id).
+//  B. Otherwise a candidate edge whose perpendicular foot lies within the edge threshold publishes
+//     the nearest foot (ties: lowest edge). A foot within a vertex threshold then publishes that
+//     vertex, so no published point sits a rounding off a vertex without being that vertex.
+//  C. Otherwise the point itself is published.
+//  D. Among the candidates whose exact barycentric coordinates of the published point are all
+//     nonnegative, the least rank wins. No such candidate means the point is not on this chart.
+std::optional<ChartSnap> snap_chart_point_uncached(
+    const ChartSnapSet &chart,
+    const std::array<authority::FieldExactRational, 2> &point,
+    const std::array<double, 2> &pointApprox) {
+  using Exact = authority::FieldExactRational;
+  using Point = std::array<Exact, 2>;
+  const std::vector<ChartSnapCandidate> &candidates = chart.candidates;
+  const Exact zero = Exact::from_integer(0);
+  const Exact one = Exact::from_integer(1);
+  const auto wide = [](const Exact &value) {
+    return value.magnitude_bits() > authority::kFieldExactContinuationMagnitudeBits;
+  };
+  // A candidate outside the window cannot decide, so it is skipped without exact arithmetic.
+  const auto in_window = [&](const ChartSnapCandidate &candidate) {
+    return !(pointApprox[0] < candidate.box[0] - chart.window ||
+             candidate.box[1] + chart.window < pointApprox[0] ||
+             pointApprox[1] < candidate.box[2] - chart.window ||
+             candidate.box[3] + chart.window < pointApprox[1]);
+  };
+
+  const auto nearest_vertex = [&](const Point &query) -> std::optional<Point> {
+    std::optional<Point> at;
+    std::optional<Exact> bestDistance2;
+    int bestVertex = -1;
+    for (const ChartSnapCandidate &candidate : candidates) {
+      if (!in_window(candidate)) continue;
+      for (std::size_t k = 0; k < 3U; ++k) {
+        const Exact dx = query[0] - candidate.corner[k][0];
+        const Exact dy = query[1] - candidate.corner[k][1];
+        const Exact distance2 = dx * dx + dy * dy;
+        if (chart.vertexBound2.at(candidate.vertex[k]) < distance2) continue;
+        if (!bestDistance2 || distance2 < *bestDistance2 ||
+            (distance2 == *bestDistance2 && candidate.vertex[k] < bestVertex)) {
+          bestDistance2 = distance2;
+          bestVertex = candidate.vertex[k];
+          at = candidate.corner[k];
+        }
+      }
+    }
+    return at;
+  };
+
+  const auto nearest_edge_foot = [&](const Point &query) -> std::optional<Point> {
+    std::optional<Point> at;
+    std::optional<Exact> bestDistance2;
+    std::array<int, 2> bestEdge{};
+    for (const ChartSnapCandidate &candidate : candidates) {
+      if (!in_window(candidate)) continue;
+      for (std::size_t k = 0; k < 3U; ++k) {
+        const std::size_t next = (k + 1U) % 3U;
+        const Exact ex = candidate.corner[next][0] - candidate.corner[k][0];
+        const Exact ey = candidate.corner[next][1] - candidate.corner[k][1];
+        const Exact length2 = ex * ex + ey * ey;
+        if (length2 == zero) continue;
+        const Exact wx = query[0] - candidate.corner[k][0];
+        const Exact wy = query[1] - candidate.corner[k][1];
+        const Exact dot = ex * wx + ey * wy;
+        if (dot < zero || length2 < dot) continue;
+        const Exact cross = ex * wy - ey * wx;
+        const int first = candidate.vertex[k];
+        const int second = candidate.vertex[next];
+        const std::array<int, 2> edge = first < second ? std::array<int, 2>{first, second}
+                                                       : std::array<int, 2>{second, first};
+        if (chart.edgeBound2.at(edge) * length2 < cross * cross) continue;
+        const Exact distance2 = cross * cross / length2;
+        if (!bestDistance2 || distance2 < *bestDistance2 ||
+            (distance2 == *bestDistance2 && edge < bestEdge)) {
+          const Exact parameter = dot / length2;
+          const Point foot{candidate.corner[k][0] + parameter * ex,
+                           candidate.corner[k][1] + parameter * ey};
+          // A foot wider than the exact continuation bound is not published, so this edge is not
+          // used and the point keeps its exact position, as for a point no feature coincides with.
+          if (wide(foot[0]) || wide(foot[1])) continue;
+          bestDistance2 = distance2;
+          bestEdge = edge;
+          at = foot;
+        }
+      }
+    }
+    return at;
+  };
+
+  Point published = point;
+  if (const std::optional<Point> vertex = nearest_vertex(point)) {
+    published = *vertex;
+  } else if (const std::optional<Point> foot = nearest_edge_foot(point)) {
+    published = *foot;
+    if (const std::optional<Point> footVertex = nearest_vertex(published)) {
+      published = *footVertex;
+    }
+  }
+  std::optional<std::size_t> selected;
+  std::array<Exact, 3> selectedBarycentric{};
+  for (std::size_t index = 0; index < candidates.size(); ++index) {
+    const ChartSnapCandidate &candidate = candidates[index];
+    if (!in_window(candidate)) continue;
+    const Exact bx = candidate.corner[1][0] - candidate.corner[0][0];
+    const Exact by = candidate.corner[1][1] - candidate.corner[0][1];
+    const Exact cx = candidate.corner[2][0] - candidate.corner[0][0];
+    const Exact cy = candidate.corner[2][1] - candidate.corner[0][1];
+    const Exact determinant = bx * cy - by * cx;
+    if (determinant == zero) continue;
+    const Exact px = published[0] - candidate.corner[0][0];
+    const Exact py = published[1] - candidate.corner[0][1];
+    const Exact weight1 = (px * cy - py * cx) / determinant;
+    const Exact weight2 = (bx * py - by * px) / determinant;
+    const Exact weight0 = one - weight1 - weight2;
+    if (weight0 < zero || weight1 < zero || weight2 < zero) continue;
+    if (!selected || candidates[*selected].rank > candidate.rank) {
+      selected = index;
+      selectedBarycentric = {weight0, weight1, weight2};
+    }
+  }
+  if (!selected) return std::nullopt;
+  return ChartSnap{*selected, published, selectedBarycentric};
+}
+
+std::optional<ChartSnap> snap_chart_point(
+    const ChartSnapSet &chart,
+    const std::array<authority::FieldExactRational, 2> &point,
+    const std::array<double, 2> &pointApprox) {
+  const auto found = chart.snapMemo.find(point);
+  if (found != chart.snapMemo.end()) return found->second;
+  std::optional<ChartSnap> snap = snap_chart_point_uncached(chart, point, pointApprox);
+  chart.snapMemo.emplace(point, snap);
+  return snap;
+}
+
+// Snap candidates of the active faces of a uniform frame, in activeFaces order: the order that
+// has always broken containment ties in the uniform producer. Empty when a face has no row.
+std::optional<ChartSnapSet> uniform_snap_candidates(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    const UniformPhaseFrame &frame,
+    const std::vector<authority::SourceFaceId> &activeFaces) {
+  std::vector<ChartSnapCandidate> candidates;
+  candidates.reserve(activeFaces.size());
+  for (const authority::SourceFaceId faceId : activeFaces) {
+    const auto faceRow = source_face_row(faceId, faces.rows());
+    if (!faceRow.has_value()) return std::nullopt;
+    const int face = *faceRow;
+    ChartSnapCandidate candidate;
+    candidate.face = face;
+    candidate.rank = {static_cast<int>(candidates.size()), 0, 0};
+    candidate.triangle = candidates.size();
+    ExactPhaseUv scratch[3];
+    for (std::size_t corner = 0; corner < 3U; ++corner) {
+      const int vertex = faces(face, static_cast<int>(corner));
+      candidate.vertex[corner] = vertex;
+      candidate.corner[corner] =
+          exact_vertex_uv(frame, vertices, vertex, scratch[corner]);
+    }
+    candidate.box = chart_candidate_box(candidate.corner);
+    candidates.push_back(std::move(candidate));
+  }
+  return make_chart_snap_set(std::move(candidates), &vertices);
+}
+
 // Exact barycentric coordinates of an exact frame point in a face, by Cramer's
 // rule. Empty when the face projects to a line in the exact frame.
 std::optional<std::array<authority::FieldExactRational, 3>>
@@ -14175,13 +14512,17 @@ std::optional<authority::ExactSourcePoint> canonical_corner_source_point(
   return canonical.value();
 }
 
-// Exact counterpart of segment_on_source for an exact frame. The segment's
-// breakpoints are exact rationals where a barycentric coordinate of a face
-// vanishes, so the interval clipping, face choice and merging are exact.
+// Exact counterpart of segment_on_source for an exact frame. The side is clipped
+// in exact rationals between its published corners. Breaks whose gaps along the
+// side differ by at most the rounding unit form one exit, and every exit is
+// published by the shared snap (snap_chart_point). Each cluster is published at
+// its midpoint, which is invariant under reversing the side, so the two cells
+// that share a side publish the same exits.
 bool segment_on_source_exact(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const UniformPhaseFrame &frame,
     const std::vector<authority::SourceFaceId> &activeFaces,
+    const ChartSnapSet &chart,
     const ExactPhaseUv &start, const ExactPhaseUv &end, const int globalBranch,
     const int cellId, const int sideId, SurfacePhaseFrontFailure &failure,
     std::vector<SurfaceTraceSegment> &segments) {
@@ -14192,14 +14533,40 @@ bool segment_on_source_exact(
     Rational end;
     int face = -1;
   };
+  struct Cluster {
+    Rational first;
+    Rational last;
+  };
   const Rational zero = Rational::from_integer(0);
   const Rational one = Rational::from_integer(1);
+  const Rational two = Rational::from_integer(2);
+  // The side ends are the points that the corner nodes publish.
+  const auto startSnap =
+      snap_chart_point(chart, start, chart_point_approx(start));
+  const auto endSnap =
+      snap_chart_point(chart, end, chart_point_approx(end));
+  if (!startSnap || !endSnap) {
+    set_phase_front_failure(failure, SurfacePhaseFrontFailureReason::PointProjectionFailure,
+                            cellId, sideId);
+    return false;
+  }
+  const ExactPhaseUv sideStart = startSnap->point;
+  const ExactPhaseUv sideEnd = endSnap->point;
+  const std::array<double, 2> startApprox = chart_point_approx(sideStart);
+  const std::array<double, 2> endApprox = chart_point_approx(sideEnd);
+  const Rational sideDu = sideEnd[0] - sideStart[0];
+  const Rational sideDv = sideEnd[1] - sideStart[1];
+  const auto side_point = [&](const Rational &parameter) {
+    return ExactPhaseUv{sideStart[0] + parameter * sideDu,
+                        sideStart[1] + parameter * sideDv};
+  };
+  const auto closed = [&](const Barycentric &value) {
+    return std::all_of(value.begin(), value.end(),
+                       [&](const Rational &weight) { return !(weight < zero); });
+  };
+
   std::vector<Rational> breaks{zero, one};
   std::vector<Interval> intervals;
-  const std::array<double, 2> startApprox{start[0].nearest_binary64(),
-                                          start[1].nearest_binary64()};
-  const std::array<double, 2> endApprox{end[0].nearest_binary64(),
-                                        end[1].nearest_binary64()};
   for (const authority::SourceFaceId faceId : activeFaces) {
     const auto faceRow = source_face_row(faceId, faces.rows());
     if (!faceRow.has_value()) return false;
@@ -14208,8 +14575,8 @@ bool segment_on_source_exact(
                                             endApprox)) {
       continue;
     }
-    const auto baryStart = exact_face_barycentric(vertices, faces, frame, face, start);
-    const auto baryEnd = exact_face_barycentric(vertices, faces, frame, face, end);
+    const auto baryStart = exact_face_barycentric(vertices, faces, frame, face, sideStart);
+    const auto baryEnd = exact_face_barycentric(vertices, faces, frame, face, sideEnd);
     if (!baryStart || !baryEnd) continue;
     Rational low = zero;
     Rational high = one;
@@ -14243,50 +14610,59 @@ bool segment_on_source_exact(
   }
   std::sort(breaks.begin(), breaks.end());
   breaks.erase(std::unique(breaks.begin(), breaks.end()), breaks.end());
-  // Each face clips the side in its own chart, so one exit seen from two faces
-  // can differ by rounding alone and leave a piece of rounding size. This
-  // dimensionless bound (barycentric and side parameter) decides when two
-  // breaks are one exit, and when a coordinate that is negative by rounding is
-  // the face boundary. Breaks within it merge to the first, or to the side end
-  // 0 or 1, so both neighbouring pieces share one break.
-  const Rational roundingBound = one / Rational::from_integer(1000000000000);
-  std::vector<Rational> mergedBreaks;
+
+  // Breaks whose side parameters differ by at most the rounding unit belong to the same exit.
+  // This is the parameter form of the 1e-12 rule of the earlier uniform producer, so the
+  // clusters are invariant under reversing the side.
+  const Rational mergeParameter =
+      Rational::from_double_exact(kCoincidenceRoundingScale).value_or(Rational::from_integer(0));
+  std::vector<Cluster> clusters;
   for (const Rational &breakValue : breaks) {
-    if (!mergedBreaks.empty() &&
-        !(roundingBound < breakValue - mergedBreaks.back())) {
-      if (breakValue == one) mergedBreaks.back() = breakValue;
-      continue;
-    }
-    mergedBreaks.push_back(breakValue);
-  }
-  breaks = std::move(mergedBreaks);
-  // A break taken from a neighbouring face can sit outside this face by
-  // rounding, and a corner or edge point can sit a rounding off its boundary.
-  // Snap a coordinate within the bound of zero to zero, positive or negative,
-  // and take its value from the largest coordinate, so the sum stays one and
-  // the point stays in the face.
-  const auto snap_to_face = [&](Barycentric &value) {
-    Rational moved = zero;
-    for (Rational &coordinate : value) {
-      if (!(roundingBound < coordinate) && !(roundingBound < zero - coordinate)) {
-        moved = moved + coordinate;
-        coordinate = zero;
+    if (!clusters.empty()) {
+      const Rational gap = breakValue - clusters.back().last;
+      if (gap <= mergeParameter) {
+        clusters.back().last = breakValue;
+        continue;
       }
     }
-    if (moved != zero) {
-      Rational &largest = *std::max_element(
-          value.begin(), value.end(),
-          [](const Rational &a, const Rational &b) { return a < b; });
-      largest = largest + moved;
+    clusters.push_back({breakValue, breakValue});
+  }
+  if (clusters.size() < 2U) {
+    // The whole side lies within the rounding unit: it has no extent to publish.
+    set_phase_front_failure(failure, SurfacePhaseFrontFailureReason::PointProjectionFailure,
+                            cellId, sideId);
+    return false;
+  }
+  // The side start and end publish the corner points; every other exit publishes the
+  // snap of its midpoint.
+  std::vector<ExactPhaseUv> published;
+  published.reserve(clusters.size());
+  for (std::size_t index = 0; index < clusters.size(); ++index) {
+    if (index == 0U) {
+      published.push_back(sideStart);
+    } else if (index + 1U == clusters.size()) {
+      published.push_back(sideEnd);
+    } else {
+      const ExactPhaseUv exitUv =
+          side_point((clusters[index].first + clusters[index].last) / two);
+      const auto exitSnap =
+          snap_chart_point(chart, exitUv, chart_point_approx(exitUv));
+      if (!exitSnap) {
+        set_phase_front_failure(failure,
+                                SurfacePhaseFrontFailureReason::PointProjectionFailure,
+                                cellId, sideId);
+        return false;
+      }
+      published.push_back(exitSnap->point);
     }
-  };
+  }
+
   segments.clear();
   std::optional<Barycentric> previousEnd;
-  const Rational two = Rational::from_integer(2);
-  for (std::size_t index = 0; index + 1U < breaks.size(); ++index) {
-    const Rational &low = breaks[index];
-    const Rational &high = breaks[index + 1U];
-    const Rational middle = (low + high) / two;
+  for (std::size_t index = 0; index + 1U < clusters.size(); ++index) {
+    // Published ends that coincide bound a gap of rounding size, which is not a piece.
+    if (published[index] == published[index + 1U]) continue;
+    const Rational middle = (clusters[index].last + clusters[index + 1U].first) / two;
     int selectedFace = -1;
     for (const Interval &interval : intervals) {
       if (!(middle < interval.begin) && !(interval.end < middle) &&
@@ -14309,20 +14685,17 @@ bool segment_on_source_exact(
                               cellId, sideId, selectedFace);
       return false;
     }
-    const ExactPhaseUv uv0{start[0] + low * (end[0] - start[0]),
-                           start[1] + low * (end[1] - start[1])};
-    const ExactPhaseUv uv1{start[0] + high * (end[0] - start[0]),
-                           start[1] + high * (end[1] - start[1])};
-    auto exact0 = exact_face_barycentric(vertices, faces, frame, selectedFace, uv0);
-    auto exact1 = exact_face_barycentric(vertices, faces, frame, selectedFace, uv1);
-    if (!exact0 || !exact1) {
+    // The published ends of the piece must lie in the closed face it is assigned to.
+    const auto exact0 =
+        exact_face_barycentric(vertices, faces, frame, selectedFace, published[index]);
+    const auto exact1 =
+        exact_face_barycentric(vertices, faces, frame, selectedFace, published[index + 1U]);
+    if (!exact0 || !exact1 || !closed(*exact0) || !closed(*exact1)) {
       set_phase_front_failure(failure,
                               SurfacePhaseFrontFailureReason::PointProjectionFailure,
                               cellId, sideId, selectedFace);
       return false;
     }
-    snap_to_face(*exact0);
-    snap_to_face(*exact1);
     Eigen::RowVector3d bary0;
     Eigen::RowVector3d bary1;
     for (int corner = 0; corner < 3; ++corner) {
@@ -14484,50 +14857,41 @@ bool exact_uniform_axis_count(const UniformPhaseFrame &frame,
   return true;
 }
 
-// Exact location of a frame point on the first active face (activeFaces order)
-// whose exact barycentrics all lie in [0, 1]. The exact carrier is the canonical
-// source point; the binary64 barycentrics are the nearest binary64 values, and
-// the point is refused when rounding changes which coordinates are exactly zero
-// or one.
+// Exact location of a frame point on the active faces. The point is published on the
+// nearest source vertex or edge within its coincidence threshold, and otherwise on the first
+// active face (activeFaces order) that contains it exactly. The exact carrier is the canonical
+// source point; the binary64 barycentrics are the nearest binary64 values of that point.
+// A point with no feature within its threshold and no containing face is not located.
 bool locate_exact_point(
-    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
-    const UniformPhaseFrame &frame,
-    const std::vector<authority::SourceFaceId> &activeFaces,
+    const Eigen::MatrixXi &faces,
+    const ChartSnapSet &chart,
     const ExactPhaseUv &uv, SurfaceTracePoint &point,
     std::optional<SurfacePhaseFrontFailureReason> &refusal) {
   using Rational = authority::FieldExactRational;
   const Rational zero = Rational::from_integer(0);
   const Rational one = Rational::from_integer(1);
-  for (const authority::SourceFaceId faceId : activeFaces) {
-    const auto faceRow = source_face_row(faceId, faces.rows());
-    if (!faceRow.has_value()) return false;
-    const int face = *faceRow;
-    const auto exact = exact_face_barycentric(vertices, faces, frame, face, uv);
-    if (!exact) continue;
-    const bool inside = std::all_of(
-        exact->begin(), exact->end(),
-        [&](const Rational &value) { return !(value < zero) && !(one < value); });
-    if (!inside) continue;
-    Eigen::RowVector3d barycentric;
-    for (int corner = 0; corner < 3; ++corner) {
-      const Rational &value = (*exact)[static_cast<std::size_t>(corner)];
-      barycentric[corner] = value.nearest_binary64();
-      if ((value == zero) != (barycentric[corner] == 0.0) ||
-          (value == one) != (barycentric[corner] == 1.0)) {
-        refusal = SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern;
-        return false;
-      }
+  const auto snap = snap_chart_point(chart, uv, chart_point_approx(uv));
+  if (!snap) return false;
+  const ChartSnapCandidate &candidate = chart.candidates[snap->candidate];
+  Eigen::RowVector3d barycentric;
+  for (int corner = 0; corner < 3; ++corner) {
+    const Rational &value = snap->barycentric[static_cast<std::size_t>(corner)];
+    barycentric[corner] = value.nearest_binary64();
+    // The snap publishes exact zeros and ones, so the binary64 pattern cannot change.
+    // The check stays as the guard that consumers of the binary64 pattern rely on.
+    if ((value == zero) != (barycentric[corner] == 0.0) ||
+        (value == one) != (barycentric[corner] == 1.0)) {
+      refusal = SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern;
+      return false;
     }
-    const auto canonical = canonical_corner_source_point(
-        {faces(face, 0), faces(face, 1), faces(face, 2)},
-        source_vertex_extent(faces), *exact);
-    if (!canonical) return false;
-    point.face = face;
-    point.barycentric = barycentric;
-    point.exactPoint = *canonical;
-    return true;
   }
-  return false;
+  const auto canonical = canonical_corner_source_point(
+      candidate.vertex, source_vertex_extent(faces), snap->barycentric);
+  if (!canonical) return false;
+  point.face = candidate.face;
+  point.barycentric = barycentric;
+  point.exactPoint = *canonical;
+  return true;
 }
 
 bool point_on_source(const Eigen::MatrixXd &vertices,
@@ -14876,7 +15240,7 @@ bool build_planar_phase_frame(
       frame.exactVertexUvBound =
           std::max({frame.exactVertexUvBound, std::abs(cached.approx[0]),
                     std::abs(cached.approx[1])});
-      const ExactPhaseUv &uv = cached.exact;
+        const ExactPhaseUv &uv = cached.exact;
       if (!low.has_value()) {
         low = uv;
         high = uv;
@@ -16923,6 +17287,17 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
     }
   }
 
+  // The snap candidates of the active faces are shared by every node and side of the frame.
+  std::optional<ChartSnapSet> snapSet;
+  if (exactU.has_value()) {
+    snapSet = uniform_snap_candidates(vertices, faces, frame, activeFaces);
+    if (!snapSet.has_value()) {
+      set_phase_front_failure(result.failure,
+                              SurfacePhaseFrontFailureReason::PointProjectionFailure);
+      return result;
+    }
+  }
+
   const int nodeColumns = result.gridU + 1;
   const int nodeRows = result.gridV + 1;
   std::vector<SurfaceTracePoint> points(
@@ -16954,7 +17329,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
       SurfaceTracePoint &located = points[static_cast<std::size_t>(node_index(u, v))];
       const bool isLocated =
           exactU.has_value()
-              ? locate_exact_point(vertices, faces, frame, activeFaces,
+              ? locate_exact_point(faces, *snapSet,
                                    ExactPhaseUv{(*exactU)[static_cast<std::size_t>(u)],
                                                 (*exactV)[static_cast<std::size_t>(v)]},
                                    located, refusal)
@@ -17008,9 +17383,12 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
                 raw[corner] = (*exactRaw)[static_cast<std::size_t>(corner)].nearest_binary64();
               }
             }
-            std::optional<SurfacePhaseFrontFailureReason> ignored;
-            passes = locate_exact_point(vertices, faces, frame, {faceId},
-                                        exactUv, candidate, ignored);
+            passes = inverted;
+            if (inverted) {
+              for (const auto &component : *exactRaw) {
+                if (component < authority::FieldExactRational::from_integer(0)) passes = false;
+              }
+            }
           } else {
             inverted = face_barycentric_from_uv(
                 vertices, faces, frame, face, uv, raw);
@@ -17093,7 +17471,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
         const bool sideLocated =
             exactU.has_value()
                 ? segment_on_source_exact(
-                      vertices, faces, frame, activeFaces,
+                      vertices, faces, frame, activeFaces, *snapSet,
                       ExactPhaseUv{(*exactU)[static_cast<std::size_t>(cornerU[static_cast<std::size_t>(side)])],
                                    (*exactV)[static_cast<std::size_t>(cornerV[static_cast<std::size_t>(side)])]},
                       ExactPhaseUv{(*exactU)[static_cast<std::size_t>(cornerU[next])],
@@ -17707,19 +18085,9 @@ BoundedDiskPointLocation locate_periodic_exact_node(
   return BoundedDiskPointLocation::Located;
 }
 
-// Exact barycentric coordinates of an exact node in the stored chart triangle
-// with corner values `corner`. Converts the corners on each call; callers that
-// test many nodes against one chart use make_periodic_exact_triangle once.
-BoundedDiskPointLocation exact_periodic_barycentric(
-    const std::array<Eigen::Vector2d, 3> &corner,
-    const std::array<authority::FieldExactRational, 2> &node,
-    std::array<authority::FieldExactRational, 3> &barycentric) {
-  return locate_periodic_exact_node(make_periodic_exact_triangle(corner), node,
-                                    barycentric);
-}
-
 // Converts every triangle of a chart, with the corners swapped for a reversed chart
-// as in locate_periodic_chart_node. Sorted vertex keys are kept for piece ownership.
+// as in locate_periodic_chart_node. The face row and vertex rows are kept in face corner
+// order; the sorted vertex keys order the triangles for piece ownership.
 std::vector<PeriodicExactTriangle> make_periodic_exact_triangles(
     const std::vector<PeriodicLocatorTriangle> &triangles, const bool reversed) {
   std::vector<PeriodicExactTriangle> exact;
@@ -17728,11 +18096,396 @@ std::vector<PeriodicExactTriangle> make_periodic_exact_triangles(
     std::array<Eigen::Vector2d, 3> corner = triangle.uv;
     if (reversed) std::swap(corner[1], corner[2]);
     PeriodicExactTriangle converted = make_periodic_exact_triangle(corner);
+    converted.face = triangle.face;
+    converted.vertices = triangle.vertices;
     converted.sortedVertices = triangle.vertices;
     std::sort(converted.sortedVertices.begin(), converted.sortedVertices.end());
     exact.push_back(std::move(converted));
   }
   return exact;
+}
+
+// Snap candidates of a periodic chart, one per exact triangle in chart order. The exact corners
+// of a converted triangle are already in chart order (the corners were swapped before the
+// conversion for a reversed chart), so only the source vertex rows are swapped to match.
+ChartSnapSet periodic_snap_set(const std::vector<PeriodicExactTriangle> &triangles,
+                               const bool reversed, const Eigen::MatrixXd *vertices) {
+  std::vector<ChartSnapCandidate> candidates;
+  candidates.reserve(triangles.size());
+  for (std::size_t index = 0; index < triangles.size(); ++index) {
+    const PeriodicExactTriangle &triangle = triangles[index];
+    ChartSnapCandidate candidate;
+    candidate.corner = {
+        triangle.origin,
+        {triangle.origin[0] + triangle.edgeU[0], triangle.origin[1] + triangle.edgeU[1]},
+        {triangle.origin[0] + triangle.edgeV[0], triangle.origin[1] + triangle.edgeV[1]}};
+    candidate.vertex = triangle.vertices;
+    if (reversed) std::swap(candidate.vertex[1], candidate.vertex[2]);
+    candidate.rank = triangle.sortedVertices;
+    candidate.triangle = index;
+    candidate.box = chart_candidate_box(candidate.corner);
+    candidates.push_back(std::move(candidate));
+  }
+  return make_chart_snap_set(std::move(candidates), vertices);
+}
+
+// Locates an exact node in a periodic chart. Refusals that depend on one triangle or on the
+// node's magnitude are those of locate_periodic_exact_node, in triangle order. The node is then
+// published on the coincidence snap, and the published point selects the triangle: the least
+// sorted vertex key among the triangles that contain it.
+SurfacePhaseFrontFailureReason locate_periodic_exact_chart_node(
+    const std::vector<PeriodicExactTriangle> &triangles, const ChartSnapSet &chart,
+    const bool reversed, const std::array<authority::FieldExactRational, 2> &node,
+    const std::size_t sourceVertexExtent, std::size_t &selected,
+    SurfaceTracePoint &point) {
+  using Exact = authority::FieldExactRational;
+  for (const PeriodicExactTriangle &triangle : triangles) {
+    std::array<Exact, 3> barycentric;
+    const BoundedDiskPointLocation location =
+        locate_periodic_exact_node(triangle, node, barycentric);
+    if (location == BoundedDiskPointLocation::WidthExceeded) {
+      return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
+    }
+    if (location != BoundedDiskPointLocation::Located) {
+      return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+    }
+  }
+  const auto snap =
+      snap_chart_point(chart, node, chart_point_approx(node));
+  if (!snap) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+  const std::size_t index = chart.candidates[snap->candidate].triangle;
+  const PeriodicExactTriangle &triangle = triangles[index];
+  // The snap is in chart corner order. The published coordinates are in face corner order.
+  std::array<Exact, 3> barycentric = snap->barycentric;
+  if (reversed) std::swap(barycentric[1], barycentric[2]);
+
+  const auto exact =
+      canonical_corner_source_point(triangle.vertices, sourceVertexExtent, barycentric);
+  if (!exact) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+
+  // Edge and vertex membership is decided by exact zeros and ones. The snap keeps a published
+  // point from lying within rounding of a vertex without being that vertex, so this guard is an
+  // invariant that only a sliver triangle can reach.
+  const Exact zero = Exact::from_integer(0);
+  const Exact one = Exact::from_integer(1);
+  Eigen::RowVector3d published = Eigen::RowVector3d::Zero();
+  for (int coordinate = 0; coordinate < 3; ++coordinate) {
+    const Exact &component = barycentric[static_cast<std::size_t>(coordinate)];
+    const double projected = component.nearest_binary64();
+    if ((component == zero) != (projected == 0.0) ||
+        (component == one) != (projected == 1.0)) {
+      return SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern;
+    }
+    published[coordinate] = projected;
+  }
+  point.face = triangle.face;
+  point.barycentric = published;
+  point.exactPoint = exact.value();
+  selected = index;
+  return SurfacePhaseFrontFailureReason::None;
+}
+
+// Clips a side of a periodic chart between its published corners. Breaks whose parameters along
+// the side differ by at most the rounding unit form one exit. Each exit is published by the shared
+// snap, the side ends publish the corner points, and a piece whose two published ends coincide is
+// dropped. Refusals are those of locate_periodic_exact_chart_node.
+SurfacePhaseFrontFailureReason clip_periodic_exact_chart_side(
+    const std::vector<PeriodicExactTriangle> &triangles, const ChartSnapSet &chart,
+    const bool reversed, const std::array<authority::FieldExactRational, 2> &start,
+    const std::array<authority::FieldExactRational, 2> &end,
+    std::vector<PeriodicSidePiece> &pieces) {
+  using Exact = authority::FieldExactRational;
+  const Exact zero = Exact::from_integer(0);
+  const Exact one = Exact::from_integer(1);
+  const Exact two = Exact::from_integer(2);
+  const auto wide = [](const Exact &value) {
+    return value.magnitude_bits() >
+           authority::kFieldExactContinuationMagnitudeBits;
+  };
+  // Along the side, a triangle's barycentric coordinates are affine in the
+  // parameter t: b(t) = startBarycentric + t (endBarycentric - startBarycentric).
+  struct Interval {
+    Exact lo;
+    Exact hi;
+    std::size_t triangle;
+  };
+  struct Cluster {
+    Exact first;
+    Exact last;
+  };
+  const auto sorted_key = [&triangles](const std::size_t index) {
+    return triangles[index].sortedVertices;
+  };
+
+  // The raw endpoints get the status and width checks of locate_periodic_exact_chart_node
+  // before any snap, so a value beyond the locator bound is refused, not moved onto a feature.
+  // Their barycentric coordinates are kept for the interval pass, which uses them when the snap
+  // leaves both endpoints unchanged.
+  std::vector<std::array<Exact, 3>> startBarycentrics(triangles.size());
+  std::vector<std::array<Exact, 3>> endBarycentrics(triangles.size());
+  for (std::size_t index = 0; index < triangles.size(); ++index) {
+    const BoundedDiskPointLocation startLocation =
+        locate_periodic_exact_node(triangles[index], start, startBarycentrics[index]);
+    const BoundedDiskPointLocation endLocation =
+        locate_periodic_exact_node(triangles[index], end, endBarycentrics[index]);
+    if (startLocation == BoundedDiskPointLocation::WidthExceeded ||
+        endLocation == BoundedDiskPointLocation::WidthExceeded) {
+      return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
+    }
+    if (startLocation != BoundedDiskPointLocation::Located ||
+        endLocation != BoundedDiskPointLocation::Located) {
+      return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+    }
+  }
+  const auto startSnap =
+      snap_chart_point(chart, start, chart_point_approx(start));
+  const auto endSnap =
+      snap_chart_point(chart, end, chart_point_approx(end));
+  if (!startSnap || !endSnap) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+  const std::array<Exact, 2> sideStart = startSnap->point;
+  const std::array<Exact, 2> sideEnd = endSnap->point;
+  const bool endpointsSnapped = sideStart != start || sideEnd != end;
+  const Exact sideDu = sideEnd[0] - sideStart[0];
+  const Exact sideDv = sideEnd[1] - sideStart[1];
+  const auto side_point = [&](const Exact &parameter) {
+    return std::array<Exact, 2>{sideStart[0] + parameter * sideDu,
+                                sideStart[1] + parameter * sideDv};
+  };
+
+  std::vector<Interval> intervals;
+  std::vector<Exact> breaks{zero, one};
+  for (std::size_t index = 0; index < triangles.size(); ++index) {
+    std::array<Exact, 3> b0 = startBarycentrics[index];
+    std::array<Exact, 3> b1 = endBarycentrics[index];
+    if (endpointsSnapped) {
+      const BoundedDiskPointLocation startLocation =
+          locate_periodic_exact_node(triangles[index], sideStart, b0);
+      const BoundedDiskPointLocation endLocation =
+          locate_periodic_exact_node(triangles[index], sideEnd, b1);
+      if (startLocation == BoundedDiskPointLocation::WidthExceeded ||
+          endLocation == BoundedDiskPointLocation::WidthExceeded) {
+        return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
+      }
+      if (startLocation != BoundedDiskPointLocation::Located ||
+          endLocation != BoundedDiskPointLocation::Located) {
+        return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+      }
+    }
+    Exact lo = zero;
+    Exact hi = one;
+    bool outside = false;
+    for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
+      const Exact delta = b1[coordinate] - b0[coordinate];
+      if (delta == zero) {
+        if (b0[coordinate] < zero) outside = true;
+        continue;
+      }
+      // The parameter where this coordinate crosses zero.
+      const Exact crossing = -b0[coordinate] / delta;
+      if (wide(crossing)) {
+        return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
+      }
+      if (zero < delta) {
+        lo = std::max(lo, crossing);
+      } else {
+        hi = std::min(hi, crossing);
+      }
+      if (zero <= crossing && crossing <= one) breaks.push_back(crossing);
+    }
+    if (!outside && lo < hi) {
+      intervals.push_back({lo, hi, index});
+    }
+  }
+  std::sort(breaks.begin(), breaks.end());
+  breaks.erase(std::unique(breaks.begin(), breaks.end()), breaks.end());
+
+  // Breaks whose side parameters differ by at most the rounding unit are one exit (see
+  // segment_on_source_exact); the clusters are invariant under reversing the side.
+  const Exact mergeParameter =
+      Exact::from_double_exact(kCoincidenceRoundingScale).value_or(Exact::from_integer(0));
+  std::vector<Cluster> clusters;
+  for (const Exact &breakValue : breaks) {
+    if (!clusters.empty()) {
+      const Exact gap = breakValue - clusters.back().last;
+      if (gap <= mergeParameter) {
+        clusters.back().last = breakValue;
+        continue;
+      }
+    }
+    clusters.push_back({breakValue, breakValue});
+  }
+  if (clusters.size() < 2U) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+  std::vector<std::array<Exact, 2>> published;
+  std::vector<Exact> parameters;
+  for (std::size_t index = 0; index < clusters.size(); ++index) {
+    if (index == 0U) {
+      published.push_back(sideStart);
+      parameters.push_back(zero);
+    } else if (index + 1U == clusters.size()) {
+      published.push_back(sideEnd);
+      parameters.push_back(one);
+    } else {
+      const Exact midpoint = (clusters[index].first + clusters[index].last) / two;
+      const std::array<Exact, 2> exitUv = side_point(midpoint);
+      const auto exitSnap =
+          snap_chart_point(chart, exitUv, chart_point_approx(exitUv));
+      if (!exitSnap) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+      published.push_back(exitSnap->point);
+      parameters.push_back(midpoint);
+    }
+  }
+
+  // The exact coordinates of a piece end must pass the binary64 pattern guard.
+  const auto publish = [&](const std::array<Exact, 3> &exact,
+                           Eigen::RowVector3d &barycentric) {
+    for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
+      const double projected = exact[coordinate].nearest_binary64();
+      if ((exact[coordinate] == zero) != (projected == 0.0) ||
+          (exact[coordinate] == one) != (projected == 1.0)) {
+        return false;
+      }
+      barycentric[static_cast<int>(coordinate)] = projected;
+    }
+    return true;
+  };
+  pieces.clear();
+  for (std::size_t k = 0; k + 1U < clusters.size(); ++k) {
+    // Published ends that coincide bound a gap of rounding size, which is not a piece.
+    if (published[k] == published[k + 1U]) continue;
+    const Exact middle = (clusters[k].last + clusters[k + 1U].first) / two;
+    const Interval *selected = nullptr;
+    for (const Interval &interval : intervals) {
+      if (middle < interval.lo || interval.hi < middle) continue;
+      if (selected == nullptr ||
+          sorted_key(interval.triangle) < sorted_key(selected->triangle)) {
+        selected = &interval;
+      }
+    }
+    if (selected == nullptr) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+    const PeriodicExactTriangle &triangle = triangles[selected->triangle];
+    std::array<Exact, 3> first{};
+    std::array<Exact, 3> second{};
+    const BoundedDiskPointLocation firstLocation =
+        locate_periodic_exact_node(triangle, published[k], first);
+    const BoundedDiskPointLocation secondLocation =
+        locate_periodic_exact_node(triangle, published[k + 1U], second);
+    if (firstLocation == BoundedDiskPointLocation::WidthExceeded ||
+        secondLocation == BoundedDiskPointLocation::WidthExceeded) {
+      return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
+    }
+    if (firstLocation != BoundedDiskPointLocation::Located ||
+        secondLocation != BoundedDiskPointLocation::Located) {
+      return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+    }
+    for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
+      if (first[coordinate] < zero || second[coordinate] < zero) {
+        return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
+      }
+    }
+    if (reversed) {
+      std::swap(first[1], first[2]);
+      std::swap(second[1], second[2]);
+    }
+    PeriodicSidePiece piece;
+    piece.triangle = selected->triangle;
+    piece.startParameter = parameters[k];
+    piece.endParameter = parameters[k + 1U];
+    piece.startExact = first;
+    piece.endExact = second;
+    if (!publish(first, piece.startBarycentric) ||
+        !publish(second, piece.endBarycentric)) {
+      return SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern;
+    }
+    pieces.push_back(piece);
+  }
+  return SurfacePhaseFrontFailureReason::None;
+}
+
+// Snap candidates of a bounded-disk chart, one per triangle whose corners convert exactly. The
+// corners are binary64 values, so the conversion is exact.
+ChartSnapSet bounded_disk_snap_set(const std::vector<BoundedDiskLocatorTriangle> &triangles,
+                                   const Eigen::MatrixXd *vertices) {
+  using Exact = authority::FieldExactRational;
+  std::vector<ChartSnapCandidate> candidates;
+  candidates.reserve(triangles.size());
+  for (std::size_t index = 0; index < triangles.size(); ++index) {
+    const BoundedDiskLocatorTriangle &triangle = triangles[index];
+    ChartSnapCandidate candidate;
+    bool exact = true;
+    for (std::size_t corner = 0; corner < 3U && exact; ++corner) {
+      const auto x = Exact::from_double_exact(triangle.uv[corner].x());
+      const auto y = Exact::from_double_exact(triangle.uv[corner].y());
+      exact = x.has_value() && y.has_value();
+      if (exact) candidate.corner[corner] = {*x, *y};
+    }
+    if (!exact) continue;
+    candidate.vertex = triangle.vertices;
+    candidate.rank = triangle.vertices;
+    std::sort(candidate.rank.begin(), candidate.rank.end());
+    candidate.triangle = index;
+    candidate.box = chart_candidate_box(candidate.corner);
+    candidates.push_back(std::move(candidate));
+  }
+  return make_chart_snap_set(std::move(candidates), vertices);
+}
+
+// Locates a node in a bounded-disk chart. The binary64 box test and the per-triangle refusals are
+// those of exact_chart_barycentric, in triangle order. The node is then published on the
+// coincidence snap, which selects the least sorted vertex key among the triangles that contain
+// the published point.
+BoundedDiskPointLocation locate_bounded_disk_chart_node(
+    const std::vector<BoundedDiskLocatorTriangle> &triangles, const ChartSnapSet &chart,
+    const std::size_t sourceVertexExtent, const Eigen::Vector2d &uv,
+    SurfaceTracePoint &point) {
+  using Exact = authority::FieldExactRational;
+  const Exact zero = Exact::from_integer(0);
+  const Exact one = Exact::from_integer(1);
+  for (const BoundedDiskLocatorTriangle &triangle : triangles) {
+    const auto &corner = triangle.uv;
+    // A binary64 bounding box contains its triangle, so it only discards
+    // triangles that cannot contain uv. Both sides are binary64: no rounding.
+    const double minX = std::min({corner[0].x(), corner[1].x(), corner[2].x()});
+    const double maxX = std::max({corner[0].x(), corner[1].x(), corner[2].x()});
+    const double minY = std::min({corner[0].y(), corner[1].y(), corner[2].y()});
+    const double maxY = std::max({corner[0].y(), corner[1].y(), corner[2].y()});
+    if (uv.x() < minX || uv.x() > maxX || uv.y() < minY || uv.y() > maxY) continue;
+
+    std::array<Exact, 3> barycentric;
+    const BoundedDiskPointLocation location =
+        exact_chart_barycentric(corner, uv, barycentric);
+    if (location != BoundedDiskPointLocation::Located) return location;
+  }
+  const auto nodeX = Exact::from_double_exact(uv.x());
+  const auto nodeY = Exact::from_double_exact(uv.y());
+  if (!nodeX || !nodeY) return BoundedDiskPointLocation::NotLocated;
+  const std::array<Exact, 2> node{*nodeX, *nodeY};
+  const auto snap =
+      snap_chart_point(chart, node, chart_point_approx(node));
+  if (!snap) return BoundedDiskPointLocation::NotLocated;
+  const BoundedDiskLocatorTriangle &selected =
+      triangles[chart.candidates[snap->candidate].triangle];
+
+  const auto exact =
+      canonical_corner_source_point(selected.vertices, sourceVertexExtent, snap->barycentric);
+  if (!exact) return BoundedDiskPointLocation::NotLocated;
+
+  // Edge and vertex membership is decided by exact zeros and ones. The snap keeps a published
+  // point from lying within rounding of a vertex without being that vertex, so this guard is an
+  // invariant that only a sliver triangle can reach.
+  Eigen::RowVector3d barycentric = Eigen::RowVector3d::Zero();
+  for (int coordinate = 0; coordinate < 3; ++coordinate) {
+    const Exact &component = snap->barycentric[static_cast<std::size_t>(coordinate)];
+    const double projected = component.nearest_binary64();
+    if ((component == zero) != (projected == 0.0) ||
+        (component == one) != (projected == 1.0)) {
+      return BoundedDiskPointLocation::NotLocated;
+    }
+    barycentric[coordinate] = projected;
+  }
+  point.face = selected.face;
+  point.barycentric = barycentric;
+  point.exactPoint = exact.value();
+  return BoundedDiskPointLocation::Located;
 }
 
 std::vector<SurfaceTraceSegment> periodic_chart_segment(
@@ -19402,6 +20155,9 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
   // once here rather than on every side.
   const std::vector<PeriodicExactTriangle> exactLocatorTriangles =
       make_periodic_exact_triangles(locatorTriangles, chartReversed);
+  // The coincidence snap of the chart is shared by every node and side of it.
+  const ChartSnapSet periodicSnap =
+      periodic_snap_set(exactLocatorTriangles, chartReversed, &vertices);
 
   // Derive one complete periodic source route from the first topological strip.
   // Face-cycle ownership stays typed; only matrix/transition calls receive a
@@ -19716,9 +20472,9 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
           exactCoordinates[static_cast<std::size_t>(u)],
           exactRows[static_cast<std::size_t>(v)]};
       std::size_t selectedTriangle = 0;
-      const SurfacePhaseFrontFailureReason location = locate_periodic_chart_node(
-          locatorTriangles, chartReversed, nodeUv, source_vertex_extent(faces),
-          selectedTriangle, points[pointIndex]);
+      const SurfacePhaseFrontFailureReason location = locate_periodic_exact_chart_node(
+          exactLocatorTriangles, periodicSnap, chartReversed, nodeUv,
+          source_vertex_extent(faces), selectedTriangle, points[pointIndex]);
       if (location != SurfacePhaseFrontFailureReason::None) {
         set_phase_front_failure(result.failure, location, -1, -1, -1, -1, -1);
         return result;
@@ -19841,8 +20597,8 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
                   result.faceBranchRotation);
         } else {
           std::vector<PeriodicSidePiece> pieces;
-          const SurfacePhaseFrontFailureReason clip = clip_periodic_chart_side(
-              exactLocatorTriangles, chartReversed,
+          const SurfacePhaseFrontFailureReason clip = clip_periodic_exact_chart_side(
+              exactLocatorTriangles, periodicSnap, chartReversed,
               cellUv[static_cast<std::size_t>(side)],
               cellUv[static_cast<std::size_t>((side + 1) % 4)], pieces);
           if (clip != SurfacePhaseFrontFailureReason::None) {
@@ -20341,78 +21097,13 @@ BoundedDiskChartVerdict solve_bounded_disk_chart(
              : BoundedDiskChartVerdict::Uncertified;
 }
 
+// Locates a node of a bounded-disk chart; the coincidence snap is built per call.
 BoundedDiskPointLocation locate_bounded_disk_point(
     const std::vector<BoundedDiskLocatorTriangle> &triangles,
     const std::size_t sourceVertexExtent, const Eigen::Vector2d &uv,
     SurfaceTracePoint &point) {
-  using Exact = authority::FieldExactRational;
-  const Exact zero = Exact::from_integer(0);
-  const Exact one = Exact::from_integer(1);
-  const BoundedDiskLocatorTriangle *selected = nullptr;
-  std::array<int, 3> selectedKey{};
-  std::array<Exact, 3> selectedBarycentric{};
-  for (const BoundedDiskLocatorTriangle &triangle : triangles) {
-    const auto &corner = triangle.uv;
-    // A binary64 bounding box contains its triangle, so it only discards
-    // triangles that cannot contain uv. Both sides are binary64: no rounding.
-    const double minX = std::min({corner[0].x(), corner[1].x(), corner[2].x()});
-    const double maxX = std::max({corner[0].x(), corner[1].x(), corner[2].x()});
-    const double minY = std::min({corner[0].y(), corner[1].y(), corner[2].y()});
-    const double maxY = std::max({corner[0].y(), corner[1].y(), corner[2].y()});
-    if (uv.x() < minX || uv.x() > maxX || uv.y() < minY || uv.y() > maxY) continue;
-
-    std::array<Exact, 3> barycentric;
-    const BoundedDiskPointLocation location =
-        exact_chart_barycentric(corner, uv, barycentric);
-    if (location != BoundedDiskPointLocation::Located) return location;
-    const Exact &x = barycentric[1];
-    const Exact &y = barycentric[2];
-    if (x < zero || y < zero || one < x + y) continue;
-
-    std::array<int, 3> key = triangle.vertices;
-    std::sort(key.begin(), key.end());
-    if (selected != nullptr && !(key < selectedKey)) continue;
-    selected = &triangle;
-    selectedKey = key;
-    selectedBarycentric = barycentric;
-  }
-  if (selected == nullptr) return BoundedDiskPointLocation::NotLocated;
-
-  const auto vertex = [&](const int index) {
-    return authority::SourceVertexId::from_index(
-        static_cast<std::int64_t>(index), sourceVertexExtent);
-  };
-  const auto first = vertex(selected->vertices[0]);
-  const auto second = vertex(selected->vertices[1]);
-  const auto third = vertex(selected->vertices[2]);
-  if (!first || !second || !third) return BoundedDiskPointLocation::NotLocated;
-  const std::array<authority::SourceVertexId, 3> corners{
-      first.value(), second.value(), third.value()};
-  const auto face = authority::SourceFaceTopologyKey::make(corners);
-  if (!face) return BoundedDiskPointLocation::NotLocated;
-  const auto exact = authority::canonical_exact_source_face_point_in_corner_order(
-      face.value(), corners, selectedBarycentric);
-  if (!exact) return BoundedDiskPointLocation::NotLocated;
-
-  // The binary64 barycentric is the nearest projection of the exact one. Edge and
-  // vertex membership is decided by exact zeros and ones, so no snapping
-  // tolerance applies. A projection that would change that zero/one pattern (a
-  // nonzero component rounding to 0.0, or a component below one rounding to 1.0)
-  // would claim membership the exact point does not have, so the node is refused.
-  Eigen::RowVector3d barycentric = Eigen::RowVector3d::Zero();
-  for (int coordinate = 0; coordinate < 3; ++coordinate) {
-    const Exact &component = selectedBarycentric[static_cast<std::size_t>(coordinate)];
-    const double projected = component.nearest_binary64();
-    if ((component == zero) != (projected == 0.0) ||
-        (component == one) != (projected == 1.0)) {
-      return BoundedDiskPointLocation::NotLocated;
-    }
-    barycentric[coordinate] = projected;
-  }
-  point.face = selected->face;
-  point.barycentric = barycentric;
-  point.exactPoint = exact.value();
-  return BoundedDiskPointLocation::Located;
+  return locate_bounded_disk_chart_node(
+      triangles, bounded_disk_snap_set(triangles, nullptr), sourceVertexExtent, uv, point);
 }
 
 PeriodicChartVerdict certify_periodic_chart_orientation(
@@ -20442,78 +21133,11 @@ SurfacePhaseFrontFailureReason locate_periodic_chart_node(
     const std::array<authority::FieldExactRational, 2> &node,
     const std::size_t sourceVertexExtent, std::size_t &selected,
     SurfaceTracePoint &point) {
-  using Exact = authority::FieldExactRational;
-  const Exact zero = Exact::from_integer(0);
-  const Exact one = Exact::from_integer(1);
-  const PeriodicLocatorTriangle *best = nullptr;
-  std::size_t bestIndex = 0;
-  std::array<int, 3> bestKey{};
-  std::array<Exact, 3> bestBarycentric{};
-  for (std::size_t index = 0; index < triangles.size(); ++index) {
-    const PeriodicLocatorTriangle &triangle = triangles[index];
-    std::array<Eigen::Vector2d, 3> corner = triangle.uv;
-    if (reversed) std::swap(corner[1], corner[2]);
-    std::array<Exact, 3> barycentric;
-    const BoundedDiskPointLocation location =
-        exact_periodic_barycentric(corner, node, barycentric);
-    if (location == BoundedDiskPointLocation::WidthExceeded) {
-      return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
-    }
-    if (location != BoundedDiskPointLocation::Located) {
-      return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
-    }
-    if (barycentric[0] < zero || barycentric[1] < zero ||
-        barycentric[2] < zero) {
-      continue;
-    }
-    // The swapped corners were located as a positive triangle. Restore the face
-    // corner order, in which the barycentric coordinates are published.
-    if (reversed) std::swap(barycentric[1], barycentric[2]);
-    std::array<int, 3> key = triangle.vertices;
-    std::sort(key.begin(), key.end());
-    if (best != nullptr && !(key < bestKey)) continue;
-    best = &triangle;
-    bestIndex = index;
-    bestKey = key;
-    bestBarycentric = barycentric;
-  }
-  if (best == nullptr) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
-
-  const auto vertex = [&](const int index) {
-    return authority::SourceVertexId::from_index(
-        static_cast<std::int64_t>(index), sourceVertexExtent);
-  };
-  const auto first = vertex(best->vertices[0]);
-  const auto second = vertex(best->vertices[1]);
-  const auto third = vertex(best->vertices[2]);
-  if (!first || !second || !third) {
-    return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
-  }
-  const std::array<authority::SourceVertexId, 3> corners{
-      first.value(), second.value(), third.value()};
-  const auto face = authority::SourceFaceTopologyKey::make(corners);
-  if (!face) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
-  const auto exact = authority::canonical_exact_source_face_point_in_corner_order(
-      face.value(), corners, bestBarycentric);
-  if (!exact) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
-
-  // Edge and vertex membership is decided by exact zeros and ones. A projection
-  // that would change that pattern is refused rather than snapped.
-  Eigen::RowVector3d barycentric = Eigen::RowVector3d::Zero();
-  for (int coordinate = 0; coordinate < 3; ++coordinate) {
-    const Exact &component = bestBarycentric[static_cast<std::size_t>(coordinate)];
-    const double projected = component.nearest_binary64();
-    if ((component == zero) != (projected == 0.0) ||
-        (component == one) != (projected == 1.0)) {
-      return SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern;
-    }
-    barycentric[coordinate] = projected;
-  }
-  point.face = best->face;
-  point.barycentric = barycentric;
-  point.exactPoint = exact.value();
-  selected = bestIndex;
-  return SurfacePhaseFrontFailureReason::None;
+  const std::vector<PeriodicExactTriangle> exact =
+      make_periodic_exact_triangles(triangles, reversed);
+  return locate_periodic_exact_chart_node(
+      exact, periodic_snap_set(exact, reversed, nullptr), reversed, node,
+      sourceVertexExtent, selected, point);
 }
 
 SurfacePhaseFrontFailureReason clip_periodic_chart_side(
@@ -20530,130 +21154,9 @@ SurfacePhaseFrontFailureReason clip_periodic_chart_side(
     const std::array<authority::FieldExactRational, 2> &start,
     const std::array<authority::FieldExactRational, 2> &end,
     std::vector<PeriodicSidePiece> &pieces) {
-  using Exact = authority::FieldExactRational;
-  const Exact zero = Exact::from_integer(0);
-  const Exact one = Exact::from_integer(1);
-  const Exact two = Exact::from_integer(2);
-  const auto wide = [](const Exact &value) {
-    return value.magnitude_bits() >
-           authority::kFieldExactContinuationMagnitudeBits;
-  };
-  // Along the side, a triangle's barycentric coordinates are affine in the
-  // parameter t: b(t) = startBarycentric + t (endBarycentric - startBarycentric).
-  struct Interval {
-    Exact lo;
-    Exact hi;
-    std::size_t triangle;
-    std::array<Exact, 3> startBarycentric;
-    std::array<Exact, 3> endBarycentric;
-  };
-  const auto sorted_key = [&triangles](const std::size_t index) {
-    return triangles[index].sortedVertices;
-  };
-  std::vector<Interval> intervals;
-  std::vector<Exact> breaks{zero, one};
-  for (std::size_t index = 0; index < triangles.size(); ++index) {
-    // The triangles were converted with the corners swapped for a reversed chart,
-    // as in locate_periodic_chart_node.
-    std::array<Exact, 3> b0;
-    std::array<Exact, 3> b1;
-    const BoundedDiskPointLocation startLocation =
-        locate_periodic_exact_node(triangles[index], start, b0);
-    const BoundedDiskPointLocation endLocation =
-        locate_periodic_exact_node(triangles[index], end, b1);
-    if (startLocation == BoundedDiskPointLocation::WidthExceeded ||
-        endLocation == BoundedDiskPointLocation::WidthExceeded) {
-      return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
-    }
-    if (startLocation != BoundedDiskPointLocation::Located ||
-        endLocation != BoundedDiskPointLocation::Located) {
-      return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
-    }
-    Exact lo = zero;
-    Exact hi = one;
-    bool outside = false;
-    for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
-      const Exact delta = b1[coordinate] - b0[coordinate];
-      if (delta == zero) {
-        if (b0[coordinate] < zero) outside = true;
-        continue;
-      }
-      // The parameter where this coordinate crosses zero.
-      const Exact bound = -b0[coordinate] / delta;
-      if (wide(bound)) {
-        return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
-      }
-      if (zero < delta) {
-        lo = std::max(lo, bound);
-      } else {
-        hi = std::min(hi, bound);
-      }
-      if (zero <= bound && bound <= one) breaks.push_back(bound);
-    }
-    if (!outside && lo < hi) {
-      intervals.push_back({lo, hi, index, b0, b1});
-    }
-  }
-  std::sort(breaks.begin(), breaks.end());
-  breaks.erase(std::unique(breaks.begin(), breaks.end()), breaks.end());
-
-  const auto publish = [&](const std::array<Exact, 3> &exact,
-                           Eigen::RowVector3d &barycentric) {
-    for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
-      const double projected = exact[coordinate].nearest_binary64();
-      // Edge and vertex membership is decided by exact zeros and ones. A
-      // projection that would change that pattern is refused, not snapped.
-      if ((exact[coordinate] == zero) != (projected == 0.0) ||
-          (exact[coordinate] == one) != (projected == 1.0)) {
-        return false;
-      }
-      barycentric[static_cast<int>(coordinate)] = projected;
-    }
-    return true;
-  };
-  pieces.clear();
-  for (std::size_t k = 0; k + 1U < breaks.size(); ++k) {
-    const Exact &lo = breaks[k];
-    const Exact &hi = breaks[k + 1U];
-    const Exact mid = (lo + hi) / two;
-    const Interval *selected = nullptr;
-    for (const Interval &interval : intervals) {
-      if (mid < interval.lo || interval.hi < mid) continue;
-      if (selected == nullptr ||
-          sorted_key(interval.triangle) < sorted_key(selected->triangle)) {
-        selected = &interval;
-      }
-    }
-    if (selected == nullptr) return SurfacePhaseFrontFailureReason::InvalidPeriodicChart;
-    std::array<Exact, 3> first{};
-    std::array<Exact, 3> second{};
-    for (std::size_t coordinate = 0; coordinate < 3; ++coordinate) {
-      const Exact span =
-          selected->endBarycentric[coordinate] - selected->startBarycentric[coordinate];
-      first[coordinate] = selected->startBarycentric[coordinate] + lo * span;
-      second[coordinate] = selected->startBarycentric[coordinate] + hi * span;
-      if (wide(first[coordinate]) || wide(second[coordinate])) {
-        return SurfacePhaseFrontFailureReason::PeriodicChartWidthExceeded;
-      }
-    }
-    if (first == second) continue;
-    if (reversed) {
-      std::swap(first[1], first[2]);
-      std::swap(second[1], second[2]);
-    }
-    PeriodicSidePiece piece;
-    piece.triangle = selected->triangle;
-    piece.startParameter = lo;
-    piece.endParameter = hi;
-    piece.startExact = first;
-    piece.endExact = second;
-    if (!publish(first, piece.startBarycentric) ||
-        !publish(second, piece.endBarycentric)) {
-      return SurfacePhaseFrontFailureReason::ExactBarycentricRoundingChangedPattern;
-    }
-    pieces.push_back(piece);
-  }
-  return SurfacePhaseFrontFailureReason::None;
+  return clip_periodic_exact_chart_side(
+      triangles, periodic_snap_set(triangles, reversed, nullptr), reversed, start, end,
+      pieces);
 }
 
 SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
@@ -22803,6 +23306,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         << point.barycentric[2] << std::defaultfloat;
     return out.str();
   };
+  // The coincidence snap of the bounded-disk chart is shared by every node of it.
+  const ChartSnapSet boundedSnap = bounded_disk_snap_set(locatorTriangles, &vertices);
   for (int v = 0; v < rows; ++v) {
     for (int u = 0; u < columns; ++u) {
       Eigen::Vector2d uv(stepU * u, stepV * v);
@@ -22819,8 +23324,8 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
               (1.0 - xi) * left.y() + xi * right.y()};
       }
       latticeUv[static_cast<std::size_t>(node_index(u, v))] = uv;
-      const BoundedDiskPointLocation location = locate_bounded_disk_point(
-          locatorTriangles, vertexExtent, uv,
+      const BoundedDiskPointLocation location = locate_bounded_disk_chart_node(
+          locatorTriangles, boundedSnap, vertexExtent, uv,
           points[static_cast<std::size_t>(node_index(u, v))]);
       const bool sampledLocated = location == BoundedDiskPointLocation::Located;
       const SurfaceTracePoint sampled =
