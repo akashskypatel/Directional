@@ -125,7 +125,7 @@ struct FieldOptions {
 
 struct RemeshOptions {
   RemeshBackend backend = RemeshBackend::SurfaceCells;
-  double lengthRatio = 0.02;
+  double lengthRatio = 0.1;
   bool integralSeamless = true;
   bool roundSeams = false;
   bool useTriFlowDcelSimplification = false;

@@ -79,6 +79,11 @@ TEST(GuiRemeshMapping, LibraryDefaultBackendIsUnchangedAndGuiPreselectsSurfaceCe
   EXPECT_EQ(pipeline::RemeshOptions{}.backend, pipeline::RemeshBackend::LegacyInteger);
 }
 
+TEST(GuiRemeshMapping, GuiPreselectsTargetLengthRatioWhileLibraryDefaultIsUnchanged) {
+  EXPECT_DOUBLE_EQ(RemeshOptions{}.lengthRatio, 0.1);
+  EXPECT_DOUBLE_EQ(pipeline::RemeshOptions{}.lengthRatio, 0.02);
+}
+
 TEST(GuiRemeshMapping, SurfaceCellsSelectionReachesPipelineOptionsWithFailFallback) {
   RemeshOptions options;
   options.backend = RemeshBackend::SurfaceCells;
