@@ -7536,6 +7536,15 @@ SourceAttachedGeometryProducer::produce(
   std::set<SurfaceQuotientClassId> embeddedClasses;
   vertices.reserve(quotientProduct.classes().size());
   supportCertificates.reserve(quotientProduct.classes().size());
+  // Each class visits only its own forest edges, in forest order.
+  std::map<SurfaceQuotientClassId, std::vector<const QuotientForestEdge *>>
+      forestEdgesByClass;
+  for (const QuotientForestEdge &edge : quotientProduct.selected_forest()) {
+    const auto edgeClass = classByOccurrence.find(edge.first);
+    if (edgeClass != classByOccurrence.end()) {
+      forestEdgesByClass[edgeClass->second].push_back(&edge);
+    }
+  }
 
   for (const SurfaceQuotientClass &quotient : quotientProduct.classes()) {
     if (quotient.members.empty()) {
@@ -7751,11 +7760,8 @@ SourceAttachedGeometryProducer::produce(
                     quotient.id, member, {}, "cross-sheet:wedge");
       }
     }
-    for (const QuotientForestEdge &edge : quotientProduct.selected_forest()) {
-      const auto edgeClass = classByOccurrence.find(edge.first);
-      if (edgeClass == classByOccurrence.end() || edgeClass->second != quotient.id) {
-        continue;
-      }
+    for (const QuotientForestEdge *classEdge : forestEdgesByClass[quotient.id]) {
+      const QuotientForestEdge &edge = *classEdge;
       const SurfaceOccurrence &first = *occurrenceById.at(edge.first);
       const SurfaceOccurrence &second = *occurrenceById.at(edge.second);
       const SurfaceOccurrenceRelation &relation = *relationById.at(edge.relation);
