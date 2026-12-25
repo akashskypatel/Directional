@@ -2677,17 +2677,18 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
       sourceLabelSupport(&constraints.sourceFaces, constraints.sourceAuthority,
                          &constraints.sourceHardFeatureEdges);
 
+  // The authority pass reads only provenance and vertex chart authority, so it
+  // is prepared once for every output face of both loops below.
+  const validation::source_authoritative_detail::PreparedChartAuthority
+      preparedAuthority = sourceLabelSupport.prepare_chart_authority(
+          &provenance, &constraints.vertexChartAuthority);
+
   // Sample the complete output faces, not only their vertices. Bilinear 3x3
   // sampling observes bowed edges and warped interiors while remaining
   // deterministic and inexpensive for the P21 quality gate.
   constexpr std::array<double, 3> quadSamples = {0.0, 0.5, 1.0};
   if (constraints.sourceVertices.rows() > 0 &&
       constraints.sourceFaces.rows() > 0) {
-  // The authority pass reads only provenance and vertex chart authority, so it
-  // is prepared once for every output face.
-  const validation::source_authoritative_detail::PreparedChartAuthority
-      preparedAuthority = sourceLabelSupport.prepare_chart_authority(
-          &provenance, &constraints.vertexChartAuthority);
   for (int face = 0; face < quads.rows(); ++face) {
     std::vector<const SurfacePoint *> facePoints;
     facePoints.reserve(4);
@@ -2819,7 +2820,7 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
   for (int face = 0; face < quads.rows(); ++face) {
     const SurfacePoint faceSource = quad_reference_surface_point(
         vertices, quads, face, constraints, provenance, &sourceProjection,
-        &sourceLabelSupport);
+        &sourceLabelSupport, &preparedAuthority);
     const Eigen::RowVector3d sourceNormal =
         local_source_normal(constraints, faceSource, face);
     normalErrors.push_back(
