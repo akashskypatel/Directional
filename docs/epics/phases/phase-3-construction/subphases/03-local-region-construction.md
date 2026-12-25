@@ -130,7 +130,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 ### E07-T20 — Solve parity and side equations together (L)
 
-- **Purpose:** A parity-only solution can violate a fill's side equations.
+- **Purpose:** A parity-only solution can violate a fill's side equations. The baseline's side rule covers only periodic strips whose rims belong to no other region. Four-sided regions and strips whose rims other regions share keep parity-only counts, and the certificate lists each unequal shared-rim strip as uncovered.
 - **Depends:** E07-T01, E07-T14, E02-T02, E02-T13, and E02-T17.
 - **Output / action:** Solve parity, opposite-side equalities, fixed counts, bounds, and repeated-span multiplicities together. Use only a declared exact solver reduction.
 - **Test evidence:** Test a feasible tensor disk, several spans on one side, fixed rail counts, and a slit used twice. For (3,1,1,1), check that the perimeter is even but opposing-side counts differ.

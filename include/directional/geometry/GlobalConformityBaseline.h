@@ -85,6 +85,27 @@ struct BaselineConformityObjectiveValue {
   bool operator==(const BaselineConformityObjectiveValue &) const = default;
 };
 
+/** One column pair of a periodic strip, with the count the side rule gave both
+ *  of its rim spans. */
+struct BaselineConformitySideRepairPair {
+  ConformitySpanId first;
+  ConformitySpanId second;
+  EInt firstPreferred;
+  EInt secondPreferred;
+  EInt count;
+
+  bool operator==(const BaselineConformitySideRepairPair &) const = default;
+};
+
+/** A periodic strip whose parity counts left a column pair unequal, so its
+ *  rim counts follow the side rule (see GlobalConformityBaselineCertificate). */
+struct BaselineConformitySideRepairReceipt {
+  authority::NetworkRegionId region;
+  std::vector<BaselineConformitySideRepairPair> pairs;
+
+  bool operator==(const BaselineConformitySideRepairReceipt &) const = default;
+};
+
 enum class BaselineConformityWorkPhase : std::uint8_t { Producer, Validator };
 
 enum class BaselineConformityTJoinPurpose : std::uint8_t {
@@ -165,6 +186,18 @@ struct GlobalConformityBaselineCertificate {
   std::vector<BaselineConformityLexReceipt> lexReceipts;
   EInt minimumFlipCount;
   BaselineConformityObjectiveValue objective;
+  /** Periodic strips whose rims the parity counts left unequal, in region
+   *  order. Their rim counts are the side rule's (each pair takes the smaller
+   *  of its preferred counts), not the parity mapping's; the parity receipts
+   *  above still describe the parity solve the rule replaced. Strips already
+   *  balanced by parity are not listed. Unequal strips whose rims other regions
+   *  share are not repaired; they are listed in uncoveredSideStrips instead. */
+  std::vector<BaselineConformitySideRepairReceipt> sideRepairs;
+  /** Periodic strips whose parity counts are unequal and whose rims are shared
+   *  with other regions, in region order. The side rule does not cover them:
+   *  their rim counts stay the parity mapping's. Strips with isolated rims and
+   *  strips balanced by parity are not listed. */
+  std::vector<authority::NetworkRegionId> uncoveredSideStrips;
   BaselineConformityWorkReceipt work;
   BaselineConformityExactWidthReceipt exactWidths;
   std::uint64_t sourceDigest = 0U;

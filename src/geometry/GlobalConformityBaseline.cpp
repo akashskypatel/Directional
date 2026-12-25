@@ -487,6 +487,155 @@ NormalizeResult normalize_baseline(const GlobalTopologyPlan &topology,
   return out;
 }
 
+// A periodic strip is a region whose boundary walk reads, cyclically: a run of
+// rim spans, a seam run, a second run of rim spans, then the seam run reversed.
+// Seam spans are self-loops of the region, traversed once in each direction;
+// rim spans are not. Column k of the first rim faces column n-1-k of the
+// second, the pairing the tracer reads by source ring index.
+struct PeriodicStrip {
+  std::size_t region = 0U;
+  std::vector<std::pair<std::size_t, std::size_t>> pairs;
+  // Every rim span has one boundary occurrence, so no other region shares a rim.
+  bool rimsIsolated = false;
+};
+
+std::vector<PeriodicStrip> find_periodic_strips(
+    const NormalizedBaselineProblem &problem) {
+  struct Step {
+    std::size_t span = 0U;
+    authority::Orientation orientation = authority::Orientation::Forward;
+    bool seam = false;
+  };
+  std::map<ConformitySpanId, std::size_t> spanIndex;
+  for (std::size_t span = 0U; span < problem.spans.size(); ++span) {
+    spanIndex.emplace(problem.spans[span].id, span);
+  }
+  std::map<authority::NetworkRegionId, std::size_t> regionIndex;
+  for (std::size_t region = 0U; region < problem.regions.size(); ++region) {
+    regionIndex.emplace(problem.regions[region], region);
+  }
+  std::vector<std::vector<Step>> walks(problem.regions.size());
+  for (const auto &incidence : problem.incidences) {
+    const std::size_t region = regionIndex.at(incidence.id.region);
+    const std::size_t span = spanIndex.at(incidence.span);
+    const auto &ends = problem.spanRegionEnds[span];
+    const bool seam =
+        ends.size() == 2U && ends[0] == region && ends[1] == region;
+    walks[region].push_back({span, incidence.orientation, seam});
+  }
+
+  std::vector<PeriodicStrip> strips;
+  for (std::size_t region = 0U; region < walks.size(); ++region) {
+    const auto &walk = walks[region];
+    const std::size_t steps = walk.size();
+    // Start at a step whose kind differs from its predecessor's so no run wraps.
+    std::size_t start = steps;
+    for (std::size_t step = 0U; step < steps && start == steps; ++step) {
+      if (walk[step].seam != walk[(step + steps - 1U) % steps].seam) start = step;
+    }
+    if (start == steps) continue;
+    // Runs as (first step, length), in walk order from `start`.
+    std::vector<std::pair<std::size_t, std::size_t>> runs;
+    for (std::size_t offset = 0U; offset < steps;) {
+      const std::size_t first = (start + offset) % steps;
+      std::size_t length = 1U;
+      while (offset + length < steps &&
+             walk[(start + offset + length) % steps].seam == walk[first].seam) {
+        ++length;
+      }
+      runs.push_back({first, length});
+      offset += length;
+    }
+    if (runs.size() != 4U) continue;
+    // Read the strip from its first rim run: runs alternate, so rim, seam, rim, seam.
+    if (walk[runs[0].first].seam) {
+      std::rotate(runs.begin(), runs.begin() + 1, runs.end());
+    }
+    if (walk[runs[0].first].seam) continue;
+    const auto step_at = [&](const std::size_t run,
+                             const std::size_t index) -> const Step & {
+      return walk[(runs[run].first + index) % steps];
+    };
+    const std::size_t rimLength = runs[0].second;
+    const std::size_t seamLength = runs[1].second;
+    if (runs[2].second != rimLength || runs[3].second != seamLength) continue;
+    bool reversed = true;
+    for (std::size_t index = 0U; index < seamLength && reversed; ++index) {
+      const Step &out = step_at(1, seamLength - 1U - index);
+      const Step &back = step_at(3, index);
+      reversed = out.span == back.span && out.orientation != back.orientation;
+    }
+    if (!reversed) continue;
+
+    PeriodicStrip strip;
+    strip.region = region;
+    strip.rimsIsolated = true;
+    for (std::size_t index = 0U; index < rimLength; ++index) {
+      const std::size_t forward = step_at(0, index).span;
+      const std::size_t backward = step_at(2, rimLength - 1U - index).span;
+      strip.pairs.emplace_back(forward, backward);
+      strip.rimsIsolated = strip.rimsIsolated &&
+                           problem.spanRegionEnds[forward].size() == 1U &&
+                           problem.spanRegionEnds[backward].size() == 1U;
+    }
+    strips.push_back(std::move(strip));
+  }
+  return strips;
+}
+
+// The side rule over the parity counts. An unbalanced periodic strip takes, in
+// every column pair, the smaller of the two preferred counts: that is the least
+// total deviation from preferred that any equal pair can have, because pairs
+// share no span. Balanced strips keep their parity counts, and the parity of an
+// equal-pair strip is even whatever the parity solve chose. Unbalanced strips
+// whose rims other regions share are uncovered: they keep their parity counts
+// and are listed instead.
+struct SideRepairOutcome {
+  std::vector<BaselineConformitySideRepairReceipt> receipts;
+  std::vector<authority::NetworkRegionId> uncoveredSideStrips;
+  // Parity deviation on the replaced rim spans, and the side rule's least
+  // deviation for those pairs: the objective moves by their difference.
+  EInt replacedParityDeviation;
+  EInt sideDeviationBound;
+};
+
+SideRepairOutcome repair_periodic_strips(
+    const NormalizedBaselineProblem &problem, std::vector<EInt> &counts) {
+  SideRepairOutcome outcome;
+  outcome.replacedParityDeviation = EInt(0);
+  outcome.sideDeviationBound = EInt(0);
+  for (const auto &strip : find_periodic_strips(problem)) {
+    const bool unequal = std::any_of(
+        strip.pairs.begin(), strip.pairs.end(), [&](const auto &pair) {
+          return counts[pair.first] != counts[pair.second];
+        });
+    if (!unequal) continue;
+    if (!strip.rimsIsolated) {
+      outcome.uncoveredSideStrips.push_back(problem.regions[strip.region]);
+      continue;
+    }
+    BaselineConformitySideRepairReceipt receipt{problem.regions[strip.region], {}};
+    for (const auto &[forward, backward] : strip.pairs) {
+      const EInt &forwardPreferred = problem.preferred[forward];
+      const EInt &backwardPreferred = problem.preferred[backward];
+      const EInt count = forwardPreferred < backwardPreferred ? forwardPreferred
+                                                              : backwardPreferred;
+      outcome.replacedParityDeviation +=
+          (counts[forward] - forwardPreferred).abs() +
+          (counts[backward] - backwardPreferred).abs();
+      outcome.sideDeviationBound +=
+          (forwardPreferred - backwardPreferred).abs();
+      counts[forward] = count;
+      counts[backward] = count;
+      receipt.pairs.push_back({problem.spans[forward].id,
+                               problem.spans[backward].id, forwardPreferred,
+                               backwardPreferred, count});
+    }
+    outcome.receipts.push_back(std::move(receipt));
+  }
+  return outcome;
+}
+
 std::uint64_t semantic_digest(
     const GlobalTopologyPlan &topology,
     const std::vector<ConformityScheduleEntry> &schedule,
@@ -565,6 +714,28 @@ std::uint64_t semantic_digest(
   for (const auto &count : certificate.objective.canonicalCounts) hash_eint(hash, count);
   hash_work_receipt(hash, certificate.work);
   hash_exact_widths(hash, certificate.exactWidths);
+  // Hashed only when present, so a plan without side repairs keeps its digest.
+  if (!certificate.sideRepairs.empty()) {
+    hash_string(hash, "side-repairs");
+    hash_u64(hash, static_cast<std::uint64_t>(certificate.sideRepairs.size()));
+    for (const auto &repair : certificate.sideRepairs) {
+      hash_id(hash, repair.region);
+      hash_u64(hash, static_cast<std::uint64_t>(repair.pairs.size()));
+      for (const auto &pair : repair.pairs) {
+        hash_id(hash, pair.first.network_arc());
+        hash_id(hash, pair.second.network_arc());
+        hash_eint(hash, pair.firstPreferred);
+        hash_eint(hash, pair.secondPreferred);
+        hash_eint(hash, pair.count);
+      }
+    }
+  }
+  // Hashed only when present, so a plan without uncovered strips keeps its digest.
+  if (!certificate.uncoveredSideStrips.empty()) {
+    hash_string(hash, "uncovered-side-strips");
+    hash_u64(hash, static_cast<std::uint64_t>(certificate.uncoveredSideStrips.size()));
+    for (const auto &region : certificate.uncoveredSideStrips) hash_id(hash, region);
+  }
   return hash;
 }
 
@@ -659,15 +830,23 @@ GlobalConformityBaselineBuildResult build_global_conformity_baseline(
            selectedFlip[span], *selected});
     }
 
+    std::vector<EInt> counts(problem.spans.size());
+    for (std::size_t span = 0U; span < problem.spans.size(); ++span) {
+      counts[span] = !selectedFlip[span]
+                         ? problem.preferred[span]
+                         : (problem.preferred[span] > EInt(1)
+                                ? problem.preferred[span] - EInt(1)
+                                : EInt(2));
+    }
+    const auto sideRepairs = repair_periodic_strips(problem, counts);
+    certificate.sideRepairs = sideRepairs.receipts;
+    certificate.uncoveredSideStrips = sideRepairs.uncoveredSideStrips;
+
     std::vector<ConformityScheduleEntry> schedule;
     schedule.reserve(problem.spans.size());
     certificate.spanParity.reserve(problem.spans.size());
     for (std::size_t span = 0U; span < problem.spans.size(); ++span) {
-      const EInt count = !selectedFlip[span]
-                             ? problem.preferred[span]
-                             : (problem.preferred[span] > EInt(1)
-                                    ? problem.preferred[span] - EInt(1)
-                                    : EInt(2));
+      const EInt &count = counts[span];
       schedule.push_back({problem.spans[span].id, problem.preferred[span], count,
                           problem.spans[span].supportPieces});
       certificate.spanParity.push_back(
@@ -698,7 +877,12 @@ GlobalConformityBaselineBuildResult build_global_conformity_baseline(
            boundaryCount, boundaryCount % EInt(2) == EInt(0)});
     }
 
-    if (certificate.objective.primaryDeviation != certificate.minimumFlipCount ||
+    // The parity optimum, less what the side rule replaced, plus what the rule
+    // costs: equal to the parity optimum when no strip was repaired.
+    const EInt expectedDeviation = certificate.minimumFlipCount -
+                                   sideRepairs.replacedParityDeviation +
+                                   sideRepairs.sideDeviationBound;
+    if (certificate.objective.primaryDeviation != expectedDeviation ||
         std::any_of(certificate.regions.begin(), certificate.regions.end(),
                     [](const auto &region) { return !region.finalParityEven; })) {
       return GlobalConformityBaselineBuildResult(make_error(
