@@ -35,6 +35,8 @@ src/pipeline/RemeshPipeline.cpp directional_surface_cell_producer_tests RemeshBo
 include/directional/pipeline/RemeshPipeline.h directional_surface_cell_producer_tests RemeshBoundedRetry.* # retry option and path field of the public contract
 include/directional/diagnostics/RemeshDiagnostics.h directional_surface_cell_producer_tests RemeshBoundedRetry.* # surfaceCellNumericPath diagnostic field
 tests/RemeshBoundedRetryTests.cpp directional_surface_cell_producer_tests RemeshBoundedRetry.* # tests of the exact-then-bounded retry
+src/geometry/SurfaceCellTracing.cpp directional_surface_cell_producer_tests AlignedLatticeRegion.* # uniform producer admits aligned lattice regions on both routes
+tests/RemeshBoundedRetryTests.cpp directional_surface_cell_producer_tests AlignedLatticeRegion.* # tests of the aligned-lattice admission on both routes
 tests/RemeshScaleInvarianceTests.cpp directional_surface_cell_producer_tests RemeshScaleInvariance.* # tests of scale invariance of the plane output
 src/authority/FieldTransportAtlas.cpp directional_surface_cell_producer_tests RemeshScaleInvariance.* # branch-basis degeneracy test is scale-relative; the scaled plane reaches it
 src/pipeline/ParallelRemeshPipeline.cpp directional_compiled_api_tests CompiledLibrary.* # parallel pipeline driver (residual: see RemeshPipeline)

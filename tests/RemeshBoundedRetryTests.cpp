@@ -351,12 +351,31 @@ SurfaceInput l_shaped_plane() {
   return plane;
 }
 
+// The unit square with its top-right corner removed at (0.41, 0.41). The notch lies on no lattice line
+// of a count below 100, so no lattice the producer can choose places the boundary on lattice lines.
+// The outline is a fan from the origin corner, and the cross field is the planar frame of
+// l_shaped_plane().
+SurfaceInput off_lattice_l_shaped_plane() {
+  constexpr double notch = 0.41;
+  SurfaceInput plane;
+  plane.vertices.resize(6, 3);
+  plane.vertices << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, notch, 0.0, notch, notch, 0.0, notch, 1.0,
+      0.0, 0.0, 1.0, 0.0;
+  plane.faces.resize(4, 3);
+  plane.faces << 0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5;
+  plane.rawField.resize(4, 12);
+  for (Eigen::Index face = 0; face < 4; ++face) {
+    plane.rawField.row(face) << 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, -1.0, 0.0;
+  }
+  return plane;
+}
+
 } // namespace
 
 // The L-shaped plane is refused on the exact path and on the bounded retry. The result must
 // report the exact path's refusal, not the retry's.
 TEST(RemeshBoundedRetry, RefusedOnBothPathsReportsTheExactPathRefusal) {
-  const SurfaceInput plane = l_shaped_plane();
+  const SurfaceInput plane = off_lattice_l_shaped_plane();
   RemeshResult result = remesh_raw(plane, surface_cell_options(0.2));
   ASSERT_TRUE(result.is_rejected());
   EXPECT_EQ("ExactRefusedBoundedRetryRefused",
@@ -526,4 +545,121 @@ TEST(RemeshBoundedRetry, RotatedCylinderProducesItsQuadsOnTheBoundedRetry) {
   expect_quad_mesh_of_input(result, cylinder, "BoundedRetry");
   ASSERT_TRUE(result.is_produced());
   EXPECT_EQ(2, count_boundary_loops(result.product().faces));
+}
+
+namespace {
+
+// Hand derivation for an aligned L-shape: a square of `side` lattice cells per edge with a `notch` by
+// `notch` block of cells removed at one corner. The region has side^2 - notch^2 quads and 4 * side
+// boundary edges. Its edge count is (4F + B) / 2 and its Euler characteristic is 1, since it is a disk.
+// Its boundary length is 4, and its area is 1 - (notch / side)^2. Its six corners are five convex and one
+// reflex, so a convex corner lies on one quad, the reflex corner on three, every other boundary vertex on
+// two, and every interior vertex on four.
+void expect_aligned_l_shape_lattice(const RemeshProduct &product, const int side, const int notch) {
+  const int quads = side * side - notch * notch;
+  const int boundaryEdges = 4 * side;
+  const int edges = (4 * quads + boundaryEdges) / 2;
+  const int vertices = 1 + edges - quads;
+  ASSERT_EQ(quads, product.faces.rows());
+  ASSERT_EQ(vertices, product.vertices.rows());
+  EXPECT_TRUE((product.degrees.array() == 4).all());
+  expect_edge_manifold(product.faces, product.vertices.rows());
+  EXPECT_EQ(1, count_boundary_loops(product.faces));
+
+  std::map<std::pair<int, int>, int> uses;
+  std::vector<int> quadsAt(static_cast<std::size_t>(vertices), 0);
+  for (Eigen::Index face = 0; face < product.faces.rows(); ++face) {
+    for (Eigen::Index corner = 0; corner < 4; ++corner) {
+      const int from = product.faces(face, corner);
+      const int to = product.faces(face, (corner + 1) % 4);
+      ++uses[{std::min(from, to), std::max(from, to)}];
+      ++quadsAt[static_cast<std::size_t>(from)];
+    }
+  }
+  std::vector<char> onBoundary(static_cast<std::size_t>(vertices), static_cast<char>(0));
+  int boundaryEdgeCount = 0;
+  double boundaryLength = 0.0;
+  for (const auto &[edge, count] : uses) {
+    if (count != 1) {
+      continue;
+    }
+    ++boundaryEdgeCount;
+    onBoundary[static_cast<std::size_t>(edge.first)] = static_cast<char>(1);
+    onBoundary[static_cast<std::size_t>(edge.second)] = static_cast<char>(1);
+    boundaryLength += (product.vertices.row(edge.first) - product.vertices.row(edge.second)).norm();
+  }
+  EXPECT_EQ(edges, static_cast<int>(uses.size()));
+  EXPECT_EQ(boundaryEdges, boundaryEdgeCount);
+  EXPECT_NEAR(4.0, boundaryLength, 1.0e-9);
+  const double area = 1.0 - static_cast<double>(notch * notch) / static_cast<double>(side * side);
+  EXPECT_NEAR(area, quad_area_sum(product), 1.0e-9);
+
+  int convexCorners = 0;
+  int reflexCorners = 0;
+  int boundaryPlain = 0;
+  int interiorValence = 0;
+  int unexpected = 0;
+  for (std::size_t vertex = 0; vertex < quadsAt.size(); ++vertex) {
+    const int valence = quadsAt[vertex];
+    if (onBoundary[vertex] == 0) {
+      if (valence == 4) {
+        ++interiorValence;
+      } else {
+        ++unexpected;
+      }
+    } else if (valence == 1) {
+      ++convexCorners;
+    } else if (valence == 2) {
+      ++boundaryPlain;
+    } else if (valence == 3) {
+      ++reflexCorners;
+    } else {
+      ++unexpected;
+    }
+  }
+  EXPECT_EQ(5, convexCorners);
+  EXPECT_EQ(1, reflexCorners);
+  EXPECT_EQ(boundaryEdges - 6, boundaryPlain);
+  EXPECT_EQ(vertices - boundaryEdges, interiorValence);
+  EXPECT_EQ(0, unexpected);
+}
+
+} // namespace
+
+// The L-shape is the 6 x 6 cell grid of l_shaped_plane() without its top-right 3 x 3 cells. At
+// lengthRatio 0.2 the lattice has 8 cells per edge, so the notch is 4 cells per edge.
+TEST(AlignedLatticeRegion, RawRouteProducesTheLatticeCellsOfTheLShape) {
+  const SurfaceInput plane = l_shaped_plane();
+  RemeshResult result = remesh_raw(plane, surface_cell_options(0.2));
+  ASSERT_TRUE(result.is_produced())
+      << "numeric path: " << result.diagnostics.surfaceCellNumericPath;
+  expect_quad_mesh_of_input(result, plane, "Exact");
+  expect_aligned_l_shape_lattice(result.product(), 8, 4);
+}
+
+TEST(AlignedLatticeRegion, MeshRouteProducesTheLatticeCellsOfTheLShape) {
+  const SurfaceInput plane = l_shaped_plane();
+  RemeshResult result =
+      directional::pipeline::remesh_from_mesh(plane.vertices, plane.faces, surface_cell_options(0.2));
+  ASSERT_TRUE(result.is_produced())
+      << "terminal failure: " << result.diagnostics.terminalFailureCode;
+  expect_aligned_l_shape_lattice(result.product(), 8, 4);
+}
+
+// The notch at 0.41 is on no lattice the producer can choose, so both routes refuse the region.
+TEST(AlignedLatticeRegion, OffLatticeNotchIsRefusedOnBothRoutes) {
+  const SurfaceInput plane = off_lattice_l_shaped_plane();
+  RemeshResult raw = remesh_raw(plane, surface_cell_options(0.2));
+  ASSERT_TRUE(raw.is_rejected());
+  EXPECT_EQ("ExactRefusedBoundedRetryRefused", raw.diagnostics.surfaceCellNumericPath);
+  ASSERT_NE(nullptr, raw.rejection());
+  EXPECT_EQ("NotProductionReady",
+            directional::pipeline::surface_cell_failure_code_name(raw.rejection()->surfaceCellFailure));
+
+  RemeshResult mesh =
+      directional::pipeline::remesh_from_mesh(plane.vertices, plane.faces, surface_cell_options(0.2));
+  ASSERT_TRUE(mesh.is_rejected());
+  ASSERT_NE(nullptr, mesh.rejection());
+  EXPECT_EQ("NotProductionReady",
+            directional::pipeline::surface_cell_failure_code_name(mesh.rejection()->surfaceCellFailure));
 }

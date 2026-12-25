@@ -14,6 +14,7 @@
 #include <directional/diagnostics/RemeshDiagnostics.h>
 #include <directional/numerics/ExactGeometry.h>
 
+#include <algorithm>
 #include <bit>
 #include <cassert>
 #include <charconv>
@@ -14614,7 +14615,8 @@ bool build_planar_phase_frame(
     const std::vector<fields::CrossFieldEdgeTransition> *edgeTransitions,
     const SurfaceCellTracingOptions *tracingOptions,
     SurfacePhaseFrontFailure &failure, UniformPhaseFrame &frame,
-    const std::vector<std::array<ENumber, 3>> *exactRepresentatives) {
+    const std::vector<std::array<ENumber, 3>> *exactRepresentatives,
+    const bool boxDomainRequired) {
   if (vertices.rows() < 3 || faces.rows() < 1 || faces.cols() != 3 ||
       faceAxisX.rows() != faces.rows() || faceAxisY.rows() != faces.rows() ||
       activeFaces.empty() ||
@@ -14893,6 +14895,11 @@ bool build_planar_phase_frame(
   if (!(width > planeTolerance) || !(height > planeTolerance)) {
     set_phase_front_failure(failure, SurfacePhaseFrontFailureReason::NonRectangularDomain);
     return false;
+  }
+  // A caller that admits other domains checks its own domain (see
+  // aligned_region_boundary); the box tests below are then not applied.
+  if (!boxDomainRequired) {
+    return true;
   }
 
   double projectedArea = 0.0;
@@ -16527,6 +16534,216 @@ SurfacePhaseFrontResult publish_phase_front_result(
   return SurfacePhaseFrontResult::rejected(std::move(state.failure));
 }
 
+// Boundary of a uniform region as lattice-line constraints. Every boundary edge must be axis aligned in
+// the frame, and the boundary must be one closed loop with distinct corners. Returns nullopt for any other
+// domain.
+struct AlignedRegionBoundary {
+  std::vector<int> faceRows;
+  std::vector<double> uLines; // U coordinates of the vertical boundary edges
+  std::vector<double> vLines; // V coordinates of the horizontal boundary edges
+  double tolerance = 0.0;
+};
+
+std::optional<AlignedRegionBoundary> aligned_region_boundary(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    const UniformPhaseFrame &frame,
+    const std::vector<authority::SourceFaceId> &activeFaces) {
+  const double width = frame.maxU - frame.minU;
+  const double height = frame.maxV - frame.minV;
+  if (!(width > 0.0) || !(height > 0.0)) {
+    return std::nullopt;
+  }
+  AlignedRegionBoundary boundary;
+  boundary.tolerance = 1.0e-8 * std::max(width, height);
+  const auto uvOf = [&](const int vertex) {
+    return phase_uv(frame, row3(vertices, vertex));
+  };
+
+  std::map<std::pair<int, int>, int> edgeUses;
+  for (const authority::SourceFaceId faceId : activeFaces) {
+    const auto faceRow = source_face_row(faceId, faces.rows());
+    if (!faceRow.has_value()) {
+      return std::nullopt;
+    }
+    boundary.faceRows.push_back(*faceRow);
+    for (int corner = 0; corner < 3; ++corner) {
+      const int from = faces(*faceRow, corner);
+      const int to = faces(*faceRow, (corner + 1) % 3);
+      ++edgeUses[{std::min(from, to), std::max(from, to)}];
+    }
+  }
+
+  // A boundary edge is used by one active face.
+  std::map<int, std::vector<int>> adjacency;
+  for (const auto &[edge, uses] : edgeUses) {
+    if (uses != 1) {
+      continue;
+    }
+    const Eigen::Vector2d a = uvOf(edge.first);
+    const Eigen::Vector2d b = uvOf(edge.second);
+    const bool vertical = std::abs(a.x() - b.x()) <= boundary.tolerance;
+    const bool horizontal = std::abs(a.y() - b.y()) <= boundary.tolerance;
+    if (vertical == horizontal) {
+      return std::nullopt;
+    }
+    if (vertical) {
+      boundary.uLines.push_back(0.5 * (a.x() + b.x()));
+    } else {
+      boundary.vLines.push_back(0.5 * (a.y() + b.y()));
+    }
+    adjacency[edge.first].push_back(edge.second);
+    adjacency[edge.second].push_back(edge.first);
+  }
+  if (adjacency.empty()) {
+    return std::nullopt;
+  }
+  for (const auto &entry : adjacency) {
+    if (entry.second.size() != 2U) {
+      return std::nullopt;
+    }
+  }
+  // One loop: a walk from any boundary vertex reaches every boundary vertex.
+  std::set<int> visited{adjacency.begin()->first};
+  std::vector<int> pending{adjacency.begin()->first};
+  while (!pending.empty()) {
+    const int vertex = pending.back();
+    pending.pop_back();
+    for (const int next : adjacency.at(vertex)) {
+      if (visited.insert(next).second) {
+        pending.push_back(next);
+      }
+    }
+  }
+  if (visited.size() != adjacency.size()) {
+    return std::nullopt;
+  }
+  // Distinct corners keep the boundary a simple curve, so no slit or pinch is admitted.
+  std::vector<Eigen::Vector2d> corners;
+  corners.reserve(adjacency.size());
+  for (const auto &entry : adjacency) {
+    corners.push_back(uvOf(entry.first));
+  }
+  for (std::size_t first = 0; first < corners.size(); ++first) {
+    for (std::size_t second = first + 1; second < corners.size(); ++second) {
+      if ((corners[first] - corners[second]).norm() <= boundary.tolerance) {
+        return std::nullopt;
+      }
+    }
+  }
+  return boundary;
+}
+
+// The count nearest targetCount at which every boundary line lies on a lattice line. On a tie the finer
+// count wins. The search stays within [1, 2 * targetCount), so the spacing stays within a factor of two.
+std::optional<int> aligned_axis_count(const std::vector<double> &lines,
+                                      const double origin, const double extent,
+                                      const int targetCount,
+                                      const double tolerance) {
+  const auto admits = [&](const int count) {
+    const double step = extent / static_cast<double>(count);
+    return std::all_of(lines.begin(), lines.end(), [&](const double line) {
+      const double index = std::round((line - origin) / step);
+      return index >= 0.0 && index <= static_cast<double>(count) &&
+             std::abs(line - (origin + index * step)) <= tolerance;
+    });
+  };
+  for (int distance = 0; distance < targetCount; ++distance) {
+    if (admits(targetCount + distance)) {
+      return targetCount + distance;
+    }
+    if (admits(targetCount - distance)) {
+      return targetCount - distance;
+    }
+  }
+  return std::nullopt;
+}
+
+// Lattice cover of an aligned region. Each lattice count is the target count when the boundary lies on
+// its lines, and otherwise the nearest count at which it does. The covered cells are those whose centres
+// lie in the region's faces; their number must equal the summed lattice area of the faces. Decisions are
+// binary64 with the boundary tolerance, as the frame's box tests are.
+struct AlignedLattice {
+  int gridU = 0;
+  int gridV = 0;
+  std::vector<char> covered; // row-major over gridU x gridV; 1 marks a covered cell
+  std::size_t coveredCount = 0;
+};
+
+std::optional<AlignedLattice> aligned_lattice_cover(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    const UniformPhaseFrame &frame, const AlignedRegionBoundary &boundary,
+    const int targetU, const int targetV) {
+  const double width = frame.maxU - frame.minU;
+  const double height = frame.maxV - frame.minV;
+  const auto uvOf = [&](const int vertex) {
+    return phase_uv(frame, row3(vertices, vertex));
+  };
+  const auto gridU = aligned_axis_count(boundary.uLines, frame.minU, width,
+                                        targetU, boundary.tolerance);
+  const auto gridV = aligned_axis_count(boundary.vLines, frame.minV, height,
+                                        targetV, boundary.tolerance);
+  if (!gridU.has_value() || !gridV.has_value()) {
+    return std::nullopt;
+  }
+  const double stepU = width / static_cast<double>(*gridU);
+  const double stepV = height / static_cast<double>(*gridV);
+  const auto toLattice = [&](const Eigen::Vector2d &uv) {
+    return Eigen::Vector2d((uv.x() - frame.minU) / stepU,
+                           (uv.y() - frame.minV) / stepV);
+  };
+
+  AlignedLattice lattice;
+  lattice.gridU = *gridU;
+  lattice.gridV = *gridV;
+  lattice.covered.assign(
+      static_cast<std::size_t>(*gridU) * static_cast<std::size_t>(*gridV),
+      static_cast<char>(0));
+  constexpr double barycentricTolerance = 1.0e-12;
+  double faceArea = 0.0;
+  for (const int face : boundary.faceRows) {
+    const Eigen::Vector2d p0 = toLattice(uvOf(faces(face, 0)));
+    const Eigen::Vector2d p1 = toLattice(uvOf(faces(face, 1)));
+    const Eigen::Vector2d p2 = toLattice(uvOf(faces(face, 2)));
+    const Eigen::Vector2d e1 = p1 - p0;
+    const Eigen::Vector2d e2 = p2 - p0;
+    const double determinant = e1.x() * e2.y() - e1.y() * e2.x();
+    if (!(std::abs(determinant) > 0.0)) {
+      return std::nullopt;
+    }
+    faceArea += 0.5 * std::abs(determinant);
+    // Cell (u, v) has its centre at (u + 1/2, v + 1/2). Only cells whose centres can lie in the
+    // face's bounding box are tested.
+    const int firstU = std::max(0, static_cast<int>(std::ceil(
+                                       std::min({p0.x(), p1.x(), p2.x()}) - 0.5)));
+    const int lastU = std::min(*gridU - 1, static_cast<int>(std::floor(
+                                               std::max({p0.x(), p1.x(), p2.x()}) - 0.5)));
+    const int firstV = std::max(0, static_cast<int>(std::ceil(
+                                       std::min({p0.y(), p1.y(), p2.y()}) - 0.5)));
+    const int lastV = std::min(*gridV - 1, static_cast<int>(std::floor(
+                                               std::max({p0.y(), p1.y(), p2.y()}) - 0.5)));
+    for (int v = firstV; v <= lastV; ++v) {
+      for (int u = firstU; u <= lastU; ++u) {
+        const Eigen::Vector2d offset(u + 0.5 - p0.x(), v + 0.5 - p0.y());
+        const double s = (offset.x() * e2.y() - offset.y() * e2.x()) / determinant;
+        const double t = (e1.x() * offset.y() - e1.y() * offset.x()) / determinant;
+        if (s >= -barycentricTolerance && t >= -barycentricTolerance &&
+            s + t <= 1.0 + barycentricTolerance) {
+          lattice.covered[static_cast<std::size_t>(v) * static_cast<std::size_t>(*gridU) +
+                          static_cast<std::size_t>(u)] = static_cast<char>(1);
+        }
+      }
+    }
+  }
+  lattice.coveredCount = static_cast<std::size_t>(
+      std::count(lattice.covered.begin(), lattice.covered.end(), static_cast<char>(1)));
+  const auto coveredArea = static_cast<double>(lattice.coveredCount);
+  if (lattice.coveredCount == 0 ||
+      std::abs(faceArea - coveredArea) > 1.0e-6 * std::max(1.0, coveredArea)) {
+    return std::nullopt;
+  }
+  return lattice;
+}
+
 SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const Eigen::MatrixXd &faceAxisX, const Eigen::MatrixXd &faceAxisY,
@@ -16595,7 +16812,8 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
                                 activeFaces, sourceAuthority, sourceEdgeFaces,
                                 sourceMatchingIndices, nullptr, nullptr,
                                 nullptr, &options, applicabilityFailure,
-                                applicabilityFrame, exactRepresentatives)) {
+                                applicabilityFrame, exactRepresentatives,
+                                /*boxDomainRequired=*/false)) {
     switch (applicabilityFailure.reason) {
     case SurfacePhaseFrontFailureReason::InvalidInput:
     case SurfacePhaseFrontFailureReason::DegenerateReferenceFrame:
@@ -16611,13 +16829,19 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
     return result;
   }
 
+  // Only a region whose boundary lies on lattice lines is this producer's domain.
+  if (!aligned_region_boundary(vertices, faces, applicabilityFrame, activeFaces)
+           .has_value()) {
+    return result;
+  }
   result.disposition = SurfaceCellProducerDisposition::Rejected;
   UniformPhaseFrame frame;
   if (!build_planar_phase_frame(vertices, faces, faceAxisX, faceAxisY,
                                 activeFaces, sourceAuthority, sourceEdgeFaces,
                                 sourceMatchingIndices, edgeMatching, edgeEffort,
                                 edgeTransitions, &options, result.failure,
-                                frame, exactRepresentatives)) {
+                                frame, exactRepresentatives,
+                                /*boxDomainRequired=*/false)) {
     return result;
   }
   if (frame.exactFrame.has_value()) {
@@ -16658,12 +16882,33 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
     result.gridU = std::max(1, static_cast<int>(std::llround(width / target)));
     result.gridV = std::max(1, static_cast<int>(std::llround(height / target)));
   }
+  // The region must be an aligned union of lattice cells. The lattice counts move to the nearest counts
+  // at which its boundary lies on lattice lines. Any other domain is outside this producer.
+  const auto boundary = aligned_region_boundary(vertices, faces, frame, activeFaces);
+  if (!boundary.has_value()) {
+    result.disposition = SurfaceCellProducerDisposition::NotApplicable;
+    return result;
+  }
+  const auto lattice = aligned_lattice_cover(vertices, faces, frame, *boundary,
+                                             result.gridU, result.gridV);
+  if (!lattice.has_value()) {
+    result.disposition = SurfaceCellProducerDisposition::NotApplicable;
+    return result;
+  }
+  result.gridU = lattice->gridU;
+  result.gridV = lattice->gridV;
   const double stepU = width / static_cast<double>(result.gridU);
   const double stepV = height / static_cast<double>(result.gridV);
   if (!(stepU > 0.0) || !(stepV > 0.0)) {
     set_phase_front_failure(result.failure, SurfacePhaseFrontFailureReason::InvalidGridStep);
     return result;
   }
+  const std::size_t coveredCellCount = lattice->coveredCount;
+  const auto isCovered = [&](const int u, const int v) {
+    return lattice->covered[static_cast<std::size_t>(v) *
+                                static_cast<std::size_t>(result.gridU) +
+                            static_cast<std::size_t>(u)] != 0;
+  };
 
   // With an exact frame the lattice nodes are exact rationals over the exact
   // extents, with the exact counts above.
@@ -16685,8 +16930,24 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
   const auto node_index = [nodeColumns](const int u, const int v) {
     return v * nodeColumns + u;
   };
+  // Only the corners of covered cells are located. Nodes inside a notch are not used.
+  std::vector<char> nodeUsed(points.size(), 0);
+  for (int v = 0; v < result.gridV; ++v) {
+    for (int u = 0; u < result.gridU; ++u) {
+      if (!isCovered(u, v)) {
+        continue;
+      }
+      for (const int corner : {node_index(u, v), node_index(u + 1, v),
+                               node_index(u + 1, v + 1), node_index(u, v + 1)}) {
+        nodeUsed[static_cast<std::size_t>(corner)] = static_cast<char>(1);
+      }
+    }
+  }
   for (int v = 0; v < nodeRows; ++v) {
     for (int u = 0; u < nodeColumns; ++u) {
+      if (nodeUsed[static_cast<std::size_t>(node_index(u, v))] == 0) {
+        continue;
+      }
       const Eigen::Vector2d uv(frame.minU + stepU * u,
                                frame.minV + stepV * v);
       std::optional<SurfacePhaseFrontFailureReason> refusal;
@@ -16777,6 +17038,9 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
   std::map<std::pair<int, int>, EdgeOwner> openEdges;
   for (int v = 0; v < result.gridV; ++v) {
     for (int u = 0; u < result.gridU; ++u) {
+      if (!isCovered(u, v)) {
+        continue;
+      }
       const std::array<int, 4> nodeIds{
           node_index(u, v), node_index(u + 1, v),
           node_index(u + 1, v + 1), node_index(u, v + 1)};
@@ -16993,9 +17257,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
   }
   result.faceBranchRotation = frame.faceBranchRotation;
   result.succeeded =
-      !result.cells.empty() &&
-      result.cells.size() ==
-          static_cast<std::size_t>(result.gridU * result.gridV);
+      !result.cells.empty() && result.cells.size() == coveredCellCount;
   if (result.succeeded) {
     result.disposition = SurfaceCellProducerDisposition::Produced;
   } else {
@@ -24978,7 +25240,7 @@ SurfaceCellNetwork build_surface_cell_network(
                 *network.sourceTopologyRegions, sourceEdges,
                 sourceMatchingIndices, edgeMatching, edgeEffort,
                 edgeTransitions, &authoritativeOptions, probeFailure, frame,
-                exactRepresentatives)) {
+                exactRepresentatives, /*boxDomainRequired=*/true)) {
           endpointEvidence << ";a2bProbe" << label
                            << "Frame=not-planar";
           return;
