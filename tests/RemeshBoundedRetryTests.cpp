@@ -537,12 +537,12 @@ TEST(RemeshBoundedRetry, ScaledPlaneMeshRouteProducesWithoutArcIdentityRefusal) 
   }
 }
 
-// The tube rotated by cylinder_rotation is refused on the exact path at lengthRatio 0.16. The
-// bounded retry produces its quads, a tube whose two boundary loops are its rims.
-TEST(RemeshBoundedRetry, RotatedCylinderProducesItsQuadsOnTheBoundedRetry) {
+// The tube rotated by cylinder_rotation is produced on the exact path at lengthRatio 0.16, with no
+// bounded retry. Its quads form a tube whose two boundary loops are its rims.
+TEST(RemeshBoundedRetry, RotatedCylinderProducesItsQuadsOnTheExactPath) {
   const SurfaceInput cylinder = load_cylinder(cylinder_rotation());
   RemeshResult result = remesh_raw(cylinder, surface_cell_options(0.16));
-  expect_quad_mesh_of_input(result, cylinder, "BoundedRetry");
+  expect_quad_mesh_of_input(result, cylinder, "Exact");
   ASSERT_TRUE(result.is_produced());
   EXPECT_EQ(2, count_boundary_loops(result.product().faces));
 }
