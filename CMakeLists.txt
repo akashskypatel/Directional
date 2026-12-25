@@ -678,7 +678,8 @@ if(DIRECTIONAL_BUILD_GUI)
       src/gui/GuiSimplify.cpp
       src/gui/SessionLog.cpp
       src/gui/GuiField.cpp
-      src/gui/GuiRemesh.cpp)
+      src/gui/GuiRemesh.cpp
+      src/gui/RemeshRunMapping.cpp)
 
   if(WIN32)
     list(APPEND _directional_gui_sources src/gui/FileDialogWindows.cpp)

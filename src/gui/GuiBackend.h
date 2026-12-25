@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -37,9 +38,17 @@ struct FieldData {
   Eigen::MatrixXd raw;
 };
 
+/// Remesh backend selected in the GUI. SurfaceCells is the GUI default; the
+/// older integer backend stays selectable.
+enum class RemeshBackend { LegacyInteger, SurfaceCells };
+
 struct QuadMeshData {
   Eigen::MatrixXd vertices;
   Eigen::MatrixXi faces;
+  /// Backend that produced the mesh.
+  RemeshBackend backend = RemeshBackend::LegacyInteger;
+  /// Whether the SurfaceCells run used its bounded numeric retry.
+  bool boundedNumericRetry = false;
 };
 
 struct MeshSimplificationOptions {
@@ -115,6 +124,7 @@ struct FieldOptions {
 };
 
 struct RemeshOptions {
+  RemeshBackend backend = RemeshBackend::SurfaceCells;
   double lengthRatio = 0.02;
   bool integralSeamless = true;
   bool roundSeams = false;
@@ -125,6 +135,28 @@ struct RemeshOptions {
 struct AutoRemeshResult {
   FieldData field;
   QuadMeshData quadMesh;
+};
+
+/// Where and why SurfaceCells refused a remesh, as the library reports it.
+struct RemeshRefusal {
+  std::string code;
+  std::string stage;
+  std::string detail;
+  /// Stop location on the input mesh; has no location when the run named none.
+  visualization::SurfaceCellTracingDisplay tracing;
+};
+
+/// Thrown when a remesh is refused. It carries no quad mesh.
+class RemeshRefusedError : public std::runtime_error {
+public:
+  explicit RemeshRefusedError(RemeshRefusal refusal);
+
+  [[nodiscard]] const RemeshRefusal &refusal() const noexcept {
+    return refusal_;
+  }
+
+private:
+  RemeshRefusal refusal_;
 };
 
 /// Display data for the SurfaceCells products retained by one run. A product

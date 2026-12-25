@@ -562,6 +562,12 @@ field-extraction and quad-remeshing pipeline.
   detected feature edges (section 10).
 - Save fields through the existing field-conversion implementation.
 - Save pure quad meshes as OBJ or OFF.
+- Choose the remesh backend in the Remesh options section: SurfaceCells (the GUI
+  default) or the older LegacyInteger backend. The quad remesh reports which backend
+  ran, its quad and vertex counts, and whether the bounded numeric retry was used.
+  A SurfaceCells refusal shows its code, stage and detail, highlights the stop
+  location, and leaves no quad mesh on screen; the GUI never falls back to the other
+  backend.
 - Run field extraction and remeshing asynchronously so the viewer remains responsive.
 
 ### Build prerequisites

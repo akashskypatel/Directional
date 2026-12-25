@@ -132,6 +132,7 @@ struct TaskResult {
   std::string fieldLabel;
   std::string message;
   std::string error;
+  std::optional<directional::gui::RemeshRefusal> refusal;
 };
 
 std::filesystem::path default_sibling_path(const std::filesystem::path &input,
@@ -303,6 +304,8 @@ private:
   std::optional<directional::gui::QuadMeshData> quadMesh_;
   std::optional<directional::gui::SurfaceCellDiagnosticsData>
       surfaceCellDiagnostics_;
+  /// The stop display in surfaceCellDiagnostics_ came from a refused remesh.
+  bool surfaceCellStopFromRemesh_ = false;
   std::optional<directional::visualization::FieldStreamlines> streamlines_;
   std::optional<directional::visualization::FieldAlignedNetworkPolylines>
       fieldNetwork_;
@@ -394,7 +397,7 @@ private:
     uploadedField_.reset();
     fieldComparison_.reset();
     comparisonContext_.reset();
-    quadMesh_.reset();
+    clear_quad_mesh();
     clear_surface_cell_diagnostics();
     clear_streamlines();
     clear_field_network();
@@ -410,12 +413,29 @@ private:
     if (polyscope::hasPointCloud(kUploadedFieldGlyphName)) {
       polyscope::removePointCloud(kUploadedFieldGlyphName);
     }
+    if (polyscope::hasSurfaceMesh(kInputMeshName)) {
+      polyscope::getSurfaceMesh(kInputMeshName)
+          ->removeQuantity(kDeviationHeatmapName, false);
+    }
+  }
+
+  // Without a quad mesh the input mesh is the only surface, so it is shown again.
+  void clear_quad_mesh() {
+    quadMesh_.reset();
     if (polyscope::hasSurfaceMesh(kQuadMeshName)) {
       polyscope::removeSurfaceMesh(kQuadMeshName);
     }
     if (polyscope::hasSurfaceMesh(kInputMeshName)) {
-      polyscope::getSurfaceMesh(kInputMeshName)
-          ->removeQuantity(kDeviationHeatmapName, false);
+      polyscope::getSurfaceMesh(kInputMeshName)->setEnabled(true);
+    }
+  }
+
+  // A remesh clears the previous quad mesh and any stop display left by a
+  // refused remesh before it runs, so neither outlives the new run.
+  void clear_remesh_results() {
+    clear_quad_mesh();
+    if (surfaceCellStopFromRemesh_) {
+      clear_surface_cell_diagnostics();
     }
   }
 
@@ -588,6 +608,7 @@ private:
 
   void clear_surface_cell_diagnostics() {
     surfaceCellDiagnostics_.reset();
+    surfaceCellStopFromRemesh_ = false;
     remove_surface_cell_layers();
   }
 
@@ -1160,6 +1181,7 @@ private:
     const directional::gui::FieldOptions fieldOptions = current_field_options();
     const directional::gui::RemeshOptions remeshOptions = remeshOptions_;
     enable_verbose_session_log_if_needed(remeshOptions.verbose);
+    clear_remesh_results();
     const auto progress = progress_;
     progress_->update(0, 100, "Starting automatic remesh");
 
@@ -1184,6 +1206,9 @@ private:
                 ? "Auto-calculated smooth power field"
                 : "Auto-calculated regularized-curvature field";
         result.message = result.fieldLabel + " and generated a quad mesh.";
+      } catch (const directional::gui::RemeshRefusedError &refusal) {
+        result.error = refusal.what();
+        result.refusal = refusal.refusal();
       } catch (const std::exception &error) {
         result.error = error.what();
       }
@@ -1271,6 +1296,7 @@ private:
     const directional::gui::FieldData field = *uploadedField_;
     const directional::gui::RemeshOptions options = remeshOptions_;
     enable_verbose_session_log_if_needed(options.verbose);
+    clear_remesh_results();
     const auto progress = progress_;
     progress_->update(0, 100, "Starting field-guided remesh");
 
@@ -1285,6 +1311,9 @@ private:
             });
         result.hasQuadMesh = true;
         result.message = "Generated a quad mesh from the uploaded field.";
+      } catch (const directional::gui::RemeshRefusedError &refusal) {
+        result.error = refusal.what();
+        result.refusal = refusal.refusal();
       } catch (const std::exception &error) {
         result.error = error.what();
       }
@@ -1562,6 +1591,16 @@ private:
     }
 
     TaskResult result = task_.get();
+    if (result.refusal.has_value()) {
+      // The refused run is the latest SurfaceCells run, so its stop location
+      // takes the place of the diagnostics display.
+      directional::gui::SurfaceCellDiagnosticsData stop;
+      stop.tracing = result.refusal->tracing;
+      stop.pipelineStage = result.refusal->stage;
+      surfaceCellDiagnostics_ = std::move(stop);
+      surfaceCellStopFromRemesh_ = true;
+      visualize_surface_cell_diagnostics();
+    }
     if (!result.error.empty()) {
       set_error(result.error);
       return;
@@ -1608,6 +1647,7 @@ private:
     }
     if (result.hasSurfaceCellDiagnostics) {
       surfaceCellDiagnostics_ = std::move(result.surfaceCellDiagnostics);
+      surfaceCellStopFromRemesh_ = false;
       visualize_surface_cell_diagnostics();
     }
     if (result.hasComparison) {
@@ -2475,6 +2515,33 @@ void save_quad_mesh() {
 
     if (ImGui::CollapsingHeader("Remesh options",
                                 ImGuiTreeNodeFlags_DefaultOpen)) {
+      draw_labeled_full_width_control(
+          "Remesh backend (auto-calculate and uploaded-field remesh)", [this] {
+            int choice =
+                remeshOptions_.backend ==
+                        directional::gui::RemeshBackend::SurfaceCells
+                    ? 0
+                    : 1;
+            const char *backends[] = {"SurfaceCells (default)",
+                                      "LegacyInteger (older)"};
+            if (ImGui::Combo("##remesh_backend", &choice, backends, 2)) {
+              remeshOptions_.backend =
+                  choice == 0 ? directional::gui::RemeshBackend::SurfaceCells
+                              : directional::gui::RemeshBackend::LegacyInteger;
+            }
+          });
+      if (quadMesh_.has_value()) {
+        ImGui::TextWrapped(
+            "Quad remesh: %s, %d quads, %d vertices%s.",
+            quadMesh_->backend == directional::gui::RemeshBackend::SurfaceCells
+                ? "SurfaceCells"
+                : "LegacyInteger",
+            static_cast<int>(quadMesh_->faces.rows()),
+            static_cast<int>(quadMesh_->vertices.rows()),
+            quadMesh_->boundedNumericRetry ? ", bounded numeric retry used"
+                                           : "");
+      }
+
       draw_labeled_full_width_control(
           "Target edge-length ratio (> 0; typical: 0.005 to 0.1)", [this] {
             ImGui::InputDouble("##length_ratio", &remeshOptions_.lengthRatio,

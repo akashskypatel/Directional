@@ -36,6 +36,7 @@ directional_compiled_api_tests contract-required CompiledLibrary.*-CompiledLibra
 directional_compiled_api_tests intent-smoke CompiledLibrary.ExposesBuildInformation:CompiledLibrary.LinksPipelineImplementation
 directional_compiled_api_tests contract-required CutGraphDisplay.*
 directional_compiled_api_tests contract-required FieldAlignedNetworkPolylines.*
+directional_compiled_api_tests contract-required GuiRemeshMapping.* # GUI backend selection, quad output and refusal mapping
 directional_compiled_api_tests contract-required FieldStreamlines.*
 directional_compiled_api_tests intent-smoke FloatingPointContraction.ExactTieStaysZeroUnderProjectPolicy:FloatingPointContraction.FusedEvaluationOfTheSameInputsBreaksTheTie # the exact-tie witness of the contraction policy (E02-T01)
 directional_compiled_api_tests contract-required MaterializationDiagnosticsDisplay.*

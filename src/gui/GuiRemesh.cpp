@@ -1,6 +1,7 @@
 #include "GuiBackend.h"
 
 #include "RemeshOutput.h"
+#include "RemeshRunMapping.h"
 
 #include <stdexcept>
 #include <string>
@@ -16,14 +17,8 @@ QuadMeshData remesh_with_field(const MeshData &mesh, const FieldData &field,
   validate_field(field, mesh.faces.rows());
   validate_options({}, options);
 
-  pipeline::RemeshOptions pipelineOptions;
-  pipelineOptions.lengthRatio = options.lengthRatio;
-  pipelineOptions.integralSeamless = options.integralSeamless;
-  pipelineOptions.roundSeams = options.roundSeams;
-  pipelineOptions.useTriFlowDcelSimplification =
-      options.useTriFlowDcelSimplification;
-  pipelineOptions.verbose = options.verbose;
-  pipelineOptions.progress = std::move(progress);
+  const pipeline::RemeshOptions pipelineOptions =
+      remesh_pipeline_options(options, std::move(progress));
 
   pipeline::RemeshResult remesh;
   if (field.raw.rows() == mesh.faces.rows() && field.raw.cols() == 12) {
@@ -34,6 +29,9 @@ QuadMeshData remesh_with_field(const MeshData &mesh, const FieldData &field,
         mesh.vertices, mesh.faces, field.primary, field.secondary,
         pipelineOptions);
   }
+  if (options.backend == RemeshBackend::SurfaceCells) {
+    return surface_cells_quad_mesh(mesh, remesh);
+  }
   if (!remesh.is_produced()) {
     throw std::runtime_error(
         "Remeshing failed while assembling the output mesh.");
@@ -41,7 +39,7 @@ QuadMeshData remesh_with_field(const MeshData &mesh, const FieldData &field,
 
   const cli::QuadMeshData quad = cli::quadrangulate_remeshed_mesh(
       remesh.product().vertices, remesh.product().degrees, remesh.product().faces);
-  return {quad.vertices, quad.faces};
+  return {quad.vertices, quad.faces, RemeshBackend::LegacyInteger, false};
 }
 
 SurfaceCellDiagnosticsData run_surface_cell_diagnostics(
