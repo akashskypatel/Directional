@@ -2947,10 +2947,16 @@ struct SourceSurfaceClassifierOptions {
   /// supplied in barrierEdges. Set false to split at adjacent face-normal dots
   /// below normalCompatibility.
   bool traverseUnmarkedSharpBends = true;
-  /// Unitless cosine threshold in [0, 1]. It is used both by the optional
-  /// sharp-bend split and, with opposite sign, to identify opposing sheets.
+  /// Unitless cosine threshold in [0, 1]. Adjacent faces whose normal dot is
+  /// below it form a sharp bend: the optional sharp-bend split separates them,
+  /// and a close-sheet route may not cross them. With opposite sign it
+  /// identifies opposing sheets.
   double normalCompatibility = 0.25;
   /// Euclidean close-sheet search radius measured in mean source-edge lengths.
+  /// Opposing faces inside the radius stay in one sheet when a surface route
+  /// between their centroids that crosses no sharp bend is at most pi times
+  /// their separation, as the opposite walls of a round tube are; otherwise
+  /// they are split.
   double closeSheetRadiusMeanEdges = 2.5;
   /// Faces within this many source-edge adjacency rings are intrinsically
   /// local and therefore excluded from close/opposing-sheet conflicts.

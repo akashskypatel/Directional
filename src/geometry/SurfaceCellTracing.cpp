@@ -9400,6 +9400,133 @@ bool trace_respects_source_component(const SurfaceTraceResult &trace,
 
 namespace directional::geometry::surface_cell_tracing_detail {
 
+namespace {
+
+// Surface routes between face centroids for the source-surface classifier.
+// Nodes are the face centroids and the edge midpoints. Inside each face, its
+// centroid and its three edge midpoints are joined pairwise by straight
+// segments that lie on that face, so every route found is a path on the
+// surface and is never shorter than the surface distance between the two
+// centroids. A route within a bound therefore certifies that the surface
+// connects the two faces without a detour longer than the bound. Routes never
+// cross an edge at a sharp bend (the sharp-bend test of the classifier), so a
+// route stays on one smooth sheet.
+class SurfaceRouteSearch {
+public:
+  SurfaceRouteSearch(const Eigen::MatrixXd &vertices,
+                     const Eigen::MatrixXi &faces,
+                     const std::vector<Eigen::RowVector3d> &centroids,
+                     const std::vector<Eigen::RowVector3d> &normals,
+                     const double normalCompatibility) {
+    const int faceCount = static_cast<int>(faces.rows());
+    std::vector<Eigen::RowVector3d> positions(centroids);
+    std::map<std::pair<int, int>, int> midpointNode;
+    std::map<std::pair<int, int>, std::vector<int>> facesOfEdge;
+    for (int face = 0; face < faceCount; ++face) {
+      for (int corner = 0; corner < 3; ++corner) {
+        const int a = faces(face, corner);
+        const int b = faces(face, (corner + 1) % 3);
+        const std::pair<int, int> edge{std::min(a, b), std::max(a, b)};
+        facesOfEdge[edge].push_back(face);
+        if (midpointNode.find(edge) == midpointNode.end()) {
+          midpointNode.emplace(edge,
+                               faceCount + static_cast<int>(midpointNode.size()));
+          positions.push_back(0.5 * (row3(vertices, a) + row3(vertices, b)));
+        }
+      }
+    }
+    // An edge is a sharp bend when two faces on it have normals with a dot
+    // below normalCompatibility, the same test the optional sharp-bend split
+    // applies to adjacent faces. Routes never cross a sharp bend.
+    std::vector<char> blocked(positions.size(), 0);
+    for (const auto &[edge, incident] : facesOfEdge) {
+      for (std::size_t i = 0; i < incident.size(); ++i) {
+        for (std::size_t j = i + 1; j < incident.size(); ++j) {
+          if (normals[static_cast<std::size_t>(incident[i])].dot(
+                  normals[static_cast<std::size_t>(incident[j])]) <
+              normalCompatibility) {
+            blocked[static_cast<std::size_t>(midpointNode.at(edge))] = 1;
+          }
+        }
+      }
+    }
+    adjacency_.assign(positions.size(), {});
+    for (int face = 0; face < faceCount; ++face) {
+      std::array<int, 4> nodes{face, 0, 0, 0};
+      for (int corner = 0; corner < 3; ++corner) {
+        const int a = faces(face, corner);
+        const int b = faces(face, (corner + 1) % 3);
+        nodes[static_cast<std::size_t>(corner) + 1] =
+            midpointNode.at({std::min(a, b), std::max(a, b)});
+      }
+      for (std::size_t i = 0; i < nodes.size(); ++i) {
+        for (std::size_t j = i + 1; j < nodes.size(); ++j) {
+          const auto u = static_cast<std::size_t>(nodes[i]);
+          const auto v = static_cast<std::size_t>(nodes[j]);
+          if (blocked[u] != 0 || blocked[v] != 0) {
+            continue;
+          }
+          const double length = (positions[u] - positions[v]).norm();
+          adjacency_[u].push_back({nodes[j], length});
+          adjacency_[v].push_back({nodes[i], length});
+        }
+      }
+    }
+    best_.assign(positions.size(), std::numeric_limits<double>::infinity());
+  }
+
+  // True when a route from the centroid of face source to the centroid of
+  // face target exists with length at most bound. The search stops at the
+  // bound, so its cost is limited to the surface within that distance.
+  bool has_route_within(const int source, const int target,
+                        const double bound) {
+    const double infinity = std::numeric_limits<double>::infinity();
+    using Entry = std::pair<double, int>;
+    std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>>
+        frontier;
+    bool reached = false;
+    best_[static_cast<std::size_t>(source)] = 0.0;
+    touched_.push_back(source);
+    frontier.push({0.0, source});
+    while (!frontier.empty() && !reached) {
+      const auto [distance, node] = frontier.top();
+      frontier.pop();
+      if (distance > best_[static_cast<std::size_t>(node)]) {
+        continue;
+      }
+      if (node == target) {
+        reached = true;
+        break;
+      }
+      for (const auto &[next, length] :
+           adjacency_[static_cast<std::size_t>(node)]) {
+        const double candidate = distance + length;
+        double &bestNext = best_[static_cast<std::size_t>(next)];
+        if (candidate > bound || candidate >= bestNext) {
+          continue;
+        }
+        if (bestNext == infinity) {
+          touched_.push_back(next);
+        }
+        bestNext = candidate;
+        frontier.push({candidate, next});
+      }
+    }
+    for (const int node : touched_) {
+      best_[static_cast<std::size_t>(node)] = infinity;
+    }
+    touched_.clear();
+    return reached;
+  }
+
+private:
+  std::vector<std::vector<std::pair<int, double>>> adjacency_;
+  std::vector<double> best_;
+  std::vector<int> touched_;
+};
+
+} // namespace
+
 bool source_surface_classifier_options_valid(
     const SourceSurfaceClassifierOptions &options) {
   return std::isfinite(options.normalCompatibility) &&
@@ -9525,6 +9652,24 @@ SourceSurfaceLabels classify_source_surface_labels(
     throw std::invalid_argument(
         "source-surface close-sheet radius is not representable.");
   }
+  // Opposing faces that are close in space stay in one sheet when a surface
+  // route between their centroids, crossing no sharp bend, is at most pi times
+  // their straight separation. An ideal round tube gives pi/2 between
+  // diametrically opposite walls (half a circumference over a diameter), so pi
+  // is twice that. The route runs longer than the surface geodesic. Measured
+  // against the geodesic (analytic on cylinders, a fine grid on the torus), the
+  // route is 1.03 times the geodesic on a single-row tube of 8 columns whose
+  // quads are about 1.3 times taller than wide, 1.14 on cylinder 8x3, 1.30 on
+  // cylinder 6x3, 1.40 on the same tube with quads about 5 times taller than
+  // wide, 1.70 at the worst close opposing pair of the committed torus, 3.08
+  // with quads about 20 times taller than wide, and 6.47 with quads about 51
+  // times taller. On the last two tubes the route exceeds pi times the
+  // separation, so the walls stay in separate sheets, the base sheet count of
+  // three. Walls whose connecting route is longer than pi times the separation
+  // remain separate sheets.
+  const double maxSurfaceDetourRatio = std::acos(-1.0);
+  SurfaceRouteSearch surfaceRoutes(vertices, faces, centroids, normals,
+                                   options.normalCompatibility);
 
   using GridKey = std::array<std::int64_t, 3>;
   Eigen::RowVector3d gridOrigin = Eigen::RowVector3d::Zero();
@@ -9691,6 +9836,15 @@ SourceSurfaceLabels classify_source_surface_labels(
                 if (normals[static_cast<std::size_t>(neighbor)].dot(
                         normals[static_cast<std::size_t>(sheetFace)]) <
                     -options.normalCompatibility) {
+                  const double separation =
+                      (centroids[static_cast<std::size_t>(neighbor)] -
+                       centroids[static_cast<std::size_t>(sheetFace)])
+                          .norm();
+                  if (surfaceRoutes.has_route_within(
+                          neighbor, sheetFace,
+                          maxSurfaceDetourRatio * separation)) {
+                    continue;
+                  }
                   closeSheetConflict = true;
                   break;
                 }

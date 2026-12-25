@@ -8292,9 +8292,10 @@ void append_retraced_trace_selection_receipt(
 }
 
 Cp4cProductionFixture build_cp4c_production_fixture(
-    const std::string &fixtureStem, const std::string &fixtureName) {
+    const std::string &fixtureStem, const std::string &fixtureName,
+    directional::pipeline::RemeshOptions options = cp4c_remesh_options()) {
   Cp4cProductionFixture fixture =
-      build_cp4c_pipeline_products_fixture(fixtureStem, fixtureName);
+      build_cp4c_pipeline_products_fixture(fixtureStem, fixtureName, options);
   if (!fixture.loadError.empty()) {
     throw std::runtime_error(fixture.loadError);
   }
@@ -8332,6 +8333,17 @@ Cp4cProductionFixture build_cp4c_production_fixture(
 const Cp4cProductionFixture &cp4c_torus_fixture() {
   static const Cp4cProductionFixture fixture =
       build_cp4c_production_fixture("torus", "torus");
+  return fixture;
+}
+
+// The committed torus with sharp-bend classifier options, the same options as
+// sharp_bend_torus_classifier_options in
+// SurfaceCellTransitionQuotientTests.cpp.
+const Cp4cProductionFixture &cp4c_sharp_bend_torus_fixture() {
+  directional::pipeline::RemeshOptions options = cp4c_remesh_options();
+  options.surfaceCells.sourceClassifier.normalCompatibility = 0.6;
+  static const Cp4cProductionFixture fixture =
+      build_cp4c_production_fixture("torus", "torus", options);
   return fixture;
 }
 
@@ -8919,16 +8931,17 @@ TEST(SurfaceCutGraph, PruningKeepsNonFixedArcBetweenFixedArcs) {
   EXPECT_EQ(dead_end_prune::prune_dead_end_cut_arcs(cuts, fixed), cuts);
 }
 
-// The committed torus's production source authority holds a topology region
-// spanning two isolation sheets with an internal isolation seam. Sheets bound
-// neither regions nor arcs, so the seam is no arc of the plan; its genus-one
-// cuts are, and every Cut arc lies on a region walk. The region quad chain
-// therefore stops at its schedule or corner-side stage, before any stage
-// reads source sheets, with the failure its own stage producer reports.
-TEST(RegionQuadMeshChainIsolationSheets,
-     TorusMultiSheetRegionIsDeclinedBeforeAnySheetIsRead) {
+// The torus with sharp-bend classifier options has a production source
+// authority whose topology region spans several isolation sheets with internal
+// isolation seams. With the default classifier options the committed torus is
+// one sheet with no seam. Sheets bound neither regions nor arcs, so the seam is
+// no arc of the plan; its genus-one cuts are, and every Cut arc lies on a
+// region walk. The region quad chain therefore stops at its schedule or
+// corner-side stage, before any stage reads source sheets, with the failure its
+// own stage producer reports.
+TEST(RegionQuadMeshChainIsolationSheets, SharpBendTorusMultiSheetRegionIsDeclinedBeforeAnySheetIsRead) {
   namespace g = directional::geometry;
-  const auto &fixture = cp4c_torus_fixture();
+  const auto &fixture = cp4c_sharp_bend_torus_fixture();
   ASSERT_TRUE(fixture.sourceAuthority.has_value());
   ASSERT_TRUE(fixture.network.has_value());
   ASSERT_TRUE(fixture.plan.has_value());

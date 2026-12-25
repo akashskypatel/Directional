@@ -47,22 +47,36 @@ Eigen::MatrixXd read_rawfield(const std::filesystem::path &path,
   return raw;
 }
 
-// The first committed fixture whose published regions carry an isolation
-// seam between at least two sheets, so the seam checks are non-vacuous.
+// The first candidate whose published regions carry an isolation seam between
+// at least two sheets, so the seam checks are non-vacuous. The committed torus
+// under default classifier options is one sheet, so the sharp-bend torus
+// candidate supplies the multi-sheet region.
 const ProducedRegions &produced_regions() {
   static const std::optional<ProducedRegions> cached = [] {
+    struct Source {
+      std::string stem;
+      std::string label;
+      directional::geometry::SourceSurfaceClassifierOptions classifier;
+    };
+    directional::geometry::SourceSurfaceClassifierOptions sharpBends;
+    sharpBends.normalCompatibility = 0.6;
+    const std::vector<Source> sources = {
+        {"torus", "torus", {}},
+        {"genus_two", "genus_two", {}},
+        {"sphere_prescribed", "sphere_prescribed", {}},
+        {"torus", "torus-sharp-bends", sharpBends}};
     std::string rejected;
-    for (const std::string name : {"torus", "genus_two", "sphere_prescribed"}) {
+    for (const Source &source : sources) {
       ProducedRegions candidate;
-      candidate.fixture = name;
+      candidate.fixture = source.label;
       const auto meshPath = directional::tests::benchmark_fixture_path(
-          "milestone-g/" + name + ".obj");
+          "milestone-g/" + source.stem + ".obj");
       if (!directional::readOBJ(meshPath.string(), candidate.mesh)) {
-        rejected += name + ":unreadable ";
+        rejected += source.label + ":unreadable ";
         continue;
       }
       const Eigen::MatrixXd raw = read_rawfield(
-          directional::tests::benchmark_fixture_path("milestone-g/" + name +
+          directional::tests::benchmark_fixture_path("milestone-g/" + source.stem +
                                                      ".rawfield"),
           static_cast<int>(candidate.mesh.F.rows()));
 
@@ -74,19 +88,20 @@ const ProducedRegions &produced_regions() {
       options.surfaceCells.allowSourceGridRecovery = false;
       options.surfaceCells.retainIntermediateGeometry = true;
       options.parallelizeComponents = false;
+      options.surfaceCells.sourceClassifier = source.classifier;
       const auto result = directional::pipeline::remesh_from_raw_cross_field(
           candidate.mesh.V, candidate.mesh.F, raw, options);
       const auto &regions =
           result.surfaceCellContext.productSnapshots.sourceTopologyRegions;
       if (!regions.has_value()) {
-        rejected += name + ":" + result.diagnostics.terminalFailureStage + " ";
+        rejected += source.label + ":" + result.diagnostics.terminalFailureStage + " ";
         continue;
       }
       const bool hasSeam = std::any_of(
           regions->regions().begin(), regions->regions().end(),
           [](const auto &region) { return !region.isolation_seams().empty(); });
       if (!hasSeam) {
-        rejected += name + ":no-isolation-seam ";
+        rejected += source.label + ":no-isolation-seam ";
         continue;
       }
       candidate.regions = *regions;

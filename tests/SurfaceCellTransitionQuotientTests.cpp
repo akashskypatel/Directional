@@ -781,7 +781,8 @@ PhaseFrontFixture make_committed_fixture(const std::string &name,
   return fixture;
 }
 
-PhaseFrontFixture make_torus_pipeline_fixture() {
+PhaseFrontFixture make_torus_pipeline_fixture(
+    const directional::geometry::SourceSurfaceClassifierOptions &classifier = {}) {
   PhaseFrontFixture fixture;
   const auto meshPath = directional::tests::benchmark_fixture_path(
       "milestone-g/torus.obj");
@@ -823,6 +824,7 @@ PhaseFrontFixture make_torus_pipeline_fixture() {
     throw std::runtime_error(
         "Torus pipeline requires the row408 18-edge hard-rail authority");
   }
+  options.surfaceCells.sourceClassifier = classifier;
   const auto result = directional::pipeline::remesh_from_raw_cross_field(
       fixture.mesh.V, fixture.mesh.F, raw, options);
   if (!result.surfaceCellContext.hasTraceNetwork) {
@@ -958,6 +960,25 @@ const PhaseFrontFixture &direct_materializer_base_fixture() {
 
 const PhaseFrontFixture &torus_fixture() {
   static const PhaseFrontFixture fixture = make_torus_pipeline_fixture();
+  return fixture;
+}
+
+// The committed torus with its bends counted as sharp. Adjacent faces whose normals
+// have a cosine below 0.6, a turn of more than about 53 degrees, are sharp bends:
+// a close-sheet route may not cross them, and opposing faces need a cosine below
+// -0.6. The committed torus turns by 26 degrees across 48 edges and by 58 and 61
+// degrees across 72 edges, so with these options the classifier splits it into
+// five sheets. The default options keep it in one sheet.
+directional::geometry::SourceSurfaceClassifierOptions
+sharp_bend_torus_classifier_options() {
+  directional::geometry::SourceSurfaceClassifierOptions options;
+  options.normalCompatibility = 0.6;
+  return options;
+}
+
+const PhaseFrontFixture &sharp_bend_torus_fixture() {
+  static const PhaseFrontFixture fixture =
+      make_torus_pipeline_fixture(sharp_bend_torus_classifier_options());
   return fixture;
 }
 
@@ -1691,7 +1712,8 @@ std::vector<ProducedTorusSourceWitness> enumerate_torus_source_witnesses(
 }
 
 ProducedTorusWitnessFixture make_nonzero_z4_torus_witness_fixture(
-    const bool oddFaceGaugeRelabel = false) {
+    const bool oddFaceGaugeRelabel = false,
+    const directional::geometry::SourceSurfaceClassifierOptions &classifier = {}) {
   PhaseFrontFixture fixture;
   const auto meshPath = directional::tests::benchmark_fixture_path(
       "milestone-g/torus.obj");
@@ -1763,6 +1785,7 @@ ProducedTorusWitnessFixture make_nonzero_z4_torus_witness_fixture(
          static_cast<int>(edge.second().index())});
   }
 
+  options.surfaceCells.sourceClassifier = classifier;
   const auto result = directional::pipeline::remesh_from_raw_cross_field(
       fixture.mesh.V, fixture.mesh.F, raw, options);
   const auto &snapshots = result.surfaceCellContext.productSnapshots;
@@ -1914,6 +1937,13 @@ const ProducedTorusWitnessFixture &odd_gauge_torus_witness_fixture() {
 const ProducedTorusWitnessFixture &nonzero_z4_torus_witness_fixture() {
   static const ProducedTorusWitnessFixture fixture =
       make_nonzero_z4_torus_witness_fixture();
+  return fixture;
+}
+
+const ProducedTorusWitnessFixture &sharp_bend_nonzero_z4_torus_witness_fixture() {
+  static const ProducedTorusWitnessFixture fixture =
+      make_nonzero_z4_torus_witness_fixture(false,
+                                            sharp_bend_torus_classifier_options());
   return fixture;
 }
 
@@ -6325,7 +6355,7 @@ TEST(M6CP1, A7CopiesA6TopologyWithoutClassMutation) {
 }
 
 TEST(M6CP1, NonzeroZ4WitnessPassesProductionCompletionOwnership) {
-  const auto &witness = nonzero_z4_torus_witness_fixture();
+  const auto &witness = sharp_bend_nonzero_z4_torus_witness_fixture();
   const auto materialized =
       directional::pipeline::build_authoritative_phase_front_mesh(
           witness.fixture.mesh.V, witness.fixture.mesh.F,
@@ -8324,8 +8354,8 @@ TEST(M5CP3, ProducedTorusPublishesTwoCanonicalPeriodicRelationsAndOwnedEdges) {
   EXPECT_GE(promotedIntervalEdges, 2U);
 }
 
-TEST(M5CP4, ProducedTorusPeriodicRelationOwnsMultiIsolationRegion) {
-  const auto &fixture = torus_fixture();
+TEST(M5CP4, ProducedSharpBendTorusPeriodicRelationOwnsMultiIsolationRegion) {
+  const auto &fixture = sharp_bend_torus_fixture();
   ASSERT_EQ(SurfaceCellProducerDisposition::Produced,
             fixture.network.phaseFront.disposition())
       << "fact 1: committed torus phase front is pipeline-produced";

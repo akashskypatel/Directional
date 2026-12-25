@@ -16,6 +16,7 @@
 #include <directional/validation/ValidationVisualizer.h>
 
 #include <algorithm>
+#include <numbers>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -18667,4 +18668,145 @@ TEST(BoundedDiskChartLocate, ThinTriangleCapKeepsNodeBetweenCapAndRoundingTermEx
   EXPECT_EQ(point.barycentric(0), 0.5);
   EXPECT_EQ(point.barycentric(1), 0.0);
   EXPECT_EQ(point.barycentric(2), 0.5);
+}
+
+namespace {
+
+struct TubeMesh {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+};
+
+// Open tube over a closed ring of wall corners, one ring of vertices per row.
+// Faces are wound so that their normals point out of the tube.
+TubeMesh make_ring_tube(const std::vector<Eigen::Vector2d> &ring,
+                        const int rows, const double height) {
+  const int sides = static_cast<int>(ring.size());
+  TubeMesh mesh;
+  mesh.vertices.resize(sides * (rows + 1), 3);
+  for (int row = 0; row <= rows; ++row) {
+    for (int side = 0; side < sides; ++side) {
+      mesh.vertices.row(row * sides + side) << ring[side].x(), ring[side].y(),
+          height * row / rows;
+    }
+  }
+  mesh.faces.resize(2 * sides * rows, 3);
+  int face = 0;
+  for (int row = 0; row < rows; ++row) {
+    for (int side = 0; side < sides; ++side) {
+      const int a = row * sides + side;
+      const int b = row * sides + (side + 1) % sides;
+      const int c = (row + 1) * sides + (side + 1) % sides;
+      const int d = (row + 1) * sides + side;
+      mesh.faces.row(face++) << a, b, c;
+      mesh.faces.row(face++) << a, c, d;
+    }
+  }
+  return mesh;
+}
+
+} // namespace
+
+TEST(SurfaceSourceClassifier, CoarseRoundTubeStaysOneSheetUnderRigidMotionAndScale) {
+  // Eight wall columns and three rows around a unit circle, the cyl_8x3
+  // shape. Opposite walls are one tube surface, not two sheets, so the whole
+  // tube is one local sheet wherever it is placed and however large it is.
+  std::vector<Eigen::Vector2d> ring;
+  for (int side = 0; side < 8; ++side) {
+    const double angle = 2.0 * std::numbers::pi * side / 8.0;
+    ring.emplace_back(std::cos(angle), std::sin(angle));
+  }
+  TubeMesh mesh = make_ring_tube(ring, 3, 1.0);
+  const double cz = std::cos(0.7);
+  const double sz = std::sin(0.7);
+  const double cx = std::cos(0.4);
+  const double sx = std::sin(0.4);
+  Eigen::Matrix3d turnZ;
+  turnZ << cz, -sz, 0.0, sz, cz, 0.0, 0.0, 0.0, 1.0;
+  Eigen::Matrix3d turnX;
+  turnX << 1.0, 0.0, 0.0, 0.0, cx, -sx, 0.0, sx, cx;
+  mesh.vertices = (mesh.vertices * (turnZ * turnX).transpose()) * 1000.0;
+  mesh.vertices.rowwise() += Eigen::RowVector3d(5.0, -3.0, 2.0);
+
+  const directional::geometry::SourceSurfaceLabels labels =
+      directional::geometry::surface_cell_tracing_detail::
+          classify_source_surface_labels(mesh.vertices, mesh.faces);
+
+  ASSERT_EQ(mesh.faces.rows(), labels.localSheetByFace.size());
+  for (std::size_t face = 0; face < labels.localSheetByFace.size(); ++face) {
+    EXPECT_EQ(labels.localSheetByFace[0], labels.localSheetByFace[face])
+        << "face " << face;
+  }
+}
+
+TEST(SurfaceSourceClassifier, FlattenedTubeWallsStaySeparateSheets) {
+  // A tube 3 wide and 1 thick, three rows high, with each long wall split at
+  // its midpoint. Every bottom-wall face is 1 from the top wall. The only
+  // surface routes around an end wall cross two right-angle corners, which
+  // are sharp bends, so no bottom face and no top face may share a local
+  // sheet. Ignoring the corners, the route from a bottom face centroid 0.5
+  // from the end is about 2 long for a separation of 1, below pi, so the walls
+  // would merge.
+  const TubeMesh mesh =
+      make_ring_tube({{0.0, 0.0}, {1.5, 0.0}, {3.0, 0.0},
+                      {3.0, 1.0}, {1.5, 1.0}, {0.0, 1.0}},
+                     3, 1.0);
+  const directional::geometry::SourceSurfaceLabels labels =
+      directional::geometry::surface_cell_tracing_detail::
+          classify_source_surface_labels(mesh.vertices, mesh.faces);
+  ASSERT_EQ(mesh.faces.rows(), labels.localSheetByFace.size());
+
+  std::set<int> bottomSheets;
+  std::set<int> topSheets;
+  int bottomFace = -1;
+  int topFace = -1;
+  for (int face = 0; face < mesh.faces.rows(); ++face) {
+    bool onBottom = true;
+    bool onTop = true;
+    for (int corner = 0; corner < 3; ++corner) {
+      const double y = mesh.vertices(mesh.faces(face, corner), 1);
+      onBottom = onBottom && y == 0.0;
+      onTop = onTop && y == 1.0;
+    }
+    if (onBottom) {
+      bottomSheets.insert(labels.localSheetByFace[face]);
+      bottomFace = face;
+    }
+    if (onTop) {
+      topSheets.insert(labels.localSheetByFace[face]);
+      topFace = face;
+    }
+  }
+  ASSERT_GE(bottomFace, 0);
+  ASSERT_GE(topFace, 0);
+  EXPECT_EQ(labels.componentByFace[bottomFace], labels.componentByFace[topFace]);
+  for (const int sheet : bottomSheets) {
+    EXPECT_EQ(topSheets.count(sheet), 0u) << "shared sheet " << sheet;
+  }
+}
+
+// The committed torus is a smooth closed surface (fitted radii R = 1.6 and r =
+// 0.55) whose adjacent faces turn by at most 61 degrees, so no bend is sharp
+// under the default options. Walls opposed across the tube meet at pi/2 times
+// their separation at the antipodes (half a meridian of length pi r over a
+// chord of 2 r). No close opposing pair is far apart along the surface: the
+// largest geodesic-to-chord ratio over all 1884 such pairs is 1.54, below pi,
+// and a replica of the classifier's route is at most 2.09 times the separation
+// for each. The default options therefore keep the committed torus in one
+// sheet. The earlier three-sheet split of the same mesh was a false positive.
+TEST(SurfaceSourceClassifier, DefaultClassificationKeepsCommittedTorusInOneSheet) {
+  directional::TriMesh mesh;
+  const auto meshPath =
+      directional::tests::benchmark_fixture_path("milestone-g/torus.obj");
+  ASSERT_TRUE(directional::readOBJ(meshPath.string(), mesh));
+
+  const directional::geometry::SourceSurfaceLabels labels =
+      directional::geometry::surface_cell_tracing_detail::
+          classify_source_surface_labels(mesh.V, mesh.F);
+
+  ASSERT_EQ(mesh.F.rows(), labels.localSheetByFace.size());
+  for (std::size_t face = 0; face < labels.localSheetByFace.size(); ++face) {
+    EXPECT_EQ(labels.localSheetByFace[0], labels.localSheetByFace[face])
+        << "face " << face << " leaves the sheet of face 0";
+  }
 }
