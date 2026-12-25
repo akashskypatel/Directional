@@ -548,6 +548,7 @@ directional_configure_test_target(directional_surface_cell_authority_kernel_test
 # the producer supplies a coherent embedded complex.
 add_executable(
   directional_surface_cell_completion_tests
+  tests/FlowRepCoverageTrackerTests.cpp
   tests/FlowRepStrandsPhase15Tests.cpp
   tests/FourSidedDiscQuadrangulationTests.cpp
   tests/PatchDescriptorMilestoneETests.cpp
