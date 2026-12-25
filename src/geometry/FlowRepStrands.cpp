@@ -733,23 +733,8 @@ CoverageMaxTracker::CoverageMaxTracker(const CoverageIndex &index,
                     std::numeric_limits<double>::infinity()),
       tree_(2U * index.candidatesBySample.size(),
             std::numeric_limits<double>::infinity()) {
-  int maximumArcId = -1;
-  for (const std::vector<CoverageCandidate> &candidates :
-       index.candidatesBySample) {
-    for (const CoverageCandidate &candidate : candidates) {
-      maximumArcId = std::max(maximumArcId, candidate.arcId);
-    }
-  }
-  samplesByArc_.resize(static_cast<std::size_t>(maximumArcId + 1));
   const std::size_t sampleCount = sampleValues_.size();
   for (std::size_t sample = 0; sample < sampleCount; ++sample) {
-    for (const CoverageCandidate &candidate :
-         index.candidatesBySample[sample]) {
-      if (candidate.arcId >= 0) {
-        samplesByArc_[static_cast<std::size_t>(candidate.arcId)].push_back(
-            sample);
-      }
-    }
     sampleValues_[sample] =
         sample_nearest_active_distance(index.candidatesBySample[sample], active);
     tree_[sampleCount + sample] = sampleValues_[sample];
@@ -757,6 +742,27 @@ CoverageMaxTracker::CoverageMaxTracker(const CoverageIndex &index,
   for (std::size_t node = sampleCount; node-- > 1;) {
     tree_[node] = std::max(tree_[2U * node], tree_[2U * node + 1U]);
   }
+}
+
+void CoverageMaxTracker::build_samples_by_arc() {
+  int maximumArcId = -1;
+  for (const std::vector<CoverageCandidate> &candidates :
+       index_->candidatesBySample) {
+    for (const CoverageCandidate &candidate : candidates) {
+      maximumArcId = std::max(maximumArcId, candidate.arcId);
+    }
+  }
+  samplesByArc_.resize(static_cast<std::size_t>(maximumArcId + 1));
+  for (std::size_t sample = 0; sample < sampleValues_.size(); ++sample) {
+    for (const CoverageCandidate &candidate :
+         index_->candidatesBySample[sample]) {
+      if (candidate.arcId >= 0) {
+        samplesByArc_[static_cast<std::size_t>(candidate.arcId)].push_back(
+            sample);
+      }
+    }
+  }
+  samplesByArcBuilt_ = true;
 }
 
 double CoverageMaxTracker::maximum() const {
@@ -768,6 +774,9 @@ double CoverageMaxTracker::maximum() const {
 
 void CoverageMaxTracker::update(const std::vector<unsigned char> &active,
                                 const std::vector<int> &changedArcIds) {
+  if (!samplesByArcBuilt_) {
+    build_samples_by_arc();
+  }
   for (const int arcId : changedArcIds) {
     if (arcId < 0 || arcId >= static_cast<int>(samplesByArc_.size())) {
       continue;

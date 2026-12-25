@@ -70,9 +70,13 @@ public:
   void rollback();
 
 private:
+  void build_samples_by_arc();
   void set_sample_value(std::size_t sample, double value);
 
   const CoverageIndex *index_;
+  // Built by the first update(), so a tracker that is never updated does not
+  // allocate the lists.
+  bool samplesByArcBuilt_ = false;
   std::vector<std::vector<std::size_t>> samplesByArc_;
   std::vector<double> sampleValues_;
   std::vector<double> tree_;
