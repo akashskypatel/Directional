@@ -26173,3 +26173,76 @@ TEST(SurfaceCellTracingExactTies, BranchTransitionExactTieKeepsLowerBranchIndex)
   EXPECT_DOUBLE_EQ(result.direction.x(), 1.0);
   EXPECT_DOUBLE_EQ(result.direction.y(), 0.0);
 }
+
+// The torus has unequal periodic strips whose rims other regions share, so the
+// side rule does not cover them. The baseline lists them, keeps their parity
+// counts, and the validator rejects a record that omits one or lists a region
+// the rule does not leave uncovered.
+TEST(GlobalConformityUncoveredStrips, TorusStripsWithSharedRimsKeepParityCountsAndAreListed) {
+  const auto &fixture = cp4c_torus_fixture();
+  ASSERT_TRUE(fixture.plan.has_value());
+  ASSERT_TRUE(fixture.baseline.has_value());
+  ASSERT_TRUE(fixture.hasTargetSize);
+  const auto &baseline = *fixture.baseline;
+  const auto input = directional::pipeline::remesh_pipeline_detail::
+      make_global_conformity_baseline_input(fixture.mesh.V, fixture.targetSize,
+                                            *fixture.plan);
+  const auto rejectionOf = [&](const auto &candidate) {
+    const auto error =
+        directional::geometry::validate_global_conformity_baseline_candidate(
+            *fixture.plan, input, candidate);
+    return error.has_value() ? error->detail : std::string("accepted");
+  };
+  ASSERT_EQ("accepted", rejectionOf(baseline.validation_candidate()));
+
+  const auto &record = baseline.certificate().uncoveredSideStrips;
+  ASSERT_FALSE(record.empty());
+  const std::set<directional::authority::NetworkRegionId> listed(record.begin(),
+                                                                 record.end());
+  // A listed region's spans carry the parity mapping's count: the preferred
+  // count, less one where the parity solve flipped the span (2 when that was 1).
+  const auto &flips = baseline.certificate().selectedFlips;
+  for (const auto &incidence : baseline.incidences()) {
+    if (listed.count(incidence.id.region) == 0U) continue;
+    const auto *entry = baseline.find_schedule(incidence.span);
+    ASSERT_NE(nullptr, entry);
+    const bool flipped =
+        std::find(flips.begin(), flips.end(), incidence.span) != flips.end();
+    const EInt parityCount =
+        !flipped ? entry->preferredCount
+                 : (entry->preferredCount > EInt(1) ? entry->preferredCount - EInt(1)
+                                                    : EInt(2));
+    EXPECT_EQ(parityCount, entry->count);
+  }
+
+  // The record in the validator's region order, holding only the given regions.
+  const auto recordOf = [&](const std::set<directional::authority::NetworkRegionId> &chosen) {
+    std::vector<directional::authority::NetworkRegionId> selected;
+    for (const auto &receipt : baseline.certificate().regions) {
+      if (chosen.count(receipt.region) != 0U) selected.push_back(receipt.region);
+    }
+    return selected;
+  };
+  const std::string recordMismatch =
+      "baseline uncovered periodic strip record mismatch";
+
+  auto omitted = baseline.validation_candidate();
+  omitted.certificate.uncoveredSideStrips = recordOf(
+      std::set<directional::authority::NetworkRegionId>(std::next(listed.begin()),
+                                                        listed.end()));
+  EXPECT_EQ(recordMismatch, rejectionOf(omitted));
+
+  std::optional<directional::authority::NetworkRegionId> unlisted;
+  for (const auto &receipt : baseline.certificate().regions) {
+    if (listed.count(receipt.region) == 0U) {
+      unlisted = receipt.region;
+      break;
+    }
+  }
+  ASSERT_TRUE(unlisted.has_value());
+  auto extra = baseline.validation_candidate();
+  auto withExtra = listed;
+  withExtra.insert(*unlisted);
+  extra.certificate.uncoveredSideStrips = recordOf(withExtra);
+  EXPECT_EQ(recordMismatch, rejectionOf(extra));
+}

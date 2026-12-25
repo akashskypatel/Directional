@@ -2463,3 +2463,245 @@ TEST(RegionQuadMeshChainHardFeatures, BoundaryRailSquareIsDeclinedAtCornerSides)
   EXPECT_EQ(g::RegionQuadChainOutcomeKind::NotApplicable,
             g::classify_region_quad_chain_failure(*failure).kind);
 }
+
+namespace {
+
+// A flat annulus of `columns` quads around the z axis, with one ring of
+// vertices at innerRadius (ring 0) and one at outerRadius (ring 1). Flatness
+// keeps the zero-transport field consistent across every edge.
+TriMesh make_planar_annulus_mesh(int columns, double innerRadius,
+                                 double outerRadius) {
+  const double pi = std::acos(-1.0);
+  Eigen::MatrixXd vertices(2 * columns, 3);
+  for (int column = 0; column < columns; ++column) {
+    const double angle = 2.0 * pi * column / columns;
+    vertices.row(column) << innerRadius * std::cos(angle),
+        innerRadius * std::sin(angle), 0.0;
+    vertices.row(columns + column) << outerRadius * std::cos(angle),
+        outerRadius * std::sin(angle), 0.0;
+  }
+  Eigen::MatrixXi faces(2 * columns, 3);
+  for (int column = 0; column < columns; ++column) {
+    const int next = (column + 1) % columns;
+    const int inner = column;
+    const int innerNext = next;
+    const int outer = columns + column;
+    const int outerNext = columns + next;
+    faces.row(2 * column) << inner, innerNext, outerNext;
+    faces.row(2 * column + 1) << inner, outerNext, outer;
+  }
+  TriMesh mesh;
+  mesh.set_mesh(vertices, faces);
+  return mesh;
+}
+
+// The inner (ring 0) and outer (ring 1) rim spans of
+// make_planar_annulus_mesh(columns, ...), keyed by column.
+struct AnnulusRims {
+  std::map<int, ConformitySpanId> inner;
+  std::map<int, ConformitySpanId> outer;
+};
+
+AnnulusRims find_annulus_rims(const TopologyFixture &fixture, int columns) {
+  AnnulusRims rims;
+  for (const auto &arc : fixture.topology.arcs()) {
+    if (arc.kind != GlobalTopologyArcKind::Mandatory ||
+        arc.sourcePath.size() != 1U) {
+      continue;
+    }
+    const auto *support = std::get_if<directional::authority::SourceEdgeSupport>(
+        &arc.sourcePath.front().carrier);
+    if (support == nullptr) continue;
+    const int first = static_cast<int>(support->edge.first().index());
+    const int second = static_cast<int>(support->edge.second().index());
+    if (first / columns != second / columns) continue;
+    const int ring = first / columns;
+    const int low = first % columns;
+    const int high = second % columns;
+    const int column = (low + 1) % columns == high ? low : high;
+    const auto span = ConformitySpanId::from_network_arc(arc.id);
+    if (ring == 0) rims.inner.emplace(column, span);
+    if (ring == 1) rims.outer.emplace(column, span);
+  }
+  return rims;
+}
+
+directional::geometry::ConformityScheduleEntry &schedule_entry(
+    std::vector<directional::geometry::ConformityScheduleEntry> &schedule,
+    ConformitySpanId span) {
+  for (auto &entry : schedule) {
+    if (entry.span == span) return entry;
+  }
+  throw std::runtime_error("span is not scheduled");
+}
+
+} // namespace
+
+// Inner chord 2 sin(pi/8) ~ 0.765 rounds to 3 divisions at target size 1/4 and
+// outer chord 3 sin(pi/8) ~ 1.148 rounds to 5. Each column pair must match, so
+// both rims take the smaller count, 3, and the deviation is 8 * |5 - 3| = 16.
+TEST(GlobalConformityBaseline, PeriodicStripRimsShareTheSmallerPreferredCount) {
+  constexpr int columns = 8;
+  const auto fixture =
+      make_topology_fixture(make_planar_annulus_mesh(columns, 1.0, 1.5));
+  const auto input = make_per_arc_baseline_input(fixture, 0.25);
+  const auto built =
+      directional::geometry::build_global_conformity_baseline(fixture.topology, input);
+  ASSERT_TRUE(built.has_value());
+  const auto &plan = built.value();
+  const auto rims = find_annulus_rims(fixture, columns);
+  ASSERT_EQ(columns, static_cast<int>(rims.inner.size()));
+  ASSERT_EQ(columns, static_cast<int>(rims.outer.size()));
+
+  std::map<ConformitySpanId, bool> isRim;
+  for (int column = 0; column < columns; ++column) {
+    const auto *inner = plan.find_schedule(rims.inner.at(column));
+    const auto *outer = plan.find_schedule(rims.outer.at(column));
+    ASSERT_NE(nullptr, inner);
+    ASSERT_NE(nullptr, outer);
+    isRim[rims.inner.at(column)] = true;
+    isRim[rims.outer.at(column)] = true;
+    EXPECT_EQ(EInt(3), inner->preferredCount) << "column " << column;
+    EXPECT_EQ(EInt(5), outer->preferredCount) << "column " << column;
+    EXPECT_EQ(EInt(3), inner->count) << "column " << column;
+    EXPECT_EQ(EInt(3), outer->count) << "column " << column;
+  }
+  // Seams are never repaired: a seam span counts twice in the strip walk, so
+  // it neither needs a parity flip nor a side equality.
+  for (const auto &entry : plan.schedule()) {
+    if (isRim.count(entry.span) != 0U) continue;
+    EXPECT_EQ(entry.preferredCount, entry.count);
+  }
+  EXPECT_EQ(EInt(16), plan.certificate().objective.primaryDeviation);
+  EXPECT_EQ(std::size_t{1}, plan.certificate().sideRepairs.size());
+}
+
+// Seven columns: the inner chord 0.868 rounds to 3 divisions and the outer
+// chord 1.041 to 4. Rim counts sum to 7 * 3 + 7 * 4 = 49, which is odd, so the
+// parity stage flips one rim span. The side rule then gives every column pair
+// 3, and the deviation is 7 * |4 - 3| = 7 whichever rim span was flipped.
+TEST(GlobalConformityBaseline, OddPeriodicStripReplacesItsParityFlipWithTheSideRule) {
+  constexpr int columns = 7;
+  const auto fixture =
+      make_topology_fixture(make_planar_annulus_mesh(columns, 1.0, 1.2));
+  const auto input = make_per_arc_baseline_input(fixture, 0.25);
+  const auto built =
+      directional::geometry::build_global_conformity_baseline(fixture.topology, input);
+  ASSERT_TRUE(built.has_value());
+  const auto &plan = built.value();
+  EXPECT_EQ(EInt(1), plan.certificate().minimumFlipCount);
+  const auto rims = find_annulus_rims(fixture, columns);
+  ASSERT_EQ(columns, static_cast<int>(rims.inner.size()));
+  ASSERT_EQ(columns, static_cast<int>(rims.outer.size()));
+  for (int column = 0; column < columns; ++column) {
+    const auto *inner = plan.find_schedule(rims.inner.at(column));
+    const auto *outer = plan.find_schedule(rims.outer.at(column));
+    ASSERT_NE(nullptr, inner);
+    ASSERT_NE(nullptr, outer);
+    EXPECT_EQ(EInt(3), inner->preferredCount) << "column " << column;
+    EXPECT_EQ(EInt(4), outer->preferredCount) << "column " << column;
+    EXPECT_EQ(EInt(3), inner->count) << "column " << column;
+    EXPECT_EQ(EInt(3), outer->count) << "column " << column;
+  }
+  EXPECT_EQ(EInt(7), plan.certificate().objective.primaryDeviation);
+}
+
+// Inner chord 0.765 and outer chord 0.804 both round to 3 divisions, so every
+// column pair is already equal and the rim total 24 + 24 is even: nothing moves.
+TEST(GlobalConformityBaseline, BalancedPeriodicStripKeepsItsPreferredCounts) {
+  constexpr int columns = 8;
+  const auto fixture =
+      make_topology_fixture(make_planar_annulus_mesh(columns, 1.0, 1.05));
+  const auto input = make_per_arc_baseline_input(fixture, 0.25);
+  const auto built =
+      directional::geometry::build_global_conformity_baseline(fixture.topology, input);
+  ASSERT_TRUE(built.has_value());
+  const auto &plan = built.value();
+  EXPECT_EQ(EInt(0), plan.certificate().minimumFlipCount);
+  EXPECT_EQ(EInt(0), plan.certificate().objective.primaryDeviation);
+  EXPECT_TRUE(plan.certificate().sideRepairs.empty());
+  for (const auto &entry : plan.schedule()) {
+    EXPECT_EQ(entry.preferredCount, entry.count);
+  }
+}
+
+TEST(GlobalConformityBaseline, ValidatorRejectsCountsThatBreakOrMisplaceASideEquality) {
+  constexpr int columns = 8;
+  const auto fixture =
+      make_topology_fixture(make_planar_annulus_mesh(columns, 1.0, 1.5));
+  const auto input = make_per_arc_baseline_input(fixture, 0.25);
+  const auto built =
+      directional::geometry::build_global_conformity_baseline(fixture.topology, input);
+  ASSERT_TRUE(built.has_value());
+  const auto rims = find_annulus_rims(fixture, columns);
+  const auto validate = [&](const auto &candidate) {
+    return directional::geometry::validate_global_conformity_baseline_candidate(
+        fixture.topology, input, candidate);
+  };
+  ASSERT_FALSE(validate(built.value().validation_candidate()).has_value());
+  const auto rejectionDetail = [&](const auto &candidate) {
+    const auto error = validate(candidate);
+    return error.has_value() ? error->detail : std::string("accepted");
+  };
+
+  // One rim of column 0 moves, breaking its pair.
+  auto broken = built.value().validation_candidate();
+  schedule_entry(broken.schedule, rims.outer.at(0)).count = EInt(4);
+  EXPECT_EQ("baseline side equality is broken", rejectionDetail(broken));
+
+  // Both rims of column 0 move together: equal, but not the rule's count.
+  auto misplaced = built.value().validation_candidate();
+  schedule_entry(misplaced.schedule, rims.inner.at(0)).count = EInt(5);
+  schedule_entry(misplaced.schedule, rims.outer.at(0)).count = EInt(5);
+  EXPECT_EQ("baseline schedule counts differ from the parity mapping and side rule",
+            rejectionDetail(misplaced));
+
+  // The side-repair receipt is dropped while the counts stay repaired.
+  auto unreceipted = built.value().validation_candidate();
+  ASSERT_FALSE(unreceipted.certificate.sideRepairs.empty());
+  unreceipted.certificate.sideRepairs.clear();
+  EXPECT_EQ("baseline side-repair receipt mismatch", rejectionDetail(unreceipted));
+
+  // The unrepaired parity counts (outer 5, inner 3 per column) with no receipt
+  // are what an unbalanced strip produced before the side rule existed.
+  auto unrepaired = built.value().validation_candidate();
+  for (int column = 0; column < columns; ++column) {
+    schedule_entry(unrepaired.schedule, rims.outer.at(column)).count = EInt(5);
+  }
+  unrepaired.certificate.sideRepairs.clear();
+  EXPECT_EQ("baseline side equality is broken", rejectionDetail(unrepaired));
+}
+
+// The repaired annulus has isolated rims, so the side rule covers its strip and
+// the record stays empty. The balanced annulus is covered too. Listing either
+// as uncovered must fail the record comparison.
+TEST(GlobalConformityBaseline, ValidatorRejectsListingCoveredStripsAsUncovered) {
+  constexpr int columns = 8;
+  const auto rejectionOf = [](const TopologyFixture &topologyFixture,
+                              const GlobalConformityBaselineInput &baselineInput,
+                              const auto &candidate) {
+    const auto error =
+        directional::geometry::validate_global_conformity_baseline_candidate(
+            topologyFixture.topology, baselineInput, candidate);
+    return error.has_value() ? error->detail : std::string("accepted");
+  };
+  const std::string recordMismatch =
+      "baseline uncovered periodic strip record mismatch";
+
+  for (const double outerRadius : {1.5, 1.05}) {
+    const auto fixture =
+        make_topology_fixture(make_planar_annulus_mesh(columns, 1.0, outerRadius));
+    const auto input = make_per_arc_baseline_input(fixture, 0.25);
+    const auto built =
+        directional::geometry::build_global_conformity_baseline(fixture.topology, input);
+    ASSERT_TRUE(built.has_value()) << "outer radius " << outerRadius;
+    ASSERT_EQ(1U, fixture.topology.regions().size());
+    EXPECT_TRUE(built.value().certificate().uncoveredSideStrips.empty())
+        << "outer radius " << outerRadius;
+
+    auto listed = built.value().validation_candidate();
+    listed.certificate.uncoveredSideStrips = {fixture.topology.regions().front().id};
+    EXPECT_EQ(recordMismatch, rejectionOf(fixture, input, listed))
+        << "outer radius " << outerRadius;
+  }
+}
