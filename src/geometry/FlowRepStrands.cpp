@@ -3270,44 +3270,50 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     network.cycleEvidenceUsed = true;
   }
 
-  const auto active_arc_ids = [&]() {
-    std::vector<int> ids;
-    ids.reserve(arcs.size());
-    for (const FlowRepArc &arc : arcs) {
-      if (active[static_cast<std::size_t>(arc.id)] != 0) {
-        ids.push_back(arc.id);
-      }
-    }
-    return ids;
+  // Each trial starts from valid cycle evidence (checked before the loops) and
+  // rebuilds only the cycles that contain a changed arc, so the trial is valid
+  // exactly when its rebuilt cycles are. A trial does not copy every cycle
+  // evaluation.
+  struct CycleTrial {
+    std::vector<std::pair<int, FlowRepCycleEvaluation>> rebuilt;
+    bool valid = true;
   };
   const auto rebuild_affected_cycles =
-      [&](const std::vector<int> &affectedCycles,
-          std::vector<FlowRepCycleEvaluation> &evaluations) {
+      [&](const std::vector<int> &affectedCycles) {
+        CycleTrial trial;
+        if (!network.cycleEvidenceUsed) {
+          return trial;
+        }
+        trial.rebuilt.reserve(affectedCycles.size());
         for (const int cycleIndex : affectedCycles) {
-          evaluations[static_cast<std::size_t>(cycleIndex)] =
+          FlowRepCycleEvaluation evaluation =
               flow_rep_detail::rebuild_cycle_evaluation(
                   cycles[static_cast<std::size_t>(cycleIndex)], arcs, active);
           ++network.cycleRebuilds;
+          trial.valid = trial.valid && evaluation.descriptive &&
+                        evaluation.quadrangulable;
+          trial.rebuilt.emplace_back(cycleIndex, std::move(evaluation));
         }
+        return trial;
       };
-  const auto transaction_is_valid =
-      [&](const std::vector<int> &trialArcIds,
-          const std::vector<FlowRepCycleEvaluation> &trialCycles) {
-        (void)trialArcIds;
-        const double trialCoverage =
-            network.coverageEvidenceUsed
-                ? flow_rep_detail::coverage_max_distance(coverageIndex, active)
-                : 0.0;
-        const bool coverageOk =
-            !network.coverageEvidenceUsed ||
-            (std::isfinite(trialCoverage) &&
-             trialCoverage - network.denseCoverageMax <=
-                 options.maxCoverageWorsening);
-        const bool cyclesOk =
-            !network.cycleEvidenceUsed ||
-            flow_rep_detail::cycle_evaluations_are_valid(trialCycles);
-        return std::make_pair(coverageOk && cyclesOk, trialCoverage);
-      };
+  const auto commit_cycle_trial = [&](CycleTrial &trial) {
+    for (auto &[cycleIndex, evaluation] : trial.rebuilt) {
+      network.cycleEvaluations[static_cast<std::size_t>(cycleIndex)] =
+          std::move(evaluation);
+    }
+  };
+  const auto evidence_accepted = [&](const CycleTrial &trial) {
+    const bool cyclesOk = !network.cycleEvidenceUsed || trial.valid;
+    bool coverageOk = true;
+    if (network.coverageEvidenceUsed) {
+      const double trialCoverage =
+          flow_rep_detail::coverage_max_distance(coverageIndex, active);
+      coverageOk = std::isfinite(trialCoverage) &&
+                   trialCoverage - network.denseCoverageMax <=
+                       options.maxCoverageWorsening;
+    }
+    return coverageOk && cyclesOk;
+  };
 
   const std::vector<FlowRepFlowline> denseFlowlines =
       flow_rep_detail::extract_transactional_flowlines(arcs, denseArcIds);
@@ -3365,14 +3371,8 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     std::stable_sort(affected.begin(), affected.end());
     affected.erase(std::unique(affected.begin(), affected.end()),
                    affected.end());
-    std::vector<FlowRepCycleEvaluation> trialCycles = network.cycleEvaluations;
-    if (network.cycleEvidenceUsed) {
-      rebuild_affected_cycles(affected, trialCycles);
-    }
-    const std::vector<int> trial = active_arc_ids();
-    const auto [evidenceAccepted, trialCoverage] =
-        transaction_is_valid(trial, trialCycles);
-    (void)trialCoverage;
+    CycleTrial trial = rebuild_affected_cycles(affected);
+    const bool evidenceAccepted = evidence_accepted(trial);
     const bool endpointsAccepted =
         flow_rep_detail::transaction_keeps_protected_endpoint_degrees(
             flowline.arcIds, {}, protectedEndpointDegrees, endpointNodeKeys);
@@ -3382,7 +3382,7 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
       }
       ++network.rejectedStrandTransactions;
     } else {
-      network.cycleEvaluations = std::move(trialCycles);
+      commit_cycle_trial(trial);
       ++network.acceptedTransactions;
     }
   }
@@ -3456,14 +3456,8 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     std::stable_sort(affected.begin(), affected.end());
     affected.erase(std::unique(affected.begin(), affected.end()),
                    affected.end());
-    std::vector<FlowRepCycleEvaluation> trialCycles = network.cycleEvaluations;
-    if (network.cycleEvidenceUsed) {
-      rebuild_affected_cycles(affected, trialCycles);
-    }
-    const std::vector<int> trial = active_arc_ids();
-    const auto [evidenceAccepted, trialCoverage] =
-        transaction_is_valid(trial, trialCycles);
-    (void)trialCoverage;
+    CycleTrial trial = rebuild_affected_cycles(affected);
+    const bool evidenceAccepted = evidence_accepted(trial);
     const bool endpointsAccepted =
         flow_rep_detail::transaction_keeps_protected_endpoint_degrees(
             flowline.arcIds, substitutes, protectedEndpointDegrees,
@@ -3478,7 +3472,7 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
       }
       ++network.rejectedStrandTransactions;
     } else {
-      network.cycleEvaluations = std::move(trialCycles);
+      commit_cycle_trial(trial);
       ++network.acceptedTransactions;
     }
   }
