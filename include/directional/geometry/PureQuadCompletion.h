@@ -902,11 +902,12 @@ PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuad
 /** The remesh pipeline's completed-output lineage gate: one valid vertex
  * lineage record per output vertex row and one valid quad lineage record per
  * output quad row, and an output that is not solely paired source-triangle
- * boundaries (always rejected); then, per quad record, outputQuad equal to its
- * row (OutputQuadLineageRowMismatch), a region exactly on
- * CertifiedRegionAssembly records (QuadLineageRegionBackendMismatch), and no
- * two CertifiedRegionAssembly records with the same (region,
- * operationLocalQuad) (DuplicateCertifiedRegionQuadLineage). Then, only when
+ * boundaries (rejected unless authoritativePhaseFrontOutput); then, per quad
+ * record, outputQuad equal to its row (OutputQuadLineageRowMismatch), a region
+ * exactly on CertifiedRegionAssembly records
+ * (QuadLineageRegionBackendMismatch), and no two CertifiedRegionAssembly
+ * records with the same (region, operationLocalQuad)
+ * (DuplicateCertifiedRegionQuadLineage). Then, only when
  * outputMesh.backend is CertifiedRegionAssembly: each vertex lineage record
  * in row order has a valid stitch identity (MissingCertifiedStitchIdentity)
  * and then a valid authoritative identity
@@ -917,12 +918,16 @@ PureQuadOutputLineageValidation validate_pure_quad_output_lineage(const PureQuad
  * pure_quad_detail::canonical_stitch_cycle_hash of its corners' stored
  * stitch, respectively authoritative, identities in emitted order
  * (CertifiedQuadCycleHashMismatch). The reported failure is the first unmet
- * condition in that order. */
+ * condition in that order. authoritativePhaseFrontOutput is set only for the
+ * verified authoritative phase front's own mesh: its quads are cells the field
+ * constructed, which may coincide with source-triangle pairs, so the pair
+ * rejection does not apply to them. Completion output never sets it. */
 PureQuadOutputLineageValidation validate_completed_output_lineage(
     const std::vector<PureQuadVertexLineage> &vertexLineage,
     Eigen::Index vertexRows,
     const std::vector<PureQuadFaceLineage> &quadLineage, Eigen::Index quadRows,
-    const PureQuadMesh &outputMesh, const Eigen::MatrixXi &sourceFaces);
+    const PureQuadMesh &outputMesh, const Eigen::MatrixXi &sourceFaces,
+    bool authoritativePhaseFrontOutput = false);
 
 } // namespace directional::geometry
 

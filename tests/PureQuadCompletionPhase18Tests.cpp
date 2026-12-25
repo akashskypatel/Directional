@@ -3268,3 +3268,49 @@ TEST(PatchCycleHashes, StitchStoresForwardFoldsOfStitchAndAuthoritativeCorners) 
   wrongAuthority.quadLineage[0].canonicalAuthoritativeCycleHash += 1U;
   EXPECT_EQ(mesh.quads.size() - 1U, quads_matching_expected_hashes(wrongAuthority, false));
 }
+
+// One quad made of the two input triangles of a source square. Completion output of this shape is
+// refused; only the authoritative phase front's own mesh may pass with the flag set.
+TEST(PureQuadCompletionPhase18, CompletedGateRefusesPairedOutputUnlessItIsThePhaseFrontMesh) {
+  directional::geometry::PureQuadMesh mesh;
+  mesh.sourcePatch = 9;
+  mesh.vertices = {0, 1, 2, 3};
+  mesh.quads = {{0, 1, 2, 3}};
+  mesh.boundaryVertices = mesh.vertices;
+  Eigen::MatrixXi F(2, 3);
+  F << 0, 1, 2,
+       0, 2, 3;
+  for (int v = 0; v < 4; ++v) {
+    directional::geometry::SurfacePoint point;
+    point.face = (v == 3) ? 1 : 0;
+    point.barycentric = Eigen::Vector3d::Zero();
+    if (v == 0) point.barycentric(0) = 1.0;
+    if (v == 1) point.barycentric(1) = 1.0;
+    if (v >= 2) point.barycentric(2) = 1.0;
+    mesh.vertexProvenance.push_back(point);
+    directional::geometry::PureQuadVertexLineage lineage;
+    lineage.outputVertex = v;
+    lineage.sourcePoint = point;
+    mesh.vertexLineage.push_back(lineage);
+  }
+  mesh.quadLineage.push_back(
+      {0, 9, directional::geometry::PureQuadCompletionBackend::Pattern, 0});
+
+  const auto refused = directional::geometry::validate_completed_output_lineage(
+      mesh.vertexLineage, 4, mesh.quadLineage, 1, mesh, F);
+  EXPECT_FALSE(refused.valid);
+  EXPECT_TRUE(refused.solelyPairedSourceTriangleBoundaries);
+  EXPECT_EQ("PairedSourceTriangleBoundaryOutput", refused.failure);
+
+  const auto accepted = directional::geometry::validate_completed_output_lineage(
+      mesh.vertexLineage, 4, mesh.quadLineage, 1, mesh, F, true);
+  EXPECT_TRUE(accepted.valid);
+  EXPECT_TRUE(accepted.solelyPairedSourceTriangleBoundaries);
+  EXPECT_EQ("", accepted.failure);
+
+  // The flag lifts only the pair rejection: missing quad lineage is still refused.
+  const auto unmapped = directional::geometry::validate_completed_output_lineage(
+      mesh.vertexLineage, 4, {}, 1, mesh, F, true);
+  EXPECT_FALSE(unmapped.valid);
+  EXPECT_EQ("MissingOutputQuadLineage", unmapped.failure);
+}

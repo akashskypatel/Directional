@@ -181,7 +181,7 @@ For a produced phase front, `build_authoritative_phase_front_mesh_with_hard_feat
 
 The A3 span coverage summary (`:13851–13865`) records counters only. The phase-front verifier (`SurfaceProductVerifier::verify_records`) checks submitted immutable records before projection. The pipeline still constructs strands and an arrangement, then `useAuthoritativePhaseFront` selects the already materialized mesh after an ownership check (`:14483`). The other branch invokes `complete_surface_cell_complex`. This split makes it essential to verify the schedule against the **selected** result.
 
-The pair-boundary recovery path (`:14913–14960`) requires a non-front completion reusing only source triangle-pair boundaries, `allowSourceGridRecovery` and no proof-mode veto. Recovery defaults off. The lineage gate (`:15000`) and the completed checkpoint (`:15499`) precede optimization. Final validation (`:15567`) may roll back a rejected improvement to that accepted checkpoint. A clean phase-front report alone cannot certify later materialization.
+The pair-boundary recovery path (`:14913–14960`) requires a non-front completion reusing only source triangle-pair boundaries, `allowSourceGridRecovery` and no proof-mode veto. Recovery defaults off. The lineage gate (`:15000`) and the completed checkpoint (`:15499`) precede optimization. The gate rejects completion output that is only source triangle-pair boundaries; the authoritative phase front's own output is validated with `authoritativePhaseFrontOutput` set, so it is not rejected for coinciding with those pairs. Final validation (`:15567`) may roll back a rejected improvement to that accepted checkpoint. A clean phase-front report alone cannot certify later materialization.
 
 ## Module map
 

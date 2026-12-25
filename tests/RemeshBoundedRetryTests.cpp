@@ -300,17 +300,16 @@ TEST(RemeshBoundedRetry, PlaneAtRatioThatRefusedOnTheExactPathProducesOnTheBound
 
 namespace {
 
-// The unit-square 6 x 6 grid in z = 0 with its top-right 3 x 3 block of cells removed, an
-// L-shaped outline with one reflex corner. Unused vertices are dropped and the rest are
-// renumbered in grid order. The cross field is the constant planar frame of holed_plane().
-SurfaceInput l_shaped_plane() {
-  constexpr int cells = 6;
-  constexpr int removedBegin = 3;
-  constexpr int stride = cells + 1;
+// The unit-square cells of a cells x cells grid in z = 0 with the cells at x >= removedX and
+// y >= removedY removed, an L-shaped outline with one reflex corner. Unused vertices are dropped
+// and the rest are renumbered in grid order. The cross field is the constant planar frame of
+// holed_plane().
+SurfaceInput l_shaped_grid_plane(int cells, int removedX, int removedY) {
+  const int stride = cells + 1;
   std::vector<std::array<int, 3>> triangles;
   for (int y = 0; y < cells; ++y) {
     for (int x = 0; x < cells; ++x) {
-      if (removedBegin <= x && removedBegin <= y) {
+      if (removedX <= x && removedY <= y) {
         continue;
       }
       const int v00 = y * stride + x;
@@ -350,6 +349,9 @@ SurfaceInput l_shaped_plane() {
   }
   return plane;
 }
+
+// The unit-square 6 x 6 grid with its top-right 3 x 3 block of cells removed.
+SurfaceInput l_shaped_plane() { return l_shaped_grid_plane(6, 3, 3); }
 
 // The unit square with its top-right corner removed at (0.41, 0.41). The notch lies on no lattice line
 // of a count below 100, so no lattice the producer can choose places the boundary on lattice lines.
@@ -662,4 +664,85 @@ TEST(AlignedLatticeRegion, OffLatticeNotchIsRefusedOnBothRoutes) {
   ASSERT_NE(nullptr, mesh.rejection());
   EXPECT_EQ("NotProductionReady",
             directional::pipeline::surface_cell_failure_code_name(mesh.rejection()->surfaceCellFailure));
+}
+
+namespace {
+
+// Hand derivation for the 5 x 5 grid with its top-right 2 x 3 block removed, scaled by `scale`.
+// Its 19 cells have side 0.2 * scale, so the quads have area 0.04 * scale^2 each and total
+// 0.76 * scale^2. The outline has 20 boundary edges of length 0.2 * scale in one loop, perimeter
+// 4 * scale. With 30 vertices and 19 quads, E = (4 * 19 + 20) / 2 = 48 edges, and V - E + F = 1.
+void expect_grid_coincident_l_shape(RemeshResult &result, const double scale) {
+  ASSERT_TRUE(result.is_produced())
+      << "terminal failure: " << result.diagnostics.terminalFailureCode;
+  const RemeshProduct &product = result.product();
+  ASSERT_EQ(19, product.faces.rows());
+  ASSERT_EQ(30, product.vertices.rows());
+  EXPECT_TRUE((product.degrees.array() == 4).all());
+  expect_edge_manifold(product.faces, product.vertices.rows());
+  EXPECT_EQ(1, count_boundary_loops(product.faces));
+
+  std::map<std::pair<int, int>, int> uses;
+  for (Eigen::Index face = 0; face < product.faces.rows(); ++face) {
+    for (Eigen::Index corner = 0; corner < 4; ++corner) {
+      const int from = product.faces(face, corner);
+      const int to = product.faces(face, (corner + 1) % 4);
+      ++uses[{std::min(from, to), std::max(from, to)}];
+    }
+  }
+  EXPECT_EQ(48, static_cast<int>(uses.size()));
+  // Consistent orientation: each directed edge belongs to at most one face, so the two faces on an
+  // interior edge traverse it in opposite directions. A flipped quad would repeat a directed edge.
+  std::map<std::pair<int, int>, int> directedUses;
+  for (Eigen::Index face = 0; face < product.faces.rows(); ++face) {
+    for (Eigen::Index corner = 0; corner < 4; ++corner) {
+      ++directedUses[{product.faces(face, corner), product.faces(face, (corner + 1) % 4)}];
+    }
+  }
+  for (const auto &[edge, count] : directedUses) {
+    EXPECT_EQ(1, count) << "directed edge (" << edge.first << ", " << edge.second
+                        << ") is used by " << count << " faces";
+  }
+  int boundaryEdges = 0;
+  double boundaryLength = 0.0;
+  for (const auto &[edge, count] : uses) {
+    if (count != 1) {
+      continue;
+    }
+    ++boundaryEdges;
+    boundaryLength += (product.vertices.row(edge.first) - product.vertices.row(edge.second)).norm();
+  }
+  EXPECT_EQ(20, boundaryEdges);
+  EXPECT_NEAR(4.0 * scale, boundaryLength, 1.0e-9);
+  EXPECT_NEAR(0.76 * scale * scale, quad_area_sum(product), 1.0e-9);
+  // The output is the input's own triangle pairs, so this test covers the coincidence itself.
+  EXPECT_TRUE(
+      result.surfaceCellContext.productSnapshots.outputLineageValidation.solelyPairedSourceTriangleBoundaries);
+}
+
+} // namespace
+
+// The 5 x 5 grid's L-shape of 19 cells. At lengthRatio 0.25 the field-aligned producer chooses
+// exactly these cells, so every output quad is the two input triangles of one cell.
+TEST(AlignedLatticeRegion, RawRouteProducesTheCellsOfAGridCoincidentLShape) {
+  const SurfaceInput lShape = l_shaped_grid_plane(5, 3, 2);
+  RemeshResult result = remesh_raw(lShape, surface_cell_options(0.25));
+  expect_grid_coincident_l_shape(result, 1.0);
+}
+
+TEST(AlignedLatticeRegion, MeshRouteProducesTheCellsOfAGridCoincidentLShape) {
+  const SurfaceInput lShape = l_shaped_grid_plane(5, 3, 2);
+  RemeshResult result = directional::pipeline::remesh_from_mesh(
+      lShape.vertices, lShape.faces, surface_cell_options(0.25));
+  expect_grid_coincident_l_shape(result, 1.0);
+}
+
+// The same surface turned about a non-axis direction, scaled by 2.5 and renumbered in reverse. The
+// lengthRatio target follows the bounding box, so the same 19 cells are produced at the larger size.
+TEST(AlignedLatticeRegion, GridCoincidentLShapeIsProducedWhenTurnedScaledAndRenumbered) {
+  const SurfaceInput lShape = l_shaped_grid_plane(5, 3, 2);
+  const SurfaceInput variant =
+      reversed_rows(scaled(rotate_input(lShape, non_axis_rotation()), 2.5));
+  RemeshResult result = remesh_raw(variant, surface_cell_options(0.25));
+  expect_grid_coincident_l_shape(result, 2.5);
 }

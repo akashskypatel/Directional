@@ -15532,15 +15532,14 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     result.surfaceCellContext.completedVertexLineage = completedVertexLineage;
     result.surfaceCellContext.completedQuadLineage = completedQuadLineage;
     // Aggregate quads may originate from different patches, so validate each
-    // lineage record independently. Geometric coincidence with paired source
-    // triangles is always detected, but it is rejected only when the explicit
-    // proof-fixture gate is enabled. A valid minimal completed patch can
-    // otherwise coincide with the boundary of two source triangles.
+    // lineage record independently. Output made only of source-triangle pair
+    // boundaries is rejected, except the authoritative phase front's own mesh:
+    // its quads are cells the field constructed, which may coincide with pairs.
     const geometry::PureQuadOutputLineageValidation lineageValidation =
         geometry::validate_completed_output_lineage(
             completedVertexLineage, completedVertices.rows(),
             completedQuadLineage, completedQuads.rows(), aggregateLineageMesh,
-            meshWhole.F);
+            meshWhole.F, useAuthoritativePhaseFront);
     result.surfaceCellContext.productSnapshots.outputLineageValidation = lineageValidation;
     result.surfaceCellContext.hasCompletedPatches =
         !completedPatchesProduct.empty();

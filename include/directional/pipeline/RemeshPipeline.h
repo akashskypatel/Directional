@@ -158,9 +158,12 @@ struct SurfaceCellOptions {
   /// consumed stage payload simultaneously.
   bool retainIntermediateGeometry = false;
   /// Proof-fixture mode: skip source-grid recovery when completion returns
-  /// only adjacent source-triangle pair boundaries. Pair-boundary-only output
-  /// is never accepted as a production remesh; this option exposes that
-  /// rejection path directly for tests and diagnostics.
+  /// only adjacent source-triangle pair boundaries. Completion output that is
+  /// only pair boundaries is never accepted as a production remesh; the
+  /// authoritative phase front's own output is not subject to that rejection.
+  /// With recovery skipped, completion pair-boundary output is refused at the
+  /// completion gate, so this option exposes that refusal path directly for
+  /// tests and diagnostics.
   bool rejectPairedSourceTriangleBoundaryOutput = false;
   /// Prefer a uniquely identifiable field-aligned source-cell layout when it
   /// is available. Candidate source-triangle pairs identify cells only; each

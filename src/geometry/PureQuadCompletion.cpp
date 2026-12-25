@@ -4458,7 +4458,8 @@ PureQuadOutputLineageValidation validate_completed_output_lineage(
     const Eigen::Index vertexRows,
     const std::vector<PureQuadFaceLineage> &quadLineage,
     const Eigen::Index quadRows, const PureQuadMesh &outputMesh,
-    const Eigen::MatrixXi &sourceFaces) {
+    const Eigen::MatrixXi &sourceFaces,
+    const bool authoritativePhaseFrontOutput) {
   PureQuadOutputLineageValidation lineageValidation;
   lineageValidation.allVerticesMapped =
       vertexLineage.size() == static_cast<std::size_t>(vertexRows) &&
@@ -4472,7 +4473,8 @@ PureQuadOutputLineageValidation validate_completed_output_lineage(
       output_is_only_paired_source_triangle_boundaries(outputMesh,
                                                        sourceFaces);
   const bool pairedBoundaryOutputRejected =
-      lineageValidation.solelyPairedSourceTriangleBoundaries;
+      lineageValidation.solelyPairedSourceTriangleBoundaries &&
+      !authoritativePhaseFrontOutput;
   lineageValidation.valid = lineageValidation.allVerticesMapped &&
                             lineageValidation.allQuadsMapped &&
                             !pairedBoundaryOutputRejected;
