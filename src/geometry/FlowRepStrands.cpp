@@ -1,3 +1,4 @@
+#include <directional/geometry/FlowRepCoverageTracker.h>
 #include <directional/geometry/FlowRepStrands.h>
 #include <directional/geometry/SurfaceArrangement.h>
 #include <directional/numerics/ExactGeometry.h>
@@ -628,15 +629,6 @@ double coverage_max_distance(
 
 namespace directional::geometry::flow_rep_detail {
 
-struct CoverageCandidate {
-  int arcId = -1;
-  double normalizedDistance = std::numeric_limits<double>::infinity();
-};
-
-struct CoverageIndex {
-  std::vector<std::vector<CoverageCandidate>> candidatesBySample;
-};
-
 CoverageIndex build_coverage_index(
     const std::vector<FlowRepArc> &arcs,
     const std::vector<FlowRepCoverageSample> &samples) {
@@ -711,6 +703,105 @@ double coverage_max_distance(
 } // namespace directional::geometry::flow_rep_detail
 
 namespace directional::geometry::flow_rep_detail {
+
+namespace {
+
+// One sample's value in coverage_max_distance: its nearest active candidate, or
+// infinity when that is not finite.
+double sample_nearest_active_distance(
+    const std::vector<CoverageCandidate> &candidates,
+    const std::vector<unsigned char> &active) {
+  double nearest = std::numeric_limits<double>::infinity();
+  for (const CoverageCandidate &candidate : candidates) {
+    if (candidate.arcId < 0 ||
+        candidate.arcId >= static_cast<int>(active.size()) ||
+        active[static_cast<std::size_t>(candidate.arcId)] == 0) {
+      continue;
+    }
+    nearest = std::min(nearest, candidate.normalizedDistance);
+  }
+  return std::isfinite(nearest) ? nearest
+                                : std::numeric_limits<double>::infinity();
+}
+
+} // namespace
+
+CoverageMaxTracker::CoverageMaxTracker(const CoverageIndex &index,
+                                       const std::vector<unsigned char> &active)
+    : index_(&index),
+      sampleValues_(index.candidatesBySample.size(),
+                    std::numeric_limits<double>::infinity()),
+      tree_(2U * index.candidatesBySample.size(),
+            std::numeric_limits<double>::infinity()) {
+  int maximumArcId = -1;
+  for (const std::vector<CoverageCandidate> &candidates :
+       index.candidatesBySample) {
+    for (const CoverageCandidate &candidate : candidates) {
+      maximumArcId = std::max(maximumArcId, candidate.arcId);
+    }
+  }
+  samplesByArc_.resize(static_cast<std::size_t>(maximumArcId + 1));
+  const std::size_t sampleCount = sampleValues_.size();
+  for (std::size_t sample = 0; sample < sampleCount; ++sample) {
+    for (const CoverageCandidate &candidate :
+         index.candidatesBySample[sample]) {
+      if (candidate.arcId >= 0) {
+        samplesByArc_[static_cast<std::size_t>(candidate.arcId)].push_back(
+            sample);
+      }
+    }
+    sampleValues_[sample] =
+        sample_nearest_active_distance(index.candidatesBySample[sample], active);
+    tree_[sampleCount + sample] = sampleValues_[sample];
+  }
+  for (std::size_t node = sampleCount; node-- > 1;) {
+    tree_[node] = std::max(tree_[2U * node], tree_[2U * node + 1U]);
+  }
+}
+
+double CoverageMaxTracker::maximum() const {
+  if (sampleValues_.empty()) {
+    return 0.0;
+  }
+  return std::max(0.0, tree_[1]);
+}
+
+void CoverageMaxTracker::update(const std::vector<unsigned char> &active,
+                                const std::vector<int> &changedArcIds) {
+  for (const int arcId : changedArcIds) {
+    if (arcId < 0 || arcId >= static_cast<int>(samplesByArc_.size())) {
+      continue;
+    }
+    for (const std::size_t sample :
+         samplesByArc_[static_cast<std::size_t>(arcId)]) {
+      const double value = sample_nearest_active_distance(
+          index_->candidatesBySample[sample], active);
+      if (value != sampleValues_[sample]) {
+        undo_.emplace_back(sample, sampleValues_[sample]);
+        set_sample_value(sample, value);
+      }
+    }
+  }
+}
+
+void CoverageMaxTracker::commit() { undo_.clear(); }
+
+void CoverageMaxTracker::rollback() {
+  for (auto entry = undo_.rbegin(); entry != undo_.rend(); ++entry) {
+    set_sample_value(entry->first, entry->second);
+  }
+  undo_.clear();
+}
+
+void CoverageMaxTracker::set_sample_value(const std::size_t sample,
+                                          const double value) {
+  sampleValues_[sample] = value;
+  std::size_t node = sampleValues_.size() + sample;
+  tree_[node] = value;
+  for (node /= 2U; node >= 1U; node /= 2U) {
+    tree_[node] = std::max(tree_[2U * node], tree_[2U * node + 1U]);
+  }
+}
 
 std::vector<FlowRepEndpointTag>
 classify_endpoints(const std::vector<FlowRepArc> &arcs,
@@ -3272,12 +3363,13 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
 
   // Each trial starts from valid cycle evidence (checked before the loops) and
   // rebuilds only the cycles that contain a changed arc, so the trial is valid
-  // exactly when its rebuilt cycles are. A trial does not copy every cycle
-  // evaluation.
+  // exactly when its rebuilt cycles are. A trial neither copies every cycle
+  // evaluation nor rescans every coverage sample.
   struct CycleTrial {
     std::vector<std::pair<int, FlowRepCycleEvaluation>> rebuilt;
     bool valid = true;
   };
+  flow_rep_detail::CoverageMaxTracker coverageTracker(coverageIndex, active);
   const auto rebuild_affected_cycles =
       [&](const std::vector<int> &affectedCycles) {
         CycleTrial trial;
@@ -3306,8 +3398,7 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     const bool cyclesOk = !network.cycleEvidenceUsed || trial.valid;
     bool coverageOk = true;
     if (network.coverageEvidenceUsed) {
-      const double trialCoverage =
-          flow_rep_detail::coverage_max_distance(coverageIndex, active);
+      const double trialCoverage = coverageTracker.maximum();
       coverageOk = std::isfinite(trialCoverage) &&
                    trialCoverage - network.denseCoverageMax <=
                        options.maxCoverageWorsening;
@@ -3372,6 +3463,7 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     affected.erase(std::unique(affected.begin(), affected.end()),
                    affected.end());
     CycleTrial trial = rebuild_affected_cycles(affected);
+    coverageTracker.update(active, flowline.arcIds);
     const bool evidenceAccepted = evidence_accepted(trial);
     const bool endpointsAccepted =
         flow_rep_detail::transaction_keeps_protected_endpoint_degrees(
@@ -3380,9 +3472,11 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
       for (const int arcId : flowline.arcIds) {
         active[static_cast<std::size_t>(arcId)] = static_cast<unsigned char>(1);
       }
+      coverageTracker.rollback();
       ++network.rejectedStrandTransactions;
     } else {
       commit_cycle_trial(trial);
+      coverageTracker.commit();
       ++network.acceptedTransactions;
     }
   }
@@ -3457,6 +3551,10 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     affected.erase(std::unique(affected.begin(), affected.end()),
                    affected.end());
     CycleTrial trial = rebuild_affected_cycles(affected);
+    std::vector<int> changedArcIds = flowline.arcIds;
+    changedArcIds.insert(changedArcIds.end(), substitutes.begin(),
+                         substitutes.end());
+    coverageTracker.update(active, changedArcIds);
     const bool evidenceAccepted = evidence_accepted(trial);
     const bool endpointsAccepted =
         flow_rep_detail::transaction_keeps_protected_endpoint_degrees(
@@ -3470,9 +3568,11 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
         active[static_cast<std::size_t>(substituteId)] =
             static_cast<unsigned char>(0);
       }
+      coverageTracker.rollback();
       ++network.rejectedStrandTransactions;
     } else {
       commit_cycle_trial(trial);
+      coverageTracker.commit();
       ++network.acceptedTransactions;
     }
   }
