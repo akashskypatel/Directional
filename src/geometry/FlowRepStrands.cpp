@@ -3463,11 +3463,15 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     affected.erase(std::unique(affected.begin(), affected.end()),
                    affected.end());
     CycleTrial trial = rebuild_affected_cycles(affected);
-    coverageTracker.update(active, flowline.arcIds);
-    const bool evidenceAccepted = evidence_accepted(trial);
     const bool endpointsAccepted =
         flow_rep_detail::transaction_keeps_protected_endpoint_degrees(
             flowline.arcIds, {}, protectedEndpointDegrees, endpointNodeKeys);
+    // A trial that breaks protected endpoints is rejected whatever its
+    // coverage, so only a trial that passes the endpoint rule is tracked.
+    if (endpointsAccepted) {
+      coverageTracker.update(active, flowline.arcIds);
+    }
+    const bool evidenceAccepted = endpointsAccepted && evidence_accepted(trial);
     if (!evidenceAccepted || !endpointsAccepted) {
       for (const int arcId : flowline.arcIds) {
         active[static_cast<std::size_t>(arcId)] = static_cast<unsigned char>(1);
@@ -3554,12 +3558,14 @@ FlowRepSparseNetwork select_sparse_flow_rep_network(
     std::vector<int> changedArcIds = flowline.arcIds;
     changedArcIds.insert(changedArcIds.end(), substitutes.begin(),
                          substitutes.end());
-    coverageTracker.update(active, changedArcIds);
-    const bool evidenceAccepted = evidence_accepted(trial);
     const bool endpointsAccepted =
         flow_rep_detail::transaction_keeps_protected_endpoint_degrees(
             flowline.arcIds, substitutes, protectedEndpointDegrees,
             endpointNodeKeys);
+    if (endpointsAccepted) {
+      coverageTracker.update(active, changedArcIds);
+    }
+    const bool evidenceAccepted = endpointsAccepted && evidence_accepted(trial);
     if (!evidenceAccepted || !endpointsAccepted) {
       for (const int arcId : flowline.arcIds) {
         active[static_cast<std::size_t>(arcId)] = static_cast<unsigned char>(1);
