@@ -92,7 +92,7 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 - **Purpose:** A span count must not depend on child-arc splits.
 - **Depends:** E07-T01, E02-T02, and E02-T15.
-- **Output / action:** Sum the declared path metric over the full span. Round once with ties to even. Keep fixed counts and protected stops.
+- **Output / action:** Sum the declared path metric over the full span. Round once with ties to even. Keep fixed counts and protected stops. The side balance of E07-T20 measures its changes from these counts.
 - **Test evidence:** Split one straight span into one and several children. Test variable size, an exact half-integer, and a fixed rail count.
 - **Acceptance:** Child splits give the same preferred count. A half-integer follows the even rule. A non-positive size returns a typed refusal.
 
@@ -130,9 +130,9 @@ The epic goals, scope, and cross-phase notes remain in the linked indexes.
 
 ### E07-T20 — Solve parity and side equations together (L)
 
-- **Purpose:** A parity-only solution can violate a fill's side equations. The baseline's side rule covers only periodic strips whose rims belong to no other region. Four-sided regions and strips whose rims other regions share keep parity-only counts, and the certificate lists each unequal shared-rim strip as uncovered.
+- **Purpose:** A parity-only solution can violate a fill's side equations. The baseline equalizes periodic strips whose rims belong to no other region, then solves each connected group whose four-sided regions still have an unequal opposite pair. Other groups keep their parity counts.
 - **Depends:** E07-T01, E07-T14, E02-T02, E02-T13, and E02-T17.
-- **Output / action:** Solve parity, opposite-side equalities, fixed counts, bounds, and repeated-span multiplicities together. Use only a declared exact solver reduction.
+- **Output / action:** Solve parity, opposite-side equalities, fixed counts, bounds, and repeated-span multiplicities together. Use only a declared exact solver reduction. Among count vectors of least total deviation, choose the least sum of squared changes (even spacing), then the lexicographically least counts in ascending arc order. The solve has no per-span cap; its work limits can still stop it, and the baseline then records a work-limit outcome for that group.
 - **Test evidence:** Test a feasible tensor disk, several spans on one side, fixed rail counts, and a slit used twice. For (3,1,1,1), check that the perimeter is even but opposing-side counts differ.
 - **Acceptance:** A produced count vector satisfies every equation. A proved conflict has a witness. An unsupported reduction returns NotApplicable and does not freeze counts.
 
