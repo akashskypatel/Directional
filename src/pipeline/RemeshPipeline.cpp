@@ -3,6 +3,7 @@
 #include <directional/pipeline/InputConditioner.h>
 #include <directional/pipeline/StageDigest.h>
 #include <directional/geometry/GeneralGraphMatching.h>
+#include <directional/geometry/RegionQuadMeshChain.h>
 #include <directional/geometry/SourceChartTransitions.h>
 #include <directional/authority/ExactCrossFieldImport.h>
 #include <directional/authority/ExactCrossIndex.h>
@@ -13280,31 +13281,8 @@ struct LayoutBalanceReceipt {
 LayoutBalanceReceipt layout_balance_receipt(
     const geometry::GlobalTopologyPlan &topology,
     const geometry::GlobalConformityBaselinePlan &baseline) {
-  std::map<authority::NetworkArcId, int> occurrences;
-  for (const geometry::GlobalTopologyRegion &region : topology.regions()) {
-    for (const geometry::GlobalTopologyOrientedArc &side : region.boundary) {
-      ++occurrences[side.arc];
-    }
-  }
-  const bool closed =
-      !occurrences.empty() &&
-      std::all_of(occurrences.begin(), occurrences.end(),
-                  [](const auto &entry) { return entry.second == 2; });
-  const auto &balances = baseline.certificate().sideBalances;
-  const bool solved =
-      !balances.empty() &&
-      std::all_of(balances.begin(), balances.end(), [](const auto &balance) {
-        return balance.outcome ==
-               geometry::BaselineConformitySideBalanceOutcome::Solved;
-      });
-  const auto &schedule = baseline.schedule();
-  const bool positiveCounts =
-      !schedule.empty() &&
-      std::all_of(schedule.begin(), schedule.end(),
-                  [](const geometry::ConformityScheduleEntry &entry) {
-                    return entry.count > 0;
-                  });
-  return LayoutBalanceReceipt{closed, solved && positiveCounts};
+  return LayoutBalanceReceipt{geometry::global_topology_is_closed(topology),
+                              geometry::baseline_balance_is_positive(baseline)};
 }
 
 } // namespace
@@ -15137,9 +15115,28 @@ remesh_from_raw_cross_field_single_pass(
       completionResult = geometry::SurfaceCellComplexCompletionResult::produced(
           std::move(completionEvidence), std::move(completionProduct));
     } else {
-      completionResult = geometry::complete_surface_cell_complex(
-          std::move(completionComplex), meshWhole.V, meshWhole.F,
-          completionOptions);
+      // The region quad chain is offered before ordinary completion. Outside its
+      // declared domain it is not applicable, and ordinary completion runs.
+      std::optional<geometry::SurfaceCellComplexCompletionResult> chainCompletion;
+      if (sourceTopologyRegionsProduct && fieldAlignedNetworkProduct &&
+          globalTopologyPlanProduct && globalConformityBaselineProduct) {
+        chainCompletion = geometry::region_quad_chain_completion(
+            geometry::build_region_quad_mesh(
+                meshWhole.V, meshWhole.F, *sourceTopologyRegionsProduct,
+                *fieldAlignedNetworkProduct, *globalTopologyPlanProduct,
+                *globalConformityBaselineProduct));
+      }
+      if (chainCompletion) {
+        if (chainCompletion->is_produced()) {
+          result.diagnostics.surfaceCellAuthoritativeProducerDisposition =
+              "region-quad-chain";
+        }
+        completionResult = std::move(*chainCompletion);
+      } else {
+        completionResult = geometry::complete_surface_cell_complex(
+            std::move(completionComplex), meshWhole.V, meshWhole.F,
+            completionOptions);
+      }
     }
     result.surfaceCellContext.completionOddCellsBeforeRepair =
         completionResult.parityOddCellsBefore;

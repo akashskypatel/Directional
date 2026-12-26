@@ -4485,6 +4485,7 @@ struct Cp4cProductionFixture {
   std::string terminalFailureDetailCode;
   directional::SurfaceCellFailureLocusDiagnostics terminalFailureLocus;
   std::string loadError;
+  std::optional<directional::pipeline::RemeshResult> remeshResult;
 };
 
 void append_rotation_ray_diagnostics(
@@ -8079,6 +8080,7 @@ Cp4cProductionFixture build_cp4c_pipeline_products_fixture(
 
   const auto result = directional::pipeline::remesh_from_raw_cross_field(
       fixture.mesh.V, fixture.mesh.F, raw, options);
+  fixture.remeshResult = result;
   const auto &products = result.surfaceCellContext.productSnapshots;
   fixture.rails = products.authoritativeRails;
   fixture.authoritativeRailsSnapshotAvailable = products.hasAuthoritativeRails;
@@ -26634,6 +26636,7 @@ struct SphereLayoutBaseline {
   directional::geometry::GlobalTopologyPlan topology;
   directional::geometry::GlobalConformityBaselineInput input;
   directional::geometry::GlobalConformityBaselinePlan baseline;
+  FieldAlignedCurveNetwork network;
 };
 
 // A target size that varies across the sphere, from half to one and a half times
@@ -26681,7 +26684,7 @@ std::optional<SphereLayoutBaseline> sphere_layout_baseline(const double lengthRa
   auto baseline = directional::geometry::build_global_conformity_baseline(topology.value(), input);
   if (!baseline) return std::nullopt;
   return SphereLayoutBaseline{std::move(topology.value()), std::move(input),
-                              std::move(baseline.value())};
+                              std::move(baseline.value()), std::move(network.value())};
 }
 
 int span_count(const SphereLayoutBaseline &layout, const directional::geometry::GlobalTopologyOrientedArc &side) {
@@ -26845,16 +26848,104 @@ TEST(FieldAlignedCurveNetwork, ThinStripRetryKeepsRefusalWhenNoStripIsBelowTarge
   EXPECT_NE("None", fixture.terminalFailureCode);
 }
 
-TEST(FieldAlignedCurveNetwork, ThinStripRetryDiscardsCollapsedLayoutThatIsNotProduced) {
+TEST(FieldAlignedCurveNetwork, ThinStripRetryProducesTheSphereThroughTheChain) {
   directional::pipeline::RemeshOptions options = cp4c_remesh_options();
   options.lengthRatio = 0.10;
   const Cp4cProductionFixture fixture = build_cp4c_pipeline_products_fixture(
       "sphere_prescribed", "prescribed sphere", options);
   ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.remeshResult.has_value());
+  const directional::pipeline::RemeshResult &result = *fixture.remeshResult;
+  // The sphere has strips shorter than this target. The layout built with them
+  // collapsed is balanced, and the region chain produces it.
+  ASSERT_TRUE(result.is_produced());
+  EXPECT_EQ("region-quad-chain",
+            result.diagnostics.surfaceCellAuthoritativeProducerDisposition);
   ASSERT_TRUE(fixture.network.has_value());
-  // The sphere has strips shorter than this target, so the retry builds a
-  // collapsed layout. Ordinary completion does not produce it, so the first
-  // refused layout stands and no collapse is carried with it.
-  EXPECT_TRUE(fixture.network->strip_collapses().empty());
-  EXPECT_NE("None", fixture.terminalFailureCode);
+  EXPECT_FALSE(result.diagnostics.surfaceCellStripRemovals.empty());
+  EXPECT_EQ(fixture.network->strip_collapses().size(),
+            result.diagnostics.surfaceCellStripRemovals.size());
+  const auto &softMisses =
+      result.surfaceCellContext.productSnapshots.validationResult.softMisses;
+  EXPECT_NE(softMisses.end(),
+            std::find(softMisses.begin(), softMisses.end(), std::string("thinStripRemoved")));
+}
+
+TEST(FieldAlignedCurveNetwork, RegionQuadChainCompletesTheCollapsedSphereAsAClosedSphere) {
+  const auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  const auto layout = sphere_layout_baseline(0.10, true);
+  ASSERT_TRUE(layout.has_value());
+  const auto chain = directional::geometry::build_region_quad_mesh(
+      sphere->fixture.mesh.V, sphere->fixture.mesh.F, *sphere->fixture.sourceAuthority,
+      layout->network, layout->topology, layout->baseline);
+  const auto completion = directional::geometry::region_quad_chain_completion(chain);
+  ASSERT_TRUE(completion.has_value());
+  ASSERT_TRUE(completion->is_produced());
+  const auto &assembly = completion->produced_product()->assembly;
+  // A sphere has Euler characteristic 2, one connected component and no boundary.
+  EXPECT_TRUE(assembly.success);
+  EXPECT_EQ(2, assembly.eulerCharacteristic);
+  EXPECT_EQ(1, assembly.connectedComponents);
+  EXPECT_EQ(0, assembly.boundaryLoopCount);
+}
+
+TEST(FieldAlignedCurveNetwork, RegionQuadChainRejectionIsATerminalCompletionRefusal) {
+  const auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  const auto layout = sphere_layout_baseline(0.10, true);
+  ASSERT_TRUE(layout.has_value());
+  // With no storage the chain refuses at its first admission. That is a
+  // rejection rather than a domain decline, so it is refused, not passed on.
+  const directional::geometry::QuadAssemblyResources noStorage{};
+  const auto chain = directional::geometry::build_region_quad_mesh(
+      sphere->fixture.mesh.V, sphere->fixture.mesh.F, *sphere->fixture.sourceAuthority,
+      layout->network, layout->topology, layout->baseline, noStorage);
+  const auto completion = directional::geometry::region_quad_chain_completion(chain);
+  ASSERT_TRUE(completion.has_value());
+  ASSERT_TRUE(completion->is_rejected());
+  EXPECT_EQ(directional::geometry::SurfaceCellComplexCompletionFailureKind::PatchCompletionRejected,
+            completion->rejection()->kind);
+  EXPECT_EQ(0U, completion->rejection()->detail.find("region-quad-chain/"));
+}
+
+TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAShapeWithABoundary) {
+  const Cp4cProductionFixture plane =
+      build_cp4c_pipeline_products_fixture("plane", "plane", cp4c_remesh_options());
+  ASSERT_TRUE(plane.loadError.empty()) << plane.loadError;
+  ASSERT_TRUE(plane.sourceAuthority.has_value());
+  ASSERT_TRUE(plane.network.has_value());
+  ASSERT_TRUE(plane.plan.has_value());
+  ASSERT_TRUE(plane.baseline.has_value());
+  const auto chain = directional::geometry::build_region_quad_mesh(
+      plane.mesh.V, plane.mesh.F, *plane.sourceAuthority, *plane.network, *plane.plan,
+      *plane.baseline);
+  ASSERT_TRUE(std::holds_alternative<directional::geometry::RegionQuadChainFailure>(chain));
+  const auto &failure = std::get<directional::geometry::RegionQuadChainFailure>(chain);
+  EXPECT_STREQ("outside-declared-domain", failure.reason);
+  EXPECT_EQ(directional::geometry::RegionQuadChainOutcomeKind::NotApplicable,
+            directional::geometry::classify_region_quad_chain_failure(failure).kind);
+  EXPECT_FALSE(directional::geometry::region_quad_chain_completion(chain).has_value());
+  // Ordinary completion produces the shape: the chain did not take it.
+  ASSERT_TRUE(plane.remeshResult.has_value());
+  EXPECT_NE("region-quad-chain",
+            plane.remeshResult->diagnostics.surfaceCellAuthoritativeProducerDisposition);
+}
+
+TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAnUnbalancedClosedLayout) {
+  const auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  // The uncollapsed sphere is closed and every region has four corners; its
+  // balance has no positive counts, so the balance rule alone takes it out.
+  const auto layout = sphere_layout_baseline(0.10, false);
+  ASSERT_TRUE(layout.has_value());
+  EXPECT_FALSE(directional::geometry::baseline_balance_is_positive(layout->baseline));
+  const auto chain = directional::geometry::build_region_quad_mesh(
+      sphere->fixture.mesh.V, sphere->fixture.mesh.F, *sphere->fixture.sourceAuthority,
+      layout->network, layout->topology, layout->baseline);
+  ASSERT_TRUE(std::holds_alternative<directional::geometry::RegionQuadChainFailure>(chain));
+  const auto &failure = std::get<directional::geometry::RegionQuadChainFailure>(chain);
+  EXPECT_STREQ("outside-declared-domain", failure.reason);
+  EXPECT_EQ(directional::geometry::RegionQuadChainOutcomeKind::NotApplicable,
+            directional::geometry::classify_region_quad_chain_failure(failure).kind);
 }

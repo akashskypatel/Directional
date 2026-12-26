@@ -19,6 +19,7 @@
 #include <directional/geometry/CertifiedQuadComplexAssembly.h>
 #include <directional/geometry/GlobalConformityBaseline.h>
 #include <directional/geometry/GlobalTopologyPlan.h>
+#include <directional/geometry/PatchDescriptor.h>
 #include <directional/geometry/QuadAssemblyResourceAdmission.h>
 #include <directional/geometry/RegionFillFragments.h>
 #include <directional/geometry/RegionFillTriangulation.h>
@@ -99,7 +100,8 @@ struct RegionQuadChainOutcome {
 
 /**
  * Classifies a chain failure. NotApplicable exactly for the chain's domain
- * declines: at CornerSides "unsupported-arc-kind", "unsupported-contact-node"
+ * declines: at Schedules "outside-declared-domain"; at CornerSides
+ * "unsupported-arc-kind", "unsupported-contact-node"
  * and "turning-not-four-quarter-turns"; at Triangulation "no-corner-sides";
  * at Discs "outside-construction-domain", "odd-boundary", "non-positive-side"
  * and "side-beyond-size-bound". Every other failure, any admission refusal
@@ -110,6 +112,19 @@ struct RegionQuadChainOutcome {
  */
 [[nodiscard]] RegionQuadChainOutcome classify_region_quad_chain_failure(
     const RegionQuadChainFailure &failure) noexcept;
+
+/**
+ * Whether every arc of the plan bounds exactly two region boundary occurrences,
+ * so the layout has no open boundary.
+ */
+[[nodiscard]] bool global_topology_is_closed(const GlobalTopologyPlan &topology);
+
+/**
+ * Whether every side balance of the baseline solved and every scheduled span
+ * has a positive count. A solved balance makes the opposite sides of every
+ * four-sided region equal.
+ */
+[[nodiscard]] bool baseline_balance_is_positive(const GlobalConformityBaselinePlan &baseline);
 
 /**
  * Builds the region quad mesh from the plan snapshots: boundary schedules and
@@ -135,7 +150,10 @@ struct RegionQuadChainOutcome {
  * square maps, quad supports, assembly) from the corner sides and the built
  * triangulations before the first square map, and the seams and mesh from
  * the built quad supports before certify_seam_reciprocity. Each stage also
- * keeps its own entry admission. Nothing is printed; no pipeline calls this.
+ * keeps its own entry admission. Nothing is printed. A layout outside the
+ * declared domain (see global_topology_is_closed and
+ * baseline_balance_is_positive) fails at Schedules with the reason
+ * "outside-declared-domain" before any stage runs.
  */
 [[nodiscard]] RegionQuadChainResult build_region_quad_mesh(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
@@ -143,6 +161,17 @@ struct RegionQuadChainOutcome {
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget,
     std::size_t separationWorkLimit = kRegionQuadSupportWorkLimit);
+
+/**
+ * The surface-cell completion that a chain run offers in place of ordinary
+ * completion. Nothing when the chain is not applicable, so ordinary completion
+ * runs. A chain rejection, and a mesh that is not closed and connected, is a
+ * rejected completion of kind PatchCompletionRejected with detail
+ * "region-quad-chain/<stage>/<reason>". A produced mesh is a one-patch
+ * completion whose assembly is that mesh.
+ */
+[[nodiscard]] std::optional<SurfaceCellComplexCompletionResult>
+region_quad_chain_completion(const RegionQuadChainResult &chain);
 
 } // namespace directional::geometry
 
