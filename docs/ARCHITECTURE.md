@@ -271,13 +271,13 @@ Implemented in `authority/ExactTangentRays.h` (no floating point; square roots a
 
 ## Region quad-mesh chain
 
-`build_region_quad_mesh` (`src/geometry/RegionQuadMeshChain.cpp:102`, declared `include/directional/geometry/RegionQuadMeshChain.h:140`) runs ten stages in enum order and stops at the first failure. It returns `RegionQuadChainProducts`, or `RegionQuadChainFailure { stage; optional<StagedAdmissionRefusal> admission; const char *reason; optional<NetworkRegionId> region; vector<stage> completed }`. An admission refusal sets `admission`, uses the resource-admission failure name as `reason`, carries no region, and names the stage it guarded. Other failures use the stage's own failure name.
+`build_region_quad_mesh` (`src/geometry/RegionQuadMeshChain.cpp:102`, declared `include/directional/geometry/RegionQuadMeshChain.h:140`) runs ten stages in enum order and stops at the first failure. Before the first stage it checks the declared domain: the layout is closed (every arc bounds two region boundary occurrences), forms one connected component, gives every region four corner sides, and has a positive side balance (every balance solved, every span count positive). Outside that domain it fails at Schedules with `outside-declared-domain`, a NotApplicable decline. It returns `RegionQuadChainProducts`, or `RegionQuadChainFailure { stage; optional<StagedAdmissionRefusal> admission; const char *reason; optional<NetworkRegionId> region; vector<stage> completed }`. An admission refusal sets `admission`, uses the resource-admission failure name as `reason`, carries no region, and names the stage it guarded. Other failures use the stage's own failure name.
 
 ### Stage table
 
 | # | Stage | Input | Product | Refusal reasons (stage-local names) |
 |---|---|---|---|---|
-| 0 | Schedules | topology plan, baseline plan | `RegionBoundarySchedule[]` | TopologyPlanMismatch, ArcNotScheduled, IncidenceNotFound |
+| 0 | Schedules | topology plan, baseline plan | `RegionBoundarySchedule[]` | TopologyPlanMismatch, ArcNotScheduled, IncidenceNotFound, **outside-declared-domain**\* (domain check before the stage) |
 | 1 | CornerSides | plan, network, schedules | `RegionCornerSides[]` | topology-plan-mismatch, network-mismatch, **unsupported-arc-kind**\*, **unsupported-contact-node**\*, port-not-found, **turning-not-four-quarter-turns**\* |
 | 2 | Fragments | faces, vertices, source authority, plan, admission (fragments) | `RegionFillDomain[]` | fragment failure names, admission refusal |
 | 3 | Triangulation | domains, schedules, sides, admission (triangulation) | `RegionFillTriangulation[]` | **no-corner-sides**\*, input-mismatch, breakpoint-not-on-region-boundary, others |
@@ -314,7 +314,15 @@ The square map requires four sides. The assembly in `src/geometry/CertifiedQuadC
 
 ### Refusal classification
 
-`classify_region_quad_chain_failure` (pure) returns `RegionQuadChainOutcome { kind; stage; reason; region, admission }`, with kinds `NotApplicable` and `Rejected`. NotApplicable applies only to the reasons listed per stage in the table (CornerSides 3, Triangulation 1, Discs 4). Admission refusals and all other or unlisted reasons are Rejected. This is the current helper classifier. A strict caller must distinguish a preflight decline from an invalid count in a committed plan. See `tests/SurfaceCellTracingDisplayTests.cpp:6522` and `:6657`.
+`classify_region_quad_chain_failure` (pure) returns `RegionQuadChainOutcome { kind; stage; reason; region, admission }`, with kinds `NotApplicable` and `Rejected`. NotApplicable applies only to the reasons listed per stage in the table (Schedules 1 for the domain check, CornerSides 3, Triangulation 1, Discs 4). Admission refusals and all other or unlisted reasons are Rejected. This is the current helper classifier. A strict caller must distinguish a preflight decline from an invalid count in a committed plan. See `tests/SurfaceCellTracingDisplayTests.cpp:6522` and `:6657`.
+
+### Pipeline use
+
+The surface-cell pipeline offers the chain before ordinary completion. `region_quad_chain_completion` maps the outcome: nothing for NotApplicable, so ordinary completion runs; a `PatchCompletionRejected` refusal, with detail `region-quad-chain/<stage>/<reason>`, for any other failure, which is terminal; and, for a closed, one-component mesh, a one-patch produced completion whose assembly is that mesh. A produced chain result is recorded as the `region-quad-chain` producer.
+
+### Thin-strip retry
+
+When the first layout is refused and is closed without a positive balance, the layout is built again with its thin strips collapsed at the requested target length (`lengthRatio` times the bounding-box diagonal, or the absolute target length). The collapsed layout is used only when its pass produces and its balance is positive; otherwise the first refusal is returned unchanged. Each removal is recorded in `RemeshDiagnostics::surfaceCellStripRemovals` (removed trace, kept trace, separation, threshold), and a result with removals carries the soft miss `thinStripRemoved`. The collapse never changes Mandatory edges, merges singular vertices, or changes topology or the total index (`FieldAlignedCurveNetwork::make_collapsing_thin_strips`).
 
 ## Testing architecture
 
