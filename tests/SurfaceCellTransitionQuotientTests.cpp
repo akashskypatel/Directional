@@ -5830,7 +5830,7 @@ int turn_far_side_of_first_hard_rail(PhaseFrontDraft &draft,
 // fixture has an odd attachment transport; both get an odd R from the turn.
 // An odd R is valid, so the producer must accept both and A5 must accept the
 // endpoint relation.
-TEST(M6CP1, HardRailRigidLatticeTurnAcceptsOddRotationRails) {
+TEST(SurfaceCellTransitionQuotient, HardRailRigidLatticeTurnAcceptsOddRotationRails) {
   const auto accept_turned_far_side =
       [](const PhaseFrontFixture &fixture, const bool expectOddTransport) {
         PhaseFrontDraft draft = phase_front_draft(fixture);
@@ -5889,7 +5889,7 @@ TEST(M6CP1, HardRailRigidLatticeTurnAcceptsOddRotationRails) {
 
 // Strictness with an odd rigid rotation: a forged endpoint branch on the turned
 // rail must still be refused by the endpoint relation.
-TEST(M6CP1, HardRailRigidLatticeTurnRejectsForgedEndpointBranch) {
+TEST(SurfaceCellTransitionQuotient, HardRailRigidLatticeTurnRejectsForgedEndpointBranch) {
   const auto &fixture = nonconstant_hard_rail_fixture();
   PhaseFrontDraft draft = phase_front_draft(fixture);
   const int nearRail = turn_far_side_of_first_hard_rail(draft);
@@ -16955,7 +16955,7 @@ void expect_hard_rail_label_refusal(PhaseFrontDraft draft) {
   EXPECT_EQ(error->sourceAuthoritySite, "hard-rail-step-label");
 }
 
-TEST(M6CP1, HardRailWrongFamilyLabelRefusedAtFrontProduct) {
+TEST(SurfaceCellTransitionQuotient, HardRailWrongFamilyLabelRefusedAtFrontProduct) {
   PhaseFrontDraft draft = phase_front_draft(nonconstant_hard_rail_fixture());
   const int rail = first_paired_hard_rail(draft);
   ASSERT_GE(rail, 0);
@@ -16964,7 +16964,7 @@ TEST(M6CP1, HardRailWrongFamilyLabelRefusedAtFrontProduct) {
   expect_hard_rail_label_refusal(std::move(draft));
 }
 
-TEST(M6CP1, HardRailWrongAdvanceLabelRefusedAtFrontProduct) {
+TEST(SurfaceCellTransitionQuotient, HardRailWrongAdvanceLabelRefusedAtFrontProduct) {
   PhaseFrontDraft draft = phase_front_draft(nonconstant_hard_rail_fixture());
   const int rail = first_paired_hard_rail(draft);
   ASSERT_GE(rail, 0);
@@ -16973,7 +16973,7 @@ TEST(M6CP1, HardRailWrongAdvanceLabelRefusedAtFrontProduct) {
   expect_hard_rail_label_refusal(std::move(draft));
 }
 
-TEST(M6CP1, HardRailNonUnitLatticeStepRefusedAtFrontProduct) {
+TEST(SurfaceCellTransitionQuotient, HardRailNonUnitLatticeStepRefusedAtFrontProduct) {
   PhaseFrontDraft draft = phase_front_draft(nonconstant_hard_rail_fixture());
   const int rail = first_paired_hard_rail(draft);
   ASSERT_GE(rail, 0);
@@ -16988,7 +16988,8 @@ TEST(M6CP1, HardRailNonUnitLatticeStepRefusedAtFrontProduct) {
 // the rigid rotation of its rails. Its labels still match its steps, so the
 // front product accepts it, and the occurrence stage refuses the endpoint
 // relation b2 + R = b1 + tau.
-TEST(M6CP1, HardRailTurnedRegionWithUnchangedBranchesRefusedAtOccurrenceStage) {
+TEST(SurfaceCellTransitionQuotient,
+     HardRailTurnedRegionWithUnchangedBranchesRefusedAtOccurrenceStage) {
   const auto &fixture = nonconstant_hard_rail_fixture();
   PhaseFrontDraft draft = phase_front_draft(fixture);
   ASSERT_GE(turn_far_side_of_first_hard_rail(draft, /*relabelBranches=*/false),
@@ -17009,4 +17010,188 @@ TEST(M6CP1, HardRailTurnedRegionWithUnchangedBranchesRefusedAtOccurrenceStage) {
   EXPECT_EQ(error->code,
             directional::pipeline::SurfaceOccurrenceComplexErrorCode::
                 HardRailTransportMismatch);
+}
+
+// The open tube of eight segments and six rows, as the raw-field route receives
+// it: unit circle rings at heights j/6, two triangles per quad, and for each
+// triangle the tube frame (tangent, axis, and their negatives) as the four
+// cross-field directions.
+struct TubeRawInput {
+  Eigen::MatrixXd vertices;
+  Eigen::MatrixXi faces;
+  Eigen::MatrixXd rawField;
+};
+
+TubeRawInput eight_sided_tube_raw_input() {
+  constexpr int kSegments = 8;
+  constexpr int kRows = 6;
+  const auto ring_vertex = [](int segment, int row) {
+    return row * kSegments + (segment % kSegments);
+  };
+  TubeRawInput input;
+  input.vertices.resize(kSegments * (kRows + 1), 3);
+  for (int row = 0; row <= kRows; ++row) {
+    for (int segment = 0; segment < kSegments; ++segment) {
+      const double theta = 2.0 * std::numbers::pi * segment / kSegments;
+      input.vertices.row(ring_vertex(segment, row))
+          << std::cos(theta), std::sin(theta), static_cast<double>(row) / kRows;
+    }
+  }
+  input.faces.resize(2 * kSegments * kRows, 3);
+  input.rawField.resize(2 * kSegments * kRows, 12);
+  int face = 0;
+  for (int row = 0; row < kRows; ++row) {
+    for (int segment = 0; segment < kSegments; ++segment) {
+      const int a = ring_vertex(segment, row);
+      const int b = ring_vertex(segment + 1, row);
+      const int c = ring_vertex(segment + 1, row + 1);
+      const int d = ring_vertex(segment, row + 1);
+      const double theta = 2.0 * std::numbers::pi * (segment + 0.5) / kSegments;
+      const Eigen::RowVector3d tangent(-std::sin(theta), std::cos(theta), 0.0);
+      const Eigen::RowVector3d axis(0.0, 0.0, 1.0);
+      for (const Eigen::RowVector3i corners :
+           {Eigen::RowVector3i(a, b, c), Eigen::RowVector3i(a, c, d)}) {
+        input.faces.row(face) = corners;
+        auto frame = input.rawField.row(face);
+        frame.segment<3>(0) = tangent;
+        frame.segment<3>(3) = axis;
+        frame.segment<3>(6) = -tangent;
+        frame.segment<3>(9) = -axis;
+        ++face;
+      }
+    }
+  }
+  return input;
+}
+
+// Quads with four distinct corners; every edge in at most two faces; around
+// every vertex the faces form one fan; the boundary is exactly two loops; and
+// V - E + F = 0.
+void expect_annulus_of_quads(const directional::pipeline::RemeshProduct &output) {
+  const Eigen::Index faceCount = output.faces.rows();
+  ASSERT_GT(faceCount, 0);
+  ASSERT_EQ(output.faces.cols(), 4) << "every output face must be a quad";
+  std::map<std::pair<int, int>, int> edgeUses;
+  std::set<int> vertices;
+  // Per vertex, one entry per incident face: its two neighbours on that face.
+  std::map<int, std::vector<std::pair<int, int>>> fans;
+  for (Eigen::Index f = 0; f < faceCount; ++f) {
+    std::array<int, 4> corner{};
+    for (std::size_t i = 0; i < 4; ++i) {
+      corner[i] = output.faces(f, static_cast<Eigen::Index>(i));
+    }
+    for (std::size_t i = 0; i < 4; ++i) {
+      for (std::size_t j = i + 1; j < 4; ++j) {
+        EXPECT_NE(corner[i], corner[j]) << "face " << f << " repeats a corner";
+      }
+      const int a = corner[i];
+      const int b = corner[(i + 1) % 4];
+      ++edgeUses[{std::min(a, b), std::max(a, b)}];
+      vertices.insert(a);
+      fans[a].emplace_back(corner[(i + 3) % 4], b);
+    }
+  }
+  int maxEdgeUses = 0;
+  for (const auto &entry : edgeUses) {
+    maxEdgeUses = std::max(maxEdgeUses, entry.second);
+  }
+  EXPECT_LE(maxEdgeUses, 2) << "an edge is shared by more than two faces";
+
+  // Around a vertex the faces form one fan exactly when the graph whose nodes
+  // are the neighbours and whose edges are the faces is connected with every
+  // node on at most two faces.
+  for (const auto &entry : fans) {
+    std::map<int, std::vector<int>> adjacency;
+    for (const auto &[p, q] : entry.second) {
+      adjacency[p].push_back(q);
+      adjacency[q].push_back(p);
+    }
+    bool degreesOk = true;
+    for (const auto &node : adjacency) {
+      degreesOk = degreesOk && node.second.size() <= 2;
+    }
+    std::set<int> reached{adjacency.begin()->first};
+    std::vector<int> frontier{adjacency.begin()->first};
+    while (!frontier.empty()) {
+      const int node = frontier.back();
+      frontier.pop_back();
+      for (const int next : adjacency[node]) {
+        if (reached.insert(next).second) frontier.push_back(next);
+      }
+    }
+    EXPECT_TRUE(degreesOk && reached.size() == adjacency.size())
+        << "vertex " << entry.first << " has more than one fan";
+  }
+
+  std::map<int, std::vector<int>> boundary;
+  for (const auto &entry : edgeUses) {
+    if (entry.second == 1) {
+      boundary[entry.first.first].push_back(entry.first.second);
+      boundary[entry.first.second].push_back(entry.first.first);
+    }
+  }
+  for (const auto &node : boundary) {
+    EXPECT_EQ(node.second.size(), 2U)
+        << "boundary vertex " << node.first << " is not on one loop";
+  }
+  std::set<int> unvisited;
+  for (const auto &node : boundary) unvisited.insert(node.first);
+  int loops = 0;
+  while (!unvisited.empty()) {
+    ++loops;
+    std::vector<int> frontier{*unvisited.begin()};
+    unvisited.erase(unvisited.begin());
+    while (!frontier.empty()) {
+      const int node = frontier.back();
+      frontier.pop_back();
+      for (const int next : boundary[node]) {
+        if (unvisited.erase(next) > 0) frontier.push_back(next);
+      }
+    }
+  }
+  EXPECT_EQ(loops, 2) << "the boundary of a tube is two loops";
+
+  const long long euler = static_cast<long long>(vertices.size()) -
+                          static_cast<long long>(edgeUses.size()) +
+                          static_cast<long long>(faceCount);
+  EXPECT_EQ(euler, 0LL) << "the Euler characteristic of an annulus is zero";
+}
+
+TEST(SurfaceCellTransitionQuotient,
+     EightSidedTubeWithOddRailRotationProducesAnnulusOfQuads) {
+  const TubeRawInput input = eight_sided_tube_raw_input();
+  directional::pipeline::RemeshOptions options;
+  options.lengthRatio = 0.14;
+  options.integralSeamless = false;
+  options.roundSeams = false;
+  options.parallelizeComponents = false;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.surfaceCells.retainIntermediateGeometry = true;
+  const auto result = directional::pipeline::remesh_from_raw_cross_field(
+      input.vertices, input.faces, input.rawField, options);
+  const auto *refusal = result.rejection();
+  ASSERT_TRUE(result.is_produced())
+      << "the tube was refused at stage "
+      << (refusal != nullptr ? refusal->stage : std::string("none"));
+  expect_annulus_of_quads(result.product());
+
+  const auto &occurrences =
+      result.surfaceCellContext.productSnapshots.occurrenceComplex;
+  ASSERT_NE(occurrences, nullptr)
+      << "the occurrence complex is retained with intermediate geometry";
+  bool oddRailRotation = false;
+  for (const auto &relation : occurrences->owned_relations()) {
+    const auto &transport = relation.evidence.canonicalTransport;
+    if (relation.id.kind ==
+            directional::pipeline::SurfaceOccurrenceRelationKind::HardRail &&
+        transport.has_value() && transport->rotation.value() % 2 == 1) {
+      oddRailRotation = true;
+    }
+  }
+  EXPECT_TRUE(oddRailRotation)
+      << "no hard-rail relation turns its region by an odd quarter turn";
 }
