@@ -27006,6 +27006,22 @@ TEST(FieldAlignedCurveNetwork, RegionQuadChainRejectionIsATerminalCompletionRefu
   EXPECT_EQ(0U, completion->rejection()->detail.find("region-quad-chain/"));
 }
 
+// The closed predicate that the chain preflight reads, on the closed sphere and on the
+// open plane. An open layout the pipeline produces also fails the corner predicate, so
+// removing this check alone changes no outcome; this test pins the predicate's value.
+TEST(FieldAlignedCurveNetwork, GlobalTopologyClosednessSeparatesTheSphereFromTheOpenPlane) {
+  const Cp4cProductionFixture sphere = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", cp4c_remesh_options());
+  ASSERT_TRUE(sphere.loadError.empty()) << sphere.loadError;
+  ASSERT_TRUE(sphere.plan.has_value());
+  EXPECT_TRUE(directional::geometry::global_topology_is_closed(*sphere.plan));
+  const Cp4cProductionFixture plane =
+      build_cp4c_pipeline_products_fixture("plane", "plane", cp4c_remesh_options());
+  ASSERT_TRUE(plane.loadError.empty()) << plane.loadError;
+  ASSERT_TRUE(plane.plan.has_value());
+  EXPECT_FALSE(directional::geometry::global_topology_is_closed(*plane.plan));
+}
+
 TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAShapeWithABoundary) {
   const Cp4cProductionFixture plane =
       build_cp4c_pipeline_products_fixture("plane", "plane", cp4c_remesh_options());
