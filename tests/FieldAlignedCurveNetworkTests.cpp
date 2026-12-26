@@ -26831,3 +26831,30 @@ TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersRequireFourQuarterTurns) 
     EXPECT_NE(fourSided.end(), std::find(fourSided.begin(), fourSided.end(), regions[index].id));
   }
 }
+
+TEST(FieldAlignedCurveNetwork, ThinStripRetryKeepsRefusalWhenNoStripIsBelowTarget) {
+  directional::pipeline::RemeshOptions options = cp4c_remesh_options();
+  options.lengthRatio = 0.02;
+  const Cp4cProductionFixture fixture = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", options);
+  ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.network.has_value());
+  // No strip is shorter than this target, so the retry cannot change the layout
+  // and the refused layout is the one returned, with no collapse in it.
+  EXPECT_TRUE(fixture.network->strip_collapses().empty());
+  EXPECT_NE("None", fixture.terminalFailureCode);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripRetryDiscardsCollapsedLayoutThatIsNotProduced) {
+  directional::pipeline::RemeshOptions options = cp4c_remesh_options();
+  options.lengthRatio = 0.10;
+  const Cp4cProductionFixture fixture = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", options);
+  ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.network.has_value());
+  // The sphere has strips shorter than this target, so the retry builds a
+  // collapsed layout. Ordinary completion does not produce it, so the first
+  // refused layout stands and no collapse is carried with it.
+  EXPECT_TRUE(fixture.network->strip_collapses().empty());
+  EXPECT_NE("None", fixture.terminalFailureCode);
+}

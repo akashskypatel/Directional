@@ -234,7 +234,8 @@ struct SurfaceFinalValidationReport {
   bool accepted = false;
   // Named quality thresholds that the mesh misses (D1, QualityRelaxed). They
   // are recorded and do not change accepted. Each name is a field of this
-  // report whose threshold it failed.
+  // report whose threshold it failed, or a layout decision the pipeline adds
+  // (thinStripRemoved: the thin-strip collapse changed the layout).
   std::vector<std::string> softMisses;
   // Bidirectional, locally normalized surface approximation errors.
   double quadToSourceP95 = 0.0;
