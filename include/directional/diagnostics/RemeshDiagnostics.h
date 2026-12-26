@@ -509,6 +509,16 @@ struct SurfaceCellStageLineage {
   std::optional<std::uint64_t> semanticDigest;
 };
 
+// A thin strip removed from the surface-cell layout (see
+// FieldAlignedCurveNetwork::make_collapsing_thin_strips). Trace indices are the
+// network's trace ids; separation and threshold are in source units.
+struct SurfaceCellStripRemoval {
+  std::int64_t removedTraceIndex = 0;
+  std::int64_t keptTraceIndex = 0;
+  double separation = 0.0;
+  double threshold = 0.0;
+};
+
 /** @brief Aggregate machine-readable diagnostics for the remesh pipeline. */
 struct RemeshDiagnostics {
   std::string remeshBackend = "LegacyInteger";
@@ -631,6 +641,7 @@ struct RemeshDiagnostics {
   std::vector<int> surfaceCellCompletionParityAvailableSheets;
   std::string surfaceCellCompletionParityMutationPhase;
   std::string surfaceCellAuthoritativeProducerDisposition;
+  std::vector<SurfaceCellStripRemoval> surfaceCellStripRemovals;
   bool surfaceCellUniformPhaseFrontProducerDeclined = false;
   bool surfaceCellPeriodicPhaseFrontProducerDeclined = false;
   bool surfaceCellBoundedDiskPhaseFrontProducerDeclined = false;

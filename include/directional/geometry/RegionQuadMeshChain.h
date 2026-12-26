@@ -112,6 +112,28 @@ struct RegionQuadChainOutcome {
     const RegionQuadChainFailure &failure) noexcept;
 
 /**
+ * Whether every arc of the plan bounds exactly two region boundary occurrences,
+ * so the layout has no open boundary.
+ */
+[[nodiscard]] bool global_topology_is_closed(const GlobalTopologyPlan &topology);
+
+/**
+ * Whether every listed side balance solved and every scheduled span has a
+ * positive count. The baseline lists only groups whose opposite sides were
+ * unequal; a layout balanced under its preferred counts lists none and passes
+ * this check on its counts alone.
+ */
+[[nodiscard]] bool baseline_balance_is_positive(const GlobalConformityBaselinePlan &baseline);
+
+/**
+ * Whether a listed side balance is a proved infeasible outcome. Only infeasibility
+ * shows that the layout has no valid counts. Unsupported, work-limited, failed
+ * and unlisted balances do not.
+ */
+[[nodiscard]] bool has_infeasible_side_balance(
+    const std::vector<BaselineConformitySideBalanceReceipt> &balances);
+
+/**
  * Builds the region quad mesh from the plan snapshots: boundary schedules and
  * corner sides from the plan, then fill fragments, triangulation, square
  * maps, embedded discs, quad supports (each region's support passing

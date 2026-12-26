@@ -3,6 +3,7 @@
 #include <directional/pipeline/InputConditioner.h>
 #include <directional/pipeline/StageDigest.h>
 #include <directional/geometry/GeneralGraphMatching.h>
+#include <directional/geometry/RegionQuadMeshChain.h>
 #include <directional/geometry/SourceChartTransitions.h>
 #include <directional/authority/ExactCrossFieldImport.h>
 #include <directional/authority/ExactCrossIndex.h>
@@ -11560,6 +11561,7 @@ void copy_surface_cell_stage_diagnostics(
       source.surfaceCellCompletionParityMutationPhase;
   target.surfaceCellAuthoritativeProducerDisposition =
       source.surfaceCellAuthoritativeProducerDisposition;
+  target.surfaceCellStripRemovals = source.surfaceCellStripRemovals;
   target.surfaceCellTopologyRegionCount = source.surfaceCellTopologyRegionCount;
   target.surfaceCellInternalIsolationSeamCount =
       source.surfaceCellInternalIsolationSeamCount;
@@ -13276,14 +13278,42 @@ strict_cross_field_refusal(const authority::StrictCrossFieldFailure &failure) {
 
 } // namespace
 
+namespace {
+
+// What a layout's baseline shows for the thin-strip retry. `closed` is true when
+// every arc bounds exactly two region boundary occurrences. `positiveBalance` is
+// true when every listed side balance solved and every schedule span has a
+// positive count. `infeasible` is true when a side balance is proved infeasible,
+// the only outcome that shows the layout has no valid counts.
+struct LayoutBalanceReceipt {
+  bool closed = false;
+  bool positiveBalance = false;
+  bool infeasible = false;
+};
+
+LayoutBalanceReceipt layout_balance_receipt(
+    const geometry::GlobalTopologyPlan &topology,
+    const geometry::GlobalConformityBaselinePlan &baseline) {
+  return LayoutBalanceReceipt{
+      geometry::global_topology_is_closed(topology),
+      geometry::baseline_balance_is_positive(baseline),
+      geometry::has_infeasible_side_balance(baseline.certificate().sideBalances)};
+}
+
+} // namespace
+
+// One pipeline pass. A pass with `stripCollapseLength` builds the layout with its
+// thin strips collapsed at that length; `layoutBalance` receives the pass's balance.
 RemeshResult
-remesh_from_raw_cross_field_impl_with_stage_products(
+remesh_from_raw_cross_field_single_pass(
     const TriMesh &meshWhole, const Eigen::MatrixXd &rawCrossField,
     const RemeshOptions &options,
     const fields::CrossFieldResult *authoritativeCrossField,
     SurfaceCellComponentStageProducts *componentProducts,
     const SurfaceCellFeatureRailStage *prebuiltStage,
-    const CrossFieldOrigin origin) {
+    const CrossFieldOrigin origin,
+    const std::optional<double> stripCollapseLength,
+    LayoutBalanceReceipt *layoutBalance) {
   using Clock = RemeshPipelineClock;
   const auto pipelineStart = Clock::now();
   auto phaseStart = pipelineStart;
@@ -14027,10 +14057,15 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     result.surfaceCellContext.productSnapshots.fieldTransportAtlas =
         fieldTransportAtlasProduct;
     tracingOptions.fieldTransportAtlas = &*fieldTransportAtlasProduct;
-    auto fieldAlignedBuild = geometry::FieldAlignedCurveNetwork::make(
-        meshWhole,
-        *sourceTopologyRegionsProduct, *fieldTransportAtlasProduct,
-        authoritativeRails);
+    auto fieldAlignedBuild =
+        stripCollapseLength.has_value()
+            ? geometry::FieldAlignedCurveNetwork::make_collapsing_thin_strips(
+                  meshWhole, *sourceTopologyRegionsProduct,
+                  *fieldTransportAtlasProduct, authoritativeRails,
+                  *stripCollapseLength)
+            : geometry::FieldAlignedCurveNetwork::make(
+                  meshWhole, *sourceTopologyRegionsProduct,
+                  *fieldTransportAtlasProduct, authoritativeRails);
     if (!fieldAlignedBuild) {
       const geometry::FieldAlignedCurveNetworkError &error =
           fieldAlignedBuild.error();
@@ -14043,6 +14078,13 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     fieldAlignedNetworkProduct = std::move(fieldAlignedBuild.value());
     result.surfaceCellContext.productSnapshots.fieldAlignedCurveNetwork =
         fieldAlignedNetworkProduct;
+    for (const geometry::FieldAlignedStripCollapse &removal :
+         fieldAlignedNetworkProduct->strip_collapses()) {
+      result.diagnostics.surfaceCellStripRemovals.push_back(
+          {static_cast<std::int64_t>(removal.removedTrace.index()),
+           static_cast<std::int64_t>(removal.keptTrace.index()),
+           removal.separation, removal.threshold});
+    }
     tracingOptions.fieldAlignedNetwork = &*fieldAlignedNetworkProduct;
     auto surfaceCutGraphBuild = geometry::SurfaceCutGraph::make(
         meshWhole.F, static_cast<std::size_t>(meshWhole.V.rows()),
@@ -14171,6 +14213,10 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     }
     globalConformityBaselineProduct =
         std::move(conformityBaselineBuild.value());
+    if (layoutBalance != nullptr) {
+      *layoutBalance = layout_balance_receipt(*globalTopologyPlanProduct,
+                                              *globalConformityBaselineProduct);
+    }
     result.surfaceCellContext.productSnapshots.globalConformityBaseline =
         globalConformityBaselineProduct;
     record_surface_cell_context_product(
@@ -16171,6 +16217,11 @@ remesh_from_raw_cross_field_impl_with_stage_products(
           optimizationSeconds <=
           optimizationOptions.maxOptimizerTimeRatio *
               std::max(1.0e-12, endToEndSeconds);
+      // The thin-strip collapse is a layout decision that the final report
+      // names with its quality misses.
+      if (!result.diagnostics.surfaceCellStripRemovals.empty()) {
+        validation.softMisses.push_back("thinStripRemoved");
+      }
       result.diagnostics.surfaceCellOptimizationIterationCount =
           optimization.iterations.size();
       result.diagnostics.surfaceCellOptimizationSeconds = optimizationSeconds;
@@ -16584,6 +16635,33 @@ remesh_from_raw_cross_field_impl_with_stage_products(
 } // namespace directional::pipeline
 
 namespace directional::pipeline {
+
+// A refused layout that is closed and proved infeasible gets one retry with its
+// thin strips collapsed at the requested target length. The collapsed pass is taken
+// only when it produces and its balance is positive; otherwise the first result,
+// refusal included, stands.
+RemeshResult remesh_from_raw_cross_field_impl_with_stage_products(
+    const TriMesh &meshWhole, const Eigen::MatrixXd &rawCrossField,
+    const RemeshOptions &options,
+    const fields::CrossFieldResult *authoritativeCrossField,
+    SurfaceCellComponentStageProducts *componentProducts,
+    const SurfaceCellFeatureRailStage *prebuiltStage,
+    const CrossFieldOrigin origin) {
+  LayoutBalanceReceipt first;
+  RemeshResult result = remesh_from_raw_cross_field_single_pass(
+      meshWhole, rawCrossField, options, authoritativeCrossField,
+      componentProducts, prebuiltStage, origin, std::nullopt, &first);
+  if (result.is_produced() || !first.closed || !first.infeasible) {
+    return result;
+  }
+  LayoutBalanceReceipt second;
+  RemeshResult collapsed = remesh_from_raw_cross_field_single_pass(
+      meshWhole, rawCrossField, options, authoritativeCrossField,
+      componentProducts, prebuiltStage, origin,
+      derive_absolute_target_length(meshWhole.V, options), &second);
+  if (collapsed.is_produced() && second.positiveBalance) return collapsed;
+  return result;
+}
 
 RemeshResult
 remesh_from_raw_cross_field_impl(const TriMesh &meshWhole,
@@ -18041,6 +18119,10 @@ void accumulate_component_diagnostics(
     target.surfaceCellAuthoritativeProducerDisposition =
         source.surfaceCellAuthoritativeProducerDisposition;
   }
+  target.surfaceCellStripRemovals.insert(
+      target.surfaceCellStripRemovals.end(),
+      source.surfaceCellStripRemovals.begin(),
+      source.surfaceCellStripRemovals.end());
   target.surfaceCellTopologyRegionCount += source.surfaceCellTopologyRegionCount;
   target.surfaceCellInternalIsolationSeamCount +=
       source.surfaceCellInternalIsolationSeamCount;

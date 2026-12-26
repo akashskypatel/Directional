@@ -1,7 +1,9 @@
 #include <directional/geometry/RegionQuadMeshChain.h>
 
+#include <algorithm>
 #include <array>
 #include <initializer_list>
+#include <map>
 #include <string_view>
 #include <utility>
 
@@ -97,6 +99,35 @@ RegionQuadChainOutcome classify_region_quad_chain_failure(
   }
   if (domainDecline) outcome.kind = RegionQuadChainOutcomeKind::NotApplicable;
   return outcome;
+}
+
+bool global_topology_is_closed(const GlobalTopologyPlan &topology) {
+  std::map<authority::NetworkArcId, int> uses;
+  for (const GlobalTopologyRegion &region : topology.regions()) {
+    for (const GlobalTopologyOrientedArc &side : region.boundary) ++uses[side.arc];
+  }
+  return !uses.empty() && std::all_of(uses.begin(), uses.end(),
+                                      [](const auto &entry) { return entry.second == 2; });
+}
+
+bool baseline_balance_is_positive(const GlobalConformityBaselinePlan &baseline) {
+  // The certificate lists only violated groups. A group it does not list already
+  // balanced under its preferred counts, so an empty list is a solved balance.
+  const auto &balances = baseline.certificate().sideBalances;
+  const bool solved = std::all_of(balances.begin(), balances.end(), [](const auto &balance) {
+    return balance.outcome == BaselineConformitySideBalanceOutcome::Solved;
+  });
+  const auto &schedule = baseline.schedule();
+  return solved && !schedule.empty() &&
+         std::all_of(schedule.begin(), schedule.end(),
+                     [](const ConformityScheduleEntry &entry) { return entry.count > 0; });
+}
+
+bool has_infeasible_side_balance(
+    const std::vector<BaselineConformitySideBalanceReceipt> &balances) {
+  return std::any_of(balances.begin(), balances.end(), [](const auto &balance) {
+    return balance.outcome == BaselineConformitySideBalanceOutcome::Infeasible;
+  });
 }
 
 RegionQuadChainResult build_region_quad_mesh(

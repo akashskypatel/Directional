@@ -5679,6 +5679,14 @@ directional::pipeline::RemeshOptions cp4c_remesh_options() {
   return options;
 }
 
+// The sphere at the ratio where its uncollapsed layout is the published one: no strip
+// of that layout is shorter than the target at 0.02, so the layout stays uncollapsed.
+directional::pipeline::RemeshOptions uncollapsed_sphere_options() {
+  directional::pipeline::RemeshOptions options = cp4c_remesh_options();
+  options.lengthRatio = 0.02;
+  return options;
+}
+
 directional::pipeline::RemeshOptions cp4c_torus_hard_rail_remesh_options() {
   directional::pipeline::RemeshOptions options = cp4c_remesh_options();
   options.surfaceCells.featureMap.cadAbsoluteLowDegrees = 179.0;
@@ -7355,7 +7363,8 @@ std::size_t source_boundary_vertex_count(const TriMesh &mesh) {
 // CP4c witness idiom 1/3: reachability diagnostics replay stages from
 // published pipeline inputs to localize the first unavailable stage.
 Cp4cReachabilityObservation observe_cp4c_witness(
-    const std::string &fixtureStem, const std::string &fixtureName) {
+    const std::string &fixtureStem, const std::string &fixtureName,
+    const directional::pipeline::RemeshOptions &options = cp4c_remesh_options()) {
   Cp4cReachabilityObservation observation;
   const auto meshPath = directional::tests::benchmark_fixture_path(
       "milestone-g/" + fixtureStem + ".obj");
@@ -7368,7 +7377,7 @@ Cp4cReachabilityObservation observe_cp4c_witness(
   const Eigen::MatrixXd raw =
       read_cp4c_rawfield(fieldPath, observation.mesh.F.rows());
   const auto result = directional::pipeline::remesh_from_raw_cross_field(
-      observation.mesh.V, observation.mesh.F, raw, cp4c_remesh_options());
+      observation.mesh.V, observation.mesh.F, raw, options);
   const auto &products = result.surfaceCellContext.productSnapshots;
 
   std::ostringstream report;
@@ -15011,7 +15020,7 @@ TEST(GlobalTopologyPlan,
       static_cast<std::int64_t>(torusCertificate.sourceEulerCharacteristic);
 
   const Cp4cProductionFixture sphere = build_cp4c_pipeline_products_fixture(
-      "sphere_prescribed", "prescribed sphere");
+      "sphere_prescribed", "prescribed sphere", uncollapsed_sphere_options());
   ASSERT_TRUE(sphere.cutGraph.has_value()) << sphere.terminalFailureCode;
   ASSERT_TRUE(sphere.plan.has_value()) << sphere.terminalFailureCode;
   const auto &sphereCertificate = sphere.cutGraph->certificate();
@@ -25562,14 +25571,18 @@ TEST(TraceTerminationCorrection, SlideEntryActivationReachByReaderRecipe) {
     return {publishedEligible, staged && eligible(staged.value())};
   };
 
+  // The sphere's uncollapsed layout is studied at 0.02; the other fixtures keep the default.
+  const auto optionsFor = [](const std::string &name) {
+    return name == "sphere_prescribed" ? uncollapsed_sphere_options() : cp4c_remesh_options();
+  };
   for (const std::string name : {"sphere_prescribed", "torus", "mechanical_feature"}) {
-    const auto witness = observe_cp4c_witness(name, name);
+    const auto witness = observe_cp4c_witness(name, name, optionsFor(name));
     measure("observe", name, witness.mesh, witness.sourceAuthority, witness.atlas,
             witness.rails, &witness.network, witness.report,
             name == "sphere_prescribed", name == "sphere_prescribed");
   }
   for (const std::string name : {"sphere_prescribed", "torus"}) {
-    const auto fixture = build_cp4c_pipeline_products_fixture(name, name);
+    const auto fixture = build_cp4c_pipeline_products_fixture(name, name, optionsFor(name));
     EXPECT_TRUE(fixture.loadError.empty()) << fixture.loadError;
     EXPECT_TRUE(fixture.authoritativeRailsSnapshotAvailable) << name;
     measure("pipeline-products", name, fixture.mesh, fixture.sourceAuthority,
@@ -25811,8 +25824,8 @@ TEST(FieldAlignedCurveNetwork, CandidateArrivalClassificationRequiresExactlyOneP
 TEST(FieldAlignedCurveNetwork, PrescribedSphereClaimedCoTraceDeletionKeepsOneTracePerSeparatrix) {
   using directional::geometry::surface_cell_tracing_detail::
       field_aligned_production_arrival_priority;
-  const auto fixture =
-      build_cp4c_pipeline_products_fixture("sphere_prescribed", "prescribed sphere");
+  const auto fixture = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", uncollapsed_sphere_options());
   ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
   ASSERT_TRUE(fixture.sourceAuthority.has_value());
   ASSERT_TRUE(fixture.atlas.has_value());
@@ -26654,7 +26667,8 @@ Eigen::VectorXd sphere_target_size(const Eigen::MatrixXd &vertices,
 // The prescribed sphere's layout, collapsed by the thin-strip rule at `lengthRatio`
 // when `collapsed` is set, and its baseline with corner facts.
 std::optional<SphereLayoutBaseline> sphere_layout_baseline(const double lengthRatio,
-                                                           const bool collapsed) {
+                                                           const bool collapsed,
+                                                           const bool uniformTarget = false) {
   const auto sphere = sphere_strip_case(lengthRatio);
   if (!sphere) return std::nullopt;
   const auto &fixture = sphere->fixture;
@@ -26675,10 +26689,12 @@ std::optional<SphereLayoutBaseline> sphere_layout_baseline(const double lengthRa
                                            *fixture.sourceAuthority, network.value(),
                                            cutGraph.value());
   if (!topology) return std::nullopt;
+  const Eigen::VectorXd targetSize =
+      uniformTarget ? Eigen::VectorXd::Constant(fixture.mesh.V.rows(), sphere->threshold)
+                    : sphere_target_size(fixture.mesh.V, sphere->threshold);
   directional::geometry::GlobalConformityBaselineInput input =
       directional::pipeline::remesh_pipeline_detail::make_global_conformity_baseline_input(
-          fixture.mesh.V, sphere_target_size(fixture.mesh.V, sphere->threshold),
-          topology.value());
+          fixture.mesh.V, targetSize, topology.value());
   input.regionCorners = directional::geometry::region_boundary_corners(topology.value(), network.value());
   auto baseline = directional::geometry::build_global_conformity_baseline(
       topology.value(), input, &network.value());
@@ -26730,6 +26746,55 @@ TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersBalanceCubeLayoutWithPosi
     EXPECT_EQ(span_count(*layout, side[0]), span_count(*layout, side[2]));
     EXPECT_EQ(span_count(*layout, side[1]), span_count(*layout, side[3]));
   }
+}
+
+// The cube at 0.24 after two strips collapse. A uniform target gives opposite sides
+// equal preferred counts, so no group is violated and the balance lists nothing. The
+// argument: a cube (eight degree-3 nodes, twelve arcs, six four-sided faces) has
+// positive balanced counts, one value per parallel class, and the preferred counts
+// here already are such counts. The predicate must not read "nothing listed" as
+// "not solved".
+TEST(FieldAlignedCurveNetwork, BalancedCubeWithoutAViolatedGroupHasPositiveCounts) {
+  const auto layout = sphere_layout_baseline(0.24, /*collapsed=*/true, /*uniformTarget=*/true);
+  ASSERT_TRUE(layout.has_value());
+  ASSERT_EQ(6U, layout->topology.regions().size());
+  ASSERT_EQ(12U, layout->baseline.schedule().size());
+  EXPECT_TRUE(layout->baseline.certificate().sideBalances.empty());
+  for (const directional::geometry::ConformityScheduleEntry &entry : layout->baseline.schedule()) {
+    EXPECT_GE(std::stoi(entry.count.to_string()), 1);
+  }
+  for (const directional::geometry::GlobalTopologyRegion &region : layout->topology.regions()) {
+    const auto &side = region.boundary;
+    ASSERT_EQ(4U, side.size());
+    EXPECT_EQ(span_count(*layout, side[0]), span_count(*layout, side[2]));
+    EXPECT_EQ(span_count(*layout, side[1]), span_count(*layout, side[3]));
+  }
+  EXPECT_TRUE(directional::geometry::baseline_balance_is_positive(layout->baseline));
+}
+
+// The thin-strip retry is warranted only by a proved infeasible balance. Every other
+// outcome, and a layout that lists no balance (already balanced or an empty
+// schedule), keeps its first refusal.
+TEST(FieldAlignedCurveNetwork, OnlyAProvedInfeasibleSideBalanceWarrantsTheThinStripRetry) {
+  using Receipt = directional::geometry::BaselineConformitySideBalanceReceipt;
+  using Outcome = directional::geometry::BaselineConformitySideBalanceOutcome;
+  const auto listed = [](const Outcome outcome) {
+    Receipt receipt;
+    receipt.outcome = outcome;
+    return receipt;
+  };
+  EXPECT_TRUE(directional::geometry::has_infeasible_side_balance({listed(Outcome::Infeasible)}));
+  EXPECT_TRUE(directional::geometry::has_infeasible_side_balance(
+      {listed(Outcome::Solved), listed(Outcome::Infeasible)}));
+  EXPECT_FALSE(directional::geometry::has_infeasible_side_balance({listed(Outcome::Solved)}));
+  EXPECT_FALSE(
+      directional::geometry::has_infeasible_side_balance({listed(Outcome::UnsupportedChain)}));
+  EXPECT_FALSE(directional::geometry::has_infeasible_side_balance(
+      {listed(Outcome::UnsupportedPeriodicStrip)}));
+  EXPECT_FALSE(directional::geometry::has_infeasible_side_balance({listed(Outcome::WorkLimit)}));
+  EXPECT_FALSE(
+      directional::geometry::has_infeasible_side_balance({listed(Outcome::SolverFailure)}));
+  EXPECT_FALSE(directional::geometry::has_infeasible_side_balance({}));
 }
 
 TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersAreInfeasibleOnUncollapsedLayout) {
@@ -26835,4 +26900,47 @@ TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersRequireFourQuarterTurns) 
       four_sides_from_corners(walk, walk, &square);
   ASSERT_TRUE(sides.has_value());
   EXPECT_EQ((std::array<std::vector<std::size_t>, 4>{{{0U}, {1U}, {2U}, {3U}}}), *sides);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripRetryKeepsRefusalWhenNoStripIsBelowTarget) {
+  directional::pipeline::RemeshOptions options = cp4c_remesh_options();
+  options.lengthRatio = 0.02;
+  const Cp4cProductionFixture fixture = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", options);
+  ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.network.has_value());
+  // No strip is shorter than this target, so the retry cannot change the layout
+  // and the refused layout is the one returned, with no collapse in it.
+  EXPECT_TRUE(fixture.network->strip_collapses().empty());
+  EXPECT_NE("None", fixture.terminalFailureCode);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripRetryDiscardsCollapsedLayoutThatIsNotProduced) {
+  directional::pipeline::RemeshOptions options = cp4c_remesh_options();
+  options.lengthRatio = 0.10;
+  const Cp4cProductionFixture fixture = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", options);
+  ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.network.has_value());
+  // The sphere has strips shorter than this target, so the retry builds a
+  // collapsed layout. Ordinary completion does not produce it, so the first
+  // refused layout stands and no collapse is carried with it.
+  EXPECT_TRUE(fixture.network->strip_collapses().empty());
+  EXPECT_NE("None", fixture.terminalFailureCode);
+}
+
+// The closed predicate that the chain's declared domain reads, on the closed sphere and on the
+// open plane. An open layout the pipeline produces also fails the corner predicate, so
+// removing this check alone changes no outcome; this test pins the predicate's value.
+TEST(FieldAlignedCurveNetwork, GlobalTopologyClosednessSeparatesTheSphereFromTheOpenPlane) {
+  const Cp4cProductionFixture sphere = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", cp4c_remesh_options());
+  ASSERT_TRUE(sphere.loadError.empty()) << sphere.loadError;
+  ASSERT_TRUE(sphere.plan.has_value());
+  EXPECT_TRUE(directional::geometry::global_topology_is_closed(*sphere.plan));
+  const Cp4cProductionFixture plane =
+      build_cp4c_pipeline_products_fixture("plane", "plane", cp4c_remesh_options());
+  ASSERT_TRUE(plane.loadError.empty()) << plane.loadError;
+  ASSERT_TRUE(plane.plan.has_value());
+  EXPECT_FALSE(directional::geometry::global_topology_is_closed(*plane.plan));
 }
