@@ -824,11 +824,10 @@ TEST(AdaptiveFeatureMapPhase11, GentleTurnOf10DegreesIsNotCornerAt45) {
   expect_apex_corner(make_apex_triangle_with_turn(10.0), 45.0, false);
 }
 
-// Open cylinder with eight segments around and `rows` quad rows.
-MeshFixture make_regular_octagonal_cylinder(const int rows,
-                                            const double rotationRadians,
-                                            const double scale) {
-  constexpr int segments = 8;
+// Open tube with `segments` sides around and `rows` quad rows, translated by `offset`.
+MeshFixture make_regular_tube(const int segments, const int rows,
+                              const double rotationRadians, const double scale,
+                              const Eigen::Vector3d &offset) {
   constexpr double twoPi = 2.0 * 3.141592653589793238462643383279502884;
   MeshFixture mesh;
   mesh.vertices.resize(segments * (rows + 1), 3);
@@ -837,8 +836,9 @@ MeshFixture make_regular_octagonal_cylinder(const int rows,
       const double theta =
           rotationRadians + twoPi * static_cast<double>(k) / segments;
       mesh.vertices.row(ring * segments + k)
-          << scale * std::cos(theta), scale * std::sin(theta),
-          scale * static_cast<double>(ring);
+          << scale * std::cos(theta) + offset.x(),
+          scale * std::sin(theta) + offset.y(),
+          scale * static_cast<double>(ring) + offset.z();
     }
   }
   mesh.faces.resize(2 * segments * rows, 3);
@@ -854,6 +854,14 @@ MeshFixture make_regular_octagonal_cylinder(const int rows,
     }
   }
   return mesh;
+}
+
+// Open cylinder with eight segments around and `rows` quad rows.
+MeshFixture make_regular_octagonal_cylinder(const int rows,
+                                            const double rotationRadians,
+                                            const double scale) {
+  return make_regular_tube(8, rows, rotationRadians, scale,
+                           Eigen::Vector3d::Zero());
 }
 
 TEST(AdaptiveFeatureMapPhase11, RegularOctagonCreasesAreNotCadTail) {
@@ -874,6 +882,89 @@ TEST(AdaptiveFeatureMapPhase11, RegularOctagonCreasesAreNotCadTail) {
     }
     EXPECT_EQ(hardEdges, 0U);
   }
+}
+
+TEST(AdaptiveFeatureMapPhase11, RegularOctagonTubeFarFromOriginIsNotCadTail) {
+  // The same exact 45-degree creases as RegularOctagonCreasesAreNotCadTail. A
+  // translation changes only the rounding of the coordinates, so the computed
+  // crease angles move by rounding noise (about 1e-9 degrees at |x| = 1e6). That
+  // noise must not turn the exact tie into a sharp tail, so the classification
+  // stays the one of the tube at the origin.
+  const Eigen::Vector3d farOffsets[] = {
+      Eigen::Vector3d(1.0e3, 1.0e3, 1.0e3),
+      Eigen::Vector3d(1.0e6, 1.0e6, 1.0e6),
+      Eigen::Vector3d(3.7e6 + 0.123, -2.9e6 + 0.456, 1.25e6 + 0.789)};
+  for (const Eigen::Vector3d &offset : farOffsets) {
+    SCOPED_TRACE(::testing::Message() << "offset " << offset.transpose());
+    const MeshFixture mesh = make_regular_tube(8, 2, 0.0, 1.0, offset);
+    const auto map = AdaptiveFeatureMapBuilder::build(mesh.vertices, mesh.faces);
+
+    ASSERT_EQ(map.componentStats.size(), 1U);
+    EXPECT_FALSE(map.componentStats.front().cadLike);
+    std::size_t hardEdges = 0;
+    for (const auto &featureEdge : map.edges) {
+      if (featureEdge.edgeClass == AdaptiveFeatureClass::Hard) ++hardEdges;
+    }
+    EXPECT_EQ(hardEdges, 0U);
+  }
+}
+
+TEST(AdaptiveFeatureMapPhase11, RegularHexagonalTubeIsCadTailWhenFarFromOrigin) {
+  // Hand derivation: a regular hexagon meets at 60 degrees across its 12 vertical
+  // interior edges and at 0 degrees across the other 18 interior edges (the 12
+  // diagonals and the 6 interior ring edges). Of the 30 values, 18 are 0 and 12 are
+  // 60, so p50 = 0 (the nearest-rank index round(14.5) = 15 lies among the zeros)
+  // and p95 = 60 > 45. The sharp tail holds, and the structured-distribution test
+  // holds because p50 <= 10. The tube is therefore CAD-like at the origin and must
+  // stay CAD-like far away, which guards against a tolerance that hides a real
+  // sharp tail.
+  const Eigen::Vector3d farOffsets[] = {Eigen::Vector3d::Zero(),
+                                        Eigen::Vector3d(1.0e6, 1.0e6, 1.0e6)};
+  for (const Eigen::Vector3d &offset : farOffsets) {
+    SCOPED_TRACE(::testing::Message() << "offset " << offset.transpose());
+    const MeshFixture mesh = make_regular_tube(6, 2, 0.0, 1.0, offset);
+    const auto map = AdaptiveFeatureMapBuilder::build(mesh.vertices, mesh.faces);
+
+    ASSERT_EQ(map.componentStats.size(), 1U);
+    EXPECT_TRUE(map.componentStats.front().cadLike);
+  }
+}
+
+TEST(AdaptiveFeatureMapPhase11, NearDegenerateEdgeInAnotherComponentKeepsCadTail) {
+  // Hand derivation. The hexagonal tube of RegularHexagonalTubeIsCadTailWhenFarFromOrigin
+  // has p50 = 0 and p95 = 60, so it is CAD-like at offset 1e3 as well. The second
+  // component is two flat triangles (A, B, C) and (B, A, D) that share the edge AB with
+  // B = A + (1e-12, 0, 0), C = A + (0, 1, 0) and D = A + (0, -1, 0). Their normals are
+  // both +z, so their dihedral angle is 0, and the component has p95 = 0. A tie taken
+  // from the shortest edge of the whole mesh would be 4 eps max|x| / 1e-12 radians, about
+  // 51 degrees at max|x| = 1002 (the top ring is at z = 1002). That moves the thresholds to
+  // about 96 and 111 degrees, which the tube's 60-degree tail cannot clear, so the tube
+  // would lose its CAD classification.
+  // The tube component must stay CAD-like and the flat component must not be.
+  const Eigen::Vector3d offset(1.0e3, 1.0e3, 1.0e3);
+  const MeshFixture tube = make_regular_tube(6, 2, 0.0, 1.0, offset);
+  const Eigen::Index tubeVertices = tube.vertices.rows();
+  const Eigen::Index tubeFaces = tube.faces.rows();
+  const int a = static_cast<int>(tubeVertices);
+  Eigen::MatrixXd vertices(tubeVertices + 4, 3);
+  vertices.topRows(tubeVertices) = tube.vertices;
+  vertices.row(a + 0) = offset.transpose();
+  vertices.row(a + 1) = offset.transpose() + Eigen::RowVector3d(1.0e-12, 0.0, 0.0);
+  vertices.row(a + 2) = offset.transpose() + Eigen::RowVector3d(0.0, 1.0, 0.0);
+  vertices.row(a + 3) = offset.transpose() + Eigen::RowVector3d(0.0, -1.0, 0.0);
+  Eigen::MatrixXi faces(tubeFaces + 2, 3);
+  faces.topRows(tubeFaces) = tube.faces;
+  faces.row(tubeFaces) << a + 0, a + 1, a + 2;
+  faces.row(tubeFaces + 1) << a + 1, a + 0, a + 3;
+
+  const auto map = AdaptiveFeatureMapBuilder::build(vertices, faces);
+
+  ASSERT_EQ(map.componentStats.size(), 2U);
+  std::size_t cadLikeComponents = 0;
+  for (const auto &stats : map.componentStats) {
+    if (stats.cadLike) ++cadLikeComponents;
+  }
+  EXPECT_EQ(cadLikeComponents, 1U);
 }
 
 } // namespace

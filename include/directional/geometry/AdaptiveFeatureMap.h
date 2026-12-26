@@ -140,8 +140,27 @@ constexpr double pi = 3.141592653589793238462643383279502884;
 
 // Dihedral angles are acos values of rounded normal dot products. A regular
 // polygon's exact threshold (45 degrees for an octagon) can land a few ulp
-// above it, so the strict tail comparison allows this much slack.
+// above it, so the strict tail comparison allows this much slack. This is the
+// floor of the slack that crease_angle_tie_degrees returns for a component.
 constexpr double angle_tie_tolerance_degrees = 1e-9;
+
+// Largest slack of the strict tail comparison, in degrees. Beyond this the
+// coordinates are too coarse for their triangles to resolve a CAD threshold, so
+// the slack is capped instead of growing to the scale of the thresholds.
+constexpr double angle_tie_ceiling_degrees = 1e-3;
+
+// Bound, in degrees, on the rounding error of one crease angle, from the
+// rounding of the stored coordinates and of the normal arithmetic, scaled by the
+// shape of its two faces. A degenerate face has no normal to bound, so its
+// crease gets the ceiling.
+double crease_angle_rounding_degrees(const Eigen::MatrixXd &vertices,
+                                     const Eigen::MatrixXi &faces,
+                                     const std::vector<int> &incidentFaces);
+
+// Slack of one component's strict tail comparison, in degrees. It is the median
+// rounding bound of the component's crease angles, clamped to the floor and the
+// ceiling. The median is not moved by a few thin faces or by other components.
+double crease_angle_tie_degrees(const std::vector<double> &roundingDegrees);
 
 double radians_to_degrees(const double radians);
 
@@ -208,6 +227,8 @@ public:
         static_cast<std::size_t>(componentCount));
     std::vector<std::vector<std::pair<int, int>>> componentKeys(
         static_cast<std::size_t>(componentCount));
+    std::vector<std::vector<double>> componentRoundingDegrees(
+        static_cast<std::size_t>(componentCount));
 
     map.edges.reserve(edgeFaces.size());
     for (const auto &[edge, incidentFaces] : edgeFaces) {
@@ -243,13 +264,18 @@ public:
                   featureEdge.angleRadians));
           componentKeys[static_cast<std::size_t>(featureEdge.component)]
               .push_back(edge);
+          componentRoundingDegrees[static_cast<std::size_t>(
+                                       featureEdge.component)]
+              .push_back(adaptive_feature_detail::crease_angle_rounding_degrees(
+                  vertices, faces, incidentFaces));
         }
       }
       map.edges.push_back(std::move(featureEdge));
     }
     rebuild_edge_index(map);
 
-    compute_component_stats(componentAngles, componentKeys, options, map);
+    compute_component_stats(componentAngles, componentKeys,
+                            componentRoundingDegrees, options, map);
     classify_edges(options, map);
     extract_curves(vertices, map, options);
     regularize_automatic_hard_curves(options, map);
@@ -320,12 +346,16 @@ private:
   static void compute_component_stats(
       const std::vector<std::vector<double>> &componentAngles,
       const std::vector<std::vector<std::pair<int, int>>> &componentKeys,
+      const std::vector<std::vector<double>> &componentRoundingDegrees,
       const AdaptiveFeatureMapOptions &options, AdaptiveFeatureMap &map) {
     for (std::size_t component = 0; component < componentAngles.size();
          ++component) {
       const std::vector<double> values =
           adaptive_feature_detail::quantile_values_for_component(
               componentAngles[component], componentKeys[component], options);
+      const double angleTieDegrees =
+          adaptive_feature_detail::crease_angle_tie_degrees(
+              componentRoundingDegrees[component]);
       AdaptiveFeatureComponentStats &stats = map.componentStats[component];
       stats.manifoldInteriorEdgeCount = values.size();
       stats.p50Degrees = adaptive_feature_detail::percentile(values, 0.50);
@@ -334,9 +364,9 @@ private:
       stats.p95Degrees = adaptive_feature_detail::percentile(values, 0.95);
       stats.p98Degrees = adaptive_feature_detail::percentile(values, 0.98);
       stats.maxDegrees = adaptive_feature_detail::percentile(values, 1.00);
-      const double tie = adaptive_feature_detail::angle_tie_tolerance_degrees;
-      const bool sharpTail = stats.p95Degrees > options.cadP95Degrees + tie ||
-                             stats.p98Degrees > options.cadP98Degrees + tie;
+      const bool sharpTail =
+          stats.p95Degrees > options.cadP95Degrees + angleTieDegrees ||
+          stats.p98Degrees > options.cadP98Degrees + angleTieDegrees;
       const bool structuredDistribution =
           stats.p50Degrees <= options.cadMedianCeilingDegrees ||
           stats.p75Degrees >= options.cadUpperQuartileFloorDegrees;
