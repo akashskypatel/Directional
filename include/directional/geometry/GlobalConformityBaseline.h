@@ -118,6 +118,8 @@ enum class BaselineConformitySideBalanceOutcome : std::uint8_t {
   Infeasible,
   /** A solver work limit was reached before a schedule; the counts are kept. */
   WorkLimit,
+  /** The exact solver failed internally, not as an infeasible balance; the counts are kept. */
+  SolverFailure,
 };
 
 /** A connected group of regions with an unequal opposite pair of sides under the

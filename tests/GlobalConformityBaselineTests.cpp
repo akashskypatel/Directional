@@ -2933,3 +2933,51 @@ TEST(GlobalConformityBaseline,
                     .has_value());
   }
 }
+
+TEST(GlobalConformityBaseline, SideSolveRefusesOnlyGroupsAboveTheSpanLimit) {
+  using directional::geometry::global_conformity_baseline_detail::kSideBalanceMaxSpans;
+  using directional::geometry::global_conformity_baseline_detail::SideBalanceSystem;
+  using directional::geometry::global_conformity_baseline_detail::SideSolveStatus;
+  using directional::geometry::global_conformity_baseline_detail::solve_side_balance;
+  // Spans 2k and 2k+1 share row k with signs +1 and -1, so the row makes them equal.
+  const auto pairedSystem = [](std::size_t spanCount) {
+    SideBalanceSystem system;
+    system.rowCount = (spanCount + 1U) / 2U;
+    for (std::size_t span = 0U; span < spanCount; ++span) {
+      system.preferred.push_back(EInt(static_cast<int>(1U + span % 4U)));
+      system.ends.push_back({{span / 2U, span % 2U == 0U ? 1 : -1}});
+    }
+    return system;
+  };
+
+  // The boundary is part of the rule: a 300-span group is solved and a 301-span group is refused.
+  EXPECT_EQ(std::size_t{300U}, kSideBalanceMaxSpans);
+  const auto refused = solve_side_balance(pairedSystem(301U));
+  EXPECT_EQ(SideSolveStatus::WorkLimit, refused.status);
+  EXPECT_TRUE(refused.counts.empty());
+
+  const SideBalanceSystem system = pairedSystem(300U);
+  const auto solved = solve_side_balance(system);
+  ASSERT_EQ(SideSolveStatus::Solved, solved.status);
+  ASSERT_EQ(300U, solved.counts.size());
+  // A pair with preferred counts p and q has least deviation |p - q| (any count between them),
+  // and every pair here has preferred counts that differ by one.
+  EInt expectedDeviation(0);
+  for (std::size_t first = 0U; first + 1U < 300U; first += 2U) {
+    EXPECT_EQ(solved.counts[first], solved.counts[first + 1U]) << "pair at span " << first;
+    expectedDeviation += (system.preferred[first] - system.preferred[first + 1U]).abs();
+  }
+  EXPECT_EQ(EInt(150), expectedDeviation);
+  EXPECT_EQ(expectedDeviation, solved.deviation);
+}
+
+TEST(GlobalConformityBaseline, SideSolveFailureIsNotReportedAsInfeasible) {
+  using directional::geometry::BaselineConformitySideBalanceOutcome;
+  using directional::geometry::global_conformity_baseline_detail::side_balance_outcome;
+  using directional::geometry::global_conformity_baseline_detail::SideSolveStatus;
+  using Outcome = BaselineConformitySideBalanceOutcome;
+  EXPECT_EQ(Outcome::Solved, side_balance_outcome(SideSolveStatus::Solved));
+  EXPECT_EQ(Outcome::Infeasible, side_balance_outcome(SideSolveStatus::Infeasible));
+  EXPECT_EQ(Outcome::WorkLimit, side_balance_outcome(SideSolveStatus::WorkLimit));
+  EXPECT_EQ(Outcome::SolverFailure, side_balance_outcome(SideSolveStatus::Failed));
+}

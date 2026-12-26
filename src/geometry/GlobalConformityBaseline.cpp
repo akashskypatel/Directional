@@ -650,6 +650,10 @@ SideRepairOutcome repair_periodic_strips(
 // from the preferred counts that balance every four-sided region exactly; among
 // those, the least sum of squared changes; among those, the lexicographically
 // least counts in ascending network arc order. Every other group keeps its counts.
+// Limitation: four runs are necessary for a tensor grid, not sufficient. A region with a real
+// corner inside a run, or glued to itself along a seam without being a periodic strip (a planar
+// region with a hole, cut open), can have four runs without being a grid. The baseline reads no
+// corners and does not test self-gluing, so such a region is balanced as if it were a grid.
 using SideRuns = std::array<std::vector<std::size_t>, 4>;
 
 // The four sides of a region in walk order, or nothing when the walk does not
@@ -844,11 +848,9 @@ SideBalanceOutcome balance_violated_side_groups(
           outcome.deviationDelta += solved.deviation - before;
           break;
         case SideSolveStatus::WorkLimit:
-          receipt.outcome = Outcome::WorkLimit;
-          break;
         case SideSolveStatus::Infeasible:
         case SideSolveStatus::Failed:
-          receipt.outcome = Outcome::Infeasible;
+          receipt.outcome = global_conformity_baseline_detail::side_balance_outcome(solved.status);
           break;
       }
     }

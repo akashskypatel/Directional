@@ -743,7 +743,13 @@ SideSolve solve_side_system(const SideBalanceSystem &system) {
 // The side balance of a violated group: one exact solve with the squared objective (least total
 // deviation, then least sum of squared changes, then lexicographically least counts). No per-span
 // cap and no bisection: a cap the solver cannot satisfy would otherwise be read as no schedule.
+// Groups above kSideBalanceMaxSpans are refused before the solve.
 SideSolve solve_side_balance(const SideBalanceSystem &system) {
+  if (system.preferred.size() > kSideBalanceMaxSpans) {
+    SideSolve out;
+    out.status = SideSolveStatus::WorkLimit;
+    return out;
+  }
   return solve_side_system(system);
 }
 

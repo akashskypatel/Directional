@@ -124,6 +124,25 @@ struct SideSolve {
   EInt sumOfSquaredChanges;
 };
 
+// Groups above this many spans are refused as WorkLimit before any solve. Measured on the
+// development machine, the slowest synthetic family takes about 2 s at this size.
+inline constexpr std::size_t kSideBalanceMaxSpans = 300U;
+
+// Receipt outcome of a side solve. A failed solve is an internal fault, not an infeasible balance.
+inline BaselineConformitySideBalanceOutcome side_balance_outcome(SideSolveStatus status) {
+  switch (status) {
+    case SideSolveStatus::Solved:
+      return BaselineConformitySideBalanceOutcome::Solved;
+    case SideSolveStatus::Infeasible:
+      return BaselineConformitySideBalanceOutcome::Infeasible;
+    case SideSolveStatus::WorkLimit:
+      return BaselineConformitySideBalanceOutcome::WorkLimit;
+    case SideSolveStatus::Failed:
+      return BaselineConformitySideBalanceOutcome::SolverFailure;
+  }
+  return BaselineConformitySideBalanceOutcome::SolverFailure;
+}
+
 /** The least total deviation, then the least sum of squared changes, then the lexicographically least
  *  counts in ascending span order: one exact solve with the squared objective. */
 SideSolve solve_side_balance(const SideBalanceSystem &system);

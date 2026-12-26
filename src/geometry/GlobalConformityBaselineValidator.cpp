@@ -893,11 +893,9 @@ IndependentSideBalance independent_side_balance(
           out.deviationDelta += solved.deviation - before;
           break;
         case SideSolveStatus::WorkLimit:
-          receipt.outcome = Outcome::WorkLimit;
-          break;
         case SideSolveStatus::Infeasible:
         case SideSolveStatus::Failed:
-          receipt.outcome = Outcome::Infeasible;
+          receipt.outcome = global_conformity_baseline_detail::side_balance_outcome(solved.status);
           break;
       }
     }
