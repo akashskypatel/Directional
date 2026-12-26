@@ -177,6 +177,11 @@ enum class FieldAlignedCurveNetworkErrorCode : int {
   // Amendment 23: exact algebraic election is bounded by the published fan
   // length budget and fails closed above it.
   VertexStarExactBudgetExceeded = 35,
+  // Thin-strip collapse (requested by make_collapsing_thin_strips): a
+  // strip that matches the collapse pattern cannot be removed without touching
+  // a mandatory edge, merging two singularities, or dropping evidence another
+  // trace depends on. The condition names the refusal.
+  StripCollapseRefused = 36,
 };
 
 // Diagnostic-only discriminator for distinct producer conditions that retain
@@ -210,6 +215,15 @@ enum class FieldAlignedCurveNetworkErrorCondition : std::uint8_t {
   RetracedNodeNamesOtherContactPoint = 19,
   // Arrival order overlaps at the local width limit: the contact is refused.
   ContactArrivalOrderUnresolvedAtWidthLimit = 20,
+  // Thin-strip collapse refusals (StripCollapseRefused).
+  StripCollapseMandatoryInvolved = 21,
+  StripCollapseSingularMerge = 22,
+  StripCollapseSharedContactNode = 23,
+  StripCollapseStruckTraceDropped = 24,
+  StripCollapsePartnerAmbiguous = 25,
+  StripCollapseCaptureGeometry = 26,
+  // The removal left the network inconsistent with its own invariants.
+  StripCollapseInvariantBroken = 27,
 };
 
 struct FieldAlignedTraceStepDiagnostic {
@@ -580,6 +594,20 @@ struct FieldAlignedMandatoryEdge {
   auto operator<=>(const FieldAlignedMandatoryEdge &) const = default;
 };
 
+/** A thin strip removed by the target-length collapse of the canonical layout. */
+struct FieldAlignedStripCollapse {
+  /** The dropped striker, which is no longer a trace of the network. */
+  authority::TraceId removedTrace;
+  /** The kept striker, which now ends at the singular vertex that captured it. */
+  authority::TraceId keptTrace;
+  /** The largest distance from a side's vertex to the other side, in source units. */
+  double separation = 0.0;
+  /** The target edge length the strip was tested against, in source units. */
+  double threshold = 0.0;
+
+  auto operator<=>(const FieldAlignedStripCollapse &) const = default;
+};
+
 /**
  * Mutable representation snapshot accepted only by the checked construction
  * seam. It is not semantic authority and is exposed solely for independent
@@ -605,6 +633,8 @@ struct FieldAlignedCurveNetworkCandidate {
   std::map<authority::FieldSingularityId,
            authority::FieldSingularityFact::PortPolicy>
       singularityPortPolicies;
+  // Strips removed by the target-length collapse, in removal order.
+  std::vector<FieldAlignedStripCollapse> stripCollapses;
 };
 
 class FieldAlignedCurveNetworkBuildResult;
@@ -623,17 +653,31 @@ public:
       const authority::FieldTransportAtlas &fieldTransportAtlas,
       const std::vector<SurfaceCellRail> &authoritativeRails);
 
+  // `make` with the thin-strip collapse of the canonical layout at the target
+  // edge length `targetLength` (source units; see
+  // `surface_cell_tracing_detail::field_aligned_collapse_thin_strips`). A
+  // refused collapse returns its StripCollapseRefused error.
+  [[nodiscard]] static FieldAlignedCurveNetworkBuildResult
+  make_collapsing_thin_strips(
+      const TriMesh &sourceMesh,
+      const SourceTopologyRegions &sourceAuthority,
+      const authority::FieldTransportAtlas &fieldTransportAtlas,
+      const std::vector<SurfaceCellRail> &authoritativeRails,
+      double targetLength);
+
   // `deleteClaimedCoTraces` selects the canonical derivation the candidate is
   // validated against and published from (see
   // `diagnose_with_arrival_priority`). Production keeps the default; false
   // only observes the traced network in tests and diagnostics.
+  // `stripCollapseLength` must match the value used to produce the candidate.
   [[nodiscard]] static FieldAlignedCurveNetworkBuildResult make_from_candidate(
       const TriMesh &sourceMesh,
       const SourceTopologyRegions &sourceAuthority,
       const authority::FieldTransportAtlas &fieldTransportAtlas,
       const std::vector<SurfaceCellRail> &authoritativeRails,
       FieldAlignedCurveNetworkCandidate candidate,
-      bool deleteClaimedCoTraces = true);
+      bool deleteClaimedCoTraces = true,
+      std::optional<double> stripCollapseLength = std::nullopt);
 
   // Diagnostic/offline comparison surface only. Production `make` has no
   // priority parameter and always selects ArcLengthFiltered.
@@ -700,9 +744,23 @@ public:
   [[nodiscard]] std::uint64_t semantic_digest() const noexcept {
     return semanticDigest_;
   }
+  [[nodiscard]] const std::vector<FieldAlignedStripCollapse> &strip_collapses()
+      const noexcept {
+    return stripCollapses_;
+  }
 
 private:
   friend class FieldAlignedCurveNetworkBuildResult;
+
+  // `make` and `make_collapsing_thin_strips`; `stripCollapseLength` absent
+  // leaves the canonical layout unchanged.
+  [[nodiscard]] static FieldAlignedCurveNetworkBuildResult
+  make_with_strip_collapse(
+      const TriMesh &sourceMesh,
+      const SourceTopologyRegions &sourceAuthority,
+      const authority::FieldTransportAtlas &fieldTransportAtlas,
+      const std::vector<SurfaceCellRail> &authoritativeRails,
+      std::optional<double> stripCollapseLength);
 
   FieldAlignedCurveNetwork(
       std::vector<FieldAlignedCurveNetworkNode> nodes,
@@ -712,13 +770,14 @@ private:
       std::vector<FieldAlignedNetworkEvent> events,
       FieldTraceArrivalPriority arrivalPriority,
       std::uint64_t sourceDigest, std::uint64_t atlasDigest,
-      std::uint64_t semanticDigest)
+      std::uint64_t semanticDigest,
+      std::vector<FieldAlignedStripCollapse> stripCollapses)
       : nodes_(std::move(nodes)), singularityPorts_(std::move(singularityPorts)),
         mandatoryEdges_(std::move(mandatoryEdges)),
         candidateTraces_(std::move(candidateTraces)), events_(std::move(events)),
         arrivalPriority_(arrivalPriority), sourceDigest_(sourceDigest),
-        atlasDigest_(atlasDigest),
-        semanticDigest_(semanticDigest) {}
+        atlasDigest_(atlasDigest), semanticDigest_(semanticDigest),
+        stripCollapses_(std::move(stripCollapses)) {}
 
   std::vector<FieldAlignedCurveNetworkNode> nodes_;
   std::vector<FieldAlignedSingularityPort> singularityPorts_;
@@ -730,6 +789,7 @@ private:
   std::uint64_t sourceDigest_ = 0U;
   std::uint64_t atlasDigest_ = 0U;
   std::uint64_t semanticDigest_ = 0U;
+  std::vector<FieldAlignedStripCollapse> stripCollapses_;
 };
 
 class FieldAlignedCurveNetworkBuildResult {
@@ -1411,6 +1471,27 @@ void annotate_field_aligned_trace_seed(
 append_field_aligned_singularity_termination(
     FieldAlignedCurveNetworkCandidate &candidate,
     const FieldAlignedCandidateTrace &trace);
+
+/**
+ * Thin-strip collapse of the canonical layout (see FieldAlignedCurveNetwork::make_collapsing_thin_strips).
+ * Removes each strip whose two sides lie closer than `targetLength` and whose
+ * stops are shorter than it. A strip that matches the pattern but that a rule
+ * forbids returns StripCollapseRefused and leaves the candidate unchanged.
+ */
+[[nodiscard]] std::optional<FieldAlignedCurveNetworkError>
+field_aligned_collapse_thin_strips(FieldAlignedCurveNetworkCandidate &candidate,
+                                   const TriMesh &sourceMesh,
+                                   double targetLength);
+
+/**
+ * The invariants of the strip removals recorded in `after` beyond those in
+ * `before`: one trace and two nodes fewer per removal, every port and
+ * mandatory edge unchanged, and each trace still ends at a singular vertex
+ * that owns ports.
+ */
+[[nodiscard]] bool field_aligned_strip_removal_holds(
+    const FieldAlignedCurveNetworkCandidate &before,
+    const FieldAlignedCurveNetworkCandidate &after);
 
 /**
  * DESIGN 7.2 Amendment 35, a step-7 selection. An arrival whose last piece
