@@ -15,7 +15,6 @@ void branched_gradient(const TriMesh &mesh, const int N,
   for (int i = 0; i < mesh.F.rows(); i++) {
     RowVector3d currNormal = normals.row(i);
     for (int k = 0; k < N; k++) {
-      RowVector3d localGradient(0.0, 0.0, 0.0);
       for (int j = 0; j < 3; j++) {
         RowVector3d eVec = mesh.V.row(mesh.F(i, (j + 2) % 3)) -
                            mesh.V.row(mesh.F(i, (j + 1) % 3));

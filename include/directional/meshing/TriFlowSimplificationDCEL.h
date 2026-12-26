@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <queue>
 #include <set>
@@ -26,6 +27,7 @@
 
 #include <Eigen/Dense>
 
+#include <directional/util/DiagnosticSink.h>
 #include <directional/meshing/TriFlowSimplification.h>
 #include <directional/numerics/ExactGeometry.h>
 
@@ -145,7 +147,7 @@ public:
     if (!dcel_.check_consistency(options_.verbose, true,
                                  options_.requireConsistentTwins, false)) {
       if (options_.verbose) {
-        std::cerr << "[Directional::tri_flow_simplify_dcel]: "
+        directional::diagnostic_stderr() << "[Directional::tri_flow_simplify_dcel]: "
                   << "initial DCEL consistency check failed\n";
       }
       return result;
@@ -166,7 +168,7 @@ public:
     const int targetFaceCount = resolve_target_face_count();
 
     if (options_.verbose) {
-      std::cerr << "[Directional::tri_flow_simplify_dcel]: "
+      directional::diagnostic_stderr() << "[Directional::tri_flow_simplify_dcel]: "
                 << "inputVertices=" << validVertexCount_
                 << " targetVertices=" << targetVertexCount
                 << " inputFaces=" << validFaceCount_
@@ -211,7 +213,7 @@ public:
       if (!dcel_.check_consistency(options_.verbose, true,
                                    options_.requireConsistentTwins, false)) {
         if (options_.verbose) {
-          std::cerr << "[Directional::tri_flow_simplify_dcel]: "
+          directional::diagnostic_stderr() << "[Directional::tri_flow_simplify_dcel]: "
                     << "DCEL became inconsistent after collapse; aborting\n";
         }
         break;
@@ -223,7 +225,7 @@ public:
     if (options_.compactAfter) {
       if (!dcel_.clean_mesh(options_.verbose, false)) {
         if (options_.verbose) {
-          std::cerr << "[Directional::tri_flow_simplify_dcel]: "
+          directional::diagnostic_stderr() << "[Directional::tri_flow_simplify_dcel]: "
                     << "post-pass DCEL compaction failed\n";
         }
       } else {

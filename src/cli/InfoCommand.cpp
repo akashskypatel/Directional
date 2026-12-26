@@ -2,10 +2,6 @@
 
 #include <ostream>
 
-#ifndef DIRECTIONAL_VERSION
-#define DIRECTIONAL_VERSION "0.0.0"
-#endif
-
 extern "C" const char *directional_build_info();
 
 namespace directional::cli {

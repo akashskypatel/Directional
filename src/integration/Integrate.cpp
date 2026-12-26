@@ -1,4 +1,5 @@
 #include <directional/integration/Integrate.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <algorithm>
 #include <array>
@@ -75,15 +76,18 @@ integrate(const directional::CartesianField &field, IntegrationData &intData,
       return;
     const auto now = Clock::now();
     const auto phaseSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(now - phaseStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                now - phaseStart)
+                .count()) /
         1e+6;
     const auto totalSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(now -
-                                                              integrateStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                now - integrateStart)
+                .count()) /
         1e+6;
-    cout << "[Directional::integrate] " << label << " completed in "
+    directional::diagnostic_stdout() << "[Directional::integrate] " << label << " completed in "
          << phaseSeconds << " s (total " << totalSeconds << " s)" << endl;
     phaseStart = now;
   };
@@ -98,7 +102,7 @@ integrate(const directional::CartesianField &field, IntegrationData &intData,
   const auto log_progress = [&](const char *label, int index, int total) {
     if (!should_log_progress(index, total))
       return;
-    cout << "[Directional::integrate] " << label << ": " << (index + 1) << "/"
+    directional::diagnostic_stdout() << "[Directional::integrate] " << label << ": " << (index + 1) << "/"
          << total << endl;
   };
 
@@ -106,9 +110,10 @@ integrate(const directional::CartesianField &field, IntegrationData &intData,
                   "Preparing field integration system");
 
   const auto seconds_since = [](const Clock::time_point &start) -> double {
-    return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                                 start)
-               .count() /
+    return static_cast<double>(
+               std::chrono::duration_cast<std::chrono::microseconds>(
+                   Clock::now() - start)
+                   .count()) /
            1.0e6;
   };
 
@@ -173,7 +178,7 @@ struct IterativeSolveTimings {
                                  iterativeTimings.fullSolutionReconstruction +
                                  iterativeTimings.integerCandidateSelection;
 
-    std::cout << "[Directional::integrate] iterative solve timing summary\n"
+    directional::diagnostic_stdout() << "[Directional::integrate] iterative solve timing summary\n"
               << "  iterations:                    "
               << iterativeTimings.iterations << '\n'
               << "  full energy precompute:        "
@@ -362,7 +367,7 @@ struct IterativeSolveTimings {
     fixedValues(intData.fixedIndices(i)) = intData.fixedValues(i);
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] building full energy operator"
+    directional::diagnostic_stdout() << "[Directional::integrate] building full energy operator"
               << std::endl;
   }
   SparseMatrix<double> Efull = d0 * intData.vertexTrans2CutMat *
@@ -377,7 +382,7 @@ struct IterativeSolveTimings {
   // reducing constraintMat
   SparseQR<SparseMatrix<double>, COLAMDOrdering<int>> qrsolver;
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] building full constraint operator"
+    directional::diagnostic_stdout() << "[Directional::integrate] building full constraint operator"
               << std::endl;
   }
   SparseMatrix<double> Cfull = intData.constraintMat * intData.linRedMat *
@@ -424,7 +429,7 @@ struct IterativeSolveTimings {
   const Eigen::Index rawConstraintRows = Cfull.rows();
   Cfull = compact_duplicate_rows(Cfull);
   if (intData.verbose && Cfull.rows() != rawConstraintRows) {
-    std::cout << "[Directional::integrate] compacted duplicate constraint rows"
+    directional::diagnostic_stdout() << "[Directional::integrate] compacted duplicate constraint rows"
               << " from " << rawConstraintRows << " to " << Cfull.rows()
               << " nnz=" << Cfull.nonZeros() << std::endl;
   }
@@ -452,7 +457,7 @@ struct IterativeSolveTimings {
       ++rowNonZeroHistogram[count];
     }
 
-    std::cout << "[Directional::integrate] full constraint row structure"
+    directional::diagnostic_stdout() << "[Directional::integrate] full constraint row structure"
               << " rows=" << Cfull.rows() << " cols=" << Cfull.cols()
               << " nnz=" << Cfull.nonZeros()
               << " allIntegralEntries="
@@ -464,12 +469,12 @@ struct IterativeSolveTimings {
     bool firstBucket = true;
     for (const auto &[nonZeros, rows] : rowNonZeroHistogram) {
       if (!firstBucket) {
-        std::cout << ",";
+        directional::diagnostic_stdout() << ",";
       }
       firstBucket = false;
-      std::cout << nonZeros << ":" << rows;
+      directional::diagnostic_stdout() << nonZeros << ":" << rows;
     }
-    std::cout << std::endl;
+    directional::diagnostic_stdout() << std::endl;
   }
 
   const auto positive_mod = [](long long value, int prime) -> int {
@@ -592,7 +597,7 @@ struct IterativeSolveTimings {
         select_integral_independent_rows(matrix, primeB);
     if (selectedRowsB.size() != selectedRowsA.size()) {
       if (intData.verbose) {
-        std::cout << "[Directional::integrate] modular rank selectors "
+        directional::diagnostic_stdout() << "[Directional::integrate] modular rank selectors "
                      "disagreed"
                   << " primeA=" << selectedRowsA.size()
                   << " primeB=" << selectedRowsB.size() << std::endl;
@@ -632,14 +637,14 @@ struct IterativeSolveTimings {
 
   if (Cfull.rows() != 0 && !intData.skipConstraintRankReduction) {
     if (intData.verbose) {
-      std::cout << "[Directional::integrate] reducing full constraint rank"
+      directional::diagnostic_stdout() << "[Directional::integrate] reducing full constraint rank"
                 << " rows=" << Cfull.rows() << " cols=" << Cfull.cols()
                 << " nnz=" << Cfull.nonZeros() << std::endl;
     }
     const std::vector<int> selectedRows = select_rank_rows(Cfull);
     if (!selectedRows.empty() || Cfull.nonZeros() == 0) {
       if (intData.verbose) {
-        std::cout << "[Directional::integrate] modular full constraint rank"
+        directional::diagnostic_stdout() << "[Directional::integrate] modular full constraint rank"
                   << " rows=" << Cfull.rows()
                   << " rank=" << selectedRows.size() << std::endl;
       }
@@ -666,7 +671,7 @@ struct IterativeSolveTimings {
     }
   }
   if (intData.skipConstraintRankReduction && intData.verbose) {
-    std::cout << "[Directional::integrate] skipping full constraint rank "
+    directional::diagnostic_stdout() << "[Directional::integrate] skipping full constraint rank "
                  "reduction"
               << " rows=" << Cfull.rows() << " cols=" << Cfull.cols()
               << " nnz=" << Cfull.nonZeros() << std::endl;
@@ -694,7 +699,7 @@ struct IterativeSolveTimings {
   const auto fullEnergyPrecomputeStart = Clock::now();
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] precomputing full quadratic energy"
+    directional::diagnostic_stdout() << "[Directional::integrate] precomputing full quadratic energy"
               << " E rows=" << Efull.rows() << " cols=" << Efull.cols()
               << " nnz=" << Efull.nonZeros() << std::endl;
   }
@@ -714,7 +719,7 @@ struct IterativeSolveTimings {
   }
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] full energy precompute"
+    directional::diagnostic_stdout() << "[Directional::integrate] full energy precompute"
               << " time=" << iterativeTimings.fullEnergyPrecompute
               << " s rows=" << fullEnergy.rows()
               << " cols=" << fullEnergy.cols()
@@ -786,7 +791,7 @@ struct IterativeSolveTimings {
   IntegrationLinearSolver currentLinearSolver = effectiveLinearSolver;
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] linear solver backend: "
+    directional::diagnostic_stdout() << "[Directional::integrate] linear solver backend: "
               << integration_linear_solver_name(effectiveLinearSolver)
               << '\n';
   }
@@ -952,7 +957,7 @@ struct IterativeSolveTimings {
   while (true) {
     if (solveIteration >= maximumSolveIterations) {
       if (intData.verbose) {
-        std::cerr << "[Directional::integrate] exceeded the maximum number of "
+        directional::diagnostic_stderr() << "[Directional::integrate] exceeded the maximum number of "
                      "mixed-integer solve iterations ("
                   << maximumSolveIterations << ")\n";
       }
@@ -976,7 +981,7 @@ struct IterativeSolveTimings {
     }
 
     if (intData.verbose) {
-      std::cout << "[Directional::integrate] rounding solve: "
+      directional::diagnostic_stdout() << "[Directional::integrate] rounding solve: "
                 << (solveIteration + 1) << " (fixed " << completedFixedCount
                 << "/" << requestedFixedCount << " requested variables)"
                 << std::endl;
@@ -1134,7 +1139,7 @@ struct IterativeSolveTimings {
         PIndices(row) = row;
       }
       if (intData.verbose) {
-        std::cout << "[Directional::integrate] skipping current constraint "
+        directional::diagnostic_stdout() << "[Directional::integrate] skipping current constraint "
                      "rank reduction"
                   << " rows=" << Cpart.rows() << " cols=" << Cpart.cols()
                   << " nnz=" << Cpart.nonZeros() << std::endl;
@@ -1226,7 +1231,7 @@ struct IterativeSolveTimings {
         ++iterativeTimings.iterativeSuccesses;
         consecutiveAdaptiveFailures = 0;
         if (intData.verbose) {
-          std::cout << "[Directional::integrate] adaptive solve accepted at "
+          directional::diagnostic_stdout() << "[Directional::integrate] adaptive solve accepted at "
                     << "rounding solve " << (solveIteration + 1)
                     << " iterations=" << adaptiveResult.iterations
                     << " relativeResidual="
@@ -1245,7 +1250,7 @@ struct IterativeSolveTimings {
           ++iterativeTimings.adaptiveDisabledAfterFailures;
         }
         if (intData.verbose) {
-          std::cout << "[Directional::integrate] adaptive solve rejected at "
+          directional::diagnostic_stdout() << "[Directional::integrate] adaptive solve rejected at "
                     << "rounding solve " << (solveIteration + 1)
                     << " converged=" << adaptiveResult.converged
                     << " finite=" << adaptiveResult.finite
@@ -1259,11 +1264,11 @@ struct IterativeSolveTimings {
                     << adaptiveResult.constraintResidual
                     << "; falling back to direct solve";
           if (!adaptiveEnabled) {
-            std::cout << " and disabling adaptive attempts after "
+            directional::diagnostic_stdout() << " and disabling adaptive attempts after "
                       << consecutiveAdaptiveFailures
                       << " consecutive failures";
           }
-          std::cout << '\n';
+          directional::diagnostic_stdout() << '\n';
         }
       }
     }
@@ -1299,7 +1304,7 @@ struct IterativeSolveTimings {
             }
             cuDssSystem.makeCompressed();
             if (intData.verbose && solveIteration == 0) {
-              std::cout << "[Directional::integrate] cuDSS KKT multiplier "
+              directional::diagnostic_stdout() << "[Directional::integrate] cuDSS KKT multiplier "
                         << "regularization=" << multiplierRegularization
                         << " rows=" << Cpart.rows() << '\n';
             }
@@ -1325,7 +1330,7 @@ struct IterativeSolveTimings {
           ++iterativeTimings.factorizationFailures;
           currentLinearSolver = cpuFallbackLinearSolver;
           if (intData.verbose) {
-            std::cerr
+            directional::diagnostic_stderr()
                 << "[Directional::integrate] optional backend "
                 << integration_linear_solver_name(effectiveLinearSolver)
                 << " rejected the current system; retrying with "
@@ -1420,7 +1425,7 @@ struct IterativeSolveTimings {
         static_cast<int>(umfpackInfo[UMFPACK_STRATEGY_USED]);
 
     if (intData.verbose) {
-      std::cout << "[Directional::integrate] UMFPACK ordering"
+      directional::diagnostic_stdout() << "[Directional::integrate] UMFPACK ordering"
                 << " requested=" << requestedUmfpackOrdering
                 << " used=" << usedUmfpackOrdering
                 << " requestedStrategy=" << requestedUmfpackStrategy
@@ -1440,7 +1445,7 @@ struct IterativeSolveTimings {
       }
 
       if (intData.verbose) {
-        std::cerr << "[Directional::integrate] WARNING: "
+        directional::diagnostic_stderr() << "[Directional::integrate] WARNING: "
                   << "UMFPACK METIS symbolic analysis failed at rounding solve "
                   << (solveIteration + 1) << " with status " << symbolicStatus
                   << "; retrying with UMFPACK_ORDERING_AMD\n";
@@ -1461,7 +1466,7 @@ struct IterativeSolveTimings {
           static_cast<int>(umfpackInfo[UMFPACK_STRATEGY_USED]);
 
       if (intData.verbose) {
-        std::cout << "[Directional::integrate] UMFPACK ordering retry"
+        directional::diagnostic_stdout() << "[Directional::integrate] UMFPACK ordering retry"
                   << " requested=" << UMFPACK_ORDERING_AMD
                   << " used=" << usedUmfpackOrdering
                   << " requestedStrategy=" << requestedUmfpackStrategy
@@ -1473,7 +1478,7 @@ struct IterativeSolveTimings {
     if (requestedUmfpackOrdering == UMFPACK_ORDERING_METIS &&
         symbolicStatus == UMFPACK_OK &&
         usedUmfpackOrdering != UMFPACK_ORDERING_METIS) {
-      std::cerr << "[Directional::integrate] WARNING: "
+      directional::diagnostic_stderr() << "[Directional::integrate] WARNING: "
                 << "METIS ordering was requested before symbolic analysis, "
                 << "but UMFPACK used ordering " << usedUmfpackOrdering
                 << ". This UMFPACK build likely lacks usable METIS support, "
@@ -1490,7 +1495,7 @@ struct IterativeSolveTimings {
       }
 
       if (intData.verbose) {
-        std::cerr
+        directional::diagnostic_stderr()
             << "[Directional::integrate] UMFPACK symbolic analysis failed at "
             << "rounding solve " << (solveIteration + 1) << " with status "
             << symbolicStatus << '\n';
@@ -1521,7 +1526,7 @@ struct IterativeSolveTimings {
       }
 
       if (intData.verbose) {
-        std::cerr << "[Directional::integrate] UMFPACK numeric factorization "
+        directional::diagnostic_stderr() << "[Directional::integrate] UMFPACK numeric factorization "
                   << "failed at rounding solve " << (solveIteration + 1)
                   << " with status " << numericStatus << '\n';
       }
@@ -1557,7 +1562,7 @@ struct IterativeSolveTimings {
       ++iterativeTimings.solveFailures;
 
       if (intData.verbose) {
-        std::cerr
+        directional::diagnostic_stderr()
             << "[Directional::integrate] UMFPACK solve failed at rounding "
             << "solve " << (solveIteration + 1) << " with status "
             << solveStatus << '\n';
@@ -1578,7 +1583,7 @@ struct IterativeSolveTimings {
       if (qrFallback.info() != Success) {
         ++iterativeTimings.factorizationFailures;
         if (intData.verbose) {
-          std::cout << "[Directional::integrate] SparseQR fallback failed at "
+          directional::diagnostic_stdout() << "[Directional::integrate] SparseQR fallback failed at "
                     << "rounding solve " << (solveIteration + 1) << std::endl;
         }
         return false;
@@ -1592,14 +1597,14 @@ struct IterativeSolveTimings {
           !x.allFinite()) {
         ++iterativeTimings.solveFailures;
         if (intData.verbose) {
-          std::cout << "[Directional::integrate] SparseQR solve failed at "
+          directional::diagnostic_stdout() << "[Directional::integrate] SparseQR solve failed at "
                     << "rounding solve " << (solveIteration + 1) << std::endl;
         }
         return false;
       }
 
       if (intData.verbose) {
-        std::cout << "[Directional::integrate] SparseQR fallback succeeded at "
+        directional::diagnostic_stdout() << "[Directional::integrate] SparseQR fallback succeeded at "
                   << "rounding solve " << (solveIteration + 1) << std::endl;
       }
       return true;
@@ -1615,7 +1620,7 @@ struct IterativeSolveTimings {
       ++iterativeTimings.factorizationFailures;
 
       if (intData.verbose) {
-        std::cout << "[Directional::integrate] symbolic analysis failed at "
+        directional::diagnostic_stdout() << "[Directional::integrate] symbolic analysis failed at "
                   << "rounding solve " << (solveIteration + 1) << std::endl;
       }
 
@@ -1636,7 +1641,7 @@ struct IterativeSolveTimings {
         ++iterativeTimings.solveFailures;
 
         if (intData.verbose) {
-          std::cout
+          directional::diagnostic_stdout()
               << "[Directional::integrate] LU solve failed at rounding solve "
               << (solveIteration + 1) << std::endl;
         }
@@ -1684,12 +1689,12 @@ struct IterativeSolveTimings {
     ++iterativeTimings.iterations;
 
     if (intData.verbose) {
-      std::cout << "[Directional::integrate] solved reduced system iteration "
+      directional::diagnostic_stdout() << "[Directional::integrate] solved reduced system iteration "
                 << (solveIteration + 1) << " with size A=" << A.rows() << "x"
                 << A.cols() << ", constraints=" << Cpart.rows() << std::endl;
 
       if (solveIteration == 0 || ((solveIteration + 1) % 25) == 0) {
-        std::cout << "[Directional::integrate] iteration timing checkpoint"
+        directional::diagnostic_stdout() << "[Directional::integrate] iteration timing checkpoint"
                   << " iteration=" << (solveIteration + 1)
                   << " freeVars=" << freeVariableCount << " rows=" << A.rows()
                   << " nnz=" << A.nonZeros()
@@ -1764,7 +1769,7 @@ struct IterativeSolveTimings {
 
     if (candidates.empty()) {
       if (intData.verbose) {
-        std::cerr << "[Directional::integrate] no unresolved requested integer "
+        directional::diagnostic_stderr() << "[Directional::integrate] no unresolved requested integer "
                      "variable could be selected\n";
       }
 
@@ -1795,7 +1800,7 @@ struct IterativeSolveTimings {
       ++batchSize;
 
       if (intData.verbose) {
-        std::cout << "[Directional::integrate] fixed integer variable "
+        directional::diagnostic_stdout() << "[Directional::integrate] fixed integer variable "
                   << candidate.index << " from " << candidate.value << " to "
                   << candidate.roundedValue << " (residual "
                   << candidate.residual << ", batch position " << batchSize
@@ -1823,7 +1828,7 @@ struct IterativeSolveTimings {
   }
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] batched rounding summary\n"
+    directional::diagnostic_stdout() << "[Directional::integrate] batched rounding summary\n"
               << "  total variables fixed:          "
               << totalVariablesFixedByBatching << '\n'
               << "  maximum observed batch size:    "
@@ -1837,7 +1842,7 @@ struct IterativeSolveTimings {
               << "  batch-size histogram:\n";
 
     for (int size = 1; size <= maximumRoundingBatchSize; ++size) {
-      std::cout << "    size " << size << ": "
+      directional::diagnostic_stdout() << "    size " << size << ": "
                 << roundingBatchHistogram[static_cast<std::size_t>(size)]
                 << '\n';
     }
@@ -1865,7 +1870,7 @@ struct IterativeSolveTimings {
       if (residual > 1.0e-8) {
         ++unresolvedReducedIntegerCount;
         if (intData.verbose && unresolvedReducedIntegerCount <= 30) {
-          std::cerr << "[Directional::integrate] unresolved reduced integer "
+          directional::diagnostic_stderr() << "[Directional::integrate] unresolved reduced integer "
                     << "variable=" << variableIndex << " value=" << value
                     << " nearestInteger=" << nearestInteger
                     << " residual=" << residual << '\n';
@@ -1876,7 +1881,7 @@ struct IterativeSolveTimings {
           !alreadyFixed(variableIndex)) {
         ++neverFixedReducedIntegerCount;
         if (intData.verbose && neverFixedReducedIntegerCount <= 30) {
-          std::cerr << "[Directional::integrate] reduced integer variable was "
+          directional::diagnostic_stderr() << "[Directional::integrate] reduced integer variable was "
                     << "never fixed: " << variableIndex
                     << " finalValue=" << value << '\n';
         }
@@ -1893,7 +1898,7 @@ struct IterativeSolveTimings {
                   "Validating integrated integer variables");
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] final reduced integer validation\n"
+    directional::diagnostic_stdout() << "[Directional::integrate] final reduced integer validation\n"
               << "  solve iterations: " << solveIteration << '\n'
               << "  expanded reduced integer count: "
               << intData.integerVars.size() * intData.n << '\n'
@@ -1907,7 +1912,7 @@ struct IterativeSolveTimings {
 
   if (unresolvedReducedIntegerCount != 0) {
     if (intData.verbose) {
-      std::cerr << "[Directional::integrate] final reduced solution still "
+      directional::diagnostic_stderr() << "[Directional::integrate] final reduced solution still "
                    "contains unresolved integer variables\n";
     }
     copy_diagnostics(&fullx, &Cfull, &fullEnergy, &fullEnergyRhs,
@@ -1928,7 +1933,7 @@ struct IterativeSolveTimings {
                           intData.singIntSpanMat * intData.intSpanMat * fullx;
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] first function expansion: "
+    directional::diagnostic_stdout() << "[Directional::integrate] first function expansion: "
               << seconds_since(firstFunctionExpansionStart) << " s\n";
   }
 
@@ -1939,7 +1944,7 @@ struct IterativeSolveTimings {
         << NFunctionVec.segment(intData.N * i, intData.N).transpose();
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] first vertex-function copy: "
+    directional::diagnostic_stdout() << "[Directional::integrate] first vertex-function copy: "
               << seconds_since(firstVertexCopyStart) << " s\n";
   }
 
@@ -1955,7 +1960,7 @@ struct IterativeSolveTimings {
           NFunction.row(meshCut.F(i, j));
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] first corner allocation detail: "
+    directional::diagnostic_stdout() << "[Directional::integrate] first corner allocation detail: "
               << seconds_since(firstCornerAllocationStart) << " s\n";
   }
 
@@ -1971,7 +1976,7 @@ struct IterativeSolveTimings {
   branched_gradient(meshCut, intData.N, G);
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] branched_gradient detail: "
+    directional::diagnostic_stdout() << "[Directional::integrate] branched_gradient detail: "
               << seconds_since(branchedGradientStart) << " s, rows=" << G.rows()
               << ", cols=" << G.cols() << ", nnz=" << G.nonZeros() << '\n';
   }
@@ -2010,7 +2015,7 @@ struct IterativeSolveTimings {
                  intData.singIntSpanMat * intData.intSpanMat * fullx;
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] final function expansion: "
+    directional::diagnostic_stdout() << "[Directional::integrate] final function expansion: "
               << seconds_since(finalFunctionExpansionStart) << " s\n";
   }
 
@@ -2022,7 +2027,7 @@ struct IterativeSolveTimings {
         << NFunctionVec.segment(intData.N * i, intData.N).transpose();
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] final vertex-function copy: "
+    directional::diagnostic_stdout() << "[Directional::integrate] final vertex-function copy: "
               << seconds_since(finalVertexCopyStart) << " s\n";
   }
 
@@ -2227,28 +2232,28 @@ struct IterativeSolveTimings {
           b(EtE.rows() + k) = bfull(PIndices(k));
         }
 
-        VectorXd x;
+        VectorXd candidateX;
         SparseLU<SparseMatrix<double>> luSolver;
         luSolver.compute(A);
         ++intData.diagnostics.targetedStiffeningExtraFactorizations;
         if (luSolver.info() == Success) {
-          x = luSolver.solve(b);
+          candidateX = luSolver.solve(b);
           candidateSolved = luSolver.info() == Success;
         } else {
           SparseQR<SparseMatrix<double>, COLAMDOrdering<int>> qrFallback;
           qrFallback.compute(A);
           ++intData.diagnostics.targetedStiffeningExtraFactorizations;
           if (qrFallback.info() == Success) {
-            x = qrFallback.solve(b);
+            candidateX = qrFallback.solve(b);
             candidateSolved = qrFallback.info() == Success;
           } else {
             candidateSolved = false;
           }
         }
 
-        if (candidateSolved && x.size() >= freeVariableCount) {
+        if (candidateSolved && candidateX.size() >= freeVariableCount) {
           candidateFullx =
-              candidateVar2AllMat * x.head(freeVariableCount) + fixedValues;
+              candidateVar2AllMat * candidateX.head(freeVariableCount) + fixedValues;
         } else {
           candidateSolved = false;
         }
@@ -2313,7 +2318,7 @@ struct IterativeSolveTimings {
           NFunction.row(meshCut.F(i, j)).array();
 
   if (intData.verbose) {
-    std::cout << "[Directional::integrate] final corner allocation detail: "
+    directional::diagnostic_stdout() << "[Directional::integrate] final corner allocation detail: "
               << seconds_since(finalCornerAllocationStart) << " s\n";
   }
 

@@ -48,12 +48,12 @@ class PCFaceTangentBundle : public TangentBundle {
 public:
   const TriMesh *mesh;
 
-  discTangTypeEnum discTangType() const {
+  discTangTypeEnum discTangType() const override {
     return discTangTypeEnum::FACE_SPACES;
   }
 
   bool hasCochainSequence() const { return true; }
-  bool hasEmbedding() const { return true; }
+  bool hasEmbedding() const override { return true; }
 
   PCFaceTangentBundle() {}
   ~PCFaceTangentBundle() override = default;
@@ -123,7 +123,7 @@ public:
   // user-prescribed constraints) into intrinsic vectors.
   Eigen::MatrixXd virtual inline project_to_intrinsic(
       const Eigen::VectorXi &tangentSpaces,
-      const Eigen::MatrixXd &extDirectionals) const {
+      const Eigen::MatrixXd &extDirectionals) const override {
     if (tangentSpaces.rows() != extDirectionals.rows()) {
       throw std::runtime_error("tangentSpaces and extDirectionals must have "
                                "the same number of rows");
@@ -148,7 +148,7 @@ public:
   // projecting intrinsic to extrinsic
   Eigen::MatrixXd virtual inline project_to_extrinsic(
       const Eigen::VectorXi &tangentSpaces,
-      const Eigen::MatrixXd &intDirectionals) const {
+      const Eigen::MatrixXd &intDirectionals) const override {
 
     if (tangentSpaces.rows() != intDirectionals.rows() &&
         tangentSpaces.rows() != 0) {
@@ -181,7 +181,7 @@ public:
                           const Eigen::MatrixXd &intDirectionals,
                           Eigen::MatrixXd &interpSources,
                           Eigen::MatrixXd &interpNormals,
-                          Eigen::MatrixXd &interpField) const {
+                          Eigen::MatrixXd &interpField) const override {
 
     if (elemIndices.rows() != baryCoords.rows() ||
         baryCoords.rows() != intDirectionals.rows()) {

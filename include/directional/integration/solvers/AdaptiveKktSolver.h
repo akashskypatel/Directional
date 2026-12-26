@@ -130,9 +130,10 @@ public:
     solver.compute(system);
     result.solution = solver.solveWithGuess(rhs, initialGuess);
     result.solverSeconds =
-        std::chrono::duration_cast<std::chrono::microseconds>(
-            Clock::now() - solveStart)
-            .count() /
+        static_cast<double>(
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                Clock::now() - solveStart)
+                .count()) /
         1.0e6;
 
     result.symmetric = true;
@@ -280,9 +281,10 @@ private:
 
   template <typename StartTime>
   [[nodiscard]] static double elapsed_seconds(const StartTime &start) {
-    return std::chrono::duration_cast<std::chrono::microseconds>(
-               std::chrono::high_resolution_clock::now() - start)
-               .count() /
+    return static_cast<double>(
+               std::chrono::duration_cast<std::chrono::microseconds>(
+                   std::chrono::high_resolution_clock::now() - start)
+                   .count()) /
            1.0e6;
   }
 };

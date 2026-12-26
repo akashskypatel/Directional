@@ -33,6 +33,7 @@ void effort_to_indices(directional::CartesianField &field) {
   directional::effort_to_indices(field.tb->cycles, effortInner,
                                  field.tb->cycleCurvatures, field.N,
                                  fullIndices);
+  field.cycleIndices = fullIndices;
 
   Eigen::VectorXi indices(field.tb->local2Cycle.size());
   for (int i = 0; i < field.tb->local2Cycle.size(); i++)
@@ -48,7 +49,7 @@ void effort_to_indices(directional::CartesianField &field) {
 
   Eigen::VectorXi singCycles(singCyclesList.size());
   Eigen::VectorXi singIndices(singIndicesList.size());
-  for (int i = 0; i < singCyclesList.size(); i++) {
+  for (std::size_t i = 0; i < singCyclesList.size(); i++) {
     singCycles(i) = singCyclesList[i];
     singIndices(i) = singIndicesList[i];
   }

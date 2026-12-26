@@ -1,7 +1,7 @@
 function(_directional_find_gmp)
   if(NOT MSVC)
     include(FindGMP)
-    find_package(GMP REQUIRED)
+    find_package(GMP)
     return()
   endif()
   if(TARGET GMP::GMP)
@@ -169,40 +169,4 @@ function(_directional_find_gmp)
 
   mark_as_advanced(GMP_INCLUDE_DIR GMP_LIBRARY GMP_RUNTIME_LIBRARY
                    GMP_INCLUDE_DIR GMPXX_LIBRARY GMPXX_RUNTIME_LIBRARY)
-endfunction()
-
-function(_directional_try_autoinstall_gmp)
-  if(MSVC)
-    _directional_enable_vcpkg(_directional_vcpkg_exe)
-    _directional_install_vcpkg(PACKAGES "gmp")
-  elseif(APPLE)
-    find_program(_directional_brew_exe brew)
-    if(_directional_brew_exe)
-      message(STATUS "GMP not found. Attempting auto-install via Homebrew.")
-      execute_process(COMMAND "${_directional_brew_exe}" install gmp
-                      RESULT_VARIABLE _directional_brew_result)
-      if(_directional_brew_result EQUAL 0)
-        execute_process(
-          COMMAND "${_directional_brew_exe}" --prefix gmp
-          OUTPUT_VARIABLE _directional_brew_prefix
-          OUTPUT_STRIP_TRAILING_WHITESPACE
-          RESULT_VARIABLE _directional_brew_prefix_result)
-        if(_directional_brew_prefix_result EQUAL 0
-           AND EXISTS "${_directional_brew_prefix}")
-          list(APPEND CMAKE_PREFIX_PATH "${_directional_brew_prefix}")
-          set(CMAKE_PREFIX_PATH
-              "${CMAKE_PREFIX_PATH}"
-              PARENT_SCOPE)
-          message(STATUS "Homebrew GMP install completed successfully.")
-        endif()
-      else()
-        message(
-          WARNING
-            "Homebrew GMP auto-install failed with exit code ${_directional_brew_result}."
-        )
-      endif()
-    else()
-      message(STATUS "GMP not found and Homebrew is unavailable.")
-    endif()
-  endif()
 endfunction()

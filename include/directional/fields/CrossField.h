@@ -10,12 +10,21 @@
 #ifndef DIRECTIONAL_FIELDS_CROSS_FIELD_H
 #define DIRECTIONAL_FIELDS_CROSS_FIELD_H
 
+#include <array>
+#include <compare>
 #include <vector>
 
 #include <Eigen/Core>
 
+#include <directional/authority/AuthorityIds.h>
 #include <directional/core/Export.h>
 #include <directional/util/Progress.h>
+
+#ifdef USE_GMP_ENABLED
+#include <directional/numerics/ENumberGMP.h>
+#else
+#include <directional/numerics/ExactNumber.h>
+#endif
 
 namespace directional {
 
@@ -53,6 +62,16 @@ struct CrossFieldEdgeTransition {
   double effort = 0.0;
 };
 
+/** @brief Producer-owned index fact for one complete source boundary cycle. */
+struct CrossFieldSourceBoundaryCycleFact {
+  authority::SourceBoundaryCycleId id;
+  std::vector<authority::SourceVertexId> canonicalVertices;
+  std::vector<authority::SourceEdgeTopologyKey> sourceEdges;
+  int indexNumerator = 0;
+
+  auto operator<=>(const CrossFieldSourceBoundaryCycleFact &) const = default;
+};
+
 /** @brief Extracted face-based degree-4 cross field and diagnostics. */
 struct CrossFieldResult {
   int degree = kCrossFieldDegree;
@@ -64,12 +83,19 @@ struct CrossFieldResult {
   std::vector<CrossFieldEdgeTransition> edgeTransitions;
   Eigen::VectorXi singularCycles;
   Eigen::VectorXi singularIndices;
+  std::vector<CrossFieldSourceBoundaryCycleFact> sourceBoundaryCycles;
   Eigen::VectorXd confidence;
   Eigen::VectorXi uncoveredFaces;
   bool matchingComputed = false;
   bool singularitiesComputed = false;
+  bool sourceBoundaryCyclesComputed = false;
   bool confidenceComputed = false;
   bool uncoveredFacePolicyApplied = false;
+  /// Exact representative d of each face's cross, as rationals, not normalized.
+  /// The four exact rays of the face are d, N x d, -d and -(N x d). Empty unless
+  /// exactFaceRepresentativesComputed is set by the exact import.
+  std::vector<std::array<ENumber, 3>> exactFaceRepresentatives;
+  bool exactFaceRepresentativesComputed = false;
 };
 
 /** @brief Populates source-edge transition records from a Cartesian field. */

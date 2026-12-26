@@ -12,6 +12,7 @@
 #include <iostream>
 #include <Eigen/Geometry>
 #include <Eigen/Sparse>
+#include <directional/util/DiagnosticSink.h>
 #include <directional/util/SparseBlock.h>
 
 /***
@@ -64,12 +65,12 @@ void project_exact(const Eigen::SparseMatrix<NumberType> d,
         solver.compute(A);
         
         if (solver.info() != Eigen::Success) {
-            std::cerr << "project_exact(): Decomposition failed!" << std::endl;
+            directional::diagnostic_stderr() << "project_exact(): Decomposition failed!" << std::endl;
             std::abort();
         }
         Eigen::Vector<NumberType, Eigen::Dynamic> x = solver.solve(b);
         if (solver.info() != Eigen::Success) {
-            std::cerr << "project_exact(): Solving failed!" << std::endl;
+            directional::diagnostic_stderr() << "project_exact(): Solving failed!" << std::endl;
             std::abort();
         }
         prevCochain = x.head(M.rows());
@@ -142,7 +143,7 @@ void computeSmallestEigenvectors(
     Eigen::SimplicialLDLT<Eigen::SparseMatrix<Scalar>> solver;
     solver.compute(Ashift);
     if (solver.info() != Eigen::Success) {
-        std::cerr << "Decomposition failed\n";
+        directional::diagnostic_stderr() << "Decomposition failed\n";
         return;
     }
     
@@ -161,7 +162,7 @@ void computeSmallestEigenvectors(
             // Solve (A + sigma I) y = x
             Vec y = solver.solve(vecs[i]);
             if (solver.info() != Eigen::Success) {
-                std::cerr << "Solve failed at iteration " << iter << "\n";
+                directional::diagnostic_stderr() << "Solve failed at iteration " << iter << "\n";
                 return;
             }
             
@@ -174,7 +175,7 @@ void computeSmallestEigenvectors(
             // Normalize y with respect to M-inner product
             Scalar norm = std::sqrt(y.transpose() * M * y);
             if (norm < tol) {
-                std::cerr << "Near zero vector detected, reinitializing\n";
+                directional::diagnostic_stderr() << "Near zero vector detected, reinitializing\n";
                 y = Vec::Random(n);
                 norm = std::sqrt(y.transpose() * M * y);
             }
@@ -251,7 +252,7 @@ void cohomology_basis(const Eigen::SparseMatrix<NumberType> d,
      const int Qcols = qr.matrixQ().cols();
      harmFields.resize(Qcols, bettiNumber);
      
-     std::cout<<"Extracting field "<<std::endl;
+     directional::diagnostic_stdout()<<"Extracting field "<<std::endl;
      for (int i = 0; i < bettiNumber; ++i) {
      // Construct a standard basis vector e_{Qcols - bettiNumber + i}
      Eigen::VectorXd ei = Eigen::VectorXd::Zero(Qcols);

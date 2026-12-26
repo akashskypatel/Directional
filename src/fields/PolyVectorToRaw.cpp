@@ -1,4 +1,5 @@
 #include <directional/fields/PolyVectorToRaw.h>
+#include <directional/util/DiagnosticSink.h>
 
 namespace directional {
 
@@ -73,7 +74,7 @@ void polynomial_eval(const Eigen::RowVectorXcd &coeffs,
         polyValue += coeffs(i) * z;
         z *= evalPoint;
     }
-    std::cout << "[Directional::polynomial_eval()]: " << "z: " << z << std::endl;
+    directional::diagnostic_stdout() << "[Directional::polynomial_eval()]: " << "z: " << z << std::endl;
     polyValue += z;  //the biggest and unit power
 }
 

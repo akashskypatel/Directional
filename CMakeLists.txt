@@ -1,11 +1,23 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.22)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# VERSION is the single source of the project version. pyproject.toml and
+# setup.py read the same file.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" _directional_version_text)
+string(STRIP "${_directional_version_text}" _directional_version_text)
+
 project(
   Directional
-  VERSION 1.0.0
+  VERSION ${_directional_version_text}
   LANGUAGES CXX)
+
+# The macOS file dialog is Objective-C++. Enable it here rather than only in the
+# GUI block below: with CMake 4.3 and Ninja, enabling it there leaves the OBJCXX
+# rule variables unset and generation fails.
+if(APPLE AND DIRECTIONAL_BUILD_GUI)
+  enable_language(OBJCXX)
+endif()
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -18,10 +30,14 @@ option(DIRECTIONAL_BUILD_GUI
        "Build the optional Polyscope desktop UI" OFF)
 option(DIRECTIONAL_BUILD_BENCHMARKS "Build Directional benchmark tools" OFF)
 option(DIRECTIONAL_BUILD_TESTS "Build Directional unit tests" OFF)
+option(
+  DIRECTIONAL_BUILD_FUZZERS
+  "Build the libFuzzer input targets. Requires Clang with libFuzzer and DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED=ON"
+  OFF)
 option(BUILD_SHARED_LIBS "Build shared libraries" ON)
 option(
   DIRECTIONAL_ENABLE_GMP
-  "Enable GMP support. Will be auto-installed on MSVC if not found"
+  "Required GMP exact arithmetic backend. OFF is rejected at configure time."
   ON)
 
 set(_directional_pardiso_default OFF)
@@ -41,6 +57,95 @@ option(
   DIRECTIONAL_ENABLE_SUITESPARSE
   "Enable SuiteSparse UMFPACK integration solver"
   OFF)
+option(
+  DIRECTIONAL_WARNINGS_AS_ERRORS
+  "Treat compiler warnings in Directional project targets as errors"
+  OFF)
+option(
+  DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED
+  "Instrument Directional project targets and test executables with AddressSanitizer and UndefinedBehaviorSanitizer. UBSan findings abort. GCC and Clang only"
+  OFF)
+option(
+  DIRECTIONAL_SANITIZE_THREAD
+  "Instrument Directional project targets and test executables with ThreadSanitizer. GCC and Clang only"
+  OFF)
+
+if(DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED AND DIRECTIONAL_SANITIZE_THREAD)
+  message(
+    FATAL_ERROR
+      "AddressSanitizer and ThreadSanitizer cannot be combined. Enable only one of DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED and DIRECTIONAL_SANITIZE_THREAD.")
+endif()
+
+# The project warning policy lives here. It is applied to each project target
+# and never through CMAKE_CXX_FLAGS, so third-party targets keep their own
+# warning settings.
+function(directional_enable_warnings target_name)
+  if(MSVC)
+    set(_directional_warning_flags /W4)
+    set(_directional_warnings_as_errors_flag /WX)
+  else()
+    set(_directional_warning_flags
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Wshadow
+        -Wconversion
+        -Wno-sign-conversion)
+    set(_directional_warnings_as_errors_flag -Werror)
+  endif()
+
+  if(DIRECTIONAL_WARNINGS_AS_ERRORS)
+    list(APPEND _directional_warning_flags
+         ${_directional_warnings_as_errors_flag})
+
+    # Known false positives from code outside the project. GCC 15 reports
+    # -Wmaybe-uninitialized from Eigen's 2x2 SelfAdjointEigenSolver path and
+    # -Wfree-nonheap-object from a std::vector copy; they stay printed but are
+    # not fatal. The per-class form also makes these classes non-fatal in
+    # project code. MSVC reports C4750 and C4702 from Eigen's
+    # Tridiagonalization.h and Jacobi.h during code generation, and has no
+    # option that keeps them printed under /WX, so they are disabled. This also
+    # disables C4702 in project code.
+    if(MSVC)
+      list(APPEND _directional_warning_flags /wd4702 /wd4750)
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+      list(APPEND _directional_warning_flags
+           -Wno-error=free-nonheap-object -Wno-error=maybe-uninitialized)
+    endif()
+  endif()
+
+  target_compile_options(${target_name} PRIVATE ${_directional_warning_flags})
+endfunction()
+
+# Sanitizers follow the warning policy: they are applied to each project target
+# and never through CMAKE_CXX_FLAGS. googletest and the system GMP library are
+# therefore not instrumented.
+function(directional_enable_sanitizers target_name)
+  if(NOT DIRECTIONAL_SANITIZE_ADDRESS_UNDEFINED AND NOT DIRECTIONAL_SANITIZE_THREAD)
+    return()
+  endif()
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    message(
+      FATAL_ERROR
+        "Directional sanitizers require GCC or Clang, not ${CMAKE_CXX_COMPILER_ID}.")
+  endif()
+
+  if(DIRECTIONAL_SANITIZE_THREAD)
+    set(_directional_sanitizer_flags -fsanitize=thread)
+  else()
+    # -fno-sanitize-recover makes each undefined-behavior report abort the process.
+    set(_directional_sanitizer_flags
+        -fsanitize=address,undefined
+        -fno-sanitize-recover=all)
+  endif()
+  target_compile_options(${target_name} PRIVATE -fno-omit-frame-pointer
+                         ${_directional_sanitizer_flags})
+  target_link_options(${target_name} PRIVATE ${_directional_sanitizer_flags})
+  if(DIRECTIONAL_BUILD_FUZZERS)
+    # libFuzzer guides its search with coverage counters in the code under test.
+    target_compile_options(${target_name} PRIVATE -fsanitize=fuzzer-no-link)
+  endif()
+endfunction()
 
 unset(_directional_pardiso_default)
 
@@ -120,13 +225,36 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(DirectionalDependencyConfig)
 include(DirectionalVcpkg)
 include(DirectionalRuntime)
+include(DirectionalDependenciesLemon)
+include(DirectionalFloatingPoint)
 
 if(DIRECTIONAL_ENABLE_SUITESPARSE)
   include(DirectionalDependenciesSuiteSparse)
 endif()
 
+# A Windows DLL exports at most 65,535 symbols, and exporting every symbol of
+# directional_core exceeds that (LNK1189). On Windows the Directional libraries
+# are therefore static; executables and the Python extension link them in.
+set(DIRECTIONAL_LIBRARY_TYPE STATIC)
+if(BUILD_SHARED_LIBS AND NOT WIN32)
+  set(DIRECTIONAL_LIBRARY_TYPE SHARED)
+elseif(BUILD_SHARED_LIBS)
+  message(STATUS
+    "Directional: building static libraries on Windows; a shared "
+    "directional_core would exceed the 65,535-export DLL limit")
+endif()
+
 add_library(
-  directional_core
+  directional_core ${DIRECTIONAL_LIBRARY_TYPE}
+  src/authority/AuthorityKernel.cpp
+  src/authority/ExactCrossSweep.cpp
+  src/authority/ExactCrossIndex.cpp
+  src/authority/ExactCrossFieldImport.cpp
+  src/authority/PrescribedFieldImport.cpp
+  src/authority/ExactTangentRays.cpp
+  src/authority/FieldExactSquareRoots.cpp
+  src/authority/FieldTransportAtlas.cpp
+  src/authority/SourceCanonicalOrder.cpp
   src/core/Library.cpp
   src/diagnostics/RemeshDiagnostics.cpp
   src/fields/CompareCrossFields.cpp
@@ -159,12 +287,35 @@ add_library(
   src/geometry/CutMesh.cpp
   src/geometry/FaceCurvature.cpp
   src/geometry/FlowRepStrands.cpp
+  src/geometry/EmbeddedGraphTopology.cpp
+  src/geometry/GlobalTopologyPlan.cpp
+  src/geometry/GlobalConformityBaseline.cpp
+  src/geometry/GlobalConformityBaselineSupport.cpp
+  src/geometry/GlobalConformityBaselineValidator.cpp
+  src/geometry/RegionCornerSides.cpp
+  src/geometry/RegionFillFragments.cpp
+  src/geometry/RegionFillTriangulation.cpp
+  src/geometry/RegionSquareMap.cpp
+  src/geometry/RegionQuadSupport.cpp
+  src/geometry/SeamReciprocityCertificate.cpp
+  src/geometry/CertifiedQuadComplexAssembly.cpp
+  src/geometry/AssembledQuadMeshGeometry.cpp
+  src/geometry/QuadAssemblyResourceAdmission.cpp
+  src/geometry/RegionQuadMeshChain.cpp
+  src/geometry/GlobalConformityParityGraph.cpp
+  src/geometry/GlobalConformityExactSolver.cpp
+  src/geometry/GlobalConformityCP2.cpp
+  src/geometry/GlobalConformityCP2Validator.cpp
+  src/geometry/GlobalConformityPlan.cpp
+  src/geometry/GlobalConformityValidator.cpp
+  src/geometry/SurfaceCutGraph.cpp
   src/geometry/GeneralGraphMatching.cpp
   src/geometry/MeshComponents.cpp
   src/geometry/MeshTopology.cpp
   src/geometry/PatchDescriptor.cpp
   src/geometry/PolyToConstantSubdivision.cpp
   src/geometry/PureQuadCompletion.cpp
+  src/geometry/FourSidedDiscQuadrangulation.cpp
   src/geometry/RegularizedProxyMesh.cpp
   src/geometry/ReliefTopology.cpp
   src/geometry/Streamlines.cpp
@@ -194,6 +345,7 @@ add_library(
   src/validation/SourceAuthoritativeMeshValidator.cpp
   src/validation/ValidationVisualizer.cpp
   src/util/GraphUtils.cpp
+  src/util/DiagnosticSink.cpp
   src/util/IsOrderPreserving.cpp
   src/util/Progress.cpp)
 add_library(Directional::core ALIAS directional_core)
@@ -203,50 +355,76 @@ set_target_properties(
   PROPERTIES OUTPUT_NAME directional_core
              EXPORT_NAME core
              VERSION ${PROJECT_VERSION}
-             SOVERSION ${PROJECT_VERSION_MAJOR}
-             WINDOWS_EXPORT_ALL_SYMBOLS ON)
+             SOVERSION ${PROJECT_VERSION_MAJOR})
 target_compile_definitions(
   directional_core
   PRIVATE DIRECTIONAL_BUILDING_LIBRARY
   PUBLIC DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}"
-         $<$<BOOL:${BUILD_SHARED_LIBS}>:DIRECTIONAL_SHARED>)
+         $<$<STREQUAL:${DIRECTIONAL_LIBRARY_TYPE},SHARED>:DIRECTIONAL_SHARED>)
 target_include_directories(
   directional_core
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>
          $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+# Eigen is a SYSTEM include so its warnings do not reach project targets. The
+# install interface stays non-system: Eigen is installed into the same include
+# directory as the Directional headers.
+target_include_directories(
+  directional_core SYSTEM
+  PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>)
+target_include_directories(
+  directional_core SYSTEM PRIVATE "${directional_lemon_SOURCE_DIR}/include")
 
 target_compile_features(directional_core PUBLIC cxx_std_20)
+directional_enable_warnings(directional_core)
+directional_enable_fp_contraction_policy(directional_core)
+directional_enable_sanitizers(directional_core)
+if(MSVC)
+  # Debug and RelWithDebInfo builds add /Zi, which overflows the object section count.
+  target_compile_options(directional_core PRIVATE /bigobj)
+endif()
 
 add_library(
-  directional_pipeline
+  directional_pipeline ${DIRECTIONAL_LIBRARY_TYPE}
   src/meshing/GenerateMesh.cpp
   src/meshing/Mesher.cpp
   src/meshing/PatchRegion.cpp
   src/meshing/SetupMesher.cpp
   src/meshing/TriFlowSimplification.cpp
   src/meshing/TriFlowSimplificationDCEL.cpp
+  src/pipeline/InputConditioner.cpp
   src/pipeline/ParallelRemeshPipeline.cpp
-  src/pipeline/RemeshPipeline.cpp)
+  src/pipeline/RemeshPipeline.cpp
+  src/pipeline/StageDigest.cpp
+  src/visualization/CutGraphDisplay.cpp
+  src/visualization/FieldAlignedNetworkPolylines.cpp
+  src/visualization/FieldStreamlines.cpp
+  src/visualization/MaterializationDiagnosticsDisplay.cpp
+  src/visualization/SourceRegionDisplay.cpp
+  src/visualization/SurfaceCellTracingDisplay.cpp
+  src/visualization/TargetSizeDisplay.cpp)
 add_library(Directional::pipeline ALIAS directional_pipeline)
 set_target_properties(
   directional_pipeline
   PROPERTIES OUTPUT_NAME directional_pipeline
              EXPORT_NAME pipeline
              VERSION ${PROJECT_VERSION}
-             SOVERSION ${PROJECT_VERSION_MAJOR}
-             WINDOWS_EXPORT_ALL_SYMBOLS ON)
+             SOVERSION ${PROJECT_VERSION_MAJOR})
 target_compile_definitions(
   directional_pipeline
   PRIVATE DIRECTIONAL_BUILDING_PIPELINE
   PUBLIC DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}"
-         $<$<BOOL:${BUILD_SHARED_LIBS}>:DIRECTIONAL_SHARED>)
+         $<$<STREQUAL:${DIRECTIONAL_LIBRARY_TYPE},SHARED>:DIRECTIONAL_SHARED>)
 target_include_directories(
   directional_pipeline
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>
          $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_include_directories(
+  directional_pipeline SYSTEM
+  PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/eigen>)
 target_compile_features(directional_pipeline PUBLIC cxx_std_20)
+directional_enable_warnings(directional_pipeline)
+directional_enable_fp_contraction_policy(directional_pipeline)
+directional_enable_sanitizers(directional_pipeline)
 target_link_libraries(directional_pipeline PUBLIC Directional::core)
 
 # Preserve the original full-library target for downstream consumers while
@@ -261,6 +439,7 @@ if(MSVC)
     src/meshing/GenerateMesh.cpp
     src/meshing/Mesher.cpp
     src/meshing/TriFlowSimplification.cpp
+    src/pipeline/RemeshPipeline.cpp
     PROPERTIES COMPILE_OPTIONS "/bigobj")
 endif()
 
@@ -308,49 +487,47 @@ elseif(DIRECTIONAL_ENABLE_SUITESPARSE)
     foreach(_target IN LISTS SUITESPARSE_TARGETS)
       if(TARGET ${_target})
         message(
-          STATUS "SuiteSparse target found for Directional core: ${_target}")
+          STATUS
+          "SuiteSparse target found for Directional core: ${_target}")
         target_link_libraries(directional_core PUBLIC ${_target})
       endif()
     endforeach()
   else()
     message(FATAL_ERROR "SuiteSparse not found for Directional core."
-    "Please install SuiteSparse or disable DIRECTIONAL_ENABLE_SUITESPARSE.")
+                        "Please install SuiteSparse or disable "
+                        "DIRECTIONAL_ENABLE_SUITESPARSE.")
   endif()
 endif()
 
-if(DIRECTIONAL_ENABLE_GMP)
-  include(DirectionalDependenciesGMP)
-  message(STATUS "Attempting to find GMP for Directional core...")
-
-  _directional_find_gmp()
-
-  if(NOT TARGET GMP::GMP OR NOT TARGET GMP::GMPXX)
-    _directional_try_autoinstall_gmp()
-    _directional_find_gmp()
-  endif()
-
-  if(TARGET GMP::GMP AND TARGET GMP::GMPXX)
-    message(STATUS "GMP found for Directional core")
-
-    target_compile_definitions(
-      directional_core PUBLIC DIRECTIONAL_ENABLE_GMP USE_GMP USE_GMP_ENABLED
-                          GMP_ENABLED ENABLE_GMP)
-
-    target_link_libraries(directional_core PUBLIC GMP::GMP)
-
-    target_link_libraries(directional_core PUBLIC GMP::GMPXX)
-  else()
-    message(
-      WARNING
-        "GMP not found for Directional core. Continuing without DIRECTIONAL_ENABLE_GMP."
-        "Please install GMP and try again."
-    )
-
-    set(DIRECTIONAL_ENABLE_GMP
-        OFF
-        CACHE BOOL "Enable GMP support if found" FORCE)
-  endif()
+if(NOT DIRECTIONAL_ENABLE_GMP)
+  message(
+    FATAL_ERROR
+      "Directional requires GMP exact arithmetic (exactArithmeticBackend=GMP). "
+      "DIRECTIONAL_ENABLE_GMP=OFF is not supported; configure with "
+      "-DDIRECTIONAL_ENABLE_GMP=ON.")
 endif()
+
+include(DirectionalDependenciesGMP)
+message(STATUS "Attempting to find GMP for Directional core...")
+
+_directional_find_gmp()
+
+if(NOT TARGET GMP::GMP OR NOT TARGET GMP::GMPXX)
+  message(
+    FATAL_ERROR
+      "Directional requires both the GMP (gmp) and GMPXX (gmpxx) libraries "
+      "for exact arithmetic, and at least one was not found. Install GMP or "
+      "set GMP_ROOT to its install prefix.")
+endif()
+
+message(STATUS "GMP found for Directional core")
+
+target_compile_definitions(
+  directional_core
+  PUBLIC DIRECTIONAL_ENABLE_GMP USE_GMP USE_GMP_ENABLED GMP_ENABLED ENABLE_GMP)
+
+target_link_libraries(directional_core PUBLIC GMP::GMP)
+target_link_libraries(directional_core PUBLIC GMP::GMPXX)
 
 target_sources(directional_core PRIVATE src/numerics/ExactGeometry.cpp)
 if(DIRECTIONAL_ENABLE_GMP)
@@ -366,447 +543,11 @@ if(BUILD_TUTORIALS)
 endif()
 
 if(DIRECTIONAL_BUILD_TESTS)
-  enable_testing()
-  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
-  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-  add_subdirectory(external/googletest EXCLUDE_FROM_ALL)
+  include(cmake/DirectionalTests.cmake)
+endif()
 
-  add_executable(
-    directional_compiled_api_tests
-    tests/CompiledLibraryTests.cpp)
-  target_link_libraries(
-    directional_compiled_api_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_compiled_api_tests PRIVATE cxx_std_20)
-
-  add_executable(
-    directional_phase1_tests
-    src/bench/BenchmarkCases.cpp
-    src/bench/BenchmarkQuality.cpp
-    tests/AdaptiveFeatureMapPhase11Tests.cpp
-    tests/AdaptiveTargetSizePhase12Tests.cpp
-    tests/AdaptiveIntegrationSolverTests.cpp
-    tests/BoundedMeshPreconditionerTests.cpp
-    tests/ComponentParallelismTests.cpp
-    tests/CrossFieldTransferTests.cpp
-    tests/DiagnosticsTests.cpp
-    tests/FlowRepStrandsPhase15Tests.cpp
-    tests/FunctionSkeletonTests.cpp
-    tests/IntegerBatchSelectorTests.cpp
-    tests/IntegerTransitionBasisTests.cpp
-    tests/LocalPatchValidatorTests.cpp
-    tests/MilestoneFP19IntegrationTests.cpp
-    tests/MilestoneGP23Tests.cpp
-    tests/MilestoneGP24Tests.cpp
-    tests/MilestoneGP25Tests.cpp
-    tests/MilestoneGP26Tests.cpp
-    tests/MilestoneGP27Tests.cpp
-    tests/MilestoneBClosureTests.cpp
-    tests/MilestoneCClosureTests.cpp
-    tests/MilestoneDClosureTests.cpp
-    tests/ParametrizationQualityTests.cpp
-    tests/PatchDescriptorMilestoneETests.cpp
-    tests/PatchQuadrangulatorTests.cpp
-    tests/PureQuadCompletionPhase18Tests.cpp
-    tests/RemeshRegressionTests.cpp
-    tests/RegularizedCurvaturePhase1Tests.cpp
-    tests/SurfaceArrangementPhase16Tests.cpp
-    tests/SurfaceComplexSimplificationPhase17Tests.cpp
-    tests/SurfaceCellPipelinePhase20Tests.cpp
-    tests/SurfaceMeshOptimizerPhase19Tests.cpp
-    tests/SurfaceMeshOptimizerPhase20Tests.cpp
-    tests/SurfaceMeshOptimizerPhase21Tests.cpp
-    tests/SurfaceMeshOptimizerPhase22Tests.cpp
-    tests/ReliefTopologyPhase13Tests.cpp
-    tests/SurfaceCellTracingPhase14Tests.cpp
-    tests/SurfaceCellsPhase10Tests.cpp
-    tests/TargetedStiffeningTests.cpp)
-  target_link_libraries(
-    directional_phase1_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_phase1_tests PRIVATE cxx_std_20)
-  target_compile_definitions(
-    directional_phase1_tests
-    PRIVATE DIRECTIONAL_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-  target_include_directories(
-    directional_phase1_tests
-    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/bench")
-  if(MSVC)
-    target_compile_options(directional_phase1_tests PRIVATE /bigobj)
-  endif()
-  if(WIN32)
-    target_link_libraries(directional_phase1_tests PRIVATE Psapi)
-  endif()
-  if(WIN32)
-    add_custom_command(
-      TARGET directional_phase1_tests
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_phase1_tests>
-        $<TARGET_FILE_DIR:directional_phase1_tests>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-  add_executable(
-    directional_milestone_g_p23_tests
-    src/bench/BenchmarkCases.cpp
-    tests/MilestoneGP23Tests.cpp
-    tests/SurfaceCellPipelinePhase20Tests.cpp)
-  target_link_libraries(
-    directional_milestone_g_p23_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_milestone_g_p23_tests PRIVATE cxx_std_20)
-  target_compile_definitions(
-    directional_milestone_g_p23_tests
-    PRIVATE DIRECTIONAL_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-  target_include_directories(
-    directional_milestone_g_p23_tests
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/include"
-      "${CMAKE_CURRENT_SOURCE_DIR}/external/eigen"
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/bench")
-  if(MSVC)
-    target_compile_options(directional_milestone_g_p23_tests PRIVATE /bigobj)
-  endif()
-  if(WIN32 AND BUILD_SHARED_LIBS)
-    add_custom_command(
-      TARGET directional_milestone_g_p23_tests
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_milestone_g_p23_tests>
-        $<TARGET_FILE_DIR:directional_milestone_g_p23_tests>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-  add_executable(
-    directional_milestone_g_p27_tests
-    src/bench/BenchmarkCases.cpp
-    src/bench/BenchmarkQuality.cpp
-    tests/MilestoneGP27Tests.cpp)
-  target_link_libraries(
-    directional_milestone_g_p27_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_milestone_g_p27_tests PRIVATE cxx_std_20)
-  target_compile_definitions(
-    directional_milestone_g_p27_tests
-    PRIVATE DIRECTIONAL_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-  target_include_directories(
-    directional_milestone_g_p27_tests
-    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/bench")
-  if(MSVC)
-    target_compile_options(directional_milestone_g_p27_tests PRIVATE /bigobj)
-  endif()
-  if(WIN32)
-    target_link_libraries(directional_milestone_g_p27_tests PRIVATE Psapi)
-  endif()
-
-  add_executable(
-    directional_milestone_g_p24_tests
-    src/bench/BenchmarkCases.cpp
-    tests/DiagnosticsTests.cpp
-    tests/MilestoneGP24Tests.cpp
-    tests/SurfaceCellPipelinePhase20Tests.cpp)
-  target_link_libraries(
-    directional_milestone_g_p24_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_milestone_g_p24_tests PRIVATE cxx_std_20)
-  target_compile_definitions(
-    directional_milestone_g_p24_tests
-    PRIVATE DIRECTIONAL_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-  target_include_directories(
-    directional_milestone_g_p24_tests
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/include"
-      "${CMAKE_CURRENT_SOURCE_DIR}/external/eigen"
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/bench")
-  if(MSVC)
-    target_compile_options(directional_milestone_g_p24_tests PRIVATE /bigobj)
-  endif()
-  if(WIN32 AND BUILD_SHARED_LIBS)
-    add_custom_command(
-      TARGET directional_milestone_g_p24_tests
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_milestone_g_p24_tests>
-        $<TARGET_FILE_DIR:directional_milestone_g_p24_tests>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-  add_executable(
-    directional_milestone_g_p25_tests
-    src/bench/BenchmarkCases.cpp
-    tests/ComponentParallelismTests.cpp
-    tests/MilestoneGP25Tests.cpp
-    tests/SurfaceCellPipelinePhase20Tests.cpp)
-  target_link_libraries(
-    directional_milestone_g_p25_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_milestone_g_p25_tests PRIVATE cxx_std_20)
-  target_compile_definitions(
-    directional_milestone_g_p25_tests
-    PRIVATE DIRECTIONAL_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-  target_include_directories(
-    directional_milestone_g_p25_tests
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/include"
-      "${CMAKE_CURRENT_SOURCE_DIR}/external/eigen"
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/bench")
-  if(MSVC)
-    target_compile_options(directional_milestone_g_p25_tests PRIVATE /bigobj)
-  endif()
-  if(WIN32 AND BUILD_SHARED_LIBS)
-    add_custom_command(
-      TARGET directional_milestone_g_p25_tests
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_milestone_g_p25_tests>
-        $<TARGET_FILE_DIR:directional_milestone_g_p25_tests>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-  add_executable(
-    directional_milestone_g_p26_tests
-    src/bench/BenchmarkCases.cpp
-    tests/MilestoneGP26Tests.cpp
-    tests/SurfaceCellPipelinePhase20Tests.cpp)
-  target_link_libraries(
-    directional_milestone_g_p26_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_milestone_g_p26_tests PRIVATE cxx_std_20)
-  target_compile_definitions(
-    directional_milestone_g_p26_tests
-    PRIVATE DIRECTIONAL_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-  target_include_directories(
-    directional_milestone_g_p26_tests
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/include"
-      "${CMAKE_CURRENT_SOURCE_DIR}/external/eigen"
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/bench")
-  if(MSVC)
-    target_compile_options(directional_milestone_g_p26_tests PRIVATE /bigobj)
-  endif()
-  if(WIN32 AND BUILD_SHARED_LIBS)
-    add_custom_command(
-      TARGET directional_milestone_g_p26_tests
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_milestone_g_p26_tests>
-        $<TARGET_FILE_DIR:directional_milestone_g_p26_tests>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-  add_executable(
-    directional_milestone_c_tests
-    tests/MilestoneCClosureTests.cpp
-    tests/SurfaceCellTracingPhase14Tests.cpp
-    tests/FlowRepStrandsPhase15Tests.cpp)
-  target_link_libraries(
-    directional_milestone_c_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_milestone_c_tests PRIVATE cxx_std_20)
-  if(MSVC)
-    target_compile_options(directional_milestone_c_tests PRIVATE /bigobj)
-  endif()
-  if(WIN32)
-    add_custom_command(
-      TARGET directional_milestone_c_tests
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_milestone_c_tests>
-        $<TARGET_FILE_DIR:directional_milestone_c_tests>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-  add_executable(
-    directional_milestone_d_tests
-    tests/MilestoneDClosureTests.cpp
-    tests/SurfaceArrangementPhase16Tests.cpp
-    tests/SurfaceComplexSimplificationPhase17Tests.cpp)
-  target_link_libraries(
-    directional_milestone_d_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_milestone_d_tests PRIVATE cxx_std_20)
-  if(MSVC)
-    target_compile_options(directional_milestone_d_tests PRIVATE /bigobj)
-  endif()
-  if(WIN32)
-    add_custom_command(
-      TARGET directional_milestone_d_tests
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_milestone_d_tests>
-        $<TARGET_FILE_DIR:directional_milestone_d_tests>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-
-  add_executable(
-    directional_milestone_e_tests
-    tests/PatchDescriptorMilestoneETests.cpp
-    tests/PureQuadCompletionPhase18Tests.cpp)
-  target_link_libraries(
-    directional_milestone_e_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_compile_features(directional_milestone_e_tests PRIVATE cxx_std_20)
-  if(MSVC)
-    target_compile_options(directional_milestone_e_tests PRIVATE /bigobj)
-  endif()
-  if(WIN32)
-    add_custom_command(
-      TARGET directional_milestone_e_tests
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_milestone_e_tests>
-        $<TARGET_FILE_DIR:directional_milestone_e_tests>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-  add_executable(
-    directional_milestone_f_tests
-    tests/SurfaceMeshOptimizerPhase19Tests.cpp
-    tests/SurfaceMeshOptimizerPhase20Tests.cpp
-    tests/SurfaceMeshOptimizerPhase21Tests.cpp
-    tests/SurfaceMeshOptimizerPhase22Tests.cpp
-    tests/MilestoneFP19IntegrationTests.cpp
-    tests/SourceAuthoritativeMeshValidatorPhase22Tests.cpp)
-  target_link_libraries(
-    directional_milestone_f_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_include_directories(
-    directional_milestone_f_tests
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/include"
-      "${CMAKE_CURRENT_SOURCE_DIR}/external/eigen")
-  target_compile_features(directional_milestone_f_tests PRIVATE cxx_std_20)
-  if(MSVC)
-    target_compile_options(directional_milestone_f_tests PRIVATE /bigobj)
-  endif()
-
-  add_executable(
-    directional_milestone_f_optimizer_tests
-    tests/SurfaceMeshOptimizerPhase19Tests.cpp
-    tests/SurfaceMeshOptimizerPhase20Tests.cpp
-    tests/SurfaceMeshOptimizerPhase21Tests.cpp
-    tests/SurfaceMeshOptimizerPhase22Tests.cpp
-    tests/SourceAuthoritativeMeshValidatorPhase22Tests.cpp)
-  target_link_libraries(
-    directional_milestone_f_optimizer_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_include_directories(
-    directional_milestone_f_optimizer_tests
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/include"
-      "${CMAKE_CURRENT_SOURCE_DIR}/external/eigen")
-  target_compile_features(directional_milestone_f_optimizer_tests PRIVATE cxx_std_20)
-  if(MSVC)
-    target_compile_options(directional_milestone_f_optimizer_tests PRIVATE /bigobj)
-  endif()
-
-  add_executable(
-    directional_milestone_f_validator_tests
-    tests/SourceAuthoritativeMeshValidatorPhase22Tests.cpp)
-  target_link_libraries(
-    directional_milestone_f_validator_tests
-    PRIVATE Directional::directional GTest::gtest_main)
-  target_include_directories(
-    directional_milestone_f_validator_tests
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/include"
-      "${CMAKE_CURRENT_SOURCE_DIR}/external/eigen")
-  target_compile_features(directional_milestone_f_validator_tests PRIVATE cxx_std_20)
-  if(MSVC)
-    target_compile_options(directional_milestone_f_validator_tests PRIVATE /bigobj)
-  endif()
-
-  add_executable(
-    directional_milestone_f_benchmark
-    tests/MilestoneFBenchmark.cpp)
-  target_link_libraries(
-    directional_milestone_f_benchmark
-    PRIVATE Directional::directional)
-  target_include_directories(
-    directional_milestone_f_benchmark
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/include"
-      "${CMAKE_CURRENT_SOURCE_DIR}/external/eigen")
-  target_compile_features(directional_milestone_f_benchmark PRIVATE cxx_std_20)
-  if(MSVC)
-    target_compile_options(directional_milestone_f_benchmark PRIVATE /bigobj)
-  endif()
-  if(WIN32)
-    target_link_libraries(directional_milestone_f_benchmark PRIVATE Psapi)
-  endif()
-
-  add_executable(
-    directional_milestone_d_benchmark
-    tests/MilestoneDBenchmark.cpp)
-  target_link_libraries(
-    directional_milestone_d_benchmark
-    PRIVATE Directional::directional)
-  target_compile_features(directional_milestone_d_benchmark PRIVATE cxx_std_20)
-  if(MSVC)
-    target_compile_options(directional_milestone_d_benchmark PRIVATE /bigobj)
-  endif()
-  if(WIN32)
-    add_custom_command(
-      TARGET directional_milestone_d_benchmark
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_milestone_d_benchmark>
-        $<TARGET_FILE_DIR:directional_milestone_d_benchmark>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-  add_executable(
-    directional_milestone_c_benchmark
-    tests/MilestoneCBenchmark.cpp)
-  target_link_libraries(
-    directional_milestone_c_benchmark
-    PRIVATE Directional::directional)
-  target_compile_features(directional_milestone_c_benchmark PRIVATE cxx_std_20)
-  if(MSVC)
-    target_compile_options(directional_milestone_c_benchmark PRIVATE /bigobj)
-  endif()
-  if(WIN32)
-    add_custom_command(
-      TARGET directional_milestone_c_benchmark
-      POST_BUILD
-      COMMAND
-        ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_RUNTIME_DLLS:directional_milestone_c_benchmark>
-        $<TARGET_FILE_DIR:directional_milestone_c_benchmark>
-      COMMAND_EXPAND_LISTS
-      VERBATIM)
-  endif()
-
-  include(GoogleTest)
-  gtest_discover_tests(directional_compiled_api_tests)
-  gtest_discover_tests(directional_phase1_tests)
-  gtest_discover_tests(directional_milestone_g_p23_tests TEST_PREFIX "P23Focused.")
-  gtest_discover_tests(directional_milestone_g_p24_tests TEST_PREFIX "P24Focused.")
-  gtest_discover_tests(directional_milestone_g_p25_tests TEST_PREFIX "P25Focused.")
-  gtest_discover_tests(directional_milestone_g_p26_tests TEST_PREFIX "P26Focused.")
-  gtest_discover_tests(directional_milestone_c_tests)
-  gtest_discover_tests(directional_milestone_d_tests)
-  gtest_discover_tests(directional_milestone_e_tests)
+if(DIRECTIONAL_BUILD_FUZZERS)
+  include(cmake/DirectionalFuzzers.cmake)
 endif()
 
 if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
@@ -822,7 +563,12 @@ if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
   set_target_properties(directional_cli_io PROPERTIES POSITION_INDEPENDENT_CODE ON)
   target_link_libraries(directional_cli_io PUBLIC Directional::directional)
   target_compile_features(directional_cli_io PUBLIC cxx_std_20)
-  target_compile_definitions(directional_cli_io INTERFACE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
+  directional_enable_warnings(directional_cli_io)
+  directional_enable_fp_contraction_policy(directional_cli_io)
+  directional_enable_sanitizers(directional_cli_io)
+  target_compile_definitions(
+    directional_cli_io
+    INTERFACE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
   if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON)
     add_library(
       directional_cli_backend STATIC
@@ -833,17 +579,22 @@ if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
       src/cli/SimplifyCommand.cpp
       src/cli/RemeshCommand.cpp)
     add_library(Directional::directional_cli_backend ALIAS directional_cli_backend)
-    set_target_properties(directional_cli_backend PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    set_target_properties(
+      directional_cli_backend PROPERTIES POSITION_INDEPENDENT_CODE ON)
     target_link_libraries(
       directional_cli_backend
-      PUBLIC
-        Directional::directional_cli_io)
+      PUBLIC Directional::directional_cli_io)
     target_compile_features(directional_cli_backend PUBLIC cxx_std_20)
+    directional_enable_warnings(directional_cli_backend)
+    directional_enable_fp_contraction_policy(directional_cli_backend)
+    directional_enable_sanitizers(directional_cli_backend)
     target_compile_definitions(
-      directional_cli_backend PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
+      directional_cli_backend
+      PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
 
     # Keep MSVC's expanded COFF section limit scoped to the two translation
-    # units that instantiate Directional's template-heavy field and pipeline APIs.
+    # units that instantiate Directional's template-heavy field and pipeline
+    # APIs.
     if(MSVC)
       set_source_files_properties(
         src/cli/CliBackend.cpp
@@ -868,8 +619,12 @@ if(DIRECTIONAL_BUILD_BENCHMARKS)
     src/bench/DirectionalBenchmark.cpp)
   target_link_libraries(directional_benchmarks PRIVATE Directional::directional)
   target_compile_features(directional_benchmarks PRIVATE cxx_std_20)
+  directional_enable_warnings(directional_benchmarks)
+  directional_enable_fp_contraction_policy(directional_benchmarks)
+  directional_enable_sanitizers(directional_benchmarks)
   target_compile_definitions(
-    directional_benchmarks PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
+    directional_benchmarks
+    PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
   if(MSVC)
     target_compile_options(directional_benchmarks PRIVATE /bigobj)
   endif()
@@ -882,9 +637,15 @@ if(DIRECTIONAL_BUILD_CLI)
   add_executable(directional_cli src/cli/Main.cpp)
   add_executable(Directional::directional_cli ALIAS directional_cli)
   set_target_properties(directional_cli PROPERTIES OUTPUT_NAME directional)
-  target_link_libraries(directional_cli PRIVATE Directional::directional_cli_backend)
+  target_link_libraries(
+    directional_cli PRIVATE Directional::directional_cli_backend)
   target_compile_features(directional_cli PRIVATE cxx_std_20)
-  target_compile_definitions(directional_cli PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
+  directional_enable_warnings(directional_cli)
+  directional_enable_fp_contraction_policy(directional_cli)
+  directional_enable_sanitizers(directional_cli)
+  target_compile_definitions(
+    directional_cli
+    PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
   if(DIRECTIONAL_ENABLE_PARDISO)
     _directional_copy_pardiso_runtime_to_target(directional_cli)
   endif()
@@ -895,8 +656,9 @@ if(DIRECTIONAL_BUILD_GUI)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/polyscope/CMakeLists.txt")
       set(_directional_saved_build_shared_libs "${BUILD_SHARED_LIBS}")
       set(BUILD_SHARED_LIBS OFF)
-      add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/external/polyscope"
-                     "${CMAKE_BINARY_DIR}/polyscope")
+      add_subdirectory(
+        "${CMAKE_CURRENT_SOURCE_DIR}/external/polyscope"
+        "${CMAKE_BINARY_DIR}/polyscope")
 
       set(BUILD_SHARED_LIBS "${_directional_saved_build_shared_libs}")
       unset(_directional_saved_build_shared_libs)
@@ -916,7 +678,8 @@ if(DIRECTIONAL_BUILD_GUI)
       src/gui/GuiSimplify.cpp
       src/gui/SessionLog.cpp
       src/gui/GuiField.cpp
-      src/gui/GuiRemesh.cpp)
+      src/gui/GuiRemesh.cpp
+      src/gui/RemeshRunMapping.cpp)
 
   if(WIN32)
     list(APPEND _directional_gui_sources src/gui/FileDialogWindows.cpp)
@@ -931,23 +694,23 @@ if(DIRECTIONAL_BUILD_GUI)
   unset(_directional_gui_sources)
   add_executable(Directional::directional_gui ALIAS directional_gui)
   set_target_properties(directional_gui PROPERTIES OUTPUT_NAME directional-ui)
-  target_compile_definitions(directional_gui PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
+  target_compile_definitions(
+    directional_gui
+    PRIVATE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
   target_link_libraries(
     directional_gui
-    PRIVATE
-      Directional::directional_cli_io
-      polyscope)
+    PRIVATE Directional::directional_cli_io polyscope)
 
   if(WIN32)
     target_link_libraries(directional_gui PRIVATE ole32 shell32 uuid)
   elseif(APPLE)
     find_library(DIRECTIONAL_APPKIT_FRAMEWORK AppKit REQUIRED)
-    find_library(DIRECTIONAL_UTTYPE_FRAMEWORK UniformTypeIdentifiers REQUIRED)
+    find_library(
+      DIRECTIONAL_UTTYPE_FRAMEWORK UniformTypeIdentifiers REQUIRED)
     target_link_libraries(
       directional_gui
-      PRIVATE
-        ${DIRECTIONAL_APPKIT_FRAMEWORK}
-        ${DIRECTIONAL_UTTYPE_FRAMEWORK})
+      PRIVATE ${DIRECTIONAL_APPKIT_FRAMEWORK}
+              ${DIRECTIONAL_UTTYPE_FRAMEWORK})
   elseif(UNIX)
     find_package(PkgConfig QUIET)
     if(PkgConfig_FOUND)
@@ -960,23 +723,24 @@ if(DIRECTIONAL_BUILD_GUI)
       target_link_libraries(
         directional_gui PRIVATE PkgConfig::DIRECTIONAL_GIO)
     else()
-      message(WARNING
+      message(
+        WARNING
         "GIO/GDBus was not found. directional-ui will use its ImGui file "
         "picker instead of the XDG Desktop Portal on Linux.")
     endif()
   endif()
   target_include_directories(
     directional_gui
-    PRIVATE
-      "${CMAKE_CURRENT_SOURCE_DIR}/src/cli")
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/cli")
   target_compile_features(directional_gui PRIVATE cxx_std_20)
+  directional_enable_warnings(directional_gui)
+  directional_enable_fp_contraction_policy(directional_gui)
+  directional_enable_sanitizers(directional_gui)
   if(APPLE)
     set_target_properties(
       directional_gui
-      PROPERTIES
-        OBJCXX_STANDARD 20
-        OBJCXX_STANDARD_REQUIRED YES
-        OBJCXX_EXTENSIONS NO)
+      PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED YES
+                 OBJCXX_EXTENSIONS NO)
   endif()
   if(MSVC)
     target_compile_options(directional_gui PRIVATE /bigobj)
@@ -1005,10 +769,15 @@ if(BUILD_PYTHON)
 
   pybind11_add_module(_directional MODULE python/src/bindings.cpp)
   target_link_libraries(
-    _directional PRIVATE Directional::directional
-                         Directional::directional_cli_backend)
+    _directional
+    PRIVATE Directional::directional Directional::directional_cli_backend)
   target_compile_features(_directional PRIVATE cxx_std_20)
-  target_compile_definitions(_directional INTERFACE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
+  directional_enable_warnings(_directional)
+  directional_enable_fp_contraction_policy(_directional)
+  directional_enable_sanitizers(_directional)
+  target_compile_definitions(
+    _directional
+    INTERFACE DIRECTIONAL_VERSION="${CMAKE_PROJECT_VERSION}")
   if(DIRECTIONAL_ENABLE_PARDISO)
     _directional_copy_pardiso_runtime_to_target(_directional)
   endif()
@@ -1018,8 +787,9 @@ if(BUILD_PYTHON)
     LIBRARY DESTINATION directional
     RUNTIME DESTINATION directional)
 
-  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/python/directional/__init__.py
-          DESTINATION directional)
+  install(
+    FILES ${CMAKE_CURRENT_SOURCE_DIR}/python/directional/__init__.py
+    DESTINATION directional)
 endif()
 
 install(
@@ -1045,41 +815,43 @@ if(DIRECTIONAL_ENABLE_PARDISO)
 endif()
 
 if(WIN32)
-  if(BUILD_SHARED_LIBS)
-    install(FILES $<TARGET_RUNTIME_DLLS:directional_core>
-                  $<TARGET_RUNTIME_DLLS:directional_pipeline>
-            DESTINATION "${CMAKE_INSTALL_BINDIR}")
-  endif()
   if(DIRECTIONAL_BUILD_CLI)
-    install(FILES $<TARGET_RUNTIME_DLLS:directional_cli>
-            DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(
+      FILES $<TARGET_RUNTIME_DLLS:directional_cli>
+      DESTINATION "${CMAKE_INSTALL_BINDIR}")
   endif()
   if(DIRECTIONAL_BUILD_GUI)
-    install(FILES $<TARGET_RUNTIME_DLLS:directional_gui>
-            DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    install(
+      FILES $<TARGET_RUNTIME_DLLS:directional_gui>
+      DESTINATION "${CMAKE_INSTALL_BINDIR}")
   endif()
   if(BUILD_PYTHON)
-    # Keep ordinary linked DLLs, including directional.dll and mkl_rt, next
+    # Keep ordinary linked DLLs, such as GMP and mkl_rt, next
     # to the Python extension. Explicit PARDISO deployment above adds the
     # oneMKL modules that mkl_rt loads dynamically.
-    install(FILES $<TARGET_RUNTIME_DLLS:_directional>
-            DESTINATION directional)
+    install(
+      FILES $<TARGET_RUNTIME_DLLS:_directional>
+      DESTINATION directional)
   endif()
 endif()
 
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(
+  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 # Directional exposes Eigen types throughout its public API and uses the
 # vendored Eigen checkout directly in the build tree. Install the matching
 # header set so the exported target remains self-contained and ABI-consistent.
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/external/eigen/Eigen
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/external/eigen/unsupported/Eigen/Polynomials
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/unsupported/Eigen)
-install(DIRECTORY
-        ${CMAKE_CURRENT_SOURCE_DIR}/external/eigen/unsupported/Eigen/src/Polynomials
-        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/unsupported/Eigen/src)
+install(
+  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/external/eigen/Eigen
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(
+  FILES ${CMAKE_CURRENT_SOURCE_DIR}/external/eigen/unsupported/Eigen/Polynomials
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/unsupported/Eigen)
+install(
+  DIRECTORY
+    ${CMAKE_CURRENT_SOURCE_DIR}/external/eigen/unsupported/Eigen/src/Polynomials
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/unsupported/Eigen/src)
 install(
   FILES ${CMAKE_CURRENT_SOURCE_DIR}/external/eigen/COPYING.APACHE
         ${CMAKE_CURRENT_SOURCE_DIR}/external/eigen/COPYING.BSD
@@ -1105,10 +877,12 @@ write_basic_package_version_file(
   VERSION ${CMAKE_PROJECT_VERSION}
   COMPATIBILITY SameMajorVersion)
 
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/DirectionalConfig.cmake
-              ${CMAKE_CURRENT_BINARY_DIR}/DirectionalConfigVersion.cmake
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Directional)
+install(
+  FILES ${CMAKE_CURRENT_BINARY_DIR}/DirectionalConfig.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/DirectionalConfigVersion.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Directional)
 
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindCUDSS.cmake
-              ${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindGMP.cmake
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Directional)
+install(
+  FILES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindCUDSS.cmake
+        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindGMP.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Directional)

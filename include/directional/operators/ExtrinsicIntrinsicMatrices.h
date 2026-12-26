@@ -26,7 +26,7 @@ namespace directional {
 template<typename NumberType>
 Eigen::SparseMatrix<NumberType> face_extrinsic_to_intrinsic_matrix_2D(const TriMesh& mesh,
                                                                       const int N = 1,
-                                                                      const int d = 1) {
+                                                                      [[maybe_unused]] const int d = 1) {
     
     assert(d == 1 && "This method is currently defined only for d==1");
     Eigen::SparseMatrix<NumberType> EI(2 * mesh.F.rows(), 3 * mesh.F.rows());
@@ -47,7 +47,7 @@ Eigen::SparseMatrix<NumberType> face_extrinsic_to_intrinsic_matrix_2D(const TriM
 template<typename NumberType>
 Eigen::SparseMatrix<NumberType> face_intrinsic_to_extrinsic_matrix_2D(const TriMesh& mesh,
                                                                       const int N = 1,
-                                                                      const int d = 1) {
+                                                                      [[maybe_unused]] const int d = 1) {
     assert(d == 1 && "This method is currently defined only for d==1");
     return face_extrinsic_to_intrinsic_matrix_2D<NumberType>(mesh, N, d).adjoint();
 }

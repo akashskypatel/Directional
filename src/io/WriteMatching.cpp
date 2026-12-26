@@ -18,8 +18,8 @@ bool write_matching(const std::string &fileName,
         if (! f.is_open())
             return false;
 
-        int numEdges = EF.rows();
-        int numFaces = FE.rows();
+        Eigen::Index numEdges = EF.rows();
+        Eigen::Index numFaces = FE.rows();
 
         f << N << " " << numEdges << " " << numFaces << std::endl;
         for (int i = 0; i < numEdges; i++)
@@ -31,7 +31,7 @@ bool write_matching(const std::string &fileName,
         f.close();
         return f.fail();
     }
-    catch (std::exception e)
+    catch (const std::exception &)
     {
         return false;
     }

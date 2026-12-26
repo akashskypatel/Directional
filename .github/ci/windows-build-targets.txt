@@ -1,0 +1,20 @@
+# Test executables the Windows foundation job builds. The job links the library, which every
+# executable shares, so the cheapest set that still proves the MSVC and GMP toolchain works
+# is the library plus the compiled API executable. Its CompiledLibrary.ExposesBuildInformation
+# asserts exactArithmeticBackend=GMP, and CompiledLibrary.LinksPipelineImplementation links
+# the pipeline implementation, so the job runs a GMP-exact test and the pipeline link.
+#
+# Evidence: per-target object counts and time spans from the ninja progress lines of the
+# Windows run 50136407391 (commit 6a79e5131, windows-latest, MSVC, 4 cores; the run was
+# cancelled at the 30-minute timeout):
+#   directional_core.dir        96 objects  19:31:10 to 19:43:06  (about 12 min)
+#   directional_pipeline.dir    16 objects  19:43:12 to 19:46:11  (about 3 min)
+#   external (test dependencies) 2 objects  19:43:10 to 19:45:09
+#   directional_compiled_api_tests.dir 7 objects 19:45:58 to 19:47:08 (70 s)
+#   directional_surface_cell_producer_tests.dir 3 of many objects by the cancel (not measured
+#   to completion; its test sources are the bulk of the job cost).
+# The producer, completion, validation, oracle and authority executables are not built here.
+#
+# Each executable named below needs a smoke entry in smoke-selection.txt. Targeted entries
+# for executables not listed here are not run on Windows; the job report names each one.
+directional_compiled_api_tests

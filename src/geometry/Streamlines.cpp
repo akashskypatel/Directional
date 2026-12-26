@@ -20,8 +20,8 @@ void poisson_disk_sampling(const directional::TriMesh &mesh,
                                                 faceAreasVec.end());
   std::uniform_real_distribution<double> distBarycentrics(0.0, 1.0);
   std::map<int, double> map;
-  int nsamples = (int)(10 / distRatio) * mesh.F.rows();
-  int indirection = 10 * distRatio; // in how far away from the one ring to look
+  int nsamples = static_cast<int>((int)(10 / distRatio) * mesh.F.rows());
+  int indirection = static_cast<int>(10 * distRatio); // in how far away from the one ring to look
 
   std::vector<std::vector<Eigen::Vector3d>> samplePool(mesh.F.rows());
   std::vector<std::vector<bool>> samplePoolAlive(mesh.F.rows());
@@ -57,7 +57,7 @@ void poisson_disk_sampling(const directional::TriMesh &mesh,
   Eigen::SparseMatrix<int> adjMat(mesh.F.rows(), mesh.F.rows());
   adjMat.setFromTriplets(adjTris.begin(), adjTris.end());
   Eigen::SparseMatrix<int> newAdjMat(mesh.F.rows(), mesh.F.rows()), matMult;
-  directional::sparse_identity(mesh.F.rows(), mesh.F.rows(), matMult);
+  directional::sparse_identity(static_cast<int>(mesh.F.rows()), static_cast<int>(mesh.F.rows()), matMult);
   for (int i = 0; i < indirection; i++) {
     matMult = matMult * adjMat;
     newAdjMat += matMult;
@@ -69,18 +69,17 @@ void poisson_disk_sampling(const directional::TriMesh &mesh,
   std::vector<std::set<int>> ringAdjacencies(mesh.F.rows());
   for (int k = 0; k < adjMat.outerSize(); ++k) {
     for (Eigen::SparseMatrix<int>::InnerIterator it(adjMat, k); it; ++it) {
-      ringAdjacencies[it.row()].insert(it.col());
-      ringAdjacencies[it.col()].insert(it.row());
+      ringAdjacencies[it.row()].insert(static_cast<int>(it.col()));
+      ringAdjacencies[it.col()].insert(static_cast<int>(it.row()));
     }
   }
 
   std::vector<int> sampleTrisVec;
   std::vector<Eigen::Vector3d> samplePointsVec;
-  int nlivesamples = nsamples;
   for (int i = 0; i < nsamples; i++) {
     int faceIndex = distTriangles(gen);
     int sampleIndex = -1;
-    for (int j = 0; j < samplePoolAlive[faceIndex].size(); j++) {
+    for (int j = 0; j < static_cast<int>(samplePoolAlive[faceIndex].size()); j++) {
       if (samplePoolAlive[faceIndex][j]) {
         sampleIndex = j;
         break;
@@ -99,7 +98,7 @@ void poisson_disk_sampling(const directional::TriMesh &mesh,
     for (std::set<int>::iterator si = ringAdjacencies[faceIndex].begin();
          si != ringAdjacencies[faceIndex].end(); si++) {
       int currFace = *si;
-      for (int j = 0; j < samplePool[currFace].size(); j++) {
+      for (int j = 0; j < static_cast<int>(samplePool[currFace].size()); j++) {
         if (samplePoolAlive[currFace][j]) {
           // TODO: checking if close enough and flagging "deleted" if it is
           double dEuc2 =
@@ -117,7 +116,7 @@ void poisson_disk_sampling(const directional::TriMesh &mesh,
           double c1 = n1.dot(v);
           double c2 = n2.dot(v);
           double dGeod2;
-          if (abs(c1 - c2) < 10e-8)
+          if (std::abs(c1 - c2) < 10e-8)
             dGeod2 = dEuc2 / (1 - c1 * c1);
           else {
             dGeod2 = (asin(c2) - asin(c1)) / (c2 - c1);
@@ -136,7 +135,7 @@ void poisson_disk_sampling(const directional::TriMesh &mesh,
   sampleTris = Eigen::Map<Eigen::VectorXi, Eigen::Unaligned>(
       sampleTrisVec.data(), sampleTrisVec.size());
   samplePoints.resize(samplePointsVec.size(), 3);
-  for (int i = 0; i < samplePointsVec.size(); i++)
+  for (std::size_t i = 0; i < samplePointsVec.size(); i++)
     samplePoints.row(i) = samplePointsVec[i];
 }
 
@@ -201,7 +200,7 @@ void streamlines_init(const directional::CartesianField &field,
         Eigen::MatrixXd::Constant(data.slMesh->F.rows(), 3, 1.0 / 3.0);
     Eigen::MatrixXd interpSources, interpNormals, interpField;
     vtb->interpolate(Eigen::VectorXi::LinSpaced(data.slMesh->F.rows(), 0,
-                                                data.slMesh->F.rows()),
+                                                static_cast<int>(data.slMesh->F.rows())),
                      baryCoords, field.intField, interpSources, interpNormals,
                      data.slField);
 
@@ -216,8 +215,6 @@ void streamlines_init(const directional::CartesianField &field,
   // create seeds for tracing
   // --------------------------
 
-  int nsamples;
-
   if (seedFaces.rows() == 0) {
     assert(distRatio >= 0);
     directional::poisson_disk_sampling(*(data.slMesh), distRatio,
@@ -225,9 +222,9 @@ void streamlines_init(const directional::CartesianField &field,
   } else {
     data.sampleFaces = seedFaces;
     Eigen::MatrixXd BC_sample;
-    Eigen::VectorXi one(1);
-    one(0) = 1;
-    directional::matrix_slice(data.slMesh->barycenters, data.sampleFaces, one,
+    // Seed at the face barycenters: all three coordinates, not column 1 only.
+    const Eigen::VectorXi xyz = Eigen::VectorXi::LinSpaced(3, 0, 2);
+    directional::matrix_slice(data.slMesh->barycenters, data.sampleFaces, xyz,
                               data.samplePoints);
   }
   // nsamples = data.nsample = data.sampleFaces.size();
@@ -258,7 +255,7 @@ void streamlines_init(const directional::CartesianField &field,
   state.nextElementTypes.setConstant(state.nextElementTypes.size(), -1);
   for (int j = 0; j < field.N; ++j) {
     for (int i = 0; i < data.sampleFaces.size(); ++i) {
-      int currIndex = j * data.sampleFaces.size() + i;
+      int currIndex = static_cast<int>(j * data.sampleFaces.size() + i);
       int f0 = state.currElements(currIndex);
       int m0 = state.currDirectionIndex(currIndex);
       RowVector3d p = state.currStartPoints.row(currIndex);
@@ -323,7 +320,7 @@ void streamlines_init(const directional::CartesianField &field,
       state.segOrigFace.push_back(state.currElements(currIndex));
       state.segOrigVector.push_back(j);
       state.segTimeSignatures.push_back(0.0);
-      state.currSegmentIndex(currIndex) = state.segStart.size() - 1;
+      state.currSegmentIndex(currIndex) = static_cast<int>(state.segStart.size() - 1);
     }
   }
 }
@@ -347,12 +344,11 @@ void streamlines_next(const StreamlineData &data, StreamlineState &state,
   // triangles until this happens
   for (int i = 0; i < data.field.N; ++i) {
     for (int j = 0; j < data.sampleFaces.size(); ++j) {
-      int currIndex = i * data.sampleFaces.size() + j;
+      int currIndex = static_cast<int>(i * data.sampleFaces.size() + j);
       int f0 = state.currElements(currIndex);
       int m0 = state.currDirectionIndex(currIndex);
       if (!state.segmentAlive(currIndex))
         continue;
-      bool inCurrFace = false;
       bool keepTracing = true;
       // cout<<"currIndex: "<<currIndex<<endl;
       do {
@@ -481,7 +477,7 @@ void streamlines_next(const StreamlineData &data, StreamlineState &state,
           state.segOrigFace.push_back(state.currElements(currIndex));
           state.segOrigVector.push_back(i);
           state.segTimeSignatures.push_back(state.currTimes(currIndex));
-          state.currSegmentIndex(currIndex) = state.segStart.size() - 1;
+          state.currSegmentIndex(currIndex) = static_cast<int>(state.segStart.size() - 1);
         }
       } while (keepTracing);
     }

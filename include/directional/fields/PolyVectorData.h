@@ -62,7 +62,7 @@ public:
     Eigen::SimplicialLDLT<Eigen::SparseMatrix<std::complex<double>>> reducProjSolver;           //The solver for the reduced dofs from the full dofs (in Least squares)
     Eigen::SimplicialLDLT<Eigen::SparseMatrix<std::complex<double>>> implicitSolver;            //The solver for the implicit system
     
-    PolyVectorData():signSymmetry(true),  tb(NULL), verbose(false), wSmooth(1.0), wRoSy(0.0), iterationMode(false), currIteration(0), currImplicitFactor(0.0), initImplicitFactor(0.5), implicitScheduler(0.8), implicitFirst(true) {wAlignment.resize(0); constSpaces.resize(0); constVectors.resize(0,3);}
+    PolyVectorData():tb(NULL), verbose(false), signSymmetry(true), wSmooth(1.0), wRoSy(0.0), initImplicitFactor(0.5), currImplicitFactor(0.0), implicitScheduler(0.8), iterationMode(false), currIteration(0), implicitFirst(true) {wAlignment.resize(0); constSpaces.resize(0); constVectors.resize(0,3);}
     ~PolyVectorData(){}
 };
 
