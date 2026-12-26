@@ -2147,6 +2147,12 @@ geometry::GlobalConformityBaselineInput make_global_conformity_baseline_input(
     const Eigen::MatrixXd &sourceVertices, const Eigen::VectorXd &targetSize,
     const geometry::GlobalTopologyPlan &topology);
 
+/** The same input, with the corner facts of `network` (see region_boundary_corners). */
+geometry::GlobalConformityBaselineInput make_global_conformity_baseline_input(
+    const Eigen::MatrixXd &sourceVertices, const Eigen::VectorXd &targetSize,
+    const geometry::GlobalTopologyPlan &topology,
+    const geometry::FieldAlignedCurveNetwork &network);
+
 struct SurfaceCellComponentStageProducts {
   std::optional<geometry::SourceTopologyRegions> sourceTopologyRegions;
   std::optional<authority::FieldTransportAtlas> fieldTransportAtlas;

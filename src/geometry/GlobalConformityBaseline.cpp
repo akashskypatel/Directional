@@ -244,6 +244,7 @@ struct NormalizedBaselineProblem {
   ParityGraphProblem graph;
   /** True when the input chains more than one arc into a span. */
   bool chained = false;
+  std::vector<BaselineRegionCorners> regionCorners;
   std::uint64_t targetMetricDigest = 0U;
   std::uint64_t normalizedProblemDigest = 0U;
 };
@@ -306,6 +307,7 @@ NormalizeResult normalize_baseline(const GlobalTopologyPlan &topology,
     if (!chain.empty()) chainedArcs += chain.size() - 1U;
   }
   out.chained = chainedArcs != 0U;
+  out.regionCorners = input.regionCorners;
   if (out.spans.size() + chainedArcs != topology.arcs().size()) {
     return make_error(GlobalConformityPlanErrorCode::InvalidTopologyBinding,
                       "baseline schedules every full A2b arc exactly once");
@@ -650,22 +652,59 @@ SideRepairOutcome repair_periodic_strips(
 // from the preferred counts that balance every four-sided region exactly; among
 // those, the least sum of squared changes; among those, the lexicographically
 // least counts in ascending network arc order. Every other group keeps its counts.
-// Limitation: four runs are necessary for a tensor grid, not sufficient. A region with a real
-// corner inside a run, or glued to itself along a seam without being a periodic strip (a planar
-// region with a hole, cut open), can have four runs without being a grid. The baseline reads no
-// corners and does not test self-gluing, so such a region is balanced as if it were a grid.
+// Limitation: four runs are necessary for a tensor grid, not sufficient. A region whose arcs carry
+// unequal use counts, with a real corner inside a run, or glued to itself along a seam without being
+// a periodic strip (a planar region with a hole, cut open), can have four runs without being a grid.
+// Regions whose arcs carry one use count take their sides from their real corners instead (see
+// corner_sides). The self-gluing test is not made.
 using SideRuns = std::array<std::vector<std::size_t>, 4>;
 
-// The four sides of a region in walk order, or nothing when the walk does not
-// have exactly four maximal runs of equal use.
+// The four sides of a region from its real corners. A region with exactly four
+// corners whose turnings sum to four quarter turns is a disk with four sides, each
+// running from one corner to the next in walk order. `walkOrdinals[k]` is the
+// boundary ordinal of walk step k; the facts name corners by boundary ordinal.
+std::optional<SideRuns> corner_sides(const std::vector<std::size_t> &walk,
+                                     const std::vector<std::size_t> &walkOrdinals,
+                                     const BaselineRegionCorners *facts) {
+  if (facts == nullptr || facts->corners.size() != 4U) return std::nullopt;
+  std::vector<std::pair<std::size_t, int>> corners;
+  int turning = 0;
+  for (const BaselineRegionCorner &corner : facts->corners) {
+    const auto found = std::find(walkOrdinals.begin(), walkOrdinals.end(),
+                                 corner.boundaryOrdinal);
+    if (found == walkOrdinals.end()) return std::nullopt;
+    corners.emplace_back(static_cast<std::size_t>(found - walkOrdinals.begin()),
+                         corner.quarterTurns);
+    turning += 2 - corner.quarterTurns;
+  }
+  if (turning != 4) return std::nullopt;
+  std::sort(corners.begin(), corners.end());
+  SideRuns sides;
+  for (std::size_t side = 0U; side < 4U; ++side) {
+    const std::size_t first = corners[side].first;
+    const std::size_t next = corners[(side + 1U) % 4U].first;
+    if (first == next) return std::nullopt;
+    for (std::size_t step = first; step != next; step = (step + 1U) % walk.size()) {
+      sides[side].push_back(walk[step]);
+    }
+  }
+  return sides;
+}
+
+// The four sides of a region in walk order, or nothing. A region whose arcs all
+// carry one use count has no use change to read, so its sides come from its
+// corners. Otherwise they are the four maximal runs of equal use, when the
+// opposite runs carry equal use.
 std::optional<SideRuns> region_sides(const std::vector<std::size_t> &walk,
-                                     const std::vector<std::size_t> &uses) {
+                                     const std::vector<std::size_t> &uses,
+                                     const std::vector<std::size_t> &walkOrdinals,
+                                     const BaselineRegionCorners *facts) {
   const std::size_t count = walk.size();
   std::optional<std::size_t> start;
   for (std::size_t k = 0U; k < count && !start; ++k) {
     if (uses[walk[k]] != uses[walk[(k + count - 1U) % count]]) start = k;
   }
-  if (!start) return std::nullopt;
+  if (!start) return corner_sides(walk, walkOrdinals, facts);
   std::vector<std::vector<std::size_t>> runs;
   std::size_t runUse = 0U;
   for (std::size_t step = 0U; step < count; ++step) {
@@ -717,16 +756,24 @@ SideBalanceOutcome balance_violated_side_groups(
   }
 
   std::vector<std::vector<std::size_t>> walks(regionCount);
+  std::vector<std::vector<std::size_t>> walkOrdinals(regionCount);
   for (const auto &incidence : problem.incidences) {
-    walks[regionOf.at(incidence.id.region)].push_back(spanOf.at(incidence.span));
+    const std::size_t region = regionOf.at(incidence.id.region);
+    walks[region].push_back(spanOf.at(incidence.span));
+    walkOrdinals[region].push_back(incidence.id.canonicalBoundaryOccurrenceOrdinal);
   }
+  std::map<authority::NetworkRegionId, const BaselineRegionCorners *> cornersOf;
+  for (const auto &facts : problem.regionCorners) cornersOf.emplace(facts.region, &facts);
   std::vector<std::size_t> uses(spanCount, 0U);
   for (std::size_t span = 0U; span < spanCount; ++span) {
     uses[span] = problem.spanRegionEnds[span].size();
   }
   std::vector<std::optional<SideRuns>> sides(regionCount);
   for (std::size_t region = 0U; region < regionCount; ++region) {
-    sides[region] = region_sides(walks[region], uses);
+    const auto facts = cornersOf.find(problem.regions[region]);
+    sides[region] = region_sides(
+        walks[region], uses, walkOrdinals[region],
+        facts == cornersOf.end() ? nullptr : facts->second);
   }
 
   // Connected groups: regions joined when they share a span.
@@ -981,9 +1028,20 @@ std::uint64_t semantic_digest(
 
 } // namespace
 
+namespace global_conformity_baseline_detail {
+
+std::optional<std::array<std::vector<std::size_t>, 4>> four_sides_from_corners(
+    const std::vector<std::size_t> &walk, const std::vector<std::size_t> &walkOrdinals,
+    const BaselineRegionCorners *facts) {
+  return corner_sides(walk, walkOrdinals, facts);
+}
+
+} // namespace global_conformity_baseline_detail
+
 GlobalConformityBaselineBuildResult build_global_conformity_baseline(
     const GlobalTopologyPlan &topology,
-    const GlobalConformityBaselineInput &input) {
+    const GlobalConformityBaselineInput &input,
+    const FieldAlignedCurveNetwork *network) {
   try {
     auto normalizedResult = normalize_baseline(topology, input);
     if (const auto *error =
@@ -1187,7 +1245,7 @@ GlobalConformityBaselineBuildResult build_global_conformity_baseline(
                                       std::move(certificate), digest,
                                       std::move(problem.metricRuns),
                                       std::move(problem.arcBindings));
-    const auto validated = validate_global_conformity_baseline(topology, input, plan);
+    const auto validated = validate_global_conformity_baseline(topology, input, plan, network);
     return validated ? GlobalConformityBaselineBuildResult(std::move(plan))
                      : validated;
   } catch (const std::exception &exception) {

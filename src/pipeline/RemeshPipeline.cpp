@@ -995,6 +995,16 @@ project_global_topology_plan_failure_locus(
 
 geometry::GlobalConformityBaselineInput make_global_conformity_baseline_input(
     const Eigen::MatrixXd &sourceVertices, const Eigen::VectorXd &targetSize,
+    const geometry::GlobalTopologyPlan &topology,
+    const geometry::FieldAlignedCurveNetwork &network) {
+  geometry::GlobalConformityBaselineInput input =
+      make_global_conformity_baseline_input(sourceVertices, targetSize, topology);
+  input.regionCorners = geometry::region_boundary_corners(topology, network);
+  return input;
+}
+
+geometry::GlobalConformityBaselineInput make_global_conformity_baseline_input(
+    const Eigen::MatrixXd &sourceVertices, const Eigen::VectorXd &targetSize,
     const geometry::GlobalTopologyPlan &topology) {
   geometry::GlobalConformityBaselineInput input;
   input.sourceVertices = sourceVertices;
@@ -14139,14 +14149,18 @@ remesh_from_raw_cross_field_impl_with_stage_products(
                                   "global-conformity-baseline/chained-input",
                                   "chained-input");
       }
+      conformityBaselineInput->regionCorners = geometry::region_boundary_corners(
+          *globalTopologyPlanProduct, *fieldAlignedNetworkProduct);
       tracingOptions.declinePlannedUniformRegions = true;
     } else {
       conformityBaselineInput =
           remesh_pipeline_detail::make_global_conformity_baseline_input(
-              meshWhole.V, targetSize.targetSize, *globalTopologyPlanProduct);
+              meshWhole.V, targetSize.targetSize, *globalTopologyPlanProduct,
+              *fieldAlignedNetworkProduct);
     }
     auto conformityBaselineBuild = geometry::build_global_conformity_baseline(
-        *globalTopologyPlanProduct, *conformityBaselineInput);
+        *globalTopologyPlanProduct, *conformityBaselineInput,
+        &*fieldAlignedNetworkProduct);
     if (!conformityBaselineBuild) {
       const auto &error = conformityBaselineBuild.error();
       return fail_surface_cells(

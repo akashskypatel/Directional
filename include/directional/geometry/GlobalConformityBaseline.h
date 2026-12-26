@@ -8,6 +8,7 @@
 #ifndef DIRECTIONAL_GEOMETRY_GLOBAL_CONFORMITY_BASELINE_H
 #define DIRECTIONAL_GEOMETRY_GLOBAL_CONFORMITY_BASELINE_H
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -264,6 +265,23 @@ struct BaselineConformityArcBinding {
   bool operator==(const BaselineConformityArcBinding &) const = default;
 };
 
+/** A corner of a region boundary: the boundary ordinal of the arc that leaves
+ *  it, and its interior angle in quarter turns (two is straight, never a corner). */
+struct BaselineRegionCorner {
+  std::size_t boundaryOrdinal = 0U;
+  int quarterTurns = 0;
+
+  bool operator==(const BaselineRegionCorner &) const = default;
+};
+
+/** The corners of one region boundary, in boundary order. */
+struct BaselineRegionCorners {
+  authority::NetworkRegionId region;
+  std::vector<BaselineRegionCorner> corners;
+
+  bool operator==(const BaselineRegionCorners &) const = default;
+};
+
 /**
  * Baseline A3 input. Boundary incidences are intentionally not caller supplied:
  * they are rebuilt from GlobalTopologyPlan region boundary walks so family/sign
@@ -279,6 +297,13 @@ struct GlobalConformityBaselineInput {
    * identifying arc.
    */
   std::vector<std::vector<GlobalTopologyOrientedArc>> chains;
+  /**
+   * Corners of the region boundaries (see region_boundary_corners). The side
+   * balance takes a region's four sides from these corners when its arcs all
+   * carry one use count; without them such a region has no sides. Validation
+   * recomputes them from the network it is given and rejects any difference.
+   */
+  std::vector<BaselineRegionCorners> regionCorners;
 };
 
 struct GlobalConformityBaselineValidationCandidate {
@@ -337,7 +362,8 @@ public:
 
 private:
   friend GlobalConformityBaselineBuildResult build_global_conformity_baseline(
-      const GlobalTopologyPlan &, const GlobalConformityBaselineInput &);
+      const GlobalTopologyPlan &, const GlobalConformityBaselineInput &,
+      const FieldAlignedCurveNetwork *);
 
   GlobalConformityBaselinePlan(
       std::vector<ConformityScheduleEntry> schedule,
@@ -386,9 +412,15 @@ private:
   std::variant<GlobalConformityBaselinePlan, GlobalConformityPlanError> state_;
 };
 
+/**
+ * Builds the baseline of `topology`. `network` is the network the topology was
+ * planned from. It is required whenever the input carries corner facts, which
+ * validation recomputes from it.
+ */
 [[nodiscard]] GlobalConformityBaselineBuildResult
 build_global_conformity_baseline(const GlobalTopologyPlan &topology,
-                                 const GlobalConformityBaselineInput &input);
+                                 const GlobalConformityBaselineInput &input,
+                                 const FieldAlignedCurveNetwork *network = nullptr);
 
 /** Why an A3 breakpoint could not be read as an exact source point. */
 enum class BreakpointSourcePointFailureReason : std::uint8_t {
@@ -438,16 +470,48 @@ make_chained_global_conformity_baseline_input(
     const std::vector<AdaptiveFeatureCurve> &featureCurves,
     const std::vector<authority::SourceVertexId> &fieldCornerVertices = {});
 
+/**
+ * The corners of every region whose boundary walk turns without a domain
+ * decline, read as RegionCornerSides reads them. A region whose walk meets a
+ * mandatory or cut arc, or whose ports cannot be read, has no entry. The
+ * network must be the one the plan was built from; otherwise the result is empty.
+ */
+[[nodiscard]] std::vector<BaselineRegionCorners> region_boundary_corners(
+    const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network);
+
+namespace global_conformity_baseline_detail {
+
+/**
+ * The four sides of a region boundary walk read from its real corners, in walk
+ * order: the rule that a region whose arcs carry one use count follows. The facts
+ * must name exactly four corners whose turnings sum to four quarter turns, each
+ * side running from one corner to the next. `walkOrdinals[k]` is the boundary
+ * ordinal of walk step k. Nothing otherwise.
+ */
+[[nodiscard]] std::optional<std::array<std::vector<std::size_t>, 4>>
+four_sides_from_corners(const std::vector<std::size_t> &walk,
+                        const std::vector<std::size_t> &walkOrdinals,
+                        const BaselineRegionCorners *facts);
+
+} // namespace global_conformity_baseline_detail
+
+/**
+ * Whether `candidate` is a valid baseline of `topology` for `input`. The corner
+ * facts of the input must equal region_boundary_corners of `network`; without a
+ * network the input must carry no corner facts.
+ */
 [[nodiscard]] std::optional<GlobalConformityPlanError>
 validate_global_conformity_baseline_candidate(
     const GlobalTopologyPlan &topology,
     const GlobalConformityBaselineInput &input,
-    const GlobalConformityBaselineValidationCandidate &candidate);
+    const GlobalConformityBaselineValidationCandidate &candidate,
+    const FieldAlignedCurveNetwork *network = nullptr);
 
 [[nodiscard]] GlobalConformityBaselineBuildResult
 validate_global_conformity_baseline(const GlobalTopologyPlan &topology,
                                     const GlobalConformityBaselineInput &input,
-                                    const GlobalConformityBaselinePlan &plan);
+                                    const GlobalConformityBaselinePlan &plan,
+                                    const FieldAlignedCurveNetwork *network = nullptr);
 
 /** Why a region's boundary walk could not be bound to the A3 plan. */
 enum class RegionBoundaryScheduleFailureReason : std::uint8_t {

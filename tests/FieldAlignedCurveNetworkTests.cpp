@@ -20937,12 +20937,13 @@ TEST(RemeshPipeline,
                                             << fixture.terminalFailureStage;
   ASSERT_TRUE(fixture.hasTargetSize);
   ASSERT_EQ(fixture.mesh.V.rows(), fixture.targetSize.size());
+  ASSERT_TRUE(fixture.network.has_value()) << fixture.terminalFailureCode;
   const auto input = directional::pipeline::remesh_pipeline_detail::
       make_global_conformity_baseline_input(
-          fixture.mesh.V, fixture.targetSize, *fixture.plan);
+          fixture.mesh.V, fixture.targetSize, *fixture.plan, *fixture.network);
   const auto independentlyValidated =
       directional::geometry::validate_global_conformity_baseline(
-          *fixture.plan, input, *fixture.baseline);
+          *fixture.plan, input, *fixture.baseline, &*fixture.network);
   ASSERT_TRUE(independentlyValidated)
       << (independentlyValidated
               ? ""
@@ -26624,4 +26625,214 @@ TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusalAfterEarlierRemovalLeaves
   }
   expect_strip_refusal(candidate, sphere->fixture.mesh, sphere->threshold,
                        FieldAlignedCurveNetworkErrorCondition::StripCollapseMandatoryInvolved);
+}
+
+// Baseline side balance from real corners. The sphere layouts are baselined with
+// the target edge length of the ratio as the uniform target size.
+namespace {
+
+struct SphereLayoutBaseline {
+  directional::geometry::GlobalTopologyPlan topology;
+  directional::geometry::GlobalConformityBaselineInput input;
+  directional::geometry::GlobalConformityBaselinePlan baseline;
+  FieldAlignedCurveNetwork network;
+};
+
+// A target size that varies across the sphere, from half to one and a half times
+// `edgeLength`. A uniform target gives opposite sides equal preferred counts, so
+// the side balance would have nothing to correct.
+Eigen::VectorXd sphere_target_size(const Eigen::MatrixXd &vertices,
+                                   const double edgeLength) {
+  const double scale = vertices.col(0).cwiseAbs().maxCoeff();
+  Eigen::VectorXd target = Eigen::VectorXd::Constant(vertices.rows(), edgeLength);
+  for (Eigen::Index v = 0; v < vertices.rows(); ++v) {
+    target(v) *= 1.0 + 0.5 * vertices(v, 0) / scale;
+  }
+  return target;
+}
+
+// The prescribed sphere's layout, collapsed by the thin-strip rule at `lengthRatio`
+// when `collapsed` is set, and its baseline with corner facts.
+std::optional<SphereLayoutBaseline> sphere_layout_baseline(const double lengthRatio,
+                                                           const bool collapsed) {
+  const auto sphere = sphere_strip_case(lengthRatio);
+  if (!sphere) return std::nullopt;
+  const auto &fixture = sphere->fixture;
+  const std::size_t vertexCount = static_cast<std::size_t>(fixture.mesh.V.rows());
+  const auto network =
+      collapsed ? FieldAlignedCurveNetwork::make_collapsing_thin_strips(
+                      fixture.mesh, *fixture.sourceAuthority, *fixture.atlas,
+                      fixture.rails, sphere->threshold)
+                : FieldAlignedCurveNetwork::make(
+                      fixture.mesh, *fixture.sourceAuthority, *fixture.atlas,
+                      fixture.rails);
+  if (!network) return std::nullopt;
+  const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
+      fixture.mesh.F, vertexCount, *fixture.sourceAuthority, *fixture.atlas,
+      network.value());
+  if (!cutGraph) return std::nullopt;
+  auto topology = directional::geometry::GlobalTopologyPlan::make(fixture.mesh.F, vertexCount,
+                                           *fixture.sourceAuthority, network.value(),
+                                           cutGraph.value());
+  if (!topology) return std::nullopt;
+  directional::geometry::GlobalConformityBaselineInput input =
+      directional::pipeline::remesh_pipeline_detail::make_global_conformity_baseline_input(
+          fixture.mesh.V, sphere_target_size(fixture.mesh.V, sphere->threshold),
+          topology.value());
+  input.regionCorners = directional::geometry::region_boundary_corners(topology.value(), network.value());
+  auto baseline = directional::geometry::build_global_conformity_baseline(
+      topology.value(), input, &network.value());
+  if (!baseline) return std::nullopt;
+  return SphereLayoutBaseline{std::move(topology.value()), std::move(input),
+                              std::move(baseline.value()), std::move(network.value())};
+}
+
+int span_count(const SphereLayoutBaseline &layout, const directional::geometry::GlobalTopologyOrientedArc &side) {
+  const directional::geometry::GlobalTopologyArc *arc = layout.topology.find_arc(side.arc);
+  if (arc == nullptr) return -1;
+  const directional::geometry::ConformityScheduleEntry *entry =
+      layout.baseline.find_schedule(directional::geometry::ConformitySpanId::from_network_arc(arc->id));
+  if (entry == nullptr) return -1;
+  return std::stoi(entry->count.to_string());
+}
+
+} // namespace
+
+TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersBalanceCubeLayoutWithPositiveCounts) {
+  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  ASSERT_TRUE(layout.has_value());
+  // The cube layout: six faces, each bounded by four arcs, one per cube edge.
+  ASSERT_EQ(6U, layout->topology.regions().size());
+  // Without corner facts no face has sides, so the balance has no group to solve.
+  directional::geometry::GlobalConformityBaselineInput withoutCorners = layout->input;
+  withoutCorners.regionCorners.clear();
+  const auto unsided = directional::geometry::build_global_conformity_baseline(
+      layout->topology, withoutCorners);
+  ASSERT_TRUE(unsided);
+  for (const auto &balance : unsided.value().certificate().sideBalances) {
+    EXPECT_TRUE(balance.fourSidedRegions.empty());
+  }
+  for (const directional::geometry::GlobalTopologyRegion &region : layout->topology.regions()) {
+    EXPECT_EQ(4U, region.boundary.size());
+  }
+  // Every face is four-sided, and the balance solves the one group they form.
+  const auto &balances = layout->baseline.certificate().sideBalances;
+  ASSERT_EQ(1U, balances.size());
+  EXPECT_EQ(directional::geometry::BaselineConformitySideBalanceOutcome::Solved, balances.front().outcome);
+  EXPECT_EQ(6U, balances.front().fourSidedRegions.size());
+  // Balanced counts are positive, and opposite sides of each face carry equal counts.
+  for (const directional::geometry::ConformityScheduleEntry &entry : layout->baseline.schedule()) {
+    EXPECT_GE(std::stoi(entry.count.to_string()), 1);
+  }
+  for (const directional::geometry::GlobalTopologyRegion &region : layout->topology.regions()) {
+    const auto &side = region.boundary;
+    ASSERT_EQ(4U, side.size());
+    EXPECT_EQ(span_count(*layout, side[0]), span_count(*layout, side[2]));
+    EXPECT_EQ(span_count(*layout, side[1]), span_count(*layout, side[3]));
+  }
+}
+
+TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersAreInfeasibleOnUncollapsedLayout) {
+  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/false);
+  ASSERT_TRUE(layout.has_value());
+  // The uncollapsed layout is closed, and no balance of its counts is positive.
+  const auto &balances = layout->baseline.certificate().sideBalances;
+  ASSERT_FALSE(balances.empty());
+  for (const auto &balance : balances) {
+    EXPECT_EQ(directional::geometry::BaselineConformitySideBalanceOutcome::Infeasible, balance.outcome);
+  }
+}
+
+// The validator derives each region's four sides from the corners of the network and
+// compares the candidate's side-balance receipts with them. A candidate that lists a
+// four-sided region the corners do not give is refused by that comparison, and by no
+// other check.
+TEST(FieldAlignedCurveNetwork, BaselineValidatorRejectsASideBalanceTheCornersDoNotGive) {
+  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  ASSERT_TRUE(layout.has_value());
+  const auto candidate = layout->baseline.validation_candidate();
+  EXPECT_FALSE(directional::geometry::validate_global_conformity_baseline_candidate(
+      layout->topology, layout->input, candidate, &layout->network));
+  directional::geometry::GlobalConformityBaselineValidationCandidate forged = candidate;
+  ASSERT_FALSE(forged.certificate.sideBalances.empty());
+  auto &balance = forged.certificate.sideBalances.front();
+  ASSERT_FALSE(balance.fourSidedRegions.empty());
+  balance.fourSidedRegions.pop_back();
+  const auto refused = directional::geometry::validate_global_conformity_baseline_candidate(
+      layout->topology, layout->input, forged, &layout->network);
+  ASSERT_TRUE(refused.has_value());
+  EXPECT_EQ("baseline side balance receipt mismatch", refused->detail);
+}
+
+// The builder checks the corner facts it is given against the network. A region of the
+// cube has four corners, so a fact set that drops one disagrees with the network and
+// must produce no plan, while the facts the network gives are accepted.
+TEST(FieldAlignedCurveNetwork, BaselineBuilderRejectsCornerFactsThatDisagreeWithTheNetwork) {
+  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  ASSERT_TRUE(layout.has_value());
+  EXPECT_TRUE(directional::geometry::build_global_conformity_baseline(
+      layout->topology, layout->input, &layout->network));
+  directional::geometry::GlobalConformityBaselineInput tampered = layout->input;
+  ASSERT_FALSE(tampered.regionCorners.empty());
+  ASSERT_EQ(4U, tampered.regionCorners.front().corners.size());
+  tampered.regionCorners.front().corners.pop_back();
+  EXPECT_FALSE(directional::geometry::build_global_conformity_baseline(
+      layout->topology, tampered, &layout->network));
+}
+
+// Corner facts are accepted only with the network that can recompute them.
+TEST(FieldAlignedCurveNetwork, BaselineValidatorRejectsCornerFactsWithoutTheirNetwork) {
+  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  ASSERT_TRUE(layout.has_value());
+  ASSERT_FALSE(layout->input.regionCorners.empty());
+  const auto candidate = layout->baseline.validation_candidate();
+  EXPECT_TRUE(directional::geometry::validate_global_conformity_baseline_candidate(
+                  layout->topology, layout->input, candidate)
+                  .has_value());
+  EXPECT_FALSE(directional::geometry::validate_global_conformity_baseline_candidate(
+                   layout->topology, layout->input, candidate, &layout->network)
+                   .has_value());
+}
+
+// A region with six corners is an L shape: five convex corners and one reflex corner,
+// turning four quarter turns. Its runs of equal use would read as four sides, but the
+// rule takes sides only from exactly four corners, so the L shape has none.
+TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersNeverMakeANotchedRegionAGrid) {
+  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  ASSERT_TRUE(layout.has_value());
+  const std::vector<std::size_t> walk{0U, 1U, 2U, 3U, 4U, 5U};
+  directional::geometry::BaselineRegionCorners lShape{
+      layout->topology.regions().front().id,
+      {{0U, 1}, {1U, 1}, {2U, 1}, {3U, 1}, {4U, 1}, {5U, 3}}};
+  EXPECT_FALSE(directional::geometry::global_conformity_baseline_detail::four_sides_from_corners(
+                   walk, walk, &lShape)
+                   .has_value());
+  // Four corners that turn four quarter turns give the four sides between them.
+  directional::geometry::BaselineRegionCorners box{
+      layout->topology.regions().front().id, {{0U, 1}, {2U, 1}, {3U, 1}, {5U, 1}}};
+  const auto sides = directional::geometry::global_conformity_baseline_detail::
+      four_sides_from_corners(walk, walk, &box);
+  ASSERT_TRUE(sides.has_value());
+  EXPECT_EQ((std::array<std::vector<std::size_t>, 4>{{{0U, 1U}, {2U}, {3U, 4U}, {5U}}}),
+            *sides);
+}
+
+// A region whose corners turn three quarter turns, one corner being a straight node, closes
+// no disk with four sides, so the rule gives it none. Four corners of one quarter turn each
+// turn four, and give the four sides.
+TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersRequireFourQuarterTurns) {
+  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  ASSERT_TRUE(layout.has_value());
+  const std::vector<std::size_t> walk{0U, 1U, 2U, 3U};
+  directional::geometry::BaselineRegionCorners straight{
+      layout->topology.regions().front().id, {{0U, 2}, {1U, 1}, {2U, 1}, {3U, 1}}};
+  EXPECT_FALSE(directional::geometry::global_conformity_baseline_detail::four_sides_from_corners(
+                   walk, walk, &straight)
+                   .has_value());
+  directional::geometry::BaselineRegionCorners square{
+      layout->topology.regions().front().id, {{0U, 1}, {1U, 1}, {2U, 1}, {3U, 1}}};
+  const auto sides = directional::geometry::global_conformity_baseline_detail::
+      four_sides_from_corners(walk, walk, &square);
+  ASSERT_TRUE(sides.has_value());
+  EXPECT_EQ((std::array<std::vector<std::size_t>, 4>{{{0U}, {1U}, {2U}, {3U}}}), *sides);
 }
