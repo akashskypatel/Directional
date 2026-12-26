@@ -5762,14 +5762,15 @@ TEST(M6CP1, RelationPlacementTransportIsCoordinateRigidAndFaceGaugeInvariant) {
 // turn clockwise, so every physical direction keeps its branch. Only the rigid
 // lattice rotation R of that rail changes, by one quarter turn. Returns the
 // index of the rail edge on the other side.
-int turn_far_side_of_first_hard_rail(PhaseFrontDraft &draft) {
-  const auto turn_state = [](auto &state) {
+int turn_far_side_of_first_hard_rail(PhaseFrontDraft &draft,
+                                     const bool relabelBranches = true) {
+  const auto turn_state = [relabelBranches](auto &state) {
     const auto turned = directional::authority::checked_rotate(
         directional::authority::QuarterTurn::from_integer(1),
         state.latticeCoordinate);
     ASSERT_TRUE(turned.has_value());
     state.latticeCoordinate = turned.value();
-    state.branchRotation = (state.branchRotation + 3) % 4;
+    if (relabelBranches) state.branchRotation = (state.branchRotation + 3) % 4;
   };
   int nearRail = -1;
   for (std::size_t index = 0; index < draft.edges.size(); ++index) {
@@ -16925,4 +16926,87 @@ TEST(SurfaceProductVerifier, PreservesEarlierPartitionsBeforeSideSpanCarriers) {
       (std::vector<directional::pipeline::VerificationFailure>{expected}));
 }
 
+}
+
+// Index of the first hard-rail edge that has an opposite edge in the draft.
+int first_paired_hard_rail(const PhaseFrontDraft &draft) {
+  for (std::size_t index = 0; index < draft.edges.size(); ++index) {
+    const auto &edge = draft.edges[index];
+    if (edge.boundaryKind == SurfaceFrontBoundaryKind::HardRail &&
+        edge.oppositeEdge >= 0) {
+      return static_cast<int>(index);
+    }
+  }
+  return -1;
+}
+
+// The front product refuses a hard-rail edge whose family or advance sign is
+// not the one of its own unit lattice step, at the product validation site.
+void expect_hard_rail_label_refusal(PhaseFrontDraft draft) {
+  const auto rebuilt = construct_phase_front_product(std::move(draft));
+  const auto *error =
+      std::get_if<directional::geometry::SurfacePhaseFrontProductError>(
+          &rebuilt);
+  ASSERT_NE(error, nullptr)
+      << "the front product accepted a mislabelled hard-rail edge";
+  EXPECT_EQ(error->code,
+            directional::geometry::SurfacePhaseFrontProductErrorCode::
+                InvalidSourceAuthority);
+  EXPECT_EQ(error->sourceAuthoritySite, "hard-rail-step-label");
+}
+
+TEST(M6CP1, HardRailWrongFamilyLabelRefusedAtFrontProduct) {
+  PhaseFrontDraft draft = phase_front_draft(nonconstant_hard_rail_fixture());
+  const int rail = first_paired_hard_rail(draft);
+  ASSERT_GE(rail, 0);
+  auto &edge = draft.edges[static_cast<std::size_t>(rail)];
+  edge.family = 1 - edge.family;
+  expect_hard_rail_label_refusal(std::move(draft));
+}
+
+TEST(M6CP1, HardRailWrongAdvanceLabelRefusedAtFrontProduct) {
+  PhaseFrontDraft draft = phase_front_draft(nonconstant_hard_rail_fixture());
+  const int rail = first_paired_hard_rail(draft);
+  ASSERT_GE(rail, 0);
+  auto &edge = draft.edges[static_cast<std::size_t>(rail)];
+  edge.advanceSign = -edge.advanceSign;
+  expect_hard_rail_label_refusal(std::move(draft));
+}
+
+TEST(M6CP1, HardRailNonUnitLatticeStepRefusedAtFrontProduct) {
+  PhaseFrontDraft draft = phase_front_draft(nonconstant_hard_rail_fixture());
+  const int rail = first_paired_hard_rail(draft);
+  ASSERT_GE(rail, 0);
+  auto &edge = draft.edges[static_cast<std::size_t>(rail)];
+  const auto to = edge.toLattice.latticeCoordinate;
+  edge.toLattice.latticeCoordinate =
+      directional::authority::LatticeTranslation{to.x + 1, to.y};
+  expect_hard_rail_label_refusal(std::move(draft));
+}
+
+// A region turned on its lattice while its branch labels stay put changes only
+// the rigid rotation of its rails. Its labels still match its steps, so the
+// front product accepts it, and the occurrence stage refuses the endpoint
+// relation b2 + R = b1 + tau.
+TEST(M6CP1, HardRailTurnedRegionWithUnchangedBranchesRefusedAtOccurrenceStage) {
+  const auto &fixture = nonconstant_hard_rail_fixture();
+  PhaseFrontDraft draft = phase_front_draft(fixture);
+  ASSERT_GE(turn_far_side_of_first_hard_rail(draft, /*relabelBranches=*/false),
+            0);
+  auto constructed = construct_phase_front_product(std::move(draft));
+  const auto *front =
+      std::get_if<directional::geometry::SurfacePhaseFrontProduct>(&constructed);
+  ASSERT_NE(front, nullptr)
+      << "the front product refused a turned region whose labels match its steps";
+  const auto result =
+      directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
+          fixture.mesh.V, fixture.mesh.F, *front);
+  const auto *error =
+      std::get_if<directional::pipeline::SurfaceOccurrenceComplexError>(
+          &result);
+  ASSERT_NE(error, nullptr)
+      << "A5 accepted a turned region whose branch labels did not turn";
+  EXPECT_EQ(error->code,
+            directional::pipeline::SurfaceOccurrenceComplexErrorCode::
+                HardRailTransportMismatch);
 }

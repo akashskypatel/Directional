@@ -11301,6 +11301,33 @@ SurfacePhaseFrontProduct::ConstructionResult SurfacePhaseFrontProduct::make(
       return error;
     }
   }
+  // A hard-rail edge's family and advance sign must be those of its own unit
+  // lattice step, for every producer's edges. The rigid rotation between the
+  // two sides of a rail is certified by the occurrence stage, so no pair
+  // condition on the labels is checked here.
+  for (const SurfaceFrontEdge &edge : edges) {
+    if (edge.boundaryKind != SurfaceFrontBoundaryKind::HardRail) continue;
+    const auto step = authority::checked_subtract(
+        edge.toLattice.latticeCoordinate, edge.fromLattice.latticeCoordinate);
+    bool labelsMatchStep = false;
+    if (step.has_value()) {
+      const authority::LatticeTranslation delta = step.value();
+      if (delta == authority::LatticeTranslation{1, 0}) {
+        labelsMatchStep = edge.family == 0 && edge.advanceSign == 1;
+      } else if (delta == authority::LatticeTranslation{0, 1}) {
+        labelsMatchStep = edge.family == 1 && edge.advanceSign == 1;
+      } else if (delta == authority::LatticeTranslation{-1, 0}) {
+        labelsMatchStep = edge.family == 0 && edge.advanceSign == -1;
+      } else if (delta == authority::LatticeTranslation{0, -1}) {
+        labelsMatchStep = edge.family == 1 && edge.advanceSign == -1;
+      }
+    }
+    if (!labelsMatchStep) {
+      error.code = SurfacePhaseFrontProductErrorCode::InvalidSourceAuthority;
+      error.sourceAuthoritySite = "hard-rail-step-label";
+      return error;
+    }
+  }
   for (std::size_t index = 0; index < edges.size(); ++index) {
     const auto &edge = edges[index];
     if (edge.boundaryKind != SurfaceFrontBoundaryKind::HardRail ||
@@ -24740,10 +24767,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
             second.sharedBoundaryInterval->orientation ||
         first.route != second.route.reversed() ||
         (first.railId.has_value() && second.railId.has_value() &&
-         first.railId != second.railId) ||
-        (!sameSourceRegion &&
-         (first.family != second.family ||
-          first.advanceSign == second.advanceSign))) {
+         first.railId != second.railId)) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure, SurfacePhaseFrontFailureReason::InvalidHardRailPairing,
