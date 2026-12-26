@@ -17052,11 +17052,10 @@ TubeRawInput eight_sided_tube_raw_input() {
       for (const Eigen::RowVector3i corners :
            {Eigen::RowVector3i(a, b, c), Eigen::RowVector3i(a, c, d)}) {
         input.faces.row(face) = corners;
-        auto frame = input.rawField.row(face);
-        frame.segment<3>(0) = tangent;
-        frame.segment<3>(3) = axis;
-        frame.segment<3>(6) = -tangent;
-        frame.segment<3>(9) = -axis;
+        input.rawField.block<1, 3>(face, 0) = tangent;
+        input.rawField.block<1, 3>(face, 3) = axis;
+        input.rawField.block<1, 3>(face, 6) = -tangent;
+        input.rawField.block<1, 3>(face, 9) = -axis;
         ++face;
       }
     }
