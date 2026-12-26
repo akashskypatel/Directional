@@ -5100,9 +5100,16 @@ SurfaceOccurrenceComplexProducer::produce(
         }
         const auto &fromLattice = from->second->placement.lattice;
         const auto &toLattice = to->second->placement.lattice;
-        if (authority::QuarterTurn::from_integer(
-                toLattice.branchRotation - fromLattice.branchRotation) !=
-            compose(*rigidRotation, published.attachmentTransport())) {
+        // Endpoint relation across the rail: the second branch turned by the
+        // rigid rotation R equals the first branch turned by the A3 attachment
+        // transport tau, mod 4. Both sides are transported, never subtracted
+        // across regions (branchRotation is source-local).
+        if (compose(authority::QuarterTurn::from_integer(
+                        toLattice.branchRotation),
+                    *rigidRotation) !=
+            compose(authority::QuarterTurn::from_integer(
+                        fromLattice.branchRotation),
+                    published.attachmentTransport())) {
           error.code = SurfaceOccurrenceComplexErrorCode::HardRailTransportMismatch;
           return error;
         }

@@ -5757,6 +5757,167 @@ TEST(M6CP1, RelationPlacementTransportIsCoordinateRigidAndFaceGaugeInvariant) {
   EXPECT_EQ(witnessPeriodicRelations, 2U);
 }
 
+// Turns the source region on the far side of the first hard rail a quarter
+// turn: its lattice coordinates turn counter-clockwise and its branch labels
+// turn clockwise, so every physical direction keeps its branch. Only the rigid
+// lattice rotation R of that rail changes, by one quarter turn. Returns the
+// index of the rail edge on the other side.
+int turn_far_side_of_first_hard_rail(PhaseFrontDraft &draft) {
+  const auto turn_state = [](auto &state) {
+    const auto turned = directional::authority::checked_rotate(
+        directional::authority::QuarterTurn::from_integer(1),
+        state.latticeCoordinate);
+    ASSERT_TRUE(turned.has_value());
+    state.latticeCoordinate = turned.value();
+    state.branchRotation = (state.branchRotation + 3) % 4;
+  };
+  int nearRail = -1;
+  for (std::size_t index = 0; index < draft.edges.size(); ++index) {
+    const auto &edge = draft.edges[index];
+    if (edge.boundaryKind == SurfaceFrontBoundaryKind::HardRail &&
+        edge.oppositeEdge >= 0) {
+      nearRail = static_cast<int>(index);
+      break;
+    }
+  }
+  if (nearRail < 0) return -1;
+  const int farRail =
+      draft.edges[static_cast<std::size_t>(nearRail)].oppositeEdge;
+  const auto region =
+      draft.edges[static_cast<std::size_t>(farRail)].sourceTopologyRegion;
+  for (auto &cell : draft.cells) {
+    if (cell.sourceTopologyRegion != region) continue;
+    for (auto &state : cell.lattice) turn_state(state);
+  }
+  for (auto &edge : draft.edges) {
+    if (edge.sourceTopologyRegion != region) continue;
+    EXPECT_FALSE(edge.periodicFromLattice.has_value());
+    EXPECT_FALSE(edge.periodicToLattice.has_value());
+    turn_state(edge.fromLattice);
+    turn_state(edge.toLattice);
+    // The draft carries each edge's family and advance sign from the original
+    // product. They are the lattice step's, so they turn with the coordinates
+    // (the producer's table: (1,0) family 0 +1, (0,1) family 1 +1, (-1,0)
+    // family 0 -1, (0,-1) family 1 -1).
+    const auto step = directional::authority::checked_subtract(
+        edge.toLattice.latticeCoordinate, edge.fromLattice.latticeCoordinate);
+    EXPECT_TRUE(step.has_value());
+    if (!step.has_value()) return -1;
+    const auto delta = step.value();
+    if (delta == directional::authority::LatticeTranslation{1, 0}) {
+      edge.family = 0;
+      edge.advanceSign = 1;
+    } else if (delta == directional::authority::LatticeTranslation{0, 1}) {
+      edge.family = 1;
+      edge.advanceSign = 1;
+    } else if (delta == directional::authority::LatticeTranslation{-1, 0}) {
+      edge.family = 0;
+      edge.advanceSign = -1;
+    } else if (delta == directional::authority::LatticeTranslation{0, -1}) {
+      edge.family = 1;
+      edge.advanceSign = -1;
+    } else {
+      ADD_FAILURE() << "a turned edge is not a unit lattice step";
+      return -1;
+    }
+  }
+  return nearRail;
+}
+
+// Hand-built rigid-rotation cases for the endpoint relation b2 + R = b1 + tau
+// (mod 4). The even-transport fixture has tau even and the non-constant
+// fixture has an odd attachment transport; both get an odd R from the turn.
+// An odd R is valid, so the producer must accept both and A5 must accept the
+// endpoint relation.
+TEST(M6CP1, HardRailRigidLatticeTurnAcceptsOddRotationRails) {
+  const auto accept_turned_far_side =
+      [](const PhaseFrontFixture &fixture, const bool expectOddTransport) {
+        PhaseFrontDraft draft = phase_front_draft(fixture);
+        ASSERT_GE(turn_far_side_of_first_hard_rail(draft), 0);
+        auto constructed = construct_phase_front_product(std::move(draft));
+        const auto *front =
+            std::get_if<directional::geometry::SurfacePhaseFrontProduct>(
+                &constructed);
+        const auto *rejected = std::get_if<
+            directional::geometry::SurfacePhaseFrontProductError>(&constructed);
+        ASSERT_NE(front, nullptr)
+            << "phase front rejected a turned rail: "
+            << (rejected ? static_cast<int>(rejected->code) : -1);
+        bool oddRotation = false;
+        for (const auto &edge : front->edges()) {
+          if (edge.boundaryKind != SurfaceFrontBoundaryKind::HardRail ||
+              edge.oppositeEdge < 0) {
+            continue;
+          }
+          const auto &opposite =
+              front->edges()[static_cast<std::size_t>(edge.oppositeEdge)];
+          if (edge.family != opposite.family) oddRotation = true;
+        }
+        EXPECT_TRUE(oddRotation)
+            << "the turned rail must have an odd rigid rotation";
+        bool oddTransport = false;
+        for (const auto &record : front->hardRailRouteCertificates()) {
+          for (const auto &endpoint : record.endpoints) {
+            if (endpoint.attachmentTransport().value() % 2 == 1) {
+              oddTransport = true;
+            }
+          }
+        }
+        EXPECT_EQ(oddTransport, expectOddTransport);
+        const auto a5 =
+            directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
+                fixture.mesh.V, fixture.mesh.F, *front);
+        const auto *complex =
+            std::get_if<directional::pipeline::SurfaceOccurrenceComplex>(&a5);
+        const auto *error =
+            std::get_if<directional::pipeline::SurfaceOccurrenceComplexError>(
+                &a5);
+        ASSERT_NE(complex, nullptr)
+            << "A5 rejected a valid odd-rotation rail: code "
+            << (error ? static_cast<int>(error->code) : -1);
+      };
+  {
+    SCOPED_TRACE("transport even: hard_rail_fixture");
+    accept_turned_far_side(hard_rail_fixture(), false);
+  }
+  {
+    SCOPED_TRACE("transport odd: nonconstant_hard_rail_fixture");
+    accept_turned_far_side(nonconstant_hard_rail_fixture(), true);
+  }
+}
+
+// Strictness with an odd rigid rotation: a forged endpoint branch on the turned
+// rail must still be refused by the endpoint relation.
+TEST(M6CP1, HardRailRigidLatticeTurnRejectsForgedEndpointBranch) {
+  const auto &fixture = nonconstant_hard_rail_fixture();
+  PhaseFrontDraft draft = phase_front_draft(fixture);
+  const int nearRail = turn_far_side_of_first_hard_rail(draft);
+  ASSERT_GE(nearRail, 0);
+  const auto &rail = draft.edges[static_cast<std::size_t>(nearRail)];
+  const auto cell = std::find_if(
+      draft.cells.begin(), draft.cells.end(),
+      [&](const auto &candidate) { return candidate.id == rail.filledCell; });
+  ASSERT_NE(cell, draft.cells.end());
+  auto &corner = cell->lattice[static_cast<std::size_t>(rail.filledSide)];
+  corner.branchRotation = (corner.branchRotation + 1) % 4;
+  const auto rebuilt = construct_phase_front_product(std::move(draft));
+  const auto *front =
+      std::get_if<directional::geometry::SurfacePhaseFrontProduct>(&rebuilt);
+  ASSERT_NE(front, nullptr)
+      << "a cell-only branch mutation must preserve checked A4 source/A3";
+  const auto result =
+      directional::pipeline::SurfaceOccurrenceComplexProducer::produce(
+          fixture.mesh.V, fixture.mesh.F, *front);
+  const auto *error =
+      std::get_if<directional::pipeline::SurfaceOccurrenceComplexError>(
+          &result);
+  ASSERT_NE(error, nullptr)
+      << "A5 must reject a forged endpoint branch on an odd-rotation rail";
+  EXPECT_EQ(error->code,
+            directional::pipeline::SurfaceOccurrenceComplexErrorCode::
+                HardRailTransportMismatch);
+}
+
 TEST(M6CP1, A7PublishesOneEmbeddedVertexPerA6Class) {
   const auto &fixture = square_fixture();
   auto a5Construction =
