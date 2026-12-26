@@ -289,6 +289,7 @@ cmake -S . -B build `
 | `build_ext` (`ext`) | Python extension; packages `directional-ui` under `directional/bin/` with `--build-gui` | setuptools build tree |
 
 Every command configures a Release build with the Ninja generator. The install tree defaults to `<build-dir>/install/`.
+If a reused build tree saved a C++ compiler that no longer exists, for example after a Visual Studio update, `setup.py` discards CMake's saved configuration in that tree and configures again. Downloads and installed dependencies in the tree are kept. On Windows, a Developer PowerShell for VS provides the MSVC compiler.
 
 ### Feature flags
 
