@@ -26259,3 +26259,369 @@ TEST(GlobalConformityUncoveredStrips, TorusStripsWithSharedRimsKeepParityCountsA
   extra.certificate.uncoveredSideStrips = recordOf(withExtra);
   EXPECT_EQ(recordMismatch, rejectionOf(extra));
 }
+
+// Thin-strip collapse of the canonical layout (make_collapsing_thin_strips).
+// After the collapse the prescribed sphere's cube skeleton has one trace per
+// cube edge (12), eight singular nodes at the cube vertices, and three ports
+// per vertex (8 * 3 = 24). Each removed strip drops one striker trace and its
+// two contact nodes, so the uncollapsed layout has two more traces and four
+// more nodes than the skeleton.
+using directional::geometry::FieldAlignedCandidateTrace;
+using directional::geometry::FieldAlignedCandidateTraceSegment;
+using directional::geometry::FieldAlignedCurveNetworkError;
+using directional::geometry::FieldAlignedCurveNetworkErrorCondition;
+using directional::geometry::FieldAlignedMandatoryEdge;
+using directional::geometry::FieldAlignedNetworkEvent;
+using directional::geometry::FieldAlignedNetworkEventIncidence;
+
+namespace {
+
+struct SphereStripCase {
+  Cp4cProductionFixture fixture;
+  FieldAlignedCurveNetworkCandidate candidate;
+  double threshold = 0.0;
+};
+
+// The uncollapsed candidate of the pipeline's prescribed sphere, with the
+// target length for `lengthRatio` (ratio times the bounding-box diagonal).
+std::optional<SphereStripCase> sphere_strip_case(const double lengthRatio) {
+  SphereStripCase result{
+      build_cp4c_pipeline_products_fixture("sphere_prescribed", "prescribed sphere"),
+      {}, 0.0};
+  if (!result.fixture.loadError.empty() || !result.fixture.sourceAuthority ||
+      !result.fixture.atlas) {
+    return std::nullopt;
+  }
+  const auto plain = FieldAlignedCurveNetwork::make(
+      result.fixture.mesh, *result.fixture.sourceAuthority, *result.fixture.atlas,
+      result.fixture.rails);
+  if (!plain) return std::nullopt;
+  result.candidate = plain.value().validation_candidate();
+  const Eigen::RowVector3d extent = result.fixture.mesh.V.colwise().maxCoeff() -
+                                 result.fixture.mesh.V.colwise().minCoeff();
+  result.threshold = lengthRatio * extent.norm();
+  return result;
+}
+
+std::optional<FieldAlignedCurveNetworkError> collapse_sphere_strips(
+    FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &mesh,
+    const double threshold) {
+  return directional::geometry::surface_cell_tracing_detail::
+      field_aligned_collapse_thin_strips(candidate, mesh, threshold);
+}
+
+// A refused collapse names its condition and leaves every part of the candidate unchanged.
+void expect_strip_refusal(const FieldAlignedCurveNetworkCandidate &original,
+                          const TriMesh &mesh, const double threshold,
+                          const FieldAlignedCurveNetworkErrorCondition condition) {
+  FieldAlignedCurveNetworkCandidate candidate = original;
+  const auto error = collapse_sphere_strips(candidate, mesh, threshold);
+  ASSERT_TRUE(error.has_value()) << "expected a strip refusal";
+  EXPECT_EQ(FieldAlignedCurveNetworkErrorCode::StripCollapseRefused, error->code);
+  EXPECT_EQ(condition, error->condition);
+  EXPECT_EQ(original.nodes, candidate.nodes);
+  EXPECT_EQ(original.singularityPorts, candidate.singularityPorts);
+  EXPECT_EQ(original.mandatoryEdges, candidate.mandatoryEdges);
+  EXPECT_EQ(original.candidateTraces, candidate.candidateTraces);
+  EXPECT_EQ(original.events, candidate.events);
+  EXPECT_EQ(original.stripCollapses, candidate.stripCollapses);
+}
+
+std::vector<directional::authority::TraceId> striker_ids(
+    const FieldAlignedCurveNetworkCandidate &candidate) {
+  std::vector<directional::authority::TraceId> ids;
+  for (const FieldAlignedCandidateTrace &trace : candidate.candidateTraces) {
+    if (trace.terminalContact.has_value()) ids.push_back(trace.id);
+  }
+  return ids;
+}
+
+// A mandatory edge on `sourceEdge`, with placeholder rail, edge and node ids.
+// The collapse reads only the edge's vertices and its node ids.
+FieldAlignedMandatoryEdge mandatory_edge_marker(
+    const FieldAlignedCurveNetworkCandidate &candidate,
+    const SourceEdgeTopologyKey sourceEdge) {
+  return FieldAlignedMandatoryEdge(
+      directional::authority::NetworkEdgeId::from_index(0, 1).value(),
+      directional::authority::HardRailId::from_index(0, 1).value(), sourceEdge,
+      SurfaceCellRailKind::HardFeature, candidate.nodes.front().id,
+      candidate.nodes.front().id, candidate.candidateTraces.front().sourceComponent,
+      {});
+}
+
+} // namespace
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapseRemovesSphereStripsBelowTargetLength) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  FieldAlignedCurveNetworkCandidate &candidate = sphere->candidate;
+  const std::size_t tracesBefore = candidate.candidateTraces.size();
+  const std::size_t nodesBefore = candidate.nodes.size();
+  const std::size_t portsBefore = candidate.singularityPorts.size();
+
+  const auto error = collapse_sphere_strips(candidate, sphere->fixture.mesh,
+                                            sphere->threshold);
+  ASSERT_FALSE(error.has_value());
+
+  EXPECT_EQ(2U, candidate.stripCollapses.size());
+  EXPECT_EQ(12U, candidate.candidateTraces.size());
+  EXPECT_EQ(tracesBefore - 2U, candidate.candidateTraces.size());
+  EXPECT_EQ(8U, candidate.nodes.size());
+  EXPECT_EQ(nodesBefore - 4U, candidate.nodes.size());
+  EXPECT_EQ(24U, candidate.singularityPorts.size());
+  EXPECT_EQ(portsBefore, candidate.singularityPorts.size());
+  for (const auto &record : candidate.stripCollapses) {
+    EXPECT_EQ(sphere->threshold, record.threshold);
+    EXPECT_GE(record.separation, 0.0);
+    EXPECT_LT(record.separation, sphere->threshold);
+    EXPECT_NE(record.removedTrace, record.keptTrace);
+  }
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapseKeepsSphereStripsAboveTargetLength) {
+  auto sphere = sphere_strip_case(0.02);
+  ASSERT_TRUE(sphere.has_value());
+  FieldAlignedCurveNetworkCandidate &candidate = sphere->candidate;
+  const FieldAlignedCurveNetworkCandidate before = candidate;
+
+  const auto error = collapse_sphere_strips(candidate, sphere->fixture.mesh,
+                                            sphere->threshold);
+  EXPECT_FALSE(error.has_value());
+  EXPECT_TRUE(candidate.stripCollapses.empty());
+  EXPECT_EQ(before.nodes, candidate.nodes);
+  EXPECT_EQ(before.candidateTraces, candidate.candidateTraces);
+  EXPECT_EQ(before.events, candidate.events);
+  EXPECT_EQ(before.singularityPorts, candidate.singularityPorts);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapsePublishesRemovalRecordsThroughMake) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  const auto &fixture = sphere->fixture;
+  const auto collapsed = FieldAlignedCurveNetwork::make_collapsing_thin_strips(
+      fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails,
+      sphere->threshold);
+  ASSERT_TRUE(collapsed) << network_error_locus(collapsed.error());
+  EXPECT_EQ(12U, collapsed.value().candidate_traces().size());
+  EXPECT_EQ(8U, collapsed.value().nodes().size());
+  EXPECT_EQ(2U, collapsed.value().strip_collapses().size());
+  for (const auto &record : collapsed.value().strip_collapses()) {
+    EXPECT_EQ(sphere->threshold, record.threshold);
+  }
+
+  // Without a target length the canonical layout is the one the pipeline publishes.
+  const auto plain = FieldAlignedCurveNetwork::make(
+      fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails);
+  ASSERT_TRUE(plain) << network_error_locus(plain.error());
+  EXPECT_TRUE(plain.value().strip_collapses().empty());
+  ASSERT_TRUE(fixture.network.has_value());
+  EXPECT_EQ(fixture.network->semantic_digest(), plain.value().semantic_digest());
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusesStripTouchingMandatoryVertex) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  // A mandatory edge at every singular vertex. Each strip has singular vertices
+  // at its ends, so the mandatory check must refuse it.
+  const std::size_t vertexCount = static_cast<std::size_t>(sphere->fixture.mesh.V.rows());
+  for (const auto &port : sphere->candidate.singularityPorts) {
+    const int first = static_cast<int>(port.sourceVertex.index());
+    const int second = static_cast<int>((port.sourceVertex.index() + vertexCount / 2U) % vertexCount);
+    sphere->candidate.mandatoryEdges.push_back(mandatory_edge_marker(
+        sphere->candidate,
+        SourceEdgeTopologyKey::from_indices(first, second, vertexCount).value()));
+  }
+  expect_strip_refusal(sphere->candidate, sphere->fixture.mesh, sphere->threshold,
+                       FieldAlignedCurveNetworkErrorCondition::StripCollapseMandatoryInvolved);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusesStripStoppingOnMandatoryEdge) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  // A striker stops on the last carrier of the trace it strikes. Making each such
+  // carrier a mandatory edge puts every stop on a rail.
+  for (const FieldAlignedCandidateTrace &trace : sphere->candidate.candidateTraces) {
+    if (!trace.terminalPoint.has_value() || trace.segments.empty()) continue;
+    sphere->candidate.mandatoryEdges.push_back(mandatory_edge_marker(
+        sphere->candidate, trace.segments.back().outgoingCarrier));
+  }
+  ASSERT_FALSE(sphere->candidate.mandatoryEdges.empty());
+  expect_strip_refusal(sphere->candidate, sphere->fixture.mesh, sphere->threshold,
+                       FieldAlignedCurveNetworkErrorCondition::StripCollapseMandatoryInvolved);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusesSharedContactNode) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  // Each contact node also names another striker, so the node is not private to one strip.
+  const auto strikers = striker_ids(sphere->candidate);
+  ASSERT_GE(strikers.size(), 2U);
+  for (FieldAlignedNetworkEvent &event : sphere->candidate.events) {
+    const auto incidences = event.incidences;
+    for (const FieldAlignedNetworkEventIncidence &incidence : incidences) {
+      if (incidence.role != FieldAlignedTraceEventRole::Terminal) continue;
+      FieldAlignedNetworkEventIncidence added = incidence;
+      added.trace = incidence.trace == strikers.back() ? strikers.front() : strikers.back();
+      added.role = FieldAlignedTraceEventRole::Interior;
+      event.incidences.push_back(added);
+    }
+  }
+  expect_strip_refusal(sphere->candidate, sphere->fixture.mesh, sphere->threshold,
+                       FieldAlignedCurveNetworkErrorCondition::StripCollapseSharedContactNode);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusesAmbiguousPartner) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  // Every trace gets a twin with a fresh id, so each striker has two partners.
+  auto &traces = sphere->candidate.candidateTraces;
+  const std::size_t count = traces.size();
+  for (std::size_t index = 0U; index < count; ++index) {
+    FieldAlignedCandidateTrace twin = traces[index];
+    twin.id = directional::authority::TraceId::from_index(
+                  static_cast<std::int64_t>(count + index), 2U * count)
+                  .value();
+    traces.push_back(twin);
+  }
+  expect_strip_refusal(sphere->candidate, sphere->fixture.mesh, sphere->threshold,
+                       FieldAlignedCurveNetworkErrorCondition::StripCollapsePartnerAmbiguous);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusesStruckTraceDroppedByOtherEvents) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  // A singular termination names every striker, so whichever one a strip
+  // drops is still named by an event outside its contact node.
+  const auto strikers = striker_ids(sphere->candidate);
+  const auto termination = std::find_if(
+      sphere->candidate.events.begin(), sphere->candidate.events.end(),
+      [](const FieldAlignedNetworkEvent &event) {
+        return event.kind == FieldAlignedNetworkEventKind::SingularityTermination &&
+               !event.incidences.empty();
+      });
+  ASSERT_NE(sphere->candidate.events.end(), termination);
+  const FieldAlignedNetworkEventIncidence template_incidence = termination->incidences.front();
+  for (const auto &striker : strikers) {
+    FieldAlignedNetworkEventIncidence added = template_incidence;
+    added.trace = striker;
+    termination->incidences.push_back(added);
+  }
+  expect_strip_refusal(sphere->candidate, sphere->fixture.mesh, sphere->threshold,
+                       FieldAlignedCurveNetworkErrorCondition::StripCollapseStruckTraceDropped);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusesCaptureGeometryMismatch) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  // A striker's last face must run along the carrier of its stop. Each
+  // striker's last face now runs along another edge of the same face.
+  for (FieldAlignedCandidateTrace &trace : sphere->candidate.candidateTraces) {
+    if (!trace.terminalContact.has_value() || trace.segments.empty()) continue;
+    FieldAlignedCandidateTraceSegment &last = trace.segments.back();
+    const auto &corners = last.sourceFace.vertices();
+    const SourceEdgeTopologyKey original = last.outgoingCarrier;
+    const std::size_t first = (original.first() == corners[0] || original.second() == corners[0]) &&
+                                      (original.first() == corners[1] || original.second() == corners[1])
+                                  ? 1U
+                                  : 0U;
+    last.outgoingCarrier = SourceEdgeTopologyKey::from_indices(
+        static_cast<int>(corners[first].index()),
+        static_cast<int>(corners[first + 1U].index()),
+        static_cast<std::size_t>(sphere->fixture.mesh.V.rows())).value();
+    last.incomingCarrier.reset();
+  }
+  expect_strip_refusal(sphere->candidate, sphere->fixture.mesh, sphere->threshold,
+                       FieldAlignedCurveNetworkErrorCondition::StripCollapseCaptureGeometry);
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripRemovalInvariantsRejectTamperedRemovals) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  FieldAlignedCurveNetworkCandidate removed = sphere->candidate;
+  ASSERT_FALSE(collapse_sphere_strips(removed, sphere->fixture.mesh, sphere->threshold)
+                   .has_value());
+  ASSERT_EQ(2U, removed.stripCollapses.size());
+  // The real removal keeps every invariant.
+  EXPECT_TRUE(directional::geometry::surface_cell_tracing_detail::
+                  field_aligned_strip_removal_holds(sphere->candidate, removed));
+
+  // One trace too many or too few removed, a changed port or mandatory edge,
+  // or a trace that ends at a singular without ports, each breaks an invariant.
+  FieldAlignedCurveNetworkCandidate keptOneMore = removed;
+  keptOneMore.candidateTraces.push_back(sphere->candidate.candidateTraces.front());
+  EXPECT_FALSE(directional::geometry::surface_cell_tracing_detail::
+                   field_aligned_strip_removal_holds(sphere->candidate, keptOneMore));
+
+  FieldAlignedCurveNetworkCandidate port = removed;
+  port.singularityPorts.front().indexNumerator += 1;
+  EXPECT_FALSE(directional::geometry::surface_cell_tracing_detail::
+                   field_aligned_strip_removal_holds(sphere->candidate, port));
+
+  // A mandatory edge added to both sides is kept; a changed edge is not.
+  const std::size_t vertexCount = static_cast<std::size_t>(sphere->fixture.mesh.V.rows());
+  FieldAlignedCurveNetworkCandidate withEdge = sphere->candidate;
+  withEdge.mandatoryEdges.push_back(mandatory_edge_marker(
+      sphere->candidate, SourceEdgeTopologyKey::from_indices(0, 1, vertexCount).value()));
+  FieldAlignedCurveNetworkCandidate removedWithEdge = removed;
+  removedWithEdge.mandatoryEdges = withEdge.mandatoryEdges;
+  EXPECT_TRUE(directional::geometry::surface_cell_tracing_detail::
+                  field_aligned_strip_removal_holds(withEdge, removedWithEdge));
+  removedWithEdge.mandatoryEdges.back().sourceEdge =
+      SourceEdgeTopologyKey::from_indices(0, 2, vertexCount).value();
+  EXPECT_FALSE(directional::geometry::surface_cell_tracing_detail::
+                   field_aligned_strip_removal_holds(withEdge, removedWithEdge));
+
+  FieldAlignedCurveNetworkCandidate orphan = removed;
+  orphan.candidateTraces.back().terminalSingularity =
+      directional::authority::FieldSingularityId::from_index(
+          static_cast<std::int64_t>(orphan.singularityPorts.size() + 1000U), 2000U).value();
+  EXPECT_FALSE(directional::geometry::surface_cell_tracing_detail::
+                   field_aligned_strip_removal_holds(sphere->candidate, orphan));
+}
+
+TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusalAfterEarlierRemovalLeavesCandidateUnchanged) {
+  auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  // The layout's two strips, from a collapse of a copy. A strip's singular
+  // vertices are the origins of its two strikers.
+  FieldAlignedCurveNetworkCandidate probe = sphere->candidate;
+  ASSERT_FALSE(collapse_sphere_strips(probe, sphere->fixture.mesh, sphere->threshold)
+                   .has_value());
+  ASSERT_EQ(2U, probe.stripCollapses.size());
+  const auto origin_of = [&](const directional::authority::TraceId id) {
+    const auto found = std::find_if(
+        sphere->candidate.candidateTraces.begin(), sphere->candidate.candidateTraces.end(),
+        [&](const FieldAlignedCandidateTrace &trace) { return trace.id == id; });
+    EXPECT_NE(sphere->candidate.candidateTraces.end(), found);
+    return found->sourceVertex;
+  };
+  const auto &firstStrip = probe.stripCollapses[0];
+  const auto &secondStrip = probe.stripCollapses[1];
+  const std::array<SourceVertexId, 2> firstVertices{origin_of(firstStrip.removedTrace),
+                                                    origin_of(firstStrip.keptTrace)};
+  const std::array<SourceVertexId, 2> secondVertices{origin_of(secondStrip.removedTrace),
+                                                     origin_of(secondStrip.keptTrace)};
+  for (const SourceVertexId vertex : firstVertices) {
+    EXPECT_NE(secondVertices[0], vertex);
+    EXPECT_NE(secondVertices[1], vertex);
+  }
+
+  // The second strip's strikers lead the trace order, so it is removed before
+  // the first strip is reached. The first strip's singular vertices are mandatory,
+  // so its removal is refused and nothing of the candidate may remain changed.
+  FieldAlignedCurveNetworkCandidate candidate = sphere->candidate;
+  std::stable_partition(
+      candidate.candidateTraces.begin(), candidate.candidateTraces.end(),
+      [&](const FieldAlignedCandidateTrace &trace) {
+        return trace.id == secondStrip.keptTrace || trace.id == secondStrip.removedTrace;
+      });
+  const std::size_t vertexCount = static_cast<std::size_t>(sphere->fixture.mesh.V.rows());
+  for (const SourceVertexId vertex : firstVertices) {
+    const int first = static_cast<int>(vertex.index());
+    const int second = static_cast<int>((vertex.index() + vertexCount / 2U) % vertexCount);
+    candidate.mandatoryEdges.push_back(mandatory_edge_marker(
+        candidate, SourceEdgeTopologyKey::from_indices(first, second, vertexCount).value()));
+  }
+  expect_strip_refusal(candidate, sphere->fixture.mesh, sphere->threshold,
+                       FieldAlignedCurveNetworkErrorCondition::StripCollapseMandatoryInvolved);
+}
