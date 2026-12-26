@@ -26949,3 +26949,100 @@ TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAnUnbalancedClosedLayout) 
   EXPECT_EQ(directional::geometry::RegionQuadChainOutcomeKind::NotApplicable,
             directional::geometry::classify_region_quad_chain_failure(failure).kind);
 }
+
+TEST(FieldAlignedCurveNetwork, SphereAtFourteenHundredthsIsAClosedQuadSphereWithItsPrescribedSingularities) {
+  directional::pipeline::RemeshOptions options = cp4c_remesh_options();
+  options.lengthRatio = 0.14;
+  const Cp4cProductionFixture fixture = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", options);
+  ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.remeshResult.has_value());
+  const directional::pipeline::RemeshResult &result = *fixture.remeshResult;
+  ASSERT_TRUE(result.is_produced());
+  EXPECT_EQ("region-quad-chain",
+            result.diagnostics.surfaceCellAuthoritativeProducerDisposition);
+  const auto &softMisses =
+      result.surfaceCellContext.productSnapshots.validationResult.softMisses;
+  EXPECT_NE(softMisses.end(),
+            std::find(softMisses.begin(), softMisses.end(), std::string("thinStripRemoved")));
+
+  // Prescribed singularities: the source vertices of sphere_prescribed.fieldmeta.json
+  // (singular_vertices, each with index 1, so valence 4 - 1 = 3).
+  const std::array<int, 8> prescribed{0, 8, 21, 24, 25, 34, 45, 49};
+
+  const directional::pipeline::RemeshProduct &output = result.produced_product()->output;
+  const Eigen::MatrixXd &V = output.vertices;
+  const Eigen::MatrixXi &Q = output.faces;
+  ASSERT_EQ(4, Q.cols());
+  ASSERT_GT(Q.rows(), 0);
+
+  // Directed edges occur once each; an undirected edge occurs with both directions.
+  std::map<std::pair<int, int>, int> directed;
+  for (Eigen::Index q = 0; q < Q.rows(); ++q) {
+    for (int c = 0; c < 4; ++c) ++directed[{Q(q, c), Q(q, (c + 1) % 4)}];
+  }
+  bool oriented = true;
+  std::set<std::pair<int, int>> undirected;
+  for (const auto &entry : directed) {
+    oriented = oriented && entry.second == 1 &&
+               directed.count({entry.first.second, entry.first.first}) == 1;
+    undirected.insert({std::min(entry.first.first, entry.first.second),
+                       std::max(entry.first.first, entry.first.second)});
+  }
+  EXPECT_TRUE(oriented) << "every edge must be shared by two quads with opposite directions";
+  const int vertexCount = static_cast<int>(V.rows());
+  const int edgeCount = static_cast<int>(undirected.size());
+  const int faceCount = static_cast<int>(Q.rows());
+  EXPECT_EQ(2, vertexCount - edgeCount + faceCount);
+
+  std::vector<int> valence(static_cast<std::size_t>(vertexCount), 0);
+  for (const auto &edge : undirected) {
+    ++valence[static_cast<std::size_t>(edge.first)];
+    ++valence[static_cast<std::size_t>(edge.second)];
+  }
+  std::vector<int> irregular;
+  int valenceThree = 0;
+  int valenceFour = 0;
+  for (int v = 0; v < vertexCount; ++v) {
+    if (valence[static_cast<std::size_t>(v)] == 3) {
+      ++valenceThree;
+      irregular.push_back(v);
+    } else if (valence[static_cast<std::size_t>(v)] == 4) {
+      ++valenceFour;
+    }
+  }
+  EXPECT_EQ(8, valenceThree);
+  EXPECT_EQ(vertexCount - 8, valenceFour);
+
+  Eigen::MatrixXi triangles(2 * faceCount, 3);
+  for (int q = 0; q < faceCount; ++q) {
+    triangles.row(2 * q) << Q(q, 0), Q(q, 1), Q(q, 2);
+    triangles.row(2 * q + 1) << Q(q, 0), Q(q, 2), Q(q, 3);
+  }
+  EXPECT_EQ(1U, directional::geometry::face_connected_components(triangles).size());
+
+  // The optimizer moves each singularity off its source vertex, so placement is
+  // checked against the requested target edge length: every irregular vertex lies
+  // within half of it from its nearest prescribed vertex, and the nearest prescribed
+  // vertices of the irregular vertices are all different.
+  const double diagonal = (fixture.mesh.V.colwise().maxCoeff() -
+                           fixture.mesh.V.colwise().minCoeff())
+                              .norm();
+  const double halfTargetEdge = 0.5 * options.lengthRatio * diagonal;
+  std::set<int> nearestPrescribed;
+  for (const int v : irregular) {
+    int nearest = -1;
+    double distance = std::numeric_limits<double>::infinity();
+    for (const int source : prescribed) {
+      const double candidate = (V.row(v) - fixture.mesh.V.row(source)).norm();
+      if (candidate < distance) {
+        distance = candidate;
+        nearest = source;
+      }
+    }
+    EXPECT_LE(distance, halfTargetEdge)
+        << "irregular output vertex " << v << " is not near a prescribed vertex";
+    nearestPrescribed.insert(nearest);
+  }
+  EXPECT_EQ(8U, nearestPrescribed.size());
+}
