@@ -1030,7 +1030,8 @@ std::uint64_t semantic_digest(
 
 GlobalConformityBaselineBuildResult build_global_conformity_baseline(
     const GlobalTopologyPlan &topology,
-    const GlobalConformityBaselineInput &input) {
+    const GlobalConformityBaselineInput &input,
+    const FieldAlignedCurveNetwork *network) {
   try {
     auto normalizedResult = normalize_baseline(topology, input);
     if (const auto *error =
@@ -1234,7 +1235,7 @@ GlobalConformityBaselineBuildResult build_global_conformity_baseline(
                                       std::move(certificate), digest,
                                       std::move(problem.metricRuns),
                                       std::move(problem.arcBindings));
-    const auto validated = validate_global_conformity_baseline(topology, input, plan);
+    const auto validated = validate_global_conformity_baseline(topology, input, plan, network);
     return validated ? GlobalConformityBaselineBuildResult(std::move(plan))
                      : validated;
   } catch (const std::exception &exception) {

@@ -26698,7 +26698,8 @@ std::optional<SphereLayoutBaseline> sphere_layout_baseline(const double lengthRa
       directional::pipeline::remesh_pipeline_detail::make_global_conformity_baseline_input(
           fixture.mesh.V, targetSize, topology.value());
   input.regionCorners = directional::geometry::region_boundary_corners(topology.value(), network.value());
-  auto baseline = directional::geometry::build_global_conformity_baseline(topology.value(), input);
+  auto baseline = directional::geometry::build_global_conformity_baseline(
+      topology.value(), input, &network.value());
   if (!baseline) return std::nullopt;
   return SphereLayoutBaseline{std::move(topology.value()), std::move(input),
                               std::move(baseline.value()), std::move(network.value())};
@@ -26813,16 +26814,46 @@ TEST(FieldAlignedCurveNetwork, BaselineValidatorRejectsCornerFactsThatChangeAFou
   const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
   ASSERT_TRUE(layout.has_value());
   const auto candidate = layout->baseline.validation_candidate();
-  EXPECT_FALSE(directional::geometry::validate_global_conformity_baseline_candidate(layout->topology,
-                                                             layout->input, candidate));
+  EXPECT_FALSE(directional::geometry::validate_global_conformity_baseline_candidate(
+      layout->topology, layout->input, candidate, &layout->network));
   // Three corners make a face that is not four-sided, so the independent
   // derivation must disagree with the candidate's balance.
   directional::geometry::GlobalConformityBaselineInput tampered = layout->input;
   ASSERT_FALSE(tampered.regionCorners.empty());
   ASSERT_EQ(4U, tampered.regionCorners.front().corners.size());
   tampered.regionCorners.front().corners.pop_back();
-  EXPECT_TRUE(directional::geometry::validate_global_conformity_baseline_candidate(layout->topology, tampered,
-                                                            candidate));
+  EXPECT_TRUE(directional::geometry::validate_global_conformity_baseline_candidate(
+      layout->topology, tampered, candidate, &layout->network));
+}
+
+// The builder checks the corner facts it is given against the network. A region of the
+// cube has four corners, so a fact set that drops one disagrees with the network and
+// must produce no plan, while the facts the network gives are accepted.
+TEST(FieldAlignedCurveNetwork, BaselineBuilderRejectsCornerFactsThatDisagreeWithTheNetwork) {
+  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  ASSERT_TRUE(layout.has_value());
+  EXPECT_TRUE(directional::geometry::build_global_conformity_baseline(
+      layout->topology, layout->input, &layout->network));
+  directional::geometry::GlobalConformityBaselineInput tampered = layout->input;
+  ASSERT_FALSE(tampered.regionCorners.empty());
+  ASSERT_EQ(4U, tampered.regionCorners.front().corners.size());
+  tampered.regionCorners.front().corners.pop_back();
+  EXPECT_FALSE(directional::geometry::build_global_conformity_baseline(
+      layout->topology, tampered, &layout->network));
+}
+
+// Corner facts are accepted only with the network that can recompute them.
+TEST(FieldAlignedCurveNetwork, BaselineValidatorRejectsCornerFactsWithoutTheirNetwork) {
+  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  ASSERT_TRUE(layout.has_value());
+  ASSERT_FALSE(layout->input.regionCorners.empty());
+  const auto candidate = layout->baseline.validation_candidate();
+  EXPECT_TRUE(directional::geometry::validate_global_conformity_baseline_candidate(
+                  layout->topology, layout->input, candidate)
+                  .has_value());
+  EXPECT_FALSE(directional::geometry::validate_global_conformity_baseline_candidate(
+                   layout->topology, layout->input, candidate, &layout->network)
+                   .has_value());
 }
 
 TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersNeverMakeANotchedRegionAGrid) {

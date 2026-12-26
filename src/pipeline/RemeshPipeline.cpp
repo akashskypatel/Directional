@@ -14190,7 +14190,8 @@ remesh_from_raw_cross_field_single_pass(
     conformityBaselineInput->regionCorners = geometry::region_boundary_corners(
         *globalTopologyPlanProduct, *fieldAlignedNetworkProduct);
     auto conformityBaselineBuild = geometry::build_global_conformity_baseline(
-        *globalTopologyPlanProduct, *conformityBaselineInput);
+        *globalTopologyPlanProduct, *conformityBaselineInput,
+        &*fieldAlignedNetworkProduct);
     if (!conformityBaselineBuild) {
       const auto &error = conformityBaselineBuild.error();
       return fail_surface_cells(

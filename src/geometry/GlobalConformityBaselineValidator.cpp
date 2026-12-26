@@ -31,6 +31,28 @@ GlobalConformityPlanError validation_error(std::string detail) {
           std::nullopt, std::move(detail)};
 }
 
+// Corner facts agree when they hold the same corners, in the same order, for the
+// same regions, as region_boundary_corners returns them.
+bool same_region_corners(const std::vector<BaselineRegionCorners> &expected,
+                         const std::vector<BaselineRegionCorners> &facts) {
+  if (expected.size() != facts.size()) return false;
+  for (std::size_t r = 0U; r < expected.size(); ++r) {
+    if (expected[r].region != facts[r].region ||
+        expected[r].corners.size() != facts[r].corners.size()) {
+      return false;
+    }
+    for (std::size_t c = 0U; c < expected[r].corners.size(); ++c) {
+      const BaselineRegionCorner &want = expected[r].corners[c];
+      const BaselineRegionCorner &have = facts[r].corners[c];
+      if (want.boundaryOrdinal != have.boundaryOrdinal ||
+          want.quarterTurns != have.quarterTurns) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 void hash_byte(std::uint64_t &hash, std::uint8_t value) {
   hash ^= value;
   hash *= kFnvPrime;
@@ -951,7 +973,19 @@ std::optional<GlobalConformityPlanError>
 validate_global_conformity_baseline_candidate(
     const GlobalTopologyPlan &topology,
     const GlobalConformityBaselineInput &input,
-    const GlobalConformityBaselineValidationCandidate &candidate) {
+    const GlobalConformityBaselineValidationCandidate &candidate,
+    const FieldAlignedCurveNetwork *network) {
+  // The side balance takes each region's sides from its corners. The validator
+  // recomputes those corners from the network, so the builder's facts are checked
+  // rather than trusted; without a network they cannot be checked and are refused.
+  if (network != nullptr) {
+    if (!same_region_corners(region_boundary_corners(topology, *network),
+                             input.regionCorners)) {
+      return validation_error("region corner facts disagree with the network");
+    }
+  } else if (!input.regionCorners.empty()) {
+    return validation_error("region corner facts have no network to check them");
+  }
   const auto problem = rebuild_problem(topology, input);
   if (!problem) return validation_error("baseline input reconstruction failed");
   const auto &certificate = candidate.certificate;
@@ -1286,9 +1320,10 @@ validate_global_conformity_baseline_candidate(
 GlobalConformityBaselineBuildResult validate_global_conformity_baseline(
     const GlobalTopologyPlan &topology,
     const GlobalConformityBaselineInput &input,
-    const GlobalConformityBaselinePlan &plan) {
+    const GlobalConformityBaselinePlan &plan,
+    const FieldAlignedCurveNetwork *network) {
   if (const auto error = validate_global_conformity_baseline_candidate(
-          topology, input, plan.validation_candidate())) {
+          topology, input, plan.validation_candidate(), network)) {
     return GlobalConformityBaselineBuildResult(*error);
   }
 
