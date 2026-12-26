@@ -14145,6 +14145,8 @@ remesh_from_raw_cross_field_impl_with_stage_products(
           remesh_pipeline_detail::make_global_conformity_baseline_input(
               meshWhole.V, targetSize.targetSize, *globalTopologyPlanProduct);
     }
+    conformityBaselineInput->regionCorners = geometry::region_boundary_corners(
+        *globalTopologyPlanProduct, *fieldAlignedNetworkProduct);
     auto conformityBaselineBuild = geometry::build_global_conformity_baseline(
         *globalTopologyPlanProduct, *conformityBaselineInput);
     if (!conformityBaselineBuild) {

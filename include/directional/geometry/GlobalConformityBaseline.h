@@ -264,6 +264,23 @@ struct BaselineConformityArcBinding {
   bool operator==(const BaselineConformityArcBinding &) const = default;
 };
 
+/** A corner of a region boundary: the boundary ordinal of the arc that leaves
+ *  it, and its interior angle in quarter turns (two is straight, never a corner). */
+struct BaselineRegionCorner {
+  std::size_t boundaryOrdinal = 0U;
+  int quarterTurns = 0;
+
+  bool operator==(const BaselineRegionCorner &) const = default;
+};
+
+/** The corners of one region boundary, in boundary order. */
+struct BaselineRegionCorners {
+  authority::NetworkRegionId region;
+  std::vector<BaselineRegionCorner> corners;
+
+  bool operator==(const BaselineRegionCorners &) const = default;
+};
+
 /**
  * Baseline A3 input. Boundary incidences are intentionally not caller supplied:
  * they are rebuilt from GlobalTopologyPlan region boundary walks so family/sign
@@ -279,6 +296,12 @@ struct GlobalConformityBaselineInput {
    * identifying arc.
    */
   std::vector<std::vector<GlobalTopologyOrientedArc>> chains;
+  /**
+   * Corners of the region boundaries (see region_boundary_corners). The side
+   * balance takes a region's four sides from these corners when its arcs all
+   * carry one use count; without them such a region has no sides.
+   */
+  std::vector<BaselineRegionCorners> regionCorners;
 };
 
 struct GlobalConformityBaselineValidationCandidate {
@@ -437,6 +460,15 @@ make_chained_global_conformity_baseline_input(
     const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network,
     const std::vector<AdaptiveFeatureCurve> &featureCurves,
     const std::vector<authority::SourceVertexId> &fieldCornerVertices = {});
+
+/**
+ * The corners of every region whose boundary walk turns without a domain
+ * decline, read as RegionCornerSides reads them. A region whose walk meets a
+ * mandatory or cut arc, or whose ports cannot be read, has no entry. The
+ * network must be the one the plan was built from; otherwise the result is empty.
+ */
+[[nodiscard]] std::vector<BaselineRegionCorners> region_boundary_corners(
+    const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network);
 
 [[nodiscard]] std::optional<GlobalConformityPlanError>
 validate_global_conformity_baseline_candidate(

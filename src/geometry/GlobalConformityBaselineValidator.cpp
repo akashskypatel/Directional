@@ -333,6 +333,7 @@ struct IndependentProblem {
   ParityGraphProblem graph;
   std::uint64_t metricDigest = 0U;
   std::uint64_t normalizedDigest = 0U;
+  std::vector<BaselineRegionCorners> regionCorners;
 };
 
 std::optional<IndependentProblem> rebuild_problem(
@@ -348,6 +349,7 @@ std::optional<IndependentProblem> rebuild_problem(
   if (out.metricDigest == 0U) return std::nullopt;
 
   out.spans = input.spans;
+  out.regionCorners = input.regionCorners;
   std::sort(out.spans.begin(), out.spans.end(),
             [](const auto &first, const auto &second) {
               return first.id < second.id;
@@ -728,8 +730,15 @@ struct IndependentSideBalance {
   EInt deviationDelta = EInt(0);
 };
 
+// The sides of one region, derived independently of the producer. A region whose
+// arcs carry one use count takes its sides from its corners: exactly four corners
+// whose turnings sum to four quarter turns, each side running from one corner up
+// to the next in walk order. Otherwise the sides are the four maximal runs of
+// equal use, when the opposite runs carry equal use.
 std::optional<std::array<std::vector<std::size_t>, 4>> independent_side_runs(
-    const std::vector<std::size_t> &walk, const std::vector<std::size_t> &use) {
+    const std::vector<std::size_t> &walk, const std::vector<std::size_t> &use,
+    const std::vector<std::size_t> &walkOrdinals,
+    const BaselineRegionCorners *facts) {
   const std::size_t length = walk.size();
   std::size_t first = length;
   for (std::size_t k = 0U; k < length; ++k) {
@@ -739,7 +748,31 @@ std::optional<std::array<std::vector<std::size_t>, 4>> independent_side_runs(
       break;
     }
   }
-  if (first == length) return std::nullopt;
+  if (first == length) {
+    if (facts == nullptr || facts->corners.size() != 4U) return std::nullopt;
+    std::vector<std::pair<std::size_t, int>> corners;
+    int turning = 0;
+    for (const BaselineRegionCorner &corner : facts->corners) {
+      const auto found = std::find(walkOrdinals.begin(), walkOrdinals.end(),
+                                   corner.boundaryOrdinal);
+      if (found == walkOrdinals.end()) return std::nullopt;
+      corners.emplace_back(static_cast<std::size_t>(found - walkOrdinals.begin()),
+                           corner.quarterTurns);
+      turning += 2 - corner.quarterTurns;
+    }
+    if (turning != 4) return std::nullopt;
+    std::sort(corners.begin(), corners.end());
+    std::array<std::vector<std::size_t>, 4> sides;
+    for (std::size_t side = 0U; side < 4U; ++side) {
+      const std::size_t next = corners[(side + 1U) % 4U].first;
+      if (corners[side].first == next) return std::nullopt;
+      for (std::size_t step = corners[side].first; step != next;
+           step = (step + 1U) % length) {
+        sides[side].push_back(walk[step]);
+      }
+    }
+    return sides;
+  }
   std::vector<std::vector<std::size_t>> runs(1);
   std::size_t currentUse = use[walk[first]];
   for (std::size_t step = 0U; step < length; ++step) {
@@ -777,16 +810,24 @@ IndependentSideBalance independent_side_balance(
     spanOf.emplace(problem.spans[span].id, span);
   }
   std::vector<std::vector<std::size_t>> walks(regionCount);
+  std::vector<std::vector<std::size_t>> walkOrdinals(regionCount);
   for (const auto &incidence : problem.incidences) {
-    walks[regionOf.at(incidence.id.region)].push_back(spanOf.at(incidence.span));
+    const std::size_t region = regionOf.at(incidence.id.region);
+    walks[region].push_back(spanOf.at(incidence.span));
+    walkOrdinals[region].push_back(incidence.id.canonicalBoundaryOccurrenceOrdinal);
   }
+  std::map<authority::NetworkRegionId, const BaselineRegionCorners *> cornersOf;
+  for (const auto &facts : problem.regionCorners) cornersOf.emplace(facts.region, &facts);
   std::vector<std::size_t> use(spanCount, 0U);
   for (std::size_t span = 0U; span < spanCount; ++span) {
     use[span] = problem.spanEnds[span].size();
   }
   std::vector<std::optional<std::array<std::vector<std::size_t>, 4>>> sides(regionCount);
   for (std::size_t region = 0U; region < regionCount; ++region) {
-    sides[region] = independent_side_runs(walks[region], use);
+    const auto facts = cornersOf.find(problem.regions[region]);
+    sides[region] = independent_side_runs(
+        walks[region], use, walkOrdinals[region],
+        facts == cornersOf.end() ? nullptr : facts->second);
   }
 
   std::vector<std::size_t> owner(regionCount);
