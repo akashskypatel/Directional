@@ -120,9 +120,10 @@ struct RegionQuadChainOutcome {
 [[nodiscard]] bool global_topology_is_closed(const GlobalTopologyPlan &topology);
 
 /**
- * Whether every side balance of the baseline solved and every scheduled span
- * has a positive count. A solved balance makes the opposite sides of every
- * four-sided region equal.
+ * Whether every listed side balance solved and every scheduled span has a
+ * positive count. The baseline lists only groups whose opposite sides were
+ * unequal; a layout balanced under its preferred counts lists none and passes
+ * this check on its counts alone.
  */
 [[nodiscard]] bool baseline_balance_is_positive(const GlobalConformityBaselinePlan &baseline);
 

@@ -26411,13 +26411,27 @@ TEST(FieldAlignedCurveNetwork, ThinStripCollapsePublishesRemovalRecordsThroughMa
     EXPECT_EQ(sphere->threshold, record.threshold);
   }
 
-  // Without a target length the canonical layout is the one the pipeline publishes.
+  // Without a target length the canonical layout keeps its strips.
   const auto plain = FieldAlignedCurveNetwork::make(
       fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails);
   ASSERT_TRUE(plain) << network_error_locus(plain.error());
   EXPECT_TRUE(plain.value().strip_collapses().empty());
+
+  // The fixture runs at the cp4c length ratio. Its plain layout has no positive balance,
+  // so the retry publishes the layout collapsed at that target length, recorded at it.
+  const Eigen::RowVector3d extent =
+      fixture.mesh.V.colwise().maxCoeff() - fixture.mesh.V.colwise().minCoeff();
+  const double fixtureThreshold = cp4c_remesh_options().lengthRatio * extent.norm();
+  const auto atFixtureLength = FieldAlignedCurveNetwork::make_collapsing_thin_strips(
+      fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails, fixtureThreshold);
+  ASSERT_TRUE(atFixtureLength) << network_error_locus(atFixtureLength.error());
   ASSERT_TRUE(fixture.network.has_value());
-  EXPECT_EQ(fixture.network->semantic_digest(), plain.value().semantic_digest());
+  EXPECT_FALSE(fixture.network->strip_collapses().empty());
+  for (const auto &record : fixture.network->strip_collapses()) {
+    EXPECT_EQ(fixtureThreshold, record.threshold);
+  }
+  EXPECT_EQ(atFixtureLength.value().semantic_digest(), fixture.network->semantic_digest());
+  EXPECT_NE(plain.value().semantic_digest(), fixture.network->semantic_digest());
 }
 
 TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusesStripTouchingMandatoryVertex) {
@@ -26655,7 +26669,8 @@ Eigen::VectorXd sphere_target_size(const Eigen::MatrixXd &vertices,
 // The prescribed sphere's layout, collapsed by the thin-strip rule at `lengthRatio`
 // when `collapsed` is set, and its baseline with corner facts.
 std::optional<SphereLayoutBaseline> sphere_layout_baseline(const double lengthRatio,
-                                                           const bool collapsed) {
+                                                           const bool collapsed,
+                                                           const bool uniformTarget = false) {
   const auto sphere = sphere_strip_case(lengthRatio);
   if (!sphere) return std::nullopt;
   const auto &fixture = sphere->fixture;
@@ -26676,10 +26691,12 @@ std::optional<SphereLayoutBaseline> sphere_layout_baseline(const double lengthRa
                                            *fixture.sourceAuthority, network.value(),
                                            cutGraph.value());
   if (!topology) return std::nullopt;
+  const Eigen::VectorXd targetSize =
+      uniformTarget ? Eigen::VectorXd::Constant(fixture.mesh.V.rows(), sphere->threshold)
+                    : sphere_target_size(fixture.mesh.V, sphere->threshold);
   directional::geometry::GlobalConformityBaselineInput input =
       directional::pipeline::remesh_pipeline_detail::make_global_conformity_baseline_input(
-          fixture.mesh.V, sphere_target_size(fixture.mesh.V, sphere->threshold),
-          topology.value());
+          fixture.mesh.V, targetSize, topology.value());
   input.regionCorners = directional::geometry::region_boundary_corners(topology.value(), network.value());
   auto baseline = directional::geometry::build_global_conformity_baseline(topology.value(), input);
   if (!baseline) return std::nullopt;
@@ -26730,6 +26747,30 @@ TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersBalanceCubeLayoutWithPosi
     EXPECT_EQ(span_count(*layout, side[0]), span_count(*layout, side[2]));
     EXPECT_EQ(span_count(*layout, side[1]), span_count(*layout, side[3]));
   }
+}
+
+// The cube at 0.24 after two strips collapse. A uniform target gives opposite sides
+// equal preferred counts, so no group is violated and the balance lists nothing. The
+// argument: a cube (eight degree-3 nodes, twelve arcs, six four-sided faces) has
+// positive balanced counts, one value per parallel class, and the preferred counts
+// here already are such counts. The predicate must not read "nothing listed" as
+// "not solved".
+TEST(FieldAlignedCurveNetwork, BalancedCubeWithoutAViolatedGroupHasPositiveCounts) {
+  const auto layout = sphere_layout_baseline(0.24, /*collapsed=*/true, /*uniformTarget=*/true);
+  ASSERT_TRUE(layout.has_value());
+  ASSERT_EQ(6U, layout->topology.regions().size());
+  ASSERT_EQ(12U, layout->baseline.schedule().size());
+  EXPECT_TRUE(layout->baseline.certificate().sideBalances.empty());
+  for (const directional::geometry::ConformityScheduleEntry &entry : layout->baseline.schedule()) {
+    EXPECT_GE(std::stoi(entry.count.to_string()), 1);
+  }
+  for (const directional::geometry::GlobalTopologyRegion &region : layout->topology.regions()) {
+    const auto &side = region.boundary;
+    ASSERT_EQ(4U, side.size());
+    EXPECT_EQ(span_count(*layout, side[0]), span_count(*layout, side[2]));
+    EXPECT_EQ(span_count(*layout, side[1]), span_count(*layout, side[3]));
+  }
+  EXPECT_TRUE(directional::geometry::baseline_balance_is_positive(layout->baseline));
 }
 
 TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersAreInfeasibleOnUncollapsedLayout) {

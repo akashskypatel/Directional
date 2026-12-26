@@ -116,11 +116,12 @@ bool global_topology_is_closed(const GlobalTopologyPlan &topology) {
 }
 
 bool baseline_balance_is_positive(const GlobalConformityBaselinePlan &baseline) {
+  // The certificate lists only violated groups. A group it does not list already
+  // balanced under its preferred counts, so an empty list is a solved balance.
   const auto &balances = baseline.certificate().sideBalances;
-  const bool solved = !balances.empty() &&
-                      std::all_of(balances.begin(), balances.end(), [](const auto &balance) {
-                        return balance.outcome == BaselineConformitySideBalanceOutcome::Solved;
-                      });
+  const bool solved = std::all_of(balances.begin(), balances.end(), [](const auto &balance) {
+    return balance.outcome == BaselineConformitySideBalanceOutcome::Solved;
+  });
   const auto &schedule = baseline.schedule();
   return solved && !schedule.empty() &&
          std::all_of(schedule.begin(), schedule.end(),
