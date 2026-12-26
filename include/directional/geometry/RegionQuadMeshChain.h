@@ -128,6 +128,14 @@ struct RegionQuadChainOutcome {
 [[nodiscard]] bool baseline_balance_is_positive(const GlobalConformityBaselinePlan &baseline);
 
 /**
+ * Whether a listed side balance is a proved infeasible outcome. Only infeasibility
+ * shows that the layout has no valid counts. Unsupported, work-limited, failed
+ * and unlisted balances do not.
+ */
+[[nodiscard]] bool has_infeasible_side_balance(
+    const std::vector<BaselineConformitySideBalanceReceipt> &balances);
+
+/**
  * Builds the region quad mesh from the plan snapshots: boundary schedules and
  * corner sides from the plan, then fill fragments, triangulation, square
  * maps, embedded discs, quad supports (each region's support passing

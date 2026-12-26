@@ -128,6 +128,13 @@ bool baseline_balance_is_positive(const GlobalConformityBaselinePlan &baseline) 
                      [](const ConformityScheduleEntry &entry) { return entry.count > 0; });
 }
 
+bool has_infeasible_side_balance(
+    const std::vector<BaselineConformitySideBalanceReceipt> &balances) {
+  return std::any_of(balances.begin(), balances.end(), [](const auto &balance) {
+    return balance.outcome == BaselineConformitySideBalanceOutcome::Infeasible;
+  });
+}
+
 namespace {
 
 // The declared domain of the chain: a closed layout of one connected component

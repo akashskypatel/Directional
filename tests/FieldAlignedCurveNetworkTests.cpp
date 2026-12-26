@@ -26773,6 +26773,31 @@ TEST(FieldAlignedCurveNetwork, BalancedCubeWithoutAViolatedGroupHasPositiveCount
   EXPECT_TRUE(directional::geometry::baseline_balance_is_positive(layout->baseline));
 }
 
+// The thin-strip retry is warranted only by a proved infeasible balance. Every other
+// outcome, and a layout that lists no balance (already balanced or an empty
+// schedule), keeps its first refusal.
+TEST(FieldAlignedCurveNetwork, OnlyAProvedInfeasibleSideBalanceWarrantsTheThinStripRetry) {
+  using Receipt = directional::geometry::BaselineConformitySideBalanceReceipt;
+  using Outcome = directional::geometry::BaselineConformitySideBalanceOutcome;
+  const auto listed = [](const Outcome outcome) {
+    Receipt receipt;
+    receipt.outcome = outcome;
+    return receipt;
+  };
+  EXPECT_TRUE(directional::geometry::has_infeasible_side_balance({listed(Outcome::Infeasible)}));
+  EXPECT_TRUE(directional::geometry::has_infeasible_side_balance(
+      {listed(Outcome::Solved), listed(Outcome::Infeasible)}));
+  EXPECT_FALSE(directional::geometry::has_infeasible_side_balance({listed(Outcome::Solved)}));
+  EXPECT_FALSE(
+      directional::geometry::has_infeasible_side_balance({listed(Outcome::UnsupportedChain)}));
+  EXPECT_FALSE(directional::geometry::has_infeasible_side_balance(
+      {listed(Outcome::UnsupportedPeriodicStrip)}));
+  EXPECT_FALSE(directional::geometry::has_infeasible_side_balance({listed(Outcome::WorkLimit)}));
+  EXPECT_FALSE(
+      directional::geometry::has_infeasible_side_balance({listed(Outcome::SolverFailure)}));
+  EXPECT_FALSE(directional::geometry::has_infeasible_side_balance({}));
+}
+
 TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersAreInfeasibleOnUncollapsedLayout) {
   const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/false);
   ASSERT_TRUE(layout.has_value());

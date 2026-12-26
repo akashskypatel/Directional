@@ -13272,17 +13272,22 @@ namespace {
 
 // What a layout's baseline shows for the thin-strip retry. `closed` is true when
 // every arc bounds exactly two region boundary occurrences. `positiveBalance` is
-// true when every side balance solved and every schedule span has a positive count.
+// true when every listed side balance solved and every schedule span has a
+// positive count. `infeasible` is true when a side balance is proved infeasible,
+// the only outcome that shows the layout has no valid counts.
 struct LayoutBalanceReceipt {
   bool closed = false;
   bool positiveBalance = false;
+  bool infeasible = false;
 };
 
 LayoutBalanceReceipt layout_balance_receipt(
     const geometry::GlobalTopologyPlan &topology,
     const geometry::GlobalConformityBaselinePlan &baseline) {
-  return LayoutBalanceReceipt{geometry::global_topology_is_closed(topology),
-                              geometry::baseline_balance_is_positive(baseline)};
+  return LayoutBalanceReceipt{
+      geometry::global_topology_is_closed(topology),
+      geometry::baseline_balance_is_positive(baseline),
+      geometry::has_infeasible_side_balance(baseline.certificate().sideBalances)};
 }
 
 } // namespace
@@ -16638,10 +16643,10 @@ remesh_from_raw_cross_field_single_pass(
 
 namespace directional::pipeline {
 
-// A refused layout that is closed without positive balanced counts gets one retry
-// with its thin strips collapsed at the requested target length. The collapsed pass
-// is taken only when it produces and its balance is positive; otherwise the first
-// result, refusal included, stands.
+// A refused layout that is closed and proved infeasible gets one retry with its
+// thin strips collapsed at the requested target length. The collapsed pass is taken
+// only when it produces and its balance is positive; otherwise the first result,
+// refusal included, stands.
 RemeshResult remesh_from_raw_cross_field_impl_with_stage_products(
     const TriMesh &meshWhole, const Eigen::MatrixXd &rawCrossField,
     const RemeshOptions &options,
@@ -16653,7 +16658,7 @@ RemeshResult remesh_from_raw_cross_field_impl_with_stage_products(
   RemeshResult result = remesh_from_raw_cross_field_single_pass(
       meshWhole, rawCrossField, options, authoritativeCrossField,
       componentProducts, prebuiltStage, origin, std::nullopt, &first);
-  if (result.is_produced() || !first.closed || first.positiveBalance) {
+  if (result.is_produced() || !first.closed || !first.infeasible) {
     return result;
   }
   LayoutBalanceReceipt second;
