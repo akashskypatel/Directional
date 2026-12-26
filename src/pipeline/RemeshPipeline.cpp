@@ -13320,6 +13320,9 @@ remesh_from_raw_cross_field_single_pass(
         globalConformityBaselineProduct;
     std::vector<geometry::PureQuadMesh> completedPatchesProduct;
     bool sourceGridRecoveryUsedProduct = false;
+    // The region quad chain certifies each vertex's exact source point, so its
+    // vertex provenance may project the optimized vertices back to their sources.
+    bool completionProvenanceIsExact = false;
     Eigen::VectorXd sourceGridRecoveryTargetSizeProduct;
     bool hasSourceGridRecoveryTargetSizeProduct = false;
     bool sourceGridRecoveryTargetSizeRelaxedProduct = false;
@@ -15136,6 +15139,7 @@ remesh_from_raw_cross_field_single_pass(
         if (chainCompletion->is_produced()) {
           result.diagnostics.surfaceCellAuthoritativeProducerDisposition =
               "region-quad-chain";
+          completionProvenanceIsExact = true;
         }
         completionResult = std::move(*chainCompletion);
       } else {
@@ -15966,8 +15970,8 @@ remesh_from_raw_cross_field_single_pass(
       constraints.outputQuadSourceFaces.assign(
           static_cast<std::size_t>(completedQuads.rows()), -1);
       constraints.constrainVerticesToProvenanceEntities =
-          sourceGridRecoveryUsedProduct ||
-          useAuthoritativePhaseFront;
+          sourceGridRecoveryUsedProduct || useAuthoritativePhaseFront ||
+          completionProvenanceIsExact;
       // PureQuadFaceLineage::sourcePatch is an arrangement patch identity,
       // not a source-triangle row. Leaving these entries unset makes the
       // optimizer derive each quad's exact compatible source chart from its
