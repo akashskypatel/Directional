@@ -57,6 +57,7 @@ using directional::geometry::SurfaceCellTracingOptions;
 using directional::geometry::global_conformity_detail::ExactWeight;
 using directional::geometry::global_conformity_detail::SolverIncidenceEnd;
 using directional::geometry::global_conformity_detail::SolverSpan;
+using directional::geometry::global_conformity_detail::ExactScheduleObjective;
 
 EInt exact_power(EInt base, std::size_t exponent) {
   EInt result(1);
@@ -382,6 +383,83 @@ GlobalConformityInput make_mixed_cp2_input(
   return input;
 }
 
+// A span of the exhaustive reference: one end marks a rim span, whose outer-row end the solver adds.
+struct SmallSpan {
+  long long preferred;
+  std::vector<std::pair<std::size_t, int>> ends;
+};
+
+std::vector<SolverSpan> to_solver_spans(const std::vector<SmallSpan> &problem) {
+  std::vector<SolverSpan> spans;
+  for (std::size_t i = 0U; i < problem.size(); ++i) {
+    SolverSpan span;
+    span.semanticIndex = i;
+    span.preferred = EInt(problem[i].preferred);
+    for (const auto &[row, sign] : problem[i].ends) span.ends.push_back({row, sign});
+    spans.push_back(std::move(span));
+  }
+  return spans;
+}
+
+// Exhaustive reference over the exact solve's admissible domain: every count vector with each count in
+// [1, U], U = 2 D + E^2 2^V (D total preferred, E spans, V rows), that balances every row and whose rim
+// counts sum to an even number (the outer row). Returns the least total deviation, then the least sum of
+// squared changes, then the lexicographically least counts.
+struct ExhaustiveSquaresOptimum {
+  bool feasible = false;
+  std::vector<long long> counts;
+};
+
+ExhaustiveSquaresOptimum exhaustive_squares_optimum(const std::vector<SmallSpan> &problem,
+                                                    std::size_t rows) {
+  long long preferredTotal = 0;
+  bool hasRim = false;
+  for (const auto &span : problem) {
+    preferredTotal += span.preferred;
+    hasRim = hasRim || span.ends.size() == 1U;
+  }
+  const long long spanCount = static_cast<long long>(problem.size());
+  const long long upper =
+      2 * preferredTotal + spanCount * spanCount * (1LL << rows);
+  ExhaustiveSquaresOptimum best;
+  std::vector<long long> counts(problem.size(), 1);
+  long long bestDeviation = 0;
+  long long bestSquares = 0;
+  const auto visit = [&](const auto &self, std::size_t index) -> void {
+    if (index != problem.size()) {
+      for (long long count = 1; count <= upper; ++count) {
+        counts[index] = count;
+        self(self, index + 1U);
+      }
+      return;
+    }
+    std::array<long long, 2> balance{0, 0};
+    long long rimSum = 0;
+    for (std::size_t i = 0U; i < problem.size(); ++i) {
+      for (const auto &[row, sign] : problem[i].ends) balance[row] += sign * counts[i];
+      if (problem[i].ends.size() == 1U) rimSum += counts[i];
+    }
+    if (balance[0] != 0 || balance[1] != 0 || (hasRim && rimSum % 2 != 0)) return;
+    long long deviation = 0;
+    long long squares = 0;
+    for (std::size_t i = 0U; i < problem.size(); ++i) {
+      const long long change = counts[i] - problem[i].preferred;
+      deviation += change < 0 ? -change : change;
+      squares += change * change;
+    }
+    if (!best.feasible || deviation < bestDeviation ||
+        (deviation == bestDeviation &&
+         (squares < bestSquares || (squares == bestSquares && counts < best.counts)))) {
+      best.feasible = true;
+      best.counts = counts;
+      bestDeviation = deviation;
+      bestSquares = squares;
+    }
+  };
+  visit(visit, 0U);
+  return best;
+}
+
 }  // namespace
 
 TEST(GlobalConformityPlan,
@@ -502,6 +580,89 @@ TEST(GlobalConformityExactSolver,
   EXPECT_EQ(baseline.objective.primaryDeviation,
             reordered.objective.primaryDeviation);
   EXPECT_EQ(baseline.ledger.retryResetCount, reordered.ledger.retryResetCount);
+}
+
+TEST(GlobalConformityExactSolver,
+     SquaredObjectiveSpreadsChangeWhereDeviationThenLexConcentratesIt) {
+  // Preferred (3, 3, 1, 1), two forward and two backward rim ends on one row, so the signed change must
+  // total -4. Counts (1, 1, 1, 1) and (2, 2, 2, 2) both reach total deviation 4, with sums of squared
+  // changes 8 and 4. Hand derivation: a sum of squares of 4 needs four changes of magnitude one, and the
+  // row then forces (-1, -1, +1, +1), so (2, 2, 2, 2) is the unique squared optimum.
+  const std::vector<SmallSpan> problem = {
+      {3, {{0U, +1}}}, {3, {{0U, +1}}}, {1, {{0U, -1}}}, {1, {{0U, -1}}}};
+  const auto spans = to_solver_spans(problem);
+  const auto squared = directional::geometry::global_conformity_detail::solve_exact_schedule(
+      1U, spans, {}, ExactScheduleObjective::DeviationSquaresThenLex);
+  ASSERT_TRUE(squared.success) << squared.failure;
+  ASSERT_EQ(4U, squared.counts.size());
+  for (std::size_t i = 0U; i < 4U; ++i) EXPECT_EQ(squared.counts[i], EInt(2)) << "span " << i;
+
+  // The default key picks a different schedule here, so this case separates the two keys.
+  const auto plain = directional::geometry::global_conformity_detail::solve_exact_schedule(
+      1U, spans);
+  ASSERT_TRUE(plain.success) << plain.failure;
+  for (std::size_t i = 0U; i < 4U; ++i) EXPECT_EQ(plain.counts[i], EInt(1)) << "span " << i;
+}
+
+TEST(GlobalConformityExactSolver,
+     SquaredObjectiveMatchesExhaustiveEnumerationOnSmallSignedInstances) {
+  std::uint64_t state = 0x2545F4914F6CDD1DULL;
+  const auto draw = [&state](std::uint64_t bound) {
+    state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+    return static_cast<std::size_t>((state >> 33U) % bound);
+  };
+  std::size_t feasibleTrials = 0U;
+  std::size_t infeasibleTrials = 0U;
+  for (std::size_t trial = 0U; trial < 150U; ++trial) {
+    const std::size_t rows = 1U + draw(2U);
+    const std::size_t spanCount = 1U + draw(3U);
+    std::vector<SmallSpan> problem;
+    for (std::size_t i = 0U; i < spanCount; ++i) {
+      SmallSpan span;
+      span.preferred = static_cast<long long>(1U + draw(3U));
+      const std::size_t endCount = 1U + draw(2U);
+      for (std::size_t e = 0U; e < endCount; ++e) {
+        span.ends.push_back({draw(rows), draw(2U) == 0U ? +1 : -1});
+      }
+      problem.push_back(std::move(span));
+    }
+    const auto expected = exhaustive_squares_optimum(problem, rows);
+    const auto result = directional::geometry::global_conformity_detail::solve_exact_schedule(
+        rows, to_solver_spans(problem), {}, ExactScheduleObjective::DeviationSquaresThenLex);
+    if (!expected.feasible) {
+      ++infeasibleTrials;
+      EXPECT_FALSE(result.success) << "trial " << trial;
+      EXPECT_TRUE(result.infeasibility.has_value())
+          << "trial " << trial << ": " << result.failure;
+      continue;
+    }
+    ++feasibleTrials;
+    ASSERT_TRUE(result.success) << "trial " << trial << ": " << result.failure;
+    ASSERT_EQ(spanCount, result.counts.size());
+    for (std::size_t i = 0U; i < spanCount; ++i) {
+      EXPECT_EQ(result.counts[i], EInt(expected.counts[i]))
+          << "trial " << trial << " span " << i;
+    }
+  }
+  EXPECT_GT(feasibleTrials, 0U);
+  EXPECT_GT(infeasibleTrials, 0U);
+}
+
+TEST(GlobalConformityExactSolver, SquaredKeyNeverTradesTotalDeviationForSmallerSquares) {
+  // One row. Preferred (3, 1, 3): spans 0 and 2 are rim spans that add to the row, and span 1 takes two
+  // units from it. Hand derivation: the least total deviation is 2, reached only by (3, 3, 3), whose sum of
+  // squared changes is 4. The schedule (2, 2, 2) has sum of squares 3 but total deviation 3, so a key that
+  // adds deviation and squares together would choose it.
+  const std::vector<SmallSpan> problem = {
+      {3, {{0U, +1}}}, {1, {{0U, -1}, {0U, -1}}}, {3, {{0U, +1}}}};
+  const auto result = directional::geometry::global_conformity_detail::solve_exact_schedule(
+      1U, to_solver_spans(problem), {}, ExactScheduleObjective::DeviationSquaresThenLex);
+  ASSERT_TRUE(result.success) << result.failure;
+  ASSERT_EQ(3U, result.counts.size());
+  for (std::size_t i = 0U; i < 3U; ++i) EXPECT_EQ(result.counts[i], EInt(3)) << "span " << i;
+  const auto expected = exhaustive_squares_optimum(problem, 1U);
+  ASSERT_TRUE(expected.feasible);
+  EXPECT_EQ(expected.counts, (std::vector<long long>{3, 3, 3}));
 }
 
 TEST(GlobalConformityPlan, IndependentValidatorRejectsTamperMatrix) {

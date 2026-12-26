@@ -59,7 +59,7 @@ bool is_even(const EInt&v){return v%EInt(2)==EInt(0);}
 struct InternalEdge {
   std::size_t semanticIndex=0U;
   std::vector<SolverIncidenceEnd> ends;
-  EInt preferred,lower,upper,lexWeight;
+  EInt preferred,lower,upper,lexWeight,quadWeight;
   bool semantic=true;
 };
 
@@ -75,19 +75,19 @@ bool exact_feasible(std::size_t rows,const std::vector<InternalEdge>&edges,const
   auto b=row_balance(rows,edges,flow); if(b.size()!=rows)return false;
   return std::all_of(b.begin(),b.end(),[](const EInt&v){return v==EInt(0);});
 }
-EInt edge_cost(const InternalEdge&e,const EInt&x,const EInt&L){return e.semantic?L*(x-e.preferred).abs()+e.lexWeight*x:EInt(0);}
+EInt edge_cost(const InternalEdge&e,const EInt&x,const EInt&L){return e.semantic?L*(x-e.preferred).abs()+e.quadWeight*(x-e.preferred)*(x-e.preferred)+e.lexWeight*x:EInt(0);}
 
-std::vector<InternalEdge> eliminate_outer_edges(std::size_t&rows,const std::vector<SolverSpan>&spans,const EInt&U){
+std::vector<InternalEdge> eliminate_outer_edges(std::size_t&rows,const std::vector<SolverSpan>&spans,const EInt&U,const EInt&quadWeight){
   std::vector<InternalEdge> out; out.reserve(spans.size()+1U);
   bool outer=false; const std::size_t boundary=rows;
   for(const auto&s:spans){
-    InternalEdge e{s.semanticIndex,s.ends,s.preferred,s.lower,s.upper,s.lexWeight,s.semantic};
+    InternalEdge e{s.semanticIndex,s.ends,s.preferred,s.lower,s.upper,s.lexWeight,quadWeight,s.semantic};
     if(e.ends.size()==1U){outer=true;e.ends.push_back({boundary,+1});}
     out.push_back(std::move(e));
   }
   if(outer){
     ++rows;
-    out.push_back({spans.size(),{{boundary,-1},{boundary,-1}},EInt(0),EInt(0),exact_from_size(spans.size())*U,EInt(0),false});
+    out.push_back({spans.size(),{{boundary,-1},{boundary,-1}},EInt(0),EInt(0),exact_from_size(spans.size())*U,EInt(0),EInt(0),false});
   }
   return out;
 }
@@ -151,6 +151,10 @@ FlowResult solve_directed_feasibility(std::size_t nodeCount,const std::vector<Fl
 
 struct BiResidual{std::size_t edge=0U;std::vector<SolverIncidenceEnd>ends;EInt capacity;bool positive=true;};
 struct FeasibleStartResult{bool success=false;std::vector<EInt> counts;std::size_t nodes=0U,arcs=0U;std::optional<ExactScheduleInfeasibility> infeasibility;};
+// Feasible start for the refinement, with no per-span cap. It refuses only when no balanced count vector
+// exists in the admissible domain (counts in [1, U], rim parity). Exactness is checked by the differential
+// tests in GlobalConformityPlanTests on small instances; larger sizes rest on the refinement theorem cited
+// at the solve entry, whose text is not in this repository.
 FeasibleStartResult double_cover_feasible_start(std::size_t rows,const std::vector<InternalEdge>&edges,const std::vector<EInt>&guess){
   FeasibleStartResult out;auto imbalance=row_balance(rows,edges,guess); if(imbalance.size()!=rows)return out;std::vector<EInt>demand(rows,EInt(0));
   for(std::size_t r=0;r<rows;++r){demand[r]=-imbalance[r];if(!is_even(demand[r])){out.infeasibility=ExactScheduleInfeasibility{.kind = ExactScheduleInfeasibilityKind::ParityCut, .rowOrdinals = {r}, .reachableDoubleCoverNodes = {}, .requiredFlow = {}, .achievedFlow = {}, .cutCapacity = {}};return out;}}
@@ -165,8 +169,8 @@ FeasibleStartResult double_cover_feasible_start(std::size_t rows,const std::vect
 
 struct RefinementEdge{std::size_t original=0U;std::vector<SolverIncidenceEnd>ends;int capacity=1;EInt cost;bool positive=true;};
 struct BEdge{std::size_t first=0U,second=0U;int capacity=0;EInt weight;std::optional<std::size_t> residual;};
-struct RefinementResult{bool success=false;std::vector<EInt>candidate;EInt costChange;std::size_t biEdges=0U,bNodes=0U,bEdges=0U,wNodes=0U,wEdges=0U;ConformityTerminalRefinementWitness witness;};
-RefinementResult solve_refinement(std::size_t rows,const std::vector<InternalEdge>&edges,const std::vector<EInt>&current,const EInt&L){
+struct RefinementResult{bool success=false;bool workLimitReached=false;std::vector<EInt>candidate;EInt costChange;std::size_t biEdges=0U,bNodes=0U,bEdges=0U,wNodes=0U,wEdges=0U;ConformityTerminalRefinementWitness witness;};
+RefinementResult solve_refinement(std::size_t rows,const std::vector<InternalEdge>&edges,const std::vector<EInt>&current,const EInt&L,std::size_t maxMatchingNodes){
   RefinementResult out;std::vector<RefinementEdge>residual;residual.reserve(edges.size()*4U);
   for(std::size_t ei=0;ei<edges.size();++ei){EInt prev=edge_cost(edges[ei],current[ei],L);for(int step=1;step<=kRefinementM;++step){EInt next=current[ei]+EInt(step);if(next>edges[ei].upper)break;EInt cost=edge_cost(edges[ei],next,L);residual.push_back({ei,edges[ei].ends,1,cost-prev,true});prev=cost;}prev=edge_cost(edges[ei],current[ei],L);for(int step=1;step<=kRefinementM;++step){EInt next=current[ei]-EInt(step);if(next<edges[ei].lower)break;auto rev=edges[ei].ends;for(auto&e:rev)e.sign=-e.sign;EInt cost=edge_cost(edges[ei],next,L);residual.push_back({ei,std::move(rev),1,cost-prev,false});prev=cost;}}
   out.biEdges=residual.size();std::vector<int>heads(rows,0),tails(rows,0);for(const auto&e:residual)for(const auto&end:e.ends)(end.sign>0?heads[end.row]:tails[end.row])+=e.capacity;std::vector<int>through(rows);for(std::size_t r=0;r<rows;++r)through[r]=std::min(kRefinementM,std::min(heads[r],tails[r]));
@@ -179,7 +183,7 @@ RefinementResult solve_refinement(std::size_t rows,const std::vector<InternalEdg
     if(e.capacity>=std::min(du,dv)){for(int i=0;i<du;++i)for(int j=0;j<dv;++j){auto u=first[e.first]+static_cast<std::size_t>(i),v=first[e.second]+static_cast<std::size_t>(j);if(u!=v)wedges.push_back({u,v,e.weight,bi});}}
     else{for(int c=0;c<e.capacity;++c){auto left=wcount++,right=wcount++;wedges.push_back({left,right,EInt(0),{}});for(int i=0;i<du;++i)wedges.push_back({first[e.first]+static_cast<std::size_t>(i),left,e.weight,bi});for(int j=0;j<dv;++j)wedges.push_back({first[e.second]+static_cast<std::size_t>(j),right,EInt(0),{}});}}
   }
-  out.wNodes=wcount;out.wEdges=wedges.size();if((wcount&1U)!=0U)return out;
+  out.wNodes=wcount;out.wEdges=wedges.size();if((wcount&1U)!=0U)return out;if(wcount>maxMatchingNodes){out.workLimitReached=true;return out;}
   out.witness.refinementM=kRefinementM;out.witness.terminalCounts=current;out.witness.biMcfEdgeCount=out.biEdges;out.witness.bMatchingNodeCount=out.bNodes;out.witness.bMatchingEdgeCount=out.bEdges;out.witness.wpmNodeCount=wcount;
   for(const auto&e:wedges)out.witness.wpmEdges.push_back({e.a,e.b,e.weight,false});
   if(wcount==0U){out.success=true;out.candidate=current;out.costChange=EInt(0);out.witness.matchingPrimalWeight=EInt(0);out.witness.matchingDualValue=EInt(0);out.witness.semanticCostChange=EInt(0);out.witness.terminalProblemDigest=terminal_problem_digest(rows,current,out.witness.wpmEdges);return out;}
@@ -201,17 +205,25 @@ void observe_objective_width(std::size_t& maximum,const ConformityObjectiveValue
 void observe_terminal_width(std::size_t& maximum,const ConformityTerminalRefinementWitness& witness){for(const auto&value:witness.terminalCounts)observe_width(maximum,value);for(const auto&edge:witness.wpmEdges)observe_width(maximum,edge.weight);for(const auto&value:witness.nodeDualValues)observe_width(maximum,value);for(const auto&blossom:witness.blossoms)observe_width(maximum,blossom.dualValue);observe_width(maximum,witness.matchingPrimalWeight);observe_width(maximum,witness.matchingDualValue);observe_width(maximum,witness.semanticCostChange);}
 }
 
-ConformityObjectiveValue evaluate_objective(const std::vector<SolverSpan>&spans,const std::vector<EInt>&counts,const EInt&L){ConformityObjectiveValue out;out.primaryDeviation=EInt(0);out.scalarValue=EInt(0);for(const auto&s:spans){if(!s.semantic||s.semanticIndex>=counts.size())continue;const auto&x=counts[s.semanticIndex];out.primaryDeviation+=(x-s.preferred).abs();out.scalarValue+=L*(x-s.preferred).abs()+s.lexWeight*x;out.canonicalCounts.push_back(x);}return out;}
+ConformityObjectiveValue evaluate_objective(const std::vector<SolverSpan>&spans,const std::vector<EInt>&counts,const EInt&L,const EInt&Q){ConformityObjectiveValue out;out.primaryDeviation=EInt(0);out.scalarValue=EInt(0);for(const auto&s:spans){if(!s.semantic||s.semanticIndex>=counts.size())continue;const auto&x=counts[s.semanticIndex];out.primaryDeviation+=(x-s.preferred).abs();out.scalarValue+=L*(x-s.preferred).abs()+Q*(x-s.preferred)*(x-s.preferred)+s.lexWeight*x;out.canonicalCounts.push_back(x);}return out;}
 
-ExactScheduleSolveResult solve_exact_schedule(std::size_t semanticRows,std::vector<SolverSpan>spans){
-  ExactScheduleSolveResult out;const std::size_t E=spans.size(),V=semanticRows;if(E==0U||V==0U){out.failure="empty exact schedule component";return out;}EInt D(0);std::vector<EInt>preferred;preferred.reserve(E);for(const auto&s:spans){if(s.preferred<EInt(1)){out.failure="non-positive exact preferred count";return out;}D+=s.preferred;preferred.push_back(s.preferred);}EInt e=exact_from_size(E);out.h=e*exact_power(EInt(2),V);out.u=EInt(2)*D+e*out.h;out.q=out.u+EInt(1);out.l=exact_power(out.q,E);for(std::size_t i=0;i<E;++i){spans[i].lower=EInt(1);spans[i].upper=out.u;spans[i].lexWeight=exact_power(out.q,E-i-1U);}std::size_t solverRows=semanticRows;auto edges=eliminate_outer_edges(solverRows,spans,out.u);
+ExactScheduleSolveResult solve_exact_schedule(std::size_t semanticRows,std::vector<SolverSpan>spans,const ExactScheduleLimits&limits,ExactScheduleObjective objective){
+  ExactScheduleSolveResult out;const std::size_t E=spans.size(),V=semanticRows;if(E==0U||V==0U){out.failure="empty exact schedule component";return out;}EInt D(0);std::vector<EInt>preferred;preferred.reserve(E);for(const auto&s:spans){if(s.semantic&&s.preferred<EInt(1)){out.failure="non-positive exact preferred count";return out;}D+=s.preferred;preferred.push_back(s.preferred);}EInt e=exact_from_size(E);out.h=e*exact_power(EInt(2),V);out.u=EInt(2)*D+e*out.h;// Combined weights. With q = U + 1 (every count lies in [1, U]), the lexicographic term
+  // sum_i q^(E-1-i) x_i varies by less than q^E, so Q = q^E outranks it. With S = sum (x-p)^2 < E U^2,
+  // L = Q (E U^2 + 1) outranks Q S + lex. Then L|d| + Q d^2 + lex orders (D, S, lex) exactly.
+  out.q=out.u+EInt(1);const EInt lexTop=exact_power(out.q,E);EInt quad(0);out.l=lexTop;
+  if(objective==ExactScheduleObjective::DeviationSquaresThenLex){quad=lexTop;out.l=lexTop*(exact_from_size(E)*out.u*out.u+EInt(1));}for(std::size_t i=0;i<E;++i){
+    if(!spans[i].semantic){spans[i].lower=EInt(0);spans[i].upper=exact_from_size(E)*out.u;spans[i].lexWeight=EInt(0);continue;}
+    spans[i].lower=EInt(1);spans[i].upper=out.u;
+    spans[i].lexWeight=exact_power(out.q,E-i-1U);
+  }std::size_t solverRows=semanticRows;auto edges=eliminate_outer_edges(solverRows,spans,out.u,quad);
   bool parity=false;auto guess=parity_adjust_guess(solverRows,edges,out.l,parity,out.infeasibility);if(!parity){out.failure="T-join parity adjustment failed";return out;}auto initializer=double_cover_feasible_start(solverRows,edges,guess);if(!initializer.success){out.infeasibility=initializer.infeasibility;out.failure="exact asymmetric double-cover feasible start failed";return out;}auto current=std::move(initializer.counts);std::size_t dcNodes=initializer.nodes,dcArcs=initializer.arcs;
-  out.ledger.semanticRowCount=semanticRows;out.ledger.semanticSpanCount=E;out.ledger.initializerNodeCount=dcNodes;out.ledger.initializerArcCount=dcArcs;out.ledger.initializerExactFeasibilityValidated=exact_feasible(solverRows,edges,current);if(!out.ledger.initializerExactFeasibilityValidated){out.failure="initializer independent exact feasibility check failed";return out;}out.ledger.assuranceClass="FiniteExactConvergence(Corollary3.7+Theorem3.8+Corollary3.9,M=2)";out.ledger.refinementM=kRefinementM;out.ledger.hBitWidth=out.h.magnitude_bits();out.ledger.uBitWidth=out.u.magnitude_bits();out.ledger.qBitWidth=out.q.magnitude_bits();out.ledger.lBitWidth=out.l.magnitude_bits();out.ledger.maximumTargetBitWidth=max_bits(preferred);out.ledger.maximumCapacityBitWidth=out.u.magnitude_bits();std::vector<EInt>semantic(E,EInt(0));for(std::size_t i=0;i<E;++i)semantic[i]=current[i];auto objective=[&]{return evaluate_objective(spans,semantic,out.l);};
+  out.ledger.semanticRowCount=semanticRows;out.ledger.semanticSpanCount=E;out.ledger.initializerNodeCount=dcNodes;out.ledger.initializerArcCount=dcArcs;out.ledger.initializerExactFeasibilityValidated=exact_feasible(solverRows,edges,current);if(!out.ledger.initializerExactFeasibilityValidated){out.failure="initializer independent exact feasibility check failed";return out;}out.ledger.assuranceClass="FiniteExactConvergence(Corollary3.7+Theorem3.8+Corollary3.9,M=2)";out.ledger.refinementM=kRefinementM;out.ledger.hBitWidth=out.h.magnitude_bits();out.ledger.uBitWidth=out.u.magnitude_bits();out.ledger.qBitWidth=out.q.magnitude_bits();out.ledger.lBitWidth=out.l.magnitude_bits();out.ledger.maximumTargetBitWidth=max_bits(preferred);out.ledger.maximumCapacityBitWidth=out.u.magnitude_bits();std::vector<EInt>semantic(E,EInt(0));for(std::size_t i=0;i<E;++i)semantic[i]=current[i];auto objective_value=[&]{return evaluate_objective(spans,semantic,out.l,quad);};
   // DEFN-R1 R9.2 theorem reconciliation: Cor. 3.7 establishes finite
   // convergence for fixed M; Thm. 3.8 establishes that a non-improving
   // refinement is globally optimal for M >= 2; Cor. 3.9 therefore yields the
   // exact refinement algorithm. The production value is frozen to M=2.
-  while(true){auto before=objective();auto r=solve_refinement(solverRows,edges,current,out.l);if(!r.success){out.failure="exact weighted-perfect-matching refinement failed";return out;}out.ledger.peakMatchingNodeCount=std::max(out.ledger.peakMatchingNodeCount,r.wNodes);out.ledger.peakMatchingEdgeCount=std::max(out.ledger.peakMatchingEdgeCount,r.wEdges);if(r.costChange>=EInt(0)){out.ledger.terminalRefinementCostChange=r.costChange;out.ledger.terminalExactNonImprovementValidated=true;out.terminalWitness=std::move(r.witness);break;}current=std::move(r.candidate);for(std::size_t i=0;i<E;++i)semantic[i]=current[i];auto after=objective();if(!(after.scalarValue<before.scalarValue)){out.failure="refinement did not strictly decrease exact objective";return out;}out.ledger.refinements.push_back({before,after,r.biEdges,r.bNodes,r.bEdges,r.wNodes,r.wEdges});++out.ledger.refinementCount;}
-  out.counts=semantic;out.objective=objective();out.ledger.maximumCountBitWidth=max_bits(out.counts);std::vector<EInt>costs;for(std::size_t i=0;i<E;++i)costs.push_back(out.l*(out.counts[i]-spans[i].preferred).abs()+spans[i].lexWeight*out.counts[i]);out.ledger.maximumCostBitWidth=max_bits(costs);std::size_t maximumObserved=std::max({out.ledger.hBitWidth,out.ledger.uBitWidth,out.ledger.qBitWidth,out.ledger.lBitWidth,out.ledger.maximumTargetBitWidth,out.ledger.maximumCountBitWidth,out.ledger.maximumCapacityBitWidth,out.ledger.maximumCostBitWidth});for(const auto&step:out.ledger.refinements){observe_objective_width(maximumObserved,step.before);observe_objective_width(maximumObserved,step.after);}observe_width(maximumObserved,out.ledger.terminalRefinementCostChange);observe_terminal_width(maximumObserved,out.terminalWitness);out.ledger.maximumObservedExactIntegerBitWidth=maximumObserved;out.success=true;return out;
+  while(true){if(out.ledger.refinementCount>=limits.maxRefinementRounds){out.workLimitReached=true;out.failure="exact refinement round limit reached";return out;}auto before=objective_value();auto r=solve_refinement(solverRows,edges,current,out.l,limits.maxMatchingNodes);if(r.workLimitReached){out.workLimitReached=true;out.failure="exact matching size limit reached";return out;}if(!r.success){out.failure="exact weighted-perfect-matching refinement failed";return out;}out.ledger.peakMatchingNodeCount=std::max(out.ledger.peakMatchingNodeCount,r.wNodes);out.ledger.peakMatchingEdgeCount=std::max(out.ledger.peakMatchingEdgeCount,r.wEdges);if(r.costChange>=EInt(0)){out.ledger.terminalRefinementCostChange=r.costChange;out.ledger.terminalExactNonImprovementValidated=true;out.terminalWitness=std::move(r.witness);break;}current=std::move(r.candidate);for(std::size_t i=0;i<E;++i)semantic[i]=current[i];auto after=objective_value();if(!(after.scalarValue<before.scalarValue)){out.failure="refinement did not strictly decrease exact objective";return out;}out.ledger.refinements.push_back({before,after,r.biEdges,r.bNodes,r.bEdges,r.wNodes,r.wEdges});++out.ledger.refinementCount;}
+  out.counts=semantic;out.objective=objective_value();out.ledger.maximumCountBitWidth=max_bits(out.counts);std::vector<EInt>costs;for(std::size_t i=0;i<E;++i)costs.push_back(out.l*(out.counts[i]-spans[i].preferred).abs()+quad*(out.counts[i]-spans[i].preferred)*(out.counts[i]-spans[i].preferred)+spans[i].lexWeight*out.counts[i]);out.ledger.maximumCostBitWidth=max_bits(costs);std::size_t maximumObserved=std::max({out.ledger.hBitWidth,out.ledger.uBitWidth,out.ledger.qBitWidth,out.ledger.lBitWidth,out.ledger.maximumTargetBitWidth,out.ledger.maximumCountBitWidth,out.ledger.maximumCapacityBitWidth,out.ledger.maximumCostBitWidth});for(const auto&step:out.ledger.refinements){observe_objective_width(maximumObserved,step.before);observe_objective_width(maximumObserved,step.after);}observe_width(maximumObserved,out.ledger.terminalRefinementCostChange);observe_terminal_width(maximumObserved,out.terminalWitness);out.ledger.maximumObservedExactIntegerBitWidth=maximumObserved;out.success=true;return out;
 }
 } // namespace directional::geometry::global_conformity_detail

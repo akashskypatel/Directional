@@ -1,9 +1,12 @@
 #include <directional/geometry/GlobalConformityBaseline.h>
 
 #include "GlobalConformityBaselineSupport.h"
+#include "GlobalConformityExactSolver.h"
 #include "GlobalConformityParityGraph.h"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <map>
 #include <numeric>
 #include <optional>
@@ -239,6 +242,8 @@ struct NormalizedBaselineProblem {
   std::vector<bool> preferredResidual;
   std::vector<BaselineConformityComponentReceipt> componentReceipts;
   ParityGraphProblem graph;
+  /** True when the input chains more than one arc into a span. */
+  bool chained = false;
   std::uint64_t targetMetricDigest = 0U;
   std::uint64_t normalizedProblemDigest = 0U;
 };
@@ -300,6 +305,7 @@ NormalizeResult normalize_baseline(const GlobalTopologyPlan &topology,
   for (const auto &chain : input.chains) {
     if (!chain.empty()) chainedArcs += chain.size() - 1U;
   }
+  out.chained = chainedArcs != 0U;
   if (out.spans.size() + chainedArcs != topology.arcs().size()) {
     return make_error(GlobalConformityPlanErrorCode::InvalidTopologyBinding,
                       "baseline schedules every full A2b arc exactly once");
@@ -636,6 +642,221 @@ SideRepairOutcome repair_periodic_strips(
   return outcome;
 }
 
+// Equal opposite sides (DESIGN.md "Structured solver"). The sides of a region are
+// the maximal cyclic runs of equal boundary use along its walk, and a region with
+// four runs is four-sided. A connected group of regions (joined by shared spans)
+// is balanced only when one of its four-sided regions has an unequal opposite
+// pair under the counts so far. Its counts then become the least total deviation
+// from the preferred counts that balance every four-sided region exactly; among
+// those, the least sum of squared changes; among those, the lexicographically
+// least counts in ascending network arc order. Every other group keeps its counts.
+using SideRuns = std::array<std::vector<std::size_t>, 4>;
+
+// The four sides of a region in walk order, or nothing when the walk does not
+// have exactly four maximal runs of equal use.
+std::optional<SideRuns> region_sides(const std::vector<std::size_t> &walk,
+                                     const std::vector<std::size_t> &uses) {
+  const std::size_t count = walk.size();
+  std::optional<std::size_t> start;
+  for (std::size_t k = 0U; k < count && !start; ++k) {
+    if (uses[walk[k]] != uses[walk[(k + count - 1U) % count]]) start = k;
+  }
+  if (!start) return std::nullopt;
+  std::vector<std::vector<std::size_t>> runs;
+  std::size_t runUse = 0U;
+  for (std::size_t step = 0U; step < count; ++step) {
+    const std::size_t span = walk[(*start + step) % count];
+    if (runs.empty() || uses[span] != runUse) {
+      runs.emplace_back();
+      runUse = uses[span];
+    }
+    runs.back().push_back(span);
+  }
+  if (runs.size() != 4U || uses[runs[0].front()] != uses[runs[2].front()] ||
+      uses[runs[1].front()] != uses[runs[3].front()]) {
+    return std::nullopt;
+  }
+  return SideRuns{std::move(runs[0]), std::move(runs[1]), std::move(runs[2]),
+                  std::move(runs[3])};
+}
+
+using global_conformity_baseline_detail::SideBalanceSystem;
+using global_conformity_baseline_detail::SideSolve;
+using global_conformity_baseline_detail::SideSolveStatus;
+using global_conformity_baseline_detail::solve_side_balance;
+
+struct SideBalanceOutcome {
+  std::vector<BaselineConformitySideBalanceReceipt> receipts;
+  // Change of the primary deviation made by the solved groups.
+  EInt deviationDelta = EInt(0);
+};
+
+SideBalanceOutcome balance_violated_side_groups(
+    const NormalizedBaselineProblem &problem, std::vector<EInt> &counts) {
+  using Outcome = BaselineConformitySideBalanceOutcome;
+  SideBalanceOutcome outcome;
+  const std::size_t regionCount = problem.regions.size();
+  const std::size_t spanCount = problem.spans.size();
+
+  std::map<authority::NetworkRegionId, std::size_t> regionOf;
+  for (std::size_t region = 0U; region < regionCount; ++region) {
+    regionOf.emplace(problem.regions[region], region);
+  }
+  std::map<ConformitySpanId, std::size_t> spanOf;
+  for (std::size_t span = 0U; span < spanCount; ++span) {
+    spanOf.emplace(problem.spans[span].id, span);
+  }
+  // A span is named by its identifying arc (ConformitySpanId::from_network_arc).
+  std::vector<std::size_t> arcOfSpan(spanCount, 0U);
+  for (std::size_t span = 0U; span < spanCount; ++span) {
+    arcOfSpan[span] = problem.spans[span].id.network_arc().index();
+  }
+
+  std::vector<std::vector<std::size_t>> walks(regionCount);
+  for (const auto &incidence : problem.incidences) {
+    walks[regionOf.at(incidence.id.region)].push_back(spanOf.at(incidence.span));
+  }
+  std::vector<std::size_t> uses(spanCount, 0U);
+  for (std::size_t span = 0U; span < spanCount; ++span) {
+    uses[span] = problem.spanRegionEnds[span].size();
+  }
+  std::vector<std::optional<SideRuns>> sides(regionCount);
+  for (std::size_t region = 0U; region < regionCount; ++region) {
+    sides[region] = region_sides(walks[region], uses);
+  }
+
+  // Connected groups: regions joined when they share a span.
+  std::vector<std::size_t> parent(regionCount);
+  std::iota(parent.begin(), parent.end(), std::size_t{0});
+  const auto root = [&](std::size_t x) {
+    while (parent[x] != x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  std::vector<std::optional<std::size_t>> firstRegion(spanCount);
+  for (std::size_t region = 0U; region < regionCount; ++region) {
+    for (const std::size_t span : walks[region]) {
+      if (!firstRegion[span]) {
+        firstRegion[span] = region;
+      } else {
+        parent[root(region)] = root(*firstRegion[span]);
+      }
+    }
+  }
+  std::vector<std::vector<std::size_t>> groups;
+  std::map<std::size_t, std::size_t> groupOfRoot;
+  for (std::size_t region = 0U; region < regionCount; ++region) {
+    const auto found = groupOfRoot.emplace(root(region), groups.size());
+    if (found.second) groups.emplace_back();
+    groups[found.first->second].push_back(region);
+  }
+
+  // Periodic-strip regions are looked up only once a group is violated.
+  std::optional<std::set<std::size_t>> stripRegions;
+
+  const auto side_sum = [&](std::size_t region, std::size_t side) {
+    EInt total(0);
+    for (const std::size_t span : (*sides[region])[side]) total += counts[span];
+    return total;
+  };
+  for (const auto &regions : groups) {
+    const bool violated = std::any_of(
+        regions.begin(), regions.end(), [&](std::size_t region) {
+          return sides[region] &&
+                 (side_sum(region, 0) != side_sum(region, 2) ||
+                  side_sum(region, 1) != side_sum(region, 3));
+        });
+    if (!violated) continue;
+
+    std::set<std::size_t> spanSet;
+    for (const std::size_t region : regions) {
+      spanSet.insert(walks[region].begin(), walks[region].end());
+    }
+    std::vector<std::size_t> spans(spanSet.begin(), spanSet.end());
+    std::sort(spans.begin(), spans.end(), [&](std::size_t a, std::size_t b) {
+      return arcOfSpan[a] < arcOfSpan[b];
+    });
+
+    BaselineConformitySideBalanceReceipt receipt;
+    for (const std::size_t region : regions) {
+      receipt.regions.push_back(problem.regions[region]);
+      if (sides[region]) receipt.fourSidedRegions.push_back(problem.regions[region]);
+    }
+    for (const std::size_t span : spans) receipt.spans.push_back(problem.spans[span].id);
+    EInt before(0);
+    for (const std::size_t span : spans) {
+      before += (counts[span] - problem.preferred[span]).abs();
+    }
+    receipt.deviationBefore = before;
+    receipt.deviationAfter = before;
+    receipt.sumOfSquaredChanges = EInt(0);
+
+    if (!stripRegions) {
+      stripRegions.emplace();
+      for (const auto &strip : find_periodic_strips(problem)) {
+        stripRegions->insert(strip.region);
+      }
+    }
+    bool stripped = false;
+    for (const std::size_t region : regions) {
+      stripped = stripped || stripRegions->count(region) != 0U;
+    }
+    if (problem.chained) {
+      receipt.outcome = Outcome::UnsupportedChain;
+    } else if (stripped) {
+      receipt.outcome = Outcome::UnsupportedPeriodicStrip;
+    } else {
+      std::map<std::size_t, std::size_t> local;
+      for (std::size_t i = 0U; i < spans.size(); ++i) local[spans[i]] = i;
+      SideBalanceSystem system;
+      system.ends.assign(spans.size(), {});
+      for (const std::size_t span : spans) system.preferred.push_back(problem.preferred[span]);
+      for (const std::size_t region : regions) {
+        if (sides[region]) {
+          const std::size_t horizontal = system.rowCount++;
+          const std::size_t vertical = system.rowCount++;
+          for (std::size_t side = 0U; side < 4U; ++side) {
+            const std::size_t row = side % 2U == 0U ? horizontal : vertical;
+            const int sign = side < 2U ? 1 : -1;
+            for (const std::size_t span : (*sides[region])[side]) {
+              system.ends[local.at(span)].push_back({row, sign});
+            }
+          }
+        } else {
+          const std::size_t row = system.rowCount++;
+          system.evenRows.push_back(row);
+          for (const std::size_t span : walks[region]) {
+            system.ends[local.at(span)].push_back({row, 1});
+          }
+        }
+      }
+      const SideSolve solved = solve_side_balance(system);
+      switch (solved.status) {
+        case SideSolveStatus::Solved:
+          for (std::size_t i = 0U; i < spans.size(); ++i) {
+            counts[spans[i]] = solved.counts[i];
+          }
+          receipt.outcome = Outcome::Solved;
+          receipt.deviationAfter = solved.deviation;
+          receipt.sumOfSquaredChanges = solved.sumOfSquaredChanges;
+          outcome.deviationDelta += solved.deviation - before;
+          break;
+        case SideSolveStatus::WorkLimit:
+          receipt.outcome = Outcome::WorkLimit;
+          break;
+        case SideSolveStatus::Infeasible:
+        case SideSolveStatus::Failed:
+          receipt.outcome = Outcome::Infeasible;
+          break;
+      }
+    }
+    outcome.receipts.push_back(std::move(receipt));
+  }
+  return outcome;
+}
+
 std::uint64_t semantic_digest(
     const GlobalTopologyPlan &topology,
     const std::vector<ConformityScheduleEntry> &schedule,
@@ -735,6 +956,23 @@ std::uint64_t semantic_digest(
     hash_string(hash, "uncovered-side-strips");
     hash_u64(hash, static_cast<std::uint64_t>(certificate.uncoveredSideStrips.size()));
     for (const auto &region : certificate.uncoveredSideStrips) hash_id(hash, region);
+  }
+  // Hashed only when present, so a plan without side balances keeps its digest.
+  if (!certificate.sideBalances.empty()) {
+    hash_string(hash, "side-balances");
+    hash_u64(hash, static_cast<std::uint64_t>(certificate.sideBalances.size()));
+    for (const auto &balance : certificate.sideBalances) {
+      hash_u64(hash, static_cast<std::uint64_t>(balance.regions.size()));
+      for (const auto &region : balance.regions) hash_id(hash, region);
+      hash_u64(hash, static_cast<std::uint64_t>(balance.fourSidedRegions.size()));
+      for (const auto &region : balance.fourSidedRegions) hash_id(hash, region);
+      hash_u64(hash, static_cast<std::uint64_t>(balance.spans.size()));
+      for (const auto &span : balance.spans) hash_id(hash, span.network_arc());
+      hash_u64(hash, static_cast<std::uint64_t>(balance.outcome));
+      hash_eint(hash, balance.deviationBefore);
+      hash_eint(hash, balance.deviationAfter);
+      hash_eint(hash, balance.sumOfSquaredChanges);
+    }
   }
   return hash;
 }
@@ -841,6 +1079,8 @@ GlobalConformityBaselineBuildResult build_global_conformity_baseline(
     const auto sideRepairs = repair_periodic_strips(problem, counts);
     certificate.sideRepairs = sideRepairs.receipts;
     certificate.uncoveredSideStrips = sideRepairs.uncoveredSideStrips;
+    const auto sideBalances = balance_violated_side_groups(problem, counts);
+    certificate.sideBalances = sideBalances.receipts;
 
     std::vector<ConformityScheduleEntry> schedule;
     schedule.reserve(problem.spans.size());
@@ -881,7 +1121,8 @@ GlobalConformityBaselineBuildResult build_global_conformity_baseline(
     // costs: equal to the parity optimum when no strip was repaired.
     const EInt expectedDeviation = certificate.minimumFlipCount -
                                    sideRepairs.replacedParityDeviation +
-                                   sideRepairs.sideDeviationBound;
+                                   sideRepairs.sideDeviationBound +
+                                   sideBalances.deviationDelta;
     if (certificate.objective.primaryDeviation != expectedDeviation ||
         std::any_of(certificate.regions.begin(), certificate.regions.end(),
                     [](const auto &region) { return !region.finalParityEven; })) {

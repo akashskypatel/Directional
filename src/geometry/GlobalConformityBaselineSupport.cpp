@@ -650,4 +650,101 @@ std::uint64_t exact_target_metric_digest(const Eigen::VectorXd &targetSize) {
   return hash;
 }
 
+constexpr std::size_t kSideBalanceMaxRefinementRounds = 4096U;
+constexpr std::size_t kSideBalanceMaxMatchingNodes = 8192U;
+
+namespace {
+EInt absolute_deviation(const std::vector<EInt> &counts,
+                        const std::vector<EInt> &preferred) {
+  EInt total(0);
+  for (std::size_t i = 0U; i < counts.size(); ++i) {
+    total += (counts[i] - preferred[i]).abs();
+  }
+  return total;
+}
+
+EInt sum_of_squared_changes(const std::vector<EInt> &counts,
+                            const std::vector<EInt> &preferred) {
+  EInt total(0);
+  for (std::size_t i = 0U; i < counts.size(); ++i) {
+    const EInt change = counts[i] - preferred[i];
+    total += change * change;
+  }
+  return total;
+}
+
+// Solves the side system once: least total deviation, then least sum of squared changes, then
+// the lexicographically least counts in ascending span order. No per-span cap. The work limits can
+// still stop the solve, which then reports WorkLimit.
+SideSolve solve_side_system(const SideBalanceSystem &system) {
+  using global_conformity_detail::SolverSpan;
+  const std::size_t n = system.preferred.size();
+  std::vector<SolverSpan> spans;
+  spans.reserve(n + system.evenRows.size());
+  for (std::size_t i = 0U; i < n; ++i) {
+    SolverSpan span;
+    span.semanticIndex = i;
+    span.ends = system.ends[i];
+    span.preferred = system.preferred[i];
+    spans.push_back(std::move(span));
+  }
+  for (const std::size_t row : system.evenRows) {
+    SolverSpan aux;
+    aux.semanticIndex = spans.size();
+    aux.ends = {{row, -1}, {row, -1}};
+    aux.preferred = EInt(0);
+    aux.semantic = false;
+    spans.push_back(std::move(aux));
+  }
+  const global_conformity_detail::ExactScheduleLimits limits{
+      kSideBalanceMaxRefinementRounds, kSideBalanceMaxMatchingNodes};
+  const auto solved = global_conformity_detail::solve_exact_schedule(
+      system.rowCount, spans, limits,
+      global_conformity_detail::ExactScheduleObjective::DeviationSquaresThenLex);
+  SideSolve out;
+  if (solved.workLimitReached) {
+    out.status = SideSolveStatus::WorkLimit;
+    return out;
+  }
+  if (!solved.success) {
+    out.status = solved.infeasibility ? SideSolveStatus::Infeasible
+                                      : SideSolveStatus::Failed;
+    return out;
+  }
+  // Verified reduction: every row balances exactly and every span keeps a count
+  // of at least one, checked on the returned schedule itself.
+  if (solved.counts.size() != spans.size()) {
+    out.status = SideSolveStatus::Failed;
+    return out;
+  }
+  std::vector<EInt> balance(system.rowCount, EInt(0));
+  for (std::size_t i = 0U; i < spans.size(); ++i) {
+    for (const auto &end : spans[i].ends) {
+      balance[end.row] += EInt(end.sign) * solved.counts[i];
+    }
+  }
+  if (std::any_of(balance.begin(), balance.end(),
+                  [](const EInt &value) { return value != EInt(0); }) ||
+      std::any_of(solved.counts.begin(), solved.counts.begin() + static_cast<std::ptrdiff_t>(n),
+                  [](const EInt &value) { return value < EInt(1); })) {
+    out.status = SideSolveStatus::Failed;
+    return out;
+  }
+  out.status = SideSolveStatus::Solved;
+  out.counts.assign(solved.counts.begin(),
+                    solved.counts.begin() + static_cast<std::ptrdiff_t>(n));
+  out.deviation = absolute_deviation(out.counts, system.preferred);
+  out.sumOfSquaredChanges = sum_of_squared_changes(out.counts, system.preferred);
+  return out;
+}
+
+} // namespace
+
+// The side balance of a violated group: one exact solve with the squared objective (least total
+// deviation, then least sum of squared changes, then lexicographically least counts). No per-span
+// cap and no bisection: a cap the solver cannot satisfy would otherwise be read as no schedule.
+SideSolve solve_side_balance(const SideBalanceSystem &system) {
+  return solve_side_system(system);
+}
+
 } // namespace directional::geometry::global_conformity_baseline_detail

@@ -106,6 +106,38 @@ struct BaselineConformitySideRepairReceipt {
   bool operator==(const BaselineConformitySideRepairReceipt &) const = default;
 };
 
+/** Outcome of the side balance for one connected group of regions. */
+enum class BaselineConformitySideBalanceOutcome : std::uint8_t {
+  /** The least-deviation balance was found; the group's counts are its counts. */
+  Solved,
+  /** The schedule uses chains, which the side balance does not cover. */
+  UnsupportedChain,
+  /** The group holds a periodic-strip region, whose counts the strip rule owns. */
+  UnsupportedPeriodicStrip,
+  /** No schedule balances the group's sides exactly; the counts are kept. */
+  Infeasible,
+  /** A solver work limit was reached before a schedule; the counts are kept. */
+  WorkLimit,
+};
+
+/** A connected group of regions with an unequal opposite pair of sides under the
+ *  counts before the side balance (see GlobalConformityBaselineCertificate). */
+struct BaselineConformitySideBalanceReceipt {
+  std::vector<authority::NetworkRegionId> regions;
+  std::vector<authority::NetworkRegionId> fourSidedRegions;
+  /** Spans of the group, in ascending network arc order. */
+  std::vector<ConformitySpanId> spans;
+  BaselineConformitySideBalanceOutcome outcome =
+      BaselineConformitySideBalanceOutcome::Solved;
+  /** Sum of |count - preferred| over the group's spans before and after the balance. */
+  EInt deviationBefore;
+  EInt deviationAfter;
+  /** Sum of (count - preferred)^2 over the spans of a solved group; zero otherwise. */
+  EInt sumOfSquaredChanges;
+
+  bool operator==(const BaselineConformitySideBalanceReceipt &) const = default;
+};
+
 enum class BaselineConformityWorkPhase : std::uint8_t { Producer, Validator };
 
 enum class BaselineConformityTJoinPurpose : std::uint8_t {
@@ -198,6 +230,13 @@ struct GlobalConformityBaselineCertificate {
    *  their rim counts stay the parity mapping's. Strips with isolated rims and
    *  strips balanced by parity are not listed. */
   std::vector<authority::NetworkRegionId> uncoveredSideStrips;
+  /** Connected groups of regions with an unequal opposite pair of sides under the
+   *  counts after the periodic-strip rule, in region order. A solved group's counts
+   *  are the least total deviation from preferred that balance every four-sided
+   *  region exactly, then the least sum of squared changes, then the
+   *  lexicographically least counts in ascending network arc order. Other groups
+   *  keep their counts and are listed with their outcome. */
+  std::vector<BaselineConformitySideBalanceReceipt> sideBalances;
   BaselineConformityWorkReceipt work;
   BaselineConformityExactWidthReceipt exactWidths;
   std::uint64_t sourceDigest = 0U;

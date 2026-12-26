@@ -8,6 +8,7 @@
 #include <vector>
 
 #include <Eigen/Core>
+#include "GlobalConformityExactSolver.h"
 #include <directional/geometry/AdaptiveFeatureMap.h>
 #include <directional/geometry/GlobalConformityBaseline.h>
 #include <directional/geometry/GlobalConformityPlan.h>
@@ -104,5 +105,27 @@ derive_span_arc_bindings(
 exact_target_metric_digest(const Eigen::VectorXd &targetSize);
 
 [[nodiscard]] EInt exact_from_size(std::size_t value);
+
+/** One connected group's exact side system over its local spans: rows are the side
+ *  rows of its four-sided regions and one even-total row per other region. */
+struct SideBalanceSystem {
+  std::size_t rowCount = 0U;
+  std::vector<EInt> preferred;
+  std::vector<std::vector<global_conformity_detail::SolverIncidenceEnd>> ends;
+  std::vector<std::size_t> evenRows;
+};
+
+enum class SideSolveStatus : std::uint8_t { Solved, Infeasible, WorkLimit, Failed };
+
+struct SideSolve {
+  SideSolveStatus status = SideSolveStatus::Failed;
+  std::vector<EInt> counts;
+  EInt deviation;
+  EInt sumOfSquaredChanges;
+};
+
+/** The least total deviation, then the least sum of squared changes, then the lexicographically least
+ *  counts in ascending span order: one exact solve with the squared objective. */
+SideSolve solve_side_balance(const SideBalanceSystem &system);
 
 } // namespace directional::geometry::global_conformity_baseline_detail

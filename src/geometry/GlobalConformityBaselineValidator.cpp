@@ -4,6 +4,7 @@
 #include "GlobalConformityParityGraph.h"
 
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <map>
 #include <numeric>
@@ -616,6 +617,23 @@ std::uint64_t independent_semantic_digest(
     hash_u64(hash, static_cast<std::uint64_t>(certificate.uncoveredSideStrips.size()));
     for (const auto &region : certificate.uncoveredSideStrips) hash_id(hash, region);
   }
+  // Hashed only when present, so a plan without side balances keeps its digest.
+  if (!certificate.sideBalances.empty()) {
+    hash_string(hash, "side-balances");
+    hash_u64(hash, static_cast<std::uint64_t>(certificate.sideBalances.size()));
+    for (const auto &balance : certificate.sideBalances) {
+      hash_u64(hash, static_cast<std::uint64_t>(balance.regions.size()));
+      for (const auto &region : balance.regions) hash_id(hash, region);
+      hash_u64(hash, static_cast<std::uint64_t>(balance.fourSidedRegions.size()));
+      for (const auto &region : balance.fourSidedRegions) hash_id(hash, region);
+      hash_u64(hash, static_cast<std::uint64_t>(balance.spans.size()));
+      for (const auto &span : balance.spans) hash_id(hash, span.network_arc());
+      hash_u64(hash, static_cast<std::uint64_t>(balance.outcome));
+      hash_eint(hash, balance.deviationBefore);
+      hash_eint(hash, balance.deviationAfter);
+      hash_eint(hash, balance.sumOfSquaredChanges);
+    }
+  }
   return hash;
 }
 
@@ -699,6 +717,193 @@ std::vector<IndependentStrip> independent_periodic_strips(
     strips.push_back(std::move(strip));
   }
   return strips;
+}
+
+// Independent re-derivation of the side balance. The sides, groups and rows are
+// read from the rebuilt walks by this code only. The solve is shared with the
+// producer and is a labelled comparison: it re-derives the schedule the producer
+// must have chosen for the rows derived here.
+struct IndependentSideBalance {
+  std::vector<BaselineConformitySideBalanceReceipt> receipts;
+  EInt deviationDelta = EInt(0);
+};
+
+std::optional<std::array<std::vector<std::size_t>, 4>> independent_side_runs(
+    const std::vector<std::size_t> &walk, const std::vector<std::size_t> &use) {
+  const std::size_t length = walk.size();
+  std::size_t first = length;
+  for (std::size_t k = 0U; k < length; ++k) {
+    const std::size_t previous = (k + length - 1U) % length;
+    if (use[walk[k]] != use[walk[previous]]) {
+      first = k;
+      break;
+    }
+  }
+  if (first == length) return std::nullopt;
+  std::vector<std::vector<std::size_t>> runs(1);
+  std::size_t currentUse = use[walk[first]];
+  for (std::size_t step = 0U; step < length; ++step) {
+    const std::size_t span = walk[(first + step) % length];
+    if (use[span] != currentUse) {
+      runs.emplace_back();
+      currentUse = use[span];
+    }
+    runs.back().push_back(span);
+  }
+  if (runs.size() != 4U) return std::nullopt;
+  if (use[runs[0][0]] != use[runs[2][0]] || use[runs[1][0]] != use[runs[3][0]]) {
+    return std::nullopt;
+  }
+  return std::array<std::vector<std::size_t>, 4>{runs[0], runs[1], runs[2], runs[3]};
+}
+
+IndependentSideBalance independent_side_balance(
+    const IndependentProblem &problem,
+    const std::vector<IndependentStrip> &strips, bool chained,
+    std::vector<EInt> &counts) {
+  using Outcome = BaselineConformitySideBalanceOutcome;
+  using global_conformity_baseline_detail::SideBalanceSystem;
+  using global_conformity_baseline_detail::SideSolve;
+  using global_conformity_baseline_detail::SideSolveStatus;
+  IndependentSideBalance out;
+  const std::size_t regionCount = problem.regions.size();
+  const std::size_t spanCount = problem.spans.size();
+  std::map<authority::NetworkRegionId, std::size_t> regionOf;
+  for (std::size_t region = 0U; region < regionCount; ++region) {
+    regionOf.emplace(problem.regions[region], region);
+  }
+  std::map<ConformitySpanId, std::size_t> spanOf;
+  for (std::size_t span = 0U; span < spanCount; ++span) {
+    spanOf.emplace(problem.spans[span].id, span);
+  }
+  std::vector<std::vector<std::size_t>> walks(regionCount);
+  for (const auto &incidence : problem.incidences) {
+    walks[regionOf.at(incidence.id.region)].push_back(spanOf.at(incidence.span));
+  }
+  std::vector<std::size_t> use(spanCount, 0U);
+  for (std::size_t span = 0U; span < spanCount; ++span) {
+    use[span] = problem.spanEnds[span].size();
+  }
+  std::vector<std::optional<std::array<std::vector<std::size_t>, 4>>> sides(regionCount);
+  for (std::size_t region = 0U; region < regionCount; ++region) {
+    sides[region] = independent_side_runs(walks[region], use);
+  }
+
+  std::vector<std::size_t> owner(regionCount);
+  std::iota(owner.begin(), owner.end(), std::size_t{0});
+  const auto find_owner = [&](std::size_t region) {
+    while (owner[region] != region) region = owner[region];
+    return region;
+  };
+  std::vector<std::optional<std::size_t>> firstUser(spanCount);
+  for (std::size_t region = 0U; region < regionCount; ++region) {
+    for (const std::size_t span : walks[region]) {
+      if (!firstUser[span]) {
+        firstUser[span] = region;
+      } else {
+        const std::size_t a = find_owner(region);
+        const std::size_t b = find_owner(*firstUser[span]);
+        if (a != b) owner[std::max(a, b)] = std::min(a, b);
+      }
+    }
+  }
+  // The owner of a group is its smallest region, so groups come in region order.
+  std::map<std::size_t, std::vector<std::size_t>> groupsByOwner;
+  for (std::size_t region = 0U; region < regionCount; ++region) {
+    groupsByOwner[find_owner(region)].push_back(region);
+  }
+
+  std::set<std::size_t> stripRegions;
+  for (const auto &strip : strips) stripRegions.insert(strip.region);
+  const auto side_total = [&](std::size_t region, std::size_t side) {
+    EInt total(0);
+    for (const std::size_t span : (*sides[region])[side]) total += counts[span];
+    return total;
+  };
+  for (const auto &group : groupsByOwner) {
+    const std::vector<std::size_t> &regions = group.second;
+    const bool violated = std::any_of(regions.begin(), regions.end(), [&](std::size_t region) {
+      return sides[region] &&
+             (side_total(region, 0) != side_total(region, 2) ||
+              side_total(region, 1) != side_total(region, 3));
+    });
+    if (!violated) continue;
+
+    std::set<std::size_t> spanSet;
+    for (const std::size_t region : regions) {
+      spanSet.insert(walks[region].begin(), walks[region].end());
+    }
+    std::vector<std::size_t> spans(spanSet.begin(), spanSet.end());
+    std::sort(spans.begin(), spans.end(), [&](std::size_t a, std::size_t b) {
+      return problem.spans[a].id.network_arc().index() <
+             problem.spans[b].id.network_arc().index();
+    });
+
+    BaselineConformitySideBalanceReceipt receipt;
+    for (const std::size_t region : regions) {
+      receipt.regions.push_back(problem.regions[region]);
+      if (sides[region]) receipt.fourSidedRegions.push_back(problem.regions[region]);
+    }
+    for (const std::size_t span : spans) receipt.spans.push_back(problem.spans[span].id);
+    EInt before(0);
+    for (const std::size_t span : spans) before += (counts[span] - problem.preferred[span]).abs();
+    receipt.deviationBefore = before;
+    receipt.deviationAfter = before;
+    receipt.sumOfSquaredChanges = EInt(0);
+
+    bool stripOwned = false;
+    for (const std::size_t region : regions) stripOwned = stripOwned || stripRegions.count(region) != 0U;
+    if (chained) {
+      receipt.outcome = Outcome::UnsupportedChain;
+    } else if (stripOwned) {
+      receipt.outcome = Outcome::UnsupportedPeriodicStrip;
+    } else {
+      std::map<std::size_t, std::size_t> localOf;
+      for (std::size_t i = 0U; i < spans.size(); ++i) localOf[spans[i]] = i;
+      SideBalanceSystem system;
+      system.ends.assign(spans.size(), {});
+      for (const std::size_t span : spans) system.preferred.push_back(problem.preferred[span]);
+      for (const std::size_t region : regions) {
+        if (sides[region]) {
+          const std::size_t across = system.rowCount++;
+          const std::size_t along = system.rowCount++;
+          const auto &runs = *sides[region];
+          const std::array<std::size_t, 4> rowOfRun{across, along, across, along};
+          const std::array<int, 4> signOfRun{1, 1, -1, -1};
+          for (std::size_t run = 0U; run < 4U; ++run) {
+            for (const std::size_t span : runs[run]) {
+              system.ends[localOf.at(span)].push_back({rowOfRun[run], signOfRun[run]});
+            }
+          }
+        } else {
+          const std::size_t row = system.rowCount++;
+          system.evenRows.push_back(row);
+          for (const std::size_t span : walks[region]) {
+            system.ends[localOf.at(span)].push_back({row, 1});
+          }
+        }
+      }
+      const SideSolve solved = global_conformity_baseline_detail::solve_side_balance(system);
+      switch (solved.status) {
+        case SideSolveStatus::Solved:
+          for (std::size_t i = 0U; i < spans.size(); ++i) counts[spans[i]] = solved.counts[i];
+          receipt.outcome = Outcome::Solved;
+          receipt.deviationAfter = solved.deviation;
+          receipt.sumOfSquaredChanges = solved.sumOfSquaredChanges;
+          out.deviationDelta += solved.deviation - before;
+          break;
+        case SideSolveStatus::WorkLimit:
+          receipt.outcome = Outcome::WorkLimit;
+          break;
+        case SideSolveStatus::Infeasible:
+        case SideSolveStatus::Failed:
+          receipt.outcome = Outcome::Infeasible;
+          break;
+      }
+    }
+    out.receipts.push_back(std::move(receipt));
+  }
+  return out;
 }
 
 } // namespace
@@ -982,6 +1187,14 @@ validate_global_conformity_baseline_candidate(
   if (certificate.sideRepairs != expectedRepairs) {
     return validation_error("baseline side-repair receipt mismatch");
   }
+  const bool chained = std::any_of(
+      input.chains.begin(), input.chains.end(),
+      [](const auto &chain) { return chain.size() > 1U; });
+  const IndependentSideBalance sideBalance =
+      independent_side_balance(*problem, strips, chained, expectedCounts);
+  if (certificate.sideBalances != sideBalance.receipts) {
+    return validation_error("baseline side balance receipt mismatch");
+  }
   for (std::size_t span = 0U; span < problem->spans.size(); ++span) {
     if (candidate.schedule[span].count != expectedCounts[span]) {
       return validation_error("baseline schedule counts differ from the parity mapping and side rule");
@@ -996,7 +1209,8 @@ validate_global_conformity_baseline_candidate(
     objective.canonicalCounts.push_back(count);
   }
   const EInt expectedDeviation =
-      *minimum - replacedParityDeviation + sideDeviationBound;
+      *minimum - replacedParityDeviation + sideDeviationBound +
+      sideBalance.deviationDelta;
   if (objective.primaryDeviation != expectedDeviation ||
       objective != certificate.objective) {
     return validation_error("baseline exact L1/lex objective mismatch");

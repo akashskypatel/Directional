@@ -5,9 +5,12 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -26,10 +29,12 @@
 #include <directional/geometry/SourceTopologyRegions.h>
 #include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/geometry/SurfaceCutGraph.h>
+#include <directional/io/ReadOBJ.h>
 #include <directional/pipeline/RemeshPipeline.h>
 
 #include "../src/geometry/GlobalConformityBaselineSupport.h"
 #include "../src/geometry/GlobalConformityParityGraph.h"
+#include "TestFixturePaths.h"
 
 namespace {
 
@@ -2703,5 +2708,228 @@ TEST(GlobalConformityBaseline, ValidatorRejectsListingCoveredStripsAsUncovered) 
     listed.certificate.uncoveredSideStrips = {fixture.topology.regions().front().id};
     EXPECT_EQ(recordMismatch, rejectionOf(fixture, input, listed))
         << "outer radius " << outerRadius;
+  }
+}
+
+namespace {
+
+// Arc counts of thin_bent_tube at length ratio 0.14 on the raw route, from an exact
+// integer program over the same side rows that is independent of the product solver:
+// least total deviation from the preferred counts, then least sum of squared changes,
+// then lexicographically least by ascending arc.
+// Every change is at most one here, so the sum of squared changes equals the total deviation.
+// Pairs are {arc id, count}.
+const std::map<std::size_t, long long> kThinBentTubeOracleCounts = {
+    {0, 1}, {1, 1}, {2, 1}, {3, 5}, {4, 1}, {5, 5}, {6, 5}, {7, 1},
+    {8, 5}, {9, 5}, {10, 1}, {11, 5}, {12, 1}, {13, 1}, {14, 1}, {15, 5},
+    {16, 1}, {17, 5}, {18, 5}, {19, 1}, {20, 5}, {21, 5}, {22, 1}, {23, 5},
+    {24, 5}, {25, 5}, {26, 5}, {27, 5}, {28, 5}, {29, 5}, {30, 5}, {31, 5},
+    {32, 5}, {33, 5}, {34, 5}, {35, 5}, {36, 5}, {37, 5}, {38, 5}, {39, 5},
+    {40, 5}, {41, 5}, {42, 5}, {43, 5}, {44, 5}, {45, 5}, {46, 5}, {47, 5},
+    {48, 5}, {49, 5}, {50, 5}, {51, 5}, {52, 5}, {53, 5}, {54, 5}, {55, 5},
+    {56, 5}, {57, 5}, {58, 5}, {59, 5}, {60, 5}, {61, 5}, {62, 5}, {63, 5},
+    {64, 5}, {65, 5}, {66, 5}, {67, 5}, {68, 5}, {69, 5}, {70, 5}, {71, 5},
+    {72, 1}, {73, 1}, {74, 1}, {75, 1}, {76, 1}, {77, 1}, {78, 1}, {79, 1},
+    {80, 1}, {81, 1}, {82, 1}, {83, 1}
+};
+
+// Arc counts of thin_bent_tube at length ratio 0.14 for least total deviation and then the
+// lexicographically least counts, with no squared key, from an exact integer program over the
+// same side rows that is independent of the product solver. The counts balance every row and
+// have the same total deviation as the oracle table, but their sum of squared changes is 200
+// instead of 20: two arcs change by ten.
+const std::map<std::size_t, long long> kThinBentTubeLexOnlyCounts = {
+    {0, 1}, {1, 1}, {2, 1}, {3, 5}, {4, 1}, {5, 5}, {6, 5}, {7, 1},
+    {8, 5}, {9, 4}, {10, 1}, {11, 4}, {12, 1}, {13, 1}, {14, 1}, {15, 4},
+    {16, 1}, {17, 4}, {18, 5}, {19, 1}, {20, 5}, {21, 5}, {22, 1}, {23, 5},
+    {24, 5}, {25, 5}, {26, 4}, {27, 4}, {28, 5}, {29, 5}, {30, 5}, {31, 5},
+    {32, 4}, {33, 4}, {34, 5}, {35, 5}, {36, 5}, {37, 5}, {38, 4}, {39, 4},
+    {40, 5}, {41, 5}, {42, 5}, {43, 5}, {44, 4}, {45, 4}, {46, 5}, {47, 5},
+    {48, 5}, {49, 5}, {50, 4}, {51, 4}, {52, 5}, {53, 5}, {54, 5}, {55, 5},
+    {56, 4}, {57, 4}, {58, 5}, {59, 5}, {60, 5}, {61, 5}, {62, 4}, {63, 4},
+    {64, 5}, {65, 5}, {66, 5}, {67, 5}, {68, 14}, {69, 14}, {70, 5}, {71, 5},
+    {72, 1}, {73, 1}, {74, 1}, {75, 1}, {76, 1}, {77, 1}, {78, 1}, {79, 1},
+    {80, 1}, {81, 1}, {82, 1}, {83, 1},
+};
+
+Eigen::MatrixXd read_thin_rawfield(const std::filesystem::path &path,
+                                   const int expectedFaces) {
+  std::ifstream stream(path);
+  int degree = 0;
+  int faceCount = 0;
+  if (!stream || !(stream >> degree >> faceCount) || degree != 4 ||
+      faceCount != expectedFaces) {
+    throw std::runtime_error("Invalid rawfield fixture: " + path.string());
+  }
+  Eigen::MatrixXd raw(faceCount, 3 * degree);
+  for (int face = 0; face < faceCount; ++face) {
+    for (int column = 0; column < raw.cols(); ++column) {
+      if (!(stream >> raw(face, column))) {
+        throw std::runtime_error("Invalid rawfield payload: " + path.string());
+      }
+    }
+  }
+  return raw;
+}
+
+// The horizontal pair of a four-sided region whose sides are read from the region
+// walks alone: runs of equal boundary use, four of them, with the first spans of
+// the opposite runs both rim spans (use one) inside solved balances.
+std::optional<std::pair<std::size_t, std::size_t>> opposite_rim_pair(
+    const directional::geometry::GlobalTopologyPlan &topology,
+    const std::set<std::size_t> &solvedArcs) {
+  std::map<std::size_t, std::size_t> uses;
+  for (const auto &region : topology.regions()) {
+    for (const auto &oriented : region.boundary) ++uses[oriented.arc.index()];
+  }
+  for (const auto &region : topology.regions()) {
+    const auto &walk = region.boundary;
+    const std::size_t count = walk.size();
+    if (count == 0U) continue;
+    std::size_t start = count;
+    for (std::size_t k = 0U; k < count && start == count; ++k) {
+      const std::size_t previous = (k + count - 1U) % count;
+      if (uses[walk[k].arc.index()] != uses[walk[previous].arc.index()]) start = k;
+    }
+    if (start == count) continue;
+    std::vector<std::vector<std::size_t>> runs;
+    std::size_t runUse = 0U;
+    for (std::size_t step = 0U; step < count; ++step) {
+      const std::size_t arc = walk[(start + step) % count].arc.index();
+      if (runs.empty() || uses[arc] != runUse) {
+        runs.emplace_back();
+        runUse = uses[arc];
+      }
+      runs.back().push_back(arc);
+    }
+    if (runs.size() != 4U) continue;
+    const std::size_t first = runs[0].front();
+    const std::size_t second = runs[2].front();
+    if (uses[first] == 1U && uses[second] == 1U &&
+        solvedArcs.count(first) != 0U && solvedArcs.count(second) != 0U) {
+      return std::make_pair(first, second);
+    }
+  }
+  return std::nullopt;
+}
+
+} // namespace
+
+// The side balance of thin_bent_tube (raw route, length ratio 0.14) is the oracle
+// balance, the validator accepts the produced plan through the topology path it
+// rebuilds from the same input, and it refuses a changed count, a balanced
+// schedule that is not the least-deviation one, and a schedule with the same total
+// deviation that breaks the second key.
+TEST(GlobalConformityBaseline,
+     ThinBentTubeSideBalanceMatchesOracleAndValidatorRefusesTampering) {
+  const auto meshPath =
+      directional::tests::benchmark_fixture_path("milestone-g/thin_bent_tube.obj");
+  const auto fieldPath =
+      directional::tests::benchmark_fixture_path("milestone-g/thin_bent_tube.rawfield");
+  TriMesh mesh;
+  ASSERT_TRUE(directional::readOBJ(meshPath.string(), mesh));
+  const Eigen::MatrixXd raw =
+      read_thin_rawfield(fieldPath, static_cast<int>(mesh.F.rows()));
+
+  directional::pipeline::RemeshOptions options;
+  options.lengthRatio = 0.14;
+  options.integralSeamless = false;
+  options.roundSeams = false;
+  options.parallelizeComponents = false;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.allowSourceGridRecovery = false;
+  options.surfaceCells.retainIntermediateGeometry = true;
+  const auto result = directional::pipeline::remesh_from_raw_cross_field(
+      mesh.V, mesh.F, raw, options);
+  const auto *refusal = result.rejection();
+  ASSERT_TRUE(result.is_produced())
+      << "thin_bent_tube was refused at stage "
+      << (refusal != nullptr ? refusal->stage : std::string("none"));
+
+  const auto &snapshots = result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.globalTopologyPlan.has_value());
+  ASSERT_TRUE(snapshots.globalConformityBaseline.has_value());
+  const auto &topology = *snapshots.globalTopologyPlan;
+  const auto &plan = *snapshots.globalConformityBaseline;
+  const auto input =
+      directional::pipeline::remesh_pipeline_detail::make_global_conformity_baseline_input(
+          mesh.V, result.surfaceCellContext.metricField.targetSize, topology);
+  EXPECT_TRUE(directional::geometry::validate_global_conformity_baseline(
+      topology, input, plan));
+
+  const auto &balances = plan.certificate().sideBalances;
+  ASSERT_FALSE(balances.empty());
+  std::set<std::size_t> solvedArcs;
+  EInt deviation(0);
+  EInt squares(0);
+  for (const auto &balance : balances) {
+    EXPECT_EQ(balance.outcome,
+              directional::geometry::BaselineConformitySideBalanceOutcome::Solved);
+    EXPECT_FALSE(balance.fourSidedRegions.empty());
+    for (const auto &span : balance.spans) {
+      solvedArcs.insert(span.network_arc().index());
+    }
+    deviation += balance.deviationAfter;
+    squares += balance.sumOfSquaredChanges;
+  }
+  EXPECT_EQ(deviation, EInt(20));
+  EXPECT_EQ(squares, EInt(20));
+
+  const auto candidate = plan.validation_candidate();
+  std::size_t checked = 0U;
+  for (const auto &entry : candidate.schedule) {
+    const std::size_t arc = entry.span.network_arc().index();
+    if (solvedArcs.count(arc) == 0U) continue;
+    const auto expected = kThinBentTubeOracleCounts.find(arc);
+    ASSERT_NE(expected, kThinBentTubeOracleCounts.end()) << "arc " << arc;
+    EXPECT_EQ(entry.count, EInt(expected->second)) << "arc " << arc;
+    ++checked;
+  }
+  EXPECT_EQ(checked, solvedArcs.size());
+
+  EXPECT_FALSE(directional::geometry::validate_global_conformity_baseline_candidate(
+                   topology, input, candidate)
+                   .has_value());
+  {
+    auto tampered = candidate;
+    for (auto &entry : tampered.schedule) {
+      if (solvedArcs.count(entry.span.network_arc().index()) != 0U) {
+        entry.count += EInt(1);
+        break;
+      }
+    }
+    EXPECT_TRUE(directional::geometry::validate_global_conformity_baseline_candidate(
+                    topology, input, tampered)
+                    .has_value());
+  }
+  const auto pair = opposite_rim_pair(topology, solvedArcs);
+  ASSERT_TRUE(pair.has_value());
+  {
+    auto tampered = candidate;
+    for (auto &entry : tampered.schedule) {
+      const std::size_t arc = entry.span.network_arc().index();
+      if (arc == pair->first || arc == pair->second) entry.count += EInt(1);
+    }
+    EXPECT_TRUE(directional::geometry::validate_global_conformity_baseline_candidate(
+                    topology, input, tampered)
+                    .has_value());
+  }
+  // Producer error: the same total deviation with the second key replaced by lexicographic order
+  // alone. The rows balance and the deviation matches, so only the squared key refutes it.
+  {
+    auto lexOnly = candidate;
+    for (auto &entry : lexOnly.schedule) {
+      const std::size_t arc = entry.span.network_arc().index();
+      if (solvedArcs.count(arc) == 0U) continue;
+      const auto expected = kThinBentTubeLexOnlyCounts.find(arc);
+      ASSERT_NE(expected, kThinBentTubeLexOnlyCounts.end()) << "arc " << arc;
+      entry.count = EInt(expected->second);
+    }
+    EXPECT_TRUE(directional::geometry::validate_global_conformity_baseline_candidate(
+                    topology, input, lexOnly)
+                    .has_value());
   }
 }

@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
@@ -18,6 +19,8 @@ struct ExactScheduleInfeasibility {
 };
 struct ExactScheduleSolveResult {
   bool success=false;
+  /** A work limit stopped the solve; no schedule is returned. */
+  bool workLimitReached=false;
   std::vector<EInt> counts;
   ConformityObjectiveValue objective;
   GlobalConformityWorkLedger ledger;
@@ -26,6 +29,16 @@ struct ExactScheduleSolveResult {
   EInt h,u,q,l;
   std::string failure;
 };
-[[nodiscard]] ExactScheduleSolveResult solve_exact_schedule(std::size_t,std::vector<SolverSpan>);
-[[nodiscard]] ConformityObjectiveValue evaluate_objective(const std::vector<SolverSpan>&,const std::vector<EInt>&,const EInt&);
+/** Work limits of the exact solve. Reaching one is a typed outcome, never a schedule. */
+struct ExactScheduleLimits {
+  std::size_t maxRefinementRounds=std::numeric_limits<std::size_t>::max();
+  std::size_t maxMatchingNodes=std::numeric_limits<std::size_t>::max();
+};
+/** Objective of an exact solve. DeviationThenLex: least total |count - preferred|, then the lexicographically
+ *  least counts in ascending span order. DeviationSquaresThenLex: least total |count - preferred|, then least
+ *  sum of squared (count - preferred), then the same lexicographic minimum. The squared key spreads a change
+ *  over spans: at equal total deviation, 2+2 (sum of squares 8) loses to 2+1+1 (sum 6). */
+enum class ExactScheduleObjective : std::uint8_t { DeviationThenLex = 0, DeviationSquaresThenLex = 1 };
+[[nodiscard]] ExactScheduleSolveResult solve_exact_schedule(std::size_t,std::vector<SolverSpan>,const ExactScheduleLimits&limits={},ExactScheduleObjective objective=ExactScheduleObjective::DeviationThenLex);
+[[nodiscard]] ConformityObjectiveValue evaluate_objective(const std::vector<SolverSpan>&,const std::vector<EInt>&,const EInt&,const EInt&);
 }
