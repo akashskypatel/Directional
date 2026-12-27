@@ -4485,6 +4485,7 @@ struct Cp4cProductionFixture {
   std::string terminalFailureDetailCode;
   directional::SurfaceCellFailureLocusDiagnostics terminalFailureLocus;
   std::string loadError;
+  std::optional<directional::pipeline::RemeshResult> remeshResult;
 };
 
 void append_rotation_ray_diagnostics(
@@ -8088,6 +8089,7 @@ Cp4cProductionFixture build_cp4c_pipeline_products_fixture(
 
   const auto result = directional::pipeline::remesh_from_raw_cross_field(
       fixture.mesh.V, fixture.mesh.F, raw, options);
+  fixture.remeshResult = result;
   const auto &products = result.surfaceCellContext.productSnapshots;
   fixture.rails = products.authoritativeRails;
   fixture.authoritativeRailsSnapshotAvailable = products.hasAuthoritativeRails;
@@ -26423,13 +26425,28 @@ TEST(FieldAlignedCurveNetwork, ThinStripCollapsePublishesRemovalRecordsThroughMa
     EXPECT_EQ(sphere->threshold, record.threshold);
   }
 
-  // Without a target length the canonical layout is the one the pipeline publishes.
+  // Without a target length the canonical layout keeps its strips.
   const auto plain = FieldAlignedCurveNetwork::make(
       fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails);
   ASSERT_TRUE(plain) << network_error_locus(plain.error());
   EXPECT_TRUE(plain.value().strip_collapses().empty());
+
+  // The fixture runs at the lengthRatio of cp4c_remesh_options(). Its plain layout has no
+  // positive balance, so the retry publishes the layout collapsed at that target length,
+  // recorded at it.
+  const Eigen::RowVector3d extent =
+      fixture.mesh.V.colwise().maxCoeff() - fixture.mesh.V.colwise().minCoeff();
+  const double fixtureThreshold = cp4c_remesh_options().lengthRatio * extent.norm();
+  const auto atFixtureLength = FieldAlignedCurveNetwork::make_collapsing_thin_strips(
+      fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails, fixtureThreshold);
+  ASSERT_TRUE(atFixtureLength) << network_error_locus(atFixtureLength.error());
   ASSERT_TRUE(fixture.network.has_value());
-  EXPECT_EQ(fixture.network->semantic_digest(), plain.value().semantic_digest());
+  EXPECT_FALSE(fixture.network->strip_collapses().empty());
+  for (const auto &record : fixture.network->strip_collapses()) {
+    EXPECT_EQ(fixtureThreshold, record.threshold);
+  }
+  EXPECT_EQ(atFixtureLength.value().semantic_digest(), fixture.network->semantic_digest());
+  EXPECT_NE(plain.value().semantic_digest(), fixture.network->semantic_digest());
 }
 
 TEST(FieldAlignedCurveNetwork, ThinStripCollapseRefusesStripTouchingMandatoryVertex) {
@@ -26915,18 +26932,65 @@ TEST(FieldAlignedCurveNetwork, ThinStripRetryKeepsRefusalWhenNoStripIsBelowTarge
   EXPECT_NE("None", fixture.terminalFailureCode);
 }
 
-TEST(FieldAlignedCurveNetwork, ThinStripRetryDiscardsCollapsedLayoutThatIsNotProduced) {
+TEST(FieldAlignedCurveNetwork, ThinStripRetryProducesTheSphereThroughTheChain) {
   directional::pipeline::RemeshOptions options = cp4c_remesh_options();
   options.lengthRatio = 0.10;
   const Cp4cProductionFixture fixture = build_cp4c_pipeline_products_fixture(
       "sphere_prescribed", "prescribed sphere", options);
   ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.remeshResult.has_value());
+  const directional::pipeline::RemeshResult &result = *fixture.remeshResult;
+  // The sphere has strips shorter than this target. The layout built with them
+  // collapsed is balanced, and the region chain produces it.
+  ASSERT_TRUE(result.is_produced());
+  EXPECT_EQ("region-quad-chain",
+            result.diagnostics.surfaceCellAuthoritativeProducerDisposition);
   ASSERT_TRUE(fixture.network.has_value());
-  // The sphere has strips shorter than this target, so the retry builds a
-  // collapsed layout. Ordinary completion does not produce it, so the first
-  // refused layout stands and no collapse is carried with it.
-  EXPECT_TRUE(fixture.network->strip_collapses().empty());
-  EXPECT_NE("None", fixture.terminalFailureCode);
+  EXPECT_FALSE(result.diagnostics.surfaceCellStripRemovals.empty());
+  EXPECT_EQ(fixture.network->strip_collapses().size(),
+            result.diagnostics.surfaceCellStripRemovals.size());
+  const auto &softMisses =
+      result.surfaceCellContext.productSnapshots.validationResult.softMisses;
+  EXPECT_NE(softMisses.end(),
+            std::find(softMisses.begin(), softMisses.end(), std::string("thinStripRemoved")));
+}
+
+TEST(FieldAlignedCurveNetwork, RegionQuadChainCompletesTheCollapsedSphereAsAClosedSphere) {
+  const auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  const auto layout = sphere_layout_baseline(0.10, true);
+  ASSERT_TRUE(layout.has_value());
+  const auto chain = directional::geometry::build_region_quad_mesh(
+      sphere->fixture.mesh.V, sphere->fixture.mesh.F, *sphere->fixture.sourceAuthority,
+      layout->network, layout->topology, layout->baseline);
+  const auto completion = directional::geometry::region_quad_chain_completion(chain);
+  ASSERT_TRUE(completion.has_value());
+  ASSERT_TRUE(completion->is_produced());
+  const auto &assembly = completion->produced_product()->assembly;
+  // A sphere has Euler characteristic 2, one connected component and no boundary.
+  EXPECT_TRUE(assembly.success);
+  EXPECT_EQ(2, assembly.eulerCharacteristic);
+  EXPECT_EQ(1, assembly.connectedComponents);
+  EXPECT_EQ(0, assembly.boundaryLoopCount);
+}
+
+TEST(FieldAlignedCurveNetwork, RegionQuadChainRejectionIsATerminalCompletionRefusal) {
+  const auto sphere = sphere_strip_case(0.10);
+  ASSERT_TRUE(sphere.has_value());
+  const auto layout = sphere_layout_baseline(0.10, true);
+  ASSERT_TRUE(layout.has_value());
+  // With no storage the chain refuses at its first admission. That is a
+  // rejection rather than a domain decline, so it is refused, not passed on.
+  const directional::geometry::QuadAssemblyResources noStorage{};
+  const auto chain = directional::geometry::build_region_quad_mesh(
+      sphere->fixture.mesh.V, sphere->fixture.mesh.F, *sphere->fixture.sourceAuthority,
+      layout->network, layout->topology, layout->baseline, noStorage);
+  const auto completion = directional::geometry::region_quad_chain_completion(chain);
+  ASSERT_TRUE(completion.has_value());
+  ASSERT_TRUE(completion->is_rejected());
+  EXPECT_EQ(directional::geometry::SurfaceCellComplexCompletionFailureKind::PatchCompletionRejected,
+            completion->rejection()->kind);
+  EXPECT_EQ(0U, completion->rejection()->detail.find("region-quad-chain/"));
 }
 
 // The closed predicate that the chain's declared domain reads, on the closed sphere and on the
@@ -26943,4 +27007,133 @@ TEST(FieldAlignedCurveNetwork, GlobalTopologyClosednessSeparatesTheSphereFromThe
   ASSERT_TRUE(plane.loadError.empty()) << plane.loadError;
   ASSERT_TRUE(plane.plan.has_value());
   EXPECT_FALSE(directional::geometry::global_topology_is_closed(*plane.plan));
+}
+
+// An open layout is outside the declared domain, so the pipeline does not offer it the chain.
+TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAShapeWithABoundary) {
+  const Cp4cProductionFixture plane =
+      build_cp4c_pipeline_products_fixture("plane", "plane", cp4c_remesh_options());
+  ASSERT_TRUE(plane.loadError.empty()) << plane.loadError;
+  ASSERT_TRUE(plane.sourceAuthority.has_value());
+  ASSERT_TRUE(plane.network.has_value());
+  ASSERT_TRUE(plane.plan.has_value());
+  ASSERT_TRUE(plane.baseline.has_value());
+  EXPECT_FALSE(directional::geometry::inside_region_quad_chain_domain(
+      *plane.plan, *plane.network, *plane.baseline));
+  // Ordinary completion produces the shape: the chain was not offered it.
+  ASSERT_TRUE(plane.remeshResult.has_value());
+  EXPECT_NE("region-quad-chain",
+            plane.remeshResult->diagnostics.surfaceCellAuthoritativeProducerDisposition);
+}
+
+// The uncollapsed sphere is closed and every region has four corners, but its balance has no
+// positive counts, so it is outside the domain. The collapsed sphere is inside it.
+TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAnUnbalancedClosedLayout) {
+  const auto uncollapsed = sphere_layout_baseline(0.10, /*collapsed=*/false);
+  ASSERT_TRUE(uncollapsed.has_value());
+  EXPECT_TRUE(directional::geometry::global_topology_is_closed(uncollapsed->topology));
+  EXPECT_FALSE(directional::geometry::baseline_balance_is_positive(uncollapsed->baseline));
+  EXPECT_FALSE(directional::geometry::inside_region_quad_chain_domain(
+      uncollapsed->topology, uncollapsed->network, uncollapsed->baseline));
+  const auto collapsed = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  ASSERT_TRUE(collapsed.has_value());
+  EXPECT_TRUE(directional::geometry::inside_region_quad_chain_domain(
+      collapsed->topology, collapsed->network, collapsed->baseline));
+}
+
+TEST(FieldAlignedCurveNetwork, SphereAtFourteenHundredthsIsAClosedQuadSphereWithItsPrescribedSingularities) {
+  directional::pipeline::RemeshOptions options = cp4c_remesh_options();
+  options.lengthRatio = 0.14;
+  const Cp4cProductionFixture fixture = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", options);
+  ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.remeshResult.has_value());
+  const directional::pipeline::RemeshResult &result = *fixture.remeshResult;
+  ASSERT_TRUE(result.is_produced());
+  EXPECT_EQ("region-quad-chain",
+            result.diagnostics.surfaceCellAuthoritativeProducerDisposition);
+  const auto &softMisses =
+      result.surfaceCellContext.productSnapshots.validationResult.softMisses;
+  EXPECT_NE(softMisses.end(),
+            std::find(softMisses.begin(), softMisses.end(), std::string("thinStripRemoved")));
+
+  // Prescribed singularities: the source vertices of sphere_prescribed.fieldmeta.json
+  // (singular_vertices, each with index 1, so valence 4 - 1 = 3).
+  const std::array<int, 8> prescribed{0, 8, 21, 24, 25, 34, 45, 49};
+
+  const directional::pipeline::RemeshProduct &output = result.produced_product()->output;
+  const Eigen::MatrixXd &V = output.vertices;
+  const Eigen::MatrixXi &Q = output.faces;
+  ASSERT_EQ(4, Q.cols());
+  ASSERT_GT(Q.rows(), 0);
+
+  // Directed edges occur once each; an undirected edge occurs with both directions.
+  std::map<std::pair<int, int>, int> directed;
+  for (Eigen::Index q = 0; q < Q.rows(); ++q) {
+    for (int c = 0; c < 4; ++c) ++directed[{Q(q, c), Q(q, (c + 1) % 4)}];
+  }
+  bool oriented = true;
+  std::set<std::pair<int, int>> undirected;
+  for (const auto &entry : directed) {
+    oriented = oriented && entry.second == 1 &&
+               directed.count({entry.first.second, entry.first.first}) == 1;
+    undirected.insert({std::min(entry.first.first, entry.first.second),
+                       std::max(entry.first.first, entry.first.second)});
+  }
+  EXPECT_TRUE(oriented) << "every edge must be shared by two quads with opposite directions";
+  const int vertexCount = static_cast<int>(V.rows());
+  const int edgeCount = static_cast<int>(undirected.size());
+  const int faceCount = static_cast<int>(Q.rows());
+  EXPECT_EQ(2, vertexCount - edgeCount + faceCount);
+
+  std::vector<int> valence(static_cast<std::size_t>(vertexCount), 0);
+  for (const auto &edge : undirected) {
+    ++valence[static_cast<std::size_t>(edge.first)];
+    ++valence[static_cast<std::size_t>(edge.second)];
+  }
+  std::vector<int> irregular;
+  int valenceThree = 0;
+  int valenceFour = 0;
+  for (int v = 0; v < vertexCount; ++v) {
+    if (valence[static_cast<std::size_t>(v)] == 3) {
+      ++valenceThree;
+      irregular.push_back(v);
+    } else if (valence[static_cast<std::size_t>(v)] == 4) {
+      ++valenceFour;
+    }
+  }
+  EXPECT_EQ(8, valenceThree);
+  EXPECT_EQ(vertexCount - 8, valenceFour);
+
+  Eigen::MatrixXi triangles(2 * faceCount, 3);
+  for (int q = 0; q < faceCount; ++q) {
+    triangles.row(2 * q) << Q(q, 0), Q(q, 1), Q(q, 2);
+    triangles.row(2 * q + 1) << Q(q, 0), Q(q, 2), Q(q, 3);
+  }
+  EXPECT_EQ(1U, directional::geometry::face_connected_components(triangles).size());
+
+  // The optimizer moves each singularity off its source vertex, so placement is
+  // checked against the requested target edge length: every irregular vertex lies
+  // within half of it from its nearest prescribed vertex, and the nearest prescribed
+  // vertices of the irregular vertices are all different.
+  const double diagonal = (fixture.mesh.V.colwise().maxCoeff() -
+                           fixture.mesh.V.colwise().minCoeff())
+                              .norm();
+  const double halfTargetEdge = 0.5 * options.lengthRatio * diagonal;
+  std::set<int> nearestPrescribed;
+  for (const int v : irregular) {
+    int nearest = -1;
+    double distance = std::numeric_limits<double>::infinity();
+    for (const int source : prescribed) {
+      const double candidate = (V.row(v) - fixture.mesh.V.row(source)).norm();
+      if (candidate < distance) {
+        distance = candidate;
+        nearest = source;
+      }
+    }
+    EXPECT_LE(distance, halfTargetEdge)
+        << "irregular output vertex " << v << " is not near a prescribed vertex";
+    nearestPrescribed.insert(nearest);
+  }
+  EXPECT_EQ(8U, nearestPrescribed.size());
 }

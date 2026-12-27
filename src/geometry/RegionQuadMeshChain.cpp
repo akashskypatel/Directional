@@ -4,10 +4,12 @@
 #include <array>
 #include <initializer_list>
 #include <map>
+#include <string>
 #include <string_view>
 #include <utility>
 
 #include <directional/geometry/FourSidedDiscQuadrangulation.h>
+#include <directional/geometry/MeshComponents.h>
 
 namespace directional::geometry {
 namespace {
@@ -128,6 +130,48 @@ bool has_infeasible_side_balance(
   return std::any_of(balances.begin(), balances.end(), [](const auto &balance) {
     return balance.outcome == BaselineConformitySideBalanceOutcome::Infeasible;
   });
+}
+
+// The declared domain of the chain: a closed layout of one connected component
+// whose every region has four corner sides, with a positive balance.
+bool inside_region_quad_chain_domain(const GlobalTopologyPlan &topology,
+                                     const FieldAlignedCurveNetwork &network,
+                                     const GlobalConformityBaselinePlan &baseline) {
+  if (!global_topology_is_closed(topology) || !baseline_balance_is_positive(baseline)) {
+    return false;
+  }
+  const auto &regions = topology.regions();
+  std::vector<std::size_t> parent(regions.size());
+  for (std::size_t r = 0U; r < parent.size(); ++r) parent[r] = r;
+  const auto root = [&parent](std::size_t index) {
+    while (parent[index] != index) index = parent[index];
+    return index;
+  };
+  std::map<authority::NetworkArcId, std::size_t> firstRegionOfArc;
+  for (std::size_t r = 0U; r < regions.size(); ++r) {
+    for (const GlobalTopologyOrientedArc &side : regions[r].boundary) {
+      const auto [found, inserted] = firstRegionOfArc.emplace(side.arc, r);
+      if (!inserted) parent[root(r)] = root(found->second);
+    }
+  }
+  std::size_t components = 0U;
+  for (std::size_t r = 0U; r < parent.size(); ++r) {
+    if (root(r) == r) ++components;
+  }
+  if (components != 1U) return false;
+  // Four corners whose quarter turns sum to four, as the baseline's corner sides require.
+  const std::vector<BaselineRegionCorners> facts = region_boundary_corners(topology, network);
+  for (const GlobalTopologyRegion &region : regions) {
+    const auto entry =
+        std::find_if(facts.begin(), facts.end(), [&region](const BaselineRegionCorners &corners) {
+          return corners.region == region.id;
+        });
+    if (entry == facts.end() || entry->corners.size() != 4U) return false;
+    int turning = 0;
+    for (const BaselineRegionCorner &corner : entry->corners) turning += 2 - corner.quarterTurns;
+    if (turning != 4) return false;
+  }
+  return true;
 }
 
 RegionQuadChainResult build_region_quad_mesh(
@@ -285,6 +329,49 @@ RegionQuadChainResult build_region_quad_mesh(
   products.mesh = std::get<PureQuadMesh>(std::move(hashedMesh));
   products.admitted = admission.admitted();
   return products;
+}
+
+std::optional<SurfaceCellComplexCompletionResult> region_quad_chain_completion(
+    const RegionQuadChainResult &chain) {
+  const auto reject = [](const std::string &detail) {
+    SurfaceCellComplexCompletionFailure failure;
+    failure.kind = SurfaceCellComplexCompletionFailureKind::PatchCompletionRejected;
+    failure.detail = "region-quad-chain/" + detail;
+    return SurfaceCellComplexCompletionResult::rejected(SurfaceCellComplexCompletionEvidence{},
+                                                        std::move(failure));
+  };
+  if (const auto *failure = std::get_if<RegionQuadChainFailure>(&chain)) {
+    if (classify_region_quad_chain_failure(*failure).kind ==
+        RegionQuadChainOutcomeKind::NotApplicable) {
+      return std::nullopt;
+    }
+    const std::string reason =
+        failure->reason != nullptr ? failure->reason : "admission-refused";
+    return reject(std::string(region_quad_chain_stage_name(failure->stage)) + "/" + reason);
+  }
+  const PureQuadMesh &mesh = std::get<RegionQuadChainProducts>(chain).mesh;
+  Eigen::MatrixXi triangles(static_cast<Eigen::Index>(2U * mesh.quads.size()), 3);
+  for (std::size_t q = 0U; q < mesh.quads.size(); ++q) {
+    const std::vector<int> &quad = mesh.quads[q];
+    const auto row = static_cast<Eigen::Index>(2U * q);
+    triangles.row(row) << quad[0], quad[1], quad[2];
+    triangles.row(row + 1) << quad[0], quad[2], quad[3];
+  }
+  const std::size_t components = face_connected_components(triangles).size();
+  if (components != 1U || !pure_quad_detail::boundary_edges(mesh.quads).empty()) {
+    return reject("mesh/not-closed-single-component");
+  }
+  SurfaceCellComplexCompletionEvidence evidence;
+  evidence.attemptedPatches = 1;
+  evidence.failedPatches = 0;
+  SurfaceCellComplexCompletionProduct product;
+  product.completedPatches = {mesh};
+  product.assembly.success = true;
+  product.assembly.mesh = mesh;
+  product.assembly.connectedComponents = 1;
+  product.assembly.boundaryLoopCount = 0;
+  product.assembly.eulerCharacteristic = pure_quad_detail::mesh_euler_characteristic(mesh.quads);
+  return SurfaceCellComplexCompletionResult::produced(std::move(evidence), std::move(product));
 }
 
 } // namespace directional::geometry

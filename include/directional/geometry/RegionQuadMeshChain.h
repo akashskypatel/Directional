@@ -19,6 +19,7 @@
 #include <directional/geometry/CertifiedQuadComplexAssembly.h>
 #include <directional/geometry/GlobalConformityBaseline.h>
 #include <directional/geometry/GlobalTopologyPlan.h>
+#include <directional/geometry/PatchDescriptor.h>
 #include <directional/geometry/QuadAssemblyResourceAdmission.h>
 #include <directional/geometry/RegionFillFragments.h>
 #include <directional/geometry/RegionFillTriangulation.h>
@@ -134,6 +135,15 @@ struct RegionQuadChainOutcome {
     const std::vector<BaselineConformitySideBalanceReceipt> &balances);
 
 /**
+ * Whether the layout lies in the chain's declared domain: closed, one connected
+ * component, every region with four corner sides, and a positive balance. The
+ * pipeline offers the chain only inside this domain.
+ */
+[[nodiscard]] bool inside_region_quad_chain_domain(
+    const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network,
+    const GlobalConformityBaselinePlan &baseline);
+
+/**
  * Builds the region quad mesh from the plan snapshots: boundary schedules and
  * corner sides from the plan, then fill fragments, triangulation, square
  * maps, embedded discs, quad supports (each region's support passing
@@ -157,7 +167,8 @@ struct RegionQuadChainOutcome {
  * square maps, quad supports, assembly) from the corner sides and the built
  * triangulations before the first square map, and the seams and mesh from
  * the built quad supports before certify_seam_reciprocity. Each stage also
- * keeps its own entry admission. Nothing is printed; no pipeline calls this.
+ * keeps its own entry admission. Nothing is printed. The pipeline calls this
+ * only for a layout inside the declared domain (inside_region_quad_chain_domain).
  */
 [[nodiscard]] RegionQuadChainResult build_region_quad_mesh(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
@@ -165,6 +176,17 @@ struct RegionQuadChainOutcome {
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget,
     std::size_t separationWorkLimit = kRegionQuadSupportWorkLimit);
+
+/**
+ * The surface-cell completion that a chain run offers in place of ordinary
+ * completion. Nothing when the chain is not applicable, so ordinary completion
+ * runs. A chain rejection, and a mesh that is not closed and connected, is a
+ * rejected completion of kind PatchCompletionRejected with detail
+ * "region-quad-chain/<stage>/<reason>". A produced mesh is a one-patch
+ * completion whose assembly is that mesh.
+ */
+[[nodiscard]] std::optional<SurfaceCellComplexCompletionResult>
+region_quad_chain_completion(const RegionQuadChainResult &chain);
 
 } // namespace directional::geometry
 
