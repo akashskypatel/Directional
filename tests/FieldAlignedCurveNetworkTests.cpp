@@ -27112,28 +27112,21 @@ TEST(FieldAlignedCurveNetwork, SphereAtFourteenHundredthsIsAClosedQuadSphereWith
   }
   EXPECT_EQ(1U, directional::geometry::face_connected_components(triangles).size());
 
-  // The optimizer moves each singularity off its source vertex, so placement is
-  // checked against the requested target edge length: every irregular vertex lies
-  // within half of it from its nearest prescribed vertex, and the nearest prescribed
-  // vertices of the irregular vertices are all different.
+  // Each prescribed vertex carries exactly one irregular output vertex, at its
+  // position to floating-point precision, and every irregular vertex is one of them.
   const double diagonal = (fixture.mesh.V.colwise().maxCoeff() -
                            fixture.mesh.V.colwise().minCoeff())
                               .norm();
-  const double halfTargetEdge = 0.5 * options.lengthRatio * diagonal;
-  std::set<int> nearestPrescribed;
-  for (const int v : irregular) {
-    int nearest = -1;
-    double distance = std::numeric_limits<double>::infinity();
-    for (const int source : prescribed) {
-      const double candidate = (V.row(v) - fixture.mesh.V.row(source)).norm();
-      if (candidate < distance) {
-        distance = candidate;
-        nearest = source;
-      }
+  const double tolerance = 1e-12 * diagonal;
+  std::set<int> matched;
+  for (const int source : prescribed) {
+    std::vector<int> atSource;
+    for (const int v : irregular) {
+      if ((V.row(v) - fixture.mesh.V.row(source)).norm() <= tolerance) atSource.push_back(v);
     }
-    EXPECT_LE(distance, halfTargetEdge)
-        << "irregular output vertex " << v << " is not near a prescribed vertex";
-    nearestPrescribed.insert(nearest);
+    EXPECT_EQ(1U, atSource.size())
+        << "prescribed vertex " << source << " must carry exactly one irregular vertex";
+    matched.insert(atSource.begin(), atSource.end());
   }
-  EXPECT_EQ(8U, nearestPrescribed.size());
+  EXPECT_EQ(8U, matched.size());
 }
