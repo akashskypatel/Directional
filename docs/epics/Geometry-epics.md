@@ -71,7 +71,7 @@ The target path resolves the request before field generation or backend dispatch
 | Occurrence and quotient products exist, but lineage can trust stored records and hashes | Derive expected identities from source and cell authority | E06-T01 through E06-T09 |
 | The region chain schedules before it derives corner sides | Preflight each cut disk and solve count constraints before one shared schedule freezes | E07-T01, E07-T02, and E07-T14 |
 | The chain accepts a narrow disc family and omits fill, assembly, and verifier cases | Add declared disk fills, field orientation, complete assembly, lineage, and shared verification | E07-T06 through E07-T10 and E07-T14 through E07-T24 |
-| No production caller reaches the chain | Add opt-in routing after the listed E03, E04, E06, and E09 task gates | E07-T11 |
+| The pipeline calls the chain only inside its declared domain: closed, one component, four corner sides per region, and positive side balance | Extend the route beyond that domain after the listed E03, E04, E06, and E09 task gates | E07-T11 |
 | No bounded degraded-region producer exists | Design and implement one single-shot D2 producer under the shared ledger | E07-T12 and E07-T13 |
 | Optional optimization can change geometry before final acceptance | Recheck each immutable candidate against the same hard plan | E07-T19 and E04-T04 |
 
@@ -91,7 +91,7 @@ These findings guide the tasks. They do not report test results.
 | Periodic annulus | SurfaceCellTracing.cpp builds periodic routes. SurfaceCellsPhase10Tests.cpp:1979-2046 checks a non-empty route and materialization | Keep this regression. Add a full receiver-side selection manifest |
 | Nonzero monodromy | SurfaceCellsPhase10Tests.cpp:4737-4790 checks quarter-turn and half-turn rejection cases | Keep those mismatch negatives. Add a declared-match positive case |
 | Route reversal | SurfaceCellTracing.cpp:12250-12259 reverses a segment's entryRoute in place | Map the reversed entry route to the adjacent interval |
-| Region chain | RegionQuadMeshChain.cpp:102-257 runs schedules, corner sides, fragments, maps, discs, support, seams, assembly, and mesh | Move fill checks before count selection |
+| Region chain | RegionQuadMeshChain.cpp:177-332 runs schedules, corner sides, fragments, maps, discs, support, seams, assembly, and mesh | Move fill checks before count selection |
 | Corner sides | RegionCornerSides.cpp:33-167 rejects unsupported arcs and contacts | Add checked hard-feature, cut, seam, and singular-sector domains |
 | Region chart | RegionSquareMap.cpp:316-424 uses rounded weights and dense rational elimination | Use a rational proposal or direct placement. Certify every oriented triangle |
 | Chain lineage | RegionQuadMeshChain.cpp builds lineage and hashes but does not call the shared validator | Check lineage before a chain product can publish |
