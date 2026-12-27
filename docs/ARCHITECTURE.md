@@ -271,7 +271,7 @@ Implemented in `authority/ExactTangentRays.h` (no floating point; square roots a
 
 ## Region quad-mesh chain
 
-`build_region_quad_mesh` (`src/geometry/RegionQuadMeshChain.cpp:102`, declared `include/directional/geometry/RegionQuadMeshChain.h:140`) runs ten stages in enum order and stops at the first failure. It returns `RegionQuadChainProducts`, or `RegionQuadChainFailure { stage; optional<StagedAdmissionRefusal> admission; const char *reason; optional<NetworkRegionId> region; vector<stage> completed }`. An admission refusal sets `admission`, uses the resource-admission failure name as `reason`, carries no region, and names the stage it guarded. Other failures use the stage's own failure name.
+`build_region_quad_mesh` (`src/geometry/RegionQuadMeshChain.cpp:102`, declared `include/directional/geometry/RegionQuadMeshChain.h:140`) runs ten stages in enum order and stops at the first failure. It does not test the declared domain itself; the pipeline calls it only inside that domain (see Pipeline use). It returns `RegionQuadChainProducts`, or `RegionQuadChainFailure { stage; optional<StagedAdmissionRefusal> admission; const char *reason; optional<NetworkRegionId> region; vector<stage> completed }`. An admission refusal sets `admission`, uses the resource-admission failure name as `reason`, carries no region, and names the stage it guarded. Other failures use the stage's own failure name.
 
 ### Stage table
 
@@ -314,7 +314,15 @@ The square map requires four sides. The assembly in `src/geometry/CertifiedQuadC
 
 ### Refusal classification
 
-`classify_region_quad_chain_failure` (pure) returns `RegionQuadChainOutcome { kind; stage; reason; region, admission }`, with kinds `NotApplicable` and `Rejected`. NotApplicable applies only to the reasons listed per stage in the table (CornerSides 3, Triangulation 1, Discs 4). Admission refusals and all other or unlisted reasons are Rejected. This is the current helper classifier. A strict caller must distinguish a preflight decline from an invalid count in a committed plan. See `tests/SurfaceCellTracingDisplayTests.cpp:6522` and `:6657`.
+`classify_region_quad_chain_failure` (pure) returns `RegionQuadChainOutcome { kind; stage; reason; region, admission }`, with kinds `NotApplicable` and `Rejected`. NotApplicable applies only to the reasons listed per stage in the table (CornerSides 3, Triangulation 1, Discs 4). Admission refusals and all other or unlisted reasons are Rejected. This is the current helper classifier. A strict caller must distinguish a domain decline from an invalid count in a committed plan. See `tests/SurfaceCellTracingDisplayTests.cpp:6522` and `:6657`.
+
+### Pipeline use
+
+The surface-cell pipeline offers the chain before ordinary completion, and only inside its declared domain (`inside_region_quad_chain_domain`): the layout is closed (every arc bounds two region boundary occurrences), forms one connected component, gives every region four corner sides, and has a positive side balance (every balance solved, every span count positive). Outside that domain the chain is not offered and ordinary completion runs. `region_quad_chain_completion` maps the outcome: nothing for NotApplicable, so ordinary completion runs; a `PatchCompletionRejected` refusal, with detail `region-quad-chain/<stage>/<reason>`, for any other failure, which is terminal; and, for a closed, one-component mesh, a one-patch produced completion whose assembly is that mesh. A produced chain result is recorded as the `region-quad-chain` producer. Its vertices carry exact source provenance, so the optimizer is told to project each vertex back to its provenance entity; the prescribed singular vertices therefore stay at their source vertices.
+
+### Thin-strip retry
+
+When the first layout is refused, is closed, and proves a side balance infeasible, the layout is built again with its thin strips collapsed at the requested target length (`lengthRatio` times the bounding-box diagonal, or the absolute target length). Only a proved infeasible side balance triggers the retry; every other side-balance outcome, and an empty schedule, keeps the first refusal. The collapsed layout is used only when its pass produces and its balance is positive; otherwise the first refusal is returned unchanged. Each removal is recorded in `RemeshDiagnostics::surfaceCellStripRemovals` (removed trace, kept trace, separation, threshold), and a result with removals carries the soft miss `thinStripRemoved`. The collapse never changes Mandatory edges, merges singular vertices, or changes topology or the total index (`FieldAlignedCurveNetwork::make_collapsing_thin_strips`).
 
 ## Testing architecture
 
