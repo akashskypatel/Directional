@@ -434,7 +434,7 @@ This is a source audit. Historical fixture observations below are unverified on 
 | Edge-port departure and vertex outflow follow | implemented, runtime unverified | `SurfaceCellTracing.cpp:2171`, `:1916` |
 | Square map, rounded mean-value weights followed by rational elimination | implemented | `src/geometry/RegionSquareMap.cpp:351` |
 | Four-sided disc: pentagon-triangle family, exact hub intersection | implemented | `src/geometry/FourSidedDiscQuadrangulation.cpp:299-311`, `src/geometry/PentagonTriangleSpokes.h` |
-| Corner-side and disc domain refusals as typed reasons | implemented | `src/geometry/RegionCornerSides.cpp:22-28`, `src/geometry/RegionQuadMeshChain.cpp:85-93` |
+| Corner-side and disc domain refusals as typed reasons | implemented | `src/geometry/RegionCornerSides.cpp:22-28`, `src/geometry/RegionQuadMeshChain.cpp:89-97` |
 | Region support location and lift certificate | implemented | `src/geometry/RegionQuadSupport.cpp:273`, called at `RegionQuadMeshChain.cpp:269-276` |
 | Chained rim schedules | partial: opt-in, default off | `include/directional/pipeline/RemeshPipeline.h:172`, `src/pipeline/RemeshPipeline.cpp:13570` |
 | Stitch and authoritative identity, cycle hashing | implemented | `src/geometry/PureQuadCompletion.cpp:181` |
@@ -477,7 +477,7 @@ Canonical source order. `compute_source_canonical_order` in `src/authority/Sourc
 1. Isolate exact admission, field generation and the selected backend. Prove there is no integration or factorization dependency on every strict route. Preserve legacy compatibility outside it.
 2. Carry rational point and path witnesses through events and the cut arrangement. Verify restoration of the physical source including boundary and nonseparating rail banks.
 3. Move fill preflight before schedule selection. Require the chosen count equations and bijective interval consumption before dispatching disk interiors.
-4. Integrate only producers that satisfy the shared disk contract. Extend the test-only chain to physical boundaries, multiple components, marked carriers and complete overlays before considering it a production substitute.
+4. Integrate only producers that satisfy the shared disk contract. The region quad-mesh chain feeds the pipeline only inside its declared domain. Extend it to physical boundaries, multiple components, marked carriers and complete overlays before considering it a production substitute outside that domain.
 5. Verify the actual assembled result and each changed realization. Bind verification, quality, lineage and resource receipts to publication through all adapters. Run the adversarial and representative matrices before any default switch.
 
 ### Known gaps by area
@@ -495,14 +495,14 @@ Canonical source order. `compute_source_canonical_order` in `src/authority/Sourc
 - Interior size grading is unbuilt, so chained schedules stay off. Grading on chained multi-face seams is open. Its owner is the region producer.
 - Per-disc dispatch is not implemented. The phase-front cascade iterates source-topology regions (`src/geometry/SurfaceCellTracing.cpp:20860-20905`).
 - Component dispatch is default-off, and the default route still owns rail inputs. Parallel component mode is opt-in (`src/pipeline/RemeshPipeline.cpp:18010-18016`). The aggregate identity-cache path runs only in that mode.
-- The test-only chain does not feed pipeline completion. It has staged admission (`RegionQuadMeshChain.cpp:203,216,235,285`). A shared production ledger across all producers, adapters and verification is still required.
+- The region quad-mesh chain feeds pipeline completion only inside its declared domain. Elsewhere ordinary completion runs. The chain has staged admission (`RegionQuadMeshChain.cpp:203,216,235,285`). A shared production ledger across all producers, adapters and verification is still required.
 - Rail-topology refusals report stage `feature`, although a `rails` product is recorded at `RemeshPipeline.cpp:13146`.
 - Source-grid activation conditions are visible in the completion branch. A configured recovery attempt must remain observable even if it fails.
 - Verify preservation of cross-sheet rejection sites through each adapter.
 
 **Region quad-mesh chain**
-- The chain has no production caller. Its output is test-only until a production consumer is wired.
-- Completion lineage validation is not applied to chain output. Chain lineage completeness requires vertex and quad lineage plus both cycle hashes. The target contract requires full lineage on every route.
+- The pipeline offers the chain only inside its declared domain: a closed layout of one component, four corner sides in every region and a positive side balance. It is not a substitute for ordinary completion outside that domain.
+- Chain output used by the pipeline goes through completion lineage validation. A direct `build_region_quad_mesh` call does not run it. Chain lineage completeness requires vertex and quad lineage plus both cycle hashes. The target contract requires full lineage on every route.
 - Schedules and corner sides are constructed before the first staged admission. Seam storage and mesh conversion have a demand term in `QuadAssemblyResourceAdmission.cpp`. Check actual peak allocations and intermediate arithmetic against those estimates.
 - Support location costs O(Q × T). Size-aware support and certificate charges are not built.
 - The ambiguous-source-sheet guard in support has not been reached by real input.
