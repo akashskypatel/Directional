@@ -26994,8 +26994,8 @@ TEST(FieldAlignedCurveNetwork, RegionQuadChainRejectionIsATerminalCompletionRefu
 }
 
 // The closed predicate that the chain's declared domain reads, on the closed sphere and on the
-// open plane. An open layout the pipeline produces also fails the corner predicate, so
-// removing this check alone changes no outcome; this test pins the predicate's value.
+// open plane. The chain's corner-side stage declines the plane's boundary arcs itself, so
+// removing this check alone changes no outcome on the plane; this test pins the predicate.
 TEST(FieldAlignedCurveNetwork, GlobalTopologyClosednessSeparatesTheSphereFromTheOpenPlane) {
   const Cp4cProductionFixture sphere = build_cp4c_pipeline_products_fixture(
       "sphere_prescribed", "prescribed sphere", cp4c_remesh_options());
@@ -27011,19 +27011,27 @@ TEST(FieldAlignedCurveNetwork, GlobalTopologyClosednessSeparatesTheSphereFromThe
 
 // An open layout is outside the declared domain, so the pipeline does not offer it the chain.
 TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAShapeWithABoundary) {
-  const Cp4cProductionFixture plane =
-      build_cp4c_pipeline_products_fixture("plane", "plane", cp4c_remesh_options());
-  ASSERT_TRUE(plane.loadError.empty()) << plane.loadError;
-  ASSERT_TRUE(plane.sourceAuthority.has_value());
-  ASSERT_TRUE(plane.network.has_value());
-  ASSERT_TRUE(plane.plan.has_value());
-  ASSERT_TRUE(plane.baseline.has_value());
-  EXPECT_FALSE(directional::geometry::inside_region_quad_chain_domain(
-      *plane.plan, *plane.network, *plane.baseline));
-  // Ordinary completion produces the shape: the chain was not offered it.
-  ASSERT_TRUE(plane.remeshResult.has_value());
-  EXPECT_NE("region-quad-chain",
-            plane.remeshResult->diagnostics.surfaceCellAuthoritativeProducerDisposition);
+  for (const char *name : {"plane", "cylinder"}) {
+    const Cp4cProductionFixture shape =
+        build_cp4c_pipeline_products_fixture(name, name, cp4c_remesh_options());
+    ASSERT_TRUE(shape.loadError.empty()) << shape.loadError;
+    ASSERT_TRUE(shape.sourceAuthority.has_value());
+    ASSERT_TRUE(shape.network.has_value());
+    ASSERT_TRUE(shape.plan.has_value());
+    ASSERT_TRUE(shape.baseline.has_value());
+    EXPECT_FALSE(directional::geometry::inside_region_quad_chain_domain(
+        *shape.plan, *shape.network, *shape.baseline));
+    // The chain itself answers NotApplicable for the boundary arcs.
+    const auto chain = directional::geometry::build_region_quad_mesh(
+        shape.mesh.V, shape.mesh.F, *shape.sourceAuthority, *shape.network, *shape.plan,
+        *shape.baseline);
+    EXPECT_FALSE(directional::geometry::region_quad_chain_completion(chain).has_value());
+    // Ordinary completion produces the shape, and no region-quad-chain result is recorded.
+    ASSERT_TRUE(shape.remeshResult.has_value());
+    EXPECT_TRUE(shape.remeshResult->is_produced());
+    EXPECT_NE("region-quad-chain",
+              shape.remeshResult->diagnostics.surfaceCellAuthoritativeProducerDisposition);
+  }
 }
 
 // The uncollapsed sphere is closed and every region has four corners, but its balance has no
