@@ -56,7 +56,7 @@ E02-T15 preserves exact coordinate values. E08-T01 owns source-topology admissio
 
 ## Present behavior and target path
 
-The current public path defaults to LegacyInteger. SurfaceCells is opt-in. Some mesh-only entry points extract a floating field before backend selection. The SurfaceCells route has field, trace, arrangement, completion, lineage, and optimization stages. A separate ten-stage region chain exists in compiled source and has test callers. Source review found no production caller for that chain.
+The current public path defaults to LegacyInteger. SurfaceCells is opt-in. Some mesh-only entry points extract a floating field before backend selection. The SurfaceCells route has field, trace, arrangement, completion, lineage, and optimization stages. A separate ten-stage region chain exists in compiled source and has test callers. The SurfaceCells route calls it only inside its declared domain (`src/pipeline/RemeshPipeline.cpp:15143-15147`).
 
 The region chain schedules boundaries before it derives corner sides. It supports a limited four-sided construction domain. Its square map uses rounded weights and dense rational elimination. The chain builds lineage records and cycle hashes, but it does not call the completed-output lineage validator.
 
@@ -106,7 +106,7 @@ These findings guide the tasks. They do not report test results.
 | G2. Routes and cuts | E05-T01 through E05-T14 | Route, event, monodromy, index, port, termination, and cut-disk checks pass positive and tamper cases | E06 and E07 consume immutable products |
 | G3. Identity and lineage | E06-T01 through E06-T09 | Identity keys do not depend on row order. Current producers pass source-derived checks | E07 uses one identity and validation contract |
 | G4. Region geometry | E07-T01 through E07-T10, E07-T14 through E07-T18, and E07-T20 through E07-T24 | The chain solves counts, fills disks, orients and assembles candidates, then checks them | Local work uses the Phase 2 contracts |
-| G5. Pipeline integration | E07-T11 and E07-T19 | The opt-in chain and optional improvement use strict routing and shared checks | E07-T11 waits for E04-T01, E04-T07 through E04-T10, E06-T08/T09, and E09-T03/T04. E07-T19 also waits for E09-T03/T04 |
+| G5. Pipeline integration | E07-T11 and E07-T19 | The chain route runs inside its declared domain. Its extension beyond that domain and optional improvement use strict routing and shared checks | E07-T11 waits for E04-T01, E04-T07 through E04-T10, E06-T08/T09, and E09-T03/T04. E07-T19 also waits for E09-T03/T04 |
 | G6. Degraded product | E07-T12 and E07-T13 | One bounded D2 producer preserves the fixed plan and never receives D0 | E04 assigns the disposition |
 
 Complete G1 before E05 route fixes. Complete G2 before E06 producer identity changes. E07 local construction may proceed after Phase 2. E07 production activation and optional improvement wait for E04-T01 and E04-T07 through E04-T10, E06-T08/T09, and E09-T03/T04. E03-T08 gates D0. Local candidate generation does not wait for calibrated quality thresholds.
@@ -133,9 +133,9 @@ The linked phase files hold the canonical task cards. Each card gives its purpos
 
 ## Epic E07 — Region chain completion and integration
 
-**Goal.** Build each admitted cut disk with exact source support, shared schedules, checked seams, and complete lineage. Add an opt-in production route. Keep fallback and disposition policy in E04.
+**Goal.** Build each admitted cut disk with exact source support, shared schedules, checked seams, and complete lineage. Extend the production route beyond its declared domain. Keep fallback and disposition policy in E04.
 
-**Current-to-target change.** CMake compiles the chain and tests call it. No production code calls it. It schedules before it derives corner sides. CornerSides rejects hard-feature and cut arcs. The four-sided constructor supports a limited domain. The square map uses rounded weights and dense rational elimination. The chain does not call the shared lineage validator. New local work must pass the geometry gates in Phase 3. Public dispatch and D2 wait for E09-T03/T04.
+**Current-to-target change.** CMake compiles the chain, tests call it, and the SurfaceCells route calls it inside its declared domain. It schedules before it derives corner sides. CornerSides rejects hard-feature and cut arcs. The four-sided constructor supports a limited domain. The square map uses rounded weights and dense rational elimination. The chain does not call the shared lineage validator. New local work must pass the geometry gates in Phase 3. Public dispatch and D2 wait for E09-T03/T04.
 
 ## Epic exit criteria
 
@@ -192,7 +192,7 @@ The linked phase files hold the canonical task cards. Each card gives its purpos
 | E07-S06 | E07-T02, E07-T14 | Count each chained span once |
 | E07-S07 | E07-T09, E07-T18 | Check lineage and the complete candidate |
 | E07-S08 | E07-T10 | Dispatch each disk with one schedule lookup |
-| E07-S09 | E07-T11 | Add the opt-in route after shared gates and E09 |
+| E07-S09 | E07-T11 | Extend the route beyond its declared domain after shared gates and E09 |
 | E07-S10 | E07-T12, E07-T13 | Approve the algorithm before implementation |
 
 The revised design adds E02-T15 through E02-T17 for source decoding, field import, and event order. It adds E05-T11 through E05-T14 for index and port checks, termination, overlap rules, and cut carriers. It adds E07-T14 through E07-T24 for preferred counts, constrained count solving, disk fills, field orientation, charting, assembly, shared verification, and optional improvement.
