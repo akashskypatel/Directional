@@ -776,11 +776,40 @@ const FixtureRun &prescribed_sphere_run() {
   return run;
 }
 
+// Names a node without its number: a singular node by its source vertex, a
+// contact node by the port of the trace that stops at it.
+std::string sphere_node_name(const directional::geometry::FieldAlignedCurveNetwork &net,
+                             const directional::authority::NetworkNodeId node) {
+  for (const auto &port : net.singularity_ports()) {
+    if (port.node == node) return "vertex " + std::to_string(port.sourceVertex.index());
+  }
+  for (const auto &event : net.events()) {
+    if (event.node != node) continue;
+    for (const auto &incidence : event.incidences) {
+      if (incidence.role != directional::geometry::FieldAlignedTraceEventRole::Terminal) {
+        continue;
+      }
+      for (const auto &candidate : net.candidate_traces()) {
+        if (candidate.id != incidence.trace) continue;
+        for (const auto &port : net.singularity_ports()) {
+          if (port.id == candidate.port) {
+            return "stop " + std::to_string(port.sourceVertex.index()) + ":" +
+                   std::to_string(port.ordinal);
+          }
+        }
+      }
+    }
+  }
+  return "unnamed";
+}
+
 } // namespace
 
 // Every region of the prescribed sphere's production plan turns through four
 // one-quarter-turn corners, and the corners delimit the sides measured from
 // its A3 schedule. A T-node is flat where one trace continues through it.
+// Corners are named by sphere_node_name, so the table does not depend on
+// node numbering.
 TEST(RegionCornerSides, PrescribedSphereRegionsTurnAtFourQuarterTurnCorners) {
   const auto &snapshots =
       prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
@@ -802,20 +831,23 @@ TEST(RegionCornerSides, PrescribedSphereRegionsTurnAtFourQuarterTurnCorners) {
              std::get<directional::geometry::RegionCornerSidesFailure>(built)
                  .reason);
 
+  const auto &network = *snapshots.fieldAlignedCurveNetwork;
   struct Expected {
-    std::vector<std::size_t> corners;
+    std::vector<std::string> corners;
     std::vector<std::size_t> sides;
-    std::set<std::size_t> flat;
+    std::set<std::string> flat;
   };
   const std::map<std::size_t, Expected> expected{
-      {0U, {{8U, 0U, 4U, 5U}, {30U, 35U, 35U, 32U}, {}}},
-      {1U, {{0U, 1U, 3U, 2U}, {31U, 35U, 35U, 31U}, {8U, 9U}}},
-      {2U, {{1U, 8U, 5U, 10U}, {1U, 32U, 1U, 32U}, {}}},
-      {3U, {{0U, 9U, 6U, 4U}, {30U, 32U, 35U, 35U}, {}}},
-      {4U, {{9U, 2U, 11U, 6U}, {1U, 32U, 1U, 32U}, {}}},
-      {5U, {{1U, 10U, 7U, 3U}, {32U, 30U, 35U, 35U}, {}}},
-      {6U, {{11U, 2U, 3U, 7U}, {32U, 35U, 35U, 30U}, {}}},
-      {7U, {{4U, 6U, 7U, 5U}, {35U, 31U, 31U, 35U}, {10U, 11U}}}};
+      {0U, {{"stop 34:2", "vertex 0", "vertex 25", "vertex 34"}, {30U, 35U, 35U, 32U}, {}}},
+      {1U, {{"vertex 0", "vertex 8", "vertex 24", "vertex 21"}, {31U, 35U, 35U, 31U},
+            {"stop 34:2", "stop 45:2"}}},
+      {2U, {{"vertex 8", "stop 34:2", "vertex 34", "stop 8:2"}, {1U, 32U, 1U, 32U}, {}}},
+      {3U, {{"vertex 0", "stop 45:2", "vertex 45", "vertex 25"}, {30U, 32U, 35U, 35U}, {}}},
+      {4U, {{"stop 45:2", "vertex 21", "stop 21:2", "vertex 45"}, {1U, 32U, 1U, 32U}, {}}},
+      {5U, {{"vertex 8", "stop 8:2", "vertex 49", "vertex 24"}, {32U, 30U, 35U, 35U}, {}}},
+      {6U, {{"stop 21:2", "vertex 21", "vertex 24", "vertex 49"}, {32U, 35U, 35U, 30U}, {}}},
+      {7U, {{"vertex 25", "vertex 45", "vertex 49", "vertex 34"}, {35U, 31U, 31U, 35U},
+            {"stop 8:2", "stop 21:2"}}}};
   ASSERT_EQ(bound->size(), regions->size());
   ASSERT_EQ(expected.size(), regions->size());
   for (std::size_t index = 0U; index < regions->size(); ++index) {
@@ -828,16 +860,19 @@ TEST(RegionCornerSides, PrescribedSphereRegionsTurnAtFourQuarterTurnCorners) {
     const Expected &want = found->second;
     ASSERT_EQ(want.corners.size(), region.corners.size());
     ASSERT_EQ(want.sides.size(), region.sides.size());
-    std::set<std::size_t> flat;
-    for (const auto &side : schedule.sides) flat.insert(side.startNode.index());
+    std::set<std::string> flat;
+    for (const auto &side : schedule.sides) {
+      flat.insert(sphere_node_name(network, side.startNode));
+    }
     std::size_t covered = 0U;
     for (std::size_t k = 0U; k < region.corners.size(); ++k) {
       const auto &corner = region.corners[k];
-      EXPECT_EQ(want.corners[k], corner.node.index());
+      const auto name = sphere_node_name(network, corner.node);
+      EXPECT_EQ(want.corners[k], name);
       EXPECT_EQ(1, corner.quarterTurns);
       ASSERT_LT(corner.scheduleSide, schedule.sides.size());
       EXPECT_EQ(corner.node, schedule.sides[corner.scheduleSide].startNode);
-      flat.erase(corner.node.index());
+      flat.erase(name);
       const auto &side = region.sides[k];
       EXPECT_EQ(corner.scheduleSide, side.firstScheduleSide);
       EXPECT_EQ(std::to_string(want.sides[k]), side.count.to_string());
