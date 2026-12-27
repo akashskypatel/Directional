@@ -271,7 +271,7 @@ Implemented in `authority/ExactTangentRays.h` (no floating point; square roots a
 
 ## Region quad-mesh chain
 
-`build_region_quad_mesh` (`src/geometry/RegionQuadMeshChain.cpp:102`, declared `include/directional/geometry/RegionQuadMeshChain.h:140`) runs ten stages in enum order and stops at the first failure. It does not test the declared domain itself; the pipeline calls it only inside that domain (see Pipeline use). It returns `RegionQuadChainProducts`, or `RegionQuadChainFailure { stage; optional<StagedAdmissionRefusal> admission; const char *reason; optional<NetworkRegionId> region; vector<stage> completed }`. An admission refusal sets `admission`, uses the resource-admission failure name as `reason`, carries no region, and names the stage it guarded. Other failures use the stage's own failure name.
+`build_region_quad_mesh` (`src/geometry/RegionQuadMeshChain.cpp:177`, declared `include/directional/geometry/RegionQuadMeshChain.h:173`) runs ten stages in enum order and stops at the first failure. It does not test the declared domain itself; the pipeline calls it only inside that domain (see Pipeline use). It returns `RegionQuadChainProducts`, or `RegionQuadChainFailure { stage; optional<StagedAdmissionRefusal> admission; const char *reason; optional<NetworkRegionId> region; vector<stage> completed }`. An admission refusal sets `admission`, uses the resource-admission failure name as `reason`, carries no region, and names the stage it guarded. Other failures use the stage's own failure name.
 
 ### Stage table
 
@@ -435,7 +435,7 @@ This is a source audit. Historical fixture observations below are unverified on 
 | Square map, rounded mean-value weights followed by rational elimination | implemented | `src/geometry/RegionSquareMap.cpp:351` |
 | Four-sided disc: pentagon-triangle family, exact hub intersection | implemented | `src/geometry/FourSidedDiscQuadrangulation.cpp:299-311`, `src/geometry/PentagonTriangleSpokes.h` |
 | Corner-side and disc domain refusals as typed reasons | implemented | `src/geometry/RegionCornerSides.cpp:22-28`, `src/geometry/RegionQuadMeshChain.cpp:85-93` |
-| Region support location and lift certificate | implemented | `src/geometry/RegionQuadSupport.cpp:273`, called at `RegionQuadMeshChain.cpp:194-201` |
+| Region support location and lift certificate | implemented | `src/geometry/RegionQuadSupport.cpp:273`, called at `RegionQuadMeshChain.cpp:269-276` |
 | Chained rim schedules | partial: opt-in, default off | `include/directional/pipeline/RemeshPipeline.h:172`, `src/pipeline/RemeshPipeline.cpp:13570` |
 | Stitch and authoritative identity, cycle hashing | implemented | `src/geometry/PureQuadCompletion.cpp:181` |
 | Completed-output lineage validation | implemented | `src/geometry/PureQuadCompletion.cpp:4445` |
@@ -495,7 +495,7 @@ Canonical source order. `compute_source_canonical_order` in `src/authority/Sourc
 - Interior size grading is unbuilt, so chained schedules stay off. Grading on chained multi-face seams is open. Its owner is the region producer.
 - Per-disc dispatch is not implemented. The phase-front cascade iterates source-topology regions (`src/geometry/SurfaceCellTracing.cpp:20860-20905`).
 - Component dispatch is default-off, and the default route still owns rail inputs. Parallel component mode is opt-in (`src/pipeline/RemeshPipeline.cpp:18010-18016`). The aggregate identity-cache path runs only in that mode.
-- The test-only chain does not feed pipeline completion. It has staged admission (`RegionQuadMeshChain.cpp:128,141,160,210`). A shared production ledger across all producers, adapters and verification is still required.
+- The test-only chain does not feed pipeline completion. It has staged admission (`RegionQuadMeshChain.cpp:203,216,235,285`). A shared production ledger across all producers, adapters and verification is still required.
 - Rail-topology refusals report stage `feature`, although a `rails` product is recorded at `RemeshPipeline.cpp:13146`.
 - Source-grid activation conditions are visible in the completion branch. A configured recovery attempt must remain observable even if it fails.
 - Verify preservation of cross-sheet rejection sites through each adapter.
