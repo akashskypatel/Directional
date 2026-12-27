@@ -26292,27 +26292,45 @@ using directional::geometry::FieldAlignedNetworkEventIncidence;
 
 namespace {
 
+// The default-options pipeline run of a committed fixture, built on first use from the
+// same inputs. Tests read this one const object. A test that changes anything copies it.
+const Cp4cProductionFixture &shared_pipeline_fixture(const char *stem, const char *name) {
+  static std::map<std::string, Cp4cProductionFixture> fixtures;
+  const auto found = fixtures.find(stem);
+  if (found != fixtures.end()) return found->second;
+  return fixtures.emplace(stem, build_cp4c_pipeline_products_fixture(stem, name)).first->second;
+}
+
 struct SphereStripCase {
-  Cp4cProductionFixture fixture;
+  const Cp4cProductionFixture &fixture;
   FieldAlignedCurveNetworkCandidate candidate;
   double threshold = 0.0;
 };
 
+// The uncollapsed candidate of the shared prescribed sphere, built on first use.
+// Every sphere case copies it, so no test changes the shared candidate.
+const std::optional<FieldAlignedCurveNetworkCandidate> &shared_sphere_candidate() {
+  static const std::optional<FieldAlignedCurveNetworkCandidate> candidate = [] {
+    const Cp4cProductionFixture &fixture =
+        shared_pipeline_fixture("sphere_prescribed", "prescribed sphere");
+    if (!fixture.loadError.empty() || !fixture.sourceAuthority || !fixture.atlas) {
+      return std::optional<FieldAlignedCurveNetworkCandidate>{};
+    }
+    const auto plain = FieldAlignedCurveNetwork::make(
+        fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails);
+    if (!plain) return std::optional<FieldAlignedCurveNetworkCandidate>{};
+    return std::optional<FieldAlignedCurveNetworkCandidate>{plain.value().validation_candidate()};
+  }();
+  return candidate;
+}
+
 // The uncollapsed candidate of the pipeline's prescribed sphere, with the
 // target length for `lengthRatio` (ratio times the bounding-box diagonal).
 std::optional<SphereStripCase> sphere_strip_case(const double lengthRatio) {
+  const auto &candidate = shared_sphere_candidate();
+  if (!candidate) return std::nullopt;
   SphereStripCase result{
-      build_cp4c_pipeline_products_fixture("sphere_prescribed", "prescribed sphere"),
-      {}, 0.0};
-  if (!result.fixture.loadError.empty() || !result.fixture.sourceAuthority ||
-      !result.fixture.atlas) {
-    return std::nullopt;
-  }
-  const auto plain = FieldAlignedCurveNetwork::make(
-      result.fixture.mesh, *result.fixture.sourceAuthority, *result.fixture.atlas,
-      result.fixture.rails);
-  if (!plain) return std::nullopt;
-  result.candidate = plain.value().validation_candidate();
+      shared_pipeline_fixture("sphere_prescribed", "prescribed sphere"), *candidate, 0.0};
   const Eigen::RowVector3d extent = result.fixture.mesh.V.colwise().maxCoeff() -
                                  result.fixture.mesh.V.colwise().minCoeff();
   result.threshold = lengthRatio * extent.norm();
@@ -26683,9 +26701,9 @@ Eigen::VectorXd sphere_target_size(const Eigen::MatrixXd &vertices,
 
 // The prescribed sphere's layout, collapsed by the thin-strip rule at `lengthRatio`
 // when `collapsed` is set, and its baseline with corner facts.
-std::optional<SphereLayoutBaseline> sphere_layout_baseline(const double lengthRatio,
-                                                           const bool collapsed,
-                                                           const bool uniformTarget = false) {
+std::optional<SphereLayoutBaseline> build_sphere_layout_baseline(const double lengthRatio,
+                                                                  const bool collapsed,
+                                                                  const bool uniformTarget) {
   const auto sphere = sphere_strip_case(lengthRatio);
   if (!sphere) return std::nullopt;
   const auto &fixture = sphere->fixture;
@@ -26720,6 +26738,20 @@ std::optional<SphereLayoutBaseline> sphere_layout_baseline(const double lengthRa
                               std::move(baseline.value()), std::move(network.value())};
 }
 
+// The layout for one key, built on first use and shared as a const object.
+const std::optional<SphereLayoutBaseline> &sphere_layout_baseline(const double lengthRatio,
+                                                                  const bool collapsed,
+                                                                  const bool uniformTarget = false) {
+  static std::map<std::tuple<double, bool, bool>, std::optional<SphereLayoutBaseline>> layouts;
+  const auto key = std::make_tuple(lengthRatio, collapsed, uniformTarget);
+  auto found = layouts.find(key);
+  if (found == layouts.end()) {
+    found = layouts.emplace(key, build_sphere_layout_baseline(lengthRatio, collapsed,
+                                                              uniformTarget)).first;
+  }
+  return found->second;
+}
+
 int span_count(const SphereLayoutBaseline &layout, const directional::geometry::GlobalTopologyOrientedArc &side) {
   const directional::geometry::GlobalTopologyArc *arc = layout.topology.find_arc(side.arc);
   if (arc == nullptr) return -1;
@@ -26732,7 +26764,7 @@ int span_count(const SphereLayoutBaseline &layout, const directional::geometry::
 } // namespace
 
 TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersBalanceCubeLayoutWithPositiveCounts) {
-  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  const auto &layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
   ASSERT_TRUE(layout.has_value());
   // The cube layout: six faces, each bounded by four arcs, one per cube edge.
   ASSERT_EQ(6U, layout->topology.regions().size());
@@ -26772,7 +26804,7 @@ TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersBalanceCubeLayoutWithPosi
 // here already are such counts. The predicate must not read "nothing listed" as
 // "not solved".
 TEST(FieldAlignedCurveNetwork, BalancedCubeWithoutAViolatedGroupHasPositiveCounts) {
-  const auto layout = sphere_layout_baseline(0.24, /*collapsed=*/true, /*uniformTarget=*/true);
+  const auto &layout = sphere_layout_baseline(0.24, /*collapsed=*/true, /*uniformTarget=*/true);
   ASSERT_TRUE(layout.has_value());
   ASSERT_EQ(6U, layout->topology.regions().size());
   ASSERT_EQ(12U, layout->baseline.schedule().size());
@@ -26815,7 +26847,7 @@ TEST(FieldAlignedCurveNetwork, OnlyAProvedInfeasibleSideBalanceWarrantsTheThinSt
 }
 
 TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersAreInfeasibleOnUncollapsedLayout) {
-  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/false);
+  const auto &layout = sphere_layout_baseline(0.10, /*collapsed=*/false);
   ASSERT_TRUE(layout.has_value());
   // The uncollapsed layout is closed, and no balance of its counts is positive.
   const auto &balances = layout->baseline.certificate().sideBalances;
@@ -26830,7 +26862,7 @@ TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersAreInfeasibleOnUncollapse
 // four-sided region the corners do not give is refused by that comparison, and by no
 // other check.
 TEST(FieldAlignedCurveNetwork, BaselineValidatorRejectsASideBalanceTheCornersDoNotGive) {
-  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  const auto &layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
   ASSERT_TRUE(layout.has_value());
   const auto candidate = layout->baseline.validation_candidate();
   EXPECT_FALSE(directional::geometry::validate_global_conformity_baseline_candidate(
@@ -26850,7 +26882,7 @@ TEST(FieldAlignedCurveNetwork, BaselineValidatorRejectsASideBalanceTheCornersDoN
 // cube has four corners, so a fact set that drops one disagrees with the network and
 // must produce no plan, while the facts the network gives are accepted.
 TEST(FieldAlignedCurveNetwork, BaselineBuilderRejectsCornerFactsThatDisagreeWithTheNetwork) {
-  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  const auto &layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
   ASSERT_TRUE(layout.has_value());
   EXPECT_TRUE(directional::geometry::build_global_conformity_baseline(
       layout->topology, layout->input, &layout->network));
@@ -26864,7 +26896,7 @@ TEST(FieldAlignedCurveNetwork, BaselineBuilderRejectsCornerFactsThatDisagreeWith
 
 // Corner facts are accepted only with the network that can recompute them.
 TEST(FieldAlignedCurveNetwork, BaselineValidatorRejectsCornerFactsWithoutTheirNetwork) {
-  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  const auto &layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
   ASSERT_TRUE(layout.has_value());
   ASSERT_FALSE(layout->input.regionCorners.empty());
   const auto candidate = layout->baseline.validation_candidate();
@@ -26880,7 +26912,7 @@ TEST(FieldAlignedCurveNetwork, BaselineValidatorRejectsCornerFactsWithoutTheirNe
 // turning four quarter turns. Its runs of equal use would read as four sides, but the
 // rule takes sides only from exactly four corners, so the L shape has none.
 TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersNeverMakeANotchedRegionAGrid) {
-  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  const auto &layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
   ASSERT_TRUE(layout.has_value());
   const std::vector<std::size_t> walk{0U, 1U, 2U, 3U, 4U, 5U};
   directional::geometry::BaselineRegionCorners lShape{
@@ -26903,7 +26935,7 @@ TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersNeverMakeANotchedRegionAG
 // no disk with four sides, so the rule gives it none. Four corners of one quarter turn each
 // turn four, and give the four sides.
 TEST(FieldAlignedCurveNetwork, BaselineSidesFromCornersRequireFourQuarterTurns) {
-  const auto layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  const auto &layout = sphere_layout_baseline(0.10, /*collapsed=*/true);
   ASSERT_TRUE(layout.has_value());
   const std::vector<std::size_t> walk{0U, 1U, 2U, 3U};
   directional::geometry::BaselineRegionCorners straight{
@@ -26958,7 +26990,7 @@ TEST(FieldAlignedCurveNetwork, ThinStripRetryProducesTheSphereThroughTheChain) {
 TEST(FieldAlignedCurveNetwork, RegionQuadChainCompletesTheCollapsedSphereAsAClosedSphere) {
   const auto sphere = sphere_strip_case(0.10);
   ASSERT_TRUE(sphere.has_value());
-  const auto layout = sphere_layout_baseline(0.10, true);
+  const auto &layout = sphere_layout_baseline(0.10, true);
   ASSERT_TRUE(layout.has_value());
   const auto chain = directional::geometry::build_region_quad_mesh(
       sphere->fixture.mesh.V, sphere->fixture.mesh.F, *sphere->fixture.sourceAuthority,
@@ -26977,7 +27009,7 @@ TEST(FieldAlignedCurveNetwork, RegionQuadChainCompletesTheCollapsedSphereAsAClos
 TEST(FieldAlignedCurveNetwork, RegionQuadChainRejectionIsATerminalCompletionRefusal) {
   const auto sphere = sphere_strip_case(0.10);
   ASSERT_TRUE(sphere.has_value());
-  const auto layout = sphere_layout_baseline(0.10, true);
+  const auto &layout = sphere_layout_baseline(0.10, true);
   ASSERT_TRUE(layout.has_value());
   // With no storage the chain refuses at its first admission. That is a
   // rejection rather than a domain decline, so it is refused, not passed on.
@@ -26997,13 +27029,12 @@ TEST(FieldAlignedCurveNetwork, RegionQuadChainRejectionIsATerminalCompletionRefu
 // open plane. The chain's corner-side stage declines the plane's boundary arcs itself, so
 // removing this check alone changes no outcome on the plane; this test pins the predicate.
 TEST(FieldAlignedCurveNetwork, GlobalTopologyClosednessSeparatesTheSphereFromTheOpenPlane) {
-  const Cp4cProductionFixture sphere = build_cp4c_pipeline_products_fixture(
-      "sphere_prescribed", "prescribed sphere", cp4c_remesh_options());
+  const Cp4cProductionFixture &sphere =
+      shared_pipeline_fixture("sphere_prescribed", "prescribed sphere");
   ASSERT_TRUE(sphere.loadError.empty()) << sphere.loadError;
   ASSERT_TRUE(sphere.plan.has_value());
   EXPECT_TRUE(directional::geometry::global_topology_is_closed(*sphere.plan));
-  const Cp4cProductionFixture plane =
-      build_cp4c_pipeline_products_fixture("plane", "plane", cp4c_remesh_options());
+  const Cp4cProductionFixture &plane = shared_pipeline_fixture("plane", "plane");
   ASSERT_TRUE(plane.loadError.empty()) << plane.loadError;
   ASSERT_TRUE(plane.plan.has_value());
   EXPECT_FALSE(directional::geometry::global_topology_is_closed(*plane.plan));
@@ -27012,8 +27043,7 @@ TEST(FieldAlignedCurveNetwork, GlobalTopologyClosednessSeparatesTheSphereFromThe
 // An open layout is outside the declared domain, so the pipeline does not offer it the chain.
 TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAShapeWithABoundary) {
   for (const char *name : {"plane", "cylinder"}) {
-    const Cp4cProductionFixture shape =
-        build_cp4c_pipeline_products_fixture(name, name, cp4c_remesh_options());
+    const Cp4cProductionFixture &shape = shared_pipeline_fixture(name, name);
     ASSERT_TRUE(shape.loadError.empty()) << shape.loadError;
     ASSERT_TRUE(shape.sourceAuthority.has_value());
     ASSERT_TRUE(shape.network.has_value());
@@ -27037,13 +27067,13 @@ TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAShapeWithABoundary) {
 // The uncollapsed sphere is closed and every region has four corners, but its balance has no
 // positive counts, so it is outside the domain. The collapsed sphere is inside it.
 TEST(FieldAlignedCurveNetwork, RegionQuadChainDeclinesAnUnbalancedClosedLayout) {
-  const auto uncollapsed = sphere_layout_baseline(0.10, /*collapsed=*/false);
+  const auto &uncollapsed = sphere_layout_baseline(0.10, /*collapsed=*/false);
   ASSERT_TRUE(uncollapsed.has_value());
   EXPECT_TRUE(directional::geometry::global_topology_is_closed(uncollapsed->topology));
   EXPECT_FALSE(directional::geometry::baseline_balance_is_positive(uncollapsed->baseline));
   EXPECT_FALSE(directional::geometry::inside_region_quad_chain_domain(
       uncollapsed->topology, uncollapsed->network, uncollapsed->baseline));
-  const auto collapsed = sphere_layout_baseline(0.10, /*collapsed=*/true);
+  const auto &collapsed = sphere_layout_baseline(0.10, /*collapsed=*/true);
   ASSERT_TRUE(collapsed.has_value());
   EXPECT_TRUE(directional::geometry::inside_region_quad_chain_domain(
       collapsed->topology, collapsed->network, collapsed->baseline));
