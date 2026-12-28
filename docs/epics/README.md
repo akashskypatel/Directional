@@ -84,6 +84,24 @@ This table is updated as cards change state. Cards not listed here are not start
 | E14-T06 | Replace the bounded orientation of a lineage-less quad | DEFERRED | |
 | E14-T07 | Compute quality measures in exact arithmetic | DEFERRED | |
 
+### Fixture status
+
+A fixture counts as producing only when the auto-generated field also gives a quad mesh. At commit c8e2420cf:
+
+| Fixture | Status | Visual approval |
+| --- | --- | --- |
+| plane | Producing with both fields | Approved |
+| cylinder | Producing with both fields | Approved |
+| close_sheets | Producing with both fields | Approved |
+| multi_face_seam | Producing with both fields | Approved |
+| thin_bent_tube | Producing with both fields | Not yet approved |
+| sphere_prescribed | Producing with both fields | Not yet approved |
+| torus | Refused with the auto-generated field | Not applicable |
+| genus_two | Refused with the auto-generated field | Not applicable |
+| mechanical_feature | Refused with the auto-generated field | Not applicable |
+| bunny_1k_random | Refused with the auto-generated field | Not applicable |
+| vase | Refused with the auto-generated field | Not applicable |
+
 ## Product contract
 
 A strict run returns one complete, verified D0 mesh or a typed failure with no mesh. An extended run may return D1, D2, or D3 only when the caller permits that tier. A D4 result contains diagnostics and no usable mesh. The independent verifier assigns the tier.
