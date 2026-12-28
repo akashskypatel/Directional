@@ -59,6 +59,8 @@ mesh_validation_failure_name(const MeshValidationFailureCode code) {
     return "ChangedEulerCharacteristic";
   case MeshValidationFailureCode::MissingFeatureRail:
     return "MissingFeatureRail";
+  case MeshValidationFailureCode::CoincidentFaceCorners:
+    return "CoincidentFaceCorners";
   }
   return "Unknown";
 }

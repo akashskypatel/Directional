@@ -49,7 +49,8 @@ enum class MeshValidationFailureCode {
   SourcePositionMismatch,
   LocalSheetMismatch,
   ChangedEulerCharacteristic,
-  MissingFeatureRail
+  MissingFeatureRail,
+  CoincidentFaceCorners
 };
 
 struct MeshValidationIssue {
