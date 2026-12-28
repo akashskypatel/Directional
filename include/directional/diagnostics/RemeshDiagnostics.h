@@ -519,6 +519,17 @@ struct SurfaceCellStripRemoval {
   double threshold = 0.0;
 };
 
+// A short connector joined into a four-way crossing (see
+// FieldAlignedCurveNetwork::make_collapsing_thin_strips). Trace indices are the
+// network's trace ids; separation and requestedLength are in source units.
+struct SurfaceCellConnectorJoin {
+  std::int64_t struckTraceIndex = 0;
+  std::int64_t firstTraceIndex = 0;
+  std::int64_t secondTraceIndex = 0;
+  double separation = 0.0;
+  double requestedLength = 0.0;
+};
+
 /** @brief Aggregate machine-readable diagnostics for the remesh pipeline. */
 struct RemeshDiagnostics {
   std::string remeshBackend = "LegacyInteger";
@@ -642,6 +653,7 @@ struct RemeshDiagnostics {
   std::string surfaceCellCompletionParityMutationPhase;
   std::string surfaceCellAuthoritativeProducerDisposition;
   std::vector<SurfaceCellStripRemoval> surfaceCellStripRemovals;
+  std::vector<SurfaceCellConnectorJoin> surfaceCellConnectorJoins;
   bool surfaceCellUniformPhaseFrontProducerDeclined = false;
   bool surfaceCellPeriodicPhaseFrontProducerDeclined = false;
   bool surfaceCellBoundedDiskPhaseFrontProducerDeclined = false;

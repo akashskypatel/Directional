@@ -609,6 +609,26 @@ struct FieldAlignedStripCollapse {
 };
 
 /**
+ * A short connector joined by the target-length layout: two traced lines that stopped on opposite
+ * sides of a third line, closer together than the requested quad size. The join is recorded in the
+ * network (see FieldAlignedCurveNetwork::connector_joins).
+ */
+struct FieldAlignedConnectorJoin {
+  /** The line that the two stops end on. */
+  authority::TraceId struckTrace;
+  /** The first of the two stopping lines, in the network's trace order. */
+  authority::TraceId firstTrace;
+  /** The second of the two stopping lines, in the network's trace order. */
+  authority::TraceId secondTrace;
+  /** The distance between the two stops, in source units. */
+  double separation = 0.0;
+  /** The requested quad size the pair was tested against, in source units. */
+  double requestedLength = 0.0;
+
+  auto operator<=>(const FieldAlignedConnectorJoin &) const = default;
+};
+
+/**
  * Mutable representation snapshot accepted only by the checked construction
  * seam. It is not semantic authority and is exposed solely for independent
  * tamper/negative contracts.
@@ -635,6 +655,8 @@ struct FieldAlignedCurveNetworkCandidate {
       singularityPortPolicies;
   // Strips removed by the target-length collapse, in removal order.
   std::vector<FieldAlignedStripCollapse> stripCollapses;
+  // Short connectors joined by the target-length layout, in join order.
+  std::vector<FieldAlignedConnectorJoin> connectorJoins;
 };
 
 class FieldAlignedCurveNetworkBuildResult;
@@ -656,20 +678,23 @@ public:
   // `make` with the thin-strip collapse of the canonical layout at the target
   // edge length `targetLength` (source units; see
   // `surface_cell_tracing_detail::field_aligned_collapse_thin_strips`). A
-  // refused collapse returns its StripCollapseRefused error.
+  // refused collapse returns its StripCollapseRefused error. With `joinShortConnectors`, opposite
+  // stops closer than `targetLength` are also joined into crossings (see
+  // `surface_cell_tracing_detail::field_aligned_join_crossing_stops`).
   [[nodiscard]] static FieldAlignedCurveNetworkBuildResult
   make_collapsing_thin_strips(
       const TriMesh &sourceMesh,
       const SourceTopologyRegions &sourceAuthority,
       const authority::FieldTransportAtlas &fieldTransportAtlas,
       const std::vector<SurfaceCellRail> &authoritativeRails,
-      double targetLength);
+      double targetLength, bool joinShortConnectors = false);
 
   // `deleteClaimedCoTraces` selects the canonical derivation the candidate is
   // validated against and published from (see
   // `diagnose_with_arrival_priority`). Production keeps the default; false
   // only observes the traced network in tests and diagnostics.
-  // `stripCollapseLength` must match the value used to produce the candidate.
+  // `stripCollapseLength` and `joinShortConnectors` must match the values used to produce the
+  // candidate.
   [[nodiscard]] static FieldAlignedCurveNetworkBuildResult make_from_candidate(
       const TriMesh &sourceMesh,
       const SourceTopologyRegions &sourceAuthority,
@@ -677,7 +702,8 @@ public:
       const std::vector<SurfaceCellRail> &authoritativeRails,
       FieldAlignedCurveNetworkCandidate candidate,
       bool deleteClaimedCoTraces = true,
-      std::optional<double> stripCollapseLength = std::nullopt);
+      std::optional<double> stripCollapseLength = std::nullopt,
+      bool joinShortConnectors = false);
 
   // Diagnostic/offline comparison surface only. Production `make` has no
   // priority parameter and always selects ArcLengthFiltered.
@@ -748,6 +774,10 @@ public:
       const noexcept {
     return stripCollapses_;
   }
+  [[nodiscard]] const std::vector<FieldAlignedConnectorJoin> &connector_joins()
+      const noexcept {
+    return connectorJoins_;
+  }
 
 private:
   friend class FieldAlignedCurveNetworkBuildResult;
@@ -760,7 +790,7 @@ private:
       const SourceTopologyRegions &sourceAuthority,
       const authority::FieldTransportAtlas &fieldTransportAtlas,
       const std::vector<SurfaceCellRail> &authoritativeRails,
-      std::optional<double> stripCollapseLength);
+      std::optional<double> stripCollapseLength, bool joinShortConnectors);
 
   FieldAlignedCurveNetwork(
       std::vector<FieldAlignedCurveNetworkNode> nodes,
@@ -771,13 +801,15 @@ private:
       FieldTraceArrivalPriority arrivalPriority,
       std::uint64_t sourceDigest, std::uint64_t atlasDigest,
       std::uint64_t semanticDigest,
-      std::vector<FieldAlignedStripCollapse> stripCollapses)
+      std::vector<FieldAlignedStripCollapse> stripCollapses,
+      std::vector<FieldAlignedConnectorJoin> connectorJoins)
       : nodes_(std::move(nodes)), singularityPorts_(std::move(singularityPorts)),
         mandatoryEdges_(std::move(mandatoryEdges)),
         candidateTraces_(std::move(candidateTraces)), events_(std::move(events)),
         arrivalPriority_(arrivalPriority), sourceDigest_(sourceDigest),
         atlasDigest_(atlasDigest), semanticDigest_(semanticDigest),
-        stripCollapses_(std::move(stripCollapses)) {}
+        stripCollapses_(std::move(stripCollapses)),
+        connectorJoins_(std::move(connectorJoins)) {}
 
   std::vector<FieldAlignedCurveNetworkNode> nodes_;
   std::vector<FieldAlignedSingularityPort> singularityPorts_;
@@ -790,6 +822,7 @@ private:
   std::uint64_t atlasDigest_ = 0U;
   std::uint64_t semanticDigest_ = 0U;
   std::vector<FieldAlignedStripCollapse> stripCollapses_;
+  std::vector<FieldAlignedConnectorJoin> connectorJoins_;
 };
 
 class FieldAlignedCurveNetworkBuildResult {
@@ -1484,15 +1517,18 @@ field_aligned_collapse_thin_strips(FieldAlignedCurveNetworkCandidate &candidate,
                                    double targetLength);
 
 /**
- * Crossing merge of the canonical layout (docs/DESIGN.md, "Coincidence within rounding").
- * Two stops of traces on opposite sides of one struck chord, inside one triangle, within the
- * coincidence threshold of that triangle and with no other stop of the chord between them,
- * become one four-way crossing on the chord, placed at the midpoint of the two stops. A pair
- * that a guard refuses (a boundary or sharp edge at a corner, a singular corner, a stop on a
- * mesh edge, a singular or mandatory contact node) is left unchanged.
+ * Crossing merge of the canonical layout (docs/DESIGN.md, "Coincidence within rounding" and
+ * "Short connectors"). Two stops of traces on opposite sides of one struck chord, inside one
+ * triangle, with no other stop of the chord between them, become one four-way crossing on the
+ * chord, placed at the midpoint of the two stops. They are joined when they are within the
+ * coincidence threshold of that triangle or, with `connectorLength`, closer than that length; a
+ * short connector is recorded in the candidate. A pair that a guard refuses (a boundary or sharp
+ * edge at a corner, a singular corner, a stop on a mesh edge, a singular or mandatory contact node)
+ * is left unchanged.
  */
-void field_aligned_join_coincident_crossing_stops(
-    FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &sourceMesh);
+void field_aligned_join_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate,
+                                       const TriMesh &sourceMesh,
+                                       std::optional<double> connectorLength);
 
 /**
  * The invariants of the strip removals recorded in `after` beyond those in

@@ -5209,7 +5209,7 @@ canonical_field_aligned_traces_and_events(
     const FieldTraceArrivalPriority priority,
     FieldAlignedTraceScaleCensus *scaleCensus,
     const bool stopAtLaterSlideEntry, const bool deleteClaimedCoTraces,
-    const std::optional<double> stripCollapseLength) {
+    const std::optional<double> stripCollapseLength, const bool joinShortConnectors) {
   const authority::FieldBranchTopology &topology =
       fieldTransportAtlas.branch_topology();
   // Tie keys are row-free: they read canonical vertex ranks, never source rows
@@ -5883,7 +5883,8 @@ canonical_field_aligned_traces_and_events(
     }
   }
 
-  field_aligned_join_coincident_crossing_stops(candidate, sourceMesh);
+  field_aligned_join_crossing_stops(
+      candidate, sourceMesh, joinShortConnectors ? stripCollapseLength : std::nullopt);
 
   // P13 (RA-262): every slide segment a finished trace keeps, so a gate run
   // shows which fixtures publish slide geometry. A last segment that ends at a
@@ -6241,7 +6242,8 @@ FieldAlignedCandidateResult canonical_field_aligned_candidate(
     FieldAlignedTraceScaleCensus *scaleCensus = nullptr,
     const bool stopAtLaterSlideEntry = true,
     const bool deleteClaimedCoTraces = true,
-    const std::optional<double> stripCollapseLength = std::nullopt) {
+    const std::optional<double> stripCollapseLength = std::nullopt,
+    const bool joinShortConnectors = false) {
   if (scaleCensus != nullptr) *scaleCensus = FieldAlignedTraceScaleCensus{};
   const Eigen::MatrixXi &sourceFaces = sourceMesh.F;
   const std::size_t sourceVertexCount =
@@ -6509,7 +6511,7 @@ FieldAlignedCandidateResult canonical_field_aligned_candidate(
   if (const auto tracingError = canonical_field_aligned_traces_and_events(
           sourceMesh, fieldTransportAtlas, mandatoryByEdge, candidate,
           priority, scaleCensus, stopAtLaterSlideEntry, deleteClaimedCoTraces,
-          stripCollapseLength);
+          stripCollapseLength, joinShortConnectors);
       tracingError.has_value()) {
     return *tracingError;
   }
@@ -7244,7 +7246,7 @@ FieldAlignedCurveNetworkBuildResult FieldAlignedCurveNetwork::make(
     const std::vector<SurfaceCellRail> &authoritativeRails) {
   return make_with_strip_collapse(sourceMesh, sourceAuthority,
                                   fieldTransportAtlas, authoritativeRails,
-                                  std::nullopt);
+                                  std::nullopt, false);
 }
 
 FieldAlignedCurveNetworkBuildResult
@@ -7253,10 +7255,10 @@ FieldAlignedCurveNetwork::make_collapsing_thin_strips(
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
     const std::vector<SurfaceCellRail> &authoritativeRails,
-    const double targetLength) {
+    const double targetLength, const bool joinShortConnectors) {
   return make_with_strip_collapse(sourceMesh, sourceAuthority,
                                   fieldTransportAtlas, authoritativeRails,
-                                  targetLength);
+                                  targetLength, joinShortConnectors);
 }
 
 FieldAlignedCurveNetworkBuildResult
@@ -7265,7 +7267,8 @@ FieldAlignedCurveNetwork::make_with_strip_collapse(
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
     const std::vector<SurfaceCellRail> &authoritativeRails,
-    const std::optional<double> stripCollapseLength) {
+    const std::optional<double> stripCollapseLength,
+    const bool joinShortConnectors) {
   // A2a is a closed producer (docs/DESIGN.md, certificates and producer outcomes): every outcome is a typed value.
   // The exact-rational backend signals its own runaway guards by throwing, and
   // an exception escaping here would leave the producer with no outcome at all.
@@ -7278,7 +7281,7 @@ FieldAlignedCurveNetwork::make_with_strip_collapse(
             sourceMesh, sourceAuthority, fieldTransportAtlas,
             authoritativeRails, nullptr,
             FieldTraceArrivalPriority::ArcLengthFiltered, nullptr, true, true,
-            stripCollapseLength);
+            stripCollapseLength, joinShortConnectors);
     if (const auto *error =
             std::get_if<FieldAlignedCurveNetworkError>(&canonical)) {
       return FieldAlignedCurveNetworkBuildResult(*error);
@@ -7286,7 +7289,7 @@ FieldAlignedCurveNetwork::make_with_strip_collapse(
     return make_from_candidate(
         sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails,
         std::get<FieldAlignedCurveNetworkCandidate>(canonical), true,
-        stripCollapseLength);
+        stripCollapseLength, joinShortConnectors);
   } catch (const std::exception &) {
     FieldAlignedCurveNetworkError error;
     error.code = FieldAlignedCurveNetworkErrorCode::
@@ -7329,7 +7332,7 @@ FieldAlignedCurveNetwork::diagnose_with_arrival_priority(
         std::move(published.mandatoryEdges),
         std::move(published.candidateTraces), std::move(published.events),
         published.arrivalPriority, sourceDigest, atlasDigest, semanticDigest,
-        std::move(published.stripCollapses)));
+        std::move(published.stripCollapses), std::move(published.connectorJoins)));
   } catch (const std::exception &) {
     FieldAlignedCurveNetworkError error;
     error.code = FieldAlignedCurveNetworkErrorCode::
@@ -7346,12 +7349,13 @@ FieldAlignedCurveNetwork::make_from_candidate(
     const std::vector<SurfaceCellRail> &authoritativeRails,
     FieldAlignedCurveNetworkCandidate candidate,
     const bool deleteClaimedCoTraces,
-    const std::optional<double> stripCollapseLength) {
+    const std::optional<double> stripCollapseLength,
+    const bool joinShortConnectors) {
   auto canonical =
       surface_cell_tracing_detail::canonical_field_aligned_candidate(
           sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails,
           nullptr, FieldTraceArrivalPriority::ArcLengthFiltered, nullptr, true,
-          deleteClaimedCoTraces, stripCollapseLength);
+          deleteClaimedCoTraces, stripCollapseLength, joinShortConnectors);
   if (const auto *canonicalError =
           std::get_if<FieldAlignedCurveNetworkError>(&canonical)) {
     return FieldAlignedCurveNetworkBuildResult(*canonicalError);
@@ -7377,7 +7381,7 @@ FieldAlignedCurveNetwork::make_from_candidate(
       std::move(published.mandatoryEdges),
       std::move(published.candidateTraces), std::move(published.events),
       published.arrivalPriority, sourceDigest, atlasDigest, semanticDigest,
-        std::move(published.stripCollapses)));
+        std::move(published.stripCollapses), std::move(published.connectorJoins)));
 }
 
 const FieldAlignedMandatoryEdge *FieldAlignedCurveNetwork::find_mandatory_edge(
@@ -7434,7 +7438,8 @@ FieldAlignedCurveNetworkCandidate
 FieldAlignedCurveNetwork::validation_candidate() const {
   return FieldAlignedCurveNetworkCandidate{
       nodes_, singularityPorts_, mandatoryEdges_, candidateTraces_, events_,
-      arrivalPriority_, sourceDigest_, atlasDigest_, {}, stripCollapses_};
+      arrivalPriority_, sourceDigest_, atlasDigest_, {}, stripCollapses_,
+      connectorJoins_};
 }
 
 const char *field_aligned_curve_network_error_code_name(
@@ -17468,14 +17473,11 @@ bool crossing_stops_fold(const FieldAlignedCurveNetworkCandidate &candidate,
 }
 
 // Whether two stops of one chord coincide within the coincidence threshold of their triangle,
-// decided exactly: the squared distance is compared with the exact square of the threshold.
-bool crossing_stops_coincide(const TriMesh &sourceMesh, const CrossingStop &first,
-                             const CrossingStop &second) {
-  const auto squared = crossing_squared_distance(sourceMesh, first.face, first.barycentric,
-                                                 second.barycentric);
-  const auto threshold = FieldExactRational::from_double_exact(first.threshold);
-  return squared.has_value() && threshold.has_value() &&
-         *squared <= *threshold * *threshold;
+// given the exact squared distance between them: the squared distance is compared with the exact
+// square of the threshold.
+bool crossing_stops_coincide(const CrossingStop &stop, const FieldExactRational &squaredDistance) {
+  const auto threshold = FieldExactRational::from_double_exact(stop.threshold);
+  return threshold.has_value() && squaredDistance <= *threshold * *threshold;
 }
 
 // Folds the contact node of `dropped` into the contact node of `kept`. Each event kind keeps one
@@ -17523,8 +17525,16 @@ void fold_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate,
 
 } // namespace
 
-void field_aligned_join_coincident_crossing_stops(
-    FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &sourceMesh) {
+void field_aligned_join_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate,
+                                       const TriMesh &sourceMesh,
+                                       const std::optional<double> connectorLength) {
+  // The exact square of the connector length, when short connectors are joined.
+  std::optional<FieldExactRational> connectorSquared;
+  if (connectorLength.has_value()) {
+    if (const auto length = FieldExactRational::from_double_exact(*connectorLength)) {
+      connectorSquared = *length * *length;
+    }
+  }
   // Each fold removes one node, so the search ends. A pair is found again after every fold,
   // because the folds renumber the nodes.
   for (;;) {
@@ -17535,20 +17545,36 @@ void field_aligned_join_coincident_crossing_stops(
       }
     }
     std::optional<std::pair<std::size_t, std::size_t>> pair;
+    std::optional<FieldAlignedConnectorJoin> connector;
     for (std::size_t first = 0U; first < stops.size() && !pair.has_value(); ++first) {
       for (std::size_t second = first + 1U; second < stops.size(); ++second) {
         const CrossingStop &a = stops[first];
         const CrossingStop &b = stops[second];
         if (a.face != b.face || a.struck != b.struck || a.segment != b.segment ||
-            a.side == b.side || !crossing_stops_coincide(sourceMesh, a, b) ||
-            stop_between_on_chord(stops, a, b) || !crossing_stops_fold(candidate, a, b)) {
+            a.side == b.side || stop_between_on_chord(stops, a, b)) {
+          continue;
+        }
+        const auto squared =
+            crossing_squared_distance(sourceMesh, a.face, a.barycentric, b.barycentric);
+        if (!squared.has_value()) continue;
+        const bool coincident = crossing_stops_coincide(a, *squared);
+        const bool shortConnector =
+            !coincident && connectorSquared.has_value() && *squared < *connectorSquared;
+        if ((!coincident && !shortConnector) || !crossing_stops_fold(candidate, a, b)) {
           continue;
         }
         pair = std::pair<std::size_t, std::size_t>{first, second};
+        if (shortConnector) {
+          connector = FieldAlignedConnectorJoin{
+              a.struck, candidate.candidateTraces[a.trace].id,
+              candidate.candidateTraces[b.trace].id,
+              std::sqrt(squared->nearest_binary64()), *connectorLength};
+        }
         break;
       }
     }
     if (!pair.has_value()) return;
+    if (connector.has_value()) candidate.connectorJoins.push_back(*connector);
     fold_crossing_stops(candidate, stops[pair->first], stops[pair->second]);
   }
 }

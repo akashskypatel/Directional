@@ -27172,40 +27172,53 @@ TEST(FieldAlignedCurveNetwork, SphereAtFourteenHundredthsIsAClosedQuadSphereWith
 
 namespace {
 
-// The prescribed sphere through the route the GUI uses: its auto-generated field (regularized
-// curvature with the GUI's default options), then the surface cell pipeline with the GUI's
-// remesh options at `lengthRatio`.
-Cp4cProductionFixture build_sphere_auto_field_fixture(const double lengthRatio) {
-  Cp4cProductionFixture fixture;
-  const auto meshPath =
-      directional::tests::benchmark_fixture_path("milestone-g/sphere_prescribed.obj");
-  if (!directional::readOBJ(meshPath.string(), fixture.mesh)) {
-    fixture.loadError = "Failed to read committed prescribed sphere fixture";
-    return fixture;
-  }
+// The prescribed sphere and its auto-generated field: regularized curvature with the GUI's default
+// options. The sphere tests share one extraction.
+struct SphereAutoFieldInput {
+  TriMesh mesh;
+  Eigen::MatrixXd rawField;
+  std::string loadError;
+};
 
-  directional::fields::RegularizedCurvatureCrossFieldOptions extraction;
-  extraction.proxy.fidelityWeight = 1.0;
-  extraction.proxy.smoothnessWeight = 0.01;
-  extraction.proxy.preserveBoundary = true;
-  extraction.proxy.preserveSharpFeatures = true;
-  extraction.proxy.sharpFeatureAngleDegrees = 60.0;
-  extraction.curvature.useFeatureAwareCornerNormals = true;
-  extraction.curvature.preserveSharpFeatures = true;
-  extraction.curvature.sharpFeatureAngleDegrees = 60.0;
-  extraction.fieldSmoothnessWeight = 1.0;
-  extraction.curvatureAlignmentWeight = 1.0;
-  extraction.boundaryAlignmentWeight = 1.0;
-  extraction.sharpFeatureAlignmentWeight = 1.0;
-  extraction.minimumConfidence = 1e-3;
-  extraction.confidenceExponent = 2.0;
-  extraction.curvature.smoothingIterations = 1;
-  extraction.normalizeDirections = true;
-  extraction.combDirections = true;
-  extraction.computeMatching = false;
-  const auto field = directional::fields::extract_regularized_curvature_cross_field(
-      fixture.mesh.V, fixture.mesh.F, extraction);
+const SphereAutoFieldInput &sphere_auto_field_input() {
+  static const SphereAutoFieldInput input = [] {
+    SphereAutoFieldInput built;
+    const auto meshPath =
+        directional::tests::benchmark_fixture_path("milestone-g/sphere_prescribed.obj");
+    if (!directional::readOBJ(meshPath.string(), built.mesh)) {
+      built.loadError = "Failed to read committed prescribed sphere fixture";
+      return built;
+    }
+    directional::fields::RegularizedCurvatureCrossFieldOptions extraction;
+    extraction.proxy.fidelityWeight = 1.0;
+    extraction.proxy.smoothnessWeight = 0.01;
+    extraction.proxy.preserveBoundary = true;
+    extraction.proxy.preserveSharpFeatures = true;
+    extraction.proxy.sharpFeatureAngleDegrees = 60.0;
+    extraction.curvature.useFeatureAwareCornerNormals = true;
+    extraction.curvature.preserveSharpFeatures = true;
+    extraction.curvature.sharpFeatureAngleDegrees = 60.0;
+    extraction.fieldSmoothnessWeight = 1.0;
+    extraction.curvatureAlignmentWeight = 1.0;
+    extraction.boundaryAlignmentWeight = 1.0;
+    extraction.sharpFeatureAlignmentWeight = 1.0;
+    extraction.minimumConfidence = 1e-3;
+    extraction.confidenceExponent = 2.0;
+    extraction.curvature.smoothingIterations = 1;
+    extraction.normalizeDirections = true;
+    extraction.combDirections = true;
+    extraction.computeMatching = false;
+    const auto field = directional::fields::extract_regularized_curvature_cross_field(
+        built.mesh.V, built.mesh.F, extraction);
+    built.rawField = field.field.rawField;
+    return built;
+  }();
+  return input;
+}
 
+// The GUI's remesh options at `lengthRatio`. The intermediate geometry is not retained, as in the
+// GUI's main remesh.
+directional::pipeline::RemeshOptions gui_remesh_options(const double lengthRatio) {
   directional::pipeline::RemeshOptions options;
   options.lengthRatio = lengthRatio;
   options.integralSeamless = true;
@@ -27216,10 +27229,22 @@ Cp4cProductionFixture build_sphere_auto_field_fixture(const double lengthRatio) 
   options.surfaceCells.enabled = true;
   options.surfaceCells.fallbackPolicy =
       directional::pipeline::SurfaceCellFallbackPolicy::Fail;
-  options.surfaceCells.retainIntermediateGeometry = true;
+  return options;
+}
 
+// The prescribed sphere through the route the GUI uses at `lengthRatio`, with the intermediate
+// geometry retained for the network-level tests.
+Cp4cProductionFixture build_sphere_auto_field_fixture(const double lengthRatio) {
+  Cp4cProductionFixture fixture;
+  const SphereAutoFieldInput &input = sphere_auto_field_input();
+  fixture.mesh = input.mesh;
+  fixture.loadError = input.loadError;
+  if (!fixture.loadError.empty()) return fixture;
+
+  directional::pipeline::RemeshOptions options = gui_remesh_options(lengthRatio);
+  options.surfaceCells.retainIntermediateGeometry = true;
   const auto result = directional::pipeline::remesh_from_raw_cross_field(
-      fixture.mesh.V, fixture.mesh.F, field.field.rawField, options);
+      fixture.mesh.V, fixture.mesh.F, input.rawField, options);
   fixture.remeshResult = result;
   const auto &products = result.surfaceCellContext.productSnapshots;
   fixture.rails = products.authoritativeRails;
@@ -27310,7 +27335,18 @@ directional::geometry::FieldAlignedNetworkEventIncidence crossing_join_incidence
       directional::authority::SingularityPortId::from_index(0, 1).value(), role);
 }
 
-FieldAlignedCurveNetworkCandidate crossing_join_candidate() {
+// The point of the chord at `position`: 0 at the midpoint of the edge (0,1) and 1 at the midpoint of
+// the edge (1,2).
+std::array<directional::authority::FieldExactRational, 3> crossing_join_chord_point(
+    const directional::authority::FieldExactRational &position) {
+  const auto half = exact_ratio(1, 2);
+  return {half - position * exact_ratio(1, 2), half, position * exact_ratio(1, 2)};
+}
+
+// The stops of traces 1 and 2 lie on the chord at `firstPosition` and `secondPosition`.
+FieldAlignedCurveNetworkCandidate crossing_join_candidate(
+    const directional::authority::FieldExactRational &firstPosition = exact_ratio(1, 2),
+    const directional::authority::FieldExactRational &secondPosition = exact_ratio(1, 2)) {
   using directional::geometry::FieldAlignedCandidateTrace;
   using directional::geometry::FieldAlignedCandidateTraceSegment;
   using directional::geometry::FieldAlignedNetworkEventKind;
@@ -27324,9 +27360,6 @@ FieldAlignedCurveNetworkCandidate crossing_join_candidate() {
   const auto vertex = SourceVertexId::from_index(0, 5).value();
   const auto component = SourceComponentId::from_index(0, 1).value();
   const auto region = directional::authority::TopologyRegionId::from_index(0, 1).value();
-  const std::array<directional::authority::FieldExactRational, 3> stop{
-      exact_ratio(1, 4), exact_ratio(1, 2), exact_ratio(1, 4)};
-
   FieldAlignedCandidateTrace struck(crossing_join_trace(0), port, singularity,
                                     vertex, component, region);
   struck.segments.emplace_back(face, branch,
@@ -27341,16 +27374,16 @@ FieldAlignedCurveNetworkCandidate crossing_join_candidate() {
   first.segments.emplace_back(face, branch,
                               boundary_point(topology_edge(0, 2, 5U), 1, 2),
                               std::nullopt, topology_edge(0, 1, 5U), std::nullopt);
-  first.terminalContact =
-      FieldAlignedTerminalContact{face, stop, crossing_join_trace(0), 0U};
+  first.terminalContact = FieldAlignedTerminalContact{
+      face, crossing_join_chord_point(firstPosition), crossing_join_trace(0), 0U};
 
   FieldAlignedCandidateTrace second(crossing_join_trace(2), port, singularity,
                                     vertex, component, region);
   second.segments.emplace_back(face, branch,
                                boundary_point(topology_edge(1, 2, 5U), 1, 4),
                                std::nullopt, topology_edge(0, 1, 5U), std::nullopt);
-  second.terminalContact =
-      FieldAlignedTerminalContact{face, stop, crossing_join_trace(0), 0U};
+  second.terminalContact = FieldAlignedTerminalContact{
+      face, crossing_join_chord_point(secondPosition), crossing_join_trace(0), 0U};
 
   FieldAlignedCurveNetworkCandidate candidate;
   candidate.candidateTraces = {struck, first, second};
@@ -27376,9 +27409,10 @@ FieldAlignedCurveNetworkCandidate crossing_join_candidate() {
   return candidate;
 }
 
-void join_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &mesh) {
-  directional::geometry::surface_cell_tracing_detail::
-      field_aligned_join_coincident_crossing_stops(candidate, mesh);
+void join_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &mesh,
+                         const std::optional<double> connectorLength = std::nullopt) {
+  directional::geometry::surface_cell_tracing_detail::field_aligned_join_crossing_stops(
+      candidate, mesh, connectorLength);
 }
 
 // The tampered scene must be left unchanged by the join. The untampered scene is joined
@@ -27851,6 +27885,400 @@ TEST(FieldAlignedCurveNetwork, SphereSeparatedOppositeStopsStayApart) {
         << " are beyond rounding and must not share a crossing";
   }
   EXPECT_GE(separated, 1U);
+}
+
+// Short connectors (docs/DESIGN.md, "Short connectors"). The scenes below put the stops of one chord
+// a thousandth apart, about 7.1e-4: beyond the coincidence threshold of their triangle, and closer
+// than the requested size kShortConnectorTestLength.
+constexpr double kShortConnectorTestLength = 1e-2;
+
+FieldAlignedCurveNetworkCandidate short_connector_candidate() {
+  return crossing_join_candidate(exact_ratio(1, 2), exact_ratio(501, 1000));
+}
+
+// The connector counterpart of expect_join_refused_by. The untampered scene is joined as a short
+// connector, so a refusal is caused by the tampering.
+template <typename Tamper>
+void expect_connector_join_refused_by(Tamper tamper) {
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate control = short_connector_candidate();
+  join_crossing_stops(control, mesh, kShortConnectorTestLength);
+  ASSERT_EQ(1U, control.nodes.size()) << "the untampered scene must join as a short connector";
+
+  FieldAlignedCurveNetworkCandidate candidate = short_connector_candidate();
+  tamper(candidate);
+  const FieldAlignedCurveNetworkCandidate before = candidate;
+  join_crossing_stops(candidate, mesh, kShortConnectorTestLength);
+  EXPECT_EQ(before.nodes, candidate.nodes);
+  EXPECT_EQ(before.events, candidate.events);
+  EXPECT_EQ(before.candidateTraces, candidate.candidateTraces);
+  EXPECT_TRUE(candidate.connectorJoins.empty());
+}
+
+TEST(FieldAlignedCurveNetwork, ShortConnectorOppositeStopsJoinIntoOneCrossing) {
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate candidate = short_connector_candidate();
+  join_crossing_stops(candidate, mesh, kShortConnectorTestLength);
+
+  // Node 1 is folded into node 0. The first stop keeps its node, the second stop is joined into it,
+  // and both are published at the midpoint of the chord.
+  ASSERT_EQ(1U, candidate.nodes.size());
+  ASSERT_EQ(1U, candidate.connectorJoins.size());
+  const auto &join = candidate.connectorJoins.front();
+  EXPECT_EQ(crossing_join_trace(0), join.struckTrace);
+  EXPECT_EQ(crossing_join_trace(1), join.firstTrace);
+  EXPECT_EQ(crossing_join_trace(2), join.secondTrace);
+  EXPECT_NEAR(1e-3 / std::sqrt(2.0), join.separation, 1e-15);
+  EXPECT_EQ(kShortConnectorTestLength, join.requestedLength);
+  ASSERT_TRUE(candidate.candidateTraces[1].terminalContact.has_value());
+  ASSERT_TRUE(candidate.candidateTraces[2].terminalContact.has_value());
+  EXPECT_EQ(candidate.candidateTraces[1].terminalContact->barycentric,
+            candidate.candidateTraces[2].terminalContact->barycentric);
+}
+
+// Without the connector pass the same stops stay apart: only coincident stops are joined there.
+TEST(FieldAlignedCurveNetwork, ShortConnectorIsNotJoinedOutsideTheConnectorPass) {
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate candidate = short_connector_candidate();
+  join_crossing_stops(candidate, mesh);
+  EXPECT_EQ(2U, candidate.nodes.size());
+  EXPECT_TRUE(candidate.connectorJoins.empty());
+}
+
+// The stops are about 7.1e-4 apart and the requested size is 5e-4, so they stay apart.
+TEST(FieldAlignedCurveNetwork, ShortConnectorFartherThanTheRequestedLengthIsNotJoined) {
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate candidate = short_connector_candidate();
+  join_crossing_stops(candidate, mesh, 5e-4);
+  EXPECT_EQ(2U, candidate.nodes.size());
+  EXPECT_TRUE(candidate.connectorJoins.empty());
+}
+
+// Same side: both stoppers enter from the edge (0,2), so the chord does not separate them.
+TEST(FieldAlignedCurveNetwork, ShortConnectorOnOneSideOfTheChordIsNotJoined) {
+  expect_connector_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.candidateTraces[2].segments.front().entryPoint =
+        boundary_point(topology_edge(0, 2, 5U), 1, 2);
+  });
+}
+
+// Boundary: the boundary edge (0,1) of the stops' triangle is a mandatory edge.
+TEST(FieldAlignedCurveNetwork, ShortConnectorAtABoundaryIsNotJoined) {
+  expect_connector_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.mandatoryEdges.emplace_back(
+        directional::authority::NetworkEdgeId::from_index(0, 1).value(),
+        directional::authority::HardRailId::from_index(0, 1).value(),
+        topology_edge(0, 1, 5U), SurfaceCellRailKind::Boundary,
+        crossing_join_node(2), crossing_join_node(3),
+        SourceComponentId::from_index(0, 1).value(),
+        std::vector<directional::authority::TopologyRegionId>{});
+  });
+}
+
+// Sharp edge: the hard feature (1,2) of the stops' triangle is a mandatory edge.
+TEST(FieldAlignedCurveNetwork, ShortConnectorAtASharpEdgeIsNotJoined) {
+  expect_connector_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.mandatoryEdges.emplace_back(
+        directional::authority::NetworkEdgeId::from_index(0, 1).value(),
+        directional::authority::HardRailId::from_index(0, 1).value(),
+        topology_edge(1, 2, 5U), SurfaceCellRailKind::HardFeature,
+        crossing_join_node(2), crossing_join_node(3),
+        SourceComponentId::from_index(0, 1).value(),
+        std::vector<directional::authority::TopologyRegionId>{});
+  });
+}
+
+// Singular point: vertex 2 is an irregular vertex and a corner of the stops' triangle.
+TEST(FieldAlignedCurveNetwork, ShortConnectorAtASingularCornerIsNotJoined) {
+  expect_connector_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.singularityPorts.emplace_back(
+        directional::authority::SingularityPortId::from_index(0, 1).value(),
+        FieldSingularityId::from_index(0, 1).value(), crossing_join_node(2),
+        SourceVertexId::from_index(2, 5).value(),
+        SourceComponentId::from_index(0, 1).value(),
+        directional::authority::TopologyRegionId::from_index(0, 1).value(), 1, 0);
+  });
+}
+
+// Mandatory contact node: the contact node is an endpoint of a mandatory edge. The source edge
+// (3,4) touches no corner of the stops' triangle, so the node guard alone refuses the pair.
+TEST(FieldAlignedCurveNetwork, ShortConnectorAtAMandatoryNodeIsNotJoined) {
+  expect_connector_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.mandatoryEdges.emplace_back(
+        directional::authority::NetworkEdgeId::from_index(0, 1).value(),
+        directional::authority::HardRailId::from_index(0, 1).value(),
+        topology_edge(3, 4, 5U), SurfaceCellRailKind::Boundary,
+        crossing_join_node(0), crossing_join_node(3),
+        SourceComponentId::from_index(0, 1).value(),
+        std::vector<directional::authority::TopologyRegionId>{});
+  });
+}
+
+// Singular contact node: a singularity port sits on the contact node. Its vertex (3) is no corner
+// of the stops' triangle, so the node guard alone refuses the pair.
+TEST(FieldAlignedCurveNetwork, ShortConnectorAtASingularityNodeIsNotJoined) {
+  expect_connector_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.singularityPorts.emplace_back(
+        directional::authority::SingularityPortId::from_index(0, 1).value(),
+        FieldSingularityId::from_index(0, 1).value(), crossing_join_node(0),
+        SourceVertexId::from_index(3, 5).value(),
+        SourceComponentId::from_index(0, 1).value(),
+        directional::authority::TopologyRegionId::from_index(0, 1).value(), 1, 0);
+  });
+}
+
+// Mesh edge: the second stop lies on the edge (1,2) at the exit of the chord, and the first stop a
+// thousandth before that exit. Both are within the requested size, so only the edge refuses the pair.
+TEST(FieldAlignedCurveNetwork, ShortConnectorOnAMeshEdgeIsNotJoined) {
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate control =
+      crossing_join_candidate(exact_ratio(999, 1000), exact_ratio(9999, 10000));
+  join_crossing_stops(control, mesh, kShortConnectorTestLength);
+  ASSERT_EQ(1U, control.nodes.size()) << "the untampered scene must join as a short connector";
+
+  FieldAlignedCurveNetworkCandidate candidate =
+      crossing_join_candidate(exact_ratio(999, 1000), exact_ratio(1, 1));
+  const FieldAlignedCurveNetworkCandidate before = candidate;
+  join_crossing_stops(candidate, mesh, kShortConnectorTestLength);
+  EXPECT_EQ(before.nodes, candidate.nodes);
+  EXPECT_EQ(before.events, candidate.events);
+  EXPECT_EQ(before.candidateTraces, candidate.candidateTraces);
+  EXPECT_TRUE(candidate.connectorJoins.empty());
+}
+
+// Neighbours on the chord: stop C lies between stops A and B, on A's side of the chord, and the
+// three are within the requested size. A and B are not neighbours, so they are not joined; C and B
+// are, and A keeps its own contact node.
+TEST(FieldAlignedCurveNetwork, ShortConnectorWithAStopBetweenThemIsNotJoined) {
+  using directional::geometry::FieldAlignedCandidateTrace;
+  using directional::geometry::FieldAlignedNetworkEventKind;
+  using directional::geometry::FieldAlignedTerminalContact;
+  using directional::geometry::FieldAlignedTraceEventRole;
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate candidate =
+      crossing_join_candidate(exact_ratio(1, 2), exact_ratio(502, 1000));
+  const auto face = topology_face(0, 1, 2, 5U);
+  const auto branch = directional::authority::FieldBranch::from_integer(0);
+  const auto port = directional::authority::SingularityPortId::from_index(0, 1).value();
+  const auto singularity = FieldSingularityId::from_index(0, 1).value();
+  const auto vertex = SourceVertexId::from_index(0, 5).value();
+  const auto component = SourceComponentId::from_index(0, 1).value();
+  const auto region = directional::authority::TopologyRegionId::from_index(0, 1).value();
+
+  FieldAlignedCandidateTrace third(crossing_join_trace(3), port, singularity, vertex,
+                                   component, region);
+  third.segments.emplace_back(face, branch, boundary_point(topology_edge(0, 2, 5U), 1, 3),
+                              std::nullopt, topology_edge(0, 1, 5U), std::nullopt);
+  third.terminalContact = FieldAlignedTerminalContact{
+      face, crossing_join_chord_point(exact_ratio(501, 1000)), crossing_join_trace(0), 0U};
+  candidate.candidateTraces.push_back(third);
+  candidate.nodes.emplace_back(crossing_join_node(2), vertex);
+  candidate.events.emplace_back(
+      crossing_join_node(2), FieldAlignedNetworkEventKind::FirstContact, face, std::nullopt,
+      std::vector<directional::geometry::FieldAlignedNetworkEventIncidence>{
+          crossing_join_incidence(0, FieldAlignedTraceEventRole::Interior),
+          crossing_join_incidence(3, FieldAlignedTraceEventRole::Interior)});
+  candidate.events.emplace_back(
+      crossing_join_node(2), FieldAlignedNetworkEventKind::TraceIntersection, face,
+      std::nullopt,
+      std::vector<directional::geometry::FieldAlignedNetworkEventIncidence>{
+          crossing_join_incidence(0, FieldAlignedTraceEventRole::Interior),
+          crossing_join_incidence(3, FieldAlignedTraceEventRole::Terminal)});
+
+  join_crossing_stops(candidate, mesh, kShortConnectorTestLength);
+  ASSERT_EQ(2U, candidate.nodes.size());
+  ASSERT_EQ(1U, candidate.connectorJoins.size());
+  EXPECT_EQ(crossing_join_trace(2), candidate.connectorJoins.front().firstTrace);
+  EXPECT_EQ(crossing_join_trace(3), candidate.connectorJoins.front().secondTrace);
+  EXPECT_NEAR(1e-3 / std::sqrt(2.0), candidate.connectorJoins.front().separation, 1e-15);
+  std::set<std::size_t> nodeZeroTraces;
+  for (const auto &event : candidate.events) {
+    if (event.node != crossing_join_node(0)) continue;
+    for (const auto &incidence : event.incidences) {
+      nodeZeroTraces.insert(incidence.trace.index());
+    }
+  }
+  EXPECT_EQ((std::set<std::size_t>{0U, 1U}), nodeZeroTraces);
+}
+
+// Real sphere: the connector pass joins its opposite stops that are closer than the requested size.
+// Each join names an opposite pair of stops of the layout without connector joins, at the distance
+// that the join records, which the binary64 oracle computes independently.
+TEST(FieldAlignedCurveNetwork, SphereShortConnectorsJoinWithinTheRequestedLength) {
+  const Cp4cProductionFixture &fixture = sphere_auto_field_fixture();
+  ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.sourceAuthority.has_value());
+  ASSERT_TRUE(fixture.atlas.has_value());
+  const TriMesh &mesh = fixture.mesh;
+  const double diagonal = (mesh.V.colwise().maxCoeff() - mesh.V.colwise().minCoeff()).norm();
+  const double requested = 0.10 * diagonal;
+  const auto plain = FieldAlignedCurveNetwork::make_collapsing_thin_strips(
+      mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails, requested, false);
+  const auto connected = FieldAlignedCurveNetwork::make_collapsing_thin_strips(
+      mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails, requested, true);
+  ASSERT_TRUE(plain.has_value());
+  ASSERT_TRUE(connected.has_value());
+  ASSERT_FALSE(connected.value().connector_joins().empty())
+      << "the sphere's short connector must join";
+
+  const FieldAlignedCurveNetworkCandidate plainCandidate = plain.value().validation_candidate();
+  for (const auto &join : connected.value().connector_joins()) {
+    EXPECT_LT(join.separation, requested);
+    EXPECT_EQ(requested, join.requestedLength);
+    bool matched = false;
+    for (const OraclePair &pair : oracle_opposite_stop_pairs(plainCandidate, mesh)) {
+      if (plainCandidate.candidateTraces[pair.first].id != join.firstTrace ||
+          plainCandidate.candidateTraces[pair.second].id != join.secondTrace) {
+        continue;
+      }
+      matched = true;
+      EXPECT_GT(pair.distance, 1e-9 * diagonal) << "a short connector is not coincident";
+      EXPECT_NEAR(pair.distance, join.separation, 1e-9 * diagonal);
+    }
+    EXPECT_TRUE(matched) << "a join must name an opposite pair of stops of the layout";
+  }
+}
+
+// The uploaded field at the requested size is published by its collapsed layout, so the connector
+// pass is never run for it and no join is recorded.
+TEST(FieldAlignedCurveNetwork, UploadedSphereAtTheRequestedSizeNeedsNoShortConnector) {
+  TriMesh mesh;
+  const auto meshPath =
+      directional::tests::benchmark_fixture_path("milestone-g/sphere_prescribed.obj");
+  ASSERT_TRUE(directional::readOBJ(meshPath.string(), mesh));
+  const auto fieldPath =
+      directional::tests::benchmark_fixture_path("milestone-g/sphere_prescribed.rawfield");
+  const Eigen::MatrixXd raw = read_cp4c_rawfield(fieldPath, mesh.F.rows());
+  const auto result = directional::pipeline::remesh_from_raw_cross_field(
+      mesh.V, mesh.F, raw, gui_remesh_options(0.10));
+  ASSERT_TRUE(result.is_produced());
+  const auto &softMisses = result.surfaceCellContext.productSnapshots.validationResult.softMisses;
+  EXPECT_NE(softMisses.end(),
+            std::find(softMisses.begin(), softMisses.end(), std::string("thinStripRemoved")));
+  EXPECT_EQ(softMisses.end(),
+            std::find(softMisses.begin(), softMisses.end(), std::string("shortConnectorJoined")));
+  EXPECT_TRUE(result.diagnostics.surfaceCellConnectorJoins.empty());
+}
+
+// Checks that a remeshed output is a closed quad sphere. They read only the output vertices and
+// faces: every face is a quad with four distinct corners; every directed edge is used once and its
+// reverse once (closed, consistently oriented); the faces around each vertex form one cycle
+// (manifold); every vertex is used and has at least three edges; V - E + F = 2; every edge has
+// positive length; every corner is convex with the face's normal, so no face folds; and every vertex
+// stays near the input sphere.
+void expect_closed_quad_sphere(const Eigen::MatrixXd &inputVertices,
+                               const Eigen::MatrixXd &vertices,
+                               const Eigen::MatrixXi &faces) {
+  ASSERT_EQ(4, faces.cols());
+  ASSERT_GT(faces.rows(), 0);
+  ASSERT_TRUE(vertices.allFinite());
+  std::map<std::pair<int, int>, int> directed;
+  std::map<int, std::vector<std::pair<int, int>>> around;
+  std::set<int> used;
+  for (int f = 0; f < faces.rows(); ++f) {
+    std::set<int> corners;
+    for (int c = 0; c < 4; ++c) {
+      const int v = faces(f, c);
+      ASSERT_GE(v, 0);
+      ASSERT_LT(v, vertices.rows());
+      corners.insert(v);
+      used.insert(v);
+    }
+    EXPECT_EQ(4U, corners.size()) << "face " << f << " repeats a corner";
+    for (int c = 0; c < 4; ++c) {
+      const int previous = faces(f, (c + 3) % 4);
+      const int v = faces(f, c);
+      const int following = faces(f, (c + 1) % 4);
+      ++directed[{v, following}];
+      around[v].push_back({following, previous});
+    }
+  }
+  for (const auto &[edge, count] : directed) {
+    EXPECT_EQ(1, count) << "directed edge used twice";
+    EXPECT_EQ(1U, directed.count({edge.second, edge.first}))
+        << "an edge without its reverse: the surface is not closed";
+  }
+  EXPECT_EQ(static_cast<std::size_t>(vertices.rows()), used.size()) << "unused output vertices";
+  for (const auto &[vertex, faceArcs] : around) {
+    // Each face at the vertex is an arc from its previous corner to its following corner. The arcs
+    // form one cycle when walking from arc to arc returns to the start after every arc.
+    std::map<int, int> next;
+    for (const auto &[out, in] : faceArcs) next[in] = out;
+    const int start = faceArcs.front().second;
+    int current = start;
+    std::size_t steps = 0U;
+    do {
+      const auto found = next.find(current);
+      if (found == next.end()) break;
+      current = found->second;
+      ++steps;
+    } while (current != start && steps <= faceArcs.size());
+    EXPECT_EQ(faceArcs.size(), steps) << "vertex " << vertex << " is not one cycle of faces";
+  }
+  const long euler = static_cast<long>(used.size()) - static_cast<long>(directed.size() / 2U) +
+                     static_cast<long>(faces.rows());
+  EXPECT_EQ(2L, euler) << "V - E + F must be 2 for a sphere";
+  for (const auto &[vertex, arcs] : around) {
+    (void)arcs;
+    std::set<int> neighbours;
+    for (const auto &[edge, count] : directed) {
+      (void)count;
+      if (edge.first == vertex) neighbours.insert(edge.second);
+    }
+    EXPECT_GE(neighbours.size(), 3U) << "vertex " << vertex << " has fewer than three edges";
+  }
+  const double diagonal =
+      (inputVertices.colwise().maxCoeff() - inputVertices.colwise().minCoeff()).norm();
+  for (const auto &[edge, count] : directed) {
+    (void)count;
+    EXPECT_GT((vertices.row(edge.first) - vertices.row(edge.second)).norm(), 1e-9 * diagonal)
+        << "a zero-length edge";
+  }
+  std::size_t folded = 0U;
+  for (int f = 0; f < faces.rows(); ++f) {
+    Eigen::Vector3d normal = Eigen::Vector3d::Zero();
+    for (int c = 0; c < 4; ++c) {
+      const Eigen::Vector3d a = vertices.row(faces(f, c)).transpose();
+      const Eigen::Vector3d b = vertices.row(faces(f, (c + 1) % 4)).transpose();
+      normal += a.cross(b);
+    }
+    for (int c = 0; c < 4; ++c) {
+      const Eigen::Vector3d p = vertices.row(faces(f, c)).transpose();
+      const Eigen::Vector3d back = vertices.row(faces(f, (c + 3) % 4)).transpose() - p;
+      const Eigen::Vector3d forward = vertices.row(faces(f, (c + 1) % 4)).transpose() - p;
+      // A convex corner turns with the normal: its two edges have a negative triple product.
+      if (!(back.cross(forward).dot(normal) < 0.0)) ++folded;
+    }
+  }
+  EXPECT_EQ(0U, folded) << "folded or reflex corners";
+  const Eigen::Vector3d center = inputVertices.colwise().mean().transpose();
+  double radius = 0.0;
+  for (int v = 0; v < inputVertices.rows(); ++v) {
+    radius += (inputVertices.row(v).transpose() - center).norm();
+  }
+  radius /= static_cast<double>(inputVertices.rows());
+  for (const int v : used) {
+    const double distance = (vertices.row(v).transpose() - center).norm();
+    EXPECT_GT(distance, 0.5 * radius) << "vertex " << v << " is off the sphere";
+    EXPECT_LT(distance, 1.5 * radius) << "vertex " << v << " is off the sphere";
+  }
+}
+
+// The tracked sphere with its auto-generated field, remeshed by the GUI's route at ratio 0.10, is
+// a closed quad sphere, and its short connector is reported as a quality miss. The checks read only
+// the output mesh and pin no counts. The remesh runs with the GUI's options and without retained
+// geometry, as the GUI does.
+TEST(FieldAlignedCurveNetwork, SphereAutoFieldRemeshesToAClosedQuadSphere) {
+  const SphereAutoFieldInput &input = sphere_auto_field_input();
+  ASSERT_TRUE(input.loadError.empty()) << input.loadError;
+  const auto result = directional::pipeline::remesh_from_raw_cross_field(
+      input.mesh.V, input.mesh.F, input.rawField, gui_remesh_options(0.10));
+  ASSERT_TRUE(result.is_produced());
+  expect_closed_quad_sphere(input.mesh.V, result.product().vertices, result.product().faces);
+  EXPECT_FALSE(result.diagnostics.surfaceCellConnectorJoins.empty());
+  const auto &softMisses = result.surfaceCellContext.productSnapshots.validationResult.softMisses;
+  EXPECT_NE(softMisses.end(),
+            std::find(softMisses.begin(), softMisses.end(), std::string("shortConnectorJoined")));
 }
 
 } // namespace

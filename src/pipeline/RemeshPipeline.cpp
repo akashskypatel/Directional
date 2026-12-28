@@ -11562,6 +11562,7 @@ void copy_surface_cell_stage_diagnostics(
   target.surfaceCellAuthoritativeProducerDisposition =
       source.surfaceCellAuthoritativeProducerDisposition;
   target.surfaceCellStripRemovals = source.surfaceCellStripRemovals;
+  target.surfaceCellConnectorJoins = source.surfaceCellConnectorJoins;
   target.surfaceCellTopologyRegionCount = source.surfaceCellTopologyRegionCount;
   target.surfaceCellInternalIsolationSeamCount =
       source.surfaceCellInternalIsolationSeamCount;
@@ -13303,7 +13304,8 @@ LayoutBalanceReceipt layout_balance_receipt(
 } // namespace
 
 // One pipeline pass. A pass with `stripCollapseLength` builds the layout with its
-// thin strips collapsed at that length; `layoutBalance` receives the pass's balance.
+// thin strips collapsed at that length, and with `joinShortConnectors` also joins its
+// short connectors at that length; `layoutBalance` receives the pass's balance.
 RemeshResult
 remesh_from_raw_cross_field_single_pass(
     const TriMesh &meshWhole, const Eigen::MatrixXd &rawCrossField,
@@ -13313,7 +13315,7 @@ remesh_from_raw_cross_field_single_pass(
     const SurfaceCellFeatureRailStage *prebuiltStage,
     const CrossFieldOrigin origin,
     const std::optional<double> stripCollapseLength,
-    LayoutBalanceReceipt *layoutBalance) {
+    const bool joinShortConnectors, LayoutBalanceReceipt *layoutBalance) {
   using Clock = RemeshPipelineClock;
   const auto pipelineStart = Clock::now();
   auto phaseStart = pipelineStart;
@@ -14065,7 +14067,7 @@ remesh_from_raw_cross_field_single_pass(
             ? geometry::FieldAlignedCurveNetwork::make_collapsing_thin_strips(
                   meshWhole, *sourceTopologyRegionsProduct,
                   *fieldTransportAtlasProduct, authoritativeRails,
-                  *stripCollapseLength)
+                  *stripCollapseLength, joinShortConnectors)
             : geometry::FieldAlignedCurveNetwork::make(
                   meshWhole, *sourceTopologyRegionsProduct,
                   *fieldTransportAtlasProduct, authoritativeRails);
@@ -14087,6 +14089,14 @@ remesh_from_raw_cross_field_single_pass(
           {static_cast<std::int64_t>(removal.removedTrace.index()),
            static_cast<std::int64_t>(removal.keptTrace.index()),
            removal.separation, removal.threshold});
+    }
+    for (const geometry::FieldAlignedConnectorJoin &join :
+         fieldAlignedNetworkProduct->connector_joins()) {
+      result.diagnostics.surfaceCellConnectorJoins.push_back(
+          {static_cast<std::int64_t>(join.struckTrace.index()),
+           static_cast<std::int64_t>(join.firstTrace.index()),
+           static_cast<std::int64_t>(join.secondTrace.index()),
+           join.separation, join.requestedLength});
     }
     tracingOptions.fieldAlignedNetwork = &*fieldAlignedNetworkProduct;
     auto surfaceCutGraphBuild = geometry::SurfaceCutGraph::make(
@@ -16243,10 +16253,13 @@ remesh_from_raw_cross_field_single_pass(
           optimizationSeconds <=
           optimizationOptions.maxOptimizerTimeRatio *
               std::max(1.0e-12, endToEndSeconds);
-      // The thin-strip collapse is a layout decision that the final report
-      // names with its quality misses.
+      // The thin-strip collapse and the short-connector joins are layout decisions
+      // that the final report names with their quality misses.
       if (!result.diagnostics.surfaceCellStripRemovals.empty()) {
         validation.softMisses.push_back("thinStripRemoved");
+      }
+      if (!result.diagnostics.surfaceCellConnectorJoins.empty()) {
+        validation.softMisses.push_back("shortConnectorJoined");
       }
       result.diagnostics.surfaceCellOptimizationIterationCount =
           optimization.iterations.size();
@@ -16662,10 +16675,11 @@ remesh_from_raw_cross_field_single_pass(
 
 namespace directional::pipeline {
 
-// A refused layout that is closed and proved infeasible gets one retry with its
-// thin strips collapsed at the requested target length. The collapsed pass is taken
-// only when it produces and its balance is positive; otherwise the first result,
-// refusal included, stands.
+// A refused layout that is closed and proved infeasible gets a retry with its thin
+// strips collapsed at the requested target length, taken only when that pass produces
+// and its balance is positive. When the collapsed layout is still closed and proved
+// infeasible, one more pass also joins its short connectors at that length, under the
+// same condition. Otherwise the first result, refusal included, stands.
 RemeshResult remesh_from_raw_cross_field_impl_with_stage_products(
     const TriMesh &meshWhole, const Eigen::MatrixXd &rawCrossField,
     const RemeshOptions &options,
@@ -16676,16 +16690,24 @@ RemeshResult remesh_from_raw_cross_field_impl_with_stage_products(
   LayoutBalanceReceipt first;
   RemeshResult result = remesh_from_raw_cross_field_single_pass(
       meshWhole, rawCrossField, options, authoritativeCrossField,
-      componentProducts, prebuiltStage, origin, std::nullopt, &first);
+      componentProducts, prebuiltStage, origin, std::nullopt, false, &first);
   if (result.is_produced() || !first.closed || !first.infeasible) {
     return result;
   }
-  LayoutBalanceReceipt second;
+  const double targetLength = derive_absolute_target_length(meshWhole.V, options);
+  LayoutBalanceReceipt collapsedBalance;
   RemeshResult collapsed = remesh_from_raw_cross_field_single_pass(
       meshWhole, rawCrossField, options, authoritativeCrossField,
-      componentProducts, prebuiltStage, origin,
-      derive_absolute_target_length(meshWhole.V, options), &second);
-  if (collapsed.is_produced() && second.positiveBalance) return collapsed;
+      componentProducts, prebuiltStage, origin, targetLength, false,
+      &collapsedBalance);
+  if (collapsed.is_produced() && collapsedBalance.positiveBalance) return collapsed;
+  if (!collapsedBalance.closed || !collapsedBalance.infeasible) return result;
+  LayoutBalanceReceipt connectedBalance;
+  RemeshResult connected = remesh_from_raw_cross_field_single_pass(
+      meshWhole, rawCrossField, options, authoritativeCrossField,
+      componentProducts, prebuiltStage, origin, targetLength, true,
+      &connectedBalance);
+  if (connected.is_produced() && connectedBalance.positiveBalance) return connected;
   return result;
 }
 
@@ -18149,6 +18171,10 @@ void accumulate_component_diagnostics(
       target.surfaceCellStripRemovals.end(),
       source.surfaceCellStripRemovals.begin(),
       source.surfaceCellStripRemovals.end());
+  target.surfaceCellConnectorJoins.insert(
+      target.surfaceCellConnectorJoins.end(),
+      source.surfaceCellConnectorJoins.begin(),
+      source.surfaceCellConnectorJoins.end());
   target.surfaceCellTopologyRegionCount += source.surfaceCellTopologyRegionCount;
   target.surfaceCellInternalIsolationSeamCount +=
       source.surfaceCellInternalIsolationSeamCount;
