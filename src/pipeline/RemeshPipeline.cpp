@@ -1483,6 +1483,14 @@ namespace directional::pipeline {
 namespace {
 
 struct RemeshResultBuilder : RemeshProduct {
+  RemeshResultBuilder() {
+    // A run that integrates no cut mesh, such as SurfaceCells, publishes an
+    // empty one. It keeps the triangle shape that the diagnostics writer checks;
+    // a default 0x0 matrix would be refused as a malformed triangle mesh.
+    cutVertices.resize(0, 3);
+    cutFaces.resize(0, 3);
+  }
+
   SurfaceCellPipelineContext surfaceCellContext;
   directional::RemeshDiagnostics diagnostics;
 

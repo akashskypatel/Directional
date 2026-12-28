@@ -90,6 +90,7 @@ add_executable(
   tests/SurfaceCellTracingDisplayTests.cpp
   tests/TargetSizeDisplayTests.cpp
   tests/GuiRemeshMappingTests.cpp
+  tests/RemeshDiagnosticsSidecarTests.cpp
   src/gui/RemeshRunMapping.cpp)
 directional_configure_test_target(directional_compiled_api_tests)
 target_compile_definitions(
@@ -97,7 +98,10 @@ target_compile_definitions(
   PRIVATE DIRECTIONAL_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(
   directional_compiled_api_tests
-  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/gui")
+  PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/gui" "${CMAKE_CURRENT_SOURCE_DIR}/src/cli")
+target_link_libraries(
+  directional_compiled_api_tests
+  PRIVATE Directional::directional_cli_io)
 
 # Default gate 1: tests that construct or directly accept/reject the intended
 # source-attached surface paving. The acceptance matrix deliberately fails until

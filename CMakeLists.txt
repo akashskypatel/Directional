@@ -550,7 +550,7 @@ if(DIRECTIONAL_BUILD_FUZZERS)
   include(cmake/DirectionalFuzzers.cmake)
 endif()
 
-if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI)
+if(DIRECTIONAL_BUILD_CLI OR BUILD_PYTHON OR DIRECTIONAL_BUILD_GUI OR DIRECTIONAL_BUILD_TESTS)
   add_library(
     directional_cli_io STATIC
     src/cli/ProgressDisplay.cpp

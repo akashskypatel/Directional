@@ -43,6 +43,10 @@ tests/RemeshBoundedRetryTests.cpp directional_surface_cell_producer_tests Aligne
 tests/GuiRemeshMappingTests.cpp directional_compiled_api_tests GuiRemeshMapping.* # GUI remesh backend options, quad output and refusal mapping
 src/gui/RemeshRunMapping.cpp directional_compiled_api_tests GuiRemeshMapping.* # GUI remesh mapping (no polyscope): backend options, quad output, refusal
 src/gui/GuiRemesh.cpp directional_compiled_api_tests GuiRemeshMapping.* # GUI remesh entry point; its backend routing is tested through the mapping
+tests/RemeshDiagnosticsSidecarTests.cpp directional_compiled_api_tests RemeshDiagnosticsSidecars.* # sidecar writers on SurfaceCells products; triangle writer refusals
+src/cli/RemeshOutput.cpp directional_compiled_api_tests RemeshDiagnosticsSidecars.* # remesh diagnostics sidecars (write_remesh_diagnostics)
+src/cli/MatrixIO.cpp directional_compiled_api_tests RemeshDiagnosticsSidecars.* # triangle writers used by the sidecars and the simplify and remesh outputs
+src/pipeline/RemeshPipeline.cpp directional_compiled_api_tests RemeshDiagnosticsSidecars.* # SurfaceCells product carries triangle-shaped cut matrices for the sidecars
 tests/RemeshScaleInvarianceTests.cpp directional_surface_cell_producer_tests RemeshScaleInvariance.* # tests of scale invariance of the plane output
 src/authority/FieldTransportAtlas.cpp directional_surface_cell_producer_tests RemeshScaleInvariance.* # branch-basis degeneracy test is scale-relative; the scaled plane reaches it
 src/pipeline/ParallelRemeshPipeline.cpp directional_compiled_api_tests CompiledLibrary.* # parallel pipeline driver (residual: see RemeshPipeline)
