@@ -680,3 +680,89 @@ TEST(SourceAuthoritativeMeshValidatorPhase22,
   EXPECT_EQ(*sign, 1);
   EXPECT_EQ(orient3d_sign(origin, x, y, z), 1);
 }
+
+namespace {
+
+// One output quad (0,1,2,3) whose source is its own two triangles, with the
+// square loop authoritative. The corners serve as both source and output.
+directional::validation::SourceAuthoritativeMeshValidationResult
+validate_single_quad(const Eigen::MatrixXd &corners) {
+  Eigen::MatrixXi sourceFaces(2, 3);
+  sourceFaces << 0, 1, 2,
+      0, 2, 3;
+  Eigen::MatrixXi quads(1, 4);
+  quads << 0, 1, 2, 3;
+  const std::vector<int> components = {0, 0};
+  const std::vector<int> sheets = {0, 0};
+  const auto sourceAuthority =
+      test_source_authority(sourceFaces, components, sheets);
+  const std::vector<SurfacePoint> provenance = square_provenance(corners);
+  directional::validation::SourceAuthoritativeMeshValidatorOptions options;
+  options.sourceVertices = &corners;
+  options.sourceFaces = &sourceFaces;
+  options.sourceAuthority = &sourceAuthority;
+  options.vertexProvenance = &provenance;
+  options.authoritativeBoundaryLoops = {{0, 1, 2, 3}};
+  options.requireLocalSheetCompatibility = false;
+  return directional::validation::validate_source_authoritative_surface_mesh(
+      corners, quads, options);
+}
+
+const directional::validation::MeshValidationIssue *
+find_issue(const directional::validation::SourceAuthoritativeMeshValidationResult &result,
+           const MeshValidationFailureCode code) {
+  for (const auto &issue : result.issues) {
+    if (issue.code == code) {
+      return &issue;
+    }
+  }
+  return nullptr;
+}
+
+} // namespace
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     RefusesAQuadWhoseEdgeCollapsesWithinTheFloatingPositionTolerance) {
+  // Corner 1 is a binary64 point 1e-16 from corner 0. The quad's exact area is
+  // nonzero, so only the position tolerance sees the zero-length edge.
+  Eigen::MatrixXd corners = unit_square_corners();
+  corners(1, 0) = 1.0e-16;
+  const auto result = validate_single_quad(corners);
+  EXPECT_FALSE(result.accepted);
+  const auto *issue =
+      find_issue(result, MeshValidationFailureCode::CoincidentFaceCorners);
+  ASSERT_NE(issue, nullptr);
+  EXPECT_EQ(issue->face, 0);
+  EXPECT_EQ(issue->edgeFirst, 0);
+  EXPECT_EQ(issue->edgeSecond, 1);
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     AcceptsAQuadWhoseShortestEdgeIsFarAboveThePositionTolerance) {
+  // The tolerance for this quad is about 4.5e-8 (1e-9 * 32 * the diagonal of
+  // the unit square). The short edge is 1e-5, more than two hundred times that.
+  Eigen::MatrixXd corners = unit_square_corners();
+  corners(1, 0) = 1.0e-5;
+  const auto result = validate_single_quad(corners);
+  EXPECT_TRUE(result.accepted);
+  EXPECT_EQ(find_issue(result,
+                       MeshValidationFailureCode::CoincidentFaceCorners),
+            nullptr);
+}
+
+TEST(SourceAuthoritativeMeshValidatorPhase22,
+     RefusesAQuadWhoseOppositeCornersCoincideWithinThePositionTolerance) {
+  // Corners 0 and 2 are 1.4e-16 apart, but no edge of the quad is short. Only
+  // a test over every corner pair sees this pinched quad.
+  Eigen::MatrixXd corners = unit_square_corners();
+  corners(2, 0) = 1.0e-16;
+  corners(2, 1) = 1.0e-16;
+  const auto result = validate_single_quad(corners);
+  EXPECT_FALSE(result.accepted);
+  const auto *issue =
+      find_issue(result, MeshValidationFailureCode::CoincidentFaceCorners);
+  ASSERT_NE(issue, nullptr);
+  EXPECT_EQ(issue->face, 0);
+  EXPECT_EQ(issue->edgeFirst, 0);
+  EXPECT_EQ(issue->edgeSecond, 2);
+}
