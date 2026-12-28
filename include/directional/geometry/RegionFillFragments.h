@@ -47,6 +47,12 @@ enum class RegionFillFragmentsFailureReason : std::uint8_t {
   FragmentNotListedByRegion = 6,
   /** A region lists a source face in which it has no fragment. */
   RegionFaceWithoutFragment = 7,
+  /** An arc piece on a source edge is not covered in full by the edge
+   *  intervals of a face, or its edge belongs to no indexed face. Its darts
+   *  cannot be assigned, so it is refused instead of joined as interior. */
+  ArcPieceNotCovered = 8,
+  /** Two arc pieces cover one interval of a source edge. */
+  ArcPieceOverlap = 9,
 };
 
 [[nodiscard]] const char *region_fill_fragments_failure_reason_name(
@@ -70,6 +76,16 @@ struct RegionFillVertex {
   auto operator<=>(const RegionFillVertex &) const = default;
 };
 
+/** An oriented arc piece on a fragment's boundary: the region-walk dart
+ *  (arc, orientation) that the piece belongs to. Each dart belongs to one
+ *  region walk, so it identifies one boundary occurrence in the plan. */
+struct RegionFillDart {
+  authority::NetworkArcId arc;
+  authority::Orientation orientation = authority::Orientation::Forward;
+
+  auto operator<=>(const RegionFillDart &) const = default;
+};
+
 /** The part of one source face that one region covers, as a closed ring of
  *  exact points, counter-clockwise in the face's source orientation. Ring
  *  vertices are face corners, points where an arc meets a face edge, and
@@ -79,6 +95,9 @@ struct RegionFillFragment {
   /** The face's corners in source orientation (its source face row). */
   std::array<authority::SourceVertexId, 3> corners;
   std::vector<RegionFillVertex> ring;
+  /** ringDarts[i] is the arc-piece dart of the ring edge from ring[i] to
+   *  ring[i+1], or nullopt when that edge is interior to the region. */
+  std::vector<std::optional<RegionFillDart>> ringDarts;
 
   auto operator<=>(const RegionFillFragment &) const = default;
 };

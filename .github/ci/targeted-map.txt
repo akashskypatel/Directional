@@ -126,6 +126,7 @@ src/geometry/SurfaceCellTracing.cpp directional_compiled_api_tests StrictRouteSo
 src/geometry/SurfaceCellTracing.cpp directional_compiled_api_tests ExactBarycentricDerivative.* # barycentric derivative: exact cross-product form published as nearest binary64 (E02-T12)
 include/directional/geometry/SurfaceCellTracing.h directional_compiled_api_tests CoincidenceFeatureThreshold.* # shared coincidence threshold of a feature
 tests/SurfaceCellTracingDisplayTests.cpp directional_compiled_api_tests CoincidenceFeatureThreshold.* # shared coincidence threshold of a feature
+tests/SurfaceCellTracingDisplayTests.cpp directional_compiled_api_tests RegionFillTorusBands.* # torus bands: each band repeats its seam arc; fragments, disc triangulation, square map, refusal
 src/**/*.cpp directional_compiled_api_tests StrictRouteSolverTokens.* # every library source: strict-route files must keep their forbidden solver tokens on the allowlist (E02-T11)
 include/directional/diagnostics/RemeshDiagnostics.h directional_compiled_api_tests StrictRouteSolverTrap.* # the floating-solve trap API (E02-T11)
 tests/RequestStateTests.cpp directional_compiled_api_tests RequestState.* # test file: its own tests run when it changes

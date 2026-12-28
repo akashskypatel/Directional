@@ -6673,7 +6673,8 @@ TEST(RegionQuadMeshChain, ClassifiesEveryStageReasonAsTheDeclaredOutcome) {
            g::region_fill_fragments_failure_reason_name),
        {"source-index-unavailable", "piece-point-not-on-carrier", "face-graph-not-planar",
         "face-graph-disconnected", "fragment-not-simple", "fragment-region-ambiguous",
-        "fragment-not-listed-by-region", "region-face-without-fragment"},
+        "fragment-not-listed-by-region", "region-face-without-fragment", "arc-piece-not-covered",
+        "arc-piece-overlap"},
        {}},
       {Stage::Triangulation,
        emitted_reason_names<g::RegionFillTriangulationFailureReason>(
@@ -10814,7 +10815,7 @@ GridDiscInputs grid_disc_inputs(const std::size_t m, const bool hashOrdered) {
                                       : vid(0U, m - t);
       std::vector<directional::geometry::ConformityBreakpointId> breakpoints;
       if (t != 0U) breakpoints.push_back({spans[k], EInt(static_cast<long long>(t))});
-      triangulation.boundary.push_back({v, k, t == 0U, std::move(breakpoints)});
+      triangulation.boundary.push_back({v, k, t == 0U, std::move(breakpoints), std::nullopt});
     }
   }
   return GridDiscInputs{std::move(schedule), std::move(sides), std::move(triangulation),
@@ -13550,3 +13551,331 @@ TEST(CoincidenceFeatureThreshold, NoUsableCandidateKeepsOnlyTheNormTerm) {
                                                                                              2.0));
 }
 
+namespace {
+
+// The torus run, whose regions each repeat a seam arc. Its plan and baseline are the snapshots
+// the region chain consumes; the corner sides are built here from each walk, not by the field.
+const FixtureRun &torus_bands_run() {
+  static const FixtureRun run = run_fixture("torus");
+  return run;
+}
+
+const directional::geometry::GlobalTopologyPlan &torus_bands_plan() {
+  const auto &plan = torus_bands_run().result.surfaceCellContext.productSnapshots.globalTopologyPlan;
+  if (!plan) throw std::runtime_error("torus run kept no topology plan");
+  return *plan;
+}
+
+const directional::geometry::GlobalConformityBaselinePlan &torus_bands_baseline() {
+  const auto &baseline =
+      torus_bands_run().result.surfaceCellContext.productSnapshots.globalConformityBaseline;
+  if (!baseline) throw std::runtime_error("torus run kept no conformity baseline");
+  return *baseline;
+}
+
+directional::geometry::GlobalTopologyArcKind torus_arc_kind(
+    const directional::authority::NetworkArcId arc) {
+  for (const auto &candidate : torus_bands_plan().arcs()) {
+    if (candidate.id.index() == arc.index()) return candidate.kind;
+  }
+  throw std::runtime_error("torus walk names an arc the plan does not have");
+}
+
+std::size_t as_count(const EInt &value) {
+  return static_cast<std::size_t>(std::stoull(value.to_string()));
+}
+
+struct TorusBandInputs {
+  std::vector<directional::geometry::RegionBoundarySchedule> schedules;
+  std::vector<directional::geometry::RegionFillDomain> domains;
+  std::vector<directional::geometry::RegionCornerSides> corners;
+};
+
+// Corner sides read from each band's own walk, the way the field defines them: a corner is a walk
+// node where the arc kind changes, so a seam run begins or ends there, and its interior angle is two
+// quarter turns. A side runs from one corner to the next; its count is the sum of its span counts.
+std::vector<directional::geometry::RegionCornerSides> torus_corner_sides(
+    const std::vector<directional::geometry::RegionBoundarySchedule> &schedules) {
+  using directional::geometry::RegionBoundaryCorner;
+  using directional::geometry::RegionCornerSide;
+  std::vector<directional::geometry::RegionCornerSides> all;
+  for (const auto &schedule : schedules) {
+    const std::size_t n = schedule.sides.size();
+    std::vector<std::size_t> starts;
+    for (std::size_t i = 0U; i < n; ++i) {
+      const auto before = torus_arc_kind(schedule.sides[(i + n - 1U) % n].arc.arc);
+      if (torus_arc_kind(schedule.sides[i].arc.arc) != before) starts.push_back(i);
+    }
+    directional::geometry::RegionCornerSides sides{schedule.region, {}, {}};
+    for (const std::size_t s : starts) {
+      sides.corners.push_back(RegionBoundaryCorner{schedule.sides[s].startNode, s, 2});
+    }
+    for (std::size_t k = 0U; k < starts.size(); ++k) {
+      const std::size_t first = starts[k];
+      const std::size_t count = (starts[(k + 1U) % starts.size()] + n - first) % n;
+      EInt total(0);
+      for (std::size_t j = 0U; j < count; ++j) total += schedule.sides[(first + j) % n].spanCount;
+      sides.sides.push_back(RegionCornerSide{first, count, total});
+    }
+    all.push_back(sides);
+  }
+  return all;
+}
+
+TorusBandInputs torus_band_inputs() {
+  const auto inputs = fill_inputs_of(torus_bands_run());
+  const auto fragments = build_fill_fragments(torus_bands_run());
+  const auto *domains =
+      std::get_if<std::vector<directional::geometry::RegionFillDomain>>(&fragments);
+  if (!inputs || domains == nullptr) {
+    throw std::runtime_error("torus bands: no schedules or fragments");
+  }
+  return TorusBandInputs{inputs->schedules, *domains, torus_corner_sides(inputs->schedules)};
+}
+
+std::vector<RegionFillTriangulationResult> torus_band_triangulations(
+    const TorusBandInputs &inputs, const std::vector<directional::geometry::RegionCornerSides> &corners) {
+  return directional::geometry::triangulate_region_fill_domains(
+      torus_bands_plan(), torus_bands_baseline(), inputs.schedules,
+      directional::geometry::RegionCornerSidesResult(corners), inputs.domains,
+      directional::geometry::kRegionFillTriangulationWorkLimit);
+}
+
+// Boundary length of a band's walk, with its breakpoints: the sum of its side span counts.
+std::size_t walk_boundary_length(const directional::geometry::RegionBoundarySchedule &schedule) {
+  EInt total(0);
+  for (const auto &side : schedule.sides) total += side.spanCount;
+  return as_count(total);
+}
+
+// Interior breakpoints of a band's seam sides: each seam point is on both banks, so it is counted once
+// per bank and appears as two triangulation vertices.
+std::size_t seam_interior_breakpoints(const directional::geometry::RegionBoundarySchedule &schedule) {
+  std::size_t count = 0U;
+  for (const auto &side : schedule.sides) {
+    if (torus_arc_kind(side.arc.arc) == directional::geometry::GlobalTopologyArcKind::Cut) {
+      count += as_count(side.spanCount) - 1U;
+    }
+  }
+  return count;
+}
+
+// Distinct end nodes of a band's seam sides: each is one source point on both banks.
+std::size_t seam_endpoint_count(const directional::geometry::RegionBoundarySchedule &schedule) {
+  std::set<std::pair<std::size_t, std::size_t>> nodes;
+  for (const auto &side : schedule.sides) {
+    if (torus_arc_kind(side.arc.arc) != directional::geometry::GlobalTopologyArcKind::Cut) continue;
+    nodes.insert({side.startNode.index(), side.endNode.index()});
+  }
+  std::set<std::size_t> distinct;
+  for (const auto &[from, to] : nodes) {
+    distinct.insert(from);
+    distinct.insert(to);
+  }
+  return distinct.size();
+}
+
+struct DiscCounts {
+  std::size_t vertices = 0U;
+  std::size_t edges = 0U;
+  std::size_t faces = 0U;
+  std::size_t boundaryEdges = 0U;
+};
+
+DiscCounts disc_counts(const RegionFillTriangulation &triangulation) {
+  std::map<std::pair<std::size_t, std::size_t>, std::size_t> uses;
+  for (const auto &triangle : triangulation.triangles) {
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      const std::size_t a = triangle.vertices[k];
+      const std::size_t b = triangle.vertices[(k + 1U) % 3U];
+      ++uses[{std::min(a, b), std::max(a, b)}];
+    }
+  }
+  DiscCounts counts;
+  counts.vertices = triangulation.vertices.size();
+  counts.edges = uses.size();
+  counts.faces = triangulation.triangles.size();
+  for (const auto &[edge, count] : uses) {
+    (void)edge;
+    if (count == 1U) ++counts.boundaryEdges;
+  }
+  return counts;
+}
+
+// Source points carried by exactly two triangulation vertices: the two banks of one seam point.
+std::size_t coincident_vertex_pairs(const RegionFillTriangulation &triangulation) {
+  std::map<directional::authority::ExactSourcePoint, std::size_t> copies;
+  for (const auto &point : triangulation.vertices) ++copies[point];
+  std::size_t pairs = 0U;
+  for (const auto &[point, count] : copies) {
+    (void)point;
+    if (count == 2U) ++pairs;
+  }
+  return pairs;
+}
+
+// The breakpoints of every walk side, indexed by span and ordinal. A seam's two banks share a span,
+// so the index keeps every entry; the logical side tells the banks apart.
+struct SideBreakpoint {
+  std::size_t side = 0U;
+  EInt index;
+};
+
+std::multimap<std::pair<directional::geometry::ConformitySpanId, EInt>, SideBreakpoint>
+banked_breakpoint_index(const directional::geometry::RegionBoundarySchedule &schedule,
+                        const directional::geometry::RegionCornerSides &sides) {
+  std::multimap<std::pair<directional::geometry::ConformitySpanId, EInt>, SideBreakpoint> index;
+  for (std::size_t k = 0U; k < sides.sides.size(); ++k) {
+    EInt offset(0);
+    for (std::size_t t = 0U; t < sides.sides[k].scheduleSideCount; ++t) {
+      const auto &walkSide =
+          schedule.sides[(sides.sides[k].firstScheduleSide + t) % schedule.sides.size()];
+      for (EInt ordinal(0); ordinal <= walkSide.spanCount; ordinal += EInt(1)) {
+        index.emplace(std::pair{walkSide.span, ordinal},
+                      SideBreakpoint{k, offset + (walkSide.alongSpan ? ordinal
+                                                                     : walkSide.spanCount - ordinal)});
+      }
+      offset += walkSide.spanCount;
+    }
+  }
+  return index;
+}
+
+// The square map of a band places each bank's breakpoints on their own logical side, at their own
+// index: a seam breakpoint on one bank is never placed on the other bank's side.
+void expect_breakpoints_on_own_sides(const directional::geometry::RegionBoundarySchedule &schedule,
+                                     const directional::geometry::RegionCornerSides &sides,
+                                     const RegionFillTriangulation &triangulation,
+                                     const RegionSquareMap &map) {
+  ASSERT_EQ(triangulation.vertices.size(), map.positions.size());
+  const auto index = banked_breakpoint_index(schedule, sides);
+  for (std::size_t b = 0U; b < triangulation.boundary.size(); ++b) {
+    const auto &vertex = triangulation.boundary[b];
+    const auto &p = map.positions[vertex.vertex];
+    ASSERT_LT(vertex.side, 4U);
+    if (vertex.corner) EXPECT_TRUE(p == unit_corner(vertex.side)) << "corner " << b;
+    for (const auto &id : vertex.breakpoints) {
+      const auto range = index.equal_range({id.span, id.exactOrdinal});
+      std::size_t placed = 0U;
+      const std::size_t entries = static_cast<std::size_t>(std::distance(range.first, range.second));
+      EXPECT_GE(entries, 1U) << "breakpoint with no walk entry at boundary vertex " << b;
+      for (auto found = range.first; found != range.second; ++found) {
+        if (found->second.side != vertex.side) continue;
+        ++placed;
+        EXPECT_TRUE(p == along_unit_side(vertex.side,
+                                         ENumber(found->second.index) /
+                                             ENumber(sides.sides[vertex.side].count)))
+            << "breakpoint at boundary vertex " << b;
+      }
+      // A breakpoint of the neighbouring side is placed there, at a corner vertex.
+      if (placed == 0U) EXPECT_TRUE(vertex.corner) << "boundary vertex " << b;
+      EXPECT_LE(placed, 1U) << "boundary vertex " << b;
+    }
+    const auto from = unit_corner(vertex.side);
+    const auto to = unit_corner((vertex.side + 1U) % 4U);
+    const ENumber t = to.x != from.x ? (p.x - from.x) / (to.x - from.x)
+                                     : (p.y - from.y) / (to.y - from.y);
+    EXPECT_TRUE(p == along_unit_side(vertex.side, t)) << "off its side: " << b;
+  }
+}
+
+} // namespace
+
+// Every walk side of a band's boundary carries its arc in the fragments: the darts of the ring edges
+// are exactly the walk's darts, and each seam arc appears with both banks.
+TEST(RegionFillTorusBands, FragmentDartsCarryEachBandsWalkWithBothBanksOfItsSeams) {
+  const auto inputs = torus_band_inputs();
+  ASSERT_EQ(4U, inputs.domains.size());
+  for (std::size_t r = 0U; r < inputs.domains.size(); ++r) {
+    std::set<directional::geometry::RegionFillDart> walk;
+    for (const auto &side : inputs.schedules[r].sides) {
+      walk.insert(directional::geometry::RegionFillDart{side.arc.arc, side.arc.orientation});
+    }
+    std::set<directional::geometry::RegionFillDart> carried;
+    for (const auto &fragment : inputs.domains[r].fragments) {
+      EXPECT_EQ(fragment.ring.size(), fragment.ringDarts.size()) << "band " << r;
+      for (const auto &dart : fragment.ringDarts) {
+        if (dart) carried.insert(*dart);
+      }
+    }
+    EXPECT_EQ(walk, carried) << "band " << r;
+    for (const auto &dart : walk) {
+      if (torus_arc_kind(dart.arc) != directional::geometry::GlobalTopologyArcKind::Cut) continue;
+      EXPECT_EQ(1U, walk.count(directional::geometry::RegionFillDart{
+                        dart.arc, directional::authority::reverse_orientation(dart.orientation)}))
+          << "seam of band " << r;
+    }
+  }
+}
+
+// Every band is a disc in its own vertices with one boundary cycle, whose length is its walk with
+// breakpoints, and each seam point is two vertices.
+TEST(RegionFillTorusBands, EveryBandTriangulatesToADiscWhoseBoundaryIsItsWalk) {
+  const auto inputs = torus_band_inputs();
+  const auto results = torus_band_triangulations(inputs, inputs.corners);
+  ASSERT_EQ(4U, results.size());
+  for (std::size_t r = 0U; r < results.size(); ++r) {
+    const auto *triangulation = std::get_if<RegionFillTriangulation>(&results[r]);
+    ASSERT_NE(nullptr, triangulation)
+        << "band " << r << ": " << triangulation_failure_text(results[r]);
+    const auto counts = disc_counts(*triangulation);
+    EXPECT_EQ(1L, static_cast<long>(counts.vertices) - static_cast<long>(counts.edges) +
+                      static_cast<long>(counts.faces))
+        << "band " << r;
+    EXPECT_EQ(counts.boundaryEdges, triangulation->boundary.size()) << "band " << r;
+    EXPECT_EQ(walk_boundary_length(inputs.schedules[r]), triangulation->boundary.size())
+        << "band " << r;
+    EXPECT_EQ(seam_interior_breakpoints(inputs.schedules[r]) / 2U + seam_endpoint_count(inputs.schedules[r]),
+              coincident_vertex_pairs(*triangulation))
+        << "band " << r;
+  }
+}
+
+// Hand counts. Region 0 has one seam, arc 50, of length 13 on each bank: its boundary is
+// 13 + 12 * 17 + 13 + 12 * 23 = 506 segments. Its seam has 12 interior points per bank, which give 12
+// coincident pairs, and 2 end points, which give 2 more: 14 pairs. Region 1 has two seams, arcs 48 and
+// 49, of length 10 on each bank: its boundary is 2 * 23 + 4 * 10 + 12 * 23 + 10 * 23 = 592 segments.
+// Its seams have 9 interior points per bank, so 36 / 2 = 18 pairs; they share one end point, so there
+// are 3 end points, and 18 + 3 = 21 pairs.
+TEST(RegionFillTorusBands, SingleAndDoubleSeamBandsHaveTheHandCountedSizes) {
+  const auto inputs = torus_band_inputs();
+  const auto results = torus_band_triangulations(inputs, inputs.corners);
+  const auto *single = std::get_if<RegionFillTriangulation>(&results[0]);
+  const auto *twin = std::get_if<RegionFillTriangulation>(&results[1]);
+  ASSERT_NE(nullptr, single) << triangulation_failure_text(results[0]);
+  ASSERT_NE(nullptr, twin) << triangulation_failure_text(results[1]);
+  EXPECT_EQ(506U, single->boundary.size());
+  EXPECT_EQ(14U, coincident_vertex_pairs(*single));
+  EXPECT_EQ(592U, twin->boundary.size());
+  EXPECT_EQ(21U, coincident_vertex_pairs(*twin));
+}
+
+// The square map of every band places each bank's breakpoints on that bank's own side.
+TEST(RegionFillTorusBands, EachBankOfASeamLiesOnItsOwnSideOfTheSquare) {
+  const auto inputs = torus_band_inputs();
+  const auto results = torus_band_triangulations(inputs, inputs.corners);
+  ASSERT_EQ(4U, results.size());
+  for (std::size_t r = 0U; r < results.size(); ++r) {
+    const auto *triangulation = std::get_if<RegionFillTriangulation>(&results[r]);
+    ASSERT_NE(nullptr, triangulation) << "band " << r;
+    const auto map = directional::geometry::map_region_to_unit_square(
+        inputs.schedules[r], inputs.corners[r], *triangulation, torus_bands_run().mesh.V);
+    const auto *built = std::get_if<RegionSquareMap>(&map);
+    ASSERT_NE(nullptr, built) << "band " << r;
+    expect_breakpoints_on_own_sides(inputs.schedules[r], inputs.corners[r], *triangulation, *built);
+  }
+}
+
+// A corner moved by one walk step onto another walk node: the triangulation accepts it, because it
+// checks that a corner is a walk start point, not that the field turns there (that rule belongs to
+// corner-side construction). The boundary is still the walk; only the corner's place on it moved.
+TEST(RegionFillTorusBands, ACornerMovedByOneWalkStepIsAcceptedAsAWalkNode) {
+  const auto inputs = torus_band_inputs();
+  auto corners = inputs.corners;
+  corners[0].corners[1].scheduleSide += 1U;
+  const auto results = torus_band_triangulations(inputs, corners);
+  const auto *moved = std::get_if<RegionFillTriangulation>(&results[0]);
+  ASSERT_NE(nullptr, moved) << triangulation_failure_text(results[0]);
+  EXPECT_NE(inputs.corners[0].corners[1].scheduleSide, corners[0].corners[1].scheduleSide);
+  EXPECT_EQ(506U, moved->boundary.size());
+}

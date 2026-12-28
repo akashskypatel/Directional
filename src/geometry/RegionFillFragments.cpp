@@ -33,6 +33,16 @@ struct LocalEdge {
   std::size_t second = 0U;
   /** The arc whose piece runs first -> second; none on a face edge interval. */
   std::optional<authority::NetworkArcId> arc;
+  /** For an edge interval covered by an arc piece that lies on a source edge:
+   *  the dart of the face on the left of first -> second. */
+  std::optional<RegionFillDart> segmentDart;
+};
+
+// An arc piece that runs along a source edge (its carrier is the edge).
+struct EdgePiece {
+  Point first;
+  Point second;
+  authority::NetworkArcId arc;
 };
 
 RegionFillFragmentsFailure failure(const Reason reason,
@@ -117,12 +127,14 @@ bool segments_meet(const LocalPoint &a, const LocalPoint &b, const LocalPoint &c
 struct FaceFragment {
   std::vector<std::size_t> ring;
   std::set<std::pair<authority::NetworkArcId, authority::Orientation>> pieceDarts;
+  std::vector<std::optional<RegionFillDart>> ringDarts;
 };
 
 // The bounded faces of the planar graph of one source face, or a refusal.
 std::variant<std::vector<FaceFragment>, Reason> face_fragments(
     const SourceFaceRecord &face, const std::vector<FacePiece> &pieces,
     const std::map<authority::SourceEdgeTopologyKey, std::set<Point>> &edgePoints,
+    const std::map<authority::SourceEdgeTopologyKey, std::vector<EdgePiece>> &edgePieces,
     std::vector<LocalPoint> &points) {
   const Rational zero = Rational::from_integer(0);
   std::map<Point, std::size_t> pointIndex;
@@ -142,18 +154,19 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
   std::vector<LocalEdge> edges;
   std::set<std::pair<std::size_t, std::size_t>> edgeSet;
   const auto add_edge = [&](const std::size_t first, const std::size_t second,
-                            std::optional<authority::NetworkArcId> arc) {
+                            std::optional<authority::NetworkArcId> arc,
+                            std::optional<RegionFillDart> segmentDart) {
     if (first == second) return false;
     const auto key = std::minmax(first, second);
     if (!edgeSet.insert({key.first, key.second}).second) return false;
-    edges.push_back(LocalEdge{first, second, arc});
+    edges.push_back(LocalEdge{first, second, arc, segmentDart});
     return true;
   };
   for (const auto &piece : pieces) {
     const auto first = add_point(piece.first);
     const auto second = add_point(piece.second);
     if (!first || !second) return Reason::PiecePointNotOnCarrier;
-    if (!add_edge(*first, *second, piece.arc)) return Reason::FaceGraphNotPlanar;
+    if (!add_edge(*first, *second, piece.arc, std::nullopt)) return Reason::FaceGraphNotPlanar;
   }
   for (const auto &edge : face.edges) {
     std::vector<std::pair<Rational, std::size_t>> ordered;
@@ -168,11 +181,49 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
       ordered.push_back({*parameter, *index});
     }
     std::sort(ordered.begin(), ordered.end());
+    // Arc pieces on this source edge. Their ends are edge points, so each one
+    // is a union of whole intervals. Each interval takes the piece's dart, and
+    // an interval covered by two pieces, or a piece not covered in full, is
+    // refused rather than joined as interior.
+    struct EdgeCover {
+      Rational lo;
+      Rational hi;
+      Rational covered;
+      authority::NetworkArcId arc;
+      authority::Orientation orientation;
+    };
+    std::vector<EdgeCover> covers;
+    if (const auto found = edgePieces.find(edge); found != edgePieces.end()) {
+      for (const EdgePiece &piece : found->second) {
+        const auto p0 = edge_parameter(edge, piece.first);
+        const auto p1 = edge_parameter(edge, piece.second);
+        if (!p0 || !p1 || *p0 == *p1) return Reason::PiecePointNotOnCarrier;
+        // The planar edge runs in increasing parameter, so the piece agrees
+        // with it exactly when it runs in increasing parameter.
+        covers.push_back(EdgeCover{*p0 < *p1 ? *p0 : *p1, *p0 < *p1 ? *p1 : *p0, zero,
+                                   piece.arc,
+                                   *p0 < *p1 ? authority::Orientation::Forward
+                                             : authority::Orientation::Reverse});
+      }
+    }
     for (std::size_t k = 1U; k < ordered.size(); ++k) {
+      const Rational &s0 = ordered[k - 1U].first;
+      const Rational &s1 = ordered[k].first;
+      std::optional<RegionFillDart> segmentDart;
+      std::size_t covering = 0U;
+      for (EdgeCover &cover : covers) {
+        if (s0 < cover.lo || cover.hi < s1) continue;
+        if (++covering > 1U) return Reason::ArcPieceOverlap;
+        cover.covered = cover.covered + (s1 - s0);
+        segmentDart = RegionFillDart{cover.arc, cover.orientation};
+      }
       if (!(ordered[k - 1U].first < ordered[k].first) ||
-          !add_edge(ordered[k - 1U].second, ordered[k].second, std::nullopt)) {
+          !add_edge(ordered[k - 1U].second, ordered[k].second, std::nullopt, segmentDart)) {
         return Reason::FaceGraphNotPlanar;
       }
+    }
+    for (const EdgeCover &cover : covers) {
+      if (!(cover.covered == cover.hi - cover.lo)) return Reason::ArcPieceNotCovered;
     }
   }
 
@@ -251,10 +302,19 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
       const auto &a = points[from(dart)];
       const auto &b = points[to(dart)];
       area2 = area2 + a.x * b.y - a.y * b.x;
+      const auto orientation = (dart & 1U) == 0U ? authority::Orientation::Forward
+                                                 : authority::Orientation::Reverse;
       if (const auto &arc = edges[dart / 2U].arc) {
-        fragment.pieceDarts.insert({*arc, (dart & 1U) == 0U
-                                              ? authority::Orientation::Forward
-                                              : authority::Orientation::Reverse});
+        fragment.pieceDarts.insert({*arc, orientation});
+        fragment.ringDarts.push_back(RegionFillDart{*arc, orientation});
+      } else if (const auto &segment = edges[dart / 2U].segmentDart) {
+        // The planar edge's even dart has the face on its left, as above.
+        fragment.ringDarts.push_back(RegionFillDart{
+            segment->arc, (dart & 1U) == 0U
+                              ? segment->orientation
+                              : authority::reverse_orientation(segment->orientation)});
+      } else {
+        fragment.ringDarts.push_back(std::nullopt);
       }
       dart = successor[dart];
     } while (dart != start);
@@ -291,6 +351,10 @@ const char *region_fill_fragments_failure_reason_name(
     return "fragment-not-listed-by-region";
   case Reason::RegionFaceWithoutFragment:
     return "region-face-without-fragment";
+  case Reason::ArcPieceNotCovered:
+    return "arc-piece-not-covered";
+  case Reason::ArcPieceOverlap:
+    return "arc-piece-overlap";
   }
   return "unknown";
 }
@@ -306,6 +370,7 @@ RegionFillFragmentsResult build_region_fill_fragments(
   // Every point where an arc meets a source edge, and every face piece.
   std::map<authority::SourceEdgeTopologyKey, std::set<Point>> edgePoints;
   std::map<authority::SourceFaceTopologyKey, std::vector<FacePiece>> facePieces;
+  std::map<authority::SourceEdgeTopologyKey, std::vector<EdgePiece>> edgePieces;
   for (const GlobalTopologyArc &arc : topology.arcs()) {
     for (const auto &piece : arc.sourcePath) {
       for (const Point *end : {&piece.first, &piece.second}) {
@@ -325,6 +390,7 @@ RegionFillFragmentsResult build_region_fill_fragments(
             !edge_parameter(edge->edge, piece.second)) {
           return failure(Reason::PiecePointNotOnCarrier);
         }
+        edgePieces[edge->edge].push_back(EdgePiece{piece.first, piece.second, arc.id});
       } else {
         return failure(Reason::PiecePointNotOnCarrier);
       }
@@ -347,12 +413,23 @@ RegionFillFragmentsResult build_region_fill_fragments(
   std::vector<RegionFillDomain> domains;
   domains.reserve(regions.size());
   for (const auto &region : regions) domains.push_back(RegionFillDomain{region.id, {}});
+  // Every source edge that carries an arc piece must be an edge of an indexed
+  // face, so that no piece is left out of the face graphs.
+  std::set<authority::SourceEdgeTopologyKey> faceEdges;
+  for (const auto &[faceKey, face] : index->faces) {
+    (void)faceKey;
+    faceEdges.insert(face.edges.begin(), face.edges.end());
+  }
+  for (const auto &[edge, carried] : edgePieces) {
+    (void)carried;
+    if (faceEdges.count(edge) == 0U) return failure(Reason::ArcPieceNotCovered);
+  }
   const std::vector<FacePiece> noPieces;
   for (const auto &[faceKey, face] : index->faces) {
     const auto pieces = facePieces.find(faceKey);
     std::vector<LocalPoint> points;
     auto built = face_fragments(face, pieces != facePieces.end() ? pieces->second : noPieces,
-                                edgePoints, points);
+                                edgePoints, edgePieces, points);
     if (const auto *reason = std::get_if<Reason>(&built)) return failure(*reason, faceKey);
     for (const FaceFragment &fragment : std::get<std::vector<FaceFragment>>(built)) {
       std::set<std::size_t> owners;
@@ -376,7 +453,7 @@ RegionFillFragmentsResult build_region_fill_fragments(
       if (std::find(listed.begin(), listed.end(), faceKey) == listed.end()) {
         return failure(Reason::FragmentNotListedByRegion, faceKey, regions[owner].id);
       }
-      RegionFillFragment published{faceKey, face.vertices, {}};
+      RegionFillFragment published{faceKey, face.vertices, {}, fragment.ringDarts};
       published.ring.reserve(fragment.ring.size());
       for (const std::size_t vertex : fragment.ring) {
         published.ring.push_back(

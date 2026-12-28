@@ -74,6 +74,9 @@ struct RegionFillBoundaryVertex {
   std::size_t side = 0U;
   bool corner = false;
   std::vector<ConformityBreakpointId> breakpoints;
+  /** The arc-piece dart of the boundary edge that leaves this vertex; it keeps the
+   *  two banks of a self-glued seam apart. */
+  std::optional<RegionFillDart> bank;
 
   bool operator==(const RegionFillBoundaryVertex &) const = default;
 };

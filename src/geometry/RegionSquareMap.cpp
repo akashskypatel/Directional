@@ -236,9 +236,15 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
   const ENumber zero(EInt(0));
   const ENumber one(EInt(1));
 
-  // Breakpoint (span, ordinal) -> (side, index along the side).
+  // Breakpoint (span, ordinal) -> (side, index along the side). A self-glued
+  // span has one entry per bank; its dart tells them apart.
+  struct BreakpointSlot {
+    std::size_t side = 0U;
+    EInt index;
+    std::optional<RegionFillDart> bank;
+  };
   std::array<EInt, 4> counts;
-  std::map<std::pair<ConformitySpanId, EInt>, std::pair<std::size_t, EInt>> indexOf;
+  std::multimap<std::pair<ConformitySpanId, EInt>, BreakpointSlot> indexOf;
   for (std::size_t k = 0U; k < 4U; ++k) {
     counts[k] = sides.sides[k].count;
     if (!(counts[k] > EInt(0))) return refused(Reason::BoundaryNotHomeomorphic, region);
@@ -251,8 +257,10 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
       for (EInt ordinal(0); ordinal <= side.spanCount; ordinal += EInt(1)) {
         if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
         indexOf.emplace(std::pair{side.span, ordinal},
-                        std::pair{k, offset + (side.alongSpan ? ordinal
-                                                              : side.spanCount - ordinal)});
+                        BreakpointSlot{k,
+                                       offset + (side.alongSpan ? ordinal
+                                                                : side.spanCount - ordinal),
+                                       RegionFillDart{side.arc.arc, side.arc.orientation}});
       }
       offset += side.spanCount;
     }
@@ -298,8 +306,12 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
     }
     std::optional<EInt> at;
     for (const ConformityBreakpointId &id : vertex.breakpoints) {
-      const auto found = indexOf.find({id.span, id.exactOrdinal});
-      if (found != indexOf.end() && found->second.first == side) at = found->second.second;
+      const auto range = indexOf.equal_range({id.span, id.exactOrdinal});
+      for (auto found = range.first; found != range.second; ++found) {
+        if (found->second.side != side) continue;
+        if (vertex.bank && found->second.bank != vertex.bank) continue;
+        at = found->second.index;
+      }
     }
     if (!at) {
       if (!vertex.breakpoints.empty()) return refused(Reason::BoundaryNotHomeomorphic, region);
