@@ -7276,7 +7276,10 @@ FieldAlignedCurveNetwork::make_with_strip_collapse(
   // to fire first; this converts anything that still escapes into the same
   // typed rejection rather than into an abort.
   try {
-    const auto canonical =
+    // The production network is this canonical derivation, so the network is
+    // not derived a second time from the same inputs. make_from_candidate keeps
+    // the rule check for candidates supplied from outside.
+    auto canonical =
         surface_cell_tracing_detail::canonical_field_aligned_candidate(
             sourceMesh, sourceAuthority, fieldTransportAtlas,
             authoritativeRails, nullptr,
@@ -7286,16 +7289,36 @@ FieldAlignedCurveNetwork::make_with_strip_collapse(
             std::get_if<FieldAlignedCurveNetworkError>(&canonical)) {
       return FieldAlignedCurveNetworkBuildResult(*error);
     }
-    return make_from_candidate(
-        sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails,
-        std::get<FieldAlignedCurveNetworkCandidate>(canonical), true,
-        stripCollapseLength, joinShortConnectors);
+    return publish_canonical(
+        sourceAuthority, fieldTransportAtlas,
+        std::get<FieldAlignedCurveNetworkCandidate>(std::move(canonical)));
   } catch (const std::exception &) {
     FieldAlignedCurveNetworkError error;
     error.code = FieldAlignedCurveNetworkErrorCode::
         BranchContinuationExactMagnitudeExceeded;
     return FieldAlignedCurveNetworkBuildResult(error);
   }
+}
+
+FieldAlignedCurveNetworkBuildResult FieldAlignedCurveNetwork::publish_canonical(
+    const SourceTopologyRegions &sourceAuthority,
+    const authority::FieldTransportAtlas &fieldTransportAtlas,
+    FieldAlignedCurveNetworkCandidate published) {
+  const std::uint64_t sourceDigest =
+      fieldTransportAtlas.quadrangulability().source_digest();
+  const std::uint64_t atlasDigest =
+      authority::field_transport_atlas_hash(fieldTransportAtlas);
+  const std::uint64_t branchTopologyDigest =
+      fieldTransportAtlas.branch_topology().semantic_digest();
+  const std::uint64_t semanticDigest =
+      surface_cell_tracing_detail::field_aligned_candidate_digest(
+          published, sourceAuthority, sourceDigest, branchTopologyDigest);
+  return FieldAlignedCurveNetworkBuildResult(FieldAlignedCurveNetwork(
+      std::move(published.nodes), std::move(published.singularityPorts),
+      std::move(published.mandatoryEdges),
+      std::move(published.candidateTraces), std::move(published.events),
+      published.arrivalPriority, sourceDigest, atlasDigest, semanticDigest,
+      std::move(published.stripCollapses), std::move(published.connectorJoins)));
 }
 
 FieldAlignedCurveNetworkBuildResult
@@ -7307,7 +7330,7 @@ FieldAlignedCurveNetwork::diagnose_with_arrival_priority(
     const FieldTraceArrivalPriority priority,
     const bool stopAtLaterSlideEntry, const bool deleteClaimedCoTraces) {
   try {
-    const auto canonical =
+    auto canonical =
         surface_cell_tracing_detail::canonical_field_aligned_candidate(
             sourceMesh, sourceAuthority, fieldTransportAtlas,
             authoritativeRails, nullptr, priority, nullptr,
@@ -7316,23 +7339,9 @@ FieldAlignedCurveNetwork::diagnose_with_arrival_priority(
             std::get_if<FieldAlignedCurveNetworkError>(&canonical)) {
       return FieldAlignedCurveNetworkBuildResult(*error);
     }
-    FieldAlignedCurveNetworkCandidate published =
-        std::get<FieldAlignedCurveNetworkCandidate>(canonical);
-    const std::uint64_t sourceDigest =
-        fieldTransportAtlas.quadrangulability().source_digest();
-    const std::uint64_t atlasDigest =
-        authority::field_transport_atlas_hash(fieldTransportAtlas);
-    const std::uint64_t branchTopologyDigest =
-        fieldTransportAtlas.branch_topology().semantic_digest();
-    const std::uint64_t semanticDigest =
-        surface_cell_tracing_detail::field_aligned_candidate_digest(
-            published, sourceAuthority, sourceDigest, branchTopologyDigest);
-    return FieldAlignedCurveNetworkBuildResult(FieldAlignedCurveNetwork(
-        std::move(published.nodes), std::move(published.singularityPorts),
-        std::move(published.mandatoryEdges),
-        std::move(published.candidateTraces), std::move(published.events),
-        published.arrivalPriority, sourceDigest, atlasDigest, semanticDigest,
-        std::move(published.stripCollapses), std::move(published.connectorJoins)));
+    return publish_canonical(
+        sourceAuthority, fieldTransportAtlas,
+        std::get<FieldAlignedCurveNetworkCandidate>(std::move(canonical)));
   } catch (const std::exception &) {
     FieldAlignedCurveNetworkError error;
     error.code = FieldAlignedCurveNetworkErrorCode::
@@ -7367,21 +7376,8 @@ FieldAlignedCurveNetwork::make_from_candidate(
               std::move(candidate), published)) {
     return FieldAlignedCurveNetworkBuildResult(*error);
   }
-  const std::uint64_t sourceDigest =
-      fieldTransportAtlas.quadrangulability().source_digest();
-  const std::uint64_t atlasDigest =
-      authority::field_transport_atlas_hash(fieldTransportAtlas);
-  const std::uint64_t branchTopologyDigest =
-      fieldTransportAtlas.branch_topology().semantic_digest();
-  const std::uint64_t semanticDigest =
-      surface_cell_tracing_detail::field_aligned_candidate_digest(
-          published, sourceAuthority, sourceDigest, branchTopologyDigest);
-  return FieldAlignedCurveNetworkBuildResult(FieldAlignedCurveNetwork(
-      std::move(published.nodes), std::move(published.singularityPorts),
-      std::move(published.mandatoryEdges),
-      std::move(published.candidateTraces), std::move(published.events),
-      published.arrivalPriority, sourceDigest, atlasDigest, semanticDigest,
-        std::move(published.stripCollapses), std::move(published.connectorJoins)));
+  return publish_canonical(sourceAuthority, fieldTransportAtlas,
+                           std::move(published));
 }
 
 const FieldAlignedMandatoryEdge *FieldAlignedCurveNetwork::find_mandatory_edge(

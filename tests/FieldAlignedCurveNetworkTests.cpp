@@ -28306,3 +28306,20 @@ TEST(FieldAlignedCurveNetwork, SphereAutoFieldRegionCornersReadThroughCrossings)
       directional::geometry::region_boundary_corners(topology.value(), network.value());
   EXPECT_EQ(topology.value().regions().size(), corners.size());
 }
+
+TEST(FieldAlignedCurveNetwork, RepeatedBuildFromTheSameInputsPublishesTheSameNetwork) {
+  const auto fixture = build_cp4c_pipeline_products_fixture(
+      "sphere_prescribed", "prescribed sphere", uncollapsed_sphere_options());
+  ASSERT_TRUE(fixture.loadError.empty()) << fixture.loadError;
+  ASSERT_TRUE(fixture.sourceAuthority.has_value());
+  ASSERT_TRUE(fixture.atlas.has_value());
+  const FieldAlignedCurveNetwork first = build_network(
+      fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails);
+  const FieldAlignedCurveNetwork second = build_network(
+      fixture.mesh, *fixture.sourceAuthority, *fixture.atlas, fixture.rails);
+  ASSERT_FALSE(first.candidate_traces().empty());
+  EXPECT_EQ(first.semantic_digest(), second.semantic_digest());
+  EXPECT_EQ(first.nodes().size(), second.nodes().size());
+  EXPECT_EQ(first.events().size(), second.events().size());
+  EXPECT_EQ(first.candidate_traces().size(), second.candidate_traces().size());
+}

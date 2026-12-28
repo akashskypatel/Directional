@@ -792,6 +792,13 @@ private:
       const std::vector<SurfaceCellRail> &authoritativeRails,
       std::optional<double> stripCollapseLength, bool joinShortConnectors);
 
+  // Publishes `published`, a canonical derivation of the inputs or a candidate
+  // that passed the rule check against one. The digests bind the network to them.
+  [[nodiscard]] static FieldAlignedCurveNetworkBuildResult publish_canonical(
+      const SourceTopologyRegions &sourceAuthority,
+      const authority::FieldTransportAtlas &fieldTransportAtlas,
+      FieldAlignedCurveNetworkCandidate published);
+
   FieldAlignedCurveNetwork(
       std::vector<FieldAlignedCurveNetworkNode> nodes,
       std::vector<FieldAlignedSingularityPort> singularityPorts,
