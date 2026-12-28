@@ -147,8 +147,13 @@ std::variant<CornerReading, RegionCornerSidesFailure> read_region_corners(
       gap = ((to->ordinal - from->ordinal) % sectors + sectors) % sectors;
       if (gap == 0) gap = sectors;
     } else {
+      // A contact node has three arcs (one stop on a chord) or four (two stops on one
+      // chord from opposite sides, merged into a crossing). Consecutive arcs of a
+      // crossing belong to different traces, so each sector is one corner.
       const GlobalTopologyNodeRotation *rotation = topology.find_rotation(node);
-      if (rotation == nullptr || rotation->counterClockwise.size() != 3U ||
+      if (rotation == nullptr ||
+          (rotation->counterClockwise.size() != 3U &&
+           rotation->counterClockwise.size() != 4U) ||
           *in.trace == *out.trace) {
         return failure(Reason::UnsupportedContactNode);
       }

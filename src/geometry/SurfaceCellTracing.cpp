@@ -4927,6 +4927,40 @@ struct StripPlan {
   double separation = 0.0;
 };
 
+// Renumbers the network nodes contiguously in their current order and rewrites every
+// reference to them, after nodes have been removed.
+void renumber_network_nodes(FieldAlignedCurveNetworkCandidate &candidate) {
+  std::vector<std::size_t> oldIndices;
+  oldIndices.reserve(candidate.nodes.size());
+  for (const FieldAlignedCurveNetworkNode &node : candidate.nodes) {
+    oldIndices.push_back(node.id.index());
+  }
+  std::sort(oldIndices.begin(), oldIndices.end());
+  std::map<std::size_t, std::size_t> renumbered;
+  for (std::size_t index = 0U; index < oldIndices.size(); ++index) {
+    renumbered.emplace(oldIndices[index], index);
+  }
+  const std::size_t extent = oldIndices.size();
+  for (FieldAlignedCurveNetworkNode &node : candidate.nodes) {
+    node.id = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(node.id.index()), extent);
+  }
+  for (FieldAlignedSingularityPort &port : candidate.singularityPorts) {
+    port.node = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(port.node.index()), extent);
+  }
+  for (FieldAlignedMandatoryEdge &edge : candidate.mandatoryEdges) {
+    edge.firstNode = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(edge.firstNode.index()), extent);
+    edge.secondNode = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(edge.secondNode.index()), extent);
+  }
+  for (FieldAlignedNetworkEvent &event : candidate.events) {
+    event.node = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(event.node.index()), extent);
+  }
+}
+
 // Removes the planned strip, renumbers the nodes contiguously as co-trace
 // deletion does, and records it. Refuses, leaving the candidate unchanged,
 // when the removal is not consistent.
@@ -5006,35 +5040,7 @@ std::optional<FieldAlignedCurveNetworkError> apply_strip_collapse(
     return node.id == plan.keptContact || node.id == plan.droppedContact;
   });
 
-  std::vector<std::size_t> oldIndices;
-  oldIndices.reserve(candidate.nodes.size());
-  for (const FieldAlignedCurveNetworkNode &node : candidate.nodes) {
-    oldIndices.push_back(node.id.index());
-  }
-  std::sort(oldIndices.begin(), oldIndices.end());
-  std::map<std::size_t, std::size_t> renumbered;
-  for (std::size_t index = 0U; index < oldIndices.size(); ++index) {
-    renumbered.emplace(oldIndices[index], index);
-  }
-  const std::size_t extent = oldIndices.size();
-  for (FieldAlignedCurveNetworkNode &node : candidate.nodes) {
-    node.id = field_aligned_id<authority::NetworkNodeId>(
-        renumbered.at(node.id.index()), extent);
-  }
-  for (FieldAlignedSingularityPort &port : candidate.singularityPorts) {
-    port.node = field_aligned_id<authority::NetworkNodeId>(
-        renumbered.at(port.node.index()), extent);
-  }
-  for (FieldAlignedMandatoryEdge &edge : candidate.mandatoryEdges) {
-    edge.firstNode = field_aligned_id<authority::NetworkNodeId>(
-        renumbered.at(edge.firstNode.index()), extent);
-    edge.secondNode = field_aligned_id<authority::NetworkNodeId>(
-        renumbered.at(edge.secondNode.index()), extent);
-  }
-  for (FieldAlignedNetworkEvent &event : candidate.events) {
-    event.node = field_aligned_id<authority::NetworkNodeId>(
-        renumbered.at(event.node.index()), extent);
-  }
+  renumber_network_nodes(candidate);
   if (const auto error = append_field_aligned_singularity_termination(
           candidate, *trace_at(plan.keptId))) {
     return error;
@@ -5876,6 +5882,8 @@ canonical_field_aligned_traces_and_events(
       return *error;
     }
   }
+
+  field_aligned_join_coincident_crossing_stops(candidate, sourceMesh);
 
   // P13 (RA-262): every slide segment a finished trace keeps, so a gate run
   // shows which fixtures publish slide geometry. A last segment that ends at a
@@ -17248,6 +17256,302 @@ std::optional<std::vector<EdgeArcSchedule>> mandatory_edge_arc_schedules(
 }
 
 } // namespace
+
+namespace {
+
+using authority::FieldExactRational;
+
+// The exact orientation of three barycentric points of one triangle. Its sign tells on which side
+// of the line through the first two points the third point lies.
+FieldExactRational crossing_orientation(const std::array<FieldExactRational, 3> &first,
+                                        const std::array<FieldExactRational, 3> &second,
+                                        const std::array<FieldExactRational, 3> &third) {
+  return first[0] * (second[1] * third[2] - second[2] * third[1]) -
+         first[1] * (second[0] * third[2] - second[2] * third[0]) +
+         first[2] * (second[0] * third[1] - second[1] * third[0]);
+}
+
+// The coincidence terms of one source triangle in its source coordinates. A stop inside the
+// triangle has that triangle as its only containing candidate.
+std::optional<CoincidenceTerms> triangle_coincidence_terms(
+    const TriMesh &sourceMesh, const authority::SourceFaceTopologyKey &face) {
+  const auto &corners = face.vertices();
+  const Eigen::Vector3d p0 = strip_vertex_position(sourceMesh, corners[0]);
+  const Eigen::Vector3d p1 = strip_vertex_position(sourceMesh, corners[1]);
+  const Eigen::Vector3d p2 = strip_vertex_position(sourceMesh, corners[2]);
+  const Eigen::Vector3d a = p1 - p0;
+  const Eigen::Vector3d b = p2 - p0;
+  const Eigen::Vector3d doubledNormal{a.y() * b.z() - a.z() * b.y(),
+                                      a.z() * b.x() - a.x() * b.z(),
+                                      a.x() * b.y() - a.y() * b.x()};
+  const double doubledArea = doubledNormal.norm();
+  const double longest = std::max({a.norm(), b.norm(), (p2 - p1).norm()});
+  if (!(doubledArea > 0.0) || !(longest > 0.0)) return std::nullopt;
+  CoincidenceTerms terms;
+  terms.length = longest;
+  // The smallest altitude is the altitude to the longest edge: twice the area over that edge.
+  terms.height = doubledArea / longest;
+  terms.magnitude = std::max({p0.norm(), p1.norm(), p2.norm()});
+  return terms;
+}
+
+// The exact squared distance of two points of one triangle, given by barycentric coordinates in
+// the triangle's corner order. Nothing when a source coordinate has no exact binary64 value.
+std::optional<FieldExactRational> crossing_squared_distance(
+    const TriMesh &sourceMesh, const authority::SourceFaceTopologyKey &face,
+    const std::array<FieldExactRational, 3> &first,
+    const std::array<FieldExactRational, 3> &second) {
+  FieldExactRational squared = FieldExactRational::from_integer(0);
+  for (Eigen::Index axis = 0; axis < 3; ++axis) {
+    FieldExactRational difference = FieldExactRational::from_integer(0);
+    for (std::size_t corner = 0U; corner < 3U; ++corner) {
+      const auto coordinate = FieldExactRational::from_double_exact(sourceMesh.V(
+          static_cast<Eigen::Index>(face.vertices()[corner].index()), axis));
+      if (!coordinate.has_value()) return std::nullopt;
+      difference = difference + (first[corner] - second[corner]) * *coordinate;
+    }
+    squared = squared + difference * difference;
+  }
+  return squared;
+}
+
+// A stop that the crossing merge may use: a trace that ends strictly inside a triangle, on the
+// chord of a struck trace, with the exact barycentric point of the stop, its position along the
+// chord, the side of the chord its stopper comes from (+1 or -1), and the coincidence threshold
+// of the triangle.
+struct CrossingStop {
+  std::size_t trace;
+  authority::NetworkNodeId node;
+  authority::SourceFaceTopologyKey face;
+  authority::TraceId struck;
+  std::size_t segment;
+  std::array<FieldExactRational, 3> barycentric;
+  FieldExactRational chordParameter;
+  int side;
+  double threshold;
+};
+
+// The position of a point of a chord along the chord: 0 at the entry and 1 at the exit. The
+// points of one chord are collinear, so every coordinate that changes along the chord gives the
+// same position.
+std::optional<FieldExactRational> chord_parameter(
+    const std::array<FieldExactRational, 3> &entry,
+    const std::array<FieldExactRational, 3> &exit,
+    const std::array<FieldExactRational, 3> &point) {
+  for (std::size_t axis = 0U; axis < 3U; ++axis) {
+    const FieldExactRational span = exit[axis] - entry[axis];
+    if (span != FieldExactRational::from_integer(0)) {
+      return (point[axis] - entry[axis]) / span;
+    }
+  }
+  return std::nullopt;
+}
+
+// The crossing stop of a trace, or nothing when the trace does not end at such a stop. A stop on
+// a mesh edge is not strictly inside its triangle and is not used. A triangle with a singular
+// corner, or with a corner on a boundary or sharp edge, is never used. Neither is a stop whose
+// contact node is a singularity port or an endpoint of a mandatory edge.
+std::optional<CrossingStop> crossing_stop(const FieldAlignedCurveNetworkCandidate &candidate,
+                                          const TriMesh &sourceMesh,
+                                          const std::size_t traceIndex) {
+  const FieldAlignedCandidateTrace &trace = candidate.candidateTraces[traceIndex];
+  if (!trace.terminalContact.has_value() || trace.segments.empty()) return std::nullopt;
+  const FieldAlignedTerminalContact &contact = *trace.terminalContact;
+  const authority::SourceFaceTopologyKey &face = contact.sourceFace;
+  if (contact.struckTrace == trace.id || trace.segments.back().sourceFace != face) {
+    return std::nullopt;
+  }
+  const FieldExactRational zero = FieldExactRational::from_integer(0);
+  for (const FieldExactRational &coordinate : contact.barycentric) {
+    if (!(coordinate > zero)) return std::nullopt;
+  }
+  for (const authority::SourceVertexId &corner : face.vertices()) {
+    if (strip_vertex_is_mandatory(candidate, corner)) return std::nullopt;
+    if (std::any_of(candidate.singularityPorts.begin(), candidate.singularityPorts.end(),
+                    [&](const FieldAlignedSingularityPort &port) {
+                      return port.sourceVertex == corner;
+                    })) {
+      return std::nullopt;
+    }
+  }
+
+  const auto struck = std::find_if(
+      candidate.candidateTraces.begin(), candidate.candidateTraces.end(),
+      [&](const FieldAlignedCandidateTrace &other) { return other.id == contact.struckTrace; });
+  if (struck == candidate.candidateTraces.end() ||
+      contact.struckSegmentIndex >= struck->segments.size()) {
+    return std::nullopt;
+  }
+  // The chord runs from its entry point to the point where it leaves the triangle: the slide
+  // entry when the chord slides along an edge, otherwise the entry of the next segment.
+  const FieldAlignedCandidateTraceSegment &chord = struck->segments[contact.struckSegmentIndex];
+  if (chord.sourceFace != face) return std::nullopt;
+  std::optional<authority::FieldBoundaryPoint> exit = chord.edgeTransitEntry;
+  if (!exit.has_value() && contact.struckSegmentIndex + 1U < struck->segments.size()) {
+    exit = struck->segments[contact.struckSegmentIndex + 1U].entryPoint;
+  }
+  if (!exit.has_value()) return std::nullopt;
+  const auto start = field_boundary_point_barycentric(face, chord.entryPoint);
+  const auto end = field_boundary_point_barycentric(face, *exit);
+  const auto entry = field_boundary_point_barycentric(face, trace.segments.back().entryPoint);
+  if (!start.has_value() || !end.has_value() || !entry.has_value()) return std::nullopt;
+  if (crossing_orientation(*start, *end, contact.barycentric) != zero) return std::nullopt;
+  const FieldExactRational side = crossing_orientation(*start, *end, *entry);
+  if (side == zero) return std::nullopt;
+  const auto parameter = chord_parameter(*start, *end, contact.barycentric);
+  if (!parameter.has_value()) return std::nullopt;
+
+  const auto node = strip_contact_node(candidate, trace.id);
+  const auto terms = triangle_coincidence_terms(sourceMesh, face);
+  if (!node.has_value() || !terms.has_value()) return std::nullopt;
+  if (strip_node_is_mandatory(candidate, *node) ||
+      std::any_of(candidate.singularityPorts.begin(), candidate.singularityPorts.end(),
+                  [&](const FieldAlignedSingularityPort &port) { return port.node == *node; })) {
+    return std::nullopt;
+  }
+  return CrossingStop{traceIndex,
+                      *node,
+                      face,
+                      contact.struckTrace,
+                      contact.struckSegmentIndex,
+                      contact.barycentric,
+                      *parameter,
+                      side > zero ? 1 : -1,
+                      coincidence_threshold(*terms)};
+}
+
+// Whether another stop of the same chord lies strictly between two stops on the chord. Such a
+// pair is not neighbours on the chord, so it is not joined.
+bool stop_between_on_chord(const std::vector<CrossingStop> &stops, const CrossingStop &first,
+                           const CrossingStop &second) {
+  const FieldExactRational low = std::min(first.chordParameter, second.chordParameter);
+  const FieldExactRational high = std::max(first.chordParameter, second.chordParameter);
+  return std::any_of(stops.begin(), stops.end(), [&](const CrossingStop &other) {
+    return other.trace != first.trace && other.trace != second.trace &&
+           other.face == first.face && other.struck == first.struck &&
+           other.segment == first.segment && low < other.chordParameter &&
+           other.chordParameter < high;
+  });
+}
+
+// Whether the contact nodes of two stops hold only one crossing of the chord: distinct nodes,
+// each with one first contact and one trace intersection on the stops' triangle, naming only the
+// struck trace and the two stoppers.
+bool crossing_stops_fold(const FieldAlignedCurveNetworkCandidate &candidate,
+                         const CrossingStop &first, const CrossingStop &second) {
+  if (first.node == second.node) return false;
+  const std::array<authority::TraceId, 3> allowed{
+      first.struck, candidate.candidateTraces[first.trace].id,
+      candidate.candidateTraces[second.trace].id};
+  for (const authority::NetworkNodeId node : {first.node, second.node}) {
+    std::size_t firstContacts = 0U;
+    std::size_t intersections = 0U;
+    for (const FieldAlignedNetworkEvent &event : candidate.events) {
+      if (event.node != node) continue;
+      if (event.sourceFace != first.face) return false;
+      if (event.kind == FieldAlignedNetworkEventKind::FirstContact) {
+        ++firstContacts;
+      } else if (event.kind == FieldAlignedNetworkEventKind::TraceIntersection) {
+        ++intersections;
+      } else {
+        return false;
+      }
+      for (const FieldAlignedNetworkEventIncidence &incidence : event.incidences) {
+        if (std::find(allowed.begin(), allowed.end(), incidence.trace) == allowed.end()) {
+          return false;
+        }
+      }
+    }
+    if (firstContacts != 1U || intersections != 1U) return false;
+  }
+  return true;
+}
+
+// Whether two stops of one chord coincide within the coincidence threshold of their triangle,
+// decided exactly: the squared distance is compared with the exact square of the threshold.
+bool crossing_stops_coincide(const TriMesh &sourceMesh, const CrossingStop &first,
+                             const CrossingStop &second) {
+  const auto squared = crossing_squared_distance(sourceMesh, first.face, first.barycentric,
+                                                 second.barycentric);
+  const auto threshold = FieldExactRational::from_double_exact(first.threshold);
+  return squared.has_value() && threshold.has_value() &&
+         *squared <= *threshold * *threshold;
+}
+
+// Folds the contact node of `dropped` into the contact node of `kept`. Each event kind keeps one
+// event, which names the struck trace once and both stoppers. Both stops are then published at
+// the midpoint of the two stops, which lies on the chord.
+void fold_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate,
+                         const CrossingStop &kept, const CrossingStop &dropped) {
+  for (const FieldAlignedNetworkEventKind kind :
+       {FieldAlignedNetworkEventKind::FirstContact,
+        FieldAlignedNetworkEventKind::TraceIntersection}) {
+    FieldAlignedNetworkEvent *into = nullptr;
+    const FieldAlignedNetworkEvent *from = nullptr;
+    for (FieldAlignedNetworkEvent &event : candidate.events) {
+      if (event.kind != kind) continue;
+      if (event.node == kept.node) into = &event;
+      if (event.node == dropped.node) from = &event;
+    }
+    // Stoppers that come over different carriers leave the merged event without one.
+    if (into->sourceEdge != from->sourceEdge) into->sourceEdge = std::nullopt;
+    for (const FieldAlignedNetworkEventIncidence &incidence : from->incidences) {
+      const bool held = std::any_of(
+          into->incidences.begin(), into->incidences.end(),
+          [&](const FieldAlignedNetworkEventIncidence &other) {
+            return other.trace == incidence.trace;
+          });
+      if (!held) into->incidences.push_back(incidence);
+    }
+  }
+  std::erase_if(candidate.events, [&](const FieldAlignedNetworkEvent &event) {
+    return event.node == dropped.node;
+  });
+  std::erase_if(candidate.nodes, [&](const FieldAlignedCurveNetworkNode &node) {
+    return node.id == dropped.node;
+  });
+  renumber_network_nodes(candidate);
+
+  const FieldExactRational two = FieldExactRational::from_integer(2);
+  std::array<FieldExactRational, 3> midpoint{};
+  for (std::size_t corner = 0U; corner < 3U; ++corner) {
+    midpoint[corner] = (kept.barycentric[corner] + dropped.barycentric[corner]) / two;
+  }
+  candidate.candidateTraces[kept.trace].terminalContact->barycentric = midpoint;
+  candidate.candidateTraces[dropped.trace].terminalContact->barycentric = midpoint;
+}
+
+} // namespace
+
+void field_aligned_join_coincident_crossing_stops(
+    FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &sourceMesh) {
+  // Each fold removes one node, so the search ends. A pair is found again after every fold,
+  // because the folds renumber the nodes.
+  for (;;) {
+    std::vector<CrossingStop> stops;
+    for (std::size_t index = 0U; index < candidate.candidateTraces.size(); ++index) {
+      if (auto stop = crossing_stop(candidate, sourceMesh, index)) {
+        stops.push_back(std::move(*stop));
+      }
+    }
+    std::optional<std::pair<std::size_t, std::size_t>> pair;
+    for (std::size_t first = 0U; first < stops.size() && !pair.has_value(); ++first) {
+      for (std::size_t second = first + 1U; second < stops.size(); ++second) {
+        const CrossingStop &a = stops[first];
+        const CrossingStop &b = stops[second];
+        if (a.face != b.face || a.struck != b.struck || a.segment != b.segment ||
+            a.side == b.side || !crossing_stops_coincide(sourceMesh, a, b) ||
+            stop_between_on_chord(stops, a, b) || !crossing_stops_fold(candidate, a, b)) {
+          continue;
+        }
+        pair = std::pair<std::size_t, std::size_t>{first, second};
+        break;
+      }
+    }
+    if (!pair.has_value()) return;
+    fold_crossing_stops(candidate, stops[pair->first], stops[pair->second]);
+  }
+}
 
 std::optional<std::vector<SourceEdgeArcBreakpoints>> source_edge_arc_breakpoints(
     const GlobalTopologyPlan &topology,

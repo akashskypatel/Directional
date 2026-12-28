@@ -31,6 +31,7 @@
 #include <directional/core/CartesianField.h>
 #include <directional/core/TriMesh.h>
 #include <directional/fields/CrossField.h>
+#include <directional/fields/RegularizedCurvatureCrossField.h>
 #include <directional/fields/PCFaceTangentBundle.h>
 #include <directional/geometry/GlobalConformityBaseline.h>
 #include <directional/geometry/GlobalTopologyPlan.h>
@@ -27167,4 +27168,713 @@ TEST(FieldAlignedCurveNetwork, SphereAtFourteenHundredthsIsAClosedQuadSphereWith
     matched.insert(atSource.begin(), atSource.end());
   }
   EXPECT_EQ(8U, matched.size());
+}
+
+namespace {
+
+// The prescribed sphere through the route the GUI uses: its auto-generated field (regularized
+// curvature with the GUI's default options), then the surface cell pipeline with the GUI's
+// remesh options at `lengthRatio`.
+Cp4cProductionFixture build_sphere_auto_field_fixture(const double lengthRatio) {
+  Cp4cProductionFixture fixture;
+  const auto meshPath =
+      directional::tests::benchmark_fixture_path("milestone-g/sphere_prescribed.obj");
+  if (!directional::readOBJ(meshPath.string(), fixture.mesh)) {
+    fixture.loadError = "Failed to read committed prescribed sphere fixture";
+    return fixture;
+  }
+
+  directional::fields::RegularizedCurvatureCrossFieldOptions extraction;
+  extraction.proxy.fidelityWeight = 1.0;
+  extraction.proxy.smoothnessWeight = 0.01;
+  extraction.proxy.preserveBoundary = true;
+  extraction.proxy.preserveSharpFeatures = true;
+  extraction.proxy.sharpFeatureAngleDegrees = 60.0;
+  extraction.curvature.useFeatureAwareCornerNormals = true;
+  extraction.curvature.preserveSharpFeatures = true;
+  extraction.curvature.sharpFeatureAngleDegrees = 60.0;
+  extraction.fieldSmoothnessWeight = 1.0;
+  extraction.curvatureAlignmentWeight = 1.0;
+  extraction.boundaryAlignmentWeight = 1.0;
+  extraction.sharpFeatureAlignmentWeight = 1.0;
+  extraction.minimumConfidence = 1e-3;
+  extraction.confidenceExponent = 2.0;
+  extraction.curvature.smoothingIterations = 1;
+  extraction.normalizeDirections = true;
+  extraction.combDirections = true;
+  extraction.computeMatching = false;
+  const auto field = directional::fields::extract_regularized_curvature_cross_field(
+      fixture.mesh.V, fixture.mesh.F, extraction);
+
+  directional::pipeline::RemeshOptions options;
+  options.lengthRatio = lengthRatio;
+  options.integralSeamless = true;
+  options.roundSeams = false;
+  options.useTriFlowDcelSimplification = false;
+  options.verbose = false;
+  options.backend = directional::pipeline::RemeshBackend::SurfaceCells;
+  options.surfaceCells.enabled = true;
+  options.surfaceCells.fallbackPolicy =
+      directional::pipeline::SurfaceCellFallbackPolicy::Fail;
+  options.surfaceCells.retainIntermediateGeometry = true;
+
+  const auto result = directional::pipeline::remesh_from_raw_cross_field(
+      fixture.mesh.V, fixture.mesh.F, field.field.rawField, options);
+  fixture.remeshResult = result;
+  const auto &products = result.surfaceCellContext.productSnapshots;
+  fixture.rails = products.authoritativeRails;
+  fixture.authoritativeRailsSnapshotAvailable = products.hasAuthoritativeRails;
+  fixture.sourceAuthority = products.sourceTopologyRegions;
+  fixture.atlas = products.fieldTransportAtlas;
+  fixture.atlasError = products.fieldTransportAtlasError;
+  return fixture;
+}
+
+const Cp4cProductionFixture &sphere_auto_field_fixture() {
+  static const Cp4cProductionFixture fixture = build_sphere_auto_field_fixture(0.10);
+  return fixture;
+}
+
+// The number of contacts at which two stopping traces end on one struck trace: a trace
+// intersection with two stoppers, which is a four-way crossing.
+std::size_t crossing_node_count(const FieldAlignedCurveNetworkCandidate &candidate) {
+  std::size_t crossings = 0U;
+  for (const auto &event : candidate.events) {
+    if (event.kind != directional::geometry::FieldAlignedNetworkEventKind::TraceIntersection) {
+      continue;
+    }
+    const auto stoppers = std::count_if(
+        event.incidences.begin(), event.incidences.end(),
+        [](const auto &incidence) {
+          return incidence.role == directional::geometry::FieldAlignedTraceEventRole::Terminal;
+        });
+    if (stoppers >= 2) ++crossings;
+  }
+  return crossings;
+}
+
+// The prescribed sphere's network from its auto-generated field, built once.
+const std::optional<FieldAlignedCurveNetwork> &sphere_auto_field_network() {
+  static const std::optional<FieldAlignedCurveNetwork> network = [] {
+    const Cp4cProductionFixture &fixture = sphere_auto_field_fixture();
+    if (!fixture.loadError.empty() || !fixture.sourceAuthority || !fixture.atlas) {
+      return std::optional<FieldAlignedCurveNetwork>{};
+    }
+    const auto built = FieldAlignedCurveNetwork::make(fixture.mesh, *fixture.sourceAuthority,
+                                                      *fixture.atlas, fixture.rails);
+    if (!built) return std::optional<FieldAlignedCurveNetwork>{};
+    return std::optional<FieldAlignedCurveNetwork>{built.value()};
+  }();
+  return network;
+}
+
+} // namespace
+
+namespace {
+
+// Crossing merge of coincident opposite stops (docs/DESIGN.md, "Coincidence within rounding").
+// The scene has three triangles: F1 = (0,1,2) is cut by the struck trace from the edge (0,1)
+// to the edge (1,2) and continues into F3 = (1,4,2). Traces 1 and 2 stop on that chord at one
+// point, entering F1 from the edge (0,2) and from the edge (1,2), so they lie on opposite sides
+// of the chord.
+TriMesh crossing_join_mesh() {
+  TriMesh mesh;
+  mesh.V.resize(5, 3);
+  mesh.V << 0.0, 0.0, 0.0,
+            1.0, 0.0, 0.0,
+            1.0, 1.0, 0.0,
+            0.0, 1.0, 0.0,
+            2.0, 0.5, 0.0;
+  mesh.F.resize(3, 3);
+  mesh.F << 0, 1, 2,
+            0, 2, 3,
+            1, 4, 2;
+  return mesh;
+}
+
+directional::authority::TraceId crossing_join_trace(const std::size_t index) {
+  return directional::authority::TraceId::from_index(index, 4U).value();
+}
+
+// Nodes 0 and 1 are the contact nodes of the scene; node 2 is the contact of a third stop in the
+// neighbour test. Node 3 is not a contact node, so a mandatory edge or a singular port placed on
+// it isolates its own guard from the node guard.
+directional::authority::NetworkNodeId crossing_join_node(const std::size_t index) {
+  return directional::authority::NetworkNodeId::from_index(index, 4U).value();
+}
+
+directional::geometry::FieldAlignedNetworkEventIncidence crossing_join_incidence(
+    const std::size_t trace, const directional::geometry::FieldAlignedTraceEventRole role) {
+  return directional::geometry::FieldAlignedNetworkEventIncidence(
+      crossing_join_trace(trace),
+      directional::authority::SingularityPortId::from_index(0, 1).value(), role);
+}
+
+FieldAlignedCurveNetworkCandidate crossing_join_candidate() {
+  using directional::geometry::FieldAlignedCandidateTrace;
+  using directional::geometry::FieldAlignedCandidateTraceSegment;
+  using directional::geometry::FieldAlignedNetworkEventKind;
+  using directional::geometry::FieldAlignedTerminalContact;
+  using directional::geometry::FieldAlignedTraceEventRole;
+  const auto face = topology_face(0, 1, 2, 5U);
+  const auto neighbour = topology_face(1, 4, 2, 5U);
+  const auto branch = directional::authority::FieldBranch::from_integer(0);
+  const auto port = directional::authority::SingularityPortId::from_index(0, 1).value();
+  const auto singularity = FieldSingularityId::from_index(0, 1).value();
+  const auto vertex = SourceVertexId::from_index(0, 5).value();
+  const auto component = SourceComponentId::from_index(0, 1).value();
+  const auto region = directional::authority::TopologyRegionId::from_index(0, 1).value();
+  const std::array<directional::authority::FieldExactRational, 3> stop{
+      exact_ratio(1, 4), exact_ratio(1, 2), exact_ratio(1, 4)};
+
+  FieldAlignedCandidateTrace struck(crossing_join_trace(0), port, singularity,
+                                    vertex, component, region);
+  struck.segments.emplace_back(face, branch,
+                               boundary_point(topology_edge(0, 1, 5U), 1, 2),
+                               std::nullopt, topology_edge(1, 2, 5U), std::nullopt);
+  struck.segments.emplace_back(neighbour, branch,
+                               boundary_point(topology_edge(1, 2, 5U), 1, 2),
+                               std::nullopt, topology_edge(2, 4, 5U), std::nullopt);
+
+  FieldAlignedCandidateTrace first(crossing_join_trace(1), port, singularity,
+                                   vertex, component, region);
+  first.segments.emplace_back(face, branch,
+                              boundary_point(topology_edge(0, 2, 5U), 1, 2),
+                              std::nullopt, topology_edge(0, 1, 5U), std::nullopt);
+  first.terminalContact =
+      FieldAlignedTerminalContact{face, stop, crossing_join_trace(0), 0U};
+
+  FieldAlignedCandidateTrace second(crossing_join_trace(2), port, singularity,
+                                    vertex, component, region);
+  second.segments.emplace_back(face, branch,
+                               boundary_point(topology_edge(1, 2, 5U), 1, 4),
+                               std::nullopt, topology_edge(0, 1, 5U), std::nullopt);
+  second.terminalContact =
+      FieldAlignedTerminalContact{face, stop, crossing_join_trace(0), 0U};
+
+  FieldAlignedCurveNetworkCandidate candidate;
+  candidate.candidateTraces = {struck, first, second};
+  candidate.nodes.emplace_back(crossing_join_node(0), vertex);
+  candidate.nodes.emplace_back(crossing_join_node(1), vertex);
+  // Each contact node holds the struck trace passing through (Interior) and its
+  // stopper: Interior at first contact and Terminal where the stopper ends.
+  for (const std::size_t stopper : {std::size_t{1}, std::size_t{2}}) {
+    const std::size_t node = stopper == 1U ? 0U : 1U;
+    candidate.events.emplace_back(
+        crossing_join_node(node), FieldAlignedNetworkEventKind::FirstContact, face,
+        std::nullopt,
+        std::vector<directional::geometry::FieldAlignedNetworkEventIncidence>{
+            crossing_join_incidence(0, FieldAlignedTraceEventRole::Interior),
+            crossing_join_incidence(stopper, FieldAlignedTraceEventRole::Interior)});
+    candidate.events.emplace_back(
+        crossing_join_node(node), FieldAlignedNetworkEventKind::TraceIntersection, face,
+        std::nullopt,
+        std::vector<directional::geometry::FieldAlignedNetworkEventIncidence>{
+            crossing_join_incidence(0, FieldAlignedTraceEventRole::Interior),
+            crossing_join_incidence(stopper, FieldAlignedTraceEventRole::Terminal)});
+  }
+  return candidate;
+}
+
+void join_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &mesh) {
+  directional::geometry::surface_cell_tracing_detail::
+      field_aligned_join_coincident_crossing_stops(candidate, mesh);
+}
+
+// The tampered scene must be left unchanged by the join. The untampered scene is joined
+// first, so a refusal is caused by the tampering and not by a join that never happens.
+template <typename Tamper>
+void expect_join_refused_by(Tamper tamper) {
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate control = crossing_join_candidate();
+  join_crossing_stops(control, mesh);
+  ASSERT_EQ(1U, control.nodes.size()) << "the untampered scene must join";
+
+  FieldAlignedCurveNetworkCandidate candidate = crossing_join_candidate();
+  tamper(candidate);
+  const FieldAlignedCurveNetworkCandidate before = candidate;
+  join_crossing_stops(candidate, mesh);
+  EXPECT_EQ(before.nodes, candidate.nodes);
+  EXPECT_EQ(before.events, candidate.events);
+  EXPECT_EQ(before.candidateTraces, candidate.candidateTraces);
+}
+
+TEST(FieldAlignedCurveNetwork, CoincidentOppositeStopsJoinIntoOneCrossing) {
+  using directional::geometry::FieldAlignedNetworkEventKind;
+  using directional::geometry::FieldAlignedTraceEventRole;
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate candidate = crossing_join_candidate();
+  join_crossing_stops(candidate, mesh);
+
+  // Node 1 is folded into node 0: one node, and each event kind appears once with
+  // the struck trace and both stoppers.
+  ASSERT_EQ(1U, candidate.nodes.size());
+  EXPECT_EQ(crossing_join_node(0), candidate.nodes.front().id);
+  ASSERT_EQ(2U, candidate.events.size());
+  EXPECT_EQ(FieldAlignedNetworkEventKind::FirstContact, candidate.events[0].kind);
+  EXPECT_EQ(FieldAlignedNetworkEventKind::TraceIntersection, candidate.events[1].kind);
+  for (const auto &event : candidate.events) {
+    EXPECT_EQ(crossing_join_node(0), event.node);
+  }
+  EXPECT_EQ(
+      (std::vector<directional::geometry::FieldAlignedNetworkEventIncidence>{
+          crossing_join_incidence(0, FieldAlignedTraceEventRole::Interior),
+          crossing_join_incidence(1, FieldAlignedTraceEventRole::Interior),
+          crossing_join_incidence(2, FieldAlignedTraceEventRole::Interior)}),
+      candidate.events[0].incidences);
+  EXPECT_EQ(
+      (std::vector<directional::geometry::FieldAlignedNetworkEventIncidence>{
+          crossing_join_incidence(0, FieldAlignedTraceEventRole::Interior),
+          crossing_join_incidence(1, FieldAlignedTraceEventRole::Terminal),
+          crossing_join_incidence(2, FieldAlignedTraceEventRole::Terminal)}),
+      candidate.events[1].incidences);
+
+  // Both stops are published at one point of the chord, and the traces are kept.
+  ASSERT_EQ(3U, candidate.candidateTraces.size());
+  ASSERT_TRUE(candidate.candidateTraces[1].terminalContact.has_value());
+  ASSERT_TRUE(candidate.candidateTraces[2].terminalContact.has_value());
+  EXPECT_EQ(candidate.candidateTraces[1].terminalContact->barycentric,
+            candidate.candidateTraces[2].terminalContact->barycentric);
+
+  // Nothing is left to join, so a second pass changes nothing.
+  const FieldAlignedCurveNetworkCandidate joined = candidate;
+  join_crossing_stops(candidate, mesh);
+  EXPECT_EQ(joined.nodes, candidate.nodes);
+  EXPECT_EQ(joined.events, candidate.events);
+  EXPECT_EQ(joined.candidateTraces, candidate.candidateTraces);
+}
+
+// Same side: both stoppers enter from the edge (0,2), so the chord does not separate them.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsOnOneSideOfTheChordAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.candidateTraces[2].segments.front().entryPoint =
+        boundary_point(topology_edge(0, 2, 5U), 1, 2);
+  });
+}
+
+// Boundary: the boundary edge (0,1) of the stops' triangle is a mandatory edge.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsAtABoundaryAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.mandatoryEdges.emplace_back(
+        directional::authority::NetworkEdgeId::from_index(0, 1).value(),
+        directional::authority::HardRailId::from_index(0, 1).value(),
+        topology_edge(0, 1, 5U), SurfaceCellRailKind::Boundary,
+        crossing_join_node(2), crossing_join_node(3),
+        SourceComponentId::from_index(0, 1).value(),
+        std::vector<directional::authority::TopologyRegionId>{});
+  });
+}
+
+// Sharp edge: the hard feature (1,2) of the stops' triangle is a mandatory edge.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsAtASharpEdgeAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.mandatoryEdges.emplace_back(
+        directional::authority::NetworkEdgeId::from_index(0, 1).value(),
+        directional::authority::HardRailId::from_index(0, 1).value(),
+        topology_edge(1, 2, 5U), SurfaceCellRailKind::HardFeature,
+        crossing_join_node(2), crossing_join_node(3),
+        SourceComponentId::from_index(0, 1).value(),
+        std::vector<directional::authority::TopologyRegionId>{});
+  });
+}
+
+// Singular point: vertex 2 is an irregular vertex and a corner of the stops' triangle.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsAtASingularCornerAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.singularityPorts.emplace_back(
+        directional::authority::SingularityPortId::from_index(0, 1).value(),
+        FieldSingularityId::from_index(0, 1).value(), crossing_join_node(2),
+        SourceVertexId::from_index(2, 5).value(),
+        SourceComponentId::from_index(0, 1).value(),
+        directional::authority::TopologyRegionId::from_index(0, 1).value(), 1, 0);
+  });
+}
+
+// A stop on a mesh edge is not an interior crossing: both stops move to the chord's end
+// (1/2, 1/2, 0), which lies on the edge (0,1).
+TEST(FieldAlignedCurveNetwork, CoincidentStopsOnAMeshEdgeAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    const std::array<directional::authority::FieldExactRational, 3> onEdge{
+        exact_ratio(1, 2), exact_ratio(1, 2), exact_ratio(0, 1)};
+    candidate.candidateTraces[1].terminalContact->barycentric = onEdge;
+    candidate.candidateTraces[2].terminalContact->barycentric = onEdge;
+  });
+}
+
+// The stops are a thousandth of the chord apart, far beyond the coincidence threshold.
+TEST(FieldAlignedCurveNetwork, StopsSeparatedBeyondRoundingAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.candidateTraces[2].terminalContact->barycentric = {
+        exact_ratio(499, 2000), exact_ratio(1, 2), exact_ratio(501, 2000)};
+  });
+}
+
+// Mandatory contact node: the contact node is an endpoint of a mandatory edge. The source edge
+// (3,4) touches no corner of the stops' triangle, so the node guard alone refuses the pair.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsAtAMandatoryNodeAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.mandatoryEdges.emplace_back(
+        directional::authority::NetworkEdgeId::from_index(0, 1).value(),
+        directional::authority::HardRailId::from_index(0, 1).value(),
+        topology_edge(3, 4, 5U), SurfaceCellRailKind::Boundary,
+        crossing_join_node(0), crossing_join_node(3),
+        SourceComponentId::from_index(0, 1).value(),
+        std::vector<directional::authority::TopologyRegionId>{});
+  });
+}
+
+// Singular contact node: a singularity port sits on the contact node. Its vertex (3) is no corner
+// of the stops' triangle, so the node guard alone refuses the pair.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsAtASingularityNodeAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.singularityPorts.emplace_back(
+        directional::authority::SingularityPortId::from_index(0, 1).value(),
+        FieldSingularityId::from_index(0, 1).value(), crossing_join_node(0),
+        SourceVertexId::from_index(3, 5).value(),
+        SourceComponentId::from_index(0, 1).value(),
+        directional::authority::TopologyRegionId::from_index(0, 1).value(), 1, 0);
+  });
+}
+
+// The stoppers come over different carriers: the stops still join, and the merged first contact
+// names no carrier, because the crossing lies inside the triangle.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsOverDifferentCarriersAreJoinedWithoutACarrier) {
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate candidate = crossing_join_candidate();
+  candidate.events.front().sourceEdge = topology_edge(0, 2, 5U);
+  join_crossing_stops(candidate, mesh);
+  ASSERT_EQ(1U, candidate.nodes.size());
+  for (const auto &event : candidate.events) {
+    if (event.kind == directional::geometry::FieldAlignedNetworkEventKind::FirstContact) {
+      EXPECT_FALSE(event.sourceEdge.has_value());
+    }
+  }
+}
+
+// Neighbours on the chord: stop C lies between stops A and B, on A's side of the chord, and all
+// three are within the threshold. A and B are not neighbours, so they are not joined; C and B
+// are, and A keeps its own contact node.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsWithAStopBetweenThemAreNotJoined) {
+  using directional::geometry::FieldAlignedCandidateTrace;
+  using directional::geometry::FieldAlignedNetworkEventKind;
+  using directional::geometry::FieldAlignedTerminalContact;
+  using directional::geometry::FieldAlignedTraceEventRole;
+  const TriMesh mesh = crossing_join_mesh();
+  FieldAlignedCurveNetworkCandidate candidate = crossing_join_candidate();
+  const auto face = topology_face(0, 1, 2, 5U);
+  const auto branch = directional::authority::FieldBranch::from_integer(0);
+  const auto port = directional::authority::SingularityPortId::from_index(0, 1).value();
+  const auto singularity = FieldSingularityId::from_index(0, 1).value();
+  const auto vertex = SourceVertexId::from_index(0, 5).value();
+  const auto component = SourceComponentId::from_index(0, 1).value();
+  const auto region = directional::authority::TopologyRegionId::from_index(0, 1).value();
+  // The chord runs from (1/2, 1/2, 0) to (0, 1/2, 1/2): the point at position t is
+  // (1/2 - t/2, 1/2, t/2). Stop A is at t = 1/2, stop C at 1/2 + e/2 and stop B at 1/2 + e.
+  const auto two = exact_ratio(2, 1);
+  const auto half = exact_ratio(1, 2);
+  const auto epsilon = exact_ratio(1, 100000000000000);
+  const auto onChord = [&](const directional::authority::FieldExactRational position) {
+    return std::array<directional::authority::FieldExactRational, 3>{
+        half - position / two, half, position / two};
+  };
+  candidate.candidateTraces[2].terminalContact->barycentric = onChord(half + epsilon);
+
+  FieldAlignedCandidateTrace third(crossing_join_trace(3), port, singularity, vertex,
+                                   component, region);
+  third.segments.emplace_back(face, branch, boundary_point(topology_edge(0, 2, 5U), 1, 3),
+                              std::nullopt, topology_edge(0, 1, 5U), std::nullopt);
+  third.terminalContact = FieldAlignedTerminalContact{
+      face, onChord(half + epsilon / two), crossing_join_trace(0), 0U};
+  candidate.candidateTraces.push_back(third);
+  candidate.nodes.emplace_back(crossing_join_node(2), vertex);
+  candidate.events.emplace_back(
+      crossing_join_node(2), FieldAlignedNetworkEventKind::FirstContact, face, std::nullopt,
+      std::vector<directional::geometry::FieldAlignedNetworkEventIncidence>{
+          crossing_join_incidence(0, FieldAlignedTraceEventRole::Interior),
+          crossing_join_incidence(3, FieldAlignedTraceEventRole::Interior)});
+  candidate.events.emplace_back(
+      crossing_join_node(2), FieldAlignedNetworkEventKind::TraceIntersection, face,
+      std::nullopt,
+      std::vector<directional::geometry::FieldAlignedNetworkEventIncidence>{
+          crossing_join_incidence(0, FieldAlignedTraceEventRole::Interior),
+          crossing_join_incidence(3, FieldAlignedTraceEventRole::Terminal)});
+
+  join_crossing_stops(candidate, mesh);
+  ASSERT_EQ(2U, candidate.nodes.size());
+  EXPECT_EQ(candidate.candidateTraces[2].terminalContact->barycentric,
+            candidate.candidateTraces[3].terminalContact->barycentric);
+  std::set<std::size_t> nodeZeroTraces;
+  for (const auto &event : candidate.events) {
+    if (event.node != crossing_join_node(0)) continue;
+    for (const auto &incidence : event.incidences) {
+      nodeZeroTraces.insert(incidence.trace.index());
+    }
+  }
+  EXPECT_EQ((std::set<std::size_t>{0U, 1U}), nodeZeroTraces);
+}
+
+// The contact node holds a trace that is neither a stopper nor the struck trace: the node is not
+// a crossing of the two stops, so the pair is left unchanged.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsWithAForeignIncidenceAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.events.front().incidences.push_back(crossing_join_incidence(
+        3, directional::geometry::FieldAlignedTraceEventRole::Interior));
+  });
+}
+
+// An event of the contact node lies on another face: the node is not a crossing of the stops'
+// triangle, so the pair is left unchanged.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsWithAnEventOnAnotherFaceAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.events.front().sourceFace = topology_face(1, 4, 2, 5U);
+  });
+}
+
+// The contact node holds a second first contact: it is not a single crossing, so the pair is
+// left unchanged.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsWithASecondFirstContactAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    const auto extra = candidate.events.front();
+    candidate.events.push_back(extra);
+  });
+}
+
+// The contact node holds an event of another kind: a self-closure is not a crossing of two
+// stoppers, so the pair is left unchanged.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsWithAnotherEventKindAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.events.emplace_back(
+        crossing_join_node(0),
+        directional::geometry::FieldAlignedNetworkEventKind::TraceSelfClosure, topology_face(0, 1, 2, 5U),
+        std::nullopt,
+        std::vector<directional::geometry::FieldAlignedNetworkEventIncidence>{
+            crossing_join_incidence(1, directional::geometry::FieldAlignedTraceEventRole::Interior)});
+  });
+}
+
+// The stop's last segment lies on another face than the stop's contact, so the stop is not in the
+// stops' triangle and the pair is left unchanged.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsWithALastSegmentOnAnotherFaceAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.candidateTraces[2].segments.back().sourceFace = topology_face(1, 4, 2, 5U);
+  });
+}
+
+// The struck chord lies on another face than the stops, so the stops are not on that chord.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsOnAChordOnAnotherFaceAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.candidateTraces[0].segments.front().sourceFace = topology_face(1, 4, 2, 5U);
+  });
+}
+
+// The stop moves off the chord by a rounding distance: it stays within the threshold of the other
+// stop, so only the chord guard refuses it.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsOffTheChordAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    const auto epsilon = exact_ratio(1, 100000000000000);
+    candidate.candidateTraces[2].terminalContact->barycentric = {
+        exact_ratio(1, 4), exact_ratio(1, 2) + epsilon, exact_ratio(1, 4) - epsilon};
+  });
+}
+
+// The stopper enters the triangle on the chord itself, so it does not come from one side of it.
+TEST(FieldAlignedCurveNetwork, CoincidentStopsEnteringOnTheChordAreNotJoined) {
+  expect_join_refused_by([](FieldAlignedCurveNetworkCandidate &candidate) {
+    candidate.candidateTraces[2].segments.back().entryPoint =
+        boundary_point(topology_edge(0, 1, 5U), 1, 2);
+  });
+}
+
+// Binary64 oracle for the sphere's stops, independent of the crossing merge: each stop is
+// located by its own barycentric coordinates, and the side of its chord by the sign of the
+// determinant of the chord's end points and the stopper's entry point.
+std::array<double, 3> oracle_boundary_barycentric(
+    const SourceFaceTopologyKey &face,
+    const directional::authority::FieldBoundaryPoint &point) {
+  std::array<double, 3> bary{0.0, 0.0, 0.0};
+  const double t = point.parameter.value.nearest_binary64();
+  const auto &corners = face.vertices();
+  for (std::size_t corner = 0U; corner < 3U; ++corner) {
+    if (corners[corner] == point.edge.first()) bary[corner] += 1.0 - t;
+    if (corners[corner] == point.edge.second()) bary[corner] += t;
+  }
+  return bary;
+}
+
+std::array<double, 3> oracle_position(const TriMesh &mesh,
+                                      const SourceFaceTopologyKey &face,
+                                      const std::array<double, 3> &bary) {
+  std::array<double, 3> position{0.0, 0.0, 0.0};
+  for (std::size_t corner = 0U; corner < 3U; ++corner) {
+    const auto row = mesh.V.row(static_cast<Eigen::Index>(face.vertices()[corner].index()));
+    for (std::size_t axis = 0U; axis < 3U; ++axis) {
+      position[axis] += bary[corner] * row(static_cast<Eigen::Index>(axis));
+    }
+  }
+  return position;
+}
+
+double oracle_determinant(const std::array<double, 3> &a, const std::array<double, 3> &b,
+                          const std::array<double, 3> &c) {
+  return a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) +
+         a[2] * (b[0] * c[1] - b[1] * c[0]);
+}
+
+struct OracleStop {
+  std::size_t trace = 0U;
+  std::size_t node = 0U;
+  SourceFaceTopologyKey face;
+  std::size_t struckIndex = 0U;
+  std::size_t segment = 0U;
+  std::array<double, 3> position{};
+  double side = 0.0;
+};
+
+struct OraclePair {
+  std::size_t first = 0U;
+  std::size_t second = 0U;
+  double distance = 0.0;
+  std::size_t firstNode = 0U;
+  std::size_t secondNode = 0U;
+};
+
+// Every pair of stops on one struck chord that lie on opposite sides of it.
+std::vector<OraclePair> oracle_opposite_stop_pairs(
+    const FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &mesh) {
+  std::vector<OracleStop> stops;
+  for (std::size_t index = 0U; index < candidate.candidateTraces.size(); ++index) {
+    const auto &trace = candidate.candidateTraces[index];
+    if (!trace.terminalContact.has_value() || trace.segments.empty()) continue;
+    const auto &contact = *trace.terminalContact;
+    if (trace.segments.back().sourceFace != contact.sourceFace) continue;
+    const auto struck = std::find_if(
+        candidate.candidateTraces.begin(), candidate.candidateTraces.end(),
+        [&](const auto &other) { return other.id == contact.struckTrace; });
+    if (struck == candidate.candidateTraces.end() ||
+        contact.struckSegmentIndex >= struck->segments.size()) {
+      continue;
+    }
+    const auto &chord = struck->segments[contact.struckSegmentIndex];
+    if (chord.sourceFace != contact.sourceFace) continue;
+    std::optional<directional::authority::FieldBoundaryPoint> exitPoint =
+        chord.edgeTransitEntry;
+    if (!exitPoint && contact.struckSegmentIndex + 1U < struck->segments.size()) {
+      exitPoint = struck->segments[contact.struckSegmentIndex + 1U].entryPoint;
+    }
+    if (!exitPoint.has_value()) continue;
+
+    std::optional<std::size_t> node;
+    for (const auto &event : candidate.events) {
+      if (event.kind == directional::geometry::FieldAlignedNetworkEventKind::SingularityTermination) {
+        continue;
+      }
+      for (const auto &incidence : event.incidences) {
+        if (incidence.trace == trace.id &&
+            incidence.role == directional::geometry::FieldAlignedTraceEventRole::Terminal) {
+          node = event.node.index();
+        }
+      }
+    }
+    if (!node.has_value()) continue;
+
+    std::array<double, 3> stopBary{};
+    for (std::size_t corner = 0U; corner < 3U; ++corner) {
+      stopBary[corner] = contact.barycentric[corner].nearest_binary64();
+    }
+    const double side = oracle_determinant(
+        oracle_boundary_barycentric(chord.sourceFace, chord.entryPoint),
+        oracle_boundary_barycentric(chord.sourceFace, *exitPoint),
+        oracle_boundary_barycentric(contact.sourceFace, trace.segments.back().entryPoint));
+    stops.push_back(OracleStop{index, *node, contact.sourceFace,
+                               static_cast<std::size_t>(struck - candidate.candidateTraces.begin()),
+                               contact.struckSegmentIndex,
+                               oracle_position(mesh, contact.sourceFace, stopBary), side});
+  }
+
+  std::vector<OraclePair> pairs;
+  for (std::size_t first = 0U; first < stops.size(); ++first) {
+    for (std::size_t second = first + 1U; second < stops.size(); ++second) {
+      const OracleStop &a = stops[first];
+      const OracleStop &b = stops[second];
+      if (a.face.vertices() != b.face.vertices() || a.struckIndex != b.struckIndex ||
+          a.segment != b.segment || a.side * b.side >= 0.0) {
+        continue;
+      }
+      OraclePair pair;
+      pair.first = a.trace;
+      pair.second = b.trace;
+      pair.firstNode = a.node;
+      pair.secondNode = b.node;
+      double squared = 0.0;
+      for (std::size_t axis = 0U; axis < 3U; ++axis) {
+        const double difference = a.position[axis] - b.position[axis];
+        squared += difference * difference;
+      }
+      pair.distance = std::sqrt(squared);
+      pairs.push_back(pair);
+    }
+  }
+  return pairs;
+}
+
+// Real sphere: its opposite stops that coincide must share one crossing, while the opposite
+// stops that are farther apart than rounding must keep separate crossings.
+TEST(FieldAlignedCurveNetwork, SphereCoincidentOppositeStopsShareOneCrossing) {
+  const auto &network = sphere_auto_field_network();
+  ASSERT_TRUE(network.has_value());
+  const TriMesh &mesh = sphere_auto_field_fixture().mesh;
+  const FieldAlignedCurveNetworkCandidate candidate = network->validation_candidate();
+  const double diagonal = (mesh.V.colwise().maxCoeff() - mesh.V.colwise().minCoeff()).norm();
+  std::size_t coincident = 0U;
+  for (const OraclePair &pair : oracle_opposite_stop_pairs(candidate, mesh)) {
+    if (pair.distance > 1e-9 * diagonal) continue;
+    ++coincident;
+    EXPECT_EQ(pair.firstNode, pair.secondNode)
+        << "coincident opposite stops " << pair.first << " and " << pair.second
+        << " keep separate crossings";
+  }
+  EXPECT_GE(coincident, 1U);
+}
+
+TEST(FieldAlignedCurveNetwork, SphereSeparatedOppositeStopsStayApart) {
+  const auto &network = sphere_auto_field_network();
+  ASSERT_TRUE(network.has_value());
+  const TriMesh &mesh = sphere_auto_field_fixture().mesh;
+  const FieldAlignedCurveNetworkCandidate candidate = network->validation_candidate();
+  const double diagonal = (mesh.V.colwise().maxCoeff() - mesh.V.colwise().minCoeff()).norm();
+  std::size_t separated = 0U;
+  for (const OraclePair &pair : oracle_opposite_stop_pairs(candidate, mesh)) {
+    if (pair.distance <= 1e-6 * diagonal) continue;
+    ++separated;
+    EXPECT_NE(pair.firstNode, pair.secondNode)
+        << "opposite stops " << pair.first << " and " << pair.second
+        << " are beyond rounding and must not share a crossing";
+  }
+  EXPECT_GE(separated, 1U);
+}
+
+} // namespace
+
+// A four-way crossing is a corner of the regions that it bounds. The auto-field sphere network has
+// crossings, and region_boundary_corners (which drops a region whose corners cannot be read) must
+// read every region through them.
+TEST(FieldAlignedCurveNetwork, SphereAutoFieldRegionCornersReadThroughCrossings) {
+  const Cp4cProductionFixture &fixture = sphere_auto_field_fixture();
+  ASSERT_TRUE(fixture.loadError.empty());
+  ASSERT_TRUE(fixture.sourceAuthority.has_value());
+  ASSERT_TRUE(fixture.atlas.has_value());
+  const auto &network = sphere_auto_field_network();
+  ASSERT_TRUE(network.has_value());
+  ASSERT_GE(crossing_node_count(network->validation_candidate()), 1U)
+      << "the network must contain a crossing, or the reader is not exercised";
+  const auto vertexCount = static_cast<std::size_t>(fixture.mesh.V.rows());
+  const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
+      fixture.mesh.F, vertexCount, *fixture.sourceAuthority, *fixture.atlas, network.value());
+  ASSERT_TRUE(cutGraph.has_value());
+  const auto topology = directional::geometry::GlobalTopologyPlan::make(
+      fixture.mesh.F, vertexCount, *fixture.sourceAuthority, network.value(), cutGraph.value());
+  ASSERT_TRUE(topology.has_value());
+  const auto corners =
+      directional::geometry::region_boundary_corners(topology.value(), network.value());
+  EXPECT_EQ(topology.value().regions().size(), corners.size());
 }

@@ -1484,6 +1484,17 @@ field_aligned_collapse_thin_strips(FieldAlignedCurveNetworkCandidate &candidate,
                                    double targetLength);
 
 /**
+ * Crossing merge of the canonical layout (docs/DESIGN.md, "Coincidence within rounding").
+ * Two stops of traces on opposite sides of one struck chord, inside one triangle, within the
+ * coincidence threshold of that triangle and with no other stop of the chord between them,
+ * become one four-way crossing on the chord, placed at the midpoint of the two stops. A pair
+ * that a guard refuses (a boundary or sharp edge at a corner, a singular corner, a stop on a
+ * mesh edge, a singular or mandatory contact node) is left unchanged.
+ */
+void field_aligned_join_coincident_crossing_stops(
+    FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &sourceMesh);
+
+/**
  * The invariants of the strip removals recorded in `after` beyond those in
  * `before`: one trace and two nodes fewer per removal, every port and
  * mandatory edge unchanged, and each trace still ends at a singular vertex
