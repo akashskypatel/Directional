@@ -7,6 +7,7 @@
 #include <directional/geometry/RegionQuadMeshChain.h>
 #include <directional/geometry/CertifiedQuadComplexAssembly.h>
 #include <directional/geometry/RegionSquareMap.h>
+#include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/io/ReadOBJ.h>
 #include <directional/pipeline/RemeshPipeline.h>
 #include <directional/validation/MeshValidator.h>
@@ -22,6 +23,7 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <numbers>
 #include <numeric>
@@ -13487,3 +13489,64 @@ TEST(RegionQuadMeshChain, SphereChainInputHasNoMandatoryEdgeAndCompletes) {
   EXPECT_FALSE(chain->sides.empty());
   EXPECT_FALSE(chain->mesh.quads.empty());
 }
+
+// The shared coincidence threshold of a feature, worked out by hand from the triangle geometry:
+// the terms are the longest edge, the least altitude and the feature norm, and the threshold is the
+// smaller of 16384 eps length + 4 eps norm and 2^-20 altitude (eps is the binary64 epsilon).
+TEST(CoincidenceFeatureThreshold, RoundingTermWinsForAUnitRightTriangle) {
+  const double eps = std::numeric_limits<double>::epsilon();
+  // Legs 1 and 1: longest edge sqrt(2), doubled area 1, altitude 1/sqrt(2); norm 1.
+  const std::vector<std::array<Eigen::Vector3d, 3>> candidates{
+      {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(1.0, 0.0, 0.0),
+       Eigen::Vector3d(0.0, 1.0, 0.0)}};
+  const double threshold =
+      directional::geometry::surface_cell_tracing_detail::coincidence_feature_threshold(candidates,
+                                                                                        1.0);
+  EXPECT_NEAR(16384.0 * eps * std::sqrt(2.0) + 4.0 * eps, threshold, 1e-12 * threshold);
+}
+
+TEST(CoincidenceFeatureThreshold, AltitudeTermWinsForAThinTriangle) {
+  // Edges 1 and 1e-9 at a right angle: longest edge 1, doubled area 1e-9, altitude 1e-9.
+  const std::vector<std::array<Eigen::Vector3d, 3>> candidates{
+      {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(1.0, 0.0, 0.0),
+       Eigen::Vector3d(0.0, 1e-9, 0.0)}};
+  const double threshold =
+      directional::geometry::surface_cell_tracing_detail::coincidence_feature_threshold(candidates,
+                                                                                        1.0);
+  EXPECT_NEAR(std::ldexp(1.0, -20) * 1e-9, threshold, 1e-12 * threshold);
+}
+
+TEST(CoincidenceFeatureThreshold, MergesLongestEdgeAndLeastAltitudeOverCandidatesInAnyOrder) {
+  const double eps = std::numeric_limits<double>::epsilon();
+  // Triangle A: longest sqrt(2), altitude 1/sqrt(2). Triangle B (legs 4): longest 4 sqrt(2),
+  // altitude 2 sqrt(2). Merged: longest 4 sqrt(2) (maximum), altitude 1/sqrt(2) (minimum).
+  const std::array<Eigen::Vector3d, 3> a{Eigen::Vector3d(0.0, 0.0, 0.0),
+                                         Eigen::Vector3d(1.0, 0.0, 0.0),
+                                         Eigen::Vector3d(0.0, 1.0, 0.0)};
+  const std::array<Eigen::Vector3d, 3> b{Eigen::Vector3d(0.0, 0.0, 0.0),
+                                         Eigen::Vector3d(4.0, 0.0, 0.0),
+                                         Eigen::Vector3d(0.0, 4.0, 0.0)};
+  const double forward =
+      directional::geometry::surface_cell_tracing_detail::coincidence_feature_threshold({a, b},
+                                                                                        1.0);
+  const double backward =
+      directional::geometry::surface_cell_tracing_detail::coincidence_feature_threshold({b, a},
+                                                                                        1.0);
+  EXPECT_EQ(forward, backward);
+  EXPECT_NEAR(16384.0 * eps * 4.0 * std::sqrt(2.0) + 4.0 * eps, forward, 1e-12 * forward);
+}
+
+TEST(CoincidenceFeatureThreshold, NoUsableCandidateKeepsOnlyTheNormTerm) {
+  const double eps = std::numeric_limits<double>::epsilon();
+  // A collinear candidate has no area and adds nothing: the threshold is the 4 eps norm term.
+  const std::vector<std::array<Eigen::Vector3d, 3>> collinear{
+      {Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(1.0, 0.0, 0.0),
+       Eigen::Vector3d(2.0, 0.0, 0.0)}};
+  EXPECT_EQ(4.0 * eps * 2.0,
+            directional::geometry::surface_cell_tracing_detail::coincidence_feature_threshold(
+                collinear, 2.0));
+  EXPECT_EQ(4.0 * eps * 2.0,
+            directional::geometry::surface_cell_tracing_detail::coincidence_feature_threshold({},
+                                                                                             2.0));
+}
+

@@ -946,6 +946,11 @@ classify_field_aligned_candidate_arrivals(
 
 namespace surface_cell_tracing_detail {
 
+/** The coincidence threshold (DESIGN "Coincidence within rounding") of a feature, from the corner
+ *  positions of its candidate triangles and its own norm. Degenerate candidates add nothing. */
+double coincidence_feature_threshold(const std::vector<std::array<Eigen::Vector3d, 3>> &candidates,
+                                     double featureNorm);
+
 using FieldVertexArrivalMode = directional::geometry::FieldVertexArrivalMode;
 
 struct FieldAlignedArrivalMeasure {

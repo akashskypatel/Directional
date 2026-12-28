@@ -35,6 +35,7 @@
 directional_compiled_api_tests contract-required CompiledLibrary.*-CompiledLibrary.ExposesBuildInformation:CompiledLibrary.LinksPipelineImplementation
 directional_compiled_api_tests intent-smoke CompiledLibrary.ExposesBuildInformation:CompiledLibrary.LinksPipelineImplementation
 directional_compiled_api_tests contract-required CutGraphDisplay.*
+directional_compiled_api_tests contract-required CoincidenceFeatureThreshold.* # shared coincidence threshold: exact formula of a feature
 directional_compiled_api_tests contract-required FieldAlignedNetworkPolylines.*
 directional_compiled_api_tests contract-required GuiRemeshMapping.* # GUI backend selection, quad output and refusal mapping
 directional_compiled_api_tests contract-required GuiFieldSource.* # GUI field source named in refusals: calculated and uploaded fields
