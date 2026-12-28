@@ -2978,7 +2978,9 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
                    validation::MeshValidationFailureCode::OneSidedInteriorEdge) {
       ++report.nonManifold;
     } else if (issue.code ==
-               validation::MeshValidationFailureCode::ZeroAreaFace) {
+                   validation::MeshValidationFailureCode::ZeroAreaFace ||
+               issue.code ==
+                   validation::MeshValidationFailureCode::CoincidentFaceCorners) {
       ++report.degenerate;
     } else if (issue.code ==
                validation::MeshValidationFailureCode::FlippedFace) {

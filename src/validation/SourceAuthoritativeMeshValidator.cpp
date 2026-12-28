@@ -1073,6 +1073,22 @@ validate_source_authoritative_surface_mesh(
           : PreparedChartAuthority{};
   for (int face = 0; face < faces.rows(); ++face) {
     const std::vector<int> polygon = face_vertices(faces, face);
+    // Two distinct corners of one face within the position tolerance coincide:
+    // an edge has collapsed, or the face is pinched. The exact area and
+    // intersection tests cannot see this, because binary64 corners a rounding
+    // distance apart are distinct points with a nonzero exact area.
+    for (std::size_t first = 0; first < polygon.size(); ++first) {
+      for (std::size_t second = first + 1U; second < polygon.size(); ++second) {
+        if (polygon[first] == polygon[second]) {
+          continue;
+        }
+        if ((vertices.row(polygon[first]) - vertices.row(polygon[second]))
+                .norm() <= positionTolerance) {
+          result.fail({MeshValidationFailureCode::CoincidentFaceCorners,
+                       polygon[first], polygon[first], polygon[second], face});
+        }
+      }
+    }
     std::vector<const geometry::SurfacePoint *> facePoints;
     std::vector<const SourceVertexChartAuthority *> faceAuthorities;
     facePoints.reserve(polygon.size());
