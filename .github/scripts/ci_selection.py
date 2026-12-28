@@ -8,8 +8,9 @@ Two steps surround the build, so that the job builds only the executables it run
           job builds, the smoke entries, and the targeted entries each changed path selects.
   expand  After the build. Lists the tests each entry selects in the built executables,
           writes the exact gtest filter the known-failure gate runs, and the job report.
-          Under a time budget it keeps smoke first, then the tests the push adds, then the
-          tests of changed test files, then the rest; the report names the cut tests.
+          Under a time budget it keeps smoke first, then the required tests, then the tests
+          the push adds, then the tests of changed test files, then the rest; the report names
+          the cut tests, and names a cut required test in a warning of its own.
 
   durations  Rewrites the measured durations file from the gtest reports of the green runs
           that its header names. Each test takes the largest time over those runs.
@@ -24,11 +25,14 @@ Two steps surround the build, so that the job builds only the executables it run
 
 Inputs (tracked, one entry per line, '#' starts the rationale):
   .github/ci/smoke-selection.txt   <executable> <gtest name>            # rationale
-  .github/ci/targeted-map.txt      <path glob> <executable|-> <gtest filter>  # reason
+  .github/ci/targeted-map.txt      <path glob> <executable|-> <gtest filter> [required]  # reason
 
 A path glob uses '**' for any path, '*' for anything within one directory level and
 '?' for one character. An executable '-' means the path is mapped to no test
-selection, and the reason must say why.
+selection, and the reason must say why. The optional fourth field 'required' marks an entry
+whose tests a push must run when it selects them: they are kept right after the smoke tests,
+and a required test that does not fit the budget is named in a warning. Any other fourth
+field fails the check, and a '-' entry cannot be required.
 
 A path outside the map adds nothing to the smoke selection; the report names it.
 Targeted tests are the union of every matched entry. A targeted entry that matches no
@@ -69,13 +73,14 @@ ZERO_SHA = "0" * 40
 TEST_MACRO = re.compile(r"^\s*TEST(?:_F|_P)?\(\s*(\w+)\s*,\s*(\w+)\s*\)")  # a TEST, TEST_F or TEST_P line
 GTEST_DEFINITION = re.compile(r"^\s*(TEST|TEST_F|TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)", re.MULTILINE)  # may wrap over lines
 GTEST_INSTANTIATION = re.compile(r"INSTANTIATE_TEST_(?:SUITE|CASE)_P\(\s*(\w*)\s*,\s*(\w+)")  # Prefix, Suite
+REQUIRED_MARKER = "required"  # the optional fourth field of a targeted-map entry
 
 
 class SelectionError(Exception):
     pass
 
 
-def parse_entries(path, arity):
+def parse_entries(path, arities):
     """Return [(tokens, rationale, line_number)] for each entry line of a selection file."""
     entries = []
     with open(path, encoding="utf-8") as handle:
@@ -85,11 +90,25 @@ def parse_entries(path, arity):
                 continue
             body, _, rationale = line.partition(" #")
             tokens = body.split()
-            if len(tokens) != arity:
-                raise SelectionError(f"{path}:{number}: expected {arity} fields, found {len(tokens)}")
+            if len(tokens) not in arities:
+                expected = " or ".join(str(arity) for arity in arities)
+                raise SelectionError(f"{path}:{number}: expected {expected} fields, found {len(tokens)}")
             if not rationale.strip():
                 raise SelectionError(f"{path}:{number}: every entry needs a rationale after '#'")
             entries.append((tokens, rationale.strip(), number))
+    return entries
+
+
+def parse_map(path):
+    """Return [(tokens, reason, required)] for each targeted-map entry. tokens are path, executable, filter."""
+    entries = []
+    for tokens, reason, number in parse_entries(path, (3, 4)):
+        required = len(tokens) == 4
+        if required and tokens[3] != REQUIRED_MARKER:
+            raise SelectionError(f"{path}:{number}: unknown marker '{tokens[3]}'; the only marker is '{REQUIRED_MARKER}'")
+        if required and tokens[1] == "-":
+            raise SelectionError(f"{path}:{number}: a '-' entry selects no test, so it cannot be '{REQUIRED_MARKER}'")
+        entries.append((tokens[:3], reason, required))
     return entries
 
 
@@ -274,8 +293,8 @@ def read_targets(path, smoke):
 
 
 def plan(args):
-    smoke = parse_entries(os.path.join(args.root, SMOKE_FILE), 2)
-    mapping = parse_entries(os.path.join(args.root, MAP_FILE), 3)
+    smoke = parse_entries(os.path.join(args.root, SMOKE_FILE), (2,))
+    mapping = parse_map(os.path.join(args.root, MAP_FILE))
     targets = read_targets(args.targets, smoke) if args.targets else None
     if args.paths:
         with open(args.paths, encoding="utf-8") as handle:
@@ -291,15 +310,17 @@ def plan(args):
     unmapped, no_test = [], []
     skipped = []
     for path in paths:
-        matches = [(tokens, reason) for tokens, reason, _ in mapping if glob_regex(tokens[0]).match(path)]
+        matches = [(tokens, reason, required) for tokens, reason, required in mapping if glob_regex(tokens[0]).match(path)]
         if not matches:
             unmapped.append(path)
-        for tokens, reason in matches:
+        for tokens, reason, required in matches:
             if tokens[1] == "-":
                 no_test.append({"path": path, "glob": tokens[0], "reason": reason})
                 continue
             key = (tokens[1], tokens[2])
-            entry = targeted.setdefault(key, {"executable": tokens[1], "filter": tokens[2], "reasons": [], "paths": []})
+            entry = targeted.setdefault(key, {"executable": tokens[1], "filter": tokens[2], "reasons": [], "paths": [],
+                                              "required": False})
+            entry["required"] = entry["required"] or required
             if f"{tokens[0]}: {reason}" not in entry["reasons"]:
                 entry["reasons"].append(f"{tokens[0]}: {reason}")
             if path not in entry["paths"]:
@@ -429,6 +450,7 @@ def expand(args):
     paths = {pr_gate.executable_name(exe): exe for exe in executables}
     selected, order, problems = {}, [], []
     targeted_seen, dropped = {}, {}
+    required_names = set()
     roles = gtest_roles(args.build_dir)
 
     def add(name, executable, reason):
@@ -465,9 +487,11 @@ def expand(args):
                 dropped[name] = (exe, role)
             else:
                 add(name, exe, f"targeted: {'; '.join(entry['reasons'])} (changed: {', '.join(entry['paths'])})")
+                if entry.get("required"):
+                    required_names.add(name)
 
     smoke_names = {name for name in order if any(r.startswith("smoke: ") for r in selected[name]["reasons"])}
-    # Budget tiers: 0 smoke, 1 tests the push adds, 2 tests whose source the push changes, 3 the rest.
+    # Budget tiers: 0 smoke, 1 required tests, 2 tests the push adds, 3 tests whose source the push changes, 4 the rest.
     added = plan_data.get("added", {})
     changed_in = {}
     for path, names in plan_data.get("changed", {}).items():
@@ -478,20 +502,23 @@ def expand(args):
         key = gtest_key(name)
         if name in smoke_names:
             tier[name] = 0
-        elif key in added:
-            tier[name] = 1
+            continue
+        if key in added:
             selected[name]["reasons"].append(f"direct: added by this push in {added[key]}")
         elif key in changed_in:
-            tier[name] = 2
             selected[name]["reasons"].append(f"direct: test source changed in {changed_in[key]}")
+        if name in required_names:
+            selected[name]["reasons"].append("required: the map marks this entry's tests as required")
+            tier[name] = 1
         else:
-            tier[name] = 3
+            tier[name] = 2 if key in added else 3 if key in changed_in else 4
     seen_keys = {gtest_key(name) for name in list(targeted_seen) + order}
     not_selected = sorted(name for name in added if name not in seen_keys)
-    direct = [name for name in order if tier[name] in (1, 2)]
+    direct = [name for name in order
+              if name not in smoke_names and (gtest_key(name) in added or gtest_key(name) in changed_in)]
     budget = args.budget_seconds
     kept, residual, unmeasured, estimate = list(order), [], [], None
-    direct_residual, direct_alone = [], 0.0
+    direct_residual, direct_alone, required_residual = [], 0.0, []
     if budget is not None:
         durations = load_durations(os.path.join(args.root, DURATIONS_FILE), args.duration_column)
         kept, loads, seconds_of = [], {}, {}
@@ -515,7 +542,8 @@ def expand(args):
             exe = selected[name]["executable"]
             direct_loads[exe] = direct_loads.get(exe, 0.0) + seconds_of[name]
         direct_alone = makespan(direct_loads, args.jobs)
-        direct_residual = [name for name in residual if tier[name] in (1, 2)]
+        direct_residual = [name for name in residual if name in direct]
+        required_residual = [name for name in residual if name in required_names]
 
     filter_text = ":".join(kept)
     with open(os.path.join(args.out, "selected-filter.txt"), "w", encoding="utf-8") as handle:
@@ -547,12 +575,18 @@ def expand(args):
         if direct:
             lines += [f"Tests the push adds or changes run before the cut: {len(direct)} selected, "
                       f"{len(direct_residual)} residual. Their estimate alone is {direct_alone:.0f} s.", ""]
+        if required_names:
+            lines += [f"Required by the map: {len(required_names)} selected, {len(required_residual)} residual.", ""]
         if direct_alone > budget:
             lines += [f"DIRECT TESTS ALONE EXCEED THE BUDGET: estimated {direct_alone:.0f} s against the {budget:.0f} s "
                       "budget. The residual among them: " + ", ".join(f"`{name}`" for name in direct_residual), ""]
     if not_selected:
         lines += ["ADDED TEST NOT SELECTED: " + ", ".join(f"`{name}` ({added[name]})" for name in not_selected)
                   + " is in no map entry built on this platform, so it does not run.", ""]
+    if required_residual:
+        lines += ["REQUIRED TEST NOT RUN: " + ", ".join(f"`{name}` ({selected[name]['executable']})" for name in required_residual)
+                  + " is required by the map for a changed path, but does not fit the budget. It must be run locally "
+                  "before a card that depends on it is accepted.", ""]
     if residual:
         lines += [
             f"RESIDUAL: {len(residual)} selected tests are NOT run on this push because the estimated test step "
@@ -592,6 +626,9 @@ def expand(args):
               f"their estimate alone {direct_alone:.0f} s")
     if residual:
         print(f"::warning title=Test budget residual::{len(residual)} selected tests not run on this push; see the selection report")
+    for name in required_residual:
+        print(f"::warning title=Required test not run::{name} ({selected[name]['executable']}) is required by the map "
+              "but does not fit the budget")
     for name in not_selected:
         print(f"::warning title=Added test not selected::{name} ({added[name]}) is in no map entry built on this platform")
     for problem in problems:
@@ -643,7 +680,7 @@ def labels(args):
     for name, count in seen.items():
         if count > 1:
             problems.append(f"DUPLICATE: {name} is registered {count} times (rows overlap)")
-    smoke = parse_entries(os.path.join(args.root, SMOKE_FILE), 2)
+    smoke = parse_entries(os.path.join(args.root, SMOKE_FILE), (2,))
     for tokens, _, _ in smoke:
         test_labels = gtests.get((tokens[0], tokens[1]))
         if test_labels is None:
@@ -689,7 +726,7 @@ def suite_candidates(text):
 
 
 def check(args):
-    mapping = parse_entries(os.path.join(args.root, MAP_FILE), 3)
+    mapping = parse_map(os.path.join(args.root, MAP_FILE))
     regexes = [glob_regex(tokens[0]) for tokens, _, _ in mapping]
     tracked = git("ls-files").split()
     covered = [p for p in tracked if p.startswith(("src/", "include/", "tests/", "cmake/")) or p == "CMakeLists.txt"]

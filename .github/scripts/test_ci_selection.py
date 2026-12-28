@@ -114,6 +114,7 @@ class BudgetSelectionTest(unittest.TestCase):
             residual = [line.split("\t")[0] for line in handle if line.strip()]
         with open(os.path.join(out, "selection-report.md"), encoding="utf-8") as handle:
             report = handle.read()
+        self.stdout = run.stdout
         return kept, residual, report
 
     def test_added_test_is_kept_ahead_of_an_older_measured_test(self):
@@ -216,6 +217,68 @@ class BudgetSelectionTest(unittest.TestCase):
         self.assertEqual(kept, ["Prefix/Alpha.Param/0"])
         self.assertEqual(residual, ["Alpha.Old1"])
         self.assertIn("direct: added by this push in tests/AlphaTests.cpp", report)
+
+    def required_case(self, name, budget, targeted_lines, durations):
+        """Two tests selected by one changed header; only one of them fits the budget."""
+        return self.run_case(
+            name, budget=budget, script=SELECTION,
+            tests={"directional_alpha_tests": ["Alpha.Ordinary", "Zeta.Witness"]},
+            smoke=[], targeted=targeted_lines, durations=durations,
+            base_files={"include/gamma.h": "// v1\n"}, head_files={"include/gamma.h": "// v2\n"})
+
+    def test_required_test_is_kept_ahead_of_an_ordinary_test_that_sorts_earlier(self):
+        # Budget 110: both tests cost 100 s, so only one fits. Alpha.Ordinary sorts first; the marked Zeta.Witness wins.
+        kept, residual, _ = self.required_case(
+            "required", budget=110,
+            targeted_lines=["include/gamma.h directional_alpha_tests Alpha.Ordinary # ordinary contract test",
+                            "include/gamma.h directional_alpha_tests Zeta.Witness required # end-to-end witness"],
+            durations={"Alpha.Ordinary": 100, "Zeta.Witness": 100})
+        self.assertEqual(kept, ["Zeta.Witness"])
+        self.assertEqual(residual, ["Alpha.Ordinary"])
+
+    def test_map_without_a_marker_keeps_the_name_order(self):
+        # The same push and budget with no marker: the name order alone decides, so Alpha.Ordinary is kept.
+        kept, residual, _ = self.required_case(
+            "unmarked", budget=110,
+            targeted_lines=["include/gamma.h directional_alpha_tests Alpha.Ordinary # ordinary contract test",
+                            "include/gamma.h directional_alpha_tests Zeta.Witness # end-to-end witness"],
+            durations={"Alpha.Ordinary": 100, "Zeta.Witness": 100})
+        self.assertEqual(kept, ["Alpha.Ordinary"])
+        self.assertEqual(residual, ["Zeta.Witness"])
+
+    def test_required_test_that_does_not_fit_is_named_and_not_called_a_direct_test(self):
+        # Budget 50: the marked Zeta.Witness (100 s) cannot fit. It is named apart from the general residual list.
+        kept, residual, report = self.required_case(
+            "required-cut", budget=50,
+            targeted_lines=["include/gamma.h directional_alpha_tests Zeta.Witness required # end-to-end witness"],
+            durations={"Zeta.Witness": 100})
+        self.assertEqual(kept, [])
+        self.assertEqual(residual, ["Zeta.Witness"])
+        self.assertIn("REQUIRED TEST NOT RUN: `Zeta.Witness` (directional_alpha_tests)", report)
+        self.assertIn("::warning title=Required test not run::Zeta.Witness (directional_alpha_tests)", self.stdout)
+        self.assertNotIn("Tests the push adds or changes", report)
+        self.assertNotIn("direct: added", report)
+
+    def check_map(self, name, targeted):
+        """Run `check` on a repository whose map holds the given lines and one tracked header."""
+        root = os.path.join(self.work, name)
+        os.makedirs(root)
+        make_repo(root, tests={"directional_alpha_tests": ["Alpha.One"]}, smoke=[], targeted=targeted,
+                  durations={}, base_files={"include/gamma.h": "// v1\n"}, head_files={"include/gamma.h": "// v2\n"})
+        return subprocess.run([sys.executable, SELECTION, "--root", root, "check"],
+                              cwd=root, capture_output=True, text=True)
+
+    def test_marker_is_checked_and_a_misspelled_or_misplaced_one_fails_check(self):
+        valid = self.check_map("valid", ["include/gamma.h directional_alpha_tests Alpha.* required # witness"])
+        self.assertEqual(valid.returncode, 0, valid.stdout + valid.stderr)
+        for name, line, message in [
+                ("misspelled", "include/gamma.h directional_alpha_tests Alpha.* requried # typo", "unknown marker 'requried'"),
+                ("dash", "include/gamma.h - Alpha.* required # a '-' entry runs no test", "cannot be 'required'"),
+                ("extra", "include/gamma.h directional_alpha_tests Alpha.* required extra # too many fields",
+                 "expected 3 or 4 fields")]:
+            run = self.check_map(name, [line])
+            self.assertEqual(run.returncode, 1, name + run.stdout + run.stderr)
+            self.assertIn(message, run.stdout + run.stderr)
 
 
 class DurationsRefreshTest(unittest.TestCase):
