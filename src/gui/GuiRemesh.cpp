@@ -30,7 +30,7 @@ QuadMeshData remesh_with_field(const MeshData &mesh, const FieldData &field,
         pipelineOptions);
   }
   if (options.backend == RemeshBackend::SurfaceCells) {
-    return surface_cells_quad_mesh(mesh, remesh);
+    return surface_cells_quad_mesh(mesh, remesh, field.source);
   }
   if (!remesh.is_produced()) {
     throw std::runtime_error(

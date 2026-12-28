@@ -36,6 +36,10 @@ struct FieldData {
   Eigen::MatrixXd primary;
   Eigen::MatrixXd secondary;
   Eigen::MatrixXd raw;
+  /// Where the field came from, as a refusal names it: "auto-calculated (...)"
+  /// from calculate_field, or "uploaded, <file name>" from load_field. Each
+  /// creator sets it on every field it returns, so a replaced field is renamed.
+  std::string source;
 };
 
 /// Remesh backend selected in the GUI. SurfaceCells is the GUI default; the
@@ -142,6 +146,8 @@ struct RemeshRefusal {
   std::string code;
   std::string stage;
   std::string detail;
+  /// Source of the field that was remeshed; empty when the caller named none.
+  std::string fieldSource;
   /// Stop location on the input mesh; has no location when the run named none.
   visualization::SurfaceCellTracingDisplay tracing;
 };

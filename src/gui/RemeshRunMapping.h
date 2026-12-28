@@ -15,8 +15,10 @@ pipeline::RemeshOptions remesh_pipeline_options(const RemeshOptions &options,
 /// The SurfaceCells product as the quad mesh that is shown and saved. Its
 /// vertices and faces are returned as the library published them. Throws
 /// RemeshRefusedError when the run refused, and std::runtime_error when the
-/// product is not a pure quad mesh or was not produced by SurfaceCells.
+/// product is not a pure quad mesh or was not produced by SurfaceCells. A
+/// refusal names `fieldSource` when it is not empty.
 QuadMeshData surface_cells_quad_mesh(const MeshData &mesh,
-                                     const pipeline::RemeshResult &remesh);
+                                     const pipeline::RemeshResult &remesh,
+                                     const std::string &fieldSource = {});
 
 } // namespace directional::gui

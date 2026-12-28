@@ -1,5 +1,6 @@
 #include "GuiBackend.h"
 
+#include <string>
 #include <utility>
 
 #include <directional/fields/CrossField.h>
@@ -56,6 +57,11 @@ FieldData calculate_field(const MeshData &mesh, const FieldOptions &options,
   result.primary = std::move(field.primaryDirections);
   result.secondary = std::move(field.secondaryDirections);
   result.raw = std::move(field.rawField);
+  result.source =
+      std::string("auto-calculated (") +
+      (options.method == FieldMethod::Smooth ? "Smooth power field"
+                                             : "Regularized curvature") +
+      ")";
   return result;
 }
 

@@ -191,3 +191,20 @@ TEST(GuiRemeshMapping, RefusalWithoutEntityLocationKeepsCodeAndStage) {
     EXPECT_FALSE(error.refusal().tracing.has_stop_location());
   }
 }
+
+TEST(GuiRemeshMapping, RefusalNamesTheFieldThatWasRemeshed) {
+  const pipeline::RemeshResult remesh = refused_result(
+      pipeline::SurfaceCellFailureCode::InputConditioningRejected,
+      "input-conditioning/nonfinite", directional::RemeshDiagnostics{});
+
+  try {
+    (void)directional::gui::surface_cells_quad_mesh(
+        square_mesh(), remesh, "auto-calculated (Regularized curvature)");
+    ADD_FAILURE() << "A refused run must not return a quad mesh.";
+  } catch (const RemeshRefusedError &error) {
+    EXPECT_EQ(error.refusal().fieldSource, "auto-calculated (Regularized curvature)");
+    const std::string message = error.what();
+    EXPECT_NE(message.find("Field: auto-calculated (Regularized curvature)"),
+              std::string::npos);
+  }
+}

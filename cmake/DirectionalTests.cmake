@@ -90,8 +90,12 @@ add_executable(
   tests/SurfaceCellTracingDisplayTests.cpp
   tests/TargetSizeDisplayTests.cpp
   tests/GuiRemeshMappingTests.cpp
+  tests/GuiFieldSourceTests.cpp
   tests/RemeshDiagnosticsSidecarTests.cpp
-  src/gui/RemeshRunMapping.cpp)
+  src/gui/RemeshRunMapping.cpp
+  src/gui/GuiBackend.cpp
+  src/gui/GuiField.cpp
+  src/gui/GuiRemesh.cpp)
 directional_configure_test_target(directional_compiled_api_tests)
 target_compile_definitions(
   directional_compiled_api_tests

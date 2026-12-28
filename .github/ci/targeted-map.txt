@@ -43,6 +43,9 @@ tests/RemeshBoundedRetryTests.cpp directional_surface_cell_producer_tests Aligne
 tests/GuiRemeshMappingTests.cpp directional_compiled_api_tests GuiRemeshMapping.* # GUI remesh backend options, quad output and refusal mapping
 src/gui/RemeshRunMapping.cpp directional_compiled_api_tests GuiRemeshMapping.* # GUI remesh mapping (no polyscope): backend options, quad output, refusal
 src/gui/GuiRemesh.cpp directional_compiled_api_tests GuiRemeshMapping.* # GUI remesh entry point; its backend routing is tested through the mapping
+tests/GuiFieldSourceTests.cpp directional_compiled_api_tests GuiFieldSource.* # GUI field source label tests
+src/gui/GuiField.cpp directional_compiled_api_tests GuiFieldSource.* # calculated field carries its source label
+src/gui/GuiBackend.cpp directional_compiled_api_tests GuiFieldSource.* # uploaded field carries its source label
 tests/RemeshDiagnosticsSidecarTests.cpp directional_compiled_api_tests RemeshDiagnosticsSidecars.* # sidecar writers on SurfaceCells products; triangle writer refusals
 src/cli/RemeshOutput.cpp directional_compiled_api_tests RemeshDiagnosticsSidecars.* # remesh diagnostics sidecars (write_remesh_diagnostics)
 src/cli/MatrixIO.cpp directional_compiled_api_tests RemeshDiagnosticsSidecars.* # triangle writers used by the sidecars and the simplify and remesh outputs

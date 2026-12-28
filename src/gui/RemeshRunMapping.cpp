@@ -10,9 +10,11 @@ namespace directional::gui {
 namespace {
 
 RemeshRefusal refusal_from(const MeshData &mesh,
-                           const pipeline::RemeshResult &remesh) {
+                           const pipeline::RemeshResult &remesh,
+                           const std::string &fieldSource) {
   const pipeline::RemeshFailure *failure = remesh.rejection();
   RemeshRefusal refusal;
+  refusal.fieldSource = fieldSource;
   if (failure != nullptr &&
       failure->surfaceCellFailure != pipeline::SurfaceCellFailureCode::None) {
     refusal.code = pipeline::surface_cell_failure_code_name(
@@ -34,9 +36,12 @@ RemeshRefusal refusal_from(const MeshData &mesh,
 } // namespace
 
 RemeshRefusedError::RemeshRefusedError(RemeshRefusal refusal)
-    : std::runtime_error("SurfaceCells refused the remesh (code: " +
-                         refusal.code + ", stage: " + refusal.stage +
-                         ", detail: " + refusal.detail + ")."),
+    : std::runtime_error(
+          "SurfaceCells refused the remesh (code: " + refusal.code +
+          ", stage: " + refusal.stage + ", detail: " + refusal.detail + ")." +
+          (refusal.fieldSource.empty()
+               ? std::string()
+               : " Field: " + refusal.fieldSource + ".")),
       refusal_(std::move(refusal)) {}
 
 pipeline::RemeshOptions remesh_pipeline_options(const RemeshOptions &options,
@@ -62,9 +67,10 @@ pipeline::RemeshOptions remesh_pipeline_options(const RemeshOptions &options,
 }
 
 QuadMeshData surface_cells_quad_mesh(const MeshData &mesh,
-                                     const pipeline::RemeshResult &remesh) {
+                                     const pipeline::RemeshResult &remesh,
+                                     const std::string &fieldSource) {
   if (!remesh.is_produced()) {
-    throw RemeshRefusedError(refusal_from(mesh, remesh));
+    throw RemeshRefusedError(refusal_from(mesh, remesh, fieldSource));
   }
   const std::string surfaceCells =
       pipeline::remesh_backend_name(pipeline::RemeshBackend::SurfaceCells);

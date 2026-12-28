@@ -100,6 +100,7 @@ FieldData load_field(const std::filesystem::path &path,
   FieldData result = from_cli_field(
       cli::read_field(path, to_cli_format(format, path), &cliMesh));
   validate_field(result, mesh.faces.rows());
+  result.source = "uploaded, " + path.filename().string();
   return result;
 }
 
