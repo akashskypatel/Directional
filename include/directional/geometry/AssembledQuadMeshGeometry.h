@@ -12,11 +12,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <variant>
 #include <vector>
 
 #include <Eigen/Core>
 #include <directional/authority/ExactSourcePath.h>
+#include <directional/authority/FieldTransportAtlas.h>
 #include <directional/geometry/CertifiedQuadComplexAssembly.h>
 #include <directional/geometry/PureQuadCompletion.h>
 #include <directional/geometry/SourceTopologyRegions.h>
@@ -156,6 +158,34 @@ enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
    *  identity's integers, or canonical_authoritative_identity refuses its
    *  typed authority. Nothing is published. */
   UncertifiedVertexIdentity = 4,
+  /** Trial: a rail class vertex has an incident quad corner with no neighbouring source band. */
+  CornerBandUnresolved = 5,
+  /** Trial: the neighbouring corners of a rail class vertex name two different source bands. */
+  CornerBandConflict = 6,
+  /** Trial: a quad corner's source band is not among the bands of the vertex's fan. */
+  CornerBandNotInFan = 7,
+  /** Trial: the quad lineage needed for canonical quad ordinals is missing or repeats a key. */
+  QuadLineageMissing = 8,
+  /** Trial (rail evidence): rail seam edges are given but no field transport atlas is. */
+  RailTransportMissing = 9,
+  /** Trial (rail evidence): a rail source edge's transport is missing or not the inverse of its reverse. */
+  RailTransportInvalid = 10,
+  /** Trial (rail evidence): a rail source edge has a nonzero singularity at an endpoint. */
+  RailSingularEndpoint = 11,
+  /** Trial (rail evidence): a rail seam edge's quads, or its source faces, do not lie in two bands. */
+  RailSeamBandMismatch = 12,
+  /** Trial (rail evidence): an edge between two bands is not a rail seam edge. */
+  RailEdgeWithoutRecord = 13,
+  /** Trial (rail evidence): an arc's seam ordinals are not exactly 0..n-1 once each. */
+  RailArcOrdinalGap = 14,
+  /** Trial (rail evidence): a rail vertex's quads meet more than two bands, or its records name different band pairs. */
+  RailVertexBandCount = 15,
+  /** Trial (rail evidence): two records at one rail vertex give different component pairs. */
+  RailVertexComponentMismatch = 16,
+  /** Trial (rail evidence): a rail route or its selected path cannot be built or matched. */
+  RailRouteRefused = 17,
+  /** Trial (rail evidence): a rail record does not name two distinct owner vertices. */
+  RailRecordOwnerCount = 18,
 };
 
 [[nodiscard]] const char *assembled_mesh_provenance_failure_reason_name(
@@ -174,6 +204,16 @@ struct AssembledMeshProvenanceFailure {
 
 using AssembledMeshProvenanceResult =
     std::variant<PureQuadMesh, AssembledMeshProvenanceFailure>;
+
+/** A seam edge that lies on a hard rail: the rail, and the one rail source
+ *  edge that its mandatory arc is bound to. */
+struct RailSeamEdge {
+  AssembledSeamEdge seam;
+  authority::HardRailId rail;
+  authority::SourceEdgeTopologyKey sourceEdge;
+
+  bool operator==(const RailSeamEdge &) const = default;
+};
 
 /**
  * `mesh`, assembled_quad_mesh's mesh of `complex`, with one source provenance
@@ -211,7 +251,13 @@ using AssembledMeshProvenanceResult =
 [[nodiscard]] AssembledMeshProvenanceResult assembled_mesh_source_provenance(
     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
-    const SourceTopologyRegions &sourceAuthority);
+    const SourceTopologyRegions &sourceAuthority,
+    // SCRATCH TRIAL: hard-feature edges for the ownership closure; nullptr keeps the old call.
+    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges = nullptr,
+    // SCRATCH TRIAL: rail seam edges that get one HardRail record each and the selected paths; with the
+    // atlas, which gives their transports. nullptr keeps the old call.
+    const std::vector<RailSeamEdge> *railSeams = nullptr,
+    const authority::FieldTransportAtlas *atlas = nullptr);
 
 /**
  * The PureQuadFaceLineage::region value that names `region`: its plan index.

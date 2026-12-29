@@ -2,7 +2,14 @@
 
 #include <directional/geometry/AssembledQuadMeshGeometry.h>
 
+#include <algorithm>
 #include <array>
+#include <chrono>
+#include <cmath>
+#include <optional>
+#include <cstdlib>
+#include <iostream>
+#include <string>
 #include <limits>
 #include <map>
 #include <set>
@@ -23,6 +30,7 @@ public:
     return true;
   }
 
+  std::size_t used() const { return used_; }  // SCRATCH PROBE
 private:
   std::size_t limit_ = 0U;
   std::size_t used_ = 0U;
@@ -129,6 +137,10 @@ std::optional<ENumber> charged_orientation(WorkBudget &work, const FourSidedDisc
 
 RegionSquareMapFailure refused(const Reason reason, const authority::NetworkRegionId region,
                                std::optional<std::size_t> triangle = std::nullopt) {
+  if (std::getenv("CLAUDE_SQMAP_TIME") != nullptr) {  // SCRATCH PROBE
+    std::cerr << "CLAUDE_SQMAP_REFUSED region=" << region.index()
+              << " reason=" << region_square_map_failure_reason_name(reason) << "\n";
+  }
   return RegionSquareMapFailure{reason, region, triangle};
 }
 
@@ -136,7 +148,36 @@ RegionSquareMapFailure refused(const Reason reason, const authority::NetworkRegi
 // within a relative error of 2^-29 of the exact mean-value weight of the
 // evaluated positions, and short enough that the exact solve and the quad
 // support's exact location stay small.
-constexpr long kWeightBits = 32;
+// SCRATCH: weight bits from CLAUDE_SQMAP_WEIGHT_BITS (default 48, the combined copy's value; product 32).
+long weight_bits() {
+  static const long bits = [] {
+    const char *value = std::getenv("CLAUDE_SQMAP_WEIGHT_BITS");
+    return value != nullptr ? std::atol(value) : 48L;
+  }();
+  return bits;
+}
+
+// SCRATCH TIMER (CLAUDE_SQMAP_TIME=1): wall time of one region's square map, printed when the map returns.
+class SquareMapTimer {
+public:
+  explicit SquareMapTimer(const authority::NetworkRegionId region)
+      : region_(region), start_(std::chrono::steady_clock::now()),
+        enabled_(std::getenv("CLAUDE_SQMAP_TIME") != nullptr) {}
+  ~SquareMapTimer() {
+    if (!enabled_) return;
+    const double seconds =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() - start_).count();
+    std::cerr << "CLAUDE_SQMAP_TIME region=" << region_.index() << " free=" << free_
+              << " seconds=" << seconds << "\n";
+  }
+  void set_free(const std::size_t free) { free_ = free; }
+
+private:
+  authority::NetworkRegionId region_;
+  std::chrono::steady_clock::time_point start_;
+  bool enabled_;
+  std::size_t free_ = 0U;
+};
 
 long bit_length(const mpz_class &value) {
   return static_cast<long>(mpz_sizeinbase(value.get_mpz_t(), 2));
@@ -155,7 +196,7 @@ mpq_class scaled(const mpq_class &value, const long exponent) {
 
 // For value > 0, an exponent e with value * 2^e >= 2^kWeightBits.
 long leading_exponent(const mpq_class &value) {
-  return kWeightBits + 1 - (bit_length(value.get_num()) - bit_length(value.get_den()));
+  return weight_bits() + 1 - (bit_length(value.get_num()) - bit_length(value.get_den()));
 }
 
 // floor(value * 2^e) / 2^e, e = leading_exponent(value): at least 2^-e *
@@ -170,7 +211,7 @@ mpq_class round_down(const mpq_class &value) {
 // integer square root, at least 2^-e * 2^kWeightBits, so positive for
 // value > 0.
 mpq_class square_root_down(const mpq_class &value) {
-  const long e = (leading_exponent(value) + kWeightBits + 2) / 2;
+  const long e = (leading_exponent(value) + weight_bits() + 2) / 2;
   const mpq_class wide = scaled(value, 2 * e);
   return scaled(mpq_class(sqrt(mpz_class(wide.get_num() / wide.get_den()))), -e);
 }
@@ -212,6 +253,191 @@ const char *region_square_map_failure_reason_name(
   return "unknown";
 }
 
+namespace {
+// SCRATCH BINARY64 FALLBACK: switch CLAUDE_SQMAP_BINARY64 exactly "1".
+bool binary64_fallback_enabled() {
+  const char *value = std::getenv("CLAUDE_SQMAP_BINARY64");
+  return value != nullptr && std::string(value) == "1";
+}
+
+// Dense LU with partial pivoting on the assembled system, in binary64. The matrix and right-hand sides are converted
+// once (the weights are dyadic with kWeightBits, so their conversion is exact). The solution comes back as ENumber
+// values built from doubles, i.e. exact dyadic rationals of at most 53 significant bits.
+bool binary64_solve(const std::vector<ENumber> &matrix, const std::vector<ENumber> &rightX,
+                    const std::vector<ENumber> &rightY, const std::size_t n,
+                    std::vector<ENumber> &x, std::vector<ENumber> &y) {
+  std::vector<double> a(n * n), bx(n), by(n), xd(n), yd(n);
+  for (std::size_t i = 0U; i < n * n; ++i) a[i] = static_cast<double>(matrix[i].to_double());
+  for (std::size_t i = 0U; i < n; ++i) {
+    bx[i] = static_cast<double>(rightX[i].to_double());
+    by[i] = static_cast<double>(rightY[i].to_double());
+  }
+  for (std::size_t column = 0U; column < n; ++column) {
+    std::size_t pivot = column;
+    for (std::size_t row = column + 1U; row < n; ++row) {
+      if (std::fabs(a[row * n + column]) > std::fabs(a[pivot * n + column])) pivot = row;
+    }
+    if (a[pivot * n + column] == 0.0) return false;
+    if (pivot != column) {
+      for (std::size_t k = 0U; k < n; ++k) std::swap(a[pivot * n + k], a[column * n + k]);
+      std::swap(bx[pivot], bx[column]);
+      std::swap(by[pivot], by[column]);
+    }
+    for (std::size_t row = column + 1U; row < n; ++row) {
+      const double factor = a[row * n + column] / a[column * n + column];
+      if (factor == 0.0) continue;
+      for (std::size_t k = column; k < n; ++k) a[row * n + k] -= factor * a[column * n + k];
+      bx[row] -= factor * bx[column];
+      by[row] -= factor * by[column];
+    }
+  }
+  for (std::size_t r = n; r-- > 0U;) {
+    double sx = bx[r];
+    double sy = by[r];
+    for (std::size_t k = r + 1U; k < n; ++k) {
+      sx -= a[r * n + k] * xd[k];
+      sy -= a[r * n + k] * yd[k];
+    }
+    xd[r] = sx / a[r * n + r];
+    yd[r] = sy / a[r * n + r];
+  }
+  for (std::size_t r = 0U; r < n; ++r) {
+    x[r] = ENumber(xd[r]);
+    y[r] = ENumber(yd[r]);
+  }
+  return true;
+}
+
+// SCRATCH ALWAYS BINARY64 (CLAUDE_SQMAP_ALWAYS_BINARY64=1): the solve runs in binary64 for every region. The LU factors
+// are kept for one step of iterative refinement. The residual b - A x is exact in rationals and is rounded to binary64
+// only as the correction's right-hand side. The certificate after the solve stays exact.
+bool env_is_one(const char *name) {
+  const char *value = std::getenv(name);
+  return value != nullptr && std::string(value) == "1";
+}
+
+bool binary64_always_enabled() { return env_is_one("CLAUDE_SQMAP_ALWAYS_BINARY64"); }
+
+std::size_t exact_compare_limit() {
+  const char *value = std::getenv("CLAUDE_SQMAP_SNAP_EXACT_MAXFREE");
+  return value != nullptr ? static_cast<std::size_t>(std::strtoull(value, nullptr, 10)) : 600U;
+}
+
+struct Binary64Lu {
+  std::size_t n = 0U;
+  std::vector<double> lu;          // unit-lower multipliers below the diagonal, U on and above it
+  std::vector<std::size_t> pivot;  // row exchanged with row k at step k
+};
+
+// Dense LU with partial pivoting, whole-row exchanges (PA = LU).
+bool binary64_factor(const std::vector<ENumber> &matrix, const std::size_t n, Binary64Lu &f) {
+  f.n = n;
+  f.lu.assign(n * n, 0.0);
+  f.pivot.assign(n, 0U);
+  for (std::size_t i = 0U; i < n * n; ++i) f.lu[i] = static_cast<double>(matrix[i].to_double());
+  std::vector<double> &a = f.lu;
+  for (std::size_t column = 0U; column < n; ++column) {
+    std::size_t pivot = column;
+    for (std::size_t row = column + 1U; row < n; ++row) {
+      if (std::fabs(a[row * n + column]) > std::fabs(a[pivot * n + column])) pivot = row;
+    }
+    f.pivot[column] = pivot;
+    if (a[pivot * n + column] == 0.0) return false;
+    if (pivot != column) {
+      for (std::size_t k = 0U; k < n; ++k) std::swap(a[pivot * n + k], a[column * n + k]);
+    }
+    for (std::size_t row = column + 1U; row < n; ++row) {
+      const double factor = a[row * n + column] / a[column * n + column];
+      a[row * n + column] = factor;
+      if (factor == 0.0) continue;
+      for (std::size_t k = column + 1U; k < n; ++k) a[row * n + k] -= factor * a[column * n + k];
+    }
+  }
+  return true;
+}
+
+// Solves A x = b with the stored factors; b is overwritten by x.
+void binary64_substitute(const Binary64Lu &f, std::vector<double> &b) {
+  const std::size_t n = f.n;
+  for (std::size_t k = 0U; k < n; ++k) std::swap(b[k], b[f.pivot[k]]);
+  for (std::size_t row = 1U; row < n; ++row) {
+    for (std::size_t k = 0U; k < row; ++k) b[row] -= f.lu[row * n + k] * b[k];
+  }
+  for (std::size_t r = n; r-- > 0U;) {
+    for (std::size_t k = r + 1U; k < n; ++k) b[r] -= f.lu[r * n + k] * b[k];
+    b[r] /= f.lu[r * n + r];
+  }
+}
+
+// rhs - matrix * sol, exact in rationals, rounded to binary64 (mpq get_d truncates toward zero).
+std::vector<double> exact_residual(const std::vector<ENumber> &matrix, const std::vector<ENumber> &rhs,
+                                   const std::vector<double> &sol, const std::size_t n) {
+  std::vector<mpq_class> solution(n);
+  for (std::size_t k = 0U; k < n; ++k) solution[k] = mpq_class(sol[k]);
+  std::vector<double> residual(n, 0.0);
+  for (std::size_t row = 0U; row < n; ++row) {
+    mpq_class acc = rhs[row].raw();
+    for (std::size_t k = 0U; k < n; ++k) {
+      const mpq_class &a = matrix[row * n + k].raw();
+      if (mpq_sgn(a.get_mpq_t()) != 0) acc -= a * solution[k];
+    }
+    residual[row] = acc.get_d();
+  }
+  return residual;
+}
+
+double max_abs_entry(const std::vector<double> &v) {
+  double largest = 0.0;
+  for (const double e : v) largest = std::max(largest, std::fabs(e));
+  return largest;
+}
+
+struct RefinedSolve {
+  double residualX = 0.0, residualY = 0.0;      // max |b - A x0| before the step
+  double correctionX = 0.0, correctionY = 0.0;  // max |d| of the refinement step
+  double afterX = 0.0, afterY = 0.0;            // max |b - A x1| after the step (probe only)
+};
+
+// One binary64 LU, one refinement step with the exact residual, solution rounded to binary64.
+std::optional<RefinedSolve> binary64_refined_solve(const std::vector<ENumber> &matrix,
+                                                   const std::vector<ENumber> &rightX,
+                                                   const std::vector<ENumber> &rightY,
+                                                   const std::size_t n, std::vector<ENumber> &x,
+                                                   std::vector<ENumber> &y) {
+  Binary64Lu factors;
+  if (!binary64_factor(matrix, n, factors)) return std::nullopt;
+  std::vector<double> xd(n), yd(n);
+  for (std::size_t i = 0U; i < n; ++i) {
+    xd[i] = static_cast<double>(rightX[i].to_double());
+    yd[i] = static_cast<double>(rightY[i].to_double());
+  }
+  binary64_substitute(factors, xd);
+  binary64_substitute(factors, yd);
+  RefinedSolve stats;
+  std::vector<double> rx = exact_residual(matrix, rightX, xd, n);
+  std::vector<double> ry = exact_residual(matrix, rightY, yd, n);
+  stats.residualX = max_abs_entry(rx);
+  stats.residualY = max_abs_entry(ry);
+  binary64_substitute(factors, rx);
+  binary64_substitute(factors, ry);
+  stats.correctionX = max_abs_entry(rx);
+  stats.correctionY = max_abs_entry(ry);
+  for (std::size_t i = 0U; i < n; ++i) {
+    xd[i] += rx[i];
+    yd[i] += ry[i];
+  }
+  if (env_is_one("CLAUDE_SQMAP_SNAP")) {  // SCRATCH PROBE
+    stats.afterX = max_abs_entry(exact_residual(matrix, rightX, xd, n));
+    stats.afterY = max_abs_entry(exact_residual(matrix, rightY, yd, n));
+  }
+  for (std::size_t i = 0U; i < n; ++i) {
+    x[i] = ENumber(xd[i]);
+    y[i] = ENumber(yd[i]);
+  }
+  return stats;
+}
+} // namespace
+
 RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &schedule,
                                                 const RegionCornerSides &sides,
                                                 const RegionFillTriangulation &triangulation,
@@ -219,12 +445,13 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
                                                 const std::size_t workLimit,
                                                 const QuadAssemblyResources &budget) {
   const authority::NetworkRegionId region = triangulation.region;
+  SquareMapTimer timer(region);
   if (schedule.region != region || sides.region != region) {
     return refused(Reason::InputMismatch, region);
   }
   if (sides.corners.size() != 4U || sides.sides.size() != 4U || schedule.sides.empty() ||
       triangulation.boundary.empty()) {
-    return refused(Reason::BoundaryNotHomeomorphic, region);
+    return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
   }
   if (admit_resources(region_square_map_resources(triangulation.vertices.size(),
                                                   triangulation.boundary.size(),
@@ -236,27 +463,40 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
   const ENumber zero(EInt(0));
   const ENumber one(EInt(1));
 
-  // Breakpoint (span, ordinal) -> (side, index along the side).
+  // Breakpoint (span, ordinal) -> (side, index along the side). A self-glued
+  // span has one entry per bank; its dart tells them apart.
+  struct BreakpointSlot {
+    std::size_t side = 0U;
+    EInt index;
+    std::optional<RegionFillDart> bank;
+  };
   std::array<EInt, 4> counts;
-  std::map<std::pair<ConformitySpanId, EInt>, std::pair<std::size_t, EInt>> indexOf;
+  std::multimap<std::pair<ConformitySpanId, EInt>, BreakpointSlot> indexOf;
   for (std::size_t k = 0U; k < 4U; ++k) {
     counts[k] = sides.sides[k].count;
-    if (!(counts[k] > EInt(0))) return refused(Reason::BoundaryNotHomeomorphic, region);
+    if (!(counts[k] > EInt(0))) return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
     EInt offset(0);
     std::set<std::size_t> counted;
     for (std::size_t t = 0U; t < sides.sides[k].scheduleSideCount; ++t) {
       const auto &side =
           schedule.sides[(sides.sides[k].firstScheduleSide + t) % schedule.sides.size()];
       if (!counted.insert(side.incidence.canonicalBoundaryOccurrenceOrdinal).second) continue;
+      if (std::getenv("CLAUDE_SQMAP_TIME") != nullptr) {  // SCRATCH DETAIL
+        std::cerr << "CLAUDE_SQMAP_SIDE region=" << region.index() << " k=" << k << " t=" << t
+                  << " ordinal=" << side.incidence.canonicalBoundaryOccurrenceOrdinal
+                  << " span=" << side.span.network_arc().index() << " spanCount=" << side.spanCount
+                  << " alongSpan=" << side.alongSpan << "\n";
+      }
       for (EInt ordinal(0); ordinal <= side.spanCount; ordinal += EInt(1)) {
         if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
         indexOf.emplace(std::pair{side.span, ordinal},
-                        std::pair{k, offset + (side.alongSpan ? ordinal
-                                                              : side.spanCount - ordinal)});
+                        BreakpointSlot{k,
+                                       offset + (side.alongSpan ? ordinal : side.spanCount - ordinal),
+                                       RegionFillDart{side.arc.arc, side.arc.orientation}});
       }
       offset += side.spanCount;
     }
-    if (offset != counts[k]) return refused(Reason::BoundaryNotHomeomorphic, region);
+    if (offset != counts[k]) return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << " k=" << k << " offset=" << offset << " count=" << counts[k] << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
   }
 
   // Boundary positions (each side from its start corner to the next).
@@ -280,11 +520,11 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
     if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
     const RegionFillBoundaryVertex &vertex = triangulation.boundary[index];
     if (vertex.vertex >= vertexCount || positions[vertex.vertex]) {
-      return refused(Reason::BoundaryNotHomeomorphic, region);
+      return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
     }
     if (vertex.side != side) {
       if (!vertex.corner || vertex.side != side + 1U || !place_up_to(counts[side])) {
-        return refused(Reason::BoundaryNotHomeomorphic, region);
+        return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
       }
       side = vertex.side;
       last = EInt(0);
@@ -292,25 +532,29 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
       continue;
     }
     if (vertex.corner) {
-      if (index != 0U || side != 0U) return refused(Reason::BoundaryNotHomeomorphic, region);
+      if (index != 0U || side != 0U) return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
       positions[vertex.vertex] = square_corner(0U);
       continue;
     }
     std::optional<EInt> at;
     for (const ConformityBreakpointId &id : vertex.breakpoints) {
-      const auto found = indexOf.find({id.span, id.exactOrdinal});
-      if (found != indexOf.end() && found->second.first == side) at = found->second.second;
+      const auto range = indexOf.equal_range({id.span, id.exactOrdinal});
+      for (auto found = range.first; found != range.second; ++found) {
+        if (found->second.side != side) continue;
+        if (vertex.bank && found->second.bank != vertex.bank) continue;
+        at = found->second.index;
+      }
     }
     if (!at) {
-      if (!vertex.breakpoints.empty()) return refused(Reason::BoundaryNotHomeomorphic, region);
+      if (!vertex.breakpoints.empty()) return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
       pending.push_back(vertex.vertex);
       continue;
     }
-    if (!place_up_to(*at)) return refused(Reason::BoundaryNotHomeomorphic, region);
+    if (!place_up_to(*at)) return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
     positions[vertex.vertex] = on_side(side, number(*at) / number(counts[side]));
   }
   if (side != 3U || !place_up_to(counts[3])) {
-    return refused(Reason::BoundaryNotHomeomorphic, region);
+    return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
   }
 
   // Interior: each free vertex is the mean-value average of its neighbours.
@@ -322,8 +566,14 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
     freeVertices.push_back(v);
   }
   const std::size_t n = freeVertices.size();
+  timer.set_free(n);
   if (n != 0U && n > std::numeric_limits<std::size_t>::max() / n) {
     return refused(Reason::WorkLimitExceeded, region);
+  }
+  if (std::getenv("CLAUDE_SQMAP_PROBE") != nullptr) {  // SCRATCH PROBE
+    std::cerr << "CLAUDE_SQMAP_SOLVE region=" << region.index() << " free=" << n
+              << " vertices=" << vertexCount << " triangles=" << triangulation.triangles.size()
+              << " used_before=" << work.used() << "\n";
   }
   if (!work.spend(n * n)) return refused(Reason::WorkLimitExceeded, region);
   std::vector<ENumber> matrix(n * n, zero);
@@ -375,51 +625,115 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
       }
     }
   }
-  for (std::size_t column = 0U; column < n; ++column) {
-    std::size_t pivot = column;
-    while (pivot < n && matrix[pivot * n + column] == zero) ++pivot;
-    if (pivot == n) return refused(Reason::SingularSystem, region);
-    if (pivot != column) {
-      for (std::size_t k = 0U; k < n; ++k) {
-        std::swap(matrix[pivot * n + k], matrix[column * n + k]);
+  // SCRATCH BINARY64 FALLBACK: the exact elimination runs on copies under the budget. When the budget refuses it and
+  // CLAUDE_SQMAP_BINARY64=1, the solve restarts in binary64 from the same assembled matrix with the budget restored.
+  const auto exact_solve = [&](std::vector<ENumber> matrix, std::vector<ENumber> rightX,
+                               std::vector<ENumber> rightY, std::vector<ENumber> &x,
+                               std::vector<ENumber> &y) -> std::optional<Reason> {
+    for (std::size_t column = 0U; column < n; ++column) {
+      std::size_t pivot = column;
+      while (pivot < n && matrix[pivot * n + column] == zero) ++pivot;
+      if (pivot == n) return Reason::SingularSystem;
+      if (pivot != column) {
+        for (std::size_t k = 0U; k < n; ++k) {
+          std::swap(matrix[pivot * n + k], matrix[column * n + k]);
+        }
+        std::swap(rightX[pivot], rightX[column]);
+        std::swap(rightY[pivot], rightY[column]);
       }
-      std::swap(rightX[pivot], rightX[column]);
-      std::swap(rightY[pivot], rightY[column]);
-    }
-    for (std::size_t row = column + 1U; row < n; ++row) {
-      if (matrix[row * n + column] == zero) continue;
-      const auto factor =
-          charged_quotient(work, matrix[row * n + column], matrix[column * n + column]);
-      if (!factor) return refused(Reason::WorkLimitExceeded, region);
-      for (std::size_t k = column; k < n; ++k) {
-        if (!subtract_charged_product(work, matrix[row * n + k], *factor,
-                                      matrix[column * n + k])) {
-          return refused(Reason::WorkLimitExceeded, region);
+      for (std::size_t row = column + 1U; row < n; ++row) {
+        if (matrix[row * n + column] == zero) continue;
+        const auto factor =
+            charged_quotient(work, matrix[row * n + column], matrix[column * n + column]);
+        if (!factor) return Reason::WorkLimitExceeded;
+        for (std::size_t k = column; k < n; ++k) {
+          if (!subtract_charged_product(work, matrix[row * n + k], *factor,
+                                        matrix[column * n + k])) {
+            return Reason::WorkLimitExceeded;
+          }
+        }
+        if (!subtract_charged_product(work, rightX[row], *factor, rightX[column]) ||
+            !subtract_charged_product(work, rightY[row], *factor, rightY[column])) {
+          return Reason::WorkLimitExceeded;
         }
       }
-      if (!subtract_charged_product(work, rightX[row], *factor, rightX[column]) ||
-          !subtract_charged_product(work, rightY[row], *factor, rightY[column])) {
-        return refused(Reason::WorkLimitExceeded, region);
-      }
     }
-  }
+    for (std::size_t r = n; r-- > 0U;) {
+      ENumber sumX = rightX[r];
+      ENumber sumY = rightY[r];
+      for (std::size_t k = r + 1U; k < n; ++k) {
+        if (!subtract_charged_product(work, sumX, matrix[r * n + k], x[k]) ||
+            !subtract_charged_product(work, sumY, matrix[r * n + k], y[k])) {
+          return Reason::WorkLimitExceeded;
+        }
+      }
+      const auto solvedX = charged_quotient(work, sumX, matrix[r * n + r]);
+      if (!solvedX) return Reason::WorkLimitExceeded;
+      x[r] = *solvedX;
+      const auto solvedY = charged_quotient(work, sumY, matrix[r * n + r]);
+      if (!solvedY) return Reason::WorkLimitExceeded;
+      y[r] = *solvedY;
+    }
+    return std::nullopt;
+  };
   std::vector<ENumber> x(n, zero);
   std::vector<ENumber> y(n, zero);
-  for (std::size_t r = n; r-- > 0U;) {
-    ENumber sumX = rightX[r];
-    ENumber sumY = rightY[r];
-    for (std::size_t k = r + 1U; k < n; ++k) {
-      if (!subtract_charged_product(work, sumX, matrix[r * n + k], x[k]) ||
-          !subtract_charged_product(work, sumY, matrix[r * n + k], y[k])) {
-        return refused(Reason::WorkLimitExceeded, region);
+  const WorkBudget workBeforeSolve = work;
+  if (binary64_always_enabled()) {  // SCRATCH ALWAYS BINARY64
+    const auto stats = binary64_refined_solve(matrix, rightX, rightY, n, x, y);
+    if (!stats) return refused(Reason::SingularSystem, region);
+    if (env_is_one("CLAUDE_SQMAP_SNAP")) {  // SCRATCH PROBE
+      double sourceBoundary = 0.0;
+      double shortestEdge = std::numeric_limits<double>::infinity();
+      for (std::size_t b = 0U; b < triangulation.boundary.size(); ++b) {
+        const std::size_t next = (b + 1U) % triangulation.boundary.size();
+        const auto p = evaluate_exact_source_point(
+            sourceVertices, triangulation.vertices[triangulation.boundary[b].vertex]);
+        const auto q = evaluate_exact_source_point(
+            sourceVertices, triangulation.vertices[triangulation.boundary[next].vertex]);
+        if (!p || !q) continue;
+        const double length = (*p - *q).norm();
+        sourceBoundary += length;
+        shortestEdge = std::min(shortestEdge, length);
+      }
+      std::cerr << "CLAUDE_SQMAP_SNAP region=" << region.index() << " free=" << n
+                << " residual0=" << stats->residualX << "," << stats->residualY
+                << " correction=" << stats->correctionX << "," << stats->correctionY
+                << " residual1=" << stats->afterX << "," << stats->afterY
+                << " boundary_length=" << sourceBoundary << " shortest_edge=" << shortestEdge
+                << "\n";
+      if (env_is_one("CLAUDE_SQMAP_SNAP_EXACT") && n <= exact_compare_limit()) {  // SCRATCH PROBE
+        const WorkBudget saved = work;
+        work = WorkBudget(std::numeric_limits<std::size_t>::max());
+        std::vector<ENumber> exactX(n, zero);
+        std::vector<ENumber> exactY(n, zero);
+        const auto failure = exact_solve(matrix, rightX, rightY, exactX, exactY);
+        work = saved;
+        if (failure) {
+          std::cerr << "CLAUDE_SQMAP_SNAP_EXACT region=" << region.index() << " exact-failed\n";
+        } else {
+          double errorX = 0.0;
+          double errorY = 0.0;
+          for (std::size_t i = 0U; i < n; ++i) {
+            const mpq_class dx = x[i].raw() - exactX[i].raw();
+            const mpq_class dy = y[i].raw() - exactY[i].raw();
+            errorX = std::max(errorX, std::fabs(dx.get_d()));
+            errorY = std::max(errorY, std::fabs(dy.get_d()));
+          }
+          std::cerr << "CLAUDE_SQMAP_SNAP_EXACT region=" << region.index() << " free=" << n
+                    << " error=" << errorX << "," << errorY << "\n";
+        }
       }
     }
-    const auto solvedX = charged_quotient(work, sumX, matrix[r * n + r]);
-    if (!solvedX) return refused(Reason::WorkLimitExceeded, region);
-    x[r] = *solvedX;
-    const auto solvedY = charged_quotient(work, sumY, matrix[r * n + r]);
-    if (!solvedY) return refused(Reason::WorkLimitExceeded, region);
-    y[r] = *solvedY;
+  } else if (const auto failure = exact_solve(matrix, rightX, rightY, x, y)) {
+    if (*failure != Reason::WorkLimitExceeded || !binary64_fallback_enabled()) {
+      return refused(*failure, region);
+    }
+    work = workBeforeSolve;
+    if (!binary64_solve(matrix, rightX, rightY, n, x, y)) return refused(Reason::SingularSystem, region);
+    if (std::getenv("CLAUDE_SQMAP_PROBE") != nullptr) {  // SCRATCH PROBE
+      std::cerr << "CLAUDE_SQMAP_BINARY64 region=" << region.index() << " free=" << n << "\n";
+    }
   }
   for (std::size_t row = 0U; row < n; ++row) {
     positions[freeVertices[row]] = FourSidedDiscPoint{x[row], y[row]};
@@ -441,12 +755,12 @@ RegionSquareMapResult map_region_to_unit_square(const RegionBoundarySchedule &sc
   for (const RegionFillBoundaryVertex &vertex : triangulation.boundary) {
     const FourSidedDiscPoint &p = result.positions[vertex.vertex];
     if (vertex.corner && !(p == square_corner(vertex.side))) {
-      return refused(Reason::BoundaryNotHomeomorphic, region);
+      return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
     }
     const auto t = side_parameter(vertex.side, p);
-    if (!t || *t < zero || !(*t < one)) return refused(Reason::BoundaryNotHomeomorphic, region);
+    if (!t || *t < zero || !(*t < one)) return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
     if (previous && previousSide == vertex.side && !(*previous < *t)) {
-      return refused(Reason::BoundaryNotHomeomorphic, region);
+      return (std::cerr << "CLAUDE_SQMAP_SITE line=" << __LINE__ << "\n", refused(Reason::BoundaryNotHomeomorphic, region));
     }
     previous = t;
     previousSide = vertex.side;

@@ -57,6 +57,10 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
   return parameter;
 }
 
+[[nodiscard]] inline bool slide_end_carrier_contact(
+    const FieldAlignedCandidateTraceSegment &segment,
+    const FieldAlignedTerminalContact &contact);
+
 /** The exact end point of trace segment `segmentIndex`. The last segment ends
  * at the trace's terminal face contact or terminal point; any other segment,
  * or a last one with neither, ends at its slide exit when it slides, else at
@@ -66,7 +70,8 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
   if (segmentIndex >= trace.segments.size()) return std::nullopt;
   const auto &segment = trace.segments[segmentIndex];
   if (segmentIndex + 1U == trace.segments.size()) {
-    if (trace.terminalContact.has_value()) {
+    if (trace.terminalContact.has_value() &&
+        !slide_end_carrier_contact(segment, *trace.terminalContact)) {
       if (trace.terminalContact->sourceFace != segment.sourceFace) {
         return std::nullopt;
       }
@@ -112,6 +117,27 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
   return barycentric;
 }
 
+// A terminal contact at the end of this segment's slide (CLAUDE scratch kind A record):
+// the trace stops on the carrier at its slide end, where a laid entry meets it. The
+// contact must name the same face, edge and point as the slide end, in both forms.
+[[nodiscard]] inline bool slide_end_carrier_contact(
+    const FieldAlignedCandidateTraceSegment &segment,
+    const FieldAlignedTerminalContact &contact) {
+  if (!contact.carrierLocus.has_value() || !segment.edgeTransitExit.has_value() ||
+      contact.sourceFace != segment.sourceFace ||
+      contact.carrierLocus->edge != segment.outgoingCarrier) {
+    return false;
+  }
+  const auto exit =
+      authority::canonical_exact_source_boundary_point(*segment.edgeTransitExit).to_optional();
+  const auto locus =
+      authority::canonical_exact_source_boundary_point(*contact.carrierLocus).to_optional();
+  const auto barycentric =
+      canonical_boundary_barycentric(segment.sourceFace, *contact.carrierLocus);
+  return exit.has_value() && exit == locus && barycentric.has_value() &&
+         *barycentric == contact.barycentric;
+}
+
 /**
  * The exact source path segment `segment` of `trace` traverses. A segment
  * without an edge transit is one face piece to its end. A segment with an edge
@@ -148,7 +174,8 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
     return std::nullopt;
   }
   const bool last = segmentIndex + 1U == trace.segments.size();
-  if (last && trace.terminalContact.has_value()) {
+  if (last && trace.terminalContact.has_value() &&
+      !slide_end_carrier_contact(segment, *trace.terminalContact)) {
     // A contact is published after its whole proposal is committed, so the
     // record keeps the slide although the trace stops on the face piece.
     const auto entry =

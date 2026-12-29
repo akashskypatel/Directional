@@ -8,10 +8,15 @@
 #include <directional/util/DiagnosticSink.h>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
+#include <fstream>
+#include <sstream>
 #include <limits>
 #include <map>
 #include <numeric>
@@ -22,6 +27,13 @@
 #include <variant>
 
 namespace directional::geometry::embedded_graph_topology_detail {
+
+// CLAUDE scratch switch (not product behaviour): CLAUDE_FIX_B splits a trace arc at a
+// cut vertex that a vertex entry (no incoming carrier) passes through.
+static bool claude_fix_b_enabled() {
+  const char *value = std::getenv("CLAUDE_FIX_B");
+  return value != nullptr && value[0] == '1';
+}
 
 namespace {
 constexpr std::uint64_t kFnvOffset = 1469598103934665603ULL;
@@ -37,17 +49,27 @@ Id make_id(const std::size_t index, const std::size_t extent) {
   return Id::from_index(static_cast<std::int64_t>(index), extent).value();
 }
 
-GlobalTopologyPlanError error(const GlobalTopologyPlanErrorCode code) {
+GlobalTopologyPlanError error(const GlobalTopologyPlanErrorCode code,
+                              const unsigned int claudeLine = __builtin_LINE()) {
   GlobalTopologyPlanError result;
   result.code = code;
+  if (std::getenv("CLAUDE_ERRSITE") != nullptr) {
+    std::cerr << "CLAUDE_ERRSITE file=EmbeddedGraphTopology line=" << claudeLine
+              << " code=" << static_cast<int>(code) << '\n';
+  }
   return result;
 }
 
 GlobalTopologyPlanError rotation_error(
-    const RotationSystemInconsistencyReason reason) {
+    const RotationSystemInconsistencyReason reason,
+    const unsigned int claudeLine = __builtin_LINE()) {
   GlobalTopologyPlanError result =
       error(GlobalTopologyPlanErrorCode::RotationSystemInconsistent);
   result.rotationSystemInconsistencyReason = reason;
+  if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+    std::cerr << "CLAUDE_ROTATION_SITE line=" << claudeLine << " reason="
+              << static_cast<int>(reason) << '\n';
+  }
   return result;
 }
 } // namespace
@@ -461,6 +483,26 @@ CutNodeBindingResult build_cut_node_bindings(
     for (std::size_t segmentPosition = 0U;
          segmentPosition < trace.segments.size(); ++segmentPosition) {
       const auto &segment = trace.segments[segmentPosition];
+      if (std::getenv("CLAUDE_VERTEX_DUMP") != nullptr &&
+          !exact_interior_parameter(segment.entryPoint.parameter)) {
+        const auto claude_first = segment.entryPoint.edge.first();
+        const auto claude_second = segment.entryPoint.edge.second();
+        const bool claude_at_second =
+            segment.entryPoint.parameter.value != authority::FieldExactRational::from_integer(0);
+        const auto claude_vertex = claude_at_second ? claude_second : claude_first;
+        std::cerr << "CLAUDE_VERTEX trace=" << trace.id.index() << " seg=" << segmentPosition
+                  << " hasIncoming=" << (segment.incomingCarrier.has_value() ? 1 : 0)
+                  << " selected="
+                  << (segment.incomingCarrier.has_value() &&
+                              selectedCuts.count(*segment.incomingCarrier) != 0U
+                          ? 1
+                          : 0)
+                  << " entryEdge=E" << claude_first.index() << "-" << claude_second.index()
+                  << " atSecond=" << (claude_at_second ? 1 : 0)
+                  << " vertex=" << claude_vertex.index()
+                  << " vertexInCutVertices=" << (cutVertices.count(claude_vertex) != 0U ? 1 : 0)
+                  << '\n';
+      }
       if (!segment.incomingCarrier.has_value() ||
           selectedCuts.count(*segment.incomingCarrier) == 0U) {
         continue;
@@ -961,17 +1003,87 @@ std::optional<authority::ExactSourcePath> exact_trace_path_between(
              : std::nullopt;
 }
 
+static void claude_binder_print(unsigned int line) {
+  if (std::getenv("CLAUDE_BINDER_DIAG") != nullptr) {
+    std::fprintf(stderr, "CLAUDE_BINDER_DIAG line=%u\n", line);
+  }
+}
+
+static void claude_binder_segment_print(const FieldAlignedCandidateTrace &trace,
+                                        const std::size_t segmentIndex) {
+  if (std::getenv("CLAUDE_BINDER_DIAG") == nullptr) return;
+  const auto &segment = trace.segments[segmentIndex];
+  const bool last = segmentIndex + 1U == trace.segments.size();
+  const bool hasEntryTransit = segment.edgeTransitEntry.has_value();
+  const bool hasExitTransit = segment.edgeTransitExit.has_value();
+  const bool carrierMatch =
+      hasEntryTransit && hasExitTransit &&
+      segment.edgeTransitEntry->edge == segment.outgoingCarrier &&
+      segment.edgeTransitExit->edge == segment.outgoingCarrier;
+  const auto entry =
+      authority::canonical_exact_source_boundary_point(segment.entryPoint).to_optional();
+  const auto slideStart = hasEntryTransit
+      ? authority::canonical_exact_source_boundary_point(*segment.edgeTransitEntry).to_optional()
+      : std::nullopt;
+  const auto slideEnd = hasExitTransit
+      ? authority::canonical_exact_source_boundary_point(*segment.edgeTransitExit).to_optional()
+      : std::nullopt;
+  const bool terminalPointMatches =
+      trace.terminalPoint.has_value() &&
+      authority::canonical_exact_source_boundary_point(*trace.terminalPoint).to_optional() == slideEnd;
+  bool pathOk = false;
+  if (entry.has_value() && slideStart.has_value() && slideEnd.has_value()) {
+    authority::ExactSourcePath path;
+    if (*entry != *slideStart) {
+      path.push_back(authority::ExactSourceSupportPiece{
+          authority::SourceFaceInteriorSupport{segment.sourceFace}, *entry, *slideStart});
+    }
+    path.push_back(authority::ExactSourceSupportPiece{
+        authority::SourceEdgeSupport{segment.outgoingCarrier}, *slideStart, *slideEnd});
+    pathOk = authority::exact_source_path_is_canonical(path);
+  }
+  // Sub-predicates of the last-segment terminal-contact branch (valid only when last and a contact exists).
+  int tcFace = -1, entryBary = -1, slideBary = -1, chartParam = -1;
+  if (last && trace.terminalContact.has_value() && hasEntryTransit) {
+    const auto &contact = *trace.terminalContact;
+    tcFace = contact.sourceFace == segment.sourceFace ? 1 : 0;
+    const auto entryFace = exact_trace_segment_detail::canonical_boundary_barycentric(
+        segment.sourceFace, segment.entryPoint);
+    const auto slideFace = exact_trace_segment_detail::canonical_boundary_barycentric(
+        segment.sourceFace, *segment.edgeTransitEntry);
+    entryBary = entryFace.has_value() ? 1 : 0;
+    slideBary = slideFace.has_value() ? 1 : 0;
+    chartParam = (entryFace.has_value() && slideFace.has_value())
+        ? (exact_trace_segment_detail::face_chart_segment_parameter(
+               *entryFace, *slideFace, contact.barycentric).has_value() ? 1 : 0)
+        : -1;
+  }
+  std::fprintf(stderr,
+               "CLAUDE_BINDER_SEG seg=%u of=%u last=%d tc=%d tp=%d tpMatch=%d entryOk=%d "
+               "transitEntry=%d transitExit=%d carrierMatch=%d slideStartOk=%d slideEndOk=%d pathOk=%d "
+               "tcFace=%d entryBary=%d slideBary=%d chartParam=%d\n",
+               static_cast<unsigned int>(segmentIndex),
+               static_cast<unsigned int>(trace.segments.size()), last ? 1 : 0,
+               trace.terminalContact.has_value() ? 1 : 0, trace.terminalPoint.has_value() ? 1 : 0,
+               terminalPointMatches ? 1 : 0, entry.has_value() ? 1 : 0, hasEntryTransit ? 1 : 0,
+               hasExitTransit ? 1 : 0, carrierMatch ? 1 : 0, slideStart.has_value() ? 1 : 0,
+               slideEnd.has_value() ? 1 : 0, pathOk ? 1 : 0, tcFace, entryBary, slideBary, chartParam);
+}
+
 std::optional<authority::ExactSourcePath> exact_trace_piece_path_between(
     const FieldAlignedCandidateTrace &trace, const TraceCutPosition &first,
     const TraceCutPosition &second, std::vector<std::size_t> *pieceCounts) {
-  if (!(first < second)) return std::nullopt;
+  if (!(first < second)) return (claude_binder_print(__LINE__), std::nullopt);
   const auto [begin, end] = trace_cut_segment_range(first, second);
-  if (begin >= end || end > trace.segments.size()) return std::nullopt;
+  if (begin >= end || end > trace.segments.size()) return (claude_binder_print(__LINE__), std::nullopt);
   authority::ExactSourcePath path;
   std::vector<std::size_t> counts;
   for (std::size_t segmentIndex = begin; segmentIndex < end; ++segmentIndex) {
     auto pieces = exact_trace_segment_detail::exact_trace_segment_pieces(trace, segmentIndex);
-    if (!pieces.has_value()) return std::nullopt;
+    if (!pieces.has_value()) {
+      claude_binder_segment_print(trace, segmentIndex);
+      return (claude_binder_print(__LINE__), std::nullopt);
+    }
     const bool clipFirst = segmentIndex == begin && first.parameter.has_value();
     const bool clipLast = segmentIndex + 1U == end && second.parameter.has_value();
     if (clipFirst || clipLast) {
@@ -979,38 +1091,38 @@ std::optional<authority::ExactSourcePath> exact_trace_piece_path_between(
       if (segment.edgeTransitEntry.has_value() || segment.edgeTransitExit.has_value()) {
         // A slide cut lies on the edge piece, which a traversed slide ends with.
         if (authority::support_kind(pieces->back().carrier) !=
-            authority::SourceSupportKind::Edge) return std::nullopt;
+            authority::SourceSupportKind::Edge) return (claude_binder_print(__LINE__), std::nullopt);
         if (clipFirst) {
           const auto point = exact_trace_slide_point(trace, first);
-          if (!point.has_value()) return std::nullopt;
+          if (!point.has_value()) return (claude_binder_print(__LINE__), std::nullopt);
           pieces->erase(pieces->begin(), pieces->end() - 1);
           pieces->front().first = *point;
         }
         if (clipLast) {
           const auto point = exact_trace_slide_point(trace, second);
-          if (!point.has_value()) return std::nullopt;
+          if (!point.has_value()) return (claude_binder_print(__LINE__), std::nullopt);
           pieces->back().second = *point;
         }
         counts.push_back(pieces->size());
         path.insert(path.end(), pieces->begin(), pieces->end());
         continue;
       }
-      if (pieces->size() != 1U) return std::nullopt;
+      if (pieces->size() != 1U) return (claude_binder_print(__LINE__), std::nullopt);
       if (clipFirst) {
         const auto point = exact_trace_interior_point(trace, first);
-        if (!point.has_value()) return std::nullopt;
+        if (!point.has_value()) return (claude_binder_print(__LINE__), std::nullopt);
         pieces->front().first = *point;
       }
       if (clipLast) {
         const auto point = exact_trace_interior_point(trace, second);
-        if (!point.has_value()) return std::nullopt;
+        if (!point.has_value()) return (claude_binder_print(__LINE__), std::nullopt);
         pieces->back().second = *point;
       }
     }
     counts.push_back(pieces->size());
     path.insert(path.end(), pieces->begin(), pieces->end());
   }
-  if (!authority::exact_source_path_is_canonical(path)) return std::nullopt;
+  if (!authority::exact_source_path_is_canonical(path)) return (claude_binder_print(__LINE__), std::nullopt);
   if (pieceCounts != nullptr) *pieceCounts = std::move(counts);
   return path;
 }
@@ -1031,14 +1143,14 @@ std::optional<SourcePieceBindingFailure> source_piece_binding_failure(
     const std::vector<std::size_t> &sourcePieceCounts,
     const authority::ExactSourcePath &sourcePath) {
   if (sourcePieceCounts.size() != sourceFaces.size()) {
-    return SourcePieceBindingFailure{};
+    return (claude_binder_print(__LINE__), SourcePieceBindingFailure{});
   }
   std::size_t total = 0U;
   for (const std::size_t count : sourcePieceCounts) {
-    if (count != 1U && count != 2U) return SourcePieceBindingFailure{};
+    if (count != 1U && count != 2U) return (claude_binder_print(__LINE__), SourcePieceBindingFailure{});
     total += count;
   }
-  if (total != sourcePath.size()) return SourcePieceBindingFailure{};
+  if (total != sourcePath.size()) return (claude_binder_print(__LINE__), SourcePieceBindingFailure{});
   std::size_t next = 0U;
   for (std::size_t segment = 0U; segment < sourceFaces.size(); ++segment) {
     const authority::SourceFaceTopologyKey &face = sourceFaces[segment];
@@ -1050,7 +1162,7 @@ std::optional<SourcePieceBindingFailure> source_piece_binding_failure(
       if (const auto *interior = std::get_if<authority::SourceFaceInteriorSupport>(
               &current.carrier)) {
         if (piece != 0U || interior->face != face) {
-          return SourcePieceBindingFailure{segment};
+          return (claude_binder_print(__LINE__), SourcePieceBindingFailure{segment});
         }
         continue;
       }
@@ -1060,7 +1172,7 @@ std::optional<SourcePieceBindingFailure> source_piece_binding_failure(
           std::count(corners.begin(), corners.end(), edge->edge.second()) != 1 ||
           (next + 1U != sourcePath.size() &&
            !std::holds_alternative<authority::SourceVertexId>(current.second))) {
-        return SourcePieceBindingFailure{segment};
+        return (claude_binder_print(__LINE__), SourcePieceBindingFailure{segment});
       }
     }
   }
@@ -1698,6 +1810,35 @@ ArcBuildResult build_arcs(const FieldAlignedCurveNetwork &network,
         result.trace = trace.id;
         result.sourceEdge = key.sourceEdge;
         return result;
+      }
+    }
+    // CLAUDE scratch kind B (CLAUDE_FIX_B): a segment entering a boundary vertex
+    // without an incoming carrier has no crossing node there, so the trace arc would
+    // pass the vertex node unsplit. Split the arc at the node already bound to it.
+    if (claude_fix_b_enabled()) {
+      for (std::size_t position = 1U; position < trace.segments.size(); ++position) {
+        const auto &segment = trace.segments[position];
+        if (segment.incomingCarrier.has_value() ||
+            exact_interior_parameter(segment.entryPoint.parameter)) {
+          continue;
+        }
+        const bool atSecond =
+            segment.entryPoint.parameter.value != authority::FieldExactRational::from_integer(0);
+        const auto vertex = atSecond ? segment.entryPoint.edge.second()
+                                     : segment.entryPoint.edge.first();
+        const auto node = cutNodes.nodeByVertex.find(vertex);
+        if (node == cutNodes.nodeByVertex.end()) continue;
+        std::cerr << "CLAUDE_FIXB_TAKEN trace=" << trace.id.index() << " seg=" << position
+                  << " vertex=" << vertex.index() << '\n';
+        const auto inserted =
+            cuts.emplace(TraceCutPosition{position, std::nullopt}, node->second);
+        if (!inserted.second && inserted.first->second != node->second) {
+          GlobalTopologyPlanError failure =
+              error(GlobalTopologyPlanErrorCode::InvalidCutGraphBinding);
+          failure.trace = trace.id;
+          failure.sourceEdge = segment.entryPoint.edge;
+          return failure;
+        }
       }
     }
     bool hasTerminal = false;
@@ -2941,8 +3082,90 @@ RotationBuildResult build_rotation_system(
           }));
       const std::size_t traceAlongEdgeRayCount = edgeTraceAlongLocus.size();
       const std::size_t edgeRayCount = arcEdgeRayCount + traceAlongEdgeRayCount;
+      // CLAUDE scratch kind A, narrow form (switch CLAUDE_FIX_A=1). A single along-edge trace ray is admitted
+      // only when it is the recorded slide stop of its trace at this locus, and the struck trace of that record
+      // crosses the locus from one face side to the other with exactly two rays. Other single rays stay refused.
+      const auto claude_same_point = [](const authority::FieldBoundaryPoint &lhs,
+                                        const authority::FieldBoundaryPoint &rhs) {
+        const auto left = authority::canonical_exact_source_boundary_point(lhs).to_optional();
+        const auto right = authority::canonical_exact_source_boundary_point(rhs).to_optional();
+        return left.has_value() && right.has_value() && *left == *right;
+      };
+      const auto claude_slide_stop_admitted = [&]() -> bool {
+        const char *switchValue = std::getenv("CLAUDE_FIX_A");
+        if (switchValue == nullptr || switchValue[0] != '1' || arcEdgeRayCount != 0U ||
+            traceAlongEdgeRayCount != 1U || outgoing.size() != 3U ||
+            !locusIt->second.edge.has_value()) {
+          return false;
+        }
+        const GlobalTopologyOrientedArc along = edgeTraceAlongLocus.begin()->first;
+        if (along.orientation != authority::Orientation::Reverse) return false;
+        const auto alongIt = arcById.find(along.arc);
+        if (alongIt == arcById.end() || !alongIt->second->trace.has_value()) return false;
+        const GlobalTopologyArc &alongArc = *alongIt->second;
+        const auto *stopTrace = find_trace(network, *alongArc.trace);
+        if (stopTrace == nullptr || stopTrace->segments.empty() ||
+            alongArc.onePastLastSegment != stopTrace->segments.size() ||
+            !stopTrace->terminalContact.has_value()) {
+          return false;
+        }
+        const FieldAlignedTerminalContact &record = *stopTrace->terminalContact;
+        const auto &slideEnd = stopTrace->segments.back().edgeTransitExit;
+        if (!record.carrierLocus.has_value() || !slideEnd.has_value() ||
+            record.carrierLocus->edge != *locusIt->second.edge ||
+            !claude_same_point(*slideEnd, *record.carrierLocus) ||
+            record.struckTrace == *alongArc.trace) {
+          return false;
+        }
+        const auto *laidTrace = find_trace(network, record.struckTrace);
+        if (laidTrace == nullptr || record.struckSegmentIndex >= laidTrace->segments.size()) {
+          return false;
+        }
+        const FieldAlignedCandidateTraceSegment &entry =
+            laidTrace->segments[record.struckSegmentIndex];
+        if (!entry.incomingCarrier.has_value() ||
+            *entry.incomingCarrier != *locusIt->second.edge ||
+            !claude_same_point(entry.entryPoint, *record.carrierLocus)) {
+          return false;
+        }
+        std::set<std::size_t> sides;
+        for (const auto incidence : outgoing) {
+          if (incidence == along) continue;
+          const auto passIt = arcById.find(incidence.arc);
+          if (passIt == arcById.end()) return false;
+          const GlobalTopologyArc &passArc = *passIt->second;
+          if (passArc.kind != GlobalTopologyArcKind::Trace || passArc.trace != record.struckTrace) {
+            return false;
+          }
+          const auto face = trace_ray_face(passArc, incidence.orientation, *laidTrace);
+          if (!face.has_value() || sideRank.count(*face) == 0U) return false;
+          sides.insert(sideRank.at(*face));
+        }
+        return sides == std::set<std::size_t>{0U, 1U};
+      };
+      const bool claudeSlideStopAdmitted = claude_slide_stop_admitted();
+      if (claudeSlideStopAdmitted && std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+        std::cerr << "CLAUDE_SLIDE_STOP_ADMITTED edge=" << locusIt->second.edge->first().index()
+                  << "-" << locusIt->second.edge->second().index() << '\n';
+      }
       if (!edge_locus_edge_ray_composition_valid(arcEdgeRayCount,
-                                                 traceAlongEdgeRayCount)) {
+                                                 traceAlongEdgeRayCount) &&
+          !claudeSlideStopAdmitted) {
+        if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+          std::cerr << "CLAUDE_EDGE_RAYS arcEdge=" << arcEdgeRayCount
+                    << " traceAlong=" << traceAlongEdgeRayCount
+                    << " outgoing=" << outgoing.size() << " edge="
+                    << locusIt->second.edge->first().index() << "-"
+                    << locusIt->second.edge->second().index() << '\n';
+          for (const auto &ray : edgeTraceAlongLocus) {
+            const auto &rayArc = *arcById.find(ray.first.arc)->second;
+            std::cerr << "CLAUDE_EDGE_RAY_TRACE trace=" << rayArc.trace->index()
+                      << " segments=[" << rayArc.firstSegment << ","
+                      << rayArc.onePastLastSegment << ") orient="
+                      << static_cast<int>(ray.first.orientation)
+                      << " towardSecond=" << ray.second << '\n';
+          }
+        }
         GlobalTopologyPlanError result =
             rotation_error(RotationSystemInconsistencyReason::RotationEdgeRayCountInvalid);
         result.sourceEdge = locusIt->second.edge;
@@ -3310,6 +3533,143 @@ RotationBuildResult build_rotation_system(
                                                     const auto &rhs) {
     return lhs.node < rhs.node;
   });
+  if (std::getenv("CLAUDE_ROTATION_DUMP") != nullptr) {
+    const auto claude_rat = [](const authority::FieldExactRational &value) {
+      return value.exact_numerator().to_string() + "/" +
+             value.exact_denominator().to_string();
+    };
+    const auto claude_face = [&](const authority::SourceFaceTopologyKey face) {
+      const auto found = topology.faces.find(face);
+      if (found == topology.faces.end()) return std::string("F?");
+      return "F" + std::to_string(found->second.vertices[0].index()) + "," +
+             std::to_string(found->second.vertices[1].index()) + "," +
+             std::to_string(found->second.vertices[2].index());
+    };
+    const auto claude_edge = [](const authority::SourceEdgeTopologyKey edge) {
+      return "E" + std::to_string(edge.first().index()) + "-" +
+             std::to_string(edge.second().index());
+    };
+    const auto claude_point = [&](const authority::ExactSourcePoint &point) {
+      if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+        return "V" + std::to_string(vertex->index());
+      }
+      if (const auto *edgePoint =
+              std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+        return claude_edge(edgePoint->edge) + ":" +
+               claude_rat(edgePoint->parameter);
+      }
+      const auto &facePoint = std::get<authority::ExactSourceFacePoint>(point);
+      return claude_face(facePoint.face) + ":" +
+             claude_rat(facePoint.barycentric[0]) + ";" +
+             claude_rat(facePoint.barycentric[1]) + ";" +
+             claude_rat(facePoint.barycentric[2]);
+    };
+    const auto claude_support = [&](const auto &support) {
+      if (const auto *edge =
+              std::get_if<authority::SourceEdgeSupport>(&support)) {
+        return claude_edge(edge->edge);
+      }
+      return claude_face(
+          std::get<authority::SourceFaceInteriorSupport>(support).face);
+    };
+    const auto claude_piece =
+        [&](const std::optional<authority::ExactSourceSupportPiece> &piece) {
+          if (!piece.has_value()) return std::string("-");
+          return claude_support(piece->carrier) + " " +
+                 claude_point(piece->first) + " " +
+                 claude_point(piece->second);
+        };
+    std::cerr << "CLAUDE_ROT_BEGIN nodes=" << rotations.size() << '\n';
+    for (const auto &rotation : rotations) {
+      std::string locus = "N";
+      if (const auto found = loci.find(rotation.node); found != loci.end()) {
+        if (found->second.vertex.has_value()) {
+          locus = "V" + std::to_string(found->second.vertex->index());
+        } else if (found->second.edge.has_value()) {
+          locus = claude_edge(*found->second.edge);
+        }
+      }
+      std::cerr << "CLAUDE_ROT node=" << rotation.node.index() << " locus="
+                << locus << " count=" << rotation.counterClockwise.size()
+                << '\n';
+      std::size_t position = 0U;
+      for (const auto &incidence : rotation.counterClockwise) {
+        std::string kind = "?";
+        std::string trace = "-1";
+        std::string source = "-";
+        std::string piece = "-";
+        for (const auto &arc : arcs) {
+          if (arc.id.index() != incidence.arc.index()) continue;
+          if (arc.kind == GlobalTopologyArcKind::Trace) {
+            kind = "T";
+            if (arc.trace.has_value()) {
+              trace = std::to_string(arc.trace->index());
+            }
+            piece =
+                claude_piece(trace_arc_ray_piece(arc, incidence.orientation));
+          } else if (arc.kind == GlobalTopologyArcKind::Cut) {
+            kind = "C";
+            if (arc.cutEdge.has_value()) source = claude_edge(*arc.cutEdge);
+          } else {
+            kind = "M";
+            if (arc.mandatoryEdge.has_value()) {
+              if (const auto *mandatory =
+                      find_mandatory(network, *arc.mandatoryEdge)) {
+                source = claude_edge(mandatory->sourceEdge);
+              }
+            }
+          }
+          break;
+        }
+        std::cerr << "CLAUDE_ROT_ARC node=" << rotation.node.index()
+                  << " pos=" << position++ << " arc=" << incidence.arc.index()
+                  << " kind=" << kind << " trace=" << trace << " dir="
+                  << (incidence.orientation == authority::Orientation::Forward
+                          ? "F"
+                          : "B")
+                  << " source=" << source << " piece=" << piece << '\n';
+      }
+    }
+  }
+  if (const char *claude_override = std::getenv("CLAUDE_ROTATION_OVERRIDE")) {
+    static std::size_t claude_call = 0U;
+    const char *claude_block_text = std::getenv("CLAUDE_ROTATION_OVERRIDE_BLOCK");
+    const std::size_t claude_block =
+        claude_block_text == nullptr ? 0U : std::strtoull(claude_block_text, nullptr, 10);
+    if (claude_call++ == claude_block) {
+      std::ifstream claude_in(claude_override);
+      std::string claude_line;
+      while (std::getline(claude_in, claude_line)) {
+        std::istringstream claude_row(claude_line);
+        std::size_t claude_node = 0U;
+        if (!(claude_row >> claude_node)) continue;
+        std::vector<std::string> claude_tokens;
+        std::string claude_token;
+        while (claude_row >> claude_token) claude_tokens.push_back(claude_token);
+        for (auto &rotation : rotations) {
+          if (rotation.node.index() != claude_node) continue;
+          std::vector<GlobalTopologyOrientedArc> claude_order;
+          for (const auto &token : claude_tokens) {
+            const std::size_t colon = token.find(':');
+            const std::size_t arcIndex =
+                std::strtoull(token.substr(0U, colon).c_str(), nullptr, 10);
+            const bool forward = token.substr(colon + 1U) == "F";
+            for (const auto &incidence : rotation.counterClockwise) {
+              if (incidence.arc.index() == arcIndex &&
+                  (incidence.orientation == authority::Orientation::Forward) ==
+                      forward) {
+                claude_order.push_back(incidence);
+                break;
+              }
+            }
+          }
+          if (claude_order.size() == rotation.counterClockwise.size()) {
+            rotation.counterClockwise = claude_order;
+          }
+        }
+      }
+    }
+  }
   return rotations;
 }
 
@@ -3535,7 +3895,7 @@ ExteriorOrbitBuildResult exterior_boundary_orbits(
 }
 
 std::optional<std::size_t>
-actual_complement_component_count(const EmbeddedGraphTopology &topology) {
+actual_complement_component_count_impl(const EmbeddedGraphTopology &topology) {
   using Point = authority::ExactSourcePoint;
   using Rational = authority::FieldExactRational;
   using SourceEdge = authority::SourceEdgeTopologyKey;
@@ -3979,6 +4339,56 @@ actual_complement_component_count(const EmbeddedGraphTopology &topology) {
     roots.insert(root(root, fragment));
   }
   return roots.size();
+}
+
+// CLAUDE_COMP_DUMP (diagnostic, env-gated): the topology the complement count reads, and its result.
+std::optional<std::size_t>
+actual_complement_component_count(const EmbeddedGraphTopology &topology) {
+  const auto value = actual_complement_component_count_impl(topology);
+  if (std::getenv("CLAUDE_COMP_DUMP") == nullptr) return value;
+  const auto rat = [](const authority::FieldExactRational &v) {
+    return v.exact_numerator().to_string() + "/" + v.exact_denominator().to_string();
+  };
+  const auto face_name = [](const authority::SourceFaceTopologyKey &face) {
+    const auto &vs = face.vertices();
+    return "F" + std::to_string(vs[0].index()) + "," + std::to_string(vs[1].index()) + "," +
+           std::to_string(vs[2].index());
+  };
+  const auto point_name = [&](const authority::ExactSourcePoint &point) -> std::string {
+    if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+      return "V" + std::to_string(vertex->index());
+    }
+    if (const auto *ep = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+      return "E" + std::to_string(ep->edge.first().index()) + "-" + std::to_string(ep->edge.second().index()) +
+             ":" + rat(ep->parameter);
+    }
+    const auto &fp = std::get<authority::ExactSourceFacePoint>(point);
+    return face_name(fp.face) + ":" + rat(fp.barycentric[0]) + ";" + rat(fp.barycentric[1]) + ";" +
+           rat(fp.barycentric[2]);
+  };
+  const auto carrier_name = [&](const auto &support) -> std::string {
+    if (const auto *edge = std::get_if<authority::SourceEdgeSupport>(&support)) {
+      return "E" + std::to_string(edge->edge.first().index()) + "-" + std::to_string(edge->edge.second().index());
+    }
+    return face_name(std::get<authority::SourceFaceInteriorSupport>(support).face);
+  };
+  std::cerr << "CLAUDE_COMP_BEGIN V=" << topology.cutNodes.combinedNodeExtent << " E=" << topology.arcs.size() << '\n';
+  for (const auto &arc : topology.arcs) {
+    std::string kind = "M";
+    if (arc.kind == GlobalTopologyArcKind::Trace) kind = "T";
+    else if (arc.kind == GlobalTopologyArcKind::Cut) kind = "C";
+    std::cerr << "CLAUDE_COMP_ARC arc=" << arc.id.index() << " kind=" << kind << " trace="
+              << (arc.trace.has_value() ? std::to_string(arc.trace->index()) : std::string("-1"))
+              << " first=" << arc.firstNode.index() << " second=" << arc.secondNode.index()
+              << " pieces=" << arc.sourcePath.size() << '\n';
+    for (std::size_t k = 0U; k < arc.sourcePath.size(); ++k) {
+      const auto &piece = arc.sourcePath[k];
+      std::cerr << "CLAUDE_COMP_PIECE arc=" << arc.id.index() << " k=" << k << " " << carrier_name(piece.carrier)
+                << " " << point_name(piece.first) << " " << point_name(piece.second) << '\n';
+    }
+  }
+  std::cerr << "CLAUDE_COMP_RESULT " << (value.has_value() ? std::to_string(*value) : std::string("nullopt")) << '\n';
+  return value;
 }
 
 std::optional<FixedCandidateTopologyInvariant>

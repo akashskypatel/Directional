@@ -1,3 +1,14 @@
+#include <cstdio>
+#include <cstdlib>
+template <class Reason>
+inline Reason claude_reason_site(Reason reason, unsigned int line, const char *function) {
+  if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+    std::fprintf(stderr, "CLAUDE_REASON_SITE line=%u function=%s reason=%d\n", line,
+                 function, static_cast<int>(reason));
+  }
+  return reason;
+}
+
 #include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/util/DiagnosticSink.h>
 #include <directional/geometry/SourceChartTransitions.h>
@@ -18,8 +29,12 @@
 #include <bit>
 #include <cassert>
 #include <charconv>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <exception>
+#include <string_view>
 #include <functional>
 #include <iostream>
 #include <iterator>
@@ -30,6 +45,56 @@
 #include <sstream>
 
 namespace directional::geometry::surface_cell_tracing_detail {
+
+// CLAUDE_R4 (scratch only; product unchanged when unset). "both" runs the thin-strip collapse and
+// the short-connector join at the requested length; "join" skips the collapse and joins alone.
+// Either value also turns on print-only state dumps (stderr lines CLAUDE_R4_*).
+static const char *claude_r4_mode() { return std::getenv("CLAUDE_R4"); }
+static bool claude_r4_join_only() {
+  const char *mode = claude_r4_mode();
+  return mode != nullptr && std::string_view(mode) == "join";
+}
+
+// CLAUDE scratch switches (not product behaviour). CLAUDE_FIX_A enables the kind A
+// stop; CLAUDE_FIXA_SEEN only prints its census and the crossing-branch Earlier pass.
+static bool claude_fix_a_enabled() {
+  const char *value = std::getenv("CLAUDE_FIX_A");
+  return value != nullptr && value[0] == '1';
+}
+static bool claude_fixa_seen_enabled() {
+  const char *value = std::getenv("CLAUDE_FIXA_SEEN");
+  return value != nullptr && value[0] == '1';
+}
+static const char *claude_ordering_name(const FieldAlignedArrivalOrdering ordering) {
+  switch (ordering) {
+    case FieldAlignedArrivalOrdering::Earlier: return "earlier";
+    case FieldAlignedArrivalOrdering::ExactTie: return "tie";
+    case FieldAlignedArrivalOrdering::Later: return "later";
+    case FieldAlignedArrivalOrdering::Unresolved: return "unresolved";
+  }
+  return "invalid";
+}
+// CLAUDE_TRIAL skip (scratch only): runtime CLAUDE_TRIAL_SKIP_PORT is never launched; its trace is dropped before validation.
+inline long long claude_trial2_env(const char *name) {
+  const char *text = std::getenv(name);
+  return (text == nullptr || *text == '\0') ? -1LL : std::atoll(text);
+}
+inline bool claude_trial2_skip_port(const std::size_t port) {
+  const long long skip = claude_trial2_env("CLAUDE_TRIAL_SKIP_PORT");
+  return skip >= 0 && static_cast<std::size_t>(skip) == port;
+}
+inline void claude_trial2_drop_skipped(FieldAlignedCurveNetworkCandidate &candidate) {
+  const long long skip = claude_trial2_env("CLAUDE_TRIAL_SKIP_PORT");
+  if (skip < 0 || static_cast<std::size_t>(skip) >= candidate.singularityPorts.size()) return;
+  const auto skippedPort = candidate.singularityPorts[static_cast<std::size_t>(skip)].id;
+  const auto before = candidate.candidateTraces.size();
+  std::erase_if(candidate.candidateTraces, [&](const FieldAlignedCandidateTrace &trace) {
+    return trace.port == skippedPort;
+  });
+  directional::diagnostic_stderr() << "CLAUDE_TRIAL dropped_skipped_port=" << skip
+                                   << " traces_before=" << before
+                                   << " traces_after=" << candidate.candidateTraces.size() << '\n';
+}
 
 std::size_t source_vertex_extent(const Eigen::MatrixXi &faces) {
   int maximumVertex = -1;
@@ -575,6 +640,156 @@ FieldBranchExitTimeOrdering compare_field_branch_exit_times(
   return FieldBranchExitTimeOrdering::Equal;
 }
 
+// CLAUDE_bounded_trace prototype (uncompiled). Publication rule for an interior
+// trace exit with exact canonical parameter t (the coefficient of the high
+// endpoint, so the same value is read from either face and reversed as 1 - t).
+// Mode CLAUDE_BOUNDED_MODE: exact (default, unchanged), wide (exact while the
+// reduced denominator has at most CLAUDE_BOUNDED_WIDTH_BITS bits, default 1024),
+// always (every interior exit on the grid). The grid is 2^-128.
+namespace {
+
+enum class ClaudeExitRule { Exact, Wide, Always };
+
+ClaudeExitRule claude_exit_rule() {
+  static const ClaudeExitRule rule = [] {
+    const char *mode = std::getenv("CLAUDE_BOUNDED_MODE");
+    if (mode == nullptr) return ClaudeExitRule::Exact;
+    const std::string_view text(mode);
+    if (text == "wide") return ClaudeExitRule::Wide;
+    if (text == "always") return ClaudeExitRule::Always;
+    return ClaudeExitRule::Exact;
+  }();
+  return rule;
+}
+
+std::size_t claude_exit_width_limit() {
+  static const std::size_t limit = [] {
+    const char *text = std::getenv("CLAUDE_BOUNDED_WIDTH_BITS");
+    if (text == nullptr) return std::size_t{1024U};
+    return static_cast<std::size_t>(std::strtoull(text, nullptr, 10));
+  }();
+  return limit;
+}
+
+constexpr std::size_t kClaudeExitGridBits = 128U;
+
+EInt claude_pow2(const std::size_t bits) {
+  EInt value(1);
+  for (std::size_t bit = 0U; bit < bits; ++bit) value = value * EInt(2);
+  return value;
+}
+
+authority::FieldExactRational claude_threshold(const std::size_t bits) {
+  return authority::FieldExactRational::from_exact_fraction(EInt(1),
+                                                            claude_pow2(bits))
+      .value();
+}
+
+std::size_t claude_separation_bits() {
+  static const std::size_t bits = [] {
+    const char *text = std::getenv("CLAUDE_BOUNDED_SEPARATION_BITS");
+    if (text == nullptr) return std::size_t{0U};
+    return static_cast<std::size_t>(std::strtoull(text, nullptr, 10));
+  }();
+  return bits;
+}
+
+bool claude_stats_enabled() {
+  static const bool enabled = std::getenv("CLAUDE_BOUNDED_STATS") != nullptr;
+  return enabled;
+}
+
+// Diagnostics only. Set while the order check recomputes an unpublished exit.
+bool claude_publication_suppressed = false;
+std::size_t claude_widest_exit_bits = 0U;
+std::size_t claude_rounded_publications = 0U;
+
+void claude_note_exit_width(const std::size_t bits, const char *kind) {
+  if (bits <= claude_widest_exit_bits) return;
+  claude_widest_exit_bits = bits;
+  if (claude_stats_enabled()) {
+    std::fprintf(stderr, "CLAUDE_BOUNDED widest_bits=%zu kind=%s\n", bits, kind);
+  }
+}
+
+class ClaudeUnpublishedScope {
+public:
+  ClaudeUnpublishedScope() : previous_(claude_publication_suppressed) {
+    claude_publication_suppressed = true;
+  }
+  ~ClaudeUnpublishedScope() { claude_publication_suppressed = previous_; }
+  ClaudeUnpublishedScope(const ClaudeUnpublishedScope &) = delete;
+  ClaudeUnpublishedScope &operator=(const ClaudeUnpublishedScope &) = delete;
+
+private:
+  bool previous_;
+};
+
+EInt claude_grid_scale() {
+  EInt scale(1);
+  for (std::size_t bit = 0U; bit < kClaudeExitGridBits; ++bit) {
+    scale = scale * EInt(2);
+  }
+  return scale;
+}
+
+// Symmetric nearest grid cell of 0 < t < 1. The lower half rounds half up; the
+// upper half is the reflection, so cell(1 - t) = 2^K - cell(t) exactly. The cell
+// is clamped to [1, 2^K - 1], so a rounded interior exit never becomes a vertex.
+EInt claude_grid_cell(const authority::FieldExactRational &t) {
+  const EInt scale = claude_grid_scale();
+  const EInt two(2);
+  const EInt numerator = t.exact_numerator();
+  const EInt denominator = t.exact_denominator();
+  EInt cell(0);
+  if (numerator * two <= denominator) {
+    cell = (numerator * scale * two + denominator) / (denominator * two);
+  } else {
+    const EInt complement = denominator - numerator;
+    cell = scale -
+           (complement * scale * two + denominator) / (denominator * two);
+  }
+  if (cell < EInt(1)) cell = EInt(1);
+  if (cell > scale - EInt(1)) cell = scale - EInt(1);
+  return cell;
+}
+
+authority::FieldExactRational claude_grid_point(const EInt &cell) {
+  return authority::FieldExactRational::from_exact_fraction(
+             cell, claude_grid_scale())
+      .value();
+}
+
+// The published form of an interior exit. Vertex exits never reach this helper:
+// they are decided on the exact value before publication.
+void claude_log_publication(const bool rounded,
+                            const authority::FieldExactRational &value) {
+  static const bool enabled = std::getenv("CLAUDE_PUB_LOG") != nullptr;
+  if (!enabled) return;
+  std::fprintf(stderr, "CLAUDE_PUB rounded=%d value=%.17g\n", rounded ? 1 : 0,
+               value.nearest_binary64());
+}
+
+authority::FieldExactRational
+claude_publish_exit(const authority::FieldExactRational &t) {
+  const ClaudeExitRule rule = claude_exit_rule();
+  if (rule == ClaudeExitRule::Exact || claude_publication_suppressed) return t;
+  const std::size_t limit =
+      rule == ClaudeExitRule::Always ? std::size_t{0U}
+                                     : claude_exit_width_limit();
+  if (t.magnitude_bits() <= limit) {
+    claude_log_publication(false, t);
+    return t;
+  }
+  ++claude_rounded_publications;
+  const authority::FieldExactRational rounded =
+      claude_grid_point(claude_grid_cell(t));
+  claude_log_publication(true, rounded);
+  return rounded;
+}
+
+} // namespace
+
 FieldBranchContinuationResult resolve_field_branch_continuation(
     const authority::SourceFaceTopologyKey &sourceFace,
     const authority::FieldBranchBoundaryPairing &pairing,
@@ -589,6 +804,7 @@ FieldBranchContinuationResult resolve_field_branch_continuation(
   // the entry value. Declining to answer is the fail-closed outcome; a
   // magnitude never decides a topological question and never selects an
   // approximate path.
+  claude_note_exit_width(entryPoint.parameter.value.magnitude_bits(), "entry");
   if (entryPoint.parameter.value.magnitude_bits() >
       kFieldExactContinuationMagnitudeBits) {
     return continuation_error(
@@ -714,6 +930,7 @@ FieldBranchContinuationResult resolve_field_branch_continuation(
     }
     // The exit is published exactly, so its width is bounded by the same local
     // policy as an entry, and it is refused before it becomes a product point.
+    claude_note_exit_width(exitPoint->parameter.value.magnitude_bits(), "exit");
     if (exitPoint->parameter.value.magnitude_bits() >
         kFieldExactContinuationMagnitudeBits) {
       return continuation_error(
@@ -731,8 +948,12 @@ FieldBranchContinuationResult resolve_field_branch_continuation(
             vertexSupport->vertex};
       }
     }
+    // CLAUDE_bounded_trace prototype: publish the interior exit under the rule.
+    authority::FieldBoundaryPoint published = *exitPoint;
+    published.parameter = authority::ExactUnitParameter{
+        claude_publish_exit(exitPoint->parameter.value)};
     return FieldBranchContinuationDecision{
-        FieldBranchContinuationKind::EdgeExit, *exitPoint, outgoing,
+        FieldBranchContinuationKind::EdgeExit, published, outgoing,
         std::nullopt};
   }
 
@@ -4143,6 +4364,9 @@ struct FieldAlignedQueueEvent : FieldAlignedQueueEventOrder {
   // Set for a contact at both pending segments' shared entry crossing: a
   // terminating trace stops there, before entering its pending segment.
   std::optional<authority::FieldBoundaryPoint> carrierLocus;
+  // CLAUDE scratch kind A: the terminating pending slide ends at carrierLocus,
+  // strictly inside that slide, where it meets a laid wall entry.
+  bool movingSlideStop = false;
 };
 
 struct FieldAlignedQueueEventLaterFirst {
@@ -4218,7 +4442,17 @@ std::optional<FieldAlignedCurveNetworkError> field_aligned_publish_contact(
         event.secondIsProposal ? secondPendingSegmentIndex : event.secondSegment;
     FieldAlignedTerminalContact record{event.sourceFace, event.barycentric,
                                        secondTrace.id, struckSegment};
-    if (event.carrierLocus.has_value()) {
+    if (event.movingSlideStop) {
+      // CLAUDE scratch kind A: the pending slide ends at the laid entry inside it.
+      firstRuntime.proposal->segment.edgeTransitExit = *event.carrierLocus;
+      field_aligned_commit_current_proposal(candidate, runtimes, firstIndex);
+      record.carrierLocus = *event.carrierLocus;
+      std::cerr << "CLAUDE_FIXA_PUBLISH moving=" << firstTrace.id.index()
+                << " wall=" << secondTrace.id.index()
+                << " wallSeg=" << event.secondSegment << " carrier=E"
+                << event.carrierLocus->edge.first().index() << "-"
+                << event.carrierLocus->edge.second().index() << '\n';
+    } else if (event.carrierLocus.has_value()) {
       const auto stop = field_aligned_carrier_stop_contact(
           firstTrace, *event.carrierLocus, secondTrace.id, struckSegment);
       if (!stop.has_value()) {
@@ -5173,6 +5407,112 @@ std::optional<FieldAlignedCurveNetworkError> collapse_first_strip(
   return std::nullopt;
 }
 
+// CLAUDE_R4 print-only: each thin-strip pattern of the candidate with the verdict that
+// collapse_first_strip gives it (same tests in the same order; nothing is changed).
+void claude_r4_enumerate_strips(const FieldAlignedCurveNetworkCandidate &candidate,
+                                const TriMesh &sourceMesh, const double targetLength) {
+  const auto find_trace = [&](const authority::TraceId id) {
+    return std::find_if(candidate.candidateTraces.begin(),
+                        candidate.candidateTraces.end(),
+                        [&](const FieldAlignedCandidateTrace &trace) {
+                          return trace.id == id;
+                        });
+  };
+  for (const FieldAlignedCandidateTrace &striker : candidate.candidateTraces) {
+    const auto stopA = strip_stop(sourceMesh, candidate, striker);
+    if (!stopA.has_value() || stopA->stubLength >= targetLength) continue;
+    const authority::SourceVertexId originA = striker.sourceVertex;
+    std::vector<const FieldAlignedCandidateTrace *> partners;
+    std::vector<StripStop> partnerStops;
+    for (const FieldAlignedCandidateTrace &other : candidate.candidateTraces) {
+      if (other.id == striker.id || other.sourceVertex != stopA->singularVertex) continue;
+      const auto stopB = strip_stop(sourceMesh, candidate, other);
+      if (!stopB.has_value() || stopB->singularVertex != originA ||
+          stopB->stubLength >= targetLength) {
+        continue;
+      }
+      partners.push_back(&other);
+      partnerStops.push_back(*stopB);
+    }
+    const std::size_t strikerIndex = striker.id.index();
+    std::fprintf(stderr,
+                 "CLAUDE_R4_STRIP striker=%zu origin=%zu stopSingular=%zu stub=%.9g target=%.9g partners=%zu\n",
+                 strikerIndex, originA.index(), stopA->singularVertex.index(),
+                 stopA->stubLength, targetLength, partners.size());
+    if (partners.empty()) {
+      std::fprintf(stderr, "CLAUDE_R4_STRIP_VERDICT striker=%zu NO_PARTNER\n", strikerIndex);
+      continue;
+    }
+    if (partners.size() > 1U) {
+      std::fprintf(stderr, "CLAUDE_R4_STRIP_VERDICT striker=%zu PARTNER_AMBIGUOUS\n", strikerIndex);
+      continue;
+    }
+    const FieldAlignedCandidateTrace &partner = *partners.front();
+    const StripStop &stopB = partnerStops.front();
+    const double separation =
+        strip_separation(strip_side(sourceMesh, striker, stopA->singularVertex),
+                         strip_side(sourceMesh, partner, stopB.singularVertex));
+    if (!(separation < targetLength)) {
+      std::fprintf(stderr,
+                   "CLAUDE_R4_STRIP_VERDICT striker=%zu partner=%zu SEPARATION_FAR sep=%.9g\n",
+                   strikerIndex, partner.id.index(), separation);
+      continue;
+    }
+    const auto struckA = find_trace(stopA->struckTrace);
+    const auto struckB = find_trace(stopB.struckTrace);
+    const auto nodeA = strip_contact_node(candidate, striker.id);
+    const auto nodeB = strip_contact_node(candidate, partner.id);
+    const bool keepStriker = striker.id.index() < partner.id.index();
+    const StripStop &keptStop = keepStriker ? *stopA : stopB;
+    const auto singularNode = strip_singular_node(candidate, keptStop.singularVertex);
+    const char *verdict = nullptr;
+    if (originA == stopA->singularVertex) {
+      verdict = "SINGULAR_MERGE";
+    } else if (struckA == candidate.candidateTraces.end() ||
+               struckB == candidate.candidateTraces.end()) {
+      verdict = "STRUCK_MISSING";
+    } else if (strip_trace_meets_mandatory(candidate, striker) ||
+               strip_trace_meets_mandatory(candidate, partner) ||
+               strip_trace_meets_mandatory(candidate, *struckA) ||
+               strip_trace_meets_mandatory(candidate, *struckB)) {
+      verdict = "MANDATORY_INVOLVED";
+    } else if (!nodeA.has_value() || !nodeB.has_value() || *nodeA == *nodeB ||
+               !strip_node_names_only(candidate, *nodeA, {striker.id, struckA->id}) ||
+               !strip_node_names_only(candidate, *nodeB, {partner.id, struckB->id}) ||
+               strip_node_is_mandatory(candidate, *nodeA) ||
+               strip_node_is_mandatory(candidate, *nodeB)) {
+      verdict = "SHARED_CONTACT_NODE";
+    } else if (!singularNode.has_value()) {
+      verdict = "SHARED_CONTACT_NODE_SINGULAR";
+    } else {
+      const authority::TraceId droppedId = keepStriker ? partner.id : striker.id;
+      const authority::NetworkNodeId droppedContact = keepStriker ? *nodeB : *nodeA;
+      bool struckDropped = std::any_of(
+          candidate.candidateTraces.begin(), candidate.candidateTraces.end(),
+          [&](const FieldAlignedCandidateTrace &trace) {
+            return trace.terminalContact.has_value() &&
+                   trace.terminalContact->struckTrace == droppedId;
+          });
+      for (const FieldAlignedNetworkEvent &event : candidate.events) {
+        const bool namesDropped = std::any_of(
+            event.incidences.begin(), event.incidences.end(),
+            [&](const FieldAlignedNetworkEventIncidence &incidence) {
+              return incidence.trace == droppedId;
+            });
+        if (!namesDropped || event.node == droppedContact ||
+            (event.kind == FieldAlignedNetworkEventKind::SingularityPortOrigin &&
+             event.node == *singularNode)) {
+          continue;
+        }
+        struckDropped = true;
+      }
+      verdict = struckDropped ? "STRUCK_TRACE_DROPPED" : "APPLY";
+    }
+    std::fprintf(stderr, "CLAUDE_R4_STRIP_VERDICT striker=%zu partner=%zu sep=%.9g %s\n",
+                 strikerIndex, partner.id.index(), separation, verdict);
+  }
+}
+
 } // namespace
 
 std::optional<FieldAlignedCurveNetworkError> field_aligned_collapse_thin_strips(
@@ -5182,9 +5522,22 @@ std::optional<FieldAlignedCurveNetworkError> field_aligned_collapse_thin_strips(
   FieldAlignedCurveNetworkCandidate collapsed = candidate;
   bool applied = true;
   while (applied) {
+    if (claude_r4_mode() != nullptr) {
+      claude_r4_enumerate_strips(collapsed, sourceMesh, targetLength);
+    }
     if (const auto error =
             collapse_first_strip(collapsed, sourceMesh, targetLength, applied)) {
+      if (claude_r4_mode() != nullptr) {
+        std::fprintf(stderr, "CLAUDE_R4_COLLAPSE refused code=%s condition=%s\n",
+                     field_aligned_curve_network_error_code_name(error->code),
+                     error->condition.has_value()
+                         ? field_aligned_curve_network_error_condition_name(*error->condition)
+                         : "none");
+      }
       return error;
+    }
+    if (claude_r4_mode() != nullptr && applied) {
+      std::fprintf(stderr, "CLAUDE_R4_COLLAPSE applied\n");
     }
   }
   candidate = std::move(collapsed);
@@ -5198,6 +5551,137 @@ bool field_aligned_strip_removal_holds(
 }
 
 namespace {
+
+// CLAUDE_bounded_trace prototype (uncompiled). Order check on the published
+// interior points of a finished candidate. Samples are the EdgeExit points of
+// every segment, each with its exact pre-publication value, and the producer
+// entries that no continuation published. On each edge, in exact order, the
+// published values must strictly increase across distinct exact values, and
+// equal exact values must publish equally. Anything else refuses with
+// ExitGridCollision; no point is merged or reordered. Set-level, so the outcome
+// does not depend on publication order.
+std::optional<FieldAlignedCurveNetworkError> claude_exit_order_check(
+    const FieldAlignedCurveNetworkCandidate &candidate,
+    const authority::FieldBranchTopology &topology) {
+  // Exact mode runs the check for statistics only (no refusal), so the HEAD
+  // baseline of near-coincident exits is measured without changing its output.
+  const bool enforce = claude_exit_rule() != ClaudeExitRule::Exact;
+  if (!enforce && !claude_stats_enabled()) return std::nullopt;
+  const auto checkStart = std::chrono::steady_clock::now();
+  const std::size_t roundedBefore = claude_rounded_publications;
+  struct Sample {
+    authority::SourceEdgeTopologyKey edge;
+    authority::FieldExactRational exact;
+    authority::FieldExactRational published;
+  };
+  std::vector<Sample> samples;
+  for (const FieldAlignedCandidateTrace &trace : candidate.candidateTraces) {
+    for (const FieldAlignedCandidateTraceSegment &segment : trace.segments) {
+      const auto entrySupport = segment.entryPoint.source_support();
+      if (!segment.incomingCarrier.has_value() && entrySupport.has_value() &&
+          std::holds_alternative<authority::SourceEdgeSupport>(*entrySupport)) {
+        samples.push_back(Sample{segment.entryPoint.edge,
+                                 segment.entryPoint.parameter.value,
+                                 segment.entryPoint.parameter.value});
+      }
+      const authority::FieldFaceBranchFrame *frame =
+          topology.find_frame(segment.sourceFace);
+      const authority::FieldBranchBoundaryPairing *pairing =
+          frame == nullptr
+              ? nullptr
+              : field_aligned_branch_pairing(*frame, segment.branch);
+      if (pairing == nullptr) continue;
+      const FieldBranchContinuationResult published =
+          resolve_field_branch_continuation(segment.sourceFace, *pairing,
+                                            segment.entryPoint);
+      const auto *publishedDecision =
+          std::get_if<FieldBranchContinuationDecision>(&published);
+      if (publishedDecision == nullptr ||
+          publishedDecision->kind != FieldBranchContinuationKind::EdgeExit) {
+        continue;
+      }
+      const FieldBranchContinuationResult unpublished = [&] {
+        ClaudeUnpublishedScope scope;
+        return resolve_field_branch_continuation(segment.sourceFace, *pairing,
+                                                 segment.entryPoint);
+      }();
+      const auto *unpublishedDecision =
+          std::get_if<FieldBranchContinuationDecision>(&unpublished);
+      if (unpublishedDecision == nullptr) continue;
+      samples.push_back(Sample{publishedDecision->exitPoint.edge,
+                               unpublishedDecision->exitPoint.parameter.value,
+                               publishedDecision->exitPoint.parameter.value});
+    }
+  }
+  // The recomputation above publishes again; the statistic counts each exit once.
+  claude_rounded_publications = roundedBefore;
+  std::sort(samples.begin(), samples.end(),
+            [](const Sample &lhs, const Sample &rhs) {
+              if (!(lhs.edge == rhs.edge)) return lhs.edge < rhs.edge;
+              return lhs.exact < rhs.exact;
+            });
+  // Statistics: distinct exact points on one edge closer than 2^-38 (the DESIGN
+  // coincidence threshold), 2^-50 (unit-edge binary64 resolution), 2^-60.
+  const std::size_t separationBits = claude_separation_bits();
+  const authority::FieldExactRational near38 = claude_threshold(38U);
+  const authority::FieldExactRational near50 = claude_threshold(50U);
+  const authority::FieldExactRational near60 = claude_threshold(60U);
+  const authority::FieldExactRational separation =
+      claude_threshold(separationBits > 0U ? separationBits : 1U);
+  std::size_t nearPairs38 = 0U;
+  std::size_t nearPairs50 = 0U;
+  std::size_t nearPairs60 = 0U;
+  const Sample *previous = nullptr;
+  for (const Sample &sample : samples) {
+    if (previous != nullptr && previous->edge == sample.edge) {
+      if (sample.exact != previous->exact) {
+        const auto gap = sample.exact - previous->exact;
+        if (gap < near38) ++nearPairs38;
+        if (gap < near50) ++nearPairs50;
+        if (gap < near60) ++nearPairs60;
+      }
+      const bool ordered = previous->exact == sample.exact
+                               ? previous->published == sample.published
+                               : previous->published < sample.published;
+      // Chain-split coincidences: distinct published points closer than the
+      // separation threshold are refused (only when CLAUDE_BOUNDED_SEPARATION_BITS > 0).
+      const bool separated =
+          separationBits == 0U || previous->published == sample.published ||
+          sample.published - previous->published >= separation;
+      if (enforce && (!ordered || !separated)) {
+        return field_aligned_error(
+            FieldAlignedCurveNetworkErrorCode::ExitGridCollision, std::nullopt,
+            sample.edge);
+      }
+    }
+    previous = &sample;
+  }
+  if (claude_stats_enabled()) {
+    std::size_t widestSample = 0U;
+    for (const Sample &sample : samples) {
+      widestSample = std::max(widestSample, sample.exact.magnitude_bits());
+    }
+    const double checkMs =
+        std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - checkStart)
+            .count();
+    std::size_t maxSegments = 0U;
+    for (const FieldAlignedCandidateTrace &trace : candidate.candidateTraces) {
+      maxSegments = std::max(maxSegments, trace.segments.size());
+    }
+    std::fprintf(stderr,
+                 "CLAUDE_BOUNDED check enforced=%d samples=%zu "
+                 "widest_sample_bits=%zu rounded_publications=%zu widest_bits=%zu "
+                 "near_2e38_pairs=%zu near_2e50_pairs=%zu near_2e60_pairs=%zu "
+                 "traces=%zu max_segments_per_trace=%zu "
+                 "check_ms=%.3f result=pass\n",
+                 enforce ? 1 : 0, samples.size(), widestSample,
+                 claude_rounded_publications, claude_widest_exit_bits,
+                 nearPairs38, nearPairs50, nearPairs60,
+                 candidate.candidateTraces.size(), maxSegments, checkMs);
+  }
+  return std::nullopt;
+}
 
 std::optional<FieldAlignedCurveNetworkError>
 canonical_field_aligned_traces_and_events(
@@ -5287,6 +5771,7 @@ canonical_field_aligned_traces_and_events(
         port.sourceTopologyRegion);
     runtimes.emplace_back(attachment->startFace, attachment->branch, *entry,
                           field_aligned_trace_step_budget(topology));
+    if (claude_trial2_skip_port(traceIndex)) runtimes.back().active = false;
     if (attachment->firstOutgoingCarrier.first() == port.sourceVertex ||
         attachment->firstOutgoingCarrier.second() == port.sourceVertex) {
       runtimes.back().edgePortCarrier = attachment->firstOutgoingCarrier;
@@ -5476,6 +5961,51 @@ canonical_field_aligned_traces_and_events(
                           : "different")
                   << '\n';
       };
+  // CLAUDE scratch kind A: the contact of a pending moving slide with a laid wall
+  // segment lies inside the moving slide and at the wall's entry. The event carries
+  // the moving arrival at the contact against the wall's arrival there; the caller
+  // decides between the stop and the typed refusal.
+  const auto slideOverEntryEvent =
+      [&](const std::size_t movingIndex, const std::size_t wallIndex,
+          const FieldAlignedCandidateTraceSegment &wallSegment,
+          const FieldAlignedArrivalMeasure &wallStart,
+          const std::size_t wallSegmentIndex)
+      -> std::optional<FieldAlignedQueueEvent> {
+    const FieldAlignedTraceRuntime &moving = runtimes[movingIndex];
+    if (!moving.proposal.has_value()) return std::nullopt;
+    const FieldAlignedCandidateTraceSegment &movingSegment = moving.proposal->segment;
+    const auto contact = first_field_aligned_carrier_contact(movingSegment, wallSegment);
+    if (!contact.has_value() || !contact->movingInSlide || contact->wallInSlide) {
+      return std::nullopt;
+    }
+    const authority::FieldBoundaryPoint locus{
+        contact->carrier, authority::ExactUnitParameter{contact->parameter}};
+    const auto movingBary = field_boundary_point_barycentric(movingSegment.sourceFace, locus);
+    const auto wallBary = field_boundary_point_barycentric(wallSegment.sourceFace, locus);
+    const auto movingAt = field_aligned_arrival_at_slide_parameter(
+        sourceMesh, movingSegment, moving.arrival, contact->parameter);
+    const auto wallAt =
+        wallBary.has_value()
+            ? field_aligned_arrival_at_barycentric(sourceMesh, wallSegment, wallStart, *wallBary)
+            : std::nullopt;
+    FieldAlignedQueueEvent event(movingSegment.sourceFace);
+    event.kind = FieldAlignedQueueEventKind::Contact;
+    event.firstTrace = movingIndex;
+    event.secondTrace = wallIndex;
+    event.secondSegment = wallSegmentIndex;
+    event.secondIsProposal = false;
+    event.movingSlideStop = true;
+    event.carrierLocus = locus;
+    event.ordering =
+        movingBary.has_value() && movingAt.has_value() && wallAt.has_value()
+            ? field_aligned_compare_priority_arrivals(priority, *movingAt, *wallAt)
+            : FieldAlignedArrivalOrdering::Unresolved;
+    if (movingBary.has_value()) event.barycentric = *movingBary;
+    event.arrival = movingAt.value_or(moving.arrival);
+    event.key = field_aligned_priority_key(priority, event.arrival);
+    stamp_canonical_keys(event);
+    return event;
+  };
   // The staged slide-entry stop: a pending moving end whose entry crossing
   // lies strictly inside the wall segment's slide and is reached later than
   // the wall reaches it stops at that crossing, before entering. Only the
@@ -5705,6 +6235,169 @@ canonical_field_aligned_traces_and_events(
                                  {wallIndex, wallSegmentIndex},
                                  wallTrace.segments[wallSegmentIndex],
                                  wallRuntime.segmentStarts[wallSegmentIndex]);
+          if (std::getenv("CLAUDE_SLIDE_DUMP") != nullptr) {
+            const char *claude_m = std::getenv("CLAUDE_SLIDE_MOVING");
+            const char *claude_w = std::getenv("CLAUDE_SLIDE_WALL");
+            const std::string claude_mi = std::to_string(movingTrace.id.index());
+            const std::string claude_wi = std::to_string(wallTrace.id.index());
+            const auto claude_head = [](const authority::FieldExactRational &value) {
+              const std::string num = std::string(value.numerator_string());
+              const std::string den = std::string(value.denominator_string());
+              return num.substr(0, 10) + "/" + den.substr(0, 10) + "(" +
+                     std::to_string(num.size()) + "/" + std::to_string(den.size()) + ")";
+            };
+            if (claude_m != nullptr && claude_w != nullptr && claude_mi == claude_m && claude_wi == claude_w) {
+              const auto claude_entry = field_aligned_slide_entry_contact(
+                  sourceMesh, priority, movingRuntime.proposal->segment, movingRuntime.arrival,
+                  wallTrace.segments[wallSegmentIndex], wallRuntime.segmentStarts[wallSegmentIndex]);
+              std::cerr << "CLAUDE_SLIDE moving=" << claude_mi << " wall=" << claude_wi
+                        << " wallSeg=" << wallSegmentIndex << "/" << wallTrace.segments.size()
+                        << " stopAtLaterSlideEntry=" << (stopAtLaterSlideEntry ? 1 : 0)
+                        << " wallTerminal=" << (wallTerminalContact.has_value() ? 1 : 0)
+                        << " entry=" << (claude_entry.has_value() ? 1 : 0);
+              if (claude_entry.has_value()) {
+                std::cerr << " entryUnresolved=" << (claude_entry->movingArrival == FieldAlignedArrivalOrdering::Unresolved ? 1 : 0)
+                          << " entryStops=" << (field_aligned_slide_entry_stops_moving_trace(*claude_entry) ? 1 : 0);
+              }
+              const auto &claude_proposal = *movingRuntime.proposal;
+              if (claude_proposal.nextIncomingCarrier.has_value() && claude_proposal.nextEntryPoint.has_value()) {
+                FieldAlignedCandidateTraceSegment claude_exit = claude_proposal.segment;
+                claude_exit.incomingCarrier = claude_proposal.nextIncomingCarrier;
+                claude_exit.entryPoint = *claude_proposal.nextEntryPoint;
+                claude_exit.edgeTransitEntry.reset();
+                claude_exit.edgeTransitExit.reset();
+                const auto claude_exit_entry = field_aligned_slide_entry_contact(
+                    sourceMesh, priority, claude_exit, claude_proposal.endArrival,
+                    wallTrace.segments[wallSegmentIndex], wallRuntime.segmentStarts[wallSegmentIndex]);
+                std::cerr << " exitCarrier=E" << claude_proposal.nextIncomingCarrier->first().index()
+                          << "-" << claude_proposal.nextIncomingCarrier->second().index()
+                          << " exitParam=" << claude_head(claude_proposal.nextEntryPoint->parameter.value)
+                          << " exitEntry=" << (claude_exit_entry.has_value() ? 1 : 0);
+                if (claude_exit_entry.has_value()) {
+                  std::cerr << " exitUnresolved=" << (claude_exit_entry->movingArrival == FieldAlignedArrivalOrdering::Unresolved ? 1 : 0)
+                            << " exitSlideInterior=" << (claude_exit_entry->slideInterior ? 1 : 0)
+                            << " exitStops=" << (field_aligned_slide_entry_stops_moving_trace(*claude_exit_entry) ? 1 : 0);
+                }
+              }
+              const auto claude_wall_slide = field_aligned_segment_slide_occupancy(wallTrace.segments[wallSegmentIndex]);
+              if (claude_wall_slide.has_value()) {
+                std::cerr << " wallSlideCarrier=E" << claude_wall_slide->carrier.first().index()
+                          << "-" << claude_wall_slide->carrier.second().index()
+                          << " wallSlideFrom=" << claude_head(claude_wall_slide->from)
+                          << " wallSlideTo=" << claude_head(claude_wall_slide->to);
+              }
+              const auto claude_raw = first_field_aligned_carrier_contact(
+                  movingRuntime.proposal->segment, wallTrace.segments[wallSegmentIndex]);
+              if (claude_raw.has_value()) {
+                const auto claude_moving_at = field_aligned_arrival_at_slide_parameter(
+                    sourceMesh, movingRuntime.proposal->segment, movingRuntime.arrival, claude_raw->parameter);
+                const auto claude_wall_start = wallRuntime.segmentStarts[wallSegmentIndex];
+                if (claude_moving_at.has_value()) {
+                  const auto claude_order = field_aligned_compare_priority_arrivals(
+                      priority, *claude_moving_at, claude_wall_start);
+                  std::cerr << " movingAtAvail=1 movingVsWallStart="
+                            << (claude_order == FieldAlignedArrivalOrdering::Earlier ? "earlier"
+                                : claude_order == FieldAlignedArrivalOrdering::Later ? "later"
+                                : claude_order == FieldAlignedArrivalOrdering::ExactTie ? "tie"
+                                : "unresolved");
+                } else {
+                  std::cerr << " movingAtAvail=0";
+                }
+                std::cerr << '\n';
+              } else {
+                std::cerr << " rawContact=0";
+              }
+              std::cerr << '\n';
+            }
+          }
+          if (std::getenv("CLAUDE_SLIDE_ANY") != nullptr && movingRuntime.active && movingRuntime.proposal) {
+            const auto claude_any = first_field_aligned_carrier_contact(
+                movingRuntime.proposal->segment, wallTrace.segments[wallSegmentIndex]);
+            if (claude_any.has_value() && claude_any->movingInSlide && !claude_any->wallInSlide) {
+              const auto claude_any_head = [](const authority::FieldExactRational &value) {
+                const std::string num = std::string(value.numerator_string());
+                const std::string den = std::string(value.denominator_string());
+                return num.substr(0, 10) + "/" + den.substr(0, 10) + "(" +
+                       std::to_string(num.size()) + "/" + std::to_string(den.size()) + ")";
+              };
+              const auto claude_any_at = field_aligned_arrival_at_slide_parameter(
+                  sourceMesh, movingRuntime.proposal->segment, movingRuntime.arrival, claude_any->parameter);
+              std::string claude_any_order = "arrivalUnavailable";
+              if (claude_any_at.has_value()) {
+                const auto claude_any_cmp = field_aligned_compare_priority_arrivals(
+                    priority, *claude_any_at, wallRuntime.segmentStarts[wallSegmentIndex]);
+                claude_any_order = claude_any_cmp == FieldAlignedArrivalOrdering::Earlier ? "earlier"
+                    : claude_any_cmp == FieldAlignedArrivalOrdering::Later ? "later"
+                    : claude_any_cmp == FieldAlignedArrivalOrdering::ExactTie ? "tie"
+                    : "unresolved";
+              }
+              std::cerr << "CLAUDE_SLIDE_ANY moving=" << movingTrace.id.index() << " wall=" << wallTrace.id.index()
+                        << " wallSeg=" << wallSegmentIndex << " stopAtLaterSlideEntry=" << (stopAtLaterSlideEntry ? 1 : 0)
+                        << " carrier=E" << claude_any->carrier.first().index() << "-"
+                        << claude_any->carrier.second().index()
+                        << " param=" << claude_any_head(claude_any->parameter)
+                        << " movingVsWallStart=" << claude_any_order << '\n';
+            }
+          }
+          if (std::getenv("CLAUDE_EXIT_ANY") != nullptr && movingRuntime.active && movingRuntime.proposal &&
+              movingRuntime.proposal->nextIncomingCarrier.has_value() &&
+              movingRuntime.proposal->nextEntryPoint.has_value()) {
+            FieldAlignedCandidateTraceSegment claude_exit_any = movingRuntime.proposal->segment;
+            claude_exit_any.incomingCarrier = movingRuntime.proposal->nextIncomingCarrier;
+            claude_exit_any.entryPoint = *movingRuntime.proposal->nextEntryPoint;
+            claude_exit_any.edgeTransitEntry.reset();
+            claude_exit_any.edgeTransitExit.reset();
+            const auto claude_exit_contact = first_field_aligned_carrier_contact(
+                claude_exit_any, wallTrace.segments[wallSegmentIndex]);
+            if (claude_exit_contact.has_value() && claude_exit_contact->wallInSlide &&
+                !claude_exit_contact->movingInSlide) {
+              std::cerr << "CLAUDE_EXIT_ANY moving=" << movingTrace.id.index() << " wall=" << wallTrace.id.index()
+                        << " wallSeg=" << wallSegmentIndex << " stopAtLaterSlideEntry="
+                        << (stopAtLaterSlideEntry ? 1 : 0) << " carrier=E"
+                        << claude_exit_contact->carrier.first().index() << "-"
+                        << claude_exit_contact->carrier.second().index() << '\n';
+            }
+          }
+          // CLAUDE scratch kind A (CLAUDE_FIX_A): a pending moving slide that contains
+          // the entry of a laid wall segment. Later stops the moving trace at that entry;
+          // earlier, tied or unresolved is a typed refusal, never a silent pass.
+          if (stopAtLaterSlideEntry && movingIndex != wallIndex &&
+              !wallTerminalContact.has_value() &&
+              (claude_fix_a_enabled() || claude_fixa_seen_enabled())) {
+            if (auto over = slideOverEntryEvent(
+                    movingIndex, wallIndex, wallTrace.segments[wallSegmentIndex],
+                    wallRuntime.segmentStarts[wallSegmentIndex], wallSegmentIndex);
+                over.has_value()) {
+              std::cerr << "CLAUDE_FIXA_SEEN moving=" << movingTrace.id.index()
+                        << " wall=" << wallTrace.id.index()
+                        << " wallSeg=" << wallSegmentIndex
+                        << " ordering=" << claude_ordering_name(over->ordering)
+                        << " carrier=E" << over->carrierLocus->edge.first().index()
+                        << "-" << over->carrierLocus->edge.second().index()
+                        << " fix=" << (claude_fix_a_enabled() ? 1 : 0) << '\n';
+              if (claude_fix_a_enabled()) {
+                if (over->ordering == FieldAlignedArrivalOrdering::Later) {
+                  std::cerr << "CLAUDE_FIXA_STOP moving=" << movingTrace.id.index()
+                            << " wall=" << wallTrace.id.index()
+                            << " wallSeg=" << wallSegmentIndex << '\n';
+                  queue.push(std::move(*over));
+                  continue;
+                }
+                std::cerr << "CLAUDE_FIXA_REFUSE ordering="
+                          << claude_ordering_name(over->ordering)
+                          << " moving=" << movingTrace.id.index()
+                          << " wall=" << wallTrace.id.index() << '\n';
+                if (over->ordering == FieldAlignedArrivalOrdering::Unresolved) {
+                  return unresolved_contact_order_error(
+                      movingTrace, movingRuntime.proposal->segment.sourceFace);
+                }
+                return trace_scoped_terminal_ownership_error(
+                    FieldAlignedCurveNetworkErrorCondition::ContactSlideOverEntryNotLater,
+                    movingTrace.sourceVertex, movingTrace.singularity, std::nullopt,
+                    std::nullopt, movingRuntime.proposal->segment.sourceFace);
+              }
+            }
+          }
           // A pending entry onto a laid slide of another trace. A wall that
           // ended on a contact inside that segment may not reach the entry,
           // so its last segment is not a slide wall here.
@@ -5750,7 +6443,14 @@ canonical_field_aligned_traces_and_events(
             return unresolved_contact_order_error(
                 movingTrace, movingRuntime.proposal->segment.sourceFace);
           }
-          if (ordering == FieldAlignedArrivalOrdering::Earlier) continue;
+          if (ordering == FieldAlignedArrivalOrdering::Earlier) {
+            if (claude_fixa_seen_enabled()) {
+              std::cerr << "CLAUDE_CROSS_EARLIER moving=" << movingTrace.id.index()
+                        << " wall=" << wallTrace.id.index()
+                        << " wallSeg=" << wallSegmentIndex << '\n';
+            }
+            continue;
+          }
           if (ordering == FieldAlignedArrivalOrdering::ExactTie &&
               !wallRuntime.active) {
             return trace_scoped_terminal_ownership_error(
@@ -5852,6 +6552,7 @@ canonical_field_aligned_traces_and_events(
     runtime.vertexSlide = proposal.nextVertexSlide;
   }
 
+  claude_trial2_drop_skipped(candidate);
   for (const FieldAlignedCandidateTrace &trace : candidate.candidateTraces) {
     const std::size_t terminalKinds =
         static_cast<std::size_t>(trace.terminalSingularity.has_value()) +
@@ -5876,7 +6577,7 @@ canonical_field_aligned_traces_and_events(
     }
   }
 
-  if (stripCollapseLength.has_value()) {
+  if (stripCollapseLength.has_value() && !claude_r4_join_only()) {
     if (const auto error = field_aligned_collapse_thin_strips(
             candidate, sourceMesh, *stripCollapseLength)) {
       return *error;
@@ -5924,6 +6625,11 @@ canonical_field_aligned_traces_and_events(
     }
   }
 
+  // CLAUDE_bounded_trace prototype: refuse before any published point is merged.
+  if (const auto orderError = claude_exit_order_check(candidate, topology);
+      orderError.has_value()) {
+    return orderError;
+  }
   std::sort(candidate.nodes.begin(), candidate.nodes.end(),
             [](const auto &lhs, const auto &rhs) {
               return std::tie(lhs.sourceVertex, lhs.id) <
@@ -7516,6 +8222,8 @@ const char *field_aligned_curve_network_error_code_name(
     return "VertexStarExactBudgetExceeded";
   case FieldAlignedCurveNetworkErrorCode::StripCollapseRefused:
     return "StripCollapseRefused";
+  case FieldAlignedCurveNetworkErrorCode::ExitGridCollision:
+    return "ExitGridCollision";
   }
   return "Unknown";
 }
@@ -7543,6 +8251,9 @@ const char *field_aligned_curve_network_error_condition_name(
   case FieldAlignedCurveNetworkErrorCondition::
       ContactExactTieAgainstRetiredWall:
     return "ContactExactTieAgainstRetiredWall";
+    case FieldAlignedCurveNetworkErrorCondition::
+      ContactSlideOverEntryNotLater:
+    return "ContactSlideOverEntryNotLater";
   case FieldAlignedCurveNetworkErrorCondition::
       ContactArrivalOrderUnresolvedAtWidthLimit:
     return "ContactArrivalOrderUnresolvedAtWidthLimit";
@@ -16799,7 +17510,7 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
     const std::vector<SurfaceTraceSegment> &path, SurfaceFrontEdge &edge,
     const std::set<authority::SourceEdgeTopologyKey> &retainedCutEdges = {}) {
   if (faces.cols() != 3 || path.empty() || !edge.route.empty()) {
-    return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+    return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
   }
   const auto &incident = sourceEdgeFaces;
   const auto &sourceEdgeIndices = sourceMatchingIndices;
@@ -16808,7 +17519,7 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
                          sourceEdgeFaces, options.fieldAlignedNetwork,
                          RailIntervalAuthorityMode::RequireTypedSource);
   if (railBuild.status != RailBuildStatus::Valid) {
-    return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+    return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
   }
   std::optional<SurfaceFrontBoundaryKind> kind;
   std::set<authority::SourceEdgeTopologyKey> seenTopology;
@@ -16887,20 +17598,20 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
     if (segment.face < 0 || segment.face >= faces.rows() ||
         !segment.startBarycentric.allFinite() ||
         !segment.endBarycentric.allFinite()) {
-      return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+      return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
     }
     int supportedCorner = -1;
     for (int corner = 0; corner < 3; ++corner) {
       if (std::abs(segment.startBarycentric[corner]) <= tolerance &&
           std::abs(segment.endBarycentric[corner]) <= tolerance) {
         if (supportedCorner >= 0) {
-          return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+          return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
         }
         supportedCorner = corner;
       }
     }
     if (supportedCorner < 0) {
-      return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+      return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
     }
     const int a = faces(segment.face, (supportedCorner + 1) % 3);
     const int b = faces(segment.face, (supportedCorner + 2) % 3);
@@ -16910,17 +17621,17 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
     if (foundIncident == incident.end() || foundIncident->second[0] < 0 ||
         (foundIncident->second[0] != segment.face &&
          foundIncident->second[1] != segment.face)) {
-      return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+      return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
     }
     SurfaceFrontBoundaryKind segmentKind;
     if (foundIncident->second[1] < 0) {
       if (foundIndex != sourceEdgeIndices.end()) {
-        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+        return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       }
       segmentKind = SurfaceFrontBoundaryKind::GenuineSourceBoundary;
     } else if (options.hardFeatureEdges.count(topology) != 0U) {
       if (foundIndex == sourceEdgeIndices.end()) {
-        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+        return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       }
       const SurfaceCellRailIntervalSelection exactOwner =
           find_rail_interval(railBuild.intervals, segment.face, supportedCorner);
@@ -16928,26 +17639,26 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
           (railId.has_value() && railId != exactOwner.interval->railId) ||
           (segment.railId.has_value() &&
            segment.railId != exactOwner.interval->railId)) {
-        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+        return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       }
       segmentKind = SurfaceFrontBoundaryKind::HardRail;
       railId = exactOwner.interval->railId;
     } else if (options.reliefBarriersEmbedded &&
                options.reliefBarrierEdges.count(topology) != 0U) {
       if (foundIndex == sourceEdgeIndices.end()) {
-        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+        return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       }
       segmentKind = SurfaceFrontBoundaryKind::EmbeddedReliefCut;
     } else if (retainedCutEdges.count(topology) != 0U) {
       if (foundIndex == sourceEdgeIndices.end()) {
-        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+        return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       }
       segmentKind = SurfaceFrontBoundaryKind::PeriodicCut;
     } else {
-      return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+      return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
     }
     if (kind.has_value() && *kind != segmentKind) {
-      return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+      return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
     }
     kind = segmentKind;
 
@@ -16956,15 +17667,15 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
     const auto endParameter = canonical_retained_edge_parameter(
         supportedCorner, a, b, segment.endBarycentric);
     if (!startParameter.has_value() || !endParameter.has_value()) {
-      return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+      return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
     }
 
     if (!lastTopology.has_value() || lastTopology.value() != topology) {
       if (lastTopology.has_value() && !publish_retained_edge_run()) {
-        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+        return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       }
       if (!seenTopology.insert(topology).second) {
-        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+        return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       }
       lastTopology = topology;
       runKind = segmentKind;
@@ -16974,24 +17685,24 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
       if (!runKind.has_value() || *runKind != segmentKind ||
           !runEndParameter.has_value() ||
           std::abs(*runEndParameter - *startParameter) > tolerance) {
-        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+        return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       }
       runEndParameter = *endParameter;
     }
 
     if (segment.railId.has_value()) {
       if (railId.has_value() && railId != segment.railId) {
-        return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+        return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       }
       railId = segment.railId;
     }
   }
 
   if (!publish_retained_edge_run()) {
-    return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+    return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
   }
   if (!kind.has_value() || observedSteps.empty()) {
-    return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+    return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
   }
   const bool expectBoundary =
       *kind == SurfaceFrontBoundaryKind::GenuineSourceBoundary;
@@ -17000,7 +17711,7 @@ SurfacePhaseFrontFailureReason assign_open_front_boundary_authority(
                     return (step.kind() == authority::TransitionStepKind::Boundary) !=
                            expectBoundary;
                   })) {
-    return SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+    return claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
   }
   edge.route =
       authority::CanonicalRoute::from_observed_steps(std::move(observedSteps));
@@ -17258,28 +17969,12 @@ std::optional<std::vector<EdgeArcSchedule>> mandatory_edge_arc_schedules(
 
 } // namespace
 
-namespace {
-
-using authority::FieldExactRational;
-
-// The exact orientation of three barycentric points of one triangle. Its sign tells on which side
-// of the line through the first two points the third point lies.
-FieldExactRational crossing_orientation(const std::array<FieldExactRational, 3> &first,
-                                        const std::array<FieldExactRational, 3> &second,
-                                        const std::array<FieldExactRational, 3> &third) {
-  return first[0] * (second[1] * third[2] - second[2] * third[1]) -
-         first[1] * (second[0] * third[2] - second[2] * third[0]) +
-         first[2] * (second[0] * third[1] - second[1] * third[0]);
-}
-
-// The coincidence terms of one source triangle in its source coordinates. A stop inside the
-// triangle has that triangle as its only containing candidate.
-std::optional<CoincidenceTerms> triangle_coincidence_terms(
-    const TriMesh &sourceMesh, const authority::SourceFaceTopologyKey &face) {
-  const auto &corners = face.vertices();
-  const Eigen::Vector3d p0 = strip_vertex_position(sourceMesh, corners[0]);
-  const Eigen::Vector3d p1 = strip_vertex_position(sourceMesh, corners[1]);
-  const Eigen::Vector3d p2 = strip_vertex_position(sourceMesh, corners[2]);
+// CLAUDE_TF_TANGENT (scratch): the shared coincidence threshold of one feature, as in the trial implementation.
+// The positions helper has the terms of triangle_coincidence_terms; the wrapper merges them over the candidate
+// triangles of the feature and takes the feature's norm as the input term.
+std::optional<CoincidenceTerms> triangle_coincidence_terms_from_positions(
+    const Eigen::Vector3d &p0, const Eigen::Vector3d &p1,
+    const Eigen::Vector3d &p2) {
   const Eigen::Vector3d a = p1 - p0;
   const Eigen::Vector3d b = p2 - p0;
   const Eigen::Vector3d doubledNormal{a.y() * b.z() - a.z() * b.y(),
@@ -17294,6 +17989,45 @@ std::optional<CoincidenceTerms> triangle_coincidence_terms(
   terms.height = doubledArea / longest;
   terms.magnitude = std::max({p0.norm(), p1.norm(), p2.norm()});
   return terms;
+}
+
+double coincidence_feature_threshold(
+    const std::vector<std::array<Eigen::Vector3d, 3>> &candidates,
+    const double featureNorm) {
+  CoincidenceTerms terms;
+  terms.magnitude = featureNorm;
+  for (const auto &triangle : candidates) {
+    const auto one = triangle_coincidence_terms_from_positions(
+        triangle[0], triangle[1], triangle[2]);
+    if (!one) continue;
+    terms.length = std::max(terms.length, one->length);
+    terms.height = std::min(terms.height, one->height);
+  }
+  return coincidence_threshold(terms);
+}
+
+
+namespace {
+
+using authority::FieldExactRational;
+
+// The exact orientation of three barycentric points of one triangle. Its sign tells on which side
+// of the line through the first two points the third point lies.
+FieldExactRational crossing_orientation(const std::array<FieldExactRational, 3> &first,
+                                        const std::array<FieldExactRational, 3> &second,
+                                        const std::array<FieldExactRational, 3> &third) {
+  return first[0] * (second[1] * third[2] - second[2] * third[1]) -
+         first[1] * (second[0] * third[2] - second[2] * third[0]) +
+         first[2] * (second[0] * third[1] - second[1] * third[0]);
+}
+
+
+std::optional<CoincidenceTerms> triangle_coincidence_terms(
+    const TriMesh &sourceMesh, const authority::SourceFaceTopologyKey &face) {
+  const auto &corners = face.vertices();
+  return triangle_coincidence_terms_from_positions(strip_vertex_position(sourceMesh, corners[0]),
+                                                   strip_vertex_position(sourceMesh, corners[1]),
+                                                   strip_vertex_position(sourceMesh, corners[2]));
 }
 
 // The exact squared distance of two points of one triangle, given by barycentric coordinates in
@@ -17521,6 +18255,188 @@ void fold_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate,
 
 } // namespace
 
+
+// CLAUDE_R4 print-only: why a trace end is or is not a crossing stop. The tests follow
+// crossing_stop in the same order and return the first one that fails.
+static const char *claude_r4_stop_reason(const FieldAlignedCurveNetworkCandidate &candidate,
+                                         const TriMesh &sourceMesh,
+                                         const std::size_t traceIndex) {
+  const FieldAlignedCandidateTrace &trace = candidate.candidateTraces[traceIndex];
+  if (!trace.terminalContact.has_value() || trace.segments.empty()) return "no_face_contact";
+  const FieldAlignedTerminalContact &contact = *trace.terminalContact;
+  const authority::SourceFaceTopologyKey &face = contact.sourceFace;
+  if (contact.struckTrace == trace.id || trace.segments.back().sourceFace != face) {
+    return "self_or_face_mismatch";
+  }
+  const FieldExactRational zero = FieldExactRational::from_integer(0);
+  for (const FieldExactRational &coordinate : contact.barycentric) {
+    if (!(coordinate > zero)) return "on_edge_or_vertex";
+  }
+  for (const authority::SourceVertexId &corner : face.vertices()) {
+    if (strip_vertex_is_mandatory(candidate, corner)) return "mandatory_corner";
+    if (std::any_of(candidate.singularityPorts.begin(), candidate.singularityPorts.end(),
+                    [&](const FieldAlignedSingularityPort &port) {
+                      return port.sourceVertex == corner;
+                    })) {
+      return "singular_corner";
+    }
+  }
+  const auto struck = std::find_if(
+      candidate.candidateTraces.begin(), candidate.candidateTraces.end(),
+      [&](const FieldAlignedCandidateTrace &other) { return other.id == contact.struckTrace; });
+  if (struck == candidate.candidateTraces.end() ||
+      contact.struckSegmentIndex >= struck->segments.size()) {
+    return "struck_missing";
+  }
+  const FieldAlignedCandidateTraceSegment &chord = struck->segments[contact.struckSegmentIndex];
+  if (chord.sourceFace != face) return "chord_other_face";
+  std::optional<authority::FieldBoundaryPoint> exit = chord.edgeTransitEntry;
+  if (!exit.has_value() && contact.struckSegmentIndex + 1U < struck->segments.size()) {
+    exit = struck->segments[contact.struckSegmentIndex + 1U].entryPoint;
+  }
+  if (!exit.has_value()) return "chord_no_exit";
+  const auto start = field_boundary_point_barycentric(face, chord.entryPoint);
+  const auto end = field_boundary_point_barycentric(face, *exit);
+  const auto entry = field_boundary_point_barycentric(face, trace.segments.back().entryPoint);
+  if (!start.has_value() || !end.has_value() || !entry.has_value()) {
+    return "boundary_point_not_in_face";
+  }
+  if (crossing_orientation(*start, *end, contact.barycentric) != zero) return "not_on_chord";
+  if (crossing_orientation(*start, *end, *entry) == zero) return "entry_on_chord";
+  if (!chord_parameter(*start, *end, contact.barycentric).has_value()) return "no_parameter";
+  const auto node = strip_contact_node(candidate, trace.id);
+  if (!node.has_value()) return "no_contact_node";
+  if (!triangle_coincidence_terms(sourceMesh, face).has_value()) return "no_coincidence_terms";
+  if (strip_node_is_mandatory(candidate, *node)) return "node_mandatory";
+  if (std::any_of(candidate.singularityPorts.begin(), candidate.singularityPorts.end(),
+                  [&](const FieldAlignedSingularityPort &port) { return port.node == *node; })) {
+    return "node_singularity_port";
+  }
+  return "STOP";
+}
+
+// CLAUDE_R4 print-only: every trace end with its stop reason, every stop, and every pair of
+// stops closer than the connector length in space, with the verdict the join gives the pair.
+static void claude_r4_print_join_state(const FieldAlignedCurveNetworkCandidate &candidate,
+                                       const TriMesh &sourceMesh,
+                                       const std::vector<CrossingStop> &stops,
+                                       const std::optional<double> connectorLength) {
+  // CLAUDE_R4_PAIRLEN (diagnostic): the pair list of a pass without a connector length uses this length.
+  std::optional<double> pairLength = connectorLength;
+  if (!pairLength.has_value()) {
+    if (const char *value = std::getenv("CLAUDE_R4_PAIRLEN")) pairLength = std::atof(value);
+  }
+  for (std::size_t index = 0U; index < candidate.candidateTraces.size(); ++index) {
+    const FieldAlignedCandidateTrace &trace = candidate.candidateTraces[index];
+    std::fprintf(stderr,
+                 "CLAUDE_R4_END trace=%zu origin=%zu barrier=%d singular=%d limit=%d contact=%d reason=%s\n",
+                 trace.id.index(), trace.sourceVertex.index(),
+                 trace.terminalBarrier.has_value() ? 1 : 0,
+                 trace.terminalSingularity.has_value() ? 1 : 0,
+                 trace.terminalLimitCycle.has_value() ? 1 : 0,
+                 trace.terminalContact.has_value() ? 1 : 0,
+                 trace.terminalContact.has_value()
+                     ? claude_r4_stop_reason(candidate, sourceMesh, index)
+                     : "no_contact");
+  }
+  for (const FieldAlignedCandidateTrace &trace : candidate.candidateTraces) {
+    std::fprintf(stderr, "CLAUDE_R4_POLY trace=%zu origin=%zu", trace.id.index(),
+                 trace.sourceVertex.index());
+    for (const FieldAlignedCandidateTraceSegment &segment : trace.segments) {
+      const auto bary = field_boundary_point_barycentric(segment.sourceFace, segment.entryPoint);
+      if (!bary.has_value()) {
+        std::fprintf(stderr, " ?");
+        continue;
+      }
+      const Eigen::Vector3d p = strip_barycentric_position(sourceMesh, segment.sourceFace, *bary);
+      std::fprintf(stderr, " %.9g,%.9g,%.9g", p.x(), p.y(), p.z());
+    }
+    if (trace.terminalContact.has_value()) {
+      const FieldAlignedTerminalContact &contact = *trace.terminalContact;
+      const Eigen::Vector3d p =
+          strip_barycentric_position(sourceMesh, contact.sourceFace, contact.barycentric);
+      std::fprintf(stderr, " | contact %.9g,%.9g,%.9g struck=%zu", p.x(), p.y(), p.z(),
+                   contact.struckTrace.index());
+    }
+    if (trace.terminalBarrier.has_value()) {
+      std::fprintf(stderr, " | barrier=%zu-%zu", trace.terminalBarrier->first().index(),
+                   trace.terminalBarrier->second().index());
+    }
+    if (trace.terminalSingularity.has_value()) std::fprintf(stderr, " | singularity");
+    if (trace.terminalPoint.has_value()) {
+      const auto support = trace.terminalPoint->source_support();
+      const auto *vertexSupport =
+          support.has_value() ? std::get_if<authority::SourceVertexSupport>(&*support) : nullptr;
+      if (vertexSupport != nullptr) {
+        std::fprintf(stderr, " | end vertex=%zu", vertexSupport->vertex.index());
+      }
+    }
+    std::fprintf(stderr, "\n");
+  }
+  for (const CrossingStop &stop : stops) {
+    const FieldAlignedCandidateTrace &trace = candidate.candidateTraces[stop.trace];
+    const auto struck = std::find_if(
+        candidate.candidateTraces.begin(), candidate.candidateTraces.end(),
+        [&](const FieldAlignedCandidateTrace &other) { return other.id == stop.struck; });
+    const long long struckOrigin =
+        struck == candidate.candidateTraces.end()
+            ? -1LL
+            : static_cast<long long>(struck->sourceVertex.index());
+    const Eigen::Vector3d p = strip_barycentric_position(sourceMesh, stop.face, stop.barycentric);
+    std::fprintf(stderr,
+                 "CLAUDE_R4_STOP trace=%zu origin=%zu struck=%zu struckOrigin=%lld side=%d segment=%zu face=",
+                 trace.id.index(), trace.sourceVertex.index(), stop.struck.index(),
+                 struckOrigin, stop.side, stop.segment);
+    for (const authority::SourceVertexId &corner : stop.face.vertices()) {
+      std::fprintf(stderr, "%zu,", corner.index());
+    }
+    std::fprintf(stderr, " pos=%.9g,%.9g,%.9g thr=%.9g\n", p.x(), p.y(), p.z(), stop.threshold);
+  }
+  if (!pairLength.has_value()) return;
+  const auto length = FieldExactRational::from_double_exact(*pairLength);
+  if (!length.has_value()) return;
+  const FieldExactRational connectorSquared = *length * *length;
+  for (std::size_t first = 0U; first < stops.size(); ++first) {
+    for (std::size_t second = first + 1U; second < stops.size(); ++second) {
+      const CrossingStop &a = stops[first];
+      const CrossingStop &b = stops[second];
+      const Eigen::Vector3d pa = strip_barycentric_position(sourceMesh, a.face, a.barycentric);
+      const Eigen::Vector3d pb = strip_barycentric_position(sourceMesh, b.face, b.barycentric);
+      const double distance = (pa - pb).norm();
+      if (!(distance < *pairLength)) continue;
+      const bool sameFace = a.face == b.face;
+      const bool sameChord = sameFace && a.struck == b.struck && a.segment == b.segment;
+      const bool opposite = a.side != b.side;
+      const bool between = sameChord && stop_between_on_chord(stops, a, b);
+      std::optional<FieldExactRational> squared;
+      if (sameFace) {
+        squared = crossing_squared_distance(sourceMesh, a.face, a.barycentric, b.barycentric);
+      }
+      const bool coincident = squared.has_value() && crossing_stops_coincide(a, *squared);
+      const bool shortConnector =
+          squared.has_value() && !coincident && *squared < connectorSquared;
+      const bool fold = crossing_stops_fold(candidate, a, b);
+      const char *verdict =
+          !sameFace ? "REFUSE_OTHER_FACE"
+          : !sameChord ? "REFUSE_OTHER_CHORD"
+          : !opposite ? "REFUSE_SAME_SIDE"
+          : between ? "REFUSE_STOP_BETWEEN"
+          : (!coincident && !shortConnector) ? "REFUSE_NOT_CLOSE_IN_FACE"
+          : !fold ? "REFUSE_FOLD_GUARD"
+          : coincident ? "JOIN_COINCIDENT"
+          : "JOIN_SHORT";
+      std::fprintf(stderr,
+                   "CLAUDE_R4_PAIR traceA=%zu originA=%zu traceB=%zu originB=%zu dist3=%.9g inFace=%.9g verdict=%s\n",
+                   candidate.candidateTraces[a.trace].id.index(),
+                   candidate.candidateTraces[a.trace].sourceVertex.index(),
+                   candidate.candidateTraces[b.trace].id.index(),
+                   candidate.candidateTraces[b.trace].sourceVertex.index(), distance,
+                   squared.has_value() ? std::sqrt(squared->nearest_binary64()) : -1.0,
+                   verdict);
+    }
+  }
+}
+
 void field_aligned_join_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate,
                                        const TriMesh &sourceMesh,
                                        const std::optional<double> connectorLength) {
@@ -17538,6 +18454,15 @@ void field_aligned_join_crossing_stops(FieldAlignedCurveNetworkCandidate &candid
     for (std::size_t index = 0U; index < candidate.candidateTraces.size(); ++index) {
       if (auto stop = crossing_stop(candidate, sourceMesh, index)) {
         stops.push_back(std::move(*stop));
+      }
+    }
+    if (claude_r4_mode() != nullptr) {
+      claude_r4_print_join_state(candidate, sourceMesh, stops, connectorLength);
+      static int claudeR4Dumps = 0;
+      const char *exitAfter = std::getenv("CLAUDE_R4_EXIT");
+      if (exitAfter != nullptr && ++claudeR4Dumps >= std::atoi(exitAfter)) {
+        std::fflush(stderr);
+        std::_Exit(0);
       }
     }
     std::optional<std::pair<std::size_t, std::size_t>> pair;
@@ -17571,6 +18496,16 @@ void field_aligned_join_crossing_stops(FieldAlignedCurveNetworkCandidate &candid
     }
     if (!pair.has_value()) return;
     if (connector.has_value()) candidate.connectorJoins.push_back(*connector);
+    if (claude_r4_mode() != nullptr) {
+      std::fprintf(stderr,
+                   "CLAUDE_R4_FOLD kind=%s traceA=%zu originA=%zu traceB=%zu originB=%zu struck=%zu\n",
+                   connector.has_value() ? "short" : "coincident",
+                   candidate.candidateTraces[stops[pair->first].trace].id.index(),
+                   candidate.candidateTraces[stops[pair->first].trace].sourceVertex.index(),
+                   candidate.candidateTraces[stops[pair->second].trace].id.index(),
+                   candidate.candidateTraces[stops[pair->second].trace].sourceVertex.index(),
+                   stops[pair->first].struck.index());
+    }
     fold_crossing_stops(candidate, stops[pair->first], stops[pair->second]);
   }
 }
@@ -18723,7 +19658,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_for_faces(
         edge.filledSide < 0 || edge.filledSide >= 4) {
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority,
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__),
           static_cast<int>(edge.filledCell.index()), edge.filledSide);
       return result;
     }
@@ -21112,7 +22047,7 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
   }
@@ -21898,7 +22833,7 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
         edge.filledSide < 0 || edge.filledSide >= 4) {
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority,
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__),
           static_cast<int>(edge.filledCell.index()), edge.filledSide);
       return result;
     }
@@ -21944,7 +22879,7 @@ SurfacePhaseFrontBuildState build_periodic_annulus_phase_front_for_faces(
           edge.sharedBoundaryInterval.has_value()) {
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority,
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__),
             static_cast<int>(edge.filledCell.index()), edge.filledSide);
         return result;
       }
@@ -22331,7 +23266,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
   if (hasTopologyPlan != hasBaselinePlan) {
     result.disposition = SurfaceCellProducerDisposition::Rejected;
     set_phase_front_failure(
-        result.failure, SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+        result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
     return result;
   }
   const bool useAcceptedConformity = hasTopologyPlan && hasBaselinePlan;
@@ -22386,7 +23321,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     if (baseline.topology_plan_digest() != topology.semantic_digest()) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
 
@@ -22409,7 +23344,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       acceptedRegion = &candidate;
@@ -22417,7 +23352,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     if (acceptedRegion == nullptr || acceptedRegion->boundary.empty()) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
     const GlobalTopologyRegionDiscCertificate *discCertificate =
@@ -22428,7 +23363,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             acceptedRegion->boundary.size()) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
 
@@ -22442,7 +23377,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       const BoundArcSchedule bound = bound_arc_schedule(baseline, *arc);
@@ -22451,7 +23386,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       // D5 (RA-220): a span's side is read at its identifying arc. The walk
@@ -22471,7 +23406,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         incidence = &candidate;
@@ -22483,7 +23418,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       const authority::ExactSourcePath orientedPath =
@@ -22493,7 +23428,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       for (std::size_t pieceIndex = 0U; pieceIndex < orientedPath.size();
@@ -22509,7 +23444,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         const int firstVertex = static_cast<int>(first->index());
@@ -22519,7 +23454,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         std::optional<authority::SourceFaceId> owningFace;
@@ -22541,7 +23476,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             result.disposition = SurfaceCellProducerDisposition::Rejected;
             set_phase_front_failure(
                 result.failure,
-                SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
             return result;
           }
           owningFace = *candidateId;
@@ -22550,7 +23485,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         acceptedCutEdges.insert(carrier->edge);
@@ -22566,7 +23501,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
     }
@@ -22582,7 +23517,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       for (int corner = 0; corner < 3; ++corner) {
@@ -22590,7 +23525,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         const std::size_t slot = static_cast<std::size_t>(*faceRow) * 3U +
@@ -22640,7 +23575,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         const int firstNode = faceCornerNode[
@@ -22653,7 +23588,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         unite(firstNode, secondNode);
@@ -22668,7 +23603,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       for (int corner = 0; corner < 3; ++corner) {
@@ -22679,7 +23614,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         const int root = find_root(node);
@@ -22690,7 +23625,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         supportFacesForRoot[root].push_back(sourceAuthority.topology_for_row(faceId));
@@ -22712,7 +23647,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       OccurrenceSignature signature{sourceVertexId.value(), supportFaces};
@@ -22721,7 +23656,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
     }
@@ -22737,7 +23672,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       for (int corner = 0; corner < 3; ++corner) {
@@ -22750,7 +23685,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         const auto foundOccurrence =
@@ -22760,7 +23695,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         faceCornerOccurrence[slot] = foundOccurrence->second;
@@ -22775,7 +23710,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       for (int corner = 0; corner < 3; ++corner) {
@@ -22790,7 +23725,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         vertexAdjacency[firstOccurrence].insert(secondOccurrence);
@@ -22801,7 +23736,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
       }
@@ -22812,7 +23747,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     if (cutEuler != 1) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
 
@@ -22822,7 +23757,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       const int firstCorner =
@@ -22833,7 +23768,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       segment.firstOccurrence = faceCornerOccurrence[
@@ -22847,7 +23782,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       boundaryEdgeKeys.insert(segment.edge);
@@ -22869,7 +23804,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       boundaryAcceptedSegments.push_back(segment);
@@ -22881,7 +23816,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       const auto chartEdge =
@@ -22892,7 +23827,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
     }
@@ -22903,7 +23838,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     if (chartBoundaryEdgeCount != acceptedSegments.size()) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
   } else {
@@ -23168,7 +24103,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       boundaryCycle.size() != boundaryAcceptedSegments.size()) {
     result.disposition = SurfaceCellProducerDisposition::Rejected;
     set_phase_front_failure(
-        result.failure, SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+        result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
     return result;
   }
   result.disposition = SurfaceCellProducerDisposition::Rejected;
@@ -23436,7 +24371,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     if (a < 0 || b < 0 || a == b || index >= boundarySegmentFaces.size()) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
       return result;
     }
     const authority::SourceEdgeTopologyKey key =
@@ -23444,7 +24379,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     if (boundaryEdgeKeys.count(key) == 0U) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
       return result;
     }
     const auto faceRow =
@@ -23452,7 +24387,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     if (!faceRow.has_value()) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
       return result;
     }
     const int face = *faceRow;
@@ -23461,7 +24396,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     if (!localBranch.has_value()) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase,
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__),
           -1, -1, face);
       return result;
     }
@@ -23487,7 +24422,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
   if (runStarts.empty()) {
     result.disposition = SurfaceCellProducerDisposition::Rejected;
     set_phase_front_failure(
-        result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+        result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
     return result;
   }
   int canonicalRun = -1;
@@ -23508,7 +24443,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
         return result;
       }
       const auto key = vertex_geometry_key(sourceVertex);
@@ -23524,7 +24459,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
       return result;
     }
   }
@@ -23542,7 +24477,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
   if (runStarts.empty() || runStarts.front() != 0) {
     result.disposition = SurfaceCellProducerDisposition::Rejected;
     set_phase_front_failure(
-        result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+        result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
     return result;
   }
 
@@ -23567,7 +24502,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
       return result;
     }
 
@@ -23582,7 +24517,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
       return result;
     }
     run.cumulativeIntrinsicLength = cumulativeBoundaryLength;
@@ -23594,7 +24529,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
         return result;
       }
       run.sourceVertices.push_back(vertex);
@@ -23611,7 +24546,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
         return result;
       }
       const authority::SourceEdgeTopologyKey edgeTopology =
@@ -23622,7 +24557,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
         return result;
       }
       const auto faceRow = source_face_row(
@@ -23631,7 +24566,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
         return result;
       }
       run.sourceFaces.push_back(*faceRow);
@@ -23656,7 +24591,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase,
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__),
             -1, -1, *faceRow);
         return result;
       }
@@ -23671,7 +24606,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase);
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskBoundaryPhase, __LINE__, __func__));
       return result;
     }
     run.endVertex = run.sourceVertices.back();
@@ -23760,7 +24695,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       for (const auto &accepted : runAcceptedSegments[runIndex]) {
@@ -23768,7 +24703,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         consume_boundary_i64(static_cast<std::int64_t>(
@@ -23805,7 +24740,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         !std::isfinite(height)) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__));
       return result;
     }
     const std::array<Eigen::Vector2d, 4> sideStart{
@@ -23822,7 +24757,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__));
         return result;
       }
       run.chartStart = sideStart[static_cast<std::size_t>(side)];
@@ -23870,9 +24805,24 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         1.0e-10 * std::max(1.0, phaseRecord.totalIntrinsicLength);
     if ((polygonCorners.back() - polygonCorners.front()).norm() >
         polygonTolerance) {
+      if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+        std::fprintf(stderr, "CLAUDE_GENUS_CLOSURE runs=%zu faces=%zu total=%.17g gap=%.17g tolerance=%.17g corner0=(%.17g,%.17g) cornerN=(%.17g,%.17g)\n",
+                     phaseRecord.runs.size(), activeFaces.size(), phaseRecord.totalIntrinsicLength,
+                     (polygonCorners.back() - polygonCorners.front()).norm(), polygonTolerance,
+                     polygonCorners.front().x(), polygonCorners.front().y(),
+                     polygonCorners.back().x(), polygonCorners.back().y());
+        for (std::size_t runIndex = 0U; runIndex < phaseRecord.runs.size(); ++runIndex) {
+          const auto &closureRun = phaseRecord.runs[runIndex];
+          std::fprintf(stderr, "CLAUDE_GENUS_RUN index=%zu branch=%d length=%.17g start=(%.17g,%.17g) end=(%.17g,%.17g) edges=%zu\n",
+                       runIndex, static_cast<int>(closureRun.branch), closureRun.intrinsicLength,
+                       polygonCorners[runIndex].x(), polygonCorners[runIndex].y(),
+                       polygonCorners[runIndex + 1U].x(), polygonCorners[runIndex + 1U].y(),
+                       closureRun.sourceEdgeTopology.size());
+        }
+      }
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__));
       return result;
     }
     polygonCorners.back() = polygonCorners.front();
@@ -23891,7 +24841,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         !std::isfinite(height)) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__));
       return result;
     }
 
@@ -23903,7 +24853,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__));
         return result;
       }
       double cumulative = 0.0;
@@ -23947,7 +24897,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     if (neighbors.empty()) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
-          result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
+          result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__),
           -1, -1, -1, -1, source_vertex_for_occurrence(vertex));
       return result;
     }
@@ -23988,7 +24938,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
   if (vertexUv.size() != activeVertices.size()) {
     result.disposition = SurfaceCellProducerDisposition::Rejected;
     set_phase_front_failure(
-        result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
+        result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__));
     return result;
   }
 
@@ -24010,7 +24960,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       if (occurrence < 0 || found == vertexUv.end()) {
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
-            result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
+            result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__),
             -1, -1, face);
         return result;
       }
@@ -24062,7 +25012,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
     const GlobalTopologyPlan &topology = *options.globalTopologyPlan;
@@ -24109,7 +25059,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
 
@@ -24124,7 +25074,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             result.disposition = SurfaceCellProducerDisposition::Rejected;
             set_phase_front_failure(
                 result.failure,
-                SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
             return result;
           }
           const AcceptedCutBoundarySegment &accepted =
@@ -24142,7 +25092,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             result.disposition = SurfaceCellProducerDisposition::Rejected;
             set_phase_front_failure(
                 result.failure,
-                SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
             return result;
           }
           arcSchedules.push_back(std::move(*read));
@@ -24156,7 +25106,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
               result.disposition = SurfaceCellProducerDisposition::Rejected;
               set_phase_front_failure(
                   result.failure,
-                  SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                  claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
               return result;
             }
             incidence = &candidate;
@@ -24169,7 +25119,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             result.disposition = SurfaceCellProducerDisposition::Rejected;
             set_phase_front_failure(
                 result.failure,
-                SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
             return result;
           }
           boundaryOccurrence = SurfaceBoundaryOccurrenceId{
@@ -24179,7 +25129,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             result.disposition = SurfaceCellProducerDisposition::Rejected;
             set_phase_front_failure(
                 result.failure,
-                SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
             return result;
           }
         } else {
@@ -24189,7 +25139,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             result.disposition = SurfaceCellProducerDisposition::Rejected;
             set_phase_front_failure(
                 result.failure,
-                SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
             return result;
           }
           arcSchedules = std::move(*read);
@@ -24201,7 +25151,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         const int firstVertex = run.sourceVertices[edgeIndex];
@@ -24217,7 +25167,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         const bool forward = firstId.value() == edge.first();
@@ -24230,7 +25180,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             result.disposition = SurfaceCellProducerDisposition::Rejected;
             set_phase_front_failure(
                 result.failure,
-                SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+                claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
             return result;
           }
         }
@@ -24328,7 +25278,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
               set_phase_front_failure(
                   result.failure,
                   boundaryRefusal.value_or(
-                      SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority));
+                      claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__)));
               return result;
             }
           }
@@ -24339,7 +25289,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
               set_phase_front_failure(
                   result.failure,
                   boundaryRefusal.value_or(
-                      SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority));
+                      claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__)));
               return result;
             }
           }
@@ -24351,7 +25301,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
     }
@@ -24373,13 +25323,26 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
     const std::size_t right = acceptedBoundary[1].intervals.size();
     const std::size_t top = acceptedBoundary[2].intervals.size();
     const std::size_t left = acceptedBoundary[3].intervals.size();
+    if (std::getenv("CLAUDE_REASON_SITE") != nullptr && phaseRecord.runs.size() >= 4U) {
+      for (std::size_t side = 0U; side < 4U; ++side) {
+        const auto &sideRun = phaseRecord.runs[side];
+        const std::size_t edgeCount = sideRun.sourceEdgeTopology.size();
+        const long long firstA = edgeCount == 0U ? -1LL : static_cast<long long>(sideRun.sourceEdgeTopology.front().first().index());
+        const long long firstB = edgeCount == 0U ? -1LL : static_cast<long long>(sideRun.sourceEdgeTopology.front().second().index());
+        const long long lastA = edgeCount == 0U ? -1LL : static_cast<long long>(sideRun.sourceEdgeTopology.back().first().index());
+        const long long lastB = edgeCount == 0U ? -1LL : static_cast<long long>(sideRun.sourceEdgeTopology.back().second().index());
+        std::fprintf(stderr, "CLAUDE_TORUS_SIDE side=%zu edges=%zu intervals=%zu first=%lld-%lld last=%lld-%lld length=%.17g branch=%d\n",
+                     side, edgeCount, acceptedBoundary[side].intervals.size(), firstA, firstB, lastA, lastB,
+                     sideRun.intrinsicLength, static_cast<int>(sideRun.branch));
+      }
+    }
     if (bottom == 0U || right == 0U || bottom != top || right != left ||
         bottom > static_cast<std::size_t>(std::numeric_limits<int>::max()) ||
         right > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
     result.gridU = static_cast<int>(bottom);
@@ -24488,7 +25451,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
             result.failure,
             location == BoundedDiskPointLocation::WidthExceeded
                 ? SurfacePhaseFrontFailureReason::BoundedDiskChartWidthExceeded
-                : SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart);
+                : claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__));
         return result;
       }
       if (u == 0 || v == 0 || u == result.gridU || v == result.gridV) {
@@ -24625,7 +25588,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
                 globalBranches[static_cast<std::size_t>(side)]);
         if (cell.boundaryPaths[static_cast<std::size_t>(side)].empty()) {
           set_phase_front_failure(
-              result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
+              result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__),
               static_cast<int>(cell.id.index()), side);
           return result;
         }
@@ -24636,7 +25599,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
                                          cell.boundaryPaths, pointTolerance) !=
           CellRejectionReason::Accepted) {
         set_phase_front_failure(
-            result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
+            result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__),
             static_cast<int>(cell.id.index()));
         return result;
       }
@@ -24677,7 +25640,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
                 options, sourceEdgeFaces, sourceMatchingIndices, transitionLookup,
                 cell.boundaryPaths[static_cast<std::size_t>(side)])) {
           set_phase_front_failure(
-              result.failure, SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart,
+              result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::InvalidBoundedDiskChart, __LINE__, __func__),
               static_cast<int>(cell.id.index()), side);
           return result;
         }
@@ -24859,7 +25822,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
       } else {
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority,
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__),
             static_cast<int>(edge.filledCell.index()), side);
         return result;
       }
@@ -24870,7 +25833,7 @@ SurfacePhaseFrontBuildState build_curved_bounded_disk_phase_front_for_faces(
           edge.sharedBoundaryInterval.has_value()) {
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority,
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__),
             static_cast<int>(edge.filledCell.index()), side);
         return result;
       }
@@ -25169,7 +26132,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
     result.disposition = SurfaceCellProducerDisposition::Rejected;
     set_phase_front_failure(
         result.failure,
-        SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+        claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
     return result;
   }
   if (hasTopologyPlan) {
@@ -25180,7 +26143,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
     // D5 (RA-220): every arc's path is its slice of its span's support, and
@@ -25191,7 +26154,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       arcPieces += arc.sourcePath.size();
@@ -25204,7 +26167,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
       result.disposition = SurfaceCellProducerDisposition::Rejected;
       set_phase_front_failure(
           result.failure,
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
       return result;
     }
     result.conformityPlanReceipt = SurfaceConformityPlanReceipt{
@@ -25370,7 +26333,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
         result.disposition = SurfaceCellProducerDisposition::Rejected;
         set_phase_front_failure(
             result.failure,
-            SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+            claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
         return result;
       }
       for (const authority::SourceFaceId sourceFace : work.sourceRows) {
@@ -25382,7 +26345,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
         result.faceBranchRotation[row] = localGauge;
@@ -25395,7 +26358,7 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
           result.disposition = SurfaceCellProducerDisposition::Rejected;
           set_phase_front_failure(
               result.failure,
-              SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority);
+              claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__));
           return result;
         }
       }
@@ -25442,8 +26405,12 @@ SurfacePhaseFrontBuildState build_uniform_phase_front_state(
     }
     // Keep the established public reason while producer ownership is migrated
     // from local isolation sheets to exact source-topological regions.
+    if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+      std::fprintf(stderr, "CLAUDE_UNSUPPORTED_SHEET unsupportedFaces=%zu canonicalFace=%d\n",
+                   unsupported.faces().size(), canonicalFace);
+    }
     set_phase_front_failure(
-        result.failure, SurfacePhaseFrontFailureReason::UnsupportedSourceSheetTopology,
+        result.failure, claude_reason_site(SurfacePhaseFrontFailureReason::UnsupportedSourceSheetTopology, __LINE__, __func__),
         -1, -1, canonicalFace);
     return result;
   }
@@ -25998,7 +26965,7 @@ SurfaceCellNetwork build_surface_cell_network(
       if (railEdges.contains(edge)) continue;
       SurfacePhaseFrontFailure failure;
       failure.reason =
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       std::ostringstream detail;
       detail << "firstPredicate=orphan-hard-feature-edge"
              << ";edge=" << edge.first().index() << ','
@@ -26036,7 +27003,7 @@ SurfaceCellNetwork build_surface_cell_network(
     if (sourceEdges.count(edge) == 0U) {
       SurfacePhaseFrontFailure failure;
       failure.reason =
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       network.phaseFront = SurfacePhaseFrontResult::rejected(std::move(failure));
       return network;
     }
@@ -26048,7 +27015,7 @@ SurfaceCellNetwork build_surface_cell_network(
     if (sourceCount == sourceEdgeFaceCounts.end()) {
       SurfacePhaseFrontFailure failure;
       failure.reason =
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       failure.hardRailRouteDiagnostic =
           "firstPredicate=missing-hard-feature-source-incidence";
       network.phaseFront = SurfacePhaseFrontResult::rejected(std::move(failure));
@@ -26058,7 +27025,7 @@ SurfaceCellNetwork build_surface_cell_network(
     if (sourceIncidences > 2U) {
       SurfacePhaseFrontFailure failure;
       failure.reason =
-          SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+          claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       std::ostringstream detail;
       detail << "firstPredicate=overfull-hard-feature-edge"
              << ";edge=" << edge.first().index() << ','
@@ -26092,7 +27059,7 @@ SurfaceCellNetwork build_surface_cell_network(
     if (!forward.has_value() || !reverse.has_value() ||
         reverse->transport != forward->transport.inverse()) {
       SurfacePhaseFrontFailure failure;
-      failure.reason = SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority;
+      failure.reason = claude_reason_site(SurfacePhaseFrontFailureReason::InvalidFrontBoundaryAuthority, __LINE__, __func__);
       network.phaseFront = SurfacePhaseFrontResult::rejected(std::move(failure));
       return network;
     }

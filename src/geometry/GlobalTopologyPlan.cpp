@@ -1,3 +1,6 @@
+#include <cstddef>
+#include <cstdlib>
+#include <iostream>
 // This file is part of Directional, a library for directional field processing.
 //
 // This Source Code Form is subject to the terms of the Mozilla Public License
@@ -21,6 +24,7 @@
 #include <optional>
 #include <queue>
 #include <set>
+#include <string>
 #include <string>
 #include <tuple>
 #include <type_traits>
@@ -119,14 +123,23 @@ Id make_id(const std::size_t index, const std::size_t extent) {
   return Id::from_index(static_cast<std::int64_t>(index), extent).value();
 }
 
-GlobalTopologyPlanError error(const GlobalTopologyPlanErrorCode code) {
+GlobalTopologyPlanError error(const GlobalTopologyPlanErrorCode code,
+                              const unsigned int claudeLine = __builtin_LINE()) {
   GlobalTopologyPlanError result;
   result.code = code;
+  if (std::getenv("CLAUDE_ERRSITE") != nullptr) {
+    std::cerr << "CLAUDE_ERRSITE file=GlobalTopologyPlan line=" << claudeLine
+              << " code=" << static_cast<int>(code) << '\n';
+  }
   return result;
 }
 
 GlobalTopologyPlanError rotation_error(
     const RotationSystemInconsistencyReason reason) {
+  if (std::getenv("CLAUDE_ERRSITE") != nullptr) {
+    std::cerr << "CLAUDE_ERRSITE rotation reason="
+              << static_cast<int>(reason) << '\n';
+  }
   GlobalTopologyPlanError result =
       error(GlobalTopologyPlanErrorCode::RotationSystemInconsistent);
   result.rotationSystemInconsistencyReason = reason;
@@ -324,6 +337,92 @@ resolve_carrierless_corner_binding(
       *sourceCorner, entryVertex->vertex,
       firstSegment ? TraceCornerBindingProvenance::TraceOrigin
                    : TraceCornerBindingProvenance::SegmentEntrySupport};
+}
+
+// CLAUDE_FIX_P prototype (scratch only). A carrierless segment that leaves its
+// source corner along an incident edge and stops strictly inside that edge runs
+// along a side of its face. The arc-face visit classifier already records such
+// a visit as edge-only with the face-side orbit; an edge-only visit cuts no
+// interior and adds no fragment count, so no chord evidence is needed for it.
+[[nodiscard]] bool claude_fix_port_enabled() {
+  const char *value = std::getenv("CLAUDE_FIX_P");
+  return value != nullptr && value[0] == '1' && value[1] == '\0';
+}
+
+// Exit point of a segment for the port admission. A port slide that leaves an
+// incident edge at an interior point usually has no edgeTransitExit; the next
+// segment then enters the outgoing carrier at that point.
+[[nodiscard]] std::optional<FragmentExactPoint> claude_port_exit_barycentric(
+    const embedded_graph_topology_detail::SourceFaceRecord &face,
+    const FieldAlignedCandidateTrace &trace, const std::size_t segmentIndex) {
+  const auto &segment = trace.segments[segmentIndex];
+  if (!segment.edgeTransitExit.has_value() &&
+      segmentIndex + 1U < trace.segments.size() &&
+      trace.segments[segmentIndex + 1U].entryPoint.edge == segment.outgoingCarrier) {
+    return boundary_point_barycentric(face, trace.segments[segmentIndex + 1U].entryPoint);
+  }
+  return trace_segment_exit_barycentric(face, trace, segmentIndex);
+}
+
+[[nodiscard]] bool claude_port_incident_exit_admitted(
+    const embedded_graph_topology_detail::SourceFaceRecord &face,
+    const FieldAlignedCandidateTrace &trace, const std::size_t segmentIndex,
+    const std::size_t firstSegment,
+    const std::vector<detail::ArcFaceVisit> &visits,
+    const std::optional<CarrierlessCornerBinding> &binding,
+    const std::optional<std::size_t> &outgoing) {
+  if (!claude_fix_port_enabled() || !binding.has_value() ||
+      !outgoing.has_value()) {
+    return false;
+  }
+  const std::size_t corner = binding->sourceCorner;
+  if (*outgoing != corner && *outgoing != (corner + 2U) % 3U) return false;
+  const std::size_t visit = segmentIndex - firstSegment;
+  const bool edgeOnly = visit < visits.size() && !visits[visit].cut.has_value() &&
+                        visits[visit].edgeSideOrbit.has_value();
+  const auto exitPoint = claude_port_exit_barycentric(face, trace, segmentIndex);
+  const std::size_t third = (*outgoing + 2U) % 3U;
+  // Edge o joins corners o and o+1, and the binding corner is one of them. The
+  // other one is the far end of a run from the binding corner along the edge.
+  const std::size_t farCorner =
+      corner == *outgoing ? (*outgoing + 1U) % 3U : *outgoing;
+  const bool onEdge =
+      edgeOnly && exitPoint.has_value() && (*exitPoint)[third].is_zero();
+  bool admitted = false;
+  if (onEdge) {
+    const auto &weights = *exitPoint;
+    // An interior stop: strictly between the binding corner and the far end.
+    const bool stopInside =
+        !weights[corner].is_zero() && !weights[farCorner].is_zero();
+    // A run to the far end, continued by a segment that enters at that vertex.
+    bool arrivalContinued = false;
+    if (!stopInside && weights[corner].is_zero() &&
+        !weights[farCorner].is_zero() &&
+        segmentIndex + 1U < trace.segments.size()) {
+      const auto nextSupport =
+          trace.segments[segmentIndex + 1U].entryPoint.source_support();
+      const auto *nextVertex =
+          nextSupport.has_value()
+              ? std::get_if<authority::SourceVertexSupport>(&*nextSupport)
+              : nullptr;
+      arrivalContinued = nextVertex != nullptr &&
+                         nextVertex->vertex == face.vertices[farCorner];
+    }
+    admitted = stopInside || arrivalContinued;
+  }
+  if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+    std::cerr << "CLAUDE_PORT_INCIDENT trace=" << trace.id.index()
+              << " segment=" << segmentIndex << " corner=" << corner
+              << " outgoingLocal=" << *outgoing << " edgeOnly=" << edgeOnly
+              << " exitKnown=" << exitPoint.has_value();
+    if (exitPoint.has_value()) {
+      std::cerr << " exitZeroMask="
+                << (*exitPoint)[0].is_zero() << (*exitPoint)[1].is_zero()
+                << (*exitPoint)[2].is_zero();
+    }
+    std::cerr << " admitted=" << admitted << '\n';
+  }
+  return admitted;
 }
 
 void annotate_trace_segment_incidence(
@@ -898,6 +997,22 @@ void annotate_uncut_face_component_seed_evidence(
 using RegionBuildResult =
     std::variant<RegionBuildSuccess, GlobalTopologyPlanError>;
 
+// CLAUDE_U1: scratch-only diagnostic helpers (env-gated, no behaviour change).
+template <typename FaceMap>
+std::string claude_u1_face_text(const FaceMap &faces,
+                                const authority::SourceFaceTopologyKey &key) {
+  const auto found = faces.find(key);
+  if (found == faces.end()) return "?";
+  return "[" + std::to_string(found->second.vertices[0].index()) + "," +
+         std::to_string(found->second.vertices[1].index()) + "," +
+         std::to_string(found->second.vertices[2].index()) + "]";
+}
+
+std::string claude_u1_edge_text(const authority::SourceEdgeTopologyKey &edge) {
+  return std::to_string(edge.first().index()) + "-" +
+         std::to_string(edge.second().index());
+}
+
 RegionBuildResult build_regions(
     const SourceTopologyIndex &topology,
     const SourceTopologyRegions &sourceAuthority,
@@ -1119,6 +1234,53 @@ RegionBuildResult build_regions(
       return failure;
     }
     const auto &visits = std::get<std::vector<detail::ArcFaceVisit>>(visitResult);
+    if (std::getenv("CLAUDE_U1") != nullptr) {
+      for (const auto &visit : visits) {
+        const std::size_t segmentIndex = arc.firstSegment + visit.visit;
+        const auto &seg = trace->segments[segmentIndex];
+        std::string line =
+            "CLAUDE_U1 VISIT arc=" + std::to_string(arc.id.index()) +
+            " seg=" + std::to_string(segmentIndex) +
+            " face=" + claude_u1_face_text(topology.faces, visit.face) +
+            " term=" + std::to_string(is_terminal_slit(*trace, segmentIndex) ? 1 : 0) +
+            " sep=" + std::to_string(separatesCertifiedFaces ? 1 : 0) +
+            " segIn=" + (seg.incomingCarrier.has_value()
+                             ? claude_u1_edge_text(*seg.incomingCarrier)
+                             : std::string("-")) +
+            " segOut=" + claude_u1_edge_text(seg.outgoingCarrier);
+        if (visit.cut.has_value()) {
+          const auto &cut = *visit.cut;
+          const auto faceFound = topology.faces.find(visit.face);
+          const auto position_text = [&](const auto &position) -> std::string {
+            if (!position.has_value()) return std::string("-");
+            std::string edgeName = "?";
+            if (faceFound != topology.faces.end() && position->edge < 3U) {
+              edgeName = claude_u1_edge_text(faceFound->second.edges[position->edge]);
+            }
+            return std::to_string(position->edge) + ":" + edgeName + ":" +
+                   position->offset.numerator_string() + "/" +
+                   position->offset.denominator_string();
+          };
+          line += " kind=chord fwd=" + std::to_string(cut.forwardOrbit) +
+                  " rev=" + std::to_string(cut.reverseOrbit) +
+                  " entry=" + position_text(cut.entry) +
+                  " exit=" + position_text(cut.exit);
+          line += std::string(" nodeIn=") +
+                  (cut.entry.has_value() ? std::string("B")
+                   : segmentIndex == arc.firstSegment
+                       ? std::to_string(arc.firstNode.index())
+                       : std::string("MIDDLE")) +
+                  " nodeOut=" +
+                  (cut.exit.has_value() ? std::string("B")
+                   : segmentIndex + 1U == arc.onePastLastSegment
+                       ? std::to_string(arc.secondNode.index())
+                       : std::string("MIDDLE"));
+        } else {
+          line += " kind=edge side=" + std::to_string(*visit.edgeSideOrbit);
+        }
+        std::cerr << line << '\n';
+      }
+    }
     for (const auto &visit : visits) {
       if (visit.cut.has_value()) {
         const std::size_t segmentIndex = arc.firstSegment + visit.visit;
@@ -1228,8 +1390,31 @@ RegionBuildResult build_regions(
             local_edge_index(faceIt->second, segment.outgoingCarrier);
         if (!binding.has_value() || !outgoing.has_value() ||
             *outgoing != (binding->sourceCorner + 1U) % 3U) {
+          if (claude_port_incident_exit_admitted(
+                  faceIt->second, *trace, segmentIndex, arc.firstSegment,
+                  visits, binding, outgoing)) {
+            if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+              std::cerr << "CLAUDE_PORT_ADMIT trace=" << trace->id.index()
+                        << " segment=" << segmentIndex
+                        << " corner=" << binding->sourceCorner
+                        << " outgoingLocal=" << *outgoing << '\n';
+            }
+            continue;
+          }
           GlobalTopologyPlanError failure =
               error(GlobalTopologyPlanErrorCode::RegionTraceSourcePortCarrierNotAdmissible);
+          if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+            std::cerr << "CLAUDE_PORT_CARRIER trace=" << trace->id.index()
+                      << " segment=" << segmentIndex << " segments=" << trace->segments.size()
+                      << " arcFirst=" << arc.firstSegment << " arcEnd=" << arc.onePastLastSegment
+                      << " face=[" << faceIt->second.vertices[0].index() << ","
+                      << faceIt->second.vertices[1].index() << ","
+                      << faceIt->second.vertices[2].index() << "]"
+                      << " bindingCorner=" << (binding.has_value() ? static_cast<long long>(binding->sourceCorner) : -1LL)
+                      << " outgoingLocal=" << (outgoing.has_value() ? static_cast<long long>(*outgoing) : -1LL)
+                      << " outgoingEdge=" << segment.outgoingCarrier.first().index() << "-"
+                      << segment.outgoingCarrier.second().index() << '\n';
+          }
           failure.sourceFace = segment.sourceFace;
           annotate_trace_segment_incidence(failure, arc, *trace, segmentIndex,
                                            segment, binding);
@@ -1614,6 +1799,399 @@ std::optional<GlobalTopologyPlanError> validate_single_boundary_walk(
 using RegionCertificateBuildResult =
     std::variant<GlobalTopologyRegionDiscCertificate, GlobalTopologyPlanError>;
 
+// ---------------------------------------------------------------------------
+// CLAUDE_FIX_U2 (scratch only). A source face split into several fragments is
+// owned by several regions, so a mesh-boundary arc cannot be checked against
+// every owning walk. Each boundary sub-edge is instead carried by the one
+// region that owns the perimeter piece touching it. Enabled by CLAUDE_FIX_U2.
+// CLAUDE_U2_FAULT=kind:arc[:v0,v1,v2] injects one test fault (test only).
+// ---------------------------------------------------------------------------
+bool claude_u2_enabled() { return std::getenv("CLAUDE_FIX_U2") != nullptr; }
+
+struct ClaudeU2Position {
+  std::size_t edge = 0U;
+  authority::FieldExactRational offset;
+  std::size_t before = 0U;
+  std::size_t after = 0U;
+};
+
+// Sorts one face's perimeter events by exact position, merges equal positions
+// (they must agree) and checks that the orbit labels chain around the boundary.
+bool claude_u2_group_perimeter(std::vector<ClaudeU2Position> &events) {
+  std::sort(events.begin(), events.end(),
+            [](const ClaudeU2Position &lhs, const ClaudeU2Position &rhs) {
+              if (lhs.edge != rhs.edge) return lhs.edge < rhs.edge;
+              return lhs.offset < rhs.offset;
+            });
+  std::vector<ClaudeU2Position> grouped;
+  for (const auto &event : events) {
+    if (!grouped.empty() && grouped.back().edge == event.edge &&
+        grouped.back().offset == event.offset) {
+      if (grouped.back().before != event.before ||
+          grouped.back().after != event.after) {
+        return false;
+      }
+      continue;
+    }
+    grouped.push_back(event);
+  }
+  events = std::move(grouped);
+  for (std::size_t i = 0U; i < events.size(); ++i) {
+    const auto &previous = events[(i + events.size() - 1U) % events.size()];
+    if (events[i].before != previous.after) return false;
+  }
+  return true;
+}
+
+// Orbit of the perimeter piece that starts at (edge, offset) of grouped,
+// non-empty events: the piece after the event at that position, otherwise the
+// piece after the last event before it (cyclically).
+std::size_t claude_u2_orbit_from(const std::vector<ClaudeU2Position> &events,
+                                 const std::size_t edge,
+                                 const authority::FieldExactRational &offset) {
+  const ClaudeU2Position *previous = nullptr;
+  for (const auto &event : events) {
+    if (event.edge == edge && event.offset == offset) return event.after;
+    if (event.edge < edge || (event.edge == edge && event.offset < offset)) {
+      previous = &event;
+    }
+  }
+  return (previous != nullptr ? previous : &events.back())->after;
+}
+
+struct ClaudeU2Stats {
+  std::size_t splitFaces = 0U;
+  std::size_t boundaryPieces = 0U;
+  std::size_t twoArcEdges = 0U;
+};
+
+// Piece-aware carriage check. For every mesh-boundary source edge of every face,
+// the mandatory arcs on that edge (one per sub-edge) must each be carried exactly
+// once, by the walk of the region that owns the perimeter piece next to that
+// sub-edge; every piece's region must own the piece's face. Whatever cannot be
+// determined from exact positions is refused, never skipped.
+std::optional<GlobalTopologyPlanError> claude_u2_carriage_failure(
+    const SourceTopologyIndex &topology,
+    const FieldAlignedCurveNetwork &network,
+    const std::vector<GlobalTopologyArc> &arcs, const FaceWalkResult &walk,
+    const std::vector<GlobalTopologyRegion> &regionsInput,
+    const std::vector<GlobalTopologyRegion> &regions,
+    const std::map<authority::NetworkArcId, std::vector<detail::ArcFaceVisit>>
+        &arcVisits,
+    const std::map<authority::SourceFaceTopologyKey, std::set<std::size_t>>
+        &fragmentOrbits,
+    const std::map<authority::NetworkNodeId, NodeLocus> &nodeLoci) {
+  const auto fail = [&topology](const GlobalTopologyPlanErrorCode code,
+                                const authority::SourceFaceTopologyKey &face,
+                                const authority::SourceEdgeTopologyKey *edge,
+                                const unsigned int line) {
+    GlobalTopologyPlanError failure = error(code, line);
+    failure.sourceFace = face;
+    if (edge != nullptr) failure.sourceEdge = *edge;
+    if (std::getenv("CLAUDE_U2_STATS") != nullptr) {
+      std::cerr << "CLAUDE_U2 REFUSE line=" << line
+                << " code=" << static_cast<int>(code) << " face="
+                << claude_u1_face_text(topology.faces, face) << " edge="
+                << (edge != nullptr ? claude_u1_edge_text(*edge) : std::string("-"))
+                << '\n';
+    }
+    return failure;
+  };
+  const auto contains = [](const std::vector<authority::SourceFaceTopologyKey> &faces,
+                           const authority::SourceFaceTopologyKey &face) {
+    return std::find(faces.begin(), faces.end(), face) != faces.end();
+  };
+  // A piece (walk orbit) belongs to the region whose walk is that orbit's boundary.
+  std::map<std::size_t, std::size_t> regionByOrbit;
+  for (std::size_t index = 0U; index < regionsInput.size(); ++index) {
+    if (const auto orbit = region_orbit(regionsInput[index], walk);
+        orbit.has_value()) {
+      regionByOrbit.emplace(*orbit, index);
+    }
+  }
+  std::map<authority::NetworkArcId, std::vector<std::size_t>> carriers;
+  for (std::size_t index = 0U; index < regions.size(); ++index) {
+    for (const auto &oriented : regions[index].boundary) {
+      carriers[oriented.arc].push_back(index);
+    }
+  }
+  std::map<authority::NetworkArcId, const GlobalTopologyArc *> arcById;
+  for (const auto &arc : arcs) arcById.emplace(arc.id, &arc);
+  std::map<authority::SourceFaceTopologyKey, std::vector<ClaudeU2Position>>
+      perimeters;
+  for (const auto &entry : arcVisits) {
+    for (const auto &visit : entry.second) {
+      if (!visit.cut.has_value()) continue;
+      const auto &cut = *visit.cut;
+      if (cut.entry.has_value()) {
+        perimeters[visit.face].push_back(ClaudeU2Position{
+            cut.entry->edge, cut.entry->offset, cut.forwardOrbit,
+            cut.reverseOrbit});
+      }
+      if (cut.exit.has_value()) {
+        perimeters[visit.face].push_back(ClaudeU2Position{
+            cut.exit->edge, cut.exit->offset, cut.reverseOrbit,
+            cut.forwardOrbit});
+      }
+    }
+  }
+
+  ClaudeU2Stats stats;
+  for (const auto &[faceKey, record] : topology.faces) {
+    const auto fragments = fragmentOrbits.find(faceKey);
+    if (fragments == fragmentOrbits.end() || fragments->second.empty()) {
+      return fail(GlobalTopologyPlanErrorCode::BoundaryTouchingPieceUndetermined, faceKey, nullptr, __LINE__);
+    }
+    if (fragments->second.size() > 1U) ++stats.splitFaces;
+    auto &positions = perimeters[faceKey];
+    if (!claude_u2_group_perimeter(positions)) {
+      return fail(GlobalTopologyPlanErrorCode::BoundaryTouchingPieceUndetermined, faceKey, nullptr, __LINE__);
+    }
+    for (const auto &position : positions) {
+      if (fragments->second.count(position.before) == 0U ||
+          fragments->second.count(position.after) == 0U) {
+        return fail(GlobalTopologyPlanErrorCode::BoundaryTouchingPieceUndetermined, faceKey, nullptr, __LINE__);
+      }
+    }
+    for (const std::size_t orbit : fragments->second) {
+      const auto owner = regionByOrbit.find(orbit);
+      if (owner == regionByOrbit.end() ||
+          !contains(regionsInput[owner->second].sourceFaces, faceKey)) {
+        return fail(GlobalTopologyPlanErrorCode::BoundaryArcCarriageViolation, faceKey, nullptr, __LINE__);
+      }
+    }
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      const auto &sourceEdge = record.edges[k];
+      const auto incident = topology.incidentFaces.find(sourceEdge);
+      if (incident == topology.incidentFaces.end() ||
+          incident->second.size() != 1U) {
+        continue;
+      }
+      const auto mandatory = std::find_if(
+          network.mandatory_edges().begin(), network.mandatory_edges().end(),
+          [&](const auto &candidate) {
+            return candidate.sourceEdge == sourceEdge;
+          });
+      if (mandatory == network.mandatory_edges().end()) {
+        return fail(GlobalTopologyPlanErrorCode::BoundaryArcCarriageViolation, faceKey, &sourceEdge, __LINE__);
+      }
+      std::vector<authority::NetworkArcId> onEdge;
+      for (const auto &arc : arcs) {
+        if (arc.kind == GlobalTopologyArcKind::Mandatory &&
+            arc.mandatoryEdge.has_value() &&
+            *arc.mandatoryEdge == mandatory->id) {
+          onEdge.push_back(arc.id);
+        }
+      }
+      if (onEdge.empty()) {
+        return fail(GlobalTopologyPlanErrorCode::BoundaryArcCarriageViolation, faceKey, &sourceEdge, __LINE__);
+      }
+      // Trace nodes inside the edge are the distinct interior offsets of its events.
+      std::vector<authority::FieldExactRational> interior;
+      for (const auto &position : positions) {
+        if (position.edge == k && !position.offset.is_zero()) {
+          interior.push_back(position.offset);
+        }
+      }
+      if (onEdge.size() > 2U || onEdge.size() != interior.size() + 1U) {
+        return fail(GlobalTopologyPlanErrorCode::BoundaryTouchingPieceUndetermined, faceKey, &sourceEdge, __LINE__);
+      }
+      std::vector<std::pair<authority::NetworkArcId, std::size_t>> pieces;
+      if (positions.empty()) {
+        if (fragments->second.size() != 1U) {
+          return fail(GlobalTopologyPlanErrorCode::BoundaryTouchingPieceUndetermined, faceKey, &sourceEdge, __LINE__);
+        }
+        pieces.emplace_back(onEdge.front(), *fragments->second.begin());
+      } else {
+        const std::size_t cornerOrbit = claude_u2_orbit_from(
+            positions, k, authority::FieldExactRational::from_integer(0));
+        if (onEdge.size() == 1U) {
+          pieces.emplace_back(onEdge.front(), cornerOrbit);
+        } else {
+          // Two arcs meet at one trace node inside the edge. The arc that
+          // reaches corner k owns the first sub-edge, the one reaching corner
+          // k + 1 owns the second. Corners are the source-vertex loci.
+          std::optional<authority::NetworkArcId> atCorner;
+          std::optional<authority::NetworkArcId> atNextCorner;
+          for (const auto arcId : onEdge) {
+            const GlobalTopologyArc *arc = arcById.at(arcId);
+            for (const auto node : {arc->firstNode, arc->secondNode}) {
+              const auto locus = nodeLoci.find(node);
+              if (locus == nodeLoci.end() || !locus->second.vertex.has_value()) {
+                continue;
+              }
+              if (*locus->second.vertex == record.vertices[k]) atCorner = arcId;
+              if (*locus->second.vertex == record.vertices[(k + 1U) % 3U]) {
+                atNextCorner = arcId;
+              }
+            }
+          }
+          if (!atCorner.has_value() || !atNextCorner.has_value() ||
+              *atCorner == *atNextCorner) {
+            return fail(GlobalTopologyPlanErrorCode::BoundaryTouchingPieceUndetermined, faceKey, &sourceEdge, __LINE__);
+          }
+          pieces.emplace_back(*atCorner, cornerOrbit);
+          pieces.emplace_back(*atNextCorner,
+                              claude_u2_orbit_from(positions, k, interior.front()));
+          ++stats.twoArcEdges;
+        }
+      }
+      for (const auto &[arcId, orbit] : pieces) {
+        ++stats.boundaryPieces;
+        const auto owner = regionByOrbit.find(orbit);
+        if (owner == regionByOrbit.end()) {
+          return fail(GlobalTopologyPlanErrorCode::BoundaryTouchingPieceUndetermined, faceKey, &sourceEdge, __LINE__);
+        }
+        const auto &ownerRegion = regionsInput[owner->second];
+        if (!contains(ownerRegion.sourceFaces, faceKey)) {
+          return fail(GlobalTopologyPlanErrorCode::BoundaryArcCarriageViolation, faceKey, &sourceEdge, __LINE__);
+        }
+        const auto carried = carriers.find(arcId);
+        if (carried == carriers.end() ||
+            carried->second != std::vector<std::size_t>{owner->second}) {
+          GlobalTopologyPlanError failure =
+              fail(GlobalTopologyPlanErrorCode::BoundaryArcCarriageViolation, faceKey, &sourceEdge, __LINE__);
+          if (std::getenv("CLAUDE_U2_STATS") != nullptr) {
+            std::cerr << "CLAUDE_U2 CARRIAGE arc=" << arcId.index()
+                      << " owner=" << owner->second << " carriers=";
+            if (carried != carriers.end()) {
+              for (const std::size_t holder : carried->second) {
+                std::cerr << holder << ",";
+              }
+            }
+            std::cerr << " networkEdge=" << mandatory->id.index() << '\n';
+          }
+          failure.arc = arcId;
+          failure.region = ownerRegion.id;
+          failure.networkEdge = mandatory->id;
+          return failure;
+        }
+      }
+    }
+  }
+  if (std::getenv("CLAUDE_U2_STATS") != nullptr) {
+    std::cerr << "CLAUDE_U2 STATS splitFaces=" << stats.splitFaces
+              << " boundaryPieces=" << stats.boundaryPieces
+              << " twoArcEdges=" << stats.twoArcEdges << '\n';
+  }
+  return std::nullopt;
+}
+
+// Test-only fault (CLAUDE_U2_FAULT=kind:arc[:v0,v1,v2]). drop removes the arc from
+// its walk, double repeats it there, move appends it to the next region's walk,
+// swap exchanges fwd/rev of the arc's visit in the named face, owners exchanges
+// the walks of the two regions owning the named face's first two pieces.
+bool claude_u2_inject_fault(
+    const SourceTopologyIndex &topology,
+    const std::map<authority::SourceFaceTopologyKey, std::set<std::size_t>>
+        &fragmentOrbits,
+    const std::vector<GlobalTopologyRegion> &regionsInput,
+    const FaceWalkResult &walk,
+    const std::map<authority::NetworkArcId, std::vector<detail::ArcFaceVisit>>
+        &arcVisitsInput,
+    std::vector<GlobalTopologyRegion> &regionsOut,
+    std::map<authority::NetworkArcId, std::vector<detail::ArcFaceVisit>>
+        &arcVisitsOut) {
+  const char *environment = std::getenv("CLAUDE_U2_FAULT");
+  if (environment == nullptr) return false;
+  const std::string spec(environment);
+  const auto firstColon = spec.find(':');
+  const auto secondColon = spec.find(':', firstColon + 1U);
+  const std::string kind = spec.substr(0U, firstColon);
+  const std::size_t arcIndex = std::stoul(
+      spec.substr(firstColon + 1U, secondColon - firstColon - 1U));
+  std::vector<std::size_t> wanted;
+  if (secondColon != std::string::npos) {
+    std::size_t position = secondColon + 1U;
+    while (position < spec.size()) {
+      const auto comma = spec.find(',', position);
+      wanted.push_back(std::stoul(spec.substr(
+          position, comma == std::string::npos ? std::string::npos
+                                               : comma - position)));
+      if (comma == std::string::npos) break;
+      position = comma + 1U;
+    }
+  }
+  const auto faceMatches = [&](const authority::SourceFaceTopologyKey &key) {
+    const auto found = topology.faces.find(key);
+    if (found == topology.faces.end() || wanted.size() != 3U) return false;
+    for (std::size_t i = 0U; i < 3U; ++i) {
+      if (static_cast<std::size_t>(found->second.vertices[i].index()) !=
+          wanted[i]) {
+        return false;
+      }
+    }
+    return true;
+  };
+  regionsOut = regionsInput;
+  arcVisitsOut = arcVisitsInput;
+  std::size_t carrier = regionsOut.size();
+  std::size_t slot = 0U;
+  for (std::size_t r = 0U; r < regionsOut.size() && carrier == regionsOut.size();
+       ++r) {
+    for (std::size_t i = 0U; i < regionsOut[r].boundary.size(); ++i) {
+      if (regionsOut[r].boundary[i].arc.index() == arcIndex) {
+        carrier = r;
+        slot = i;
+        break;
+      }
+    }
+  }
+  bool applied = false;
+  if ((kind == "drop" || kind == "double" || kind == "move") &&
+      carrier != regionsOut.size()) {
+    const GlobalTopologyOrientedArc entry = regionsOut[carrier].boundary[slot];
+    if (kind != "double") {
+      regionsOut[carrier].boundary.erase(
+          regionsOut[carrier].boundary.begin() +
+          static_cast<std::ptrdiff_t>(slot));
+    }
+    if (kind == "double") regionsOut[carrier].boundary.push_back(entry);
+    if (kind == "move") {
+      regionsOut[(carrier + 1U) % regionsOut.size()].boundary.push_back(entry);
+    }
+    applied = true;
+  }
+  if (kind == "swap") {
+    for (auto &entry : arcVisitsOut) {
+      if (entry.first.index() != arcIndex) continue;
+      for (auto &visit : entry.second) {
+        if (visit.cut.has_value() && faceMatches(visit.face)) {
+          std::swap(visit.cut->forwardOrbit, visit.cut->reverseOrbit);
+          applied = true;
+          break;
+        }
+      }
+      if (applied) break;
+    }
+  }
+  if (kind == "owners") {
+    for (const auto &face : topology.faces) {
+      if (!faceMatches(face.first)) continue;
+      const auto found = fragmentOrbits.find(face.first);
+      if (found == fragmentOrbits.end() || found->second.size() < 2U) break;
+      std::vector<std::size_t> owners;
+      for (const std::size_t orbit : found->second) {
+        if (owners.size() == 2U) break;
+        for (std::size_t r = 0U; r < regionsInput.size(); ++r) {
+          if (region_orbit(regionsInput[r], walk) == orbit) {
+            owners.push_back(r);
+            break;
+          }
+        }
+      }
+      if (owners.size() == 2U) {
+        std::swap(regionsOut[owners[0]].boundary, regionsOut[owners[1]].boundary);
+        applied = true;
+      }
+      break;
+    }
+  }
+  std::cerr << "CLAUDE_U2 FAULT " << (applied ? "applied" : "not applied") << ": "
+            << spec << '\n';
+  return true;
+}
+
 RegionCertificateBuildResult build_region_certificate(
     const SourceTopologyIndex &topology,
     const FieldAlignedCurveNetwork &network,
@@ -1623,7 +2201,8 @@ RegionCertificateBuildResult build_region_certificate(
     const std::map<authority::NetworkNodeId, NodeLocus> &nodeLoci,
     std::vector<authority::FieldSingularityId> boundarySingularities,
     const FragmentCornerIncidence &fragmentCorners,
-    const std::set<authority::SourceVertexId> &candidateVertices) {
+    const std::set<authority::SourceVertexId> &candidateVertices,
+    const std::set<authority::SourceFaceTopologyKey> &piecewiseFaces) {
   GlobalTopologyRegionDiscCertificate certificate(region.id);
   const SurfaceCutGraphFaceCertificate *actualEmbeddedFace = nullptr;
   std::size_t matchingFaceCertificateCount = 0U;
@@ -1729,6 +2308,7 @@ RegionCertificateBuildResult build_region_certificate(
       failure.sourceFace = faceKey;
       return failure;
     }
+    if (piecewiseFaces.count(faceKey) != 0U) continue;
     for (const auto &sourceEdge : face->second.edges) {
       const auto incident = topology.incidentFaces.find(sourceEdge);
       if (incident == topology.incidentFaces.end() ||
@@ -1742,6 +2322,18 @@ RegionCertificateBuildResult build_region_certificate(
           });
       if (mandatory == network.mandatory_edges().end() ||
           boundaryMandatoryEdges.count(mandatory->id) == 0U) {
+        if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+          std::cerr << "CLAUDE_BOUNDARY_WALK face=[" << face->second.vertices[0].index()
+                    << "," << face->second.vertices[1].index() << ","
+                    << face->second.vertices[2].index() << "] edge="
+                    << sourceEdge.first().index() << "-" << sourceEdge.second().index()
+                    << " incident=" << incident->second.size()
+                    << " mandatoryFound=" << (mandatory != network.mandatory_edges().end())
+                    << " boundaryMandatory="
+                    << (mandatory != network.mandatory_edges().end() &&
+                        boundaryMandatoryEdges.count(mandatory->id) != 0U)
+                    << " regionFaces=" << region.sourceFaces.size() << '\n';
+        }
         GlobalTopologyPlanError failure = error(
             GlobalTopologyPlanErrorCode::RegionOwnedBoundaryEdgeMissingFromWalk);
         failure.region = region.id;
@@ -1847,12 +2439,59 @@ RegionCertificatesBuildResult build_region_certificates(
     const CutNodeBindings &cutNodes,
     const std::vector<GlobalTopologyArc> &arcs,
     const FaceWalkResult &walk,
-    const std::vector<GlobalTopologyRegion> &regions,
+    const std::vector<GlobalTopologyRegion> &regionsInput,
     const std::map<authority::NetworkArcId, std::vector<detail::ArcFaceVisit>>
-        &arcVisits,
+        &arcVisitsInput,
     const std::map<authority::SourceFaceTopologyKey, std::set<std::size_t>>
         &fragmentOrbits,
     const std::vector<GlobalTopologyRegion> *validationPartition = nullptr) {
+  std::vector<GlobalTopologyRegion> faultedRegions;
+  std::map<authority::NetworkArcId, std::vector<detail::ArcFaceVisit>>
+      faultedVisits;
+  const bool faulted = claude_u2_inject_fault(
+      topology, fragmentOrbits, regionsInput, walk, arcVisitsInput,
+      faultedRegions, faultedVisits);
+  const auto &regions = faulted ? faultedRegions : regionsInput;
+  const auto &arcVisits = faulted ? faultedVisits : arcVisitsInput;
+  if (std::getenv("CLAUDE_U2_OLDSET") != nullptr) {
+    std::map<authority::NetworkArcId, std::optional<authority::NetworkEdgeId>>
+        mandatoryOfArc;
+    for (const auto &arc : arcs) mandatoryOfArc.emplace(arc.id, arc.mandatoryEdge);
+    std::size_t oldFirings = 0U;
+    for (std::size_t index = 0U; index < regions.size(); ++index) {
+      std::set<authority::NetworkEdgeId> carried;
+      for (const auto &oriented : regions[index].boundary) {
+        const auto found = mandatoryOfArc.find(oriented.arc);
+        if (found != mandatoryOfArc.end() && found->second.has_value()) {
+          carried.insert(*found->second);
+        }
+      }
+      for (const auto &faceKey : regions[index].sourceFaces) {
+        const auto face = topology.faces.find(faceKey);
+        if (face == topology.faces.end()) continue;
+        for (const auto &sourceEdge : face->second.edges) {
+          const auto incident = topology.incidentFaces.find(sourceEdge);
+          if (incident == topology.incidentFaces.end() ||
+              incident->second.size() != 1U) {
+            continue;
+          }
+          const auto mandatory = std::find_if(
+              network.mandatory_edges().begin(),
+              network.mandatory_edges().end(), [&](const auto &candidate) {
+                return candidate.sourceEdge == sourceEdge;
+              });
+          if (mandatory == network.mandatory_edges().end() ||
+              carried.count(mandatory->id) == 0U) {
+            ++oldFirings;
+            std::cerr << "CLAUDE_U2 OLDFIRE r=" << index << " face="
+                      << claude_u1_face_text(topology.faces, faceKey)
+                      << " edge=" << claude_u1_edge_text(sourceEdge) << '\n';
+          }
+        }
+      }
+    }
+    std::cerr << "CLAUDE_U2 OLDFIRE_TOTAL " << oldFirings << '\n';
+  }
   const NodeLocusResult locusBuild = build_node_loci(network, cutNodes);
   if (const auto *failure = std::get_if<GlobalTopologyPlanError>(&locusBuild)) {
     return *failure;
@@ -1878,6 +2517,88 @@ RegionCertificatesBuildResult build_region_certificates(
       std::get<FragmentCornerIncidence>(cornerBuild);
   std::vector<GlobalTopologyRegionDiscCertificate> certificates;
   certificates.reserve(regions.size());
+  if (std::getenv("CLAUDE_U1") != nullptr) {
+    for (const auto &[faceKey, record] : topology.faces) {
+      std::string line = "CLAUDE_U1 FACEDEF face=" +
+                         claude_u1_face_text(topology.faces, faceKey);
+      for (std::size_t k = 0U; k < 3U; ++k) {
+        line += " e" + std::to_string(k) + "=" + claude_u1_edge_text(record.edges[k]);
+      }
+      std::cerr << line << '\n';
+    }
+    for (const auto &[faceKey, orbits] : fragmentOrbits) {
+      std::string line = "CLAUDE_U1 FRAG face=" +
+                         claude_u1_face_text(topology.faces, faceKey) + " orbits=";
+      for (const std::size_t orbit : orbits) line += std::to_string(orbit) + ",";
+      std::cerr << line << '\n';
+    }
+    for (const auto &mandatory : network.mandatory_edges()) {
+      std::cerr << "CLAUDE_U1 MANDATORY edge=" << claude_u1_edge_text(mandatory.sourceEdge)
+                << '\n';
+    }
+    for (const auto &arc : arcs) {
+      if (arc.kind == GlobalTopologyArcKind::Cut && arc.cutEdge.has_value()) {
+        std::cerr << "CLAUDE_U1 CUTARC arc=" << arc.id.index()
+                  << " edge=" << claude_u1_edge_text(*arc.cutEdge) << '\n';
+      }
+    }
+    for (const auto &arc : arcs) {
+      if (arc.kind == GlobalTopologyArcKind::Mandatory && arc.mandatoryEdge.has_value()) {
+        std::string edgeName = "?";
+        for (const auto &mandatory : network.mandatory_edges()) {
+          const bool same = !(mandatory.id < *arc.mandatoryEdge) &&
+                            !(*arc.mandatoryEdge < mandatory.id);
+          if (same) edgeName = claude_u1_edge_text(mandatory.sourceEdge);
+        }
+        std::cerr << "CLAUDE_U1 MANDARC arc=" << arc.id.index() << " edge=" << edgeName << '\n';
+      }
+    }
+    for (std::size_t r = 0U; r < regions.size(); ++r) {
+      const auto regionOrbit = region_orbit(regions[r], walk);
+      std::cerr << "CLAUDE_U1 REGION r=" << r << " orbit="
+                << (regionOrbit.has_value() ? std::to_string(*regionOrbit) : std::string("-"))
+                << " faces=" << regions[r].sourceFaces.size()
+                << " boundary=" << regions[r].boundary.size() << '\n';
+      for (const auto &oriented : regions[r].boundary) {
+        std::cerr << "CLAUDE_U1 RBOUND r=" << r << " arc=" << oriented.arc.index()
+                  << " orient="
+                  << (oriented.orientation == authority::Orientation::Forward ? "F" : "R")
+                  << '\n';
+      }
+      for (const auto &faceKey : regions[r].sourceFaces) {
+        std::cerr << "CLAUDE_U1 OWNED r=" << r << " face="
+                  << claude_u1_face_text(topology.faces, faceKey) << '\n';
+      }
+    }
+  }
+  if (std::getenv("CLAUDE_U2_STATS") != nullptr) {
+    for (std::size_t index = 0U; index < regions.size(); ++index) {
+      const auto orbit = region_orbit(regions[index], walk);
+      std::cerr << "CLAUDE_U2 REGIONDISC r=" << index << " orbit="
+                << (orbit.has_value() ? std::to_string(*orbit) : std::string("-"))
+                << " walkLen=" << regions[index].boundary.size();
+      for (const auto &faceCertificate : cutGraph.certificate().faces) {
+        if (orbit.has_value() && faceCertificate.orbit == *orbit) {
+          std::cerr << " proves=" << faceCertificate.proves_disc_topology()
+                    << " walks=" << faceCertificate.boundaryWalkCount
+                    << " arcs=" << faceCertificate.boundaryArcCount;
+        }
+      }
+      std::cerr << '\n';
+    }
+  }
+  std::set<authority::SourceFaceTopologyKey> piecewiseFaces;
+  if (claude_u2_enabled()) {
+    for (const auto &[faceKey, orbits] : fragmentOrbits) {
+      if (orbits.size() > 1U) piecewiseFaces.insert(faceKey);
+    }
+    if (const auto failure = claude_u2_carriage_failure(
+            topology, network, arcs, walk, regionsInput, regions,
+            arcVisits, fragmentOrbits, nodeLoci);
+        failure.has_value()) {
+      return *failure;
+    }
+  }
   for (const auto &region : regions) {
     const auto orbit = region_orbit(region, walk);
     const RegionBoundaryProvenance boundaryProvenance =
@@ -1952,7 +2673,7 @@ RegionCertificatesBuildResult build_region_certificates(
     const auto built = build_region_certificate(
         topology, network, cutGraph, region, *orbit, arcById, nodeLoci,
         std::get<std::vector<authority::FieldSingularityId>>(singularities),
-        fragmentCorners, candidateVertices);
+        fragmentCorners, candidateVertices, piecewiseFaces);
     if (const auto *failure = std::get_if<GlobalTopologyPlanError>(&built)) {
       return annotate_boundary_walk_evidence(*failure);
     }
@@ -2689,6 +3410,10 @@ const char *global_topology_plan_error_code_name(
     return "SourceFaceCutPartitionFailed";
   case GlobalTopologyPlanErrorCode::SourceFaceCutOrbitNotOwned:
     return "SourceFaceCutOrbitNotOwned";
+  case GlobalTopologyPlanErrorCode::BoundaryTouchingPieceUndetermined:
+    return "BoundaryTouchingPieceUndetermined";
+  case GlobalTopologyPlanErrorCode::BoundaryArcCarriageViolation:
+    return "BoundaryArcCarriageViolation";
   case GlobalTopologyPlanErrorCode::InvalidCutGraphBinding:
     return "InvalidCutGraphBinding";
   }

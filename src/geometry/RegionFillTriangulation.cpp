@@ -1,14 +1,33 @@
 #include <directional/geometry/RegionFillTriangulation.h>
 
+#include "RegionTrialSwitches.h"
+
 #include <algorithm>
+#include <cstdio>
 #include <map>
 #include <set>
+#include <string>
 #include <utility>
 
 namespace directional::geometry {
 namespace {
 
 using Point = authority::ExactSourcePoint;
+
+// SCRATCH TRIAL diagnostic (stderr, CLAUDE_TRIAL_CORNER_REPORT only): which breakpoint refusal site fired.
+std::string trial_point_text(const Point &point) {
+  if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+    return "vertex=" + std::to_string(vertex->index());
+  }
+  if (std::get_if<authority::ExactSourceEdgePoint>(&point) != nullptr) return "edge-point";
+  return "face-point";
+}
+void trial_breakpoint_refusal(const int site, const authority::NetworkRegionId region,
+                              const std::string &detail) {
+  if (region_trial::corner_report()) {
+    std::fprintf(stderr, "BREAKPOINT_REFUSAL site=%d region=%zu %s\n", site, region.index(), detail.c_str());
+  }
+}
 using Rational = authority::FieldExactRational;
 using Barycentric = std::array<Rational, 3>;
 using Corners = std::array<authority::SourceVertexId, 3>;
@@ -181,11 +200,18 @@ RegionFillTriangulationResult triangulate_region(
   std::map<Point, std::vector<ConformityBreakpointId>> breakpointsAt;
   for (const RegionBoundaryScheduleSide &side : schedule.sides) {
     const ConformityScheduleEntry *entry = baseline.find_schedule(side.span);
-    if (entry == nullptr) return refused(Reason::BreakpointNotOnRegionBoundary, region);
+    if (entry == nullptr) {
+      trial_breakpoint_refusal(1, region, "no schedule entry for span_arc=" + std::to_string(side.span.network_arc().index()));
+      return refused(Reason::BreakpointNotOnRegionBoundary, region);
+    }
     for (EInt ordinal(0); ordinal <= entry->count; ordinal += EInt(1)) {
       const auto located = breakpoint_source_point(baseline, side.span, ordinal);
       const auto *point = std::get_if<Point>(&located);
-      if (point == nullptr) return refused(Reason::BreakpointNotOnRegionBoundary, region);
+      if (point == nullptr) {
+        trial_breakpoint_refusal(2, region, "span_arc=" + std::to_string(side.span.network_arc().index()) +
+                                                " ordinal=" + ordinal.to_string() + " not located on a source point");
+        return refused(Reason::BreakpointNotOnRegionBoundary, region);
+      }
       auto &ids = breakpointsAt[*point];
       const ConformityBreakpointId id{side.span, ordinal};
       if (std::find(ids.begin(), ids.end(), id) != ids.end()) continue;
@@ -208,12 +234,22 @@ RegionFillTriangulationResult triangulate_region(
         for (std::size_t k = 0U; k < ring.size(); ++k) {
           if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
           if (!strictly_between(ring[k], ring[(k + 1U) % ring.size()], *coordinates)) continue;
-          if (holder) return refused(Reason::BreakpointNotOnRegionBoundary, region);
+          if (holder) {
+            trial_breakpoint_refusal(3, region, "span_arc=" + std::to_string(side.span.network_arc().index()) +
+                                                    " ordinal=" + ordinal.to_string() + " " + trial_point_text(*point) +
+                                                    " lies on two fragment ring edges");
+            return refused(Reason::BreakpointNotOnRegionBoundary, region);
+          }
           holder = std::pair{f, k};
           holderCoordinates = coordinates;
         }
       }
-      if (!holder) return refused(Reason::BreakpointNotOnRegionBoundary, region);
+      if (!holder) {
+        trial_breakpoint_refusal(4, region, "span_arc=" + std::to_string(side.span.network_arc().index()) +
+                                                " ordinal=" + ordinal.to_string() + " " + trial_point_text(*point) +
+                                                " lies on no fragment ring edge");
+        return refused(Reason::BreakpointNotOnRegionBoundary, region);
+      }
       Fragment &fragment = fragments[holder->first];
       const auto at = static_cast<std::ptrdiff_t>(holder->second + 1U);
       fragment.ring.insert(fragment.ring.begin() + at, *point);
@@ -283,7 +319,8 @@ RegionFillTriangulationResult triangulate_region(
     }
     result.boundary.push_back(RegionFillBoundaryVertex{
         current, side, atCorner,
-        ids != breakpointsAt.end() ? ids->second : std::vector<ConformityBreakpointId>{}});
+        ids != breakpointsAt.end() ? ids->second : std::vector<ConformityBreakpointId>{},
+        std::nullopt});
     const auto next = nextOnBoundary.find(current);
     if (next == nextOnBoundary.end()) return refused(Reason::BoundaryNotOneCycle, region);
     current = next->second;
@@ -295,6 +332,7 @@ RegionFillTriangulationResult triangulate_region(
     (void)ids;
     const auto found = vertexOf.find(point);
     if (found == vertexOf.end() || boundaryIndex.count(found->second) == 0U) {
+      trial_breakpoint_refusal(5, region, trial_point_text(point) + " is not a region boundary vertex");
       return refused(Reason::BreakpointNotOnRegionBoundary, region);
     }
   }
@@ -384,6 +422,360 @@ RegionFillTriangulationResult triangulate_region(
   return result;
 }
 
+// SCRATCH TRIAL (rail/cut switch): a region whose walk uses one arc twice,
+// i.e. both banks of a self-glued seam. Its boundary is cut into one copy per
+// bank: ring vertices are joined only across interior ring edges, so the two
+// banks' copies of one source point stay distinct. Breakpoints go on the ring
+// edge of their own bank (the walk side's dart), never by position alone. The
+// seam certificate glues the banks later. Regions without a repeated arc keep
+// triangulate_region unchanged.
+bool region_repeats_an_arc(const GlobalTopologyRegion &region) {
+  std::set<authority::NetworkArcId> arcs;
+  for (const GlobalTopologyOrientedArc &side : region.boundary) {
+    if (!arcs.insert(side.arc).second) return true;
+  }
+  return false;
+}
+
+struct BankFragment {
+  authority::SourceFaceTopologyKey face;
+  Corners corners;
+  std::vector<Point> ring;
+  std::vector<Barycentric> coordinates;
+  std::vector<std::optional<RegionFillDart>> darts;
+  std::vector<std::vector<ConformityBreakpointId>> ids;
+};
+
+RegionFillTriangulationResult triangulate_region_by_bank(
+    const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
+    const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
+    const RegionFillDomain &domain, WorkBudget &work) {
+  const authority::NetworkRegionId region = domain.region;
+  const Rational zero = Rational::from_integer(0);
+  if (sides.corners.empty()) return refused(Reason::NoCornerSides, region);
+
+  std::vector<BankFragment> fragments;
+  fragments.reserve(domain.fragments.size());
+  for (const RegionFillFragment &source : domain.fragments) {
+    if (source.ringDarts.size() != source.ring.size()) {
+      return refused(Reason::InputMismatch, region);
+    }
+    BankFragment fragment{source.face, source.corners, {}, {}, source.ringDarts, {}};
+    for (const RegionFillVertex &vertex : source.ring) {
+      fragment.ring.push_back(vertex.point);
+      fragment.coordinates.push_back(vertex.barycentric);
+    }
+    fragment.ids.resize(fragment.ring.size());
+    fragments.push_back(std::move(fragment));
+  }
+
+  // Breakpoints: each placed once, on its own bank's ring edge, or identified
+  // with the bank's ring vertex it coincides with.
+  for (const RegionBoundaryScheduleSide &side : schedule.sides) {
+    const RegionFillDart bank{side.arc.arc, side.arc.orientation};
+    const ConformityScheduleEntry *entry = baseline.find_schedule(side.span);
+    if (entry == nullptr) {
+      trial_breakpoint_refusal(1, region, "no schedule entry for span_arc=" + std::to_string(side.span.network_arc().index()));
+      return refused(Reason::BreakpointNotOnRegionBoundary, region);
+    }
+    for (EInt ordinal(0); ordinal <= entry->count; ordinal += EInt(1)) {
+      const auto located = breakpoint_source_point(baseline, side.span, ordinal);
+      const auto *point = std::get_if<Point>(&located);
+      if (point == nullptr) {
+        trial_breakpoint_refusal(2, region, "span_arc=" + std::to_string(side.span.network_arc().index()) +
+                                                " ordinal=" + ordinal.to_string() + " not located on a source point");
+        return refused(Reason::BreakpointNotOnRegionBoundary, region);
+      }
+      const ConformityBreakpointId id{side.span, ordinal};
+      bool onBank = false;
+      for (BankFragment &fragment : fragments) {
+        const std::size_t count = fragment.ring.size();
+        for (std::size_t i = 0U; i < count && !onBank; ++i) {
+          if (fragment.ring[i] != *point) continue;
+          const bool adjacent = fragment.darts[i] == bank ||
+                                fragment.darts[(i + count - 1U) % count] == bank;
+          if (!adjacent) continue;
+          auto &ids = fragment.ids[i];
+          if (std::find(ids.begin(), ids.end(), id) == ids.end()) ids.push_back(id);
+          onBank = true;
+        }
+      }
+      if (onBank) continue;
+      std::optional<std::pair<std::size_t, std::size_t>> holder;
+      std::optional<Barycentric> holderCoordinates;
+      for (std::size_t f = 0U; f < fragments.size(); ++f) {
+        const auto coordinates = barycentric_in(fragments[f].corners, *point);
+        if (!coordinates) continue;
+        const auto &ring = fragments[f].coordinates;
+        for (std::size_t k = 0U; k < ring.size(); ++k) {
+          if (fragments[f].darts[k] != bank) continue;
+          if (!work.spend()) return refused(Reason::WorkLimitExceeded, region);
+          if (!strictly_between(ring[k], ring[(k + 1U) % ring.size()], *coordinates)) continue;
+          if (holder) {
+            trial_breakpoint_refusal(3, region, "span_arc=" + std::to_string(side.span.network_arc().index()) +
+                                                    " ordinal=" + ordinal.to_string() + " " + trial_point_text(*point) +
+                                                    " lies on two bank ring edges");
+            return refused(Reason::BreakpointNotOnRegionBoundary, region);
+          }
+          holder = std::pair{f, k};
+          holderCoordinates = coordinates;
+        }
+      }
+      if (!holder) {
+        trial_breakpoint_refusal(4, region, "span_arc=" + std::to_string(side.span.network_arc().index()) +
+                                                " ordinal=" + ordinal.to_string() + " " + trial_point_text(*point) +
+                                                " lies on no bank ring edge");
+        return refused(Reason::BreakpointNotOnRegionBoundary, region);
+      }
+      BankFragment &fragment = fragments[holder->first];
+      const auto at = static_cast<std::ptrdiff_t>(holder->second + 1U);
+      fragment.ring.insert(fragment.ring.begin() + at, *point);
+      fragment.coordinates.insert(fragment.coordinates.begin() + at, *holderCoordinates);
+      fragment.darts.insert(fragment.darts.begin() + at, bank);
+      fragment.ids.insert(fragment.ids.begin() + at, std::vector<ConformityBreakpointId>{id});
+    }
+  }
+
+  // Copies of ring vertices: one per fragment ring position. Copies are joined
+  // only across an interior ring edge shared with another fragment, so a bank
+  // arc piece separates the copies on its two sides.
+  std::vector<std::size_t> base(fragments.size() + 1U, 0U);
+  for (std::size_t f = 0U; f < fragments.size(); ++f) {
+    base[f + 1U] = base[f] + fragments[f].ring.size();
+  }
+  std::vector<std::size_t> parent(base.back());
+  for (std::size_t c = 0U; c < parent.size(); ++c) parent[c] = c;
+  const auto root_of = [&parent](std::size_t c) {
+    while (parent[c] != c) {
+      parent[c] = parent[parent[c]];
+      c = parent[c];
+    }
+    return c;
+  };
+  using Segment = std::pair<Point, Point>;
+  std::map<Segment, std::pair<std::size_t, std::size_t>> interior;
+  for (std::size_t f = 0U; f < fragments.size(); ++f) {
+    const std::size_t count = fragments[f].ring.size();
+    for (std::size_t i = 0U; i < count; ++i) {
+      if (fragments[f].darts[i]) continue;
+      const std::size_t next = (i + 1U) % count;
+      interior.emplace(Segment{fragments[f].ring[i], fragments[f].ring[next]},
+                       std::pair{base[f] + i, base[f] + next});
+    }
+  }
+  for (const auto &[segment, copies] : interior) {
+    const auto partner = interior.find(Segment{segment.second, segment.first});
+    if (partner == interior.end()) continue;
+    parent[root_of(copies.first)] = root_of(partner->second.second);
+    parent[root_of(copies.second)] = root_of(partner->second.first);
+  }
+
+  RegionFillTriangulation result{region, {}, {}, {}, 0U};
+  std::map<std::size_t, std::size_t> vertexOfRoot;
+  std::vector<std::size_t> vertexOfCopy(base.back(), 0U);
+  for (std::size_t f = 0U; f < fragments.size(); ++f) {
+    for (std::size_t i = 0U; i < fragments[f].ring.size(); ++i) {
+      const std::size_t root = root_of(base[f] + i);
+      const auto [found, inserted] = vertexOfRoot.emplace(root, result.vertices.size());
+      if (inserted) result.vertices.push_back(fragments[f].ring[i]);
+      vertexOfCopy[base[f] + i] = found->second;
+    }
+  }
+  std::vector<std::vector<ConformityBreakpointId>> idsOf(result.vertices.size());
+  for (std::size_t f = 0U; f < fragments.size(); ++f) {
+    for (std::size_t i = 0U; i < fragments[f].ring.size(); ++i) {
+      auto &list = idsOf[vertexOfCopy[base[f] + i]];
+      for (const ConformityBreakpointId &id : fragments[f].ids[i]) {
+        if (std::find(list.begin(), list.end(), id) == list.end()) list.push_back(id);
+      }
+    }
+  }
+
+  // Ear clipping per fragment, then the bank of every directed ring edge.
+  std::vector<Triangle> triangles;
+  std::map<std::pair<std::size_t, std::size_t>, RegionFillDart> dartOfEdge;
+  for (std::size_t f = 0U; f < fragments.size(); ++f) {
+    auto ears = clip_ears(fragments[f].coordinates, work);
+    if (const auto *reason = std::get_if<Reason>(&ears)) return refused(*reason, region);
+    for (const auto &ear : std::get<std::vector<std::array<std::size_t, 3>>>(ears)) {
+      triangles.push_back(Triangle{{vertexOfCopy[base[f] + ear[0]], vertexOfCopy[base[f] + ear[1]],
+                                    vertexOfCopy[base[f] + ear[2]]},
+                                   fragments[f].face, fragments[f].corners});
+    }
+    const std::size_t count = fragments[f].ring.size();
+    for (std::size_t i = 0U; i < count; ++i) {
+      if (!fragments[f].darts[i]) continue;
+      dartOfEdge.insert_or_assign({vertexOfCopy[base[f] + i], vertexOfCopy[base[f] + (i + 1U) % count]},
+                                  *fragments[f].darts[i]);
+    }
+  }
+
+  // The boundary: directed edges whose reverse is not used.
+  std::map<std::pair<std::size_t, std::size_t>, std::size_t> directed;
+  for (std::size_t t = 0U; t < triangles.size(); ++t) {
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      const std::pair edge{triangles[t].vertices[k], triangles[t].vertices[(k + 1U) % 3U]};
+      if (!directed.emplace(edge, t).second) {
+        return refused(Reason::BoundaryNotOneCycle, region);
+      }
+    }
+  }
+  std::map<std::size_t, std::size_t> nextOnBoundary;
+  for (const auto &[edge, triangle] : directed) {
+    (void)triangle;
+    if (directed.count({edge.second, edge.first}) != 0U) continue;
+    if (!nextOnBoundary.emplace(edge.first, edge.second).second) {
+      return refused(Reason::BoundaryNotOneCycle, region);
+    }
+  }
+  // Each corner is the first copy of its side's bank, and must be the walk's start point.
+  std::vector<std::size_t> cornerVertices;
+  for (const RegionBoundaryCorner &corner : sides.corners) {
+    if (corner.scheduleSide >= schedule.sides.size()) {
+      return refused(Reason::InputMismatch, region);
+    }
+    const RegionBoundaryScheduleSide &walk = schedule.sides[corner.scheduleSide];
+    const RegionFillDart bank{walk.arc.arc, walk.arc.orientation};
+    std::optional<std::size_t> found;
+    for (std::size_t f = 0U; f < fragments.size(); ++f) {
+      const std::size_t count = fragments[f].ring.size();
+      for (std::size_t i = 0U; i < count; ++i) {
+        if (fragments[f].darts[i] != bank || fragments[f].darts[(i + count - 1U) % count] == bank) continue;
+        if (found) return refused(Reason::BoundaryNotOneCycle, region);
+        found = vertexOfCopy[base[f] + i];
+      }
+    }
+    const auto point = side_start_point(topology, walk);
+    if (!found || !point || *point != result.vertices[*found]) {
+      return refused(Reason::BoundaryNotOneCycle, region);
+    }
+    cornerVertices.push_back(*found);
+  }
+  std::size_t side = 0U;
+  std::size_t current = cornerVertices.front();
+  std::map<std::size_t, std::size_t> boundaryIndex;
+  do {
+    const bool corner =
+        side + 1U < cornerVertices.size() && current == cornerVertices[side + 1U];
+    if (corner) ++side;
+    const bool atCorner = current == cornerVertices[side];
+    if (!boundaryIndex.emplace(current, result.boundary.size()).second) {
+      return refused(Reason::BoundaryNotOneCycle, region);
+    }
+    const auto next = nextOnBoundary.find(current);
+    if (next == nextOnBoundary.end()) return refused(Reason::BoundaryNotOneCycle, region);
+    std::optional<RegionFillDart> bank;
+    if (const auto found = dartOfEdge.find({current, next->second}); found != dartOfEdge.end()) {
+      bank = found->second;
+    }
+    result.boundary.push_back(RegionFillBoundaryVertex{current, side, atCorner, idsOf[current], bank});
+    // SCRATCH TRIAL diagnostic (corner-report switch only): the boundary copies in walk order.
+    if (region_trial::corner_report()) {
+      std::fprintf(stderr, "BANK_WALK region=%zu pos=%zu vertex=%zu side=%zu corner=%d dart=%s\n",
+                   region.index(), result.boundary.size() - 1U, current, side, atCorner ? 1 : 0,
+                   bank ? (std::to_string(bank->arc.index()) +
+                           (bank->orientation == authority::Orientation::Forward ? "+" : "-"))
+                              .c_str()
+                        : "none");
+    }
+    current = next->second;
+  } while (current != cornerVertices.front());
+  if (side + 1U != cornerVertices.size() || result.boundary.size() != nextOnBoundary.size()) {
+    return refused(Reason::BoundaryNotOneCycle, region);
+  }
+  for (std::size_t v = 0U; v < idsOf.size(); ++v) {
+    if (!idsOf[v].empty() && boundaryIndex.count(v) == 0U) {
+      trial_breakpoint_refusal(5, region, trial_point_text(result.vertices[v]) + " is not a region boundary vertex");
+      return refused(Reason::BreakpointNotOnRegionBoundary, region);
+    }
+  }
+
+  // Logical sides of a boundary vertex: its own, and the previous one at a corner.
+  const std::size_t sideCount = cornerVertices.size();
+  const auto shares_side = [&](const std::size_t u, const std::size_t v) {
+    const auto first = boundaryIndex.find(u);
+    const auto second = boundaryIndex.find(v);
+    if (first == boundaryIndex.end() || second == boundaryIndex.end()) return false;
+    const auto &a = result.boundary[first->second];
+    const auto &b = result.boundary[second->second];
+    const auto previous = [&](const RegionFillBoundaryVertex &vertex) {
+      return (vertex.side + sideCount - 1U) % sideCount;
+    };
+    return a.side == b.side || (a.corner && previous(a) == b.side) ||
+           (b.corner && previous(b) == a.side) ||
+           (a.corner && b.corner && previous(a) == previous(b));
+  };
+  std::map<Point, std::size_t> vertexOfPoint;
+  for (std::size_t v = 0U; v < result.vertices.size(); ++v) {
+    vertexOfPoint.emplace(result.vertices[v], v);
+  }
+  const auto find_dividing_edge = [&]() -> std::optional<std::pair<std::size_t, std::size_t>> {
+    for (const Triangle &triangle : triangles) {
+      for (std::size_t k = 0U; k < 3U; ++k) {
+        const std::size_t u = triangle.vertices[k];
+        const std::size_t v = triangle.vertices[(k + 1U) % 3U];
+        if (!work.spend()) return std::pair{u, u};
+        if (u < v && directed.count({v, u}) != 0U && shares_side(u, v)) return std::pair{u, v};
+      }
+    }
+    return std::nullopt;
+  };
+  for (auto edge = find_dividing_edge(); edge; edge = find_dividing_edge()) {
+    const auto [u, v] = *edge;
+    if (u == v) return refused(Reason::WorkLimitExceeded, region);
+    const auto split_side = [&](const std::size_t from, const std::size_t to, const std::size_t m) {
+      const std::size_t t = directed.at({from, to});
+      Triangle triangle = triangles[t];
+      std::size_t k = 0U;
+      while (triangle.vertices[k] != from) ++k;
+      const std::size_t w = triangle.vertices[(k + 2U) % 3U];
+      for (std::size_t e = 0U; e < 3U; ++e) {
+        directed.erase({triangle.vertices[e], triangle.vertices[(e + 1U) % 3U]});
+      }
+      triangles[t] = Triangle{{from, m, w}, triangle.face, triangle.corners};
+      triangles.push_back(Triangle{{m, to, w}, triangle.face, triangle.corners});
+      for (const std::size_t index : {t, triangles.size() - 1U}) {
+        for (std::size_t e = 0U; e < 3U; ++e) {
+          directed[{triangles[index].vertices[e], triangles[index].vertices[(e + 1U) % 3U]}] = index;
+        }
+      }
+    };
+    const Triangle &host = triangles[directed.at({u, v})];
+    const auto first = barycentric_in(host.corners, result.vertices[u]);
+    const auto second = barycentric_in(host.corners, result.vertices[v]);
+    if (!first || !second) return refused(Reason::DividingEdgeOnOneSide, region);
+    const Rational half = *Rational::from_exact_fraction(EInt(1), EInt(2));
+    Barycentric midpoint{zero, zero, zero};
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      midpoint[k] = ((*first)[k] + (*second)[k]) * half;
+    }
+    const auto point = authority::canonical_exact_source_face_point_in_corner_order(
+        host.face, host.corners, midpoint);
+    if (!point || vertexOfPoint.count(point.value()) != 0U) {
+      return refused(Reason::DividingEdgeOnOneSide, region);
+    }
+    const std::size_t m = result.vertices.size();
+    result.vertices.push_back(point.value());
+    idsOf.emplace_back();
+    vertexOfPoint.emplace(point.value(), m);
+    split_side(u, v, m);
+    split_side(v, u, m);
+    ++result.midpointSplits;
+  }
+  for (const auto &[edge, triangle] : directed) {
+    (void)triangle;
+    if (directed.count({edge.second, edge.first}) != 0U && shares_side(edge.first, edge.second)) {
+      return refused(Reason::DividingEdgeOnOneSide, region);
+    }
+  }
+
+  result.triangles.reserve(triangles.size());
+  for (const Triangle &triangle : triangles) {
+    result.triangles.push_back(RegionFillTriangle{triangle.vertices, triangle.face});
+  }
+  return result;
+}
+
 } // namespace
 
 const char *region_fill_triangulation_failure_reason_name(
@@ -429,8 +821,10 @@ std::vector<RegionFillTriangulationResult> triangulate_region_fill_domains(
       continue;
     }
     WorkBudget work(workLimit);
+    const bool byBank = region_trial::rail_and_cut_corner_facts() && region_repeats_an_arc(regions[r]);
     results.push_back(
-        triangulate_region(topology, baseline, schedules[r], (*sides)[r], domains[r], work));
+        byBank ? triangulate_region_by_bank(topology, baseline, schedules[r], (*sides)[r], domains[r], work)
+               : triangulate_region(topology, baseline, schedules[r], (*sides)[r], domains[r], work));
   }
   return results;
 }

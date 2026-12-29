@@ -1,10 +1,15 @@
 #include <directional/authority/SourceCanonicalOrder.h>
 #include <directional/core/TriMesh.h>
 #include <directional/geometry/SurfaceArrangement.h>
+#include <directional/geometry/CLAUDE_tf_tangent.h>
+#include <optional>
 #include <directional/geometry/SourceChartTransitions.h>
 #include <directional/numerics/ExactGeometry.h>
 
 #include <algorithm>
+#include <cstdlib>
+#include <cstdio>
+#include <iostream>
 #include <functional>
 #include <iterator>
 
@@ -848,29 +853,42 @@ int node_source_vertex_id(const SurfaceArrangementNode &node,
   return vertex;
 }
 
+// CLAUDE_V_FAIL probe (scratch only): prints only while the gate probe calls the vertex branch.
+static bool claudeVertexProbeActive = false;
+static bool claude_vertex_fail(const int line) {
+  if (claudeVertexProbeActive) {
+    std::fprintf(stderr, "CLAUDE_V_FAIL line=%d\n", line);
+  }
+  return false;
+}
+
 bool intrinsic_vertex_outgoing_parameter(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const VertexFanWedges &wedges,
     const std::vector<SurfaceArrangementNode> &nodes,
     const SurfaceArrangementHalfedge &halfedge, const int sourceVertex,
-    double &parameter, VertexFanKey &fanKey) {
+    double &parameter, VertexFanKey &fanKey,
+    const TfEdgeThresholds *tfThresholds = nullptr) {
   if (halfedge.from < 0 || halfedge.to < 0 ||
       halfedge.from >= static_cast<int>(nodes.size()) ||
       halfedge.to >= static_cast<int>(nodes.size()) ||
       halfedge.sourceFace < 0 || halfedge.sourceFace >= faces.rows()) {
-    return false;
+    return claude_vertex_fail(__LINE__);
   }
   const int corner =
       face_vertex_corner(faces, halfedge.sourceFace, sourceVertex);
   const auto found = wedges.find({halfedge.sourceFace, sourceVertex});
+  if (claudeVertexProbeActive) {
+    std::fprintf(stderr, "CLAUDE_V_WEDGE corner=%d found=%d cornerAngle=%.17g sourceFace=%d sourceVertex=%d\n", corner, found != wedges.end() ? 1 : 0, found != wedges.end() ? found->second.cornerAngle : -1.0, halfedge.sourceFace, sourceVertex);
+  }
   if (corner < 0 || found == wedges.end() ||
       !(found->second.cornerAngle > 1.0e-14)) {
-    return false;
+    return claude_vertex_fail(__LINE__);
   }
   const Eigen::RowVector3d toBarycentric = node_barycentric_on_face(
       nodes[static_cast<std::size_t>(halfedge.to)], halfedge.sourceFace);
   if (!toBarycentric.allFinite()) {
-    return false;
+    return claude_vertex_fail(__LINE__);
   }
 
   const Eigen::RowVector3d origin = vertices.row(sourceVertex);
@@ -886,7 +904,7 @@ bool intrinsic_vertex_outgoing_parameter(
   const double directionNorm = direction.norm();
   if (!(startNorm > 1.0e-14) || !(directionNorm > 1.0e-14) ||
       !(normal.norm() > 1.0e-14)) {
-    return false;
+    return claude_vertex_fail(__LINE__);
   }
   start /= startNorm;
   direction /= directionNorm;
@@ -898,14 +916,50 @@ bool intrinsic_vertex_outgoing_parameter(
     localAngle += twoPi;
   }
   const double cornerAngle = found->second.cornerAngle;
-  if (localAngle < -1.0e-10 || localAngle > cornerAngle + 1.0e-10) {
-    return false;
+  if (claudeVertexProbeActive) {
+    std::fprintf(stderr, "CLAUDE_V_ANGLE localAngle=%.17g cornerAngle=%.17g startNorm=%.17g directionNorm=%.17g\n", localAngle, cornerAngle, startNorm, directionNorm);
+  }
+  // CLAUDE_TF_TANGENT (scratch). A to-point within the coincidence threshold of a wedge side is on that side:
+  // it takes the side's own parameter (0 for the start side, the corner angle for the end side) and a key whose
+  // other coefficient is exactly zero. Both sides tangent is the apex, refused as the zero key was before.
+  bool tfStartTangent = false;
+  bool tfEndTangent = false;
+  if (surface_arrangement_detail::tf_tangent_switch_on()) {
+    if (tfThresholds == nullptr) return claude_vertex_fail(__LINE__);
+    const surface_arrangement_detail::TfFace tfFace =
+        surface_arrangement_detail::make_tf_face(vertices, faces,
+                                                 halfedge.sourceFace,
+                                                 *tfThresholds);
+    const surface_arrangement_detail::TfWedgeDecision tfDecision =
+        surface_arrangement_detail::tf_wedge_decision(
+            tfFace, corner,
+            {toBarycentric[0], toBarycentric[1], toBarycentric[2]});
+    if (!tfDecision.accepted) {
+      std::fprintf(stderr, "CLAUDE_TF_REFUSE kind=vertex halfedge=%d\n",
+                   halfedge.id);
+      return claude_vertex_fail(__LINE__);
+    }
+    tfStartTangent = tfDecision.startTangent;
+    tfEndTangent = tfDecision.endTangent;
+    if (tfStartTangent) {
+      localAngle = 0.0;
+    } else if (tfEndTangent) {
+      localAngle = cornerAngle;
+    } else if (!(localAngle > 0.0 && localAngle < cornerAngle)) {
+      std::fprintf(stderr,
+                   "CLAUDE_TF_REFUSE kind=vertex halfedge=%d reason=angle\n",
+                   halfedge.id);
+      return claude_vertex_fail(__LINE__);
+    }
+  } else if (localAngle < -1.0e-10 || localAngle > cornerAngle + 1.0e-10) {
+    return claude_vertex_fail(__LINE__);
   }
   const auto cornerKey = vertex_corner_exact_direction(
-      toBarycentric[(corner + 1) % 3], toBarycentric[(corner + 2) % 3]);
+      tfEndTangent ? 0.0 : toBarycentric[(corner + 1) % 3],
+      tfStartTangent ? 0.0 : toBarycentric[(corner + 2) % 3]);
   if (exact_predicates::exact_sign(cornerKey[0]) == 0 &&
       exact_predicates::exact_sign(cornerKey[1]) == 0) {
-    return false;
+    return claude_vertex_fail(__LINE__);
   }
   fanKey = canonical_vertex_fan_key(found->second.order,
                                     found->second.faceCount,
@@ -2446,11 +2500,37 @@ SurfaceCellComplex build_surface_cell_complex(
   bool directedIncidenceValid = transitionGraph.available();
   const auto record_incidence_failure =
       [&](const SurfaceArrangementIncidenceFailure failure, const int node,
-          const int halfedge, const int twin, const int next) {
+          const int halfedge, const int twin, const int next,
+          const unsigned int claudeLine = __builtin_LINE()) {
         directedIncidenceValid = false;
         embeddingValid = false;
         if (complex.diagnostics.incidenceFailure ==
             SurfaceArrangementIncidenceFailure::None) {
+          if (std::getenv("CLAUDE_ARR_SITE") != nullptr) {
+            std::cerr << "CLAUDE_ARR_SITE line=" << claudeLine
+                      << " failure=" << static_cast<int>(failure)
+                      << " node=" << node << " halfedge=" << halfedge
+                      << " twin=" << twin << " next=" << next;
+            if (node >= 0 &&
+                node < static_cast<int>(complex.nodes.size())) {
+              const auto &site = complex.nodes[static_cast<std::size_t>(node)];
+              std::cerr << " nodeSourceFace=" << site.sourceFace
+                        << " nodeSourceEdge=" << site.sourceEdge
+                        << " occurrenceFaces=";
+              for (const auto &occurrence : site.occurrences) {
+                std::cerr << occurrence.sourceFace << ",";
+              }
+            }
+            if (halfedge >= 0 &&
+                halfedge < static_cast<int>(complex.halfedges.size())) {
+              const auto &edge =
+                  complex.halfedges[static_cast<std::size_t>(halfedge)];
+              std::cerr << " halfedgeSourceFace=" << edge.sourceFace
+                        << " halfedgeSourceArc=" << edge.sourceArc
+                        << " from=" << edge.from << " to=" << edge.to;
+            }
+            std::cerr << '\n';
+          }
           complex.diagnostics.incidenceFailure = failure;
           complex.diagnostics.incidenceFailureNode = node;
           complex.diagnostics.incidenceFailureHalfedge = halfedge;
@@ -2600,6 +2680,15 @@ SurfaceCellComplex build_surface_cell_complex(
         return std::vector<SourceChartScope>(charts.begin(), charts.end());
       };
 
+  // CLAUDE_TF_TANGENT (scratch): per-edge coincidence thresholds, built once per arrangement build while the
+  // switch is on. The product path neither builds nor reads them.
+  std::optional<surface_arrangement_detail::TfEdgeThresholds> claudeTfStorage;
+  const surface_arrangement_detail::TfEdgeThresholds *tfEdgeThresholds = nullptr;
+  if (surface_arrangement_detail::tf_tangent_switch_on()) {
+    claudeTfStorage =
+        surface_arrangement_detail::TfEdgeThresholds::build(vertices, faces);
+    tfEdgeThresholds = &*claudeTfStorage;
+  }
   const auto node_point_on_chart =
       [&](const int nodeId, const SourceChartScope &chart,
           SurfacePoint &point) {
@@ -2657,6 +2746,21 @@ SurfaceCellComplex build_surface_cell_complex(
     return signature;
   };
 
+  // CLAUDE_E_FAIL probe (scratch only): prints only while the gate probe calls this lambda.
+  bool claudeProbeActive = false;
+  const auto claude_e_fail = [&](const int line) {
+    if (claudeProbeActive) {
+      std::fprintf(stderr, "CLAUDE_E_FAIL line=%d\n", line);
+    }
+    return false;
+  };
+  const auto claude_e_finite = [&](const int line, const double value) {
+    const bool finite = std::isfinite(value);
+    if (!finite && claudeProbeActive) {
+      std::fprintf(stderr, "CLAUDE_E_FAIL line=%d why=nonfinite\n", line);
+    }
+    return finite;
+  };
   const auto directed_chart_parameter =
       [&](const SurfaceArrangementHalfedge &halfedge,
           const SourceChartScope &chart, const ResolvedSourceEntity &entity,
@@ -2666,16 +2770,19 @@ SurfaceCellComplex build_surface_cell_complex(
         SurfacePoint toPoint;
         if (!node_point_on_chart(halfedge.from, chart, fromPoint) ||
             !node_point_on_chart(halfedge.to, chart, toPoint)) {
-          return false;
+          return claude_e_fail(__LINE__);
         }
         const Eigen::RowVector3d fromBary = fromPoint.barycentric.transpose();
         const Eigen::RowVector3d toBary = toPoint.barycentric.transpose();
         const Eigen::Vector2d fromUv = bary_to_uv(fromBary);
         const Eigen::Vector2d toUv = bary_to_uv(toBary);
         const Eigen::Vector2d directionUv = toUv - fromUv;
+        if (claudeProbeActive) {
+          std::fprintf(stderr, "CLAUDE_E_UV fromUv=%.17g,%.17g toUv=%.17g,%.17g dir2=%.17g kind=%d\n", fromUv[0], fromUv[1], toUv[0], toUv[1], directionUv.squaredNorm(), static_cast<int>(entity.kind()));
+        }
         if (!(directionUv.squaredNorm() > 1.0e-28) ||
             !directionUv.allFinite()) {
-          return false;
+          return claude_e_fail(__LINE__);
         }
         // uv is the stored barycentric pair (bary[1], bary[2]), so the exact
         // difference of the decoded binary64 endpoints is nonzero whenever
@@ -2692,16 +2799,17 @@ SurfaceCellComplex build_surface_cell_complex(
         if (entity.kind() == SourceEntityKind::SourceVertex) {
           const auto *vertexSupport =
               std::get_if<authority::SourceVertexSupport>(&entity.support);
-          if (vertexSupport == nullptr) return false;
+          if (vertexSupport == nullptr) return claude_e_fail(__LINE__);
           SurfaceArrangementHalfedge chartHalfedge = halfedge;
           chartHalfedge.sourceFace = chart_source_face(chart);
           chartHalfedge.sourceChart = chart.chart;
           VertexFanKey fanKey;
+          claudeVertexProbeActive = claudeProbeActive;
           if (!intrinsic_vertex_outgoing_parameter(
                   vertices, faces, vertexFanWedges, complex.nodes, chartHalfedge,
                   static_cast<int>(vertexSupport->vertex.index()), parameter,
-                  fanKey)) {
-            return false;
+                  fanKey, tfEdgeThresholds)) {
+            return claude_e_fail(__LINE__);
           }
           fanOrder = fanKey.fanOrder;
           exactDirection = fanKey.corner;
@@ -2710,14 +2818,14 @@ SurfaceCellComplex build_surface_cell_complex(
         if (entity.kind() == SourceEntityKind::SourceEdge) {
           const auto *edgeSupport =
               std::get_if<authority::SourceEdgeSupport>(&entity.support);
-          if (edgeSupport == nullptr) return false;
+          if (edgeSupport == nullptr) return claude_e_fail(__LINE__);
           const int lowVertex =
               static_cast<int>(edgeSupport->edge.first().index());
           const int highVertex =
               static_cast<int>(edgeSupport->edge.second().index());
           if (lowVertex < 0 || highVertex < 0 || lowVertex >= vertices.rows() ||
               highVertex >= vertices.rows()) {
-            return false;
+            return claude_e_fail(__LINE__);
           }
           int thirdVertex = -1;
           for (int corner = 0; corner < 3; ++corner) {
@@ -2728,13 +2836,13 @@ SurfaceCellComplex build_surface_cell_complex(
             }
           }
           if (thirdVertex < 0) {
-            return false;
+            return claude_e_fail(__LINE__);
           }
           Eigen::RowVector3d edgeDirection =
               vertices.row(highVertex) - vertices.row(lowVertex);
           const double edgeNorm = edgeDirection.norm();
           if (!(edgeNorm > 1.0e-14) || !std::isfinite(edgeNorm)) {
-            return false;
+            return claude_e_fail(__LINE__);
           }
           edgeDirection /= edgeNorm;
           const Eigen::RowVector3d fromPosition = barycentric_position(
@@ -2744,7 +2852,7 @@ SurfaceCellComplex build_surface_cell_complex(
           Eigen::RowVector3d direction = toPosition - fromPosition;
           const double directionNorm = direction.norm();
           if (!(directionNorm > 1.0e-14) || !std::isfinite(directionNorm)) {
-            return false;
+            return claude_e_fail(__LINE__);
           }
           direction /= directionNorm;
           const Eigen::RowVector3d edgeOrigin = vertices.row(lowVertex);
@@ -2753,15 +2861,50 @@ SurfaceCellComplex build_surface_cell_complex(
           inward -= inward.dot(edgeDirection) * edgeDirection;
           const double inwardNorm = inward.norm();
           if (!(inwardNorm > 1.0e-14) || !std::isfinite(inwardNorm)) {
-            return false;
+            return claude_e_fail(__LINE__);
           }
           inward /= inwardNorm;
           double y = direction.dot(inward);
-          if (y < -1.0e-10) {
-            return false;
+          if (claudeProbeActive) {
+            std::fprintf(stderr, "CLAUDE_E_EDGE y=%.17g edgeNorm=%.17g directionNorm=%.17g inwardNorm=%.17g\n", y, edgeNorm, directionNorm, inwardNorm);
+          }
+          // CLAUDE_TF_TANGENT (scratch). A to-point within the coincidence threshold of the chart edge is tangent:
+          // its key has zero inward component and its parameter is the edge's own (0 or pi). Beyond the threshold
+          // inward it is accepted as before; beyond it outward, or outside the chart face, it is refused.
+          bool tfTangent = false;
+          if (surface_arrangement_detail::tf_tangent_switch_on()) {
+            if (tfEdgeThresholds == nullptr) return claude_e_fail(__LINE__);
+            const int tfChartFace = chart_source_face(chart);
+            int tfThirdLocal = -1;
+            for (int corner = 0; corner < 3; ++corner) {
+              if (faces(tfChartFace, corner) == thirdVertex) {
+                tfThirdLocal = corner;
+              }
+            }
+            const surface_arrangement_detail::TfFace tfFace =
+                surface_arrangement_detail::make_tf_face(
+                    vertices, faces, tfChartFace, *tfEdgeThresholds);
+            const surface_arrangement_detail::TfEdgeDecision tfDecision =
+                surface_arrangement_detail::tf_edge_decision(
+                    tfFace, tfThirdLocal, {toBary[0], toBary[1], toBary[2]});
+            if (!tfDecision.accepted) {
+              std::fprintf(stderr,
+                           "CLAUDE_TF_REFUSE kind=edge halfedge=%d reason=outside_face\n",
+                           halfedge.id);
+              return claude_e_fail(__LINE__);
+            }
+            tfTangent = tfDecision.tangent;
+            if (!tfTangent && !(y > 0.0)) {
+              std::fprintf(stderr,
+                           "CLAUDE_TF_REFUSE kind=edge halfedge=%d reason=inward_double\n",
+                           halfedge.id);
+              return claude_e_fail(__LINE__);
+            }
+          } else if (y < -1.0e-10) {
+            return claude_e_fail(__LINE__);
           }
           y = std::max(0.0, y);
-          parameter = std::atan2(y, direction.dot(edgeDirection));
+          parameter = tfTangent ? 0.0 : std::atan2(y, direction.dot(edgeDirection));
           // The angle runs from the canonical low->high direction into this
           // face. It is counterclockwise only on the face that traverses
           // low->high; the opposite face measures its clockwise complement.
@@ -2796,19 +2939,40 @@ SurfaceCellComplex build_surface_cell_complex(
                 displacement,
                 exact_predicates::exact_scale(weight, cornerPosition));
           }
-          exactDirection = surface_arrangement_detail::source_edge_exact_direction(
-              displacement, exact_vertex(lowVertex), exact_vertex(highVertex),
-              exact_vertex(thirdVertex), lowToHigh);
-          return std::isfinite(parameter);
+          if (surface_arrangement_detail::tf_tangent_switch_on()) {
+            bool tfConsistent = true;
+            exactDirection = surface_arrangement_detail::tf_edge_exact_direction(
+                displacement, exact_vertex(lowVertex), exact_vertex(highVertex),
+                exact_vertex(thirdVertex), lowToHigh, tfTangent, tfConsistent);
+            if (!tfConsistent ||
+                (exact_predicates::exact_sign(exactDirection[0]) == 0 &&
+                 exact_predicates::exact_sign(exactDirection[1]) == 0)) {
+              std::fprintf(stderr,
+                           "CLAUDE_TF_REFUSE kind=edge halfedge=%d reason=key\n",
+                           halfedge.id);
+              return claude_e_fail(__LINE__);
+            }
+            if (tfTangent) {
+              // The side's own parameter, from the exact sign of the along-edge component: 0 forward, pi backward.
+              parameter = exact_predicates::exact_sign(exactDirection[0]) > 0
+                              ? 0.0
+                              : std::acos(-1.0);
+            }
+          } else {
+            exactDirection = surface_arrangement_detail::source_edge_exact_direction(
+                displacement, exact_vertex(lowVertex), exact_vertex(highVertex),
+                exact_vertex(thirdVertex), lowToHigh);
+          }
+          return claude_e_finite(__LINE__, parameter);
         }
         if (entity.kind() == SourceEntityKind::FaceInterior) {
           parameter = std::atan2(directionUv.y(), directionUv.x());
           if (parameter < 0.0) {
             parameter += 6.283185307179586476925286766559;
           }
-          return std::isfinite(parameter);
+          return claude_e_finite(__LINE__, parameter);
         }
-        return false;
+        return claude_e_fail(__LINE__);
       };
 
   std::vector<int> candidateNext(complex.halfedges.size(), -1);
@@ -2979,10 +3143,121 @@ SurfaceCellComplex build_surface_cell_complex(
                std::map<int, std::vector<DirectedWedgeWitness>>,
                DirectedWedgeKeyLess>;
   std::vector<DirectedWedgeMap> wedgeWitnesses(complex.nodes.size());
+  // CLAUDE_ARR_GATES probe (scratch only; env-gated; reads state, changes no result).
+  static int claudeGateCall = 0;
+  ++claudeGateCall;
+  const bool claudeGatesOn = std::getenv("CLAUDE_ARR_GATES") != nullptr;
+  const auto claude_gate_probe =
+      [&](const SurfaceArrangementHalfedge &halfedge) {
+        const auto charts = halfedge_source_charts(halfedge);
+        std::fprintf(
+            stderr,
+            "CLAUDE_GATE call=%d halfedge=%lld from=%lld to=%lld family=%lld "
+            "strand=%lld featureClass=%lld hardFeature=%d layoutSupport=%d "
+            "sourceArc=%lld sourceFace=%lld sourceChartSet=%d provenance=%zu "
+            "candidates=%zu\n",
+            claudeGateCall, static_cast<long long>(halfedge.id),
+            static_cast<long long>(halfedge.from),
+            static_cast<long long>(halfedge.to),
+            static_cast<long long>(halfedge.family),
+            static_cast<long long>(halfedge.strand),
+            static_cast<long long>(halfedge.featureClass),
+            halfedge.hardFeature ? 1 : 0, halfedge.layoutSupport ? 1 : 0,
+            static_cast<long long>(halfedge.sourceArc),
+            static_cast<long long>(halfedge.sourceFace),
+            halfedge.sourceChart.has_value() ? 1 : 0, halfedge.provenance.size(),
+            charts.size());
+        for (const SurfaceArrangementProvenance &entry : halfedge.provenance) {
+          const bool inRange =
+              entry.sourceFace >= 0 && entry.sourceFace < faces.rows();
+          const bool published =
+              inRange && transitionGraph.chart(entry.sourceFace).has_value();
+          const bool equal =
+              published && entry.sourceChart.has_value() &&
+              !(transitionGraph.chart(entry.sourceFace).value() !=
+                entry.sourceChart.value());
+          std::fprintf(stderr,
+                       "CLAUDE_GATE_PROV call=%d halfedge=%lld face=%lld "
+                       "chartSet=%d published=%d equal=%d\n",
+                       claudeGateCall, static_cast<long long>(halfedge.id),
+                       static_cast<long long>(entry.sourceFace),
+                       entry.sourceChart.has_value() ? 1 : 0,
+                       published ? 1 : 0, equal ? 1 : 0);
+        }
+        for (const SourceChartScope &chart : charts) {
+          const bool available = transitionGraph.available();
+          const auto component =
+              transitionGraph.chart_component(chart.sourceFace);
+          const bool gateB = available && component >= 0;
+          SurfacePoint point;
+          const bool gateC =
+              gateB && node_point_on_chart(halfedge.from, chart, point);
+          bool gateD = false;
+          bool gateE = false;
+          bool toOnChart = false;
+          if (gateC) {
+            const auto entity = transitionGraph.resolve_entity(point);
+            gateD = entity.has_value() && entity->valid();
+            if (gateD) {
+              SurfacePoint toPoint;
+              toOnChart = node_point_on_chart(halfedge.to, chart, toPoint);
+              double parameter = 0.0;
+              double leftScore = 0.0;
+              exact_predicates::ExactPoint2 exactDirection;
+              int fanOrder = 0;
+              std::fprintf(stderr, "CLAUDE_GATE_KIND call=%d halfedge=%lld kind=%d\n", claudeGateCall, static_cast<long long>(halfedge.id), static_cast<int>(entity->kind()));
+              claudeProbeActive = true;
+              gateE = directed_chart_parameter(halfedge, chart, *entity,
+                                               parameter, leftScore,
+                                               exactDirection, fanOrder);
+              claudeProbeActive = false;
+              claudeVertexProbeActive = false;
+            }
+          }
+          std::fprintf(stderr,
+                       "CLAUDE_GATE_CAND call=%d halfedge=%lld chartFace=%lld "
+                       "chartComponent=%lld B=%d C=%d D=%d E=%d toOnChart=%d\n",
+                       claudeGateCall, static_cast<long long>(halfedge.id),
+                       static_cast<long long>(chart.sourceFace),
+                       static_cast<long long>(component), gateB ? 1 : 0,
+                       gateC ? 1 : 0, gateD ? 1 : 0, gateE ? 1 : 0,
+                       toOnChart ? 1 : 0);
+        }
+        const SurfaceArrangementNode &node =
+            complex.nodes[static_cast<std::size_t>(halfedge.from)];
+        std::fprintf(
+            stderr,
+            "CLAUDE_GATE_NODE call=%d halfedge=%lld node=%lld sourceFace=%lld "
+            "sourceEdge=%lld sourceEdgeParameter=%.17g bary=%.17g,%.17g,%.17g "
+            "hardBarrier=%d regionSet=%d chartSet=%d occurrences=%zu\n",
+            claudeGateCall, static_cast<long long>(halfedge.id),
+            static_cast<long long>(node.id),
+            static_cast<long long>(node.sourceFace),
+            static_cast<long long>(node.sourceEdge), node.sourceEdgeParameter,
+            node.barycentric(0), node.barycentric(1), node.barycentric(2),
+            node.hardBarrierCrossing ? 1 : 0,
+            node.sourceTopologyRegion.has_value() ? 1 : 0,
+            node.sourceChart.has_value() ? 1 : 0, node.occurrences.size());
+        for (const SurfaceArrangementNodeOccurrence &occurrence :
+             node.occurrences) {
+          std::fprintf(
+              stderr,
+              "CLAUDE_GATE_OCC call=%d node=%lld occFace=%lld "
+              "occBary=%.17g,%.17g,%.17g occArc=%lld railSet=%d curveId=%lld\n",
+              claudeGateCall, static_cast<long long>(node.id),
+              static_cast<long long>(occurrence.sourceFace),
+              occurrence.barycentric(0), occurrence.barycentric(1),
+              occurrence.barycentric(2),
+              static_cast<long long>(occurrence.sourceArc),
+              occurrence.railId.has_value() ? 1 : 0,
+              static_cast<long long>(occurrence.curveId));
+        }
+      };
   std::vector<std::vector<int>> outgoing(complex.nodes.size());
   for (const SurfaceArrangementHalfedge &halfedge : complex.halfedges) {
     if (halfedge.from < 0 ||
         halfedge.from >= static_cast<int>(complex.nodes.size())) {
+      std::fprintf(stderr, "CLAUDE_MW_SITE k=1 pre_patch_line=3260\n");
       record_incidence_failure(SurfaceArrangementIncidenceFailure::MissingWedge,
                                halfedge.from, halfedge.id, halfedge.twin, -1);
       continue;
@@ -3026,11 +3301,21 @@ SurfaceCellComplex build_surface_cell_complex(
     }
     if (!witnessed) {
       ++complex.diagnostics.successorMissingCount;
+      if (claudeGatesOn) claude_gate_probe(halfedge);
+      std::fprintf(stderr, "CLAUDE_MW_SITE k=2 pre_patch_line=3304\n");
       record_incidence_failure(SurfaceArrangementIncidenceFailure::MissingWedge,
                                halfedge.from, halfedge.id, halfedge.twin, -1);
     }
   }
 
+  if (claudeGatesOn) {
+    std::fprintf(stderr,
+                 "CLAUDE_GATE_SUMMARY call=%d successorMissingCount=%lld "
+                 "nodes=%zu halfedges=%zu\n",
+                 claudeGateCall,
+                 static_cast<long long>(complex.diagnostics.successorMissingCount),
+                 complex.nodes.size(), complex.halfedges.size());
+  }
   std::vector<std::map<ResolvedSourceEntity, std::vector<DirectedWedgeRay>,
                        DirectedWedgeKeyLess>>
       orderedWedges(complex.nodes.size());
@@ -3079,6 +3364,7 @@ SurfaceCellComplex build_surface_cell_complex(
         }
         if (parameters.empty()) {
           ++complex.diagnostics.successorMissingCount;
+          std::fprintf(stderr, "CLAUDE_MW_SITE k=3 pre_patch_line=3365\n");
           record_incidence_failure(
               SurfaceArrangementIncidenceFailure::MissingWedge, nodeId,
               halfedgeId,
@@ -5957,6 +6243,7 @@ SurfaceCellComplex build_surface_cell_complex(
       const SurfaceCellCanonicalIdentity to =
           canonical_node_identity(halfedge.to);
       if (!from.valid || !to.valid) {
+        std::fprintf(stderr, "CLAUDE_MW_SITE k=4 pre_patch_line=6243\n");
         record_incidence_failure(
             SurfaceArrangementIncidenceFailure::MissingWedge, halfedge.to,
             halfedge.id, halfedge.twin, halfedge.next);
@@ -5990,6 +6277,7 @@ SurfaceCellComplex build_surface_cell_complex(
     const SurfaceCellCanonicalIdentity &wedge =
         successorWedge[static_cast<std::size_t>(halfedge.id)];
     if (!from.valid || !to.valid || !nextTo.valid || !wedge.valid) {
+      std::fprintf(stderr, "CLAUDE_MW_SITE k=5 pre_patch_line=6276\n");
       record_incidence_failure(
           SurfaceArrangementIncidenceFailure::MissingWedge, halfedge.to,
           halfedge.id, halfedge.twin, halfedge.next);

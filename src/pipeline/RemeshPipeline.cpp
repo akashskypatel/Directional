@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <iostream>
 #include <directional/pipeline/RemeshPipeline.h>
 #include <directional/util/DiagnosticSink.h>
 #include <directional/pipeline/InputConditioner.h>
@@ -10,6 +12,9 @@
 #include <directional/authority/ExactCrossSweep.h>
 #include <directional/authority/PrescribedFieldImport.h>
 
+#include "../geometry/RegionTrialSwitches.h"
+
+#include <cstdio>
 #include <exception>
 #include <iterator>
 
@@ -13447,8 +13452,14 @@ remesh_from_raw_cross_field_single_pass(
                                   const std::string &stage,
                                   const std::string &detailCode = "None",
                                   const SurfaceCellFailureLocusDiagnostics &locus =
-                                      no_surface_cell_failure_locus())
+                                      no_surface_cell_failure_locus(),
+                                  const unsigned int claudeLine = __builtin_LINE())
         -> RemeshResult {
+      if (std::getenv("CLAUDE_ERRSITE") != nullptr) {
+        std::cerr << "CLAUDE_ERRSITE file=RemeshPipeline line=" << claudeLine
+                  << " stage=" << stage << " code=" << surface_cell_failure_code_name(code)
+                  << '\n';
+      }
       const std::string failureCode = surface_cell_failure_code_name(code);
       result.vertices.resize(0, 3);
       result.faces.resize(0, 0);
@@ -13506,6 +13517,10 @@ remesh_from_raw_cross_field_single_pass(
                                          const SurfaceCellObjectIdentity &output,
                                          const bool available,
                                          const double durationSeconds) {
+      if (std::getenv("CLAUDE_STAGE_TIMES") != nullptr) {
+        std::cerr << "CLAUDE_STAGE " << stage << " seconds=" << durationSeconds
+                  << '\n';
+      }
       SurfaceCellStageLineage lineage;
       lineage.stage = stage;
       lineage.inputObject = input;
@@ -13729,6 +13744,13 @@ remesh_from_raw_cross_field_single_pass(
     const std::set<authority::SourceEdgeTopologyKey> hardFeatureRailEdges =
         hard_feature_edge_keys_from_rails(
             authoritativeRails, static_cast<std::size_t>(meshWhole.V.rows()));
+    if (geometry::region_trial::rail_and_cut_corner_facts()) {
+      // SCRATCH TRIAL: the input hard edges, for the independent mesh check.
+      for (const authority::SourceEdgeTopologyKey &key : hardFeatureRailEdges) {
+        std::fprintf(stderr, "CLAUDE_TRIAL_HARD_EDGE %zu %zu\n", key.first().index(),
+                     key.second().index());
+      }
+    }
     result.surfaceCellContext.productSnapshots.authoritativeRails = authoritativeRails;
     result.surfaceCellContext.productSnapshots.hasAuthoritativeRails = true;
     const SurfaceCellObjectIdentity railsIdentity = make_identity(
@@ -13755,6 +13777,15 @@ remesh_from_raw_cross_field_single_pass(
         geometry::compute_adaptive_target_size(
             meshWhole.V, meshWhole.F, featureMap, targetSizeOptions,
             options.surfaceCells.thickness);
+    if (const char *dumpPath = std::getenv("CLAUDE_TARGET_DUMP")) {
+      if (FILE *dump = std::fopen(dumpPath, "w")) {
+        for (Eigen::Index v = 0; v < targetSize.targetSize.size(); ++v) {
+          std::fprintf(dump, "%.17g %.17g %.17g\n", targetSize.targetSize(v),
+                       targetSize.curvatureSize(v), targetSize.thicknessSize(v));
+        }
+        std::fclose(dump);
+      }
+    }
     result.diagnostics.adaptiveTargetSizeSeconds =
         static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(
             Clock::now() - targetSizeStart)
@@ -14188,8 +14219,18 @@ remesh_from_raw_cross_field_single_pass(
                 globalTopologyPlanProduct->rotation_system().size()),
         true);
 
+    if (geometry::region_trial::rail_and_cut_corner_facts()) {
+      // SCRATCH TRIAL: field singularities, which the corner reader must see when a rail node has no port.
+      auto &singular = geometry::region_trial::singular_source_vertices();
+      singular.clear();
+      // singularIndices is parallel to singularCycles: the vertex id is singularCycles(v).
+      for (Eigen::Index v = 0; v < crossFieldProduct.singularIndices.size(); ++v) {
+        if (crossFieldProduct.singularIndices(v) != 0) singular.push_back(static_cast<std::int64_t>(crossFieldProduct.singularCycles(v)));
+      }
+      std::sort(singular.begin(), singular.end());
+    }
     std::optional<geometry::GlobalConformityBaselineInput> conformityBaselineInput;
-    if (options.surfaceCells.chainRimSchedules) {
+    if (options.surfaceCells.chainRimSchedules || std::getenv("CLAUDE_CHAIN_RIM") != nullptr) {
       // Rim chains stop where the field turns (D5 corners) and at every
       // annulus rim vertex (RA-228), and the uniform producer declines every
       // planned region (D4).
@@ -14203,6 +14244,11 @@ remesh_from_raw_cross_field_single_pass(
       std::sort(rimStops.begin(), rimStops.end());
       rimStops.erase(std::unique(rimStops.begin(), rimStops.end()),
                      rimStops.end());
+      if (std::getenv("CLAUDE_CHAIN_RIM") != nullptr) {
+        std::fprintf(stderr, "CHAIN_STOPS count=%zu vertices=", rimStops.size());
+        for (const auto &vertex : rimStops) std::fprintf(stderr, "%zu,", vertex.index());
+        std::fprintf(stderr, "\n");
+      }
       conformityBaselineInput =
           geometry::make_chained_global_conformity_baseline_input(
               meshWhole.V, targetSize.targetSize, *globalTopologyPlanProduct,
@@ -14224,6 +14270,13 @@ remesh_from_raw_cross_field_single_pass(
     auto conformityBaselineBuild = geometry::build_global_conformity_baseline(
         *globalTopologyPlanProduct, *conformityBaselineInput,
         &*fieldAlignedNetworkProduct);
+    if (geometry::region_trial::corner_report()) {
+      // SCRATCH TRIAL: per-region arc kinds, corners and turning on stderr.
+      std::fputs(geometry::region_corner_trial_report(*globalTopologyPlanProduct,
+                                                      *fieldAlignedNetworkProduct)
+                     .c_str(),
+                 stderr);
+    }
     if (!conformityBaselineBuild) {
       const auto &error = conformityBaselineBuild.error();
       return fail_surface_cells(
@@ -14249,6 +14302,17 @@ remesh_from_raw_cross_field_single_pass(
                 globalConformityBaselineProduct->incidences().size()),
         true);
 
+    if (std::getenv("CLAUDE_PROBE_R") != nullptr) {
+      // SCRATCH PROBE: print-only facts of every region; CLAUDE_PROBE_STOP ends the run here.
+      std::fputs(geometry::region_probe_report(*globalTopologyPlanProduct,
+                                               *fieldAlignedNetworkProduct,
+                                               *globalConformityBaselineProduct)
+                     .c_str(),
+                 stderr);
+      if (std::getenv("CLAUDE_PROBE_STOP") != nullptr) {
+        return fail_surface_cells(SurfaceCellFailureCode::NotProductionReady, "probe");
+      }
+    }
     tracingOptions.globalTopologyPlan = &*globalTopologyPlanProduct;
     tracingOptions.globalConformityBaselinePlan =
         &*globalConformityBaselineProduct;
@@ -14262,10 +14326,22 @@ remesh_from_raw_cross_field_single_pass(
         tracingOptions.reliefCriticalVertices.push_back(point.vertex);
       }
     }
+    if (std::getenv("CLAUDE_TRACE_MARK") != nullptr) {
+      std::cerr << "CLAUDE_TRACE_BEGIN\n";
+    }
     geometry::SurfaceCellNetwork traceNetwork =
         geometry::build_surface_cell_network(
             meshWhole.V, meshWhole.F, crossFieldProduct,
             targetSize.targetSize, tracingOptions);
+    // SCRATCH TRIAL (Q1 stub): a rejected phase front does not end the run when the chain's domain holds.
+    const bool trialChainAfterRejection =
+        geometry::region_trial::offer_chain_on_rejected_phase_front() &&
+        traceNetwork.phaseFront.is_rejected() && sourceTopologyRegionsProduct &&
+        fieldAlignedNetworkProduct && globalTopologyPlanProduct &&
+        globalConformityBaselineProduct &&
+        geometry::inside_region_quad_chain_domain(*globalTopologyPlanProduct,
+                                                  *fieldAlignedNetworkProduct,
+                                                  *globalConformityBaselineProduct);
     result.diagnostics.surfaceCellAuthoritativeProducerDisposition =
         geometry::surface_cell_producer_disposition_name(
             traceNetwork.phaseFront.disposition());
@@ -14467,7 +14543,7 @@ remesh_from_raw_cross_field_single_pass(
     if (traceNetwork.phaseFront.rejection_reason() ==
             geometry::SurfacePhaseFrontFailureReason::
                 UnsupportedSourceSheetTopology &&
-        !hardFeatureRailEdges.empty()) {
+        !hardFeatureRailEdges.empty() && !trialChainAfterRejection) {
       // NotApplicable is the only outcome allowed to enter the legacy tracing
       // fallback. A hard-feature region that every authoritative producer
       // declined cannot silently continue without its mandatory barrier.
@@ -14601,7 +14677,7 @@ remesh_from_raw_cross_field_single_pass(
     record_surface_cell_stage("tracing", reliefIdentity, tracingIdentity, true,
                               result.diagnostics.surfaceCellTracingSeconds);
     completedSurfaceCellStages.push_back("tracing");
-    if (retainedTraceNetwork.phaseFront.is_rejected()) {
+    if (retainedTraceNetwork.phaseFront.is_rejected() && !trialChainAfterRejection) {
       if (!retainForExecution) {
         result.surfaceCellContext.productSnapshots.traceNetwork =
             geometry::SurfaceCellNetwork{};
@@ -15153,20 +15229,42 @@ remesh_from_raw_cross_field_single_pass(
       completionResult = geometry::SurfaceCellComplexCompletionResult::produced(
           std::move(completionEvidence), std::move(completionProduct));
     } else {
-      // The region quad chain is offered before ordinary completion, and only
-      // inside its declared domain. Outside that domain ordinary completion runs.
-      std::optional<geometry::SurfaceCellComplexCompletionResult> chainCompletion;
-      if (sourceTopologyRegionsProduct && fieldAlignedNetworkProduct &&
-          globalTopologyPlanProduct && globalConformityBaselineProduct &&
-          geometry::inside_region_quad_chain_domain(
-              *globalTopologyPlanProduct, *fieldAlignedNetworkProduct,
-              *globalConformityBaselineProduct)) {
-        chainCompletion = geometry::region_quad_chain_completion(
+      // The region quad chain is offered before ordinary completion inside its closed domain. Under
+      // CLAUDE_OPEN_RIM_CHAIN=1 an open-rim domain is offered only after ordinary completion refuses,
+      // so the shapes that ordinary completion produces keep their output (SCRATCH OPEN RIM).
+      const auto runRegionQuadChain = [&]() {
+        // SCRATCH TRIAL: hard-feature edges reach the provenance closure only behind the rail switch.
+        const bool trialRailEdges = geometry::region_trial::rail_and_cut_corner_facts();
+        bool openRim = false;
+        static_cast<void>(geometry::global_topology_is_chainable(*globalTopologyPlanProduct,
+                                                                *fieldAlignedNetworkProduct, openRim));
+        const std::vector<authority::SourceEdgeTopologyKey> sourceRim =
+            openRim ? geometry::source_rim_edges(*fieldAlignedNetworkProduct)
+                    : std::vector<authority::SourceEdgeTopologyKey>{};
+        return geometry::region_quad_chain_completion(
             geometry::build_region_quad_mesh(
                 meshWhole.V, meshWhole.F, *sourceTopologyRegionsProduct,
                 *fieldAlignedNetworkProduct, *globalTopologyPlanProduct,
-                *globalConformityBaselineProduct));
+                *globalConformityBaselineProduct, geometry::kQuadAssemblyResourceBudget,
+                geometry::kRegionQuadSupportWorkLimit,
+                trialRailEdges ? &hardFeatureRailEdges : nullptr,
+                trialRailEdges && fieldTransportAtlasProduct ? &*fieldTransportAtlasProduct
+                                                             : nullptr),
+            openRim ? &sourceRim : nullptr);
+      };
+      std::optional<geometry::SurfaceCellComplexCompletionResult> chainCompletion;
+      const bool chainDomain =
+          sourceTopologyRegionsProduct && fieldAlignedNetworkProduct &&
+          globalTopologyPlanProduct && globalConformityBaselineProduct &&
+          geometry::inside_region_quad_chain_domain(
+              *globalTopologyPlanProduct, *fieldAlignedNetworkProduct,
+              *globalConformityBaselineProduct);
+      bool openRimDomain = false;
+      if (chainDomain) {
+        static_cast<void>(geometry::global_topology_is_chainable(*globalTopologyPlanProduct,
+                                                                *fieldAlignedNetworkProduct, openRimDomain));
       }
+      if (chainDomain && !openRimDomain) chainCompletion = runRegionQuadChain();
       if (chainCompletion) {
         if (chainCompletion->is_produced()) {
           result.diagnostics.surfaceCellAuthoritativeProducerDisposition =
@@ -15178,6 +15276,17 @@ remesh_from_raw_cross_field_single_pass(
         completionResult = geometry::complete_surface_cell_complex(
             std::move(completionComplex), meshWhole.V, meshWhole.F,
             completionOptions);
+        if (chainDomain && openRimDomain && !completionResult.is_produced()) {
+          chainCompletion = runRegionQuadChain();
+          if (chainCompletion) {
+            if (chainCompletion->is_produced()) {
+              result.diagnostics.surfaceCellAuthoritativeProducerDisposition =
+                  "region-quad-chain";
+              completionProvenanceIsExact = true;
+            }
+            completionResult = std::move(*chainCompletion);
+          }
+        }
       }
     }
     result.surfaceCellContext.completionOddCellsBeforeRepair =
@@ -16080,7 +16189,10 @@ remesh_from_raw_cross_field_single_pass(
         }
       }
       constraints.vertexProvenance = completedProvenance;
-      if (useAuthoritativePhaseFront) {
+      // SCRATCH TRIAL (gate diagnostic): the chain path projects its own vertex authority behind the rail switch.
+      if (useAuthoritativePhaseFront ||
+          (geometry::region_trial::rail_and_cut_corner_facts() &&
+           result.diagnostics.surfaceCellAuthoritativeProducerDisposition == "region-quad-chain")) {
         project_surface_cell_vertex_chart_authority(
             completedVertexLineage, static_cast<int>(completedVertices.rows()),
             authoritativeRails.size(), constraints.vertexChartAuthority);
@@ -16688,7 +16800,7 @@ namespace directional::pipeline {
 // and its balance is positive. When the collapsed layout is still closed and proved
 // infeasible, one more pass also joins its short connectors at that length, under the
 // same condition. Otherwise the first result, refusal included, stands.
-RemeshResult remesh_from_raw_cross_field_impl_with_stage_products(
+RemeshResult remesh_from_raw_cross_field_impl_with_stage_products_product(
     const TriMesh &meshWhole, const Eigen::MatrixXd &rawCrossField,
     const RemeshOptions &options,
     const fields::CrossFieldResult *authoritativeCrossField,
@@ -16716,6 +16828,35 @@ RemeshResult remesh_from_raw_cross_field_impl_with_stage_products(
       componentProducts, prebuiltStage, origin, targetLength, true,
       &connectedBalance);
   if (connected.is_produced() && connectedBalance.positiveBalance) return connected;
+  return result;
+}
+
+// CLAUDE_R4 (scratch only; unset = product path). When the product's result is refused, one pass
+// with both steps at the requested length (mode "join": the join alone). That pass is returned only
+// when it produces with a positive balance; otherwise the product's refusal stands.
+RemeshResult remesh_from_raw_cross_field_impl_with_stage_products(
+    const TriMesh &meshWhole, const Eigen::MatrixXd &rawCrossField,
+    const RemeshOptions &options,
+    const fields::CrossFieldResult *authoritativeCrossField,
+    SurfaceCellComponentStageProducts *componentProducts,
+    const SurfaceCellFeatureRailStage *prebuiltStage,
+    const CrossFieldOrigin origin) {
+  RemeshResult result = remesh_from_raw_cross_field_impl_with_stage_products_product(
+      meshWhole, rawCrossField, options, authoritativeCrossField, componentProducts,
+      prebuiltStage, origin);
+  const char *r4Mode = std::getenv("CLAUDE_R4");
+  if (r4Mode == nullptr || result.is_produced()) return result;
+  const double r4Length = derive_absolute_target_length(meshWhole.V, options);
+  LayoutBalanceReceipt r4Balance;
+  RemeshResult r4Pass = remesh_from_raw_cross_field_single_pass(
+      meshWhole, rawCrossField, options, authoritativeCrossField, componentProducts,
+      prebuiltStage, origin, r4Length, true, &r4Balance);
+  std::fprintf(stderr,
+               "CLAUDE_R4_PASS mode=%s length=%.17g pass_produced=%d pass_closed=%d "
+               "pass_infeasible=%d pass_positive=%d\n",
+               r4Mode, r4Length, r4Pass.is_produced() ? 1 : 0, r4Balance.closed ? 1 : 0,
+               r4Balance.infeasible ? 1 : 0, r4Balance.positiveBalance ? 1 : 0);
+  if (r4Pass.is_produced() && r4Balance.positiveBalance) return r4Pass;
   return result;
 }
 

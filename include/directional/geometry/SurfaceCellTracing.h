@@ -182,6 +182,10 @@ enum class FieldAlignedCurveNetworkErrorCode : int {
   // a mandatory edge, merging two singularities, or dropping evidence another
   // trace depends on. The condition names the refusal.
   StripCollapseRefused = 36,
+  // CLAUDE_bounded_trace prototype (uncompiled): two distinct exact trace points
+  // on one edge would publish the same rounded grid cell, or publish in the
+  // opposite order. The run refuses; no point is merged or reordered.
+  ExitGridCollision = 37,
 };
 
 // Diagnostic-only discriminator for distinct producer conditions that retain
@@ -224,6 +228,9 @@ enum class FieldAlignedCurveNetworkErrorCondition : std::uint8_t {
   StripCollapseCaptureGeometry = 26,
   // The removal left the network inconsistent with its own invariants.
   StripCollapseInvariantBroken = 27,
+  // CLAUDE scratch kind A refusal: a pending moving slide reaches a laid entry it
+  // contains earlier than the wall or at an exact tie. Not a product condition.
+  ContactSlideOverEntryNotLater = 28,
 };
 
 struct FieldAlignedTraceStepDiagnostic {
@@ -945,6 +952,11 @@ classify_field_aligned_candidate_arrivals(
     const std::vector<authority::FieldSingularityPortAttachment> &attachments);
 
 namespace surface_cell_tracing_detail {
+/** The shared coincidence threshold (DESIGN "Coincidence within rounding") of a source vertex or
+ *  edge, from its candidate triangles (corner positions) and its own source norm. */
+double coincidence_feature_threshold(const std::vector<std::array<Eigen::Vector3d, 3>> &candidates,
+                                     double featureNorm);
+
 
 using FieldVertexArrivalMode = directional::geometry::FieldVertexArrivalMode;
 

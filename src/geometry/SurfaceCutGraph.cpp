@@ -7,17 +7,29 @@
 #include <directional/geometry/SurfaceCutGraph.h>
 
 #include "EmbeddedGraphTopology.h"
+#include "ArcFaceVisits.h"
 #include "CertifiedOwnerConflictCensus.h"
 #include "SourceFaceComponentPartition.h"
 #include "UncutComponentCertificateCensus.h"
 #include "ThirdEdgeSideOwner.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
 #include <map>
 #include <numeric>
 #include <set>
 #include <tuple>
 #include <utility>
+
+// CLAUDE_FIX_P prototype (scratch only): switch for the edge-only side owner.
+namespace {
+bool claude_fix_port_enabled() {
+  const char *value = std::getenv("CLAUDE_FIX_P");
+  return value != nullptr && value[0] == '1' && value[1] == '\0';
+}
+} // namespace
 
 namespace directional::geometry {
 namespace {
@@ -83,7 +95,12 @@ void hash_owner_status_and_conflicts(
   }
 }
 
-SurfaceCutGraphError cut_error(const SurfaceCutGraphErrorCode code) {
+SurfaceCutGraphError cut_error(const SurfaceCutGraphErrorCode code,
+                               const unsigned int claudeLine = __builtin_LINE()) {
+  if (std::getenv("CLAUDE_ERRSITE") != nullptr) {
+    std::fprintf(stderr, "CLAUDE_ERRSITE file=SurfaceCutGraph line=%u code=%d\n",
+                 claudeLine, static_cast<int>(code));
+  }
   SurfaceCutGraphError result;
   result.code = code;
   return result;
@@ -563,6 +580,17 @@ OwnershipBuildResult build_source_face_ownership(
     const std::size_t reverseOrbit =
         embedded.faceWalk.orbitByDart[reverseDart];
     const bool separatesCertifiedFaces = forwardOrbit != reverseOrbit;
+    // CLAUDE_FIX_P prototype: this arc's visit classification, used for the
+    // edge-only side owner and for the census.
+    std::optional<std::vector<detail::ArcFaceVisit>> claudeVisitRows;
+    if (claude_fix_port_enabled() || std::getenv("CLAUDE_PORT_CENSUS") != nullptr) {
+      auto claudeVisits = detail::arc_face_visits(
+          embedded.sourceTopology.faces, arc.sourceFaces,
+          arc.sourcePieceCounts, arc.sourcePath, forwardOrbit, reverseOrbit);
+      if (auto *rows = std::get_if<std::vector<detail::ArcFaceVisit>>(&claudeVisits)) {
+        claudeVisitRows = std::move(*rows);
+      }
+    }
 
     for (std::size_t segmentIndex = arc.firstSegment;
          segmentIndex < arc.onePastLastSegment; ++segmentIndex) {
@@ -596,19 +624,32 @@ OwnershipBuildResult build_source_face_ownership(
       if (segment.incomingCarrier.has_value())
         barriers.insert(*segment.incomingCarrier);
 
-      add_owner(segment.sourceFace, std::nullopt, forwardOrbit);
-      add_owner(segment.sourceFace, std::nullopt, reverseOrbit);
-      if (certificateFaceOrbits.count(forwardOrbit) != 0U) {
-        traceSides[segment.sourceFace].push_back(
-            SurfaceCutGraphTraceFragmentSideOwner{
-                trace->id, segmentIndex, authority::Orientation::Forward,
-                forwardOrbit});
+      // CLAUDE_FIX_P: a carrierless edge-only visit owns only its face side.
+      std::optional<std::pair<authority::Orientation, std::size_t>> claudeEdgeSide;
+      if (claude_fix_port_enabled() && claudeVisitRows.has_value() &&
+          !segment.incomingCarrier.has_value()) {
+        const std::size_t visit = segmentIndex - arc.firstSegment;
+        if (visit < claudeVisitRows->size() &&
+            !(*claudeVisitRows)[visit].cut.has_value() &&
+            (*claudeVisitRows)[visit].edgeSideOrbit.has_value()) {
+          const std::size_t orbit = *(*claudeVisitRows)[visit].edgeSideOrbit;
+          claudeEdgeSide = std::make_pair(
+              orbit == forwardOrbit ? authority::Orientation::Forward
+                                    : authority::Orientation::Reverse,
+              orbit);
+        }
       }
-      if (certificateFaceOrbits.count(reverseOrbit) != 0U) {
-        traceSides[segment.sourceFace].push_back(
-            SurfaceCutGraphTraceFragmentSideOwner{
-                trace->id, segmentIndex, authority::Orientation::Reverse,
-                reverseOrbit});
+      std::vector<std::pair<authority::Orientation, std::size_t>> claudeSides{
+          {authority::Orientation::Forward, forwardOrbit},
+          {authority::Orientation::Reverse, reverseOrbit}};
+      if (claudeEdgeSide.has_value()) claudeSides = {*claudeEdgeSide};
+      for (const auto &[orientation, orbit] : claudeSides) {
+        add_owner(segment.sourceFace, std::nullopt, orbit);
+        if (certificateFaceOrbits.count(orbit) != 0U) {
+          traceSides[segment.sourceFace].push_back(
+              SurfaceCutGraphTraceFragmentSideOwner{
+                  trace->id, segmentIndex, orientation, orbit});
+        }
       }
 
       if (segment.incomingCarrier.has_value()) {
@@ -674,6 +715,22 @@ OwnershipBuildResult build_source_face_ownership(
       }
       const auto outgoing =
           local_edge_index(faceIt->second, segment.outgoingCarrier);
+      if (std::getenv("CLAUDE_PORT_CENSUS") != nullptr) {
+        const std::size_t visit = segmentIndex - arc.firstSegment;
+        const bool edgeOnly =
+            claudeVisitRows.has_value() && visit < claudeVisitRows->size() &&
+            !(*claudeVisitRows)[visit].cut.has_value() &&
+            (*claudeVisitRows)[visit].edgeSideOrbit.has_value();
+        std::fprintf(stderr,
+                     "CLAUDE_PORT_CENSUS trace=%lld segment=%zu corner=%lld "
+                     "outgoingLocal=%lld edgeOnly=%d\n",
+                     static_cast<long long>(trace->id.index()), segmentIndex,
+                     sourceCorner.has_value()
+                         ? static_cast<long long>(*sourceCorner) : -1LL,
+                     outgoing.has_value()
+                         ? static_cast<long long>(*outgoing) : -1LL,
+                     edgeOnly ? 1 : 0);
+      }
       if (!sourceCorner.has_value() || !outgoing.has_value() ||
           *outgoing != (*sourceCorner + 1U) % 3U) {
         continue;
@@ -1070,6 +1127,345 @@ using CandidateResult=std::variant<SurfaceCutGraphCandidate,SurfaceCutGraphError
 thread_local surface_cut_graph_test_detail::S4ExecutionDiagnostics
     g_lastS4ExecutionDiagnostics;
 
+
+// CLAUDE_bounded_trace cut-stage diagnostics (scratch only). Output goes to stderr and only when
+// the environment variable CLAUDE_BOUNDED_CUTDIAG is 1.
+using embedded_graph_topology_detail::SourceTopologyIndex;
+
+bool claude_cut_diag_enabled() {
+  const char *value = std::getenv("CLAUDE_BOUNDED_CUTDIAG");
+  return value != nullptr && value[0] == '1';
+}
+
+bool claude_s4_enabled() {
+  const char *value = std::getenv("CLAUDE_BOUNDED_NO_S4");
+  return !(value != nullptr && value[0] == '1');
+}
+
+void claude_emit(const std::string &line) {
+  std::fputs(line.c_str(), stderr);
+  std::fputc('\n', stderr);
+}
+
+std::string claude_edge_text(const authority::SourceEdgeTopologyKey &edge) {
+  return std::to_string(edge.first().index()) + "-" + std::to_string(edge.second().index());
+}
+
+std::string claude_face_text(const authority::SourceFaceTopologyKey &face) {
+  const auto vertices = face.vertices();
+  return std::to_string(vertices[0].index()) + "," + std::to_string(vertices[1].index()) + "," +
+         std::to_string(vertices[2].index());
+}
+
+std::string claude_ids_text(const std::set<std::size_t> &ids) {
+  if (ids.empty()) return "-";
+  std::string text;
+  for (const std::size_t id : ids) {
+    if (!text.empty()) text += ",";
+    text += std::to_string(id);
+  }
+  return text;
+}
+
+using ClaudeEdgeIds = std::map<authority::SourceEdgeTopologyKey, std::set<std::size_t>>;
+
+struct ClaudeEdgeTraceMaps {
+  ClaudeEdgeIds crossed;  // the same points trace_crossed_source_edges reads
+  ClaudeEdgeIds slid;     // outgoing carriers of slide segments
+  ClaudeEdgeIds ended;    // terminal barriers
+};
+
+ClaudeEdgeTraceMaps claude_edge_trace_maps(const FieldAlignedCurveNetwork &network) {
+  ClaudeEdgeTraceMaps maps;
+  for (const auto &trace : network.candidate_traces()) {
+    const std::size_t id = trace.id.index();
+    for (const auto &segment : trace.segments) {
+      if (segment.incomingCarrier.has_value() &&
+          exact_interior_parameter(segment.entryPoint.parameter))
+        maps.crossed[*segment.incomingCarrier].insert(id);
+      if (segment.edgeTransitExit.has_value() &&
+          exact_interior_parameter(segment.edgeTransitExit->parameter))
+        maps.crossed[segment.outgoingCarrier].insert(id);
+      if (segment.edgeTransitEntry.has_value() || segment.edgeTransitExit.has_value())
+        maps.slid[segment.outgoingCarrier].insert(id);
+    }
+    if (trace.terminalPoint.has_value() &&
+        exact_interior_parameter(trace.terminalPoint->parameter))
+      maps.crossed[trace.terminalPoint->edge].insert(id);
+    if (trace.terminalBarrier.has_value()) maps.ended[*trace.terminalBarrier].insert(id);
+  }
+  return maps;
+}
+
+std::string claude_lookup(const ClaudeEdgeIds &ids, const authority::SourceEdgeTopologyKey &edge) {
+  const auto found = ids.find(edge);
+  return found == ids.end() ? std::string("-") : claude_ids_text(found->second);
+}
+
+void claude_dump_traces(const FieldAlignedCurveNetwork &network) {
+  for (const auto &trace : network.candidate_traces()) {
+    std::string end = "open";
+    if (trace.terminalSingularity.has_value())
+      end = "singularity=" + std::to_string(trace.terminalSingularity->index());
+    else if (trace.terminalContact.has_value())
+      end = "contact";
+    else if (trace.terminalLimitCycle.has_value())
+      end = "limitCycle";
+    else if (trace.terminalBarrier.has_value())
+      end = "barrier=" + claude_edge_text(*trace.terminalBarrier);
+    else if (trace.terminalPoint.has_value())
+      end = "edgePoint=" + claude_edge_text(trace.terminalPoint->edge);
+    claude_emit("CLAUDE_CUT trace id=" + std::to_string(trace.id.index()) +
+                " singularity=" + std::to_string(trace.singularity.index()) +
+                " sourceVertex=" + std::to_string(trace.sourceVertex.index()) +
+                " segments=" + std::to_string(trace.segments.size()) + " end=" + end);
+    for (std::size_t k = 0; k < trace.segments.size(); ++k) {
+      const auto &segment = trace.segments[k];
+      const std::string incoming = segment.incomingCarrier.has_value()
+                                       ? claude_edge_text(*segment.incomingCarrier)
+                                       : std::string("-");
+      claude_emit("CLAUDE_CUT segment trace=" + std::to_string(trace.id.index()) +
+                  " k=" + std::to_string(k) + " face=" + claude_face_text(segment.sourceFace) +
+                  " in=" + incoming + " out=" + claude_edge_text(segment.outgoingCarrier) +
+                  " slideEntry=" + (segment.edgeTransitEntry.has_value() ? "1" : "0") +
+                  " slideExit=" + (segment.edgeTransitExit.has_value() ? "1" : "0"));
+    }
+  }
+}
+
+void claude_dump_components(
+    const SourceTopologyIndex &topology,
+    const std::vector<std::vector<authority::SourceFaceTopologyKey>> &components,
+    const std::set<authority::SourceEdgeTopologyKey> &barriers,
+    const std::set<authority::SourceEdgeTopologyKey> &mandatory,
+    const std::set<authority::SourceEdgeTopologyKey> &traceCrossed,
+    const std::set<authority::SourceEdgeTopologyKey> &slideCarriers,
+    const std::set<authority::SourceEdgeTopologyKey> &cuts,
+    const std::set<authority::SourceEdgeTopologyKey> &candidates,
+    const ClaudeEdgeTraceMaps &maps) {
+  for (std::size_t c = 0; c < components.size(); ++c) {
+    const auto &component = components[c];
+    const auto disc = proposal_component_is_disc(topology, component, barriers);
+    const bool isDisc = disc.has_value() && *disc;
+    claude_emit("CLAUDE_CUT component index=" + std::to_string(c) +
+                " faces=" + std::to_string(component.size()) + " disc=" + (isDisc ? "1" : "0"));
+    if (isDisc) continue;
+    const std::set<authority::SourceFaceTopologyKey> members(component.begin(), component.end());
+    for (const auto &face : component)
+      claude_emit("CLAUDE_CUT face comp=" + std::to_string(c) + " v=" + claude_face_text(face));
+    std::set<authority::SourceEdgeTopologyKey> edges;
+    for (const auto &face : component) {
+      const auto found = topology.faces.find(face);
+      if (found == topology.faces.end()) continue;
+      for (const auto &edge : found->second.edges) edges.insert(edge);
+    }
+    for (const auto &edge : edges) {
+      std::size_t incidentCount = 0U;
+      std::size_t inside = 0U;
+      const auto incidentIt = topology.incidentFaces.find(edge);
+      if (incidentIt != topology.incidentFaces.end()) {
+        incidentCount = incidentIt->second.size();
+        for (const auto &incidentFace : incidentIt->second)
+          if (members.count(incidentFace) != 0U) ++inside;
+      }
+      claude_emit("CLAUDE_CUT edge comp=" + std::to_string(c) + " e=" + claude_edge_text(edge) +
+                  " incident=" + std::to_string(incidentCount) +
+                  " inside=" + std::to_string(inside) +
+                  " m=" + (mandatory.count(edge) != 0U ? "1" : "0") +
+                  " t=" + (traceCrossed.count(edge) != 0U ? "1" : "0") +
+                  " c=" + (cuts.count(edge) != 0U ? "1" : "0") +
+                  " s=" + (slideCarriers.count(edge) != 0U ? "1" : "0") +
+                  " cand=" + (candidates.count(edge) != 0U ? "1" : "0") +
+                  " crossedBy=" + claude_lookup(maps.crossed, edge) +
+                  " slidBy=" + claude_lookup(maps.slid, edge) +
+                  " endOf=" + claude_lookup(maps.ended, edge));
+    }
+  }
+}
+
+void claude_dump_refusal(
+    const char *site, const std::size_t iteration, const SourceTopologyIndex &topology,
+    const FieldAlignedCurveNetwork &network,
+    const std::set<authority::SourceEdgeTopologyKey> &mandatory,
+    const std::set<authority::SourceEdgeTopologyKey> &traceCrossed,
+    const std::set<authority::SourceEdgeTopologyKey> &slideCarriers,
+    const std::set<authority::SourceEdgeTopologyKey> &cuts,
+    const std::set<authority::SourceEdgeTopologyKey> &barriers,
+    const std::vector<std::vector<authority::SourceFaceTopologyKey>> &components,
+    const std::vector<authority::SourceEdgeTopologyKey> &saturationEdges) {
+  if (!claude_cut_diag_enabled()) return;
+  const std::set<authority::SourceEdgeTopologyKey> candidates(saturationEdges.begin(),
+                                                              saturationEdges.end());
+  claude_emit(std::string("CLAUDE_CUT refusal site=") + site +
+              " iteration=" + std::to_string(iteration) +
+              " faces=" + std::to_string(topology.faces.size()) +
+              " edges=" + std::to_string(topology.incidentFaces.size()) +
+              " mandatory=" + std::to_string(mandatory.size()) +
+              " traceCrossed=" + std::to_string(traceCrossed.size()) +
+              " slideCarriers=" + std::to_string(slideCarriers.size()) +
+              " cuts=" + std::to_string(cuts.size()) +
+              " barriers=" + std::to_string(barriers.size()) +
+              " components=" + std::to_string(components.size()) +
+              " saturationCandidates=" + std::to_string(saturationEdges.size()));
+  const ClaudeEdgeTraceMaps maps = claude_edge_trace_maps(network);
+  claude_dump_components(topology, components, barriers, mandatory, traceCrossed, slideCarriers,
+                         cuts, candidates, maps);
+  claude_dump_traces(network);
+}
+
+void claude_iteration_line(const std::size_t iteration, const std::size_t cutCount,
+                           const SurfaceCutGraphCellularityCertificate &certificate) {
+  if (!claude_cut_diag_enabled()) return;
+  claude_emit("CLAUDE_CUT iteration=" + std::to_string(iteration) +
+              " cuts=" + std::to_string(cutCount) +
+              " proves=" + (certificate.proves_embedded_cellularity() ? "1" : "0") +
+              " eulerGraph=" + std::to_string(static_cast<long long>(certificate.eulerCharacteristic)) +
+              " eulerSource=" + std::to_string(static_cast<long long>(certificate.sourceEulerCharacteristic)) +
+              " graphComponents=" + std::to_string(static_cast<long long>(certificate.graphComponentCount)) +
+              " sourceComponents=" + std::to_string(static_cast<long long>(certificate.sourceComponentCount)) +
+              " excludedBoundaryOrbits=" + std::to_string(static_cast<long long>(certificate.excludedBoundaryOrbitCount)) +
+              " sourceBoundaryLoops=" + std::to_string(static_cast<long long>(certificate.sourceBoundaryLoopCount)) +
+              " totalOrbits=" + std::to_string(static_cast<long long>(certificate.totalOrbitCount)) +
+              " countedFaces=" + std::to_string(static_cast<long long>(certificate.faceCount)) +
+              " correction=" + std::to_string(static_cast<long long>(certificate.disconnectedComponentCorrection)));
+}
+
+void claude_iteration_early(const std::size_t iteration, const std::size_t cutCount) {
+  if (!claude_cut_diag_enabled()) return;
+  claude_emit("CLAUDE_CUT iteration=" + std::to_string(iteration) +
+              " earlyRejected=1 cuts=" + std::to_string(cutCount));
+}
+
+
+void claude_invariant_line(
+    const std::size_t iteration, const std::size_t cutCount,
+    const embedded_graph_topology_detail::FixedCandidateTopologyInvariant &invariant,
+    const embedded_graph_topology_detail::EmbeddedGraphTopology &embedded) {
+  if (!claude_cut_diag_enabled()) return;
+  claude_emit("CLAUDE_CUT invariant iteration=" + std::to_string(iteration) +
+              " cuts=" + std::to_string(cutCount) +
+              " rejects=" + (invariant.rejects ? "1" : "0") +
+              " V=" + std::to_string(invariant.vertexCount) +
+              " E=" + std::to_string(invariant.edgeCount) +
+              " k=" + std::to_string(invariant.graphComponentCount) +
+              " c=" + std::to_string(invariant.sourceComponentCount) +
+              " b1=" + std::to_string(static_cast<long long>(invariant.firstBetti)) +
+              " required=" + std::to_string(static_cast<long long>(invariant.requiredFaceCount)) +
+              " observed=" + std::to_string(invariant.observedComplementComponentCount) +
+              " chi=" + std::to_string(invariant.sourceEulerCharacteristic));
+  const std::size_t nodeCount = embedded.cutNodes.combinedNodeExtent;
+  std::vector<std::size_t> parent(nodeCount);
+  std::iota(parent.begin(), parent.end(), 0U);
+  const auto root = [&](const auto &self, std::size_t v) -> std::size_t {
+    return parent[v] == v ? v : self(self, parent[v]);
+  };
+  for (const auto &arc : embedded.arcs) {
+    const std::size_t a = root(root, arc.firstNode.index());
+    const std::size_t b = root(root, arc.secondNode.index());
+    if (a != b) parent[std::max(a, b)] = std::min(a, b);
+  }
+  struct Group {
+    std::size_t arcs = 0U, mandatory = 0U, trace = 0U, cut = 0U;
+    std::set<std::size_t> traces;
+  };
+  std::map<std::size_t, Group> groups;
+  for (const auto &arc : embedded.arcs) {
+    Group &group = groups[root(root, arc.firstNode.index())];
+    ++group.arcs;
+    if (arc.kind == GlobalTopologyArcKind::Mandatory) ++group.mandatory;
+    else if (arc.kind == GlobalTopologyArcKind::Trace) ++group.trace;
+    else ++group.cut;
+    if (arc.trace.has_value()) group.traces.insert(arc.trace->index());
+  }
+  std::size_t index = 0U;
+  for (const auto &entry : groups) {
+    std::string traceIds;
+    for (const auto traceId : entry.second.traces)
+      traceIds += (traceIds.empty() ? "" : ",") + std::to_string(traceId);
+    claude_emit("CLAUDE_CUT graphcomp iteration=" + std::to_string(iteration) +
+                " index=" + std::to_string(index++) +
+                " arcs=" + std::to_string(entry.second.arcs) +
+                " mandatory=" + std::to_string(entry.second.mandatory) +
+                " trace=" + std::to_string(entry.second.trace) +
+                " cut=" + std::to_string(entry.second.cut) +
+                " traceIds=" + traceIds);
+  }
+}
+
+void claude_proposal_line(const std::size_t iteration, const std::size_t cutCount,
+                          const std::size_t componentCount, const std::size_t nonDiscCount,
+                          const bool added) {
+  if (!claude_cut_diag_enabled()) return;
+  claude_emit("CLAUDE_CUT proposal iteration=" + std::to_string(iteration) +
+              " cuts=" + std::to_string(cutCount) +
+              " barrierComponents=" + std::to_string(componentCount) +
+              " nonDisc=" + std::to_string(nonDiscCount) +
+              " added=" + (added ? "1" : "0"));
+}
+
+void claude_saturation_line(const std::size_t iteration, const std::size_t nonDiscFaceCount,
+                            const std::size_t candidateCount) {
+  if (!claude_cut_diag_enabled()) return;
+  claude_emit("CLAUDE_CUT saturation iteration=" + std::to_string(iteration) +
+              " nonDiscFaces=" + std::to_string(nonDiscFaceCount) +
+              " candidates=" + std::to_string(candidateCount));
+}
+
+
+void claude_face_line(const std::size_t iteration,
+                      const SurfaceCutGraphCellularityCertificate &certificate,
+                      const embedded_graph_topology_detail::EmbeddedGraphTopology &embedded) {
+  if (!claude_cut_diag_enabled()) return;
+  std::size_t discFaces = 0U, walkNotOne = 0U, notEstablished = 0U, arcZero = 0U;
+  std::size_t mandatoryAnchors = 0U, cutAnchors = 0U, traceAnchors = 0U, noAnchor = 0U;
+  std::size_t printed = 0U;
+  for (const auto &face : certificate.faces) {
+    if (face.proves_disc_topology()) { ++discFaces; continue; }
+    if (face.boundaryWalkCount != 1U) ++walkNotOne;
+    if (!face.discTopologyEstablished) ++notEstablished;
+    if (face.boundaryArcCount == 0U) ++arcZero;
+    std::string anchor = "none";
+    if (face.boundaryAnchorArc.has_value()) {
+      ++traceAnchors;
+      anchor = "arc" + std::to_string(face.boundaryAnchorArc->index());
+      for (const auto &arc : embedded.arcs) {
+        if (arc.id.index() != face.boundaryAnchorArc->index()) continue;
+        if (arc.kind == GlobalTopologyArcKind::Mandatory) { anchor += ":M"; --traceAnchors; ++mandatoryAnchors; }
+        else if (arc.kind == GlobalTopologyArcKind::Trace)
+          anchor += ":T" + std::to_string(arc.trace.has_value() ? arc.trace->index() : 999999U);
+        else { anchor += ":C"; --traceAnchors; ++cutAnchors; }
+        break;
+      }
+    } else {
+      ++noAnchor;
+    }
+    if (printed < 40U) {
+      ++printed;
+      claude_emit("CLAUDE_CUT badface iteration=" + std::to_string(iteration) +
+                  " orbit=" + std::to_string(face.orbit) +
+                  " walks=" + std::to_string(face.boundaryWalkCount) +
+                  " arcs=" + std::to_string(face.boundaryArcCount) +
+                  " disc=" + (face.discTopologyEstablished ? "1" : "0") +
+                  " anchor=" + anchor);
+    }
+  }
+  claude_emit("CLAUDE_CUT facesummary iteration=" + std::to_string(iteration) +
+              " total=" + std::to_string(certificate.faces.size()) +
+              " discFaces=" + std::to_string(discFaces) +
+              " walkNotOne=" + std::to_string(walkNotOne) +
+              " notEstablished=" + std::to_string(notEstablished) +
+              " arcZero=" + std::to_string(arcZero) +
+              " anchorTraceOrOther=" + std::to_string(traceAnchors) +
+              " anchorMandatory=" + std::to_string(mandatoryAnchors) +
+              " anchorCut=" + std::to_string(cutAnchors) +
+              " noAnchor=" + std::to_string(noAnchor) +
+              " V=" + std::to_string(certificate.vertexCount) +
+              " E=" + std::to_string(certificate.edgeCount) +
+              " totalOrbits=" + std::to_string(certificate.totalOrbitCount) +
+              " excluded=" + std::to_string(certificate.excludedBoundaryOrbitCount) +
+              " faceCount=" + std::to_string(certificate.faceCount));
+}
+
 CandidateResult canonical_candidate(
     const Eigen::MatrixXi &sourceFaces, const std::size_t sourceVertexCount,
     const SourceTopologyRegions &sourceAuthority,
@@ -1124,9 +1520,11 @@ CandidateResult canonical_candidate(
     if (enableS4) {
       const auto invariant = fixed_candidate_topology_invariant(embedded);
       if (invariant.has_value()) {
+        claude_invariant_line(certificationAttemptIndex, cuts.size(), *invariant, embedded);
         if (diagnostics != nullptr) ++diagnostics->candidateEvaluations;
         if (invariant->rejects) {
           earlyRejected = true;
+          claude_iteration_early(certificationAttemptIndex, cuts.size());
           if (diagnostics != nullptr) {
             ++diagnostics->earlyRejectedCandidates;
             ++diagnostics->bypassedFinalCertificationAttempts;
@@ -1150,6 +1548,8 @@ CandidateResult canonical_candidate(
       }
       auto certificate =
           std::get<SurfaceCutGraphCellularityCertificate>(certificateBuild);
+      claude_iteration_line(certificationAttemptIndex, cuts.size(), certificate);
+      claude_face_line(certificationAttemptIndex, certificate, embedded);
       if (certificate.proves_embedded_cellularity()) {
         certificate.saturationUsed = saturationUsed;
         certificate.saturationLocus = saturationLocus;
@@ -1195,6 +1595,7 @@ CandidateResult canonical_candidate(
     ++certificationAttemptIndex;
     std::set<authority::SourceEdgeTopologyKey> barriers=mandatory;barriers.insert(traceCrossed.begin(),traceCrossed.end());barriers.insert(cuts.begin(),cuts.end());const auto components=proposal_components(*topology,barriers);bool added=false;std::optional<authority::SourceFaceTopologyKey> blockedLocus;std::vector<std::vector<authority::SourceFaceTopologyKey>> nonDiscComponents;
     for(const auto &component:components){const auto disc=proposal_component_is_disc(*topology,component,barriers);if(!disc.has_value())return cut_error(SurfaceCutGraphErrorCode::NonManifoldSource);if(*disc)continue;nonDiscComponents.push_back(component);if(!component.empty()&&!blockedLocus.has_value())blockedLocus=component.front();const auto proposed=proposal_tree_cotree_cut_edges(*topology,component,barriers);if(!proposed.has_value())continue;for(const auto &edge:*proposed){if(mandatory.count(edge)||slideCarriers.count(edge))continue;added=cuts.insert(edge).second||added;}}
+    claude_proposal_line(certificationAttemptIndex,cuts.size(),components.size(),nonDiscComponents.size(),added);
     if(added)continue;
 
     // The source-face barrier partition is only a conservative proposal
@@ -1211,10 +1612,11 @@ CandidateResult canonical_candidate(
       const bool touches=nonDiscFaces.empty()||std::any_of(incident.begin(),incident.end(),[&](const auto face){return nonDiscFaces.count(face)!=0U;});
       if(touches)saturationEdges.push_back(edge);
     }
+    claude_saturation_line(certificationAttemptIndex,nonDiscFaces.size(),saturationEdges.size());
     if(!blockedLocus.has_value()&&!topology->faces.empty())blockedLocus=topology->faces.begin()->first;
-    if(saturationEdges.empty()){auto failure=cut_error(SurfaceCutGraphErrorCode::CutSearchExhaustedBeforeCellularity);failure.sourceFace=blockedLocus;failure.nonDiscComponentCount=nonDiscComponents.size();failure.remainingAdmissibleEdgeCount=0U;failure.cutCandidates=evidence;return failure;}
+    if(saturationEdges.empty()){claude_dump_refusal("saturation-empty",certificationAttemptIndex,*topology,network,mandatory,traceCrossed,slideCarriers,cuts,barriers,components,saturationEdges);auto failure=cut_error(SurfaceCutGraphErrorCode::CutSearchExhaustedBeforeCellularity);failure.sourceFace=blockedLocus;failure.nonDiscComponentCount=nonDiscComponents.size();failure.remainingAdmissibleEdgeCount=0U;failure.cutCandidates=evidence;return failure;}
     saturationUsed=true;if(!saturationLocus.has_value())saturationLocus=blockedLocus;std::size_t promoted=0U;for(const auto &edge:saturationEdges)promoted+=cuts.insert(edge).second?1U:0U;saturationPromotedEdgeCount+=promoted;
-    if(promoted==0U){auto failure=cut_error(SurfaceCutGraphErrorCode::CutSearchExhaustedBeforeCellularity);failure.sourceFace=blockedLocus;failure.nonDiscComponentCount=nonDiscComponents.size();failure.remainingAdmissibleEdgeCount=saturationEdges.size();failure.cutCandidates=evidence;return failure;}
+    if(promoted==0U){claude_dump_refusal("promoted-zero",certificationAttemptIndex,*topology,network,mandatory,traceCrossed,slideCarriers,cuts,barriers,components,saturationEdges);auto failure=cut_error(SurfaceCutGraphErrorCode::CutSearchExhaustedBeforeCellularity);failure.sourceFace=blockedLocus;failure.nonDiscComponentCount=nonDiscComponents.size();failure.remainingAdmissibleEdgeCount=saturationEdges.size();failure.cutCandidates=evidence;return failure;}
   }
 }
 } // namespace
@@ -1338,7 +1740,7 @@ SurfaceCutGraphBuildResult SurfaceCutGraph::make(
       surface_cut_graph_test_detail::S4ExecutionDiagnostics{};
   const auto candidate = canonical_candidate(
       sourceFaces, sourceVertexCount, sourceAuthority, fieldTransportAtlas,
-      network, true, &g_lastS4ExecutionDiagnostics);
+      network, claude_s4_enabled(), &g_lastS4ExecutionDiagnostics);
   if (const auto *failure = std::get_if<SurfaceCutGraphError>(&candidate))
     return SurfaceCutGraphBuildResult(*failure);
   const auto &value = std::get<SurfaceCutGraphCandidate>(candidate);
@@ -1356,7 +1758,7 @@ SurfaceCutGraphBuildResult SurfaceCutGraph::make_from_candidate(
     const FieldAlignedCurveNetwork &network, SurfaceCutGraphCandidate candidate) {
   const auto canonical = canonical_candidate(
       sourceFaces, sourceVertexCount, sourceAuthority, fieldTransportAtlas,
-      network, true, nullptr);
+      network, claude_s4_enabled(), nullptr);
   if (const auto *failure = std::get_if<SurfaceCutGraphError>(&canonical))
     return SurfaceCutGraphBuildResult(*failure);
   auto wanted = std::get<SurfaceCutGraphCandidate>(canonical);

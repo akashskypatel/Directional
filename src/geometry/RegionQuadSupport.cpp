@@ -3,12 +3,18 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iostream>
 #include <limits>
+#include <cstdlib>
 #include <set>
+#include <string>
 #include <utility>
 #include <variant>
 
 #include <directional/geometry/AssembledQuadMeshGeometry.h>
+#include <directional/geometry/SurfaceCellTracing.h>
+
+#include "RegionTrialSwitches.h"
 
 namespace directional::geometry {
 namespace {
@@ -241,6 +247,165 @@ std::variant<Vector, Reason> source_face_normal(ArithmeticWork &work,
   return *normal;
 }
 
+// Trial (scratch): the coincidence snap of an interior disc vertex at the point's creation (DESIGN
+// "Coincidence within rounding"). The threshold is the shared one (coincidence_feature_threshold);
+// the decision and the published point follow the DESIGN's publishing rule, in exact arithmetic.
+mpq_class exact_double(const double value) {
+  mpq_class result;
+  mpq_set_d(result.get_mpq_t(), value);
+  return result;
+}
+
+Vector exact_position(const Eigen::MatrixXd &vertices, const int vertex) {
+  const Eigen::Vector3d position = vertices.row(vertex).transpose();
+  return exact_vector(position);
+}
+
+Vector vector_difference(const Vector &a, const Vector &b) {
+  return {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+}
+
+mpq_class vector_dot(const Vector &a, const Vector &b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+authority::SourceVertexId source_vertex_id(const int vertex, const Eigen::MatrixXd &vertices) {
+  return authority::SourceVertexId::from_index(static_cast<std::int64_t>(vertex),
+                                               static_cast<std::size_t>(vertices.rows()))
+      .value();
+}
+
+// The candidate triangles of a feature: every source row whose corners include all its vertices.
+std::vector<std::array<Eigen::Vector3d, 3>> feature_fan(const Eigen::MatrixXd &vertices,
+                                                        const Eigen::MatrixXi &faces,
+                                                        const std::vector<int> &featureVertices) {
+  std::vector<std::array<Eigen::Vector3d, 3>> fan;
+  for (Eigen::Index row = 0; row < faces.rows(); ++row) {
+    bool contains = true;
+    for (const int vertex : featureVertices) {
+      if (faces(row, 0) != vertex && faces(row, 1) != vertex && faces(row, 2) != vertex) {
+        contains = false;
+      }
+    }
+    if (!contains) continue;
+    fan.push_back({Eigen::Vector3d(vertices.row(faces(row, 0)).transpose()),
+                   Eigen::Vector3d(vertices.row(faces(row, 1)).transpose()),
+                   Eigen::Vector3d(vertices.row(faces(row, 2)).transpose())});
+  }
+  return fan;
+}
+
+// The exact squared threshold of a feature, from its candidate triangles and its own source norm.
+mpq_class feature_threshold_square(const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+                                   const std::vector<int> &featureVertices, const double norm) {
+  const double threshold = surface_cell_tracing_detail::coincidence_feature_threshold(
+      feature_fan(vertices, faces, featureVertices), norm);
+  const mpq_class value = exact_double(threshold);
+  return value * value;
+}
+
+// Scratch diagnostic (CLAUDE_TRIAL_CORNER_REPORT): the distance of a snapped point over its threshold.
+void print_snap_ratio(const char *kind, const mpq_class &ratio2) {
+  std::cerr << "CLAUDE_TRIAL_SNAP kind=" << kind << " ratio=" << std::sqrt(ratio2.get_d()) << "\n";
+}
+
+// Publishes the located point on a source vertex or edge when it lies within that feature's
+// threshold (DESIGN "Published point", A then B); otherwise returns it unchanged.
+authority::ExactSourcePoint snap_interior_point(const authority::ExactSourcePoint &located,
+                                                const Eigen::MatrixXd &vertices,
+                                                const Eigen::MatrixXi &faces) {
+  std::vector<int> corner;
+  Vector point{mpq_class(0), mpq_class(0), mpq_class(0)};
+  if (const auto *facePoint = std::get_if<authority::ExactSourceFacePoint>(&located)) {
+    for (std::size_t k = 0U; k < 3U; ++k) {
+      corner.push_back(static_cast<int>(facePoint->face.vertices()[k].index()));
+      const mpq_class weight = rational_value(facePoint->barycentric[k]);
+      const Vector position = exact_position(vertices, corner[k]);
+      for (std::size_t c = 0U; c < 3U; ++c) point[c] += weight * position[c];
+    }
+  } else if (const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(&located)) {
+    const mpq_class parameter = rational_value(edgePoint->parameter);
+    corner.push_back(static_cast<int>(edgePoint->edge.first().index()));
+    corner.push_back(static_cast<int>(edgePoint->edge.second().index()));
+    const Vector first = exact_position(vertices, corner[0]);
+    const Vector second = exact_position(vertices, corner[1]);
+    for (std::size_t c = 0U; c < 3U; ++c) {
+      point[c] = (1 - parameter) * first[c] + parameter * second[c];
+    }
+  } else {
+    return located;
+  }
+  const auto vertexSquare = [&](const int vertex) {
+    return feature_threshold_square(vertices, faces, {vertex}, vertices.row(vertex).norm());
+  };
+
+  // (A) The nearest candidate vertex within its threshold; ties to the lowest source id.
+  std::vector<int> byIndex = corner;
+  std::sort(byIndex.begin(), byIndex.end());
+  std::optional<std::pair<mpq_class, authority::ExactSourcePoint>> best;
+  std::optional<mpq_class> bestRatio2;  // Scratch diagnostic: squared distance over squared threshold.
+  for (const int vertex : byIndex) {
+    const Vector difference = vector_difference(point, exact_position(vertices, vertex));
+    const mpq_class distance2 = vector_dot(difference, difference);
+    if (distance2 <= vertexSquare(vertex) && (!best || distance2 < best->first)) {
+      best = std::make_pair(distance2, authority::ExactSourcePoint(source_vertex_id(vertex, vertices)));
+      bestRatio2 = distance2 / vertexSquare(vertex);
+    }
+  }
+  if (best) {
+    if (region_trial::corner_report()) print_snap_ratio("vertex", *bestRatio2);
+    return best->second;
+  }
+
+  // (B) The nearest candidate edge whose foot lies within its threshold; a foot within a vertex
+  // threshold publishes that vertex; ties to the lowest edge.
+  std::vector<std::pair<int, int>> edges;
+  for (std::size_t i = 0U; i < corner.size(); ++i) {
+    for (std::size_t j = i + 1U; j < corner.size(); ++j) {
+      edges.push_back({std::min(corner[i], corner[j]), std::max(corner[i], corner[j])});
+    }
+  }
+  std::sort(edges.begin(), edges.end());
+  for (const auto &[low, high] : edges) {
+    const auto key = authority::SourceEdgeTopologyKey::make(source_vertex_id(low, vertices),
+                                                            source_vertex_id(high, vertices))
+                         .value();
+    const int first = static_cast<int>(key.first().index());
+    const int second = static_cast<int>(key.second().index());
+    const Vector a = exact_position(vertices, first);
+    const Vector b = exact_position(vertices, second);
+    const Vector axis = vector_difference(b, a);
+    const mpq_class axisSquare = vector_dot(axis, axis);
+    if (axisSquare == 0) continue;
+    const mpq_class parameter = vector_dot(vector_difference(point, a), axis) / axisSquare;
+    if (parameter < 0 || parameter > 1) continue;
+    const Vector foot{a[0] + parameter * axis[0], a[1] + parameter * axis[1],
+                      a[2] + parameter * axis[2]};
+    const Vector offset = vector_difference(point, foot);
+    const mpq_class distance2 = vector_dot(offset, offset);
+    const double norm = std::max(vertices.row(first).norm(), vertices.row(second).norm());
+    const mpq_class edgeSquare = feature_threshold_square(vertices, faces, {first, second}, norm);
+    if (distance2 > edgeSquare) continue;
+    const Vector fromFirst = vector_difference(foot, a);
+    const Vector fromSecond = vector_difference(foot, b);
+    std::optional<authority::ExactSourcePoint> published;
+    if (vector_dot(fromFirst, fromFirst) <= vertexSquare(first)) {
+      published = source_vertex_id(first, vertices);
+    } else if (vector_dot(fromSecond, fromSecond) <= vertexSquare(second)) {
+      published = source_vertex_id(second, vertices);
+    } else {
+      published = authority::ExactSourceEdgePoint{
+          key, Rational::from_exact_fraction(parameter.get_num(), parameter.get_den()).value()};
+    }
+    if (!best || distance2 < best->first) {
+      best = std::make_pair(distance2, *published);
+      bestRatio2 = distance2 / edgeSquare;
+    }
+  }
+  if (best && region_trial::corner_report()) print_snap_ratio("edge", *bestRatio2);
+  return best ? best->second : located;
+}
+
 } // namespace
 
 const char *quad_vertex_support_failure_reason_name(
@@ -264,6 +429,10 @@ const char *quad_vertex_support_failure_reason_name(
     return "resource-budget-exceeded";
   case Reason::LiftedQuadNotPositive:
     return "lifted-quad-not-positive";
+  case Reason::InteriorSnapOnBoundary:
+    return "interior-snap-on-boundary";
+  case Reason::InteriorSnapCoincident:
+    return "interior-snap-coincident";
   case Reason::LiftedQuadSelfIntersecting:
     return "lifted-quad-self-intersecting";
   }
@@ -275,7 +444,8 @@ RegionQuadSupportResult locate_region_quad_vertices(
     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
     const RegionFillTriangulation &triangulation, const RegionSquareMap &map,
     const EmbeddedFourSidedDisc &embedded, const std::size_t workLimit,
-    const QuadAssemblyResources &budget) {
+    const QuadAssemblyResources &budget, const Eigen::MatrixXd *sourceVertices,
+    const Eigen::MatrixXi *sourceFaces) {
   const authority::NetworkRegionId region = triangulation.region;
   const auto &disc = embedded.disc;
   if (schedule.region != region || sides.region != region || map.region != region ||
@@ -379,6 +549,13 @@ RegionQuadSupportResult locate_region_quad_vertices(
   // Locate every quad vertex in every triangle image that holds it.
   RegionQuadSupport result{region, disc, {}};
   result.sourcePoints.reserve(disc.vertexCount);
+  const bool snapEnabled = region_trial::rail_and_cut_corner_facts() &&
+                           sourceVertices != nullptr && sourceFaces != nullptr;
+  std::vector<bool> boundary(disc.vertexCount, false);
+  for (const std::size_t vertex : disc.boundary) boundary[vertex] = true;
+  std::vector<bool> isCorner(disc.vertexCount, false);
+  for (std::size_t k = 0U; k < 4U; ++k) isCorner[disc.boundary[disc.sideStarts[k]]] = true;
+  std::vector<std::size_t> moved;
   for (std::size_t q = 0U; q < disc.vertexCount; ++q) {
     const FourSidedDiscPoint &p = embedded.positions[q];
     std::optional<Point> located;
@@ -468,7 +645,33 @@ RegionQuadSupportResult locate_region_quad_vertices(
     // Images of an embedding never overlap: a point strictly inside one
     // triangle image lies in no other, whatever the points agree on.
     if (strictlyInside >= 2U) return refused(Reason::InsideSeveralImages, region, q);
+    if (snapEnabled && !isCorner[q]) {
+      const authority::ExactSourcePoint published =
+          snap_interior_point(*located, *sourceVertices, *sourceFaces);
+      if (published != *located) moved.push_back(q);
+      *located = published;
+    }
     result.sourcePoints.push_back(std::move(*located));
+  }
+
+  // Trial: a snapped interior vertex must not share a point with another disc vertex, nor lie on the
+  // region's boundary (its vertex, or an edge point of a boundary edge).
+  for (const std::size_t q : moved) {
+    const authority::ExactSourcePoint &point = result.sourcePoints[q];
+    for (std::size_t other = 0U; other < result.sourcePoints.size(); ++other) {
+      if (other == q) continue;
+      const authority::ExactSourcePoint &otherPoint = result.sourcePoints[other];
+      if (otherPoint == point) {
+        return refused(boundary[other] ? Reason::InteriorSnapOnBoundary
+                                       : Reason::InteriorSnapCoincident,
+                       region, q);
+      }
+      const auto *edgeA = std::get_if<authority::ExactSourceEdgePoint>(&point);
+      const auto *edgeB = std::get_if<authority::ExactSourceEdgePoint>(&otherPoint);
+      if (boundary[other] && edgeA != nullptr && edgeB != nullptr && edgeA->edge == edgeB->edge) {
+        return refused(Reason::InteriorSnapOnBoundary, region, q);
+      }
+    }
   }
 
   // Boundary conformity: corners and every breakpoint, exactly.
@@ -513,7 +716,10 @@ RegionQuadSupportResult locate_region_quad_vertices(
       const auto expected =
           breakpoint_source_point(baseline, found->second.first, found->second.second);
       const auto *point = std::get_if<Point>(&expected);
-      if (point == nullptr || *point != result.sourcePoints[vertex]) {
+      if (point == nullptr) return refused(Reason::BoundaryNotConforming, region, vertex);
+      const Point publishedExpected =
+          snapEnabled ? snap_interior_point(*point, *sourceVertices, *sourceFaces) : *point;
+      if (publishedExpected != result.sourcePoints[vertex]) {
         return refused(Reason::BoundaryNotConforming, region, vertex);
       }
     }
@@ -524,7 +730,7 @@ RegionQuadSupportResult locate_region_quad_vertices(
 std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
     const RegionQuadSupport &support, const Eigen::MatrixXd &sourceVertices,
     const Eigen::MatrixXi &sourceFaces, const SourceTopologyRegions &sourceAuthority,
-    const std::size_t workLimit) {
+    const std::size_t workLimit, const RegionFillTriangulation *fill) {
   const authority::NetworkRegionId region = support.region;
   const auto &disc = support.disc;
   const auto refused_at = [&](const Reason reason, const std::size_t quad) {
@@ -538,9 +744,45 @@ std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
   WorkBudget budget(workLimit);
   ArithmeticWork work(budget);
   const mpq_class zero(0);
-  for (std::size_t q = 0U; q < disc.quads.size(); ++q) {
+  // SCRATCH PRINT-ONLY (round 17, CLAUDE_TRIAL_QUAD_ALL=1 with CLAUDE_TRIAL_CORNER_REPORT=1): report every failing quad
+  // of the region, then return the first failure exactly as the unmodified check does. The rim dump uses its own work
+  // budget, so the check's budget and outcome are unchanged.
+  const bool printAll = region_trial::corner_report() && std::getenv("CLAUDE_TRIAL_QUAD_ALL") != nullptr;
+  if (printAll) {
+    WorkBudget diagBudget(workLimit);
+    ArithmeticWork diagWork(diagBudget);
+    std::cout << "CLAUDE_REGION_SIDES region=" << region.index() << " counts=";
+    for (std::size_t k = 0U; k < 4U; ++k) {
+      const std::size_t end = k == 3U ? disc.boundary.size() : disc.sideStarts[k + 1U];
+      std::cout << (k == 0U ? "" : ",") << (end - disc.sideStarts[k]);
+    }
+    std::cout << "\n";
+    const auto oldPrecision = std::cout.precision(17);
+    for (std::size_t j = 0U; j < disc.boundary.size(); ++j) {
+      const std::size_t vertex = disc.boundary[j];
+      if (vertex >= disc.vertexCount) continue;
+      std::size_t side = 0U;
+      for (std::size_t k = 0U; k < 4U; ++k) {
+        if (j >= disc.sideStarts[k]) side = k;
+      }
+      const bool isCorner =
+          std::find(disc.sideStarts.begin(), disc.sideStarts.end(), j) != disc.sideStarts.end();
+      const auto position = evaluate_exact_source_point(sourceVertices, support.sourcePoints[vertex], diagWork);
+      std::cout << "CLAUDE_RIM region=" << region.index() << " j=" << j << " vertex=" << vertex << " side=" << side
+                << " corner=" << (isCorner ? 1 : 0);
+      if (const auto *point = std::get_if<Eigen::Vector3d>(&position)) {
+        std::cout << " pos=" << (*point)[0] << "," << (*point)[1] << "," << (*point)[2];
+      } else {
+        std::cout << " pos=unevaluated";
+      }
+      std::cout << "\n";
+    }
+    std::cout.precision(oldPrecision);
+  }
+  const auto check_quad = [&](const std::size_t q) -> std::optional<QuadVertexSupportFailure> {
     std::array<Vector, 4> corner;
     Vector normal{zero, zero, zero};
+    bool faceCorner = false;
     for (std::size_t c = 0U; c < 4U; ++c) {
       const std::size_t vertex = disc.quads[q][c];
       if (vertex >= disc.vertexCount) return refused_at(Reason::InputMismatch, q);
@@ -554,6 +796,7 @@ std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
       }
       corner[c] = exact_vector(std::get<Eigen::Vector3d>(position));
       if (const auto *facePoint = std::get_if<authority::ExactSourceFacePoint>(&point)) {
+        faceCorner = true;
         const auto faceNormal = source_face_normal(work, facePoint->face, sourceVertices,
                                                    sourceFaces, sourceAuthority);
         if (const auto *reason = std::get_if<Reason>(&faceNormal)) return refused_at(*reason, q);
@@ -561,6 +804,93 @@ std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
           const auto sum = charged_sum(work, normal[k], std::get<Vector>(faceNormal)[k]);
           if (!sum) return refused_at(Reason::WorkLimitExceeded, q);
           normal[k] = *sum;
+        }
+      }
+    }
+    if (!faceCorner) {
+      // SCRATCH TRIAL RULE: a quad with no face-point corner has no face
+      // normal in the sum above, so its reference normal is taken from the
+      // region-side faces: the faces of this region's fill triangles that
+      // touch each corner's own point. Every such normal must have a positive
+      // dot product with the reference normal. Nothing else is accepted.
+      const auto why = [&](const char *text) {
+        // SCRATCH DIAGNOSTIC: which boundary-only check refused this quad.
+        if (region_trial::corner_report()) {
+          std::cout << "CLAUDE_TRIAL_BOUNDARY_QUAD region=" << region.index() << " quad=" << q
+                    << " " << text << " vertices=" << disc.quads[q][0] << ","
+                    << disc.quads[q][1] << "," << disc.quads[q][2] << ","
+                    << disc.quads[q][3] << "\n";
+        }
+      };
+      if (fill == nullptr) return refused_at(Reason::LiftedQuadNotPositive, q);
+      // A corner touches a fill triangle when the triangle's face contains the
+      // corner's source vertex, or both ends of the corner's source edge. The
+      // corner may be an interior point of the disc, which the fill does not hold.
+      const auto face_has = [](const authority::SourceFaceTopologyKey &face,
+                               const authority::SourceVertexId &vertex) {
+        for (const authority::SourceVertexId &w : face.vertices()) {
+          if (w == vertex) return true;
+        }
+        return false;
+      };
+      const auto touches_point = [&](const authority::SourceFaceTopologyKey &face,
+                                     const Point &point) {
+        if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+          return face_has(face, *vertex);
+        }
+        if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+          return face_has(face, edge->edge.first()) && face_has(face, edge->edge.second());
+        }
+        return false;
+      };
+      std::vector<authority::SourceFaceTopologyKey> faces;
+      for (std::size_t c = 0U; c < 4U; ++c) {
+        const Point &point = support.sourcePoints[disc.quads[q][c]];
+        bool touched = false;
+        for (const RegionFillTriangle &triangle : fill->triangles) {
+          if (!touches_point(triangle.face, point)) continue;
+          touched = true;
+          if (std::find(faces.begin(), faces.end(), triangle.face) == faces.end()) {
+            faces.push_back(triangle.face);
+          }
+        }
+        if (!touched) {
+          why(c == 0U ? "corner0-no-region-face" : c == 1U ? "corner1-no-region-face"
+              : c == 2U ? "corner2-no-region-face" : "corner3-no-region-face");
+          if (region_trial::corner_report()) {
+            const bool onBoundary =
+                std::find(disc.boundary.begin(), disc.boundary.end(), disc.quads[q][c]) !=
+                disc.boundary.end();
+            std::cout << "  CLAUDE_TRIAL_BOUNDARY_CORNER vertex=" << disc.quads[q][c]
+                      << " kind=" << point.index() << " onDiscBoundary=" << onBoundary
+                      << " fillVertices=" << fill->vertices.size()
+                      << " fillTriangles=" << fill->triangles.size() << "\n";
+          }
+          return refused_at(Reason::LiftedQuadNotPositive, q);
+        }
+      }
+      std::vector<Vector> regionNormals;
+      for (const auto &face : faces) {
+        const auto faceNormal = source_face_normal(work, face, sourceVertices, sourceFaces,
+                                                   sourceAuthority);
+        if (const auto *reason = std::get_if<Reason>(&faceNormal)) return refused_at(*reason, q);
+        for (std::size_t k = 0U; k < 3U; ++k) {
+          const auto sum = charged_sum(work, normal[k], std::get<Vector>(faceNormal)[k]);
+          if (!sum) return refused_at(Reason::WorkLimitExceeded, q);
+          normal[k] = *sum;
+        }
+        regionNormals.push_back(std::get<Vector>(faceNormal));
+      }
+      if (normal[0] == zero && normal[1] == zero && normal[2] == zero) {
+        why("zero-reference-normal");
+        return refused_at(Reason::LiftedQuadNotPositive, q);
+      }
+      for (const Vector &faceNormal : regionNormals) {
+        const auto dot = charged_dot_sign(work, faceNormal, normal);
+        if (!dot) return refused_at(Reason::WorkLimitExceeded, q);
+        if (*dot <= 0) {
+          why("region-face-against-reference-normal");
+          return refused_at(Reason::LiftedQuadNotPositive, q);
         }
       }
     }
@@ -575,15 +905,148 @@ std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
       if (!value) return refused_at(Reason::WorkLimitExceeded, q);
       sign[c] = *value;
     }
-    if (std::all_of(sign.begin(), sign.end(), [](const int s) { return s > 0; })) continue;
+    if (std::all_of(sign.begin(), sign.end(), [](const int s) { return s > 0; })) return std::nullopt;
     const bool nonzero = std::none_of(sign.begin(), sign.end(), [](const int s) { return s == 0; });
     const bool crossing =
         nonzero && ((sign[0] == sign[1] && sign[2] == sign[3] && sign[0] != sign[2]) ||
                     (sign[1] == sign[2] && sign[3] == sign[0] && sign[1] != sign[3]));
+    if (!crossing && region_trial::corner_report()) {
+      // SCRATCH DIAGNOSTIC: the failing quad's exact signs, corners and normal.
+      std::cout << "CLAUDE_TRIAL_LIFT region=" << region.index() << " quad=" << q
+                << " signs=" << sign[0] << "," << sign[1] << "," << sign[2] << "," << sign[3]
+                << " vertices=" << disc.quads[q][0] << "," << disc.quads[q][1] << ","
+                << disc.quads[q][2] << "," << disc.quads[q][3] << " normal=("
+                << normal[0].get_d() << "," << normal[1].get_d() << "," << normal[2].get_d()
+                << ")\n";
+      for (std::size_t c = 0U; c < 4U; ++c) {
+        std::cout << "  corner " << c << " vertex=" << disc.quads[q][c]
+                  << " pos=(" << corner[c][0].get_d() << ","
+                  << corner[c][1].get_d() << "," << corner[c][2].get_d() << ")\n";
+      }
+    }
+    if (printAll) {
+      // SCRATCH PRINT-ONLY: exact turn data of this failing quad, printed in binary64.
+      using Xyz = std::array<double, 3>;
+      const auto sub = [](const Xyz &a, const Xyz &b) { return Xyz{a[0] - b[0], a[1] - b[1], a[2] - b[2]}; };
+      const auto dotp = [](const Xyz &a, const Xyz &b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+      const auto crossp = [](const Xyz &a, const Xyz &b) {
+        return Xyz{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+      };
+      const auto norm = [&](const Xyz &a) { return std::sqrt(dotp(a, a)); };
+      const auto source_xyz = [&](const std::size_t index) {
+        const auto row = static_cast<Eigen::Index>(index);
+        return Xyz{sourceVertices(row, 0), sourceVertices(row, 1), sourceVertices(row, 2)};
+      };
+      std::array<Xyz, 4> P{};
+      for (std::size_t c = 0U; c < 4U; ++c) {
+        for (std::size_t k = 0U; k < 3U; ++k) P[c][k] = corner[c][k].get_d();
+      }
+      const Xyz n{normal[0].get_d(), normal[1].get_d(), normal[2].get_d()};
+      const double nn = norm(n);
+      const Xyz nhat = nn > 0.0 ? Xyz{n[0] / nn, n[1] / nn, n[2] / nn} : Xyz{0.0, 0.0, 0.0};
+      std::array<double, 4> edge{};
+      for (std::size_t c = 0U; c < 4U; ++c) edge[c] = norm(sub(P[(c + 1U) % 4U], P[c]));
+      const double shortEdge = *std::min_element(edge.begin(), edge.end());
+      const double lengthQ = std::max((edge[0] + edge[2]) / 2.0, (edge[1] + edge[3]) / 2.0);
+      const double widthQ = std::min((edge[0] + edge[2]) / 2.0, (edge[1] + edge[3]) / 2.0);
+      const auto oldPrecision = std::cout.precision(12);
+      std::cout << "CLAUDE_QUAD_DETAIL region=" << region.index() << " quad=" << q << " signs=" << sign[0] << ","
+                << sign[1] << "," << sign[2] << "," << sign[3] << " crossing=" << (crossing ? 1 : 0)
+                << " normal=" << n[0] << "," << n[1] << "," << n[2] << " normalNorm=" << nn
+                << " shortEdge=" << shortEdge << " length=" << lengthQ << " width=" << widthQ << " edges=" << edge[0]
+                << "," << edge[1] << "," << edge[2] << "," << edge[3] << "\n";
+      for (std::size_t c = 0U; c < 4U; ++c) {
+        const std::size_t prev = (c + 3U) % 4U;
+        const std::size_t next = (c + 1U) % 4U;
+        const Xyz in = sub(P[c], P[prev]);
+        const Xyz out = sub(P[next], P[c]);
+        const Xyz chord = sub(P[next], P[prev]);
+        const double turnDeg =
+            std::atan2(dotp(crossp(in, out), nhat), dotp(in, out)) * 180.0 / 3.14159265358979323846;
+        const double offset = dotp(crossp(sub(P[c], P[prev]), chord), nhat) / std::max(norm(chord), 1e-300);
+        const std::size_t vertex = disc.quads[q][c];
+        std::string cls = "interior";
+        const auto where = std::find(disc.boundary.begin(), disc.boundary.end(), vertex);
+        if (where != disc.boundary.end()) {
+          const auto j = static_cast<std::size_t>(where - disc.boundary.begin());
+          std::size_t side = 0U;
+          for (std::size_t k = 0U; k < 4U; ++k) {
+            if (j >= disc.sideStarts[k]) side = k;
+          }
+          const bool isCorner =
+              std::find(disc.sideStarts.begin(), disc.sideStarts.end(), j) != disc.sideStarts.end();
+          cls = std::string(isCorner ? "corner" : "side") + std::to_string(side);
+        }
+        const authority::ExactSourcePoint &point = support.sourcePoints[vertex];
+        const auto face_ids = [](const authority::SourceFaceTopologyKey &face) {
+          return std::array<std::size_t, 3>{face.vertices()[0].index(), face.vertices()[1].index(),
+                                            face.vertices()[2].index()};
+        };
+        std::string kind = "?";
+        std::vector<std::array<std::size_t, 3>> under;
+        if (const auto *vp = std::get_if<authority::SourceVertexId>(&point)) {
+          kind = "V" + std::to_string(vp->index());
+        } else if (const auto *ep = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+          kind = "E" + std::to_string(ep->edge.first().index()) + "-" + std::to_string(ep->edge.second().index());
+        } else if (const auto *fp = std::get_if<authority::ExactSourceFacePoint>(&point)) {
+          kind = "F";
+          under.push_back(face_ids(fp->face));
+        }
+        if (fill != nullptr) {
+          for (const RegionFillTriangle &triangle : fill->triangles) {
+            bool touches = false;
+            if (const auto *vp = std::get_if<authority::SourceVertexId>(&point)) {
+              touches = std::any_of(triangle.face.vertices().begin(), triangle.face.vertices().end(),
+                                    [&](const authority::SourceVertexId &w) { return w == *vp; });
+            } else if (const auto *ep = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+              const auto &fv = triangle.face.vertices();
+              const bool hasFirst = std::any_of(fv.begin(), fv.end(),
+                                                [&](const authority::SourceVertexId &w) { return w == ep->edge.first(); });
+              const bool hasSecond = std::any_of(fv.begin(), fv.end(),
+                                                 [&](const authority::SourceVertexId &w) { return w == ep->edge.second(); });
+              touches = hasFirst && hasSecond;
+            }
+            if (touches) {
+              const auto ids = face_ids(triangle.face);
+              if (std::find(under.begin(), under.end(), ids) == under.end()) under.push_back(ids);
+            }
+          }
+        }
+        double maxFaceAngle = 0.0;
+        std::string faceList;
+        for (const auto &ids : under) {
+          const Xyz a = source_xyz(ids[0]);
+          const Xyz b = source_xyz(ids[1]);
+          const Xyz d = source_xyz(ids[2]);
+          const Xyz fn = crossp(sub(b, a), sub(d, a));
+          const double fnn = norm(fn);
+          if (fnn > 0.0 && nn > 0.0) {
+            const double cosine = std::max(-1.0, std::min(1.0, dotp(fn, nhat) / fnn));
+            maxFaceAngle = std::max(maxFaceAngle, std::acos(cosine) * 180.0 / 3.14159265358979323846);
+          }
+          faceList += (faceList.empty() ? "" : ";") + std::to_string(ids[0]) + "-" + std::to_string(ids[1]) + "-" +
+                      std::to_string(ids[2]);
+        }
+        std::cout << "  corner c=" << c << " vertex=" << vertex << " point=" << kind << " class=" << cls
+                  << " pos=" << P[c][0] << "," << P[c][1] << "," << P[c][2] << " turnDeg=" << turnDeg
+                  << " offset=" << offset << " offsetOverShort=" << (shortEdge > 0.0 ? offset / shortEdge : 0.0)
+                  << " faceMaxAngleDeg=" << maxFaceAngle << " faces=" << faceList << "\n";
+      }
+      std::cout.precision(oldPrecision);
+    }
     return refused_at(crossing ? Reason::LiftedQuadSelfIntersecting : Reason::LiftedQuadNotPositive,
                       q);
+  };
+  std::optional<QuadVertexSupportFailure> first;
+  for (std::size_t q = 0U; q < disc.quads.size(); ++q) {
+    const auto failure = check_quad(q);
+    if (!failure) continue;
+    if (!printAll) return failure;
+    std::cout << "CLAUDE_QUAD_FAIL region=" << region.index() << " quad=" << q << " reason="
+              << quad_vertex_support_failure_reason_name(failure->reason) << "\n";
+    if (!first) first = failure;
   }
-  return std::nullopt;
+  return first;
 }
 
 } // namespace directional::geometry

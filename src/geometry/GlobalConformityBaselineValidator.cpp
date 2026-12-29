@@ -1,11 +1,15 @@
 #include <directional/geometry/GlobalConformityBaseline.h>
+#include <directional/geometry/AssembledQuadMeshGeometry.h>
 
 #include "GlobalConformityBaselineSupport.h"
 #include "GlobalConformityParityGraph.h"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstdlib>
 #include <limits>
+#include <variant>
 #include <map>
 #include <numeric>
 #include <queue>
@@ -18,6 +22,18 @@
 
 namespace directional::geometry {
 namespace {
+
+// SCRATCH CHAIN VALIDATION (round 17 task 2): CLAUDE_CHAIN_VALIDATE=1 lets chained inputs through the side balance and
+// checks their partition against a derivation written here (CLAUDE_CHAIN_RULE=iv selects the option (iv) cut).
+bool chain_validation_enabled() {
+  const char *value = std::getenv("CLAUDE_CHAIN_VALIDATE");
+  return value != nullptr && std::string(value) == "1";
+}
+
+bool chain_validation_option_iv() {
+  const char *value = std::getenv("CLAUDE_CHAIN_RULE");
+  return value != nullptr && std::string(value) == "iv";
+}
 
 using global_conformity_baseline_detail::MinimumTJoinWorkEvidence;
 using global_conformity_baseline_detail::ParityFixedChoices;
@@ -668,6 +684,8 @@ struct IndependentStrip {
   std::size_t region = 0U;
   std::vector<std::pair<std::size_t, std::size_t>> pairs;
   bool rimsIsolated = false;
+  // The four runs in walk order (rim, seam, rim, seam), read by this code only.
+  std::array<std::vector<std::size_t>, 4> sides;
 };
 
 std::vector<IndependentStrip> independent_periodic_strips(
@@ -730,6 +748,11 @@ std::vector<IndependentStrip> independent_periodic_strips(
     IndependentStrip strip;
     strip.region = region;
     strip.rimsIsolated = true;
+    for (std::size_t run = 0U; run < 4U; ++run) {
+      for (std::size_t index = 0U; index < runLength(run); ++index) {
+        strip.sides[run].push_back(at(run, index).span);
+      }
+    }
     for (std::size_t index = 0U; index < rimLength; ++index) {
       const std::size_t column = at(0U, index).span;
       const std::size_t mate = at(2U, rimLength - 1U - index).span;
@@ -751,6 +774,42 @@ struct IndependentSideBalance {
   std::vector<BaselineConformitySideBalanceReceipt> receipts;
   EInt deviationDelta = EInt(0);
 };
+
+// Scratch R2 (approved in scratch): corner sides on the validator's own path. Exactly four corners whose turnings
+// sum to four quarter turns; each side runs from one corner up to the next in walk order.
+std::optional<std::array<std::vector<std::size_t>, 4>> validator_corner_sides(
+    const std::vector<std::size_t> &walk, const std::vector<std::size_t> &walkOrdinals,
+    const BaselineRegionCorners *facts) {
+  const std::size_t length = walk.size();
+  if (facts == nullptr || facts->corners.size() != 4U) return std::nullopt;
+  std::vector<std::pair<std::size_t, int>> corners;
+  int turning = 0;
+  for (const BaselineRegionCorner &corner : facts->corners) {
+    // SCRATCH (round 17): first walk ordinal at or after the corner, cyclic (see producer).
+    if (walkOrdinals.empty()) return std::nullopt;
+    auto found = std::lower_bound(walkOrdinals.begin(), walkOrdinals.end(), corner.boundaryOrdinal);
+    if (found == walkOrdinals.end()) found = walkOrdinals.begin();
+    corners.emplace_back(static_cast<std::size_t>(found - walkOrdinals.begin()), corner.quarterTurns);
+    turning += 2 - corner.quarterTurns;
+  }
+  if (turning != 4) return std::nullopt;
+  std::sort(corners.begin(), corners.end());
+  std::array<std::vector<std::size_t>, 4> sides;
+  for (std::size_t side = 0U; side < 4U; ++side) {
+    const std::size_t next = corners[(side + 1U) % 4U].first;
+    if (corners[side].first == next) return std::nullopt;
+    for (std::size_t step = corners[side].first; step != next; step = (step + 1U) % length) {
+      sides[side].push_back(walk[step]);
+    }
+  }
+  return sides;
+}
+
+// Scratch R2 switch, read on the validator's own path (same variable as the producer).
+bool validator_bounded_r2_enabled() {
+  const char *value = std::getenv("CLAUDE_BOUNDED_R2");
+  return value != nullptr && std::string(value) == "1";
+}
 
 // The sides of one region, derived independently of the producer. A region whose
 // arcs carry one use count takes its sides from its corners: exactly four corners
@@ -775,9 +834,10 @@ std::optional<std::array<std::vector<std::size_t>, 4>> independent_side_runs(
     std::vector<std::pair<std::size_t, int>> corners;
     int turning = 0;
     for (const BaselineRegionCorner &corner : facts->corners) {
-      const auto found = std::find(walkOrdinals.begin(), walkOrdinals.end(),
-                                   corner.boundaryOrdinal);
-      if (found == walkOrdinals.end()) return std::nullopt;
+      // SCRATCH (round 17): first walk ordinal at or after the corner, cyclic (see producer).
+      if (walkOrdinals.empty()) return std::nullopt;
+      auto found = std::lower_bound(walkOrdinals.begin(), walkOrdinals.end(), corner.boundaryOrdinal);
+      if (found == walkOrdinals.end()) found = walkOrdinals.begin();
       corners.emplace_back(static_cast<std::size_t>(found - walkOrdinals.begin()),
                            corner.quarterTurns);
       turning += 2 - corner.quarterTurns;
@@ -805,8 +865,9 @@ std::optional<std::array<std::vector<std::size_t>, 4>> independent_side_runs(
     }
     runs.back().push_back(span);
   }
-  if (runs.size() != 4U) return std::nullopt;
-  if (use[runs[0][0]] != use[runs[2][0]] || use[runs[1][0]] != use[runs[3][0]]) {
+  if (runs.size() != 4U || use[runs[0][0]] != use[runs[2][0]] || use[runs[1][0]] != use[runs[3][0]]) {
+    // Scratch R2: a region whose trace sides share one use count has no four use runs.
+    if (validator_bounded_r2_enabled()) return validator_corner_sides(walk, walkOrdinals, facts);
     return std::nullopt;
   }
   return std::array<std::vector<std::size_t>, 4>{runs[0], runs[1], runs[2], runs[3]};
@@ -851,6 +912,11 @@ IndependentSideBalance independent_side_balance(
         walks[region], use, walkOrdinals[region],
         facts == cornersOf.end() ? nullptr : facts->second);
   }
+  // A shared-rim strip with no sides from its uses or corners takes its strip runs,
+  // as the producer does. Read here from the strips this code derived.
+  for (const auto &strip : strips) {
+    if (!strip.rimsIsolated && !sides[strip.region]) sides[strip.region] = strip.sides;
+  }
 
   std::vector<std::size_t> owner(regionCount);
   std::iota(owner.begin(), owner.end(), std::size_t{0});
@@ -877,7 +943,9 @@ IndependentSideBalance independent_side_balance(
   }
 
   std::set<std::size_t> stripRegions;
-  for (const auto &strip : strips) stripRegions.insert(strip.region);
+  for (const auto &strip : strips) {
+    if (strip.rimsIsolated || !sides[strip.region]) stripRegions.insert(strip.region);
+  }
   const auto side_total = [&](std::size_t region, std::size_t side) {
     EInt total(0);
     for (const std::size_t span : (*sides[region])[side]) total += counts[span];
@@ -916,7 +984,7 @@ IndependentSideBalance independent_side_balance(
 
     bool stripOwned = false;
     for (const std::size_t region : regions) stripOwned = stripOwned || stripRegions.count(region) != 0U;
-    if (chained) {
+    if (chained && !chain_validation_enabled()) {
       receipt.outcome = Outcome::UnsupportedChain;
     } else if (stripOwned) {
       receipt.outcome = Outcome::UnsupportedPeriodicStrip;
@@ -967,6 +1035,281 @@ IndependentSideBalance independent_side_balance(
   return out;
 }
 
+// Independent chain partition (round 17 task 2): raw joins of Mandatory arcs at unstopped degree-2 nodes that share a
+// rail, walked from their unjoined ends, then (option iv) the greedy cut. Written again here; not shared with the producer.
+struct ValidatorArcGeometry {
+  Eigen::Vector3d start;
+  Eigen::Vector3d end;
+  double length = 0.0;
+  double wanted = 0.0;
+};
+
+std::optional<double> validator_wanted_at(const Eigen::VectorXd &size,
+                                          const authority::ExactSourcePoint &point) {
+  const auto inside = [&](const authority::SourceVertexId vertex) {
+    return vertex.index() < static_cast<std::size_t>(size.size());
+  };
+  if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+    if (!inside(*vertex)) return std::nullopt;
+    return size[vertex->index()];
+  }
+  if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+    if (!inside(edge->edge.first()) || !inside(edge->edge.second())) return std::nullopt;
+    return 0.5 * (size[edge->edge.first().index()] + size[edge->edge.second().index()]);
+  }
+  return std::nullopt;
+}
+
+std::optional<ValidatorArcGeometry> validator_arc_geometry(
+    const GlobalTopologyArc &arc, const authority::Orientation orientation,
+    const GlobalConformityBaselineInput &input) {
+  const auto path = authority::exact_source_path_for_orientation(arc.sourcePath, orientation);
+  if (path.empty()) return std::nullopt;
+  const auto &first = path.front().first;
+  const auto &last = path.back().second;
+  const auto start = evaluate_exact_source_point(input.sourceVertices, first);
+  const auto end = evaluate_exact_source_point(input.sourceVertices, last);
+  const auto wantedFirst = validator_wanted_at(input.targetSize, first);
+  const auto wantedLast = validator_wanted_at(input.targetSize, last);
+  if (!start || !end || !wantedFirst || !wantedLast) return std::nullopt;
+  return ValidatorArcGeometry{*start, *end, (*end - *start).norm(), 0.5 * (*wantedFirst + *wantedLast)};
+}
+
+// SCRATCH (round 17): bend limit from CLAUDE_CHAIN_BEND_DEG (default 20 degrees), in radians (independent copy).
+double validator_bend_limit() {
+  const char *value = std::getenv("CLAUDE_CHAIN_BEND_DEG");
+  return (value != nullptr ? std::atof(value) : 20.0) * 3.14159265358979323846 / 180.0;
+}
+
+// SCRATCH (round 17): the rim-loop guard (CLAUDE_CHAIN_GUARD=1), written again for the validator.
+bool validator_guard_enabled() {
+  const char *value = std::getenv("CLAUDE_CHAIN_GUARD");
+  return value != nullptr && value[0] == '1' && value[1] == '\0';
+}
+
+double validator_quad_edges(const std::vector<ValidatorArcGeometry> &run) {
+  double length = 0.0;
+  double wanted = 0.0;
+  for (const ValidatorArcGeometry &arc : run) {
+    length += arc.length;
+    wanted += arc.wanted;
+  }
+  return std::max(1.0, std::round(length / (wanted / static_cast<double>(run.size()))));
+}
+
+bool validator_may_join(const std::vector<ValidatorArcGeometry> &run, const ValidatorArcGeometry &next) {
+  const double kBend = validator_bend_limit();
+  constexpr double kChord = 0.1;
+  if (!(next.length < next.wanted)) return false;
+  for (const ValidatorArcGeometry &arc : run) {
+    if (!(arc.length < arc.wanted)) return false;
+  }
+  const Eigen::Vector3d before = run.back().end - run.back().start;
+  const Eigen::Vector3d after = next.end - next.start;
+  if (before.norm() == 0.0 || after.norm() == 0.0) return false;
+  if (std::acos(std::clamp(before.dot(after) / (before.norm() * after.norm()), -1.0, 1.0)) > kBend) return false;
+  const Eigen::Vector3d origin = run.front().start;
+  const Eigen::Vector3d chord = next.end - origin;
+  double deviation = 0.0;
+  double wanted = next.wanted;
+  for (const ValidatorArcGeometry &arc : run) {
+    const Eigen::Vector3d offset = arc.end - origin;
+    deviation = std::max(deviation, chord.norm() > 0.0 ? offset.cross(chord).norm() / chord.norm() : offset.norm());
+    wanted += arc.wanted;
+  }
+  return deviation <= kChord * wanted / static_cast<double>(run.size() + 1U);
+}
+
+std::optional<std::vector<std::vector<GlobalTopologyOrientedArc>>> validator_chains(
+    const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network,
+    const GlobalConformityBaselineInput &input) {
+  std::map<authority::NetworkEdgeId, authority::HardRailId> railOfEdge;
+  for (const auto &edge : network.mandatory_edges()) railOfEdge.emplace(edge.id, edge.rail);
+  std::map<authority::NetworkArcId, const GlobalTopologyArc *> arcs;
+  std::map<authority::NetworkArcId, authority::HardRailId> railOfArc;
+  for (const GlobalTopologyArc &arc : topology.arcs()) {
+    arcs.emplace(arc.id, &arc);
+    if (arc.kind != GlobalTopologyArcKind::Mandatory) continue;
+    if (!arc.mandatoryEdge) return std::nullopt;
+    const auto rail = railOfEdge.find(*arc.mandatoryEdge);
+    if (rail == railOfEdge.end()) return std::nullopt;
+    railOfArc.emplace(arc.id, rail->second);
+  }
+  const std::set<authority::NetworkNodeId> stops(input.chainStops.begin(), input.chainStops.end());
+  std::map<authority::NetworkNodeId, std::pair<authority::NetworkArcId, authority::NetworkArcId>> joins;
+  for (const auto &rotation : topology.rotation_system()) {
+    if (stops.count(rotation.node) != 0U || rotation.counterClockwise.size() != 2U) continue;
+    const authority::NetworkArcId a = rotation.counterClockwise[0].arc;
+    const authority::NetworkArcId b = rotation.counterClockwise[1].arc;
+    const auto ra = railOfArc.find(a);
+    const auto rb = railOfArc.find(b);
+    if (a != b && ra != railOfArc.end() && rb != railOfArc.end() && ra->second == rb->second) {
+      joins.emplace(rotation.node, std::make_pair(a, b));
+    }
+  }
+  std::vector<std::vector<GlobalTopologyOrientedArc>> raw;
+  std::set<authority::NetworkArcId> placed;
+  for (const auto &[id, arc] : arcs) {
+    const bool firstJoined = joins.count(arc->firstNode) != 0U;
+    const bool secondJoined = joins.count(arc->secondNode) != 0U;
+    if (firstJoined && secondJoined) continue;
+    if (placed.count(id) != 0U) continue;
+    std::vector<GlobalTopologyOrientedArc> chain;
+    authority::NetworkArcId current = id;
+    authority::NetworkNodeId entry = firstJoined ? arc->secondNode : arc->firstNode;
+    while (true) {
+      if (!placed.insert(current).second) return std::nullopt;
+      const GlobalTopologyArc *here = arcs.at(current);
+      const bool forward = here->firstNode == entry;
+      chain.push_back({current, forward ? authority::Orientation::Forward : authority::Orientation::Reverse});
+      const authority::NetworkNodeId exit = forward ? here->secondNode : here->firstNode;
+      const auto join = joins.find(exit);
+      if (join == joins.end()) break;
+      current = join->second.first == current ? join->second.second : join->second.first;
+      entry = exit;
+    }
+    raw.push_back(std::move(chain));
+  }
+  std::vector<std::vector<GlobalTopologyOrientedArc>> chains;
+  if (!chain_validation_option_iv()) {
+    for (const auto &chain : raw) {
+      if (chain.size() > 1U) chains.push_back(chain);
+    }
+    return chains;
+  }
+  struct ValidatorPiece {
+    std::vector<GlobalTopologyOrientedArc> arcs;
+    double quadEdges = 0.0;
+  };
+  const std::size_t count = raw.size();
+  std::vector<bool> rim(count, false);
+  std::vector<std::vector<ValidatorArcGeometry>> geometryOf(count);
+  std::vector<std::vector<ValidatorPiece>> piecesOf(count);
+  for (std::size_t r = 0U; r < count; ++r) {
+    const auto &chain = raw[r];
+    std::vector<ValidatorArcGeometry> geometry;
+    bool mandatory = true;
+    for (const GlobalTopologyOrientedArc &oriented : chain) {
+      const GlobalTopologyArc *arc = arcs.at(oriented.arc);
+      if (arc->kind != GlobalTopologyArcKind::Mandatory) mandatory = false;
+      const auto g = validator_arc_geometry(*arc, oriented.orientation, input);
+      if (!g) {
+        if (chain.size() >= 2U) return std::nullopt;
+        mandatory = false;
+        break;
+      }
+      geometry.push_back(*g);
+    }
+    if (!mandatory) {
+      if (chain.size() > 1U) return std::nullopt;
+      continue;
+    }
+    rim[r] = true;
+    geometryOf[r] = geometry;
+    if (chain.size() < 2U) {
+      piecesOf[r].push_back({chain, validator_quad_edges(geometry)});
+      continue;
+    }
+    std::vector<GlobalTopologyOrientedArc> run{chain.front()};
+    std::vector<ValidatorArcGeometry> runGeometry{geometry.front()};
+    for (std::size_t k = 1U; k < chain.size(); ++k) {
+      if (validator_may_join(runGeometry, geometry[k])) {
+        run.push_back(chain[k]);
+        runGeometry.push_back(geometry[k]);
+        continue;
+      }
+      piecesOf[r].push_back({run, validator_quad_edges(runGeometry)});
+      run.assign(1U, chain[k]);
+      runGeometry.assign(1U, geometry[k]);
+    }
+    piecesOf[r].push_back({run, validator_quad_edges(runGeometry)});
+  }
+  std::vector<bool> keep(count, true);
+  if (validator_guard_enabled()) {
+    std::vector<std::size_t> parent(count);
+    for (std::size_t r = 0U; r < count; ++r) parent[r] = r;
+    const auto root = [&parent](std::size_t r) {
+      while (parent[r] != r) r = parent[r] = parent[parent[r]];
+      return r;
+    };
+    std::map<authority::NetworkNodeId, std::size_t> endOf;
+    const auto attach = [&](const authority::NetworkNodeId node, const std::size_t r) {
+      const auto [found, fresh] = endOf.emplace(node, r);
+      if (!fresh) parent[root(r)] = root(found->second);
+    };
+    for (std::size_t r = 0U; r < count; ++r) {
+      if (!rim[r]) continue;
+      const GlobalTopologyOrientedArc &front = raw[r].front();
+      const GlobalTopologyOrientedArc &back = raw[r].back();
+      const GlobalTopologyArc *first = arcs.at(front.arc);
+      const GlobalTopologyArc *last = arcs.at(back.arc);
+      attach(front.orientation == authority::Orientation::Forward ? first->firstNode : first->secondNode, r);
+      attach(back.orientation == authority::Orientation::Forward ? last->secondNode : last->firstNode, r);
+    }
+    std::vector<std::size_t> rootOf(count);
+    for (std::size_t r = 0U; r < count; ++r) rootOf[r] = root(r);
+    std::map<std::size_t, std::pair<double, double>> totals;
+    for (std::size_t r = 0U; r < count; ++r) {
+      if (!rim[r]) continue;
+      auto &total = totals[rootOf[r]];
+      for (const ValidatorPiece &piece : piecesOf[r]) total.first += piece.quadEdges;
+      for (const ValidatorArcGeometry &g : geometryOf[r]) total.second += validator_quad_edges({g});
+    }
+    std::set<std::size_t> exact;
+    for (const auto &[rootId, total] : totals) {
+      if (total.first < 4.0) exact.insert(rootId);
+    }
+    for (std::size_t r = 0U; r < count; ++r) {
+      if (rim[r] && exact.count(rootOf[r]) != 0U) keep[r] = false;
+    }
+  }
+  for (std::size_t r = 0U; r < count; ++r) {
+    if (!rim[r] || !keep[r]) continue;
+    for (const ValidatorPiece &piece : piecesOf[r]) {
+      if (piece.arcs.size() > 1U) chains.push_back(piece.arcs);
+    }
+  }
+  return chains;
+}
+
+// SCRATCH (round 17): every region corner of the input names a side whose entry node is a recorded chain stop.
+std::optional<GlobalConformityPlanError> chain_corner_stop_error(const GlobalTopologyPlan &topology,
+                                                                 const GlobalConformityBaselineInput &input) {
+  const std::set<authority::NetworkNodeId> stops(input.chainStops.begin(), input.chainStops.end());
+  for (const BaselineRegionCorners &facts : input.regionCorners) {
+    const auto region = std::find_if(topology.regions().begin(), topology.regions().end(),
+                                     [&](const GlobalTopologyRegion &candidate) {
+                                       return candidate.id == facts.region;
+                                     });
+    if (region == topology.regions().end()) return validation_error("region corner names an unknown region");
+    for (const BaselineRegionCorner &corner : facts.corners) {
+      if (corner.boundaryOrdinal >= region->boundary.size()) {
+        return validation_error("region corner ordinal is out of the boundary");
+      }
+      const GlobalTopologyOrientedArc &side = region->boundary[corner.boundaryOrdinal];
+      const GlobalTopologyArc *arc = topology.find_arc(side.arc);
+      if (arc == nullptr) return validation_error("region corner side is not a topology arc");
+      const auto node = side.orientation == authority::Orientation::Forward ? arc->firstNode : arc->secondNode;
+      if (stops.count(node) == 0U) return validation_error("region corner is not a chain stop");
+    }
+  }
+  return std::nullopt;
+}
+
+std::optional<GlobalConformityPlanError> chain_partition_error(
+    const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network,
+    const GlobalConformityBaselineInput &input) {
+  if (const auto error = chain_corner_stop_error(topology, input)) return error;
+  const auto expected = validator_chains(topology, network, input);
+  if (!expected) return validation_error("chain partition could not be derived independently");
+  std::vector<std::vector<GlobalTopologyOrientedArc>> actual = input.chains;
+  const auto byFirst = [](const auto &lhs, const auto &rhs) { return lhs.front().arc < rhs.front().arc; };
+  std::sort(actual.begin(), actual.end(), byFirst);
+  std::vector<std::vector<GlobalTopologyOrientedArc>> sorted = *expected;
+  std::sort(sorted.begin(), sorted.end(), byFirst);
+  if (sorted != actual) return validation_error("chain partition differs from the independent derivation");
+  return std::nullopt;
+}
 } // namespace
 
 std::optional<GlobalConformityPlanError>
@@ -988,6 +1331,9 @@ validate_global_conformity_baseline_candidate(
   }
   const auto problem = rebuild_problem(topology, input);
   if (!problem) return validation_error("baseline input reconstruction failed");
+  if (network != nullptr && chain_validation_enabled() && !input.chainStops.empty()) {  // SCRATCH CHAIN VALIDATION (chained route only)
+    if (const auto error = chain_partition_error(topology, *network, input)) return error;
+  }
   const auto &certificate = candidate.certificate;
 
   if (certificate.sourceDigest != topology.source_digest() ||

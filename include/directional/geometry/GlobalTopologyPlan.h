@@ -149,6 +149,8 @@ enum class GlobalTopologyPlanErrorCode : std::uint8_t {
   InvalidCutGraphBinding = 38,
   SourceFaceCutPartitionFailed = 39,
   SourceFaceCutOrbitNotOwned = 40,
+  BoundaryTouchingPieceUndetermined = 41,
+  BoundaryArcCarriageViolation = 42,
 };
 
 // One-to-one public mirror of detail::FaceCutPartitionFailure. The public

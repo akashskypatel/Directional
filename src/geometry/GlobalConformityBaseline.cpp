@@ -1,13 +1,20 @@
 #include <directional/geometry/GlobalConformityBaseline.h>
+#include <directional/geometry/AssembledQuadMeshGeometry.h>
 
 #include "GlobalConformityBaselineSupport.h"
 #include "GlobalConformityExactSolver.h"
 #include "GlobalConformityParityGraph.h"
 
+#include "RegionTrialSwitches.h"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdio>
+#include <cmath>
+#include <cstdlib>
 #include <map>
+#include <variant>
 #include <numeric>
 #include <optional>
 #include <set>
@@ -338,6 +345,13 @@ NormalizeResult normalize_baseline(const GlobalTopologyPlan &topology,
       error.span = out.spans[index].id;
       return error;
     }
+    if (region_trial::corner_report() && std::getenv("CLAUDE_TRIAL_SPAN_DUMP") != nullptr) {
+      // SCRATCH PRINT-ONLY: the size field's request for this span (metric) and its rounded preferred count.
+      double metric = 0.0;
+      for (const auto &run : *runs) metric += static_cast<double>(run.squaredMetric.to_double());
+      std::fprintf(stderr, "CLAUDE_SPAN_PREF arc=%zu metric=%.12g preferred=%s\n",
+                   out.spans[index].id.network_arc().index(), metric, preferred->to_string().c_str());
+    }
     out.preferred.push_back(*preferred);
     out.metricRuns.push_back(std::move(*runs));
     spanIndex.emplace(out.spans[index].id, index);
@@ -505,6 +519,9 @@ struct PeriodicStrip {
   std::vector<std::pair<std::size_t, std::size_t>> pairs;
   // Every rim span has one boundary occurrence, so no other region shares a rim.
   bool rimsIsolated = false;
+  // The four runs of the walk in walk order: rim, seam, rim, seam. Opposite
+  // runs are the strip's opposite sides, so this is its four-sided layout.
+  std::array<std::vector<std::size_t>, 4> sides;
 };
 
 std::vector<PeriodicStrip> find_periodic_strips(
@@ -578,6 +595,11 @@ std::vector<PeriodicStrip> find_periodic_strips(
     PeriodicStrip strip;
     strip.region = region;
     strip.rimsIsolated = true;
+    for (std::size_t run = 0U; run < 4U; ++run) {
+      for (std::size_t index = 0U; index < runs[run].second; ++index) {
+        strip.sides[run].push_back(step_at(run, index).span);
+      }
+    }
     for (std::size_t index = 0U; index < rimLength; ++index) {
       const std::size_t forward = step_at(0, index).span;
       const std::size_t backward = step_at(2, rimLength - 1U - index).span;
@@ -670,9 +692,12 @@ std::optional<SideRuns> corner_sides(const std::vector<std::size_t> &walk,
   std::vector<std::pair<std::size_t, int>> corners;
   int turning = 0;
   for (const BaselineRegionCorner &corner : facts->corners) {
-    const auto found = std::find(walkOrdinals.begin(), walkOrdinals.end(),
-                                 corner.boundaryOrdinal);
-    if (found == walkOrdinals.end()) return std::nullopt;
+    // SCRATCH (round 17): a corner begins a chain occurrence (corner nodes are chain stops); the
+    // occurrence's walk entry is its identifying arc, which for a reversed occurrence is later in
+    // region order. Take the first walk ordinal at or after the corner, cyclically.
+    if (walkOrdinals.empty()) return std::nullopt;
+    auto found = std::lower_bound(walkOrdinals.begin(), walkOrdinals.end(), corner.boundaryOrdinal);
+    if (found == walkOrdinals.end()) found = walkOrdinals.begin();
     corners.emplace_back(static_cast<std::size_t>(found - walkOrdinals.begin()),
                          corner.quarterTurns);
     turning += 2 - corner.quarterTurns;
@@ -689,6 +714,25 @@ std::optional<SideRuns> corner_sides(const std::vector<std::size_t> &walk,
     }
   }
   return sides;
+}
+
+// Scratch R2 switch (CLAUDE_BOUNDED_R2=1): a region whose trace sides share one use count
+// has no four use runs, so its corners give its sides, as they do for one use count.
+bool r2_corner_sides_enabled() {
+  const char *value = std::getenv("CLAUDE_BOUNDED_R2");
+  return value != nullptr && std::string(value) == "1";
+}
+
+// Scratch chain experiment (CLAUDE_CHAIN_BALANCE=1): solve a chained group instead of declining it. Counts only.
+bool chain_balance_experiment_enabled() {
+  const char *value = std::getenv("CLAUDE_CHAIN_BALANCE");
+  return value != nullptr && std::string(value) == "1";
+}
+
+// SCRATCH TRIAL (round 17, not a product rule): CLAUDE_TRIAL_ACROSS_FLOOR=1 enables the across-floor experiment.
+bool across_floor_trial_enabled() {
+  const char *value = std::getenv("CLAUDE_TRIAL_ACROSS_FLOOR");
+  return value != nullptr && std::string(value) == "1";
 }
 
 // The four sides of a region in walk order, or nothing. A region whose arcs all
@@ -717,6 +761,7 @@ std::optional<SideRuns> region_sides(const std::vector<std::size_t> &walk,
   }
   if (runs.size() != 4U || uses[runs[0].front()] != uses[runs[2].front()] ||
       uses[runs[1].front()] != uses[runs[3].front()]) {
+    if (r2_corner_sides_enabled()) return corner_sides(walk, walkOrdinals, facts);
     return std::nullopt;
   }
   return SideRuns{std::move(runs[0]), std::move(runs[1]), std::move(runs[2]),
@@ -775,6 +820,12 @@ SideBalanceOutcome balance_violated_side_groups(
         walks[region], uses, walkOrdinals[region],
         facts == cornersOf.end() ? nullptr : facts->second);
   }
+  // A periodic strip whose rims other regions share has no use change to read
+  // and, as a rule, no corner facts. Its four sides are its strip runs, which
+  // the strip finder already reads as rim, seam, rim, seam.
+  for (const auto &strip : find_periodic_strips(problem)) {
+    if (!strip.rimsIsolated && !sides[strip.region]) sides[strip.region] = strip.sides;
+  }
 
   // Connected groups: regions joined when they share a span.
   std::vector<std::size_t> parent(regionCount);
@@ -812,6 +863,50 @@ SideBalanceOutcome balance_violated_side_groups(
     for (const std::size_t span : (*sides[region])[side]) total += counts[span];
     return total;
   };
+  // SCRATCH TRIAL (not for commit): per region, the four side sums before and after the balance, the source
+  // of the sides, and whether corner-derived and run-derived sides agree when both exist. stderr only,
+  // behind CLAUDE_TRIAL_CORNER_REPORT.
+  const auto trial_side_sums = [&](const char *stage) {
+    if (!region_trial::corner_report()) return;
+    for (std::size_t region = 0U; region < regionCount; ++region) {
+      if (walks[region].empty()) continue;
+      const auto facts = cornersOf.find(problem.regions[region]);
+      const auto fromCorners = corner_sides(walks[region], walkOrdinals[region],
+                                            facts == cornersOf.end() ? nullptr : facts->second);
+      bool varied = false;
+      for (const std::size_t span : walks[region]) varied = varied || uses[span] != uses[walks[region][0]];
+      std::fprintf(stderr, "SIDE_SUMS stage=%s region=%zu walk=%zu uses=%s corner_sides=%s", stage, region,
+                   walks[region].size(), varied ? "varied" : "uniform", fromCorners ? "yes" : "no");
+      if (!sides[region]) {
+        std::fprintf(stderr, " sides=none\n");
+        // SCRATCH DEBUG (round 17): walk entries as arcFirst/use/boundaryOrdinal, and the corner facts of the region.
+        std::fprintf(stderr, "WALK_DETAIL region=%zu", region);
+        for (std::size_t k = 0U; k < walks[region].size(); ++k) {
+          std::fprintf(stderr, " %zu/%zu/%zu", arcOfSpan[walks[region][k]], uses[walks[region][k]],
+                       walkOrdinals[region][k]);
+        }
+        const auto debugFacts = cornersOf.find(problem.regions[region]);
+        std::fprintf(stderr, " facts=%s", debugFacts == cornersOf.end() ? "none" : "present");
+        if (debugFacts != cornersOf.end()) {
+          for (const BaselineRegionCorner &corner : debugFacts->second->corners) {
+            std::fprintf(stderr, " c%zu:%d", corner.boundaryOrdinal, corner.quarterTurns);
+          }
+        }
+        std::fprintf(stderr, "\n");
+        continue;
+      }
+      std::string text;
+      for (std::size_t side = 0U; side < 4U; ++side) {
+        EInt total(0);
+        for (const std::size_t span : (*sides[region])[side]) total += counts[span];
+        text += (side ? "," : "") + std::to_string(static_cast<long long>((*sides[region])[side].size())) +
+                ":" + total.to_string();
+      }
+      std::fprintf(stderr, " side_len_sum=%s agree=%s\n", text.c_str(),
+                   !fromCorners ? "NA" : (*fromCorners == *sides[region] ? "SAME" : "DIFF"));
+    }
+  };
+  trial_side_sums("before");
   for (const auto &regions : groups) {
     const bool violated = std::any_of(
         regions.begin(), regions.end(), [&](std::size_t region) {
@@ -844,17 +939,19 @@ SideBalanceOutcome balance_violated_side_groups(
     receipt.deviationAfter = before;
     receipt.sumOfSquaredChanges = EInt(0);
 
+    // Isolated strips and shared strips without sides are unsupported here. A
+    // shared strip with sides is solved as a sum of spans like any other region.
     if (!stripRegions) {
       stripRegions.emplace();
       for (const auto &strip : find_periodic_strips(problem)) {
-        stripRegions->insert(strip.region);
+        if (strip.rimsIsolated || !sides[strip.region]) stripRegions->insert(strip.region);
       }
     }
     bool stripped = false;
     for (const std::size_t region : regions) {
       stripped = stripped || stripRegions->count(region) != 0U;
     }
-    if (problem.chained) {
+    if (problem.chained && !chain_balance_experiment_enabled()) {
       receipt.outcome = Outcome::UnsupportedChain;
     } else if (stripped) {
       receipt.outcome = Outcome::UnsupportedPeriodicStrip;
@@ -883,16 +980,57 @@ SideBalanceOutcome balance_violated_side_groups(
           }
         }
       }
+      if (across_floor_trial_enabled()) {
+        // SCRATCH TRIAL (round 17). In a four-sided region whose one opposite pair has a single division on each side
+        // while the other pair has at least four on each side, each single-division side starts the solve at two
+        // divisions. Only the solve vector changes; the receipt keeps the field counts.
+        for (const std::size_t region : regions) {
+          if (!sides[region]) continue;
+          auto side_sum = [&](std::size_t side) {
+            EInt total(0);
+            for (const std::size_t span : (*sides[region])[side]) total += system.preferred[local.at(span)];
+            return total;
+          };
+          auto floor_short_pair = [&](std::size_t s0, std::size_t s1, std::size_t l0, std::size_t l1) {
+            if (side_sum(s0) != EInt(1) || side_sum(s1) != EInt(1)) return;
+            if (side_sum(l0) < EInt(4) || side_sum(l1) < EInt(4)) return;
+            for (const std::size_t side : {s0, s1}) {
+              for (const std::size_t span : (*sides[region])[side]) {
+                auto &value = system.preferred[local.at(span)];
+                if (value == EInt(1)) {
+                  value = EInt(2);
+                  if (region_trial::corner_report()) {
+                    std::fprintf(stderr, "CLAUDE_ACROSS_FLOOR region=%zu arc=%zu\n", region,
+                                 problem.spans[span].id.network_arc().index());
+                  }
+                }
+              }
+            }
+          };
+          floor_short_pair(0U, 2U, 1U, 3U);
+          floor_short_pair(1U, 3U, 0U, 2U);
+        }
+      }
       const SideSolve solved = solve_side_balance(system);
+      // SCRATCH R1 (round 17): with the trial's floor-2 targets the solver's deviation is measured against those
+      // targets, but the certificate identity below measures against the field's counts. Re-measure the solved counts
+      // against the field's counts so the identity sees one objective. Only when the trial is enabled.
+      EInt fieldDeviation = solved.deviation;
+      if (across_floor_trial_enabled()) {
+        fieldDeviation = EInt(0);
+        for (std::size_t i = 0U; i < spans.size(); ++i) {
+          fieldDeviation += (solved.counts[i] - problem.preferred[spans[i]]).abs();
+        }
+      }
       switch (solved.status) {
         case SideSolveStatus::Solved:
           for (std::size_t i = 0U; i < spans.size(); ++i) {
             counts[spans[i]] = solved.counts[i];
           }
           receipt.outcome = Outcome::Solved;
-          receipt.deviationAfter = solved.deviation;
+          receipt.deviationAfter = fieldDeviation;
           receipt.sumOfSquaredChanges = solved.sumOfSquaredChanges;
-          outcome.deviationDelta += solved.deviation - before;
+          outcome.deviationDelta += fieldDeviation - before;
           break;
         case SideSolveStatus::WorkLimit:
         case SideSolveStatus::Infeasible:
@@ -901,8 +1039,55 @@ SideBalanceOutcome balance_violated_side_groups(
           break;
       }
     }
+    if (region_trial::corner_report() && std::getenv("CLAUDE_TRIAL_SPAN_DUMP") != nullptr) {
+      // SCRATCH PRINT-ONLY: the balanced count of each span beside its preferred count.
+      for (std::size_t i = 0U; i < spans.size(); ++i) {
+        std::fprintf(stderr, "CLAUDE_SPAN_COUNT arc=%zu preferred=%s count=%s outcome=%d\n",
+                     problem.spans[spans[i]].id.network_arc().index(),
+                     problem.preferred[spans[i]].to_string().c_str(), counts[spans[i]].to_string().c_str(),
+                     static_cast<int>(receipt.outcome));
+      }
+    }
+    if (region_trial::corner_report()) {
+      std::fprintf(stderr, "PROBE_RECEIPT outcome=%d regions=%zu four_sided=%zu spans=%zu dev_before=%s dev_after=%s\n",
+                   static_cast<int>(receipt.outcome), receipt.regions.size(), receipt.fourSidedRegions.size(),
+                   receipt.spans.size(), receipt.deviationBefore.to_string().c_str(),
+                   receipt.deviationAfter.to_string().c_str());
+      for (const std::size_t span : spans) {
+        std::fprintf(stderr, "PROBE_SPAN first=%zu pref=%s count=%s\n", problem.spans[span].id.network_arc().index(),
+                     problem.preferred[span].to_string().c_str(), counts[span].to_string().c_str());
+        const auto &pieces = problem.spans[span].supportPieces;
+        const std::size_t arcFirst = problem.spans[span].id.network_arc().index();
+        auto describe_point = [](const directional::authority::ExactSourcePoint &point) {
+          if (const auto *vertex = std::get_if<directional::authority::SourceVertexId>(&point)) {
+            return std::string("V") + std::to_string(vertex->index());
+          }
+          if (const auto *edge = std::get_if<directional::authority::ExactSourceEdgePoint>(&point)) {
+            return std::string("E") + std::to_string(edge->edge.first().index()) + "-" +
+                   std::to_string(edge->edge.second().index()) + ":" + edge->parameter.numerator_string() + "/" +
+                   edge->parameter.denominator_string();
+          }
+          return std::string("F");
+        };
+        for (std::size_t p = 0U; p < pieces.size(); ++p) {
+          std::fprintf(stderr, "PROBE_PIECE first=%zu k=%zu a=%s b=%s\n", arcFirst, p,
+                       describe_point(pieces[p].first).c_str(), describe_point(pieces[p].second).c_str());
+        }
+        const auto locations = global_conformity_baseline_detail::derive_metric_breakpoint_locations(
+            problem.spans[span].id, pieces.size(), problem.metricRuns.at(span), counts[span]);
+        if (locations) {
+          for (std::size_t k = 0U; k < locations->size(); ++k) {
+            const auto &loc = (*locations)[k];
+            std::fprintf(stderr, "PROBE_BP first=%zu ord=%zu piece=%zu num=%s den=%s\n", arcFirst, k,
+                         loc.supportPieceIndex, loc.localNumerator.to_string().c_str(),
+                         loc.localDenominator.to_string().c_str());
+          }
+        }
+      }
+    }
     outcome.receipts.push_back(std::move(receipt));
   }
+  trial_side_sums("after");
   return outcome;
 }
 
@@ -1407,26 +1592,303 @@ GlobalConformityBaselinePlan::find_arc_binding(
   return found != arcBindings_.end() ? &found->second : nullptr;
 }
 
+namespace {
+// SCRATCH OPTION (iv), CLAUDE_CHAIN_RULE=iv (round 17 task 2; trial, not approved). Each raw join path (the arcs the
+// product joins at non-stop degree-2 nodes) is cut greedily into chains. An arc joins the running chain only when every
+// arc of the chain and the arc itself is shorter than its local wanted size (the mean target at its two ends), the bend
+// at the join is at most 20 degrees, and every rim vertex of the extended chain lies within 0.1 of the local wanted size
+// from the chord (mean wanted size over the chain).
+bool option_iv_enabled() {
+  const char *value = std::getenv("CLAUDE_CHAIN_RULE");
+  return value != nullptr && std::string(value) == "iv";
+}
+
+bool option_iv_trace_enabled() { return std::getenv("CLAUDE_CHAIN_RULE_TRACE") != nullptr; }
+
+// SCRATCH (round 17): bend limit from CLAUDE_CHAIN_BEND_DEG (default 20 degrees), in radians.
+double option_iv_bend_limit() {
+  const char *value = std::getenv("CLAUDE_CHAIN_BEND_DEG");
+  return (value != nullptr ? std::atof(value) : 20.0) * 3.14159265358979323846 / 180.0;
+}
+
+// SCRATCH (round 17): the rim-loop guard is on only when CLAUDE_CHAIN_GUARD is exactly "1".
+bool option_iv_guard_enabled() {
+  const char *value = std::getenv("CLAUDE_CHAIN_GUARD");
+  return value != nullptr && value[0] == '1' && value[1] == '\0';
+}
+constexpr double kOptionIvChordFraction = 0.1;
+
+struct OptionIvArc {
+  Eigen::Vector3d start;
+  Eigen::Vector3d end;
+  double length = 0.0;
+  double wanted = 0.0;
+};
+
+std::optional<double> option_iv_wanted(const Eigen::VectorXd &targetSize,
+                                       const authority::ExactSourcePoint &point) {
+  const auto valid = [&](const authority::SourceVertexId vertex) {
+    return vertex.index() < static_cast<std::size_t>(targetSize.size());
+  };
+  if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+    if (!valid(*vertex)) return std::nullopt;
+    return targetSize[vertex->index()];
+  }
+  if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+    if (!valid(edge->edge.first()) || !valid(edge->edge.second())) return std::nullopt;
+    return 0.5 * (targetSize[edge->edge.first().index()] + targetSize[edge->edge.second().index()]);
+  }
+  return std::nullopt;
+}
+
+std::optional<OptionIvArc> option_iv_arc(const GlobalTopologyArc &arc,
+                                         const authority::Orientation orientation,
+                                         const Eigen::MatrixXd &sourceVertices,
+                                         const Eigen::VectorXd &targetSize) {
+  const auto path = authority::exact_source_path_for_orientation(arc.sourcePath, orientation);
+  if (path.empty()) return std::nullopt;
+  const authority::ExactSourcePoint &first = path.front().first;
+  const authority::ExactSourcePoint &last = path.back().second;
+  const auto start = evaluate_exact_source_point(sourceVertices, first);
+  const auto end = evaluate_exact_source_point(sourceVertices, last);
+  const auto wantedFirst = option_iv_wanted(targetSize, first);
+  const auto wantedLast = option_iv_wanted(targetSize, last);
+  if (!start || !end || !wantedFirst || !wantedLast) return std::nullopt;
+  return OptionIvArc{*start, *end, (*end - *start).norm(), 0.5 * (*wantedFirst + *wantedLast)};
+}
+
+// True when `next` may extend the run: short arcs only, bend at most the limit, chord deviation within the fraction.
+bool option_iv_joins(const std::vector<OptionIvArc> &run, const OptionIvArc &next) {
+  if (!(next.length < next.wanted)) return false;
+  for (const OptionIvArc &arc : run) {
+    if (!(arc.length < arc.wanted)) return false;
+  }
+  const Eigen::Vector3d bendFrom = run.back().end - run.back().start;
+  const Eigen::Vector3d bendTo = next.end - next.start;
+  if (bendFrom.norm() == 0.0 || bendTo.norm() == 0.0) return false;
+  const double cosine =
+      std::clamp(bendFrom.dot(bendTo) / (bendFrom.norm() * bendTo.norm()), -1.0, 1.0);
+  if (std::acos(cosine) > option_iv_bend_limit()) return false;
+  const Eigen::Vector3d origin = run.front().start;
+  const Eigen::Vector3d chord = next.end - origin;
+  const double chordLength = chord.norm();
+  double deviation = 0.0;
+  double wanted = next.wanted;
+  for (const OptionIvArc &arc : run) {
+    const Eigen::Vector3d offset = arc.end - origin;
+    deviation = std::max(deviation, chordLength > 0.0 ? offset.cross(chord).norm() / chordLength : offset.norm());
+    wanted += arc.wanted;
+  }
+  wanted /= static_cast<double>(run.size() + 1U);
+  return deviation <= kOptionIvChordFraction * wanted;
+}
+
+void option_iv_trace_run(const std::vector<OptionIvArc> &run) {
+  if (!option_iv_trace_enabled()) return;
+  double length = 0.0;
+  double wanted = 0.0;
+  for (const OptionIvArc &arc : run) {
+    length += arc.length;
+    wanted += arc.wanted;
+  }
+  std::fprintf(stderr, "IVRUN n=%zu length=%.9g wanted_mean=%.9g length_over_wanted=%.6g\n", run.size(), length,
+               wanted / static_cast<double>(run.size()), length / wanted);
+}
+
+// SCRATCH (round 17): quad edges of a run, its length over the mean wanted size rounded, at least one.
+double option_iv_quad_edges(const std::vector<OptionIvArc> &run) {
+  double length = 0.0;
+  double wanted = 0.0;
+  for (const OptionIvArc &arc : run) {
+    length += arc.length;
+    wanted += arc.wanted;
+  }
+  return std::max(1.0, std::round(length / (wanted / static_cast<double>(run.size()))));
+}
+
+struct OptionIvPiece {
+  global_conformity_baseline_detail::BaselineMandatoryChain chain;
+  double quadEdges = 0.0;
+};
+
+// SCRATCH (round 17): raw chains of Mandatory arcs (rim) are cut greedily; with CLAUDE_CHAIN_GUARD=1 every rim loop
+// (rim chains joined through shared end nodes) keeps its cut only if the cut keeps at least four quad edges, else
+// its arcs stay exact, one piece per arc. Trace singletons pass through unchanged.
+std::optional<std::vector<global_conformity_baseline_detail::BaselineMandatoryChain>> option_iv_cut(
+    const std::vector<global_conformity_baseline_detail::BaselineMandatoryChain> &raw,
+    const std::vector<GlobalTopologyArc> &arcs, const Eigen::MatrixXd &sourceVertices,
+    const Eigen::VectorXd &targetSize) {
+  std::map<authority::NetworkArcId, const GlobalTopologyArc *> byId;
+  for (const GlobalTopologyArc &arc : arcs) byId[arc.id] = &arc;
+  const std::size_t count = raw.size();
+  std::vector<bool> rim(count, false);
+  std::vector<std::vector<OptionIvArc>> geometryOf(count);
+  std::vector<std::vector<OptionIvPiece>> piecesOf(count);
+  for (std::size_t r = 0U; r < count; ++r) {
+    const auto &chain = raw[r];
+    std::vector<OptionIvArc> geometry;
+    bool mandatory = true;
+    for (const GlobalTopologyOrientedArc &oriented : chain.arcs) {
+      const auto found = byId.find(oriented.arc);
+      if (found == byId.end()) return std::nullopt;
+      if (found->second->kind != GlobalTopologyArcKind::Mandatory) mandatory = false;
+      const auto arcGeometry =
+          option_iv_arc(*found->second, oriented.orientation, sourceVertices, targetSize);
+      if (!arcGeometry) {
+        if (chain.arcs.size() >= 2U) return std::nullopt;
+        mandatory = false;  // a single trace arc may end on a face: it passes through unchanged
+        break;
+      }
+      geometry.push_back(*arcGeometry);
+    }
+    if (!mandatory) {
+      piecesOf[r].push_back({chain, 0.0});
+      continue;
+    }
+    rim[r] = true;
+    geometryOf[r] = geometry;
+    if (chain.arcs.size() < 2U) {
+      piecesOf[r].push_back({chain, option_iv_quad_edges(geometry)});
+      continue;
+    }
+    global_conformity_baseline_detail::BaselineMandatoryChain current;
+    std::vector<OptionIvArc> run;
+    current.arcs.push_back(chain.arcs.front());
+    run.push_back(geometry.front());
+    for (std::size_t k = 1U; k < chain.arcs.size(); ++k) {
+      if (option_iv_joins(run, geometry[k])) {
+        current.arcs.push_back(chain.arcs[k]);
+        run.push_back(geometry[k]);
+        continue;
+      }
+      option_iv_trace_run(run);
+      piecesOf[r].push_back({current, option_iv_quad_edges(run)});
+      current = global_conformity_baseline_detail::BaselineMandatoryChain{};
+      current.arcs.push_back(chain.arcs[k]);
+      run.assign(1U, geometry[k]);
+    }
+    option_iv_trace_run(run);
+    piecesOf[r].push_back({current, option_iv_quad_edges(run)});
+  }
+  if (option_iv_guard_enabled()) {
+    std::vector<std::size_t> parent(count);
+    for (std::size_t r = 0U; r < count; ++r) parent[r] = r;
+    const auto root = [&parent](std::size_t r) {
+      while (parent[r] != r) r = parent[r] = parent[parent[r]];
+      return r;
+    };
+    std::map<authority::NetworkNodeId, std::size_t> endOf;
+    const auto attach = [&](const authority::NetworkNodeId node, const std::size_t r) {
+      const auto [found, fresh] = endOf.emplace(node, r);
+      if (!fresh) parent[root(r)] = root(found->second);
+    };
+    for (std::size_t r = 0U; r < count; ++r) {
+      if (!rim[r]) continue;
+      const GlobalTopologyOrientedArc &front = raw[r].arcs.front();
+      const GlobalTopologyOrientedArc &back = raw[r].arcs.back();
+      const GlobalTopologyArc *first = byId.at(front.arc);
+      const GlobalTopologyArc *last = byId.at(back.arc);
+      attach(front.orientation == authority::Orientation::Forward ? first->firstNode : first->secondNode, r);
+      attach(back.orientation == authority::Orientation::Forward ? last->secondNode : last->firstNode, r);
+    }
+    std::vector<std::size_t> rootOf(count);
+    for (std::size_t r = 0U; r < count; ++r) rootOf[r] = root(r);
+    std::map<std::size_t, std::pair<double, double>> totals;  // root -> (cut quad edges, exact quad edges)
+    for (std::size_t r = 0U; r < count; ++r) {
+      if (!rim[r]) continue;
+      auto &total = totals[rootOf[r]];
+      for (const OptionIvPiece &piece : piecesOf[r]) total.first += piece.quadEdges;
+      for (const OptionIvArc &arc : geometryOf[r]) total.second += option_iv_quad_edges({arc});
+    }
+    std::set<std::size_t> exact;
+    for (const auto &[rootId, total] : totals) {
+      const bool keepCut = total.first >= 4.0;
+      if (option_iv_trace_enabled()) {
+        std::fprintf(stderr, "IVGUARD cut=%g exact=%g action=%s\n", total.first, total.second,
+                     keepCut ? "cut" : "exact");
+      }
+      if (!keepCut) exact.insert(rootId);
+    }
+    for (std::size_t r = 0U; r < count; ++r) {
+      if (!rim[r] || exact.count(rootOf[r]) == 0U) continue;
+      piecesOf[r].clear();
+      for (std::size_t k = 0U; k < raw[r].arcs.size(); ++k) {
+        global_conformity_baseline_detail::BaselineMandatoryChain single;
+        single.arcs.push_back(raw[r].arcs[k]);
+        piecesOf[r].push_back({single, option_iv_quad_edges({geometryOf[r][k]})});
+      }
+    }
+  }
+  std::vector<global_conformity_baseline_detail::BaselineMandatoryChain> cut;
+  for (std::size_t r = 0U; r < count; ++r) {
+    for (const OptionIvPiece &piece : piecesOf[r]) cut.push_back(piece.chain);
+  }
+  return cut;
+}
+// SCRATCH (round 17): the node at which each region corner sits, the entry node of the boundary side that carries it. A
+// chain may not pass through such a node, so every region corner ends a chain. Nullopt when a corner names no side.
+std::optional<std::set<authority::NetworkNodeId>> region_corner_stop_nodes(
+    const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network) {
+  std::set<authority::NetworkNodeId> nodes;
+  for (const BaselineRegionCorners &facts : region_boundary_corners(topology, network)) {
+    const auto region = std::find_if(topology.regions().begin(), topology.regions().end(),
+                                     [&](const GlobalTopologyRegion &candidate) {
+                                       return candidate.id == facts.region;
+                                     });
+    if (region == topology.regions().end()) return std::nullopt;
+    for (const BaselineRegionCorner &corner : facts.corners) {
+      if (corner.boundaryOrdinal >= region->boundary.size()) return std::nullopt;
+      const GlobalTopologyOrientedArc &side = region->boundary[corner.boundaryOrdinal];
+      const GlobalTopologyArc *arc = topology.find_arc(side.arc);
+      if (arc == nullptr) return std::nullopt;
+      nodes.insert(side.orientation == authority::Orientation::Forward ? arc->firstNode : arc->secondNode);
+      if (std::getenv("CLAUDE_CHAIN_RIM") != nullptr) {  // SCRATCH DEBUG (round 17)
+        std::fprintf(stderr, "CORNER_NODE region=%zu ordinal=%zu arc=%zu kind=%d node=%zu\n", facts.region.index(),
+                     corner.boundaryOrdinal, side.arc.index(), static_cast<int>(arc->kind),
+                     (side.orientation == authority::Orientation::Forward ? arc->firstNode : arc->secondNode).index());
+      }
+    }
+  }
+  return nodes;
+}
+} // namespace
+
 std::optional<GlobalConformityBaselineInput>
 make_chained_global_conformity_baseline_input(
     const Eigen::MatrixXd &sourceVertices, const Eigen::VectorXd &targetSize,
     const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network,
     const std::vector<AdaptiveFeatureCurve> &featureCurves,
     const std::vector<authority::SourceVertexId> &fieldCornerVertices) {
-  const auto chains =
-      global_conformity_baseline_detail::derive_mandatory_chain_partition(
-          topology.arcs(), topology.rotation_system(), network.mandatory_edges(),
-          global_conformity_baseline_detail::derive_mandatory_chain_stop_nodes(
-              network.nodes(), network.singularity_ports(),
-              network.mandatory_edges(), featureCurves, fieldCornerVertices));
+  auto chainStops = global_conformity_baseline_detail::derive_mandatory_chain_stop_nodes(
+      network.nodes(), network.singularity_ports(), network.mandatory_edges(), featureCurves,
+      fieldCornerVertices);
+  const auto cornerStops = region_corner_stop_nodes(topology, network);  // SCRATCH (round 17)
+  if (!cornerStops) return std::nullopt;
+  chainStops.insert(cornerStops->begin(), cornerStops->end());
+  if (std::getenv("CLAUDE_CHAIN_RIM") != nullptr) {  // SCRATCH DEBUG (round 17)
+    std::fprintf(stderr, "CHAIN_CORNER_STOPS count=%zu stops=%zu\n", cornerStops->size(), chainStops.size());
+  }
+  const auto chains = global_conformity_baseline_detail::derive_mandatory_chain_partition(
+      topology.arcs(), topology.rotation_system(), network.mandatory_edges(), chainStops);
   if (!chains) return std::nullopt;
+  std::vector<global_conformity_baseline_detail::BaselineMandatoryChain> ruleChains = *chains;
+  if (option_iv_enabled()) {  // SCRATCH OPTION (iv)
+    auto cut = option_iv_cut(*chains, topology.arcs(), sourceVertices, targetSize);
+    if (!cut) return std::nullopt;
+    ruleChains = std::move(*cut);
+  }
   GlobalConformityBaselineInput input;
   input.sourceVertices = sourceVertices;
   input.targetSize = targetSize;
+  input.chainStops.assign(chainStops.begin(), chainStops.end());
   input.spans.reserve(chains->size());
-  for (const auto &chain : *chains) {
+  for (const auto &chain : ruleChains) {
     const auto span = ConformitySpanId::from_network_arc(chain.arcs.front().arc);
     if (chain.arcs.size() == 1U) {
+      if (std::getenv("CLAUDE_CHAIN_RIM") != nullptr &&
+          topology.find_arc(chain.arcs.front().arc)->kind == GlobalTopologyArcKind::Mandatory) {
+        std::fprintf(stderr, "CHAIN_SINGLE first=%zu\n", chain.arcs.front().arc.index());
+      }
       input.spans.push_back(
           {span, topology.find_arc(chain.arcs.front().arc)->sourcePath});
       continue;
@@ -1436,6 +1898,11 @@ make_chained_global_conformity_baseline_input(
             chain, topology.arcs());
     if (!support) return std::nullopt;
     input.spans.push_back({span, std::move(*support)});
+    if (std::getenv("CLAUDE_CHAIN_RIM") != nullptr) {
+      std::fprintf(stderr, "CHAIN_ARCS n=%zu ids=", chain.arcs.size());
+      for (const auto &oriented : chain.arcs) std::fprintf(stderr, "%zu,", oriented.arc.index());
+      std::fprintf(stderr, "\n");
+    }
     input.chains.push_back(chain.arcs);
   }
   return input;
