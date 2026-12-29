@@ -14020,7 +14020,9 @@ void expect_breakpoints_on_own_sides(const directional::geometry::RegionBoundary
     const auto &vertex = triangulation.boundary[b];
     const auto &p = map.positions[vertex.vertex];
     ASSERT_LT(vertex.side, 4U);
-    if (vertex.corner) EXPECT_TRUE(p == unit_corner(vertex.side)) << "corner " << b;
+    if (vertex.corner) {
+      EXPECT_TRUE(p == unit_corner(vertex.side)) << "corner " << b;
+    }
     for (const auto &id : vertex.breakpoints) {
       const auto range = index.equal_range({id.span, id.exactOrdinal});
       std::size_t placed = 0U;
@@ -14035,7 +14037,9 @@ void expect_breakpoints_on_own_sides(const directional::geometry::RegionBoundary
             << "breakpoint at boundary vertex " << b;
       }
       // A breakpoint of the neighbouring side is placed there, at a corner vertex.
-      if (placed == 0U) EXPECT_TRUE(vertex.corner) << "boundary vertex " << b;
+      if (placed == 0U) {
+        EXPECT_TRUE(vertex.corner) << "boundary vertex " << b;
+      }
       EXPECT_LE(placed, 1U) << "boundary vertex " << b;
     }
     const auto from = unit_corner(vertex.side);
