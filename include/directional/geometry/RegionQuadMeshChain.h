@@ -141,7 +141,8 @@ struct RegionQuadChainOutcome {
  */
 [[nodiscard]] bool inside_region_quad_chain_domain(
     const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network,
-    const GlobalConformityBaselinePlan &baseline);
+    const GlobalConformityBaselinePlan &baseline,
+    const std::optional<RailCornerFacts> &railCorners = std::nullopt);
 
 /**
  * Builds the region quad mesh from the plan snapshots: boundary schedules and
@@ -175,7 +176,8 @@ struct RegionQuadChainOutcome {
     const SourceTopologyRegions &sourceAuthority, const FieldAlignedCurveNetwork &network,
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget,
-    std::size_t separationWorkLimit = kRegionQuadSupportWorkLimit);
+    std::size_t separationWorkLimit = kRegionQuadSupportWorkLimit,
+    const std::optional<RailCornerFacts> &railCorners = std::nullopt);
 
 /**
  * The surface-cell completion that a chain run offers in place of ordinary

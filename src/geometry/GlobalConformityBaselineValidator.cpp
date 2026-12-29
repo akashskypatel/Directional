@@ -979,8 +979,9 @@ validate_global_conformity_baseline_candidate(
   // recomputes those corners from the network, so the builder's facts are checked
   // rather than trusted; without a network they cannot be checked and are refused.
   if (network != nullptr) {
-    if (!same_region_corners(region_boundary_corners(topology, *network),
-                             input.regionCorners)) {
+    if (!same_region_corners(
+            region_boundary_corners(topology, *network, input.railCorners),
+            input.regionCorners)) {
       return validation_error("region corner facts disagree with the network");
     }
   } else if (!input.regionCorners.empty()) {

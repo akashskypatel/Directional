@@ -14188,11 +14188,37 @@ remesh_from_raw_cross_field_single_pass(
                 globalTopologyPlanProduct->rotation_system().size()),
         true);
 
+    // The field corners, the feature corners and junctions, and the singular
+    // vertices are the rail facts that let a rail or rim node read as straight
+    // (RailCornerFacts). They are computed once, on every path.
+    const std::vector<authority::SourceVertexId> fieldCornerStops =
+        geometry::derive_boundary_field_corner_vertices(
+            meshWhole.V, meshWhole.F, faceAxisX, faceAxisY,
+            &*fieldTransportAtlasProduct, hardFeatureRailEdges);
+    geometry::RailCornerFacts facts;
+    facts.fieldCornerVertices = fieldCornerStops;
+    const auto vertex_of = [&meshWhole](const std::int64_t index) {
+      return authority::SourceVertexId::from_index(
+                 index, static_cast<std::size_t>(meshWhole.V.rows()))
+          .value();
+    };
+    for (const auto &curve : featureMap.curves) {
+      for (const int corner : curve.corners) facts.featureVertices.push_back(vertex_of(corner));
+      for (const int junction : curve.junctions) {
+        facts.featureVertices.push_back(vertex_of(junction));
+      }
+    }
+    // Every field singularity, including one a barrier absorbs and no port carries.
+    for (const auto &singularity : fieldTransportAtlasProduct->singularities()) {
+      facts.singularVertices.push_back(singularity.sourceVertex);
+    }
+    const std::optional<geometry::RailCornerFacts> railCorners = facts;
     std::optional<geometry::GlobalConformityBaselineInput> conformityBaselineInput;
     if (options.surfaceCells.chainRimSchedules) {
       // Rim chains stop where the field turns (D5 corners) and at every
       // annulus rim vertex (RA-228), and the uniform producer declines every
       // planned region (D4).
+      // The rim stops walk the rim edges only; hard-feature sides are not rim stops.
       std::vector<authority::SourceVertexId> rimStops =
           geometry::derive_boundary_field_corner_vertices(
               meshWhole.V, meshWhole.F, faceAxisX, faceAxisY,
@@ -14213,13 +14239,16 @@ remesh_from_raw_cross_field_single_pass(
                                   "chained-input");
       }
       conformityBaselineInput->regionCorners = geometry::region_boundary_corners(
-          *globalTopologyPlanProduct, *fieldAlignedNetworkProduct);
+          *globalTopologyPlanProduct, *fieldAlignedNetworkProduct, railCorners);
+      conformityBaselineInput->railCorners = railCorners;
       tracingOptions.declinePlannedUniformRegions = true;
     } else {
       conformityBaselineInput =
           remesh_pipeline_detail::make_global_conformity_baseline_input(
-              meshWhole.V, targetSize.targetSize, *globalTopologyPlanProduct,
-              *fieldAlignedNetworkProduct);
+              meshWhole.V, targetSize.targetSize, *globalTopologyPlanProduct);
+      conformityBaselineInput->regionCorners = geometry::region_boundary_corners(
+          *globalTopologyPlanProduct, *fieldAlignedNetworkProduct, railCorners);
+      conformityBaselineInput->railCorners = railCorners;
     }
     auto conformityBaselineBuild = geometry::build_global_conformity_baseline(
         *globalTopologyPlanProduct, *conformityBaselineInput,
@@ -14240,6 +14269,7 @@ remesh_from_raw_cross_field_single_pass(
     }
     result.surfaceCellContext.productSnapshots.globalConformityBaseline =
         globalConformityBaselineProduct;
+    result.surfaceCellContext.productSnapshots.railCorners = railCorners;
     record_surface_cell_context_product(
         result.surfaceCellContext, "global-conformity-baseline",
         make_identity(
@@ -15160,12 +15190,13 @@ remesh_from_raw_cross_field_single_pass(
           globalTopologyPlanProduct && globalConformityBaselineProduct &&
           geometry::inside_region_quad_chain_domain(
               *globalTopologyPlanProduct, *fieldAlignedNetworkProduct,
-              *globalConformityBaselineProduct)) {
+              *globalConformityBaselineProduct, railCorners)) {
         chainCompletion = geometry::region_quad_chain_completion(
             geometry::build_region_quad_mesh(
                 meshWhole.V, meshWhole.F, *sourceTopologyRegionsProduct,
                 *fieldAlignedNetworkProduct, *globalTopologyPlanProduct,
-                *globalConformityBaselineProduct));
+                *globalConformityBaselineProduct, geometry::kQuadAssemblyResourceBudget,
+                geometry::kRegionQuadSupportWorkLimit, railCorners));
       }
       if (chainCompletion) {
         if (chainCompletion->is_produced()) {

@@ -59,7 +59,10 @@ struct FixtureRun {
   directional::pipeline::RemeshResult result;
 };
 
-FixtureRun run_fixture(const std::string &name) {
+// chainRimSchedules keeps the pipeline's rail facts. A positive perturbation turns each
+// face's cross by up to that many degrees, smoothly over x, a field that differs from the upload.
+FixtureRun run_fixture(const std::string &name, const bool chainRimSchedules = false,
+                       const double perturbationDegrees = 0.0) {
   FixtureRun run;
   const auto stem = directional::tests::benchmark_fixture_path("milestone-g/" + name);
   if (!directional::readOBJ(stem.string() + ".obj", run.mesh)) {
@@ -75,8 +78,29 @@ FixtureRun run_fixture(const std::string &name) {
   for (int face = 0; face < faces; ++face) {
     for (int column = 0; column < 12; ++column) stream >> raw(face, column);
   }
+  if (perturbationDegrees != 0.0) {
+    const double minX = run.mesh.V.col(0).minCoeff();
+    const double extentX = run.mesh.V.col(0).maxCoeff() - minX;
+    for (int face = 0; face < faces; ++face) {
+      const Eigen::Vector3d a = run.mesh.V.row(run.mesh.F(face, 0)).transpose();
+      const Eigen::Vector3d b = run.mesh.V.row(run.mesh.F(face, 1)).transpose();
+      const Eigen::Vector3d c = run.mesh.V.row(run.mesh.F(face, 2)).transpose();
+      const Eigen::Vector3d normal = (b - a).cross(c - a).normalized();
+      const double centroidX = (a.x() + b.x() + c.x()) / 3.0;
+      const double angle = perturbationDegrees * std::numbers::pi / 180.0 *
+                           std::sin(2.0 * std::numbers::pi * (centroidX - minX) / extentX);
+      for (int branch = 0; branch < 4; ++branch) {
+        const Eigen::Vector3d v = raw.block<1, 3>(face, 3 * branch).transpose();
+        const Eigen::Vector3d turned =
+            std::cos(angle) * v + std::sin(angle) * normal.cross(v);
+        raw.block<1, 3>(face, 3 * branch) = turned.transpose();
+      }
+    }
+  }
+  auto options = surface_cell_options(-1);
+  options.surfaceCells.chainRimSchedules = chainRimSchedules;
   run.result = directional::pipeline::remesh_from_raw_cross_field(
-      run.mesh.V, run.mesh.F, raw, surface_cell_options(-1));
+      run.mesh.V, run.mesh.F, raw, options);
   return run;
 }
 
@@ -6666,8 +6690,16 @@ TEST(RegionQuadMeshChain, ClassifiesEveryStageReasonAsTheDeclaredOutcome) {
        emitted_reason_names<g::RegionCornerSidesFailureReason>(
            g::region_corner_sides_failure_reason_name),
        {"topology-plan-mismatch", "network-mismatch", "unsupported-arc-kind",
-        "unsupported-contact-node", "port-not-found", "turning-not-four-quarter-turns"},
-       {"unsupported-arc-kind", "unsupported-contact-node", "turning-not-four-quarter-turns"}},
+        "unsupported-contact-node", "port-not-found", "turning-not-four-quarter-turns",
+        "rail-node-incidences", "rail-node-different-rails", "rail-node-field-corner",
+        "rail-node-feature-vertex", "rail-node-singular-vertex", "cut-junction-incidences",
+        "cut-junction-vertex-unknown", "cut-junction-singular-vertex",
+        "cut-junction-field-corner", "cut-junction-feature-vertex"},
+       {"unsupported-arc-kind", "unsupported-contact-node", "turning-not-four-quarter-turns",
+        "rail-node-incidences", "rail-node-different-rails", "rail-node-field-corner",
+        "rail-node-feature-vertex", "rail-node-singular-vertex", "cut-junction-incidences",
+        "cut-junction-vertex-unknown", "cut-junction-singular-vertex",
+        "cut-junction-field-corner", "cut-junction-feature-vertex"}},
       {Stage::Fragments,
        emitted_reason_names<g::RegionFillFragmentsFailureReason>(
            g::region_fill_fragments_failure_reason_name),
@@ -6763,7 +6795,7 @@ TEST(RegionQuadMeshChain, ClassifiesEveryStageReasonAsTheDeclaredOutcome) {
     expect_outcome(Stage::Discs, reason, notApplicable);
   }
   expect_outcome(Stage::Mesh, "mesh-unavailable", false);
-  EXPECT_EQ(8U, declines) << "every listed domain decline is emitted by its stage";
+  EXPECT_EQ(18U, declines) << "every listed domain decline is emitted by its stage";
 
   // Never NotApplicable: a decline name at another stage, an unlisted name,
   // and a missing reason.
@@ -13878,4 +13910,332 @@ TEST(RegionFillTorusBands, ACornerMovedByOneWalkStepIsAcceptedAsAWalkNode) {
   ASSERT_NE(nullptr, moved) << triangulation_failure_text(results[0]);
   EXPECT_NE(inputs.corners[0].corners[1].scheduleSide, corners[0].corners[1].scheduleSide);
   EXPECT_EQ(506U, moved->boundary.size());
+}
+
+namespace {
+
+// The cylinder with chained rim schedules, the rim-and-seam fixture of the rail tests.
+const FixtureRun &run_fixture_chained_cylinder() {
+  static const FixtureRun run = run_fixture("cylinder", true);
+  return run;
+}
+
+// The torus with chained rim schedules, so the pipeline keeps the rail facts of its run. The
+// perturbed run turns the uploaded field by up to 15 degrees.
+const FixtureRun &torus_rail_run(const bool perturbed) {
+  static const FixtureRun uploaded = run_fixture("torus", true);
+  static const FixtureRun turned = run_fixture("torus", true, 15.0);
+  return perturbed ? turned : uploaded;
+}
+
+const directional::geometry::RailCornerFacts &rail_facts_of(const FixtureRun &run) {
+  const auto &facts = run.result.surfaceCellContext.productSnapshots.railCorners;
+  if (!facts) throw std::runtime_error("chained run kept no rail facts");
+  return *facts;
+}
+
+const directional::geometry::FieldAlignedCurveNetwork &network_of(const FixtureRun &run) {
+  const auto &network = run.result.surfaceCellContext.productSnapshots.fieldAlignedCurveNetwork;
+  if (!network) throw std::runtime_error("run kept no field-aligned network");
+  return *network;
+}
+
+std::vector<directional::geometry::RegionBoundarySchedule> schedules_of(const FixtureRun &run) {
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  const auto built = directional::geometry::build_region_boundary_schedules(
+      *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline);
+  const auto *schedules =
+      std::get_if<std::vector<directional::geometry::RegionBoundarySchedule>>(&built);
+  if (schedules == nullptr) throw std::runtime_error("torus run gave no schedules");
+  return *schedules;
+}
+
+directional::geometry::RegionCornerSidesResult rail_corner_sides(
+    const FixtureRun &run, const std::optional<directional::geometry::RailCornerFacts> &facts) {
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  return directional::geometry::build_region_corner_sides(
+      *snapshots.globalTopologyPlan, network_of(run), schedules_of(run), facts);
+}
+
+// For each source vertex on a hard-feature rail, the two source vertices its rail edges reach.
+std::map<std::size_t, std::vector<std::size_t>> rail_neighbours(const FixtureRun &run) {
+  const auto &network = network_of(run);
+  std::map<std::size_t, std::size_t> vertexOfNode;
+  for (const auto &node : network.nodes()) {
+    vertexOfNode[node.id.index()] = node.sourceVertex.index();
+  }
+  std::map<std::size_t, std::vector<std::size_t>> neighbours;
+  for (const auto &edge : network.mandatory_edges()) {
+    if (edge.kind != directional::geometry::SurfaceCellRailKind::HardFeature) continue;
+    const std::size_t first = vertexOfNode.at(edge.firstNode.index());
+    const std::size_t second = vertexOfNode.at(edge.secondNode.index());
+    neighbours[first].push_back(second);
+    neighbours[second].push_back(first);
+  }
+  return neighbours;
+}
+
+std::size_t node_of_vertex(const FixtureRun &run, const std::size_t vertex) {
+  for (const auto &node : network_of(run).nodes()) {
+    if (node.sourceVertex.index() == vertex) return node.id.index();
+  }
+  throw std::runtime_error("no network node on the vertex");
+}
+
+// The corner-sides outcome as text: "accepted", or the refusal reason with its region and side.
+std::string corner_sides_outcome(const directional::geometry::RegionCornerSidesResult &sides) {
+  const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+  if (failure == nullptr) return "accepted";
+  std::string text = directional::geometry::region_corner_sides_failure_reason_name(failure->reason);
+  if (failure->region) text += " region " + std::to_string(failure->region->index());
+  if (failure->scheduleSide) text += " side " + std::to_string(*failure->scheduleSide);
+  return text;
+}
+
+directional::authority::SourceVertexId vertex_id(const FixtureRun &run, const std::size_t index) {
+  return directional::authority::SourceVertexId::from_index(
+             static_cast<std::int64_t>(index), static_cast<std::size_t>(run.mesh.V.rows()))
+      .value();
+}
+
+std::set<std::size_t> indices_of(const std::vector<directional::authority::SourceVertexId> &ids) {
+  std::set<std::size_t> indices;
+  for (const auto &id : ids) indices.insert(id.index());
+  return indices;
+}
+
+} // namespace
+
+TEST(RailCornerSides, RailVerticesAreStraightForBothFieldsAndBendAtEveryVertex) {
+  for (const bool perturbed : {false, true}) {
+    SCOPED_TRACE(perturbed ? "perturbed field" : "uploaded field");
+    const FixtureRun &run = torus_rail_run(perturbed);
+    const auto &facts = rail_facts_of(run);
+    const auto fieldCorners = indices_of(facts.fieldCornerVertices);
+    const auto features = indices_of(facts.featureVertices);
+    const auto singular = indices_of(facts.singularVertices);
+    const auto neighbours = rail_neighbours(run);
+    ASSERT_FALSE(neighbours.empty());
+    const Eigen::MatrixXd &V = run.mesh.V;
+    for (const auto &[vertex, reached] : neighbours) {
+      SCOPED_TRACE("rail vertex " + std::to_string(vertex));
+      ASSERT_EQ(2U, reached.size());
+      EXPECT_EQ(0U, fieldCorners.count(vertex));
+      EXPECT_EQ(0U, features.count(vertex));
+      EXPECT_EQ(0U, singular.count(vertex));
+      // The rail bends at this vertex: its two edges leave it well short of a straight line.
+      const Eigen::Vector3d p = V.row(vertex).transpose();
+      const Eigen::Vector3d toFirst = V.row(reached[0]).transpose() - p;
+      const Eigen::Vector3d toSecond = V.row(reached[1]).transpose() - p;
+      const double bend = std::numbers::pi - std::acos(std::clamp(
+                              toFirst.normalized().dot(toSecond.normalized()), -1.0, 1.0));
+      EXPECT_GE(bend, 20.0 * std::numbers::pi / 180.0);
+    }
+  }
+}
+
+TEST(RailCornerSides, EveryTorusBandReadsItsFourCornersFromTheField) {
+  for (const bool perturbed : {false, true}) {
+    SCOPED_TRACE(perturbed ? "perturbed field" : "uploaded field");
+    const FixtureRun &run = torus_rail_run(perturbed);
+    const auto rails = rail_neighbours(run);
+    const auto sides = rail_corner_sides(run, rail_facts_of(run));
+    const auto *regions = std::get_if<std::vector<directional::geometry::RegionCornerSides>>(&sides);
+    ASSERT_NE(nullptr, regions) << corner_sides_outcome(sides);
+    EXPECT_EQ(4U, regions->size());
+    for (const auto &region : *regions) {
+      EXPECT_EQ(4U, region.corners.size());
+      int turning = 0;
+      for (const auto &corner : region.corners) {
+        turning += 2 - corner.quarterTurns;
+        EXPECT_EQ(1, corner.quarterTurns);
+      }
+      EXPECT_EQ(4, turning);
+    }
+  }
+}
+
+TEST(RailCornerSides, WithoutRailFactsARailNodeIsRefusedAsBefore) {
+  const auto sides = rail_corner_sides(torus_rail_run(false), std::nullopt);
+  const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(directional::geometry::RegionCornerSidesFailureReason::UnsupportedArcKind,
+            failure->reason);
+}
+
+TEST(RailCornerSides, AFieldCornerOrFeatureVertexOnARailNodeIsRefusedWithItsReason) {
+  const FixtureRun &run = torus_rail_run(false);
+  const std::size_t vertex = rail_neighbours(run).begin()->first;
+  for (const bool feature : {false, true}) {
+    SCOPED_TRACE(feature ? "feature vertex" : "field corner");
+    auto facts = rail_facts_of(run);
+    (feature ? facts.featureVertices : facts.fieldCornerVertices)
+        .push_back(vertex_id(run, vertex));
+    const auto sides = rail_corner_sides(run, facts);
+    const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(feature ? directional::geometry::RegionCornerSidesFailureReason::RailNodeFeatureVertex
+                      : directional::geometry::RegionCornerSidesFailureReason::RailNodeFieldCorner,
+              failure->reason);
+    EXPECT_TRUE(failure->region.has_value());
+  }
+}
+
+TEST(RailCornerSides, SingularVerticesAreKeyedByVertexNotByNodeIndex) {
+  const FixtureRun &run = torus_rail_run(false);
+  const auto neighbours = rail_neighbours(run);
+  // A rail node whose node index is a vertex index that no rail uses. Naming that number as a
+  // singular vertex must not refuse the rail node; naming its vertex must.
+  std::optional<std::size_t> rail;
+  for (const auto &[vertex, reached] : neighbours) {
+    (void)reached;
+    const std::size_t node = node_of_vertex(run, vertex);
+    if (node != vertex && neighbours.count(node) == 0U) {
+      rail = vertex;
+      break;
+    }
+  }
+  ASSERT_TRUE(rail.has_value());
+  auto facts = rail_facts_of(run);
+  facts.singularVertices = {vertex_id(run, node_of_vertex(run, *rail))};
+  const auto accepted = rail_corner_sides(run, facts);
+  EXPECT_TRUE(std::holds_alternative<std::vector<directional::geometry::RegionCornerSides>>(accepted))
+      << corner_sides_outcome(accepted);
+  facts.singularVertices = {vertex_id(run, *rail)};
+  const auto sides = rail_corner_sides(run, facts);
+  const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(directional::geometry::RegionCornerSidesFailureReason::RailNodeSingularVertex,
+            failure->reason);
+}
+
+namespace {
+
+// Nodes of the plan that are cut junctions: exactly two incidences, both cut arcs, and no
+// network node. Each names the source vertex its two cut edges share.
+std::map<std::size_t, std::size_t> cut_junction_vertices(const FixtureRun &run) {
+  const auto &plan = *run.result.surfaceCellContext.productSnapshots.globalTopologyPlan;
+  const auto network = network_of(run).nodes();
+  std::set<std::size_t> networkNodes;
+  for (const auto &node : network) networkNodes.insert(node.id.index());
+  const auto arc_of = [&plan](const directional::authority::NetworkArcId id) {
+    for (const auto &arc : plan.arcs()) {
+      if (arc.id == id) return &arc;
+    }
+    throw std::runtime_error("rotation names an arc the plan does not have");
+  };
+  std::map<std::size_t, std::size_t> junctions;
+  for (const auto &rotation : plan.rotation_system()) {
+    if (networkNodes.count(rotation.node.index()) != 0U) continue;
+    if (rotation.counterClockwise.size() != 2U) continue;
+    const auto *first = arc_of(rotation.counterClockwise[0].arc);
+    const auto *second = arc_of(rotation.counterClockwise[1].arc);
+    if (first->kind != directional::geometry::GlobalTopologyArcKind::Cut ||
+        second->kind != directional::geometry::GlobalTopologyArcKind::Cut ||
+        !first->cutEdge || !second->cutEdge) {
+      continue;
+    }
+    const std::set<std::size_t> ends{first->cutEdge->first().index(), first->cutEdge->second().index()};
+    std::optional<std::size_t> shared;
+    int count = 0;
+    for (const std::size_t end : {second->cutEdge->first().index(), second->cutEdge->second().index()}) {
+      if (ends.count(end) != 0U) {
+        shared = end;
+        ++count;
+      }
+    }
+    if (count == 1 && shared) junctions[rotation.node.index()] = *shared;
+  }
+  return junctions;
+}
+
+} // namespace
+
+TEST(RailCornerSides, ACutJunctionIsStraightSoTheDoubleSeamBandsHaveNoCornerThere) {
+  const FixtureRun &run = torus_rail_run(false);
+  const auto junctions = cut_junction_vertices(run);
+  ASSERT_FALSE(junctions.empty());
+  const auto sides = rail_corner_sides(run, rail_facts_of(run));
+  const auto *regions = std::get_if<std::vector<directional::geometry::RegionCornerSides>>(&sides);
+  ASSERT_NE(nullptr, regions) << corner_sides_outcome(sides);
+  for (const auto &region : *regions) {
+    int turning = 0;
+    for (const auto &corner : region.corners) {
+      EXPECT_EQ(0U, junctions.count(corner.node.index()))
+          << "region " << region.region.index() << " corners at a cut junction";
+      turning += 2 - corner.quarterTurns;
+    }
+    EXPECT_EQ(4, turning) << "region " << region.region.index();
+  }
+}
+
+TEST(RailCornerSides, ASingularOrFieldVertexAtACutJunctionIsRefusedWithItsReason) {
+  const FixtureRun &run = torus_rail_run(false);
+  const auto junctions = cut_junction_vertices(run);
+  ASSERT_FALSE(junctions.empty());
+  const std::size_t vertex = junctions.begin()->second;
+  for (const bool singular : {true, false}) {
+    SCOPED_TRACE(singular ? "singular vertex" : "field corner");
+    auto facts = rail_facts_of(run);
+    (singular ? facts.singularVertices : facts.fieldCornerVertices).push_back(vertex_id(run, vertex));
+    const auto sides = rail_corner_sides(run, facts);
+    const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+    ASSERT_NE(nullptr, failure) << corner_sides_outcome(sides);
+    EXPECT_EQ(singular ? directional::geometry::RegionCornerSidesFailureReason::CutJunctionSingularVertex
+                       : directional::geometry::RegionCornerSidesFailureReason::CutJunctionFieldCorner,
+              failure->reason);
+    EXPECT_TRUE(failure->region.has_value());
+  }
+}
+
+// Of the cylinder's 32 rim nodes, 28 are feature corners of its feature curves. The rail
+// reading refuses the first of them on the real run, with its reason.
+TEST(RailCornerSides, CylinderRimVertexThatIsAFeatureCornerIsRefusedWithItsReason) {
+  const FixtureRun &run = run_fixture_chained_cylinder();
+  const auto sides = rail_corner_sides(run, rail_facts_of(run));
+  const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+  ASSERT_NE(nullptr, failure) << corner_sides_outcome(sides);
+  EXPECT_EQ(directional::geometry::RegionCornerSidesFailureReason::RailNodeFeatureVertex,
+            failure->reason);
+}
+
+// With the feature vertices cleared, the cylinder's rim still refuses: a rim node where two
+// different rails meet. Its rim is split into several rails, so no rim-and-seam region on this
+// fixture reads straight; the one-and-one rule on a rim has no success case here.
+TEST(RailCornerSides, CylinderRimNodeWhereTwoRailsMeetIsRefusedAsDifferentRails) {
+  const FixtureRun &run = run_fixture_chained_cylinder();
+  auto facts = rail_facts_of(run);
+  facts.featureVertices.clear();
+  const auto sides = rail_corner_sides(run, facts);
+  const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+  ASSERT_NE(nullptr, failure) << corner_sides_outcome(sides);
+  EXPECT_EQ(directional::geometry::RegionCornerSidesFailureReason::RailNodeDifferentRails,
+            failure->reason);
+}
+
+
+// A field singularity that a barrier absorbs has no port, but it is still a singularity of the
+// field. The rail facts must name it, or a rail node at it would read as straight. The
+// mechanical feature fixture has absorbed singularities.
+TEST(RailCornerSides, EveryFieldSingularityIsInTheRailFactsEvenWithoutAPort) {
+  const FixtureRun run = run_fixture("mechanical_feature", true);
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  ASSERT_TRUE(snapshots.fieldTransportAtlas.has_value());
+  const auto singular = indices_of(rail_facts_of(run).singularVertices);
+  std::set<std::size_t> ported;
+  for (const auto &port : network_of(run).singularity_ports()) {
+    ported.insert(port.sourceVertex.index());
+  }
+  std::size_t absorbed = 0;
+  for (const auto &singularity : snapshots.fieldTransportAtlas->singularities()) {
+    const std::size_t vertex = singularity.sourceVertex.index();
+    SCOPED_TRACE("field singularity at vertex " + std::to_string(vertex));
+    EXPECT_EQ(1U, singular.count(vertex));
+    if (singularity.portPolicy ==
+        directional::authority::FieldSingularityFact::PortPolicy::BarrierAbsorbed) {
+      ++absorbed;
+      EXPECT_EQ(0U, ported.count(vertex));
+    }
+  }
+  EXPECT_GT(absorbed, 0U) << "the fixture must have an absorbed singularity";
 }

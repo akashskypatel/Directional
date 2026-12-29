@@ -87,7 +87,12 @@ RegionQuadChainOutcome classify_region_quad_chain_failure(
   switch (failure.stage) {
   case Stage::CornerSides:
     domainDecline = declines({"unsupported-arc-kind", "unsupported-contact-node",
-                              "turning-not-four-quarter-turns"});
+                              "turning-not-four-quarter-turns", "rail-node-incidences",
+                              "rail-node-different-rails", "rail-node-field-corner",
+                              "rail-node-feature-vertex", "rail-node-singular-vertex",
+                              "cut-junction-incidences", "cut-junction-vertex-unknown",
+                              "cut-junction-singular-vertex", "cut-junction-field-corner",
+                              "cut-junction-feature-vertex"});
     break;
   case Stage::Triangulation:
     domainDecline = declines({"no-corner-sides"});
@@ -136,7 +141,8 @@ bool has_infeasible_side_balance(
 // whose every region has four corner sides, with a positive balance.
 bool inside_region_quad_chain_domain(const GlobalTopologyPlan &topology,
                                      const FieldAlignedCurveNetwork &network,
-                                     const GlobalConformityBaselinePlan &baseline) {
+                                     const GlobalConformityBaselinePlan &baseline,
+                                     const std::optional<RailCornerFacts> &railCorners) {
   if (!global_topology_is_closed(topology) || !baseline_balance_is_positive(baseline)) {
     return false;
   }
@@ -160,7 +166,8 @@ bool inside_region_quad_chain_domain(const GlobalTopologyPlan &topology,
   }
   if (components != 1U) return false;
   // Four corners whose quarter turns sum to four, as the baseline's corner sides require.
-  const std::vector<BaselineRegionCorners> facts = region_boundary_corners(topology, network);
+  const std::vector<BaselineRegionCorners> facts =
+      region_boundary_corners(topology, network, railCorners);
   for (const GlobalTopologyRegion &region : regions) {
     const auto entry =
         std::find_if(facts.begin(), facts.end(), [&region](const BaselineRegionCorners &corners) {
@@ -178,7 +185,8 @@ RegionQuadChainResult build_region_quad_mesh(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
     const SourceTopologyRegions &sourceAuthority, const FieldAlignedCurveNetwork &network,
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
-    const QuadAssemblyResources &budget, const std::size_t separationWorkLimit) {
+    const QuadAssemblyResources &budget, const std::size_t separationWorkLimit,
+    const std::optional<RailCornerFacts> &railCorners) {
   ChainRun run;
   StagedResourceAdmission admission(budget);
   RegionQuadChainProducts products;
@@ -192,7 +200,7 @@ RegionQuadChainResult build_region_quad_mesh(
   run.complete(Stage::Schedules);
 
   const RegionCornerSidesResult cornerSides =
-      build_region_corner_sides(topology, network, products.schedules);
+      build_region_corner_sides(topology, network, products.schedules, railCorners);
   if (const auto *failure = std::get_if<RegionCornerSidesFailure>(&cornerSides)) {
     return run.failed(Stage::CornerSides, region_corner_sides_failure_reason_name(failure->reason),
                       failure->region);

@@ -353,6 +353,8 @@ struct SurfaceCellDiagnosticProductSnapshots {
   std::optional<geometry::SurfaceCutGraph> surfaceCutGraph;
   std::optional<geometry::GlobalTopologyPlan> globalTopologyPlan;
   std::optional<geometry::GlobalConformityBaselinePlan> globalConformityBaseline;
+  /// The rail facts the baseline reads its corners with, on every path.
+  std::optional<geometry::RailCornerFacts> railCorners;
 
   std::vector<geometry::SurfaceCellRail> authoritativeRails;
   bool hasAuthoritativeRails = false;

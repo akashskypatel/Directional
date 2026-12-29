@@ -3791,12 +3791,16 @@ SurfaceCellNetwork build_surface_cell_network(
  * alignment and transport rules. A vertex where a branch is undecided or the
  * fan cannot be crossed is reported too. Sorted; independent of regions and of
  * face-row order. Without an atlas the transport is the principal matching.
+ * Each side of every hard-feature edge is read the same way, from that side's
+ * faces: the walk around a vertex on one side stops at the next rim or
+ * hard-feature edge on that side.
  */
 [[nodiscard]] std::vector<authority::SourceVertexId>
 derive_boundary_field_corner_vertices(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const Eigen::MatrixXd &faceAxisX, const Eigen::MatrixXd &faceAxisY,
-    const authority::FieldTransportAtlas *fieldTransportAtlas = nullptr);
+    const authority::FieldTransportAtlas *fieldTransportAtlas = nullptr,
+    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges = {});
 
 /**
  * D4 annulus rims (RA-228): every endpoint of a boundary edge of a region with

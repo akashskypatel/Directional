@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -265,6 +266,23 @@ struct BaselineConformityArcBinding {
   bool operator==(const BaselineConformityArcBinding &) const = default;
 };
 
+/**
+ * Source vertices at which a rail or rim node is not straight, so the rail
+ * reading refuses there. A node is straight when its vertex is in none of the
+ * three sets: the field corners of the boundary-following field branch (on
+ * each side of every rim and hard-feature edge), the feature corners and
+ * junctions of the feature curves, and the singular vertices of the field
+ * transport atlas (including those a barrier absorbs and no port carries).
+ * Computed once by the pipeline from the field, the feature map and the atlas.
+ */
+struct RailCornerFacts {
+  std::vector<authority::SourceVertexId> fieldCornerVertices;
+  std::vector<authority::SourceVertexId> featureVertices;
+  std::vector<authority::SourceVertexId> singularVertices;
+
+  auto operator<=>(const RailCornerFacts &) const = default;
+};
+
 /** A corner of a region boundary: the boundary ordinal of the arc that leaves
  *  it, and its interior angle in quarter turns (two is straight, never a corner). */
 struct BaselineRegionCorner {
@@ -304,6 +322,10 @@ struct GlobalConformityBaselineInput {
    * recomputes them from the network it is given and rejects any difference.
    */
   std::vector<BaselineRegionCorners> regionCorners;
+  /** The rail facts that region_boundary_corners reads the corners with. Absent,
+   *  a region whose walk meets a rail or rim node has no corners. Validation
+   *  recomputes the corners with these facts. */
+  std::optional<RailCornerFacts> railCorners;
 };
 
 struct GlobalConformityBaselineValidationCandidate {
@@ -473,11 +495,14 @@ make_chained_global_conformity_baseline_input(
 /**
  * The corners of every region whose boundary walk turns without a domain
  * decline, read as RegionCornerSides reads them. A region whose walk meets a
- * mandatory or cut arc, or whose ports cannot be read, has no entry. The
- * network must be the one the plan was built from; otherwise the result is empty.
+ * mandatory or cut arc has no entry unless `railCorners` is given, which lets
+ * a rail or rim node read as straight or as a corner (see RailCornerFacts). A
+ * region whose ports cannot be read has no entry. The network must be the one
+ * the plan was built from; otherwise the result is empty.
  */
 [[nodiscard]] std::vector<BaselineRegionCorners> region_boundary_corners(
-    const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network);
+    const GlobalTopologyPlan &topology, const FieldAlignedCurveNetwork &network,
+    const std::optional<RailCornerFacts> &railCorners = std::nullopt);
 
 namespace global_conformity_baseline_detail {
 
@@ -590,6 +615,28 @@ enum class RegionCornerSidesFailureReason : std::uint8_t {
   /** A region certified free of interior singularities does not turn by
    *  exactly four quarter turns: the sum of (2 - gap) over its walk nodes. */
   TurningNotFourQuarterTurns = 5,
+  /** A rail or rim node joins a mandatory arc and does not have exactly two
+   *  mandatory arcs of one rail and one trace or cut arc. */
+  RailNodeIncidences = 6,
+  /** A rail or rim node where the two mandatory arcs belong to different rails. */
+  RailNodeDifferentRails = 7,
+  /** A rail or rim node whose vertex is a field corner (RailCornerFacts). */
+  RailNodeFieldCorner = 8,
+  /** A rail or rim node whose vertex is a feature corner or junction. */
+  RailNodeFeatureVertex = 9,
+  /** A rail or rim node whose vertex is singular. */
+  RailNodeSingularVertex = 10,
+  /** A walk node where two cut arcs meet and the node has other than exactly
+   *  those two incidences (three or more cuts, or any other arc). */
+  CutJunctionIncidences = 11,
+  /** A cut junction whose source vertex the two cut edges do not share exactly once. */
+  CutJunctionVertexUnknown = 12,
+  /** A cut junction whose source vertex is singular. */
+  CutJunctionSingularVertex = 13,
+  /** A cut junction whose source vertex is a field corner. */
+  CutJunctionFieldCorner = 14,
+  /** A cut junction whose source vertex is a feature corner or junction. */
+  CutJunctionFeatureVertex = 15,
 };
 
 [[nodiscard]] const char *region_corner_sides_failure_reason_name(
@@ -650,7 +697,8 @@ using RegionCornerSidesResult =
 [[nodiscard]] RegionCornerSidesResult
 build_region_corner_sides(const GlobalTopologyPlan &topology,
                           const FieldAlignedCurveNetwork &network,
-                          const std::vector<RegionBoundarySchedule> &schedules);
+                          const std::vector<RegionBoundarySchedule> &schedules,
+                          const std::optional<RailCornerFacts> &railCorners = std::nullopt);
 
 } // namespace directional::geometry
 

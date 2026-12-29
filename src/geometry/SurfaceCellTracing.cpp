@@ -27891,7 +27891,8 @@ std::vector<authority::SourceVertexId> derive_annulus_rim_stop_vertices(
 std::vector<authority::SourceVertexId> derive_boundary_field_corner_vertices(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
     const Eigen::MatrixXd &faceAxisX, const Eigen::MatrixXd &faceAxisY,
-    const authority::FieldTransportAtlas *fieldTransportAtlas) {
+    const authority::FieldTransportAtlas *fieldTransportAtlas,
+    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges) {
   using namespace surface_cell_tracing_detail;
   const auto edgeFaces = edge_faces(faces);
   const auto matchingIndices = edge_matching_indices(edgeFaces);
@@ -27900,11 +27901,23 @@ std::vector<authority::SourceVertexId> derive_boundary_field_corner_vertices(
       authoritative_edge_transition_lookup(fieldTransportAtlas, nullptr,
                                            vertexExtent);
   std::set<authority::SourceVertexId> corners;
-  for (const auto &[rimEdge, rimFaces] : edgeFaces) {
-    if (rimFaces[1] >= 0) continue;
-    // The rim edge enters `vertex` along its face; `next` is the far end of
+  // A side is a rim edge or hard-feature edge together with one of its faces.
+  // Each such side is one walk; the fan stops at the next side edge on its side.
+  const auto is_side_edge = [&](const authority::SourceEdgeTopologyKey &edge,
+                                const auto &edgeFaceIds) {
+    return edgeFaceIds[1] < 0 || hardFeatureEdges.count(edge) != 0U;
+  };
+  std::vector<std::pair<authority::SourceEdgeTopologyKey, int>> sides;
+  for (const auto &[edge, edgeFaceIds] : edgeFaces) {
+    if (!is_side_edge(edge, edgeFaceIds)) continue;
+    for (const int sideFace : edgeFaceIds) {
+      if (sideFace >= 0) sides.emplace_back(edge, sideFace);
+    }
+  }
+  for (const auto &[rimEdge, sideFace] : sides) {
+    // The side edge enters `vertex` along its face; `next` is the far end of
     // the face's other edge at that vertex.
-    int face = rimFaces[0];
+    int face = sideFace;
     int corner = 0;
     while (edge_key(faces(face, corner), faces(face, (corner + 1) % 3),
                     vertexExtent) != rimEdge) {
@@ -27916,12 +27929,12 @@ std::vector<authority::SourceVertexId> derive_boundary_field_corner_vertices(
         vertices, faces, faceAxisX, faceAxisY, face, faces(face, corner),
         vertex);
     bool turns = !branch.has_value();
-    // Carry the branch across the vertex's face fan to the rim edge that
+    // Carry the branch across the vertex's face fan to the side edge that
     // leaves it. The step bound ends the walk on a non-manifold fan.
     for (Eigen::Index step = 0; !turns; ++step) {
       const auto fanEdge = edge_key(vertex, next, vertexExtent);
       const auto &fanFaces = edgeFaces.at(fanEdge);
-      if (fanFaces[1] < 0) {
+      if (is_side_edge(fanEdge, fanFaces)) {
         turns = exact_boundary_edge_field_branch(vertices, faces, faceAxisX,
                                                  faceAxisY, face, vertex,
                                                  next) != branch;
