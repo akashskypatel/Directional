@@ -37,12 +37,12 @@ void exactSparseMult(const Eigen::SparseMatrix<int> &M,
                             std::vector<ENumber> &y) {
   y.resize(M.rows());
 
-  for (int i = 0; i < y.size(); i++)
+  for (std::size_t i = 0; i < y.size(); i++)
     y[i] = ENumber(0);
 
   for (int k = 0; k < M.outerSize(); ++k)
     for (Eigen::SparseMatrix<int>::InnerIterator it(M, k); it; ++it) {
-      y[it.row()] += ENumber((long)it.value()) * x[it.col()];
+      y[it.row()] += ENumber(static_cast<double>(it.value())) * x[it.col()];
     }
 }
 
@@ -54,7 +54,7 @@ void exactDenseMult(const Eigen::MatrixXi &nM, const Eigen::MatrixXi &dM,
                            const std::vector<ENumber> &x,
                            std::vector<ENumber> &y) {
   y.resize(nM.rows());
-  for (int i = 0; i < y.size(); i++)
+  for (std::size_t i = 0; i < y.size(); i++)
     y[i] = ENumber(0);
   for (int i = 0; i < nM.rows(); i++)
     for (int j = 0; j < nM.cols(); j++)
@@ -67,17 +67,18 @@ namespace directional {
 
 int connectedComponents(const std::vector<std::pair<int, int>> &matches,
                                std::vector<int> &components) {
-  for (int i = 0; i < components.size(); i++)
+  const int vertexCount = static_cast<int>(components.size());
+  for (int i = 0; i < vertexCount; i++)
     components[i] = -1;
 
   std::vector<std::vector<int>> VV(components.size());
-  for (int i = 0; i < matches.size(); i++) {
+  for (std::size_t i = 0; i < matches.size(); i++) {
     VV[matches[i].first].push_back(matches[i].second);
     VV[matches[i].second].push_back(matches[i].first);
   }
 
   std::deque<int> nextVertexQueue;
-  for (int i = 0; i < components.size(); i++)
+  for (int i = 0; i < vertexCount; i++)
     nextVertexQueue.push_front(i);
 
   int numComponents = 0;
@@ -89,7 +90,7 @@ int connectedComponents(const std::vector<std::pair<int, int>> &matches,
     }
 
     // Otherwise, doing DFS on edges
-    for (int i = 0; i < VV[nextVertex].size(); i++) {
+    for (std::size_t i = 0; i < VV[nextVertex].size(); i++) {
       if (components[VV[nextVertex][i]] == -1) {
         components[VV[nextVertex][i]] = components[nextVertex];
         nextVertexQueue.push_front(VV[nextVertex][i]);
@@ -396,7 +397,7 @@ void line_triangle_intersection(const Line2 &line,
   for (int i = 0; i < 3; i++) {
     Segment2 edgeSegment(triangle[i], triangle[(i + 1) % 3]);
     std::vector<ENumber> result = line_segment_intersection(line, edgeSegment);
-    for (int j = 0; j < result.size(); j++) {
+    for (std::size_t j = 0; j < result.size(); j++) {
       inParam = (inParam < result[j] ? inParam : result[j]);
       outParam = (outParam > result[j] ? outParam : result[j]);
     }
@@ -442,15 +443,19 @@ void linepencil_triangle_intersection(
 
   const std::size_t lineCount = static_cast<std::size_t>(lp.numLines);
 
-  const ENumber positiveSentinel(3276700);
-  const ENumber negativeSentinel(-3276700);
   const ENumber zero(0);
   const ENumber one(1);
 
-  inParams.assign(lineCount, positiveSentinel);
-  outParams.assign(lineCount, negativeSentinel);
+  /*
+   * Line parameters are exact and unbounded; a far pencil can exceed any fixed
+   * bound. A line's interval starts at its first triangle-edge hit, which
+   * hasEdgeHit records, so no line is dropped for having a large parameter.
+   */
+  inParams.assign(lineCount, zero);
+  outParams.assign(lineCount, zero);
   intEdges.assign(lineCount, false);
   intFaces.assign(lineCount, false);
+  std::vector<bool> hasEdgeHit(lineCount, false);
 
   triParams.clear();
   triParams.resize(3);
@@ -498,6 +503,7 @@ void linepencil_triangle_intersection(
           static_cast<std::size_t>(overlapLineValue);
 
       intEdges[overlapLine] = true;
+      hasEdgeHit[overlapLine] = true;
 
       /*
        * The overlap is rare, so retain the exact projection path here.
@@ -543,12 +549,18 @@ void linepencil_triangle_intersection(
 
         edgeParameters.push_back(edgeParameter);
 
-        if (lineParameter > outParams[lineIndex]) {
-          outParams[lineIndex] = lineParameter;
-        }
-
-        if (lineParameter < inParams[lineIndex]) {
+        if (!hasEdgeHit[lineIndex]) {
           inParams[lineIndex] = lineParameter;
+          outParams[lineIndex] = lineParameter;
+          hasEdgeHit[lineIndex] = true;
+        } else {
+          if (lineParameter > outParams[lineIndex]) {
+            outParams[lineIndex] = lineParameter;
+          }
+
+          if (lineParameter < inParams[lineIndex]) {
+            inParams[lineIndex] = lineParameter;
+          }
         }
       }
 
@@ -563,9 +575,8 @@ void linepencil_triangle_intersection(
   }
 
   for (std::size_t lineIndex = 0; lineIndex < lineCount; ++lineIndex) {
-    if (!intEdges[lineIndex] && inParams[lineIndex] != outParams[lineIndex] &&
-        inParams[lineIndex] != positiveSentinel &&
-        outParams[lineIndex] != negativeSentinel) {
+    if (!intEdges[lineIndex] && hasEdgeHit[lineIndex] &&
+        inParams[lineIndex] != outParams[lineIndex]) {
       intFaces[lineIndex] = true;
     }
   }
@@ -635,7 +646,7 @@ double signed_face_area(const std::vector<EVector2> &faceVectors) {
   Eigen::RowVector2d currVertex =
       Eigen::RowVector2d::Zero(); // currVertex[0]=currVertex[1]=ENumber(0);
   double sfa = 0.0;
-  for (int i = 0; i < faceVectors.size(); i++) {
+  for (std::size_t i = 0; i < faceVectors.size(); i++) {
     Eigen::RowVector2d nextVector = faceVectors[i].to_double();
     Eigen::RowVector2d nextVertex = currVertex + nextVector;
     sfa = sfa + currVertex[0] * nextVertex[1] - currVertex[1] * nextVertex[0];

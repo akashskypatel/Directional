@@ -1,4 +1,5 @@
 #include <directional/fields/PolyVectorField.h>
+#include <directional/util/DiagnosticSink.h>
 
 namespace directional {
 
@@ -28,8 +29,8 @@ void polyvector_precompute(directional::CartesianField& pvField,
                 continue;  //boundary edge
 
             // differential matrix between two tangent spaces
-            dTriplets.push_back(Triplet<complex<double> >(rowCounter, n*pvField.intField.rows()+pvField.tb->adjSpaces(i,0), pow(pvField.tb->connection(i),pvData.N-n)));
-            dTriplets.push_back(Triplet<complex<double> >(rowCounter, n*pvField.intField.rows()+pvField.tb->adjSpaces(i,1), -1.0));
+            dTriplets.push_back(Triplet<complex<double> >(rowCounter, static_cast<int>(n*pvField.intField.rows()+pvField.tb->adjSpaces(i,0)), pow(pvField.tb->connection(i),pvData.N-n)));
+            dTriplets.push_back(Triplet<complex<double> >(rowCounter, static_cast<int>(n*pvField.intField.rows()+pvField.tb->adjSpaces(i,1)), -1.0));
 
             //stiffness weights
             //WSmoothTriplets.push_back(Triplet<complex<double> >(rowCounter, rowCounter, pvField.tb->connectionMass(i)));
@@ -109,7 +110,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
     }
 
     //creating the global reduction matrices
-    double colCounter=0;
+    Eigen::Index colCounter=0;
     pvData.reducRhs=VectorXcd::Zero(pvData.N*pvField.intField.rows());
     vector<Triplet<complex<double>>> reducMatTriplets;
     int jump = (pvData.signSymmetry ? 2 : 1);
@@ -117,7 +118,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
     for (int i=0;i<pvField.intField.rows();i++){
         for (int j=0;j<pvData.N;j+=jump){
             for (int k=0;k<localSpaceReducMats[i].cols();k++)
-                reducMatTriplets.push_back(Triplet<complex<double>>(j*pvField.intField.rows()+i, colCounter+k, localSpaceReducMats[i](j/jump,k)));
+                reducMatTriplets.push_back(Triplet<complex<double>>(static_cast<int>(j*pvField.intField.rows()+i), static_cast<int>(colCounter+k), localSpaceReducMats[i](j/jump,k)));
 
             pvData.reducRhs(j*pvField.intField.rows()+i) = localSpaceReducRhs[i](j/jump);
         }
@@ -133,7 +134,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
     //TODO: use new massweights
     if (pvData.wRoSy >= 0.0){ //this is anyhow enforced, this matrix is unnecessary)
         vector<Triplet<complex<double>>> roSyTriplets;
-        for (int i=pvField.intField.rows();i<pvData.N*pvField.intField.rows();i++){
+        for (int i=static_cast<int>(pvField.intField.rows());i<pvData.N*pvField.intField.rows();i++){
             roSyTriplets.push_back(Triplet<complex<double>>(i,i,1.0));
             //WRoSyTriplets.push_back(Triplet<complex<double>>(i,i,pvField.tb->tangentSpaceMass(i%pvField.intField.rows())));
         }
@@ -199,7 +200,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
         singleReducRhs = IAiA*singleReducRhs;
         for (int j=0;j<IAiA.rows();j++)
             for (int k=0;k<IAiA.cols();k++)
-                alignTriplets.push_back(Triplet<complex<double>>(rowCounter+j, k*jump*pvField.intField.rows()+pvData.constSpaces(i), IAiA(j,k)));
+                alignTriplets.push_back(Triplet<complex<double>>(rowCounter+j, static_cast<int>(k*jump*pvField.intField.rows()+pvData.constSpaces(i)), IAiA(j,k)));
 
         //TODO: not a great summing... also using random access which is quite bad...
         alignRhsList.push_back(singleReducRhs);
@@ -214,7 +215,7 @@ void polyvector_precompute(directional::CartesianField& pvField,
         pvData.totalConstrainedWeight=1.0;  //it wouldn't be used, except just to avoid a division by zero in the energy formulation
 
     pvData.alignRhs.resize(rowCounter);
-    for (int i=0;i<alignRhsList.size();i++)
+    for (std::size_t i=0;i<alignRhsList.size();i++)
         pvData.alignRhs.segment(i*realN,realN)=alignRhsList[i];
 
     pvData.alignMat.resize(rowCounter, pvData.N*pvField.intField.rows());
@@ -256,9 +257,9 @@ void polyvector_field(PolyVectorData& pvData,
     VectorXcd fullDofs = pvData.reducMat*pvData.reducedDofs+pvData.reducRhs;
 
     if (pvData.verbose){
-        std::cout << "[Directional::polyvector_field()]: "<<"Smoothness energy: "<<std::abs((fullDofs.adjoint()*pvData.smoothMat.adjoint()*pvData.WSmooth*pvData.smoothMat*fullDofs).coeff(0,0) * (pvData.wSmooth / pvData.totalSmoothWeight))<<std::endl;
-        std::cout << "[Directional::polyvector_field()]: "<<"RoSy energy: "<<std::abs((fullDofs.adjoint()*(pvData.roSyMat.adjoint()*pvData.WRoSy*pvData.roSyMat)*fullDofs).coeff(0,0) * (pvData.wRoSy/pvData.totalRoSyWeight))<<std::endl;
-        std::cout << "[Directional::polyvector_field()]: "<<"Alignment energy: "<<((pvData.alignMat.adjoint()*pvData.WAlign*pvData.alignMat)/pvData.totalConstrainedWeight * fullDofs - totalUnreducedRhs).cwiseAbs().maxCoeff()<<std::endl;
+        directional::diagnostic_stdout() << "[Directional::polyvector_field()]: "<<"Smoothness energy: "<<std::abs((fullDofs.adjoint()*pvData.smoothMat.adjoint()*pvData.WSmooth*pvData.smoothMat*fullDofs).coeff(0,0) * (pvData.wSmooth / pvData.totalSmoothWeight))<<std::endl;
+        directional::diagnostic_stdout() << "[Directional::polyvector_field()]: "<<"RoSy energy: "<<std::abs((fullDofs.adjoint()*(pvData.roSyMat.adjoint()*pvData.WRoSy*pvData.roSyMat)*fullDofs).coeff(0,0) * (pvData.wRoSy/pvData.totalRoSyWeight))<<std::endl;
+        directional::diagnostic_stdout() << "[Directional::polyvector_field()]: "<<"Alignment energy: "<<((pvData.alignMat.adjoint()*pvData.WAlign*pvData.alignMat)/pvData.totalConstrainedWeight * fullDofs - totalUnreducedRhs).cwiseAbs().maxCoeff()<<std::endl;
     }
 
     MatrixXcd intField(pvData.tb->numSpaces, pvData.N);
@@ -270,7 +271,7 @@ void polyvector_field(PolyVectorData& pvData,
 
     if (pvData.iterationMode){
         if (pvData.verbose)
-            std::cout << "[Directional::polyvector_field()]: "<<"Iteration Mode"<<std::endl;
+            directional::diagnostic_stdout() << "[Directional::polyvector_field()]: "<<"Iteration Mode"<<std::endl;
 
         VectorXcd unreducedConfidence;
         if (pvData.confidence.size()==0)
@@ -291,7 +292,7 @@ void polyvector_field(PolyVectorData& pvData,
         pvData.currIteration = 0;
 
         if (pvData.verbose)
-            cout<<"initial implicit coefficient: "<<pvData.currImplicitFactor<<endl;
+            directional::diagnostic_stdout()<<"initial implicit coefficient: "<<pvData.currImplicitFactor<<endl;
         pvData.reducProjSolver.compute(pvData.reducMat.adjoint()*pvData.M*pvData.reducMat);
         assert(pvData.reducProjSolver.info() == Success && "Reduction Projection solver failed!");
 
@@ -316,43 +317,43 @@ void polyvector_iterate(PolyVectorData& pvData,
     //checking in advance
     if (terminationFunction(pvField, pvData)){
         if (pvData.verbose)
-            std::cout << "[Directional::polyvector_iterate()]: "<<"Iterations terminated by termination function"<<std::endl;
+            directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Iterations terminated by termination function"<<std::endl;
         return;
     }
     for (int i=0;i<numIterations;i++){
         if (pvData.verbose)
-            std::cout << "[Directional::polyvector_iterate()]: "<<"Iteration no. "<<pvData.currIteration<<std::endl;
+            directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Iteration no. "<<pvData.currIteration<<std::endl;
 
         //An implicit step to reduce the energy
         Eigen::VectorXcd fullDofs = pvData.reducMat*pvData.reducedDofs+pvData.reducRhs;
         if (pvData.implicitFirst){
             if (pvData.verbose){
-                std::cout << "[Directional::polyvector_iterate()]: "<<"Smoothness energy before implicit step: "<<std::abs((fullDofs.adjoint()*pvData.smoothMat.adjoint()*pvData.WSmooth*pvData.smoothMat*fullDofs).coeff(0,0) * (pvData.wSmooth / pvData.totalSmoothWeight))<<std::endl;
-                std::cout << "[Directional::polyvector_iterate()]: "<<"RoSy energy before implicit step: "<<std::abs((fullDofs.adjoint()*(pvData.roSyMat.adjoint()*pvData.WRoSy*pvData.roSyMat)*fullDofs).coeff(0,0) * (pvData.wRoSy/pvData.totalRoSyWeight))<<std::endl;
-                std::cout << "[Directional::polyvector_iterate()]: "<<"Total Energy before implicit step: "<<(pvData.totalLhs*pvData.reducedDofs-pvData.totalRhs).cwiseAbs().maxCoeff()<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Smoothness energy before implicit step: "<<std::abs((fullDofs.adjoint()*pvData.smoothMat.adjoint()*pvData.WSmooth*pvData.smoothMat*fullDofs).coeff(0,0) * (pvData.wSmooth / pvData.totalSmoothWeight))<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"RoSy energy before implicit step: "<<std::abs((fullDofs.adjoint()*(pvData.roSyMat.adjoint()*pvData.WRoSy*pvData.roSyMat)*fullDofs).coeff(0,0) * (pvData.wRoSy/pvData.totalRoSyWeight))<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Total Energy before implicit step: "<<(pvData.totalLhs*pvData.reducedDofs-pvData.totalRhs).cwiseAbs().maxCoeff()<<std::endl;
             }
             pvData.implicitRhs = pvData.currImplicitFactor*pvData.totalRhs + (pvData.reducMat.adjoint()*(pvData.confidenceMat.adjoint()*pvData.M*pvData.confidenceMat)*pvData.reducMat * pvData.reducedDofs)/pvData.totalMass;
             pvData.reducedDofs = pvData.implicitSolver.solve(pvData.implicitRhs);
             if (pvData.verbose)
-                std::cout << "[Directional::polyvector_iterate()]: "<<"Energy after implicit step: "<<(pvData.totalLhs*pvData.reducedDofs-pvData.totalRhs).cwiseAbs().maxCoeff()<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Energy after implicit step: "<<(pvData.totalLhs*pvData.reducedDofs-pvData.totalRhs).cwiseAbs().maxCoeff()<<std::endl;
 
             fullDofs = pvData.reducMat*pvData.reducedDofs+pvData.reducRhs;
 
             Eigen::MatrixXcd intField(pvData.tb->numSpaces, pvData.N);
-            for (int i=0;i<pvData.N;i++)
-                intField.col(i) = fullDofs.segment(i*pvData.tb->numSpaces,pvData.tb->numSpaces);
+            for (int component=0;component<pvData.N;component++)
+                intField.col(component) = fullDofs.segment(component*pvData.tb->numSpaces,pvData.tb->numSpaces);
 
             pvField.set_intrinsic_field(intField);
         }
 
         //running the iteration over the prescribed functions
-        for (int i=0;i<iterationFunctions.size();i++)
-            pvField = iterationFunctions[i](pvField, pvData);
+        for (std::size_t functionIndex=0;functionIndex<iterationFunctions.size();functionIndex++)
+            pvField = iterationFunctions[functionIndex](pvField, pvData);
 
         //recreating prevSolution with reducedDof
-        for (int i = 0; i < pvField.intField.cols() / 2; ++i) {
-            fullDofs.segment(pvField.intField.rows() * i, pvField.intField.rows()).real() = pvField.intField.col(2 * i);
-            fullDofs.segment(pvField.intField.rows() * i, pvField.intField.rows()).imag() = pvField.intField.col(2 * i + 1);
+        for (int pairIndex = 0; pairIndex < pvField.intField.cols() / 2; ++pairIndex) {
+            fullDofs.segment(pvField.intField.rows() * pairIndex, pvField.intField.rows()).real() = pvField.intField.col(2 * pairIndex);
+            fullDofs.segment(pvField.intField.rows() * pairIndex, pvField.intField.rows()).imag() = pvField.intField.col(2 * pairIndex + 1);
         }
         pvData.reducedDofs = pvData.reducProjSolver.solve(pvData.reducMat.adjoint()*pvData.M*(fullDofs-pvData.reducRhs));
 
@@ -361,7 +362,7 @@ void polyvector_iterate(PolyVectorData& pvData,
         pvData.currImplicitFactor*=pvData.implicitScheduler;
         if (std::abs(pvData.implicitScheduler-1.0)>10e-6){
             if (pvData.verbose)
-                std::cout << "[Directional::polyvector_iterate()]: "<<"Current implicit factor: "<<pvData.currImplicitFactor<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Current implicit factor: "<<pvData.currImplicitFactor<<std::endl;
             pvData.implicitLhs = (pvData.reducMat.adjoint()*(pvData.confidenceMat.adjoint()*pvData.M*pvData.confidenceMat)*pvData.reducMat)/pvData.totalMass +  pvData.currImplicitFactor*pvData.totalLhs;
             pvData.implicitSolver.compute(pvData.implicitLhs);
             assert(pvData.implicitSolver.info() == Eigen::Success && "Implicit factorization failed!");
@@ -371,22 +372,22 @@ void polyvector_iterate(PolyVectorData& pvData,
 
         if (!pvData.implicitFirst){
             if (pvData.verbose){
-                std::cout << "[Directional::polyvector_iterate()]: "<<"Smoothness energy before implicit step: "<<std::abs((fullDofs.adjoint()*pvData.smoothMat.adjoint()*pvData.WSmooth*pvData.smoothMat*fullDofs).cwiseAbs().coeff(0,0) * (pvData.wSmooth / pvData.totalSmoothWeight))<<std::endl;
-                std::cout << "[Directional::polyvector_iterate()]: "<<"RoSy energy before implicit step: "<<std::abs((fullDofs.adjoint()*(pvData.roSyMat.adjoint()*pvData.WRoSy*pvData.roSyMat)*fullDofs).cwiseAbs().coeff(0,0) * (pvData.wRoSy/pvData.totalRoSyWeight))<<std::endl;
-                std::cout << "[Directional::polyvector_iterate()]: "<<"Energy before implicit step: "<<(pvData.totalLhs*pvData.reducedDofs-pvData.totalRhs).cwiseAbs().maxCoeff()<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Smoothness energy before implicit step: "<<std::abs((fullDofs.adjoint()*pvData.smoothMat.adjoint()*pvData.WSmooth*pvData.smoothMat*fullDofs).cwiseAbs().coeff(0,0) * (pvData.wSmooth / pvData.totalSmoothWeight))<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"RoSy energy before implicit step: "<<std::abs((fullDofs.adjoint()*(pvData.roSyMat.adjoint()*pvData.WRoSy*pvData.roSyMat)*fullDofs).cwiseAbs().coeff(0,0) * (pvData.wRoSy/pvData.totalRoSyWeight))<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Energy before implicit step: "<<(pvData.totalLhs*pvData.reducedDofs-pvData.totalRhs).cwiseAbs().maxCoeff()<<std::endl;
             }
             pvData.implicitRhs = pvData.currImplicitFactor*pvData.totalRhs + (pvData.reducMat.adjoint()*(pvData.confidenceMat*pvData.M*pvData.confidenceMat)*pvData.reducMat * pvData.reducedDofs)/pvData.totalMass;
             Eigen::VectorXcd newReducedDofs = pvData.implicitSolver.solve(pvData.implicitRhs);
-            std::cout << "[Directional::polyvector_iterate()]: "<<"Difference from previous solution: "<<(pvData.reducedDofs-newReducedDofs).cwiseAbs().maxCoeff()<<std::endl;
+            directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Difference from previous solution: "<<(pvData.reducedDofs-newReducedDofs).cwiseAbs().maxCoeff()<<std::endl;
             pvData.reducedDofs = newReducedDofs;
             if (pvData.verbose)
-                std::cout << "[Directional::polyvector_iterate()]: "<<"Energy after implicit step: "<<(pvData.totalLhs*pvData.reducedDofs-pvData.totalRhs).cwiseAbs().maxCoeff()<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Energy after implicit step: "<<(pvData.totalLhs*pvData.reducedDofs-pvData.totalRhs).cwiseAbs().maxCoeff()<<std::endl;
 
             fullDofs = pvData.reducMat*pvData.reducedDofs+pvData.reducRhs;
 
             Eigen::MatrixXcd intField(pvData.tb->numSpaces, pvData.N);
-            for (int i=0;i<pvData.N;i++)
-                intField.col(i) = fullDofs.segment(i*pvData.tb->numSpaces,pvData.tb->numSpaces);
+            for (int component=0;component<pvData.N;component++)
+                intField.col(component) = fullDofs.segment(component*pvData.tb->numSpaces,pvData.tb->numSpaces);
 
             pvField.set_intrinsic_field(intField);
 
@@ -395,7 +396,7 @@ void polyvector_iterate(PolyVectorData& pvData,
 
         if (terminationFunction(pvField, pvData)){
             if (pvData.verbose)
-                std::cout << "[Directional::polyvector_iterate()]: "<<"Iterations terminated by termination function"<<std::endl;
+                directional::diagnostic_stdout() << "[Directional::polyvector_iterate()]: "<<"Iterations terminated by termination function"<<std::endl;
             return;
         }
     }

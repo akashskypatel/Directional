@@ -36,13 +36,13 @@ void sparse_block(const Eigen::MatrixXi& blockIndices,
     Eigen::VectorXi blockRowOffsets=Eigen::VectorXi::Zero(blockIndices.rows());
     Eigen::VectorXi blockColOffsets=Eigen::VectorXi::Zero(blockIndices.cols());
     for (int i=1;i<blockIndices.rows();i++)
-        blockRowOffsets(i)=blockRowOffsets(i-1)+ blockMats[blockIndices(i-1,0)].rows();
+        blockRowOffsets(i)=static_cast<int>(blockRowOffsets(i-1)+ blockMats[blockIndices(i-1,0)].rows());
     
     for (int i=1;i<blockIndices.cols();i++)
-        blockColOffsets(i)=blockColOffsets(i-1)+ blockMats[blockIndices(0,i-1)].cols();
+        blockColOffsets(i)=static_cast<int>(blockColOffsets(i-1)+ blockMats[blockIndices(0,i-1)].cols());
     
-    int rowSize=blockRowOffsets(blockIndices.rows()-1)+ blockMats[blockIndices(blockIndices.rows()-1,0)].rows();
-    int colSize=blockColOffsets(blockIndices.cols()-1)+ blockMats[blockIndices(0,blockIndices.cols()-1)].cols();
+    int rowSize=static_cast<int>(blockRowOffsets(blockIndices.rows()-1)+ blockMats[blockIndices(blockIndices.rows()-1,0)].rows());
+    int colSize=static_cast<int>(blockColOffsets(blockIndices.cols()-1)+ blockMats[blockIndices(0,blockIndices.cols()-1)].cols());
     
     result.conservativeResize(rowSize, colSize);
     std::vector<Eigen::Triplet<Scalar>> resultTriplets;
@@ -52,7 +52,7 @@ void sparse_block(const Eigen::MatrixXi& blockIndices,
             int currMat = blockIndices(i,j);
             for (int k=0; k<blockMats[currMat].outerSize(); ++k)
                 for (typename Eigen::SparseMatrix<Scalar>::InnerIterator it(blockMats[currMat],k); it; ++it)
-                    resultTriplets.push_back(Eigen::Triplet<Scalar>(blockRowOffsets(i)+it.row(),blockColOffsets(j)+it.col(),it.value()));
+                    resultTriplets.push_back(Eigen::Triplet<Scalar>(static_cast<int>(blockRowOffsets(i)+it.row()),static_cast<int>(blockColOffsets(j)+it.col()),it.value()));
         }
     }
     

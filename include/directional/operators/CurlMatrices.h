@@ -29,7 +29,7 @@ template<typename NumberType>
 Eigen::SparseMatrix<NumberType> curl_matrix_2D(const TriMesh& mesh,
                                                const bool isIntrinsic=false,
                                                const int N = 1,
-                                               const int d = 1,
+                                               [[maybe_unused]] const int d = 1,
                                                const Eigen::VectorXi& _matching=Eigen::VectorXi())
 {
     

@@ -1,4 +1,5 @@
 #include <directional/meshing/Mesher.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <chrono>
 #include <iostream>
@@ -23,19 +24,26 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
                   "Mesh generator initialization complete");
 
   if (mData.verbose) {
-    std::cout << "[Directional::mesher()]: Generating mesh" << std::endl;
+    directional::diagnostic_stdout() << "[Directional::mesher()]: Generating mesh" << std::endl;
   }
 
   report_progress(mData.progress, 10, 100, "Generating mesh topology");
   const auto generateStart = Clock::now();
-  functionMesher.generate_mesh();
+  try {
+    functionMesher.generate_mesh();
+  } catch (const LocalArrangementRefusal &refusal) {
+    directional::diagnostic_stderr()
+        << "[Directional::mesher()]: refused: " << refusal.what() << '\n';
+    return false;
+  }
   mData.diagnostics.generateArrangementSeconds =
-      std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                            generateStart)
-          .count() /
+      static_cast<double>(
+          std::chrono::duration_cast<std::chrono::microseconds>(
+              Clock::now() - generateStart)
+              .count()) /
       1.0e6;
   if (mData.verbose) {
-    std::cout << "[Directional::mesher()]: Done generating!" << std::endl;
+    directional::diagnostic_stdout() << "[Directional::mesher()]: Done generating!" << std::endl;
   }
 
   Eigen::VectorXi genInnerEdges, genTF;
@@ -44,35 +52,46 @@ bool mesher(const TriMesh &origMesh, MesherData &mData,
 
   report_progress(mData.progress, 82, 100, "Simplifying generated mesh");
   bool success = false;
-  if (mData.verbose) {
-    std::cout << "[Directional::mesher()]: Cleaning Mesh" << std::endl;
-    const auto start = Clock::now();
-    success = functionMesher.simplify_mesh();
-    const auto duration =
-        std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                              start);
-    std::cout << "[Directional::mesher()]: Mesh simplification time: "
-              << duration.count() / 1e6 << " seconds" << std::endl;
-  } else {
-    success = functionMesher.simplify_mesh();
+  /*
+   * The component prune refuses exact ties from inside simplify_mesh(), so the
+   * refusal is caught here as well as in generate_mesh().
+   */
+  try {
+    if (mData.verbose) {
+      directional::diagnostic_stdout() << "[Directional::mesher()]: Cleaning Mesh" << std::endl;
+      const auto start = Clock::now();
+      success = functionMesher.simplify_mesh();
+      const auto duration =
+          std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
+                                                                start);
+      directional::diagnostic_stdout() << "[Directional::mesher()]: Mesh simplification time: "
+                << static_cast<double>(duration.count()) / 1e6 << " seconds" << std::endl;
+    } else {
+      success = functionMesher.simplify_mesh();
+    }
+  } catch (const LocalArrangementRefusal &refusal) {
+    directional::diagnostic_stderr()
+        << "[Directional::mesher()]: refused: " << refusal.what() << '\n';
+    return false;
   }
 
   if (success) {
     if (mData.verbose) {
-      std::cout << "[Directional::mesher()]: Cleaning succeeded!"
+      directional::diagnostic_stdout() << "[Directional::mesher()]: Cleaning succeeded!"
                 << std::endl;
     }
     report_progress(mData.progress, 96, 100, "Assembling polygonal output");
     functionMesher.to_polygonal(VOutput, DOutput, FOutput);
     report_progress(mData.progress, 100, 100, "Output mesh generated");
   } else if (mData.verbose) {
-    std::cout << "[Directional::mesher()]: Cleaning failed!" << std::endl;
+    directional::diagnostic_stdout() << "[Directional::mesher()]: Cleaning failed!" << std::endl;
   }
 
   mData.diagnostics.totalMesherSeconds =
-      std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() -
-                                                            mesherStart)
-          .count() /
+      static_cast<double>(
+          std::chrono::duration_cast<std::chrono::microseconds>(
+              Clock::now() - mesherStart)
+              .count()) /
       1.0e6;
   return success;
 }

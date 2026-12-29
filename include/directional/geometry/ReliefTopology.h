@@ -25,6 +25,7 @@
 #include <Eigen/Core>
 
 #include <directional/geometry/AdaptiveTargetSize.h>
+#include <directional/numerics/ENumberGMP.h>
 
 namespace directional::geometry {
 
@@ -101,12 +102,23 @@ struct ReliefRootSelectionResult {
   Eigen::MatrixXd targets;
 };
 
+/// Exact relief values and the total order that every relief decision uses.
+/// `values[v]` is the exact weighted sum R(v). `rank[v]` is the position of v in
+/// the order by (R(v), exact position). A row label never enters the order.
+struct ExactReliefOrder {
+  std::vector<ENumber> values;
+  std::vector<int> rank;
+};
+
 namespace relief_topology_detail {
 
 std::uint64_t edge_key(const int a, const int b);
 
-bool symbolic_less(const Eigen::VectorXd &relief, const int a,
-                          const int b);
+bool symbolic_less(const ExactReliefOrder &order, const int a, const int b);
+
+/// Throws std::invalid_argument for a weight that is not finite and nonnegative,
+/// or a persistence threshold that is not finite.
+void validate_relief_options(const ReliefOptions &options);
 
 Eigen::RowVector3d row3(const Eigen::MatrixXd &vertices,
                                const int vertex);
@@ -168,17 +180,25 @@ Eigen::VectorXd zero_or_validate(const Eigen::VectorXd &values,
 
 } // namespace relief_topology_detail
 
-Eigen::VectorXd compute_salience_relief(const ReliefInput &input,
-                                               const ReliefOptions &options);
+/// Exact weighted sum of the normalized terms. Each double is an exact dyadic
+/// rational, so no rounding or contraction enters the relief values.
+std::vector<ENumber> compute_salience_relief(const ReliefInput &input,
+                                             const ReliefOptions &options);
+
+/// Orders vertices by exact relief, then by exact position. Throws
+/// std::invalid_argument when two distinct vertices have equal relief and equal
+/// position, because no exact order separates them.
+ExactReliefOrder build_exact_relief_order(const Eigen::MatrixXd &vertices,
+                                          std::vector<ENumber> values);
 
 std::vector<ReliefCriticalPoint>
 classify_pl_critical_points(const Eigen::MatrixXi &faces,
-                            const Eigen::VectorXd &relief);
+                            const ExactReliefOrder &order);
 
 std::vector<ReliefPersistencePair>
 compute_relief_persistence_pairs(const Eigen::MatrixXd &vertices,
                                  const Eigen::MatrixXi &faces,
-                                 const Eigen::VectorXd &relief,
+                                 const ExactReliefOrder &order,
                                  const double threshold = 0.0);
 
 Eigen::VectorXi watershed_to_roots(
@@ -193,13 +213,13 @@ Eigen::VectorXd normalized_dijkstra_to_roots(
 
 std::vector<ReliefBranch> trace_relief_branches(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
-    const Eigen::VectorXd &relief,
+    const ExactReliefOrder &order,
     const std::vector<ReliefCriticalPoint> &criticalPoints,
     const std::set<std::uint64_t> &barrierEdges = {});
 
 ReliefTopologyResult analyze_relief_topology(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
-    const Eigen::VectorXd &relief,
+    const ExactReliefOrder &order,
     const std::set<std::uint64_t> &barrierEdges = {},
     const ReliefOptions &options = {});
 

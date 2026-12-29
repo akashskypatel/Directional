@@ -118,6 +118,17 @@ std::uint64_t structural_hash(const directional::TriFlowSimplificationResult &re
   return hash;
 }
 
+// Exact order over the given double relief values, for the exact-order API.
+directional::geometry::ExactReliefOrder
+exact_order(const Eigen::MatrixXd &vertices, const Eigen::VectorXd &relief) {
+  std::vector<ENumber> values;
+  values.reserve(static_cast<std::size_t>(relief.size()));
+  for (Eigen::Index i = 0; i < relief.size(); ++i) {
+    values.emplace_back(relief[i]);
+  }
+  return directional::geometry::build_exact_relief_order(vertices, values);
+}
+
 } // namespace
 
 TEST(ReliefTopologyPhase13, ReliefFormulaUsesDistinctNormalizedSignals) {
@@ -131,7 +142,7 @@ TEST(ReliefTopologyPhase13, ReliefFormulaUsesDistinctNormalizedSignals) {
 
   directional::geometry::ReliefOptions options;
   options.baseSize = 1.0;
-  const Eigen::VectorXd relief =
+  const std::vector<ENumber> relief =
       directional::geometry::compute_salience_relief(input, options);
 
   ASSERT_EQ(relief.size(), 3);
@@ -145,7 +156,8 @@ TEST(ReliefTopologyPhase13, AnalyticPlCriticalClassificationFindsSaddle) {
   relief << 0.5, 0.0, 1.0, 0.0, 1.0;
 
   const auto points =
-      directional::geometry::classify_pl_critical_points(mesh.faces, relief);
+      directional::geometry::classify_pl_critical_points(
+          mesh.faces, exact_order(mesh.vertices, relief));
 
   ASSERT_EQ(points.size(), 5U);
   EXPECT_EQ(points[0].type, directional::geometry::ReliefCriticalType::Saddle);
@@ -164,7 +176,8 @@ TEST(ReliefTopologyPhase13, PlateauUsesSymbolicOrderButLowPersistenceCanCancel) 
   options.persistenceThreshold = 0.01;
 
   const auto topology = directional::geometry::analyze_relief_topology(
-      mesh.vertices, mesh.faces, relief, {}, options);
+      mesh.vertices, mesh.faces, exact_order(mesh.vertices, relief), {},
+      options);
 
   int retainedExtrema = 0;
   for (const auto &point : topology.criticalPoints) {
@@ -184,7 +197,7 @@ TEST(ReliefTopologyPhase13, PersistenceThresholdCancelsLowPairsOnly) {
   const auto pairs =
       directional::geometry::compute_relief_persistence_pairs(mesh.vertices,
                                                               mesh.faces,
-                                                              relief, 0.25);
+                                                              exact_order(mesh.vertices, relief), 0.25);
   ASSERT_FALSE(pairs.empty());
   for (std::size_t index = 1; index < pairs.size(); ++index) {
     EXPECT_LE(pairs[index - 1].persistence, pairs[index].persistence);
@@ -199,8 +212,8 @@ TEST(ReliefTopologyPhase13, SaddleBranchesTraceToExtrema) {
   Eigen::VectorXd relief(5);
   relief << 0.5, 0.0, 1.0, 0.0, 1.0;
   const auto topology =
-      directional::geometry::analyze_relief_topology(mesh.vertices, mesh.faces,
-                                                     relief);
+      directional::geometry::analyze_relief_topology(
+          mesh.vertices, mesh.faces, exact_order(mesh.vertices, relief));
 
   ASSERT_FALSE(topology.branches.empty());
   bool hasDescending = false;
@@ -231,7 +244,8 @@ TEST(ReliefTopologyPhase13, CanceledExtremaDoNotAppearInRetainedBranches) {
   options.persistenceThreshold = 0.75;
 
   const auto topology = directional::geometry::analyze_relief_topology(
-      mesh.vertices, mesh.faces, relief, {}, options);
+      mesh.vertices, mesh.faces, exact_order(mesh.vertices, relief), {},
+      options);
 
   std::set<int> canceledExtrema;
   for (const auto &pair : topology.persistencePairs) {
@@ -268,8 +282,8 @@ TEST(ReliefTopologyPhase13, RootSelectionIncludesCrossFieldSingularities) {
   relief[0] = 0.0;
   relief[8] = 1.0;
   const auto topology =
-      directional::geometry::analyze_relief_topology(mesh.vertices, mesh.faces,
-                                                     relief);
+      directional::geometry::analyze_relief_topology(
+          mesh.vertices, mesh.faces, exact_order(mesh.vertices, relief));
   directional::geometry::ReliefRootSelectionOptions options;
   options.maximumNormalizedDistance = 100.0;
   options.singularities = {4};

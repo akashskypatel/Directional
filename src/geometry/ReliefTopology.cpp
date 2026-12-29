@@ -12,12 +12,24 @@ std::uint64_t edge_key(const int a, const int b) {
 
 namespace directional::geometry::relief_topology_detail {
 
-bool symbolic_less(const Eigen::VectorXd &relief, const int a,
-                          const int b) {
-  if (relief[a] != relief[b]) {
-    return relief[a] < relief[b];
+bool symbolic_less(const ExactReliefOrder &order, const int a, const int b) {
+  return order.rank[static_cast<std::size_t>(a)] <
+         order.rank[static_cast<std::size_t>(b)];
+}
+
+void validate_relief_options(const ReliefOptions &options) {
+  const double weights[] = {options.featureWeight, options.curvatureWeight,
+                            options.densityWeight, options.thicknessWeight,
+                            options.patchEnergyWeight};
+  for (const double weight : weights) {
+    if (!std::isfinite(weight) || weight < 0.0) {
+      throw std::invalid_argument(
+          "relief weights must be finite and nonnegative.");
+    }
   }
-  return a < b;
+  if (!std::isfinite(options.persistenceThreshold)) {
+    throw std::invalid_argument("relief persistence threshold must be finite.");
+  }
 }
 
 } // namespace directional::geometry::relief_topology_detail
@@ -147,8 +159,9 @@ Eigen::VectorXd zero_or_validate(const Eigen::VectorXd &values,
 
 namespace directional::geometry {
 
-Eigen::VectorXd compute_salience_relief(const ReliefInput &input,
-                                               const ReliefOptions &options) {
+std::vector<ENumber> compute_salience_relief(const ReliefInput &input,
+                                             const ReliefOptions &options) {
+  relief_topology_detail::validate_relief_options(options);
   const int count = static_cast<int>(
       std::max({input.salience.size(), input.curvature.size(),
                 input.density.size(), input.thickness.size(),
@@ -192,16 +205,70 @@ Eigen::VectorXd compute_salience_relief(const ReliefInput &input,
   const Eigen::VectorXd normalizedPatch =
       adaptive_target_size_detail::robust_normalize(patchEnergy, count);
 
-  Eigen::VectorXd relief(count);
+  // The normalized terms are the doubles produced above. The weights are doubles
+  // too. Their products and sums are exact rationals, so relief order does not
+  // depend on rounding or on floating-point contraction. The floating origin of
+  // the normalized terms (robust_normalize and the inverse-thickness division) is
+  // outside this rule; see E02-T09.
+  std::vector<ENumber> relief(static_cast<std::size_t>(count));
   for (int vertex = 0; vertex < count; ++vertex) {
-    relief[vertex] =
-        options.featureWeight * normalizedSalience[vertex] +
-        options.curvatureWeight * normalizedCurvature[vertex] +
-        options.densityWeight * normalizedDensity[vertex] +
-        options.thicknessWeight * normalizedThickness[vertex] +
-        options.patchEnergyWeight * normalizedPatch[vertex];
+    relief[static_cast<std::size_t>(vertex)] =
+        ENumber(options.featureWeight) *
+            ENumber(normalizedSalience[vertex]) +
+        ENumber(options.curvatureWeight) *
+            ENumber(normalizedCurvature[vertex]) +
+        ENumber(options.densityWeight) * ENumber(normalizedDensity[vertex]) +
+        ENumber(options.thicknessWeight) *
+            ENumber(normalizedThickness[vertex]) +
+        ENumber(options.patchEnergyWeight) *
+            ENumber(normalizedPatch[vertex]);
   }
   return relief;
+}
+
+ExactReliefOrder build_exact_relief_order(const Eigen::MatrixXd &vertices,
+                                          std::vector<ENumber> values) {
+  const int count = static_cast<int>(values.size());
+  if (vertices.rows() != count || vertices.cols() != 3) {
+    throw std::invalid_argument("relief values must match the vertex positions.");
+  }
+  const auto position_less = [&](const int a, const int b) {
+    for (int axis = 0; axis < 3; ++axis) {
+      if (vertices(a, axis) != vertices(b, axis)) {
+        return vertices(a, axis) < vertices(b, axis);
+      }
+    }
+    return false;
+  };
+  std::vector<int> sorted(static_cast<std::size_t>(count));
+  std::iota(sorted.begin(), sorted.end(), 0);
+  std::sort(sorted.begin(), sorted.end(), [&](const int a, const int b) {
+    const auto ia = static_cast<std::size_t>(a);
+    const auto ib = static_cast<std::size_t>(b);
+    if (values[ia] == values[ib]) {
+      return position_less(a, b);
+    }
+    return values[ia] < values[ib];
+  });
+
+  ExactReliefOrder order;
+  order.rank.assign(static_cast<std::size_t>(count), 0);
+  for (int position = 0; position < count; ++position) {
+    const int vertex = sorted[static_cast<std::size_t>(position)];
+    if (position > 0) {
+      // Equal values and equal positions are contiguous after sorting.
+      const int previous = sorted[static_cast<std::size_t>(position - 1)];
+      if (values[static_cast<std::size_t>(previous)] ==
+              values[static_cast<std::size_t>(vertex)] &&
+          !position_less(previous, vertex) && !position_less(vertex, previous)) {
+        throw std::invalid_argument(
+            "distinct relief vertices share an exact value and position.");
+      }
+    }
+    order.rank[static_cast<std::size_t>(vertex)] = position;
+  }
+  order.values = std::move(values);
+  return order;
 }
 
 } // namespace directional::geometry
@@ -210,8 +277,8 @@ namespace directional::geometry {
 
 std::vector<ReliefCriticalPoint>
 classify_pl_critical_points(const Eigen::MatrixXi &faces,
-                            const Eigen::VectorXd &relief) {
-  const int vertexCount = static_cast<int>(relief.size());
+                            const ExactReliefOrder &reliefOrder) {
+  const int vertexCount = static_cast<int>(reliefOrder.rank.size());
   std::vector<ReliefCriticalPoint> points(static_cast<std::size_t>(vertexCount));
   for (int vertex = 0; vertex < vertexCount; ++vertex) {
     const std::map<int, std::set<int>> link =
@@ -220,7 +287,7 @@ classify_pl_critical_points(const Eigen::MatrixXi &faces,
     std::set<int> upper;
     for (const auto &[neighbor, adjacent] : link) {
       (void)adjacent;
-      if (relief_topology_detail::symbolic_less(relief, neighbor, vertex)) {
+      if (relief_topology_detail::symbolic_less(reliefOrder, neighbor, vertex)) {
         lower.insert(neighbor);
       } else {
         upper.insert(neighbor);
@@ -255,9 +322,9 @@ namespace directional::geometry {
 std::vector<ReliefPersistencePair>
 compute_relief_persistence_pairs(const Eigen::MatrixXd &vertices,
                                  const Eigen::MatrixXi &faces,
-                                 const Eigen::VectorXd &relief,
+                                 const ExactReliefOrder &reliefOrder,
                                  const double threshold) {
-  const int vertexCount = static_cast<int>(relief.size());
+  const int vertexCount = static_cast<int>(reliefOrder.rank.size());
   const auto graph =
       relief_topology_detail::vertex_neighbors_from_faces(vertexCount, faces);
   std::vector<ReliefPersistencePair> pairs;
@@ -267,9 +334,9 @@ compute_relief_persistence_pairs(const Eigen::MatrixXd &vertices,
     std::iota(order.begin(), order.end(), 0);
     std::sort(order.begin(), order.end(), [&](const int a, const int b) {
       if (ascending) {
-        return relief_topology_detail::symbolic_less(relief, a, b);
+        return relief_topology_detail::symbolic_less(reliefOrder, a, b);
       }
-      return relief_topology_detail::symbolic_less(relief, b, a);
+      return relief_topology_detail::symbolic_less(reliefOrder, b, a);
     });
 
     relief_topology_detail::UnionFind uf(vertexCount);
@@ -294,9 +361,9 @@ compute_relief_persistence_pairs(const Eigen::MatrixXd &vertices,
         const int keepExtremum = extremum[static_cast<std::size_t>(keepRoot)];
         const bool rootIsBetter =
             ascending ? relief_topology_detail::symbolic_less(
-                            relief, currentExtremum, keepExtremum)
+                            reliefOrder, currentExtremum, keepExtremum)
                       : relief_topology_detail::symbolic_less(
-                            relief, keepExtremum, currentExtremum);
+                            reliefOrder, keepExtremum, currentExtremum);
         if (rootIsBetter) {
           keepRoot = root;
         }
@@ -314,8 +381,13 @@ compute_relief_persistence_pairs(const Eigen::MatrixXd &vertices,
         pair.extremum = currentExtremum;
         pair.saddle = vertex;
         pair.minimumPair = ascending;
-        pair.persistence = std::abs(relief[vertex] - relief[currentExtremum]);
-        pair.canceled = pair.persistence < threshold;
+        // Exact gap against the exact threshold. The double is for diagnostics only.
+        const ENumber gap =
+            (reliefOrder.values[static_cast<std::size_t>(vertex)] -
+             reliefOrder.values[static_cast<std::size_t>(currentExtremum)])
+                .abs();
+        pair.persistence = static_cast<double>(gap.to_double());
+        pair.canceled = gap < ENumber(threshold);
         pairs.push_back(pair);
         uf.unite_keep(keepRoot, currentRoot, keepRoot);
         extremum[static_cast<std::size_t>(uf.find(keepRoot))] = keepExtremum;
@@ -484,7 +556,7 @@ namespace directional::geometry {
 
 std::vector<ReliefBranch> trace_relief_branches(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
-    const Eigen::VectorXd &relief,
+    const ExactReliefOrder &reliefOrder,
     const std::vector<ReliefCriticalPoint> &criticalPoints,
     const std::set<std::uint64_t> &barrierEdges) {
   const int vertexCount = static_cast<int>(vertices.rows());
@@ -493,8 +565,8 @@ std::vector<ReliefBranch> trace_relief_branches(
   std::vector<ReliefBranch> branches;
 
   const auto better = [&](const int a, const int b, const bool ascending) {
-    return ascending ? relief_topology_detail::symbolic_less(relief, a, b)
-                     : relief_topology_detail::symbolic_less(relief, b, a);
+    return ascending ? relief_topology_detail::symbolic_less(reliefOrder, a, b)
+                     : relief_topology_detail::symbolic_less(reliefOrder, b, a);
   };
   const auto is_extremum = [&](const int vertex, const bool ascending) {
     if (vertex < 0 || vertex >= static_cast<int>(criticalPoints.size())) {
@@ -523,10 +595,10 @@ std::vector<ReliefBranch> trace_relief_branches(
         }
       }
       std::sort(seeds.begin(), seeds.end(), [&](const int a, const int b) {
-        if (relief[a] != relief[b]) {
-          return ascending ? relief[a] > relief[b] : relief[a] < relief[b];
-        }
-        return a < b;
+        // The exact order has no ties between distinct vertices.
+        const auto rankA = reliefOrder.rank[static_cast<std::size_t>(a)];
+        const auto rankB = reliefOrder.rank[static_cast<std::size_t>(b)];
+        return ascending ? rankA > rankB : rankA < rankB;
       });
       seeds.erase(std::unique(seeds.begin(), seeds.end()), seeds.end());
 
@@ -551,9 +623,9 @@ std::vector<ReliefBranch> trace_relief_branches(
               continue;
             }
             if (next < 0 ||
-                (ascending ? relief_topology_detail::symbolic_less(relief, next,
+                (ascending ? relief_topology_detail::symbolic_less(reliefOrder, next,
                                                                     neighbor)
-                           : relief_topology_detail::symbolic_less(relief,
+                           : relief_topology_detail::symbolic_less(reliefOrder,
                                                                     neighbor,
                                                                     next))) {
               next = neighbor;
@@ -594,15 +666,19 @@ namespace directional::geometry {
 
 ReliefTopologyResult analyze_relief_topology(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
-    const Eigen::VectorXd &relief,
+    const ExactReliefOrder &reliefOrder,
     const std::set<std::uint64_t> &barrierEdges,
     const ReliefOptions &options) {
+  relief_topology_detail::validate_relief_options(options);
   ReliefTopologyResult result;
-  result.relief = relief;
-  result.criticalPoints = classify_pl_critical_points(faces, relief);
-  result.persistencePairs =
-      compute_relief_persistence_pairs(vertices, faces, relief,
-                                       options.persistenceThreshold);
+  result.relief = Eigen::VectorXd(static_cast<Eigen::Index>(reliefOrder.values.size()));
+  for (std::size_t vertex = 0; vertex < reliefOrder.values.size(); ++vertex) {
+    result.relief[static_cast<Eigen::Index>(vertex)] =
+        static_cast<double>(reliefOrder.values[vertex].to_double());
+  }
+  result.criticalPoints = classify_pl_critical_points(faces, reliefOrder);
+  result.persistencePairs = compute_relief_persistence_pairs(
+      vertices, faces, reliefOrder, options.persistenceThreshold);
 
   std::set<int> canceledMinima;
   std::set<int> canceledMaxima;
@@ -624,9 +700,12 @@ ReliefTopologyResult analyze_relief_topology(
     }
   }
 
-  if (relief.size() > 0) {
-    const double range = relief.maxCoeff() - relief.minCoeff();
-    if (std::abs(range) <= 1.0e-14) {
+  // Plateau: every relief value is exactly equal, so no order is induced by values.
+  if (!reliefOrder.values.empty()) {
+    const bool plateau = std::all_of(
+        reliefOrder.values.begin(), reliefOrder.values.end(),
+        [&](const ENumber &value) { return value == reliefOrder.values.front(); });
+    if (plateau) {
       for (ReliefCriticalPoint &point : result.criticalPoints) {
         if (point.type != ReliefCriticalType::Regular) {
           point.retained = false;
@@ -636,7 +715,7 @@ ReliefTopologyResult analyze_relief_topology(
   }
 
   result.branches =
-      trace_relief_branches(vertices, faces, relief, result.criticalPoints,
+      trace_relief_branches(vertices, faces, reliefOrder, result.criticalPoints,
                             barrierEdges);
   result.branches.erase(
       std::remove_if(result.branches.begin(), result.branches.end(),
@@ -660,10 +739,11 @@ ReliefTopologyResult analyze_relief_topology(
       result.watershedRoots.push_back(point.vertex);
     }
   }
-  if (result.watershedRoots.empty() && relief.size() > 0) {
+  if (result.watershedRoots.empty() && !reliefOrder.values.empty()) {
     int best = 0;
-    for (int vertex = 1; vertex < relief.size(); ++vertex) {
-      if (relief_topology_detail::symbolic_less(relief, vertex, best)) {
+    for (int vertex = 1; vertex < static_cast<int>(reliefOrder.values.size());
+         ++vertex) {
+      if (relief_topology_detail::symbolic_less(reliefOrder, vertex, best)) {
         best = vertex;
       }
     }

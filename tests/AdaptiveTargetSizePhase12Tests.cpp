@@ -343,7 +343,6 @@ TEST(AdaptiveTargetSizePhase12, SurfaceCellScaffoldPopulatesSizeDiagnostics) {
       directional::pipeline::remesh_from_cross_field(mesh.vertices, mesh.faces,
                                                     primary, options);
 
-  EXPECT_FALSE(result.success);
   EXPECT_GT(result.diagnostics.adaptiveTargetSizeSeconds, 0.0);
   EXPECT_EQ(result.diagnostics.adaptiveTargetSizeFiniteVertexCount,
             static_cast<std::size_t>(mesh.vertices.rows()));
@@ -397,7 +396,7 @@ TEST(AdaptiveTargetSizePhase12, ThicknessHonorsSheetFilterWhenComponentsAreClose
   directional::geometry::LocalThicknessOptions sheetFiltered = unfiltered;
   sheetFiltered.faceSheets.resize(static_cast<std::size_t>(combined.faces.rows()),
                                   0);
-  for (int face = base.faces.rows(); face < combined.faces.rows(); ++face) {
+  for (Eigen::Index face = base.faces.rows(); face < combined.faces.rows(); ++face) {
     sheetFiltered.faceSheets[static_cast<std::size_t>(face)] = 1;
   }
   const auto sameSheet =

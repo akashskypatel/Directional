@@ -1,4 +1,5 @@
 #include <directional/fields/PolyVectorIteration.h>
+#include <directional/util/DiagnosticSink.h>
 
 namespace directional {
 
@@ -13,7 +14,7 @@ CartesianField hard_normalization(const CartesianField& pvField, const PolyVecto
 
 namespace directional {
 
-CartesianField hard_rosy(const CartesianField& pvField, const PolyVectorData& pvData){
+CartesianField hard_rosy(const CartesianField& pvField, const PolyVectorData& /*pvData*/){
     Eigen::MatrixXcd rosyField = pvField.get_complex_intrinsic_field();
     rosyField.block(0,1,rosyField.rows(), rosyField.cols()-1).setZero();
     rosyField.col(0) = rosyField.col(0).array() / rosyField.col(0).array().abs();
@@ -102,7 +103,7 @@ Eigen::RowVectorXd project_on_quadric(const Eigen::RowVectorXd& y0, const Eigen:
 
 namespace directional {
 
-bool default_termination(const CartesianField& pvField, const PolyVectorData& pvData){
+bool default_termination(const CartesianField& /*pvField*/, const PolyVectorData& /*pvData*/){
     return false;
 }
 
@@ -137,8 +138,8 @@ CartesianField conjugate(const CartesianField& pvField, const PolyVectorData& pv
     }
     //std::cout<<"conjugacy: "<<conjugacy.head(20)<<std::endl;
     if (pvData.verbose){
-        std:: cout<<"conjugacy before conjugate(): "<<conjugacyBefore.cwiseAbs().maxCoeff()<<std::endl;
-        std:: cout<<"conjugacy after  conjugate(): "<<conjugacy.cwiseAbs().maxCoeff()<<std::endl;
+        directional::diagnostic_stdout()<<"conjugacy before conjugate(): "<<conjugacyBefore.cwiseAbs().maxCoeff()<<std::endl;
+        directional::diagnostic_stdout()<<"conjugacy after  conjugate(): "<<conjugacy.cwiseAbs().maxCoeff()<<std::endl;
     }
     rawField.set_extrinsic_field(extField);
     directional::raw_to_polyvector(rawField, conjugatePvField);
@@ -157,7 +158,7 @@ namespace directional {
 
 bool conjugate_termination(const CartesianField& pvField, const PolyVectorData& pvData){
     assert(pvField.N==4 && pvData.signSymmetry && pvField.tb->discTangType()==discTangTypeEnum::VERTEX_SPACES&& "directional::conjugate_termination(): This method only works on symmetric 2^2 fields on vertices!");
-    static double tolerance = 1e-2;
+    static constexpr double tolerance = 1e-2;
     CartesianField rawField, conjugatePvField;
     polyvector_to_raw(pvField, rawField, pvData.N%2==0);
     //std::cout<<"rawField.row(0)"<<rawField.extField.row(0)<<std::endl;
@@ -176,11 +177,11 @@ bool conjugate_termination(const CartesianField& pvField, const PolyVectorData& 
     }
     if (conjugacy.maxCoeff()>tolerance){
         if (pvData.verbose)
-            std::cout<<"Maximum conjugacy is "<<conjugacy.maxCoeff()<<" and above termination threshold "<<tolerance<<std::endl;
+            directional::diagnostic_stdout()<<"Maximum conjugacy is "<<conjugacy.maxCoeff()<<" and above termination threshold "<<tolerance<<std::endl;
         return false;
     } else {
         if (pvData.verbose)
-            std:: cout<<"conjugacy at termination: "<<conjugacy.cwiseAbs().maxCoeff()<<std::endl;
+            directional::diagnostic_stdout()<<"conjugacy at termination: "<<conjugacy.cwiseAbs().maxCoeff()<<std::endl;
         return true;
     }
 

@@ -14,7 +14,6 @@ void poly_to_constant_subdivision(const TriMesh& mesh,
 
     subdMesh = mesh;
 
-    int degree = rawField.cols()/3;
     //iteratively doing 4-1 subdivisions
     for (int i=0;i<subdDepth;i++){
         MatrixXd subdVK;
@@ -25,11 +24,12 @@ void poly_to_constant_subdivision(const TriMesh& mesh,
             midEdges.row(j)<<(subdMesh.V.row(subdMesh.EV(j,0))+subdMesh.V.row(subdMesh.EV(j,1)))/2.0;
         subdVK<<subdMesh.V, midEdges;
         subdFK.resize(subdMesh.F.rows()*4,3);
+        const int firstMidEdgeVertex = static_cast<int>(subdMesh.V.rows());
         for (int j=0;j<subdMesh.F.rows();j++){
-            subdFK.row(4*j)<<subdMesh.F(j,0), subdMesh.V.rows()+subdMesh.FE(j,0), subdMesh.V.rows()+subdMesh.FE(j,2);
-            subdFK.row(4*j+1)<<subdMesh.F(j,1), subdMesh.V.rows()+subdMesh.FE(j,1), subdMesh.V.rows()+subdMesh.FE(j,0);
-            subdFK.row(4*j+2)<<subdMesh.F(j,2), subdMesh.V.rows()+subdMesh.FE(j,2), subdMesh.V.rows()+subdMesh.FE(j,1);
-            subdFK.row(4*j+3)<<subdMesh.V.rows()+subdMesh.FE(j,0), subdMesh.V.rows()+subdMesh.FE(j,1), subdMesh.V.rows()+subdMesh.FE(j,2);
+            subdFK.row(4*j)<<subdMesh.F(j,0), firstMidEdgeVertex+subdMesh.FE(j,0), firstMidEdgeVertex+subdMesh.FE(j,2);
+            subdFK.row(4*j+1)<<subdMesh.F(j,1), firstMidEdgeVertex+subdMesh.FE(j,1), firstMidEdgeVertex+subdMesh.FE(j,0);
+            subdFK.row(4*j+2)<<subdMesh.F(j,2), firstMidEdgeVertex+subdMesh.FE(j,2), firstMidEdgeVertex+subdMesh.FE(j,1);
+            subdFK.row(4*j+3)<<firstMidEdgeVertex+subdMesh.FE(j,0), firstMidEdgeVertex+subdMesh.FE(j,1), firstMidEdgeVertex+subdMesh.FE(j,2);
         }
 
         TriMesh newMesh;
@@ -43,7 +43,7 @@ void poly_to_constant_subdivision(const TriMesh& mesh,
          igl::edge_topology(VK, FK, EVK, FEK, EFK);*/
     }
 
-    int numSubdFaces = pow(4,subdDepth);
+    int numSubdFaces = static_cast<int>(pow(4,subdDepth));
     FFK.resize(mesh.F.rows()*numSubdFaces);
     for (int i=0;i<mesh.F.rows();i++)
         FFK.segment(i*numSubdFaces, numSubdFaces).array()=i;

@@ -77,7 +77,7 @@ void setup_integration(const directional::CartesianField &field,
 
   // find boundary vertices and mark them
   VectorXi isBoundary = VectorXi::Zero(meshWhole.V.rows());
-  for (int i = 0; i < meshWhole.dcel.halfedges.size(); i++)
+  for (int i = 0; i < static_cast<int>(meshWhole.dcel.halfedges.size()); i++)
     if (meshWhole.twinH(i) == -1) {
       isBoundary(meshWhole.HV(i)) = 1;
       isSingular(meshWhole.HV(i)) = 0; // boundary vertices cannot be singular
@@ -135,7 +135,7 @@ void setup_integration(const directional::CartesianField &field,
 
   // here we convert the matching that was calculated for the vector field over
   // edges to half-edges
-  for (int i = 0; i < meshWhole.dcel.halfedges.size(); i++) {
+  for (int i = 0; i < static_cast<int>(meshWhole.dcel.halfedges.size()); i++) {
     // HE is a map between half-edges to edges, but it does not carry the
     // direction EH edge to half-edge mapping
     Halfedge2Matching(i) = (meshWhole.EH(meshWhole.HE(i), 0) == i
@@ -158,7 +158,7 @@ void setup_integration(const directional::CartesianField &field,
   MatrixXi cutF;
   MatrixXd cutV;
   cutF.resize(meshWhole.F.rows(), 3);
-  for (int i = 0; i < meshWhole.dcel.vertices.size(); i++) {
+  for (int i = 0; i < static_cast<int>(meshWhole.dcel.vertices.size()); i++) {
     // creating corners whereever we have non-trivial matching
     int beginH = meshWhole.VH(i);
     int currH = beginH;
@@ -348,7 +348,7 @@ void setup_integration(const directional::CartesianField &field,
       int nextTransition = Halfedge2TransitionIndices(nextHalfedge);
       // Pe*f + Je
       if (nextTransition > 0) {
-        for (int j = 0; j < permMatrices.size(); j++)
+        for (std::size_t j = 0; j < permMatrices.size(); j++)
           permMatrices[j] = nextPermMatrix * permMatrices[j];
 
         // and identity on the fresh transition
@@ -364,7 +364,7 @@ void setup_integration(const directional::CartesianField &field,
         permIndices.push_back(
             eigen_index_to_int(meshWhole.V.rows() - nextTransition - 1));
 
-        for (int j = 0; j < permMatrices.size(); j++)
+        for (std::size_t j = 0; j < permMatrices.size(); j++)
           permMatrices[j] = nextPermMatrix * permMatrices[j];
       }
       currH = nextHalfedge;
@@ -377,9 +377,9 @@ void setup_integration(const directional::CartesianField &field,
                                       cleanPermIndicesSet.end());
     std::vector<MatrixXi> cleanPermMatrices(cleanPermIndices.size());
 
-    for (int j = 0; j < cleanPermIndices.size(); j++) {
+    for (std::size_t j = 0; j < cleanPermIndices.size(); j++) {
       cleanPermMatrices[j] = MatrixXi::Zero(intData.N, intData.N);
-      for (int k = 0; k < permIndices.size(); k++)
+      for (std::size_t k = 0; k < permIndices.size(); k++)
         if (cleanPermIndices[j] == permIndices[k])
           cleanPermMatrices[j] += permMatrices[k];
       if (cleanPermIndices[j] == i)
@@ -388,12 +388,12 @@ void setup_integration(const directional::CartesianField &field,
 
     // if not all matrices are zero, there is a constraint
     bool isConstraint = false;
-    for (int j = 0; j < cleanPermMatrices.size(); j++)
+    for (std::size_t j = 0; j < cleanPermMatrices.size(); j++)
       if (cleanPermMatrices[j].cwiseAbs().maxCoeff() != 0)
         isConstraint = true;
 
     if ((isConstraint) && (!isBoundary(i))) {
-      for (int j = 0; j < cleanPermMatrices.size(); j++) {
+      for (std::size_t j = 0; j < cleanPermMatrices.size(); j++) {
         for (int k = 0; k < intData.N; k++)
           for (int l = 0; l < intData.N; l++) {
             constTriplets.emplace_back(intData.N * currConst + k,
@@ -420,7 +420,7 @@ void setup_integration(const directional::CartesianField &field,
       intData.N * (meshWhole.V.rows() + numTransitions));
   cleanTriplets.clear();
   cleanTripletsInteger.clear();
-  for (int i = 0; i < vertexTrans2CutTriplets.size(); i++) {
+  for (std::size_t i = 0; i < vertexTrans2CutTriplets.size(); i++) {
     if (vertexTrans2CutTripletsInteger[i].value() != 0) {
       cleanTripletsInteger.push_back(vertexTrans2CutTripletsInteger[i]);
       cleanTriplets.push_back(vertexTrans2CutTriplets[i]);
@@ -440,7 +440,7 @@ void setup_integration(const directional::CartesianField &field,
       intData.N * currConst, intData.N * (meshWhole.V.rows() + numTransitions));
   cleanTriplets.clear();
   cleanTripletsInteger.clear();
-  for (int i = 0; i < constTriplets.size(); i++) {
+  for (std::size_t i = 0; i < constTriplets.size(); i++) {
     if (constTripletsInteger[i].value() != 0) {
       cleanTripletsInteger.push_back(constTripletsInteger[i]);
       cleanTriplets.push_back(constTriplets[i]);

@@ -6,6 +6,52 @@ double radians_to_degrees(const double radians) {
   return radians * 180.0 / pi;
 }
 
+// Rounding bound, in degrees, of one crease angle, to first order. A stored
+// coordinate has an error of at most u |x| per component, u = eps / 2. Moving a
+// vertex by d moves the normal of a face by about |d| / h, where h is the
+// altitude of the face from that vertex. With |d| at most sqrt(3) u M per
+// vertex, M the largest coordinate magnitude of the face, the three vertices
+// move a face normal by at most 3 sqrt(3) u M / h, with h the smallest altitude.
+// The edge vectors, the cross product and the normalization add at most
+// 8 u L / h, with L the longest edge: the product of the two edge vectors at a
+// corner is at most L^2 and the cross product has length h L. So a face normal
+// moves by at most 8 (M + L) u / h. A crease adds its two faces, since the angle
+// between two directions changes by at most the sum of their changes. The dot
+// product and acos add about 9 u / sin(angle), at most 13 u at the sharp-tail
+// thresholds of 45 and 60 degrees. Only the crease's own faces enter, so the
+// bound follows the local magnitude and the local triangle shape.
+double crease_angle_rounding_degrees(const Eigen::MatrixXd &vertices,
+                                     const Eigen::MatrixXi &faces,
+                                     const std::vector<int> &incidentFaces) {
+  const double unitRoundoff = 0.5 * std::numeric_limits<double>::epsilon();
+  double radians = 13.0 * unitRoundoff;
+  for (const int face : incidentFaces) {
+    const Eigen::RowVector3d a = row3(vertices, faces(face, 0));
+    const Eigen::RowVector3d b = row3(vertices, faces(face, 1));
+    const Eigen::RowVector3d c = row3(vertices, faces(face, 2));
+    const double twiceArea = cross3(b - a, c - a).norm();
+    const double longestEdge =
+        std::max({(b - a).norm(), (c - b).norm(), (a - c).norm()});
+    if (!(twiceArea > 0.0 && longestEdge > 0.0)) {
+      return angle_tie_ceiling_degrees;
+    }
+    const double magnitude = std::max({a.cwiseAbs().maxCoeff(),
+                                       b.cwiseAbs().maxCoeff(),
+                                       c.cwiseAbs().maxCoeff()});
+    const double altitude = twiceArea / longestEdge;
+    radians += 8.0 * (magnitude + longestEdge) * unitRoundoff / altitude;
+  }
+  return std::min(angle_tie_ceiling_degrees, radians_to_degrees(radians));
+}
+
+double crease_angle_tie_degrees(const std::vector<double> &roundingDegrees) {
+  if (roundingDegrees.empty()) {
+    return angle_tie_tolerance_degrees;
+  }
+  return std::clamp(percentile(roundingDegrees, 0.5),
+                    angle_tie_tolerance_degrees, angle_tie_ceiling_degrees);
+}
+
 } // namespace directional::geometry::adaptive_feature_detail
 
 namespace directional::geometry::adaptive_feature_detail {

@@ -403,8 +403,42 @@ def _features_from_command(command: object) -> BuildFeatures:
     )
 
 
+def _saved_cmake_cxx_compiler(build_dir: Path) -> Path | None:
+    cache = build_dir / "CMakeCache.txt"
+    if not cache.is_file():
+        return None
+    for line in cache.read_text(encoding="utf-8", errors="replace").splitlines():
+        name, separator, value = line.partition("=")
+        if separator and name.split(":", 1)[0] == "CMAKE_CXX_COMPILER":
+            # CMake allows a compiler with arguments as a ';' list in the cache.
+            compiler = Path(value.strip().split(";", 1)[0])
+            if compiler.is_absolute() and not compiler.is_file():
+                return compiler
+            return None
+    return None
+
+
+def _discard_stale_cmake_configuration(build_dir: Path) -> None:
+    # CMake stores the compiler on the first configure and never re-detects it,
+    # so a compiler removed by a Visual Studio or Xcode update breaks every
+    # later configure. Drop only CMake's own state; downloads and installed
+    # dependencies in the build folder are kept.
+    compiler = _saved_cmake_cxx_compiler(build_dir)
+    if compiler is None:
+        return
+    print(
+        f"CMake's saved C++ compiler no longer exists: {compiler}\n"
+        f"Discarding the saved CMake configuration in {build_dir} and configuring again."
+    )
+    (build_dir / "CMakeCache.txt").unlink()
+    if (build_dir / "CMakeFiles").is_dir():
+        shutil.rmtree(build_dir / "CMakeFiles")
+
+
 def _configure(build_dir: Path, configure_args: list[str]) -> None:
     build_dir.mkdir(parents=True, exist_ok=True)
+    # cmake runs with cwd=ROOT (see _run), so relative build dirs resolve there.
+    _discard_stale_cmake_configuration(ROOT / build_dir)
     _run(
         [
             "cmake",
@@ -718,7 +752,6 @@ class CMakeBuildExt(build_ext):
 
 setup(
     name="directional",
-    version="1.0.0",
     description=(
         "Directional field processing library with standalone, tutorial, "
         "native CLI, Polyscope UI, and Python wheel builds"

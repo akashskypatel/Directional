@@ -46,8 +46,8 @@ single_to_N_matrix(const Eigen::SparseMatrix<Scalar> &singMat, const int N,
          ++it) {
       int rowPack = int(it.row() / dRows);
       int colPack = int(it.col() / dCols);
-      int rowPos = it.row() % dRows;
-      int colPos = it.col() % dCols;
+      int rowPos = static_cast<int>(it.row() % dRows);
+      int colPos = static_cast<int>(it.col() % dCols);
       for (int j = 0; j < N; j++)
         NMatTris.push_back(Eigen::Triplet<Scalar>(
             N * dRows * rowPack + j * dRows + rowPos,
@@ -88,19 +88,20 @@ sparse_diagonal(const std::vector<Eigen::SparseMatrix<Scalar>> &diagValues,
 
   int numRows = 0, numCols = 0;
   Eigen::MatrixXi offsets(diagValues.size(), 2);
-  for (int i = 0; i < diagValues.size(); i++) {
+  for (int i = 0; i < static_cast<int>(diagValues.size()); i++) {
     offsets.row(i) << numRows, numCols;
-    numRows += diagValues[i].rows();
-    numCols += diagValues[i].cols();
+    numRows += static_cast<int>(diagValues[i].rows());
+    numCols += static_cast<int>(diagValues[i].cols());
   }
   diagMatrix.resize(numRows, numCols);
   std::vector<Eigen::Triplet<Scalar>> diagMatTris;
-  for (int i = 0; i < diagValues.size(); i++) {
+  for (int i = 0; i < static_cast<int>(diagValues.size()); i++) {
     for (int k = 0; k < diagValues[i].outerSize(); ++k) {
       for (Eigen::SparseMatrix<double>::InnerIterator it(diagValues[i], k); it;
            ++it) {
         diagMatTris.push_back(Eigen::Triplet<Scalar>(
-            offsets(i, 0) + it.row(), offsets(i, 1) + it.col(), it.value()));
+            static_cast<int>(offsets(i, 0) + it.row()),
+            static_cast<int>(offsets(i, 1) + it.col()), it.value()));
       }
     }
   }

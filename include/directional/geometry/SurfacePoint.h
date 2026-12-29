@@ -102,7 +102,7 @@ class SurfaceProjectionBvh {
 public:
   SurfaceProjectionBvh(const Eigen::MatrixXd &vertices,
                        const Eigen::MatrixXi &faces)
-      : vertices_(&vertices), faces_(&faces) {
+      : vertices_(&vertices) {
     if (vertices.cols() != 3 || faces.cols() != 3) {
       throw std::invalid_argument(
           "SurfaceProjectionBvh: expected #V-by-3 vertices and #F-by-3 faces");
@@ -281,7 +281,6 @@ private:
   }
 
   const Eigen::MatrixXd *vertices_ = nullptr;
-  const Eigen::MatrixXi *faces_ = nullptr;
   std::vector<detail::ProjectionTriangle> triangles_;
   std::vector<Node> nodes_;
 };

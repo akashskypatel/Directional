@@ -125,13 +125,6 @@ void project_curl(const CartesianField& origField,
     Eigen::SparseMatrix<double> IE = directional::face_intrinsic_to_extrinsic_matrix_2D<double>(*((directional::PCFaceTangentBundle*)(origField.tb))->mesh, origField.N);
     curlFreeField.set_extrinsic_field(IE*cfFieldVec);
 
-    //checking with extrinsic matrix
-    SparseMatrix<double> Cext = directional::curl_matrix_2D<double>(*((directional::PCFaceTangentBundle*)(origField.tb))->mesh, false, origField.N, 1, origField.matching);
-    VectorXd v = Cext * IE * cfFieldVec;
-
-    Eigen::Index maxIndex;
-    double maxAbsVal = v.cwiseAbs().maxCoeff(&maxIndex);
-
     /*cout << "Extrinsic curl max abs: " << maxAbsVal << endl;
      cout << "At index: " << maxIndex << endl;
      cout << "Actual value: " << v[maxIndex] << endl;

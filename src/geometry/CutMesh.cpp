@@ -53,7 +53,8 @@ void cut_mesh_with_singularities(const TriMesh &mesh,
   Eigen::VectorXi isSingularity = Eigen::VectorXi::Zero(mesh.V.rows());
   for (int i = 0; i < singularities.size(); i++)
     isSingularity(singularities(i)) = 1;
-  for (int i = 0; i < mesh.dcel.halfedges.size(); i++) {
+  const int halfedgeCount = static_cast<int>(mesh.dcel.halfedges.size());
+  for (int i = 0; i < halfedgeCount; i++) {
     if ((isHECut(i)) ||
         (mesh.dcel.halfedges[i].twin == -1)) // if cut or a boundary
       cutValences(
@@ -61,7 +62,7 @@ void cut_mesh_with_singularities(const TriMesh &mesh,
   }
 
   std::queue<int> cutQueue;
-  for (int i = 0; i < mesh.dcel.halfedges.size(); i++)
+  for (int i = 0; i < halfedgeCount; i++)
     if ((isHECut(i)) && (cutValences(mesh.dcel.halfedges[i].vertex) == 1) &&
         (!isSingularity(mesh.dcel.halfedges[i].vertex)))
       cutQueue.push(i);

@@ -1,6 +1,9 @@
 #include <directional/meshing/GenerateMesh.h>
+#include <directional/util/DiagnosticSink.h>
 
 #include <directional/meshing/NFunctionMesher.h>
+
+#include <numeric>
 
 namespace directional {
 
@@ -11,6 +14,128 @@ namespace directional {
 // line data is an integer associated with data on the line that gets inherited
 // to the halfedges output is the DCEL of the result Outer face is deleted in
 // post-process
+
+/*
+ * Total order: nonzero directions by exact counterclockwise angle in (0, 2 pi],
+ * as the permutation of direction indices. The positive x-axis itself sorts
+ * last. slope_function is injective on nonzero directions, so equal keys mean
+ * the same direction. A properly noded arrangement has at most one edge per
+ * direction at a vertex; a repeated direction is refused rather than ordered
+ * by index.
+ */
+std::vector<int> NFunctionMesher::ccw_direction_order(
+    const std::vector<EVector2> &directions) {
+  std::vector<std::pair<ENumber, int>> keyed;
+  keyed.reserve(directions.size());
+  for (int i = 0; i < static_cast<int>(directions.size()); ++i) {
+    keyed.emplace_back(slope_function(directions[i]), i);
+  }
+  std::sort(keyed.begin(), keyed.end(),
+            [](const auto &left, const auto &right) {
+              return left.first < right.first;
+            });
+
+  std::vector<int> order;
+  order.reserve(keyed.size());
+  for (std::size_t k = 0; k < keyed.size(); ++k) {
+    if (k > 0 && keyed[k - 1].first == keyed[k].first) {
+      throw LocalArrangementRefusal(
+          "ccw_direction_order(): two edges leave a vertex in the same exact "
+          "direction, so their counterclockwise order is not defined");
+    }
+    order.push_back(keyed[k].second);
+  }
+  return order;
+}
+
+/*
+ * Total order: larger face count first, then the lexicographically smaller
+ * ascending list of exact vertex coordinates. Components of one surface that
+ * share every vertex have no order and are refused rather than ordered by
+ * their position in the input list.
+ */
+std::vector<std::size_t> NFunctionMesher::component_prune_order(
+    const std::vector<ComponentPruneKey> &keys) {
+  std::vector<std::size_t> order(keys.size());
+  std::iota(order.begin(), order.end(), std::size_t{0});
+  std::sort(order.begin(), order.end(),
+            [&keys](const std::size_t left, const std::size_t right) {
+              if (keys[left].faceCount != keys[right].faceCount) {
+                return keys[left].faceCount > keys[right].faceCount;
+              }
+              return keys[left].vertices < keys[right].vertices;
+            });
+
+  for (std::size_t k = 1; k < order.size(); ++k) {
+    const ComponentPruneKey &previous = keys[order[k - 1]];
+    const ComponentPruneKey &current = keys[order[k]];
+    if (previous.faceCount == current.faceCount &&
+        previous.vertices == current.vertices) {
+      throw LocalArrangementRefusal(
+          "component_prune_order(): two components have the same face count "
+          "and vertex set, so their prune order is not defined");
+    }
+  }
+  return order;
+}
+
+/*
+ * The bounded faces must be positively oriented and must tile the triangle
+ * exactly. Any other face set would mesh with holes or overlaps, so it is
+ * refused rather than returned.
+ */
+void NFunctionMesher::require_bounded_faces_tile_triangle(
+    const std::vector<EVector2> &triangle, const std::vector<EVector2> &V,
+    const FunctionDCEL &triDcel) {
+  ENumber tiledTwiceArea(0);
+  bool everyFacePositive = true;
+  for (int f = 0; f < static_cast<int>(triDcel.faces.size()); ++f) {
+    if (!triDcel.valid_face(f)) {
+      continue;
+    }
+    const int start = triDcel.faces[f].halfedge;
+    if (!triDcel.valid_halfedge(start)) {
+      throw std::runtime_error(
+          "require_bounded_faces_tile_triangle(): bounded face has invalid "
+          "halfedge");
+    }
+    ENumber twiceArea(0);
+    int h = start;
+    std::size_t steps = 0;
+    do {
+      if (!triDcel.valid_halfedge(h) ||
+          !triDcel.valid_halfedge(triDcel.halfedges[h].next)) {
+        throw std::runtime_error(
+            "require_bounded_faces_tile_triangle(): bounded face has invalid "
+            "cycle");
+      }
+      const EVector2 &p = V[triDcel.halfedges[h].vertex];
+      const EVector2 &q =
+          V[triDcel.halfedges[triDcel.halfedges[h].next].vertex];
+      twiceArea = twiceArea + (p[0] * q[1] - p[1] * q[0]);
+      h = triDcel.halfedges[h].next;
+      if (++steps > triDcel.halfedges.size()) {
+        throw std::runtime_error(
+            "require_bounded_faces_tile_triangle(): bounded face cycle "
+            "does not close");
+      }
+    } while (h != start);
+    if (!(ENumber(0) < twiceArea)) {
+      everyFacePositive = false;
+    }
+    tiledTwiceArea = tiledTwiceArea + twiceArea;
+  }
+
+  const EVector2 sideA = triangle[1] - triangle[0];
+  const EVector2 sideB = triangle[2] - triangle[0];
+  const ENumber triangleTwiceArea = sideA[0] * sideB[1] - sideA[1] * sideB[0];
+  if (!everyFacePositive || !(tiledTwiceArea == triangleTwiceArea)) {
+    throw LocalArrangementRefusal(
+        "require_bounded_faces_tile_triangle(): bounded faces do not tile the "
+        "triangle exactly or are not all positively oriented");
+  }
+}
+
 void NFunctionMesher::arrange_on_triangle(
     const std::vector<EVector2> &triangle,
     const std::vector<std::pair<int, bool>> &triangleData,
@@ -325,6 +450,8 @@ void NFunctionMesher::arrange_on_triangle(
 
   segment_arrangement(inSegments, inData, I2dts, t00s,
                       pencilPairHasPointIntersections, V, triDcel);
+
+  require_bounded_faces_tile_triangle(triangle, V, triDcel);
 }
 
 void NFunctionMesher::segment_arrangement(
@@ -367,7 +494,7 @@ void NFunctionMesher::segment_arrangement(
 
   // first unloading intersections with triangle - this assume they are the
   // first intersections
-  for (int i = 0; i < segments.size(); i++) {
+  for (std::size_t i = 0; i < segments.size(); i++) {
     tScales[i] =
         ENumber(1) / (*data[i].intParams.rbegin() - *data[i].intParams.begin());
     segDirections[i] = segments[i].target - segments[i].source;
@@ -583,7 +710,7 @@ void NFunctionMesher::segment_arrangement(
   // Creating the arrangement edges
   std::vector<std::pair<int, int>> arrEdges;
   std::vector<std::vector<SegmentData>> edgeData;
-  for (int i = 0; i < SV.size(); i++) {
+  for (std::size_t i = 0; i < SV.size(); i++) {
     for (std::set<std::pair<ENumber, int>>::iterator si = SV[i].begin();
          si != SV[i].end(); si++) {
       std::set<std::pair<ENumber, int>>::iterator nextsi = si;
@@ -611,7 +738,7 @@ void NFunctionMesher::segment_arrangement(
   std::vector<int> uniqueVertexMap(arrVertices.size());
   std::vector<EVector2> uniqueArrVertices;
   int uniqueCounter = 0;
-  for (int i = 0; i < arrVertices.size(); i++) {
+  for (std::size_t i = 0; i < arrVertices.size(); i++) {
     std::pair<EVector2, int> searchElement(arrVertices[i], -1);
     std::set<std::pair<EVector2, int>, decltype(VertexCompare)>::iterator si =
         uniqueVertices.find(searchElement);
@@ -628,7 +755,7 @@ void NFunctionMesher::segment_arrangement(
 
   arrVertices = uniqueArrVertices;
   V = arrVertices;
-  for (int i = 0; i < arrEdges.size(); i++)
+  for (std::size_t i = 0; i < arrEdges.size(); i++)
     arrEdges[i] = std::pair<int, int>(uniqueVertexMap[arrEdges[i].first],
                                       uniqueVertexMap[arrEdges[i].second]);
 
@@ -692,7 +819,6 @@ edgeData = newEdgeData;
 
   uniqueArrEdges.reserve(arrEdges.size());
   uniqueEdgeData.reserve(edgeData.size());
-  std::size_t mergedDuplicateEdges = 0;
 
   for (std::size_t edgeIndex = 0; edgeIndex < arrEdges.size(); ++edgeIndex) {
     const int first = arrEdges[edgeIndex].first;
@@ -733,7 +859,6 @@ edgeData = newEdgeData;
 
       continue;
     }
-    ++mergedDuplicateEdges;
 
     const int destinationIndex = existing->second;
 
@@ -761,12 +886,12 @@ edgeData = newEdgeData;
   triDcel.edges.resize(arrEdges.size());
   triDcel.halfedges.resize(2 * arrEdges.size());
 
-  for (int i = 0; i < arrVertices.size(); i++) {
+  for (int i = 0; i < static_cast<int>(arrVertices.size()); i++) {
     triDcel.vertices[i].ID = i;
   }
 
   std::vector<EVector2> slopeVecs(arrEdges.size());
-  for (int i = 0; i < arrEdges.size(); i++) {
+  for (int i = 0; i < static_cast<int>(arrEdges.size()); i++) {
     triDcel.edges[i].ID = i;
 
     triDcel.halfedges[2 * i].ID = 2 * i;
@@ -775,7 +900,7 @@ edgeData = newEdgeData;
     // Consolidating the edge data
     triDcel.halfedges[2 * i].data.isFunction = false;
     triDcel.halfedges[2 * i + 1].data.isFunction = false;
-    for (int j = 0; j < edgeData[i].size(); j++) {
+    for (std::size_t j = 0; j < edgeData[i].size(); j++) {
       if (edgeData[i][j].isFunction) {
         triDcel.halfedges[2 * i].data.isFunction =
             triDcel.halfedges[2 * i + 1].data.isFunction = true;
@@ -849,28 +974,47 @@ edgeData = newEdgeData;
     for (int j = 0; j < static_cast<int>(adjArrEdges.size()); ++j) {
       const int edge = adjArrEdges[j].first;
 
-      Eigen::RowVector2d edgeVec =
-          arrVertices[arrEdges[edge].second].to_double() -
-          arrVertices[arrEdges[edge].first].to_double();
+      /*
+       * Subtract exactly and round once. Subtracting two rounded endpoints
+       * can cancel to a zero vector for distinct exact points.
+       */
+      EVector2 exactEdgeVec = arrVertices[arrEdges[edge].second] -
+                              arrVertices[arrEdges[edge].first];
 
       if (!adjArrEdges[j].second) {
-        edgeVec = -edgeVec;
+        exactEdgeVec = -exactEdgeVec;
       }
 
-      dCCWSegments.emplace_back(slope_function_double(edgeVec), j);
+      dCCWSegments.emplace_back(
+          slope_function_double(exactEdgeVec.to_double()), j);
     }
 
-    std::sort(dCCWSegments.begin(), dCCWSegments.end(),
-              [](const auto &left, const auto &right) {
-                if (left.first != right.first) {
-                  return left.first < right.first;
-                }
-
-                return left.second < right.second;
-              });
-    // if two slopes are too close together, we use exact numbers
+    /*
+     * A non-finite slope has no place in the double ordering, and std::sort
+     * requires a strict weak order. Such a vertex takes the exact path.
+     */
     bool tooClose = false;
 
+    for (const auto &entry : dCCWSegments) {
+      if (!std::isfinite(entry.first)) {
+        tooClose = true;
+        break;
+      }
+    }
+
+    /*
+     * Ordered by the double slope alone. Equal slopes are adjacent after the
+     * sort and fail the difference test below, so the adjacency index never
+     * decides an emitted order.
+     */
+    if (!tooClose) {
+      std::sort(dCCWSegments.begin(), dCCWSegments.end(),
+                [](const auto &left, const auto &right) {
+                  return left.first < right.first;
+                });
+    }
+
+    // if two slopes are too close together, we use exact numbers
     for (std::size_t index = 1; index < dCCWSegments.size(); ++index) {
       if (std::abs(dCCWSegments[index - 1].first - dCCWSegments[index].first) <
           tolerance) {
@@ -899,9 +1043,9 @@ edgeData = newEdgeData;
       }
     } else {
       // doing everything in exact numbers
-      std::vector<std::pair<ENumber, int>> exactCCWSegments;
+      std::vector<EVector2> outwardVectors;
 
-      exactCCWSegments.reserve(adjArrEdges.size());
+      outwardVectors.reserve(adjArrEdges.size());
 
       for (int j = 0; j < static_cast<int>(adjArrEdges.size()); ++j) {
         const int edge = adjArrEdges[j].first;
@@ -913,27 +1057,13 @@ edgeData = newEdgeData;
           edgeVec = -edgeVec;
         }
 
-        exactCCWSegments.emplace_back(slope_function(edgeVec), j);
+        outwardVectors.push_back(edgeVec);
       }
-      std::sort(exactCCWSegments.begin(), exactCCWSegments.end(),
-                [](const auto &left, const auto &right) {
-                  if (left.first < right.first) {
-                    return true;
-                  }
 
-                  if (right.first < left.first) {
-                    return false;
-                  }
-
-                  return left.second < right.second;
-                });
-
-      for (const auto &entry : exactCCWSegments) {
-        edgeOrder.push_back(entry.second);
-      }
+      edgeOrder = ccw_direction_order(outwardVectors);
     }
 
-    for (int s = 0; s < edgeOrder.size(); s++) {
+    for (std::size_t s = 0; s < edgeOrder.size(); s++) {
       bool outgoing = adjArrEdges[edgeOrder[s]].second;
       int outCurrHE =
           (outgoing
@@ -942,7 +1072,7 @@ edgeData = newEdgeData;
                      .halfedges[triDcel.edges[adjArrEdges[edgeOrder[s]].first]
                                     .halfedge]
                      .twin);
-      int nexts = (s + 1) % edgeOrder.size();
+      std::size_t nexts = (s + 1) % edgeOrder.size();
       // std::set<std::pair<ENumber, int>>::iterator nextsi = si; nextsi++;
       // if (nextsi==CCWSegments.end())
       //     nextsi = CCWSegments.begin();
@@ -966,7 +1096,7 @@ edgeData = newEdgeData;
 
   // generating faces (at this stage, there is also an outer face)
   int currFace = 0;
-  for (int i = 0; i < triDcel.halfedges.size(); i++) {
+  for (int i = 0; i < static_cast<int>(triDcel.halfedges.size()); i++) {
     if (triDcel.halfedges[i].face != -1)
       continue; // already been assigned
 
@@ -1002,6 +1132,7 @@ edgeData = newEdgeData;
   // Removing the outer face and deleting all associated halfedges
   // identifying it by the only polygon with negative signed area (expensive?)
   int outerFace = -1;
+  int outerFaceCandidates = 0;
   double minSfa = 32767.0;
   for (int f = 0; f < numFaces; ++f) {
     if (!triDcel.faces[f].valid) {
@@ -1059,9 +1190,20 @@ edgeData = newEdgeData;
     }
 
     if (sfa < -100.0 * tolerance) {
+      outerFaceCandidates += 1;
       outerFace = f;
-      break;
     }
+  }
+  /*
+   * The outer face is the only face with negative area. Two candidates mean
+   * the boundary has more than one outer cycle (the arrangement is
+   * disconnected), so no single outer face is defined. The scan does not stop
+   * at the first candidate, which would depend on face order.
+   */
+  if (outerFaceCandidates > 1) {
+    throw LocalArrangementRefusal(
+        "segment_arrangement(): more than one face has outer-face area, so "
+        "the outer face is not defined");
   }
   if (outerFace < 0) {
     throw std::runtime_error(
@@ -1072,53 +1214,122 @@ edgeData = newEdgeData;
   triDcel.faces[outerFace].valid = false;
   triDcel.faces[outerFace].halfedge = -1;
 
-  for (int i = 0; i < static_cast<int>(triDcel.halfedges.size()); ++i) {
-    auto &halfedge = triDcel.halfedges[i];
+  /*
+   * Membership of the outer face is fixed before any halfedge is invalidated,
+   * so the removal does not depend on the order in which outer halfedges are
+   * visited. A chord that borders the outer face on both sides has no inner
+   * side: both of its halfedges are removed and its edge is deleted.
+   */
+  const int halfedgeCount = static_cast<int>(triDcel.halfedges.size());
+  std::vector<char> isOuter(static_cast<std::size_t>(halfedgeCount), 0);
+  for (int i = 0; i < halfedgeCount; ++i) {
+    const auto &halfedge = triDcel.halfedges[i];
+    isOuter[static_cast<std::size_t>(i)] =
+        halfedge.valid && halfedge.face == outerFace;
+  }
 
-    if (!halfedge.valid || halfedge.face != outerFace) {
+  // Surviving successor of each inner twin, used as the vertex anchor.
+  std::vector<std::pair<int, int>> vertexAnchors;
+
+  for (int i = 0; i < halfedgeCount; ++i) {
+    if (!isOuter[static_cast<std::size_t>(i)]) {
       continue;
     }
 
+    const auto &halfedge = triDcel.halfedges[i];
     const int twin = halfedge.twin;
     const int edge = halfedge.edge;
-    const int vertex = halfedge.vertex;
 
-    if (twin >= 0) {
-      if (!triDcel.valid_halfedge(twin)) {
-        throw std::runtime_error("segment_arrangement(): "
-                                 "outer-face halfedge has invalid twin");
-      }
+    if (twin >= 0 && !triDcel.valid_halfedge(twin)) {
+      throw std::runtime_error("segment_arrangement(): "
+                               "outer-face halfedge has invalid twin");
+    }
 
+    if (twin >= 0 && !isOuter[static_cast<std::size_t>(twin)]) {
       triDcel.halfedges[twin].twin = -1;
 
       if (triDcel.valid_edge(edge)) {
         triDcel.edges[edge].halfedge = twin;
       }
 
-      if (triDcel.valid_vertex(vertex)) {
-        const int twinNext = triDcel.halfedges[twin].next;
-
-        if (!triDcel.valid_halfedge(twinNext)) {
-          throw std::runtime_error("segment_arrangement(): "
-                                   "surviving twin has invalid next");
-        }
-
-        triDcel.vertices[vertex].halfedge = twinNext;
+      if (triDcel.valid_vertex(halfedge.vertex)) {
+        vertexAnchors.emplace_back(halfedge.vertex,
+                                   triDcel.halfedges[twin].next);
       }
-    } else {
-      if (triDcel.valid_edge(edge)) {
-        triDcel.edges[edge].valid = false;
-        triDcel.edges[edge].halfedge = -1;
-      }
+    } else if (triDcel.valid_edge(edge)) {
+      triDcel.edges[edge].valid = false;
+      triDcel.edges[edge].halfedge = -1;
+    }
+  }
 
-      if (triDcel.valid_vertex(vertex) &&
-          triDcel.vertices[vertex].halfedge == i) {
-        triDcel.vertices[vertex].halfedge = -1;
-      }
+  for (int i = 0; i < halfedgeCount; ++i) {
+    if (!isOuter[static_cast<std::size_t>(i)]) {
+      continue;
     }
 
-    halfedge.twin = -1;
-    halfedge.valid = false;
+    triDcel.halfedges[i].twin = -1;
+    triDcel.halfedges[i].valid = false;
+  }
+
+  // Each vertex next to a removed chord takes the successor of the surviving
+  // inner twin as its anchor. Later visits overwrite earlier anchors.
+  for (const auto &[vertex, anchor] : vertexAnchors) {
+    if (triDcel.valid_halfedge(anchor)) {
+      triDcel.vertices[vertex].halfedge = anchor;
+    }
+  }
+
+  const int vertexCount = static_cast<int>(triDcel.vertices.size());
+  std::vector<int> survivingOutgoing(static_cast<std::size_t>(vertexCount), -1);
+  for (int h = 0; h < static_cast<int>(triDcel.halfedges.size()); ++h) {
+    if (!triDcel.valid_halfedge(h)) {
+      continue;
+    }
+
+    const int origin = triDcel.halfedges[h].vertex;
+    if (triDcel.valid_vertex(origin) &&
+        survivingOutgoing[static_cast<std::size_t>(origin)] < 0) {
+      survivingOutgoing[static_cast<std::size_t>(origin)] = h;
+    }
+  }
+
+  for (int v = 0; v < vertexCount; ++v) {
+    if (!triDcel.valid_vertex(v)) {
+      continue;
+    }
+
+    const int anchor = triDcel.vertices[v].halfedge;
+    if (triDcel.valid_halfedge(anchor) &&
+        triDcel.halfedges[anchor].vertex == v) {
+      continue;
+    }
+
+    const int replacement = survivingOutgoing[static_cast<std::size_t>(v)];
+    if (replacement >= 0) {
+      triDcel.vertices[v].halfedge = replacement;
+    } else {
+      triDcel.vertices[v].valid = false;
+      triDcel.vertices[v].halfedge = -1;
+    }
+  }
+
+  /*
+   * clean_mesh compacts the vertex records. Keep the coordinate array aligned
+   * with the surviving records, in the same order.
+   */
+  if (V.size() != triDcel.vertices.size()) {
+    throw std::runtime_error(
+        "segment_arrangement(): vertex coordinates do not match DCEL vertices");
+  }
+  {
+    std::vector<EVector2> survivingVertices;
+    survivingVertices.reserve(V.size());
+    for (int v = 0; v < static_cast<int>(triDcel.vertices.size()); ++v) {
+      if (triDcel.valid_vertex(v)) {
+        survivingVertices.push_back(V[static_cast<std::size_t>(v)]);
+      }
+    }
+    V = std::move(survivingVertices);
   }
 
   // removing dead edges
@@ -1148,7 +1359,7 @@ void NFunctionMesher::generate_mesh(const unsigned long resolution) {
   const EVector2 canonicalE20({ENumber(0), ENumber(-1)});
 
   const double coordinateTolerance = 1.0 / static_cast<double>(resolution);
-  const int faceCount = origMesh.F.rows();
+  const int faceCount = static_cast<int>(origMesh.F.rows());
   const int progressInterval = faceCount > 100 ? faceCount / 100 : 1;
 
   report_progress(mData.progress, 10, 100,
@@ -1418,13 +1629,13 @@ void NFunctionMesher::generate_mesh(const unsigned long resolution) {
       }
 
     } catch (const std::exception &error) {
-      std::cerr << "[Directional::NFunctionMesher::generate_mesh()]: "
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::generate_mesh()]: "
                 << "triangle " << findex << " failed during " << triangleStage
                 << ": " << error.what() << '\n';
 
       throw;
     } catch (...) {
-      std::cerr << "[Directional::NFunctionMesher::generate_mesh()]: "
+      directional::diagnostic_stderr() << "[Directional::NFunctionMesher::generate_mesh()]: "
                 << "triangle " << findex << " failed during " << triangleStage
                 << " with an unknown exception\n";
 

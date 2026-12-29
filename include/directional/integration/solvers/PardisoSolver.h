@@ -24,6 +24,7 @@
 #include <Eigen/Sparse>
 #include <mkl.h>
 
+#include <directional/util/DiagnosticSink.h>
 #include <directional/integration/IntegrationLinearSolver.h>
 
 namespace directional {
@@ -289,7 +290,7 @@ public:
 
     if (!solution.allFinite()) {
       if (verbose) {
-        std::cerr << "[Directional::integrate] PARDISO returned "
+        directional::diagnostic_stderr() << "[Directional::integrate] PARDISO returned "
                      "non-finite solution values\n";
       }
 
@@ -335,7 +336,7 @@ public:
         solution.size() > 0 ? solution.cwiseAbs().maxCoeff() : 0.0;
 
     if (verbose) {
-      std::cout << "[Directional::integrate] PARDISO solve quality"
+      directional::diagnostic_stdout() << "[Directional::integrate] PARDISO solve quality"
                 << " relativeResidual=" << relativeResidual
                 << " backwardError=" << backwardError
                 << " maxAbsSolution=" << maximumSolutionMagnitude
@@ -353,7 +354,7 @@ public:
         backwardError > maximumBackwardError ||
         maximumSolutionMagnitude > maximumReasonableSolutionMagnitude) {
       if (verbose) {
-        std::cerr << "[Directional::integrate] PARDISO solution rejected"
+        directional::diagnostic_stderr() << "[Directional::integrate] PARDISO solution rejected"
                   << " relativeResidual=" << relativeResidual
                   << " backwardError=" << backwardError
                   << " maxAbsSolution=" << maximumSolutionMagnitude << '\n';
@@ -464,14 +465,14 @@ private:
       return true;
 
     if (verbose) {
-      std::cerr << "[Directional::integrate] PARDISO phase " << phase
+      directional::diagnostic_stderr() << "[Directional::integrate] PARDISO phase " << phase
                 << " failed with error " << error_ << '\n';
     }
     return false;
   }
 
   void printConfiguration(bool reusedAnalysis) const {
-    std::cout << "[Directional::integrate] PARDISO backend confirmed\n"
+    directional::diagnostic_stdout() << "[Directional::integrate] PARDISO backend confirmed\n"
               << "  implementation: Intel oneMKL PARDISO\n"
               << "  matrix type:    real symmetric-indefinite (mtype=-2)\n"
               << "  factorization:  LDL^T with PARDISO pivoting\n"
@@ -481,11 +482,11 @@ private:
               << "  threads:        requested=";
 
     if (options_.threadCount > 0)
-      std::cout << options_.threadCount;
+      directional::diagnostic_stdout() << options_.threadCount;
     else
-      std::cout << "oneMKL default";
+      directional::diagnostic_stdout() << "oneMKL default";
 
-    std::cout << " effective-max=" << mkl_get_max_threads() << "\n"
+    directional::diagnostic_stdout() << " effective-max=" << mkl_get_max_threads() << "\n"
               << "  scaling:        " << switchName(options_.scaling) << "\n"
               << "  matching:       " << switchName(options_.matching) << "\n"
               << "  matrix checker: "
@@ -500,7 +501,7 @@ private:
   }
 
   void printPhaseSummary(bool reusedAnalysis) const {
-    std::cout << "[Directional::integrate] PARDISO phase summary\n"
+    directional::diagnostic_stdout() << "[Directional::integrate] PARDISO phase summary\n"
               << "  symbolic reused:             "
               << (reusedAnalysis ? "yes" : "no") << "\n"
               << "  peak symbolic memory:        " << iparm_[14] << " KB\n"

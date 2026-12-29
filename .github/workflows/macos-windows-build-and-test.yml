@@ -1,0 +1,335 @@
+name: macOS and Windows build and test
+
+on:
+  push:
+    branches:
+      - agent/surface_cell_quad/p5-recover-bridge-healing
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Commit that overrides the automatic base of the targeted selection. Must be an ancestor of the run's commit. Empty: the automatic base."
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: macos-windows-build-and-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test-macos:
+    name: Build and test (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      # Rewrites paths under the checkout to relative ones before hashing, so objects from the same
+      # source tree match across runs even if the checkout location changes.
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      # Keeps the working directory out of the hash. Hosted runners use fixed paths for the checkout and
+      # the build tree, so this does not change hit rates here; it stops a relocated build from missing.
+      CCACHE_NOHASHDIR: "true"
+      CCACHE_COMPRESS: "true"
+      # Each run saves one entry into the repository's 10 GB Actions cache, shared with other workflows,
+      # which evicts the least recently used entries. 1.5 GB per entry leaves room for several entries
+      # and other workflows' caches. Tune it from the cleanup count in the statistics if objects are evicted.
+      CCACHE_MAXSIZE: 1500M
+
+    steps:
+      - name: Check out source without the polyscope submodule
+        uses: actions/checkout@v4
+        with:
+          # Full history: the targeted selection diffs the push against its base commit, which may be an
+          # earlier commit than the push's predecessor (see docs/ARCHITECTURE.md).
+          fetch-depth: 0
+
+      - name: Fetch the test submodules
+        run: git submodule update --init --depth 1 external/eigen external/googletest
+
+      - name: Install GMP, Ninja and ccache
+        run: brew install gmp ninja ccache
+
+      - name: Set up Python with setuptools for the version check
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install setuptools for the build backend metadata hook
+        run: python3 -m pip install setuptools
+
+      - name: Select the smoke and targeted tests for this push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_OVERRIDE: ${{ inputs.base }}
+        run: |
+          python3 .github/scripts/ci_selection.py check
+          python3 .github/scripts/ci_selection.py plan \
+            --workflow macos-windows-build-and-test.yml \
+            --base="$BEFORE_SHA" --base-override="$BASE_OVERRIDE" --head "$GITHUB_SHA" \
+            --out "$RUNNER_TEMP/test-reports/selection"
+
+      - name: Compute the compiler cache key
+        id: ccache-key
+        run: |
+          # The compiler cache directory lives outside the checkout and the build tree. runner.temp is not
+          # available in jobs.<job_id>.env, so the directory is set here and later steps read it from GITHUB_ENV.
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          # The C++ compiler's version banner identifies the toolchain. A new toolchain starts a new cache
+          # lineage; ccache also hashes the compiler binary itself, so an old lineage cannot give a wrong object.
+          toolchain="$(c++ --version | shasum -a 256 | cut -c1-12)"
+          lineage="ccache-macos-build-and-test-${RUNNER_OS}-Release-${toolchain}"
+          echo "lineage=$lineage" >> "$GITHUB_OUTPUT"
+          # The run id and attempt make the key unique, so the save after the build never finds it already stored.
+          echo "key=$lineage-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the compiler cache
+        # The unique key always misses, so the restore takes the newest entry of this toolchain, then of any
+        # toolchain on this OS and build type.
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ${{ steps.ccache-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.ccache-key.outputs.lineage }}-
+            ccache-macos-build-and-test-${{ runner.os }}-Release-
+
+      - name: Configure with GMP and tests enabled
+        run: |
+          # The launchers route each compile through ccache. CMake does not write the launcher into
+          # compile_commands.json, so the contraction policy check below reads the same flags.
+          cmake -S "$GITHUB_WORKSPACE" -B "$RUNNER_TEMP/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDIRECTIONAL_BUILD_TESTS=ON \
+            -DDIRECTIONAL_ENABLE_GMP=ON \
+            -DGMP_ROOT="$(brew --prefix gmp)" \
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      - name: Check the floating-point contraction policy
+        run: |
+          # Every project compile command carries the policy flag; the MSVC branch is checked from the CMake logic.
+          python3 "$GITHUB_WORKSPACE/.github/scripts/check_fp_contraction_policy.py" --build-dir "$RUNNER_TEMP/build"
+          cmake -P "$GITHUB_WORKSPACE/cmake/DirectionalFloatingPointTest.cmake"
+
+      - name: Build the selected test executables
+        run: |
+          ccache --zero-stats
+          cmake --build "$RUNNER_TEMP/build" --parallel "$(sysctl -n hw.ncpu)" \
+            --target $(cat "$RUNNER_TEMP/test-reports/selection/executables.txt") -- -k 0
+
+      - name: Save the compiler cache
+        # Runs right after the build, so a failure or timeout in the test steps does not lose the compiled objects.
+        # always() also saves after a failed or cancelled build: ccache writes each object atomically, so a partial
+        # cache is valid and warms the next run.
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ${{ steps.ccache-key.outputs.key }}
+
+      - name: Show the compiler cache statistics
+        if: always()
+        run: ccache --show-stats
+
+      - name: Run CMake configure and version checks
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" -j "$(sysctl -n hw.ncpu)" \
+            -R "^directional_(configure_gmp_[a-z-]+|version_single_source)$" \
+            --output-on-failure --timeout 900 \
+            --output-junit "$RUNNER_TEMP/test-reports/pr-gate-configure-junit.xml"
+
+      - name: Run the smoke and targeted tests and compare with known failures
+        if: always()
+        run: |
+          # Same gate as Linux; the macOS known-failure list is its own file.
+          SEL="$RUNNER_TEMP/test-reports/selection"
+          # The budget keeps the job within 30 minutes with headroom: the build of this platform
+          # takes about 15 minutes, so the test step gets 8. Selected tests beyond it are named
+          # as a residual in the report, not run.
+          python3 "$GITHUB_WORKSPACE/.github/scripts/ci_selection.py" expand \
+            --out "$SEL" --build-dir "$RUNNER_TEMP/build" --summary "$GITHUB_STEP_SUMMARY" \
+            --budget-seconds 480 --duration-column macos --jobs "$(sysctl -n hw.ncpu)"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/pr_gate.py" \
+            --platform macOS \
+            --build-dir "$RUNNER_TEMP/build" \
+            --known "$GITHUB_WORKSPACE/cmake/macos-pr-gate-known-failures.txt" \
+            --report-dir "$RUNNER_TEMP/test-reports/gtest" \
+            --executables "$(cat "$SEL/executables.txt")" \
+            --gtest-filter "$(cat "$SEL/selected-filter.txt")" \
+            --jobs "$(sysctl -n hw.ncpu)" --timeout 900
+
+      - name: Record test labels
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-reports"
+          ctest --test-dir "$RUNNER_TEMP/build" --show-only=json-v1 > "$RUNNER_TEMP/test-reports/ctest-tests.json"
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-test-report
+          path: ${{ runner.temp }}/test-reports/
+          if-no-files-found: warn
+          retention-days: 30
+
+  build-and-test-windows:
+    name: Build and test (Windows, MSVC)
+    # Disabled: on f2f28675a (cold GMP cache) the job was cancelled at the 30-minute timeout. GMP install took 13m42s
+    # (cache saved after it), and the build of the library and directional_compiled_api_tests was still at 79 of 127
+    # steps after 15m25s. Re-enable only when the build fits; see .github/ci/windows-build-targets.txt.
+    if: false
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source without the polyscope submodule
+        uses: actions/checkout@v4
+        with:
+          # Full history: the targeted selection diffs the push against its base commit, which may be an
+          # earlier commit than the push's predecessor (see docs/ARCHITECTURE.md).
+          fetch-depth: 0
+
+      - name: Fetch the test submodules
+        shell: pwsh
+        run: git submodule update --init --depth 1 external/eigen external/googletest
+
+      - name: Set up Python for the test scripts
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install setuptools for the build backend metadata hook
+        shell: pwsh
+        run: python -m pip install setuptools
+
+      - name: Set up the MSVC developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Compute the GMP cache key from the vcpkg version
+        id: gmp-key
+        shell: pwsh
+        run: |
+          # The first line of `vcpkg version` names the vcpkg release and commit, which set the GMP port version.
+          $version = (& "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" version | Select-Object -First 1)
+          $safe = ($version -replace '[^A-Za-z0-9.]+', '-').Trim('-')
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "key=gmp-x64-windows-v1-$safe"
+
+      - name: Restore the GMP cache
+        id: gmp-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .deps/gmp
+          key: ${{ steps.gmp-key.outputs.key }}
+
+      - name: Install GMP through vcpkg into the Directional dependency root
+        id: gmp-install
+        if: steps.gmp-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          # The MSVC GMP lookup reads <source>/.deps/gmp/x64-windows (cmake/DirectionalDependenciesGMP.cmake).
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install gmp:x64-windows `
+            "--x-install-root=$env:GITHUB_WORKSPACE\.deps\gmp"
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install gmp failed" }
+
+      - name: Save the GMP cache
+        # Runs right after the install, long before the build can hit the job timeout, so a timeout kill later
+        # in the job does not lose the cache. Skipped when the restore hit or the install did not succeed.
+        if: always() && steps.gmp-install.outcome == 'success' && steps.gmp-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .deps/gmp
+          key: ${{ steps.gmp-key.outputs.key }}
+
+      - name: Put the GMP DLLs on PATH
+        shell: pwsh
+        run: |
+          # Test executables load the GMP DLLs from PATH.
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:GITHUB_WORKSPACE\.deps\gmp\x64-windows\bin"
+
+      - name: Select the smoke and targeted tests for this push
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_OVERRIDE: ${{ inputs.base }}
+        run: |
+          python .github/scripts/ci_selection.py check
+          if ($LASTEXITCODE -ne 0) { throw "targeted map does not cover every source file" }
+          python .github/scripts/ci_selection.py plan `
+            --workflow macos-windows-build-and-test.yml `
+            --base="$env:BEFORE_SHA" --base-override="$env:BASE_OVERRIDE" --head "$env:GITHUB_SHA" `
+            --targets .github/ci/windows-build-targets.txt `
+            --out "$env:RUNNER_TEMP\test-reports\selection"
+          if ($LASTEXITCODE -ne 0) { throw "selection plan failed" }
+
+      - name: Configure with GMP and tests enabled
+        shell: pwsh
+        run: |
+          cmake -S $env:GITHUB_WORKSPACE -B "$env:RUNNER_TEMP\build" -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DDIRECTIONAL_BUILD_TESTS=ON `
+            -DDIRECTIONAL_ENABLE_GMP=ON `
+            -DDIRECTIONAL_ENABLE_PARDISO=OFF `
+            -DDIRECTIONAL_WARNINGS_AS_ERRORS=ON
+
+      - name: Build the selected test executables
+        shell: pwsh
+        run: |
+          $targets = (Get-Content "$env:RUNNER_TEMP\test-reports\selection\executables.txt") -split ' '
+          cmake --build "$env:RUNNER_TEMP\build" --parallel $env:NUMBER_OF_PROCESSORS --target $targets -- -k 0
+
+      - name: Run CMake configure and version checks
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\test-reports" | Out-Null
+          ctest --test-dir "$env:RUNNER_TEMP\build" -j $env:NUMBER_OF_PROCESSORS `
+            -R "^directional_(configure_gmp_[a-z-]+|version_single_source)$" `
+            --output-on-failure --timeout 900 `
+            --output-junit "$env:RUNNER_TEMP\test-reports\pr-gate-configure-junit.xml"
+          if ($LASTEXITCODE -ne 0) { throw "configure and version checks failed" }
+
+      - name: Run the smoke and targeted tests and compare with known failures
+        if: always()
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          # Same gate as Linux; the Windows known-failure list is its own file.
+          $sel = "$env:RUNNER_TEMP\test-reports\selection"
+          python "$env:GITHUB_WORKSPACE\.github\scripts\ci_selection.py" expand `
+            --out $sel --build-dir "$env:RUNNER_TEMP\build" --summary "$env:GITHUB_STEP_SUMMARY"
+          if ($LASTEXITCODE -ne 0) { throw "selection expansion failed" }
+          $executables = (Get-Content "$sel\executables.txt") -join ' '
+          $filter = (Get-Content "$sel\selected-filter.txt") -join ''
+          python "$env:GITHUB_WORKSPACE\.github\scripts\pr_gate.py" `
+            --platform Windows `
+            --build-dir "$env:RUNNER_TEMP\build" `
+            --known "$env:GITHUB_WORKSPACE\cmake\windows-pr-gate-known-failures.txt" `
+            --report-dir "$env:RUNNER_TEMP\test-reports\gtest" `
+            --executables "$executables" `
+            --gtest-filter "$filter" `
+            --jobs $env:NUMBER_OF_PROCESSORS --timeout 900
+          if ($LASTEXITCODE -ne 0) { throw "PR gate failed" }
+
+      - name: Record test labels
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\test-reports" | Out-Null
+          ctest --test-dir "$env:RUNNER_TEMP\build" --show-only=json-v1 > "$env:RUNNER_TEMP\test-reports\ctest-tests.json"
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-report
+          path: ${{ runner.temp }}/test-reports/
+          if-no-files-found: warn
+          retention-days: 30

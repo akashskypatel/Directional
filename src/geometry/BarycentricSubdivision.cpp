@@ -14,9 +14,10 @@ void barycentric_subdivision(const Eigen::MatrixXd& V,
 
     FFine.resize(3*F.rows(),3);
     for (int i=0;i<F.rows();i++){
-        FFine.row(3*i)<<F(i,0), F(i,1), V.rows()+i;
-        FFine.row(3*i+1)<<F(i,1), F(i,2), V.rows()+i;
-        FFine.row(3*i+2)<<F(i,2), F(i,0), V.rows()+i;
+        const int centroid = static_cast<int>(V.rows()+i);
+        FFine.row(3*i)<<F(i,0), F(i,1), centroid;
+        FFine.row(3*i+1)<<F(i,1), F(i,2), centroid;
+        FFine.row(3*i+2)<<F(i,2), F(i,0), centroid;
     }
 
 }

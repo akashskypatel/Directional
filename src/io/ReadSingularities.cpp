@@ -27,7 +27,7 @@ bool read_singularities(const std::string &fileName,
         f.close();
         return f.fail();
     }
-    catch (std::exception e)
+    catch (const std::exception &)
     {
         return false;
     }
@@ -58,7 +58,7 @@ bool read_singularities(const std::string &fileName,
         field.set_singularities(singElements, singIndices);
         return f.fail();
     }
-    catch (std::exception e)
+    catch (const std::exception &)
     {
         return false;
     }

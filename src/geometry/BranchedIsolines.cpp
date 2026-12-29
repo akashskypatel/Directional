@@ -14,7 +14,7 @@ void branched_isolines(const Eigen::MatrixXd& V,
                               Eigen::VectorXi& funcNum)
 {
 
-    int N = NFunction.cols();
+    Eigen::Index N = NFunction.cols();
     int jumps = (N%2 == 0 ? 2 : 1);
     Eigen::MatrixXd isoVPart, isoNPart;
     Eigen::MatrixXi isoEPart, isoOrigEPart;
@@ -23,8 +23,8 @@ void branched_isolines(const Eigen::MatrixXd& V,
         Eigen::VectorXd currFunc = NFunction.col(i);
         directional::isolines(V,F, currFunc, 100, isoVPart, isoEPart, isoOrigEPart, isoNPart);
 
-        int oldVSize = isoV.rows();
-        int oldESize = isoE.rows();
+        int oldVSize = static_cast<int>(isoV.rows());
+        int oldESize = static_cast<int>(isoE.rows());
         isoV.conservativeResize(oldVSize+isoVPart.rows(),3);
         isoE.conservativeResize(oldESize+isoEPart.rows(),2);
         isoOrigE.conservativeResize(oldESize+isoOrigEPart.rows(),3);

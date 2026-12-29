@@ -23,7 +23,7 @@ inline void sparse_identity(const int numRows,
     eyeMat.resize(numRows, numCols);
     std::vector<Eigen::Triplet<T>> eyeMatTris;
     for (int i=0;i<(numRows < numCols ? numRows : numCols);i++)
-        eyeMatTris.push_back(Eigen::Triplet<T>(i, i, 1.0));
+        eyeMatTris.push_back(Eigen::Triplet<T>(i, i, static_cast<T>(1.0)));
     eyeMat.setFromTriplets(eyeMatTris.begin(), eyeMatTris.end());
 }
 
