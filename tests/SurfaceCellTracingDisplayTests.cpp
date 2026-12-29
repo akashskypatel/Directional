@@ -2909,14 +2909,14 @@ TEST(RegionSquareMap, RepeatedMapsAreEqual) {
   EXPECT_TRUE(map_sphere_regions(*inputs) == *sphere_square_maps());
 }
 
-// Every sphere region maps, to the same positions, within an eighth of the
-// default work limit: the sphere keeps at least an eightfold margin.
-TEST(RegionSquareMap, EverySphereRegionMapsWithinAnEighthOfTheWorkLimit) {
+// Every sphere region maps, to the same positions, within a sixteenth of the
+// default work limit: the sphere keeps at least a sixteenfold margin.
+TEST(RegionSquareMap, EverySphereRegionMapsWithinASixteenthOfTheWorkLimit) {
   const auto inputs = sphere_region_inputs();
   ASSERT_TRUE(inputs.has_value());
   ASSERT_TRUE(sphere_square_maps().has_value());
   const auto maps =
-      map_sphere_regions(*inputs, directional::geometry::kRegionSquareMapWorkLimit / 8U);
+      map_sphere_regions(*inputs, directional::geometry::kRegionSquareMapWorkLimit / 16U);
   ASSERT_EQ(8U, maps.size());
   for (std::size_t r = 0U; r < maps.size(); ++r) {
     SCOPED_TRACE(::testing::Message() << "region=" << r);
@@ -10903,28 +10903,32 @@ void expect_map_scaling_row(const std::size_t m, const bool hashOrdered,
 // for the weights (n = (m - 1)^2), plus (1 + |u|)(1 + |v|) for every exact
 // operation on u and v in the elimination, the back substitution and the
 // certificate (kRegionSquareMapWorkLimit). The charges are those of an exact
-// replay of the solve, which reproduces the unit-per-operation counts these
-// rows measured before (398, 2883, 23112, 434, 3416 and 27429). Fails if the
+// replay of the solve with 48-bit weights, which reproduces the program's
+// charge for each row and refuses one unit less. (With 32-bit weights the
+// same rows cost 59690, 1674978, 46418764, 64031, 2073330 and 90948797.)
+// The unit-per-operation counts these rows measured before (398, 2883, 23112,
+// 434, 3416 and 27429) are unchanged in meaning. Fails if the
 // map spends another amount, if its image is not certified, or if it builds
 // another number of free vertices.
-TEST(RegionSquareMapScaling, RowOrderedDiscOfSide4) { expect_map_scaling_row(4U, false, 59690U); }
+TEST(RegionSquareMapScaling, RowOrderedDiscOfSide4) { expect_map_scaling_row(4U, false, 106624U); }
 TEST(RegionSquareMapScaling, RowOrderedDiscOfSide6) {
-  expect_map_scaling_row(6U, false, 1674978U);
+  expect_map_scaling_row(6U, false, 3190806U);
 }
 TEST(RegionSquareMapScaling, RowOrderedDiscOfSide9) {
-  expect_map_scaling_row(9U, false, 46418764U);
+  expect_map_scaling_row(9U, false, 92754310U);
 }
-TEST(RegionSquareMapScaling, HashOrderedDiscOfSide4) { expect_map_scaling_row(4U, true, 64031U); }
+TEST(RegionSquareMapScaling, HashOrderedDiscOfSide4) { expect_map_scaling_row(4U, true, 114722U); }
 TEST(RegionSquareMapScaling, HashOrderedDiscOfSide6) {
-  expect_map_scaling_row(6U, true, 2073330U);
+  expect_map_scaling_row(6U, true, 4005702U);
 }
 TEST(RegionSquareMapScaling, HashOrderedDiscOfSide9) {
-  expect_map_scaling_row(9U, true, 90948797U);
+  expect_map_scaling_row(9U, true, 180992504U);
 }
 
 // At one unit per operation the side-14 row-ordered disc cost 226563 units,
 // far within the default limit, although its exact positions reach 6411-bit
-// denominators. Its size-aware charge is 1782037562 units, beyond the limit.
+// denominators. Its size-aware charge is 3551959467 units with 48-bit weights,
+// beyond the default limit of 2^31 units.
 TEST(RegionSquareMapScaling, RowOrderedDiscOfSide14IsRefusedAtTheDefaultWorkLimit) {
   const GridDiscInputs inputs = grid_disc_inputs(14U, false);
   const auto result = directional::geometry::map_region_to_unit_square(

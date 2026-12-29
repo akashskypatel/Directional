@@ -1136,7 +1136,7 @@ RegionQuadSupportCharge.SphereRegion5IsPublished 11.328 -
 RegionQuadSupportCharge.SphereRegion6IsPublished 12.791 -
 RegionQuadSupportCharge.SphereRegion7IsPublished 6.064 -
 RegionSquareMap.EverySphereRegionMapsOntoTheUnitSquareWithACertifiedImage 0.229 -
-RegionSquareMap.EverySphereRegionMapsWithinAnEighthOfTheWorkLimit 0.205 -
+RegionSquareMap.EverySphereRegionMapsWithinASixteenthOfTheWorkLimit 0.205 -
 RegionSquareMap.NoGenusRegionReachesTheMap 0.000 -
 RegionSquareMap.RefusesADegenerateSourceNeighbourhood 0.030 -
 RegionSquareMap.RefusesEachTamperForItsOwnReason 0.056 -

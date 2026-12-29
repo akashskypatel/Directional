@@ -82,8 +82,10 @@ using RegionSquareMapResult = std::variant<RegionSquareMap, RegionSquareMapFailu
  * limbs of w's numerator plus that of its denominator: GMP's rational
  * arithmetic on u and v costs at most a constant times that product, so the
  * limit bounds the cost of the exact solve however large its numbers grow.
+ * It is 2^31 because the weights carry 48 bits, which raises the charges of
+ * the same maps; the RegionSquareMapScaling tests pin those charges.
  */
-inline constexpr std::size_t kRegionSquareMapWorkLimit = std::size_t{1} << 30U;
+inline constexpr std::size_t kRegionSquareMapWorkLimit = std::size_t{1} << 31U;
 
 /**
  * Maps a triangulated region onto the unit square. Side k runs from square

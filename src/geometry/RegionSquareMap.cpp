@@ -133,10 +133,10 @@ RegionSquareMapFailure refused(const Reason reason, const authority::NetworkRegi
 }
 
 // Leading bits kept in each rounded square root and weight: each weight is
-// within a relative error of 2^-29 of the exact mean-value weight of the
-// evaluated positions, and short enough that the exact solve and the quad
+// within a relative error of 2^-(kWeightBits - 3) of the exact mean-value weight
+// of the evaluated positions, and short enough that the exact solve and the quad
 // support's exact location stay small.
-constexpr long kWeightBits = 32;
+constexpr long kWeightBits = 48;
 
 long bit_length(const mpz_class &value) {
   return static_cast<long>(mpz_sizeinbase(value.get_mpz_t(), 2));
