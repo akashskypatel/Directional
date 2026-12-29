@@ -86,7 +86,7 @@ This table is updated as cards change state. Cards not listed here are not start
 
 ### Fixture status
 
-A fixture counts as producing only when the auto-generated field also gives a quad mesh. At commit c8e2420cf:
+A fixture counts as producing only when the auto-generated field also gives a quad mesh. At commit f7dabe217:
 
 | Fixture | Status | Visual approval |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ A fixture counts as producing only when the auto-generated field also gives a qu
 | multi_face_seam | Producing with both fields | Approved |
 | thin_bent_tube | Producing with both fields | Not yet approved |
 | sphere_prescribed | Producing with both fields | Not yet approved |
-| torus | Refused with the auto-generated field | Not applicable |
+| torus | Producing with both fields | Approved |
 | genus_two | Refused with the auto-generated field | Not applicable |
 | mechanical_feature | Refused with the auto-generated field | Not applicable |
 | bunny_1k_random | Refused with the auto-generated field | Not applicable |
