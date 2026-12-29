@@ -3050,10 +3050,18 @@ std::optional<directional::geometry::EmbeddedFourSidedDisc> region_embedding(
   return *disc;
 }
 
+// The prescribed sphere's source points, which every sphere locate call reads.
+directional::geometry::SourcePointPublisher sphere_source_publisher() {
+  const auto &mesh = prescribed_sphere_run().mesh;
+  return directional::geometry::SourcePointPublisher(mesh.V, mesh.F);
+}
+
 std::optional<std::vector<RegionQuadSupportResult>> support_sphere_regions(
     const SphereRegionInputs &inputs, const std::vector<RegionSquareMapResult> &maps,
     const std::size_t workLimit = directional::geometry::kRegionQuadSupportWorkLimit) {
   const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  const directional::geometry::SourcePointPublisher publisher(
+      prescribed_sphere_run().mesh.V, prescribed_sphere_run().mesh.F);
   std::vector<RegionQuadSupportResult> supports;
   for (std::size_t r = 0U; r < inputs.triangulations.size(); ++r) {
     const auto *map = std::get_if<RegionSquareMap>(&maps[r]);
@@ -3062,7 +3070,7 @@ std::optional<std::vector<RegionQuadSupportResult>> support_sphere_regions(
     supports.push_back(directional::geometry::locate_region_quad_vertices(
         *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline,
         inputs.schedules[r], inputs.sides[r], inputs.triangulations[r], *map, *embedded,
-        workLimit));
+        publisher, workLimit));
   }
   return supports;
 }
@@ -3273,6 +3281,8 @@ TEST(RegionQuadSupport, RefusesEachTamperForItsOwnReason) {
   const auto &maps = sphere_square_maps();
   ASSERT_TRUE(maps.has_value());
   const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
+  const directional::geometry::SourcePointPublisher publisher(
+      prescribed_sphere_run().mesh.V, prescribed_sphere_run().mesh.F);
   const auto limited = support_sphere_regions(*inputs, *maps, 1U);
   ASSERT_TRUE(limited.has_value());
   for (const auto &result : *limited) {
@@ -3340,7 +3350,7 @@ TEST(RegionQuadSupport, RefusesEachTamperForItsOwnReason) {
       const auto result = directional::geometry::locate_region_quad_vertices(
           *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline,
           inputs->schedules[r], sides, tampered, std::get<RegionSquareMap>(tamperedMap),
-          *embedded);
+          *embedded, publisher);
       const auto *failure = std::get_if<QuadVertexSupportFailure>(&result);
       ASSERT_NE(nullptr, failure);
       EXPECT_EQ(QuadVertexSupportFailureReason::BoundaryNotConforming, failure->reason)
@@ -3684,7 +3694,7 @@ RegionQuadSupportResult locate_first_region(
   const auto &snapshots = prescribed_sphere_run().result.surfaceCellContext.productSnapshots;
   return directional::geometry::locate_region_quad_vertices(
       *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, schedule,
-      location.inputs.sides.front(), triangulation, location.map, location.embedded, workLimit);
+      location.inputs.sides.front(), triangulation, location.map, location.embedded, sphere_source_publisher(), workLimit);
 }
 
 // Sphere region r's area + boxTests + boxedLocation + lift, the arithmetic
@@ -4753,7 +4763,8 @@ std::variant<RunAssembly, std::string> assemble_run(const FixtureRun &run) {
     if (square == nullptr || !embedded) return "square map " + square_map_failure_text(map);
     const auto support = directional::geometry::locate_region_quad_vertices(
         *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, inputs->schedules[r],
-        (*sides)[r], *triangulation, *square, *embedded);
+        (*sides)[r], *triangulation, *square, *embedded,
+        directional::geometry::SourcePointPublisher(run.mesh.V, run.mesh.F));
     const auto *located = std::get_if<RegionQuadSupport>(&support);
     if (located == nullptr) return "quad support " + quad_support_failure_text(support);
     assembly.supports.push_back(*located);
@@ -4923,7 +4934,7 @@ TEST(QuadAssemblyResourceAdmission, SupportDemandIsTheExactNumbersTheSupportHold
     return directional::geometry::locate_region_quad_vertices(
         *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, schedule,
         location->inputs.sides.front(), triangulation, location->map, location->embedded,
-        directional::geometry::kRegionQuadSupportWorkLimit, budget);
+        sphere_source_publisher(), directional::geometry::kRegionQuadSupportWorkLimit, budget);
   };
   QuadAssemblyResources exact = demand;
   exact.exactNumbers = held;
@@ -5118,7 +5129,7 @@ TEST(QuadAssemblyResourceAdmission, RefusesOverBudgetAggregatesAndStages) {
     return directional::geometry::locate_region_quad_vertices(
         *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline,
         inputs->schedules.front(), inputs->sides.front(), triangulation, *map, disc,
-        directional::geometry::kRegionQuadSupportWorkLimit, budget);
+        sphere_source_publisher(), directional::geometry::kRegionQuadSupportWorkLimit, budget);
   };
   const auto supportAt = locate(supportDemand);
   ASSERT_TRUE(std::holds_alternative<RegionQuadSupport>(supportAt));
@@ -6144,7 +6155,8 @@ TEST(AssembledQuadMeshGeometry, PositiveWeightPhiCounterfactualCensusIsPublished
     ASSERT_TRUE(embedded.has_value());
     const auto located = directional::geometry::locate_region_quad_vertices(
         *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, inputs->schedules[r],
-        inputs->sides[r], inputs->triangulations[r], *map, *embedded);
+        inputs->sides[r], inputs->triangulations[r], *map, *embedded,
+        sphere_source_publisher());
     const auto *support = std::get_if<RegionQuadSupport>(&located);
     ASSERT_NE(nullptr, support) << "region " << region << ' ' << quad_support_failure_text(located);
     std::cout << "PositiveWeightPhiRegion region=" << region << " freeVertices=" << map->freeVertices
@@ -6759,7 +6771,8 @@ TEST(RegionQuadMeshChain, ClassifiesEveryStageReasonAsTheDeclaredOutcome) {
            g::quad_vertex_support_failure_reason_name),
        {"input-mismatch", "missing-location", "ambiguous-location", "boundary-not-conforming",
         "work-limit-exceeded", "schedule-inconsistent", "inside-several-images",
-        "resource-budget-exceeded", "lifted-quad-not-positive", "lifted-quad-self-intersecting"},
+        "resource-budget-exceeded", "lifted-quad-not-positive", "lifted-quad-self-intersecting",
+        "interior-snap-on-boundary", "interior-snap-coincident"},
        {}},
       {Stage::Seams,
        emitted_reason_names<g::SeamReciprocityFailureReason>(
@@ -8408,7 +8421,8 @@ void publish_sphere_support_charge(const std::size_t r) {
   const auto &triangulation = inputs->triangulations[r];
   const auto located = directional::geometry::locate_region_quad_vertices(
       *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline, inputs->schedules[r],
-      inputs->sides[r], triangulation, *map, *embedded);
+      inputs->sides[r], triangulation, *map, *embedded,
+      sphere_source_publisher());
   const auto *support = std::get_if<RegionQuadSupport>(&located);
   ASSERT_NE(nullptr, support) << quad_support_failure_text(located);
   ASSERT_EQ(embedded->positions.size(), support->sourcePoints.size());
@@ -8581,7 +8595,7 @@ TEST(RegionQuadSupport, EverySphereRegionIsChargedItsReplayedArithmetic) {
       return directional::geometry::locate_region_quad_vertices(
           *snapshots.globalTopologyPlan, *snapshots.globalConformityBaseline,
           inputs->schedules[r], inputs->sides[r], inputs->triangulations[r], *map, *embedded,
-          workLimit);
+          sphere_source_publisher(), workLimit);
     };
     const auto refusal = [&](const std::size_t workLimit) {
       const auto result = locate(workLimit);
@@ -14639,3 +14653,155 @@ TEST(RegionQuadLiftReference, RefusesAnOutlineQuadWithoutTheFill) {
   expect_refused_as_not_positive(outline_lift(outline_vertices({1, 1, 0}, {0, 1, 0}), source.F, source,
                                               {0U, 1U, 2U, 3U}, false));
 }
+
+namespace {
+
+namespace authority = directional::authority;
+
+// The one-triangle source mesh of the publication tests: corners (0,0,0),
+// (1,0,0) and (0,1,0). Its smallest altitude is 1/sqrt(2), so every threshold
+// is 2^-38 times the longest edge, sqrt(2), plus its 4 DBL_EPSILON term: about
+// 5.1e-12 for a vertex of the triangle, and about 5.1e-12 + 8.9e-16 for an edge
+// whose endpoints have norm 1.
+struct PublicationTriangle {
+  Eigen::MatrixXd V{3, 3};
+  Eigen::MatrixXi F{1, 3};
+  PublicationTriangle() {
+    V << 0, 0, 0, 1, 0, 0, 0, 1, 0;
+    F << 0, 1, 2;
+  }
+};
+
+authority::SourceVertexId publication_vertex(const std::int64_t index) {
+  return authority::SourceVertexId::from_index(index, 3).value();
+}
+
+authority::FieldExactRational publication_rational(const double value) {
+  return authority::FieldExactRational::from_double_exact(value).value();
+}
+
+// The barycentric point (b0, b1, b2) of the triangle, exact in its binary64 weights.
+authority::ExactSourcePoint publication_face_point(const double b0, const double b1,
+                                                   const double b2) {
+  const auto face = authority::SourceFaceTopologyKey::make(
+                        {publication_vertex(0), publication_vertex(1), publication_vertex(2)})
+                        .value();
+  return authority::ExactSourceFacePoint{
+      face, {publication_rational(b0), publication_rational(b1), publication_rational(b2)}};
+}
+
+authority::SourceEdgeTopologyKey publication_edge(const std::int64_t a, const std::int64_t b) {
+  return authority::SourceEdgeTopologyKey::make(publication_vertex(a), publication_vertex(b))
+      .value();
+}
+
+} // namespace
+
+TEST(SourcePointPublisher, VertexWithinItsThresholdPublishesTheVertex) {
+  const PublicationTriangle mesh;
+  const directional::geometry::SourcePointPublisher publisher(mesh.V, mesh.F);
+  // The point is 1e-12 from corner 1, inside the threshold of about 5.1e-12.
+  const auto published = publisher.publish(publication_face_point(1e-12, 1.0 - 1e-12, 0.0));
+  ASSERT_TRUE(std::holds_alternative<authority::SourceVertexId>(published));
+  EXPECT_EQ(publication_vertex(1), std::get<authority::SourceVertexId>(published));
+}
+
+TEST(SourcePointPublisher, VertexBeyondItsThresholdIsNotPublishedOnTheVertex) {
+  const PublicationTriangle mesh;
+  const directional::geometry::SourcePointPublisher publisher(mesh.V, mesh.F);
+  // 1e-11 from corner 1 lies outside the threshold, and on edge (0,1), so it
+  // publishes on that edge at its own parameter.
+  const double u = 1.0 - 1e-11;
+  const auto published = publisher.publish(publication_face_point(1.0 - u, u, 0.0));
+  ASSERT_TRUE(std::holds_alternative<authority::ExactSourceEdgePoint>(published));
+  const auto &edge = std::get<authority::ExactSourceEdgePoint>(published);
+  EXPECT_EQ(publication_edge(0, 1), edge.edge);
+  EXPECT_EQ(publication_rational(u), edge.parameter);
+}
+
+TEST(SourcePointPublisher, EdgeWithinItsThresholdPublishesTheFootAtItsParameter) {
+  const PublicationTriangle mesh;
+  const directional::geometry::SourcePointPublisher publisher(mesh.V, mesh.F);
+  // The point is (0.5, 1e-12): 1e-12 from edge (0,1), whose foot is at 1/2.
+  const auto published = publisher.publish(publication_face_point(0.5 - 1e-12, 0.5, 1e-12));
+  ASSERT_TRUE(std::holds_alternative<authority::ExactSourceEdgePoint>(published));
+  const auto &edge = std::get<authority::ExactSourceEdgePoint>(published);
+  EXPECT_EQ(publication_edge(0, 1), edge.edge);
+  EXPECT_EQ(authority::FieldExactRational::from_ratio(1, 2).value(), edge.parameter);
+}
+
+TEST(SourcePointPublisher, EdgeBeyondItsThresholdKeepsThePoint) {
+  const PublicationTriangle mesh;
+  const directional::geometry::SourcePointPublisher publisher(mesh.V, mesh.F);
+  // 1e-11 from edge (0,1) lies outside its threshold, so the point is kept as it is.
+  const auto point = publication_face_point(0.5 - 1e-11, 0.5, 1e-11);
+  EXPECT_EQ(point, publisher.publish(point));
+}
+
+TEST(SourcePointPublisher, TwoEdgesAtEqualDistancePublishTheLowerEdge) {
+  const PublicationTriangle mesh;
+  const directional::geometry::SourcePointPublisher publisher(mesh.V, mesh.F);
+  // The point (a, a) is equally far from edges (0,1) and (0,2), with feet on
+  // both. Its distance a is the threshold of edge (0,1), an inclusive bound,
+  // and exceeds the threshold of corner 0, so no vertex takes it. The
+  // thresholds come from the shared function; the candidate corners are the triangle.
+  using Corners = std::array<Eigen::Vector3d, 3>;
+  const std::vector<Corners> fan{{mesh.V.row(0).transpose(), mesh.V.row(1).transpose(),
+                                  mesh.V.row(2).transpose()}};
+  const double edgeThreshold = directional::geometry::surface_cell_tracing_detail::coincidence_feature_threshold(fan, 1.0);
+  const double vertexThreshold = directional::geometry::surface_cell_tracing_detail::coincidence_feature_threshold(fan, 0.0);
+  ASSERT_LT(vertexThreshold, edgeThreshold);
+  const double a = edgeThreshold;
+  const auto published = publisher.publish(publication_face_point(1.0 - 2.0 * a, a, a));
+  ASSERT_TRUE(std::holds_alternative<authority::ExactSourceEdgePoint>(published));
+  const auto &edge = std::get<authority::ExactSourceEdgePoint>(published);
+  EXPECT_EQ(publication_edge(0, 1), edge.edge);
+  EXPECT_EQ(publication_rational(a), edge.parameter);
+}
+
+TEST(RegionQuadSupportInteriorSnap, InteriorVertexPublishedOntoTheOutlineIsRefused) {
+  // Quad vertices 0 and 1 are on the outline, at corners 0 and 1; vertex 2 is
+  // interior, located near corner 1 and published on it.
+  const std::vector<authority::ExactSourcePoint> located{
+      publication_vertex(0), publication_vertex(1), publication_face_point(1e-12, 1.0 - 1e-12, 0.0)};
+  const std::vector<authority::ExactSourcePoint> published{
+      publication_vertex(0), publication_vertex(1), publication_vertex(1)};
+  const auto refusal = directional::geometry::interior_snap_refusal(
+      authority::NetworkRegionId::from_index(3, 8U).value(), located, published,
+      {false, false, true}, {0, 1});
+  ASSERT_TRUE(refusal.has_value());
+  EXPECT_EQ(directional::geometry::QuadVertexSupportFailureReason::InteriorSnapOnBoundary,
+            refusal->reason);
+  EXPECT_EQ(std::optional<std::size_t>(2U), refusal->quadVertex);
+}
+
+TEST(RegionQuadSupportInteriorSnap, InteriorVertexSharingAnotherQuadPointIsRefused) {
+  // Vertex 0 is on the outline, published at the middle of edge (0,1). Vertices
+  // 1 and 2 are interior and snap to the same point of edge (1,2), which is not
+  // on the outline.
+  const auto shared = authority::ExactSourceEdgePoint{publication_edge(1, 2),
+                                                      publication_rational(0.3)};
+  const std::vector<authority::ExactSourcePoint> located{
+      authority::ExactSourceEdgePoint{publication_edge(0, 1), publication_rational(0.5)},
+      publication_face_point(0.2, 0.5, 0.3), publication_face_point(0.1, 0.6, 0.3)};
+  const std::vector<authority::ExactSourcePoint> published{
+      authority::ExactSourceEdgePoint{publication_edge(0, 1), publication_rational(0.5)}, shared,
+      shared};
+  const auto refusal = directional::geometry::interior_snap_refusal(
+      authority::NetworkRegionId::from_index(3, 8U).value(), located, published,
+      {false, true, true}, {0});
+  ASSERT_TRUE(refusal.has_value());
+  EXPECT_EQ(directional::geometry::QuadVertexSupportFailureReason::InteriorSnapCoincident,
+            refusal->reason);
+  EXPECT_EQ(std::optional<std::size_t>(1U), refusal->quadVertex);
+}
+
+TEST(RegionQuadSupportInteriorSnap, UnsnappedInteriorVerticesAreNotRefused) {
+  const std::vector<authority::ExactSourcePoint> located{
+      publication_vertex(0), publication_vertex(1), publication_face_point(0.2, 0.5, 0.3)};
+  EXPECT_FALSE(directional::geometry::interior_snap_refusal(
+                   authority::NetworkRegionId::from_index(3, 8U).value(), located, located,
+                   {false, false, true}, {0, 1})
+                   .has_value());
+}
+

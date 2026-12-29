@@ -271,10 +271,11 @@ RegionQuadChainResult build_region_quad_mesh(
   }
   run.complete(Stage::Discs);
 
+  const SourcePointPublisher publisher(sourceVertices, sourceFaces);
   for (std::size_t r = 0U; r < products.triangulations.size(); ++r) {
     auto support = locate_region_quad_vertices(topology, baseline, products.schedules[r],
                                                products.sides[r], products.triangulations[r],
-                                               products.maps[r], products.discs[r]);
+                                               products.maps[r], products.discs[r], publisher);
     if (const auto *failure = std::get_if<QuadVertexSupportFailure>(&support)) {
       return run.failed(Stage::QuadSupports,
                         quad_vertex_support_failure_reason_name(failure->reason), failure->region);

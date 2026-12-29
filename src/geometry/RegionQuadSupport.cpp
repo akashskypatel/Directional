@@ -9,6 +9,7 @@
 #include <variant>
 
 #include <directional/geometry/AssembledQuadMeshGeometry.h>
+#include <directional/geometry/SurfaceCellTracing.h>
 
 namespace directional::geometry {
 namespace {
@@ -266,16 +267,216 @@ const char *quad_vertex_support_failure_reason_name(
     return "lifted-quad-not-positive";
   case Reason::LiftedQuadSelfIntersecting:
     return "lifted-quad-self-intersecting";
+  case Reason::InteriorSnapOnBoundary:
+    return "interior-snap-on-boundary";
+  case Reason::InteriorSnapCoincident:
+    return "interior-snap-coincident";
   }
   return "unknown";
+}
+
+namespace {
+
+Vector exact_vertex_position(const Eigen::MatrixXd &vertices,
+                             const authority::SourceVertexId vertex) {
+  return exact_vector(vertices.row(static_cast<Eigen::Index>(vertex.index())).transpose());
+}
+
+Vector exact_difference(const Vector &a, const Vector &b) {
+  return {a[0] - b[0], a[1] - b[1], a[2] - b[2]};
+}
+
+mpq_class exact_dot(const Vector &a, const Vector &b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+// The exact square of a threshold, which is a double.
+mpq_class exact_square(const double threshold) {
+  const mpq_class value(threshold);
+  return value * value;
+}
+
+Vector exact_position(const Eigen::MatrixXd &vertices, const authority::ExactSourcePoint &point) {
+  if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+    return exact_vertex_position(vertices, *vertex);
+  }
+  if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+    const mpq_class t = rational_value(edge->parameter);
+    const Vector first = exact_vertex_position(vertices, edge->edge.first());
+    const Vector second = exact_vertex_position(vertices, edge->edge.second());
+    return {first[0] + t * (second[0] - first[0]), first[1] + t * (second[1] - first[1]),
+            first[2] + t * (second[2] - first[2])};
+  }
+  const auto &face = std::get<authority::ExactSourceFacePoint>(point);
+  Vector position{mpq_class(0), mpq_class(0), mpq_class(0)};
+  for (std::size_t k = 0U; k < 3U; ++k) {
+    const mpq_class weight = rational_value(face.barycentric[k]);
+    const Vector corner = exact_vertex_position(vertices, face.face.vertices()[k]);
+    for (std::size_t d = 0U; d < 3U; ++d) position[d] += weight * corner[d];
+  }
+  return position;
+}
+
+} // namespace
+
+// The published point of a located point, its outline features, and the
+// refusals of an interior vertex that snapped onto the outline or onto
+// another quad vertex's point.
+std::optional<QuadVertexSupportFailure>
+interior_snap_refusal(const authority::NetworkRegionId region, const std::vector<Point> &located,
+                      const std::vector<Point> &published, const std::vector<bool> &interior,
+                      const std::vector<std::size_t> &boundary) {
+  std::set<authority::SourceVertexId> outlineVertices;
+  std::set<authority::SourceEdgeTopologyKey> outlineEdges;
+  for (const std::size_t q : boundary) {
+    if (const auto *vertex = std::get_if<authority::SourceVertexId>(&published[q])) {
+      outlineVertices.insert(*vertex);
+    } else if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&published[q])) {
+      outlineEdges.insert(edge->edge);
+    }
+  }
+  std::map<Point, std::size_t> owners;
+  for (const Point &point : published) ++owners[point];
+  for (std::size_t q = 0U; q < published.size(); ++q) {
+    if (!interior[q] || published[q] == located[q]) continue;
+    const Point &point = published[q];
+    bool onOutline = false;
+    if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+      onOutline = outlineVertices.count(*vertex) != 0U;
+    } else if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+      onOutline = outlineEdges.count(edge->edge) != 0U;
+    }
+    if (onOutline) return refused(Reason::InteriorSnapOnBoundary, region, q);
+    if (owners[point] > 1U) return refused(Reason::InteriorSnapCoincident, region, q);
+  }
+  return std::nullopt;
+}
+
+SourcePointPublisher::SourcePointPublisher(const Eigen::MatrixXd &sourceVertices,
+                                           const Eigen::MatrixXi &sourceFaces)
+    : vertices_(sourceVertices) {
+  // The candidate triangles of each vertex and edge: every triangle that holds it.
+  using Corners = std::array<Eigen::Vector3d, 3>;
+  std::map<authority::SourceVertexId, std::vector<Corners>> vertexFan;
+  std::map<authority::SourceEdgeTopologyKey, std::vector<Corners>> edgeFan;
+  for (Eigen::Index f = 0; f < sourceFaces.rows(); ++f) {
+    std::vector<authority::SourceVertexId> ids;
+    Corners corners{};
+    for (Eigen::Index k = 0; k < 3; ++k) {
+      const auto index = static_cast<std::int64_t>(sourceFaces(f, k));
+      ids.push_back(authority::SourceVertexId::from_index(
+                        index, static_cast<std::size_t>(sourceVertices.rows()))
+                        .value());
+      corners[static_cast<std::size_t>(k)] = sourceVertices.row(index).transpose();
+    }
+    for (const authority::SourceVertexId &id : ids) vertexFan[id].push_back(corners);
+    for (std::size_t a = 0U; a < 3U; ++a) {
+      for (std::size_t b = a + 1U; b < 3U; ++b) {
+        edgeFan[authority::SourceEdgeTopologyKey::make(ids[a], ids[b]).value()].push_back(corners);
+      }
+    }
+  }
+  for (const auto &[vertex, fan] : vertexFan) {
+    const double norm = sourceVertices.row(static_cast<Eigen::Index>(vertex.index())).norm();
+    vertexThreshold_.emplace(vertex,
+                             surface_cell_tracing_detail::coincidence_feature_threshold(fan, norm));
+  }
+  for (const auto &[edge, fan] : edgeFan) {
+    const double norm = std::max(
+        sourceVertices.row(static_cast<Eigen::Index>(edge.first().index())).norm(),
+        sourceVertices.row(static_cast<Eigen::Index>(edge.second().index())).norm());
+    edgeThreshold_.emplace(edge,
+                           surface_cell_tracing_detail::coincidence_feature_threshold(fan, norm));
+  }
+}
+
+authority::ExactSourcePoint
+SourcePointPublisher::publish(const authority::ExactSourcePoint &point) const {
+  if (std::holds_alternative<authority::SourceVertexId>(point)) return point;
+  const Vector x = exact_position(vertices_, point);
+
+  std::vector<authority::SourceVertexId> ends;
+  std::vector<authority::SourceEdgeTopologyKey> edges;
+  if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+    ends = {edge->edge.first(), edge->edge.second()};
+    edges = {edge->edge};
+  } else {
+    const auto &corners = std::get<authority::ExactSourceFacePoint>(point).face.vertices();
+    ends = {corners[0], corners[1], corners[2]};
+    edges = {authority::SourceEdgeTopologyKey::make(corners[0], corners[1]).value(),
+             authority::SourceEdgeTopologyKey::make(corners[1], corners[2]).value(),
+             authority::SourceEdgeTopologyKey::make(corners[0], corners[2]).value()};
+  }
+
+  // (A) The nearest candidate vertex within its threshold, ties to the lowest id.
+  std::optional<authority::SourceVertexId> vertex;
+  mpq_class vertexDistance;
+  for (const authority::SourceVertexId &w : ends) {
+    const mpq_class distance =
+        exact_dot(exact_difference(x, exact_vertex_position(vertices_, w)),
+                  exact_difference(x, exact_vertex_position(vertices_, w)));
+    if (distance > exact_square(vertexThreshold_.at(w))) continue;
+    if (!vertex || distance < vertexDistance || (distance == vertexDistance && w < *vertex)) {
+      vertex = w;
+      vertexDistance = distance;
+    }
+  }
+  if (vertex) return *vertex;
+
+  // (B) The nearest candidate edge whose foot lies on it within its threshold.
+  struct Foot {
+    authority::SourceEdgeTopologyKey edge;
+    mpq_class parameter;
+    mpq_class distance;
+  };
+  std::optional<Foot> foot;
+  for (const authority::SourceEdgeTopologyKey &edge : edges) {
+    const Vector a = exact_vertex_position(vertices_, edge.first());
+    const Vector ab = exact_difference(exact_vertex_position(vertices_, edge.second()), a);
+    const Vector ax = exact_difference(x, a);
+    const mpq_class abSquared = exact_dot(ab, ab);
+    if (abSquared == 0) continue;
+    const mpq_class axAb = exact_dot(ax, ab);
+    const mpq_class parameter = axAb / abSquared;
+    if (parameter < 0 || parameter > 1) continue;
+    const mpq_class distance = exact_dot(ax, ax) - parameter * axAb;
+    if (distance > exact_square(edgeThreshold_.at(edge))) continue;
+    if (!foot || distance < foot->distance ||
+        (distance == foot->distance && edge < foot->edge)) {
+      foot = Foot{edge, parameter, distance};
+    }
+  }
+  if (!foot) return point;
+
+  // A foot within a vertex threshold of an end of its edge publishes that end.
+  const Vector a = exact_vertex_position(vertices_, foot->edge.first());
+  const Vector ab = exact_difference(exact_vertex_position(vertices_, foot->edge.second()), a);
+  Vector footPosition{a[0] + foot->parameter * ab[0], a[1] + foot->parameter * ab[1],
+                      a[2] + foot->parameter * ab[2]};
+  std::optional<authority::SourceVertexId> end;
+  mpq_class endDistance;
+  for (const authority::SourceVertexId &w : {foot->edge.first(), foot->edge.second()}) {
+    const Vector difference = exact_difference(footPosition, exact_vertex_position(vertices_, w));
+    const mpq_class distance = exact_dot(difference, difference);
+    if (distance > exact_square(vertexThreshold_.at(w))) continue;
+    if (!end || distance < endDistance || (distance == endDistance && w < *end)) {
+      end = w;
+      endDistance = distance;
+    }
+  }
+  if (end) return *end;
+
+  const auto parameter = authority::FieldExactRational::from_exact_fraction(
+      EInt(foot->parameter.get_num()), EInt(foot->parameter.get_den()));
+  return authority::canonical_exact_source_edge_point(foot->edge, *parameter).value();
 }
 
 RegionQuadSupportResult locate_region_quad_vertices(
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
     const RegionFillTriangulation &triangulation, const RegionSquareMap &map,
-    const EmbeddedFourSidedDisc &embedded, const std::size_t workLimit,
-    const QuadAssemblyResources &budget) {
+    const EmbeddedFourSidedDisc &embedded, const SourcePointPublisher &publisher,
+    const std::size_t workLimit, const QuadAssemblyResources &budget) {
   const authority::NetworkRegionId region = triangulation.region;
   const auto &disc = embedded.disc;
   if (schedule.region != region || sides.region != region || map.region != region ||
@@ -379,6 +580,8 @@ RegionQuadSupportResult locate_region_quad_vertices(
   // Locate every quad vertex in every triangle image that holds it.
   RegionQuadSupport result{region, disc, {}};
   result.sourcePoints.reserve(disc.vertexCount);
+  std::vector<Point> locatedPoints;
+  locatedPoints.reserve(disc.vertexCount);
   for (std::size_t q = 0U; q < disc.vertexCount; ++q) {
     const FourSidedDiscPoint &p = embedded.positions[q];
     std::optional<Point> located;
@@ -468,7 +671,23 @@ RegionQuadSupportResult locate_region_quad_vertices(
     // Images of an embedding never overlap: a point strictly inside one
     // triangle image lies in no other, whatever the points agree on.
     if (strictlyInside >= 2U) return refused(Reason::InsideSeveralImages, region, q);
-    result.sourcePoints.push_back(std::move(*located));
+    locatedPoints.push_back(std::move(*located));
+  }
+
+  // Published points (DESIGN "Coincidence within rounding"): every quad vertex but
+  // a region corner, which is exact. An interior vertex that snapped may not land
+  // on the region's outline or on another quad vertex's point.
+  std::set<std::size_t> corners;
+  for (std::size_t k = 0U; k < 4U; ++k) corners.insert(disc.boundary[disc.sideStarts[k]]);
+  std::vector<bool> interior(disc.vertexCount, true);
+  for (const std::size_t q : disc.boundary) interior[q] = false;
+  for (std::size_t q = 0U; q < disc.vertexCount; ++q) {
+    result.sourcePoints.push_back(corners.count(q) != 0U ? locatedPoints[q]
+                                                         : publisher.publish(locatedPoints[q]));
+  }
+  if (auto refusal = interior_snap_refusal(region, locatedPoints, result.sourcePoints, interior,
+                                           disc.boundary)) {
+    return *refusal;
   }
 
   // Boundary conformity: corners and every breakpoint, exactly.
@@ -513,7 +732,8 @@ RegionQuadSupportResult locate_region_quad_vertices(
       const auto expected =
           breakpoint_source_point(baseline, found->second.first, found->second.second);
       const auto *point = std::get_if<Point>(&expected);
-      if (point == nullptr || *point != result.sourcePoints[vertex]) {
+      if (point == nullptr ||
+          publisher.publish(*point) != result.sourcePoints[vertex]) {
         return refused(Reason::BoundaryNotConforming, region, vertex);
       }
     }

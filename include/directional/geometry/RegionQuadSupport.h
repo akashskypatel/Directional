@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <variant>
 #include <vector>
@@ -64,6 +65,12 @@ enum class QuadVertexSupportFailureReason : std::uint8_t {
   /** Projected along the quad's source support normal, two opposite edges of
    *  the quad's emitted positions cross (certify_region_quad_lift). */
   LiftedQuadSelfIntersecting = 9,
+  /** An interior quad vertex's published point (DESIGN "Coincidence within
+   *  rounding") is a source vertex or edge of the region's boundary. */
+  InteriorSnapOnBoundary = 10,
+  /** An interior quad vertex's published point is the published point of
+   *  another quad vertex. */
+  InteriorSnapCoincident = 11,
 };
 
 [[nodiscard]] const char *quad_vertex_support_failure_reason_name(
@@ -78,6 +85,44 @@ struct QuadVertexSupportFailure {
 
   bool operator==(const QuadVertexSupportFailure &) const = default;
 };
+
+/**
+ * Publishes exact source points under DESIGN "Coincidence within rounding".
+ * Each source vertex and edge has the threshold of its candidate triangles,
+ * computed once from the source mesh. `publish` returns the published point of
+ * a point located on a source face or edge, the candidates being that face's
+ * corners and edges (or an edge point's ends and edge): (A) a candidate vertex
+ * within its threshold, nearest then lowest id; otherwise (B) a candidate edge
+ * whose perpendicular foot lies on it within the edge threshold, nearest then
+ * lowest edge, published as the foot unless an end of that edge is within its
+ * vertex threshold of the foot; otherwise (C) the point itself. Every
+ * comparison is exact.
+ */
+class SourcePointPublisher {
+public:
+  SourcePointPublisher(const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces);
+
+  [[nodiscard]] authority::ExactSourcePoint
+  publish(const authority::ExactSourcePoint &point) const;
+
+private:
+  Eigen::MatrixXd vertices_;
+  std::map<authority::SourceVertexId, double> vertexThreshold_;
+  std::map<authority::SourceEdgeTopologyKey, double> edgeThreshold_;
+};
+
+/**
+ * The first interior quad vertex, in disc order, whose published point differs
+ * from its located point and either lies on the region's outline (a source
+ * vertex or edge that a boundary vertex publishes onto; `boundary` lists the
+ * boundary vertices) or is also the published point of another quad vertex.
+ * Nothing when no snapped interior vertex is refused. `located`, `published`
+ * and `interior` are indexed by quad vertex.
+ */
+[[nodiscard]] std::optional<QuadVertexSupportFailure> interior_snap_refusal(
+    authority::NetworkRegionId region, const std::vector<authority::ExactSourcePoint> &located,
+    const std::vector<authority::ExactSourcePoint> &published, const std::vector<bool> &interior,
+    const std::vector<std::size_t> &boundary);
 
 /** The region's quads, and one canonical source point per quad vertex. */
 struct RegionQuadSupport {
@@ -126,7 +171,7 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
     const RegionBoundarySchedule &schedule, const RegionCornerSides &sides,
     const RegionFillTriangulation &triangulation, const RegionSquareMap &map,
-    const EmbeddedFourSidedDisc &embedded,
+    const EmbeddedFourSidedDisc &embedded, const SourcePointPublisher &publisher,
     std::size_t workLimit = kRegionQuadSupportWorkLimit,
     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
 
