@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <variant>
 #include <vector>
 
@@ -144,6 +145,26 @@ struct RegionQuadChainOutcome {
     const GlobalConformityBaselinePlan &baseline,
     const std::optional<RailCornerFacts> &railCorners = std::nullopt);
 
+/** The reason a rail seam scan refused: the name of the check that failed. */
+struct RailSeamScanFailure {
+  const char *reason = "";
+};
+
+/** The rail seam edges of a complex in seam order, or the refused check. */
+using RailSeamScanResult = std::variant<std::vector<RailSeamEdge>, RailSeamScanFailure>;
+
+/**
+ * The seam edges of `complex` whose span lies on a mandatory arc of `topology`,
+ * each with the hard rail and sharp source edge of that arc's mandatory edge.
+ * Seam edges of cut arcs carry no rail and are left out. Refuses with the first
+ * failed check: the seam's arc is missing from the plan, its mandatory edge is
+ * missing from `network`, the arc's source path is not exactly one source edge,
+ * or that edge differs from the mandatory edge's.
+ */
+[[nodiscard]] RailSeamScanResult scan_rail_seam_edges(const GlobalTopologyPlan &topology,
+                                                      const FieldAlignedCurveNetwork &network,
+                                                      const AssembledQuadComplex &complex);
+
 /**
  * Builds the region quad mesh from the plan snapshots: boundary schedules and
  * corner sides from the plan, then fill fragments, triangulation, square
@@ -170,6 +191,11 @@ struct RegionQuadChainOutcome {
  * the built quad supports before certify_seam_reciprocity. Each stage also
  * keeps its own entry admission. Nothing is printed. The pipeline calls this
  * only for a layout inside the declared domain (inside_region_quad_chain_domain).
+ * With `hardFeatureEdges` (the sharp source edges), the rail seam edges are
+ * scanned (scan_rail_seam_edges) and the assembled mesh carries their HardRail
+ * records and selected relation paths, with transitions read from `atlas`,
+ * which a layout with rail seam edges requires. Without them the sharp-edge
+ * evidence is not bound, as before.
  */
 [[nodiscard]] RegionQuadChainResult build_region_quad_mesh(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
@@ -177,7 +203,9 @@ struct RegionQuadChainOutcome {
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget,
     std::size_t separationWorkLimit = kRegionQuadSupportWorkLimit,
-    const std::optional<RailCornerFacts> &railCorners = std::nullopt);
+    const std::optional<RailCornerFacts> &railCorners = std::nullopt,
+    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges = nullptr,
+    const authority::FieldTransportAtlas *atlas = nullptr);
 
 /**
  * The surface-cell completion that a chain run offers in place of ordinary

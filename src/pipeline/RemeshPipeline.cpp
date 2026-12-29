@@ -15196,7 +15196,9 @@ remesh_from_raw_cross_field_single_pass(
                 meshWhole.V, meshWhole.F, *sourceTopologyRegionsProduct,
                 *fieldAlignedNetworkProduct, *globalTopologyPlanProduct,
                 *globalConformityBaselineProduct, geometry::kQuadAssemblyResourceBudget,
-                geometry::kRegionQuadSupportWorkLimit, railCorners));
+                geometry::kRegionQuadSupportWorkLimit, railCorners,
+                hardFeatureRailEdges.empty() ? nullptr : &hardFeatureRailEdges,
+                fieldTransportAtlasProduct ? &*fieldTransportAtlasProduct : nullptr));
       }
       if (chainCompletion) {
         if (chainCompletion->is_produced()) {
@@ -16111,7 +16113,9 @@ remesh_from_raw_cross_field_single_pass(
         }
       }
       constraints.vertexProvenance = completedProvenance;
-      if (useAuthoritativePhaseFront) {
+      // The region quad chain's vertices carry exact source provenance too, so
+      // they project their chart authority as the phase front's do.
+      if (useAuthoritativePhaseFront || completionProvenanceIsExact) {
         project_surface_cell_vertex_chart_authority(
             completedVertexLineage, static_cast<int>(completedVertices.rows()),
             authoritativeRails.size(), constraints.vertexChartAuthority);

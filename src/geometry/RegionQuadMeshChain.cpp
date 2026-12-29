@@ -181,12 +181,46 @@ bool inside_region_quad_chain_domain(const GlobalTopologyPlan &topology,
   return true;
 }
 
+RailSeamScanResult scan_rail_seam_edges(const GlobalTopologyPlan &topology,
+                                        const FieldAlignedCurveNetwork &network,
+                                        const AssembledQuadComplex &complex) {
+  std::vector<RailSeamEdge> edges;
+  for (const AssembledSeamEdge &seam : complex.seamEdges) {
+    const GlobalTopologyArc *arc = topology.find_arc(seam.span.network_arc());
+    if (arc == nullptr) return RailSeamScanFailure{"rail-seam-arc-missing"};
+    if (!arc->mandatoryEdge.has_value()) continue;
+    if (arc->kind != GlobalTopologyArcKind::Mandatory) {
+      return RailSeamScanFailure{"rail-seam-arc-not-mandatory"};
+    }
+    const auto &mandatory = network.mandatory_edges();
+    const auto found = std::find_if(mandatory.begin(), mandatory.end(),
+                                    [&](const FieldAlignedMandatoryEdge &edge) {
+                                      return edge.id == *arc->mandatoryEdge;
+                                    });
+    if (found == mandatory.end()) return RailSeamScanFailure{"rail-seam-mandatory-edge-missing"};
+    std::set<authority::SourceEdgeTopologyKey> sourceEdges;
+    for (const authority::ExactSourceSupportPiece &piece : arc->sourcePath) {
+      const auto *edge = std::get_if<authority::SourceEdgeSupport>(&piece.carrier);
+      if (edge == nullptr) return RailSeamScanFailure{"rail-seam-source-path-not-one-edge"};
+      sourceEdges.insert(edge->edge);
+    }
+    if (sourceEdges.size() != 1U) return RailSeamScanFailure{"rail-seam-source-path-not-one-edge"};
+    if (*sourceEdges.begin() != found->sourceEdge) {
+      return RailSeamScanFailure{"rail-seam-source-edge-mismatch"};
+    }
+    edges.push_back(RailSeamEdge{seam, found->rail, found->sourceEdge});
+  }
+  return edges;
+}
+
 RegionQuadChainResult build_region_quad_mesh(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
     const SourceTopologyRegions &sourceAuthority, const FieldAlignedCurveNetwork &network,
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
     const QuadAssemblyResources &budget, const std::size_t separationWorkLimit,
-    const std::optional<RailCornerFacts> &railCorners) {
+    const std::optional<RailCornerFacts> &railCorners,
+    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges,
+    const authority::FieldTransportAtlas *atlas) {
   ChainRun run;
   StagedResourceAdmission admission(budget);
   RegionQuadChainProducts products;
@@ -326,9 +360,17 @@ RegionQuadChainResult build_region_quad_mesh(
     return run.failed(Stage::Mesh, assembled_mesh_quad_lineage_failure_reason_name(failure->reason),
                       failure->region);
   }
-  auto lineageMesh =
-      assembled_mesh_source_provenance(std::get<PureQuadMesh>(quadLineageMesh), products.complex,
-                                       sourceVertices, sourceFaces, sourceAuthority);
+  std::vector<RailSeamEdge> railSeams;
+  if (hardFeatureEdges != nullptr) {
+    RailSeamScanResult scan = scan_rail_seam_edges(topology, network, products.complex);
+    if (const auto *failure = std::get_if<RailSeamScanFailure>(&scan)) {
+      return run.failed(Stage::Mesh, failure->reason);
+    }
+    railSeams = std::get<std::vector<RailSeamEdge>>(std::move(scan));
+  }
+  auto lineageMesh = assembled_mesh_source_provenance(
+      std::get<PureQuadMesh>(quadLineageMesh), products.complex, sourceVertices, sourceFaces,
+      sourceAuthority, hardFeatureEdges, &railSeams, atlas);
   if (const auto *failure = std::get_if<AssembledMeshProvenanceFailure>(&lineageMesh)) {
     return run.failed(Stage::Mesh, assembled_mesh_provenance_failure_reason_name(failure->reason));
   }

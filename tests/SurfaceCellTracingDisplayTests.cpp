@@ -14656,6 +14656,151 @@ TEST(RegionQuadLiftReference, RefusesAnOutlineQuadWithoutTheFill) {
 
 namespace {
 
+// The torus's region chain on its own snapshots, with the sharp source edges of its authoritative rails
+// and its field transport atlas, as the pipeline passes them to the chain.
+directional::geometry::RegionQuadChainResult torus_record_chain(const FixtureRun &run) {
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  if (!snapshots.fieldTransportAtlas) throw std::runtime_error("torus run kept no field atlas");
+  const auto hardEdges = directional::pipeline::hard_feature_edge_keys_from_rails(
+      snapshots.authoritativeRails, static_cast<std::size_t>(run.mesh.V.rows()));
+  return directional::geometry::build_region_quad_mesh(
+      run.mesh.V, run.mesh.F, *snapshots.sourceTopologyRegions,
+      *snapshots.fieldAlignedCurveNetwork, *snapshots.globalTopologyPlan,
+      *snapshots.globalConformityBaseline, directional::geometry::kQuadAssemblyResourceBudget,
+      directional::geometry::kRegionQuadSupportWorkLimit, snapshots.railCorners, &hardEdges,
+      &*snapshots.fieldTransportAtlas);
+}
+
+std::string chain_failure_text(const directional::geometry::RegionQuadChainResult &result) {
+  const auto *failure = std::get_if<directional::geometry::RegionQuadChainFailure>(&result);
+  if (failure == nullptr) return "produced";
+  return std::string(directional::geometry::region_quad_chain_stage_name(failure->stage)) + " " +
+         failure->reason;
+}
+
+} // namespace
+
+// Every output edge on a sharp source edge is a rail seam edge with one HardRail record, owned by
+// its two vertices. Each point that records meet has one selected relation path, valid, with the
+// composed transport of its step, and every vertex carries chart authority. Fails if a record
+// misses an owner, a point has no path, or a path does not compose its transport.
+TEST(RegionQuadMeshChain, TorusRailRecordsLinkEachSharpEdgeToItsTwoOwners) {
+  for (const bool perturbed : {false, true}) {
+    SCOPED_TRACE(perturbed ? "perturbed field" : "uploaded field");
+    const auto result = torus_record_chain(torus_rail_run(perturbed));
+    const auto *chain = std::get_if<directional::geometry::RegionQuadChainProducts>(&result);
+    ASSERT_NE(nullptr, chain) << chain_failure_text(result);
+    const auto &lineage = chain->mesh.vertexLineage;
+    ASSERT_EQ(chain->mesh.vertices.size(), lineage.size());
+
+    std::map<directional::geometry::PureQuadEquivalenceProvenance, std::size_t> owners;
+    std::size_t recordedPoints = 0U;
+    for (std::size_t v = 0U; v < lineage.size(); ++v) {
+      SCOPED_TRACE("vertex " + std::to_string(v));
+      EXPECT_FALSE(lineage[v].sourceCharts.empty());
+      for (const auto &record : lineage[v].equivalences) {
+        EXPECT_EQ(directional::geometry::PureQuadEquivalenceKind::HardRail, record.kind);
+        EXPECT_TRUE(record.railId.has_value());
+        ++owners[record];
+      }
+      if (lineage[v].equivalences.empty()) {
+        EXPECT_TRUE(lineage[v].selectedRelationPaths.empty());
+        continue;
+      }
+      ++recordedPoints;
+      ASSERT_EQ(1U, lineage[v].selectedRelationPaths.size());
+      const auto &path = lineage[v].selectedRelationPaths.front();
+      EXPECT_TRUE(path.valid());
+      ASSERT_EQ(1U, path.orderedSteps.size());
+      EXPECT_EQ(path.composedTransport, path.orderedSteps.front().appliedTransport);
+    }
+    ASSERT_GT(recordedPoints, 0U);
+    for (const auto &[record, count] : owners) {
+      EXPECT_EQ(2U, count) << "front edges " << record.firstFrontEdge << " and "
+                           << record.secondFrontEdge;
+    }
+    // A record has two owners, so the owner incidences are twice the records.
+    EXPECT_EQ(2U * owners.size(), [&] {
+      std::size_t incidences = 0U;
+      for (const auto &vertex : lineage) incidences += vertex.equivalences.size();
+      return incidences;
+    }());
+  }
+}
+
+// Each typed refusal of the rail records is reached by the fault it names, on the torus's own rail
+// seam edges. The unmutated input is produced. Fails if a check is removed or a fault reaches another
+// refusal first.
+TEST(RegionQuadMeshChain, TorusRailRecordFaultsAreRefusedByTheirTypedChecks) {
+  namespace g = directional::geometry;
+  const FixtureRun &run = torus_rail_run(false);
+  const auto result = torus_record_chain(run);
+  const auto *chain = std::get_if<g::RegionQuadChainProducts>(&result);
+  ASSERT_NE(nullptr, chain) << chain_failure_text(result);
+  const auto &snapshots = run.result.surfaceCellContext.productSnapshots;
+  const auto hardEdges = directional::pipeline::hard_feature_edge_keys_from_rails(
+      snapshots.authoritativeRails, static_cast<std::size_t>(run.mesh.V.rows()));
+  const auto scan = g::scan_rail_seam_edges(*snapshots.globalTopologyPlan,
+                                            *snapshots.fieldAlignedCurveNetwork, chain->complex);
+  const auto *rails = std::get_if<std::vector<g::RailSeamEdge>>(&scan);
+  ASSERT_NE(nullptr, rails);
+  ASSERT_GE(rails->size(), 2U);
+  const auto &atlas = *snapshots.fieldTransportAtlas;
+
+  const auto provenance = [&](const std::vector<g::RailSeamEdge> &railSeams,
+                              const directional::authority::FieldTransportAtlas *transport) {
+    return g::assembled_mesh_source_provenance(chain->mesh, chain->complex, run.mesh.V, run.mesh.F,
+                                               *snapshots.sourceTopologyRegions, &hardEdges,
+                                               &railSeams, transport);
+  };
+  const auto reason_of = [&](const std::vector<g::RailSeamEdge> &railSeams,
+                             const directional::authority::FieldTransportAtlas *transport) {
+    const auto outcome = provenance(railSeams, transport);
+    const auto *failure = std::get_if<g::AssembledMeshProvenanceFailure>(&outcome);
+    return failure == nullptr ? std::string("produced")
+                              : std::string(g::assembled_mesh_provenance_failure_reason_name(
+                                    failure->reason));
+  };
+  EXPECT_EQ("produced", reason_of(*rails, &atlas));
+
+  {
+    SCOPED_TRACE("rail seam edge missing");
+    std::vector<g::RailSeamEdge> missing = *rails;
+    missing.erase(missing.begin());
+    EXPECT_EQ("rail-record-missing", reason_of(missing, &atlas));
+  }
+  {
+    SCOPED_TRACE("record with one owner");
+    std::vector<g::RailSeamEdge> oneOwner = *rails;
+    oneOwner.front().seam.vertices[1] = oneOwner.front().seam.vertices[0];
+    EXPECT_EQ("rail-record-owner-count at " + std::to_string(rails->front().seam.vertices[0]),
+              provenance_refusal(provenance(oneOwner, &atlas)));
+  }
+  {
+    SCOPED_TRACE("gap in the order along an arc");
+    std::vector<g::RailSeamEdge> gap = *rails;
+    const auto arc = rails->front().seam.span.network_arc();
+    for (g::RailSeamEdge &edge : gap) {
+      if (edge.seam.span.network_arc() == arc) ++edge.seam.spanOrdinal;
+    }
+    EXPECT_EQ("rail-arc-ordinal-gap", reason_of(gap, &atlas));
+  }
+  {
+    SCOPED_TRACE("record whose two quads lie in one band");
+    std::vector<g::RailSeamEdge> sameBand = *rails;
+    sameBand.front().seam.quadSides[1] = sameBand.front().seam.quadSides[0];
+    EXPECT_EQ("rail-band-mismatch at " + std::to_string(rails->front().seam.vertices[0]),
+              provenance_refusal(provenance(sameBand, &atlas)));
+  }
+  {
+    SCOPED_TRACE("no atlas for the rail seam edges");
+    EXPECT_EQ("rail-transport-missing at " + std::to_string(rails->front().seam.vertices[0]),
+              provenance_refusal(provenance(*rails, nullptr)));
+  }
+}
+
+namespace {
+
 namespace authority = directional::authority;
 
 // The one-triangle source mesh of the publication tests: corners (0,0,0),

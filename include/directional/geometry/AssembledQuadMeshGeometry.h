@@ -18,6 +18,7 @@
 
 #include <Eigen/Core>
 #include <directional/authority/ExactSourcePath.h>
+#include <directional/authority/FieldTransportAtlas.h>
 #include <directional/geometry/CertifiedQuadComplexAssembly.h>
 #include <directional/geometry/PureQuadCompletion.h>
 #include <directional/geometry/SourceTopologyRegions.h>
@@ -173,6 +174,25 @@ enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
   /** An output quad has no unique canonical ordinal: its lineage is missing,
    *  or two quads share a region and local quad. */
   QuadLineageMissing = 10,
+  /** An output edge between quads of two sharp-edge bands is not a rail seam
+   *  edge, so no HardRail record links it to its sharp source edge. */
+  RailRecordMissing = 11,
+  /** A rail seam edge does not have two distinct owner vertices in range. */
+  RailRecordOwnerCount = 12,
+  /** The rail seam edges of one arc do not number its ordinals 0..n-1. */
+  RailArcOrdinalGap = 13,
+  /** A rail seam edge's quads, or the sides of its sharp source edge, do not
+   *  lie in the two bands the edge joins. */
+  RailBandMismatch = 14,
+  /** The field transport atlas gives no transition across a rail's sharp
+   *  source edge, or no atlas was passed for a layout with rail seam edges. */
+  RailTransportMissing = 15,
+  /** The transitions across a rail's sharp source edge do not invert each
+   *  other in the two directions. */
+  RailTransportNotReciprocal = 16,
+  /** The record's route or a selected relation path cannot be built from its
+   *  transition, or its composed transport differs from the transport. */
+  RailRouteRefused = 17,
 };
 
 [[nodiscard]] const char *assembled_mesh_provenance_failure_reason_name(
@@ -191,6 +211,19 @@ struct AssembledMeshProvenanceFailure {
 
 using AssembledMeshProvenanceResult =
     std::variant<PureQuadMesh, AssembledMeshProvenanceFailure>;
+
+/**
+ * A certified seam edge that lies on a hard rail: the seam edge, the rail it
+ * belongs to, and the sharp source edge that the rail's mandatory edge runs
+ * along.
+ */
+struct RailSeamEdge {
+  AssembledSeamEdge seam;
+  authority::HardRailId rail;
+  authority::SourceEdgeTopologyKey sourceEdge;
+
+  bool operator==(const RailSeamEdge &) const = default;
+};
 
 /**
  * `mesh`, assembled_quad_mesh's mesh of `complex`, with one source provenance
@@ -220,7 +253,15 @@ using AssembledMeshProvenanceResult =
  * same hard-feature edges. Face lineage, and so every face cycle hash, is not
  * written, and the mesh's quad lineage, backend and source patch are kept.
  * The complex is closed by construction (assemble_certified_quad_complex).
- * Refuses at the first offending vertex in complex order, then as
+ * With `hardFeatureEdges`, the sharp source edges, rows that differ only across
+ * a sharp edge are accepted and each point's occurrences are bound per sharp-edge
+ * band. Then every output edge between two bands must be a rail seam edge of
+ * `railSeams` (its quads and its sharp source edge lie in the two bands), and
+ * each such edge writes one HardRail record owned by both its vertices, whose
+ * route is the one interior step across its source edge with the transport
+ * `atlas` gives in both directions; each point that a band change meets
+ * selects one relation path across it. Without `hardFeatureEdges` none of this
+ * is bound. Refuses at the first offending vertex in complex order, then as
  * UnclosedSourceAuthority if the closure refuses, then as
  * UncertifiedVertexIdentity at the first vertex whose identity cannot be
  * certified; a refusal publishes nothing. Deterministic.
@@ -229,7 +270,9 @@ using AssembledMeshProvenanceResult =
     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
     const SourceTopologyRegions &sourceAuthority,
-    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges = nullptr);
+    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges = nullptr,
+    const std::vector<RailSeamEdge> *railSeams = nullptr,
+    const authority::FieldTransportAtlas *atlas = nullptr);
 
 /**
  * The PureQuadFaceLineage::region value that names `region`: its plan index.
