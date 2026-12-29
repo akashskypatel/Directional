@@ -77,11 +77,26 @@ struct AssembledVertex {
   bool operator==(const AssembledVertex &) const = default;
 };
 
+/** One edge of a certified seam: the span it lies on and its ordinal along
+ *  the span's own direction (0..count-1), the edge's two global vertices in
+ *  ascending order, and the two quads that meet on it, each as (quad index,
+ *  corner c) with the edge running from corner c to corner c+1, sorted. */
+struct AssembledSeamEdge {
+  ConformitySpanId span;
+  std::size_t spanOrdinal = 0U;
+  std::array<std::size_t, 2> vertices{};
+  std::array<std::pair<std::size_t, std::size_t>, 2> quadSides{};
+
+  bool operator==(const AssembledSeamEdge &) const = default;
+};
+
 /** One closed quad complex: global vertices with exact points and
- *  provenance, and quads in the regions' common orientation. */
+ *  provenance, quads in the regions' common orientation, and the edges of
+ *  every certified seam in seam order then span ordinal. */
 struct AssembledQuadComplex {
   std::vector<AssembledVertex> vertices;
   std::vector<std::array<std::size_t, 4>> quads;
+  std::vector<AssembledSeamEdge> seamEdges;
 
   bool operator==(const AssembledQuadComplex &) const = default;
 };
