@@ -14246,3 +14246,185 @@ TEST(RailCornerSides, EveryFieldSingularityIsInTheRailFactsEvenWithoutAPort) {
   }
   EXPECT_GT(absorbed, 0U) << "the fixture must have an absorbed singularity";
 }
+
+namespace {
+
+namespace reference_authority = directional::authority;
+
+// Two source faces (0,1,2) and (0,2,3) of a square in the plane z = 0, with the
+// fill of both faces and the midpoint of the shared edge (0,2) as vertex 4.
+struct OutlineSource {
+  Eigen::MatrixXi F;
+  directional::geometry::RegionFillTriangulation fill;
+  std::vector<reference_authority::ExactSourcePoint> points;
+};
+
+OutlineSource outline_source(const bool bothFaces) {
+  namespace g = directional::geometry;
+  const auto region = reference_authority::NetworkRegionId::from_index(0, 1U).value();
+  OutlineSource source{Eigen::MatrixXi(2, 3), g::RegionFillTriangulation{region, {}, {}, {}, 0U}, {}};
+  source.F << 0, 1, 2, 0, 2, 3;
+  for (std::size_t i = 0U; i < 4U; ++i) source.points.push_back(source_vertex(i, 4));
+  const auto edge = reference_authority::SourceEdgeTopologyKey::make(source_vertex(0, 4),
+                                                                     source_vertex(2, 4))
+                        .value();
+  source.points.push_back(reference_authority::ExactSourceEdgePoint{
+      edge, reference_authority::FieldExactRational::from_ratio(1, 2).value()});
+  source.fill.vertices = source.points;
+  const auto faceA = reference_authority::SourceFaceTopologyKey::make(
+                         {source_vertex(0, 4), source_vertex(1, 4), source_vertex(2, 4)})
+                         .value();
+  const auto faceB = reference_authority::SourceFaceTopologyKey::make(
+                         {source_vertex(0, 4), source_vertex(2, 4), source_vertex(3, 4)})
+                         .value();
+  source.fill.triangles.push_back(g::RegionFillTriangle{{0U, 1U, 2U}, faceA});
+  if (bothFaces) source.fill.triangles.push_back(g::RegionFillTriangle{{0U, 2U, 3U}, faceB});
+  return source;
+}
+
+// Certifies one quad over `points` (disc vertex i is points[i]) on the source `V` with faces `F`.
+std::optional<directional::geometry::QuadVertexSupportFailure> outline_lift(
+    const Eigen::MatrixXd &V, const Eigen::MatrixXi &F, const OutlineSource &source,
+    const std::array<std::size_t, 4> &quad, const bool withFill,
+    const std::size_t limit = directional::geometry::kRegionQuadSupportWorkLimit) {
+  namespace g = directional::geometry;
+  auto authority = g::surface_cell_tracing_detail::build_source_topology_regions(
+      F, g::SurfaceCellTracingOptions{});
+  if (!authority.has_value()) throw std::runtime_error("the two-face source has no topology");
+  g::RegionQuadSupport support{source.fill.region, {}, source.points};
+  support.disc.vertexCount = source.points.size();
+  support.disc.quads = {quad};
+  return g::certify_region_quad_lift(support, V, F, *authority, limit,
+                                     withFill ? &source.fill : nullptr);
+}
+
+Eigen::MatrixXd outline_vertices(const Eigen::Vector3d &v2, const Eigen::Vector3d &v3) {
+  Eigen::MatrixXd V(4, 3);
+  V << 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, v2.x(), v2.y(), v2.z(), v3.x(), v3.y(), v3.z();
+  return V;
+}
+
+void expect_refused_as_not_positive(const std::optional<directional::geometry::QuadVertexSupportFailure> &lift) {
+  ASSERT_TRUE(lift.has_value()) << "the quad was certified";
+  EXPECT_EQ(directional::geometry::QuadVertexSupportFailureReason::LiftedQuadNotPositive, lift->reason)
+      << directional::geometry::quad_vertex_support_failure_reason_name(lift->reason);
+}
+
+} // namespace
+
+// A convex quad whose corners are the square's vertices: its reference normal is the sum of the two
+// faces it lies on, both +z, so it is certified.
+TEST(RegionQuadLiftReference, CertifiesAConvexQuadOnItsTwoFaces) {
+  const auto source = outline_source(true);
+  const auto lift = outline_lift(outline_vertices({1, 1, 0}, {0, 1, 0}), source.F, source,
+                                 {0U, 1U, 2U, 3U}, true);
+  EXPECT_FALSE(lift.has_value()) << (lift ? directional::geometry::quad_vertex_support_failure_reason_name(lift->reason) : "");
+}
+
+// A quad with two outline corners and the midpoint of the shared edge (0,2): the midpoint lies on
+// both faces, so the reference is their sum, and the quad is certified.
+TEST(RegionQuadLiftReference, CertifiesAQuadWithAnEdgeCorner) {
+  const auto source = outline_source(true);
+  const auto lift = outline_lift(outline_vertices({1, 1, 0}, {0, 1, 0}), source.F, source,
+                                 {1U, 2U, 3U, 4U}, true);
+  EXPECT_FALSE(lift.has_value()) << (lift ? directional::geometry::quad_vertex_support_failure_reason_name(lift->reason) : "");
+}
+
+// A quad with a face-point corner: a point (21/40, 1/40, 9/20 barycentric in face (0,1,2)) inside the
+// first face and three outline vertices. Its reference is that face's normal, so it is certified.
+TEST(RegionQuadLiftReference, CertifiesAQuadWithAnInteriorCorner) {
+  auto source = outline_source(true);
+  const auto faceA = reference_authority::SourceFaceTopologyKey::make(
+                         {source_vertex(0, 4), source_vertex(1, 4), source_vertex(2, 4)})
+                         .value();
+  source.points = {source_vertex(1, 4), source_vertex(2, 4), source_vertex(3, 4),
+                   reference_authority::ExactSourceFacePoint{
+                       faceA,
+                       {reference_authority::FieldExactRational::from_ratio(21, 40).value(),
+                        reference_authority::FieldExactRational::from_ratio(1, 40).value(),
+                        reference_authority::FieldExactRational::from_ratio(9, 20).value()}}};
+  const auto lift = outline_lift(outline_vertices({1, 1, 0}, {0, 1, 0}), source.F, source,
+                                 {0U, 1U, 2U, 3U}, true);
+  EXPECT_FALSE(lift.has_value()) << (lift ? directional::geometry::quad_vertex_support_failure_reason_name(lift->reason) : "");
+}
+
+// The smallest work limit at which the quad is certified, or the bound when it never is.
+std::size_t minimal_lift_limit(const Eigen::MatrixXd &V, const Eigen::MatrixXi &F,
+                               const OutlineSource &source,
+                               const std::array<std::size_t, 4> &quad, const bool withFill) {
+  constexpr std::size_t bound = std::size_t{1} << 20U;
+  std::size_t lo = 0U;
+  std::size_t hi = bound;
+  while (lo < hi) {
+    const std::size_t mid = lo + (hi - lo) / 2U;
+    if (outline_lift(V, F, source, quad, withFill, mid).has_value()) {
+      lo = mid + 1U;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo;
+}
+
+// A face-point quad keeps the reference of its face-point corners: face B's normal, folded under the
+// square, would make the sum of both faces disagree with it, so a rule that also read the outline
+// corners' faces would refuse this quad. It is certified with or without the fill, at the same exact
+// work charge.
+TEST(RegionQuadLiftReference, AFacePointQuadKeepsItsFaceNormalWithAndWithoutTheFill) {
+  auto source = outline_source(true);
+  const auto faceA = reference_authority::SourceFaceTopologyKey::make(
+                         {source_vertex(0, 4), source_vertex(1, 4), source_vertex(2, 4)})
+                         .value();
+  source.points = {reference_authority::ExactSourceFacePoint{
+                       faceA,
+                       {reference_authority::FieldExactRational::from_ratio(3, 5).value(),
+                        reference_authority::FieldExactRational::from_ratio(1, 5).value(),
+                        reference_authority::FieldExactRational::from_ratio(1, 5).value()}},
+                   source_vertex(0, 4), source_vertex(1, 4), source_vertex(3, 4)};
+  const auto V = outline_vertices({1, 1, 0}, {1, 0.2, -0.1});
+  const auto withFill = outline_lift(V, source.F, source, {0U, 1U, 2U, 3U}, true);
+  const auto withoutFill = outline_lift(V, source.F, source, {0U, 1U, 2U, 3U}, false);
+  EXPECT_FALSE(withFill.has_value()) << (withFill ? directional::geometry::quad_vertex_support_failure_reason_name(withFill->reason) : "");
+  EXPECT_FALSE(withoutFill.has_value()) << (withoutFill ? directional::geometry::quad_vertex_support_failure_reason_name(withoutFill->reason) : "");
+  const std::size_t chargeWithFill = minimal_lift_limit(V, source.F, source, {0U, 1U, 2U, 3U}, true);
+  const std::size_t chargeWithoutFill = minimal_lift_limit(V, source.F, source, {0U, 1U, 2U, 3U}, false);
+  EXPECT_LT(chargeWithFill, std::size_t{1} << 20U);
+  EXPECT_EQ(chargeWithoutFill, chargeWithFill);
+}
+
+// The same convex quad traversed clockwise: every turn is negative, so it is refused.
+TEST(RegionQuadLiftReference, RefusesAReversedQuad) {
+  const auto source = outline_source(true);
+  expect_refused_as_not_positive(outline_lift(outline_vertices({1, 1, 0}, {0, 1, 0}), source.F, source,
+                                              {0U, 3U, 2U, 1U}, true));
+}
+
+// Vertex 2 pulled inside the square makes a reflex corner: its turn is negative while the others are
+// positive, so the quad is refused without a crossing.
+TEST(RegionQuadLiftReference, RefusesAConcaveQuad) {
+  const auto source = outline_source(true);
+  expect_refused_as_not_positive(outline_lift(outline_vertices({1, 0.2, 0}, {0, 1, 0}), source.F, source,
+                                              {0U, 1U, 2U, 3U}, true));
+}
+
+// Vertex 3 lowered below the plane: face (0,2,3) has a normal that points against the sum of the two
+// faces, so the faces disagree and the quad is refused.
+TEST(RegionQuadLiftReference, RefusesQuadWhoseFaceNormalsDisagree) {
+  const auto source = outline_source(true);
+  expect_refused_as_not_positive(outline_lift(outline_vertices({1, 1, 0}, {1, 0.2, -0.1}), source.F, source,
+                                              {0U, 1U, 2U, 3U}, true));
+}
+
+// Only face (0,1,2) is in the fill, so corner 3 lies on no region face and the quad is refused.
+TEST(RegionQuadLiftReference, RefusesACornerTheFillDoesNotTouch) {
+  const auto source = outline_source(false);
+  expect_refused_as_not_positive(outline_lift(outline_vertices({1, 1, 0}, {0, 1, 0}), source.F, source,
+                                              {0U, 1U, 2U, 3U}, true));
+}
+
+// Without the region's fill an outline quad has no face-point corner to name a face, so it is refused.
+TEST(RegionQuadLiftReference, RefusesAnOutlineQuadWithoutTheFill) {
+  const auto source = outline_source(true);
+  expect_refused_as_not_positive(outline_lift(outline_vertices({1, 1, 0}, {0, 1, 0}), source.F, source,
+                                              {0U, 1U, 2U, 3U}, false));
+}

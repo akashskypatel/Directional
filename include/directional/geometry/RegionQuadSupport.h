@@ -151,13 +151,20 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
  * two adjacent negatives (exactly when two opposite projected edges cross),
  * and LiftedQuadNotPositive in every other case: a flipped, reflex or
  * degenerate corner, including n_q = 0. Parameter-domain positions are not
- * read. Quads are checked in disc order, their exact arithmetic charged
+ * read. A quad with a face-point corner has n_q equal to the sum of its
+ * face-point corners' face normals. A quad with none has n_q equal to the sum
+ * of the distinct faces of `fill` (the region's triangulation) that its corners
+ * lie on: a corner lies on a face when the face holds its source vertex or
+ * both ends of its source edge, and every corner must lie on such a face.
+ * Every such face's normal must have a positive dot product with n_q;
+ * otherwise the quad is refused as LiftedQuadNotPositive, and so is a quad
+ * with no face-point corner when `fill` is absent. Quads are checked in disc order, their exact arithmetic charged
  * against `workLimit` with locate_region_quad_vertices's unit: each corner's
  * evaluation (an edge point's 1 - t and its lowest terms; per axis and
  * weight, the weight's lowest terms, its product with the coordinate and
  * the running sum; rounding's two error differences and up to two
- * comparisons), each face-point corner's face normal and its sum into n_q,
- * and each corner's differences, cross product and dot product with n_q. A
+ * comparisons), each face normal taken into n_q and each corner's
+ * differences, cross product and dot product with n_q. A
  * charge past the limit, or one that does not fit in std::size_t, is refused
  * as WorkLimitExceeded at that quad. Nothing proportional to the support is
  * allocated. Nothing when
@@ -167,7 +174,8 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
 [[nodiscard]] std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
     const RegionQuadSupport &support, const Eigen::MatrixXd &sourceVertices,
     const Eigen::MatrixXi &sourceFaces, const SourceTopologyRegions &sourceAuthority,
-    std::size_t workLimit = kRegionQuadSupportWorkLimit);
+    std::size_t workLimit = kRegionQuadSupportWorkLimit,
+    const RegionFillTriangulation *fill = nullptr);
 
 } // namespace directional::geometry
 

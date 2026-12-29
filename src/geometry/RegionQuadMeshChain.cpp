@@ -280,7 +280,9 @@ RegionQuadChainResult build_region_quad_mesh(
                         quad_vertex_support_failure_reason_name(failure->reason), failure->region);
     }
     if (const auto lift = certify_region_quad_lift(std::get<RegionQuadSupport>(support),
-                                                   sourceVertices, sourceFaces, sourceAuthority)) {
+                                                   sourceVertices, sourceFaces, sourceAuthority,
+                                                   kRegionQuadSupportWorkLimit,
+                                                   &products.triangulations[r])) {
       return run.failed(Stage::QuadSupports, quad_vertex_support_failure_reason_name(lift->reason),
                         lift->region);
     }

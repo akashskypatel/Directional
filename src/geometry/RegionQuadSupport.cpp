@@ -524,7 +524,7 @@ RegionQuadSupportResult locate_region_quad_vertices(
 std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
     const RegionQuadSupport &support, const Eigen::MatrixXd &sourceVertices,
     const Eigen::MatrixXi &sourceFaces, const SourceTopologyRegions &sourceAuthority,
-    const std::size_t workLimit) {
+    const std::size_t workLimit, const RegionFillTriangulation *fill) {
   const authority::NetworkRegionId region = support.region;
   const auto &disc = support.disc;
   const auto refused_at = [&](const Reason reason, const std::size_t quad) {
@@ -538,9 +538,35 @@ std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
   WorkBudget budget(workLimit);
   ArithmeticWork work(budget);
   const mpq_class zero(0);
+  // A corner on the region's outline touches a fill triangle when the triangle's face contains the corner's
+  // source vertex or both ends of its source edge.
+  const auto add_distinct = [](std::vector<authority::SourceFaceTopologyKey> &faces,
+                               const authority::SourceFaceTopologyKey &face) {
+    if (std::find(faces.begin(), faces.end(), face) == faces.end()) faces.push_back(face);
+  };
+  const auto face_has = [](const authority::SourceFaceTopologyKey &face,
+                           const authority::SourceVertexId &vertex) {
+    for (const authority::SourceVertexId &w : face.vertices()) {
+      if (w == vertex) return true;
+    }
+    return false;
+  };
+  const auto touches_point = [&](const authority::SourceFaceTopologyKey &face, const Point &point) {
+    if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+      return face_has(face, *vertex);
+    }
+    if (const auto *edge = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+      return face_has(face, edge->edge.first()) && face_has(face, edge->edge.second());
+    }
+    return false;
+  };
   for (std::size_t q = 0U; q < disc.quads.size(); ++q) {
     std::array<Vector, 4> corner;
+    // A quad with a face-point corner takes its reference from those corners' face normals, as it always
+    // has. A quad with none takes it from the distinct region faces its corners lie on, and every such
+    // face must agree with it.
     Vector normal{zero, zero, zero};
+    bool faceCorner = false;
     for (std::size_t c = 0U; c < 4U; ++c) {
       const std::size_t vertex = disc.quads[q][c];
       if (vertex >= disc.vertexCount) return refused_at(Reason::InputMismatch, q);
@@ -554,6 +580,7 @@ std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
       }
       corner[c] = exact_vector(std::get<Eigen::Vector3d>(position));
       if (const auto *facePoint = std::get_if<authority::ExactSourceFacePoint>(&point)) {
+        faceCorner = true;
         const auto faceNormal = source_face_normal(work, facePoint->face, sourceVertices,
                                                    sourceFaces, sourceAuthority);
         if (const auto *reason = std::get_if<Reason>(&faceNormal)) return refused_at(*reason, q);
@@ -562,6 +589,40 @@ std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
           if (!sum) return refused_at(Reason::WorkLimitExceeded, q);
           normal[k] = *sum;
         }
+      }
+    }
+    if (!faceCorner) {
+      if (fill == nullptr) return refused_at(Reason::LiftedQuadNotPositive, q);
+      std::vector<authority::SourceFaceTopologyKey> faces;
+      for (std::size_t c = 0U; c < 4U; ++c) {
+        const Point &point = support.sourcePoints[disc.quads[q][c]];
+        bool touched = false;
+        for (const RegionFillTriangle &triangle : fill->triangles) {
+          if (!touches_point(triangle.face, point)) continue;
+          touched = true;
+          add_distinct(faces, triangle.face);
+        }
+        if (!touched) return refused_at(Reason::LiftedQuadNotPositive, q);
+      }
+      std::vector<Vector> regionNormals;
+      for (const auto &face : faces) {
+        const auto faceNormal = source_face_normal(work, face, sourceVertices, sourceFaces,
+                                                   sourceAuthority);
+        if (const auto *reason = std::get_if<Reason>(&faceNormal)) return refused_at(*reason, q);
+        for (std::size_t k = 0U; k < 3U; ++k) {
+          const auto sum = charged_sum(work, normal[k], std::get<Vector>(faceNormal)[k]);
+          if (!sum) return refused_at(Reason::WorkLimitExceeded, q);
+          normal[k] = *sum;
+        }
+        regionNormals.push_back(std::get<Vector>(faceNormal));
+      }
+      if (normal[0] == zero && normal[1] == zero && normal[2] == zero) {
+        return refused_at(Reason::LiftedQuadNotPositive, q);
+      }
+      for (const Vector &faceNormal : regionNormals) {
+        const auto dot = charged_dot_sign(work, faceNormal, normal);
+        if (!dot) return refused_at(Reason::WorkLimitExceeded, q);
+        if (*dot <= 0) return refused_at(Reason::LiftedQuadNotPositive, q);
       }
     }
     std::array<int, 4> sign{};
