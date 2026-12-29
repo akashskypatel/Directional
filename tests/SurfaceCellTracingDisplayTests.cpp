@@ -3699,12 +3699,15 @@ RegionQuadSupportResult locate_first_region(
       location.inputs.sides.front(), triangulation, location.map, location.embedded, sphere_source_publisher(), workLimit);
 }
 
-// Sphere region r's area + boxTests + boxedLocation + lift, the arithmetic
-// that RegionQuadSupportCharge.SphereRegion<r>IsPublished replays with the
-// square map's unit, as its executed receipts give them.
+// Sphere region r's arithmetic of locate_region_quad_vertices: its triangle
+// areas, box tests, orientations and source points, charged with the square
+// map's unit. Given by an exact replay of that charge rule at commit c5c59a790,
+// whose sphere regions are those of 7f5d0b66a (E02-T10, exact branch exits);
+// the same replay reproduced the earlier pins at 9a6f8be2e. Each pin plus the
+// region's unit steps is the program's work threshold for its support.
 std::size_t replayed_support_arithmetic(const std::size_t r) {
-  constexpr std::array<std::size_t, 8> charges{63184834U, 25305771U, 452667U,   48616964U,
-                                               229910U,   73881845U, 60582467U, 26246813U};
+  constexpr std::array<std::size_t, 8> charges{115327918U, 49914148U, 1090186U,   86725446U,
+                                               1058439U,   126298186U, 110889931U, 48137947U};
   return charges.at(r);
 }
 
@@ -8652,11 +8655,12 @@ TEST(RegionQuadSupport, EverySphereRegionIsSupportedWithinAnEighthOfTheWorkLimit
 
 namespace {
 
-// Sphere region r's certificate charge as its replay's executed receipt
-// gives it (RegionQuadSupportCharge.SphereRegion<r>IsPublished).
+// Sphere region r's lift certificate charge, given by the same exact replay
+// at commit c5c59a790 (the rule of certify_region_quad_lift, on the published
+// support points). It is the program's work threshold for that certificate.
 std::size_t replayed_certificate_arithmetic(const std::size_t r) {
-  constexpr std::array<std::size_t, 8> charges{37624063U, 16762437U, 179941U,   30002631U,
-                                               180980U,   41990703U, 37348699U, 16684950U};
+  constexpr std::array<std::size_t, 8> charges{100688422U, 89154079U, 1762342U,   86213070U,
+                                               1751395U,   111338491U, 97764064U, 78496964U};
   return charges.at(r);
 }
 

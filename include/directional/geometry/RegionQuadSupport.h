@@ -96,7 +96,9 @@ struct QuadVertexSupportFailure {
  * whose perpendicular foot lies on it within the edge threshold, nearest then
  * lowest edge, published as the foot unless an end of that edge is within its
  * vertex threshold of the foot; otherwise (C) the point itself. Every
- * comparison is exact.
+ * comparison is exact. Publication is not charged against any work limit: it
+ * runs after the location's charged arithmetic, and its result (not its cost)
+ * is what the boundary check and the lift certificate read.
  */
 class SourcePointPublisher {
 public:
@@ -142,30 +144,47 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
  * Locates every vertex of `embedded` (the unit-square disc with the region's
  * side counts) in the image of `map`, and returns the source point that the
  * containing triangle's barycentric coordinates give in its source face,
- * canonical through canonical_exact_source_face_point. A vertex on a shared
- * image edge or vertex must give the same canonical point through every
- * triangle that contains it. Boundary vertex j of side k must equal the
- * breakpoint_source_point of the span and ordinal at index j of side k, and
- * corner k must equal corner k's node point. Naive location, every triangle
- * per vertex, all work charged against `workLimit`; a triangle whose image's
- * closed axis-aligned box excludes the vertex is skipped without its
- * orientations, since it cannot hold the vertex. A vertex strictly
- * inside two or more triangle images is refused; one on a shared image edge
- * or vertex is not. The schedule's counts are checked before anything is
- * enumerated. Work is charged, in order: one step per walk side of each
- * logical side in the schedule check; each triangle image's area, box and
- * edge-point corner coordinates 1 - t; for each (quad vertex, triangle)
- * pair, the box comparisons until one excludes the vertex, then the three
- * orientations and, for an image holding the vertex, its source point;
- * then one step per enumerated breakpoint, per boundary index and per search
- * comparison in the boundary check. Exact arithmetic is charged with the
- * square map's unit: (1 + |u|)(1 + |v|) per sum, difference, product,
- * quotient or ordering comparison of u and v, |w| being the limbs of w's
- * numerator plus those of its denominator, and (1 + n)(1 + d) for putting a
- * result with n numerator and d denominator limbs in lowest terms, charged
- * for each FieldExactRational result and each fraction built from a
- * numerator and a denominator. A charge that does not fit in std::size_t is
- * refused as WorkLimitExceeded.
+ * canonical through canonical_exact_source_face_point and then published by
+ * `publisher` (DESIGN "Coincidence within rounding"); a region corner keeps its
+ * located point. A vertex on a shared image edge or vertex must give the same
+ * canonical point through every triangle that contains it. Boundary vertex j of
+ * side k must equal the published breakpoint_source_point of the span and
+ * ordinal at index j of side k, and corner k must equal corner k's node point.
+ * An interior vertex whose published point lies on the region's outline or is
+ * another quad vertex's published point is refused (interior_snap_refusal).
+ * Naive location, every triangle per vertex; a triangle whose image's closed
+ * axis-aligned box excludes the vertex is skipped without its orientations,
+ * since it cannot hold the vertex. A vertex strictly inside two or more
+ * triangle images is refused; one on a shared image edge or vertex is not. The
+ * schedule's counts are checked before anything is enumerated.
+ *
+ * Work is charged against `workLimit`, in this order, each charge spent before
+ * the work it pays for:
+ * - one step per walk side of each logical side in the schedule check;
+ * - per triangle image, in triangle order: its area (the orientation of its
+ *   corners, seven operations); for its second and third corners, the four
+ *   comparisons of x and y against the current box extremes; and for each
+ *   edge-point corner, 1 - t and its lowest terms;
+ * - per quad vertex q in disc order, and per triangle t in triangle order: the
+ *   box comparisons (x below the box's minimum, x above its maximum, y below
+ *   its minimum, y above its maximum), stopping at the first that excludes q;
+ *   for a box holding q, the three orientations of q's weights (seven
+ *   operations each). When no weight is negative, then for each triangle
+ *   corner k: the quotient of weight k and the area, put in lowest terms twice;
+ *   then for each face corner c: the product of the quotient and the barycentric
+ *   coordinate, its lowest terms, the running sum of the coordinate and its
+ *   lowest terms. After the three triangle corners, the coordinates are summed
+ *   in turn, each sum with its lowest terms;
+ * - the boundary check: one step per enumerated breakpoint, one per boundary
+ *   index, and one per comparison of each index's search.
+ * The publication is not charged: its comparisons are exact and sit outside
+ * the arithmetic above. Exact arithmetic is charged with the square map's
+ * unit: (1 + |u|)(1 + |v|) per sum, difference, product, quotient or ordering
+ * comparison of u and v, |w| being the limbs of w's numerator plus those of its
+ * denominator; and (1 + n)(1 + d) for putting a fraction with n numerator and
+ * d denominator limbs in lowest terms. Sign tests, comparisons with zero and
+ * equality tests are free. A charge that does not fit in std::size_t is refused
+ * as WorkLimitExceeded.
  */
 [[nodiscard]] RegionQuadSupportResult locate_region_quad_vertices(
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
@@ -181,7 +200,9 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
  * order (indices mod 4):
  * - p_c = evaluate_exact_source_point(sourceVertices, sourcePoints[corner c]),
  *   the double assembled_quad_mesh emits for that vertex, read as the exact
- *   rational it represents;
+ *   rational it represents; sourcePoints are the published points of
+ *   locate_region_quad_vertices, so the kind of each corner (vertex, edge or
+ *   face point) is the published kind;
  * - n_q, the quad's source support normal: the sum, over the corners whose
  *   point is a face point, of that face's normal (b - a) x (c - a), where
  *   a, b, c are its corners in its source face row (row_for_topology); an
@@ -205,12 +226,13 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
  * otherwise the quad is refused as LiftedQuadNotPositive, and so is a quad
  * with no face-point corner when `fill` is absent. Quads are checked in disc order, their exact arithmetic charged
  * against `workLimit` with locate_region_quad_vertices's unit: each corner's
- * evaluation (an edge point's 1 - t and its lowest terms; per axis and
- * weight, the weight's lowest terms, its product with the coordinate and
- * the running sum; rounding's two error differences and up to two
- * comparisons), each face normal taken into n_q and each corner's
- * differences, cross product and dot product with n_q. A
- * charge past the limit, or one that does not fit in std::size_t, is refused
+ * evaluation (an edge point's comparison 1 with t, then 1 - t and its lowest
+ * terms, once; per axis and weight, the weight's lowest terms, its product
+ * with the coordinate and the running sum; rounding, when the sum is not a
+ * double, the two error differences and up to two comparisons of them), each
+ * face normal taken into n_q, a fill-face reference's dot product with n_q
+ * for each such face, and each corner's differences, cross product and dot
+ * product with n_q. A charge past the limit, or one that does not fit in std::size_t, is refused
  * as WorkLimitExceeded at that quad. Nothing proportional to the support is
  * allocated. Nothing when
  * every quad is certified; otherwise the first refusal, naming the region and
