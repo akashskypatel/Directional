@@ -6425,6 +6425,38 @@ TEST(RegionQuadMeshChain, SphereChainEqualsTheStageByStageComposition) {
                                sphere_plan(), inputs->schedules, inputs->sides, *supports))))));
 }
 
+// Every certified seam contributes one seam edge per ordinal of its span, and
+// each seam edge is the shared edge of exactly the two quads it names.
+TEST(RegionQuadMeshChain, SphereSeamEdgesAreTheEdgesOfEveryCertifiedSeam) {
+  const auto inputs = sphere_region_inputs();
+  const auto supports = sphere_support_list();
+  const auto *complex = sphere_complex();
+  ASSERT_TRUE(inputs && supports && complex);
+  const auto certified = certify_sphere_seams(inputs->schedules, inputs->sides, *supports);
+  const auto *seams = std::get_if<std::vector<CertifiedSeam>>(&certified);
+  ASSERT_NE(nullptr, seams);
+  std::size_t expected = 0U;
+  for (const CertifiedSeam &seam : *seams) {
+    const auto count = seam.count.to_size();
+    ASSERT_TRUE(count.has_value());
+    expected += *count;
+  }
+  ASSERT_GT(expected, 0U);
+  EXPECT_EQ(expected, complex->seamEdges.size());
+  for (const directional::geometry::AssembledSeamEdge &edge : complex->seamEdges) {
+    EXPECT_LT(edge.vertices[0], edge.vertices[1]);
+    EXPECT_NE(edge.quadSides[0].first, edge.quadSides[1].first);
+    for (const auto &[quad, corner] : edge.quadSides) {
+      ASSERT_LT(quad, complex->quads.size());
+      ASSERT_LT(corner, 4U);
+      const auto &q = complex->quads[quad];
+      const std::size_t a = q[corner];
+      const std::size_t b = q[(corner + 1U) % 4U];
+      EXPECT_EQ(edge.vertices, (std::array<std::size_t, 2>{std::min(a, b), std::max(a, b)}));
+    }
+  }
+}
+
 // A budget that admits the stages before X but not X stops the chain at X
 // with the summed admission's typed refusal naming X, and `completed` holds
 // exactly the stages before X. Each budget is the exact sum of the earlier

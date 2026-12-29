@@ -170,6 +170,9 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
 
   // Every region's span occurrences; their ends join their walk nodes.
   std::vector<std::vector<SpanOccurrence>> occurrences(regions.size());
+  // Each occurrence's last edge, from its node before its end node: recorded
+  // by the end-node step that is charged for the occurrence anyway.
+  std::vector<std::vector<std::pair<std::size_t, std::size_t>>> closingEdge(regions.size());
   std::map<authority::NetworkNodeId, std::size_t> nodeKey;
   const auto boundary_key = [&](const std::size_t r, const SpanOccurrence &occurrence,
                                 const std::size_t i) {
@@ -226,10 +229,21 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
         const auto [found, inserted] = nodeKey.emplace(node, key);
         if (!inserted) partition.unite(key, found->second);
       }
+      closingEdge[r].push_back({boundary_key(r, occurrence, occurrence.count - 1U),
+                                boundary_key(r, occurrence, occurrence.count)});
     }
   }
 
   // Certified seams join their interior ordinals.
+  struct SeamPlacement {
+    ConformitySpanId span;
+    std::size_t region;
+    SpanOccurrence occurrence;
+    std::size_t count;
+    // The seam's edges in ordinal order, as boundary-key pairs of its occurrence.
+    std::vector<std::pair<std::size_t, std::size_t>> edgeKeys;
+  };
+  std::vector<SeamPlacement> placements;
   std::map<authority::NetworkRegionId, std::size_t> regionIndex;
   std::vector<std::map<std::pair<std::size_t, std::size_t>, std::size_t>> occurrenceAt(
       regions.size());
@@ -241,6 +255,7 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
   }
   for (const CertifiedSeam &seam : seams) {
     std::array<std::pair<std::size_t, const SpanOccurrence *>, 2> ends{};
+    std::array<std::size_t, 2> occurrenceIndex{};
     for (std::size_t o = 0U; o < 2U; ++o) {
       const auto &named = seam.occurrences[o];
       const auto r = regionIndex.find(named.region);
@@ -257,13 +272,23 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
         return refused(Reason::InputMismatch, named.region);
       }
       ends[o] = {r->second, &match};
+      occurrenceIndex[o] = found->second;
     }
     const std::size_t n = ends[0].second->count;
+    std::vector<std::pair<std::size_t, std::size_t>> edgeKeys;
+    edgeKeys.reserve(n);
     for (std::size_t i = 1U; i < n; ++i) {
       if (!work.spend()) return refused(Reason::WorkLimitExceeded);
       partition.unite(boundary_key(ends[0].first, *ends[0].second, i),
                       boundary_key(ends[1].first, *ends[1].second, n - i));
+      // This step closes the edge before ordinal i.
+      edgeKeys.push_back({boundary_key(ends[0].first, *ends[0].second, i - 1U),
+                          boundary_key(ends[0].first, *ends[0].second, i)});
     }
+    // The occurrence's end step, already charged, closes the last edge.
+    edgeKeys.push_back(closingEdge[ends[0].first][occurrenceIndex[0]]);
+    placements.push_back(
+        SeamPlacement{seam.span, ends[0].first, *ends[0].second, n, std::move(edgeKeys)});
   }
 
   // One global vertex per class, which must have one source point.
@@ -289,6 +314,9 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
   // Quads, closed and consistently oriented.
   std::map<std::pair<std::size_t, std::size_t>, std::vector<std::pair<std::size_t, std::size_t>>>
       edges;
+  // The directed quad sides on each undirected edge: (quad index, corner).
+  std::map<std::pair<std::size_t, std::size_t>, std::vector<std::pair<std::size_t, std::size_t>>>
+      sidesOf;
   for (std::size_t r = 0U; r < regions.size(); ++r) {
     for (const auto &quad : supports[r].disc.quads) {
       std::array<std::size_t, 4> global{};
@@ -306,6 +334,7 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
         const std::size_t from = global[c];
         const std::size_t to = global[(c + 1U) % 4U];
         edges[std::minmax(from, to)].push_back({from, to});
+        sidesOf[std::minmax(from, to)].push_back({complex.quads.size(), c});
       }
       complex.quads.push_back(global);
     }
@@ -328,6 +357,26 @@ QuadComplexAssemblyResult assemble_certified_quad_complex(
   for (std::size_t v = 0U; v < complex.vertices.size(); ++v) {
     if (!used[v] || components.find(v) != components.find(0U)) {
       return refused(Reason::Disconnected);
+    }
+  }
+  // Seam edges, from the edge keys recorded by the charged steps above. Each
+  // edge's vertices and its two quads are looked up once, with no further charge.
+  for (const SeamPlacement &placement : placements) {
+    const std::size_t n = placement.count;
+    for (std::size_t i = 0U; i < n; ++i) {
+      const auto [keyA, keyB] = placement.edgeKeys[i];
+      const std::size_t a = globalOfKey[keyA];
+      const std::size_t b = globalOfKey[keyB];
+      const auto found = sidesOf.find(std::minmax(a, b));
+      if (a == b || found == sidesOf.end() || found->second.size() != 2U) {
+        return refused(Reason::InputMismatch, regions[placement.region].id);
+      }
+      std::array<std::pair<std::size_t, std::size_t>, 2> quadSides{found->second[0],
+                                                                   found->second[1]};
+      std::sort(quadSides.begin(), quadSides.end());
+      complex.seamEdges.push_back(AssembledSeamEdge{
+          placement.span, placement.occurrence.alongSpan ? i : n - 1U - i,
+          std::array<std::size_t, 2>{std::min(a, b), std::max(a, b)}, quadSides});
     }
   }
   if (const auto failure = audit_assembled_vertex_origins(supports, complex)) return *failure;
