@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <variant>
 #include <vector>
 
@@ -144,7 +145,8 @@ enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
   /** No source face row carries the point's support. */
   MissingSourceFace = 1,
   /** The rows carrying the point's support lie in more than one topology
-   *  region or isolation sheet, so no single row fixes its region and sheet. */
+   *  region or isolation sheet, so no single row fixes its region and sheet.
+   *  With sharp edges passed, a difference across a sharp edge is allowed. */
   AmbiguousSourceSheet = 2,
   /** The materialized ownership closure refused the written lineage: no
    *  canonical source chart is published for the point's support in its
@@ -156,6 +158,21 @@ enum class AssembledMeshProvenanceFailureReason : std::uint8_t {
    *  identity's integers, or canonical_authoritative_identity refuses its
    *  typed authority. Nothing is published. */
   UncertifiedVertexIdentity = 4,
+  /** The rows of a point that differ do not form one fan joined through
+   *  shared edges. */
+  RowsNotOneFan = 5,
+  /** The rows of a point that differ lie in different source components. */
+  RowsAcrossComponents = 6,
+  /** A point shared by several regions lies in more than two sharp-edge
+   *  bands. */
+  PointBandLimit = 7,
+  /** A quad corner at a shared point has no band common to its four corners. */
+  CornerBandUnresolved = 8,
+  /** The four corners of a quad at a shared point have no band in common. */
+  CornerBandConflict = 9,
+  /** An output quad has no unique canonical ordinal: its lineage is missing,
+   *  or two quads share a region and local quad. */
+  QuadLineageMissing = 10,
 };
 
 [[nodiscard]] const char *assembled_mesh_provenance_failure_reason_name(
@@ -199,8 +216,8 @@ using AssembledMeshProvenanceResult =
  * otherwise; values {region index, local vertex}; and the lineage's topology
  * regions and isolation sheets. Origin order, output row, source patch and
  * source face rows take no part. Its authoritative identity is
- * pure_quad_detail::canonical_authoritative_identity of that lineage, with no
- * hard-feature edges. Face lineage, and so every face cycle hash, is not
+ * pure_quad_detail::canonical_authoritative_identity of that lineage, with the
+ * same hard-feature edges. Face lineage, and so every face cycle hash, is not
  * written, and the mesh's quad lineage, backend and source patch are kept.
  * The complex is closed by construction (assemble_certified_quad_complex).
  * Refuses at the first offending vertex in complex order, then as
@@ -211,7 +228,8 @@ using AssembledMeshProvenanceResult =
 [[nodiscard]] AssembledMeshProvenanceResult assembled_mesh_source_provenance(
     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
-    const SourceTopologyRegions &sourceAuthority);
+    const SourceTopologyRegions &sourceAuthority,
+    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges = nullptr);
 
 /**
  * The PureQuadFaceLineage::region value that names `region`: its plan index.

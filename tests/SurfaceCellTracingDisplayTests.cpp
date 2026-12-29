@@ -7012,6 +7012,185 @@ std::string provenance_refusal(const directional::geometry::AssembledMeshProvena
 
 } // namespace
 
+// Two triangles 0-1-2 and 0-2-3 over the unit square share edge (0, 2). The
+// complex has a face point on each triangle (vertices 0 and 1) and an edge
+// point on the shared edge (vertex 2); the point on the edge has rows in both
+// triangles.
+std::optional<PointComplex> shared_edge_complex(const Eigen::MatrixXd &square) {
+  namespace a = directional::authority;
+  const auto first = a::SourceFaceTopologyKey::make(
+                         {source_vertex(0, 4), source_vertex(1, 4), source_vertex(2, 4)})
+                         .value();
+  const auto second = a::SourceFaceTopologyKey::make(
+                          {source_vertex(0, 4), source_vertex(2, 4), source_vertex(3, 4)})
+                          .value();
+  const auto sharedEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 4), source_vertex(2, 4)).value();
+  return point_complex(
+      {a::ExactSourceFacePoint{first, {exact_ratio(1, 3), exact_ratio(1, 3), exact_ratio(1, 3)}},
+       a::ExactSourceFacePoint{second, {exact_ratio(1, 3), exact_ratio(1, 3), exact_ratio(1, 3)}},
+       a::ExactSourceEdgePoint{sharedEdge, exact_ratio(1, 2)}},
+      square);
+}
+
+// A point whose rows differ in sheet across a sharp edge passes the row rule.
+// With no quad at the point, its occurrences cannot be bound, which is the
+// refusal that follows. Fails if the sharp edge does not excuse the difference
+// (AmbiguousSourceSheet), or if the binding is not reached.
+TEST(AssembledQuadMeshProvenance, SharpEdgeRowsMayDifferAcrossASharpEdge) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  Eigen::MatrixXd square(4, 3);
+  square << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  Eigen::MatrixXi twoFaces(2, 3);
+  twoFaces << 0, 1, 2, 0, 2, 3;
+  const auto shared = shared_edge_complex(square);
+  ASSERT_TRUE(shared.has_value());
+  const auto sheets = labelled_regions(twoFaces, {0, 0}, {0, 1});
+  ASSERT_TRUE(sheets.has_value());
+  const auto sharedEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 4), source_vertex(2, 4)).value();
+  const std::set<a::SourceEdgeTopologyKey> sharp{sharedEdge};
+  EXPECT_EQ("corner-band-unresolved at 2",
+            provenance_refusal(g::assembled_mesh_source_provenance(
+                shared->mesh, shared->complex, square, twoFaces, *sheets, &sharp)));
+}
+
+// The same rows, when the shared edge is not a sharp edge, are the old
+// AmbiguousSourceSheet refusal at the edge point. Fails if a sharp edge
+// elsewhere excuses a difference across a different edge.
+TEST(AssembledQuadMeshProvenance, RowsDifferingAcrossANonSharpEdgeAreAmbiguous) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  Eigen::MatrixXd square(4, 3);
+  square << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  Eigen::MatrixXi twoFaces(2, 3);
+  twoFaces << 0, 1, 2, 0, 2, 3;
+  const auto shared = shared_edge_complex(square);
+  ASSERT_TRUE(shared.has_value());
+  const auto sheets = labelled_regions(twoFaces, {0, 0}, {0, 1});
+  ASSERT_TRUE(sheets.has_value());
+  const auto otherEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 4), source_vertex(1, 4)).value();
+  const std::set<a::SourceEdgeTopologyKey> sharp{otherEdge};
+  EXPECT_EQ("ambiguous-source-sheet at 2",
+            provenance_refusal(g::assembled_mesh_source_provenance(
+                shared->mesh, shared->complex, square, twoFaces, *sheets, &sharp)));
+}
+
+// Rows that differ in component lie in different components even when they
+// form one fan across a sharp edge. Fails if the component check is lost.
+TEST(AssembledQuadMeshProvenance, SharpEdgeRowsInDifferentComponentsAreRefused) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  Eigen::MatrixXd square(4, 3);
+  square << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  Eigen::MatrixXi twoFaces(2, 3);
+  twoFaces << 0, 1, 2, 0, 2, 3;
+  const auto shared = shared_edge_complex(square);
+  ASSERT_TRUE(shared.has_value());
+  const auto components = labelled_regions(twoFaces, {0, 1}, {0, 0});
+  ASSERT_TRUE(components.has_value());
+  const auto sharedEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 4), source_vertex(2, 4)).value();
+  const std::set<a::SourceEdgeTopologyKey> sharp{sharedEdge};
+  EXPECT_EQ("rows-across-components at 2",
+            provenance_refusal(g::assembled_mesh_source_provenance(
+                shared->mesh, shared->complex, square, twoFaces, *components, &sharp)));
+}
+
+// Two triangles 0-1-2 and 0-3-4 meet only at vertex 0, so the rows of that
+// point share no edge: they are not one fan. Fails if disjoint rows are
+// accepted at a point.
+TEST(AssembledQuadMeshProvenance, SharpEdgeRowsThatAreNotOneFanAreRefused) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  Eigen::MatrixXd pentagon(5, 3);
+  pentagon << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, -1.0, 0.0, 0.0, -1.0, -1.0, 0.0;
+  Eigen::MatrixXi bowtie(2, 3);
+  bowtie << 0, 1, 2, 0, 3, 4;
+  const auto point = point_complex({a::ExactSourcePoint{source_vertex(0, 5)}}, pentagon);
+  ASSERT_TRUE(point.has_value());
+  const auto sheets = labelled_regions(bowtie, {0, 0}, {0, 1});
+  ASSERT_TRUE(sheets.has_value());
+  const auto sharedEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(1, 5), source_vertex(2, 5)).value();
+  const std::set<a::SourceEdgeTopologyKey> sharp{sharedEdge};
+  EXPECT_EQ("rows-not-one-fan at 0",
+            provenance_refusal(g::assembled_mesh_source_provenance(
+                point->mesh, point->complex, pentagon, bowtie, *sheets, &sharp)));
+}
+
+// Three triangles around vertex 0, each in its own sheet, and the two shared
+// edges at vertex 0 both sharp: the point lies in three bands, one more than
+// the fan limit of two. Fails if the limit is lost or moved to another point.
+TEST(AssembledQuadMeshProvenance, SharpEdgePointsInMoreThanTwoBandsAreRefused) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  Eigen::MatrixXd pentagon(5, 3);
+  pentagon << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, -1.0, 0.0, 0.0, -1.0, -1.0, 0.0;
+  Eigen::MatrixXi fan(3, 3);
+  fan << 0, 1, 2, 0, 2, 3, 0, 3, 4;
+  const auto point = point_complex({a::ExactSourcePoint{source_vertex(0, 5)}}, pentagon);
+  ASSERT_TRUE(point.has_value());
+  const auto sheets = labelled_regions(fan, {0, 0, 0}, {0, 1, 2});
+  ASSERT_TRUE(sheets.has_value());
+  const std::set<a::SourceEdgeTopologyKey> sharp{
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 5), source_vertex(2, 5)).value(),
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 5), source_vertex(3, 5)).value()};
+  EXPECT_EQ("point-band-limit at 0",
+            provenance_refusal(g::assembled_mesh_source_provenance(
+                point->mesh, point->complex, pentagon, fan, *sheets, &sharp)));
+}
+
+// A quad whose corners at the edge point have no band in common. The quad is
+// injected into the mesh, since the binding reads the mesh's quads only.
+TEST(AssembledQuadMeshProvenance, SharpEdgeQuadWithNoCommonBandIsRefused) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  Eigen::MatrixXd square(4, 3);
+  square << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  Eigen::MatrixXi twoFaces(2, 3);
+  twoFaces << 0, 1, 2, 0, 2, 3;
+  auto shared = shared_edge_complex(square);
+  ASSERT_TRUE(shared.has_value());
+  const auto sheets = labelled_regions(twoFaces, {0, 0}, {0, 1});
+  ASSERT_TRUE(sheets.has_value());
+  const auto sharedEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 4), source_vertex(2, 4)).value();
+  const std::set<a::SourceEdgeTopologyKey> sharp{sharedEdge};
+  // Corners: band of vertex 0 (first triangle), the edge point, band of
+  // vertex 1 (second triangle), the edge point: the first and third corners
+  // share no band.
+  shared->mesh.quads = {{0, 2, 1, 2}};
+  EXPECT_EQ("corner-band-conflict at 2",
+            provenance_refusal(g::assembled_mesh_source_provenance(
+                shared->mesh, shared->complex, square, twoFaces, *sheets, &sharp)));
+}
+
+// A quad at the edge point whose corners share one band, with no canonical
+// ordinal (the mesh has no quad lineage). Fails if the lineage is not required
+// before the quad is bound.
+TEST(AssembledQuadMeshProvenance, SharpEdgeQuadWithoutLineageIsRefused) {
+  namespace g = directional::geometry;
+  namespace a = directional::authority;
+  Eigen::MatrixXd square(4, 3);
+  square << 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0;
+  Eigen::MatrixXi twoFaces(2, 3);
+  twoFaces << 0, 1, 2, 0, 2, 3;
+  auto shared = shared_edge_complex(square);
+  ASSERT_TRUE(shared.has_value());
+  const auto sheets = labelled_regions(twoFaces, {0, 0}, {0, 1});
+  ASSERT_TRUE(sheets.has_value());
+  const auto sharedEdge =
+      a::SourceEdgeTopologyKey::make(source_vertex(0, 4), source_vertex(2, 4)).value();
+  const std::set<a::SourceEdgeTopologyKey> sharp{sharedEdge};
+  shared->mesh.quads = {{0, 2, 0, 0}};
+  EXPECT_EQ("quad-lineage-missing at 2",
+            provenance_refusal(g::assembled_mesh_source_provenance(
+                shared->mesh, shared->complex, square, twoFaces, *sheets, &sharp)));
+}
+
 // Every vertex of the sphere chain's mesh gets the provenance its exact
 // source point fixes: a face row that contains the point's support (the
 // point's own row for a face point), that row's component and sheet, weights

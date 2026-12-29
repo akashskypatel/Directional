@@ -7,6 +7,10 @@
 #include <cstdint>
 #include <iterator>
 #include <limits>
+#include <map>
+#include <numeric>
+#include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -459,14 +463,275 @@ const char *assembled_mesh_provenance_failure_reason_name(
     return "unclosed-source-authority";
   case AssembledMeshProvenanceFailureReason::UncertifiedVertexIdentity:
     return "uncertified-vertex-identity";
+  case AssembledMeshProvenanceFailureReason::RowsNotOneFan:
+    return "rows-not-one-fan";
+  case AssembledMeshProvenanceFailureReason::RowsAcrossComponents:
+    return "rows-across-components";
+  case AssembledMeshProvenanceFailureReason::PointBandLimit:
+    return "point-band-limit";
+  case AssembledMeshProvenanceFailureReason::CornerBandUnresolved:
+    return "corner-band-unresolved";
+  case AssembledMeshProvenanceFailureReason::CornerBandConflict:
+    return "corner-band-conflict";
+  case AssembledMeshProvenanceFailureReason::QuadLineageMissing:
+    return "quad-lineage-missing";
   }
   return "unknown";
 }
 
+namespace {
+
+// Bands of the source faces: components of the faces joined across every
+// source edge that is not a sharp edge. Sharp edges are barriers between bands.
+std::vector<int> sharp_edge_bands(const Eigen::MatrixXi &faces, const std::size_t vertexCount,
+                                  const std::set<authority::SourceEdgeTopologyKey> &sharpEdges) {
+  std::vector<int> parent(static_cast<std::size_t>(faces.rows()));
+  std::iota(parent.begin(), parent.end(), 0);
+  const auto root = [&](int i) {
+    while (parent[static_cast<std::size_t>(i)] != i) {
+      parent[static_cast<std::size_t>(i)] =
+          parent[static_cast<std::size_t>(parent[static_cast<std::size_t>(i)])];
+      i = parent[static_cast<std::size_t>(i)];
+    }
+    return i;
+  };
+  std::map<authority::SourceEdgeTopologyKey, std::vector<int>> incident;
+  for (int f = 0; f < faces.rows(); ++f) {
+    for (int k = 0; k < 3; ++k) {
+      const auto a = authority::SourceVertexId::from_index(
+                         static_cast<std::int64_t>(faces(f, k)), vertexCount)
+                         .value();
+      const auto b = authority::SourceVertexId::from_index(
+                         static_cast<std::int64_t>(faces(f, (k + 1) % 3)), vertexCount)
+                         .value();
+      incident[authority::SourceEdgeTopologyKey::make(a, b).value()].push_back(f);
+    }
+  }
+  for (const auto &[key, list] : incident) {
+    if (sharpEdges.count(key) != 0U) continue;
+    for (std::size_t i = 1U; i < list.size(); ++i) {
+      parent[static_cast<std::size_t>(root(list[i]))] = root(list[0]);
+    }
+  }
+  std::vector<int> band(static_cast<std::size_t>(faces.rows()));
+  for (int f = 0; f < faces.rows(); ++f) band[static_cast<std::size_t>(f)] = root(f);
+  return band;
+}
+
+// The rows of one point must agree in region and sheet, or differ only across
+// sharp edges: a pair of rows that shares an edge and differs in region or
+// sheet must share a sharp edge, the rows must form one fan joined through
+// shared edges, and they must lie in one component. Nothing when they pass.
+std::optional<AssembledMeshProvenanceFailureReason> sharp_edge_row_refusal(
+    const std::vector<int> &rows, const Eigen::MatrixXi &faces, const std::size_t vertexCount,
+    const SourceTopologyRegions &sourceAuthority,
+    const std::set<authority::SourceEdgeTopologyKey> &sharpEdges) {
+  using Reason = AssembledMeshProvenanceFailureReason;
+  const auto face_id = [&](const int row) {
+    return authority::SourceFaceId::from_index(row, static_cast<std::size_t>(faces.rows())).value();
+  };
+  const auto differs = [&](const int a, const int b) {
+    return sourceAuthority.region_for_row(face_id(a)) != sourceAuthority.region_for_row(face_id(b)) ||
+           sourceAuthority.sheet_for_row(face_id(a)) != sourceAuthority.sheet_for_row(face_id(b));
+  };
+  bool allAgree = true;
+  for (const int row : rows) allAgree = allAgree && !differs(row, rows.front());
+  if (allAgree) return std::nullopt;
+
+  const std::size_t n = rows.size();
+  std::vector<std::size_t> parent(n);
+  std::iota(parent.begin(), parent.end(), std::size_t{0});
+  const auto root = [&](std::size_t i) {
+    while (parent[i] != i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  };
+  for (std::size_t i = 0U; i < n; ++i) {
+    for (std::size_t j = i + 1U; j < n; ++j) {
+      std::set<int> shared;
+      for (int a = 0; a < 3; ++a) {
+        for (int b = 0; b < 3; ++b) {
+          if (faces(rows[i], a) == faces(rows[j], b)) shared.insert(faces(rows[i], a));
+        }
+      }
+      if (shared.size() != 2U) continue;
+      const auto first = authority::SourceVertexId::from_index(
+          static_cast<std::int64_t>(*shared.begin()), vertexCount);
+      const auto second = authority::SourceVertexId::from_index(
+          static_cast<std::int64_t>(*std::next(shared.begin())), vertexCount);
+      if (!first || !second) return Reason::InputMismatch;
+      const auto edge = authority::SourceEdgeTopologyKey::make(first.value(), second.value());
+      if (!edge) return Reason::InputMismatch;
+      if (differs(rows[i], rows[j]) && sharpEdges.count(edge.value()) == 0U) {
+        return Reason::AmbiguousSourceSheet;
+      }
+      parent[root(i)] = root(j);
+    }
+  }
+  for (std::size_t i = 0U; i < n; ++i) {
+    if (root(i) != root(0U)) return Reason::RowsNotOneFan;
+  }
+  for (std::size_t i = 0U; i < n; ++i) {
+    if (sourceAuthority.component_for_row(face_id(rows[i])) !=
+        sourceAuthority.component_for_row(face_id(rows.front()))) {
+      return Reason::RowsAcrossComponents;
+    }
+  }
+  return std::nullopt;
+}
+
+// The ordinal of each output quad: regions in ascending index, then the
+// template's quad order within a region. Nothing when a quad has no lineage
+// or two quads share a key.
+std::optional<std::vector<std::size_t>> canonical_quad_ordinals(const PureQuadMesh &mesh) {
+  const std::size_t quadCount = mesh.quads.size();
+  if (mesh.quadLineage.size() != quadCount) return std::nullopt;
+  for (const PureQuadFaceLineage &record : mesh.quadLineage) {
+    if (record.region < 0 || record.operationLocalQuad < 0) return std::nullopt;
+  }
+  std::vector<std::size_t> order(quadCount);
+  std::iota(order.begin(), order.end(), std::size_t{0});
+  const auto key = [&](const std::size_t q) {
+    return std::make_pair(mesh.quadLineage[q].region, mesh.quadLineage[q].operationLocalQuad);
+  };
+  std::sort(order.begin(), order.end(),
+            [&](const std::size_t a, const std::size_t b) { return key(a) < key(b); });
+  for (std::size_t pos = 1U; pos < quadCount; ++pos) {
+    if (key(order[pos - 1U]) == key(order[pos])) return std::nullopt;
+  }
+  std::vector<std::size_t> ordinal(quadCount);
+  for (std::size_t pos = 0U; pos < quadCount; ++pos) ordinal[order[pos]] = pos;
+  return ordinal;
+}
+
+// Sharp-edge bands a point's fan may span. The only place this limit is stated.
+constexpr std::size_t kSharpEdgeBandsPerPointLimit = 2U;
+
+// Occurrence bindings for each output vertex whose source rows span more than
+// one region or sheet (a point shared by several regions or sheets). One
+// occurrence per incident quad corner. A quad's band is the one band shared by
+// its four corners' vertices; the corner's band must be a band of the point's
+// fan. The point's regions, sheets and charts are those of the rows in the
+// corner bands.
+std::optional<std::pair<AssembledMeshProvenanceFailureReason, std::size_t>>
+bind_sharp_edge_occurrences(PureQuadMesh &result, const std::vector<std::vector<int>> &pointRows,
+                            const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+                            const SourceTopologyRegions &sourceAuthority,
+                            const std::set<authority::SourceEdgeTopologyKey> &sharpEdges,
+                            const SourceChartTransitionGraph &graph) {
+  using Reason = AssembledMeshProvenanceFailureReason;
+  using Refusal = std::optional<std::pair<Reason, std::size_t>>;
+  const auto refuse = [](const Reason reason, const std::size_t vertex) {
+    return Refusal(std::make_pair(reason, vertex));
+  };
+  const auto face_id = [&](const int row) {
+    return authority::SourceFaceId::from_index(row, static_cast<std::size_t>(sourceFaces.rows()))
+        .value();
+  };
+  const std::vector<int> band =
+      sharp_edge_bands(sourceFaces, static_cast<std::size_t>(sourceVertices.rows()), sharpEdges);
+  const std::size_t vertexCount = result.vertices.size();
+  const std::size_t quadCount = result.quads.size();
+
+  // Each vertex's bands, and each vertex's quad corners as (quad, corner role),
+  // built once. A malformed quad is refused at the first shared vertex.
+  std::vector<std::set<int>> bandsOfVertex(vertexCount);
+  for (std::size_t v = 0U; v < vertexCount; ++v) {
+    for (const int row : pointRows[v]) bandsOfVertex[v].insert(band[static_cast<std::size_t>(row)]);
+  }
+  bool wellFormed = true;
+  std::vector<std::vector<std::pair<std::size_t, std::size_t>>> cornersOfVertex(vertexCount);
+  for (std::size_t f = 0U; f < quadCount; ++f) {
+    if (result.quads[f].size() != 4U) {
+      wellFormed = false;
+      continue;
+    }
+    for (std::size_t k = 0U; k < 4U; ++k) {
+      const int corner = result.quads[f][k];
+      if (corner < 0 || static_cast<std::size_t>(corner) >= vertexCount) {
+        wellFormed = false;
+        continue;
+      }
+      cornersOfVertex[static_cast<std::size_t>(corner)].push_back({f, k});
+    }
+  }
+
+  std::optional<std::vector<std::size_t>> ordinal;
+  for (std::size_t v = 0U; v < vertexCount; ++v) {
+    const std::vector<int> &rows = pointRows[v];
+    // A point is shared when its rows lie in more than one (region, sheet).
+    std::set<std::pair<std::size_t, std::size_t>> regionSheets;
+    for (const int row : rows) {
+      regionSheets.insert({sourceAuthority.region_for_row(face_id(row)).index(),
+                           sourceAuthority.sheet_for_row(face_id(row)).index()});
+    }
+    if (regionSheets.size() < 2U) continue;
+    if (bandsOfVertex[v].size() > kSharpEdgeBandsPerPointLimit) {
+      return refuse(Reason::PointBandLimit, v);
+    }
+    if (!wellFormed) return refuse(Reason::InputMismatch, v);
+
+    std::vector<authority::OccurrenceId> occurrences;
+    std::set<int> cornerBands;
+    for (const auto &[f, k] : cornersOfVertex[v]) {
+      std::set<int> quadBands = bandsOfVertex[static_cast<std::size_t>(result.quads[f][0])];
+      for (std::size_t j = 1U; j < 4U; ++j) {
+        const std::set<int> &cornerSet =
+            bandsOfVertex[static_cast<std::size_t>(result.quads[f][j])];
+        std::set<int> common;
+        std::set_intersection(quadBands.begin(), quadBands.end(), cornerSet.begin(),
+                              cornerSet.end(), std::inserter(common, common.begin()));
+        quadBands = std::move(common);
+      }
+      if (quadBands.empty()) return refuse(Reason::CornerBandConflict, v);
+      if (quadBands.size() > 1U) return refuse(Reason::CornerBandUnresolved, v);
+      cornerBands.insert(*quadBands.begin());
+      if (!ordinal) {
+        ordinal = canonical_quad_ordinals(result);
+        if (!ordinal) return refuse(Reason::QuadLineageMissing, v);
+      }
+      const auto cell =
+          authority::CellId::from_index(static_cast<std::int64_t>((*ordinal)[f]), quadCount);
+      const auto occurrence = authority::OccurrenceId::from_cell_corner(
+          cell.value(), static_cast<std::int64_t>(k));
+      occurrences.push_back(occurrence.value());
+    }
+    if (occurrences.empty()) return refuse(Reason::CornerBandUnresolved, v);
+    std::sort(occurrences.begin(), occurrences.end());
+    occurrences.erase(std::unique(occurrences.begin(), occurrences.end()), occurrences.end());
+
+    std::vector<authority::TopologyRegionId> regions;
+    std::vector<authority::IsolationSheetId> sheets;
+    std::vector<SourceProjectionChart> charts;
+    for (const int row : rows) {
+      if (cornerBands.count(band[static_cast<std::size_t>(row)]) == 0U) continue;
+      const auto region = sourceAuthority.region_for_row(face_id(row));
+      if (std::find(regions.begin(), regions.end(), region) == regions.end()) regions.push_back(region);
+      const auto sheet = sourceAuthority.sheet_for_row(face_id(row));
+      if (std::find(sheets.begin(), sheets.end(), sheet) == sheets.end()) sheets.push_back(sheet);
+      if (const auto chart = graph.chart(row);
+          chart.has_value() && std::find(charts.begin(), charts.end(), *chart) == charts.end()) {
+        charts.push_back(*chart);
+      }
+    }
+    PureQuadVertexLineage &lineage = result.vertexLineage[v];
+    lineage.sourceOccurrences = std::move(occurrences);
+    lineage.sourceTopologyRegions = std::move(regions);
+    lineage.sourceIsolationSheets = std::move(sheets);
+    lineage.sourceCharts = std::move(charts);
+  }
+  return std::nullopt;
+}
+
+}  // namespace
+
 AssembledMeshProvenanceResult assembled_mesh_source_provenance(
     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
-    const SourceTopologyRegions &sourceAuthority) {
+    const SourceTopologyRegions &sourceAuthority,
+    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges) {
   using Reason = AssembledMeshProvenanceFailureReason;
   const auto refused = [](const Reason reason,
                           const std::optional<std::size_t> vertex = std::nullopt) {
@@ -496,6 +761,7 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
   };
 
   PureQuadMesh result = mesh;
+  std::vector<std::vector<int>> pointRows(count);
   result.vertexProvenance.assign(count, SurfacePoint{});
   result.vertexLineage.assign(count, PureQuadVertexLineage{});
   for (std::size_t v = 0U; v < count; ++v) {
@@ -537,13 +803,20 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
       }
     }
     if (rows.empty()) return refused(Reason::MissingSourceFace, v);
+    pointRows[v] = rows;
     const authority::SourceFaceId chosen = face_id(rows.front());
-    for (const int row : rows) {
-      const authority::SourceFaceId other = face_id(row);
-      if (sourceAuthority.region_for_row(other) != sourceAuthority.region_for_row(chosen) ||
-          sourceAuthority.sheet_for_row(other) != sourceAuthority.sheet_for_row(chosen)) {
-        return refused(Reason::AmbiguousSourceSheet, v);
+    if (hardFeatureEdges == nullptr) {
+      for (const int row : rows) {
+        const authority::SourceFaceId other = face_id(row);
+        if (sourceAuthority.region_for_row(other) != sourceAuthority.region_for_row(chosen) ||
+            sourceAuthority.sheet_for_row(other) != sourceAuthority.sheet_for_row(chosen)) {
+          return refused(Reason::AmbiguousSourceSheet, v);
+        }
       }
+    } else if (const auto rowRefusal = sharp_edge_row_refusal(
+                   rows, sourceFaces, static_cast<std::size_t>(sourceVertices.rows()),
+                   sourceAuthority, *hardFeatureEdges)) {
+      return refused(*rowRefusal, v);
     }
 
     SurfacePoint provenance;
@@ -570,13 +843,22 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
     lineage.localVertex = static_cast<int>(v);
     lineage.sourceSupport = support;
   }
+  const std::set<authority::SourceEdgeTopologyKey> &transitionHardEdges =
+      hardFeatureEdges != nullptr ? *hardFeatureEdges : empty_hard_feature_edges();
+  const SourceChartTransitionGraph sourceCharts(&sourceFaces, &sourceAuthority,
+                                                transitionHardEdges);
+  if (hardFeatureEdges != nullptr) {
+    if (const auto refusal = bind_sharp_edge_occurrences(
+            result, pointRows, sourceVertices, sourceFaces, sourceAuthority, *hardFeatureEdges,
+            sourceCharts)) {
+      return refused(refusal->first, refusal->second);
+    }
+  }
   std::string closureFailure;
   if (!pure_quad_detail::validate_materialized_completion_domain_ownership(
           result, sourceFaces, &sourceAuthority, nullptr, closureFailure)) {
     return refused(Reason::UnclosedSourceAuthority);
   }
-  const SourceChartTransitionGraph sourceCharts(&sourceFaces, &sourceAuthority,
-                                                empty_hard_feature_edges());
   for (std::size_t v = 0U; v < count; ++v) {
     PureQuadVertexLineage &lineage = result.vertexLineage[v];
     lineage.stitchIdentity = chain_vertex_stitch_identity(complex.vertices[v], lineage);
