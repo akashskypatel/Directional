@@ -229,9 +229,10 @@ struct GlobalConformityBaselineCertificate {
    *  share are not repaired; they are listed in uncoveredSideStrips instead. */
   std::vector<BaselineConformitySideRepairReceipt> sideRepairs;
   /** Periodic strips whose parity counts are unequal and whose rims are shared
-   *  with other regions, in region order. The side rule does not cover them:
-   *  their rim counts stay the parity mapping's. Strips with isolated rims and
-   *  strips balanced by parity are not listed. */
+   *  with other regions, in region order. The pair rule does not repair them,
+   *  so their counts stay the parity mapping's until the side balance, which
+   *  solves their group as a sum of spans when the group is violated. Strips
+   *  with isolated rims and strips balanced by parity are not listed. */
   std::vector<authority::NetworkRegionId> uncoveredSideStrips;
   /** Connected groups of regions with an unequal opposite pair of sides under the
    *  counts after the periodic-strip rule, in region order. A solved group's counts

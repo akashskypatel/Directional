@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <variant>
 #include <vector>
 
@@ -175,7 +176,12 @@ struct RegionQuadChainOutcome {
     const SourceTopologyRegions &sourceAuthority, const FieldAlignedCurveNetwork &network,
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
     const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget,
-    std::size_t separationWorkLimit = kRegionQuadSupportWorkLimit);
+    std::size_t separationWorkLimit = kRegionQuadSupportWorkLimit,
+    // SCRATCH TRIAL: the hard-feature edges the provenance closure must see; nullptr keeps the old call.
+    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges = nullptr,
+    // SCRATCH TRIAL: the field transport atlas that gives the rail records' transports; nullptr with
+    // hardFeatureEdges refuses (RailTransportMissing) once a rail seam edge exists.
+    const authority::FieldTransportAtlas *atlas = nullptr);
 
 /**
  * The surface-cell completion that a chain run offers in place of ordinary

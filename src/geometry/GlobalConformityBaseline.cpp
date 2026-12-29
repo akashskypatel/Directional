@@ -4,9 +4,12 @@
 #include "GlobalConformityExactSolver.h"
 #include "GlobalConformityParityGraph.h"
 
+#include "RegionTrialSwitches.h"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdio>
 #include <map>
 #include <numeric>
 #include <optional>
@@ -505,6 +508,9 @@ struct PeriodicStrip {
   std::vector<std::pair<std::size_t, std::size_t>> pairs;
   // Every rim span has one boundary occurrence, so no other region shares a rim.
   bool rimsIsolated = false;
+  // The four runs of the walk in walk order: rim, seam, rim, seam. Opposite
+  // runs are the strip's opposite sides, so this is its four-sided layout.
+  std::array<std::vector<std::size_t>, 4> sides;
 };
 
 std::vector<PeriodicStrip> find_periodic_strips(
@@ -578,6 +584,11 @@ std::vector<PeriodicStrip> find_periodic_strips(
     PeriodicStrip strip;
     strip.region = region;
     strip.rimsIsolated = true;
+    for (std::size_t run = 0U; run < 4U; ++run) {
+      for (std::size_t index = 0U; index < runs[run].second; ++index) {
+        strip.sides[run].push_back(step_at(run, index).span);
+      }
+    }
     for (std::size_t index = 0U; index < rimLength; ++index) {
       const std::size_t forward = step_at(0, index).span;
       const std::size_t backward = step_at(2, rimLength - 1U - index).span;
@@ -775,6 +786,12 @@ SideBalanceOutcome balance_violated_side_groups(
         walks[region], uses, walkOrdinals[region],
         facts == cornersOf.end() ? nullptr : facts->second);
   }
+  // A periodic strip whose rims other regions share has no use change to read
+  // and, as a rule, no corner facts. Its four sides are its strip runs, which
+  // the strip finder already reads as rim, seam, rim, seam.
+  for (const auto &strip : find_periodic_strips(problem)) {
+    if (!strip.rimsIsolated && !sides[strip.region]) sides[strip.region] = strip.sides;
+  }
 
   // Connected groups: regions joined when they share a span.
   std::vector<std::size_t> parent(regionCount);
@@ -812,6 +829,36 @@ SideBalanceOutcome balance_violated_side_groups(
     for (const std::size_t span : (*sides[region])[side]) total += counts[span];
     return total;
   };
+  // SCRATCH TRIAL (not for commit): per region, the four side sums before and after the balance, the source
+  // of the sides, and whether corner-derived and run-derived sides agree when both exist. stderr only,
+  // behind CLAUDE_TRIAL_CORNER_REPORT.
+  const auto trial_side_sums = [&](const char *stage) {
+    if (!region_trial::corner_report()) return;
+    for (std::size_t region = 0U; region < regionCount; ++region) {
+      if (walks[region].empty()) continue;
+      const auto facts = cornersOf.find(problem.regions[region]);
+      const auto fromCorners = corner_sides(walks[region], walkOrdinals[region],
+                                            facts == cornersOf.end() ? nullptr : facts->second);
+      bool varied = false;
+      for (const std::size_t span : walks[region]) varied = varied || uses[span] != uses[walks[region][0]];
+      std::fprintf(stderr, "SIDE_SUMS stage=%s region=%zu walk=%zu uses=%s corner_sides=%s", stage, region,
+                   walks[region].size(), varied ? "varied" : "uniform", fromCorners ? "yes" : "no");
+      if (!sides[region]) {
+        std::fprintf(stderr, " sides=none\n");
+        continue;
+      }
+      std::string text;
+      for (std::size_t side = 0U; side < 4U; ++side) {
+        EInt total(0);
+        for (const std::size_t span : (*sides[region])[side]) total += counts[span];
+        text += (side ? "," : "") + std::to_string(static_cast<long long>((*sides[region])[side].size())) +
+                ":" + total.to_string();
+      }
+      std::fprintf(stderr, " side_len_sum=%s agree=%s\n", text.c_str(),
+                   !fromCorners ? "NA" : (*fromCorners == *sides[region] ? "SAME" : "DIFF"));
+    }
+  };
+  trial_side_sums("before");
   for (const auto &regions : groups) {
     const bool violated = std::any_of(
         regions.begin(), regions.end(), [&](std::size_t region) {
@@ -844,10 +891,12 @@ SideBalanceOutcome balance_violated_side_groups(
     receipt.deviationAfter = before;
     receipt.sumOfSquaredChanges = EInt(0);
 
+    // Isolated strips and shared strips without sides are unsupported here. A
+    // shared strip with sides is solved as a sum of spans like any other region.
     if (!stripRegions) {
       stripRegions.emplace();
       for (const auto &strip : find_periodic_strips(problem)) {
-        stripRegions->insert(strip.region);
+        if (strip.rimsIsolated || !sides[strip.region]) stripRegions->insert(strip.region);
       }
     }
     bool stripped = false;
@@ -903,6 +952,7 @@ SideBalanceOutcome balance_violated_side_groups(
     }
     outcome.receipts.push_back(std::move(receipt));
   }
+  trial_side_sums("after");
   return outcome;
 }
 

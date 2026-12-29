@@ -17274,12 +17274,8 @@ FieldExactRational crossing_orientation(const std::array<FieldExactRational, 3> 
 
 // The coincidence terms of one source triangle in its source coordinates. A stop inside the
 // triangle has that triangle as its only containing candidate.
-std::optional<CoincidenceTerms> triangle_coincidence_terms(
-    const TriMesh &sourceMesh, const authority::SourceFaceTopologyKey &face) {
-  const auto &corners = face.vertices();
-  const Eigen::Vector3d p0 = strip_vertex_position(sourceMesh, corners[0]);
-  const Eigen::Vector3d p1 = strip_vertex_position(sourceMesh, corners[1]);
-  const Eigen::Vector3d p2 = strip_vertex_position(sourceMesh, corners[2]);
+std::optional<CoincidenceTerms> triangle_coincidence_terms_from_positions(
+    const Eigen::Vector3d &p0, const Eigen::Vector3d &p1, const Eigen::Vector3d &p2) {
   const Eigen::Vector3d a = p1 - p0;
   const Eigen::Vector3d b = p2 - p0;
   const Eigen::Vector3d doubledNormal{a.y() * b.z() - a.z() * b.y(),
@@ -17294,6 +17290,14 @@ std::optional<CoincidenceTerms> triangle_coincidence_terms(
   terms.height = doubledArea / longest;
   terms.magnitude = std::max({p0.norm(), p1.norm(), p2.norm()});
   return terms;
+}
+
+std::optional<CoincidenceTerms> triangle_coincidence_terms(
+    const TriMesh &sourceMesh, const authority::SourceFaceTopologyKey &face) {
+  const auto &corners = face.vertices();
+  return triangle_coincidence_terms_from_positions(strip_vertex_position(sourceMesh, corners[0]),
+                                                   strip_vertex_position(sourceMesh, corners[1]),
+                                                   strip_vertex_position(sourceMesh, corners[2]));
 }
 
 // The exact squared distance of two points of one triangle, given by barycentric coordinates in
@@ -17520,6 +17524,21 @@ void fold_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate,
 }
 
 } // namespace
+
+double coincidence_feature_threshold(const std::vector<std::array<Eigen::Vector3d, 3>> &candidates,
+                                     const double featureNorm) {
+  // The shared threshold: the same terms and formula as the phase-front producers. The feature's
+  // own norm is its input term; length and altitude are merged over its candidate triangles.
+  CoincidenceTerms terms;
+  terms.magnitude = featureNorm;
+  for (const auto &triangle : candidates) {
+    const auto one = triangle_coincidence_terms_from_positions(triangle[0], triangle[1], triangle[2]);
+    if (!one) continue;
+    terms.length = std::max(terms.length, one->length);
+    terms.height = std::min(terms.height, one->height);
+  }
+  return coincidence_threshold(terms);
+}
 
 void field_aligned_join_crossing_stops(FieldAlignedCurveNetworkCandidate &candidate,
                                        const TriMesh &sourceMesh,

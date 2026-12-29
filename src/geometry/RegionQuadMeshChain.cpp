@@ -2,14 +2,22 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
+#include <cstdlib>
 #include <initializer_list>
+#include <iostream>
 #include <map>
+#include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <directional/geometry/FourSidedDiscQuadrangulation.h>
 #include <directional/geometry/MeshComponents.h>
+
+#include "RegionTrialSwitches.h"
 
 namespace directional::geometry {
 namespace {
@@ -32,6 +40,126 @@ public:
 private:
   std::vector<Stage> completed_;
 };
+
+// Seam edges on hard rails. An output seam edge lies on a rail when its span is
+// a network arc bound to a mandatory edge; the arc must be Mandatory and its
+// source path must be exactly one source edge, the mandatory edge's own. Any
+// other arc with a mandatory edge, or a missing one, is refused, typed.
+enum class RailSeamFailure : std::uint8_t {
+  ArcMissing,
+  ArcNotMandatory,
+  MandatoryEdgeMissing,
+  SourcePathNotOneEdge,
+  SourceEdgeMismatch,
+};
+
+const char *rail_seam_failure_name(const RailSeamFailure reason) {
+  switch (reason) {
+  case RailSeamFailure::ArcMissing:
+    return "rail-seam-arc-missing";
+  case RailSeamFailure::ArcNotMandatory:
+    return "rail-seam-arc-not-mandatory";
+  case RailSeamFailure::MandatoryEdgeMissing:
+    return "rail-seam-mandatory-edge-missing";
+  case RailSeamFailure::SourcePathNotOneEdge:
+    return "rail-seam-source-path-not-one-edge";
+  case RailSeamFailure::SourceEdgeMismatch:
+    return "rail-seam-source-edge-mismatch";
+  }
+  return "rail-seam-unknown";
+}
+
+struct RailSeamScan {
+  std::vector<RailSeamEdge> edges;
+  std::optional<RailSeamFailure> failure;
+};
+
+RailSeamScan scan_rail_seam_edges(const GlobalTopologyPlan &topology,
+                                  const FieldAlignedCurveNetwork &network,
+                                  const AssembledQuadComplex &complex) {
+  RailSeamScan scan;
+  for (const AssembledSeamEdge &seam : complex.seamEdges) {
+    const GlobalTopologyArc *arc = topology.find_arc(seam.span.network_arc());
+    if (arc == nullptr) {
+      scan.failure = RailSeamFailure::ArcMissing;
+      return scan;
+    }
+    if (!arc->mandatoryEdge.has_value()) continue;
+    if (arc->kind != GlobalTopologyArcKind::Mandatory) {
+      scan.failure = RailSeamFailure::ArcNotMandatory;
+      return scan;
+    }
+    const auto &mandatory = network.mandatory_edges();
+    const auto found = std::find_if(mandatory.begin(), mandatory.end(),
+                                    [&](const FieldAlignedMandatoryEdge &edge) {
+                                      return edge.id == *arc->mandatoryEdge;
+                                    });
+    if (found == mandatory.end()) {
+      scan.failure = RailSeamFailure::MandatoryEdgeMissing;
+      return scan;
+    }
+    std::set<authority::SourceEdgeTopologyKey> sourceEdges;
+    for (const authority::ExactSourceSupportPiece &piece : arc->sourcePath) {
+      const auto *edge = std::get_if<authority::SourceEdgeSupport>(&piece.carrier);
+      if (edge == nullptr) {
+        scan.failure = RailSeamFailure::SourcePathNotOneEdge;
+        return scan;
+      }
+      sourceEdges.insert(edge->edge);
+    }
+    if (sourceEdges.size() != 1U) {
+      scan.failure = RailSeamFailure::SourcePathNotOneEdge;
+      return scan;
+    }
+    if (*sourceEdges.begin() != found->sourceEdge) {
+      scan.failure = RailSeamFailure::SourceEdgeMismatch;
+      return scan;
+    }
+    scan.edges.push_back(RailSeamEdge{seam, found->rail, found->sourceEdge});
+  }
+  return scan;
+}
+
+// SCRATCH TRIAL census (CLAUDE_TRIAL_CENSUS): per rail and per arc counts, ordinal
+// coverage and the records each vertex carries.
+void print_rail_seam_census(const std::vector<RailSeamEdge> &rails,
+                            const AssembledQuadComplex &complex) {
+  std::map<std::size_t, std::size_t> perRail;
+  std::map<authority::NetworkArcId, std::vector<std::size_t>> ordinalsOfArc;
+  std::map<std::size_t, std::size_t> recordsOfVertex;
+  std::size_t selfOwned = 0U;
+  for (const RailSeamEdge &rail : rails) {
+    ++perRail[rail.rail.index()];
+    ordinalsOfArc[rail.seam.span.network_arc()].push_back(rail.seam.spanOrdinal);
+    if (rail.seam.vertices[0] == rail.seam.vertices[1]) ++selfOwned;
+    ++recordsOfVertex[rail.seam.vertices[0]];
+    ++recordsOfVertex[rail.seam.vertices[1]];
+  }
+  std::size_t badArcs = 0U;
+  for (auto &[arc, ordinals] : ordinalsOfArc) {
+    (void)arc;
+    std::sort(ordinals.begin(), ordinals.end());
+    for (std::size_t i = 0U; i < ordinals.size(); ++i) {
+      if (ordinals[i] != i) {
+        ++badArcs;
+        break;
+      }
+    }
+  }
+  std::map<std::size_t, std::size_t> histogram;
+  for (const auto &[vertex, count] : recordsOfVertex) {
+    (void)vertex;
+    ++histogram[count];
+  }
+  std::cerr << "CLAUDE_TRIAL_CENSUS seamEdges=" << complex.seamEdges.size()
+            << " railEdges=" << rails.size() << " selfOwned=" << selfOwned
+            << " arcs=" << ordinalsOfArc.size() << " badOrdinalArcs=" << badArcs;
+  for (const auto &[rail, count] : perRail) std::cerr << " rail" << rail << "=" << count;
+  for (const auto &[count, vertices] : histogram) {
+    std::cerr << " vertexRecords" << count << "=" << vertices;
+  }
+  std::cerr << "\n";
+}
 
 } // namespace
 
@@ -178,7 +306,9 @@ RegionQuadChainResult build_region_quad_mesh(
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
     const SourceTopologyRegions &sourceAuthority, const FieldAlignedCurveNetwork &network,
     const GlobalTopologyPlan &topology, const GlobalConformityBaselinePlan &baseline,
-    const QuadAssemblyResources &budget, const std::size_t separationWorkLimit) {
+    const QuadAssemblyResources &budget, const std::size_t separationWorkLimit,
+    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges,
+    const authority::FieldTransportAtlas *atlas) {
   ChainRun run;
   StagedResourceAdmission admission(budget);
   RegionQuadChainProducts products;
@@ -264,15 +394,20 @@ RegionQuadChainResult build_region_quad_mesh(
   run.complete(Stage::Discs);
 
   for (std::size_t r = 0U; r < products.triangulations.size(); ++r) {
-    auto support = locate_region_quad_vertices(topology, baseline, products.schedules[r],
-                                               products.sides[r], products.triangulations[r],
-                                               products.maps[r], products.discs[r]);
+    auto support = locate_region_quad_vertices(
+        topology, baseline, products.schedules[r], products.sides[r], products.triangulations[r],
+        products.maps[r], products.discs[r], kRegionQuadSupportWorkLimit,
+        kQuadAssemblyResourceBudget, &sourceVertices, &sourceFaces);
     if (const auto *failure = std::get_if<QuadVertexSupportFailure>(&support)) {
       return run.failed(Stage::QuadSupports,
                         quad_vertex_support_failure_reason_name(failure->reason), failure->region);
     }
+    // SCRATCH TRIAL: region-side faces for boundary-only quads, behind the rail switch only.
+    const RegionFillTriangulation *const trialFill =
+        region_trial::rail_and_cut_corner_facts() ? &products.triangulations[r] : nullptr;
     if (const auto lift = certify_region_quad_lift(std::get<RegionQuadSupport>(support),
-                                                   sourceVertices, sourceFaces, sourceAuthority)) {
+                                                   sourceVertices, sourceFaces, sourceAuthority,
+                                                   kRegionQuadSupportWorkLimit, trialFill)) {
       return run.failed(Stage::QuadSupports, quad_vertex_support_failure_reason_name(lift->reason),
                         lift->region);
     }
@@ -301,6 +436,37 @@ RegionQuadChainResult build_region_quad_mesh(
   }
   products.complex = std::get<AssembledQuadComplex>(std::move(assembled));
   run.complete(Stage::Assembly);
+  // SCRATCH TRIAL: rail seam edges exist only behind the rail switch (hardFeatureEdges).
+  std::vector<RailSeamEdge> railSeams;
+  if (hardFeatureEdges != nullptr) {
+    RailSeamScan scan = scan_rail_seam_edges(topology, network, products.complex);
+    if (scan.failure.has_value()) {
+      return run.failed(Stage::Mesh, rail_seam_failure_name(*scan.failure));
+    }
+    if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+      print_rail_seam_census(scan.edges, products.complex);
+    }
+    railSeams = std::move(scan.edges);
+  }
+  // SCRATCH TRIAL FAULT INJECTION (typed-refusal cases only; never product code, never set by the trial script).
+  if (const char *mutate = std::getenv("CLAUDE_TRIAL_MUTATE"); mutate != nullptr && !railSeams.empty()) {
+    const std::string kind = mutate;
+    if (kind == "drop_record") {
+      railSeams.pop_back();
+    } else if (kind == "no_records") {
+      railSeams.clear();
+    } else if (kind == "one_owner") {
+      railSeams.front().seam.vertices[1] = railSeams.front().seam.vertices[0];
+    } else if (kind == "band") {
+      railSeams.front().seam.quadSides[1].first = railSeams.front().seam.quadSides[0].first;
+    } else if (kind == "ordinal_gap") {
+      const auto arc = railSeams.front().seam.span.network_arc();
+      for (RailSeamEdge &rail : railSeams) {
+        if (rail.seam.span.network_arc() == arc) rail.seam.spanOrdinal = 0U;
+      }
+    }
+    std::cerr << "CLAUDE_TRIAL_MUTATE applied=" << kind << " records=" << railSeams.size() << "\n";
+  }
 
   auto mesh = assembled_quad_mesh(products.complex, sourceVertices);
   if (!mesh) return run.failed(Stage::Mesh, "mesh-unavailable");
@@ -317,7 +483,8 @@ RegionQuadChainResult build_region_quad_mesh(
   }
   auto lineageMesh =
       assembled_mesh_source_provenance(std::get<PureQuadMesh>(quadLineageMesh), products.complex,
-                                       sourceVertices, sourceFaces, sourceAuthority);
+                                       sourceVertices, sourceFaces, sourceAuthority, hardFeatureEdges,
+                                       hardFeatureEdges != nullptr ? &railSeams : nullptr, atlas);
   if (const auto *failure = std::get_if<AssembledMeshProvenanceFailure>(&lineageMesh)) {
     return run.failed(Stage::Mesh, assembled_mesh_provenance_failure_reason_name(failure->reason));
   }

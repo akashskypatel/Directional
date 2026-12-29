@@ -1,13 +1,25 @@
 #include <directional/geometry/AssembledQuadMeshGeometry.h>
 
+#include <directional/authority/CanonicalRoute.h>
+#include <directional/geometry/SurfaceCellTracing.h>
+
+#include "RegionTrialSwitches.h"
+
 #include <algorithm>
+#include <iostream>
 #include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
 #include <iterator>
 #include <limits>
+#include <map>
+#include <numeric>
+#include <iomanip>
+#include <sstream>
+#include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -459,14 +471,605 @@ const char *assembled_mesh_provenance_failure_reason_name(
     return "unclosed-source-authority";
   case AssembledMeshProvenanceFailureReason::UncertifiedVertexIdentity:
     return "uncertified-vertex-identity";
+  case AssembledMeshProvenanceFailureReason::CornerBandUnresolved:
+    return "corner-band-unresolved";
+  case AssembledMeshProvenanceFailureReason::CornerBandConflict:
+    return "corner-band-conflict";
+  case AssembledMeshProvenanceFailureReason::CornerBandNotInFan:
+    return "corner-band-not-in-fan";
+  case AssembledMeshProvenanceFailureReason::QuadLineageMissing:
+    return "quad-lineage-missing";
+  case AssembledMeshProvenanceFailureReason::RailTransportMissing:
+    return "rail-transport-missing";
+  case AssembledMeshProvenanceFailureReason::RailTransportInvalid:
+    return "rail-transport-invalid";
+  case AssembledMeshProvenanceFailureReason::RailSingularEndpoint:
+    return "rail-singular-endpoint";
+  case AssembledMeshProvenanceFailureReason::RailSeamBandMismatch:
+    return "rail-seam-band-mismatch";
+  case AssembledMeshProvenanceFailureReason::RailEdgeWithoutRecord:
+    return "rail-edge-without-record";
+  case AssembledMeshProvenanceFailureReason::RailArcOrdinalGap:
+    return "rail-arc-ordinal-gap";
+  case AssembledMeshProvenanceFailureReason::RailVertexBandCount:
+    return "rail-vertex-band-count";
+  case AssembledMeshProvenanceFailureReason::RailVertexComponentMismatch:
+    return "rail-vertex-component-mismatch";
+  case AssembledMeshProvenanceFailureReason::RailRouteRefused:
+    return "rail-route-refused";
+  case AssembledMeshProvenanceFailureReason::RailRecordOwnerCount:
+    return "rail-record-owner-count";
   }
   return "unknown";
 }
 
+namespace {
+// Trial rule (scratch, active only when a hard-edge set is passed): the rows
+// of one point may differ in region or sheet only across a hard edge. Two
+// rows are adjacent when they share exactly two source vertices, i.e. a
+// source edge. Adjacent rows across a non-hard edge must agree, and all rows
+// must form one connected fan in one component.
+bool rows_differ_only_across_hard_edges(
+    const std::vector<int> &rows, const Eigen::MatrixXi &sourceFaces,
+    const std::size_t sourceVertexCount, const SourceTopologyRegions &sourceAuthority,
+    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges) {
+  const auto face_id = [&](const int row) {
+    return authority::SourceFaceId::from_index(row, static_cast<std::size_t>(sourceFaces.rows()))
+        .value();
+  };
+  // Rows that all agree in region and sheet are accepted as before, whatever their fan.
+  bool allAgree = true;
+  for (const int row : rows) {
+    if (sourceAuthority.region_for_row(face_id(row)) !=
+            sourceAuthority.region_for_row(face_id(rows.front())) ||
+        sourceAuthority.sheet_for_row(face_id(row)) !=
+            sourceAuthority.sheet_for_row(face_id(rows.front()))) {
+      allAgree = false;
+    }
+  }
+  if (allAgree) return true;
+  const std::size_t n = rows.size();
+  std::vector<std::size_t> parent(n);
+  std::iota(parent.begin(), parent.end(), std::size_t{0});
+  const auto root = [&](std::size_t i) {
+    while (parent[i] != i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  };
+  for (std::size_t i = 0U; i < n; ++i) {
+    for (std::size_t j = i + 1U; j < n; ++j) {
+      std::set<int> shared;
+      for (int a = 0; a < 3; ++a) {
+        for (int b = 0; b < 3; ++b) {
+          if (sourceFaces(rows[i], a) == sourceFaces(rows[j], b)) {
+            shared.insert(sourceFaces(rows[i], a));
+          }
+        }
+      }
+      if (shared.size() != 2U) continue;
+      const auto first = authority::SourceVertexId::from_index(
+          static_cast<std::int64_t>(*shared.begin()), sourceVertexCount);
+      const auto second = authority::SourceVertexId::from_index(
+          static_cast<std::int64_t>(*std::next(shared.begin())), sourceVertexCount);
+      if (!first || !second) return false;
+      const auto edge = authority::SourceEdgeTopologyKey::make(first.value(), second.value());
+      if (!edge) return false;
+      const authority::SourceFaceId fi = face_id(rows[i]);
+      const authority::SourceFaceId fj = face_id(rows[j]);
+      const bool differs = sourceAuthority.region_for_row(fi) != sourceAuthority.region_for_row(fj) ||
+                           sourceAuthority.sheet_for_row(fi) != sourceAuthority.sheet_for_row(fj);
+      if (differs && hardFeatureEdges.count(edge.value()) == 0U) return false;
+      parent[root(i)] = root(j);
+    }
+  }
+  for (std::size_t i = 0U; i < n; ++i) {
+    if (root(i) != root(0U)) return false;
+    if (sourceAuthority.component_for_row(face_id(rows[i])) !=
+        sourceAuthority.component_for_row(face_id(rows[0U]))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Trial (scratch): the hard-edge bands of the source faces. Faces are joined across every source edge
+// that is not hard, so each band is one component between rails (DESIGN: hard rails are barriers).
+std::vector<int> hard_bands(const Eigen::MatrixXi &faces, const std::size_t vertexCount,
+                            const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges) {
+  std::vector<int> parent(static_cast<std::size_t>(faces.rows()));
+  std::iota(parent.begin(), parent.end(), 0);
+  const auto root = [&](int i) {
+    while (parent[static_cast<std::size_t>(i)] != i) {
+      parent[static_cast<std::size_t>(i)] = parent[static_cast<std::size_t>(parent[static_cast<std::size_t>(i)])];
+      i = parent[static_cast<std::size_t>(i)];
+    }
+    return i;
+  };
+  std::map<authority::SourceEdgeTopologyKey, std::vector<int>> incident;
+  for (int f = 0; f < faces.rows(); ++f) {
+    for (int k = 0; k < 3; ++k) {
+      const auto a = authority::SourceVertexId::from_index(faces(f, k), vertexCount).value();
+      const auto b = authority::SourceVertexId::from_index(faces(f, (k + 1) % 3), vertexCount).value();
+      incident[authority::SourceEdgeTopologyKey::make(a, b).value()].push_back(f);
+    }
+  }
+  for (const auto &[key, list] : incident) {
+    if (hardFeatureEdges.count(key) != 0U) continue;
+    for (std::size_t i = 1U; i < list.size(); ++i) {
+      parent[static_cast<std::size_t>(root(list[i]))] = root(list[0]);
+    }
+  }
+  std::vector<int> band(static_cast<std::size_t>(faces.rows()));
+  for (int f = 0; f < faces.rows(); ++f) band[static_cast<std::size_t>(f)] = root(f);
+  return band;
+}
+
+// Trial (scratch): the canonical ordinal of each output quad: regions in ascending index, then the
+// template's quad order within a region. Dense over 0 .. quadCount - 1 when the keys are unique.
+std::optional<std::vector<std::size_t>> canonical_quad_ordinals(const PureQuadMesh &mesh) {
+  const std::size_t quadCount = mesh.quads.size();
+  if (mesh.quadLineage.size() != quadCount) return std::nullopt;
+  std::vector<std::size_t> order(quadCount);
+  std::iota(order.begin(), order.end(), std::size_t{0});
+  for (const PureQuadFaceLineage &record : mesh.quadLineage) {
+    if (record.region < 0 || record.operationLocalQuad < 0) return std::nullopt;
+  }
+  const auto key = [&](const std::size_t q) {
+    return std::make_pair(mesh.quadLineage[q].region, mesh.quadLineage[q].operationLocalQuad);
+  };
+  std::sort(order.begin(), order.end(),
+            [&](const std::size_t a, const std::size_t b) { return key(a) < key(b); });
+  for (std::size_t pos = 1U; pos < quadCount; ++pos) {
+    if (key(order[pos - 1U]) == key(order[pos])) return std::nullopt;
+  }
+  std::vector<std::size_t> ordinal(quadCount);
+  for (std::size_t pos = 0U; pos < quadCount; ++pos) ordinal[order[pos]] = pos;
+  return ordinal;
+}
+
+// Trial (scratch): occurrence bindings for each output vertex whose source rows span more than one
+// region (a rail class). One occurrence per incident quad corner. A corner's source band is the band
+// of its neighbouring corners (the one that lies in a single band), and must be a band of the
+// vertex's fan. Regions, sheets and charts are the union over the corners' bands within the fan.
+// The representative row is never used.
+std::optional<std::pair<AssembledMeshProvenanceFailureReason, std::size_t>>
+bind_rail_class_occurrences(PureQuadMesh &result, const std::vector<std::vector<int>> &pointRows,
+                            const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+                            const SourceTopologyRegions &sourceAuthority,
+                            const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
+                            const SourceChartTransitionGraph &graph) {
+  using Reason = AssembledMeshProvenanceFailureReason;
+  using Refusal = std::optional<std::pair<Reason, std::size_t>>;
+  const auto refuse = [](const Reason reason, const std::size_t vertex) {
+    return Refusal(std::make_pair(reason, vertex));
+  };
+  const auto face_id = [&](const int row) {
+    return authority::SourceFaceId::from_index(row, static_cast<std::size_t>(sourceFaces.rows()))
+        .value();
+  };
+  const std::vector<int> band =
+      hard_bands(sourceFaces, static_cast<std::size_t>(sourceVertices.rows()), hardFeatureEdges);
+  const std::size_t quadCount = result.quads.size();
+  std::optional<std::vector<std::size_t>> ordinal;
+  for (std::size_t v = 0U; v < result.vertices.size(); ++v) {
+    const std::vector<int> &rows = pointRows[v];
+    if (rows.empty()) continue;
+    std::set<std::size_t> regionIndices;
+    for (const int row : rows) {
+      regionIndices.insert(sourceAuthority.region_for_row(face_id(row)).index());
+    }
+    if (regionIndices.size() < 2U) continue;
+    std::set<int> fanBands;
+    for (const int row : rows) fanBands.insert(band[static_cast<std::size_t>(row)]);
+
+    // A quad's band is the one band shared by all four of its corners' rows.
+    // A corner of a rail vertex lies in two bands, so a corner's own neighbours
+    // may not determine its band; the quad's four corners do.
+    const auto vertex_bands = [&](const int vertex) {
+      std::set<int> bandsOfVertex;
+      for (const int row : pointRows[static_cast<std::size_t>(vertex)]) {
+        bandsOfVertex.insert(band[static_cast<std::size_t>(row)]);
+      }
+      return bandsOfVertex;
+    };
+    std::vector<authority::OccurrenceId> occurrences;
+    std::set<int> cornerBands;
+    for (std::size_t f = 0U; f < quadCount; ++f) {
+      if (result.quads[f].size() != 4U) return refuse(Reason::InputMismatch, v);
+      for (std::size_t k = 0U; k < 4U; ++k) {
+        if (result.quads[f][k] != static_cast<int>(v)) continue;
+        std::set<int> quadBands = vertex_bands(result.quads[f][0]);
+        for (std::size_t j = 1U; j < 4U; ++j) {
+          const std::set<int> cornerSet = vertex_bands(result.quads[f][j]);
+          std::set<int> common;
+          std::set_intersection(quadBands.begin(), quadBands.end(), cornerSet.begin(),
+                                cornerSet.end(), std::inserter(common, common.begin()));
+          quadBands = std::move(common);
+        }
+        if (quadBands.empty()) return refuse(Reason::CornerBandConflict, v);
+        if (quadBands.size() > 1U) return refuse(Reason::CornerBandUnresolved, v);
+        const int cornerBand = *quadBands.begin();
+        if (fanBands.count(cornerBand) == 0U) return refuse(Reason::CornerBandNotInFan, v);
+        cornerBands.insert(cornerBand);
+        if (!ordinal) {
+          ordinal = canonical_quad_ordinals(result);
+          if (!ordinal) return refuse(Reason::QuadLineageMissing, v);
+        }
+        const auto cell = authority::CellId::from_index(
+            static_cast<std::int64_t>((*ordinal)[f]), quadCount);
+        const auto occurrence = authority::OccurrenceId::from_cell_corner(cell.value(),
+                                                                          static_cast<std::int64_t>(k));
+        occurrences.push_back(occurrence.value());
+      }
+    }
+    if (occurrences.empty()) return refuse(Reason::CornerBandUnresolved, v);
+    std::sort(occurrences.begin(), occurrences.end());
+    occurrences.erase(std::unique(occurrences.begin(), occurrences.end()), occurrences.end());
+
+    std::vector<authority::TopologyRegionId> regions;
+    std::vector<authority::IsolationSheetId> sheets;
+    std::vector<SourceProjectionChart> charts;
+    for (const int row : rows) {
+      if (cornerBands.count(band[static_cast<std::size_t>(row)]) == 0U) continue;
+      const auto region = sourceAuthority.region_for_row(face_id(row));
+      if (std::find(regions.begin(), regions.end(), region) == regions.end()) regions.push_back(region);
+      const auto sheet = sourceAuthority.sheet_for_row(face_id(row));
+      if (std::find(sheets.begin(), sheets.end(), sheet) == sheets.end()) sheets.push_back(sheet);
+      if (const auto chart = graph.chart(row); chart.has_value() &&
+          std::find(charts.begin(), charts.end(), *chart) == charts.end()) {
+        charts.push_back(*chart);
+      }
+    }
+    PureQuadVertexLineage &lineage = result.vertexLineage[v];
+    lineage.sourceOccurrences = std::move(occurrences);
+    lineage.sourceTopologyRegions = std::move(regions);
+    lineage.sourceIsolationSheets = std::move(sheets);
+    lineage.sourceCharts = std::move(charts);
+  }
+  return std::nullopt;
+}
+// Trial (rail evidence). One HardRail record per rail seam edge, owned by its two
+// vertices, with the source edge's single Interior step; one selected relation
+// path per rail vertex, on the record with the smallest (first, second) key.
+// Transports come from the field transport atlas, read from the lower band's
+// face to the higher band's face. Refusals are typed and checked before anything
+// is written to a vertex.
+struct RailEvidence {
+  std::array<std::size_t, 2> vertices{};
+  PureQuadEquivalenceProvenance provenance;
+  int lowBand = 0;
+  int highBand = 0;
+  int lowRow = 0;
+  int highRow = 0;
+  authority::GridAutomorphism transport;
+  std::size_t arcOrdinal = 0U;
+};
+
+std::optional<std::pair<AssembledMeshProvenanceFailureReason, std::size_t>>
+bind_rail_seam_evidence(PureQuadMesh &result, const std::vector<std::vector<int>> &pointRows,
+                        const Eigen::MatrixXi &sourceFaces, const std::size_t sourceVertexCount,
+                        const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
+                        const SourceChartTransitionGraph &graph,
+                        const std::vector<RailSeamEdge> &railSeams,
+                        const authority::FieldTransportAtlas *atlas) {
+  using Reason = AssembledMeshProvenanceFailureReason;
+  using Refusal = std::optional<std::pair<Reason, std::size_t>>;
+  const auto refuse = [](const Reason reason, const std::size_t vertex) {
+    return Refusal(std::make_pair(reason, vertex));
+  };
+  if (railSeams.empty()) return std::nullopt;
+  if (atlas == nullptr) return refuse(Reason::RailTransportMissing, 0U);
+  const std::vector<int> rowBand =
+      hard_bands(sourceFaces, sourceVertexCount, hardFeatureEdges);
+  const auto face_id = [&](const int row) {
+    return authority::SourceFaceId::from_index(row, static_cast<std::size_t>(sourceFaces.rows()))
+        .value();
+  };
+  const auto vertex_bands = [&](const std::size_t vertex) {
+    std::set<int> bands;
+    for (const int row : pointRows[vertex]) bands.insert(rowBand[static_cast<std::size_t>(row)]);
+    return bands;
+  };
+  const std::optional<std::vector<std::size_t>> quadOrdinal = canonical_quad_ordinals(result);
+  if (!quadOrdinal) return refuse(Reason::QuadLineageMissing, 0U);
+
+  // Each quad's band: the one band shared by its four corners.
+  std::vector<int> quadBand(result.quads.size(), -1);
+  std::map<std::size_t, std::vector<std::size_t>> quadsAtVertex;
+  for (std::size_t f = 0U; f < result.quads.size(); ++f) {
+    if (result.quads[f].size() != 4U) return refuse(Reason::InputMismatch, f);
+    std::set<int> common = vertex_bands(static_cast<std::size_t>(result.quads[f][0]));
+    for (std::size_t j = 1U; j < 4U; ++j) {
+      const std::set<int> corner = vertex_bands(static_cast<std::size_t>(result.quads[f][j]));
+      std::set<int> next;
+      std::set_intersection(common.begin(), common.end(), corner.begin(), corner.end(),
+                            std::inserter(next, next.begin()));
+      common = std::move(next);
+    }
+    if (common.empty()) return refuse(Reason::CornerBandConflict, f);
+    if (common.size() > 1U) return refuse(Reason::CornerBandUnresolved, f);
+    quadBand[f] = *common.begin();
+    for (const int corner : result.quads[f]) {
+      quadsAtVertex[static_cast<std::size_t>(corner)].push_back(f);
+    }
+  }
+
+  const auto edgeFaces = surface_cell_tracing_detail::edge_faces(sourceFaces);
+  const auto matching = surface_cell_tracing_detail::edge_matching_indices(edgeFaces);
+  std::vector<RailEvidence> evidence;
+  evidence.reserve(railSeams.size());
+  std::map<authority::NetworkArcId, std::vector<std::size_t>> ordinalsOfArc;
+  std::set<std::pair<std::size_t, std::size_t>> railEdges;
+  for (const RailSeamEdge &rail : railSeams) {
+    const AssembledSeamEdge &seam = rail.seam;
+    const std::size_t v0 = seam.vertices[0];
+    const std::size_t v1 = seam.vertices[1];
+    if (v0 == v1) return refuse(Reason::RailRecordOwnerCount, v0);
+    const std::size_t quadA = seam.quadSides[0].first;
+    const std::size_t quadB = seam.quadSides[1].first;
+    if (quadA >= result.quads.size() || quadB >= result.quads.size() || quadBand[quadA] == quadBand[quadB]) {
+      return refuse(Reason::RailSeamBandMismatch, v0);
+    }
+    const auto incident = edgeFaces.find(rail.sourceEdge);
+    if (incident == edgeFaces.end() || incident->second[0] < 0 || incident->second[1] < 0) {
+      return refuse(Reason::RailRouteRefused, v0);
+    }
+    const int rowFirst = incident->second[0];
+    const int rowSecond = incident->second[1];
+    const int lowBand = std::min(quadBand[quadA], quadBand[quadB]);
+    const int highBand = std::max(quadBand[quadA], quadBand[quadB]);
+    if (std::min(rowBand[static_cast<std::size_t>(rowFirst)], rowBand[static_cast<std::size_t>(rowSecond)]) != lowBand ||
+        std::max(rowBand[static_cast<std::size_t>(rowFirst)], rowBand[static_cast<std::size_t>(rowSecond)]) != highBand ||
+        rowBand[static_cast<std::size_t>(rowFirst)] == rowBand[static_cast<std::size_t>(rowSecond)]) {
+      return refuse(Reason::RailSeamBandMismatch, v0);
+    }
+    const int lowRow = rowBand[static_cast<std::size_t>(rowFirst)] == lowBand ? rowFirst : rowSecond;
+    const int highRow = lowRow == rowFirst ? rowSecond : rowFirst;
+    for (const authority::FieldSingularityFact &singularity : atlas->singularities()) {
+      if (singularity.indexNumerator != 0 &&
+          (singularity.sourceVertex == rail.sourceEdge.first() ||
+           singularity.sourceVertex == rail.sourceEdge.second())) {
+        return refuse(Reason::RailSingularEndpoint, v0);
+      }
+    }
+    const auto forward = atlas->transition_value(rail.sourceEdge, face_id(lowRow), face_id(highRow));
+    const auto reverse = atlas->transition_value(rail.sourceEdge, face_id(highRow), face_id(lowRow));
+    if (!forward.has_value() || !reverse.has_value() ||
+        reverse->transport != forward->transport.inverse()) {
+      return refuse(Reason::RailTransportInvalid, v0);
+    }
+    const authority::GridAutomorphism transport{forward->transport, authority::LatticeTranslation{0, 0}};
+    const auto transitionId = authority::InteriorTransitionId::from_index(
+        matching.at(rail.sourceEdge), matching.size());
+    if (!transitionId) return refuse(Reason::RailRouteRefused, v0);
+    const auto step = authority::TransitionStep::interior(
+        rail.sourceEdge, std::optional<authority::InteriorTransitionId>{transitionId.value()},
+        transport, authority::Orientation::Forward);
+    if (!step) return refuse(Reason::RailRouteRefused, v0);
+    const authority::CanonicalRoute route =
+        authority::CanonicalRoute::from_observed_steps({step.value()});
+    const auto action = route.composed_transport();
+    if (!action.has_value() || action.value() != transport) {
+      return refuse(Reason::RailRouteRefused, v0);
+    }
+    const std::size_t frontA = 4U * (*quadOrdinal)[quadA] + seam.quadSides[0].second;
+    const std::size_t frontB = 4U * (*quadOrdinal)[quadB] + seam.quadSides[1].second;
+    RailEvidence entry;
+    entry.vertices = {v0, v1};
+    entry.provenance.kind = PureQuadEquivalenceKind::HardRail;
+    entry.provenance.firstFrontEdge = static_cast<int>(std::min(frontA, frontB));
+    entry.provenance.secondFrontEdge = static_cast<int>(std::max(frontA, frontB));
+    entry.provenance.railId = rail.rail;
+    entry.provenance.action = action.value();
+    entry.provenance.route = route;
+    entry.lowBand = lowBand;
+    entry.highBand = highBand;
+    entry.lowRow = lowRow;
+    entry.highRow = highRow;
+    entry.transport = transport;
+    entry.arcOrdinal = seam.spanOrdinal;
+    ordinalsOfArc[seam.span.network_arc()].push_back(seam.spanOrdinal);
+    railEdges.insert({std::min(v0, v1), std::max(v0, v1)});
+    evidence.push_back(std::move(entry));
+  }
+
+  // Every edge between two bands is a rail seam edge, and every arc's
+  // ordinals are exactly 0..n-1, each once.
+  std::map<std::pair<std::size_t, std::size_t>, std::vector<std::size_t>> quadsOfEdge;
+  for (std::size_t f = 0U; f < result.quads.size(); ++f) {
+    for (std::size_t c = 0U; c < 4U; ++c) {
+      const auto a = static_cast<std::size_t>(result.quads[f][c]);
+      const auto b = static_cast<std::size_t>(result.quads[f][(c + 1U) % 4U]);
+      quadsOfEdge[std::minmax(a, b)].push_back(f);
+    }
+  }
+  for (const auto &[edge, quads] : quadsOfEdge) {
+    if (quads.size() == 2U && quadBand[quads[0]] != quadBand[quads[1]] &&
+        railEdges.count(edge) == 0U) {
+      return refuse(Reason::RailEdgeWithoutRecord, edge.first);
+    }
+  }
+  for (auto &[arc, ordinals] : ordinalsOfArc) {
+    (void)arc;
+    std::sort(ordinals.begin(), ordinals.end());
+    for (std::size_t i = 0U; i < ordinals.size(); ++i) {
+      if (ordinals[i] != i) return refuse(Reason::RailArcOrdinalGap, 0U);
+    }
+  }
+
+  // Records go to both owners. Each vertex's band count, component pair and
+  // selected path are checked before any record is written.
+  std::map<std::size_t, std::vector<std::size_t>> evidenceAt;
+  for (std::size_t i = 0U; i < evidence.size(); ++i) {
+    evidenceAt[evidence[i].vertices[0]].push_back(i);
+    evidenceAt[evidence[i].vertices[1]].push_back(i);
+  }
+  std::map<std::size_t, SelectedRelationPathCertificate> paths;
+  std::size_t transportDifferences = 0U;
+  for (const auto &[vertex, indices] : evidenceAt) {
+    std::set<int> meets;
+    for (const std::size_t f : quadsAtVertex[vertex]) meets.insert(quadBand[f]);
+    if (meets.size() > 2U) return refuse(Reason::RailVertexBandCount, vertex);
+    const RailEvidence *selected = nullptr;
+    for (const std::size_t i : indices) {
+      const RailEvidence &candidate = evidence[i];
+      if (selected == nullptr ||
+          std::tie(candidate.provenance.firstFrontEdge, candidate.provenance.secondFrontEdge) <
+              std::tie(selected->provenance.firstFrontEdge, selected->provenance.secondFrontEdge)) {
+        selected = &candidate;
+      }
+    }
+    const auto chartOf = [&](const int row) -> std::optional<SourceProjectionChart> {
+      return graph.chart(row);
+    };
+    const auto identityOf = [&](const int row)
+        -> std::optional<SourceChartComponentIdentity> {
+      const auto chart = chartOf(row);
+      if (!chart.has_value()) return std::nullopt;
+      const int component = graph.chart_component(chart.value());
+      if (component < 0) return std::nullopt;
+      return graph.chart_component_identity(component);
+    };
+    const auto selectedLow = identityOf(selected->lowRow);
+    const auto selectedHigh = identityOf(selected->highRow);
+    if (!selectedLow.has_value() || !selectedHigh.has_value()) {
+      return refuse(Reason::RailRouteRefused, vertex);
+    }
+    for (const std::size_t i : indices) {
+      const RailEvidence &other = evidence[i];
+      if (other.lowBand != selected->lowBand || other.highBand != selected->highBand) {
+        return refuse(Reason::RailVertexBandCount, vertex);
+      }
+      const auto low = identityOf(other.lowRow);
+      const auto high = identityOf(other.highRow);
+      if (!low.has_value() || !high.has_value() || !(low.value() == selectedLow.value()) ||
+          !(high.value() == selectedHigh.value())) {
+        return refuse(Reason::RailVertexComponentMismatch, vertex);
+      }
+      if (other.transport != selected->transport) {
+        ++transportDifferences;
+        if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+          std::cerr << "CLAUDE_TRIAL_RAIL_TRANSPORT_DIFF vertex=" << vertex
+                    << " selectedQuarter=" << static_cast<int>(selected->transport.rotation.value())
+                    << " selectedShift=(" << selected->transport.shift.x << ","
+                    << selected->transport.shift.y << ") otherQuarter="
+                    << static_cast<int>(other.transport.rotation.value()) << " otherShift=("
+                    << other.transport.shift.x << "," << other.transport.shift.y << ")\n";
+        }
+      }
+    }
+    const auto sourceSupport = result.vertexLineage[vertex].sourceSupport;
+    if (!sourceSupport.has_value()) return refuse(Reason::RailRouteRefused, vertex);
+    SelectedRelationStep step;
+    step.relationKind = SelectedRelationKind::HardRail;
+    step.railId = selected->provenance.railId;
+    step.direction = authority::Orientation::Forward;
+    step.fromChart = chartOf(selected->lowRow);
+    step.toChart = chartOf(selected->highRow);
+    step.fromChartComponent = selectedLow.value();
+    step.toChartComponent = selectedHigh.value();
+    step.appliedTransport = selected->transport;
+    SelectedRelationPathCertificate certificate;
+    certificate.sourceSupport = sourceSupport;
+    certificate.startChartComponent = selectedLow.value();
+    certificate.endChartComponent = selectedHigh.value();
+    certificate.startChart = step.fromChart;
+    certificate.endChart = step.toChart;
+    certificate.orderedSteps = {step};
+    certificate.composedTransport = selected->transport;
+    paths.emplace(vertex, std::move(certificate));
+  }
+  for (const RailEvidence &entry : evidence) {
+    for (const std::size_t vertex : entry.vertices) {
+      result.vertexLineage[vertex].equivalences.push_back(entry.provenance);
+    }
+  }
+  for (auto &[vertex, certificate] : paths) {
+    result.vertexLineage[vertex].selectedRelationPaths.push_back(std::move(certificate));
+  }
+  if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+    std::cerr << "CLAUDE_TRIAL_RAIL_EVIDENCE records=" << evidence.size()
+              << " vertices=" << evidenceAt.size() << " paths=" << paths.size()
+              << " transportDifferences=" << transportDifferences << "\n";
+  }
+  return std::nullopt;
+}
+
+// SCRATCH TRIAL (closure diagnostic, not product): exact geometry of one refused support point.
+void print_support_diagnostic(const std::size_t row, const SurfacePoint &p,
+                              const PureQuadVertexLineage &lin, const SurfacePointSourceSupport &s,
+                              const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
+                              const double resolverTolerance) {
+  const Eigen::Vector3d a = sourceVertices.row(sourceFaces(p.face, 0)).transpose();
+  const Eigen::Vector3d b = sourceVertices.row(sourceFaces(p.face, 1)).transpose();
+  const Eigen::Vector3d c = sourceVertices.row(sourceFaces(p.face, 2)).transpose();
+  const Eigen::Vector3d corners[3] = {a, b, c};
+  const double area2 = (b - a).cross(c - a).norm();
+  const Eigen::Vector3d position = p.barycentric(0) * a + p.barycentric(1) * b + p.barycentric(2) * c;
+  // Distance from the point to the edge opposite each corner, and the resolver tolerance as a length there.
+  double dist[3], tolLen[3];
+  for (int k = 0; k < 3; ++k) {
+    const Eigen::Vector3d &u = corners[(k + 1) % 3];
+    const Eigen::Vector3d &v = corners[(k + 2) % 3];
+    const double altitude = area2 / (v - u).norm();
+    dist[k] = p.barycentric(k) * altitude;
+    tolLen[k] = resolverTolerance * altitude;
+  }
+  // The resolver's support edge: corners with barycentric weight above its tolerance.
+  std::vector<int> support;
+  for (int k = 0; k < 3; ++k) {
+    if (p.barycentric(k) > resolverTolerance) support.push_back(k);
+  }
+  std::ostringstream line;
+  line << std::setprecision(10);
+  line << "CLAUDE_TRIAL_SUPPORT_DIAG v=" << row << " lineageKind="
+       << (lin.sourceSupport.has_value() ? static_cast<int>(authority::support_kind(*lin.sourceSupport)) : -1)
+       << " resolverKind=" << surface_point_source_support_kind_name(s) << " w=("
+       << p.barycentric(0) << "," << p.barycentric(1) << "," << p.barycentric(2) << ")"
+       << " distOpposite=(" << dist[0] << "," << dist[1] << "," << dist[2] << ")"
+       << " tolLength=(" << tolLen[0] << "," << tolLen[1] << "," << tolLen[2] << ")"
+       << " supportCorners=" << support.size();
+  if (support.size() == 2U) {
+    const int i = support[0];
+    const int j = support[1];
+    const Eigen::Vector3d &u = corners[i];
+    const Eigen::Vector3d &v = corners[j];
+    const Eigen::Vector3d seg = v - u;
+    const double t = std::clamp((position - u).dot(seg) / seg.squaredNorm(), 0.0, 1.0);
+    const double dEdge = (position - (u + t * seg)).norm();
+    const int vi = sourceFaces(p.face, i);
+    const int vj = sourceFaces(p.face, j);
+    std::vector<std::array<Eigen::Vector3d, 3>> fan;
+    for (Eigen::Index f = 0; f < sourceFaces.rows(); ++f) {
+      bool hasI = false;
+      bool hasJ = false;
+      for (int q = 0; q < 3; ++q) {
+        hasI = hasI || sourceFaces(f, q) == vi;
+        hasJ = hasJ || sourceFaces(f, q) == vj;
+      }
+      if (!(hasI && hasJ)) continue;
+      fan.push_back({Eigen::Vector3d(sourceVertices.row(sourceFaces(f, 0)).transpose()),
+                     Eigen::Vector3d(sourceVertices.row(sourceFaces(f, 1)).transpose()),
+                     Eigen::Vector3d(sourceVertices.row(sourceFaces(f, 2)).transpose())});
+    }
+    const double norm = std::max(sourceVertices.row(vi).norm(), sourceVertices.row(vj).norm());
+    const double tf = surface_cell_tracing_detail::coincidence_feature_threshold(fan, norm);
+    line << " edgeLen=" << seg.norm() << " dEdgeSegment=" << dEdge << " t_f=" << tf
+         << " dEdgeOverTf=" << (tf > 0.0 ? dEdge / tf : -1.0) << " fanSize=" << fan.size();
+  }
+  std::cerr << line.str() << "\n";
+}
+
+} // namespace
+
 AssembledMeshProvenanceResult assembled_mesh_source_provenance(
     const PureQuadMesh &mesh, const AssembledQuadComplex &complex,
     const Eigen::MatrixXd &sourceVertices, const Eigen::MatrixXi &sourceFaces,
-    const SourceTopologyRegions &sourceAuthority) {
+    const SourceTopologyRegions &sourceAuthority,
+    const std::set<authority::SourceEdgeTopologyKey> *hardFeatureEdges,
+    const std::vector<RailSeamEdge> *railSeams, const authority::FieldTransportAtlas *atlas) {
   using Reason = AssembledMeshProvenanceFailureReason;
   const auto refused = [](const Reason reason,
                           const std::optional<std::size_t> vertex = std::nullopt) {
@@ -496,6 +1099,7 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
   };
 
   PureQuadMesh result = mesh;
+  std::vector<std::vector<int>> pointRows(count);
   result.vertexProvenance.assign(count, SurfacePoint{});
   result.vertexLineage.assign(count, PureQuadVertexLineage{});
   for (std::size_t v = 0U; v < count; ++v) {
@@ -537,13 +1141,20 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
       }
     }
     if (rows.empty()) return refused(Reason::MissingSourceFace, v);
+    pointRows[v] = rows;
     const authority::SourceFaceId chosen = face_id(rows.front());
-    for (const int row : rows) {
-      const authority::SourceFaceId other = face_id(row);
-      if (sourceAuthority.region_for_row(other) != sourceAuthority.region_for_row(chosen) ||
-          sourceAuthority.sheet_for_row(other) != sourceAuthority.sheet_for_row(chosen)) {
-        return refused(Reason::AmbiguousSourceSheet, v);
+    if (hardFeatureEdges == nullptr) {
+      for (const int row : rows) {
+        const authority::SourceFaceId other = face_id(row);
+        if (sourceAuthority.region_for_row(other) != sourceAuthority.region_for_row(chosen) ||
+            sourceAuthority.sheet_for_row(other) != sourceAuthority.sheet_for_row(chosen)) {
+          return refused(Reason::AmbiguousSourceSheet, v);
+        }
       }
+    } else if (!rows_differ_only_across_hard_edges(rows, sourceFaces,
+                                                   static_cast<std::size_t>(sourceVertices.rows()),
+                                                   sourceAuthority, *hardFeatureEdges)) {
+      return refused(Reason::AmbiguousSourceSheet, v);
     }
 
     SurfacePoint provenance;
@@ -570,19 +1181,70 @@ AssembledMeshProvenanceResult assembled_mesh_source_provenance(
     lineage.localVertex = static_cast<int>(v);
     lineage.sourceSupport = support;
   }
+  const std::set<authority::SourceEdgeTopologyKey> &transitionHardEdges =
+      hardFeatureEdges != nullptr ? *hardFeatureEdges : empty_hard_feature_edges();
+  const SourceChartTransitionGraph sourceCharts(&sourceFaces, &sourceAuthority,
+                                                transitionHardEdges);
+  if (hardFeatureEdges != nullptr) {
+    if (const auto refusal = bind_rail_class_occurrences(
+            result, pointRows, sourceVertices, sourceFaces, sourceAuthority, *hardFeatureEdges,
+            sourceCharts)) {
+      return refused(refusal->first, refusal->second);
+    }
+    if (railSeams != nullptr) {
+      if (const auto refusal = bind_rail_seam_evidence(
+              result, pointRows, sourceFaces, static_cast<std::size_t>(sourceVertices.rows()),
+              *hardFeatureEdges, sourceCharts, *railSeams, atlas)) {
+        return refused(refusal->first, refusal->second);
+      }
+    }
+  }
+  // SCRATCH TRIAL (census, not product): every vertex with a small nonzero corner weight, on passing and failing runs.
+  if (region_trial::corner_report()) {
+    const SurfacePointSourceSupportResolver censusResolver(&sourceFaces);
+    for (std::size_t row = 0U; row < result.vertices.size(); ++row) {
+      const SurfacePoint &p = result.vertexProvenance[row];
+      bool small = false;
+      for (int c = 0; c < 3; ++c) small = small || (p.barycentric(c) > 0.0 && p.barycentric(c) < 1.0e-6);
+      if (small) {
+        print_support_diagnostic(row, p, result.vertexLineage[row], censusResolver.resolve(p), sourceVertices,
+                                 sourceFaces, censusResolver.barycentric_tolerance());
+      }
+    }
+  }
   std::string closureFailure;
   if (!pure_quad_detail::validate_materialized_completion_domain_ownership(
-          result, sourceFaces, &sourceAuthority, nullptr, closureFailure)) {
+          result, sourceFaces, &sourceAuthority, hardFeatureEdges, closureFailure)) {
+    // Scratch diagnostic only (CLAUDE_TRIAL_CORNER_REPORT): the validator's own text.
+    if (region_trial::corner_report()) {
+      std::cerr << "CLAUDE_TRIAL_CLOSURE_FAILURE " << closureFailure << "\n";
+      const SurfacePointSourceSupportResolver resolver(&sourceFaces);
+      for (std::size_t row = 0U; row < result.vertices.size(); ++row) {
+        const SurfacePoint &p = result.vertexProvenance[row];
+        const PureQuadVertexLineage &lin = result.vertexLineage[row];
+        const SurfacePointSourceSupport s = resolver.resolve(p);
+        const bool lineageOk = lin.sourceSupport.has_value() && lin.sourceSupport == s.identity;
+        if (lineageOk && s.valid()) continue;
+        print_support_diagnostic(row, p, lin, s, sourceVertices, sourceFaces, resolver.barycentric_tolerance());
+        std::cerr << "CLAUDE_TRIAL_SUPPORT_MISMATCH v=" << row << " complexPoint="
+                  << complex.vertices[row].point.index() << " face=" << p.face
+                  << " bary=(" << p.barycentric(0) << "," << p.barycentric(1) << ","
+                  << p.barycentric(2) << ") resolvedValid=" << s.valid() << " resolvedKind="
+                  << surface_point_source_support_kind_name(s) << " resolverFailure="
+                  << static_cast<int>(s.failure) << " lineageSupport="
+                  << (lin.sourceSupport.has_value() ? "set" : "none") << " sameIdentity="
+                  << (lin.sourceSupport == s.identity) << " incident=" << s.incidentFaces.size()
+                  << "\n";
+      }
+    }
     return refused(Reason::UnclosedSourceAuthority);
   }
-  const SourceChartTransitionGraph sourceCharts(&sourceFaces, &sourceAuthority,
-                                                empty_hard_feature_edges());
   for (std::size_t v = 0U; v < count; ++v) {
     PureQuadVertexLineage &lineage = result.vertexLineage[v];
     lineage.stitchIdentity = chain_vertex_stitch_identity(complex.vertices[v], lineage);
     if (!lineage.stitchIdentity.valid()) return refused(Reason::UncertifiedVertexIdentity, v);
     lineage.authoritativeIdentity = pure_quad_detail::canonical_authoritative_identity(
-        lineage, sourceFaces, sourceAuthority, nullptr, &sourceCharts);
+        lineage, sourceFaces, sourceAuthority, hardFeatureEdges, &sourceCharts);
     if (!lineage.authoritativeIdentity.valid()) {
       return refused(Reason::UncertifiedVertexIdentity, v);
     }

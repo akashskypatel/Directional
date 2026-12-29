@@ -64,6 +64,10 @@ enum class QuadVertexSupportFailureReason : std::uint8_t {
   /** Projected along the quad's source support normal, two opposite edges of
    *  the quad's emitted positions cross (certify_region_quad_lift). */
   LiftedQuadSelfIntersecting = 9,
+  /** Trial: a snapped interior vertex lands on a boundary vertex or on a boundary edge point of the same source edge. */
+  InteriorSnapOnBoundary = 10,
+  /** Trial: two disc vertices land on one point after the coincidence snap of an interior vertex. */
+  InteriorSnapCoincident = 11,
 };
 
 [[nodiscard]] const char *quad_vertex_support_failure_reason_name(
@@ -128,7 +132,9 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
     const RegionFillTriangulation &triangulation, const RegionSquareMap &map,
     const EmbeddedFourSidedDisc &embedded,
     std::size_t workLimit = kRegionQuadSupportWorkLimit,
-    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget);
+    const QuadAssemblyResources &budget = kQuadAssemblyResourceBudget,
+    const Eigen::MatrixXd *sourceVertices = nullptr,
+    const Eigen::MatrixXi *sourceFaces = nullptr);
 
 /**
  * The lifted-quad certificate of one region's support, evaluated on the
@@ -167,7 +173,8 @@ inline constexpr std::size_t kRegionQuadSupportWorkLimit = std::size_t{1} << 30U
 [[nodiscard]] std::optional<QuadVertexSupportFailure> certify_region_quad_lift(
     const RegionQuadSupport &support, const Eigen::MatrixXd &sourceVertices,
     const Eigen::MatrixXi &sourceFaces, const SourceTopologyRegions &sourceAuthority,
-    std::size_t workLimit = kRegionQuadSupportWorkLimit);
+    std::size_t workLimit = kRegionQuadSupportWorkLimit,
+    const RegionFillTriangulation *fill = nullptr);
 
 } // namespace directional::geometry
 

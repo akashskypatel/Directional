@@ -668,6 +668,8 @@ struct IndependentStrip {
   std::size_t region = 0U;
   std::vector<std::pair<std::size_t, std::size_t>> pairs;
   bool rimsIsolated = false;
+  // The four runs in walk order (rim, seam, rim, seam), read by this code only.
+  std::array<std::vector<std::size_t>, 4> sides;
 };
 
 std::vector<IndependentStrip> independent_periodic_strips(
@@ -730,6 +732,11 @@ std::vector<IndependentStrip> independent_periodic_strips(
     IndependentStrip strip;
     strip.region = region;
     strip.rimsIsolated = true;
+    for (std::size_t run = 0U; run < 4U; ++run) {
+      for (std::size_t index = 0U; index < runLength(run); ++index) {
+        strip.sides[run].push_back(at(run, index).span);
+      }
+    }
     for (std::size_t index = 0U; index < rimLength; ++index) {
       const std::size_t column = at(0U, index).span;
       const std::size_t mate = at(2U, rimLength - 1U - index).span;
@@ -851,6 +858,11 @@ IndependentSideBalance independent_side_balance(
         walks[region], use, walkOrdinals[region],
         facts == cornersOf.end() ? nullptr : facts->second);
   }
+  // A shared-rim strip with no sides from its uses or corners takes its strip runs,
+  // as the producer does. Read here from the strips this code derived.
+  for (const auto &strip : strips) {
+    if (!strip.rimsIsolated && !sides[strip.region]) sides[strip.region] = strip.sides;
+  }
 
   std::vector<std::size_t> owner(regionCount);
   std::iota(owner.begin(), owner.end(), std::size_t{0});
@@ -877,7 +889,9 @@ IndependentSideBalance independent_side_balance(
   }
 
   std::set<std::size_t> stripRegions;
-  for (const auto &strip : strips) stripRegions.insert(strip.region);
+  for (const auto &strip : strips) {
+    if (strip.rimsIsolated || !sides[strip.region]) stripRegions.insert(strip.region);
+  }
   const auto side_total = [&](std::size_t region, std::size_t side) {
     EInt total(0);
     for (const std::size_t span : (*sides[region])[side]) total += counts[span];

@@ -945,6 +945,11 @@ classify_field_aligned_candidate_arrivals(
     const std::vector<authority::FieldSingularityPortAttachment> &attachments);
 
 namespace surface_cell_tracing_detail {
+/** The shared coincidence threshold (DESIGN "Coincidence within rounding") of a source vertex or
+ *  edge, from its candidate triangles (corner positions) and its own source norm. */
+double coincidence_feature_threshold(const std::vector<std::array<Eigen::Vector3d, 3>> &candidates,
+                                     double featureNorm);
+
 
 using FieldVertexArrivalMode = directional::geometry::FieldVertexArrivalMode;
 
