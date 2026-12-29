@@ -14950,3 +14950,18 @@ TEST(RegionQuadSupportInteriorSnap, UnsnappedInteriorVerticesAreNotRefused) {
                    .has_value());
 }
 
+
+// The torus lies inside the chain domain, so the chain is the producer: the legacy stages it
+// replaces are recorded as not run, and no stage record exists for them.
+TEST(RegionQuadMeshChain, TorusInsideTheDomainIsProducedByTheChainAlone) {
+  const auto run = run_fixture("torus");
+  ASSERT_TRUE(run.result.is_produced()) << run.result.diagnostics.terminalFailureStage;
+  EXPECT_EQ("region-quad-chain", run.result.diagnostics.surfaceCellAuthoritativeProducerDisposition);
+  const std::vector<std::string> notRun{"tracing", "strands", "embedding", "arrangement",
+                                        "simplification"};
+  EXPECT_EQ(notRun, run.result.diagnostics.surfaceCellStagesNotRun);
+  for (const auto &lineage : run.result.diagnostics.surfaceCellStageLineage) {
+    EXPECT_EQ(std::find(notRun.begin(), notRun.end(), lineage.stage), notRun.end()) << lineage.stage;
+  }
+  EXPECT_FALSE(run.result.surfaceCellContext.hasTraceNetwork);
+}

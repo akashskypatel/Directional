@@ -192,6 +192,9 @@ struct SurfaceCellOptions {
   /// typed refusal the pipeline runs once more with this set, which uses the binary64
   /// producers that stood before the exact replacements. Callers leave it false.
   bool boundedNumericRetry = false;
+  /// Test hook: fail after this stage index (0 feature .. 10 validation). On the region
+  /// quad chain route, stages 3 to 7 (tracing to simplification) do not run, so their
+  /// index never fires there.
   int injectFailureAfterStage = -1;
   /// Optional component-local injection target used by deterministic
   /// component-execution tests. -1 applies the injection to every component.

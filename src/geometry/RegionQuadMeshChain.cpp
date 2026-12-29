@@ -385,7 +385,7 @@ RegionQuadChainResult build_region_quad_mesh(
 }
 
 std::optional<SurfaceCellComplexCompletionResult> region_quad_chain_completion(
-    const RegionQuadChainResult &chain) {
+    const RegionQuadChainResult &chain, const bool domainIsFinal) {
   const auto reject = [](const std::string &detail) {
     SurfaceCellComplexCompletionFailure failure;
     failure.kind = SurfaceCellComplexCompletionFailureKind::PatchCompletionRejected;
@@ -394,8 +394,8 @@ std::optional<SurfaceCellComplexCompletionResult> region_quad_chain_completion(
                                                         std::move(failure));
   };
   if (const auto *failure = std::get_if<RegionQuadChainFailure>(&chain)) {
-    if (classify_region_quad_chain_failure(*failure).kind ==
-        RegionQuadChainOutcomeKind::NotApplicable) {
+    if (!domainIsFinal && classify_region_quad_chain_failure(*failure).kind ==
+                              RegionQuadChainOutcomeKind::NotApplicable) {
       return std::nullopt;
     }
     const std::string reason =

@@ -560,6 +560,9 @@ struct RemeshDiagnostics {
   bool surfaceCellDebugArtifactsPreserved = false;
   std::vector<std::string> surfaceCellDebugArtifacts;
   std::vector<SurfaceCellStageLineage> surfaceCellStageLineage;
+  /// Stages the region quad chain replaced for a layout inside its domain: they did
+  /// not run, because the chain produced the completion. Empty for every other layout.
+  std::vector<std::string> surfaceCellStagesNotRun;
 
   double surfaceCellFeatureSeconds = 0.0;
   double surfaceCellMetricSeconds = 0.0;

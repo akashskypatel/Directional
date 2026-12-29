@@ -210,13 +210,15 @@ using RailSeamScanResult = std::variant<std::vector<RailSeamEdge>, RailSeamScanF
 /**
  * The surface-cell completion that a chain run offers in place of ordinary
  * completion. Nothing when the chain is not applicable, so ordinary completion
- * runs. A chain rejection, and a mesh that is not closed and connected, is a
- * rejected completion of kind PatchCompletionRejected with detail
- * "region-quad-chain/<stage>/<reason>". A produced mesh is a one-patch
- * completion whose assembly is that mesh.
+ * runs. With domainIsFinal, for a layout the chain domain has already claimed
+ * before any front is scheduled, a not-applicable outcome is a rejection too,
+ * and ordinary completion never runs for it. A chain rejection, and a mesh that
+ * is not closed and connected, is a rejected completion of kind
+ * PatchCompletionRejected with detail "region-quad-chain/<stage>/<reason>". A
+ * produced mesh is a one-patch completion whose assembly is that mesh.
  */
 [[nodiscard]] std::optional<SurfaceCellComplexCompletionResult>
-region_quad_chain_completion(const RegionQuadChainResult &chain);
+region_quad_chain_completion(const RegionQuadChainResult &chain, bool domainIsFinal = false);
 
 } // namespace directional::geometry
 

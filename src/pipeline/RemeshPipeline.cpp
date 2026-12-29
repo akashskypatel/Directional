@@ -14292,6 +14292,32 @@ remesh_from_raw_cross_field_single_pass(
         tracingOptions.reliefCriticalVertices.push_back(point.vertex);
       }
     }
+    // The region quad chain is the producer for a layout inside its domain, which
+    // is decided from layout and balance. The legacy stages below do not run for
+    // such a layout: the chain's completion replaces them.
+    const bool insideChainDomain =
+        sourceTopologyRegionsProduct && fieldAlignedNetworkProduct &&
+        globalTopologyPlanProduct && globalConformityBaselineProduct &&
+        geometry::inside_region_quad_chain_domain(
+            *globalTopologyPlanProduct, *fieldAlignedNetworkProduct,
+            *globalConformityBaselineProduct, railCorners);
+    // Locals the legacy stages set and the completion and later stages read. For the
+    // chain route they keep their defaults.
+    bool useAuthoritativePhaseFront = false;
+    bool boundedDiskPhaseFront = false;
+    AuthoritativePhaseFrontMeshResult authoritativePhaseFrontMesh;
+    const geometry::SourceTopologyRegions *retainedSourceAuthority =
+        sourceTopologyRegionsProduct.has_value()
+            ? &sourceTopologyRegionsProduct.value()
+            : nullptr;
+    geometry::SurfaceCellComplex arrangementComplex;
+    geometry::SurfaceSimplificationResult simplified;
+    SurfaceCellObjectIdentity simplificationIdentity;
+    if (insideChainDomain) {
+      result.diagnostics.surfaceCellStagesNotRun = {
+          "tracing", "strands", "embedding", "arrangement", "simplification"};
+    }
+    if (!insideChainDomain) {
     geometry::SurfaceCellNetwork traceNetwork =
         geometry::build_surface_cell_network(
             meshWhole.V, meshWhole.F, crossFieldProduct,
@@ -14508,7 +14534,7 @@ remesh_from_raw_cross_field_single_pass(
       return fail_surface_cells(SurfaceCellFailureCode::NotProductionReady,
                                 "tracing");
     }
-    const bool useAuthoritativePhaseFront = phaseFrontProduct != nullptr;
+    useAuthoritativePhaseFront = phaseFrontProduct != nullptr;
     if (useAuthoritativePhaseFront &&
         globalConformityBaselineProduct.has_value()) {
       // RA-214 D4: observation only; no disposition reads these counters.
@@ -14523,7 +14549,6 @@ remesh_from_raw_cross_field_single_pass(
       result.diagnostics.surfaceCellA3ForeignIntervalEdges =
           coverage.foreignIntervalEdges;
     }
-    AuthoritativePhaseFrontMeshResult authoritativePhaseFrontMesh;
     if (useAuthoritativePhaseFront) {
       AuthoritativePhaseFrontDiagnostics materializationDiagnostics;
       authoritativePhaseFrontMesh =
@@ -14615,14 +14640,10 @@ remesh_from_raw_cross_field_single_pass(
     // stage product. Do not retain a pointer into the mutable trace product.
     // The size-target choice below needs one fact of the phase front, so it is
     // recorded before the pointer is dropped.
-    const bool boundedDiskPhaseFront =
+    boundedDiskPhaseFront =
         phaseFrontProduct != nullptr &&
         !phaseFrontProduct->boundedDiskBoundaryPhases().empty();
     phaseFrontProduct = nullptr;
-    const geometry::SourceTopologyRegions *retainedSourceAuthority =
-        sourceTopologyRegionsProduct.has_value()
-            ? &sourceTopologyRegionsProduct.value()
-            : nullptr;
     const geometry::SurfaceCellNetwork &retainedTraceNetwork = traceNetwork;
     const SurfaceCellObjectIdentity tracingIdentity = make_identity(
         "tracing", tracingHash, result.diagnostics.surfaceCellTraceSegmentCount);
@@ -14884,7 +14905,7 @@ remesh_from_raw_cross_field_single_pass(
     arrangementOptions.sourceAuthority = retainedSourceAuthority;
     const std::vector<geometry::SurfaceArrangementArc> &arrangementInputArcs =
         arrangementArcs;
-    geometry::SurfaceCellComplex arrangementComplex =
+    arrangementComplex =
         geometry::build_surface_cell_complex(meshWhole.V, meshWhole.F,
                                              arrangementInputArcs,
                                              arrangementOptions);
@@ -15005,7 +15026,6 @@ remesh_from_raw_cross_field_single_pass(
             [](const geometry::SurfaceSimplificationCandidate &candidate) {
               return candidate.topologyHealing;
             }));
-    geometry::SurfaceSimplificationResult simplified;
     if (retainForExecution) {
       simplified = geometry::simplify_surface_cell_complex(
           arrangementComplex, meshWhole.V, meshWhole.F,
@@ -15099,7 +15119,7 @@ remesh_from_raw_cross_field_single_pass(
         simplified.hasComplexOutput ? simplified.complex : arrangementComplex;
     const std::uint64_t simplificationHash =
         hash_surface_complex(simplifiedComplexForHash);
-    const SurfaceCellObjectIdentity simplificationIdentity = make_identity(
+    simplificationIdentity = make_identity(
         "arrangement", simplificationHash,
         result.diagnostics.surfaceCellSimplifiedCellCount);
     mark_stage_consumed("arrangement", arrangementIdentity,
@@ -15115,6 +15135,8 @@ remesh_from_raw_cross_field_single_pass(
                                 "simplification");
     }
 
+    }
+
     const auto completionStart = Clock::now();
     std::size_t completedQuadCount = 0U;
     Eigen::MatrixXd completedVertices(0, 3);
@@ -15123,12 +15145,15 @@ remesh_from_raw_cross_field_single_pass(
     std::vector<geometry::PureQuadVertexLineage> completedVertexLineage;
     std::vector<geometry::PureQuadFaceLineage> completedQuadLineage;
     geometry::SurfaceCellComplex completionComplex =
-        retainForExecution
-            ? simplifiedComplexForHash
-            : (simplified.hasComplexOutput
-                   ? std::move(simplified.complex)
-                   : std::move(arrangementComplex));
-    if (!retainForExecution) {
+        insideChainDomain
+            ? geometry::SurfaceCellComplex{}
+            : retainForExecution
+                  ? (simplified.hasComplexOutput ? simplified.complex
+                                                 : arrangementComplex)
+                  : (simplified.hasComplexOutput
+                         ? std::move(simplified.complex)
+                         : std::move(arrangementComplex));
+    if (!retainForExecution && !insideChainDomain) {
       // If simplification produced a replacement complex, the input
       // arrangement would otherwise remain live for the entire completion
       // stage. Its semantic hash and diagnostics are already recorded.
@@ -15183,14 +15208,10 @@ remesh_from_raw_cross_field_single_pass(
       completionResult = geometry::SurfaceCellComplexCompletionResult::produced(
           std::move(completionEvidence), std::move(completionProduct));
     } else {
-      // The region quad chain is offered before ordinary completion, and only
-      // inside its declared domain. Outside that domain ordinary completion runs.
+      // Inside the chain domain the region quad chain is the producer. Outside
+      // it ordinary completion runs.
       std::optional<geometry::SurfaceCellComplexCompletionResult> chainCompletion;
-      if (sourceTopologyRegionsProduct && fieldAlignedNetworkProduct &&
-          globalTopologyPlanProduct && globalConformityBaselineProduct &&
-          geometry::inside_region_quad_chain_domain(
-              *globalTopologyPlanProduct, *fieldAlignedNetworkProduct,
-              *globalConformityBaselineProduct, railCorners)) {
+      if (insideChainDomain) {
         chainCompletion = geometry::region_quad_chain_completion(
             geometry::build_region_quad_mesh(
                 meshWhole.V, meshWhole.F, *sourceTopologyRegionsProduct,
@@ -15198,7 +15219,8 @@ remesh_from_raw_cross_field_single_pass(
                 *globalConformityBaselineProduct, geometry::kQuadAssemblyResourceBudget,
                 geometry::kRegionQuadSupportWorkLimit, railCorners,
                 hardFeatureRailEdges.empty() ? nullptr : &hardFeatureRailEdges,
-                fieldTransportAtlasProduct ? &*fieldTransportAtlasProduct : nullptr));
+                fieldTransportAtlasProduct ? &*fieldTransportAtlasProduct : nullptr),
+            true);
       }
       if (chainCompletion) {
         if (chainCompletion->is_produced()) {
@@ -15569,8 +15591,9 @@ remesh_from_raw_cross_field_single_pass(
       result.diagnostics.surfaceCellCompletionOwnershipComponent = -1;
       result.diagnostics.surfaceCellCompletionOwnershipSheet = -1;
     }
-    if (retainForExecution) {
-      result.surfaceCellContext.simplifiedComplex = simplifiedComplexForHash;
+    if (retainForExecution && !insideChainDomain) {
+      result.surfaceCellContext.simplifiedComplex =
+          simplified.hasComplexOutput ? simplified.complex : arrangementComplex;
       result.surfaceCellContext.hasSimplifiedComplex = true;
     }
     if (completionResult.is_rejected()) {
@@ -15942,9 +15965,17 @@ remesh_from_raw_cross_field_single_pass(
         "completion", completionHash, completedQuadCount);
     mark_stage_consumed("simplification", simplificationIdentity,
                         SurfaceCellConsumptionKind::Full);
+    // The chain route's completion reads the conformity baseline, not a simplified complex.
+    const SurfaceCellObjectIdentity completionInputIdentity =
+        insideChainDomain
+            ? make_identity("global-conformity-baseline",
+                            globalConformityBaselineProduct->semantic_digest(),
+                            globalConformityBaselineProduct->schedule().size() +
+                                globalConformityBaselineProduct->incidences().size())
+            : simplificationIdentity;
     const bool completionAccepted =
         completedQuadCount > 0U && lineageValidation.valid;
-    record_surface_cell_stage("completion", simplificationIdentity,
+    record_surface_cell_stage("completion", completionInputIdentity,
                               completionIdentity, completionAccepted,
                               result.diagnostics.surfaceCellCompletionSeconds);
     set_last_semantic_digest(stage_digest_quad_mesh(
