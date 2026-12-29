@@ -13863,12 +13863,15 @@ TEST(RegionFillTorusBands, EveryBandTriangulatesToADiscWhoseBoundaryIsItsWalk) {
   }
 }
 
-// Hand counts. Region 0 has one seam, arc 50, of length 13 on each bank: its boundary is
-// 13 + 12 * 17 + 13 + 12 * 23 = 506 segments. Its seam has 12 interior points per bank, which give 12
-// coincident pairs, and 2 end points, which give 2 more: 14 pairs. Region 1 has two seams, arcs 48 and
-// 49, of length 10 on each bank: its boundary is 2 * 23 + 4 * 10 + 12 * 23 + 10 * 23 = 592 segments.
-// Its seams have 9 interior points per bank, so 36 / 2 = 18 pairs; they share one end point, so there
-// are 3 end points, and 18 + 3 = 21 pairs.
+// Hand counts, on the balanced schedule: the rails are shared rims, so each rail's 12 spans sum to 240
+// (20 segments per span). Region 0 has one seam, arc 50, of length 13 on each bank: its boundary is
+// 13 + 12 * 20 + 13 + 12 * 20 = 506 segments. Its two rails were 12 * 17 and 12 * 23 before the balance,
+// a total of 480 that the balance keeps, so its boundary is unchanged. Its seam has 12 interior points per
+// bank, which give 12 coincident pairs, and 2 end points, which give 2 more: 14 pairs. Region 1 has two
+// seams, arcs 48 and 49, of length 10 on each bank, and 24 rail spans: its boundary is
+// 4 * 10 + 24 * 20 = 520 segments. Before the balance its rail spans were 23 segments each, giving
+// 2 * 23 + 12 * 23 + 10 * 23 + 40 = 592. Its seams have 9 interior points per bank, so 36 / 2 = 18 pairs;
+// they share one end point, so there are 3 end points, and 18 + 3 = 21 pairs.
 TEST(RegionFillTorusBands, SingleAndDoubleSeamBandsHaveTheHandCountedSizes) {
   const auto inputs = torus_band_inputs();
   const auto results = torus_band_triangulations(inputs, inputs.corners);
@@ -13878,7 +13881,7 @@ TEST(RegionFillTorusBands, SingleAndDoubleSeamBandsHaveTheHandCountedSizes) {
   ASSERT_NE(nullptr, twin) << triangulation_failure_text(results[1]);
   EXPECT_EQ(506U, single->boundary.size());
   EXPECT_EQ(14U, coincident_vertex_pairs(*single));
-  EXPECT_EQ(592U, twin->boundary.size());
+  EXPECT_EQ(520U, twin->boundary.size());
   EXPECT_EQ(21U, coincident_vertex_pairs(*twin));
 }
 

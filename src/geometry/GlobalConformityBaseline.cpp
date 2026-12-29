@@ -505,6 +505,9 @@ struct PeriodicStrip {
   std::vector<std::pair<std::size_t, std::size_t>> pairs;
   // Every rim span has one boundary occurrence, so no other region shares a rim.
   bool rimsIsolated = false;
+  // The four runs of the walk in walk order: rim, seam, rim, seam. Opposite
+  // runs are the strip's opposite sides, so this is its four-sided layout.
+  std::array<std::vector<std::size_t>, 4> sides;
 };
 
 std::vector<PeriodicStrip> find_periodic_strips(
@@ -578,6 +581,11 @@ std::vector<PeriodicStrip> find_periodic_strips(
     PeriodicStrip strip;
     strip.region = region;
     strip.rimsIsolated = true;
+    for (std::size_t run = 0U; run < 4U; ++run) {
+      for (std::size_t index = 0U; index < runs[run].second; ++index) {
+        strip.sides[run].push_back(step_at(run, index).span);
+      }
+    }
     for (std::size_t index = 0U; index < rimLength; ++index) {
       const std::size_t forward = step_at(0, index).span;
       const std::size_t backward = step_at(2, rimLength - 1U - index).span;
@@ -775,6 +783,12 @@ SideBalanceOutcome balance_violated_side_groups(
         walks[region], uses, walkOrdinals[region],
         facts == cornersOf.end() ? nullptr : facts->second);
   }
+  // A periodic strip whose rims other regions share has no use change to read
+  // and, as a rule, no corner facts. Its four sides are its strip runs, which
+  // the strip finder already reads as rim, seam, rim, seam.
+  for (const auto &strip : find_periodic_strips(problem)) {
+    if (!strip.rimsIsolated && !sides[strip.region]) sides[strip.region] = strip.sides;
+  }
 
   // Connected groups: regions joined when they share a span.
   std::vector<std::size_t> parent(regionCount);
@@ -844,10 +858,12 @@ SideBalanceOutcome balance_violated_side_groups(
     receipt.deviationAfter = before;
     receipt.sumOfSquaredChanges = EInt(0);
 
+    // Isolated strips and shared strips without sides are unsupported here. A
+    // shared strip with sides is solved as a sum of spans like any other region.
     if (!stripRegions) {
       stripRegions.emplace();
       for (const auto &strip : find_periodic_strips(problem)) {
-        stripRegions->insert(strip.region);
+        if (strip.rimsIsolated || !sides[strip.region]) stripRegions->insert(strip.region);
       }
     }
     bool stripped = false;

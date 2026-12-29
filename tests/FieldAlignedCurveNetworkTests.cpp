@@ -26229,20 +26229,16 @@ TEST(GlobalConformityUncoveredStrips, TorusStripsWithSharedRimsKeepParityCountsA
   ASSERT_FALSE(record.empty());
   const std::set<directional::authority::NetworkRegionId> listed(record.begin(),
                                                                  record.end());
-  // A listed region's spans carry the parity mapping's count: the preferred
-  // count, less one where the parity solve flipped the span (2 when that was 1).
-  const auto &flips = baseline.certificate().selectedFlips;
+  // The side balance solves a listed strip's group as a sum of spans, so a
+  // listed span no longer keeps the parity mapping's count. Its balance is
+  // checked by TorusSharedRimBandsHaveEqualRimSums and
+  // TorusSharedRimSolveIsLeastDeviationThenLeastSquares; here every listed span
+  // keeps a positive count.
   for (const auto &incidence : baseline.incidences()) {
     if (listed.count(incidence.id.region) == 0U) continue;
     const auto *entry = baseline.find_schedule(incidence.span);
     ASSERT_NE(nullptr, entry);
-    const bool flipped =
-        std::find(flips.begin(), flips.end(), incidence.span) != flips.end();
-    const EInt parityCount =
-        !flipped ? entry->preferredCount
-                 : (entry->preferredCount > EInt(1) ? entry->preferredCount - EInt(1)
-                                                    : EInt(2));
-    EXPECT_EQ(parityCount, entry->count);
+    EXPECT_TRUE(entry->count > EInt(0));
   }
 
   // The record in the validator's region order, holding only the given regions.
@@ -26275,6 +26271,201 @@ TEST(GlobalConformityUncoveredStrips, TorusStripsWithSharedRimsKeepParityCountsA
   withExtra.insert(*unlisted);
   extra.certificate.uncoveredSideStrips = recordOf(withExtra);
   EXPECT_EQ(recordMismatch, rejectionOf(extra));
+}
+
+// Loop of a torus rail arc: outer (radius 1.875, not 1.325) and the sign of its
+// height. The committed torus has four closed 12-edge rail loops, one per pair
+// (outer or inner, height +0.4763 or -0.4763): tube angles 60, 120, 300, 240.
+// The key is discrete, so vertices of one loop never split on rounding noise.
+std::pair<bool, int> torus_rail_loop(const Cp4cProductionFixture &fixture,
+                                     const directional::geometry::GlobalTopologyArc &arc) {
+  for (const auto &piece : arc.sourcePath) {
+    const auto *support = std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier);
+    if (support == nullptr) continue;
+    const auto row = fixture.mesh.V.row(static_cast<Eigen::Index>(support->edge.first().index()));
+    return {std::hypot(row(0), row(1)) > 1.6, row(2) > 0.0 ? 1 : -1};
+  }
+  throw std::runtime_error("torus rail arc has no source edge piece");
+}
+
+// The preferred count of one rail edge by the rule of preferred_count
+// (GlobalConformityPlan.cpp): the nearest integer to its length over the mean metric
+// target of its two ends. The target is the cp4c fixture's metric, read per vertex.
+int torus_rail_derived_preferred(const Cp4cProductionFixture &fixture,
+                                 const directional::geometry::GlobalTopologyArc &arc) {
+  for (const auto &piece : arc.sourcePath) {
+    const auto *support = std::get_if<directional::authority::SourceEdgeSupport>(&piece.carrier);
+    if (support == nullptr) continue;
+    const auto a = static_cast<Eigen::Index>(support->edge.first().index());
+    const auto b = static_cast<Eigen::Index>(support->edge.second().index());
+    const double length = (fixture.mesh.V.row(a) - fixture.mesh.V.row(b)).norm();
+    const double mid = 0.5 * (fixture.targetSize[a] + fixture.targetSize[b]);
+    return static_cast<int>(std::lround(length / mid));
+  }
+  throw std::runtime_error("torus rail arc has no source edge piece");
+}
+
+// Every band of the committed torus has four sides, read from its boundary: two
+// rims (Mandatory runs) and two seams (Cut runs), alternating. The rims are the
+// logical sides 0 and 2 of DESIGN.md's tensor grid rule L_0 = L_2, so the two
+// Mandatory runs must carry equal count sums, whichever run the walk starts on.
+TEST(GlobalConformityUncoveredStrips, TorusSharedRimBandsHaveEqualRimSums) {
+  const auto &fixture = cp4c_torus_fixture();
+  ASSERT_TRUE(fixture.plan.has_value());
+  ASSERT_TRUE(fixture.baseline.has_value());
+  const auto &topology = *fixture.plan;
+  const auto &baseline = *fixture.baseline;
+  ASSERT_EQ(4U, topology.regions().size());
+  for (const directional::geometry::GlobalTopologyRegion &region : topology.regions()) {
+    const auto &boundary = region.boundary;
+    const std::size_t n = boundary.size();
+    const auto kindOf = [&](const directional::geometry::GlobalTopologyOrientedArc &side) {
+      const auto *arc = topology.find_arc(side.arc);
+      EXPECT_NE(nullptr, arc);
+      return arc == nullptr ? directional::geometry::GlobalTopologyArcKind::Cut : arc->kind;
+    };
+    const auto countOf = [&](const directional::geometry::GlobalTopologyOrientedArc &side) {
+      const auto *arc = topology.find_arc(side.arc);
+      const auto *entry = arc == nullptr ? nullptr
+          : baseline.find_schedule(
+                directional::geometry::ConformitySpanId::from_network_arc(arc->id));
+      EXPECT_NE(nullptr, entry);
+      return entry == nullptr ? -1 : std::stoi(entry->count.to_string());
+    };
+    std::size_t start = n;
+    for (std::size_t k = 0U; k < n && start == n; ++k) {
+      if (kindOf(boundary[k]) != kindOf(boundary[(k + n - 1U) % n])) start = k;
+    }
+    ASSERT_NE(n, start) << "band boundary has no change of arc kind";
+    // Maximal runs of one arc kind in walk order from the kind change.
+    std::vector<std::pair<directional::geometry::GlobalTopologyArcKind, int>> runs;
+    for (std::size_t offset = 0U; offset < n; ++offset) {
+      const auto &side = boundary[(start + offset) % n];
+      if (runs.empty() || runs.back().first != kindOf(side)) {
+        runs.push_back({kindOf(side), 0});
+      }
+      runs.back().second += countOf(side);
+    }
+    ASSERT_EQ(4U, runs.size());
+    std::vector<int> rimSums;
+    for (const auto &run : runs) {
+      if (run.first == directional::geometry::GlobalTopologyArcKind::Mandatory) {
+        rimSums.push_back(run.second);
+      } else {
+        EXPECT_EQ(directional::geometry::GlobalTopologyArcKind::Cut, run.first);
+      }
+    }
+    ASSERT_EQ(2U, rimSums.size()) << "band has two rims";
+    EXPECT_EQ(rimSums[0], rimSums[1]) << "band rims carry unequal count sums";
+  }
+}
+
+// Premises from the plan at the cp4c target (lengthRatio 0.2): every outer rail
+// edge prefers 3 and every inner rail edge prefers 2, so each outer loop has
+// preferred total 36 and each inner loop 24. Chained bands equate their two rims,
+// and the four rails share a band or a chain, so every loop has one common count
+// sum N. For N in [24, 36] the total deviation is
+//   2 * |N - 36| + 2 * |N - 24| = 2(36 - N) + 2(N - 24) = 24,
+// and the least sum of squares is the same 24: each loop's deficit or excess of
+// at most 12 units over 12 edges costs one square per unit, with edges at 0 or 1.
+// Every N in [24, 36] is optimal, so the test pins the optimal value, not N.
+TEST(GlobalConformityUncoveredStrips, TorusSharedRimSolveIsLeastDeviationThenLeastSquares) {
+  const auto &fixture = cp4c_torus_fixture();
+  ASSERT_TRUE(fixture.plan.has_value());
+  ASSERT_TRUE(fixture.baseline.has_value());
+  const auto &topology = *fixture.plan;
+  const auto &baseline = *fixture.baseline;
+  std::map<std::pair<bool, int>, std::vector<const directional::geometry::ConformityScheduleEntry *>> loops;
+  for (const directional::geometry::GlobalTopologyArc &arc : topology.arcs()) {
+    if (arc.kind != directional::geometry::GlobalTopologyArcKind::Mandatory) continue;
+    const auto *entry = baseline.find_schedule(
+        directional::geometry::ConformitySpanId::from_network_arc(arc.id));
+    ASSERT_NE(nullptr, entry);
+    EXPECT_EQ(torus_rail_derived_preferred(fixture, arc),
+              std::stoi(entry->preferredCount.to_string()))
+        << "premise: plan preferred count is the length over the metric target";
+    loops[torus_rail_loop(fixture, arc)].push_back(entry);
+  }
+  ASSERT_EQ(4U, loops.size());
+  std::set<int> loopSums;
+  int deviation = 0;
+  int squares = 0;
+  for (const auto &[loop, entries] : loops) {
+    ASSERT_EQ(12U, entries.size());
+    const int preferred = loop.first ? 3 : 2;
+    int sum = 0;
+    for (const auto *entry : entries) {
+      EXPECT_EQ(preferred, std::stoi(entry->preferredCount.to_string()))
+          << "premise: rail preferred count, outer " << loop.first;
+      const int count = std::stoi(entry->count.to_string());
+      sum += count;
+      deviation += count >= preferred ? count - preferred : preferred - count;
+      squares += (count - preferred) * (count - preferred);
+    }
+    loopSums.insert(sum);
+  }
+  ASSERT_EQ(1U, loopSums.size()) << "all rails share one count sum";
+  EXPECT_GE(*loopSums.begin(), 24);
+  EXPECT_LE(*loopSums.begin(), 36);
+  EXPECT_EQ(24, deviation);
+  EXPECT_EQ(24, squares);
+}
+
+// A tampered plan whose shared-rim sums differ must be refused. The candidate
+// below carries the parity mapping's counts on every listed strip span, which is
+// exactly what the pair rule alone produced before the side balance covered
+// shared rims. Those counts give the two rims of each band unequal sums (the
+// outer and inner rails prefer 3 and 2 per edge), so the validator must reject
+// the candidate, at its schedule count check against the balanced counts. The
+// unaltered candidate must still be accepted.
+TEST(GlobalConformityUncoveredStrips, TorusValidatorRejectsParityCountsWhoseSharedRimSumsDiffer) {
+  const auto &fixture = cp4c_torus_fixture();
+  ASSERT_TRUE(fixture.plan.has_value());
+  ASSERT_TRUE(fixture.baseline.has_value());
+  ASSERT_TRUE(fixture.hasTargetSize);
+  const auto &baseline = *fixture.baseline;
+  const auto input = directional::pipeline::remesh_pipeline_detail::
+      make_global_conformity_baseline_input(fixture.mesh.V, fixture.targetSize,
+                                            *fixture.plan);
+  const auto rejectionOf = [&](const auto &candidate) {
+    const auto error =
+        directional::geometry::validate_global_conformity_baseline_candidate(
+            *fixture.plan, input, candidate);
+    return error.has_value() ? error->detail : std::string("accepted");
+  };
+  ASSERT_EQ("accepted", rejectionOf(baseline.validation_candidate()));
+
+  const auto &record = baseline.certificate().uncoveredSideStrips;
+  const std::set<directional::authority::NetworkRegionId> listed(record.begin(),
+                                                                 record.end());
+  ASSERT_FALSE(listed.empty());
+  std::vector<directional::geometry::ConformitySpanId> listedSpans;
+  for (const auto &incidence : baseline.incidences()) {
+    if (listed.count(incidence.id.region) != 0U) listedSpans.push_back(incidence.span);
+  }
+  ASSERT_FALSE(listedSpans.empty());
+
+  const auto &flips = baseline.certificate().selectedFlips;
+  auto altered = baseline.validation_candidate();
+  std::size_t changed = 0U;
+  for (auto &entry : altered.schedule) {
+    if (std::find(listedSpans.begin(), listedSpans.end(), entry.span) == listedSpans.end()) {
+      continue;
+    }
+    const auto *scheduled = baseline.find_schedule(entry.span);
+    ASSERT_NE(nullptr, scheduled);
+    const bool flipped = std::find(flips.begin(), flips.end(), entry.span) != flips.end();
+    const EInt parityCount =
+        !flipped ? scheduled->preferredCount
+                 : (scheduled->preferredCount > EInt(1) ? scheduled->preferredCount - EInt(1)
+                                                        : EInt(2));
+    if (!(entry.count == parityCount)) ++changed;
+    entry.count = parityCount;
+  }
+  ASSERT_GT(changed, 0U) << "the balance must change some listed count";
+  const std::string detail = rejectionOf(altered);
+  EXPECT_NE("accepted", detail);
+  EXPECT_NE(std::string::npos, detail.find("baseline schedule counts differ")) << detail;
 }
 
 // Thin-strip collapse of the canonical layout (make_collapsing_thin_strips).
