@@ -4625,6 +4625,481 @@ field_aligned_delete_claimed_co_traces(
 
 namespace {
 
+// Thin-strip collapse. A striker is a trace stopped on a struck trace. When the
+// struck trace runs on to a singular vertex Q along the carrier edge that holds
+// the stop, and that run is shorter than the target length, the striker can be
+// captured by Q instead. Two strikers that capture each other from opposite
+// singularities form a strip. When both captures are short and the two sides
+// lie closer than the target length, the kept striker is captured by the
+// singularity where it now ends, and the dropped striker is removed. The kept
+// striker takes the dropped striker's port there, so every singularity keeps
+// its port count and index. Lengths are double-precision measures of exact
+// boundary points; the target length is a policy value, not an exact quantity.
+Eigen::Vector3d strip_vertex_position(const TriMesh &sourceMesh,
+                                      const authority::SourceVertexId vertex) {
+  return sourceMesh.V.row(static_cast<Eigen::Index>(vertex.index())).transpose();
+}
+
+Eigen::Vector3d strip_boundary_position(const TriMesh &sourceMesh,
+                                        const authority::FieldBoundaryPoint &point) {
+  const double t = point.parameter.value.nearest_binary64();
+  return (1.0 - t) * strip_vertex_position(sourceMesh, point.edge.first()) +
+         t * strip_vertex_position(sourceMesh, point.edge.second());
+}
+
+Eigen::Vector3d strip_barycentric_position(
+    const TriMesh &sourceMesh, const authority::SourceFaceTopologyKey &face,
+    const std::array<authority::FieldExactRational, 3> &barycentric) {
+  Eigen::Vector3d position = Eigen::Vector3d::Zero();
+  for (std::size_t corner = 0U; corner < 3U; ++corner) {
+    position += barycentric[corner].nearest_binary64() *
+                strip_vertex_position(sourceMesh, face.vertices()[corner]);
+  }
+  return position;
+}
+
+// The trace as a polyline: the entry point of each segment, then the terminal.
+std::vector<Eigen::Vector3d> strip_trace_polyline(
+    const TriMesh &sourceMesh, const FieldAlignedCandidateTrace &trace) {
+  std::vector<Eigen::Vector3d> polyline;
+  for (const FieldAlignedCandidateTraceSegment &segment : trace.segments) {
+    polyline.push_back(strip_boundary_position(sourceMesh, segment.entryPoint));
+  }
+  if (trace.terminalContact.has_value()) {
+    polyline.push_back(strip_barycentric_position(
+        sourceMesh, trace.terminalContact->sourceFace,
+        trace.terminalContact->barycentric));
+  } else if (trace.terminalPoint.has_value()) {
+    polyline.push_back(strip_boundary_position(sourceMesh, *trace.terminalPoint));
+  }
+  return polyline;
+}
+
+double strip_distance_to_polyline(const Eigen::Vector3d &point,
+                                  const std::vector<Eigen::Vector3d> &polyline) {
+  double best = std::numeric_limits<double>::infinity();
+  for (std::size_t index = 0U; index < polyline.size(); ++index) {
+    const Eigen::Vector3d &start = polyline[index];
+    const Eigen::Vector3d edge =
+        polyline[std::min(index + 1U, polyline.size() - 1U)] - start;
+    const double squared = edge.squaredNorm();
+    const double along =
+        squared > 0.0 ? std::clamp((point - start).dot(edge) / squared, 0.0, 1.0)
+                      : 0.0;
+    best = std::min(best, (point - (start + along * edge)).norm());
+  }
+  return best;
+}
+
+// Symmetric Hausdorff distance between two polylines.
+double strip_separation(const std::vector<Eigen::Vector3d> &first,
+                        const std::vector<Eigen::Vector3d> &second) {
+  double worst = 0.0;
+  for (const Eigen::Vector3d &point : first) {
+    worst = std::max(worst, strip_distance_to_polyline(point, second));
+  }
+  for (const Eigen::Vector3d &point : second) {
+    worst = std::max(worst, strip_distance_to_polyline(point, first));
+  }
+  return worst;
+}
+
+// A striker whose stop lies on the carrier edge (singularVertex, other) of a
+// struck trace that ends at singularVertex.
+struct StripStop {
+  authority::TraceId struckTrace;
+  authority::SourceVertexId singularVertex;
+  authority::SourceEdgeTopologyKey carrier;
+  double stubLength = 0.0;
+};
+
+std::optional<StripStop> strip_stop(const TriMesh &sourceMesh,
+                                    const FieldAlignedCurveNetworkCandidate &candidate,
+                                    const FieldAlignedCandidateTrace &striker) {
+  if (!striker.terminalContact.has_value()) return std::nullopt;
+  const FieldAlignedTerminalContact &contact = *striker.terminalContact;
+  const auto struck = std::find_if(
+      candidate.candidateTraces.begin(), candidate.candidateTraces.end(),
+      [&](const FieldAlignedCandidateTrace &trace) {
+        return trace.id == contact.struckTrace;
+      });
+  if (struck == candidate.candidateTraces.end() || struck->segments.empty() ||
+      !struck->terminalSingularity.has_value() ||
+      !struck->terminalPoint.has_value() ||
+      contact.struckSegmentIndex + 1U != struck->segments.size()) {
+    return std::nullopt;
+  }
+  const auto support = struck->terminalPoint->source_support();
+  const auto *singular =
+      support.has_value() ? std::get_if<authority::SourceVertexSupport>(&*support)
+                          : nullptr;
+  if (singular == nullptr) return std::nullopt;
+  const authority::SourceVertexId vertex = singular->vertex;
+  const authority::SourceEdgeTopologyKey carrier =
+      struck->segments.back().outgoingCarrier;
+  if (carrier.first() != vertex && carrier.second() != vertex) {
+    return std::nullopt;
+  }
+  const authority::SourceVertexId other =
+      carrier.first() == vertex ? carrier.second() : carrier.first();
+  const auto &corners = contact.sourceFace.vertices();
+  bool hasSingular = false;
+  bool hasOther = false;
+  std::optional<std::size_t> opposite;
+  for (std::size_t corner = 0U; corner < 3U; ++corner) {
+    if (corners[corner] == vertex) {
+      hasSingular = true;
+    } else if (corners[corner] == other) {
+      hasOther = true;
+    } else {
+      opposite = corner;
+    }
+  }
+  if (!hasSingular || !hasOther || !opposite.has_value() ||
+      !(contact.barycentric[*opposite] ==
+        authority::FieldExactRational::from_integer(0))) {
+    return std::nullopt;
+  }
+  const double stubLength =
+      (strip_barycentric_position(sourceMesh, contact.sourceFace,
+                                  contact.barycentric) -
+       strip_vertex_position(sourceMesh, vertex))
+          .norm();
+  return StripStop{struck->id, vertex, carrier, stubLength};
+}
+
+FieldAlignedCurveNetworkError strip_collapse_refusal(
+    const FieldAlignedCurveNetworkErrorCondition condition,
+    const authority::SourceVertexId vertex) {
+  FieldAlignedCurveNetworkError error = field_aligned_error(
+      FieldAlignedCurveNetworkErrorCode::StripCollapseRefused, vertex);
+  error.condition = condition;
+  return error;
+}
+
+std::optional<authority::NetworkNodeId> strip_contact_node(
+    const FieldAlignedCurveNetworkCandidate &candidate,
+    const authority::TraceId trace) {
+  std::optional<authority::NetworkNodeId> node;
+  for (const FieldAlignedNetworkEvent &event : candidate.events) {
+    if (event.kind == FieldAlignedNetworkEventKind::SingularityTermination) {
+      continue;
+    }
+    for (const FieldAlignedNetworkEventIncidence &incidence : event.incidences) {
+      if (incidence.trace != trace ||
+          incidence.role != FieldAlignedTraceEventRole::Terminal) {
+        continue;
+      }
+      if (node.has_value() && *node != event.node) return std::nullopt;
+      node = event.node;
+    }
+  }
+  return node;
+}
+
+// True when every event at `node` names only the traces in `allowed`.
+bool strip_node_names_only(const FieldAlignedCurveNetworkCandidate &candidate,
+                           const authority::NetworkNodeId node,
+                           const std::array<authority::TraceId, 2> &allowed) {
+  for (const FieldAlignedNetworkEvent &event : candidate.events) {
+    if (event.node != node) continue;
+    for (const FieldAlignedNetworkEventIncidence &incidence : event.incidences) {
+      if (incidence.trace != allowed[0] && incidence.trace != allowed[1]) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+std::optional<authority::NetworkNodeId> strip_singular_node(
+    const FieldAlignedCurveNetworkCandidate &candidate,
+    const authority::SourceVertexId vertex) {
+  for (const FieldAlignedSingularityPort &port : candidate.singularityPorts) {
+    if (port.sourceVertex == vertex) return port.node;
+  }
+  return std::nullopt;
+}
+
+bool strip_face_has_mandatory_edge(const FieldAlignedCurveNetworkCandidate &candidate,
+                                   const authority::SourceFaceTopologyKey &face) {
+  const auto &corners = face.vertices();
+  return std::any_of(
+      candidate.mandatoryEdges.begin(), candidate.mandatoryEdges.end(),
+      [&](const FieldAlignedMandatoryEdge &edge) {
+        return std::find(corners.begin(), corners.end(),
+                         edge.sourceEdge.first()) != corners.end() &&
+               std::find(corners.begin(), corners.end(),
+                         edge.sourceEdge.second()) != corners.end();
+      });
+}
+
+bool strip_trace_meets_mandatory(const FieldAlignedCurveNetworkCandidate &candidate,
+                                 const FieldAlignedCandidateTrace &trace) {
+  return std::any_of(trace.segments.begin(), trace.segments.end(),
+                     [&](const FieldAlignedCandidateTraceSegment &segment) {
+                       return strip_face_has_mandatory_edge(candidate,
+                                                            segment.sourceFace);
+                     });
+}
+
+bool strip_node_is_mandatory(const FieldAlignedCurveNetworkCandidate &candidate,
+                             const authority::NetworkNodeId node) {
+  return std::any_of(candidate.mandatoryEdges.begin(),
+                     candidate.mandatoryEdges.end(),
+                     [&](const FieldAlignedMandatoryEdge &edge) {
+                       return edge.firstNode == node || edge.secondNode == node;
+                     });
+}
+
+// Removes the strip formed by `kept` and `dropped`, both strikers, and
+// renumbers the nodes contiguously, as co-trace deletion does.
+std::optional<FieldAlignedCurveNetworkError> apply_strip_collapse(
+    FieldAlignedCurveNetworkCandidate &candidate,
+    const authority::TraceId keptId, const authority::TraceId droppedId,
+    const StripStop &keptStop, const authority::NetworkNodeId keptContactNode,
+    const authority::NetworkNodeId droppedContactNode,
+    const authority::NetworkNodeId singularNode) {
+  const auto trace_at = [&](const authority::TraceId id) {
+    return std::find_if(candidate.candidateTraces.begin(),
+                        candidate.candidateTraces.end(),
+                        [&](const FieldAlignedCandidateTrace &trace) {
+                          return trace.id == id;
+                        });
+  };
+  const auto dropped = trace_at(droppedId);
+  FieldAlignedCandidateTrace kept = *trace_at(keptId);
+  kept.terminalContact.reset();
+  kept.terminalBarrier.reset();
+  kept.terminalLimitCycle.reset();
+  kept.terminalSingularity = dropped->singularity;
+  // The capture ends the trace at the singular on the carrier of its last face. When that
+  // face is entered through a carrier at the singular, the face piece would run along that
+  // carrier, so the trace ends on its entry carrier and the face segment is dropped.
+  const auto touches_singular = [&](const authority::SourceEdgeTopologyKey &carrier) {
+    return carrier.first() == keptStop.singularVertex ||
+           carrier.second() == keptStop.singularVertex;
+  };
+  authority::SourceEdgeTopologyKey terminalCarrier = keptStop.carrier;
+  const FieldAlignedCandidateTraceSegment &lastSegment = kept.segments.back();
+  if (lastSegment.incomingCarrier.has_value() &&
+      touches_singular(*lastSegment.incomingCarrier)) {
+    const std::size_t count = kept.segments.size();
+    if (count < 2U ||
+        kept.segments[count - 2U].outgoingCarrier != *lastSegment.incomingCarrier) {
+      return strip_collapse_refusal(
+          FieldAlignedCurveNetworkErrorCondition::StripCollapseCaptureGeometry, keptStop.singularVertex);
+    }
+    terminalCarrier = *lastSegment.incomingCarrier;
+    kept.segments.pop_back();
+  } else if (lastSegment.outgoingCarrier != keptStop.carrier) {
+    return strip_collapse_refusal(
+        FieldAlignedCurveNetworkErrorCondition::StripCollapseCaptureGeometry, keptStop.singularVertex);
+  }
+  const bool startsAtSingular = terminalCarrier.first() == keptStop.singularVertex;
+  kept.terminalPoint = authority::FieldBoundaryPoint{
+      terminalCarrier,
+      authority::ExactUnitParameter{authority::FieldExactRational::from_integer(
+          startsAtSingular ? 0 : 1)}};
+  kept.arrivalPort = dropped->port;
+  candidate.candidateTraces.erase(dropped);
+  *trace_at(keptId) = std::move(kept);
+
+  std::vector<FieldAlignedNetworkEvent> events;
+  events.reserve(candidate.events.size());
+  for (FieldAlignedNetworkEvent &event : candidate.events) {
+    if (event.node == keptContactNode || event.node == droppedContactNode) {
+      continue;
+    }
+    if (event.kind == FieldAlignedNetworkEventKind::SingularityPortOrigin &&
+        event.node == singularNode) {
+      std::erase_if(event.incidences, [&](const auto &incidence) {
+        return incidence.trace == droppedId;
+      });
+      if (event.incidences.empty()) continue;
+    }
+    events.push_back(std::move(event));
+  }
+  candidate.events = std::move(events);
+  std::erase_if(candidate.nodes, [&](const FieldAlignedCurveNetworkNode &node) {
+    return node.id == keptContactNode || node.id == droppedContactNode;
+  });
+
+  std::vector<std::size_t> oldIndices;
+  oldIndices.reserve(candidate.nodes.size());
+  for (const FieldAlignedCurveNetworkNode &node : candidate.nodes) {
+    oldIndices.push_back(node.id.index());
+  }
+  std::sort(oldIndices.begin(), oldIndices.end());
+  std::map<std::size_t, std::size_t> renumbered;
+  for (std::size_t index = 0U; index < oldIndices.size(); ++index) {
+    renumbered.emplace(oldIndices[index], index);
+  }
+  const std::size_t extent = oldIndices.size();
+  for (FieldAlignedCurveNetworkNode &node : candidate.nodes) {
+    node.id = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(node.id.index()), extent);
+  }
+  for (FieldAlignedSingularityPort &port : candidate.singularityPorts) {
+    port.node = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(port.node.index()), extent);
+  }
+  for (FieldAlignedMandatoryEdge &edge : candidate.mandatoryEdges) {
+    edge.firstNode = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(edge.firstNode.index()), extent);
+    edge.secondNode = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(edge.secondNode.index()), extent);
+  }
+  for (FieldAlignedNetworkEvent &event : candidate.events) {
+    event.node = field_aligned_id<authority::NetworkNodeId>(
+        renumbered.at(event.node.index()), extent);
+  }
+  // The captured striker reads its singularity's port and events like any
+  // other arrival, so its termination is published by the shared publisher.
+  return append_field_aligned_singularity_termination(
+      candidate, *trace_at(keptId));
+}
+
+// Collapses the first strip found in trace order. Returns a refusal when a
+// strip matches the pattern but a rule forbids its removal. `applied` reports
+// whether a strip was removed.
+std::optional<FieldAlignedCurveNetworkError> collapse_first_strip(
+    FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &sourceMesh,
+    const double targetLength, bool &applied) {
+  using Condition = FieldAlignedCurveNetworkErrorCondition;
+  applied = false;
+  const auto trace_by_id = [&](const authority::TraceId id) {
+    return std::find_if(candidate.candidateTraces.begin(),
+                        candidate.candidateTraces.end(),
+                        [&](const FieldAlignedCandidateTrace &trace) {
+                          return trace.id == id;
+                        });
+  };
+  for (const FieldAlignedCandidateTrace &striker : candidate.candidateTraces) {
+    const auto stopA = strip_stop(sourceMesh, candidate, striker);
+    if (!stopA.has_value() || stopA->stubLength >= targetLength) continue;
+    const authority::SourceVertexId originA = striker.sourceVertex;
+
+    std::vector<const FieldAlignedCandidateTrace *> partners;
+    std::vector<StripStop> partnerStops;
+    for (const FieldAlignedCandidateTrace &other : candidate.candidateTraces) {
+      if (other.id == striker.id || other.sourceVertex != stopA->singularVertex) {
+        continue;
+      }
+      const auto stopB = strip_stop(sourceMesh, candidate, other);
+      if (!stopB.has_value() || stopB->singularVertex != originA ||
+          stopB->stubLength >= targetLength) {
+        continue;
+      }
+      partners.push_back(&other);
+      partnerStops.push_back(*stopB);
+    }
+    if (partners.empty()) continue;
+    if (partners.size() > 1U) {
+      return strip_collapse_refusal(Condition::StripCollapsePartnerAmbiguous,
+                                    originA);
+    }
+    const FieldAlignedCandidateTrace &partner = *partners.front();
+    const StripStop &stopB = partnerStops.front();
+
+    std::vector<Eigen::Vector3d> sideA =
+        strip_trace_polyline(sourceMesh, striker);
+    sideA.insert(sideA.begin(), strip_vertex_position(sourceMesh, originA));
+    sideA.push_back(strip_vertex_position(sourceMesh, stopA->singularVertex));
+    std::vector<Eigen::Vector3d> sideB = strip_trace_polyline(sourceMesh, partner);
+    sideB.insert(sideB.begin(),
+                 strip_vertex_position(sourceMesh, partner.sourceVertex));
+    sideB.push_back(strip_vertex_position(sourceMesh, stopB.singularVertex));
+    if (!(strip_separation(sideA, sideB) < targetLength)) continue;
+
+    if (originA == stopA->singularVertex) {
+      return strip_collapse_refusal(Condition::StripCollapseSingularMerge, originA);
+    }
+    const auto *struckA = &*trace_by_id(stopA->struckTrace);
+    const auto *struckB = &*trace_by_id(stopB.struckTrace);
+    if (strip_trace_meets_mandatory(candidate, striker) ||
+        strip_trace_meets_mandatory(candidate, partner) ||
+        strip_trace_meets_mandatory(candidate, *struckA) ||
+        strip_trace_meets_mandatory(candidate, *struckB)) {
+      return strip_collapse_refusal(Condition::StripCollapseMandatoryInvolved,
+                                    originA);
+    }
+
+    const auto nodeA = strip_contact_node(candidate, striker.id);
+    const auto nodeB = strip_contact_node(candidate, partner.id);
+    if (!nodeA.has_value() || !nodeB.has_value() || *nodeA == *nodeB ||
+        !strip_node_names_only(candidate, *nodeA, {striker.id, struckA->id}) ||
+        !strip_node_names_only(candidate, *nodeB, {partner.id, struckB->id}) ||
+        strip_node_is_mandatory(candidate, *nodeA) ||
+        strip_node_is_mandatory(candidate, *nodeB)) {
+      return strip_collapse_refusal(Condition::StripCollapseSharedContactNode,
+                                    originA);
+    }
+
+    const bool keepStriker = striker.id.index() < partner.id.index();
+    const FieldAlignedCandidateTrace &dropped = keepStriker ? partner : striker;
+    const StripStop &keptStop = keepStriker ? *stopA : stopB;
+    const authority::TraceId keptId = keepStriker ? striker.id : partner.id;
+    const authority::TraceId droppedId = dropped.id;
+    const authority::NetworkNodeId keptContact = keepStriker ? *nodeA : *nodeB;
+    const authority::NetworkNodeId droppedContact = keepStriker ? *nodeB : *nodeA;
+    const auto singularNode = strip_singular_node(candidate, keptStop.singularVertex);
+    if (!singularNode.has_value()) {
+      return strip_collapse_refusal(Condition::StripCollapseSharedContactNode,
+                                    originA);
+    }
+    if (std::any_of(candidate.candidateTraces.begin(),
+                    candidate.candidateTraces.end(),
+                    [&](const FieldAlignedCandidateTrace &trace) {
+                      return trace.terminalContact.has_value() &&
+                             trace.terminalContact->struckTrace == droppedId;
+                    })) {
+      return strip_collapse_refusal(Condition::StripCollapseStruckTraceDropped,
+                                    originA);
+    }
+    for (const FieldAlignedNetworkEvent &event : candidate.events) {
+      const bool namesDropped = std::any_of(
+          event.incidences.begin(), event.incidences.end(),
+          [&](const FieldAlignedNetworkEventIncidence &incidence) {
+            return incidence.trace == droppedId;
+          });
+      if (!namesDropped || event.node == droppedContact ||
+          (event.kind == FieldAlignedNetworkEventKind::SingularityPortOrigin &&
+           event.node == *singularNode)) {
+        continue;
+      }
+      return strip_collapse_refusal(Condition::StripCollapseStruckTraceDropped,
+                                    originA);
+    }
+
+    if (const auto error = apply_strip_collapse(
+            candidate, keptId, droppedId, keptStop, keptContact,
+            droppedContact, *singularNode)) {
+      return error;
+    }
+    applied = true;
+    return std::nullopt;
+  }
+  return std::nullopt;
+}
+
+} // namespace
+
+std::optional<FieldAlignedCurveNetworkError> field_aligned_collapse_thin_strips(
+    FieldAlignedCurveNetworkCandidate &candidate, const TriMesh &sourceMesh,
+    const double targetLength) {
+  bool applied = true;
+  while (applied) {
+    if (const auto error =
+            collapse_first_strip(candidate, sourceMesh, targetLength, applied)) {
+      return error;
+    }
+  }
+  return std::nullopt;
+}
+
+namespace {
+
 std::optional<FieldAlignedCurveNetworkError>
 canonical_field_aligned_traces_and_events(
     const TriMesh &sourceMesh,
@@ -4634,7 +5109,8 @@ canonical_field_aligned_traces_and_events(
     FieldAlignedCurveNetworkCandidate &candidate,
     const FieldTraceArrivalPriority priority,
     FieldAlignedTraceScaleCensus *scaleCensus,
-    const bool stopAtLaterSlideEntry, const bool deleteClaimedCoTraces) {
+    const bool stopAtLaterSlideEntry, const bool deleteClaimedCoTraces,
+    const std::optional<double> stripCollapseLength) {
   const authority::FieldBranchTopology &topology =
       fieldTransportAtlas.branch_topology();
   // Tie keys are row-free: they read canonical vertex ranks, never source rows
@@ -5301,6 +5777,13 @@ canonical_field_aligned_traces_and_events(
     }
   }
 
+  if (stripCollapseLength.has_value()) {
+    if (const auto error = field_aligned_collapse_thin_strips(
+            candidate, sourceMesh, *stripCollapseLength)) {
+      return *error;
+    }
+  }
+
   // P13 (RA-262): every slide segment a finished trace keeps, so a gate run
   // shows which fixtures publish slide geometry. A last segment that ends at a
   // face contact stops before its slide, so the slide is not traversed.
@@ -5656,7 +6139,8 @@ FieldAlignedCandidateResult canonical_field_aligned_candidate(
         FieldTraceArrivalPriority::ArcLengthFiltered,
     FieldAlignedTraceScaleCensus *scaleCensus = nullptr,
     const bool stopAtLaterSlideEntry = true,
-    const bool deleteClaimedCoTraces = true) {
+    const bool deleteClaimedCoTraces = true,
+    const std::optional<double> stripCollapseLength = std::nullopt) {
   if (scaleCensus != nullptr) *scaleCensus = FieldAlignedTraceScaleCensus{};
   const Eigen::MatrixXi &sourceFaces = sourceMesh.F;
   const std::size_t sourceVertexCount =
@@ -5923,7 +6407,8 @@ FieldAlignedCandidateResult canonical_field_aligned_candidate(
 
   if (const auto tracingError = canonical_field_aligned_traces_and_events(
           sourceMesh, fieldTransportAtlas, mandatoryByEdge, candidate,
-          priority, scaleCensus, stopAtLaterSlideEntry, deleteClaimedCoTraces);
+          priority, scaleCensus, stopAtLaterSlideEntry, deleteClaimedCoTraces,
+          stripCollapseLength);
       tracingError.has_value()) {
     return *tracingError;
   }
@@ -6655,7 +7140,8 @@ FieldAlignedCurveNetworkBuildResult FieldAlignedCurveNetwork::make(
     const TriMesh &sourceMesh,
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
-    const std::vector<SurfaceCellRail> &authoritativeRails) {
+    const std::vector<SurfaceCellRail> &authoritativeRails,
+    const std::optional<double> stripCollapseLength) {
   // A2a is a closed producer (docs/DESIGN.md, certificates and producer outcomes): every outcome is a typed value.
   // The exact-rational backend signals its own runaway guards by throwing, and
   // an exception escaping here would leave the producer with no outcome at all.
@@ -6666,14 +7152,17 @@ FieldAlignedCurveNetworkBuildResult FieldAlignedCurveNetwork::make(
     const auto canonical =
         surface_cell_tracing_detail::canonical_field_aligned_candidate(
             sourceMesh, sourceAuthority, fieldTransportAtlas,
-            authoritativeRails);
+            authoritativeRails, nullptr,
+            FieldTraceArrivalPriority::ArcLengthFiltered, nullptr, true, true,
+            stripCollapseLength);
     if (const auto *error =
             std::get_if<FieldAlignedCurveNetworkError>(&canonical)) {
       return FieldAlignedCurveNetworkBuildResult(*error);
     }
     return make_from_candidate(
         sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails,
-        std::get<FieldAlignedCurveNetworkCandidate>(canonical));
+        std::get<FieldAlignedCurveNetworkCandidate>(canonical), true,
+        stripCollapseLength);
   } catch (const std::exception &) {
     FieldAlignedCurveNetworkError error;
     error.code = FieldAlignedCurveNetworkErrorCode::
@@ -6731,12 +7220,13 @@ FieldAlignedCurveNetwork::make_from_candidate(
     const authority::FieldTransportAtlas &fieldTransportAtlas,
     const std::vector<SurfaceCellRail> &authoritativeRails,
     FieldAlignedCurveNetworkCandidate candidate,
-    const bool deleteClaimedCoTraces) {
+    const bool deleteClaimedCoTraces,
+    const std::optional<double> stripCollapseLength) {
   auto canonical =
       surface_cell_tracing_detail::canonical_field_aligned_candidate(
           sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails,
           nullptr, FieldTraceArrivalPriority::ArcLengthFiltered, nullptr, true,
-          deleteClaimedCoTraces);
+          deleteClaimedCoTraces, stripCollapseLength);
   if (const auto *canonicalError =
           std::get_if<FieldAlignedCurveNetworkError>(&canonical)) {
     return FieldAlignedCurveNetworkBuildResult(*canonicalError);
@@ -6897,6 +7387,8 @@ const char *field_aligned_curve_network_error_code_name(
     return "VertexStarDegenerateSector";
   case FieldAlignedCurveNetworkErrorCode::VertexStarExactBudgetExceeded:
     return "VertexStarExactBudgetExceeded";
+  case FieldAlignedCurveNetworkErrorCode::StripCollapseRefused:
+    return "StripCollapseRefused";
   }
   return "Unknown";
 }
@@ -6957,6 +7449,18 @@ const char *field_aligned_curve_network_error_condition_name(
   case FieldAlignedCurveNetworkErrorCondition::
       RetracedNodeNamesOtherContactPoint:
     return "RetracedNodeNamesOtherContactPoint";
+  case FieldAlignedCurveNetworkErrorCondition::StripCollapseMandatoryInvolved:
+    return "StripCollapseMandatoryInvolved";
+  case FieldAlignedCurveNetworkErrorCondition::StripCollapseSingularMerge:
+    return "StripCollapseSingularMerge";
+  case FieldAlignedCurveNetworkErrorCondition::StripCollapseSharedContactNode:
+    return "StripCollapseSharedContactNode";
+  case FieldAlignedCurveNetworkErrorCondition::StripCollapseStruckTraceDropped:
+    return "StripCollapseStruckTraceDropped";
+  case FieldAlignedCurveNetworkErrorCondition::StripCollapsePartnerAmbiguous:
+    return "StripCollapsePartnerAmbiguous";
+  case FieldAlignedCurveNetworkErrorCondition::StripCollapseCaptureGeometry:
+    return "StripCollapseCaptureGeometry";
   }
   return "Unknown";
 }

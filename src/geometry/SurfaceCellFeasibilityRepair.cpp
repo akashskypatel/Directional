@@ -4,6 +4,8 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <iterator>
 #include <limits>
@@ -1611,6 +1613,22 @@ SurfaceCellSubdivisionResult subdivide_surface_cell_complex_edges(
         surface_cell_feasibility_detail::audit_simple_cell_boundary(rebuilt,
                                                                     cell);
     if (!boundaryAudit.valid) {
+      // SCRATCH WITNESS (CLAUDE_collapse): boundary of the first rejected replacement cells.
+      static int scratchWitnessPrinted = 0;
+      if (std::getenv("CLAUDE_WITNESS") != nullptr && scratchWitnessPrinted < 3) {
+        ++scratchWitnessPrinted;
+        std::fprintf(stderr, "WITNESS cell %d sourceFace %d halfedges %d repeatedNode %d halfedge %d\n",
+                     static_cast<int>(cell.id), cell.sourceFace, static_cast<int>(cell.halfedges.size()),
+                     boundaryAudit.nodeId, boundaryAudit.halfedgeId);
+        for (const int halfedgeId : cell.halfedges) {
+          const auto &edge = rebuilt.halfedges[static_cast<std::size_t>(halfedgeId)];
+          const auto &node = rebuilt.nodes[static_cast<std::size_t>(edge.from)];
+          std::fprintf(stderr,
+                       "  he %d from %d face %d bary %.6f %.6f %.6f sourceEdge %d param %.6f\n",
+                       halfedgeId, edge.from, node.sourceFace, node.barycentric(0), node.barycentric(1),
+                       node.barycentric(2), node.sourceEdge, node.sourceEdgeParameter);
+        }
+      }
       result.firstDomainFailure = boundaryAudit;
       return restoreCommitted(
           SurfaceCellSubdivisionFailureKind::InvalidReplacementBoundary,

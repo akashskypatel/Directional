@@ -5,6 +5,8 @@
 #include "GlobalConformityParityGraph.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <array>
 #include <cstddef>
 #include <map>
@@ -661,6 +663,13 @@ using SideRuns = std::array<std::vector<std::size_t>, 4>;
 std::optional<SideRuns> region_sides(const std::vector<std::size_t> &walk,
                                      const std::vector<std::size_t> &uses) {
   const std::size_t count = walk.size();
+  // SCRATCH EXPERIMENT (CLAUDE_collapse): four trace-only spans with one use count are four sides.
+  if (std::getenv("CLAUDE_SIDE_EXPERIMENT") != nullptr && count == 4U &&
+      std::all_of(walk.begin(), walk.end(),
+                  [&](const std::size_t span) { return uses[span] == uses[walk[0]]; })) {
+    return SideRuns{std::vector<std::size_t>{walk[0]}, std::vector<std::size_t>{walk[1]},
+                    std::vector<std::size_t>{walk[2]}, std::vector<std::size_t>{walk[3]}};
+  }
   std::optional<std::size_t> start;
   for (std::size_t k = 0U; k < count && !start; ++k) {
     if (uses[walk[k]] != uses[walk[(k + count - 1U) % count]]) start = k;
@@ -1125,6 +1134,13 @@ GlobalConformityBaselineBuildResult build_global_conformity_baseline(
                                    sideRepairs.replacedParityDeviation +
                                    sideRepairs.sideDeviationBound +
                                    sideBalances.deviationDelta;
+    if (std::getenv("CLAUDE_WITNESS") != nullptr) {
+      std::size_t oddRegions = 0U;
+      for (const auto &region : certificate.regions) oddRegions += region.finalParityEven ? 0U : 1U;
+      std::fprintf(stderr, "IDENTITYWITNESS primary %s expected %s parityOdd %zu sideDelta %s\n",
+                   certificate.objective.primaryDeviation.to_string().c_str(), expectedDeviation.to_string().c_str(),
+                   oddRegions, sideBalances.deviationDelta.to_string().c_str());
+    }
     if (certificate.objective.primaryDeviation != expectedDeviation ||
         std::any_of(certificate.regions.begin(), certificate.regions.end(),
                     [](const auto &region) { return !region.finalParityEven; })) {
@@ -1188,6 +1204,9 @@ GlobalConformityBaselineBuildResult build_global_conformity_baseline(
                                       std::move(problem.metricRuns),
                                       std::move(problem.arcBindings));
     const auto validated = validate_global_conformity_baseline(topology, input, plan);
+    if (!validated && std::getenv("CLAUDE_WITNESS") != nullptr) {
+      std::fprintf(stderr, "VALIDATORWITNESS %s\n", validated.error().detail.c_str());
+    }
     return validated ? GlobalConformityBaselineBuildResult(std::move(plan))
                      : validated;
   } catch (const std::exception &exception) {

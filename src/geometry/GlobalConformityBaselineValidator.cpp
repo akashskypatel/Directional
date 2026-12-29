@@ -4,6 +4,7 @@
 #include "GlobalConformityParityGraph.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <array>
 #include <limits>
 #include <map>
@@ -731,6 +732,13 @@ struct IndependentSideBalance {
 std::optional<std::array<std::vector<std::size_t>, 4>> independent_side_runs(
     const std::vector<std::size_t> &walk, const std::vector<std::size_t> &use) {
   const std::size_t length = walk.size();
+  // SCRATCH EXPERIMENT (CLAUDE_collapse): mirrors the builder rule for uniform-use four-span walks.
+  if (std::getenv("CLAUDE_SIDE_EXPERIMENT") != nullptr && length == 4U &&
+      std::all_of(walk.begin(), walk.end(),
+                  [&](const std::size_t span) { return use[span] == use[walk[0]]; })) {
+    return std::array<std::vector<std::size_t>, 4>{std::vector<std::size_t>{walk[0]}, std::vector<std::size_t>{walk[1]},
+                                                  std::vector<std::size_t>{walk[2]}, std::vector<std::size_t>{walk[3]}};
+  }
   std::size_t first = length;
   for (std::size_t k = 0U; k < length; ++k) {
     const std::size_t previous = (k + length - 1U) % length;

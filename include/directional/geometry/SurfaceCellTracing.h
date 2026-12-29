@@ -177,6 +177,11 @@ enum class FieldAlignedCurveNetworkErrorCode : int {
   // Amendment 23: exact algebraic election is bounded by the published fan
   // length budget and fails closed above it.
   VertexStarExactBudgetExceeded = 35,
+  // Thin-strip collapse (requested by the target-length overload of make): a
+  // strip that matches the collapse pattern cannot be removed without touching
+  // a mandatory edge, merging two singularities, or dropping evidence another
+  // trace depends on. The condition names the refusal.
+  StripCollapseRefused = 36,
 };
 
 // Diagnostic-only discriminator for distinct producer conditions that retain
@@ -210,6 +215,13 @@ enum class FieldAlignedCurveNetworkErrorCondition : std::uint8_t {
   RetracedNodeNamesOtherContactPoint = 19,
   // Arrival order overlaps at the local width limit: the contact is refused.
   ContactArrivalOrderUnresolvedAtWidthLimit = 20,
+  // Thin-strip collapse refusals (StripCollapseRefused).
+  StripCollapseMandatoryInvolved = 21,
+  StripCollapseSingularMerge = 22,
+  StripCollapseSharedContactNode = 23,
+  StripCollapseStruckTraceDropped = 24,
+  StripCollapsePartnerAmbiguous = 25,
+  StripCollapseCaptureGeometry = 26,
 };
 
 struct FieldAlignedTraceStepDiagnostic {
@@ -617,23 +629,30 @@ class FieldAlignedCurveNetworkBuildResult;
  */
 class FieldAlignedCurveNetwork {
 public:
+  // `stripCollapseLength` (target edge length, source units) requests the
+  // thin-strip collapse of the canonical layout (see
+  // `surface_cell_tracing_detail::field_aligned_collapse_thin_strips`). Absent
+  // by default, so the canonical layout is unchanged.
   [[nodiscard]] static FieldAlignedCurveNetworkBuildResult make(
       const TriMesh &sourceMesh,
       const SourceTopologyRegions &sourceAuthority,
       const authority::FieldTransportAtlas &fieldTransportAtlas,
-      const std::vector<SurfaceCellRail> &authoritativeRails);
+      const std::vector<SurfaceCellRail> &authoritativeRails,
+      std::optional<double> stripCollapseLength = std::nullopt);
 
   // `deleteClaimedCoTraces` selects the canonical derivation the candidate is
   // validated against and published from (see
   // `diagnose_with_arrival_priority`). Production keeps the default; false
   // only observes the traced network in tests and diagnostics.
+  // `stripCollapseLength` must match the value used to produce the candidate.
   [[nodiscard]] static FieldAlignedCurveNetworkBuildResult make_from_candidate(
       const TriMesh &sourceMesh,
       const SourceTopologyRegions &sourceAuthority,
       const authority::FieldTransportAtlas &fieldTransportAtlas,
       const std::vector<SurfaceCellRail> &authoritativeRails,
       FieldAlignedCurveNetworkCandidate candidate,
-      bool deleteClaimedCoTraces = true);
+      bool deleteClaimedCoTraces = true,
+      std::optional<double> stripCollapseLength = std::nullopt);
 
   // Diagnostic/offline comparison surface only. Production `make` has no
   // priority parameter and always selects ArcLengthFiltered.

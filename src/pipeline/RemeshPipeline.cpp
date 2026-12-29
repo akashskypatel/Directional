@@ -14017,10 +14017,15 @@ remesh_from_raw_cross_field_impl_with_stage_products(
     result.surfaceCellContext.productSnapshots.fieldTransportAtlas =
         fieldTransportAtlasProduct;
     tracingOptions.fieldTransportAtlas = &*fieldTransportAtlasProduct;
+    // SCRATCH EXPERIMENT ONLY (CLAUDE_collapse): collapse length from the environment.
+    std::optional<double> scratchStripCollapseLength;
+    if (const char *scratchLength = std::getenv("CLAUDE_STRIP_COLLAPSE_LENGTH")) {
+      scratchStripCollapseLength = std::strtod(scratchLength, nullptr);
+    }
     auto fieldAlignedBuild = geometry::FieldAlignedCurveNetwork::make(
         meshWhole,
         *sourceTopologyRegionsProduct, *fieldTransportAtlasProduct,
-        authoritativeRails);
+        authoritativeRails, scratchStripCollapseLength);
     if (!fieldAlignedBuild) {
       const geometry::FieldAlignedCurveNetworkError &error =
           fieldAlignedBuild.error();

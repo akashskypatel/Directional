@@ -3,6 +3,8 @@
 #include "EmbeddedGraphTopology.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <set>
 #include <utility>
@@ -20,6 +22,16 @@ struct FacePiece {
   Point second;
   authority::NetworkArcId arc;
 };
+
+// SCRATCH WITNESS (CLAUDE_collapse): prints the face and the piece arcs at a planarity refusal.
+void scratch_face_witness(const SourceFaceRecord &face, const std::vector<FacePiece> &pieces, const int site) {
+  if (std::getenv("CLAUDE_WITNESS") == nullptr) return;
+  std::fprintf(stderr, "FACEWITNESS site %d vertices %d %d %d pieces %zu arcs", site,
+               static_cast<int>(face.vertices[0].index()), static_cast<int>(face.vertices[1].index()),
+               static_cast<int>(face.vertices[2].index()), pieces.size());
+  for (const auto &piece : pieces) std::fprintf(stderr, " %d", static_cast<int>(piece.arc.index()));
+  std::fprintf(stderr, "\n");
+}
 
 struct LocalPoint {
   Point key;
@@ -153,7 +165,7 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
     const auto first = add_point(piece.first);
     const auto second = add_point(piece.second);
     if (!first || !second) return Reason::PiecePointNotOnCarrier;
-    if (!add_edge(*first, *second, piece.arc)) return Reason::FaceGraphNotPlanar;
+    if (!add_edge(*first, *second, piece.arc)) { scratch_face_witness(face, pieces, 166); return Reason::FaceGraphNotPlanar; }
   }
   for (const auto &edge : face.edges) {
     std::vector<std::pair<Rational, std::size_t>> ordered;
@@ -171,7 +183,7 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
     for (std::size_t k = 1U; k < ordered.size(); ++k) {
       if (!(ordered[k - 1U].first < ordered[k].first) ||
           !add_edge(ordered[k - 1U].second, ordered[k].second, std::nullopt)) {
-        return Reason::FaceGraphNotPlanar;
+        { scratch_face_witness(face, pieces, 184); return Reason::FaceGraphNotPlanar; }
       }
     }
   }
@@ -186,7 +198,7 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
       }
       if (segments_meet(points[a.first], points[a.second], points[b.first],
                         points[b.second])) {
-        return Reason::FaceGraphNotPlanar;
+        { scratch_face_witness(face, pieces, 199); return Reason::FaceGraphNotPlanar; }
       }
     }
   }
@@ -217,7 +229,7 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
         const auto [ax, ay] = direction(rotation[i]);
         const auto [bx, by] = direction(rotation[j]);
         if (upper(ax, ay) == upper(bx, by) && ax * by - ay * bx == zero) {
-          return Reason::FaceGraphNotPlanar;
+          { scratch_face_witness(face, pieces, 230); return Reason::FaceGraphNotPlanar; }
         }
       }
     }

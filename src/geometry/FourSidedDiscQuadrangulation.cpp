@@ -3,6 +3,8 @@
 #include "PentagonTriangleSpokes.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <optional>
 
 // Construction family and its bound.
@@ -382,6 +384,10 @@ build_four_sided_disc(const std::array<std::size_t, 4> &sideCounts,
                                sideCounts[(rotation + 3U) % 4U])) {
       return pentagon_triangle(sideCounts, rotation, builder);
     }
+  }
+  // SCRATCH WITNESS (CLAUDE_collapse)
+  if (std::getenv("CLAUDE_WITNESS") != nullptr) {
+    std::fprintf(stderr, "DISCWITNESS counts %zu %zu %zu %zu\n", sideCounts[0], sideCounts[1], sideCounts[2], sideCounts[3]);
   }
   return Failure::OutsideConstructionDomain;
 }
