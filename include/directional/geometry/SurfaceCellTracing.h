@@ -182,6 +182,11 @@ enum class FieldAlignedCurveNetworkErrorCode : int {
   // a mandatory edge, merging two singularities, or dropping evidence another
   // trace depends on. The condition names the refusal.
   StripCollapseRefused = 36,
+  // SCRATCH TRIAL (CLAUDE_TRIAL_CORNER_NODES): a line stopping on a sharp edge does not cross it.
+  ContactLineAlongEdge = 37,
+  // SCRATCH TRIAL (CLAUDE_TRIAL_CORNER_NODES): a line stopping on a sharp edge ends in a face that
+  // does not carry that edge as a tangent boundary.
+  ContactEdgeNotInLastFace = 38,
 };
 
 // Diagnostic-only discriminator for distinct producer conditions that retain
@@ -224,7 +229,28 @@ enum class FieldAlignedCurveNetworkErrorCondition : std::uint8_t {
   StripCollapseCaptureGeometry = 26,
   // The removal left the network inconsistent with its own invariants.
   StripCollapseInvariantBroken = 27,
+  // Scratch launch selection: a sector's interior directions do not match its quarter turns.
+  TrialLaunchSectorCountMismatch = 28,
+  // Scratch launch selection: a launch ray lies in no sector of its corner.
+  TrialLaunchFaceUnassigned = 29,
 };
+
+/** Scratch: one sector of the boundary field at a corner, with the fan faces it spans. */
+struct TrialLaunchSector {
+  authority::SourceVertexId vertex;
+  std::optional<int> gap;
+  std::vector<authority::SourceFaceTopologyKey> faces;
+  // Exact branch the reader assigns to each sharp edge of the sector, in each face on either side.
+  std::vector<std::pair<authority::SourceFaceTopologyKey, int>> sharpBranches;
+  // Scratch trial: the field branch carried through the sector walk in each face (reader frame).
+  std::vector<std::pair<authority::SourceFaceTopologyKey, int>> carried;
+  // SCRATCH TRIAL: the sector's sharp edges as vertex index pairs. `fromEdge` is where the walk's
+  // counter-clockwise wedge starts (quarter-turn number 0); `toEdge` is where it ends (number gap).
+  std::pair<std::size_t, std::size_t> fromEdge{0U, 0U};
+  std::pair<std::size_t, std::size_t> toEdge{0U, 0U};
+};
+void set_trial_launch_sectors(std::vector<TrialLaunchSector> sectors);
+[[nodiscard]] const std::vector<TrialLaunchSector> &trial_launch_sectors();
 
 struct FieldAlignedTraceStepDiagnostic {
   authority::SourceFaceTopologyKey sourceFace;
@@ -391,6 +417,22 @@ struct FieldAlignedCurveNetworkNode {
   auto operator<=>(const FieldAlignedCurveNetworkNode &) const = default;
 };
 
+/** SCRATCH TRIAL: where a launch line sits in its corner sector: `quarterTurns` counter-clockwise from
+ *  the sector's `fromEdge`, strictly between 0 and the sector's quarter turns (toward `toEdge`). */
+struct TrialLaunchNumber {
+  std::pair<std::size_t, std::size_t> fromEdge{0U, 0U};
+  std::pair<std::size_t, std::size_t> toEdge{0U, 0U};
+  int quarterTurns = 0;
+
+  auto operator<=>(const TrialLaunchNumber &) const = default;
+};
+
+/** SCRATCH TRIAL: the number of a line that is in `face` at `vertex` with atlas branch `atlasBranch`,
+ *  counted in the vertex's sector that holds `face`; nothing when the face is in no sector or the number
+ *  is not strictly inside it. The launch selection and the corner reader share this. */
+[[nodiscard]] std::optional<TrialLaunchNumber> trial_number_in_sector(
+    std::size_t vertex, const authority::SourceFaceTopologyKey &face, int atlasBranch, std::string *reason = nullptr);
+
 struct FieldAlignedSingularityPort {
   FieldAlignedSingularityPort(
       authority::SingularityPortId portId,
@@ -411,6 +453,8 @@ struct FieldAlignedSingularityPort {
   authority::TopologyRegionId sourceTopologyRegion;
   int indexNumerator = 0;
   int ordinal = 0;
+  // SCRATCH TRIAL: the launch number of a scratch launch port (absent otherwise).
+  std::optional<TrialLaunchNumber> trialLaunch;
 
   auto operator<=>(const FieldAlignedSingularityPort &) const = default;
 };
@@ -945,6 +989,11 @@ classify_field_aligned_candidate_arrivals(
     const std::vector<authority::FieldSingularityPortAttachment> &attachments);
 
 namespace surface_cell_tracing_detail {
+/** The shared coincidence threshold (DESIGN "Coincidence within rounding") of a source vertex or
+ *  edge, from its candidate triangles (corner positions) and its own source norm. */
+double coincidence_feature_threshold(const std::vector<std::array<Eigen::Vector3d, 3>> &candidates,
+                                     double featureNorm);
+
 
 /** The coincidence threshold (DESIGN "Coincidence within rounding") of a feature, from the corner
  *  positions of its candidate triangles and its own norm. Degenerate candidates add nothing. */
@@ -1273,6 +1322,9 @@ struct FieldVertexTransitDecision {
   authority::SourceFaceTopologyKey nextFace;
   authority::FieldBranch nextBranch;
   std::optional<VertexStarTransitAudit> vertexStarTransit;
+  // Scratch rail stop: the continuation past this vertex is blocked by this sharp edge or rim.
+  // When set, nextFace and nextBranch are placeholders and the line ends at the vertex.
+  std::optional<authority::SourceEdgeTopologyKey> railStop;
 
   auto operator<=>(const FieldVertexTransitDecision &) const = default;
 };
@@ -3801,6 +3853,21 @@ derive_boundary_field_corner_vertices(
     const Eigen::MatrixXd &faceAxisX, const Eigen::MatrixXd &faceAxisY,
     const authority::FieldTransportAtlas *fieldTransportAtlas = nullptr,
     const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges = {});
+
+/**
+ * SCRATCH TRIAL: quarter turns of each sector at a boundary vertex, read from the field. Each tuple is
+ * (vertex, from, to, gap): the wedge runs counter-clockwise from the side edge `from` to the side edge
+ * `to`, and gap is the interior of the region on that wedge in quarter turns (1, 2, 3 or 4), or nothing
+ * when a side edge has no field branch or the fan cannot be carried (not a whole number of quarter turns).
+ */
+[[nodiscard]] std::vector<std::tuple<authority::SourceVertexId, authority::SourceEdgeTopologyKey,
+                                     authority::SourceEdgeTopologyKey, std::optional<int>>>
+derive_boundary_field_sector_quarter_turns(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    const Eigen::MatrixXd &faceAxisX, const Eigen::MatrixXd &faceAxisY,
+    const authority::FieldTransportAtlas *fieldTransportAtlas = nullptr,
+    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges = {},
+    std::vector<TrialLaunchSector> *withFaces = nullptr);
 
 /**
  * D4 annulus rims (RA-228): every endpoint of a boundary edge of a region with

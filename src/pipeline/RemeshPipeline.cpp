@@ -10,6 +10,9 @@
 #include <directional/authority/ExactCrossSweep.h>
 #include <directional/authority/PrescribedFieldImport.h>
 
+#include "../geometry/RegionTrialSwitches.h"
+
+#include <cstdio>
 #include <exception>
 #include <iterator>
 
@@ -13729,6 +13732,13 @@ remesh_from_raw_cross_field_single_pass(
     const std::set<authority::SourceEdgeTopologyKey> hardFeatureRailEdges =
         hard_feature_edge_keys_from_rails(
             authoritativeRails, static_cast<std::size_t>(meshWhole.V.rows()));
+    if (geometry::region_trial::rail_and_cut_corner_facts()) {
+      // SCRATCH TRIAL: the input hard edges, for the independent mesh check.
+      for (const authority::SourceEdgeTopologyKey &key : hardFeatureRailEdges) {
+        std::fprintf(stderr, "CLAUDE_TRIAL_HARD_EDGE %zu %zu\n", key.first().index(),
+                     key.second().index());
+      }
+    }
     result.surfaceCellContext.productSnapshots.authoritativeRails = authoritativeRails;
     result.surfaceCellContext.productSnapshots.hasAuthoritativeRails = true;
     const SurfaceCellObjectIdentity railsIdentity = make_identity(
@@ -14070,6 +14080,14 @@ remesh_from_raw_cross_field_single_pass(
     result.surfaceCellContext.productSnapshots.fieldTransportAtlas =
         fieldTransportAtlasProduct;
     tracingOptions.fieldTransportAtlas = &*fieldTransportAtlasProduct;
+    if (authority::trial_inward_launch_enabled()) {
+      std::vector<geometry::TrialLaunchSector> launchSectors;
+      const auto sectorTuples = geometry::derive_boundary_field_sector_quarter_turns(
+          meshWhole.V, meshWhole.F, faceAxisX, faceAxisY,
+          &*fieldTransportAtlasProduct, hardFeatureRailEdges, &launchSectors);
+      (void)sectorTuples;
+      geometry::set_trial_launch_sectors(std::move(launchSectors));
+    }
     auto fieldAlignedBuild =
         stripCollapseLength.has_value()
             ? geometry::FieldAlignedCurveNetwork::make_collapsing_thin_strips(
@@ -14082,6 +14100,45 @@ remesh_from_raw_cross_field_single_pass(
     if (!fieldAlignedBuild) {
       const geometry::FieldAlignedCurveNetworkError &error =
           fieldAlignedBuild.error();
+      if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+        const auto vtx = [](const authority::SourceVertexId v) {
+          return std::to_string(v.index());
+        };
+        const auto opt_vtx = [&](const std::optional<authority::SourceVertexId> &v) {
+          return v ? vtx(*v) : std::string("none");
+        };
+        const auto opt_branch = [](const std::optional<authority::FieldBranch> &b) {
+          return b ? std::to_string(b->value()) : std::string("none");
+        };
+        const std::string edgeText =
+            error.sourceEdge ? vtx(error.sourceEdge->first()) + "-" +
+                                   vtx(error.sourceEdge->second())
+                             : std::string("none");
+        const std::string faceText =
+            error.sourceFace ? vtx(error.sourceFace->vertices()[0]) + "," +
+                                   vtx(error.sourceFace->vertices()[1]) + "," +
+                                   vtx(error.sourceFace->vertices()[2])
+                             : std::string("none");
+        std::cerr << "CLAUDE_TRIAL_NETWORK_ERROR code="
+                  << geometry::field_aligned_curve_network_error_code_name(error.code)
+                  << " condition="
+                  << (error.condition.has_value()
+                          ? geometry::field_aligned_curve_network_error_condition_name(*error.condition)
+                          : "none")
+                  << " sourceVertex=" << opt_vtx(error.sourceVertex)
+                  << " sourceEdge=" << edgeText
+                  << " sourceFace=" << faceText
+                  << " singularity="
+                  << (error.singularity ? std::to_string(error.singularity->index()) : std::string("none"))
+                  << " branch=" << opt_branch(error.branch)
+                  << " relatedBranch=" << opt_branch(error.relatedBranch)
+                  << " seedVertex=" << opt_vtx(error.traceSeedVertex)
+                  << " seedSingularity="
+                  << (error.traceSeedSingularity ? std::to_string(error.traceSeedSingularity->index()) : std::string("none"))
+                  << " traceSteps="
+                  << (error.traceSteps ? std::to_string(*error.traceSteps) : std::string("none"))
+                  << "\n";
+      }
       return fail_surface_cells(
           SurfaceCellFailureCode::NotProductionReady,
           "field-aligned-network",
@@ -14212,6 +14269,24 @@ remesh_from_raw_cross_field_single_pass(
     for (const auto &singularity : fieldTransportAtlasProduct->singularities()) {
       facts.singularVertices.push_back(singularity.sourceVertex);
     }
+    if (geometry::region_trial::junction_sector_corners()) {
+      // SCRATCH TRIAL: wedge facts for junctions of three or more rails (CLAUDE_TRIAL_JUNCTION_SECTORS).
+      for (const auto &sector :
+           geometry::derive_boundary_field_sector_quarter_turns(
+               meshWhole.V, meshWhole.F, faceAxisX, faceAxisY,
+               &*fieldTransportAtlasProduct, hardFeatureRailEdges)) {
+        facts.sectors.push_back({std::get<0>(sector), std::get<1>(sector),
+                                 std::get<2>(sector), std::get<3>(sector)});
+        if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+          const auto &from = std::get<1>(sector);
+          const auto &to = std::get<2>(sector);
+          const auto turns = std::get<3>(sector);
+          std::fprintf(stderr, "CLAUDE_TRIAL_SECTOR vertex=%zu from=%zu-%zu to=%zu-%zu gap=%d\n",
+                       std::get<0>(sector).index(), from.first().index(), from.second().index(),
+                       to.first().index(), to.second().index(), turns.value_or(-1));
+        }
+      }
+    }
     const std::optional<geometry::RailCornerFacts> railCorners = facts;
     std::optional<geometry::GlobalConformityBaselineInput> conformityBaselineInput;
     if (options.surfaceCells.chainRimSchedules) {
@@ -14296,6 +14371,35 @@ remesh_from_raw_cross_field_single_pass(
         geometry::build_surface_cell_network(
             meshWhole.V, meshWhole.F, crossFieldProduct,
             targetSize.targetSize, tracingOptions);
+    // SCRATCH TRIAL (Q1 stub): a rejected phase front does not end the run when the chain's domain holds.
+    const bool trialChainAfterRejection =
+        geometry::region_trial::offer_chain_on_rejected_phase_front() &&
+        traceNetwork.phaseFront.is_rejected() && sourceTopologyRegionsProduct &&
+        fieldAlignedNetworkProduct && globalTopologyPlanProduct &&
+        globalConformityBaselineProduct &&
+        geometry::inside_region_quad_chain_domain(*globalTopologyPlanProduct,
+                                                  *fieldAlignedNetworkProduct,
+                                                  *globalConformityBaselineProduct,
+                                                  railCorners);
+    // SCRATCH TRIAL diagnostic: which input of the chain-after-rejection gate is false.
+    if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr &&
+        geometry::region_trial::offer_chain_on_rejected_phase_front() &&
+        traceNetwork.phaseFront.is_rejected()) {
+      directional::diagnostic_stderr()
+          << "CLAUDE_TRIAL_CHAIN_GATE sourceRegions=" << (sourceTopologyRegionsProduct ? 1 : 0)
+          << " fieldNetwork=" << (fieldAlignedNetworkProduct ? 1 : 0)
+          << " globalPlan=" << (globalTopologyPlanProduct ? 1 : 0)
+          << " baseline=" << (globalConformityBaselineProduct ? 1 : 0)
+          << " insideDomain="
+          << ((globalTopologyPlanProduct && fieldAlignedNetworkProduct &&
+               geometry::inside_region_quad_chain_domain(*globalTopologyPlanProduct,
+                                                         *fieldAlignedNetworkProduct,
+                                                         *globalConformityBaselineProduct,
+                                                         railCorners))
+                  ? 1
+                  : 0)
+          << '\n';
+    }
     result.diagnostics.surfaceCellAuthoritativeProducerDisposition =
         geometry::surface_cell_producer_disposition_name(
             traceNetwork.phaseFront.disposition());
@@ -14497,7 +14601,7 @@ remesh_from_raw_cross_field_single_pass(
     if (traceNetwork.phaseFront.rejection_reason() ==
             geometry::SurfacePhaseFrontFailureReason::
                 UnsupportedSourceSheetTopology &&
-        !hardFeatureRailEdges.empty()) {
+        !hardFeatureRailEdges.empty() && !trialChainAfterRejection) {
       // NotApplicable is the only outcome allowed to enter the legacy tracing
       // fallback. A hard-feature region that every authoritative producer
       // declined cannot silently continue without its mandatory barrier.
@@ -14631,7 +14735,7 @@ remesh_from_raw_cross_field_single_pass(
     record_surface_cell_stage("tracing", reliefIdentity, tracingIdentity, true,
                               result.diagnostics.surfaceCellTracingSeconds);
     completedSurfaceCellStages.push_back("tracing");
-    if (retainedTraceNetwork.phaseFront.is_rejected()) {
+    if (retainedTraceNetwork.phaseFront.is_rejected() && !trialChainAfterRejection) {
       if (!retainForExecution) {
         result.surfaceCellContext.productSnapshots.traceNetwork =
             geometry::SurfaceCellNetwork{};
@@ -15191,12 +15295,17 @@ remesh_from_raw_cross_field_single_pass(
           geometry::inside_region_quad_chain_domain(
               *globalTopologyPlanProduct, *fieldAlignedNetworkProduct,
               *globalConformityBaselineProduct, railCorners)) {
+        // SCRATCH TRIAL: hard-feature edges reach the provenance closure only behind the rail switch.
+        const bool trialRailEdges = geometry::region_trial::rail_and_cut_corner_facts();
         chainCompletion = geometry::region_quad_chain_completion(
             geometry::build_region_quad_mesh(
                 meshWhole.V, meshWhole.F, *sourceTopologyRegionsProduct,
                 *fieldAlignedNetworkProduct, *globalTopologyPlanProduct,
                 *globalConformityBaselineProduct, geometry::kQuadAssemblyResourceBudget,
-                geometry::kRegionQuadSupportWorkLimit, railCorners));
+                geometry::kRegionQuadSupportWorkLimit, railCorners,
+                trialRailEdges ? &hardFeatureRailEdges : nullptr,
+                trialRailEdges && fieldTransportAtlasProduct ? &*fieldTransportAtlasProduct
+                                                             : nullptr));
       }
       if (chainCompletion) {
         if (chainCompletion->is_produced()) {
@@ -16111,7 +16220,10 @@ remesh_from_raw_cross_field_single_pass(
         }
       }
       constraints.vertexProvenance = completedProvenance;
-      if (useAuthoritativePhaseFront) {
+      // SCRATCH TRIAL (gate diagnostic): the chain path projects its own vertex authority behind the rail switch.
+      if (useAuthoritativePhaseFront ||
+          (geometry::region_trial::rail_and_cut_corner_facts() &&
+           result.diagnostics.surfaceCellAuthoritativeProducerDisposition == "region-quad-chain")) {
         project_surface_cell_vertex_chart_authority(
             completedVertexLineage, static_cast<int>(completedVertices.rows()),
             authoritativeRails.size(), constraints.vertexChartAuthority);

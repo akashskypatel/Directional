@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <iostream>
 #include <directional/geometry/RegionFillFragments.h>
 
 #include "EmbeddedGraphTopology.h"
@@ -5,6 +7,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <string>
 #include <utility>
 
 namespace directional::geometry {
@@ -166,7 +169,13 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
     const auto first = add_point(piece.first);
     const auto second = add_point(piece.second);
     if (!first || !second) return Reason::PiecePointNotOnCarrier;
-    if (!add_edge(*first, *second, piece.arc, std::nullopt)) return Reason::FaceGraphNotPlanar;
+    if (!add_edge(*first, *second, piece.arc, std::nullopt)) {
+      if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+        std::cerr << "CLAUDE_TRIAL_FACE_DUP first=" << *first << " second=" << *second << " arc="
+                  << static_cast<long long>(piece.arc.index()) << " same=" << (*first == *second ? 1 : 0) << "\n";
+      }
+      return Reason::FaceGraphNotPlanar;
+    }
   }
   for (const auto &edge : face.edges) {
     std::vector<std::pair<Rational, std::size_t>> ordered;
@@ -219,6 +228,37 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
       }
       if (!(ordered[k - 1U].first < ordered[k].first) ||
           !add_edge(ordered[k - 1U].second, ordered[k].second, std::nullopt, segmentDart)) {
+        if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+          const auto describe = [](const Point &point) -> std::string {
+            if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+              return "V" + std::to_string(vertex->index());
+            }
+            if (const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+              return "E" + std::to_string(edgePoint->edge.first().index()) + "-" +
+                     std::to_string(edgePoint->edge.second().index());
+            }
+            return "F";
+          };
+          std::cerr << "CLAUDE_TRIAL_FACE_DUP_SEG face=";
+          for (const auto &vertex : face.vertices) std::cerr << vertex.index() << ",";
+          std::cerr << " from=" << describe(points[ordered[k - 1U].second].key)
+                    << " to=" << describe(points[ordered[k].second].key);
+          const auto lo = std::min(ordered[k - 1U].second, ordered[k].second);
+          const auto hi = std::max(ordered[k - 1U].second, ordered[k].second);
+          for (const auto &existing : edges) {
+            if (std::minmax(existing.first, existing.second) != std::make_pair(lo, hi)) continue;
+            std::cerr << " existingArc=";
+            if (existing.arc) std::cerr << static_cast<long long>(existing.arc->index());
+            else std::cerr << "none";
+            std::cerr << " existingPoints=" << describe(points[existing.first].key) << "-"
+                      << describe(points[existing.second].key)
+                      << " existingSegDart=" << (existing.segmentDart ? 1 : 0);
+          }
+          std::cerr << "\n";
+          std::cerr << "CLAUDE_TRIAL_FACE_SEG ordered=" << (ordered[k - 1U].first < ordered[k].first ? 1 : 0)
+                    << " p=" << ordered[k - 1U].second << " q=" << ordered[k].second
+                    << " segDart=" << (segmentDart ? 1 : 0) << "\n";
+        }
         return Reason::FaceGraphNotPlanar;
       }
     }
@@ -237,6 +277,11 @@ std::variant<std::vector<FaceFragment>, Reason> face_fragments(
       }
       if (segments_meet(points[a.first], points[a.second], points[b.first],
                         points[b.second])) {
+        if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+          std::cerr << "CLAUDE_TRIAL_FACE_CROSS a=" << a.first << "-" << a.second << " arcA="
+                    << (a.arc ? static_cast<long long>(a.arc->index()) : -1LL) << " b=" << b.first << "-" << b.second
+                    << " arcB=" << (b.arc ? static_cast<long long>(b.arc->index()) : -1LL) << "\n";
+        }
         return Reason::FaceGraphNotPlanar;
       }
     }

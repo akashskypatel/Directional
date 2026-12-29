@@ -230,9 +230,10 @@ struct GlobalConformityBaselineCertificate {
    *  share are not repaired; they are listed in uncoveredSideStrips instead. */
   std::vector<BaselineConformitySideRepairReceipt> sideRepairs;
   /** Periodic strips whose parity counts are unequal and whose rims are shared
-   *  with other regions, in region order. The side rule does not cover them:
-   *  their rim counts stay the parity mapping's. Strips with isolated rims and
-   *  strips balanced by parity are not listed. */
+   *  with other regions, in region order. The pair rule does not repair them,
+   *  so their counts stay the parity mapping's until the side balance, which
+   *  solves their group as a sum of spans when the group is violated. Strips
+   *  with isolated rims and strips balanced by parity are not listed. */
   std::vector<authority::NetworkRegionId> uncoveredSideStrips;
   /** Connected groups of regions with an unequal opposite pair of sides under the
    *  counts after the periodic-strip rule, in region order. A solved group's counts
@@ -275,10 +276,24 @@ struct BaselineConformityArcBinding {
  * transport atlas (including those a barrier absorbs and no port carries).
  * Computed once by the pipeline from the field, the feature map and the atlas.
  */
+/** SCRATCH TRIAL: one wedge at a boundary vertex: the counter-clockwise wedge from side edge `from`
+ *  to side edge `to`, with the region's interior gap in quarter turns (nothing when not whole). */
+struct RailSectorFact {
+  authority::SourceVertexId vertex;
+  authority::SourceEdgeTopologyKey from;
+  authority::SourceEdgeTopologyKey to;
+  std::optional<int> quarterTurns;
+
+  auto operator<=>(const RailSectorFact &) const = default;
+};
+
 struct RailCornerFacts {
   std::vector<authority::SourceVertexId> fieldCornerVertices;
   std::vector<authority::SourceVertexId> featureVertices;
   std::vector<authority::SourceVertexId> singularVertices;
+  /** SCRATCH TRIAL: wedge facts for junctions of three or more mandatory arcs. Filled only behind
+   *  CLAUDE_TRIAL_JUNCTION_SECTORS. */
+  std::vector<RailSectorFact> sectors;
 
   auto operator<=>(const RailCornerFacts &) const = default;
 };
@@ -637,6 +652,21 @@ enum class RegionCornerSidesFailureReason : std::uint8_t {
   CutJunctionFieldCorner = 14,
   /** A cut junction whose source vertex is a feature corner or junction. */
   CutJunctionFeatureVertex = 15,
+  /** SCRATCH TRIAL: a junction of three or more mandatory arcs whose sector facts name no wedge
+   *  between the two arcs (RailCornerFacts::sectors). */
+  RailNodeSectorMissing = 16,
+  /** SCRATCH TRIAL: a junction of three or more mandatory arcs whose sector is not a whole number
+   *  of quarter turns in the field. */
+  RailNodeSectorNotWhole = 17,
+  /** SCRATCH TRIAL: a junction with launch lines where a line has no launch number (no port, or a port
+   *  without TrialLaunchNumber). */
+  MixedCornerLineNumberMissing = 18,
+  /** SCRATCH TRIAL: a launch line whose number names another sector than the one it lies in. */
+  MixedCornerLineSectorMismatch = 19,
+  /** SCRATCH TRIAL: a launch line whose number is not strictly between 0 and the sector's quarter turns. */
+  MixedCornerLineNumberOutOfRange = 20,
+  /** SCRATCH TRIAL: two launch lines of one sector with the same number. */
+  MixedCornerLineNumberDuplicate = 21,
 };
 
 [[nodiscard]] const char *region_corner_sides_failure_reason_name(

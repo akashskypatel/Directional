@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <directional/geometry/SurfaceCellTracing.h>
 #include <directional/util/DiagnosticSink.h>
 #include <directional/geometry/SourceChartTransitions.h>
@@ -1874,9 +1875,64 @@ FieldVertexTransitResult resolve_field_vertex_transit(
     const auto truncationComparison = vertex_star_compare_angle_sums(
         vertex_star_twice(alphaGlobal), thetaTerms);
     vertex_star_merge_kernel_route(kernelRoute, truncationComparison.route);
+    if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+      bool onBarrierEdge = false;
+      if (sourceBarriers != nullptr) {
+        for (const auto &entry : *sourceBarriers) {
+          if (entry.first.first() == sourceVertex || entry.first.second() == sourceVertex) {
+            onBarrierEdge = true;
+          }
+        }
+      }
+      const auto angleDeg = [](const VertexStarAngleTerm &term) {
+        return std::atan2(std::sqrt(std::max(0.0, static_cast<double>(term.crossSquared.to_double()))),
+                          term.dot.to_double()) * 180.0 / 3.14159265358979323846;
+      };
+      std::cerr << "CLAUDE_TRIAL_TRANSIT trace="
+                << (provenanceTrace ? static_cast<long>(provenanceTrace->index()) : -1L)
+                << " vertex=" << sourceVertex.index()
+                << " arrivalMode=" << static_cast<int>(arrivalMode)
+                << " arrivalIndex=" << arrivalIndex << " sectors=" << sectors.size()
+                << " onBarrierEdge=" << onBarrierEdge
+                << " ordering=" << truncationComparison.ordering
+                << " reason=" << audit->truncationReason << " sectorDeg=";
+      for (const VertexStarSector &sector : sectors) std::cerr << angleDeg(sector.angle) << ",";
+      std::cerr << " arrivalDeg=" << angleDeg(*alpha) << " radials=";
+      const auto barrierRadial = [&](const authority::SourceVertexId other) {
+        if (sourceBarriers == nullptr) return false;
+        const auto edge = authority::SourceEdgeTopologyKey::make(sourceVertex, other);
+        return static_cast<bool>(edge) && sourceBarriers->count(edge.value()) != 0U;
+      };
+      for (const VertexStarSector &sector : sectors) {
+        std::cerr << "[" << sector.nextRadialVertex.index() << (barrierRadial(sector.nextRadialVertex) ? "B" : "-")
+                  << "," << sector.previousRadialVertex.index() << (barrierRadial(sector.previousRadialVertex) ? "B" : "-") << "]";
+      }
+      std::cerr << "\n";
+    }
     if (truncationComparison.ordering >= 0) {
       audit->kernelRoute = kernelRoute;
       audit->state = VertexStarTransitState::TruncatedBeforeContinuation;
+      // Scratch rail stop: the open fan is cut by a sharp edge or a rim at one end.
+      const auto blockingRadial = [&](const authority::SourceVertexId other)
+          -> std::optional<authority::SourceEdgeTopologyKey> {
+        const auto edge = authority::SourceEdgeTopologyKey::make(sourceVertex, other);
+        if (!edge) return std::nullopt;
+        const bool blocked =
+            (sourceBarriers != nullptr && sourceBarriers->count(edge.value()) != 0U) ||
+            vertex_star_source_boundary_edge(sourceMesh, sourceVertex, other);
+        return blocked ? std::optional<authority::SourceEdgeTopologyKey>(edge.value())
+                       : std::nullopt;
+      };
+      std::optional<authority::SourceEdgeTopologyKey> railStop =
+          blockingRadial(sectors.front().nextRadialVertex);
+      if (!railStop.has_value()) {
+        railStop = blockingRadial(sectors.back().previousRadialVertex);
+      }
+      if (railStop.has_value() && authority::trial_inward_launch_enabled()) {
+        FieldVertexTransitDecision stop(currentFace, currentBranch, *audit);
+        stop.railStop = railStop;
+        return stop;
+      }
       return failure(FieldAlignedCurveNetworkErrorCode::
                          VertexStarTruncatedBeforeContinuation);
     }
@@ -3740,6 +3796,16 @@ FieldAlignedTraceProposalResult field_aligned_next_trace_proposal(
     }
     const FieldVertexTransitDecision elected =
         std::get<FieldVertexTransitDecision>(transit);
+    if (elected.railStop.has_value()) {
+      // Scratch rail stop: the line ends at a vertex whose continuation a sharp edge or rim blocks.
+      proposal.disposition = FieldAlignedProposalDisposition::TerminalBarrier;
+      proposal.terminalBarrier = *elected.railStop;
+      proposal.terminalPoint =
+          field_boundary_point_at_vertex(runtime.currentFace, *decision.sourceVertex);
+      proposal.endArrival =
+          field_aligned_arrival_advance(runtime.arrival, *segmentLength);
+      return proposal;
+    }
     report_field_vertex_transit_without_outflow(
         topology, trace, *decision.sourceVertex,
         FieldVertexArrivalMode::FaceInterior, runtime.currentFace,
@@ -3925,6 +3991,16 @@ FieldAlignedTraceProposalResult field_aligned_next_trace_proposal(
     }
     const FieldVertexTransitDecision elected =
         std::get<FieldVertexTransitDecision>(vertexTransit);
+    if (elected.railStop.has_value()) {
+      // Scratch rail stop: the line ends at a vertex whose continuation a sharp edge or rim blocks.
+      proposal.disposition = FieldAlignedProposalDisposition::TerminalBarrier;
+      proposal.terminalBarrier = *elected.railStop;
+      proposal.terminalPoint = field_boundary_point_at_vertex(
+          runtime.currentFace, *edgeTransit.sourceVertex);
+      proposal.endArrival =
+          field_aligned_arrival_advance(runtime.arrival, *segmentLength);
+      return proposal;
+    }
     report_field_vertex_transit_without_outflow(
         topology, trace, *edgeTransit.sourceVertex,
         FieldVertexArrivalMode::EdgeTransit, runtime.currentFace,
@@ -4009,6 +4085,27 @@ void field_aligned_publish_origin_events(
   }
 }
 
+// Scratch trial: a barrier termination exactly at an endpoint of its barrier edge ends at the
+// existing network node of that endpoint (no contact node, no split of the edge).
+std::optional<authority::NetworkNodeId> trial_barrier_endpoint_node(
+    const FieldAlignedMandatoryEdge &mandatory,
+    const FieldAlignedCandidateTrace &trace) {
+  if (!authority::trial_inward_launch_enabled() || !trace.terminalPoint.has_value() ||
+      !trace.terminalBarrier.has_value()) {
+    return std::nullopt;
+  }
+  const auto zero = authority::FieldExactRational::from_integer(0);
+  const auto one = authority::FieldExactRational::from_integer(1);
+  const auto &point = *trace.terminalPoint;
+  std::optional<authority::SourceVertexId> vertex;
+  if (point.parameter.value == zero) vertex = point.edge.first();
+  if (point.parameter.value == one) vertex = point.edge.second();
+  if (!vertex.has_value()) return std::nullopt;
+  if (*vertex == trace.terminalBarrier->first()) return mandatory.firstNode;
+  if (*vertex == trace.terminalBarrier->second()) return mandatory.secondNode;
+  return std::nullopt;
+}
+
 std::optional<FieldAlignedCurveNetworkError>
 field_aligned_publish_barrier_termination(
     FieldAlignedCurveNetworkCandidate &candidate,
@@ -4018,6 +4115,15 @@ field_aligned_publish_barrier_termination(
     return trace_scoped_terminal_ownership_error(
         FieldAlignedCurveNetworkErrorCondition::BarrierTerminationTraceIncomplete,
         trace.sourceVertex, trace.singularity);
+  }
+  if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+    std::cerr << "CLAUDE_TRIAL_BARRIER_TERMINATION trace=" << trace.id.index()
+              << " vertex=" << trace.sourceVertex.index()
+              << " terminalBarrierEdge=" << (trace.terminalBarrier ? static_cast<long>(trace.terminalBarrier->first().index()) : -1L)
+              << "," << (trace.terminalBarrier ? static_cast<long>(trace.terminalBarrier->second().index()) : -1L)
+              << " mandatoryEdges=" << candidate.mandatoryEdges.size()
+              << " port=" << trace.port.index()
+              << " singularity=" << trace.singularity.index() << "\n";
   }
   const auto mandatory = std::find_if(
       candidate.mandatoryEdges.begin(), candidate.mandatoryEdges.end(),
@@ -4034,20 +4140,26 @@ field_aligned_publish_barrier_termination(
   }
   const authority::SourceFaceTopologyKey sourceFace =
       trace.segments.back().sourceFace;
-  const auto terminalNode =
-      field_aligned_append_contact_node(candidate, sourceFace);
+  std::optional<authority::NetworkNodeId> terminalNode =
+      trial_barrier_endpoint_node(*mandatory, trace);
+  const bool atEndpoint = terminalNode.has_value();
+  if (!atEndpoint) {
+    terminalNode = field_aligned_append_contact_node(candidate, sourceFace);
+  }
   if (!terminalNode.has_value()) {
     return trace_scoped_field_aligned_error(
         FieldAlignedCurveNetworkErrorCode::InvalidNetworkEventBinding,
         trace.sourceVertex, trace.singularity, std::nullopt,
         trace.terminalBarrier, sourceFace, trace.segments.back().branch);
   }
-  candidate.events.emplace_back(
-      *terminalNode, FieldAlignedNetworkEventKind::FirstContact, sourceFace,
-      trace.terminalBarrier,
-      std::vector<FieldAlignedNetworkEventIncidence>{
-          FieldAlignedNetworkEventIncidence(
-              trace.id, trace.port, FieldAlignedTraceEventRole::Interior)});
+  if (!atEndpoint) {
+    candidate.events.emplace_back(
+        *terminalNode, FieldAlignedNetworkEventKind::FirstContact, sourceFace,
+        trace.terminalBarrier,
+        std::vector<FieldAlignedNetworkEventIncidence>{
+            FieldAlignedNetworkEventIncidence(
+                trace.id, trace.port, FieldAlignedTraceEventRole::Interior)});
+  }
   candidate.events.emplace_back(
       *terminalNode, FieldAlignedNetworkEventKind::MandatoryBarrierTermination,
       sourceFace, trace.terminalBarrier,
@@ -4535,6 +4647,55 @@ field_aligned_delete_claimed_co_traces(
   for (const FieldAlignedCandidateTrace &trace : candidate.candidateTraces) {
     if (deleted.count(trace.id) == 0U && trace.terminalContact &&
         deleted.count(trace.terminalContact->struckTrace) != 0U) {
+      if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+        const auto struck = trace_for(trace.terminalContact->struckTrace);
+        const auto claim = claimants.find(struck->port);
+        std::cerr << "CLAUDE_TRIAL_CO17 kept=" << trace.id.index()
+                  << " keptSource=" << trace.sourceVertex.index()
+                  << " keptPort=" << trace.port.index()
+                  << " keptSingularity=" << trace.singularity.index()
+                  << " struck=" << struck->id.index()
+                  << " struckSource=" << struck->sourceVertex.index()
+                  << " struckPort=" << struck->port.index()
+                  << " struckSingularity=" << struck->singularity.index()
+                  << " struckClaimedBy="
+                  << (claim == claimants.end() ? std::string("none")
+                                               : std::to_string(claim->second.index()))
+                  << " contactSegment=" << trace.terminalContact->struckSegmentIndex
+                  << " contactBary="
+                  << trace.terminalContact->barycentric[0].to_double() << ","
+                  << trace.terminalContact->barycentric[1].to_double() << ","
+                  << trace.terminalContact->barycentric[2].to_double() << "\n";
+        if (claim != claimants.end()) {
+          const auto points = [](const FieldAlignedCandidateTrace &value) {
+            std::vector<authority::ExactSourcePoint> list;
+            for (std::size_t segment = 0U; segment < value.segments.size(); ++segment) {
+              const auto pieces =
+                  exact_trace_segment_detail::exact_trace_segment_pieces(value, segment);
+              if (!pieces) continue;
+              for (const auto &piece : *pieces) {
+                list.push_back(piece.first);
+                list.push_back(piece.second);
+              }
+            }
+            return list;
+          };
+          const auto arriving = trace_for(claim->second);
+          const auto struckPoints = points(*struck);
+          const auto arrivingPoints = points(*arriving);
+          std::size_t shared = 0U;
+          for (const auto &point : struckPoints) {
+            if (std::find(arrivingPoints.begin(), arrivingPoints.end(), point) !=
+                arrivingPoints.end()) {
+              ++shared;
+            }
+          }
+          std::cerr << "CLAUDE_TRIAL_CO17_PATHS struckPoints=" << struckPoints.size()
+                    << " arrivingTrace=" << arriving->id.index()
+                    << " arrivingPoints=" << arrivingPoints.size()
+                    << " struckPointsOnArriving=" << shared << "\n";
+        }
+      }
       return rejection(Condition::CoTraceDeletionKeptTraceEndsOnDeletedTrace,
                        trace, std::nullopt);
     }
@@ -5782,6 +5943,20 @@ canonical_field_aligned_traces_and_events(
     }
 
     if (queue.empty()) {
+      if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+        for (std::size_t r = 0U; r < runtimes.size(); ++r) {
+          std::cerr << "CLAUDE_TRIAL_QUEUE_EMPTY runtime=" << r
+                    << " active=" << runtimes[r].active
+                    << " hasProposal=" << runtimes[r].proposal.has_value();
+          if (runtimes[r].proposal.has_value()) {
+            std::cerr << " disposition=" << static_cast<int>(runtimes[r].proposal->disposition)
+                      << " hasNextFace=" << runtimes[r].proposal->nextFace.has_value();
+          }
+          std::cerr << " trace=" << candidate.candidateTraces[r].id.index()
+                    << " terminalBarrier=" << candidate.candidateTraces[r].terminalBarrier.has_value()
+                    << " segments=" << candidate.candidateTraces[r].segments.size() << "\n";
+        }
+      }
       FieldAlignedCurveNetworkError error = field_aligned_error(
           FieldAlignedCurveNetworkErrorCode::InvalidNetworkTerminalOwnership);
       error.condition = FieldAlignedCurveNetworkErrorCondition::TraceQueueEmpty;
@@ -6100,20 +6275,26 @@ std::optional<FieldAlignedCurveNetworkError> finalize_field_aligned_events(
       }
       const authority::SourceFaceTopologyKey sourceFace =
           trace.segments.back().sourceFace;
-      const auto terminalNode =
-          field_aligned_append_contact_node(candidate, sourceFace);
+      std::optional<authority::NetworkNodeId> terminalNode =
+          trial_barrier_endpoint_node(*mandatory, trace);
+      const bool atEndpoint = terminalNode.has_value();
+      if (!atEndpoint) {
+        terminalNode = field_aligned_append_contact_node(candidate, sourceFace);
+      }
       if (!terminalNode.has_value()) {
         return trace_scoped_field_aligned_error(
             FieldAlignedCurveNetworkErrorCode::InvalidNetworkEventBinding,
             trace.sourceVertex, trace.singularity, std::nullopt,
             trace.terminalBarrier, sourceFace, trace.segments.back().branch);
       }
-      candidate.events.emplace_back(
-          *terminalNode, FieldAlignedNetworkEventKind::FirstContact, sourceFace,
-          trace.terminalBarrier,
-          std::vector<FieldAlignedNetworkEventIncidence>{
-              FieldAlignedNetworkEventIncidence(
-                  trace.id, trace.port, FieldAlignedTraceEventRole::Interior)});
+      if (!atEndpoint) {
+        candidate.events.emplace_back(
+            *terminalNode, FieldAlignedNetworkEventKind::FirstContact, sourceFace,
+            trace.terminalBarrier,
+            std::vector<FieldAlignedNetworkEventIncidence>{
+                FieldAlignedNetworkEventIncidence(
+                    trace.id, trace.port, FieldAlignedTraceEventRole::Interior)});
+      }
       candidate.events.emplace_back(
           *terminalNode, FieldAlignedNetworkEventKind::MandatoryBarrierTermination,
           sourceFace, trace.terminalBarrier,
@@ -6231,7 +6412,299 @@ std::optional<authority::TopologyRegionId> singularity_region_from_source(
              : std::nullopt;
 }
 
-FieldAlignedCandidateResult canonical_field_aligned_candidate(
+// Scratch (CLAUDE_TRIAL_INWARD_LAUNCH): a sector with s >= 3 quarter turns launches its s - 1
+// interior directions. A port is a sharp-edge direction when one of its rays lies in a face of
+// the sector's sharp edge with exactly the branch the reader assigns to that edge there; every
+// other port of the sector is interior. The count is asserted; a miss refuses, with every port
+// printed under CLAUDE_TRIAL_CENSUS.
+// SCRATCH TRIAL: launches the choice pass removes from the next selection, and the pairs it found.
+std::vector<std::pair<authority::FieldSingularityId, int>> &trial_choice_drops() {
+  static std::vector<std::pair<authority::FieldSingularityId, int>> drops;
+  return drops;
+}
+
+std::optional<FieldAlignedCurveNetworkError> trial_select_launch_slots(
+    const authority::FieldTransportAtlas &fieldTransportAtlas,
+    const std::vector<const authority::FieldSingularityFact *> &singularities,
+    std::map<std::pair<authority::FieldSingularityId, int>, TrialLaunchNumber> &selected) {
+  using Condition = FieldAlignedCurveNetworkErrorCondition;
+  const bool census = std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr;
+  const auto &sectors = geometry::trial_launch_sectors();
+  // Atlas label s of a face is raw direction (gauge + s) mod 4; the raw frame is the reader frame.
+  const auto readerBranchOf = [](const authority::SourceFaceTopologyKey &face,
+                                 const int atlasBranch) -> std::optional<int> {
+    for (const auto &entry : authority::trial_face_raw_gauges()) {
+      if (entry.face == face) return (atlasBranch + entry.rawGauge) % 4;
+    }
+    return std::nullopt;
+  };
+  struct PortItem {
+    authority::SourceFaceTopologyKey face;
+    int branch;
+    std::optional<authority::SourceEdgeTopologyKey> carrier = std::nullopt;
+  };
+  struct ClassifiedPort {
+    int slot;
+    std::size_t sector;
+    int carried;
+    bool sharp;
+    std::optional<authority::SourceEdgeTopologyKey> carrier;
+    std::optional<authority::SourceFaceTopologyKey> face;
+    int reader;
+  };
+  for (const authority::FieldSingularityFact *singularity : singularities) {
+    if (singularity->portPolicy !=
+        authority::FieldSingularityFact::PortPolicy::BarrierAbsorbed) {
+      continue;
+    }
+    const auto refuse = [&](const Condition condition) {
+      auto error = field_aligned_error(
+          FieldAlignedCurveNetworkErrorCode::InvalidSingularityBinding,
+          singularity->sourceVertex, std::nullopt, std::nullopt, singularity->id);
+      error.condition = condition;
+      return std::optional<FieldAlignedCurveNetworkError>(error);
+    };
+    std::vector<const geometry::TrialLaunchSector *> own;
+    for (const geometry::TrialLaunchSector &sector : sectors) {
+      if (sector.vertex == singularity->sourceVertex) own.push_back(&sector);
+    }
+    // Every port of the corner: a transport class (its rays) and an edge-supported straddle (attachment).
+    std::map<int, std::vector<PortItem>> ports;
+    for (const auto &ray : fieldTransportAtlas.branch_topology().singularity_rays()) {
+      if (ray.singularity == singularity->id) {
+        ports[ray.portSlot].push_back({ray.startFace, static_cast<int>(ray.branch.value())});
+      }
+    }
+    for (const auto &attachment :
+         fieldTransportAtlas.branch_topology().singularity_port_attachments()) {
+      if (attachment.singularity == singularity->id) {
+        ports[attachment.localSlot].push_back(
+            {attachment.startFace, static_cast<int>(attachment.branch.value()),
+             attachment.firstOutgoingCarrier});
+      }
+    }
+    // Carried number of a port: its reader label minus the branch the sector walk carries in its face.
+    std::vector<ClassifiedPort> classified;
+    for (const auto &[slot, items] : ports) {
+      std::optional<std::size_t> sectorIndex;
+      std::optional<int> carriedNumber;
+      bool sharpItem = false;
+      std::optional<authority::SourceFaceTopologyKey> itemFace;
+      int itemReader = 0;
+      std::optional<authority::SourceEdgeTopologyKey> itemCarrier;
+      for (const PortItem &item : items) {
+        const auto reader = readerBranchOf(item.face, item.branch);
+        if (!reader) return refuse(Condition::TrialLaunchFaceUnassigned);
+        std::optional<std::size_t> itemSector;
+        std::optional<int> itemCarried;
+        for (std::size_t k = 0U; k < own.size(); ++k) {
+          for (const auto &[carriedFace, carriedBranch] : own[k]->carried) {
+            if (carriedFace != item.face || itemSector) continue;
+            itemSector = k;
+            itemCarried = (((*reader - carriedBranch) % 4) + 4) % 4;
+          }
+        }
+        if (!itemSector) return refuse(Condition::TrialLaunchFaceUnassigned);
+        if (sectorIndex && *sectorIndex != *itemSector) {
+          return refuse(Condition::TrialLaunchFaceUnassigned);
+        }
+        if (carriedNumber && *carriedNumber != *itemCarried) {
+          if (census) {
+            std::cerr << "CLAUDE_TRIAL_CARRIED_CONFLICT vertex=" << singularity->sourceVertex.index()
+                      << " slot=" << slot << " first=" << *carriedNumber
+                      << " other=" << *itemCarried << "\n";
+          }
+          return refuse(Condition::TrialLaunchSectorCountMismatch);
+        }
+        sectorIndex = itemSector;
+        carriedNumber = itemCarried;
+        itemFace = item.face;
+        itemReader = *reader;
+        itemCarrier = item.carrier;
+        const auto &sector = *own[*itemSector];
+        if (std::any_of(sector.sharpBranches.begin(), sector.sharpBranches.end(),
+                        [&](const auto &record) {
+                          return record.first == item.face && record.second == *reader;
+                        })) {
+          sharpItem = true;
+        }
+      }
+      if (!sectorIndex || !carriedNumber) return refuse(Condition::TrialLaunchFaceUnassigned);
+      classified.push_back({slot, *sectorIndex, *carriedNumber, sharpItem, itemCarrier,
+                            itemFace, itemReader});
+    }
+    for (std::size_t k = 0U; k < own.size(); ++k) {
+      const geometry::TrialLaunchSector &sector = *own[k];
+      if (census) {
+        std::cerr << "CLAUDE_TRIAL_SECTOR_PORTS vertex=" << singularity->sourceVertex.index()
+                  << " sector=" << k << " gap=" << (sector.gap ? *sector.gap : -1) << "\n";
+        for (const auto &port : classified) {
+          if (port.sector != k) continue;
+          std::cerr << "  slot=" << port.slot << " carriedRaw=" << port.carried
+                  << " carriedFromEnd=" << (sector.gap ? ((port.carried - (((2 - *sector.gap) % 4) + 4) % 4) % 4 + 4) % 4 : -1)
+                  << " sharp=" << (port.sharp ? 1 : 0) << "\n";
+        }
+      }
+      if (!sector.gap) return refuse(Condition::TrialLaunchSectorCountMismatch);
+      if (*sector.gap < 3) continue;
+      // Positive test. The reader's turn is measured from the inward start carry to the
+      // outward end direction, so counting from the outward end boundary (turn = (2 - gap) mod 4)
+      // puts that end at 0 and the outward start at gap. Every other port must count 1 .. gap-1,
+      // each exactly once.
+      const int quarterTurns = *sector.gap;
+      const int turn = ((2 - quarterTurns) % 4 + 4) % 4;
+      std::vector<int> interiorNumbers;
+      std::vector<int> interiorSlots;
+      bool outOfRange = false;
+      for (const auto &port : classified) {
+        if (port.sector != k) continue;
+        const int fromEnd = ((port.carried - turn) % 4 + 4) % 4;
+        if (fromEnd == 0 || fromEnd == quarterTurns) continue;
+        if (fromEnd < 1 || fromEnd > quarterTurns - 1) outOfRange = true;
+        interiorNumbers.push_back(fromEnd);
+        interiorSlots.push_back(port.slot);
+      }
+      std::vector<int> sortedNumbers = interiorNumbers;
+      std::sort(sortedNumbers.begin(), sortedNumbers.end());
+      bool exact = !outOfRange && static_cast<int>(sortedNumbers.size()) == quarterTurns - 1;
+      for (std::size_t i = 0U; exact && i < sortedNumbers.size(); ++i) {
+        exact = sortedNumbers[i] == static_cast<int>(i) + 1;
+      }
+      if (!exact) {
+        if (census) {
+          std::cerr << "CLAUDE_TRIAL_SELECT_MISMATCH vertex=" << singularity->sourceVertex.index()
+                    << " sector=" << k << " gap=" << quarterTurns << " interiorCarried=";
+          for (const int number : interiorNumbers) std::cerr << number << ' ';
+          std::cerr << "\n";
+        }
+        return refuse(Condition::TrialLaunchSectorCountMismatch);
+      }
+      // Publish each launch line's number once, here, for the corner reader.
+      for (std::size_t i = 0U; i < interiorSlots.size(); ++i) {
+        selected.emplace(std::make_pair(singularity->id, interiorSlots[i]),
+                         TrialLaunchNumber{sector.fromEdge, sector.toEdge, interiorNumbers[i]});
+      }
+    }
+  }
+  // SCRATCH TRIAL: the launches the choice pass removed (exact coincidence, see trial_choice_drop_keys).
+  if (census) std::cerr << "CLAUDE_TRIAL_CHOICE_DROPS count=" << trial_choice_drops().size() << "\n";
+  for (const auto &key : trial_choice_drops()) selected.erase(key);
+  return std::nullopt;
+}
+
+// SCRATCH TRIAL: launches to remove. A traced line from corner A that ends at corner B, with an allowed
+// arrival number at B, and a traced line from B that ends at A with an allowed arrival number at A are one
+// line. The lower-numbered corner keeps its launch; the higher one's launch is returned for removal.
+std::vector<std::pair<authority::FieldSingularityId, int>> trial_choice_drop_keys(
+    const FieldAlignedCurveNetworkCandidate &candidate) {
+  struct TracedEnd {
+    std::size_t startVertex;
+    std::size_t endVertex;
+    bool allowed;
+    authority::FieldSingularityId startSingularity;
+    int slot;
+  };
+  std::vector<TracedEnd> ends;
+  for (const FieldAlignedCandidateTrace &trace : candidate.candidateTraces) {
+    if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+      std::cerr << "CLAUDE_TRIAL_ALL_TRACE trace=" << trace.id.index() << " segments=" << trace.segments.size()
+                << " terminalSingularity=" << (trace.terminalSingularity ? 1 : 0);
+      for (const FieldAlignedSingularityPort &port : candidate.singularityPorts) {
+        if (port.id == trace.port) std::cerr << " startVertex=" << port.sourceVertex.index();
+      }
+      for (const auto &segment : trace.segments) {
+        std::cerr << " face=";
+        for (const auto vertex : segment.sourceFace.vertices()) std::cerr << vertex.index() << ",";
+        std::cerr << "b" << segment.branch.value();
+      }
+      if (trace.terminalPoint.has_value()) {
+        const auto &point = *trace.terminalPoint;
+        const char *at = point.parameter.value == authority::FieldExactRational::from_integer(0) ? "first"
+                         : point.parameter.value == authority::FieldExactRational::from_integer(1) ? "second"
+                                                                                                  : "interior";
+        std::cerr << " terminalEdge=" << point.edge.first().index() << "-" << point.edge.second().index()
+                  << " terminalAt=" << at;
+      }
+      std::cerr << "\n";
+    }
+    if (!trace.terminalSingularity || trace.segments.empty()) continue;
+    const FieldAlignedSingularityPort *start = nullptr;
+    const FieldAlignedSingularityPort *end = nullptr;
+    for (const FieldAlignedSingularityPort &port : candidate.singularityPorts) {
+      if (port.id == trace.port) start = &port;
+      if (port.singularity == *trace.terminalSingularity && end == nullptr) end = &port;
+    }
+    if (start == nullptr || end == nullptr) continue;
+    const auto &last = trace.segments.back();
+    const auto number = geometry::trial_number_in_sector(
+        end->sourceVertex.index(), last.sourceFace, (static_cast<int>(last.branch.value()) + 2) % 4);
+    ends.push_back({start->sourceVertex.index(), end->sourceVertex.index(), number.has_value(),
+                    start->singularity, start->ordinal});
+    if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+      std::cerr << "CLAUDE_TRIAL_TRACED_END trace=" << trace.id.index() << " start=" << start->sourceVertex.index()
+                << " end=" << end->sourceVertex.index() << " allowed=" << (number.has_value() ? 1 : 0)
+                << " segments=" << trace.segments.size() << "\n";
+    }
+  }
+  std::vector<std::pair<authority::FieldSingularityId, int>> drops;
+  for (const TracedEnd &line : ends) {
+    if (!line.allowed || line.startVertex <= line.endVertex) continue;
+    const bool reverse = std::any_of(ends.begin(), ends.end(), [&](const TracedEnd &other) {
+      return other.allowed && other.startVertex == line.endVertex &&
+             other.endVertex == line.startVertex;
+    });
+    if (!reverse) continue;
+    drops.emplace_back(line.startSingularity, line.slot);
+  }
+  if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+    std::cerr << "CLAUDE_TRIAL_CHOICE_PAIRS dropped=" << drops.size() << " tracedEnds=" << ends.size() << "\n";
+  }
+  return drops;
+}
+
+// SCRATCH TRIAL (CLAUDE_TRIAL_CORNER_NODES): a line that stops on a sharp edge must cross it. In the face
+// its last segment ends in, the branch running tangent along that edge and the line's last branch must
+// differ by an odd count of quarter turns (equal parity of the branch values is the same as an even difference).
+std::optional<FieldAlignedCurveNetworkError> trial_contact_lines_across_edges(
+    const authority::FieldTransportAtlas &atlas, const FieldAlignedCurveNetworkCandidate &candidate) {
+  for (const FieldAlignedCandidateTrace &trace : candidate.candidateTraces) {
+    if (!trace.terminalContact || !trace.terminalBarrier || trace.terminalSingularity ||
+        trace.segments.empty()) {
+      continue;
+    }
+    const FieldAlignedCandidateTraceSegment &last = trace.segments.back();
+    const authority::FieldFaceBranchFrame *frame = atlas.branch_topology().find_frame(last.sourceFace);
+    std::optional<int> edgeParity;
+    if (frame != nullptr) {
+      for (const authority::FieldBranchBoundaryPairing &pairing : frame->branches) {
+        const bool tangent = std::any_of(
+            pairing.intervals.begin(), pairing.intervals.end(),
+            [&](const authority::FieldBranchBoundaryInterval &interval) {
+              return interval.sourceEdge == *trace.terminalBarrier &&
+                     interval.flow == authority::FieldBoundaryFlow::Tangent;
+            });
+        if (!tangent) continue;
+        const int parity = static_cast<int>(pairing.branch.value()) % 2;
+        if (edgeParity && *edgeParity != parity) {
+          return field_aligned_error(FieldAlignedCurveNetworkErrorCode::ContactLineAlongEdge, std::nullopt,
+                                     trace.terminalBarrier);
+        }
+        edgeParity = parity;
+      }
+    }
+    if (!edgeParity) {
+      return field_aligned_error(FieldAlignedCurveNetworkErrorCode::ContactEdgeNotInLastFace, std::nullopt,
+                                 trace.terminalBarrier);
+    }
+    if (static_cast<int>(last.branch.value()) % 2 == *edgeParity) {
+      return field_aligned_error(FieldAlignedCurveNetworkErrorCode::ContactLineAlongEdge, std::nullopt,
+                                 trace.terminalBarrier);
+    }
+  }
+  return std::nullopt;
+}
+
+FieldAlignedCandidateResult canonical_field_aligned_candidate_once(
     const TriMesh &sourceMesh,
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
@@ -6343,6 +6816,16 @@ FieldAlignedCandidateResult canonical_field_aligned_candidate(
   std::vector<const authority::FieldSingularityFact *> singularities;
   singularities.reserve(fieldTransportAtlas.singularities().size());
   std::size_t totalPortCount = 0U;
+  // Trial: launch slots the atlas published for an absorbed corner (one port each).
+  const auto inwardLaunchCount = [&fieldTransportAtlas](
+                                     const authority::FieldSingularityId id) {
+    std::size_t count = 0U;
+    for (const auto &attachment :
+         fieldTransportAtlas.branch_topology().singularity_port_attachments()) {
+      if (attachment.singularity == id) ++count;
+    }
+    return count;
+  };
   for (const authority::FieldSingularityFact &singularity :
        fieldTransportAtlas.singularities()) {
     if (singularity.sourceVertex.index() >= sourceVertexCount) {
@@ -6366,6 +6849,8 @@ FieldAlignedCandidateResult canonical_field_aligned_candidate(
     if (singularity.portPolicy ==
         authority::FieldSingularityFact::PortPolicy::Emit) {
       totalPortCount += static_cast<std::size_t>(expectedValence);
+    } else if (authority::trial_inward_launch_enabled()) {
+      totalPortCount += inwardLaunchCount(singularity.id);
     }
   }
   std::sort(singularities.begin(), singularities.end(),
@@ -6409,16 +6894,32 @@ FieldAlignedCandidateResult canonical_field_aligned_candidate(
         nodeIndex++, nodeVertices.size());
     nodeByVertex.emplace(vertex, node);
     candidate.nodes.emplace_back(node, vertex);
+    if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+      std::cerr << "CLAUDE_TRIAL_NODE_CREATE node=" << node.index() << " vertex=" << vertex.index() << " by=vertex-node\n";
+    }
   }
 
+  std::map<std::pair<authority::FieldSingularityId, int>, TrialLaunchNumber> trialSelected;
+
+  if (authority::trial_inward_launch_enabled()) {
+    // One selection over all corners: the choice pass needs every corner's launches together.
+    if (const auto selectionError =
+            trial_select_launch_slots(fieldTransportAtlas, singularities, trialSelected)) {
+      return *selectionError;
+    }
+  }
   candidate.singularityPorts.reserve(totalPortCount);
   std::size_t portIndex = 0U;
   for (const authority::FieldSingularityFact *singularity : singularities) {
-    if (singularity->portPolicy ==
-        authority::FieldSingularityFact::PortPolicy::BarrierAbsorbed) {
+    const bool absorbedLaunch =
+        singularity->portPolicy ==
+        authority::FieldSingularityFact::PortPolicy::BarrierAbsorbed;
+    if (absorbedLaunch && !authority::trial_inward_launch_enabled()) {
       continue;
     }
-    const int expectedValence = 4 - singularity->indexNumerator;
+    const int expectedValence =
+        absorbedLaunch ? static_cast<int>(inwardLaunchCount(singularity->id))
+                       : 4 - singularity->indexNumerator;
     const auto region = singularityRegions.find(singularity->id);
     const auto node = nodeByVertex.find(singularity->sourceVertex);
     if (region == singularityRegions.end() || node == nodeByVertex.end()) {
@@ -6426,6 +6927,48 @@ FieldAlignedCandidateResult canonical_field_aligned_candidate(
           FieldAlignedCurveNetworkErrorCode::InvalidSingularityBinding,
           singularity->sourceVertex, std::nullopt, std::nullopt,
           singularity->id);
+    }
+    if (absorbedLaunch) {
+      if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+        for (const auto &ray : fieldTransportAtlas.branch_topology().singularity_rays()) {
+          if (ray.singularity != singularity->id) continue;
+          const auto &fv = ray.startFace.vertices();
+          std::cerr << "CLAUDE_TRIAL_RAY sourceVertex=" << singularity->sourceVertex.index()
+                    << " face=" << fv[0].index() << "," << fv[1].index() << "," << fv[2].index()
+                    << " branch=" << static_cast<int>(ray.branch.value())
+                    << " portSlot=" << ray.portSlot
+                    << " alongEdge=";
+          if (ray.alongRadialEdge) {
+            std::cerr << ray.alongRadialEdge->first().index() << "-" << ray.alongRadialEdge->second().index();
+          } else {
+            std::cerr << "none";
+          }
+          std::cerr << "\n";
+        }
+      }
+      // Trial: each launch port takes its own sector's region and component from its atlas slot.
+      for (const auto &attachment :
+           fieldTransportAtlas.branch_topology().singularity_port_attachments()) {
+        if (attachment.singularity != singularity->id) continue;
+        if (!trialSelected.count({singularity->id, attachment.localSlot})) continue;
+        if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+          std::cerr << "CLAUDE_TRIAL_LAUNCH singularity=" << singularity->id.index()
+                    << " sourceVertex=" << singularity->sourceVertex.index()
+                    << " localSlot=" << attachment.localSlot
+                    << " branch=" << static_cast<int>(attachment.branch.value())
+                    << " carrier=" << attachment.firstOutgoingCarrier.first().index()
+                    << "-" << attachment.firstOutgoingCarrier.second().index()
+                    << " nextPort=" << portIndex << " node=" << node->second.index() << " nodeVertex=" << singularity->sourceVertex.index() << "\n";
+        }
+        candidate.singularityPorts.emplace_back(
+            field_aligned_id<authority::SingularityPortId>(portIndex++, totalPortCount),
+            singularity->id, node->second, singularity->sourceVertex,
+            attachment.sourceComponent, attachment.topologyRegion,
+            singularity->indexNumerator, attachment.localSlot);
+        candidate.singularityPorts.back().trialLaunch =
+            trialSelected.at({singularity->id, attachment.localSlot});
+      }
+      continue;
     }
     for (int ordinal = 0; ordinal < expectedValence; ++ordinal) {
       candidate.singularityPorts.emplace_back(
@@ -6515,8 +7058,49 @@ FieldAlignedCandidateResult canonical_field_aligned_candidate(
       tracingError.has_value()) {
     return *tracingError;
   }
+  if (std::getenv("CLAUDE_TRIAL_CORNER_NODES") != nullptr) {
+    if (const auto contactError = trial_contact_lines_across_edges(fieldTransportAtlas, candidate)) {
+      return *contactError;
+    }
+  }
   return candidate;
 }
+
+// SCRATCH TRIAL: the choice pass (CLAUDE_TRIAL_CHOICE). The builder traces every launch once; a pair of
+// corners whose lines end at each other, each with an allowed arrival number, is one line: the lower corner
+// keeps it and the higher corner's launch is removed. The builder then runs again without those launches.
+FieldAlignedCandidateResult canonical_field_aligned_candidate(
+    const TriMesh &sourceMesh,
+    const SourceTopologyRegions &sourceAuthority,
+    const authority::FieldTransportAtlas &fieldTransportAtlas,
+    const std::vector<SurfaceCellRail> &authoritativeRails,
+    FieldAlignedContactCensus *contactCensus = nullptr,
+    const FieldTraceArrivalPriority priority =
+        FieldTraceArrivalPriority::ArcLengthFiltered,
+    FieldAlignedTraceScaleCensus *scaleCensus = nullptr,
+    const bool stopAtLaterSlideEntry = true,
+    const bool deleteClaimedCoTraces = true,
+    const std::optional<double> stripCollapseLength = std::nullopt,
+    const bool joinShortConnectors = false) {
+  const auto build = [&]() {
+    return canonical_field_aligned_candidate_once(
+        sourceMesh, sourceAuthority, fieldTransportAtlas, authoritativeRails, contactCensus,
+        priority, scaleCensus, stopAtLaterSlideEntry, deleteClaimedCoTraces, stripCollapseLength,
+        joinShortConnectors);
+  };
+  if (std::getenv("CLAUDE_TRIAL_CHOICE") == nullptr) return build();
+  trial_choice_drops().clear();
+  FieldAlignedCandidateResult first = build();
+  const auto *candidate = std::get_if<FieldAlignedCurveNetworkCandidate>(&first);
+  if (candidate == nullptr) return first;
+  const auto drops = trial_choice_drop_keys(*candidate);
+  if (drops.empty()) return first;
+  trial_choice_drops() = drops;
+  FieldAlignedCandidateResult second = build();
+  trial_choice_drops().clear();
+  return second;
+}
+
 
 constexpr std::uint64_t kFieldAlignedFnvOffset = 1469598103934665603ULL;
 constexpr std::uint64_t kFieldAlignedFnvPrime = 1099511628211ULL;
@@ -7508,6 +8092,10 @@ const char *field_aligned_curve_network_error_code_name(
     return "VertexTransitSeedUnavailable";
   case FieldAlignedCurveNetworkErrorCode::VertexTransitWalkUnexamined:
     return "VertexTransitWalkUnexamined";
+  case FieldAlignedCurveNetworkErrorCode::ContactLineAlongEdge:
+    return "ContactLineAlongEdge";
+  case FieldAlignedCurveNetworkErrorCode::ContactEdgeNotInLastFace:
+    return "ContactEdgeNotInLastFace";
   case FieldAlignedCurveNetworkErrorCode::VertexStarTruncatedBeforeContinuation:
     return "VertexStarTruncatedBeforeContinuation";
   case FieldAlignedCurveNetworkErrorCode::VertexStarDegenerateSector:
@@ -7570,6 +8158,10 @@ const char *field_aligned_curve_network_error_condition_name(
   case FieldAlignedCurveNetworkErrorCondition::
       CoTraceDeletionKeptTraceEndsOnDeletedTrace:
     return "CoTraceDeletionKeptTraceEndsOnDeletedTrace";
+  case FieldAlignedCurveNetworkErrorCondition::TrialLaunchSectorCountMismatch:
+    return "TrialLaunchSectorCountMismatch";
+  case FieldAlignedCurveNetworkErrorCondition::TrialLaunchFaceUnassigned:
+    return "TrialLaunchFaceUnassigned";
   case FieldAlignedCurveNetworkErrorCondition::
       RetracedContactPointNamesOtherNode:
     return "RetracedContactPointNamesOtherNode";
@@ -27972,9 +28564,229 @@ std::vector<authority::SourceVertexId> derive_boundary_field_corner_vertices(
   return {corners.begin(), corners.end()};
 }
 
+std::vector<std::tuple<authority::SourceVertexId, authority::SourceEdgeTopologyKey,
+                       authority::SourceEdgeTopologyKey, std::optional<int>>>
+derive_boundary_field_sector_quarter_turns(
+    const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,
+    const Eigen::MatrixXd &faceAxisX, const Eigen::MatrixXd &faceAxisY,
+    const authority::FieldTransportAtlas *fieldTransportAtlas,
+    const std::set<authority::SourceEdgeTopologyKey> &hardFeatureEdges,
+    std::vector<TrialLaunchSector> *withFaces) {
+  using namespace surface_cell_tracing_detail;
+  if (withFaces != nullptr && std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+    // Frame check: reader face axes (X, Y) must be counter-clockwise about the
+    // mesh face normal for every face, so raw index 0..3 runs counter-clockwise.
+    int ccwFaces = 0;
+    for (Eigen::Index f = 0; f < faces.rows(); ++f) {
+      const Eigen::Vector3d p0 = vertices.row(faces(f, 0)).transpose();
+      const Eigen::Vector3d p1 = vertices.row(faces(f, 1)).transpose();
+      const Eigen::Vector3d p2 = vertices.row(faces(f, 2)).transpose();
+      const Eigen::Vector3d normal = (p1 - p0).cross(p2 - p0);
+      const Eigen::Vector3d axisX = faceAxisX.row(f).transpose();
+      const Eigen::Vector3d axisY = faceAxisY.row(f).transpose();
+      const Eigen::Vector3d frame = axisX.cross(axisY);
+      if (normal.dot(frame) > 0.0) {
+        ++ccwFaces;
+      } else {
+        std::cerr << "CLAUDE_TRIAL_FRAME_EXCEPTION face=" << f << "\n";
+      }
+    }
+    std::cerr << "CLAUDE_TRIAL_FRAME_CHECK faces=" << faces.rows() << " ccw=" << ccwFaces << "\n";
+  }
+  using Sector = std::tuple<authority::SourceVertexId, authority::SourceEdgeTopologyKey,
+                            authority::SourceEdgeTopologyKey, std::optional<int>>;
+  const auto edgeFaces = edge_faces(faces);
+  const auto matchingIndices = edge_matching_indices(edgeFaces);
+  const std::size_t vertexExtent = source_vertex_extent(faces);
+  const EdgeTransitionLookup transitionLookup =
+      authoritative_edge_transition_lookup(fieldTransportAtlas, nullptr,
+                                           vertexExtent);
+  const auto is_side_edge = [&](const authority::SourceEdgeTopologyKey &edge,
+                                const auto &edgeFaceIds) {
+    return edgeFaceIds[1] < 0 || hardFeatureEdges.count(edge) != 0U;
+  };
+  std::vector<std::pair<authority::SourceEdgeTopologyKey, int>> sides;
+  for (const auto &[edge, edgeFaceIds] : edgeFaces) {
+    if (!is_side_edge(edge, edgeFaceIds)) continue;
+    for (const int sideFace : edgeFaceIds) {
+      if (sideFace >= 0) sides.emplace_back(edge, sideFace);
+    }
+  }
+  // Each side edge, entering `vertex` through the face on its left, bounds the
+  // wedge on that face's side of the vertex. That wedge runs counter-clockwise
+  // from the edge the fan reaches (`from`) to this side edge (`to`). Its value is
+  // the interior of the walk P -> vertex -> far end, which has the face on its left:
+  // two minus the signed quarter turn of that walk, with four for a reflex zero.
+  std::vector<Sector> sectors;
+  for (const auto &[startEdge, sideFace] : sides) {
+    int face = sideFace;
+    std::vector<int> walked;
+    std::vector<int> walkedCarried;
+    int corner = 0;
+    while (edge_key(faces(face, corner), faces(face, (corner + 1) % 3),
+                    vertexExtent) != startEdge) {
+      ++corner;
+    }
+    const int vertex = faces(face, (corner + 1) % 3);
+    int next = faces(face, (corner + 2) % 3);
+    std::optional<int> branch = exact_boundary_edge_field_branch(
+        vertices, faces, faceAxisX, faceAxisY, face, faces(face, corner),
+        vertex);
+    bool ended = false;
+    for (Eigen::Index step = 0; branch.has_value() && !ended; ++step) {
+      walked.push_back(face);
+      walkedCarried.push_back(*branch);
+      const auto fanEdge = edge_key(vertex, next, vertexExtent);
+      const auto &fanFaces = edgeFaces.at(fanEdge);
+      const auto vertexId =
+          authority::SourceVertexId::from_index(
+              vertex, static_cast<std::size_t>(vertices.rows()))
+              .value();
+      if (is_side_edge(fanEdge, fanFaces)) {
+        const std::optional<int> endBranch = exact_boundary_edge_field_branch(
+            vertices, faces, faceAxisX, faceAxisY, face, vertex, next);
+        std::optional<int> gap;
+        if (endBranch.has_value()) {
+          const int turn = (((*endBranch - *branch) % 4) + 4) % 4;
+          const int value = (2 - turn + 4) % 4;
+          gap = value == 0 ? 4 : value;
+        }
+        sectors.emplace_back(vertexId, fanEdge, startEdge, gap);
+        if (withFaces != nullptr) {
+          const auto faceKeyOf = [&](const int f) {
+            const std::array<authority::SourceVertexId, 3> corners{
+                authority::SourceVertexId::from_index(faces(f, 0), vertexExtent).value(),
+                authority::SourceVertexId::from_index(faces(f, 1), vertexExtent).value(),
+                authority::SourceVertexId::from_index(faces(f, 2), vertexExtent).value()};
+            const auto key = authority::SourceFaceTopologyKey::make(corners);
+            return key ? std::optional<authority::SourceFaceTopologyKey>(key.value())
+                       : std::nullopt;
+          };
+          TrialLaunchSector record{vertexId, gap, {}, {}, {}};
+          record.fromEdge = {fanEdge.first().index(), fanEdge.second().index()};
+          record.toEdge = {startEdge.first().index(), startEdge.second().index()};
+          for (const int walkedFace : walked) {
+            if (const auto key = faceKeyOf(walkedFace)) record.faces.push_back(*key);
+          }
+          for (std::size_t i = 0U; i < walked.size(); ++i) {
+            if (const auto key = faceKeyOf(walked[i])) {
+              record.carried.emplace_back(*key, walkedCarried[i]);
+            }
+          }
+          const bool censusFrames = std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr;
+          for (const auto &boundary : {startEdge, fanEdge}) {
+            const bool cornerIsFirst = boundary.first().index() == vertexId.index();
+            const int cornerIndex = static_cast<int>(vertexId.index());
+            const int otherIndex = static_cast<int>(
+                cornerIsFirst ? boundary.second().index() : boundary.first().index());
+            for (const int edgeFace : edgeFaces.at(boundary)) {
+              if (edgeFace < 0) continue;
+              const auto edgeBranch = exact_boundary_edge_field_branch(
+                  vertices, faces, faceAxisX, faceAxisY, edgeFace, cornerIndex, otherIndex);
+              if (censusFrames) {
+                const auto canonical = exact_boundary_edge_field_branch(
+                    vertices, faces, faceAxisX, faceAxisY, edgeFace,
+                    static_cast<int>(boundary.first().index()),
+                    static_cast<int>(boundary.second().index()));
+                if (!edgeBranch || !canonical ||
+                    *edgeBranch != (cornerIsFirst ? *canonical : (*canonical + 2) % 4)) {
+                  std::cerr << "CLAUDE_TRIAL_DIRECTION_MISMATCH corner=" << cornerIndex
+                            << " other=" << otherIndex << " face=" << edgeFace << "\n";
+                }
+                if (edgeBranch) {
+                  const Eigen::Vector3d edgeDir =
+                      (vertices.row(otherIndex) - vertices.row(cornerIndex)).transpose().normalized();
+                  const int axisIndex = *edgeBranch;
+                  const Eigen::Vector3d axis =
+                      axisIndex == 0 ? Eigen::Vector3d(faceAxisX.row(edgeFace).transpose())
+                      : axisIndex == 1 ? Eigen::Vector3d(faceAxisY.row(edgeFace).transpose())
+                      : axisIndex == 2 ? Eigen::Vector3d(-faceAxisX.row(edgeFace).transpose())
+                                       : Eigen::Vector3d(-faceAxisY.row(edgeFace).transpose());
+                  const double cosine = edgeDir.dot(axis);
+                  std::cerr << "CLAUDE_TRIAL_SHARP_COS corner=" << cornerIndex << " face=" << edgeFace
+                            << " branch=" << axisIndex << " cos=" << cosine << "\n";
+                }
+              }
+              const auto key = faceKeyOf(edgeFace);
+              if (edgeBranch && key) record.sharpBranches.emplace_back(*key, *edgeBranch);
+            }
+          }
+          withFaces->push_back(std::move(record));
+        }
+        ended = true;
+        break;
+      }
+      const int target = fanFaces[0] == face ? fanFaces[1] : fanFaces[0];
+      int family = 0;
+      int sign = 1;
+      family_sign_from_branch(*branch, family, sign);
+      const BranchTransitionResult carried = resolve_branch_transition(
+          vertices, faces, faceAxisX, faceAxisY, edgeFaces, matchingIndices,
+          transitionLookup, fanEdge, face, target, family, sign,
+          project_tangent(
+              axis_for_family(faceAxisX, faceAxisY, face, family, sign),
+              face_normal(vertices, faces, face)),
+          nullptr, nullptr, nullptr);
+      if (!carried.valid || step >= faces.rows()) break;
+      branch = branch_from_family_sign(carried.family, carried.sign);
+      face = target;
+      for (int targetCorner = 0; targetCorner < 3; ++targetCorner) {
+        if (faces(face, targetCorner) == vertex) {
+          next = faces(face, (targetCorner + 1) % 3);
+        }
+      }
+    }
+  }
+  return sectors;
+}
+
 } // namespace directional::geometry
 
 namespace directional::geometry {
+
+std::optional<TrialLaunchNumber> trial_number_in_sector(
+    std::size_t vertex, const authority::SourceFaceTopologyKey &face, const int atlasBranch,
+    std::string *reason) {
+  const auto fail = [&](const char *why) {
+    if (reason != nullptr) *reason = why;
+    return std::optional<TrialLaunchNumber>{};
+  };
+  std::optional<int> readerBranch;
+  for (const auto &entry : authority::trial_face_raw_gauges()) {
+    if (entry.face == face) readerBranch = (atlasBranch + entry.rawGauge) % 4;
+  }
+  if (!readerBranch) return fail("face-has-no-gauge");
+  bool sectorAtVertex = false;
+  for (const geometry::TrialLaunchSector &sector : geometry::trial_launch_sectors()) {
+    if (sector.vertex.index() != vertex || !sector.gap) continue;
+    sectorAtVertex = true;
+    for (const auto &[carriedFace, carriedBranch] : sector.carried) {
+      if (carriedFace != face) continue;
+      const int quarterTurns = *sector.gap;
+      const int raw = ((*readerBranch - carriedBranch) % 4 + 4) % 4;
+      const int turn = ((2 - quarterTurns) % 4 + 4) % 4;
+      const int fromEnd = ((raw - turn) % 4 + 4) % 4;
+      if (fromEnd < 1 || fromEnd > quarterTurns - 1) return fail("number-not-interior-to-sector");
+      return TrialLaunchNumber{sector.fromEdge, sector.toEdge, fromEnd};
+    }
+  }
+  return fail(sectorAtVertex ? "face-not-carried-by-sector-at-vertex" : "no-sector-with-gap-at-vertex");
+}
+
+namespace {
+std::vector<TrialLaunchSector> &trial_launch_sector_storage() {
+  static std::vector<TrialLaunchSector> storage;
+  return storage;
+}
+} // namespace
+
+void set_trial_launch_sectors(std::vector<TrialLaunchSector> sectors) {
+  trial_launch_sector_storage() = std::move(sectors);
+}
+
+const std::vector<TrialLaunchSector> &trial_launch_sectors() {
+  return trial_launch_sector_storage();
+}
 
 SurfaceCellTracingOverlay make_surface_cell_tracing_overlay(
     const Eigen::MatrixXd &vertices, const Eigen::MatrixXi &faces,

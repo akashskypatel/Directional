@@ -2,6 +2,9 @@
 
 #include <directional/numerics/ExactGeometry.h>
 
+#include "RegionTrialSwitches.h"
+
+#include <iostream>
 #include <iterator>
 #include <stdexcept>
 
@@ -3026,6 +3029,19 @@ SurfaceFinalValidationReport validate_final_surface_mesh(
     } else if (issue.code ==
                validation::MeshValidationFailureCode::LocalSheetMismatch) {
       ++report.localSheetMismatchCount;
+      // Scratch diagnostic (CLAUDE_TRIAL_CORNER_REPORT): the face's corners and their provenance.
+      if (region_trial::corner_report() && issue.face >= 0 && issue.face < quads.rows()) {
+        std::cerr << "CLAUDE_TRIAL_LOCAL_SHEET face=" << issue.face << " vertex=" << issue.vertex;
+        for (int k = 0; k < quads.cols(); ++k) {
+          const int v = quads(issue.face, k);
+          if (v < 0 || static_cast<std::size_t>(v) >= provenance.size()) continue;
+          const SurfacePoint &p = provenance[static_cast<std::size_t>(v)];
+          std::cerr << " | corner v=" << v << " row=" << p.face << " component=" << p.component
+                    << " sheet=" << p.sheet << " bary=(" << p.barycentric(0) << ","
+                    << p.barycentric(1) << "," << p.barycentric(2) << ")";
+        }
+        std::cerr << "\n";
+      }
     }
   }
   report.strictValidationIssues = validationIssues;

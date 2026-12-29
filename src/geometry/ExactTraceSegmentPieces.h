@@ -8,6 +8,8 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdlib>
+#include <variant>
 #include <optional>
 #include <utility>
 
@@ -90,6 +92,49 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
   return std::nullopt;
 }
 
+/** The support of the exact chord between two points of one face. A chord
+ * whose two ends lie on a common edge of the face is a piece of that edge, so
+ * it is carried by SourceEdgeSupport and both faces of the edge see it. Any
+ * other chord is a face-interior piece. SCRATCH TRIAL: active only with
+ * CLAUDE_TRIAL_EDGE_CHORD set. */
+inline authority::ExactSourceSupportPiece exact_face_chord_piece(
+    const authority::SourceFaceTopologyKey &face,
+    const authority::ExactSourcePoint &first,
+    const authority::ExactSourcePoint &second) {
+  const authority::ExactSourceSupportPiece interior{
+      authority::SourceFaceInteriorSupport{face}, first, second};
+  if (std::getenv("CLAUDE_TRIAL_EDGE_CHORD") == nullptr) return interior;
+  const auto parameterOn = [](const authority::ExactSourcePoint &point,
+                              const authority::SourceEdgeTopologyKey &edge)
+      -> std::optional<authority::FieldExactRational> {
+    if (const auto *vertex = std::get_if<authority::SourceVertexId>(&point)) {
+      if (*vertex == edge.first()) return authority::FieldExactRational::from_integer(0);
+      if (*vertex == edge.second()) return authority::FieldExactRational::from_integer(1);
+      return std::nullopt;
+    }
+    if (const auto *edgePoint = std::get_if<authority::ExactSourceEdgePoint>(&point)) {
+      if (edgePoint->edge == edge) return edgePoint->parameter;
+    }
+    return std::nullopt;
+  };
+  const auto vertices = face.vertices();
+  for (std::size_t a = 0U; a < vertices.size(); ++a) {
+    for (std::size_t b = a + 1U; b < vertices.size(); ++b) {
+      const auto edge = authority::SourceEdgeTopologyKey::make(vertices[a], vertices[b]);
+      if (!edge) continue;
+      const auto t1 = parameterOn(first, edge.value());
+      const auto t2 = parameterOn(second, edge.value());
+      if (!t1 || !t2 || *t1 == *t2) continue;
+      const auto p1 = authority::canonical_exact_source_edge_point(edge.value(), *t1);
+      const auto p2 = authority::canonical_exact_source_edge_point(edge.value(), *t2);
+      if (!p1 || !p2) continue;
+      return authority::ExactSourceSupportPiece{
+          authority::SourceEdgeSupport{edge.value()}, p1.value(), p2.value()};
+    }
+  }
+  return interior;
+}
+
 /** Exact barycentric coordinates, in `face`'s corner order, of a point on one
  * of its edges. Empty when the edge is not an edge of `face`. */
 [[nodiscard]] inline std::optional<FaceChartPoint> canonical_boundary_barycentric(
@@ -130,9 +175,7 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
         segment.entryPoint).to_optional();
     const auto second = exact_trace_segment_end(trace, segmentIndex);
     if (!first.has_value() || !second.has_value()) return std::nullopt;
-    authority::ExactSourcePath path{authority::ExactSourceSupportPiece{
-        authority::SourceFaceInteriorSupport{segment.sourceFace}, *first,
-        *second}};
+    authority::ExactSourcePath path{exact_face_chord_piece(segment.sourceFace, *first, *second)};
     return authority::exact_source_path_is_canonical(path)
                ? std::optional<authority::ExactSourcePath>{std::move(path)}
                : std::nullopt;
@@ -180,9 +223,7 @@ using FaceChartPoint = std::array<authority::FieldExactRational, 3>;
   }
   authority::ExactSourcePath path;
   if (*entry != *slideStart) {
-    path.push_back(authority::ExactSourceSupportPiece{
-        authority::SourceFaceInteriorSupport{segment.sourceFace}, *entry,
-        *slideStart});
+    path.push_back(exact_face_chord_piece(segment.sourceFace, *entry, *slideStart));
   }
   path.push_back(authority::ExactSourceSupportPiece{
       authority::SourceEdgeSupport{segment.outgoingCarrier}, *slideStart,

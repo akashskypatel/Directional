@@ -7,17 +7,29 @@
 #include <directional/geometry/SurfaceCutGraph.h>
 
 #include "EmbeddedGraphTopology.h"
+#include "ArcFaceVisits.h"
 #include "CertifiedOwnerConflictCensus.h"
 #include "SourceFaceComponentPartition.h"
 #include "UncutComponentCertificateCensus.h"
 #include "ThirdEdgeSideOwner.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
 #include <map>
 #include <numeric>
 #include <set>
 #include <tuple>
 #include <utility>
+
+// CLAUDE_FIX_P prototype (scratch only): switch for the edge-only side owner.
+namespace {
+bool claude_fix_port_enabled() {
+  const char *value = std::getenv("CLAUDE_FIX_P");
+  return value != nullptr && value[0] == '1' && value[1] == '\0';
+}
+} // namespace
 
 namespace directional::geometry {
 namespace {
@@ -92,6 +104,18 @@ SurfaceCutGraphError cut_error(const SurfaceCutGraphErrorCode code) {
 SurfaceCutGraphError topology_error(const GlobalTopologyPlanError &error) {
   SurfaceCutGraphError result;
   result.originatingTopologyError = error.code;
+  if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+    std::cerr << "CLAUDE_TRIAL_TOPOLOGY_ERROR code=" << static_cast<int>(error.code)
+              << " region=" << (error.region ? static_cast<long>(error.region->index()) : -1L)
+              << " arc=" << (error.arc ? static_cast<long>(error.arc->index()) : -1L)
+              << " networkEdge=" << (error.networkEdge ? static_cast<long>(error.networkEdge->index()) : -1L)
+              << " trace=" << (error.trace ? static_cast<long>(error.trace->index()) : -1L)
+              << " sourceEdge=" << (error.sourceEdge ? std::to_string(error.sourceEdge->first().index()) + "-" + std::to_string(error.sourceEdge->second().index()) : std::string("none"))
+              << " sourceVertex=" << (error.sourceVertex ? static_cast<long>(error.sourceVertex->index()) : -1L)
+              << " rotationReason=" << (error.rotationSystemInconsistencyReason ? static_cast<int>(*error.rotationSystemInconsistencyReason) : -1)
+              << " sourceFace=" << (error.sourceFace ? std::to_string(error.sourceFace->vertices()[0].index()) + "," + std::to_string(error.sourceFace->vertices()[1].index()) + "," + std::to_string(error.sourceFace->vertices()[2].index()) : std::string("none"))
+              << "\n";
+  }
   switch (error.code) {
   case GlobalTopologyPlanErrorCode::InvalidSourceBinding:
     result.code = SurfaceCutGraphErrorCode::InvalidSourceBinding;
@@ -250,6 +274,12 @@ TraceCrossingResult trace_crossed_source_edges(
       const authority::SourceEdgeTopologyKey &expected,
       const authority::TraceId trace) -> std::optional<SurfaceCutGraphError> {
     if (point.edge != expected || topology.incidentFaces.count(expected) == 0U) {
+      if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+        std::cerr << "CLAUDE_TRIAL_CUT_BINDING site=point trace=" << trace.index()
+                  << " expected=" << expected.first().index() << "-" << expected.second().index()
+                  << " pointEdge=" << point.edge.first().index() << "-" << point.edge.second().index()
+                  << " incident=" << (topology.incidentFaces.count(expected) != 0U ? 1 : 0) << "\n";
+      }
       auto failure = cut_error(SurfaceCutGraphErrorCode::InvalidNetworkBinding);
       failure.sourceEdge = expected;
       return failure;
@@ -274,6 +304,11 @@ TraceCrossingResult trace_crossed_source_edges(
     }
     if (trace.terminalPoint.has_value()) {
       if (topology.incidentFaces.count(trace.terminalPoint->edge) == 0U) {
+        if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+          std::cerr << "CLAUDE_TRIAL_CUT_BINDING site=terminal trace=" << trace.id.index()
+                    << " edge=" << trace.terminalPoint->edge.first().index() << "-"
+                    << trace.terminalPoint->edge.second().index() << " incident=0\n";
+        }
         auto failure = cut_error(SurfaceCutGraphErrorCode::InvalidNetworkBinding);
         failure.sourceEdge = trace.terminalPoint->edge;
         return failure;
@@ -563,6 +598,17 @@ OwnershipBuildResult build_source_face_ownership(
     const std::size_t reverseOrbit =
         embedded.faceWalk.orbitByDart[reverseDart];
     const bool separatesCertifiedFaces = forwardOrbit != reverseOrbit;
+    // CLAUDE_FIX_P prototype: this arc's visit classification, used for the
+    // edge-only side owner and for the census.
+    std::optional<std::vector<detail::ArcFaceVisit>> claudeVisitRows;
+    if (claude_fix_port_enabled() || std::getenv("CLAUDE_PORT_CENSUS") != nullptr) {
+      auto claudeVisits = detail::arc_face_visits(
+          embedded.sourceTopology.faces, arc.sourceFaces,
+          arc.sourcePieceCounts, arc.sourcePath, forwardOrbit, reverseOrbit);
+      if (auto *rows = std::get_if<std::vector<detail::ArcFaceVisit>>(&claudeVisits)) {
+        claudeVisitRows = std::move(*rows);
+      }
+    }
 
     for (std::size_t segmentIndex = arc.firstSegment;
          segmentIndex < arc.onePastLastSegment; ++segmentIndex) {
@@ -596,19 +642,32 @@ OwnershipBuildResult build_source_face_ownership(
       if (segment.incomingCarrier.has_value())
         barriers.insert(*segment.incomingCarrier);
 
-      add_owner(segment.sourceFace, std::nullopt, forwardOrbit);
-      add_owner(segment.sourceFace, std::nullopt, reverseOrbit);
-      if (certificateFaceOrbits.count(forwardOrbit) != 0U) {
-        traceSides[segment.sourceFace].push_back(
-            SurfaceCutGraphTraceFragmentSideOwner{
-                trace->id, segmentIndex, authority::Orientation::Forward,
-                forwardOrbit});
+      // CLAUDE_FIX_P: a carrierless edge-only visit owns only its face side.
+      std::optional<std::pair<authority::Orientation, std::size_t>> claudeEdgeSide;
+      if (claude_fix_port_enabled() && claudeVisitRows.has_value() &&
+          !segment.incomingCarrier.has_value()) {
+        const std::size_t visit = segmentIndex - arc.firstSegment;
+        if (visit < claudeVisitRows->size() &&
+            !(*claudeVisitRows)[visit].cut.has_value() &&
+            (*claudeVisitRows)[visit].edgeSideOrbit.has_value()) {
+          const std::size_t orbit = *(*claudeVisitRows)[visit].edgeSideOrbit;
+          claudeEdgeSide = std::make_pair(
+              orbit == forwardOrbit ? authority::Orientation::Forward
+                                    : authority::Orientation::Reverse,
+              orbit);
+        }
       }
-      if (certificateFaceOrbits.count(reverseOrbit) != 0U) {
-        traceSides[segment.sourceFace].push_back(
-            SurfaceCutGraphTraceFragmentSideOwner{
-                trace->id, segmentIndex, authority::Orientation::Reverse,
-                reverseOrbit});
+      std::vector<std::pair<authority::Orientation, std::size_t>> claudeSides{
+          {authority::Orientation::Forward, forwardOrbit},
+          {authority::Orientation::Reverse, reverseOrbit}};
+      if (claudeEdgeSide.has_value()) claudeSides = {*claudeEdgeSide};
+      for (const auto &[orientation, orbit] : claudeSides) {
+        add_owner(segment.sourceFace, std::nullopt, orbit);
+        if (certificateFaceOrbits.count(orbit) != 0U) {
+          traceSides[segment.sourceFace].push_back(
+              SurfaceCutGraphTraceFragmentSideOwner{
+                  trace->id, segmentIndex, orientation, orbit});
+        }
       }
 
       if (segment.incomingCarrier.has_value()) {

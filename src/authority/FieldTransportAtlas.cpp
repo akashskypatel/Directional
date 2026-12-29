@@ -636,8 +636,9 @@ build_singularity_attachments(
           .site = {}};
       return std::nullopt;
     }
-    if (singularity.portPolicy ==
-        FieldSingularityFact::PortPolicy::BarrierAbsorbed) {
+    const bool absorbed = singularity.portPolicy ==
+                          FieldSingularityFact::PortPolicy::BarrierAbsorbed;
+    if (absorbed && !trial_inward_launch_enabled()) {
       continue;
     }
     const auto fan = ordered_incident_fan(sourceMesh, rowTopology,
@@ -654,6 +655,16 @@ build_singularity_attachments(
       return std::nullopt;
     }
 
+    // Trial: radialIsBarrier[i] marks the radial edge shared by fan faces i and i+1
+    // that carries no branch transport (a sharp edge). Sectors are the runs between them.
+    std::vector<bool> radialIsBarrier(fan->size(), false);
+    if (absorbed) {
+      for (std::size_t i = 0U; i < fan->size(); ++i) {
+        const auto radial = typed_edge(singularity.sourceVertex, (*fan)[i].nextVertex);
+        radialIsBarrier[i] = !radial.has_value() ||
+                             find_branch_transport_in(branchTransports, *radial) == nullptr;
+      }
+    }
     std::vector<FieldSingularityPortAttachment> incidences;
     std::vector<std::size_t> incidenceFanIndex;
     std::vector<std::vector<std::size_t>> incidenceByFan(fan->size());
@@ -672,8 +683,9 @@ build_singularity_attachments(
         return std::nullopt;
       }
       const BuiltFaceBranchFrame &built = builtFramesByRow[face.row.index()];
-      if (built.published.topologyRegion != *singularity.topologyRegion ||
-          built.published.sourceComponent != singularity.sourceComponent) {
+      if (!absorbed &&
+          (built.published.topologyRegion != *singularity.topologyRegion ||
+           built.published.sourceComponent != singularity.sourceComponent)) {
         error = FieldAtlasBuildError{
             .code = FieldAtlasBuildErrorCode::InvalidSingularityFrameOwnership,
             .sourceEdge = std::nullopt, .sourceFace = face.row,
@@ -755,11 +767,29 @@ build_singularity_attachments(
               .regionTransportDiagnostics = {}, .site = {}};
           return std::nullopt;
         }
-        const std::size_t incidenceIndex = incidences.size();
+        if (absorbed) {
+        // A ray along a sharp radial edge is the sector's boundary, not its interior.
+        const auto &rayVertices = face.topology.vertices();
+        bool alongBarrier = false;
+        for (std::size_t index = 0U; index < rayVertices.size(); ++index) {
+          if (rayVertices[index] != singularity.sourceVertex &&
+              pairing.direction[index] == FieldExactRational::from_integer(0)) {
+            const auto radial = typed_edge(singularity.sourceVertex,
+                                           rayVertices[index] == face.nextVertex
+                                               ? face.previousVertex
+                                               : face.nextVertex);
+            alongBarrier = alongBarrier || !radial.has_value() ||
+                           find_branch_transport_in(branchTransports, *radial) == nullptr;
+          }
+        }
+        if (alongBarrier) continue;
+      }
+      const std::size_t incidenceIndex = incidences.size();
         incidences.push_back(FieldSingularityPortAttachment{
             singularity.id, singularity.sourceVertex, 0, face.topology,
-            pairing.branch, *opposite, *singularity.topologyRegion,
-            singularity.sourceComponent});
+            pairing.branch, *opposite,
+            absorbed ? built.published.topologyRegion : *singularity.topologyRegion,
+            absorbed ? built.published.sourceComponent : singularity.sourceComponent});
         incidenceFanIndex.push_back(fanIndex);
         incidenceByFan[fanIndex].push_back(incidenceIndex);
         // A ray with no weight on one far vertex runs along the radial edge
@@ -778,6 +808,7 @@ build_singularity_attachments(
         incidenceRadialEdges.push_back(radialEdge);
       }
     }
+    if (incidences.empty() && absorbed) continue;
     if (incidences.empty()) {
       error = FieldAtlasBuildError{
           .code = FieldAtlasBuildErrorCode::EmptySingularityIncidence,
@@ -830,6 +861,7 @@ build_singularity_attachments(
       }
       const FieldBranchTransportAdjacency *transport =
           find_branch_transport_in(branchTransports, *radial);
+      if (transport == nullptr && absorbed) continue;
       if (transport == nullptr) {
         error = FieldAtlasBuildError{
             .code = FieldAtlasBuildErrorCode::MissingSingularityBranchTransport,
@@ -924,6 +956,7 @@ build_singularity_attachments(
     // along the radial edge away from it) is published as an edge-supported
     // port of face i (RA-237, RA-238).
     std::vector<FieldSingularityPortAttachment> edgePorts;
+    std::vector<std::size_t> edgePortFanIndex;
     {
       const FieldExactRational zero = FieldExactRational::from_integer(0);
       const auto weight = [](const IncidentFanFace &face,
@@ -1003,8 +1036,10 @@ build_singularity_attachments(
             if (attached) {
               edgePorts.push_back(FieldSingularityPortAttachment{
                   singularity.id, singularity.sourceVertex, 0, face.topology,
-                  pairing.branch, sourceEdge, *singularity.topologyRegion,
-                  singularity.sourceComponent});
+                  pairing.branch, sourceEdge,
+                  absorbed ? frame.topologyRegion : *singularity.topologyRegion,
+                  absorbed ? frame.sourceComponent : singularity.sourceComponent});
+              edgePortFanIndex.push_back(fanIndex);
             }
             directional::diagnostic_stderr() << "FieldTransportAtlas.partition edgePort singularity="
                       << singularity.id.index() << " fanIndex=" << fanIndex
@@ -1027,7 +1062,79 @@ build_singularity_attachments(
                 << '\n';
     }
 
-    if (static_cast<int>(classes.size() + edgePorts.size()) != expected) {
+    if (absorbed) {
+      // Trial: keep only interior directions of sectors with at least two interior directions
+      // (three or more quarter turns). Runs are the sectors between barriers. Classes and
+      // edge-supported straddles both count as interior directions of their sector.
+      const std::size_t fanSize = fan->size();
+      std::size_t firstBarrier = fanSize;
+      for (std::size_t i = 0U; i < fanSize && firstBarrier == fanSize; ++i) {
+        if (radialIsBarrier[i]) firstBarrier = i;
+      }
+      if (firstBarrier == fanSize) {
+        classes.clear();
+        edgePorts.clear();
+        edgePortFanIndex.clear();
+      } else {
+        std::vector<std::size_t> runByFan(fanSize, 0U);
+        std::size_t run = 0U;
+        for (std::size_t step = 1U; step <= fanSize; ++step) {
+          const std::size_t i = (firstBarrier + step) % fanSize;
+          runByFan[i] = run;
+          if (radialIsBarrier[i]) ++run;
+        }
+        std::map<std::size_t, std::size_t> interiorByRun;
+        for (const auto &[unusedRoot, classIndices] : classes) {
+          (void)unusedRoot;
+          ++interiorByRun[runByFan[incidenceFanIndex[classIndices.front()]]];
+        }
+        for (const std::size_t fanIndex : edgePortFanIndex) {
+          ++interiorByRun[runByFan[fanIndex]];
+        }
+        if (trial_inward_launch_enabled()) {
+          directional::diagnostic_stderr() << "CLAUDE_TRIAL_RUNS singularity="
+                    << singularity.id.index() << " sourceVertex="
+                    << singularity.sourceVertex.index() << " fan=" << fanSize
+                    << " barrierRadials=";
+          for (std::size_t i = 0U; i < fanSize; ++i) {
+            if (radialIsBarrier[i]) directional::diagnostic_stderr() << i << ',';
+          }
+          directional::diagnostic_stderr() << " runs=";
+          for (const auto &[runId, count] : interiorByRun) {
+            directional::diagnostic_stderr() << runId << ':' << count << ' ';
+          }
+          directional::diagnostic_stderr() << " classFans=";
+          for (const auto &[unusedRoot, classIndices] : classes) {
+            (void)unusedRoot;
+            directional::diagnostic_stderr() << incidenceFanIndex[classIndices.front()]
+                      << '(' << classIndices.size() << ')';
+          }
+          directional::diagnostic_stderr() << " straddleFans=";
+          for (const std::size_t fanIndex : edgePortFanIndex) {
+            directional::diagnostic_stderr() << fanIndex << ' ';
+          }
+          directional::diagnostic_stderr() << '\n';
+        }
+        for (auto it = classes.begin(); it != classes.end();) {
+          if (interiorByRun[runByFan[incidenceFanIndex[it->second.front()]]] < 2U) {
+            it = classes.erase(it);
+          } else {
+            ++it;
+          }
+        }
+        std::vector<FieldSingularityPortAttachment> keptEdgePorts;
+        std::vector<std::size_t> keptEdgePortFanIndex;
+        for (std::size_t e = 0U; e < edgePorts.size(); ++e) {
+          if (interiorByRun[runByFan[edgePortFanIndex[e]]] >= 2U) {
+            keptEdgePorts.push_back(edgePorts[e]);
+            keptEdgePortFanIndex.push_back(edgePortFanIndex[e]);
+          }
+        }
+        edgePorts = std::move(keptEdgePorts);
+        edgePortFanIndex = std::move(keptEdgePortFanIndex);
+      }
+    }
+    if (!absorbed && static_cast<int>(classes.size() + edgePorts.size()) != expected) {
       error = FieldAtlasBuildError{
           .code = FieldAtlasBuildErrorCode::SingularityPortClassCountMismatch,
           .sourceEdge = std::nullopt, .sourceFace = std::nullopt,
@@ -2416,6 +2523,7 @@ FieldTransportAtlasBuildResult FieldTransportAtlas::make(
   std::vector<BuiltFaceBranchFrame> builtFramesByRow;
   builtFramesByRow.reserve(faceExtent);
   std::vector<int> rawGaugeByRow(faceExtent, 0);
+  trial_face_raw_gauges().clear();
   for (std::size_t row = 0; row < faceExtent; ++row) {
     const SourceFaceId face = make_id<SourceFaceId>(row);
     FieldAtlasBuildError branchError{
@@ -2434,6 +2542,7 @@ FieldTransportAtlasBuildResult FieldTransportAtlas::make(
                   branchError.topologyRegion, branchError.branch);
     }
     rawGaugeByRow[row] = built->rawGauge;
+    trial_face_raw_gauges().push_back({rowTopology[row], built->rawGauge});
     builtFramesByRow.push_back(*built);
   }
   std::vector<FieldFaceBranchFrame> branchFrames;

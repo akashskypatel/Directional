@@ -1,0 +1,38 @@
+GATE quad_only PASS
+GATE no_degenerate PASS
+GATE closed PASS
+GATE manifold PASS
+GATE orientation_consistent PASS
+GATE chi_matches PASS
+GATE one_component PASS
+GATE no_folded PASS
+GATE no_folded_neighbour PASS
+GATE hard_edges_exact PASS
+METRIC nonquad_faces 0
+METRIC degenerate_faces 0
+METRIC boundary_edges 0
+METRIC nonmanifold_edges 0
+METRIC orientation_conflicts 0
+METRIC chi -2
+METRIC unused_vertices 0
+METRIC components 1
+METRIC irregular_vertices 24
+METRIC valence_hist {3: 8, 4: 1306, 5: 16}
+METRIC length_to_width_max 1.2607403
+METRIC length_to_width_mean 1.10471559
+METRIC scaled_jacobian_min 0.988604505
+METRIC corner_angle_min_deg 81.3420015
+METRIC corner_angle_max_deg 98.6579985
+METRIC edge_length_min 0.2
+METRIC edge_length_max 0.252881712
+METRIC edge_length_max_over_min_quad_max 1.26440856
+METRIC folded_neighbour_pairs 0
+METRIC distance_to_source_max 5.23691153e-16
+METRIC distance_to_source_mean 2.31934209e-17
+METRIC distance_to_source_max_rel_diag 8.49539231e-17
+METRIC hard_edge_detail covered 72 hard edges exactly
+METRIC field_angle_quad_max_deg 8.65799851
+METRIC field_angle_quad_mean_deg 0.788826833
+METRIC field_angle_edge_mean_deg 0.342413296
+METRIC field_note source face of nearest closest point to the quad centre (approximation)
+VERDICT PASS

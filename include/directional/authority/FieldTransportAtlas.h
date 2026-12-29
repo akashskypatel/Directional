@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <optional>
 #include <set>
+#include <cstdlib>
 #include <string>
 #include <utility>
 #include <variant>
@@ -744,6 +745,26 @@ struct FieldBranchBoundaryInterval {
 
   auto operator<=>(const FieldBranchBoundaryInterval &) const = default;
 };
+
+// Scratch trial switch (not product): publish launch points for the interior
+// field directions of absorbed corner sectors with three or more quarter turns.
+inline bool trial_inward_launch_enabled() {
+  const char *value = std::getenv("CLAUDE_TRIAL_INWARD_LAUNCH");
+  return value != nullptr && value[0] == '1' && value[1] == '\0';
+}
+
+// Scratch trial (not product): the atlas label s of a face is the raw direction
+// (gauge + s) mod 4, where the raw frame is {primary, secondary, -primary,
+// -secondary} = the reader's face-axis frame (0=+X, 1=+Y, 2=-X, 3=-Y).
+struct TrialFaceRawGauge {
+  SourceFaceTopologyKey face;
+  int rawGauge;
+};
+
+inline std::vector<TrialFaceRawGauge> &trial_face_raw_gauges() {
+  static std::vector<TrialFaceRawGauge> gauges;
+  return gauges;
+}
 
 struct FieldBranchBoundaryPairing {
   FieldBranch branch;

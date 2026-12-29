@@ -326,6 +326,100 @@ resolve_carrierless_corner_binding(
                    : TraceCornerBindingProvenance::SegmentEntrySupport};
 }
 
+// CLAUDE_FIX_P prototype (scratch only). A carrierless segment that leaves its
+// source corner along an incident edge and stops strictly inside that edge runs
+// along a side of its face. The arc-face visit classifier already records such
+// a visit as edge-only with the face-side orbit; an edge-only visit cuts no
+// interior and adds no fragment count, so no chord evidence is needed for it.
+[[nodiscard]] bool claude_fix_port_enabled() {
+  const char *value = std::getenv("CLAUDE_FIX_P");
+  return value != nullptr && value[0] == '1' && value[1] == '\0';
+}
+
+// Exit point of a segment for the port admission. A port slide that leaves an
+// incident edge at an interior point usually has no edgeTransitExit; the next
+// segment then enters the outgoing carrier at that point.
+[[nodiscard]] std::optional<FragmentExactPoint> claude_port_exit_barycentric(
+    const embedded_graph_topology_detail::SourceFaceRecord &face,
+    const FieldAlignedCandidateTrace &trace, const std::size_t segmentIndex) {
+  const auto &segment = trace.segments[segmentIndex];
+  if (!segment.edgeTransitExit.has_value() &&
+      segmentIndex + 1U < trace.segments.size() &&
+      trace.segments[segmentIndex + 1U].entryPoint.edge == segment.outgoingCarrier) {
+    return boundary_point_barycentric(face, trace.segments[segmentIndex + 1U].entryPoint);
+  }
+  return trace_segment_exit_barycentric(face, trace, segmentIndex);
+}
+
+[[nodiscard]] bool claude_port_incident_exit_admitted(
+    const embedded_graph_topology_detail::SourceFaceRecord &face,
+    const FieldAlignedCandidateTrace &trace, const std::size_t segmentIndex,
+    const std::size_t firstSegment,
+    const std::vector<detail::ArcFaceVisit> &visits,
+    const std::optional<CarrierlessCornerBinding> &binding,
+    const std::optional<std::size_t> &outgoing) {
+  if (!claude_fix_port_enabled() || !binding.has_value() ||
+      !outgoing.has_value()) {
+    return false;
+  }
+  const std::size_t corner = binding->sourceCorner;
+  if (*outgoing != corner && *outgoing != (corner + 2U) % 3U) return false;
+  const std::size_t visit = segmentIndex - firstSegment;
+  const bool edgeOnly = visit < visits.size() && !visits[visit].cut.has_value() &&
+                        visits[visit].edgeSideOrbit.has_value();
+  const auto exitPoint = claude_port_exit_barycentric(face, trace, segmentIndex);
+  const std::size_t third = (*outgoing + 2U) % 3U;
+  // Edge o joins corners o and o+1, and the binding corner is one of them. The
+  // other one is the far end of a run from the binding corner along the edge.
+  const std::size_t farCorner =
+      corner == *outgoing ? (*outgoing + 1U) % 3U : *outgoing;
+  const bool onEdge =
+      edgeOnly && exitPoint.has_value() && (*exitPoint)[third].is_zero();
+  bool admitted = false;
+  if (onEdge) {
+    const auto &weights = *exitPoint;
+    // An interior stop: strictly between the binding corner and the far end.
+    const bool stopInside =
+        !weights[corner].is_zero() && !weights[farCorner].is_zero();
+    // A run to the far end, continued by a segment that enters at that vertex.
+    bool arrivalContinued = false;
+    if (!stopInside && weights[corner].is_zero() &&
+        !weights[farCorner].is_zero() &&
+        segmentIndex + 1U < trace.segments.size()) {
+      const auto nextSupport =
+          trace.segments[segmentIndex + 1U].entryPoint.source_support();
+      const auto *nextVertex =
+          nextSupport.has_value()
+              ? std::get_if<authority::SourceVertexSupport>(&*nextSupport)
+              : nullptr;
+      arrivalContinued = nextVertex != nullptr &&
+                         nextVertex->vertex == face.vertices[farCorner];
+    }
+    // SCRATCH TRIAL (round 11): a terminal run to the far corner. The line's last segment, every
+    // visit of the arc along a mesh edge (edge-only, no cut), and the far vertex ends the line.
+    const bool terminalFarEnd =
+        !stopInside && weights[corner].is_zero() && !weights[farCorner].is_zero() &&
+        segmentIndex + 1U == trace.segments.size() &&
+        std::all_of(visits.begin(), visits.end(), [](const detail::ArcFaceVisit &visit) {
+          return !visit.cut.has_value() && visit.edgeSideOrbit.has_value();
+        });
+    admitted = stopInside || arrivalContinued || terminalFarEnd;
+  }
+  if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+    std::cerr << "CLAUDE_PORT_INCIDENT trace=" << trace.id.index()
+              << " segment=" << segmentIndex << " corner=" << corner
+              << " outgoingLocal=" << *outgoing << " edgeOnly=" << edgeOnly
+              << " exitKnown=" << exitPoint.has_value();
+    if (exitPoint.has_value()) {
+      std::cerr << " exitZeroMask="
+                << (*exitPoint)[0].is_zero() << (*exitPoint)[1].is_zero()
+                << (*exitPoint)[2].is_zero();
+    }
+    std::cerr << " admitted=" << admitted << '\n';
+  }
+  return admitted;
+}
+
 void annotate_trace_segment_incidence(
     GlobalTopologyPlanError &failure, const GlobalTopologyArc &arc,
     const FieldAlignedCandidateTrace &trace, const std::size_t segmentIndex,
@@ -1228,8 +1322,31 @@ RegionBuildResult build_regions(
             local_edge_index(faceIt->second, segment.outgoingCarrier);
         if (!binding.has_value() || !outgoing.has_value() ||
             *outgoing != (binding->sourceCorner + 1U) % 3U) {
+          if (claude_port_incident_exit_admitted(
+                  faceIt->second, *trace, segmentIndex, arc.firstSegment,
+                  visits, binding, outgoing)) {
+            if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+              std::cerr << "CLAUDE_PORT_ADMIT trace=" << trace->id.index()
+                        << " segment=" << segmentIndex
+                        << " corner=" << binding->sourceCorner
+                        << " outgoingLocal=" << *outgoing << '\n';
+            }
+            continue;
+          }
           GlobalTopologyPlanError failure =
               error(GlobalTopologyPlanErrorCode::RegionTraceSourcePortCarrierNotAdmissible);
+          if (std::getenv("CLAUDE_REASON_SITE") != nullptr) {
+            std::cerr << "CLAUDE_PORT_CARRIER trace=" << trace->id.index()
+                      << " segment=" << segmentIndex << " segments=" << trace->segments.size()
+                      << " arcFirst=" << arc.firstSegment << " arcEnd=" << arc.onePastLastSegment
+                      << " face=[" << faceIt->second.vertices[0].index() << ","
+                      << faceIt->second.vertices[1].index() << ","
+                      << faceIt->second.vertices[2].index() << "]"
+                      << " bindingCorner=" << (binding.has_value() ? static_cast<long long>(binding->sourceCorner) : -1LL)
+                      << " outgoingLocal=" << (outgoing.has_value() ? static_cast<long long>(*outgoing) : -1LL)
+                      << " outgoingEdge=" << segment.outgoingCarrier.first().index() << "-"
+                      << segment.outgoingCarrier.second().index() << '\n';
+          }
           failure.sourceFace = segment.sourceFace;
           annotate_trace_segment_incidence(failure, arc, *trace, segmentIndex,
                                            segment, binding);

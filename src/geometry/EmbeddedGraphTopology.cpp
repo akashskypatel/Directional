@@ -20,6 +20,12 @@
 #include <tuple>
 #include <utility>
 #include <variant>
+// Scratch census: names the source line that creates an InvalidNetworkBinding error.
+static void trial_site(const int line) {
+  if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+    std::cerr << "CLAUDE_TRIAL_SITE line=" << line << "\n";
+  }
+}
 
 namespace directional::geometry::embedded_graph_topology_detail {
 
@@ -189,6 +195,19 @@ std::optional<std::size_t> trace_event_position(
     const authority::NetworkNodeId originNode,
     TraceEventPositionDiagnostics *diagnostics = nullptr) {
   if (event.node == originNode && !event.sourceEdge.has_value()) return 0U;
+  // Scratch trial: a barrier termination exactly at a vertex of its barrier is the end of the
+  // trace after its last segment; the barrier is not a carrier of any segment.
+  if (authority::trial_inward_launch_enabled() &&
+      role == FieldAlignedTraceEventRole::Terminal &&
+      trace.terminalBarrier.has_value() && event.sourceEdge == trace.terminalBarrier &&
+      trace.terminalPoint.has_value()) {
+    const auto zero = authority::FieldExactRational::from_integer(0);
+    const auto one = authority::FieldExactRational::from_integer(1);
+    if (trace.terminalPoint->parameter.value == zero ||
+        trace.terminalPoint->parameter.value == one) {
+      return trace.segments.size();
+    }
+  }
   if (!event.sourceEdge.has_value()) {
     if (role != FieldAlignedTraceEventRole::Terminal &&
         diagnostics != nullptr) {
@@ -310,9 +329,7 @@ std::optional<authority::ExactSourcePath> exact_trace_path(
         segment.entryPoint).to_optional();
     const auto second = exact_trace_segment_detail::exact_trace_segment_end(trace, segmentIndex);
     if (!first.has_value() || !second.has_value()) return std::nullopt;
-    path.push_back(authority::ExactSourceSupportPiece{
-        authority::SourceFaceInteriorSupport{segment.sourceFace}, *first,
-        *second});
+    path.push_back(exact_trace_segment_detail::exact_face_chord_piece(segment.sourceFace, *first, *second));
   }
   return authority::exact_source_path_is_canonical(path)
              ? std::optional<authority::ExactSourcePath>{std::move(path)}
@@ -467,7 +484,7 @@ CutNodeBindingResult build_cut_node_bindings(
       }
       if (segment.entryPoint.edge != *segment.incomingCarrier) {
         GlobalTopologyPlanError failure =
-            error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
+            (trial_site(476), error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding));
         failure.trace = trace.id;
         failure.sourceEdge = segment.incomingCarrier;
         failure.sourceFace = segment.sourceFace;
@@ -952,9 +969,7 @@ std::optional<authority::ExactSourcePath> exact_trace_path_between(
                             ? exact_trace_interior_point(trace, second)
                             : exact_trace_segment_detail::exact_trace_segment_end(trace, segmentIndex);
     if (!start.has_value() || !finish.has_value()) return std::nullopt;
-    path.push_back(authority::ExactSourceSupportPiece{
-        authority::SourceFaceInteriorSupport{segment.sourceFace}, *start,
-        *finish});
+    path.push_back(exact_trace_segment_detail::exact_face_chord_piece(segment.sourceFace, *start, *finish));
   }
   return authority::exact_source_path_is_canonical(path)
              ? std::optional<authority::ExactSourcePath>{std::move(path)}
@@ -1563,8 +1578,14 @@ ArcBuildResult build_arcs(const FieldAlignedCurveNetwork &network,
           continue;
         }
         if (terminalNode.has_value() && *terminalNode != event.node) {
+          if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+            std::cerr << "CLAUDE_TRIAL_TERMINAL site=twoNodes trace=" << trace.id.index()
+                      << " nodeA=" << terminalNode->index() << " nodeB=" << event.node.index()
+                      << " edge=" << trace.terminalBarrier->first().index() << "-"
+                      << trace.terminalBarrier->second().index() << "\n";
+          }
           GlobalTopologyPlanError result =
-              error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
+              (trial_site(1579), error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding));
           result.trace = trace.id;
           result.sourceEdge = trace.terminalBarrier;
           return result;
@@ -1573,20 +1594,67 @@ ArcBuildResult build_arcs(const FieldAlignedCurveNetwork &network,
       }
     }
     if (!terminalNode.has_value()) {
+      if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+        std::cerr << "CLAUDE_TRIAL_TERMINAL site=nonode trace=" << trace.id.index()
+                  << " edge=" << trace.terminalBarrier->first().index() << "-"
+                  << trace.terminalBarrier->second().index() << "\n";
+      }
+      GlobalTopologyPlanError result =
+          (trial_site(1594), error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding));
+      result.trace = trace.id;
+      result.sourceEdge = trace.terminalBarrier;
+      return result;
+    }
+    if (!trace.terminalPoint.has_value()) {
       GlobalTopologyPlanError result =
           error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
       result.trace = trace.id;
       result.sourceEdge = trace.terminalBarrier;
       return result;
     }
-    if (!trace.terminalPoint.has_value() ||
-        trace.terminalPoint->edge != *trace.terminalBarrier ||
-        !exact_interior_parameter(trace.terminalPoint->parameter)) {
-      GlobalTopologyPlanError result =
-          error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
-      result.trace = trace.id;
-      result.sourceEdge = trace.terminalBarrier;
-      return result;
+    if (exact_interior_parameter(trace.terminalPoint->parameter)) {
+      if (trace.terminalPoint->edge != *trace.terminalBarrier) {
+        GlobalTopologyPlanError result =
+            error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
+        result.trace = trace.id;
+        result.sourceEdge = trace.terminalBarrier;
+        return result;
+      }
+    } else {
+      // Scratch trial: a termination exactly at a vertex of its barrier ends at the existing
+      // node of that vertex; the barrier edge is not split.
+      const auto zero = authority::FieldExactRational::from_integer(0);
+      const auto one = authority::FieldExactRational::from_integer(1);
+      std::optional<authority::SourceVertexId> vertex;
+      if (trace.terminalPoint->parameter.value == zero) {
+        vertex = trace.terminalPoint->edge.first();
+      }
+      if (trace.terminalPoint->parameter.value == one) {
+        vertex = trace.terminalPoint->edge.second();
+      }
+      const auto barrier = std::find_if(
+          network.mandatory_edges().begin(), network.mandatory_edges().end(),
+          [&](const auto &edge) { return edge.sourceEdge == *trace.terminalBarrier; });
+      std::optional<authority::NetworkNodeId> endpoint;
+      if (authority::trial_inward_launch_enabled() && vertex.has_value() &&
+          barrier != network.mandatory_edges().end()) {
+        if (*vertex == trace.terminalBarrier->first()) endpoint = barrier->firstNode;
+        if (*vertex == trace.terminalBarrier->second()) endpoint = barrier->secondNode;
+      }
+      if (!endpoint.has_value() || *endpoint != *terminalNode) {
+        if (std::getenv("CLAUDE_TRIAL_CENSUS") != nullptr) {
+          std::cerr << "CLAUDE_TRIAL_TERMINAL site=endpoint trace=" << trace.id.index()
+                    << " vertex=" << (vertex.has_value() ? static_cast<long>(vertex->index()) : -1L)
+                    << " endpoint=" << (endpoint.has_value() ? static_cast<long>(endpoint->index()) : -1L)
+                    << " terminalNode=" << terminalNode->index() << "\n";
+        }
+        GlobalTopologyPlanError result =
+            error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
+        result.trace = trace.id;
+        result.sourceEdge = trace.terminalBarrier;
+        return result;
+      }
+      continue;
     }
     terminalCutsByEdge[*trace.terminalBarrier].push_back(
         MandatoryEdgeTerminalCut{trace.id, *terminalNode,
@@ -1618,7 +1686,7 @@ ArcBuildResult build_arcs(const FieldAlignedCurveNetwork &network,
         return result;
       }
       GlobalTopologyPlanError result =
-          error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
+          (trial_site(1673), error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding));
       result.networkEdge = edge.id;
       result.trace = failure->trace;
       result.sourceEdge = edge.sourceEdge;
@@ -1633,7 +1701,7 @@ ArcBuildResult build_arcs(const FieldAlignedCurveNetwork &network,
           edge.sourceEdge, piece.firstParameter, piece.secondParameter);
       if (!path.has_value()) {
         GlobalTopologyPlanError result =
-            error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
+            (trial_site(1688), error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding));
         result.networkEdge = edge.id;
         result.trace = piece.adjacentTrace;
         result.sourceEdge = edge.sourceEdge;
@@ -1650,7 +1718,7 @@ ArcBuildResult build_arcs(const FieldAlignedCurveNetwork &network,
     (void)cuts;
     if (consumedTerminalEdges.count(sourceEdge) != 0U) continue;
     GlobalTopologyPlanError result =
-        error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
+        (trial_site(1705), error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding));
     result.sourceEdge = sourceEdge;
     return result;
   }
@@ -1836,7 +1904,7 @@ ArcBuildResult build_arcs(const FieldAlignedCurveNetwork &network,
           source_piece_binding_failure(draft.sourceFaces,
                                        draft.sourcePieceCounts, *path)) {
         GlobalTopologyPlanError result =
-            error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding);
+            (trial_site(1891), error(GlobalTopologyPlanErrorCode::InvalidNetworkBinding));
         result.trace = trace.id;
         result.sourceFace = trace.segments[firstSegment].sourceFace;
         return result;
