@@ -26208,7 +26208,7 @@ TEST(SurfaceCellTracingExactTies, BranchTransitionExactTieKeepsLowerBranchIndex)
 // side rule does not cover them. The baseline lists them, keeps their parity
 // counts, and the validator rejects a record that omits one or lists a region
 // the rule does not leave uncovered.
-TEST(GlobalConformityUncoveredStrips, TorusStripsWithSharedRimsKeepParityCountsAndAreListed) {
+TEST(GlobalConformityUncoveredStrips, TorusSharedRimStripsAreListedWithExactRecord) {
   const auto &fixture = cp4c_torus_fixture();
   ASSERT_TRUE(fixture.plan.has_value());
   ASSERT_TRUE(fixture.baseline.has_value());
